@@ -31,7 +31,6 @@ public class FlybyPreviewTests
 	public void ApplyFrame_UpdatesCameraStateAndTarget()
 	{
 		var camera = new FreeCamera(Vector3.Zero, 0.0f, 0.0f, -MathF.PI * 0.5f, MathF.PI * 0.5f, MathC.DegToRad(60.0f));
-
 		var frame = new FlybyFrameState
 		{
 			Position = new Vector3(10.0f, 20.0f, 30.0f),
@@ -56,9 +55,7 @@ public class FlybyPreviewTests
 	{
 		var savedCamera = new FreeCamera(Vector3.Zero, 0.0f, 0.0f, -MathF.PI * 0.5f, MathF.PI * 0.5f, MathC.DegToRad(60.0f));
 		using var preview = new FlybyPreview(savedCamera);
-
 		var previewCamera = new FreeCamera(Vector3.Zero, 0.0f, 0.0f, -MathF.PI * 0.5f, MathF.PI * 0.5f, MathC.DegToRad(60.0f));
-
 		var frame = new FlybyFrameState
 		{
 			Position = new Vector3(64.0f, 32.0f, 16.0f),
@@ -79,14 +76,12 @@ public class FlybyPreviewTests
 	public void BeginExternalUpdate_AtEndOfSequenceMarksPreviewFinished()
 	{
 		var level = FlybyTestFactory.CreateLevel();
-
 		FlybyTestFactory.CreateLinearSequence(level.Rooms[0], 2,
 			new Vector3(0.0f, 0.0f, 0.0f),
 			new Vector3(0.0f, 0.0f, 1024.0f));
 
 		var savedCamera = new FreeCamera(Vector3.Zero, 0.0f, 0.0f, -MathF.PI * 0.5f, MathF.PI * 0.5f, MathC.DegToRad(60.0f));
 		using var preview = new FlybyPreview(level, 2, savedCamera);
-
 		float playbackEnd = preview.Cache.Timing.TimelineToPlaybackTime(preview.Cache.TotalDuration + 1.0f);
 
 		preview.BeginExternalUpdate(playbackEnd);

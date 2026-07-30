@@ -210,7 +210,6 @@ Section "Uninstall"
   Delete "$INSTDIR\Changes.txt"
   
   ; Remove dlls which were externally copied
-  Delete "$INSTDIR\d3dcompiler_43.dll"
   
   ; Remove uninstaller
   Delete "$INSTDIR\uninstall.exe"
