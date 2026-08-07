@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWPF>true</UseWPF>
+    <Product>Tomb Editor</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <Description>Editor for Tomb Raider levels.</Description>
     <ApplicationIcon>TE.ico</ApplicationIcon>
     <StartupObject>TombEditor.Program</StartupObject>
   </PropertyGroup>
@@ -45,9 +47,6 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\GlobalAssemblyInfo.cs">
-      <Link>GlobalAssemblyInfo.cs</Link>
-    </Compile>
     <Compile Include="..\GlobalPaths.cs">
       <Link>GlobalPaths.cs</Link>
     </Compile>
