@@ -206,15 +206,9 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 			return Task.FromResult(CurrentStamp);
 		}
 
-		public Task<WorkspaceTemporaryFile> WriteTemporaryAsync(
+		public Task<WorkspaceFileReplacementResult> WriteFileAsync(
 			string destinationPath,
 			ReadOnlyMemory<byte> content,
-			CancellationToken cancellationToken)
-			=> throw new NotSupportedException();
-
-		public Task<WorkspaceFileReplacementResult> ReplaceFileAsync(
-			WorkspaceTemporaryFile temporaryFile,
-			string destinationPath,
 			FileStamp expectedStamp,
 			CancellationToken cancellationToken)
 			=> throw new NotSupportedException();
@@ -246,8 +240,5 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 			cancellationToken.ThrowIfCancellationRequested();
 			return Task.FromResult(new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Deleted));
 		}
-
-		public Task DeleteTemporaryAsync(WorkspaceTemporaryFile temporaryFile)
-			=> Task.CompletedTask;
 	}
 }

@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using MvvmDialogs;
 using Nickelony.IDEKit.KeyBindings;
-using Nickelony.IDEKit.KeyBindings.Wpf;
 using System;
 using TombIDE.ScriptingStudio.ClassicScript;
 using TombIDE.ScriptingStudio.Controls;
@@ -98,7 +97,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 				new ShellOverridesStore(settingsStore, profile),
 				new KeyBindingServiceOptions
 				{
-					DisplayTextFormatter = WindowsKeyComboDisplayTextFormatter.Default
+					DisplayTextFormatter = WindowsKeyDisplayTextFormatter.Default
 				});
 		});
 

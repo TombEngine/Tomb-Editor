@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using Nickelony.IDEKit.Core.Comments;
 using Nickelony.IDEKit.Core.Formatting;
+using Nickelony.IDEKit.Core.Requests;
 using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.IntelliSense.Completion;
 using TombLib.Scripting.ClassicScript.Cleaning;
@@ -142,7 +143,7 @@ public sealed partial class ClassicScriptEditor : TextEditorBase, ISyntaxPreview
 	{
 		string requestText = Text;
 		int requestCaretOffset = CaretOffset;
-		long requestToken = CompletionController.Requests.BeginRequest();
+		RequestHandle requestToken = CompletionController.Requests.BeginRequest();
 		_ = ApplyCompletionDecisionAsync(decisionTask, requestText, requestCaretOffset, requestToken);
 	}
 
@@ -150,7 +151,7 @@ public sealed partial class ClassicScriptEditor : TextEditorBase, ISyntaxPreview
 		Task<TextCompletionSessionDecision> decisionTask,
 		string requestText,
 		int requestCaretOffset,
-		long requestToken)
+		RequestHandle requestToken)
 	{
 		TextCompletionSessionDecision decision;
 

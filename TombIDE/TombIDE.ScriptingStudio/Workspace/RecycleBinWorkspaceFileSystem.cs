@@ -41,18 +41,12 @@ internal sealed class RecycleBinWorkspaceFileSystem : IWorkspaceFileSystem
 	public Task<FileStamp> CaptureStampAsync(string path, CancellationToken cancellationToken)
 		=> _inner.CaptureStampAsync(path, cancellationToken);
 
-	public Task<WorkspaceTemporaryFile> WriteTemporaryAsync(
+	public Task<WorkspaceFileReplacementResult> WriteFileAsync(
 		string destinationPath,
 		ReadOnlyMemory<byte> content,
-		CancellationToken cancellationToken)
-		=> _inner.WriteTemporaryAsync(destinationPath, content, cancellationToken);
-
-	public Task<WorkspaceFileReplacementResult> ReplaceFileAsync(
-		WorkspaceTemporaryFile temporaryFile,
-		string destinationPath,
 		FileStamp expectedStamp,
 		CancellationToken cancellationToken)
-		=> _inner.ReplaceFileAsync(temporaryFile, destinationPath, expectedStamp, cancellationToken);
+		=> _inner.WriteFileAsync(destinationPath, content, expectedStamp, cancellationToken);
 
 	public Task<WorkspaceFileMoveResult> MoveAsync(
 		string sourcePath,
@@ -129,9 +123,6 @@ internal sealed class RecycleBinWorkspaceFileSystem : IWorkspaceFileSystem
 				Failure: new WorkspaceOperationFailure("DeleteFailed", exception.Message, exception)));
 		}
 	}
-
-	public Task DeleteTemporaryAsync(WorkspaceTemporaryFile temporaryFile)
-		=> _inner.DeleteTemporaryAsync(temporaryFile);
 
 	// UIOption.OnlyErrorDialogs maps to FOF_SILENT | FOF_NOCONFIRMATION in the shell layer, so the
 	// recycle-bin operation runs silently and shows no user interface.

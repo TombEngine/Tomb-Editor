@@ -64,12 +64,14 @@ public abstract partial class TextEditorBase
 	{
 		TryGetDiagnosticInfo(hoveredOffset, out TextDiagnostic? diagnosticInfo);
 
-		return new TextHoverEvaluationState(
-			ShouldRequestHover: true,
-			RequestOffset: hoveredOffset,
-				CanShowHoverContent: true,
-			CanShowDiagnosticFallback: CanShowDiagnosticFallback,
-			DiagnosticInfo: diagnosticInfo);
+		return new TextHoverEvaluationState
+		{
+			ShouldRequestHover = true,
+			RequestOffset = hoveredOffset,
+			CanShowHoverContent = true,
+			CanShowDiagnosticFallback = CanShowDiagnosticFallback,
+			DiagnosticInfo = diagnosticInfo,
+		};
 	}
 
 	/// <summary>

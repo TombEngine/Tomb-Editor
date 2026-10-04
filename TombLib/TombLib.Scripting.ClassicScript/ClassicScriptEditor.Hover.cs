@@ -12,12 +12,14 @@ public sealed partial class ClassicScriptEditor
 	{
 		TryGetDiagnosticInfo(hoveredOffset, out TextDiagnostic? diagnosticInfo, allowLineFallback: false);
 
-		return new TextHoverEvaluationState(
-			ShouldRequestHover: true,
-			RequestOffset: hoveredOffset,
-				CanShowHoverContent: true,
-			CanShowDiagnosticFallback: false,
-			DiagnosticInfo: diagnosticInfo);
+		return new TextHoverEvaluationState
+		{
+			ShouldRequestHover = true,
+			RequestOffset = hoveredOffset,
+			CanShowHoverContent = true,
+			CanShowDiagnosticFallback = false,
+			DiagnosticInfo = diagnosticInfo,
+		};
 	}
 
 	private Task<TextHoverInfo?> RequestHover(int hoveredOffset, CancellationToken cancellationToken)

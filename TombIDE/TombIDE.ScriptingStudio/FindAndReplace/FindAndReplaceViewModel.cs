@@ -196,7 +196,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 		{
 			if (SearchAllTabs)
 				FindMatchInAnotherTab(order, pattern, options);
-			else if (FindReplaceText.CountMatches(editor.Text, pattern, options) == 0)
+			else if (FindReplaceText.CountMatches(editor.Text, new TextSearchQuery(pattern, options)) == 0)
 				ShowStatus("No matches found in the current document.", FindReplaceStatusType.Error);
 			else
 				EndSuccessfulSearch(order, editor);
@@ -338,7 +338,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 			return;
 
 		if (UseRegex)
-			ApplySelectionReplacement(editor, FindReplaceText.ReplaceAll(editor.SelectedText, pattern, ReplaceText, options));
+			ApplySelectionReplacement(editor, FindReplaceText.ReplaceAll(editor.SelectedText, new TextSearchQuery(pattern, options), ReplaceText));
 		else
 			ApplySelectionReplacement(editor, ReplaceText);
 	}
@@ -444,12 +444,12 @@ public partial class FindAndReplaceViewModel : ObservableObject
 				return;
 			}
 
-			matchCount = FindReplaceText.CountMatches(editor.Text, pattern, options);
+			matchCount = FindReplaceText.CountMatches(editor.Text, new TextSearchQuery(pattern, options));
 
 			if (matchCount > 0)
 			{
 				editor.SelectAll();
-				ApplySelectionReplacement(editor, FindReplaceText.ReplaceAll(editor.Text, pattern, ReplaceText, options));
+				ApplySelectionReplacement(editor, FindReplaceText.ReplaceAll(editor.Text, new TextSearchQuery(pattern, options), ReplaceText));
 				MoveCaretToDocumentStart(editor);
 			}
 		}
@@ -462,7 +462,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 				foreach (TextEditorBase editor in GetOpenTextEditors())
 				{
 					editor.SelectAll();
-					ApplySelectionReplacement(editor, FindReplaceText.ReplaceAll(editor.Text, pattern, ReplaceText, options));
+					ApplySelectionReplacement(editor, FindReplaceText.ReplaceAll(editor.Text, new TextSearchQuery(pattern, options), ReplaceText));
 					MoveCaretToDocumentStart(editor);
 				}
 			}
@@ -502,7 +502,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 
 	private void ShowMatchCountStatus(string documentText, string pattern, RegexOptions options)
 	{
-		int currentDocumentMatchCount = FindReplaceText.CountMatches(documentText, pattern, options);
+		int currentDocumentMatchCount = FindReplaceText.CountMatches(documentText, new TextSearchQuery(pattern, options));
 
 		if (SearchCurrentDocument)
 		{
@@ -524,7 +524,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 		int matchCount = 0;
 
 		foreach (TextEditorBase editor in GetOpenTextEditors())
-			matchCount += FindReplaceText.CountMatches(editor.Text, pattern, options);
+			matchCount += FindReplaceText.CountMatches(editor.Text, new TextSearchQuery(pattern, options));
 
 		return matchCount;
 	}

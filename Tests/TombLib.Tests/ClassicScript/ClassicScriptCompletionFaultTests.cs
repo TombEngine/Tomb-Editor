@@ -1,3 +1,4 @@
+using Nickelony.IDEKit.Core.Requests;
 using Nickelony.IDEKit.IntelliSense.Completion;
 using System.Threading.Tasks;
 using System.Windows;
@@ -55,11 +56,11 @@ public class ClassicScriptCompletionFaultTests
 				var decisionTask = WPFTestHelper.InvokeInstanceMethod(
 					editor,
 					"ApplyCompletionDecisionAsync",
-					[typeof(Task<TextCompletionSessionDecision>), typeof(string), typeof(int), typeof(int)],
+					[typeof(Task<TextCompletionSessionDecision>), typeof(string), typeof(int), typeof(RequestHandle)],
 					faultedTask,
 					editor.Text,
 					editor.CaretOffset,
-					0) as Task;
+					RequestHandle.None) as Task;
 
 				Assert.IsNotNull(decisionTask);
 

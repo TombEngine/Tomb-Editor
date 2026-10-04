@@ -290,7 +290,7 @@ public sealed class WorkspaceDocumentManagerTests
 				WorkspaceDocumentConflictResolutionChoice.UseDisk));
 		await fileSystem.ReadStarted.Task;
 		peer.HasPendingEdits = true;
-		pendingRead.SetResult(new WorkspaceFileReadResult("disk", DefaultFormat, initial.OnDiskStamp));
+		pendingRead.SetResult(WorkspaceFileReadResult.FromContent("disk", DefaultFormat, initial.OnDiskStamp));
 
 		WorkspaceDocumentManagerConflictResolutionResult result = await resolution;
 
@@ -712,7 +712,7 @@ public sealed class WorkspaceDocumentManagerTests
 			if (PendingRead is not null)
 				return await PendingRead.WaitAsync(cancellationToken);
 
-			return new WorkspaceFileReadResult(
+			return WorkspaceFileReadResult.FromContent(
 				_content,
 				_fileFormat,
 				new FileStamp(true, _content.Length, DateTime.UnixEpoch, "hash"));
@@ -727,18 +727,9 @@ public sealed class WorkspaceDocumentManagerTests
 			return Task.FromResult(new FileStamp(true, _content.Length, DateTime.UnixEpoch, "hash"));
 		}
 
-		public Task<WorkspaceTemporaryFile> WriteTemporaryAsync(
+		public async Task<WorkspaceFileReplacementResult> WriteFileAsync(
 			string destinationPath,
 			ReadOnlyMemory<byte> content,
-			CancellationToken cancellationToken)
-			=> Task.FromResult(new WorkspaceTemporaryFile(
-				destinationPath + ".temporary",
-				content.Length,
-				"written"));
-
-		public async Task<WorkspaceFileReplacementResult> ReplaceFileAsync(
-			WorkspaceTemporaryFile temporaryFile,
-			string destinationPath,
 			FileStamp expectedStamp,
 			CancellationToken cancellationToken)
 		{
@@ -748,7 +739,7 @@ public sealed class WorkspaceDocumentManagerTests
 
 			return new WorkspaceFileReplacementResult(
 				WorkspaceFileReplacementOutcome.Replaced,
-				new FileStamp(true, temporaryFile.Length, DateTime.UnixEpoch, temporaryFile.ContentHash));
+				new FileStamp(true, content.Length, DateTime.UnixEpoch, "written"));
 		}
 
 		public Task<WorkspaceFileMoveResult> MoveAsync(
@@ -765,9 +756,6 @@ public sealed class WorkspaceDocumentManagerTests
 			string destinationPath,
 			CancellationToken cancellationToken)
 			=> Task.FromResult(new WorkspaceFileMoveResult(WorkspaceFileMoveOutcome.Moved));
-
-		public Task DeleteTemporaryAsync(WorkspaceTemporaryFile temporaryFile)
-			=> Task.CompletedTask;
 
 		public Task<WorkspaceFileDeleteResult>? PendingDelete { get; set; }
 

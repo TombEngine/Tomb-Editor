@@ -65,6 +65,7 @@ public sealed partial class LuaEditor
 							_editor.DefinitionNavigationRequested?.Invoke(location);
 					},
 					continueOnCapturedContext: true,
+					onFailure: null,
 					cancellationToken).ConfigureAwait(true);
 
 				return outcome is RequestOutcome.Completed;

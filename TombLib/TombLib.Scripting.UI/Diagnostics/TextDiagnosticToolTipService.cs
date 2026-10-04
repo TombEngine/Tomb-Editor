@@ -81,12 +81,56 @@ internal sealed class TextDiagnosticToolTipService
 		int hoveredOffset,
 		TextRange? lineFallbackRange)
 	{
-		IReadOnlyList<TextDiagnostic> exactMatches = DiagnosticHitTester.GetDiagnosticsAtOffset(diagnostics, hoveredOffset);
+		IReadOnlyList<TextDiagnostic> exactMatches = SelectDiagnosticsAtOffset(diagnostics, hoveredOffset);
 
 		if (exactMatches.Count > 0 || lineFallbackRange is not { } fallbackRange)
 			return exactMatches;
 
-		return DiagnosticHitTester.GetDiagnosticsForRange(diagnostics, fallbackRange.Offset, fallbackRange.EndOffset);
+		return SelectDiagnosticsForRange(diagnostics, fallbackRange.Offset, fallbackRange.EndOffset);
+	}
+
+	// The host owns these two selection primitives now that the shared DiagnosticHitTester helper is gone:
+	// a diagnostic matches an offset when its span contains it, and a range when the two spans intersect.
+	// Matches are ordered by start offset then end offset.
+	private static IReadOnlyList<TextDiagnostic> SelectDiagnosticsAtOffset(
+		IReadOnlyList<TextDiagnostic> diagnostics,
+		int offset)
+	{
+		List<TextDiagnostic> matches = [];
+		foreach (TextDiagnostic diagnostic in diagnostics)
+		{
+			if (diagnostic.ContainsOffset(offset))
+				matches.Add(diagnostic);
+		}
+
+		return OrderDiagnostics(matches);
+	}
+
+	private static IReadOnlyList<TextDiagnostic> SelectDiagnosticsForRange(
+		IReadOnlyList<TextDiagnostic> diagnostics,
+		int startOffset,
+		int endOffset)
+	{
+		List<TextDiagnostic> matches = [];
+		foreach (TextDiagnostic diagnostic in diagnostics)
+		{
+			if (diagnostic.Intersects(startOffset, endOffset))
+				matches.Add(diagnostic);
+		}
+
+		return OrderDiagnostics(matches);
+	}
+
+	private static IReadOnlyList<TextDiagnostic> OrderDiagnostics(List<TextDiagnostic> matches)
+	{
+		matches.Sort(static (left, right) =>
+		{
+			int byStartOffset = left.StartOffset.CompareTo(right.StartOffset);
+
+			return byStartOffset != 0 ? byStartOffset : left.EndOffset.CompareTo(right.EndOffset);
+		});
+
+		return matches;
 	}
 
 	private static string? BuildCombinedMessage(IReadOnlyList<TextDiagnostic> diagnostics)

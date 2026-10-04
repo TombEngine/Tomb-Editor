@@ -44,7 +44,7 @@ public sealed class TextWorkspaceEditApplier
 		ArgumentNullException.ThrowIfNull(workspaceEdit);
 
 		if (!workspaceEdit.HasChanges)
-			return CreateCompletedResult([], 0, []);
+			return CreateCompletedResult([], []);
 
 		PreparedWorkspaceEdit preparedEdit = Preflight(workspaceEdit, selectionState);
 		if (!preparedEdit.IsValid)
@@ -74,9 +74,7 @@ public sealed class TextWorkspaceEditApplier
 						failure));
 					unknownTargetIds.Add(target.TargetId);
 					AddNotAppliedTargetResults(preparedEdit.Targets, targetResults, targetIndex + 1);
-					return CreatePartialResult(
-						preparedEdit,
-						documentChanges,
+					return CreatePartialResult(documentChanges,
 						targetResults,
 						unknownTargetIds,
 						failure);
@@ -127,9 +125,7 @@ public sealed class TextWorkspaceEditApplier
 						}
 
 						AddNotAppliedTargetResults(preparedEdit.Targets, targetResults, targetIndex + 1);
-						return CreatePartialResult(
-							preparedEdit,
-							documentChanges,
+						return CreatePartialResult(documentChanges,
 							targetResults,
 							unknownTargetIds,
 							new WorkspaceOperationFailure(
@@ -184,19 +180,14 @@ public sealed class TextWorkspaceEditApplier
 						TryGetVersion(target.EditTarget),
 						failure));
 					AddNotAppliedTargetResults(preparedEdit.Targets, targetResults, targetIndex + 1);
-					return CreatePartialResult(
-						preparedEdit,
-						documentChanges,
+					return CreatePartialResult(documentChanges,
 						targetResults,
 						unknownTargetIds,
 						failure);
 				}
 			}
 
-			return CreateCompletedResult(
-				documentChanges,
-				preparedEdit.PreparedOperationCount,
-				targetResults);
+			return CreateCompletedResult(documentChanges, targetResults);
 		});
 	}
 
@@ -291,7 +282,7 @@ public sealed class TextWorkspaceEditApplier
 	{
 		var targets = new List<PreparedTarget>();
 		var targetResults = new List<WorkspaceEditTargetResult>();
-		var diagnostics = new List<TextEditPreparationDiagnostic>();
+		var diagnostics = new List<TextEditPreparationIssue>();
 		WorkspaceOperationFailure? failure = null;
 
 		IEnumerable<IGrouping<string, TextDocumentEdit>> fileGroups = workspaceEdit.DocumentEdits
@@ -349,7 +340,7 @@ public sealed class TextWorkspaceEditApplier
 						fileGroup.SelectMany(documentEdit => documentEdit.TextEdits)));
 				if (!preparation.IsValid)
 				{
-					diagnostics.AddRange(preparation.Diagnostics);
+					diagnostics.AddRange(preparation.Issues);
 					targetResults.Add(new WorkspaceEditTargetResult
 					{
 						TargetId = targetId,
@@ -471,23 +462,19 @@ public sealed class TextWorkspaceEditApplier
 
 	private static WorkspaceEditApplicationResult CreateCompletedResult(
 		IReadOnlyList<WorkspaceDocumentChange> documentChanges,
-		int preparedOperationCount,
 		IReadOnlyList<WorkspaceEditTargetResult> targetResults)
 		=> WorkspaceEditApplicationResult.Completed(
-			preparedOperationCount,
 			targetResults,
 			new WorkspaceEditChangeSet(documentChanges),
 			// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
 			LocalPathComparisonPolicy.CaseInsensitive);
 
 	private static WorkspaceEditApplicationResult CreatePartialResult(
-		PreparedWorkspaceEdit preparedEdit,
 		IReadOnlyList<WorkspaceDocumentChange> documentChanges,
 		IReadOnlyList<WorkspaceEditTargetResult> targetResults,
 		IReadOnlyList<string> unknownTargetIds,
 		WorkspaceOperationFailure failure)
 		=> WorkspaceEditApplicationResult.PartiallyApplied(
-			preparedEdit.PreparedOperationCount,
 			targetResults,
 			unknownTargetIds,
 			failure,
@@ -515,13 +502,13 @@ public sealed class TextWorkspaceEditApplier
 		IReadOnlyList<PreparedTarget> targets,
 		IReadOnlyList<WorkspaceEditTargetResult> targetResults,
 		int preparedOperationCount,
-		IReadOnlyList<TextEditPreparationDiagnostic> diagnostics,
+		IReadOnlyList<TextEditPreparationIssue> diagnostics,
 		WorkspaceOperationFailure? failure)
 	{
 		public IReadOnlyList<PreparedTarget> Targets { get; } = targets;
 		public IReadOnlyList<WorkspaceEditTargetResult> TargetResults { get; } = targetResults;
 		public int PreparedOperationCount { get; } = preparedOperationCount;
-		public IReadOnlyList<TextEditPreparationDiagnostic> Diagnostics { get; } = diagnostics;
+		public IReadOnlyList<TextEditPreparationIssue> Diagnostics { get; } = diagnostics;
 		public WorkspaceOperationFailure? Failure { get; } = failure;
 		public bool IsValid => Failure is null && Diagnostics.Count == 0;
 	}

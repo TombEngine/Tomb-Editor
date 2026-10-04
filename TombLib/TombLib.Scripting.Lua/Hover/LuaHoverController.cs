@@ -76,12 +76,14 @@ public sealed partial class LuaEditor
 				shouldRequestHover = !string.IsNullOrWhiteSpace(_editor.TextArea.GetWordFromOffset(hoverOffset));
 			}
 
-			return new TextHoverEvaluationState(
-				ShouldRequestHover: shouldRequestHover,
-				RequestOffset: shouldRequestHover ? hoverOffset : 0,
-				CanShowHoverContent: canShowToolTip,
-				CanShowDiagnosticFallback: canShowToolTip,
-				DiagnosticInfo: diagnosticInfo);
+			return new TextHoverEvaluationState
+			{
+				ShouldRequestHover = shouldRequestHover,
+				RequestOffset = shouldRequestHover ? hoverOffset : 0,
+				CanShowHoverContent = canShowToolTip,
+				CanShowDiagnosticFallback = canShowToolTip,
+				DiagnosticInfo = diagnosticInfo,
+			};
 		}
 
 		private int? TryResolveRequestOffset(int hoveredOffset)

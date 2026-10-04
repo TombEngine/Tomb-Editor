@@ -1,6 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Editing;
 using Nickelony.IDEKit.Core.Indentation;
+using Nickelony.IDEKit.Core.Requests;
 using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.IntelliSense.Completion;
 using System;
@@ -83,8 +84,8 @@ public sealed partial class LuaEditor
 
 	private async Task RequestCompletionAsyncCore(int offset, char? triggerCharacter)
 	{
-		long requestToken = CompletionController.Requests.BeginRequest();
-		CancellationToken cancellationToken = CompletionController.Requests.CurrentRequestCancellationToken;
+		RequestHandle requestHandle = CompletionController.Requests.BeginRequest();
+		CancellationToken cancellationToken = requestHandle.CancellationToken;
 		int requestDocumentVersion = _editorDocumentVersion;
 		int requestGeneration = SessionGeneration;
 
@@ -108,7 +109,7 @@ public sealed partial class LuaEditor
 					triggerCharacter?.ToString()), cancellationToken)
 				.ConfigureAwait(true);
 
-			if (!IsCompletionRequestCurrent(cancellationToken, requestToken, requestDocumentVersion, requestGeneration))
+			if (!IsCompletionRequestCurrent(cancellationToken, requestHandle, requestDocumentVersion, requestGeneration))
 				return;
 
 			if (items.Count == 0)
@@ -119,7 +120,7 @@ public sealed partial class LuaEditor
 
 			CompletionData[] completionDataItems = CreateCompletionDataItems(items, requestDocumentVersion, requestGeneration);
 
-			if (!IsCompletionRequestCurrent(cancellationToken, requestToken, requestDocumentVersion, requestGeneration))
+			if (!IsCompletionRequestCurrent(cancellationToken, requestHandle, requestDocumentVersion, requestGeneration))
 				return;
 
 			(int startOffset, int endOffset) = GetCompletionWindowOffsets(offset);
@@ -134,10 +135,10 @@ public sealed partial class LuaEditor
 		}
 	}
 
-	private bool IsCompletionRequestCurrent(CancellationToken cancellationToken, long requestToken, int requestDocumentVersion, int requestGeneration)
+	private bool IsCompletionRequestCurrent(CancellationToken cancellationToken, RequestHandle requestHandle, int requestDocumentVersion, int requestGeneration)
 	{
-		return CompletionController.Requests.IsCurrent(requestToken)
-			&& IsAsyncEditorResultCurrent(cancellationToken, requestToken, requestToken, requestDocumentVersion, requestGeneration);
+		return CompletionController.Requests.IsCurrent(requestHandle)
+			&& IsAsyncEditorResultCurrent(cancellationToken, requestHandle.RequestId, requestHandle.RequestId, requestDocumentVersion, requestGeneration);
 	}
 
 	private CompletionData[] CreateCompletionDataItems(IReadOnlyList<TextCompletionItem> items, int requestDocumentVersion, int requestGeneration)
@@ -188,7 +189,6 @@ public sealed partial class LuaEditor
 			currentLineIndentation,
 			IndentationOperations.CreateIndentationUnit(
 				textArea.Options.ConvertTabsToSpaces,
-				textArea.Options.IndentationSize,
 				textArea.Options.IndentationSize)));
 
 		return new CompletionDataInsertionResult(normalizedInsertion.Text, normalizedInsertion.CaretOffset);

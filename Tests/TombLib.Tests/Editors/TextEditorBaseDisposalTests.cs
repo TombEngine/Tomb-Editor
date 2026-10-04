@@ -613,7 +613,14 @@ public class TextEditorBaseDisposalTests
 
 		public void ReinitializeHover()
 			=> InitializeHover(
-				_ => new TextHoverEvaluationState(false, -1, false, false, null),
+				_ => new TextHoverEvaluationState
+				{
+					ShouldRequestHover = false,
+					RequestOffset = -1,
+					CanShowHoverContent = false,
+					CanShowDiagnosticFallback = false,
+					DiagnosticInfo = null,
+				},
 				(_, _) => Task.FromResult<TextHoverInfo?>(null));
 
 		public void ReinitializeDiagnostics()

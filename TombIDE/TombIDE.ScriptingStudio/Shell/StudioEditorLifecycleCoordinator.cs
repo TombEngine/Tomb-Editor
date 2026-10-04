@@ -101,7 +101,7 @@ internal sealed class StudioEditorLifecycleCoordinator : IEditorLifecycleService
 
 	private void TextEditor_KeyDown(object? sender, System.Windows.Input.KeyEventArgs e)
 	{
-		if (_shortcutDispatcher.TryHandleKeyDown(e))
+		if (_shortcutDispatcher.TryHandleKeyDown(e, context: null) != KeyChordDispatchResult.NotHandled)
 			e.Handled = true;
 	}
 }
