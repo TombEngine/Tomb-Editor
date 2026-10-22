@@ -6,8 +6,9 @@ using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.TextEditing;
 using Nickelony.IDEKit.Core.Text;
-using TombLib.Scripting.UI.Editors;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using TombLib.Scripting.UI.Editors;
 
 namespace TombEditor.Tests.ScriptingStudio;
 
@@ -18,7 +19,7 @@ public sealed class EditorSessionTests
 	private static readonly TextFileFormat FileFormat = new(
 		TextEncodingKind.Utf8,
 		false,
-		TextNewlineStyle.Lf);
+		LineTerminatorStyle.Lf);
 
 	[TestMethod]
 	public void TransientSession_ClosesOnlyAcquiredViewAndRestoresPreviousActiveEditor()

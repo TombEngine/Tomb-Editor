@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using TombLib.Scripting.ClassicScript.ContentNodes;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Types;
@@ -17,7 +17,7 @@ public class ClassicScriptNodesProviderTests
 		var provider = CreateProvider();
 		const string content = "[Options]\r\nName = Caves ; comment\r\n#include \"strings.txt\"\r\n#define SECRET_FLAG ENABLED\r\n[Level]\r\n";
 
-		IReadOnlyList<TextDocumentSymbol> nodes = provider.GetSymbols(new TextDocumentSymbolRequest(content, string.Empty));
+		IReadOnlyList<DocumentSymbol> nodes = provider.GetDocumentSymbols(new DocumentSymbolRequest("test", content, string.Empty));
 
 		Assert.AreEqual(4, nodes.Count);
 		Assert.AreEqual("Sections", nodes[0].Name);
@@ -43,7 +43,7 @@ public class ClassicScriptNodesProviderTests
 		var provider = CreateProvider();
 		const string content = "[Options]\r\nName = Caves\r\n#include \"scripts.dat\"\r\n#define SECRET_FLAG ENABLED\r\n";
 
-		IReadOnlyList<TextDocumentSymbol> nodes = provider.GetSymbols(new TextDocumentSymbolRequest(content, "script"));
+		IReadOnlyList<DocumentSymbol> nodes = provider.GetDocumentSymbols(new DocumentSymbolRequest("test", content, "script"));
 
 		Assert.AreEqual(1, nodes.Count);
 		Assert.AreEqual("Includes", nodes[0].Name);

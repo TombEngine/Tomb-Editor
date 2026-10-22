@@ -4,8 +4,9 @@ using System;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombIDE.Shared.Messaging.Scripting;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
 using TombLib.WPF.Services.Abstract;
-using Nickelony.IDEKit.Workspace.Documents.FileSystem;
 
 namespace TombIDE.ScriptingStudio.Controls;
 
@@ -16,11 +17,11 @@ namespace TombIDE.ScriptingStudio.Controls;
 /// </summary>
 internal sealed class EditorDocumentControllerFactory : IEditorDocumentControllerFactory
 {
-	private readonly IWorkspaceDocumentManager _documentManager;
+	private readonly IWorkspaceViewCoordinator _documentManager;
 	private readonly IWorkspaceFileSystem _workspaceFileSystem;
 
 	public EditorDocumentControllerFactory(
-		IWorkspaceDocumentManager documentManager,
+		IWorkspaceViewCoordinator documentManager,
 		IWorkspaceFileSystem workspaceFileSystem)
 	{
 		_documentManager = documentManager ?? throw new ArgumentNullException(nameof(documentManager));

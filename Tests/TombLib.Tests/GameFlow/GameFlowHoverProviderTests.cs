@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
 using System;
 using System.Linq;
 using TombLib.Scripting.GameFlowScript;
@@ -46,7 +46,7 @@ public class GameFlowHoverProviderTests
 		string text = $"LEVEL: {symbol}";
 		int offset = text.IndexOf(symbol, StringComparison.Ordinal) + symbol.Length / 2;
 
-		TextHoverInfo? hoverInfo = hoverProvider.GetHoverInfo(new TextHoverRequest(text, offset));
+		HoverInformation? hoverInfo = hoverProvider.GetHoverInfo(new HoverRequest("test", text, offset));
 
 		Assert.IsNotNull(hoverInfo);
 		Assert.AreEqual(new GameFlowObjectDiscriminator(expectedIdentifier), hoverInfo.DefinitionDiscriminator);

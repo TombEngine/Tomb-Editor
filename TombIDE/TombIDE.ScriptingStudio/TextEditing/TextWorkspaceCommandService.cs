@@ -1,10 +1,14 @@
 #nullable enable
 
-using Nickelony.LanguageServer.Abstractions;
+using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.AvalonEdit.Editing;
 using Nickelony.IDEKit.Core.Editing;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace.Editing;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.IDEKit.LanguageFeatures.Formatting;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.IDEKit.Workspace.Replacement;
+using Nickelony.LanguageServer.Abstractions;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,16 +17,19 @@ using TombLib.Scripting.UI.Editing;
 
 namespace TombIDE.ScriptingStudio.TextEditing;
 
-internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier workspaceEditApplier, ILanguageServerRenameProvider? editProvider = null)
+internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier workspaceEditApplier, IRenameProvider? editProvider = null)
 {
-	private readonly ILanguageServerRenameProvider? _editProvider = editProvider;
+	private readonly IRenameProvider? _editProvider = editProvider;
 	private readonly TextWorkspaceEditApplier _workspaceEditApplier = workspaceEditApplier ?? throw new ArgumentNullException(nameof(workspaceEditApplier));
 
-	public bool SupportsRename => _editProvider?.SupportsRename == true;
+	// A language-server provider reports whether its server renames; any other rename provider is taken to support it.
+	public bool SupportsRename => _editProvider is ILanguageServerCapabilitiesSource capabilitiesSource
+		? capabilitiesSource.Capabilities.SupportsRename
+		: _editProvider is not null;
 
 	public async Task<TextWorkspaceCommandResult> FormatDocumentAsync(
 		TextEditorBase editor,
-		ILanguageServerFormattingProvider formattingProvider,
+		IFormattingProvider formattingProvider,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(editor);
@@ -30,22 +37,23 @@ internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier works
 
 		try
 		{
-			TextWorkspaceEdit? workspaceEdit = await formattingProvider
-				.FormatDocumentAsync(CreateFormatRequest(editor), cancellationToken)
+			WorkspaceEdit? workspaceEdit = await formattingProvider
+				.GetFormattingEditsAsync(CreateFormatRequest(editor), cancellationToken)
 				.ConfigureAwait(true);
 
 			if (workspaceEdit is null || !workspaceEdit.HasChanges)
 				return TextWorkspaceCommandResult.NoChanges;
 
 			TextWorkspaceEditSelectionState selectionState = TextWorkspaceEditSelectionState.Capture(editor, editor.FilePath);
-			WorkspaceEditApplicationResult result = _workspaceEditApplier.Apply(workspaceEdit, selectionState);
+			DocumentReplacementResult result = _workspaceEditApplier.Apply(workspaceEdit, selectionState);
 
 			return result.Outcome switch
 			{
-				WorkspaceEditApplicationOutcome.Completed when result.ChangeSet.HasChanges => TextWorkspaceCommandResult.Applied(result),
-				WorkspaceEditApplicationOutcome.Completed => TextWorkspaceCommandResult.NoChanges,
-				WorkspaceEditApplicationOutcome.ValidationFailed => TextWorkspaceCommandResult.ValidationFailed(result),
-				WorkspaceEditApplicationOutcome.PartiallyApplied => TextWorkspaceCommandResult.PartiallyApplied(result),
+				DocumentReplacementOutcome.Completed when result.ChangeSet.HasChanges => TextWorkspaceCommandResult.Applied(result),
+				DocumentReplacementOutcome.Completed => TextWorkspaceCommandResult.NoChanges,
+				DocumentReplacementOutcome.ValidationFailed => TextWorkspaceCommandResult.ValidationFailed(result),
+				DocumentReplacementOutcome.PartiallyApplied => TextWorkspaceCommandResult.PartiallyApplied(result),
+				DocumentReplacementOutcome.Canceled => TextWorkspaceCommandResult.Cancelled,
 				_ => throw new InvalidOperationException($"Unknown workspace edit status: {result.Outcome}.")
 			};
 		}
@@ -69,21 +77,22 @@ internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier works
 
 		try
 		{
-			TextWorkspaceEdit? workspaceEdit = await _editProvider
-				.RenameSymbolAsync(new TextRenameRequest(editor.FilePath, editor.Text, new TextPosition(line, column), newName), cancellationToken)
+			WorkspaceEdit? workspaceEdit = await _editProvider
+				.GetRenameEditsAsync(new RenameRequest(editor.LanguageDocumentId, editor.Text, GetOffset(editor, line, column), newName), cancellationToken)
 				.ConfigureAwait(true);
 
 			if (workspaceEdit is null || !workspaceEdit.HasChanges)
 				return TextWorkspaceCommandResult.NoChanges;
 
-			WorkspaceEditApplicationResult result = _workspaceEditApplier.Apply(workspaceEdit);
+			DocumentReplacementResult result = _workspaceEditApplier.Apply(workspaceEdit);
 
 			return result.Outcome switch
 			{
-				WorkspaceEditApplicationOutcome.Completed when result.ChangeSet.HasChanges => TextWorkspaceCommandResult.Applied(result),
-				WorkspaceEditApplicationOutcome.Completed => TextWorkspaceCommandResult.NoChanges,
-				WorkspaceEditApplicationOutcome.ValidationFailed => TextWorkspaceCommandResult.ValidationFailed(result),
-				WorkspaceEditApplicationOutcome.PartiallyApplied => TextWorkspaceCommandResult.PartiallyApplied(result),
+				DocumentReplacementOutcome.Completed when result.ChangeSet.HasChanges => TextWorkspaceCommandResult.Applied(result),
+				DocumentReplacementOutcome.Completed => TextWorkspaceCommandResult.NoChanges,
+				DocumentReplacementOutcome.ValidationFailed => TextWorkspaceCommandResult.ValidationFailed(result),
+				DocumentReplacementOutcome.PartiallyApplied => TextWorkspaceCommandResult.PartiallyApplied(result),
+				DocumentReplacementOutcome.Canceled => TextWorkspaceCommandResult.Cancelled,
 				_ => throw new InvalidOperationException($"Unknown workspace edit status: {result.Outcome}.")
 			};
 		}
@@ -93,15 +102,22 @@ internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier works
 		}
 	}
 
-	private static TextFormatRequest CreateFormatRequest(TextEditorBase editor)
+	// The zero-based line and column are clamped to the document, so a stale position addresses its nearest offset instead of throwing.
+	private static int GetOffset(TextEditorBase editor, int line, int column)
+	{
+		DocumentLine documentLine = editor.Document.GetLineByNumber(Math.Clamp(line + 1, 1, editor.Document.LineCount));
+		return documentLine.Offset + Math.Clamp(column, 0, documentLine.Length);
+	}
+
+	private static FormattingRequest CreateFormatRequest(TextEditorBase editor)
 	{
 		int tabSize = editor.Options.IndentationSize > 0
 			? editor.Options.IndentationSize
 			: 4;
 
-		return new TextFormatRequest(
-			editor.FilePath,
+		return new FormattingRequest(
+			editor.LanguageDocumentId,
 			editor.Text,
-			new TextFormattingOptions(tabSize, editor.Options.ConvertTabsToSpaces));
+			new FormattingOptions(tabSize, editor.Options.ConvertTabsToSpaces));
 	}
 }

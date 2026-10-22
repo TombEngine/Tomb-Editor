@@ -38,7 +38,7 @@ public abstract partial class TextEditorBase
 		}
 
 		_unsavedChangesTracker.SetBaseline(Content);
-		_bookmarkCoordinator.RestoreBookmarks(_bookmarkStore, FilePath);
+		_bookmarkCoordinator.RestoreFrom(_bookmarkStore, FilePath);
 	}
 
 	/// <summary>
@@ -60,7 +60,7 @@ public abstract partial class TextEditorBase
 		}
 
 		_unsavedChangesTracker.SetBaseline(Content);
-		_bookmarkCoordinator.RestoreBookmarks(_bookmarkStore, FilePath);
+		_bookmarkCoordinator.RestoreFrom(_bookmarkStore, FilePath);
 	}
 
 	/// <summary>
@@ -81,7 +81,7 @@ public abstract partial class TextEditorBase
 		}
 
 		_unsavedChangesTracker.SetBaseline(content);
-		_bookmarkCoordinator.RestoreBookmarks(_bookmarkStore, FilePath);
+		_bookmarkCoordinator.RestoreFrom(_bookmarkStore, FilePath);
 	}
 
 	private IDisposable BeginLoadResetScope()
@@ -126,7 +126,7 @@ public abstract partial class TextEditorBase
 	}
 
 	internal void SaveBookmarks()
-		=> _bookmarkCoordinator.SaveBookmarks(_bookmarkStore, FilePath);
+		=> _bookmarkCoordinator.SaveTo(_bookmarkStore, FilePath);
 
 	#endregion File I/O
 

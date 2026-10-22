@@ -1,4 +1,5 @@
-using Nickelony.IDEKit.AvalonEdit.TextMate.Highlighting;
+using Nickelony.IDEKit.AvalonEdit.TextMate;
+using Nickelony.IDEKit.TextMate;
 using System;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.Lua.Resources;

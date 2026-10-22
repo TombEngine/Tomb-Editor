@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System.Collections.Generic;
 
 namespace TombLib.Scripting.TRX.Completion;
@@ -8,7 +8,7 @@ namespace TombLib.Scripting.TRX.Completion;
 /// </summary>
 public sealed class CompletionDataBuilder
 {
-	private readonly List<TextCompletionItem> _data = new();
+	private readonly List<CompletionItem> _data = new();
 	private readonly HashSet<string> _addedTexts = new();
 
 	/// <summary>
@@ -18,16 +18,16 @@ public sealed class CompletionDataBuilder
 	/// <param name="kind">The completion item kind.</param>
 	/// <param name="description">The optional completion item description.</param>
 	/// <returns>True if the item was added; otherwise false if a duplicate was rejected.</returns>
-	public bool TryAdd(string text, TextCompletionItemKind? kind = null, string? description = null)
+	public bool TryAdd(string text, CompletionItemKind? kind = null, string? description = null)
 	{
 		if (!_addedTexts.Add(text))
 			return false;
 
-		_data.Add(new TextCompletionItem(text)
+		_data.Add(new CompletionItem(text)
 		{
 			InsertText = text,
 			Documentation = description,
-			Kind = kind ?? TextCompletionItemKind.Generic
+			Kind = kind ?? CompletionItemKind.Generic
 		});
 		return true;
 	}
@@ -36,5 +36,5 @@ public sealed class CompletionDataBuilder
 	/// Builds the collected completion items.
 	/// </summary>
 	/// <returns>The collected completion items.</returns>
-	public IReadOnlyList<TextCompletionItem> Build() => _data;
+	public IReadOnlyList<CompletionItem> Build() => _data;
 }

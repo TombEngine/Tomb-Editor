@@ -3,9 +3,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using ICSharpCode.AvalonEdit.CodeCompletion;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
 using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.IntelliSense.Completion;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.Core.Scanning;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Highlighting;
 	using TombLib.Scripting.UI.Bases;
@@ -43,11 +45,11 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 		_completionCoordinator = languageServices.CreateCompletionCoordinator();
 
 		InitializeDefinitionNavigation(TryNavigateDefinition);
-		InitializeHover(BuildStandardHoverRequestState, RequestHover);
+		InitializeHover(BuildStandardHoverDecision, _languageServices.HoverProvider);
 
 		InitializeDiagnostics(_languageServices.CreateErrorDetector(EngineVersion));
 
-		CommentSyntax = new CommentSyntax("//", null, StringLiteralStyle.DoubleQuoted);
+		CommentSyntax = new CommentSyntax("//", null, StringLiteralStyles.DoubleQuoted);
 	}
 
 	// Event handlers
@@ -57,8 +59,12 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 	{
 		if (TryHandleCtrlSpaceCompletion(
 			e,
-			() => CompletionController.ApplyDecision(
-				_completionCoordinator.GetCtrlSpaceDecision(Document, CaretOffset, CompletionController.ActiveWindow is not null))))
+			() => _ = CompletionController.RequestAsync(cancellationToken => _completionCoordinator.GetCtrlSpaceDirectiveAsync(
+				LanguageDocumentId,
+				Document,
+				CaretOffset,
+				CompletionController.WindowPresenter.IsWindowOpen,
+				cancellationToken))))
 		{
 			return;
 		}
@@ -83,14 +89,22 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 	protected override void OnLanguageTextEntered(TextCompositionEventArgs e)
 	{
 		if (IntelliSenseEnabled && CompletionEnabled)
-			CompletionController.ApplyDecision(
-				_completionCoordinator.GetTextEnteredDecision(Document, CaretOffset, e.Text, CompletionController.ActiveWindow is not null));
+		{
+			string inputText = e.Text;
+			_ = CompletionController.RequestAsync(cancellationToken => _completionCoordinator.GetTextEnteredDirectiveAsync(
+				LanguageDocumentId,
+				Document,
+				CaretOffset,
+				inputText,
+				CompletionController.WindowPresenter.IsWindowOpen,
+				cancellationToken));
+		}
 
 		HandleBracketAutospacing();
 	}
 
 	/// <inheritdoc/>
-	protected override ICompletionData CreateCompletionData(TextCompletionItem item)
+	protected override ICompletionData CreateCompletionData(CompletionItem item)
 		=> new CompletionData(item, TRXCompletionIconProvider.GetImage);
 
 	// Text manipulation helpers
@@ -141,15 +155,9 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 	}
 
 	private Task<bool> TryNavigateDefinition(int offset, CancellationToken cancellationToken)
-	{
-		// The definition provider is synchronous; the token is honored before the request starts.
-		cancellationToken.ThrowIfCancellationRequested();
-
-		return Task.FromResult(
-			TryGoToDefinition(_languageServices.DefinitionProvider, _languageServices.HoverProvider, offset));
-	}
+		=> TryGoToDefinitionAsync(_languageServices.DefinitionProvider, _languageServices.HoverProvider, offset, cancellationToken);
 
 	/// <inheritdoc/>
-	public void GoToObject(string objectName, TextDefinitionDiscriminator? identifyingObject = null)
-		=> GoToDefinition(_languageServices.DefinitionProvider, objectName, identifyingObject);
+	public void GoToObject(string objectName, DefinitionDiscriminator? identifyingObject = null)
+		=> _ = GoToDefinitionAsync(_languageServices.DefinitionProvider, objectName, identifyingObject);
 }

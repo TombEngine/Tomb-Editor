@@ -51,7 +51,7 @@ public class ClassicScriptCompilerProcessTests
 		Assert.IsTrue(runner.RunCalled);
 		Assert.IsNotNull(runner.LastRequest);
 		Assert.AreEqual(directories.Paths.NGCExecutable, runner.LastRequest.FileName);
-		Assert.AreEqual("\"" + Path.Combine(directories.Paths.VGEScriptDirectory, "Script.txt") + "\" -Log -NoMsgBox -NoWait -Concise", runner.LastRequest.Arguments);
+		Assert.AreEqual("\"" + Path.Combine(directories.Paths.VGEScriptDirectory, "Script.txt") + "\" -Log -NoMsgBox -NoWait -Concise", runner.LastRequest.RawArguments);
 		Assert.AreEqual("script data", File.ReadAllText(Path.Combine(directories.OutputDirectory, "Script.dat")));
 		Assert.AreEqual("english data", File.ReadAllText(Path.Combine(directories.OutputDirectory, "English.dat")));
 	}
@@ -189,7 +189,7 @@ public class ClassicScriptCompilerProcessTests
 		Assert.IsNotNull(runner.LastRequest);
 		Assert.AreEqual(directories.Paths.DOSBoxExecutable, runner.LastRequest.FileName);
 		Assert.AreEqual(directories.Paths.DOSDirectory, runner.LastRequest.WorkingDirectory);
-		StringAssert.Contains(runner.LastRequest.Arguments, directories.Paths.TR4ScriptCompilerDirectory);
+		StringAssert.Contains(runner.LastRequest.RawArguments, directories.Paths.TR4ScriptCompilerDirectory);
 		Assert.AreEqual("script data", File.ReadAllText(Path.Combine(directories.OutputDirectory, "Script.dat")));
 		Assert.AreEqual("english data", File.ReadAllText(Path.Combine(directories.OutputDirectory, "English.dat")));
 	}

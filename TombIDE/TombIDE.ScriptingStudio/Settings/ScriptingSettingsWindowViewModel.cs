@@ -3,6 +3,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ICSharpCode.AvalonEdit.Rendering;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -704,7 +706,18 @@ public sealed class ScriptingSettingsPageViewModel : ObservableObject
 	private static SemanticToken CreateLuaPreviewToken(int lineIndex, string tokenText, string tokenType, int occurrence, params string[] modifiers)
 	{
 		int characterIndex = GetOccurrenceIndex(LuaPreviewLines[lineIndex], tokenText, occurrence);
-		return new SemanticToken(lineIndex, characterIndex, tokenText.Length, tokenType, modifiers);
+		return new SemanticToken(new TextRange(GetLineStartOffset(lineIndex) + characterIndex, tokenText.Length), tokenType, modifiers);
+	}
+
+	// A token addresses document offsets, so the line start counts the terminators of the preview text, whatever they are.
+	private static int GetLineStartOffset(int lineIndex)
+	{
+		int offset = 0;
+
+		for (int i = 0; i < lineIndex; i++)
+			offset = LuaPreviewText.IndexOf('\n', offset) + 1;
+
+		return offset;
 	}
 
 	private static int GetOccurrenceIndex(string line, string tokenText, int occurrence)

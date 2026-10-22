@@ -1,21 +1,24 @@
+using Nickelony.IDEKit.Core.Comments;
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.Core.Scanning;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
-using Nickelony.IDEKit.Core.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.ClassicScript.Commands;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Syntaxes;
-using Nickelony.IDEKit.Core.Comments;
 
 namespace TombLib.Scripting.ClassicScript.Diagnostics;
 
 /// <summary>
 /// Detects errors in ClassicScript document content.
 /// </summary>
-public sealed class ErrorDetector : ITextDiagnosticsProvider
+public sealed class ErrorDetector : IDiagnosticsProvider
 {
 	private readonly IClassicScriptLineService _lineService;
 	private readonly IClassicScriptCommandService _commandService;
@@ -40,19 +43,26 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 
 	// Public methods
 
+	/// <inheritdoc/>
+	public Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(DiagnosticsRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetDiagnostics(request));
+	}
+
 	/// <summary>
 	/// Gets the diagnostics for the given request.
 	/// </summary>
 	/// <param name="request">The diagnostics request.</param>
 	/// <returns>The diagnostics describing the detected errors.</returns>
-	public IReadOnlyList<TextDiagnostic> GetDiagnostics(TextDiagnosticsRequest request)
+	public IReadOnlyList<Diagnostic> GetDiagnostics(DiagnosticsRequest request)
 		=> DetectErrorLines(new StringTextSnapshot(request.DocumentText));
 
 	// Error line finding
 
-	private List<TextDiagnostic> DetectErrorLines(ITextSnapshot source)
+	private List<Diagnostic> DetectErrorLines(ITextSnapshot source)
 	{
-		var errorLines = new List<TextDiagnostic>();
+		var errorLines = new List<Diagnostic>();
 
 		bool commandSectionCheckRequired = _commandService.DocumentContainsSections(source);
 
@@ -63,7 +73,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 			if (_lineService.IsEmptyOrComments(processedLineText))
 				continue;
 
-			TextDiagnostic? error = FindErrorsInLine(source, processedLine, processedLineText, commandSectionCheckRequired);
+			Diagnostic? error = FindErrorsInLine(source, processedLine, processedLineText, commandSectionCheckRequired);
 
 			if (error is not null)
 				errorLines.Add(error);
@@ -72,7 +82,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		return errorLines;
 	}
 
-	private TextDiagnostic? FindErrorsInLine(ITextSnapshot source, ITextLine line, string lineText, bool commandSectionCheckRequired)
+	private Diagnostic? FindErrorsInLine(ITextSnapshot source, ITextLine line, string lineText, bool commandSectionCheckRequired)
 	{
 		if (_lineService.IsSectionHeaderLine(lineText))
 		{
@@ -89,7 +99,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		}
 	}
 
-	private TextDiagnostic? FindErrorsInSectionHeaderLine(ITextSnapshot source, ITextLine line, string lineText)
+	private Diagnostic? FindErrorsInSectionHeaderLine(ITextSnapshot source, ITextLine line, string lineText)
 	{
 		if (!IsValidSectionName(lineText))
 		{
@@ -100,7 +110,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		return null;
 	}
 
-	private TextDiagnostic? FindErrorsInNGStringLine(ITextSnapshot source, ITextLine line, string lineText)
+	private Diagnostic? FindErrorsInNGStringLine(ITextSnapshot source, ITextLine line, string lineText)
 	{
 		if (!IsNGStringLineWellFormatted(lineText))
 		{
@@ -112,7 +122,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		return null;
 	}
 
-	private TextDiagnostic? FindErrorsInCommandLine(ITextSnapshot source, ITextLine line, string lineText, bool commandSectionCheckRequired)
+	private Diagnostic? FindErrorsInCommandLine(ITextSnapshot source, ITextLine line, string lineText, bool commandSectionCheckRequired)
 	{
 		string? commandKey = _commandService.GetCommandKey(source, line.Offset);
 
@@ -152,7 +162,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		return null;
 	}
 
-	private TextDiagnostic? CreateArgumentDiagnostic(ITextSnapshot source, ITextLine line, string lineText, string message)
+	private Diagnostic? CreateArgumentDiagnostic(ITextSnapshot source, ITextLine line, string lineText, string message)
 	{
 		string errorSegmentText = Regex.Match(_lineService.RemoveComments(lineText), @"=\s*(\b.*)").Groups[1].Value;
 
@@ -162,7 +172,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		return CreateDiagnostic(source, line, message, errorSegmentText);
 	}
 
-	private static TextDiagnostic CreateDiagnostic(ITextSnapshot source, ITextLine line, string message, string errorSegmentText)
+	private static Diagnostic CreateDiagnostic(ITextSnapshot source, ITextLine line, string message, string errorSegmentText)
 	{
 		string lineText = source.GetText(line.Offset, line.Length);
 		string segmentText = string.IsNullOrWhiteSpace(errorSegmentText)
@@ -183,7 +193,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 			}
 		}
 
-		return new TextDiagnostic(TextDiagnosticSeverity.Error, message, startOffset, endOffset);
+		return new Diagnostic(DiagnosticSeverity.Error, message, TextRange.FromBounds(startOffset, endOffset));
 	}
 
 	// Error detection methods
@@ -266,12 +276,12 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 			ITextLine nextLine = source.GetLineByNumber(i);
 			nextLineText = _lineService.EscapeComments(source.GetText(nextLine.Offset, nextLine.Length));
 
-			if ((nextLineText.Contains('>') && !ContinuationOperations.EndsWithContinuationMarker(nextLineText, new CommentSyntax(";", null, StringLiteralStyle.None), '>')) || nextLineText.Count(c => c == '>') > 1)
+			if ((nextLineText.Contains('>') && !ContinuationMarkerProbe.EndsWithContinuationMarker(nextLineText, new CommentSyntax(";", null, StringLiteralStyles.None), '>')) || nextLineText.Count(c => c == '>') > 1)
 				return true;
 
 			i++;
 		}
-		while (ContinuationOperations.EndsWithContinuationMarker(nextLineText, new CommentSyntax(";", null, StringLiteralStyle.None), '>'));
+		while (ContinuationMarkerProbe.EndsWithContinuationMarker(nextLineText, new CommentSyntax(";", null, StringLiteralStyles.None), '>'));
 
 		return false;
 	}

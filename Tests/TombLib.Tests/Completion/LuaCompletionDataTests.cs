@@ -1,6 +1,6 @@
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System.Reflection;
 using TombLib.Scripting.UI.Completion;
 
@@ -16,7 +16,7 @@ public class LuaCompletionDataTests
 			new TextDocument("abcdef"),
 			fallbackOffset: 1,
 			fallbackLength: 2,
-			new TextCompletionTextEdit(
+			new CompletionTextEdit(
 				new TextRange(2, 1),
 				new TextRange(2, 3)),
 			useReplaceRange: false);
@@ -32,7 +32,7 @@ public class LuaCompletionDataTests
 			new TextDocument("abcdef"),
 			fallbackOffset: 1,
 			fallbackLength: 2,
-			new TextCompletionTextEdit(
+			new CompletionTextEdit(
 				new TextRange(2, 1),
 				new TextRange(2, 3)),
 			useReplaceRange: true);
@@ -48,7 +48,7 @@ public class LuaCompletionDataTests
 			new TextDocument("abc"),
 			fallbackOffset: 1,
 			fallbackLength: 2,
-			new TextCompletionTextEdit(
+			new CompletionTextEdit(
 				new TextRange(4, 1)),
 			useReplaceRange: false);
 
@@ -59,14 +59,14 @@ public class LuaCompletionDataTests
 	private static (int Offset, int Length) InvokeResolveCompletionSegment(TextDocument document,
 		int fallbackOffset,
 		int fallbackLength,
-		TextCompletionTextEdit? textEdit,
+		CompletionTextEdit? textEdit,
 		bool useReplaceRange)
 	{
 		MethodInfo method = typeof(CompletionData).GetMethod(
 			"ResolveCompletionSegment",
 			BindingFlags.NonPublic | BindingFlags.Static,
 			binder: null,
-			[typeof(TextDocument), typeof(int), typeof(int), typeof(TextCompletionTextEdit?), typeof(bool)],
+			[typeof(TextDocument), typeof(int), typeof(int), typeof(CompletionTextEdit?), typeof(bool)],
 			modifiers: null)
 			?? throw new InvalidOperationException("Private static method 'ResolveCompletionSegment' was not found.");
 

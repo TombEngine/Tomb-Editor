@@ -1,7 +1,9 @@
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.LanguageServer.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace TombLib.Scripting.Lua.ContentNodes;
 
@@ -10,10 +12,8 @@ namespace TombLib.Scripting.Lua.ContentNodes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The outline surface is synchronous while the language-server request is asynchronous, so
-/// <see cref="GetSymbols"/> waits on the request synchronously. The outline refresh runs on a worker
-/// thread and the language-server provider bounds the request with its own timeout, so the wait cannot
-/// block the UI thread. The adapter instance is bound to one document path and is created per document.
+/// The language-server provider bounds the request with its own timeout. The adapter instance is bound to one document
+/// path and is created per document.
 /// </para>
 /// <para>
 /// The filter text narrows the returned tree by name (case-insensitive containment); a matching
@@ -22,12 +22,12 @@ namespace TombLib.Scripting.Lua.ContentNodes;
 /// so a transient failure does not blank the outline.
 /// </para>
 /// </remarks>
-public sealed class LuaDocumentSymbolsProvider : ITextDocumentSymbolProvider
+public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 {
-	private readonly ILanguageServerIntelliSenseProvider _intelliSenseProvider;
+	private readonly ILanguageServerFeatureProvider _intelliSenseProvider;
 	private readonly string _filePath;
 
-	private IReadOnlyList<TextDocumentSymbol> _lastSymbols = [];
+	private IReadOnlyList<DocumentSymbol> _lastSymbols = [];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LuaDocumentSymbolsProvider"/> class.
@@ -38,7 +38,7 @@ public sealed class LuaDocumentSymbolsProvider : ITextDocumentSymbolProvider
 	/// <paramref name="intelliSenseProvider"/> or <paramref name="filePath"/> is <see langword="null"/>.
 	/// </exception>
 	/// <exception cref="ArgumentException"><paramref name="filePath"/> is empty or whitespace-only.</exception>
-	public LuaDocumentSymbolsProvider(ILanguageServerIntelliSenseProvider intelliSenseProvider, string filePath)
+	public LuaDocumentSymbolsProvider(ILanguageServerFeatureProvider intelliSenseProvider, string filePath)
 	{
 		_intelliSenseProvider = intelliSenseProvider ?? throw new ArgumentNullException(nameof(intelliSenseProvider));
 		ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -47,18 +47,22 @@ public sealed class LuaDocumentSymbolsProvider : ITextDocumentSymbolProvider
 	}
 
 	/// <inheritdoc/>
-	public IReadOnlyList<TextDocumentSymbol> GetSymbols(TextDocumentSymbolRequest request)
+	public async Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		IReadOnlyList<TextDocumentSymbol> symbols;
+		IReadOnlyList<DocumentSymbol> symbols;
 
 		try
 		{
-			symbols = _intelliSenseProvider
-				.GetDocumentSymbolsAsync(_filePath, request.DocumentText, CancellationToken.None)
-				.GetAwaiter()
-				.GetResult();
+			// The server sees the bound document path; the filter is applied here, because the server has no filter.
+			symbols = await _intelliSenseProvider
+				.GetDocumentSymbolsAsync(new DocumentSymbolRequest(_filePath, request.DocumentText, string.Empty), cancellationToken)
+				.ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
 		}
 		catch (Exception)
 		{
@@ -74,13 +78,13 @@ public sealed class LuaDocumentSymbolsProvider : ITextDocumentSymbolProvider
 			: FilterSymbols(symbols, request.FilterText);
 	}
 
-	private static IReadOnlyList<TextDocumentSymbol> FilterSymbols(IReadOnlyList<TextDocumentSymbol> symbols, string filterText)
+	private static IReadOnlyList<DocumentSymbol> FilterSymbols(IReadOnlyList<DocumentSymbol> symbols, string filterText)
 	{
-		var result = new List<TextDocumentSymbol>(symbols.Count);
+		var result = new List<DocumentSymbol>(symbols.Count);
 
-		foreach (TextDocumentSymbol symbol in symbols)
+		foreach (DocumentSymbol symbol in symbols)
 		{
-			TextDocumentSymbol? filtered = FilterSymbol(symbol, filterText);
+			DocumentSymbol? filtered = FilterSymbol(symbol, filterText);
 
 			if (filtered is not null)
 				result.Add(filtered);
@@ -89,13 +93,13 @@ public sealed class LuaDocumentSymbolsProvider : ITextDocumentSymbolProvider
 		return result;
 	}
 
-	private static TextDocumentSymbol? FilterSymbol(TextDocumentSymbol symbol, string filterText)
+	private static DocumentSymbol? FilterSymbol(DocumentSymbol symbol, string filterText)
 	{
-		var matchingChildren = new List<TextDocumentSymbol>(symbol.Children.Count);
+		var matchingChildren = new List<DocumentSymbol>(symbol.Children.Count);
 
-		foreach (TextDocumentSymbol child in symbol.Children)
+		foreach (DocumentSymbol child in symbol.Children)
 		{
-			TextDocumentSymbol? filteredChild = FilterSymbol(child, filterText);
+			DocumentSymbol? filteredChild = FilterSymbol(child, filterText);
 
 			if (filteredChild is not null)
 				matchingChildren.Add(filteredChild);
@@ -106,7 +110,7 @@ public sealed class LuaDocumentSymbolsProvider : ITextDocumentSymbolProvider
 		if (!symbol.Name.Contains(filterText, StringComparison.OrdinalIgnoreCase) && matchingChildren.Count == 0)
 			return null;
 
-		return new TextDocumentSymbol(symbol.Name, symbol.Kind, symbol.Range, symbol.SelectionRange)
+		return new DocumentSymbol(symbol.Name, symbol.Kind, symbol.Range, symbol.SelectionRange)
 		{
 			Detail = symbol.Detail,
 			Data = symbol.Data,

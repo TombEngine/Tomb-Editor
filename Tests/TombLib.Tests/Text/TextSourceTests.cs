@@ -1,5 +1,5 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Documents;
+using Nickelony.IDEKit.AvalonEdit.Text;
 using Nickelony.IDEKit.Core.Text;
 
 namespace TombLib.Tests.Text;
@@ -471,7 +471,7 @@ public class TextSourceTests
     {
         var source = new StringTextSnapshot("text", @"C:\path\to\file.txt");
 
-        Assert.AreEqual(@"C:\path\to\file.txt", source.FileName);
+        Assert.AreEqual(@"C:\path\to\file.txt", source.DocumentId);
     }
 
     [TestMethod]
@@ -479,7 +479,7 @@ public class TextSourceTests
     {
         var source = new StringTextSnapshot("text");
 
-        Assert.IsNull(source.FileName);
+        Assert.IsNull(source.DocumentId);
     }
 
     [TestMethod]
@@ -489,7 +489,7 @@ public class TextSourceTests
         document.FileName = @"C:\path\to\file.txt";
         var source = new TextDocumentSnapshot(document);
 
-        Assert.AreEqual(@"C:\path\to\file.txt", source.FileName);
+        Assert.AreEqual(@"C:\path\to\file.txt", source.DocumentId);
     }
 
     // ---------------------------------------------------------------------------

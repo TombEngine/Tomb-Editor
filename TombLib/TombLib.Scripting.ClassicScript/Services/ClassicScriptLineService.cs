@@ -2,6 +2,7 @@ using System;
 using System.Text.RegularExpressions;
 using Nickelony.IDEKit.Core.Comments;
 using Nickelony.IDEKit.Core.Identifiers;
+using Nickelony.IDEKit.Core.Scanning;
 using Nickelony.IDEKit.Core.Text;
 using TombLib.Scripting.ClassicScript.Types;
 
@@ -27,7 +28,7 @@ public sealed class ClassicScriptLineService : IClassicScriptLineService
 	private static readonly IdentifierCharacterPolicy WordPolicy = IdentifierCharacterPolicy.Create(
 		static c => c is not (',' or '=' or ';' or '+' or '-' or '*' or '/' or '(' or ')' or '\r' or '\n'));
 
-	private static readonly CommentSyntax s_commentSyntax = new(";", null, StringLiteralStyle.None);
+	private static readonly CommentSyntax s_commentSyntax = new(";", null, StringLiteralStyles.None);
 
 	/// <inheritdoc/>
 	public string? GetWordAtOffset(ITextSnapshot source, int offset)

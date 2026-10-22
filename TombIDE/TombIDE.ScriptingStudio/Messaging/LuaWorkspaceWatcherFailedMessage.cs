@@ -8,5 +8,5 @@ namespace TombIDE.ScriptingStudio.Messaging;
 /// <summary>
 /// Signals that the Lua workspace file watcher failed.
 /// </summary>
-public sealed class LuaWorkspaceWatcherFailedMessage(WorkspaceWatcherFailure failure)
-	: ValueChangedMessage<WorkspaceWatcherFailure>(failure);
+public sealed class LuaWorkspaceWatcherFailedMessage(WorkspaceFileWatcherFailure failure)
+	: ValueChangedMessage<WorkspaceFileWatcherFailure>(failure);

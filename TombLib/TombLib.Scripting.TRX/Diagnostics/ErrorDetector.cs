@@ -1,8 +1,10 @@
-using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.TRX.Resources;
 using TombLib.Scripting.TRX.Services;
 
@@ -11,7 +13,7 @@ namespace TombLib.Scripting.TRX.Diagnostics;
 /// <summary>
 /// Detects errors in TRX documents, such as removed keywords for the target engine version.
 /// </summary>
-public sealed class ErrorDetector : ITextDiagnosticsProvider
+public sealed class ErrorDetector : IDiagnosticsProvider
 {
 	private readonly ITRXLineService _lineService;
 	private readonly Version _engineVersion;
@@ -31,14 +33,21 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 	}
 
 	/// <inheritdoc/>
-	public IReadOnlyList<TextDiagnostic> GetDiagnostics(TextDiagnosticsRequest request)
+	public Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(DiagnosticsRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetDiagnostics(request));
+	}
+
+	/// <inheritdoc/>
+	public IReadOnlyList<Diagnostic> GetDiagnostics(DiagnosticsRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
 		return FindErrors(request.DocumentText);
 	}
 
-	private IReadOnlyList<TextDiagnostic> FindErrors(string editorContent)
+	private IReadOnlyList<Diagnostic> FindErrors(string editorContent)
 	{
 		// Before 4.8 no removed-keyword rules apply.
 		if (_engineVersion < new Version(4, 8))
@@ -47,9 +56,9 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		return DetectErrorLines(new StringTextSnapshot(editorContent));
 	}
 
-	private List<TextDiagnostic> DetectErrorLines(ITextSnapshot source)
+	private List<Diagnostic> DetectErrorLines(ITextSnapshot source)
 	{
-		var errorLines = new List<TextDiagnostic>();
+		var errorLines = new List<Diagnostic>();
 
 		foreach (ITextLine processedLine in source.Lines)
 		{
@@ -59,7 +68,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 				continue;
 
 			processedLineText = _lineService.EscapeComments(processedLineText);
-			TextDiagnostic? error = FindErrorsInLine(processedLine, processedLineText);
+			Diagnostic? error = FindErrorsInLine(processedLine, processedLineText);
 
 			if (error is not null)
 				errorLines.Add(error);
@@ -68,10 +77,10 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		return errorLines;
 	}
 
-	private TextDiagnostic? FindErrorsInLine(ITextLine line, string lineText)
+	private Diagnostic? FindErrorsInLine(ITextLine line, string lineText)
 	{
 		// Check whether there are JSON keys which are marked as "Removed"
-		TextDiagnostic? removedProperty = FindRemovedKeyword(line, lineText, Keywords.RemovedProperties, "property");
+		Diagnostic? removedProperty = FindRemovedKeyword(line, lineText, Keywords.RemovedProperties, "property");
 
 		if (removedProperty is not null)
 			return removedProperty;
@@ -79,7 +88,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		return FindRemovedKeyword(line, lineText, Keywords.RemovedConstants, "constant");
 	}
 
-	private TextDiagnostic? FindRemovedKeyword(ITextLine line, string lineText, IReadOnlyList<RemovedKeyword> keywords, string kindLabel)
+	private Diagnostic? FindRemovedKeyword(ITextLine line, string lineText, IReadOnlyList<RemovedKeyword> keywords, string kindLabel)
 	{
 		foreach (RemovedKeyword keyword in keywords)
 		{
@@ -99,7 +108,7 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 		return null;
 	}
 
-	private static TextDiagnostic CreateDiagnostic(ITextLine line, string lineText, string message, string keyPattern)
+	private static Diagnostic CreateDiagnostic(ITextLine line, string lineText, string message, string keyPattern)
 	{
 		int matchIndex = string.IsNullOrWhiteSpace(keyPattern)
 			? -1
@@ -110,6 +119,6 @@ public sealed class ErrorDetector : ITextDiagnosticsProvider
 			? startOffset + keyPattern.Length
 			: Math.Max(line.Offset + 1, line.EndOffset);
 
-		return new TextDiagnostic(TextDiagnosticSeverity.Error, message, startOffset, endOffset);
+		return new Diagnostic(DiagnosticSeverity.Error, message, TextRange.FromBounds(startOffset, endOffset));
 	}
 }

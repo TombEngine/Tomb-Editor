@@ -2,7 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using DarkUI.Controls;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -31,7 +31,7 @@ public sealed partial class DocumentOutlineViewModel : ObservableObject, IDispos
 
 	public ObservableCollection<DocumentOutlineNodeViewModel> Nodes { get; } = [];
 
-	public ITextDocumentSymbolProvider? NodesProvider { get; private set; }
+	public IDocumentSymbolProvider? NodesProvider { get; private set; }
 
 	public string Title => _localizationService["Title"];
 
@@ -129,7 +129,7 @@ public sealed partial class DocumentOutlineViewModel : ObservableObject, IDispos
 		OnPropertyChanged(nameof(IsEmpty));
 	}
 
-	private bool CanApplyRefreshResult(ITextDocumentSymbolProvider nodesProvider)
+	private bool CanApplyRefreshResult(IDocumentSymbolProvider nodesProvider)
 		=> ReferenceEquals(nodesProvider, NodesProvider);
 
 	private void EditorControl_ContentChangedWorkerRunCompleted(object? sender, EventArgs e)
@@ -164,10 +164,12 @@ public sealed partial class DocumentOutlineViewModel : ObservableObject, IDispos
 			? string.Empty
 			: SearchText.Trim();
 
-		ITextDocumentSymbolProvider nodesProvider = NodesProvider;
+		IDocumentSymbolProvider nodesProvider = NodesProvider;
 		string content = editorControl.Content;
 
-		_refreshCoordinator.RequestRefresh(nodesProvider, content, filter, CanApplyRefreshResult, ApplyNodes);
+		string documentId = string.IsNullOrWhiteSpace(editorControl.FilePath) ? "untitled" : editorControl.FilePath;
+
+		_refreshCoordinator.RequestRefresh(nodesProvider, documentId, content, filter, CanApplyRefreshResult, ApplyNodes);
 	}
 
 	private void UpdateNodesProvider()

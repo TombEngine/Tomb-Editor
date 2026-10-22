@@ -2,9 +2,9 @@ using TombLib.Scripting.ClassicScript.Completion;
 using TombLib.Scripting.ClassicScript.Diagnostics;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
 
 namespace TombLib.Scripting.ClassicScript;
 
@@ -24,9 +24,9 @@ public sealed class ClassicScriptLanguageServices
 	/// <param name="commandService">The ClassicScript command service.</param>
 	/// <param name="indexService">The ClassicScript index service.</param>
 	public ClassicScriptLanguageServices(
-		ITextDefinitionProvider definitionProvider,
-		ITextHoverProvider hoverProvider,
-		ITextSignatureHelpProvider signatureHelpProvider,
+		IDefinitionProvider definitionProvider,
+		IHoverProvider hoverProvider,
+		ISignatureHelpProvider signatureHelpProvider,
 		ErrorDetector errorDetector,
 		IClassicScriptLineService lineService,
 		IClassicScriptCommandService commandService,
@@ -44,17 +44,17 @@ public sealed class ClassicScriptLanguageServices
 	/// <summary>
 	/// Gets the definition provider.
 	/// </summary>
-	public ITextDefinitionProvider DefinitionProvider { get; }
+	public IDefinitionProvider DefinitionProvider { get; }
 
 	/// <summary>
 	/// Gets the hover provider.
 	/// </summary>
-	public ITextHoverProvider HoverProvider { get; }
+	public IHoverProvider HoverProvider { get; }
 
 	/// <summary>
 	/// Gets the signature help provider.
 	/// </summary>
-	public ITextSignatureHelpProvider SignatureHelpProvider { get; }
+	public ISignatureHelpProvider SignatureHelpProvider { get; }
 
 	/// <summary>
 	/// Gets the error detector.

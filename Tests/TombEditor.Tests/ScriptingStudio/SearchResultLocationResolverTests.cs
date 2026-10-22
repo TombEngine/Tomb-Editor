@@ -21,10 +21,10 @@ public sealed class SearchResultLocationResolverTests
         Assert.AreEqual(SearchResultLocationStatus.MatchLocated, status);
         Assert.IsNotNull(location);
 
-        Assert.AreEqual("path.lua", location.Value.FilePath);
+        Assert.AreEqual("path.lua", location.Value.DocumentId);
         Assert.AreEqual(5, location.Value.CaretOffset);
-        Assert.AreEqual(5, location.Value.SelectionStart);
-        Assert.AreEqual(4, location.Value.SelectionLength);
+        Assert.AreEqual(5, location.Value.Selection.Offset);
+        Assert.AreEqual(4, location.Value.Selection.Length);
         Assert.AreEqual(1, location.Value.PreferredDocumentLine);
     }
 
@@ -43,8 +43,8 @@ public sealed class SearchResultLocationResolverTests
         Assert.IsNotNull(location);
 
         Assert.AreEqual(5, location.Value.CaretOffset);
-        Assert.AreEqual(5, location.Value.SelectionStart);
-        Assert.AreEqual(4, location.Value.SelectionLength);
+        Assert.AreEqual(5, location.Value.Selection.Offset);
+        Assert.AreEqual(4, location.Value.Selection.Length);
         Assert.AreEqual(1, location.Value.PreferredDocumentLine);
     }
 
@@ -76,8 +76,8 @@ public sealed class SearchResultLocationResolverTests
         Assert.IsNotNull(location);
 
         Assert.AreEqual(12, location.Value.CaretOffset);
-        Assert.AreEqual(12, location.Value.SelectionStart);
-        Assert.AreEqual(0, location.Value.SelectionLength);
+        Assert.AreEqual(12, location.Value.Selection.Offset);
+        Assert.AreEqual(0, location.Value.Selection.Length);
         Assert.AreEqual(2, location.Value.PreferredDocumentLine);
     }
 
@@ -95,7 +95,7 @@ public sealed class SearchResultLocationResolverTests
         Assert.IsNotNull(location);
 
         Assert.AreEqual(12, location.Value.CaretOffset);
-        Assert.AreEqual(0, location.Value.SelectionLength);
+        Assert.AreEqual(0, location.Value.Selection.Length);
     }
 
     [TestMethod]
@@ -112,8 +112,8 @@ public sealed class SearchResultLocationResolverTests
         Assert.IsNotNull(location);
 
         Assert.AreEqual(11, location.Value.CaretOffset);
-        Assert.AreEqual(11, location.Value.SelectionStart);
-        Assert.AreEqual(6, location.Value.SelectionLength);
+        Assert.AreEqual(11, location.Value.Selection.Offset);
+        Assert.AreEqual(6, location.Value.Selection.Length);
         Assert.AreEqual(1, location.Value.PreferredDocumentLine);
     }
 
@@ -132,8 +132,8 @@ public sealed class SearchResultLocationResolverTests
         Assert.IsNotNull(location);
 
         Assert.AreEqual(3, location.Value.CaretOffset);
-        Assert.AreEqual(3, location.Value.SelectionStart);
-        Assert.AreEqual(1, location.Value.SelectionLength);
+        Assert.AreEqual(3, location.Value.Selection.Offset);
+        Assert.AreEqual(1, location.Value.Selection.Length);
     }
 
     [TestMethod]
@@ -150,7 +150,7 @@ public sealed class SearchResultLocationResolverTests
         Assert.IsNotNull(location);
 
         Assert.AreEqual(0, location.Value.CaretOffset);
-        Assert.AreEqual(0, location.Value.SelectionLength);
+        Assert.AreEqual(0, location.Value.Selection.Length);
         Assert.AreEqual(1, location.Value.PreferredDocumentLine);
     }
 
@@ -171,7 +171,7 @@ public sealed class SearchResultLocationResolverTests
         Assert.AreEqual(SearchResultLocationStatus.MatchLocated, status);
         Assert.IsNotNull(location);
         Assert.AreEqual(12 + 6, location.Value.CaretOffset);
-        Assert.AreEqual(5, location.Value.SelectionLength);
+        Assert.AreEqual(5, location.Value.Selection.Length);
         Assert.AreEqual(2, location.Value.PreferredDocumentLine);
     }
 
@@ -191,6 +191,6 @@ public sealed class SearchResultLocationResolverTests
         Assert.AreEqual(SearchResultLocationStatus.MatchLocated, status);
         Assert.IsNotNull(location);
         Assert.AreEqual(5, location.Value.CaretOffset);
-        Assert.AreEqual(4, location.Value.SelectionLength);
+        Assert.AreEqual(4, location.Value.Selection.Length);
     }
 }

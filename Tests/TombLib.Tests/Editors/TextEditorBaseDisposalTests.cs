@@ -1,3 +1,4 @@
+using Nickelony.IDEKit.Core.Text;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -8,9 +9,10 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover;
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Diagnostics;
 using TombLib.Scripting.ClassicScript.Hover;
@@ -278,13 +280,15 @@ public class TextEditorBaseDisposalTests
 			try
 			{
 				editor.ReinitializeHover();
-				var firstController = WPFTestHelper.GetPrivateField<TextHoverController>(editor, "_hoverController");
+				var firstController = WPFTestHelper.GetPrivateField<HoverController>(editor, "_hoverController");
 
 				editor.ReinitializeHover();
-				var secondController = WPFTestHelper.GetPrivateField<TextHoverController>(editor, "_hoverController");
+				var secondController = WPFTestHelper.GetPrivateField<HoverController>(editor, "_hoverController");
 
 				Assert.AreNotSame(firstController, secondController);
-				Assert.IsTrue((bool)(WPFTestHelper.GetPrivateFieldValue(firstController, "_isDisposed") ?? false));
+				// The library controller keeps its disposed flag in its request lifetime.
+				object lifetime = WPFTestHelper.GetPrivateFieldValue(firstController, "_lifetime")!;
+				Assert.AreNotEqual(0, (int)(WPFTestHelper.GetPrivateFieldValue(lifetime, "_isDisposed") ?? 0));
 			}
 			finally
 			{
@@ -509,7 +513,7 @@ public class TextEditorBaseDisposalTests
 		WPFTestHelper.RunInSta(() => firstControllerReference = CreateAndReplaceHoverController());
 
 		Assert.IsNotNull(firstControllerReference);
-		WPFTestHelper.AssertCollected(firstControllerReference, nameof(TextHoverController));
+		WPFTestHelper.AssertCollected(firstControllerReference, nameof(HoverController));
 	}
 
 	[TestMethod]
@@ -532,7 +536,7 @@ public class TextEditorBaseDisposalTests
 		Window hostWindow = WPFTestHelper.ShowInHostWindow(editor);
 
 		editor.RunContentChangedWorker();
-		editor.SetDiagnostics([new TextDiagnostic(TextDiagnosticSeverity.Warning, "warning", 0, 5)]);
+		editor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Warning, "warning", new TextRange(0, 5))]);
 		editor.Dispose();
 		hostWindow.Content = null;
 		hostWindow.Close();
@@ -564,7 +568,7 @@ public class TextEditorBaseDisposalTests
 	{
 		var editor = new ReinitializableTextEditor();
 		editor.ReinitializeHover();
-		var firstController = WPFTestHelper.GetPrivateField<TextHoverController>(editor, "_hoverController");
+		var firstController = WPFTestHelper.GetPrivateField<HoverController>(editor, "_hoverController");
 		var reference = new WeakReference(firstController);
 
 		editor.ReinitializeHover();
@@ -613,15 +617,15 @@ public class TextEditorBaseDisposalTests
 
 		public void ReinitializeHover()
 			=> InitializeHover(
-				_ => new TextHoverEvaluationState
+				_ => new HoverDecision
 				{
 					ShouldRequestHover = false,
 					RequestOffset = -1,
 					CanShowHoverContent = false,
 					CanShowDiagnosticFallback = false,
-					DiagnosticInfo = null,
+					Diagnostic = null,
 				},
-				(_, _) => Task.FromResult<TextHoverInfo?>(null));
+				(_, _) => Task.FromResult<HoverInformation?>(null));
 
 		public void ReinitializeDiagnostics()
 			=> InitializeDiagnostics();
@@ -634,11 +638,11 @@ public class TextEditorBaseDisposalTests
 		public void ReinitializeDefinitionNavigation()
 			=> InitializeDefinitionNavigation((_, _) => Task.FromResult(true));
 
-		public bool InvokeGoToDefinition(ITextDefinitionProvider definitionProvider, string objectName)
-			=> GoToDefinition(definitionProvider, objectName);
+		public bool InvokeGoToDefinition(IDefinitionProvider definitionProvider, string objectName)
+			=> GoToDefinitionAsync(definitionProvider, objectName).GetAwaiter().GetResult();
 
-		public bool InvokeTryGoToDefinition(ITextDefinitionProvider definitionProvider, ITextHoverProvider hoverProvider, int offset)
-			=> TryGoToDefinition(definitionProvider, hoverProvider, offset);
+		public bool InvokeTryGoToDefinition(IDefinitionProvider definitionProvider, IHoverProvider hoverProvider, int offset)
+			=> TryGoToDefinitionAsync(definitionProvider, hoverProvider, offset).GetAwaiter().GetResult();
 
 		public bool InvokeTryShowDiagnosticToolTip(int hoveredOffset)
 			=> TryShowDiagnosticToolTip(hoveredOffset);

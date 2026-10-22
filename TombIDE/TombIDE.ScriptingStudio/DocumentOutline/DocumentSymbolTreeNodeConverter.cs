@@ -1,13 +1,13 @@
 #nullable enable
 
 using DarkUI.Controls;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using System.Collections.Generic;
 
 namespace TombIDE.ScriptingStudio.DocumentOutline;
 
 /// <summary>
-/// Converts neutral <see cref="TextDocumentSymbol"/> trees into host <see cref="DarkTreeNode"/> trees.
+/// Converts neutral <see cref="DocumentSymbol"/> trees into host <see cref="DarkTreeNode"/> trees.
 /// </summary>
 /// <remarks>
 /// This is the host-side DarkUI conversion for the content-explorer outline: language libraries
@@ -21,17 +21,17 @@ internal static class DocumentSymbolTreeNodeConverter
 	/// </summary>
 	/// <param name="symbols">The document symbols to convert.</param>
 	/// <returns>The converted tree nodes.</returns>
-	public static IReadOnlyList<DarkTreeNode> ToTreeNodes(IReadOnlyList<TextDocumentSymbol> symbols)
+	public static IReadOnlyList<DarkTreeNode> ToTreeNodes(IReadOnlyList<DocumentSymbol> symbols)
 	{
 		var result = new List<DarkTreeNode>(symbols.Count);
 
-		foreach (TextDocumentSymbol symbol in symbols)
+		foreach (DocumentSymbol symbol in symbols)
 			result.Add(ToTreeNode(symbol));
 
 		return result;
 	}
 
-	private static DarkTreeNode ToTreeNode(TextDocumentSymbol symbol)
+	private static DarkTreeNode ToTreeNode(DocumentSymbol symbol)
 	{
 		var node = new DarkTreeNode(symbol.Name)
 		{
@@ -39,7 +39,7 @@ internal static class DocumentSymbolTreeNodeConverter
 			Tag = symbol.Data
 		};
 
-		foreach (TextDocumentSymbol child in symbol.Children)
+		foreach (DocumentSymbol child in symbol.Children)
 			node.Nodes.Add(ToTreeNode(child));
 
 		return node;

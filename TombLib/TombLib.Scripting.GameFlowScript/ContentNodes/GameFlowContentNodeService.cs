@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Nickelony.IDEKit.Core.Comments;
+using Nickelony.IDEKit.Core.Scanning;
 using Nickelony.IDEKit.Core.Text;
 using TombLib.Scripting.GameFlowScript.Resources;
 using TombLib.Scripting.GameFlowScript.Services;
@@ -84,7 +85,7 @@ internal sealed class GameFlowContentNodeService
 		if (!LevelPropertyRegex.IsMatch(lineText))
 			return null;
 
-		string sanitizedLineText = CommentOperations.RemoveComments(lineText, new CommentSyntax("//", null, StringLiteralStyle.DoubleQuoted | StringLiteralStyle.TripleDoubleQuoted));
+		string sanitizedLineText = CommentOperations.RemoveComments(lineText, new CommentSyntax("//", null, StringLiteralStyles.DoubleQuoted | StringLiteralStyles.TripleDoubleQuoted));
 		string levelName = LevelPropertyRegex.Replace(sanitizedLineText, string.Empty);
 
 		if (string.IsNullOrWhiteSpace(levelName) || !levelName.Contains(filter, StringComparison.OrdinalIgnoreCase))

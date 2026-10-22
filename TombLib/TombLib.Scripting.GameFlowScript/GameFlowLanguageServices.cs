@@ -1,9 +1,9 @@
 using System;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Services;
-using Nickelony.IDEKit.IntelliSense.Completion;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 
 namespace TombLib.Scripting.GameFlowScript;
 
@@ -23,8 +23,8 @@ public sealed class GameFlowLanguageServices
 	/// <param name="lineService">The GameFlow line service.</param>
 	/// <param name="documentService">The GameFlow document service.</param>
 	public GameFlowLanguageServices(
-		ITextDefinitionProvider definitionProvider,
-		ITextHoverProvider hoverProvider,
+		IDefinitionProvider definitionProvider,
+		IHoverProvider hoverProvider,
 		GameFlowCompletionProvider completionProvider,
 		IGameFlowScriptLineService lineService,
 		IGameFlowScriptDocumentService documentService)
@@ -45,17 +45,17 @@ public sealed class GameFlowLanguageServices
 	/// <summary>
 	/// Gets the definition provider.
 	/// </summary>
-	public ITextDefinitionProvider DefinitionProvider { get; }
+	public IDefinitionProvider DefinitionProvider { get; }
 
 	/// <summary>
 	/// Gets the hover provider.
 	/// </summary>
-	public ITextHoverProvider HoverProvider { get; }
+	public IHoverProvider HoverProvider { get; }
 
 	/// <summary>
 	/// Gets the completion provider.
 	/// </summary>
-	public ITextCompletionProvider CompletionProvider => _completionProvider;
+	public ICompletionProvider CompletionProvider => _completionProvider;
 
 	/// <summary>
 	/// Gets the GameFlow line service.

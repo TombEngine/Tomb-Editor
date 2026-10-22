@@ -14,8 +14,9 @@ using TombIDE.Shared.Messaging.Scripting;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
-using Nickelony.IDEKit.KeyBindings;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.KeyBindings;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Workbench;
@@ -45,7 +46,7 @@ internal sealed class WorkbenchComposition
 		GameFlowLanguageServices gameFlowLanguageServices,
 		TRXLanguageServices trxLanguageServices,
 		StudioFileExplorerDocumentSyncService fileSyncService,
-		IWorkspaceDocumentManager? documentManager = null)
+		IWorkspaceViewCoordinator? documentManager = null)
 	{
 		ArgumentNullException.ThrowIfNull(workspaceProfile);
 		ArgumentNullException.ThrowIfNull(projectContext);
@@ -107,7 +108,7 @@ internal sealed class WorkbenchComposition
 	public IPaneHostService PaneHostService { get; }
 	public IWin32DialogOwnerProvider DialogOwnerProvider { get; }
 	public IEditorDocumentController DocumentController { get; }
-	public IWorkspaceDocumentManager? DocumentBridge { get; }
+	public IWorkspaceViewCoordinator? DocumentBridge { get; }
 	public IAvalonDockHost DockHost { get; }
 	public PaneCatalog PaneCatalog { get; }
 	public FindAndReplaceViewModel FindAndReplaceViewModel { get; }

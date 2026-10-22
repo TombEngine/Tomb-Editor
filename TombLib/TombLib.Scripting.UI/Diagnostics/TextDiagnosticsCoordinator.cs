@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-	using Nickelony.IDEKit.Core.Requests;
+using Nickelony.IDEKit.Core.Requests;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 	using System;
 	using System.Collections.Generic;
 	using System.ComponentModel;
@@ -31,7 +31,7 @@ public sealed class TextDiagnosticsCoordinator : IDisposable
 	/// <param name="idleDelayInterval">The optional idle debounce interval.</param>
 	public TextDiagnosticsCoordinator(
 		TextEditorBase editor,
-		ITextDiagnosticsProvider? diagnosticsProvider = null,
+		IDiagnosticsProvider? diagnosticsProvider = null,
 		TimeSpan? idleDelayInterval = null)
 	{
 		ArgumentNullException.ThrowIfNull(editor);
@@ -107,7 +107,7 @@ public sealed class TextDiagnosticsCoordinator : IDisposable
 	{
 		// Keep the last known diagnostics when the provider failed; the worker already logged the failure.
 		// While processing is suppressed, discard the completed result instead of publishing it.
-		if (!_isDisposed && _editor.ProcessingMode != EditorProcessingMode.Suppressed && !e.Cancelled && e.Error is null && e.Result is IReadOnlyList<TextDiagnostic> diagnostics)
+		if (!_isDisposed && _editor.ProcessingMode != EditorProcessingMode.Suppressed && !e.Cancelled && e.Error is null && e.Result is IReadOnlyList<Diagnostic> diagnostics)
 			_editor.SetDiagnostics(diagnostics);
 	}
 }

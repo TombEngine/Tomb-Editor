@@ -1,4 +1,6 @@
 using Nickelony.IDEKit.AvalonEdit.Highlighting;
+using Nickelony.IDEKit.Core.Highlighting;
+using Nickelony.IDEKit.Core.Media;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.TRX.Resources;
@@ -57,5 +59,9 @@ public sealed class SyntaxHighlighting : RegexHighlightingDefinition
 	}
 
 	private static RegexHighlightingStyle Style(HighlightingObject scheme)
-		=> new(scheme.HtmlColor, scheme.IsBold, scheme.IsItalic);
+		=> new(ParseColor(scheme.HtmlColor), scheme.IsBold, scheme.IsItalic);
+
+	// A scheme color that does not parse leaves the rule on the editor's foreground.
+	private static ArgbColor? ParseColor(string? htmlColor)
+		=> ArgbColor.TryParse(htmlColor, out ArgbColor color) ? color : null;
 }

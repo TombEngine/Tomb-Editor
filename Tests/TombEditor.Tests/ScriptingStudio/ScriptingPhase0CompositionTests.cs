@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
+using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Navigation;
@@ -116,18 +117,18 @@ public sealed class ScriptingPhase0CompositionTests
 						services.AddSingleton<IMessageService>(Mock.Of<IMessageService>());
 						services.AddSingleton<IDialogService>(Mock.Of<IDialogService>());
 						services.AddSingleton<ILocalizationService>(localizationService.Object);
-						Mock<ILuaLanguageServerIntelliSenseProvider>? provider = null;
+						Mock<ILanguageServerFeatureProvider>? provider = null;
 						Mock<ILuaEditorLifecycleService>? lifecycleService = null;
 						Mock<ILuaIntellisenseBridge>? intellisenseBridge = null;
 						var disposalOrder = new List<string>();
 						if (supportsLua)
 						{
-							var intellisenseProvider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+							var intellisenseProvider = new Mock<ILanguageServerFeatureProvider>();
 							provider = intellisenseProvider;
 							intellisenseProvider.Setup(value => value.DisposeAsync()).Callback(() => disposalOrder.Add("provider"));
 							intellisenseProvider.Setup(provider => provider.GetDiagnostics(It.IsAny<string>())).Returns([]);
 							intellisenseProvider.Setup(provider => provider.GetSemanticTokens(It.IsAny<string>())).Returns([]);
-							services.AddScoped<ILuaLanguageServerIntelliSenseProvider>(_ => intellisenseProvider.Object);
+							services.AddScoped<ILanguageServerFeatureProvider>(_ => intellisenseProvider.Object);
 							lifecycleService = new Mock<ILuaEditorLifecycleService>();
 							intellisenseBridge = new Mock<ILuaIntellisenseBridge>();
 							lifecycleService.Setup(value => value.Dispose()).Callback(() => disposalOrder.Add("lifecycle"));
@@ -137,7 +138,7 @@ public sealed class ScriptingPhase0CompositionTests
 						}
 						else
 						{
-							services.AddScoped<ILuaLanguageServerIntelliSenseProvider>(_ =>
+							services.AddScoped<ILanguageServerFeatureProvider>(_ =>
 								throw new InvalidOperationException("Lua provider must not be resolved for a Lua-disabled profile."));
 							services.AddScoped<ILuaEditorLifecycleService>(_ =>
 								throw new InvalidOperationException("Lua lifecycle must not be resolved for a Lua-disabled profile."));

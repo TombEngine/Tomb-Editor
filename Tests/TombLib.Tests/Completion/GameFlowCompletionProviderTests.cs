@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.GameFlowScript.Completion;
 
@@ -12,7 +12,7 @@ public class GameFlowCompletionProviderTests
 	[TestMethod]
 	public void GetCompletionItems_EmptyWord_ReturnsAllCatalogItems()
 	{
-		IReadOnlyList<TextCompletionItem> items = CreateProvider().GetCompletionItems(new TextCompletionRequest(string.Empty, 0));
+		IReadOnlyList<CompletionItem> items = CreateProvider().GetCompletionItems(new CompletionRequest("test", string.Empty, 0));
 
 		Assert.IsTrue(items.Count > 0);
 		Assert.IsTrue(items.Any(item => item.InsertText == "LEVEL: "));
@@ -23,7 +23,7 @@ public class GameFlowCompletionProviderTests
 	[TestMethod]
 	public void GetCompletionItems_CaretAtDocumentStart_ReturnsAllCatalogItems()
 	{
-		IReadOnlyList<TextCompletionItem> items = CreateProvider().GetCompletionItems(new TextCompletionRequest("LEVEL: ", 0));
+		IReadOnlyList<CompletionItem> items = CreateProvider().GetCompletionItems(new CompletionRequest("test", "LEVEL: ", 0));
 
 		Assert.IsTrue(items.Count > 0);
 	}
@@ -31,7 +31,7 @@ public class GameFlowCompletionProviderTests
 	[TestMethod]
 	public void GetCompletionItems_ReturnsAllCatalogItemsRegardlessOfTypedWord()
 	{
-		IReadOnlyList<TextCompletionItem> items = CreateProvider().GetCompletionItems(new TextCompletionRequest("TITLE", 5));
+		IReadOnlyList<CompletionItem> items = CreateProvider().GetCompletionItems(new CompletionRequest("test", "TITLE", 5));
 
 		Assert.IsTrue(items.Any(item => item.InsertText == "TITLE: "));
 		Assert.IsTrue(items.Any(item => item.InsertText == "LEVEL: "));
@@ -40,7 +40,7 @@ public class GameFlowCompletionProviderTests
 	[TestMethod]
 	public void GetCompletionItems_NonMatchingWord_StillReturnsAllItems()
 	{
-		IReadOnlyList<TextCompletionItem> items = CreateProvider().GetCompletionItems(new TextCompletionRequest("QwErTyZz", 8));
+		IReadOnlyList<CompletionItem> items = CreateProvider().GetCompletionItems(new CompletionRequest("test", "QwErTyZz", 8));
 
 		Assert.IsTrue(items.Count > 0);
 		Assert.IsTrue(items.Any(item => item.InsertText == "LEVEL: "));
@@ -49,7 +49,7 @@ public class GameFlowCompletionProviderTests
 	[TestMethod]
 	public void GetCompletionItems_BundledCatalog_HasUniqueInsertionTextsIncludingOverlappingNames()
 	{
-		IReadOnlyList<TextCompletionItem> items = CreateProvider().GetCompletionItems(new TextCompletionRequest(string.Empty, 0));
+		IReadOnlyList<CompletionItem> items = CreateProvider().GetCompletionItems(new CompletionRequest("test", string.Empty, 0));
 
 		// No two items may share a case-insensitive insertion text, even when a name belongs to
 		// both the constants and the properties categories (e.g. KEY1 and PICKUP1).

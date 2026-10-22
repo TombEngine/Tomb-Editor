@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Nickelony.IDEKit.Core.Comments;
+using Nickelony.IDEKit.Core.Scanning;
 using Nickelony.IDEKit.Core.Text;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.UI.Bases;
@@ -62,7 +63,7 @@ public sealed class ScriptReplacer
 
 	private static string ReplaceCodeValue(string lineText, string oldName, string newName)
 	{
-		TextRange codeRange = CommentOperations.GetCodeRange(lineText, new CommentSyntax(";", null, StringLiteralStyle.None));
+		TextRange codeRange = CommentOperations.GetCodeRange(lineText, new CommentSyntax(";", null, StringLiteralStyles.None));
 		string codeText = lineText[..codeRange.Length];
 		return codeText.Replace(oldName, newName) + lineText[codeRange.Length..];
 	}

@@ -1,7 +1,7 @@
 #nullable enable
 
-using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.Core.Editing;
+using Nickelony.IDEKit.Core.Text;
 
 namespace TombIDE.ScriptingStudio.TextEditing;
 

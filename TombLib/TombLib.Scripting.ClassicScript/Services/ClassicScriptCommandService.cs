@@ -231,10 +231,10 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 		if (!_lineService.IsValidIncludeLine(caretLineText))
 			return null;
 
-		if (source.FileName is null)
+		if (source.DocumentId is null)
 			return null;
 
-		string? rootPath = Path.GetDirectoryName(source.FileName);
+		string? rootPath = Path.GetDirectoryName(source.DocumentId);
 
 		if (rootPath is null)
 			return null;

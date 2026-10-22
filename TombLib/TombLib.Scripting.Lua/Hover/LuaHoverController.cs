@@ -1,8 +1,8 @@
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover;
 using Nickelony.IDEKit.AvalonEdit.Navigation;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -14,47 +14,28 @@ public sealed partial class LuaEditor
 {
 	/// <inheritdoc/>
 	protected override async Task HandleMouseHover(MouseEventArgs e)
-		=> await _hoverController.HandleMouseHoverAsync(e).ConfigureAwait(true);
+		=> await _hoverController.RequestAsync().ConfigureAwait(true);
 
 	/// <summary>
 	/// Owns Lua hover request state, request eligibility checks, and hover-versus-diagnostic tooltip presentation.
 	/// </summary>
-	private sealed class LuaHoverController
+	private sealed class LuaHoverController : IHoverProvider
 	{
 		private readonly LuaEditor _editor;
-		private readonly TextHoverController _controller;
+		private readonly HoverController _controller;
 
 		internal LuaHoverController(LuaEditor editor)
 		{
 			_editor = editor;
-			_controller = new(
-				owner: editor,
-				hooks: new TextHoverControllerHooks
-				{
-					GetOffsetFromPoint = point =>
-					{
-						int offset = editor.GetOffsetFromPoint(point);
-						return offset >= 0 ? offset : null;
-					},
-					BuildEvaluationState = BuildRequestState,
-					RequestHoverAsync = RequestAsync,
-					ResolveRequestOffset = TryResolveRequestOffset,
-					ShowTooltip = (hoverInfo, diagnosticInfo) =>
-					{
-						if (hoverInfo is not null && diagnosticInfo is not null)
-							HoverControllerFactory.ShowStandardCombinedToolTip(_editor, hoverInfo, diagnosticInfo);
-						else if (hoverInfo is not null)
-							HoverControllerFactory.ShowStandardHoverToolTip(_editor, hoverInfo);
-						else if (diagnosticInfo is not null)
-							_editor.ShowDiagnosticToolTip(diagnosticInfo);
-						else
-							_editor.HideToolTip();
-					},
-					ContextVersionProvider = () => _editor.SessionGeneration
-				});
+			_controller = HoverControllerFactory.Create(
+				editor,
+				BuildDecision,
+				provider: this,
+				resolveRequestOffset: TryResolveRequestOffset,
+				contextVersionProvider: () => _editor.SessionGeneration);
 		}
 
-		internal Task HandleMouseHoverAsync(MouseEventArgs e) => _controller.HandleMouseHoverAsync(e);
+		internal Task RequestAsync() => _controller.RequestAsync();
 
 		internal void CancelInFlightRequest() => _controller.CancelInFlightRequest();
 
@@ -62,9 +43,9 @@ public sealed partial class LuaEditor
 
 		internal void Dispose() => _controller.Dispose();
 
-		private TextHoverEvaluationState BuildRequestState(int hoveredOffset)
+		private HoverDecision BuildDecision(int hoveredOffset)
 		{
-			_editor.TryGetDiagnosticInfo(hoveredOffset, out TextDiagnostic? diagnosticInfo, allowLineFallback: false);
+			_editor.TryGetDiagnosticInfo(hoveredOffset, out Diagnostic? diagnosticInfo, allowLineFallback: false);
 			bool canShowToolTip = LuaEditorInteractionRules.CanShowHover(_editor.IsCompletionWindowOpen, _editor._signatureHelpController.IsVisible);
 			int hoverOffset = 0;
 			bool shouldRequestHover = false;
@@ -76,13 +57,13 @@ public sealed partial class LuaEditor
 				shouldRequestHover = !string.IsNullOrWhiteSpace(_editor.TextArea.GetWordFromOffset(hoverOffset));
 			}
 
-			return new TextHoverEvaluationState
+			return new HoverDecision
 			{
 				ShouldRequestHover = shouldRequestHover,
 				RequestOffset = shouldRequestHover ? hoverOffset : 0,
 				CanShowHoverContent = canShowToolTip,
 				CanShowDiagnosticFallback = canShowToolTip,
-				DiagnosticInfo = diagnosticInfo,
+				Diagnostic = diagnosticInfo,
 			};
 		}
 
@@ -99,7 +80,7 @@ public sealed partial class LuaEditor
 				: hoverOffset;
 		}
 
-		private async Task<TextHoverInfo?> RequestAsync(int offset, CancellationToken cancellationToken)
+		public async Task<HoverInformation?> GetHoverAsync(HoverRequest request, CancellationToken cancellationToken = default)
 		{
 			if (!_editor.IsIntelliSenseAvailable())
 				return null;
@@ -109,11 +90,7 @@ public sealed partial class LuaEditor
 			if (intelliSenseProvider is null)
 				return null;
 
-			(int line, int column) = _editor.GetPositionFromOffset(offset);
-
-			return await intelliSenseProvider
-				.GetHoverAsync(_editor.FilePath, _editor.Text, new TextPosition(line, column), cancellationToken)
-				.ConfigureAwait(true);
+			return await intelliSenseProvider.GetHoverAsync(request, cancellationToken).ConfigureAwait(true);
 		}
 	}
 }

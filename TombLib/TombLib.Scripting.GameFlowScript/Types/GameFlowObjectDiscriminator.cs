@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 
 namespace TombLib.Scripting.GameFlowScript.Types;
 
@@ -6,4 +6,4 @@ namespace TombLib.Scripting.GameFlowScript.Types;
 /// Identifies the GameFlow object kind of a definition lookup.
 /// </summary>
 /// <param name="ObjectType">The GameFlow object kind.</param>
-public sealed record GameFlowObjectDiscriminator(ObjectType ObjectType) : TextDefinitionDiscriminator;
+public sealed record GameFlowObjectDiscriminator(ObjectType ObjectType) : DefinitionDiscriminator;

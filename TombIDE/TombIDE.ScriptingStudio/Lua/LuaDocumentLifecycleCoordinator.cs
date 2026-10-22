@@ -1,7 +1,8 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.LanguageServer.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,14 +16,14 @@ internal sealed class LuaDocumentLifecycleCoordinator : ILuaEditorLifecycleServi
 {
 	private readonly IEditorDocumentController _documentController;
 	private readonly IMessenger _messenger;
-	private readonly ILuaLanguageServerIntelliSenseProvider _intellisenseProvider;
+	private readonly ILanguageServerFeatureProvider _intellisenseProvider;
 	private readonly LuaTrackedDocumentStateService _trackedDocumentStateService;
 	private readonly HashSet<LuaEditor> _trackedEditors = [];
 
 	public LuaDocumentLifecycleCoordinator(
 		IEditorDocumentController documentController,
 		IMessenger messenger,
-		ILuaLanguageServerIntelliSenseProvider intellisenseProvider,
+		ILanguageServerFeatureProvider intellisenseProvider,
 		LuaTrackedDocumentStateService trackedDocumentStateService)
 	{
 		_documentController = documentController ?? throw new ArgumentNullException(nameof(documentController));
@@ -120,7 +121,7 @@ internal sealed class LuaDocumentLifecycleCoordinator : ILuaEditorLifecycleServi
 		editor.TextChangedDelayed -= Editor_TextChangedDelayed;
 	}
 
-	private void Editor_DefinitionNavigationRequested(TextDefinitionLocation location)
+	private void Editor_DefinitionNavigationRequested(DefinitionLocation location)
 		=> _messenger.Send(new LuaDefinitionNavigationMessage(location));
 
 	private void Editor_StatusChanged(object? sender, EventArgs e)

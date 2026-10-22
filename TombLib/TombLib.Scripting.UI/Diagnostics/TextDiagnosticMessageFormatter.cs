@@ -1,5 +1,5 @@
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using System;
 
 namespace TombLib.Scripting.UI.Diagnostics;
@@ -14,16 +14,16 @@ internal static class TextDiagnosticMessageFormatter
 {
 	/// <summary>
 	/// Gets the non-localized display label for the supplied severity, falling back to
-	/// <c>"Diagnostic"</c> for <see cref="TextDiagnosticSeverity.None"/> and undefined values.
+	/// <c>"Diagnostic"</c> for <see cref="DiagnosticSeverity.None"/> and undefined values.
 	/// </summary>
 	/// <param name="severity">The severity value.</param>
 	/// <returns>The display label for the supplied severity.</returns>
-	public static string GetLabel(TextDiagnosticSeverity severity) => severity switch
+	public static string GetLabel(DiagnosticSeverity severity) => severity switch
 	{
-		TextDiagnosticSeverity.Error => "Error",
-		TextDiagnosticSeverity.Warning => "Warning",
-		TextDiagnosticSeverity.Information => "Information",
-		TextDiagnosticSeverity.Hint => "Hint",
+		DiagnosticSeverity.Error => "Error",
+		DiagnosticSeverity.Warning => "Warning",
+		DiagnosticSeverity.Information => "Information",
+		DiagnosticSeverity.Hint => "Hint",
 		_ => "Diagnostic"
 	};
 
@@ -49,8 +49,8 @@ internal static class TextDiagnosticMessageFormatter
 	/// <paramref name="diagnostic"/> is <see langword="null"/>.
 	/// </exception>
 	public static string FormatMessage(
-		TextDiagnostic diagnostic,
-		Func<TextDiagnosticSeverity, string>? severityLabel = null)
+		Diagnostic diagnostic,
+		Func<DiagnosticSeverity, string>? severityLabel = null)
 	{
 		ArgumentNullException.ThrowIfNull(diagnostic);
 
@@ -71,7 +71,7 @@ internal static class TextDiagnosticMessageFormatter
 	private static bool IsSeverityPrefixed(
 		string message,
 		string label,
-		TextDiagnosticSeverity severity)
+		DiagnosticSeverity severity)
 		=> message.StartsWith(label + ":", StringComparison.OrdinalIgnoreCase)
 			|| message.StartsWith(GetLabel(severity) + ":", StringComparison.OrdinalIgnoreCase);
 }

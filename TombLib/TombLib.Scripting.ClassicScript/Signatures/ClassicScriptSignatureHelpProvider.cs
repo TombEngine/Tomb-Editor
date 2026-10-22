@@ -1,7 +1,9 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
 using TombLib.Scripting.ClassicScript.Services;
 
 namespace TombLib.Scripting.ClassicScript.Signatures;
@@ -9,7 +11,7 @@ namespace TombLib.Scripting.ClassicScript.Signatures;
 /// <summary>
 /// Resolves signature help information for ClassicScript commands.
 /// </summary>
-public sealed class ClassicScriptSignatureHelpProvider : ITextSignatureHelpProvider
+public sealed class ClassicScriptSignatureHelpProvider : ISignatureHelpProvider
 {
 	private readonly IClassicScriptCommandService _commandService;
 
@@ -20,12 +22,19 @@ public sealed class ClassicScriptSignatureHelpProvider : ITextSignatureHelpProvi
 	public ClassicScriptSignatureHelpProvider(IClassicScriptCommandService commandService)
 		=> _commandService = commandService;
 
+	/// <inheritdoc/>
+	public Task<SignatureHelpInformation?> GetSignatureHelpAsync(SignatureHelpRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetSignatureHelp(request));
+	}
+
 	/// <summary>
 	/// Gets the signature help for the given request.
 	/// </summary>
 	/// <param name="request">The signature help request.</param>
 	/// <returns>The signature help information, or <c>null</c> when the caret is not inside a known command.</returns>
-	public TextSignatureHelp? GetSignatureHelp(TextSignatureHelpRequest request)
+	public SignatureHelpInformation? GetSignatureHelp(SignatureHelpRequest request)
 	{
 		var source = new StringTextSnapshot(request.DocumentText);
 		string? syntax = _commandService.GetCommandSyntax(source, request.CaretOffset);
@@ -39,7 +48,7 @@ public sealed class ClassicScriptSignatureHelpProvider : ITextSignatureHelpProvi
 		// parameter list, so the syntax text's comma-separated argument fragments become the
 		// parameters; the fragments are literal substrings of the label.
 		string[] argumentTexts = syntax.Split(',');
-		var parameters = new List<TextSignatureParameterInfo>(argumentTexts.Length);
+		var parameters = new List<ParameterInformation>(argumentTexts.Length);
 
 		for (int i = 0; i < argumentTexts.Length; i++)
 		{
@@ -48,7 +57,7 @@ public sealed class ClassicScriptSignatureHelpProvider : ITextSignatureHelpProvi
 			if (i == 0 && argument.Contains('='))
 				argument = argument[(argument.IndexOf('=') + 1)..].Trim();
 
-			parameters.Add(new TextSignatureParameterInfo(argument));
+			parameters.Add(new ParameterInformation(argument));
 		}
 
 		// A caret past the last argument selects the last parameter here; the shared payload applies
@@ -56,8 +65,8 @@ public sealed class ClassicScriptSignatureHelpProvider : ITextSignatureHelpProvi
 		// caret-derived index to keep the local highlight behavior.
 		activeParameterIndex = Math.Clamp(activeParameterIndex, 0, parameters.Count - 1);
 
-		return new TextSignatureHelp(
-			[new TextSignatureInformation(syntax, parameters: parameters)],
-			activeParameter: TextSignatureActiveParameter.At(activeParameterIndex));
+		return new SignatureHelpInformation(
+			[new SignatureInformation(syntax, parameters: parameters)],
+			activeParameter: SignatureActiveParameterSelection.At(activeParameterIndex));
 	}
 }

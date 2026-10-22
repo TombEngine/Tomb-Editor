@@ -1,9 +1,9 @@
 using ICSharpCode.AvalonEdit.Document;
+using Nickelony.IDEKit.AvalonEdit.Text;
 using Nickelony.IDEKit.Core.Text;
 using System;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.ClassicScript.Services;
-using Nickelony.IDEKit.AvalonEdit.Documents;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editing;
 

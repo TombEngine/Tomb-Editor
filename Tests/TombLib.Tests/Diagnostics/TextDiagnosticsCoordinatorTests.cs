@@ -1,12 +1,14 @@
-using Nickelony.IDEKit.Core.Requests;
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.Core.Requests;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading;
 using System.Windows;
-using System.Windows.Threading;
+using System.Windows.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Diagnostics;
 using TombLib.Scripting.ClassicScript.Hover;
@@ -136,7 +138,7 @@ public class TextDiagnosticsCoordinatorTests
 
 			try
 			{
-				var initialDiagnostics = new[] { new TextDiagnostic(TextDiagnosticSeverity.Warning, "existing", 0, 4) };
+				var initialDiagnostics = new[] { new Diagnostic(DiagnosticSeverity.Warning, "existing", new TextRange(0, 4)) };
 				editor.SetDiagnostics(initialDiagnostics);
 
 				var coordinator = new TextDiagnosticsCoordinator(editor, new ThrowingDiagnosticsProvider());
@@ -627,13 +629,20 @@ public class TextDiagnosticsCoordinatorTests
 			dispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
 	}
 
-	private sealed class ThrowingDiagnosticsProvider : ITextDiagnosticsProvider
+	private sealed class ThrowingDiagnosticsProvider : IDiagnosticsProvider
 	{
-		public IReadOnlyList<TextDiagnostic> GetDiagnostics(TextDiagnosticsRequest request)
+		/// <inheritdoc/>
+		public Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(DiagnosticsRequest request, CancellationToken cancellationToken = default)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			return Task.FromResult(GetDiagnostics(request));
+		}
+
+		public IReadOnlyList<Diagnostic> GetDiagnostics(DiagnosticsRequest request)
 			=> throw new InvalidOperationException("Provider failed.");
 	}
 
-	private sealed class SlowDetector : ITextDiagnosticsProvider
+	private sealed class SlowDetector : IDiagnosticsProvider
 	{
 		private readonly int _blockFirstCalls;
 		private readonly ManualResetEventSlim _release = new(false);
@@ -646,7 +655,14 @@ public class TextDiagnosticsCoordinatorTests
 
 		public int CallCount => _callCount;
 
-		public IReadOnlyList<TextDiagnostic> GetDiagnostics(TextDiagnosticsRequest request)
+		/// <inheritdoc/>
+		public Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(DiagnosticsRequest request, CancellationToken cancellationToken = default)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			return Task.FromResult(GetDiagnostics(request));
+		}
+
+		public IReadOnlyList<Diagnostic> GetDiagnostics(DiagnosticsRequest request)
 		{
 			string editorContent = request.DocumentText;
 			int call = Interlocked.Increment(ref _callCount);
@@ -655,21 +671,28 @@ public class TextDiagnosticsCoordinatorTests
 			if (call <= _blockFirstCalls)
 				_release.Wait();
 
-			return [new TextDiagnostic(TextDiagnosticSeverity.Error, "result:" + editorContent, 0, Math.Max(1, editorContent.Length))];
+			return [new Diagnostic(DiagnosticSeverity.Error, "result:" + editorContent, new TextRange(0, Math.Max(1, editorContent.Length)))];
 		}
 
 		public void Release()
 			=> _release.Set();
 	}
 
-	private sealed class FailOnceBlockingDetector : ITextDiagnosticsProvider
+	private sealed class FailOnceBlockingDetector : IDiagnosticsProvider
 	{
 		private readonly ManualResetEventSlim _release = new(false);
 		private int _callCount;
 
 		public int CallCount => _callCount;
 
-		public IReadOnlyList<TextDiagnostic> GetDiagnostics(TextDiagnosticsRequest request)
+		/// <inheritdoc/>
+		public Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(DiagnosticsRequest request, CancellationToken cancellationToken = default)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			return Task.FromResult(GetDiagnostics(request));
+		}
+
+		public IReadOnlyList<Diagnostic> GetDiagnostics(DiagnosticsRequest request)
 		{
 			string editorContent = request.DocumentText;
 			int call = Interlocked.Increment(ref _callCount);
@@ -678,7 +701,7 @@ public class TextDiagnosticsCoordinatorTests
 			if (call == 1)
 				throw new InvalidOperationException("Provider failed.");
 
-			return [new TextDiagnostic(TextDiagnosticSeverity.Error, "result:" + editorContent, 0, Math.Max(1, editorContent.Length))];
+			return [new Diagnostic(DiagnosticSeverity.Error, "result:" + editorContent, new TextRange(0, Math.Max(1, editorContent.Length)))];
 		}
 
 		public void Release()

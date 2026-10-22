@@ -19,7 +19,7 @@ namespace TombLib.Scripting.UI.Diagnostics;
 /// The document version and the session generation are not interchangeable: a text change advances
 /// the document version, while a load, replace, rename, or disposal boundary advances the session
 /// generation. Both values are <c>long</c> to match
-/// <see cref="ITextEditTargetVersion.Version"/>.
+/// <see cref="ITextEditVersionSource.Version"/>.
 /// </para>
 /// </remarks>
 /// <param name="LogicalDocumentId">The identity of the logical document the request was admitted for, when known.</param>

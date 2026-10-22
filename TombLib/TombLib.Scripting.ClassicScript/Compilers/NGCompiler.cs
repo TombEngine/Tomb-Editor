@@ -101,7 +101,7 @@ public static class NGCompiler
 		var request = new ProcessRunRequest
 		{
 			FileName = compilerPaths.NGCExecutable,
-			Arguments = $"\"{compilerPaths.VGEScriptDirectory}\\Script.txt\" -Log -NoMsgBox -NoWait -Concise",
+			RawArguments = $"\"{compilerPaths.VGEScriptDirectory}\\Script.txt\" -Log -NoMsgBox -NoWait -Concise",
 			UseShellExecute = true
 		};
 

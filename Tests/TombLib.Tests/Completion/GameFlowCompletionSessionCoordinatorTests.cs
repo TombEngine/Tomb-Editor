@@ -1,5 +1,6 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Services;
 
@@ -16,9 +17,9 @@ public class GameFlowCompletionSessionCoordinatorTests
 	{
 		GameFlowCompletionSessionCoordinator coordinator = CreateCoordinator();
 
-		TextCompletionSessionDecision decision = coordinator.GetOpenDecision(new TextDocument(string.Empty), 0, false);
+		CompletionSessionDirective decision = coordinator.GetOpenDirectiveAsync("test", new TextDocument(string.Empty), 0, false).GetAwaiter().GetResult();
 
-		Assert.AreEqual(TextCompletionSessionDecision.None, decision);
+		Assert.AreEqual(CompletionSessionDirective.None, decision);
 	}
 
 	[TestMethod]
@@ -26,9 +27,9 @@ public class GameFlowCompletionSessionCoordinatorTests
 	{
 		GameFlowCompletionSessionCoordinator coordinator = CreateCoordinator();
 
-		TextCompletionSessionDecision decision = coordinator.GetOpenDecision(new TextDocument("A"), 0, false);
+		CompletionSessionDirective decision = coordinator.GetOpenDirectiveAsync("test", new TextDocument("A"), 0, false).GetAwaiter().GetResult();
 
-		Assert.AreEqual(TextCompletionSessionDecision.None, decision);
+		Assert.AreEqual(CompletionSessionDirective.None, decision);
 	}
 
 	[TestMethod]
@@ -36,7 +37,7 @@ public class GameFlowCompletionSessionCoordinatorTests
 	{
 		GameFlowCompletionSessionCoordinator coordinator = CreateCoordinator();
 
-		TextCompletionSessionDecision decision = coordinator.GetOpenDecision(new TextDocument("T"), 1, false);
+		CompletionSessionDirective decision = coordinator.GetOpenDirectiveAsync("test", new TextDocument("T"), 1, false).GetAwaiter().GetResult();
 
 		Assert.IsNotNull(decision.Items);
 		Assert.IsTrue(decision.Items.All(item => item.InsertText.Contains("T", StringComparison.OrdinalIgnoreCase)));

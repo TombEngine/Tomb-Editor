@@ -1,10 +1,12 @@
 using Nickelony.IDEKit.Core.Identifiers;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.ClassicScript.Commands;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
@@ -16,7 +18,7 @@ namespace TombLib.Scripting.ClassicScript.Completion;
 /// <summary>
 /// Builds completion items for ClassicScript documents.
 /// </summary>
-public sealed class ClassicScriptCompletionProvider : ITextCompletionProvider
+public sealed class ClassicScriptCompletionProvider : ICompletionProvider
 {
 	private static readonly Regex FlagSyntaxRegex = new(@"\(.*_\.*\)");
 
@@ -37,17 +39,24 @@ public sealed class ClassicScriptCompletionProvider : ITextCompletionProvider
 		_mnemonicCatalogService = mnemonicCatalogService;
 	}
 
+	/// <inheritdoc/>
+	public Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetCompletionItems(request));
+	}
+
 	/// <summary>
 	/// Gets the completion items for the given request.
 	/// </summary>
 	/// <param name="request">The completion request.</param>
 	/// <returns>The completion items, or an empty list when no completion applies.</returns>
-	public IReadOnlyList<TextCompletionItem> GetCompletionItems(TextCompletionRequest request)
+	public IReadOnlyList<CompletionItem> GetCompletionItems(CompletionRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
 		var source = new StringTextSnapshot(request.DocumentText);
-		TextCompletionTrigger trigger = request.Trigger;
+		CompletionContext trigger = request.Context;
 
 		if (trigger == ClassicScriptCompletionTriggers.EmptyLine)
 			return GetNewLineCompletionItems(source, request.CaretOffset);
@@ -61,27 +70,27 @@ public sealed class ClassicScriptCompletionProvider : ITextCompletionProvider
 		return [];
 	}
 
-	private IReadOnlyList<TextCompletionItem> GetNewLineCompletionItems(ITextSnapshot source, int caretOffset)
+	private IReadOnlyList<CompletionItem> GetNewLineCompletionItems(ITextSnapshot source, int caretOffset)
 	{
 		string? currentSection = _commandService.GetCurrentSectionName(source, caretOffset);
 
 		if (currentSection is not null && currentSection.IgnoreCaseEqualsAny("Strings", "PSXStrings", "PCStrings", "ExtraNG"))
 			return [];
 
-		var items = new List<TextCompletionItem>();
+		var items = new List<CompletionItem>();
 
 		AddItems(items, _commandCatalogService.OldCommands, "=", ClassicScriptCompletionKinds.OldCommand);
 		AddItems(items, _commandCatalogService.NewCommands.Where(name => !name.StartsWith('#')), "=", ClassicScriptCompletionKinds.NewCommand);
-		AddItems(items, _commandCatalogService.Sections.Select(section => $"[{section}]"), string.Empty, TextCompletionItemKind.Section);
+		AddItems(items, _commandCatalogService.Sections.Select(section => $"[{section}]"), string.Empty, CompletionItemKind.Section);
 
-		items.Add(CreateItem("#INCLUDE ", "#INCLUDE ", TextCompletionItemKind.Directive));
-		items.Add(CreateItem("#DEFINE ", "#DEFINE ", TextCompletionItemKind.Directive));
-		items.Add(CreateItem("#FIRST_ID ", "#FIRST_ID ", TextCompletionItemKind.Directive));
+		items.Add(CreateItem("#INCLUDE ", "#INCLUDE ", CompletionItemKind.Directive));
+		items.Add(CreateItem("#DEFINE ", "#DEFINE ", CompletionItemKind.Directive));
+		items.Add(CreateItem("#FIRST_ID ", "#FIRST_ID ", CompletionItemKind.Directive));
 
 		return items;
 	}
 
-	private IReadOnlyList<TextCompletionItem> GetContextualCompletionItems(ITextSnapshot source, int caretOffset)
+	private IReadOnlyList<CompletionItem> GetContextualCompletionItems(ITextSnapshot source, int caretOffset)
 	{
 		string? syntax = _commandService.GetCommandSyntax(source, caretOffset);
 
@@ -100,7 +109,7 @@ public sealed class ClassicScriptCompletionProvider : ITextCompletionProvider
 			return [];
 
 		string currentArgument = arguments[argumentIndex];
-		var items = new List<TextCompletionItem>();
+		var items = new List<CompletionItem>();
 
 		if (FlagSyntaxRegex.IsMatch(currentArgument))
 		{
@@ -109,19 +118,19 @@ public sealed class ClassicScriptCompletionProvider : ITextCompletionProvider
 			foreach (string mnemonicConstant in _mnemonicCatalogService.GetAllFlags())
 			{
 				if (mnemonicConstant.StartsWith(mnemonicPrefix, StringComparison.OrdinalIgnoreCase))
-					items.Add(CreateItem(mnemonicConstant, mnemonicConstant, TextCompletionItemKind.Constant));
+					items.Add(CreateItem(mnemonicConstant, mnemonicConstant, CompletionItemKind.Constant));
 			}
 		}
 		else if (currentArgument.Contains("ENABLED", StringComparison.OrdinalIgnoreCase) || currentArgument.Contains("DISABLED", StringComparison.OrdinalIgnoreCase))
 		{
-			items.Add(CreateItem("ENABLED", "ENABLED", TextCompletionItemKind.Constant));
-			items.Add(CreateItem("DISABLED", "DISABLED", TextCompletionItemKind.Constant));
+			items.Add(CreateItem("ENABLED", "ENABLED", CompletionItemKind.Constant));
+			items.Add(CreateItem("DISABLED", "DISABLED", CompletionItemKind.Constant));
 		}
 
 		return items;
 	}
 
-	private IReadOnlyList<TextCompletionItem> GetWordCompletionItems(string documentText, int caretOffset)
+	private IReadOnlyList<CompletionItem> GetWordCompletionItems(string documentText, int caretOffset)
 	{
 		if (caretOffset <= 0 || caretOffset > documentText.Length)
 			return [];
@@ -132,24 +141,24 @@ public sealed class ClassicScriptCompletionProvider : ITextCompletionProvider
 			|| !_mnemonicCatalogService.GetAllFlags().Any(constant => constant.StartsWith(word, StringComparison.OrdinalIgnoreCase)))
 			return [];
 
-		var items = new List<TextCompletionItem>();
+		var items = new List<CompletionItem>();
 
 		foreach (string mnemonicConstant in _mnemonicCatalogService.GetAllFlags())
 		{
 			if (mnemonicConstant.StartsWith(word, StringComparison.OrdinalIgnoreCase))
-				items.Add(CreateItem(mnemonicConstant, mnemonicConstant, TextCompletionItemKind.Constant));
+				items.Add(CreateItem(mnemonicConstant, mnemonicConstant, CompletionItemKind.Constant));
 		}
 
 		return items;
 	}
 
-	private static void AddItems(List<TextCompletionItem> items, IEnumerable<string> values, string suffix, TextCompletionItemKind kind)
+	private static void AddItems(List<CompletionItem> items, IEnumerable<string> values, string suffix, CompletionItemKind kind)
 	{
 		foreach (string value in values)
 			items.Add(CreateItem(value, value + suffix, kind));
 	}
 
-	private static TextCompletionItem CreateItem(string label, string insertText, TextCompletionItemKind kind)
+	private static CompletionItem CreateItem(string label, string insertText, CompletionItemKind kind)
 		=> new(label)
 		{
 			InsertText = insertText,
@@ -157,7 +166,7 @@ public sealed class ClassicScriptCompletionProvider : ITextCompletionProvider
 			Detail = GetDetail(kind)
 		};
 
-	private static string GetDetail(TextCompletionItemKind kind) => kind.Identifier switch
+	private static string GetDetail(CompletionItemKind kind) => kind.Identifier switch
 	{
 		"OldCommand" => "Old Command",
 		"NewCommand" => "New Command",

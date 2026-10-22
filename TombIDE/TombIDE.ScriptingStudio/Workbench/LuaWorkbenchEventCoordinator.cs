@@ -2,9 +2,9 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.IDEKit.AvalonEdit.Navigation;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.LanguageServer.Abstractions;
 using System;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
@@ -79,7 +79,7 @@ internal sealed class LuaWorkbenchEventCoordinator : IDisposable
 	private void HandleLuaSemanticTokensUpdated(LuaSemanticTokensPayload payload)
 		=> _luaHostServices.TrackedDocumentStateService.ApplySemanticTokensUpdate(payload.FilePath, payload.SemanticTokens);
 
-	private void HandleLuaStartupFailed(LanguageServerStartupFailure failure)
+	private void HandleLuaStartupFailed(StartupFailure failure)
 	{
 		string message = failure.IsPersistent
 			&& string.Equals(failure.Message, ProviderMissingLuaLanguageServerMessage, StringComparison.Ordinal)
@@ -94,10 +94,10 @@ internal sealed class LuaWorkbenchEventCoordinator : IDisposable
 		_messenger.Send(new CommandStateRefreshMessage());
 	}
 
-	private void HandleLuaWorkspaceWatcherFailed(WorkspaceWatcherFailure failure)
+	private void HandleLuaWorkspaceWatcherFailed(WorkspaceFileWatcherFailure failure)
 		=> _messageService.ShowInformation(failure.Message, "Lua IntelliSense");
 
-	private void NavigateToLuaDefinition(TextDefinitionLocation location)
+	private void NavigateToLuaDefinition(DefinitionLocation location)
 	{
 		ArgumentNullException.ThrowIfNull(location);
 
@@ -117,9 +117,9 @@ internal sealed class LuaWorkbenchEventCoordinator : IDisposable
 				location.TargetRange.Start.Line + 1,
 				location.TargetRange.Start.Character + 1);
 
-			TextAreaNavigationOperations.ApplyLocation(
+			TextAreaExtensions.ApplyLocation(
 				textEditor.TextArea,
-				TextAreaNavigationOperations.CreateCaretLocation(textEditor.TextArea, targetFilePath, position));
+				TextAreaExtensions.CreateCaretLocation(textEditor.TextArea, targetFilePath, position));
 		}
 	}
 

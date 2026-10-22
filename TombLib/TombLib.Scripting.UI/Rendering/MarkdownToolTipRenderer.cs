@@ -1,5 +1,7 @@
 using ICSharpCode.AvalonEdit;
 using Nickelony.IDEKit.AvalonEdit.Markdown;
+using Nickelony.IDEKit.Core.Media;
+using Nickelony.IDEKit.Markdown;
 using System;
 using System.Diagnostics;
 using System.Windows;
@@ -16,8 +18,8 @@ namespace TombLib.Scripting.UI.Rendering;
 /// </summary>
 public static class MarkdownToolTipRenderer
 {
-	private static readonly FontFamily BodyFontFamily = SystemFonts.MessageFontFamily;
-	private static readonly FontFamily CodeFontFamily = new(TextEditorBaseDefaults.FontFamily);
+	private static readonly string BodyFontFamily = SystemFonts.MessageFontFamily.Source;
+	private static readonly string CodeFontFamily = TextEditorBaseDefaults.FontFamily;
 	private static readonly double BodyFontSize = ToolTipDefaults.TextFontSize;
 	private static readonly double CodeFontSize = Math.Max(BodyFontSize - 1.0, 13.0);
 	private static readonly Brush DefaultForeground = TextEditorColorPalette.ToolTipForeground;
@@ -31,9 +33,9 @@ public static class MarkdownToolTipRenderer
 			BodyFontSize = BodyFontSize,
 			CodeFontFamily = CodeFontFamily,
 			CodeFontSize = CodeFontSize,
-			Foreground = foreground ?? DefaultForeground,
-			SurfaceBackground = background ?? DefaultBackground,
-			LinkForeground = DefaultLinkForeground,
+			Foreground = ToArgbColor(foreground ?? DefaultForeground),
+			SurfaceBackground = ToArgbColor(background ?? DefaultBackground),
+			LinkForeground = ToArgbColor(DefaultLinkForeground),
 			MaxWidth = ToolTipDefaults.PopupMaxWidth,
 			MaxHeight = ToolTipDefaults.PopupMaxHeight,
 			CodeMaxWidth = ToolTipDefaults.TextMaxWidth
@@ -43,9 +45,18 @@ public static class MarkdownToolTipRenderer
 		=> new()
 		{
 			AllowScrolling = allowScrolling,
-			CustomHighlightingInstaller = TryInstallCustomHighlighting,
 			OpenExternalUri = OpenUriWithShell
 		};
+
+	// The theme is toolkit-neutral; a tooltip brush is a solid color brush, and any other brush falls back to the default foreground.
+	private static ArgbColor ToArgbColor(Brush brush)
+	{
+		Color color = brush is SolidColorBrush solidBrush
+			? solidBrush.Color
+			: ((SolidColorBrush)DefaultForeground).Color;
+
+		return new ArgbColor(color.A, color.R, color.G, color.B);
+	}
 
 	private static bool TryInstallCustomHighlighting(TextEditor editor, string? language)
 	{
@@ -80,7 +91,7 @@ public static class MarkdownToolTipRenderer
 	/// <param name="allowScrolling">Whether the rendered content may scroll.</param>
 	/// <returns>The rendered framework element.</returns>
 	public static FrameworkElement CreateContent(string content, Brush foreground, Brush background, bool allowScrolling = true)
-		=> PackageMarkdownToolTipRenderer.CreateContent(content, CreateTheme(foreground, background), CreateOptions(allowScrolling));
+		=> PackageMarkdownToolTipRenderer.CreateContent(content, CreateTheme(foreground, background), CreateOptions(allowScrolling), TryInstallCustomHighlighting);
 
 	/// <summary>
 	/// Creates a plain-text element that renders the given content.
@@ -93,7 +104,7 @@ public static class MarkdownToolTipRenderer
 		=> PackageMarkdownToolTipRenderer.CreatePlainTextContent(content, CreateTheme(foreground, null), CreateOptions(allowScrolling));
 
 	internal static TextEditor CreateCodeBlockEditor(string? language, string code, Brush foreground)
-		=> PackageMarkdownToolTipRenderer.CreateCodeBlockEditor(language, code, CreateTheme(foreground, null), CreateOptions(true));
+		=> PackageMarkdownToolTipRenderer.CreateCodeBlockEditor(language, code, CreateTheme(foreground, null), CreateOptions(true), TryInstallCustomHighlighting);
 
 	internal static string NormalizeLineEndings(string text)
 		=> (text ?? string.Empty)

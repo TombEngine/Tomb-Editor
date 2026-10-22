@@ -2,7 +2,7 @@
 
 using DarkUI.Controls;
 using Nickelony.IDEKit.Core.Requests;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -11,40 +11,44 @@ namespace TombIDE.ScriptingStudio.DocumentOutline;
 
 internal sealed class ContentNodesRefreshCoordinator
 {
-	private readonly LatestRequestCoordinator _latestRequestCoordinator = new();
+	private readonly LatestRequestGate _latestRequestCoordinator = new();
 
 	public void InvalidatePendingRequests()
 		=> _latestRequestCoordinator.Invalidate();
 
 	public void RequestRefresh(
-		ITextDocumentSymbolProvider nodesProvider,
+		IDocumentSymbolProvider nodesProvider,
+		string documentId,
 		string content,
 		string filter,
-		Func<ITextDocumentSymbolProvider, bool> canApplyRefresh,
+		Func<IDocumentSymbolProvider, bool> canApplyRefresh,
 		Action<IReadOnlyList<DarkTreeNode>> applyNodes)
 	{
 		ArgumentNullException.ThrowIfNull(nodesProvider);
+		ArgumentException.ThrowIfNullOrWhiteSpace(documentId);
 		ArgumentNullException.ThrowIfNull(canApplyRefresh);
 		ArgumentNullException.ThrowIfNull(applyNodes);
 
-		_ = RefreshAsync(nodesProvider, content ?? string.Empty, filter ?? string.Empty, canApplyRefresh, applyNodes);
+		_ = RefreshAsync(nodesProvider, documentId, content ?? string.Empty, filter ?? string.Empty, canApplyRefresh, applyNodes);
 	}
 
 	private async Task RefreshAsync(
-		ITextDocumentSymbolProvider nodesProvider,
+		IDocumentSymbolProvider nodesProvider,
+		string documentId,
 		string content,
 		string filter,
-		Func<ITextDocumentSymbolProvider, bool> canApplyRefresh,
+		Func<IDocumentSymbolProvider, bool> canApplyRefresh,
 		Action<IReadOnlyList<DarkTreeNode>> applyNodes)
 	{
 		try
 		{
 			await _latestRequestCoordinator.RunAsync(
-				(nodesProvider, content, filter),
-				static (state, token) => Task.Run(() =>
+				(nodesProvider, documentId, content, filter),
+				static (state, token) => Task.Run(async () =>
 				{
-					IReadOnlyList<TextDocumentSymbol> symbols = state.nodesProvider.GetSymbols(
-						new TextDocumentSymbolRequest(state.content, state.filter));
+					IReadOnlyList<DocumentSymbol> symbols = await state.nodesProvider
+						.GetDocumentSymbolsAsync(new DocumentSymbolRequest(state.documentId, state.content, state.filter), token)
+						.ConfigureAwait(false);
 
 					return DocumentSymbolTreeNodeConverter.ToTreeNodes(symbols);
 				}, token),

@@ -3,7 +3,10 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using MvvmDialogs;
-using Nickelony.IDEKit.KeyBindings;
+using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.KeyBindings;
+using Nickelony.LanguageServer.Abstractions;
 using System;
 using TombIDE.ScriptingStudio.ClassicScript;
 using TombIDE.ScriptingStudio.Controls;
@@ -26,7 +29,6 @@ using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua.ContentNodes;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.Workspace.Documents;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -59,7 +61,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 		services.AddScoped<ITextEditorHost>(sp =>
 		{
 			var documentController = sp.GetRequiredService<IEditorDocumentController>();
-			var documentManager = sp.GetRequiredService<IWorkspaceDocumentManager>();
+			var documentManager = sp.GetRequiredService<IWorkspaceViewCoordinator>();
 			return new DocumentControllerTextEditorHost(documentController, documentManager);
 		});
 
@@ -81,7 +83,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			// lazily so profiles without an outlined Lua document never construct it.
 			return ScriptingWorkspaceProfileSelector.Create(projectContext, settingsStore, classicScriptServices, gameFlowServices, trxServices,
 				context => context.FilePath is { Length: > 0 } filePath
-					? new LuaDocumentSymbolsProvider(sp.GetRequiredService<ILuaLanguageServerIntelliSenseProvider>(), filePath)
+					? new LuaDocumentSymbolsProvider(sp.GetRequiredService<ILanguageServerFeatureProvider>(), filePath)
 					: null);
 		});
 
@@ -97,7 +99,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 				new ShellOverridesStore(settingsStore, profile),
 				new KeyBindingServiceOptions
 				{
-					DisplayTextFormatter = WindowsKeyDisplayTextFormatter.Default
+					DisplayTextFormatter = new DesktopKeyDisplayTextFormatter(KeyBindingPlatformProfile.Windows)
 				});
 		});
 
@@ -149,7 +151,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			var messageService = sp.GetRequiredService<IMessageService>();
 			var localizationService = sp.GetRequiredService<ILocalizationService>();
 			var dialogOwnerProvider = sp.GetRequiredService<IWin32DialogOwnerProvider>();
-			var documentManager = sp.GetRequiredService<IWorkspaceDocumentManager>();
+			var documentManager = sp.GetRequiredService<IWorkspaceViewCoordinator>();
 			return new FileExplorerViewModel(dialogService, messageService, localizationService, dialogOwnerProvider, documentManager);
 		});
 
@@ -249,7 +251,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			var paneHostService = sp.GetRequiredService<IPaneHostService>();
 			var dialogOwnerProvider = sp.GetRequiredService<IWin32DialogOwnerProvider>();
 			var documentController = sp.GetRequiredService<IEditorDocumentController>();
-			var documentManager = sp.GetRequiredService<IWorkspaceDocumentManager>();
+			var documentManager = sp.GetRequiredService<IWorkspaceViewCoordinator>();
 			var dockHost = sp.GetRequiredService<IAvalonDockHost>();
 			var paneCatalog = sp.GetRequiredService<PaneCatalog>();
 			var findAndReplaceViewModel = sp.GetRequiredService<FindAndReplaceViewModel>();
@@ -343,7 +345,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			serviceProvider.GetRequiredService<TextWorkspaceCommandService>());
 	}
 
-	private sealed class ShellOverridesStore : IKeyBindingOverridesStore
+	private sealed class ShellOverridesStore : IKeyBindingOverrideStore
 	{
 		private readonly IScriptingStudioShellSettingsStore _settingsStore;
 		private readonly ScriptingWorkspaceProfile _profile;

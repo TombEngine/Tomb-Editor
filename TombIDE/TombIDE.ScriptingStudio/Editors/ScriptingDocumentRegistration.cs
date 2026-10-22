@@ -1,6 +1,6 @@
 #nullable enable
 
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,7 +29,7 @@ public sealed class ScriptingDocumentContributions
 		ScriptingSettingsPageKind? settingsPageKind,
 		ScriptingDocumentConfigurationKind configurationKind,
 		IStudioDocumentCommandSurfaceProvider? commandSurfaceProvider = null,
-		Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? outlineProviderFactory = null,
+		Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? outlineProviderFactory = null,
 		IStudioDocumentStatusStripProvider? statusStripProvider = null)
 	{
 		SettingsPageKind = settingsPageKind;
@@ -45,7 +45,7 @@ public sealed class ScriptingDocumentContributions
 
 	public IStudioDocumentCommandSurfaceProvider? CommandSurfaceProvider { get; }
 
-	public Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? OutlineProviderFactory { get; }
+	public Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? OutlineProviderFactory { get; }
 
 	public IStudioDocumentStatusStripProvider? StatusStripProvider { get; }
 

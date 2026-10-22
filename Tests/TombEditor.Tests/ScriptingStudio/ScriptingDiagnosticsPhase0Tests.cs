@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.KeyBindings;
 using MvvmDialogs;
 using Moq;
 using System.Collections;
@@ -17,7 +18,6 @@ using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Shell;
-using Nickelony.IDEKit.KeyBindings;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
@@ -208,7 +208,7 @@ public sealed class ScriptingDiagnosticsPhase0Tests
                 DocumentMode.TRX,
                 activeEditor,
                 new(ScriptingSettingsPageKind.TRX, ScriptingDocumentConfigurationKind.TRX));
-            activeEditor.SetDiagnostics([new TextDiagnostic(TextDiagnosticSeverity.Warning, "active", 0, 1)]);
+            activeEditor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Warning, "active", new Nickelony.IDEKit.Core.Text.TextRange(0, 1))]);
 
             var controller = new Mock<IEditorDocumentController>();
             controller.SetupGet(value => value.CurrentEditor).Returns(activeEditor);
@@ -366,9 +366,9 @@ public sealed class ScriptingDiagnosticsPhase0Tests
         Assert.IsTrue(condition());
     }
 
-    private sealed class FixedDiagnosticsProvider : ITextDiagnosticsProvider
+    private sealed class FixedDiagnosticsProvider : IDiagnosticsProvider
     {
-        public IReadOnlyList<TextDiagnostic> GetDiagnostics(TextDiagnosticsRequest request)
-            => [new TextDiagnostic(TextDiagnosticSeverity.Error, "completed", 0, 1)];
+        public Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(DiagnosticsRequest request, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<Diagnostic>>([new Diagnostic(DiagnosticSeverity.Error, "completed", new Nickelony.IDEKit.Core.Text.TextRange(0, 1))]);
     }
 }

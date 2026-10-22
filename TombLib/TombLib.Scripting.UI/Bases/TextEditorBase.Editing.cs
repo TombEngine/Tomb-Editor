@@ -10,7 +10,11 @@ using Nickelony.IDEKit.AvalonEdit.Editing;
 using Nickelony.IDEKit.AvalonEdit.Navigation;
 using Nickelony.IDEKit.Core.AutoClosing;
 using Nickelony.IDEKit.Core.Comments;
+using Nickelony.IDEKit.Core.Editing;
 using Nickelony.IDEKit.Core.Formatting;
+using Nickelony.IDEKit.Core.Indentation;
+using Nickelony.IDEKit.Core.Scanning;
+using Nickelony.IDEKit.Core.Text;
 using TombLib.Scripting.UI.Rendering;
 using TombLib.Scripting.UI.Resources;
 
@@ -22,9 +26,9 @@ public abstract partial class TextEditorBase
 
 	private void HandleAutoClosing(TextCompositionEventArgs e)
 	{
-		TextAutoClosingResult result = _autoClosingService.HandleTextEntering(this, e, CreateAutoClosingOptions());
+		AutoClosingResult result = _autoClosingService.ApplyTextEntering(this, e, CreateAutoClosingOptions());
 
-		if (result.Action.Kind == TextAutoClosingActionKind.SkipExistingClosingText && result.Action.ClosingText is not null)
+		if (result.Action.Kind == AutoClosingActionKind.SkipExistingClosingText && result.Action.ClosingText is not null)
 			OnAutoClosingElementSkipped(result.Action.ClosingText);
 	}
 
@@ -33,36 +37,36 @@ public abstract partial class TextEditorBase
 	/// closing text.
 	/// </summary>
 	private void HandleAutoClosingBackspace(KeyEventArgs e)
-		=> _autoClosingService.HandleBackspace(this, e, CreateAutoClosingOptions());
+		=> _autoClosingService.TryDeletePair(this, e, CreateAutoClosingOptions());
 
-	private TextAutoClosingOptions CreateAutoClosingOptions()
+	private AutoClosingOptions CreateAutoClosingOptions()
 	{
-		var pairs = new List<TextAutoClosingPair>();
+		var pairs = new List<AutoClosingPair>();
 
 		if (AutoCloseParentheses)
-			pairs.Add(new TextAutoClosingPair("(", ParenthesesClosingString));
+			pairs.Add(new AutoClosingPair("(", ParenthesesClosingString));
 
 		if (AutoCloseBraces)
-			pairs.Add(new TextAutoClosingPair("{", BracesClosingString));
+			pairs.Add(new AutoClosingPair("{", BracesClosingString));
 
 		if (AutoCloseBrackets)
-			pairs.Add(new TextAutoClosingPair("[", BracketsClosingString));
+			pairs.Add(new AutoClosingPair("[", BracketsClosingString));
 
 		if (AutoCloseDoubleQuotes)
-			pairs.Add(new TextAutoClosingPair("\"", QuotesClosingString)
+			pairs.Add(new AutoClosingPair("\"", QuotesClosingString)
 			{
-				Kind = TextAutoClosingPairKind.Quote,
+				Kind = AutoClosingPairKind.Quote,
 				SuppressAfterWordCharacter = true
 			});
 
 		if (AutoCloseSingleQuotes)
-			pairs.Add(new TextAutoClosingPair("'", "'")
+			pairs.Add(new AutoClosingPair("'", "'")
 			{
-				Kind = TextAutoClosingPairKind.Quote,
+				Kind = AutoClosingPairKind.Quote,
 				SuppressAfterWordCharacter = true
 			});
 
-		return new TextAutoClosingOptions { Pairs = pairs };
+		return new AutoClosingOptions { Pairs = pairs };
 	}
 
 	/// <summary>
@@ -85,7 +89,10 @@ public abstract partial class TextEditorBase
 	/// <param name="caretOffset">The caret offset after the edit; defaults to just after the inserted text.</param>
 	public void InsertText(int insertOffset, string newText, int? caretOffset = null)
 	{
-		TextEditorEditOperations.InsertText(this, insertOffset, newText, caretOffset, WorkspaceEditTarget);
+		TextEditorEditingExtensions.ApplyEdit(
+			this,
+			new TextEditRequest(new TextRange(insertOffset, 0), newText) { CaretOffsetAfterEdit = caretOffset },
+			WorkspaceEditTarget);
 
 		if (WorkspaceEditTarget is null)
 			RunContentChangedWorker();
@@ -102,7 +109,10 @@ public abstract partial class TextEditorBase
 	/// <param name="caretOffset">The caret offset after the edit; defaults to just after the inserted text.</param>
 	public void ReplaceText(int startOffset, int length, string newText, int? caretOffset = null)
 	{
-		TextEditorEditOperations.ReplaceText(this, startOffset, length, newText, caretOffset, WorkspaceEditTarget);
+		TextEditorEditingExtensions.ApplyEdit(
+			this,
+			new TextEditRequest(new TextRange(startOffset, length), newText) { CaretOffsetAfterEdit = caretOffset },
+			WorkspaceEditTarget);
 
 		if (WorkspaceEditTarget is null)
 			RunContentChangedWorker();
@@ -116,7 +126,7 @@ public abstract partial class TextEditorBase
 	/// <returns><see langword="true"/> when a matching line was replaced; otherwise, <see langword="false"/>.</returns>
 	public bool TryReplaceFirstMatchingLine(Func<string, string?> replacementSelector, bool scrollToLine = true)
 	{
-		bool replaced = TextEditorFirstMatchingLineOperations.TryReplaceFirstMatchingLine(this, replacementSelector, scrollToLine, WorkspaceEditTarget);
+		bool replaced = TextEditorEditingExtensions.TryReplaceFirstMatchingLine(this, replacementSelector, ToScrollingMode(scrollToLine), WorkspaceEditTarget);
 
 		if (replaced && WorkspaceEditTarget is null)
 			RunContentChangedWorker();
@@ -145,7 +155,7 @@ public abstract partial class TextEditorBase
 		// The rename workflow is host vocabulary: a line regex selects candidate lines, a name extractor
 		// normalizes the name on each candidate, and the replacement only applies when the extracted name
 		// matches. It composes the library's generic selector-driven replacement.
-		bool replaced = TextEditorFirstMatchingLineOperations.TryReplaceFirstMatchingLine(
+		bool replaced = TextEditorEditingExtensions.TryReplaceFirstMatchingLine(
 			this,
 			lineText =>
 			{
@@ -158,7 +168,7 @@ public abstract partial class TextEditorBase
 					? lineText.Replace(oldName, newName)
 					: null;
 			},
-			scrollToLine,
+			ToScrollingMode(scrollToLine),
 			WorkspaceEditTarget);
 
 		if (replaced && WorkspaceEditTarget is null)
@@ -166,6 +176,9 @@ public abstract partial class TextEditorBase
 
 		return replaced;
 	}
+
+	private static LineScrollingMode ToScrollingMode(bool scrollToLine)
+		=> scrollToLine ? LineScrollingMode.ScrollToLine : LineScrollingMode.LeaveUnchanged;
 
 	#endregion Programmatic edits
 
@@ -177,7 +190,7 @@ public abstract partial class TextEditorBase
 	public void CommentOutLines()
 	{
 		EnsureNotDisposed();
-		ApplyLineCommentTransformation(TextLineCommentAction.Comment);
+		ApplyLineCommentTransformation(LineCommentActionKind.Comment);
 	}
 
 	/// <summary>
@@ -186,7 +199,7 @@ public abstract partial class TextEditorBase
 	public void UncommentLines()
 	{
 		EnsureNotDisposed();
-		ApplyLineCommentTransformation(TextLineCommentAction.Uncomment);
+		ApplyLineCommentTransformation(LineCommentActionKind.Uncomment);
 	}
 
 	/// <summary>
@@ -195,10 +208,10 @@ public abstract partial class TextEditorBase
 	public void ToggleCommentLines()
 	{
 		EnsureNotDisposed();
-		ApplyLineCommentTransformation(TextLineCommentAction.Toggle);
+		ApplyLineCommentTransformation(LineCommentActionKind.Toggle);
 	}
 
-	private void ApplyLineCommentTransformation(TextLineCommentAction action)
+	private void ApplyLineCommentTransformation(LineCommentActionKind action)
 		=> _commentService.ApplyEdit(this, CommentSyntax, action);
 
 	#endregion Multiline commenting
@@ -310,7 +323,7 @@ public abstract partial class TextEditorBase
 	public void SelectLine(DocumentLine line)
 	{
 		EnsureNotDisposed();
-		TextEditorLineOperations.SelectLine(this, line);
+		TextEditorEditingExtensions.SelectLine(this, line);
 	}
 
 	/// <summary>
@@ -334,7 +347,7 @@ public abstract partial class TextEditorBase
 	public void ReplaceLine(DocumentLine line, string replacement, bool deselectAfterwards = false)
 	{
 		EnsureNotDisposed();
-		TextEditorLineOperations.ReplaceLine(this, line, replacement, deselectAfterwards);
+		TextEditorEditingExtensions.ReplaceLine(this, line, replacement, deselectAfterwards ? LineReplacementSelectionMode.Collapse : LineReplacementSelectionMode.Select);
 	}
 
 	/// <summary>
@@ -344,7 +357,7 @@ public abstract partial class TextEditorBase
 	public void ReplaceContent(string newContent)
 	{
 		EnsureNotDisposed();
-		TextEditorLineOperations.ReplaceContent(this, newContent);
+		TextEditorEditingExtensions.ReplaceContent(this, newContent);
 	}
 
 	/// <summary>
@@ -384,7 +397,7 @@ public abstract partial class TextEditorBase
 	public int GetOffsetFromPoint(Point point)
 	{
 		EnsureNotDisposed();
-		return TextEditorNavigationOperations.TryGetOffsetFromPoint(this, point, out int offset) ? offset : -1;
+		return TextEditorNavigationExtensions.TryGetOffsetFromPoint(this, point, out int offset) ? offset : -1;
 	}
 
 	/// <summary>
@@ -395,7 +408,7 @@ public abstract partial class TextEditorBase
 	public string? GetWordFromOffset(int offset)
 	{
 		EnsureNotDisposed();
-		return TextAreaNavigationOperations.GetWordFromOffset(this.TextArea, offset);
+		return TextAreaExtensions.GetWordFromOffset(this.TextArea, offset);
 	}
 
 	#endregion View operations
@@ -488,7 +501,7 @@ public abstract partial class TextEditorBase
 	public void ConvertSpacesToTabs()
 	{
 		EnsureNotDisposed();
-			Content = WhitespaceConverter.ConvertIndentationToTabs(Content, 4);
+			Content = WhitespaceOperations.ConvertIndentationToTabs(Content, 4);
 	}
 
 	/// <summary>
@@ -497,7 +510,7 @@ public abstract partial class TextEditorBase
 	public void ConvertTabsToSpaces()
 	{
 		EnsureNotDisposed();
-			Content = WhitespaceConverter.ExpandTabs(Content, 4);
+			Content = WhitespaceOperations.ExpandTabs(Content, 4);
 	}
 
 	/// <summary>

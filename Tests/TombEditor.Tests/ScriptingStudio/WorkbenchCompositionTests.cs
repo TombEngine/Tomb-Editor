@@ -3,6 +3,9 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.KeyBindings;
 using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using System;
@@ -13,7 +16,6 @@ using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Shell;
-using Nickelony.IDEKit.KeyBindings;
 using TombIDE.ScriptingStudio.TextEditing;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
@@ -93,11 +95,11 @@ public sealed class WorkbenchCompositionTests
 		var luaHostServices = new LuaHostServices(
 			new Mock<ILuaEditorLifecycleService>().Object,
 			new Mock<ILuaIntellisenseBridge>().Object,
-			new LuaTrackedDocumentStateService(textEditorHost, new Mock<ILuaLanguageServerIntelliSenseProvider>().Object),
-			new LuaReferenceSearchService(textEditorHost, new Mock<ILanguageServerReferencesProvider>().Object, @"C:\Scripts"),
+			new LuaTrackedDocumentStateService(textEditorHost, new Mock<ILanguageServerFeatureProvider>().Object),
+			new LuaReferenceSearchService(textEditorHost, new Mock<IReferenceProvider>().Object, @"C:\Scripts"),
 				new TextWorkspaceCommandService(
 					new TextWorkspaceEditApplier(textEditorHost),
-					new Mock<ILanguageServerRenameProvider>().Object));
+					new Mock<IRenameProvider>().Object));
 
 		return new WorkbenchComposition(
 			NullWhen(nameof(WorkbenchComposition.WorkspaceProfile), workspaceProfile, nullDependency),

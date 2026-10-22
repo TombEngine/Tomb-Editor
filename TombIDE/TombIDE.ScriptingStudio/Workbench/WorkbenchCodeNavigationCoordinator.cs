@@ -1,5 +1,7 @@
 #nullable enable
 
+using Nickelony.IDEKit.AvalonEdit.Navigation;
+using Nickelony.IDEKit.AvalonEdit.Text;
 using Nickelony.LanguageServer.Abstractions;
 using System;
 using System.Collections.Generic;
@@ -16,8 +18,6 @@ using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.UI.Presentation;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.AvalonEdit.Documents;
-using Nickelony.IDEKit.AvalonEdit.Navigation;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Workbench;

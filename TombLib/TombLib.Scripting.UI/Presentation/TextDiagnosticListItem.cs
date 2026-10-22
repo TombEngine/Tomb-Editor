@@ -1,5 +1,5 @@
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 
 namespace TombLib.Scripting.UI.Presentation;
 
@@ -17,7 +17,7 @@ namespace TombLib.Scripting.UI.Presentation;
 /// <param name="EndOffset">The end offset of the diagnostic in the document.</param>
 public sealed record class TextDiagnosticListItem(
 	string FilePath,
-	TextDiagnosticSeverity Severity,
+	DiagnosticSeverity Severity,
 	string SeverityLabel,
 	int LineNumber,
 	int ColumnNumber,

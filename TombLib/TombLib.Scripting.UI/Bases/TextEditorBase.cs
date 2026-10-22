@@ -1,8 +1,25 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Rendering;
-using Nickelony.IDEKit.IntelliSense.Completion;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.AvalonEdit.AutoClosing;
+using Nickelony.IDEKit.AvalonEdit.Bookmarks;
+using Nickelony.IDEKit.AvalonEdit.Comments;
+using Nickelony.IDEKit.AvalonEdit.Diagnostics;
+using Nickelony.IDEKit.AvalonEdit.Editing;
+using Nickelony.IDEKit.AvalonEdit.Formatting;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.AvalonEdit.LineStatus;
+using Nickelony.IDEKit.Core.Bookmarks;
+using Nickelony.IDEKit.Core.Comments;
+using Nickelony.IDEKit.Core.Editing;
+using Nickelony.IDEKit.Core.Formatting;
+using Nickelony.IDEKit.Core.Scanning;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -15,19 +32,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using Nickelony.IDEKit.AvalonEdit.Bookmarks;
-using Nickelony.IDEKit.AvalonEdit.ChangeMarkers;
-using Nickelony.IDEKit.AvalonEdit.Comments;
-using Nickelony.IDEKit.AvalonEdit.Diagnostics;
-using Nickelony.IDEKit.AvalonEdit.Editing;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.Core.Bookmarks;
-using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Formatting;
-using Nickelony.IDEKit.Core.Text;
 using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.UI.Diagnostics;
 using TombLib.Scripting.UI.Documents;
@@ -50,7 +54,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private static readonly TextDocumentFormattingService s_formattingService = new();
+	private static readonly DocumentFormattingService s_formattingService = new();
 
 	static TextEditorBase()
 	{
@@ -240,7 +244,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 	/// <summary>
 	/// Gets the formatter used when tidying the document.
 	/// </summary>
-	protected virtual ITextDocumentFormatter DocumentFormatter => TrimTrailingWhitespaceFormatter.Instance;
+	protected virtual IDocumentFormatter DocumentFormatter => TrimTrailingWhitespaceFormatter.Instance;
 
 	private int _minZoom = 25;
 
@@ -579,11 +583,12 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 	/// </summary>
 	protected Popup _specialToolTip;
 
-	private readonly BookmarkCoordinator _bookmarkCoordinator;
+	private readonly BookmarkTracker _bookmarkCoordinator;
 	private readonly IBookmarkStore _bookmarkStore;
-	private readonly TextAutoClosingService _autoClosingService;
-	private readonly TextLineCommentService _commentService;
-	private readonly CompletionWindowCoordinator _completionWindowCoordinator;
+	private readonly AutoClosingService _autoClosingService;
+	private readonly LineCommentService _commentService;
+	private readonly CompletionWindowPresenter _completionWindowCoordinator;
+	private CompletionWindow? _activeCompletionWindow;
 	private readonly ContentPersistenceCoordinator _contentPersistenceCoordinator;
 	private readonly TextDiagnosticToolTipService _diagnosticToolTipService;
 	private readonly TextEditorViewStateCoordinator _statusCoordinator;
@@ -595,7 +600,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 	private IBackgroundRenderer _diagnosticsRenderer;
 
 	private TextDefinitionTriggerController? _definitionTriggerController;
-	private TextHoverController? _hoverController;
+	private HoverController? _hoverController;
 	private TextDiagnosticsCoordinator? _diagnosticsCoordinator;
 	private bool _isDisposed;
 	private bool _isDisposing;
@@ -603,7 +608,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 	/// <summary>
 	/// Gets the diagnostics currently owned by this editor instance.
 	/// </summary>
-	public IReadOnlyList<TextDiagnostic> Diagnostics
+	public IReadOnlyList<Diagnostic> Diagnostics
 	{
 		get
 		{
@@ -624,7 +629,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 
 		SetNewDefaultSettings();
 		_autoClosingService = services.AutoClosingService;
-		_bookmarkCoordinator = services.BookmarkCoordinator;
+		_bookmarkCoordinator = services.BookmarkTracker;
 		_bookmarkStore = services.BookmarkStore;
 		_commentService = services.CommentService;
 		_contentPersistenceCoordinator = services.ContentPersistenceCoordinator;
@@ -634,15 +639,29 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 		_unsavedChangesTracker = services.UnsavedChangesTracker;
 		_specialToolTip = _toolTipPresenter.Popup;
 
-		CompletionController = new TextCompletionController(
+		CompletionController = new CompletionController(
 			this.TextArea,
-			new CompletionWindowSkin(
-				BorderBrush: TextEditorColorPalette.ToolTipBorder,
-				Background: TextEditorColorPalette.ToolTipBackground,
-				Foreground: TextEditorColorPalette.ToolTipForeground),
-			hooks: new TextCompletionControllerHooks
+			new CompletionPresentationOptions
 			{
-				ConfigureWindow = static window => TextCompletionWindowStyle.Apply(window),
+				WindowTheme = new CompletionWindowTheme
+				{
+					BorderBrush = TextEditorColorPalette.ToolTipBorder,
+					Background = TextEditorColorPalette.ToolTipBackground,
+					Foreground = TextEditorColorPalette.ToolTipForeground
+				},
+				TooltipTheme = CompletionTooltipTheme.Default with
+				{
+					Background = TextEditorColorPalette.ToolTipBackground,
+					BorderBrush = TextEditorColorPalette.ToolTipBorder
+				}
+			},
+			hooks: new CompletionControllerHooks
+			{
+				ConfigureWindow = window =>
+				{
+					TextCompletionWindowStyle.Apply(window);
+					_activeCompletionWindow = window;
+				},
 				CompletionItemFactory = CreateCompletionData,
 				ResolveDescriptionAsync = static (item, cancellationToken) => item is CompletionData completionData
 					? completionData.GetDescriptionAsync(cancellationToken)
@@ -652,15 +671,11 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 					: (item.Text, null),
 				// The debounced request runs through the editor's overridable scheduled-request member;
 				// editors that do not use debounced completion keep the base no-op.
-				ScheduledRequestAsync = RequestScheduledCompletionAsync,
-				TooltipSkin = CompletionTooltipSkin.Default with
-				{
-					Background = TextEditorColorPalette.ToolTipBackground,
-					BorderBrush = TextEditorColorPalette.ToolTipBorder
-				}
+				ScheduledRequestAsync = RequestScheduledCompletionAsync
 			});
 
-		_completionWindowCoordinator = CompletionController.WindowCoordinator;
+		_completionWindowCoordinator = CompletionController.WindowPresenter;
+		_completionWindowCoordinator.WindowClosed += (_, _) => _activeCompletionWindow = null;
 
 		InitializePersistenceCoordinator();
 		InitializeRenderers();
@@ -676,7 +691,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 	/// </summary>
 	/// <param name="item">The completion item to map.</param>
 	/// <returns>The completion data shown by the editor's completion window.</returns>
-	protected virtual ICompletionData CreateCompletionData(TextCompletionItem item)
+	protected virtual ICompletionData CreateCompletionData(CompletionItem item)
 		=> new CompletionData(item);
 
 	private void SetNewDefaultSettings()

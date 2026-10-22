@@ -1,8 +1,9 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
 using Nickelony.LanguageServer.Abstractions;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
 using System;
 using System.Collections.Generic;
 using TombIDE.ScriptingStudio.Messaging;
@@ -14,12 +15,12 @@ internal sealed class LuaIntellisenseEventBridge : ILuaIntellisenseBridge
 {
 	private readonly IAvalonDockHost _dockHost;
 	private readonly IMessenger _messenger;
-	private readonly ILuaLanguageServerIntelliSenseProvider _intellisenseProvider;
+	private readonly ILanguageServerFeatureProvider _intellisenseProvider;
 
 	public LuaIntellisenseEventBridge(
 		IAvalonDockHost dockHost,
 		IMessenger messenger,
-		ILuaLanguageServerIntelliSenseProvider intellisenseProvider)
+		ILanguageServerFeatureProvider intellisenseProvider)
 	{
 		_dockHost = dockHost ?? throw new ArgumentNullException(nameof(dockHost));
 		_messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
@@ -34,7 +35,7 @@ internal sealed class LuaIntellisenseEventBridge : ILuaIntellisenseBridge
 		_intellisenseProvider.SemanticTokensUpdated += IntellisenseProvider_SemanticTokensUpdated;
 		_intellisenseProvider.CapabilitiesChanged += IntellisenseProvider_CapabilitiesChanged;
 		_intellisenseProvider.StartupFailed += IntellisenseProvider_StartupFailed;
-		_intellisenseProvider.WorkspaceWatcherFailed += IntellisenseProvider_WorkspaceWatcherFailed;
+		_intellisenseProvider.WorkspaceFileWatcherFailed += IntellisenseProvider_WorkspaceWatcherFailed;
 	}
 
 	public void Detach()
@@ -43,17 +44,17 @@ internal sealed class LuaIntellisenseEventBridge : ILuaIntellisenseBridge
 		_intellisenseProvider.SemanticTokensUpdated -= IntellisenseProvider_SemanticTokensUpdated;
 		_intellisenseProvider.CapabilitiesChanged -= IntellisenseProvider_CapabilitiesChanged;
 		_intellisenseProvider.StartupFailed -= IntellisenseProvider_StartupFailed;
-		_intellisenseProvider.WorkspaceWatcherFailed -= IntellisenseProvider_WorkspaceWatcherFailed;
+		_intellisenseProvider.WorkspaceFileWatcherFailed -= IntellisenseProvider_WorkspaceWatcherFailed;
 	}
 
 	public void Dispose()
 		=> Detach();
 
 	private void IntellisenseProvider_DiagnosticsUpdated(object? sender, DiagnosticsUpdatedEventArgs eventArgs)
-		=> DispatchToUi(() => _messenger.Send(new LuaDiagnosticsUpdatedMessage(new LuaDiagnosticsPayload(eventArgs.FilePath, eventArgs.Diagnostics))));
+		=> DispatchToUi(() => _messenger.Send(new LuaDiagnosticsUpdatedMessage(new LuaDiagnosticsPayload(eventArgs.DocumentId, eventArgs.Diagnostics))));
 
 	private void IntellisenseProvider_SemanticTokensUpdated(object? sender, SemanticTokensUpdatedEventArgs eventArgs)
-		=> DispatchToUi(() => _messenger.Send(new LuaSemanticTokensUpdatedMessage(new LuaSemanticTokensPayload(eventArgs.FilePath, eventArgs.SemanticTokens))));
+		=> DispatchToUi(() => _messenger.Send(new LuaSemanticTokensUpdatedMessage(new LuaSemanticTokensPayload(eventArgs.DocumentId, eventArgs.SemanticTokens))));
 
 	private void IntellisenseProvider_CapabilitiesChanged(object? sender, EventArgs e)
 		=> DispatchToUi(() => _messenger.Send(new ShellUiRefreshMessage()));
@@ -61,7 +62,7 @@ internal sealed class LuaIntellisenseEventBridge : ILuaIntellisenseBridge
 	private void IntellisenseProvider_StartupFailed(object? sender, StartupFailedEventArgs eventArgs)
 		=> DispatchToUi(() => _messenger.Send(new LuaStartupFailedMessage(eventArgs.Failure)));
 
-	private void IntellisenseProvider_WorkspaceWatcherFailed(object? sender, WorkspaceWatcherFailedEventArgs eventArgs)
+	private void IntellisenseProvider_WorkspaceWatcherFailed(object? sender, WorkspaceFileWatcherFailedEventArgs eventArgs)
 		=> DispatchToUi(() => _messenger.Send(new LuaWorkspaceWatcherFailedMessage(eventArgs.Failure)));
 
 	private void DispatchToUi(Action action)

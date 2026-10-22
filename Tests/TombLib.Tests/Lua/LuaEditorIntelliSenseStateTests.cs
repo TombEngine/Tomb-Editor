@@ -1,10 +1,18 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.LanguageFeatures.CodeActions;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.SignatureHelp;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.IDEKit.LanguageFeatures.Formatting;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
+using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Client.Protocol;
 using System.Reflection;
 using System.Windows;
 using static TombLib.Tests.WPFTestHelper;
@@ -281,7 +289,7 @@ public class LuaEditorIntelliSenseStateTests
 		{
 			var provider = new FakeLuaIntellisenseProvider
 			{
-				DefinitionResponse = new TextDefinitionLocation(
+				DefinitionResponse = new DefinitionLocation(
 					new TextPositionRange(new TextPosition(4, 2), new TextPosition(4, 2)),
 					@"C:\Workspace\Definitions\spawn.lua")
 			};
@@ -294,7 +302,7 @@ public class LuaEditorIntelliSenseStateTests
 				CaretOffset = 2
 			};
 
-			TextDefinitionLocation? navigatedLocation = null;
+			DefinitionLocation? navigatedLocation = null;
 
 			editor.DefinitionNavigationRequested += location => navigatedLocation = location;
 
@@ -378,7 +386,7 @@ public class LuaEditorIntelliSenseStateTests
 				requestTask.GetAwaiter().GetResult();
 
 				// The editor routes the caret position to the signature-help provider. Popup
-				// visibility is owned by the shared TextSignatureHelpController (see its tests).
+				// visibility is owned by the shared SignatureHelpController (see its tests).
 				Assert.AreEqual(1, provider.SignatureRequests.Count);
 				Assert.AreEqual(0, provider.SignatureRequests[0].Position.Line);
 				Assert.AreEqual(6, provider.SignatureRequests[0].Position.Character);
@@ -397,12 +405,12 @@ public class LuaEditorIntelliSenseStateTests
 		{
 			var provider = new FakeLuaIntellisenseProvider
 			{
-				SignatureResponse = new TextSignatureHelp(
-					[new TextSignatureInformation(
+				SignatureResponse = new SignatureHelpInformation(
+					[new SignatureInformation(
 						"spawn(room)",
 						"Spawns an object.",
-						activeParameter: TextSignatureActiveParameter.At(0),
-						parameters: [new TextSignatureParameterInfo("room", "Room id.")])])
+						activeParameter: SignatureActiveParameterSelection.At(0),
+						parameters: [new ParameterInformation("room", "Room id.")])])
 			};
 
 			var editor = new LuaEditor(new Version(1, 0))
@@ -422,7 +430,7 @@ public class LuaEditorIntelliSenseStateTests
 				requestTask.GetAwaiter().GetResult();
 
 				// The editor routes the caret position to the signature-help provider. Popup
-				// visibility is owned by the shared TextSignatureHelpController (see its tests).
+				// visibility is owned by the shared SignatureHelpController (see its tests).
 				Assert.AreEqual(1, provider.SignatureRequests.Count);
 				Assert.AreEqual(0, provider.SignatureRequests[0].Position.Line);
 				Assert.AreEqual(6, provider.SignatureRequests[0].Position.Character);
@@ -460,118 +468,37 @@ public class LuaEditorIntelliSenseStateTests
 
 	private readonly record struct ProviderRequest(string FilePath, string Content, TextPosition Position);
 
-	private sealed class FakeLuaIntellisenseProvider : ILuaLanguageServerIntelliSenseProvider
+	private sealed class FakeLuaIntellisenseProvider : FakeLanguageServerFeatureProvider
 	{
-		public bool IsAvailable { get; set; } = true;
+		public HoverInformation? HoverResponse { get; set; }
 
-		public LanguageServerProviderState State => LanguageServerProviderState.Ready;
+		public DefinitionLocation? DefinitionResponse { get; set; }
 
-		public bool SupportsReferences => false;
-		public bool SupportsRename => false;
-		public bool SupportsFormatting => false;
-		public bool SupportsDocumentSymbols => false;
-		public bool SupportsCodeActions => false;
+		public SignatureHelpInformation? SignatureResponse { get; set; }
 
-		public TextHoverInfo? HoverResponse { get; set; }
+		public Func<ProviderRequest, CancellationToken, Task<SignatureHelpInformation?>>? SignatureHelpHandler { get; set; }
 
-		public TextDefinitionLocation? DefinitionResponse { get; set; }
-
-		public TextSignatureHelp? SignatureResponse { get; set; }
-
-		public Func<ProviderRequest, CancellationToken, Task<TextSignatureHelp?>>? SignatureHelpHandler { get; set; }
-
-		public IReadOnlyList<TextCompletionItem> CompletionItems { get; set; } = [];
+		public IReadOnlyList<CompletionItem> CompletionItems { get; set; } = [];
 
 		public List<ProviderRequest> DefinitionRequests { get; } = [];
 
 		public List<ProviderRequest> SignatureRequests { get; } = [];
 
-		public event EventHandler<DiagnosticsUpdatedEventArgs>? DiagnosticsUpdated
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler? CapabilitiesChanged
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<StartupFailedEventArgs>? StartupFailed
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<WorkspaceWatcherFailedEventArgs>? WorkspaceWatcherFailed
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<SemanticTokensUpdatedEventArgs>? SemanticTokensUpdated
-		{
-			add { }
-			remove { }
-		}
-
-		public IReadOnlyList<TextDiagnostic> GetDiagnostics(string filePath) => [];
-
-		public IReadOnlyList<SemanticToken> GetSemanticTokens(string filePath) => [];
-
-		public void OpenDocument(string filePath, string content)
-		{ }
-
-		public void UpdateDocument(string filePath, string content)
-		{ }
-
-		public void CloseDocument(string filePath)
-		{ }
-
-		public void MoveDocument(string oldFilePath, string newFilePath, string content)
-		{ }
-
-		public Task<IReadOnlyList<TextCodeAction>> GetCodeActionsAsync(LanguageServerCodeActionRequest request,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextCodeAction>>([]);
-
-		public Task<IReadOnlyList<TextCompletionItem>> GetCompletionItemsAsync(LanguageServerCompletionRequest request,
-			CancellationToken cancellationToken = default)
+		public override Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
 			=> Task.FromResult(CompletionItems);
 
-		public Task<TextHoverInfo?> GetHoverAsync(string filePath, string content,
-			TextPosition position, CancellationToken cancellationToken = default)
+		public override Task<HoverInformation?> GetHoverAsync(HoverRequest request, CancellationToken cancellationToken = default)
 			=> Task.FromResult(HoverResponse);
 
-		public Task<TextDefinitionLocation?> GetDefinitionAsync(string filePath, string content,
-			TextPosition position, CancellationToken cancellationToken = default)
+		public override Task<DefinitionLocation?> GetDefinitionAsync(DefinitionRequest request, CancellationToken cancellationToken = default)
 		{
-			DefinitionRequests.Add(new ProviderRequest(filePath, content, position));
+			DefinitionRequests.Add(new ProviderRequest(request.DocumentId, request.DocumentText, PositionOf(request.DocumentText, request.SymbolOffset ?? 0)));
 			return Task.FromResult(DefinitionResponse);
 		}
 
-		public Task<IReadOnlyList<TextReferenceLocation>> GetReferencesAsync(string filePath, string content,
-			int line, int column, CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextReferenceLocation>>([]);
-
-		public Task<IReadOnlyList<TextReferenceLocation>> GetReferencesAsync(TextReferenceRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextReferenceLocation>>([]);
-
-		public Task<TextWorkspaceEdit?> RenameSymbolAsync(TextRenameRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextWorkspaceEdit?>(null);
-
-		public Task<TextWorkspaceEdit?> FormatDocumentAsync(TextFormatRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextWorkspaceEdit?>(null);
-
-		public Task<IReadOnlyList<TextDocumentSymbol>> GetDocumentSymbolsAsync(string filePath, string content,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextDocumentSymbol>>([]);
-
-		public Task<TextSignatureHelp?> GetSignatureHelpAsync(LanguageServerSignatureHelpRequest request,
-			CancellationToken cancellationToken = default)
+		public override Task<SignatureHelpInformation?> GetSignatureHelpAsync(SignatureHelpRequest request, CancellationToken cancellationToken = default)
 		{
-			var providerRequest = new ProviderRequest(request.FilePath, request.DocumentText, request.Position);
+			var providerRequest = new ProviderRequest(request.DocumentId, request.DocumentText, PositionOf(request.DocumentText, request.CaretOffset));
 			SignatureRequests.Add(providerRequest);
 
 			if (SignatureHelpHandler is not null)
@@ -579,10 +506,5 @@ public class LuaEditorIntelliSenseStateTests
 
 			return Task.FromResult(SignatureResponse);
 		}
-
-		public void Dispose()
-		{ }
-
-		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 	}
 }

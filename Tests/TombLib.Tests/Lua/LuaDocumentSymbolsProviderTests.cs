@@ -1,10 +1,15 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.LanguageFeatures.CodeActions;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.IDEKit.LanguageFeatures.Formatting;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
+using Nickelony.LanguageServer.Abstractions;
 using TombLib.Scripting.Lua.ContentNodes;
 
 namespace TombLib.Tests;
@@ -21,13 +26,13 @@ public sealed class LuaDocumentSymbolsProviderTests
 		{
 			SymbolResponse =
 			[
-				new TextDocumentSymbol("value", TextDocumentSymbolKind.Variable)
+				new DocumentSymbol("value", DocumentSymbolKind.Variable)
 			]
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		IReadOnlyList<TextDocumentSymbol> symbols = provider.GetSymbols(
-			new TextDocumentSymbolRequest("local value = 1", string.Empty));
+		IReadOnlyList<DocumentSymbol> symbols = provider.GetDocumentSymbolsAsync(
+			new DocumentSymbolRequest("test", "local value = 1", string.Empty)).GetAwaiter().GetResult();
 
 		Assert.AreEqual(1, intelliSenseProvider.SymbolRequests.Count);
 		Assert.AreEqual(FilePath, intelliSenseProvider.SymbolRequests[0].FilePath);
@@ -35,7 +40,7 @@ public sealed class LuaDocumentSymbolsProviderTests
 
 		Assert.AreEqual(1, symbols.Count);
 		Assert.AreEqual("value", symbols[0].Name);
-		Assert.AreEqual(TextDocumentSymbolKind.Variable, symbols[0].Kind);
+		Assert.AreEqual(DocumentSymbolKind.Variable, symbols[0].Kind);
 	}
 
 	[TestMethod]
@@ -47,8 +52,8 @@ public sealed class LuaDocumentSymbolsProviderTests
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		IReadOnlyList<TextDocumentSymbol> symbols = provider.GetSymbols(
-			new TextDocumentSymbolRequest("content", string.Empty));
+		IReadOnlyList<DocumentSymbol> symbols = provider.GetDocumentSymbolsAsync(
+			new DocumentSymbolRequest("test", "content", string.Empty)).GetAwaiter().GetResult();
 
 		Assert.AreEqual(2, symbols.Count);
 		Assert.AreEqual("engine", symbols[0].Name);
@@ -65,8 +70,8 @@ public sealed class LuaDocumentSymbolsProviderTests
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		IReadOnlyList<TextDocumentSymbol> symbols = provider.GetSymbols(
-			new TextDocumentSymbolRequest("content", "SPA"));
+		IReadOnlyList<DocumentSymbol> symbols = provider.GetDocumentSymbolsAsync(
+			new DocumentSymbolRequest("test", "content", "SPA")).GetAwaiter().GetResult();
 
 		// The matching child keeps its ancestor chain visible; non-matching siblings and unrooted
 		// symbols are omitted.
@@ -85,8 +90,8 @@ public sealed class LuaDocumentSymbolsProviderTests
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		IReadOnlyList<TextDocumentSymbol> symbols = provider.GetSymbols(
-			new TextDocumentSymbolRequest("content", "engine"));
+		IReadOnlyList<DocumentSymbol> symbols = provider.GetDocumentSymbolsAsync(
+			new DocumentSymbolRequest("test", "content", "engine")).GetAwaiter().GetResult();
 
 		Assert.AreEqual(1, symbols.Count);
 		Assert.AreEqual("engine", symbols[0].Name);
@@ -102,13 +107,13 @@ public sealed class LuaDocumentSymbolsProviderTests
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		IReadOnlyList<TextDocumentSymbol> firstSymbols = provider.GetSymbols(
-			new TextDocumentSymbolRequest("content", string.Empty));
+		IReadOnlyList<DocumentSymbol> firstSymbols = provider.GetDocumentSymbolsAsync(
+			new DocumentSymbolRequest("test", "content", string.Empty)).GetAwaiter().GetResult();
 
 		intelliSenseProvider.ThrowOnSymbolRequest = true;
 
-		IReadOnlyList<TextDocumentSymbol> fallbackSymbols = provider.GetSymbols(
-			new TextDocumentSymbolRequest("content", string.Empty));
+		IReadOnlyList<DocumentSymbol> fallbackSymbols = provider.GetDocumentSymbolsAsync(
+			new DocumentSymbolRequest("test", "content", string.Empty)).GetAwaiter().GetResult();
 
 		// A failed request keeps showing the last successful snapshot instead of blanking the outline.
 		Assert.AreSame(firstSymbols, fallbackSymbols);
@@ -123,15 +128,15 @@ public sealed class LuaDocumentSymbolsProviderTests
 		};
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		provider.GetSymbols(new TextDocumentSymbolRequest("content", string.Empty));
+		provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest("test", "content", string.Empty)).GetAwaiter().GetResult();
 
 		intelliSenseProvider.SymbolResponse = [];
-		provider.GetSymbols(new TextDocumentSymbolRequest("content", string.Empty));
+		provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest("test", "content", string.Empty)).GetAwaiter().GetResult();
 
 		intelliSenseProvider.ThrowOnSymbolRequest = true;
 
 		// A successful empty response is authoritative: the server reports no symbols for the document.
-		Assert.AreEqual(0, provider.GetSymbols(new TextDocumentSymbolRequest("content", string.Empty)).Count);
+		Assert.AreEqual(0, provider.GetDocumentSymbolsAsync(new DocumentSymbolRequest("test", "content", string.Empty)).GetAwaiter().GetResult().Count);
 	}
 
 	[TestMethod]
@@ -140,7 +145,7 @@ public sealed class LuaDocumentSymbolsProviderTests
 		using var intelliSenseProvider = new FakeIntelliSenseProvider();
 		var provider = new LuaDocumentSymbolsProvider(intelliSenseProvider, FilePath);
 
-		Assert.ThrowsException<ArgumentNullException>(() => provider.GetSymbols(null!));
+		Assert.ThrowsException<ArgumentNullException>(() => provider.GetDocumentSymbolsAsync(null!).GetAwaiter().GetResult());
 	}
 
 	[TestMethod]
@@ -152,121 +157,30 @@ public sealed class LuaDocumentSymbolsProviderTests
 		Assert.ThrowsException<ArgumentException>(() => new LuaDocumentSymbolsProvider(intelliSenseProvider, "   "));
 	}
 
-	private static List<TextDocumentSymbol> CreateTree() =>
+	private static List<DocumentSymbol> CreateTree() =>
 	[
-		new TextDocumentSymbol("engine", TextDocumentSymbolKind.Module)
+		new DocumentSymbol("engine", DocumentSymbolKind.Module)
 		{
 			Children =
 			[
-				new TextDocumentSymbol("spawn", TextDocumentSymbolKind.Function),
-				new TextDocumentSymbol("move", TextDocumentSymbolKind.Function)
+				new DocumentSymbol("spawn", DocumentSymbolKind.Function),
+				new DocumentSymbol("move", DocumentSymbolKind.Function)
 			]
 		},
-		new TextDocumentSymbol("value", TextDocumentSymbolKind.Variable)
+		new DocumentSymbol("value", DocumentSymbolKind.Variable)
 	];
 
-	private sealed class FakeIntelliSenseProvider : ILanguageServerIntelliSenseProvider
+	private sealed class FakeIntelliSenseProvider : FakeLanguageServerFeatureProvider
 	{
-		public IReadOnlyList<TextDocumentSymbol> SymbolResponse { get; set; } = [];
+		public IReadOnlyList<DocumentSymbol> SymbolResponse { get; set; } = [];
 
 		public bool ThrowOnSymbolRequest { get; set; }
 
 		public List<(string FilePath, string Content)> SymbolRequests { get; } = [];
 
-		public bool IsAvailable => true;
-
-		public LanguageServerProviderState State => LanguageServerProviderState.Ready;
-
-		public bool SupportsReferences => false;
-
-		public bool SupportsRename => false;
-
-		public bool SupportsFormatting => false;
-
-		public bool SupportsDocumentSymbols => false;
-
-		public bool SupportsCodeActions => false;
-
-		public event EventHandler<DiagnosticsUpdatedEventArgs>? DiagnosticsUpdated
+		public override Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler? CapabilitiesChanged
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<StartupFailedEventArgs>? StartupFailed
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<WorkspaceWatcherFailedEventArgs>? WorkspaceWatcherFailed
-		{
-			add { }
-			remove { }
-		}
-
-		public IReadOnlyList<TextDiagnostic> GetDiagnostics(string filePath) => [];
-
-		public void OpenDocument(string filePath, string content)
-		{ }
-
-		public void UpdateDocument(string filePath, string content)
-		{ }
-
-		public void CloseDocument(string filePath)
-		{ }
-
-		public void MoveDocument(string oldFilePath, string newFilePath, string content)
-		{ }
-
-		public void Dispose()
-		{ }
-
-		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
-		public Task<IReadOnlyList<TextCodeAction>> GetCodeActionsAsync(LanguageServerCodeActionRequest request,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextCodeAction>>([]);
-
-		public Task<IReadOnlyList<TextCompletionItem>> GetCompletionItemsAsync(LanguageServerCompletionRequest request,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextCompletionItem>>([]);
-
-		public Task<TextHoverInfo?> GetHoverAsync(string filePath, string content,
-			TextPosition position, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextHoverInfo?>(null);
-
-		public Task<TextDefinitionLocation?> GetDefinitionAsync(string filePath, string content,
-			TextPosition position, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextDefinitionLocation?>(null);
-
-		public Task<TextSignatureHelp?> GetSignatureHelpAsync(LanguageServerSignatureHelpRequest request,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextSignatureHelp?>(null);
-
-		public Task<IReadOnlyList<TextReferenceLocation>> GetReferencesAsync(string filePath, string content,
-			int line, int column, CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextReferenceLocation>>([]);
-
-		public Task<IReadOnlyList<TextReferenceLocation>> GetReferencesAsync(TextReferenceRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextReferenceLocation>>([]);
-
-		public Task<TextWorkspaceEdit?> RenameSymbolAsync(TextRenameRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextWorkspaceEdit?>(null);
-
-		public Task<TextWorkspaceEdit?> FormatDocumentAsync(TextFormatRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextWorkspaceEdit?>(null);
-
-		public Task<IReadOnlyList<TextDocumentSymbol>> GetDocumentSymbolsAsync(string filePath, string content,
-			CancellationToken cancellationToken = default)
-		{
-			SymbolRequests.Add((filePath, content));
+			SymbolRequests.Add((request.DocumentId, request.DocumentText));
 
 			if (ThrowOnSymbolRequest)
 				throw new InvalidOperationException("Simulated document-symbol request failure.");

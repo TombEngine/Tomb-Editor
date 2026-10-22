@@ -2,6 +2,7 @@ using System;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.GameFlowScript.Resources;
 using Nickelony.IDEKit.Core.Comments;
+using Nickelony.IDEKit.Core.Scanning;
 
 namespace TombLib.Scripting.GameFlowScript.Services;
 
@@ -15,7 +16,7 @@ public sealed class GameFlowScriptLineService : IGameFlowScriptLineService
 	// Regex pattern for the GameFlow section-header syntax.
 	private static readonly Regex SectionHeaderRegex = new(Patterns.Sections, RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-	private static readonly CommentSyntax s_commentSyntax = new("//", null, StringLiteralStyle.DoubleQuoted | StringLiteralStyle.TripleDoubleQuoted);
+	private static readonly CommentSyntax s_commentSyntax = new("//", null, StringLiteralStyles.DoubleQuoted | StringLiteralStyles.TripleDoubleQuoted);
 
 	/// <inheritdoc/>
 	public string RemoveComments(string lineText)

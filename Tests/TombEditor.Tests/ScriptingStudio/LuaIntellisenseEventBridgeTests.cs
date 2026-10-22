@@ -1,8 +1,10 @@
+using Nickelony.IDEKit.Core.Text;
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
+using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Client;
 using Nickelony.LanguageServer.Lua;
 using System;
@@ -29,21 +31,21 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>();
             var messenger = new WeakReferenceMessenger();
             var recipient = new StatusMessageRecipient();
             messenger.Register<LuaStartupFailedMessage>(recipient);
             messenger.Register<LuaWorkspaceWatcherFailedMessage>(recipient);
             var bridge = CreateBridge(provider.Object, messenger);
-            var startupFailure = new LanguageServerStartupFailure("startup failed", true);
-            var watcherFailure = new WorkspaceWatcherFailure("watcher failed");
+            var startupFailure = new StartupFailure(ProviderFailureCodes.StartFailed, "startup failed", true);
+            var watcherFailure = new WorkspaceFileWatcherFailure(ProviderFailureCodes.WatcherStartFailed, "watcher failed");
 
             bridge.Attach();
             provider.Raise(item => item.StartupFailed += null, new StartupFailedEventArgs(startupFailure));
-            provider.Raise(item => item.WorkspaceWatcherFailed += null, new WorkspaceWatcherFailedEventArgs(watcherFailure));
+            provider.Raise(item => item.WorkspaceFileWatcherFailed += null, new WorkspaceFileWatcherFailedEventArgs(watcherFailure));
 
             Assert.AreEqual(startupFailure, recipient.StartupFailure);
-            Assert.AreEqual(watcherFailure, recipient.WorkspaceWatcherFailure);
+            Assert.AreEqual(watcherFailure, recipient.WorkspaceFileWatcherFailure);
 
             bridge.Dispose();
         });
@@ -54,7 +56,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>();
             var messenger = new WeakReferenceMessenger();
             var recipient = new StatusMessageRecipient();
             messenger.Register<LuaStartupFailedMessage>(recipient);
@@ -63,11 +65,11 @@ public sealed class LuaIntellisenseEventBridgeTests
 
             bridge.Attach();
             bridge.Detach();
-            provider.Raise(item => item.StartupFailed += null, new StartupFailedEventArgs(new LanguageServerStartupFailure("startup failed", false)));
-            provider.Raise(item => item.WorkspaceWatcherFailed += null, new WorkspaceWatcherFailedEventArgs(new WorkspaceWatcherFailure("watcher failed")));
+            provider.Raise(item => item.StartupFailed += null, new StartupFailedEventArgs(new StartupFailure(ProviderFailureCodes.StartFailed, "startup failed", false)));
+            provider.Raise(item => item.WorkspaceFileWatcherFailed += null, new WorkspaceFileWatcherFailedEventArgs(new WorkspaceFileWatcherFailure(ProviderFailureCodes.WatcherStartFailed, "watcher failed")));
 
             Assert.IsNull(recipient.StartupFailure);
-            Assert.IsNull(recipient.WorkspaceWatcherFailure);
+            Assert.IsNull(recipient.WorkspaceFileWatcherFailure);
 
             bridge.Dispose();
         });
@@ -78,7 +80,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>();
             var messenger = new WeakReferenceMessenger();
             var recipient = new StatusMessageRecipient();
             messenger.Register<LuaStartupFailedMessage>(recipient);
@@ -87,12 +89,12 @@ public sealed class LuaIntellisenseEventBridgeTests
 
             bridge.Attach();
             bridge.Dispose();
-            provider.Raise(item => item.StartupFailed += null, new StartupFailedEventArgs(new LanguageServerStartupFailure("startup failed", false)));
-            provider.Raise(item => item.WorkspaceWatcherFailed += null, new WorkspaceWatcherFailedEventArgs(new WorkspaceWatcherFailure("watcher failed")));
+            provider.Raise(item => item.StartupFailed += null, new StartupFailedEventArgs(new StartupFailure(ProviderFailureCodes.StartFailed, "startup failed", false)));
+            provider.Raise(item => item.WorkspaceFileWatcherFailed += null, new WorkspaceFileWatcherFailedEventArgs(new WorkspaceFileWatcherFailure(ProviderFailureCodes.WatcherStartFailed, "watcher failed")));
 
             provider.Verify(item => item.Dispose(), Times.Never);
             Assert.IsNull(recipient.StartupFailure);
-            Assert.IsNull(recipient.WorkspaceWatcherFailure);
+            Assert.IsNull(recipient.WorkspaceFileWatcherFailure);
         });
     }
 
@@ -101,7 +103,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>();
             var messenger = new WeakReferenceMessenger();
             int refreshCount = 0;
             messenger.Register<ShellUiRefreshMessage>(new RefreshRecipient(() => refreshCount++));
@@ -124,7 +126,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>();
             var messenger = new WeakReferenceMessenger();
             var recipient = new DocumentUpdateRecipient();
             messenger.Register<LuaDiagnosticsUpdatedMessage>(recipient);
@@ -133,11 +135,11 @@ public sealed class LuaIntellisenseEventBridgeTests
             const string filePath = @"C:\Scripts\tracked.lua";
             var diagnostics = new[]
             {
-                new TextDiagnostic(TextDiagnosticSeverity.Warning, "unused", 0, 5)
+                new Diagnostic(DiagnosticSeverity.Warning, "unused", new TextRange(0, 5))
             };
             var semanticTokens = new[]
             {
-                new SemanticToken(0, 0, 5, "variable", [])
+                new SemanticToken(new TextRange(0, 5), "variable", [])
             };
 
             bridge.Attach();
@@ -160,7 +162,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     }
 
     private static LuaIntellisenseEventBridge CreateBridge(
-        ILuaLanguageServerIntelliSenseProvider provider,
+        ILanguageServerFeatureProvider provider,
         IMessenger messenger)
     {
         var dockHost = new Mock<IAvalonDockHost>();
@@ -172,15 +174,15 @@ public sealed class LuaIntellisenseEventBridgeTests
         IRecipient<LuaStartupFailedMessage>,
         IRecipient<LuaWorkspaceWatcherFailedMessage>
     {
-        public LanguageServerStartupFailure? StartupFailure { get; private set; }
+        public StartupFailure? StartupFailure { get; private set; }
 
-        public WorkspaceWatcherFailure? WorkspaceWatcherFailure { get; private set; }
+        public WorkspaceFileWatcherFailure? WorkspaceFileWatcherFailure { get; private set; }
 
         public void Receive(LuaStartupFailedMessage message)
             => StartupFailure = message.Value;
 
         public void Receive(LuaWorkspaceWatcherFailedMessage message)
-            => WorkspaceWatcherFailure = message.Value;
+            => WorkspaceFileWatcherFailure = message.Value;
     }
 
     internal sealed class RefreshRecipient(Action refresh) : IRecipient<ShellUiRefreshMessage>
@@ -197,7 +199,7 @@ public sealed class LuaIntellisenseEventBridgeTests
 
         Assert.IsNotNull(references);
         StaTestHelper.AssertCollected(references.Editor, nameof(LuaEditor));
-        StaTestHelper.AssertCollected(references.Provider, nameof(ILuaLanguageServerIntelliSenseProvider));
+        StaTestHelper.AssertCollected(references.Provider, nameof(ILanguageServerFeatureProvider));
         StaTestHelper.AssertCollected(references.Bridge, nameof(LuaIntellisenseEventBridge));
         StaTestHelper.AssertCollected(references.Coordinator, nameof(LuaDocumentLifecycleCoordinator));
         StaTestHelper.AssertCollected(references.Messenger, nameof(IMessenger));
@@ -218,7 +220,7 @@ public sealed class LuaIntellisenseEventBridgeTests
         foreach (WorkspaceReferences workspace in references)
         {
             StaTestHelper.AssertCollected(workspace.Editor, nameof(LuaEditor));
-            StaTestHelper.AssertCollected(workspace.Provider, nameof(ILuaLanguageServerIntelliSenseProvider));
+            StaTestHelper.AssertCollected(workspace.Provider, nameof(ILanguageServerFeatureProvider));
             StaTestHelper.AssertCollected(workspace.Bridge, nameof(LuaIntellisenseEventBridge));
             StaTestHelper.AssertCollected(workspace.Coordinator, nameof(LuaDocumentLifecycleCoordinator));
             StaTestHelper.AssertCollected(workspace.Messenger, nameof(IMessenger));
@@ -227,7 +229,7 @@ public sealed class LuaIntellisenseEventBridgeTests
 
     private static WorkspaceReferences CreateAndDisposeWorkspace()
     {
-        var provider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+        var provider = new Mock<ILanguageServerFeatureProvider>();
         var editor = new LuaEditor(new Version(1, 0))
         {
             FilePath = @"C:\Scripts\exercised.lua",
@@ -267,10 +269,10 @@ public sealed class LuaIntellisenseEventBridgeTests
         documentController.Raise(controller => controller.FileOpened += null, editor, EventArgs.Empty);
         provider.Raise(
             item => item.DiagnosticsUpdated += null,
-            new DiagnosticsUpdatedEventArgs(editor.FilePath, Array.Empty<TextDiagnostic>()));
+            new DiagnosticsUpdatedEventArgs(editor.FilePath, Array.Empty<Diagnostic>()));
         provider.Raise(
             item => item.SemanticTokensUpdated += null,
-            new SemanticTokensUpdatedEventArgs(editor.FilePath, new[] { new SemanticToken(0, 6, 5, "variable", Array.Empty<string>()) }));
+            new SemanticTokensUpdatedEventArgs(editor.FilePath, new[] { new SemanticToken(new TextRange(6, 5), "variable", Array.Empty<string>()) }));
         Assert.AreEqual(1, updateRecipient.DiagnosticsCount);
         Assert.AreEqual(1, updateRecipient.SemanticTokensCount);
         documentController.Raise(controller => controller.EditorClosed += null, new EditorControlEventArgs(editor));
@@ -278,7 +280,7 @@ public sealed class LuaIntellisenseEventBridgeTests
         coordinator.Dispose();
         provider.Raise(
             item => item.DiagnosticsUpdated += null,
-            new DiagnosticsUpdatedEventArgs(editor.FilePath, Array.Empty<TextDiagnostic>()));
+            new DiagnosticsUpdatedEventArgs(editor.FilePath, Array.Empty<Diagnostic>()));
         provider.Raise(
             item => item.SemanticTokensUpdated += null,
             new SemanticTokensUpdatedEventArgs(editor.FilePath, Array.Empty<SemanticToken>()));

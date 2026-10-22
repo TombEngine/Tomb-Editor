@@ -1,13 +1,15 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.KeyBindings;
 using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Shell;
-using Nickelony.IDEKit.KeyBindings;
 using TombIDE.ScriptingStudio.TextEditing;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
@@ -75,10 +77,10 @@ public class WorkbenchServiceTests
     {
         return new CommandCatalog<UICommand>([
             new CommandDescriptor<UICommand>(UICommand.Save, nameof(UICommand.Save), CommandRemappingPolicy.Remappable,
-                new KeyCombo(KeyCode.S, KeyModifiers.Control)),
+                new KeyStroke(KeyCode.S, KeyModifiers.Control)),
             new CommandDescriptor<UICommand>(UICommand.Find, nameof(UICommand.Find), CommandRemappingPolicy.Remappable,
-                new KeyCombo(KeyCode.F, KeyModifiers.Control),
-                new KeyCombo(KeyCode.H, KeyModifiers.Control))
+                new KeyStroke(KeyCode.F, KeyModifiers.Control),
+                new KeyStroke(KeyCode.H, KeyModifiers.Control))
         ]);
     }
 
@@ -132,14 +134,14 @@ public class WorkbenchServiceTests
     {
         return new LuaTrackedDocumentStateService(
             new Mock<ITextEditorHost>().Object,
-            new Mock<ILuaLanguageServerIntelliSenseProvider>().Object);
+            new Mock<ILanguageServerFeatureProvider>().Object);
     }
 
     private static LuaReferenceSearchService CreateLuaReferenceSearchService()
     {
         return new LuaReferenceSearchService(
             new Mock<ITextEditorHost>().Object,
-            new Mock<ILanguageServerReferencesProvider>().Object,
+            new Mock<IReferenceProvider>().Object,
             "C:\\Scripts");
     }
 
@@ -147,7 +149,7 @@ public class WorkbenchServiceTests
     {
         return new TextWorkspaceCommandService(
             new TextWorkspaceEditApplier(new Mock<ITextEditorHost>().Object),
-            new Mock<ILanguageServerRenameProvider>().Object);
+            new Mock<IRenameProvider>().Object);
     }
 
     private static LuaHostServices CreateLuaHostServices()
@@ -578,10 +580,10 @@ public class WorkbenchServiceTests
             documentController
                 .Setup(controller => controller.FindEditorsOfFile(It.IsAny<string>()))
                 .Returns([editor]);
-            var referencesProvider = new Mock<ILanguageServerReferencesProvider>();
-            referencesProvider.SetupGet(provider => provider.SupportsReferences).Returns(() => supportsReferences);
-            var editProvider = new Mock<ILanguageServerRenameProvider>();
-            editProvider.SetupGet(provider => provider.SupportsRename).Returns(() => supportsRename);
+            var referencesProvider = new Mock<IReferenceProvider>();
+            referencesProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(() => new LanguageServerFeatureProviderCapabilities { SupportsReferences = supportsReferences });
+            var editProvider = new Mock<IRenameProvider>();
+            editProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(() => new LanguageServerFeatureProviderCapabilities { SupportsRename = supportsRename });
             var messenger = new WeakReferenceMessenger();
             var workbench = WorkbenchServiceTestFactory.Create(
                 CreateLuaProfile(),

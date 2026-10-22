@@ -1,5 +1,6 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
 using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Services;
@@ -9,14 +10,15 @@ namespace TombLib.Tests;
 [TestClass]
 public class TRXCompletionSessionCoordinatorTests
 {
-	private sealed class StubCompletionProvider(IReadOnlyList<TextCompletionItem> items) : ITextCompletionProvider
+	private sealed class StubCompletionProvider(IReadOnlyList<CompletionItem> items) : ICompletionProvider
 	{
-		private readonly IReadOnlyList<TextCompletionItem> _items = items;
+		private readonly IReadOnlyList<CompletionItem> _items = items;
 
-		public IReadOnlyList<TextCompletionItem> GetCompletionItems(TextCompletionRequest context) => _items;
+		public Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
+			=> Task.FromResult(_items);
 	}
 
-	private static TRXCompletionSessionCoordinator CreateCoordinator(params TextCompletionItem[] items)
+	private static TRXCompletionSessionCoordinator CreateCoordinator(params CompletionItem[] items)
 	{
 		return new(
 			new StubCompletionProvider(items),
@@ -28,27 +30,27 @@ public class TRXCompletionSessionCoordinatorTests
 	public void GetCtrlSpaceDecision_FiltersThroughCompletionManager()
 	{
 		TRXCompletionSessionCoordinator coordinator = CreateCoordinator(
-			new TextCompletionItem("\"title\": "),
-			new TextCompletionItem("\"level\": "));
+			new CompletionItem("\"title\": "),
+			new CompletionItem("\"level\": "));
 
-		TextCompletionSessionDecision decision = coordinator.GetCtrlSpaceDecision(new TextDocument("\"ti"), 3, false);
+		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync("test", new TextDocument("\"ti"), 3, false).GetAwaiter().GetResult();
 
 		Assert.IsNotNull(decision.Items);
 		Assert.AreEqual(1, decision.Items.Count);
 		Assert.AreEqual("\"title\": ", decision.Items[0].InsertText);
-		Assert.AreEqual(0, decision.StartOffset);
-		Assert.AreEqual(3, decision.EndOffset);
+		Assert.AreEqual(0, decision.ReplacementRange?.Offset);
+		Assert.AreEqual(3, decision.ReplacementRange?.EndOffset);
 	}
 
 	[TestMethod]
 	public void GetCtrlSpaceDecision_NoMatchingItems_ReportsNoMatches()
 	{
-		TRXCompletionSessionCoordinator coordinator = CreateCoordinator(new TextCompletionItem("\"title\": "));
+		TRXCompletionSessionCoordinator coordinator = CreateCoordinator(new CompletionItem("\"title\": "));
 
-		TextCompletionSessionDecision decision = coordinator.GetCtrlSpaceDecision(new TextDocument("\"zz"), 3, false);
+		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync("test", new TextDocument("\"zz"), 3, false).GetAwaiter().GetResult();
 
 		// The provider returned candidates, but the typed word filtered all of them out, so the
 		// kernel reports the NoMatches state instead of the plain None.
-		Assert.AreEqual(TextCompletionSessionDecision.NoMatches, decision);
+		Assert.AreEqual(CompletionSessionDirective.NoMatches, decision);
 	}
 }

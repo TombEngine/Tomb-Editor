@@ -1,8 +1,11 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using System;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.TRX.Resources;
 using TombLib.Scripting.TRX.Services;
 
@@ -11,7 +14,7 @@ namespace TombLib.Scripting.TRX.ContentNodes;
 /// <summary>
 /// Provides the document symbols (outline entries) for level names found in TRX documents.
 /// </summary>
-public sealed class TRXNodesProvider : ITextDocumentSymbolProvider
+public sealed class TRXNodesProvider : IDocumentSymbolProvider
 {
 	private static readonly Regex s_levelCommentRegex = new(Patterns.LevelCommentName, RegexOptions.IgnoreCase);
 
@@ -27,12 +30,19 @@ public sealed class TRXNodesProvider : ITextDocumentSymbolProvider
 		_lineService = lineService;
 	}
 
+	/// <inheritdoc/>
+	public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetDocumentSymbols(request));
+	}
+
 	/// <summary>
 	/// Gets the level-name symbols for the supplied request.
 	/// </summary>
 	/// <param name="request">The document-symbol request.</param>
 	/// <returns>The level-name symbols that match the filter.</returns>
-	public IReadOnlyList<TextDocumentSymbol> GetSymbols(TextDocumentSymbolRequest request)
+	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentSymbolRequest request)
 	{
 		var nodes = new List<string>();
 		var source = new StringTextSnapshot(request.DocumentText);
@@ -46,9 +56,9 @@ public sealed class TRXNodesProvider : ITextDocumentSymbolProvider
 				nodes.Add(levelNode);
 		}
 
-		return DocumentSymbolOutlineBuilder.BuildFlatOutline(
+		return DocumentSymbolOutlineBuilder.Build(
 			nodes,
-			new DocumentSymbolProjection<string>(static node => node, static _ => TextDocumentSymbolKind.Variable));
+			new DocumentSymbolOutlineHooks<string> { NameSelector = static node => node, KindSelector = static _ => DocumentSymbolKind.Variable });
 	}
 
 	private string? GetLevelNode(string lineText, string filter)

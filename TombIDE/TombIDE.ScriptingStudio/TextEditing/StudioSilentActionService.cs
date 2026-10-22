@@ -5,10 +5,14 @@ using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Shell;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.Core.Pathing;
+using Nickelony.IDEKit.Core.Paths;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.Workspace;
 using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Editing;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Replacement;
 using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
 
 namespace TombIDE.ScriptingStudio.TextEditing;
 
@@ -29,25 +33,25 @@ internal sealed class StudioSilentActionService
 	private readonly IEditorDocumentController _documentController;
 	private readonly IScriptingHostOperations _hostOperations;
 	private readonly IEditorViewHost? _viewHost;
-	private readonly IWorkspaceDocumentManager? _documentManager;
-	private readonly WorkspaceEditApplier? _workspaceEditApplier;
+	private readonly IWorkspaceViewCoordinator? _documentManager;
+	// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
+	private static readonly WorkspaceOptions CaseInsensitivePaths = new() { PathComparison = LocalPathComparisonPolicy.CaseInsensitive };
+
+	private readonly DocumentReplacementApplier? _workspaceEditApplier;
 
 	public StudioSilentActionService(
 		IEditorDocumentController documentController,
 		IScriptingHostOperations hostOperations,
 		IEditorViewHost? viewHost = null,
-		IWorkspaceDocumentManager? documentManager = null)
+		IWorkspaceViewCoordinator? documentManager = null)
 	{
 		_documentController = documentController ?? throw new ArgumentNullException(nameof(documentController));
 		_hostOperations = hostOperations ?? throw new ArgumentNullException(nameof(hostOperations));
 		_viewHost = viewHost;
 		_documentManager = documentManager;
-		// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
 		_workspaceEditApplier = documentManager is null
 			? null
-			: new WorkspaceEditApplier(
-				request => documentManager.ReplaceAsync(request).GetAwaiter().GetResult().StoreResult,
-				LocalPathComparisonPolicy.CaseInsensitive);
+			: new DocumentReplacementApplier(new CoordinatorDocumentReplacer(documentManager), CaseInsensitivePaths);
 	}
 
 	public SilentActionFileState CaptureFileState(string filePath, EditorType editorType = EditorType.Default)
@@ -116,7 +120,7 @@ internal sealed class StudioSilentActionService
 
 	private void ApplyThroughWorkspace(TextEditorBase editor)
 	{
-			WorkspaceDocumentManagerOpenResult openResult = _documentManager!
+			WorkspaceViewCoordinatorOpenResult openResult = _documentManager!
 			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions)
 			.GetAwaiter()
 			.GetResult();
@@ -128,9 +132,9 @@ internal sealed class StudioSilentActionService
 		}
 
 		_workspaceEditApplier!.Apply([
-			new WorkspaceEditTargetPreparation
+			new DocumentReplacementTargetPreparation
 			{
-				TargetId = editor.FilePath,
+				DocumentId = editor.FilePath,
 				Identity = new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 				BeforeContent = snapshot.Content,
 				AfterContent = editor.Text,
@@ -146,7 +150,7 @@ internal sealed class StudioSilentActionService
 		if (_viewHost is null || _documentManager is null)
 			return null;
 
-WorkspaceDocumentManagerOpenResult result = _documentManager
+WorkspaceViewCoordinatorOpenResult result = _documentManager
 			.OpenAsync(filePath, DefaultWorkspaceOpenOptions)
 			.GetAwaiter()
 			.GetResult();
@@ -157,7 +161,16 @@ WorkspaceDocumentManagerOpenResult result = _documentManager
 		return _viewHost.Open(snapshot, new(EditorSessionMode.Transient)).Session;
 	}
 
+	/// <summary>
+	/// Replaces documents through the view coordinator, so the open views of a replaced document stay synchronized.
+	/// </summary>
+	private sealed class CoordinatorDocumentReplacer(IWorkspaceViewCoordinator coordinator) : IWorkspaceDocumentReplacer
+	{
+		public WorkspaceDocumentMutationResult Replace(WorkspaceDocumentReplaceRequest request)
+			=> coordinator.ReplaceAsync(request).GetAwaiter().GetResult().StoreResult;
+	}
+
 	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
 		TextEncodingKind.Utf8,
-		new TextFileFormat(TextEncodingKind.Utf8, false, TextNewlineStyle.Lf));
+		new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
 }

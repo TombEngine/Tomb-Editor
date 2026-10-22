@@ -1,9 +1,9 @@
 using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover;
 using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,9 +19,19 @@ public abstract partial class TextEditorBase
 	#region Language seam
 
 	/// <summary>
+	/// The document identifier sent for a document that has no file path yet.
+	/// </summary>
+	private const string UnsavedDocumentId = "untitled";
+
+	/// <summary>
+	/// Gets the identifier this editor's document carries in language requests: its file path, or a fixed placeholder while it has none.
+	/// </summary>
+	public string LanguageDocumentId => string.IsNullOrWhiteSpace(FilePath) ? UnsavedDocumentId : FilePath;
+
+	/// <summary>
 	/// Gets the completion controller that drives completion windows and decisions for this editor.
 	/// </summary>
-	protected TextCompletionController CompletionController { get; }
+	protected CompletionController CompletionController { get; }
 
 	/// <summary>
 	/// Initializes definition navigation for the language.
@@ -39,14 +49,28 @@ public abstract partial class TextEditorBase
 	/// <summary>
 	/// Initializes hover tooltips for the language.
 	/// </summary>
-	/// <param name="buildRequestState">Builds the hover request state for a hovered offset.</param>
+	/// <param name="buildDecision">Builds the hover decision for a hovered offset.</param>
 	/// <param name="requestHoverAsync">Requests the hover content for a hovered offset.</param>
 	protected void InitializeHover(
-		Func<int, TextHoverEvaluationState> buildRequestState,
-		Func<int, CancellationToken, Task<TextHoverInfo?>> requestHoverAsync)
+		Func<int, HoverDecision> buildDecision,
+		Func<int, CancellationToken, Task<HoverInformation?>> requestHoverAsync)
 	{
 		EnsureNotDisposed();
-		TextHoverController hoverController = HoverControllerFactory.Create(this, buildRequestState, requestHoverAsync);
+		HoverController hoverController = HoverControllerFactory.Create(this, buildDecision, requestHoverAsync);
+
+		_hoverController?.Dispose();
+		_hoverController = hoverController;
+	}
+
+	/// <summary>
+	/// Initializes hover tooltips for the language over a hover provider.
+	/// </summary>
+	/// <param name="buildDecision">Builds the hover decision for a hovered offset.</param>
+	/// <param name="hoverProvider">The provider that answers a hover request.</param>
+	protected void InitializeHover(Func<int, HoverDecision> buildDecision, IHoverProvider hoverProvider)
+	{
+		EnsureNotDisposed();
+		HoverController hoverController = HoverControllerFactory.Create(this, buildDecision, hoverProvider);
 
 		_hoverController?.Dispose();
 		_hoverController = hoverController;
@@ -58,19 +82,19 @@ public abstract partial class TextEditorBase
 	protected virtual bool CanShowDiagnosticFallback => false;
 
 	/// <summary>
-	/// Builds the standard hover request state that always requests hover for the hovered offset.
+	/// Builds the standard hover decision that always requests hover for the hovered offset.
 	/// </summary>
-	protected TextHoverEvaluationState BuildStandardHoverRequestState(int hoveredOffset)
+	protected HoverDecision BuildStandardHoverDecision(int hoveredOffset)
 	{
-		TryGetDiagnosticInfo(hoveredOffset, out TextDiagnostic? diagnosticInfo);
+		TryGetDiagnosticInfo(hoveredOffset, out Diagnostic? diagnosticInfo);
 
-		return new TextHoverEvaluationState
+		return new HoverDecision
 		{
 			ShouldRequestHover = true,
 			RequestOffset = hoveredOffset,
 			CanShowHoverContent = true,
 			CanShowDiagnosticFallback = CanShowDiagnosticFallback,
-			DiagnosticInfo = diagnosticInfo,
+			Diagnostic = diagnosticInfo,
 		};
 	}
 
@@ -78,7 +102,7 @@ public abstract partial class TextEditorBase
 	/// Initializes background error detection for the language.
 	/// </summary>
 	/// <param name="diagnosticsProvider">The provider used to source diagnostics (optional).</param>
-	protected void InitializeDiagnostics(ITextDiagnosticsProvider? diagnosticsProvider = null)
+	protected void InitializeDiagnostics(IDiagnosticsProvider? diagnosticsProvider = null)
 	{
 		EnsureNotDisposed();
 		TextDiagnosticsCoordinator diagnosticsCoordinator = new(this, diagnosticsProvider);
@@ -132,7 +156,7 @@ public abstract partial class TextEditorBase
 		if (_hoverController is null)
 			return;
 
-		await _hoverController.HandleMouseHoverAsync(e).ConfigureAwait(true);
+		await _hoverController.RequestAsync().ConfigureAwait(true);
 	}
 
 	/// <summary>
@@ -156,11 +180,23 @@ public abstract partial class TextEditorBase
 	/// <param name="definitionProvider">The provider used to resolve the definition.</param>
 	/// <param name="objectName">The name of the object to navigate to.</param>
 	/// <param name="identifyingObject">An optional discriminator used to disambiguate the target.</param>
+	/// <param name="cancellationToken">A token that can cancel the navigation.</param>
 	/// <returns><see langword="true"/> if a definition was found and navigated to; otherwise <see langword="false"/>.</returns>
-	protected bool GoToDefinition(ITextDefinitionProvider definitionProvider, string objectName, TextDefinitionDiscriminator? identifyingObject = null)
+	protected Task<bool> GoToDefinitionAsync(
+		IDefinitionProvider definitionProvider,
+		string objectName,
+		DefinitionDiscriminator? identifyingObject = null,
+		CancellationToken cancellationToken = default)
 	{
 		EnsureNotDisposed();
-		return TextDefinitionNavigation.TryGoToDefinitionBySymbol(this.TextArea, definitionProvider, objectName, identifyingObject);
+		ArgumentNullException.ThrowIfNull(definitionProvider);
+
+		return this.TextArea.TryGoToDefinitionBySymbolAsync(
+			definitionProvider.GetDefinitionAsync,
+			LanguageDocumentId,
+			objectName,
+			identifyingObject,
+			cancellationToken: cancellationToken);
 	}
 
 	/// <summary>
@@ -169,11 +205,24 @@ public abstract partial class TextEditorBase
 	/// <param name="definitionProvider">The provider used to resolve the definition.</param>
 	/// <param name="hoverProvider">The provider used to identify the hovered symbol.</param>
 	/// <param name="offset">The document offset to inspect.</param>
+	/// <param name="cancellationToken">A token that can cancel the navigation.</param>
 	/// <returns><see langword="true"/> if a definition was found and navigated to; otherwise <see langword="false"/>.</returns>
-	protected bool TryGoToDefinition(ITextDefinitionProvider definitionProvider, ITextHoverProvider hoverProvider, int offset)
+	protected Task<bool> TryGoToDefinitionAsync(
+		IDefinitionProvider definitionProvider,
+		IHoverProvider hoverProvider,
+		int offset,
+		CancellationToken cancellationToken = default)
 	{
 		EnsureNotDisposed();
-		return TextDefinitionNavigation.TryGoToDefinition(this.TextArea, definitionProvider, hoverProvider, offset);
+		ArgumentNullException.ThrowIfNull(definitionProvider);
+		ArgumentNullException.ThrowIfNull(hoverProvider);
+
+		return this.TextArea.TryGoToDefinitionAsync(
+			definitionProvider.GetDefinitionAsync,
+			hoverProvider.GetHoverAsync,
+			LanguageDocumentId,
+			offset,
+			cancellationToken: cancellationToken);
 	}
 
 	#endregion Definition navigation

@@ -4,7 +4,7 @@ using System.Windows;
 using TombIDE.ScriptingStudio.CommandSurface;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Shell;
-using Nickelony.IDEKit.KeyBindings;
+using Nickelony.KeyBindings;
 using TombIDE.ScriptingStudio.ToolStrips;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
@@ -22,9 +22,9 @@ public class ChromeServiceTests
     {
         var catalog = new CommandCatalog<UICommand>([
             new CommandDescriptor<UICommand>(UICommand.Save, nameof(UICommand.Save), CommandRemappingPolicy.Remappable,
-                new KeyCombo(KeyCode.S, KeyModifiers.Control)),
+                new KeyStroke(KeyCode.S, KeyModifiers.Control)),
             new CommandDescriptor<UICommand>(UICommand.Find, nameof(UICommand.Find), CommandRemappingPolicy.Remappable,
-                new KeyCombo(KeyCode.F, KeyModifiers.Control))
+                new KeyStroke(KeyCode.F, KeyModifiers.Control))
         ]);
         return new KeyBindingService<UICommand>(catalog, new KeyBindingTestStore());
     }

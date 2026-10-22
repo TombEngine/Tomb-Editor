@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
+using Nickelony.LanguageServer.Provider;
 using System;
 using System.IO;
 using System.Reflection;
@@ -34,7 +35,7 @@ public sealed class ScriptingPhaseCCompositionTests
     private const string MissingExecutableMessage =
         "The bundled Lua language server could not be found. Lua IntelliSense is unavailable.";
     private const string ProviderMissingExecutableMessage =
-        "The Lua language server executable is unavailable, so Lua IntelliSense is disabled until the provider is recreated with a valid executable path.";
+        "The Lua language server executable is unavailable, so Lua language features are disabled until the provider is recreated with a valid executable path.";
 
     [TestMethod]
     public void LuaProviderResolution_DoesNotReportThroughMessageService()
@@ -57,7 +58,7 @@ public sealed class ScriptingPhaseCCompositionTests
 
             using ServiceProvider serviceProvider = services.BuildServiceProvider();
             using IServiceScope scope = serviceProvider.CreateScope();
-            _ = scope.ServiceProvider.GetRequiredService<ILuaLanguageServerIntelliSenseProvider>();
+            _ = scope.ServiceProvider.GetRequiredService<ILanguageServerFeatureProvider>();
 
             messageService.Verify(
                 service => service.ShowError(MissingExecutableMessage, "Lua IntelliSense"),
@@ -99,7 +100,7 @@ public sealed class ScriptingPhaseCCompositionTests
             builder.Build();
 
             builder.Messenger.Send(new LuaStartupFailedMessage(
-                new LanguageServerStartupFailure(MissingExecutableMessage, isPersistent: true)));
+                new StartupFailure(ProviderFailureCodes.StartFailed, MissingExecutableMessage, isPersistent: true)));
 
             builder.MessageService.Verify(
                 service => service.ShowError(MissingExecutableMessage, "Lua IntelliSense"),
@@ -150,12 +151,12 @@ public sealed class ScriptingPhaseCCompositionTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            using var provider = new LuaLanguageServerIntelliSenseProvider(
+            using var provider = new LanguageServerFeatureProvider(
+                LuaLanguageServerProfileFactory.Create(LuaLanguageServerOptions.Default),
                 [@"C:\Scripts"],
                 serverExecutablePath: null,
-                options: LuaLanguageServerOptions.Default,
                 logger: null);
-            var startupFailure = new TaskCompletionSource<LanguageServerStartupFailure>(
+            var startupFailure = new TaskCompletionSource<StartupFailure>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             provider.StartupFailed += (_, eventArgs) => startupFailure.SetResult(eventArgs.Failure);
 

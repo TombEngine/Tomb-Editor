@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Moq;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Shell;
@@ -22,7 +22,7 @@ internal static class ScriptingWorkspaceProfileTestFactory
 		bool supportsLua,
 		string scriptDirectoryPath,
 		IScriptingStudioShellSettingsStore? settingsStore = null,
-		Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory = null)
+		Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory = null)
 	{
 		ArgumentNullException.ThrowIfNull(scriptDirectoryPath);
 

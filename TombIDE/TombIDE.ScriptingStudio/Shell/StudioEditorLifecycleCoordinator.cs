@@ -1,8 +1,8 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
-using Nickelony.IDEKit.KeyBindings;
-using Nickelony.IDEKit.KeyBindings.Wpf;
+using Nickelony.KeyBindings;
+using Nickelony.KeyBindings.Wpf;
 using System;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Messaging;
@@ -32,8 +32,9 @@ internal sealed class StudioEditorLifecycleCoordinator : IEditorLifecycleService
 		_applyUserSettings = applyUserSettings ?? throw new ArgumentNullException(nameof(applyUserSettings));
 		_shortcutDispatcher = new KeyBindingDispatcher<UICommand>(
 			shortcutBindings ?? throw new ArgumentNullException(nameof(shortcutBindings)),
-			canExecuteCommand ?? throw new ArgumentNullException(nameof(canExecuteCommand)),
-			executeCommand ?? throw new ArgumentNullException(nameof(executeCommand)));
+			new KeyBindingDispatcherHooks<UICommand>(
+				canExecuteCommand ?? throw new ArgumentNullException(nameof(canExecuteCommand)),
+				executeCommand ?? throw new ArgumentNullException(nameof(executeCommand))));
 	}
 
 	public void Attach()
@@ -101,7 +102,7 @@ internal sealed class StudioEditorLifecycleCoordinator : IEditorLifecycleService
 
 	private void TextEditor_KeyDown(object? sender, System.Windows.Input.KeyEventArgs e)
 	{
-		if (_shortcutDispatcher.TryHandleKeyDown(e, context: null) != KeyChordDispatchResult.NotHandled)
+		if (_shortcutDispatcher.HandleKeyDown(e, context: null) != KeyStrokeDispatchOutcome.NotHandled)
 			e.Handled = true;
 	}
 }

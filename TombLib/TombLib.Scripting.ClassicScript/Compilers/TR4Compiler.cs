@@ -60,7 +60,7 @@ public static class TR4Compiler
 			{
 				FileName = compilerPaths.DOSBoxExecutable,
 				WorkingDirectory = compilerPaths.DOSDirectory,
-				Arguments =
+				RawArguments =
 					$"-c \"mount C '{compilerPaths.TR4ScriptCompilerDirectory}'\" " +
 					"-c \"C:\" " +
 					"-c \"script script.txt >> logs.txt\" " +

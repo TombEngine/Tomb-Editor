@@ -1,6 +1,6 @@
 #nullable enable
 
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,7 +29,7 @@ namespace TombIDE.ScriptingStudio.WorkspaceProfile;
 
 public static class ScriptingWorkspaceProfileSelector
 {
-	public static ScriptingWorkspaceProfile Create(IScriptingProjectContext projectContext, IScriptingStudioShellSettingsStore settingsStore, ClassicScriptLanguageServices classicScriptServices, GameFlowLanguageServices gameFlowServices, TRXLanguageServices trxServices, Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory)
+	public static ScriptingWorkspaceProfile Create(IScriptingProjectContext projectContext, IScriptingStudioShellSettingsStore settingsStore, ClassicScriptLanguageServices classicScriptServices, GameFlowLanguageServices gameFlowServices, TRXLanguageServices trxServices, Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory)
 	{
 		ArgumentNullException.ThrowIfNull(projectContext);
 		ArgumentNullException.ThrowIfNull(settingsStore);
@@ -47,7 +47,7 @@ public static class ScriptingWorkspaceProfileSelector
 		};
 	}
 
-	private static ScriptingWorkspaceProfile CreateClassicScriptProfile(IScriptingProjectContext projectContext, IScriptingStudioShellSettingsStore settingsStore, ClassicScriptLanguageServices languageServices, bool supportsLua, Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory)
+	private static ScriptingWorkspaceProfile CreateClassicScriptProfile(IScriptingProjectContext projectContext, IScriptingStudioShellSettingsStore settingsStore, ClassicScriptLanguageServices languageServices, bool supportsLua, Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory)
 	{
 		return new ScriptingWorkspaceProfile(
 			ScriptingWorkspaceKind.ClassicScript,
@@ -97,7 +97,7 @@ public static class ScriptingWorkspaceProfileSelector
 			supportsLuaActivation: false);
 	}
 
-	private static ScriptingWorkspaceProfile CreateTrxProfile(IScriptingProjectContext projectContext, IScriptingStudioShellSettingsStore settingsStore, TRXLanguageServices trxServices, bool supportsLua, Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory)
+	private static ScriptingWorkspaceProfile CreateTrxProfile(IScriptingProjectContext projectContext, IScriptingStudioShellSettingsStore settingsStore, TRXLanguageServices trxServices, bool supportsLua, Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory)
 	{
 		return new ScriptingWorkspaceProfile(
 			ScriptingWorkspaceKind.TRX,
@@ -118,7 +118,7 @@ public static class ScriptingWorkspaceProfileSelector
 			supportsLuaActivation: true);
 	}
 
-	private static ScriptingWorkspaceProfile CreateLuaProfile(IScriptingProjectContext projectContext, IScriptingStudioShellSettingsStore settingsStore, Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory)
+	private static ScriptingWorkspaceProfile CreateLuaProfile(IScriptingProjectContext projectContext, IScriptingStudioShellSettingsStore settingsStore, Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory)
 	{
 		return new ScriptingWorkspaceProfile(
 			ScriptingWorkspaceKind.Lua,
@@ -186,7 +186,7 @@ public static class ScriptingWorkspaceProfileSelector
 	private static IReadOnlyList<ScriptingDocumentRegistration> CreateClassicScriptRegistrations(
 		ClassicScriptLanguageServices languageServices,
 		bool supportsLua,
-		Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory)
+		Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory)
 	{
 		DocumentContributionSet contributions = CreateDocumentContributions(languageServices, null, null, luaOutlineProviderFactory);
 		var registrations = new List<ScriptingDocumentRegistration>
@@ -246,7 +246,7 @@ public static class ScriptingWorkspaceProfileSelector
 		];
 	}
 
-	private static IReadOnlyList<ScriptingDocumentRegistration> CreateTrxRegistrations(TRXLanguageServices languageServices, bool supportsLua, Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory)
+	private static IReadOnlyList<ScriptingDocumentRegistration> CreateTrxRegistrations(TRXLanguageServices languageServices, bool supportsLua, Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory)
 	{
 		DocumentContributionSet contributions = CreateDocumentContributions(null, null, languageServices, luaOutlineProviderFactory);
 		var registrations = new List<ScriptingDocumentRegistration>
@@ -266,7 +266,7 @@ public static class ScriptingWorkspaceProfileSelector
 		return registrations;
 	}
 
-	private static IReadOnlyList<ScriptingDocumentRegistration> CreateLuaRegistrations(Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory)
+	private static IReadOnlyList<ScriptingDocumentRegistration> CreateLuaRegistrations(Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory)
 		=> [CreateLuaRegistration(CreateDocumentContributions(null, null, null, luaOutlineProviderFactory).Lua)];
 
 	private static ScriptingDocumentRegistration CreateLuaRegistration(ScriptingDocumentContributions contributions)
@@ -282,7 +282,7 @@ public static class ScriptingWorkspaceProfileSelector
 		ClassicScriptLanguageServices? classicScriptServices,
 		GameFlowLanguageServices? gameFlowServices,
 		TRXLanguageServices? trxServices,
-		Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory)
+		Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory)
 	{
 		var outlineFactory = classicScriptServices is not null || gameFlowServices is not null || trxServices is not null
 			? new DocumentOutlineNodesProviderFactory(
@@ -328,7 +328,7 @@ public static class ScriptingWorkspaceProfileSelector
 		ScriptingSettingsPageKind settingsPageKind,
 		ScriptingDocumentConfigurationKind configurationKind,
 		IStudioDocumentCommandSurfaceProvider commandSurfaceProvider,
-		Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? outlineProviderFactory,
+		Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? outlineProviderFactory,
 		IStudioDocumentStatusStripProvider? statusStripProvider = null)
 	{
 		return new ScriptingDocumentContributions(

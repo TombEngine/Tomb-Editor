@@ -3,11 +3,14 @@
 using System;
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.AvalonEdit.Editing;
+using Nickelony.IDEKit.Core.Editing;
 using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.Workspace;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Views;
 using TombIDE.ScriptingStudio.Workspace;
 using TombLib.Scripting.UI.Editing;
-using Nickelony.IDEKit.Core.Editing;
 
 namespace TombIDE.ScriptingStudio.TextEditing;
 
@@ -15,11 +18,11 @@ namespace TombIDE.ScriptingStudio.TextEditing;
 /// Projects a workspace document into an AvalonEdit text editor, publishing edits and
 /// acknowledging store mutations while keeping the editor's document as the local view.
 /// </summary>
-internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteGuardView, ITextEditTarget, ITextEditTargetVersion, IWorkspaceScriptView, IWorkspaceViewPendingEdits
+internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseView, ITextEditTarget, ITextEditVersionSource, IWorkspaceScriptView, IWorkspaceViewPendingEdits
 {
 	private readonly ICSharpCode.AvalonEdit.TextEditor _editor;
 	private readonly IAvalonEditWorkspaceViewHost _host;
-	private readonly AvalonEditTextEditTarget _editTarget;
+	private readonly TextEditorEditTarget _editTarget;
 	private readonly string _projectionId = Guid.NewGuid().ToString("N");
 	private string _text;
 	private string _documentId = string.Empty;
@@ -41,14 +44,14 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteGuardVie
 	{
 		_editor = editor ?? throw new ArgumentNullException(nameof(editor));
 		_host = host ?? throw new ArgumentNullException(nameof(host));
-		_editTarget = new AvalonEditTextEditTarget(editor);
+		_editTarget = new TextEditorEditTarget(editor);
 		_text = editor.Text;
 		_host.ActiveEditTarget = this;
 		_editor.Document.Changed += EditorDocument_Changed;
 	}
 
 	/// <inheritdoc/>
-	public event EventHandler<WorkspaceDocumentViewApplyRequestedEventArgs>? ApplyRequested;
+	public event EventHandler<ApplyRequestedEventArgs>? ApplyRequested;
 
 	/// <inheritdoc/>
 	public string ViewId => _projectionId;
@@ -70,6 +73,9 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteGuardVie
 
 	/// <inheritdoc/>
 	public long Version => _version;
+
+	/// <inheritdoc/>
+	public long CaptureVersion() => _version;
 
 	/// <inheritdoc/>
 	public void Apply(PreparedTextEdits edits)
@@ -215,61 +221,61 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteGuardVie
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewDeleteGuardResult ApplyDeleteGuard()
+	public WorkspaceDocumentViewDeleteLeaseResult ApplyDeleteLease()
 	{
 		if (_deleteGuardActive)
-			return new WorkspaceDocumentViewDeleteGuardResult(WorkspaceDocumentViewDeleteGuardOutcome.Succeeded);
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
 
 		try
 		{
 			_wasReadOnly = _editor.IsReadOnly;
 			_editor.IsReadOnly = true;
 			_deleteGuardActive = true;
-			return new WorkspaceDocumentViewDeleteGuardResult(WorkspaceDocumentViewDeleteGuardOutcome.Succeeded);
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
 		}
 		catch (Exception exception)
 		{
-			return new WorkspaceDocumentViewDeleteGuardResult(
-				WorkspaceDocumentViewDeleteGuardOutcome.Failed,
+			return new WorkspaceDocumentViewDeleteLeaseResult(
+				WorkspaceDocumentViewDeleteLeaseOutcome.Failed,
 				new WorkspaceOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
 		}
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewDeleteGuardResult ReleaseDeleteGuard()
+	public WorkspaceDocumentViewDeleteLeaseResult ReleaseDeleteLease()
 	{
 		if (!_deleteGuardActive)
-			return new WorkspaceDocumentViewDeleteGuardResult(WorkspaceDocumentViewDeleteGuardOutcome.Succeeded);
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
 
 		try
 		{
 			_editor.IsReadOnly = _wasReadOnly;
 			_deleteGuardActive = false;
-			return new WorkspaceDocumentViewDeleteGuardResult(WorkspaceDocumentViewDeleteGuardOutcome.Succeeded);
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
 		}
 		catch (Exception exception)
 		{
-			return new WorkspaceDocumentViewDeleteGuardResult(
-				WorkspaceDocumentViewDeleteGuardOutcome.Failed,
+			return new WorkspaceDocumentViewDeleteLeaseResult(
+				WorkspaceDocumentViewDeleteLeaseOutcome.Failed,
 				new WorkspaceOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
 		}
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewRefreshResult AcknowledgeApply(WorkspaceDocumentMutationResult result)
+	public WorkspaceDocumentViewApplyResult AcknowledgeApply(WorkspaceDocumentMutationResult result)
 	{
 		ArgumentNullException.ThrowIfNull(result);
 
 		if (_documentKey is null)
-			return new WorkspaceDocumentViewRefreshResult(
-				WorkspaceDocumentViewRefreshOutcome.Failed,
+			return new WorkspaceDocumentViewApplyResult(
+				WorkspaceDocumentViewApplyOutcome.Failed,
 				new WorkspaceOperationFailure("ViewNotAttached", "The view is not attached."));
 
 		if (result.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange)
 			|| result.Snapshot is null)
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.MarkedStale);
+			return StaleApply();
 		}
 
 		try
@@ -278,7 +284,7 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteGuardVie
 				|| !string.Equals(result.RequestedIdentity.DocumentId, _documentId, StringComparison.Ordinal))
 			{
 				_hasConflict = true;
-				return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.MarkedStale);
+				return StaleApply();
 			}
 
 			if (!string.Equals(Text, result.Snapshot.Content, StringComparison.Ordinal))
@@ -287,22 +293,26 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteGuardVie
 			SetViewState(result.Snapshot);
 			_hasPendingEdits = false;
 			_hasConflict = false;
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.Refreshed);
+			return new WorkspaceDocumentViewApplyResult(WorkspaceDocumentViewApplyOutcome.Applied);
 		}
 		catch (Exception exception)
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewRefreshResult(
-				WorkspaceDocumentViewRefreshOutcome.Failed,
+			return new WorkspaceDocumentViewApplyResult(
+				WorkspaceDocumentViewApplyOutcome.Failed,
 				new WorkspaceOperationFailure("ViewAcknowledgeFailed", exception.Message, exception));
 		}
 	}
+
+	// A view that cannot take the store's answer as its state reports the apply as failed, so the coordinator treats it as unsynchronized.
+	private static WorkspaceDocumentViewApplyResult StaleApply()
+		=> new(WorkspaceDocumentViewApplyOutcome.Failed, new WorkspaceOperationFailure("ViewStale", "The view is stale or conflicted."));
 
 	/// <inheritdoc/>
 	public void Close()
 	{
 		if (_deleteGuardActive)
-			ReleaseDeleteGuard();
+			ReleaseDeleteLease();
 
 		_editor.Document.Changed -= EditorDocument_Changed;
 		ClearActiveEditTarget();
@@ -334,7 +344,7 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteGuardVie
 		_host.IsContentChanged = true;
 		ApplyRequested?.Invoke(
 			this,
-			new WorkspaceDocumentViewApplyRequestedEventArgs(
+			new ApplyRequestedEventArgs(
 				new WorkspaceDocumentReplaceRequest(
 					new(_documentKey.Value, _documentId, _version),
 					content,

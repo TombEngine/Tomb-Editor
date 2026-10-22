@@ -1,9 +1,11 @@
+using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Editing;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
 using Nickelony.IDEKit.Core.Indentation;
-using Nickelony.IDEKit.Core.Requests;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -21,9 +23,9 @@ public sealed partial class LuaEditor
 	private void CloseCompletionWindow()
 	{
 		// Cancel first so the in-flight provider call stops, then reject its result and close the window.
-		CompletionController.Requests.CancelInFlightRequest();
-		CompletionController.Requests.InvalidateRequests();
-		CompletionController.CloseWindow();
+		CompletionController.CancelInFlightRequest();
+		CompletionController.InvalidateRequests();
+		CompletionController.Dismiss();
 	}
 
 	private void ScheduleCompletionRequest()
@@ -35,7 +37,7 @@ public sealed partial class LuaEditor
 	private Task RequestCompletionAsync(int offset, char? triggerCharacter)
 		=> RequestCompletionAsyncCore(offset, triggerCharacter);
 
-	private bool CanApplyCompletionItem(TextCompletionItem item)
+	private bool CanApplyCompletionItem(CompletionItem item)
 	{
 		return IsCompletionItemCurrent(item.RequestDocumentVersion, _editorDocumentVersion,
 			item.RequestGeneration, SessionGeneration, IsLoaded, IsIntelliSenseAvailable());
@@ -65,13 +67,13 @@ public sealed partial class LuaEditor
 	}
 
 	private void ScheduleCloseIfEmpty()
-		=> CompletionController.ScheduleCloseIfEmpty();
+		=> CompletionController.ScheduleDismissWhenEmpty();
 
 	/// <summary>
 	/// Requests completion for the current caret offset when completion is enabled and the editor
 	/// state is a valid completion context.
 	/// </summary>
-	protected override async Task RequestScheduledCompletionAsync()
+	protected override async Task RequestScheduledCompletionAsync(CancellationToken cancellationToken)
 	{
 		if (!CompletionEnabled || !IsIntelliSenseAvailable())
 			return;
@@ -82,81 +84,74 @@ public sealed partial class LuaEditor
 		await RequestCompletionAsyncCore(CaretOffset, null).ConfigureAwait(true);
 	}
 
-	private async Task RequestCompletionAsyncCore(int offset, char? triggerCharacter)
+	private Task RequestCompletionAsyncCore(int offset, char? triggerCharacter)
+		=> CompletionController.RequestAsync(cancellationToken => GetCompletionDirectiveAsync(offset, triggerCharacter, cancellationToken));
+
+	/// <summary>
+	/// Asks the language server for completion and turns the answer into the controller's directive. The controller discards a
+	/// superseded or canceled request; the document version and session generation checks discard a result for older text.
+	/// </summary>
+	private async Task<CompletionSessionDirective> GetCompletionDirectiveAsync(int offset, char? triggerCharacter, CancellationToken cancellationToken)
 	{
-		RequestHandle requestHandle = CompletionController.Requests.BeginRequest();
-		CancellationToken cancellationToken = requestHandle.CancellationToken;
 		int requestDocumentVersion = _editorDocumentVersion;
 		int requestGeneration = SessionGeneration;
 
 		try
 		{
 			if (!IsIntelliSenseAvailable())
-				return;
+				return CompletionSessionDirective.None;
 
 			var intelliSenseProvider = IntelliSenseProvider;
 
 			if (intelliSenseProvider is null)
-				return;
+				return CompletionSessionDirective.None;
 
 			DismissSignatureHelp();
 			CloseDefinitionToolTip(true);
 
-			(int line, int column) = GetPositionFromOffset(offset);
+			CompletionContext context = triggerCharacter is char character
+				? CompletionContext.ForCharacter(character)
+				: CompletionContext.Invoked;
 
-			IReadOnlyList<TextCompletionItem> items = await intelliSenseProvider
-				.GetCompletionItemsAsync(new LanguageServerCompletionRequest(FilePath, Text, new TextPosition(line, column),
-					triggerCharacter?.ToString()), cancellationToken)
+			IReadOnlyList<CompletionItem> items = await intelliSenseProvider
+				.GetCompletionItemsAsync(new CompletionRequest(LanguageDocumentId, Text, offset, context), cancellationToken)
 				.ConfigureAwait(true);
 
-			if (!IsCompletionRequestCurrent(cancellationToken, requestHandle, requestDocumentVersion, requestGeneration))
-				return;
+			if (!IsAsyncEditorResultCurrent(cancellationToken, 0, 0, requestDocumentVersion, requestGeneration))
+				return CompletionSessionDirective.None;
 
 			if (items.Count == 0)
-			{
-				CloseCompletionWindow();
-				return;
-			}
+				return CompletionSessionDirective.Close;
 
-			CompletionData[] completionDataItems = CreateCompletionDataItems(items, requestDocumentVersion, requestGeneration);
+			var currentItems = new CompletionItem[items.Count];
 
-			if (!IsCompletionRequestCurrent(cancellationToken, requestHandle, requestDocumentVersion, requestGeneration))
-				return;
+			for (int i = 0; i < items.Count; i++)
+				currentItems[i] = items[i].WithRequestContext(requestDocumentVersion, requestGeneration);
 
 			(int startOffset, int endOffset) = GetCompletionWindowOffsets(offset);
-			CompletionController.OpenOrRefresh(completionDataItems, startOffset, endOffset);
+			return CompletionSessionDirective.Open(currentItems, TextRange.FromBounds(startOffset, endOffset));
 		}
-		catch (OperationCanceledException)
-		{ }
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
+		}
 		catch (Exception exception)
 		{
-			CloseCompletionWindow();
 			LogEditorFailure("Completion request", exception);
+			return CompletionSessionDirective.Close;
 		}
 	}
 
-	private bool IsCompletionRequestCurrent(CancellationToken cancellationToken, RequestHandle requestHandle, int requestDocumentVersion, int requestGeneration)
+	/// <inheritdoc/>
+	protected override ICompletionData CreateCompletionData(CompletionItem item)
 	{
-		return CompletionController.Requests.IsCurrent(requestHandle)
-			&& IsAsyncEditorResultCurrent(cancellationToken, requestHandle.RequestId, requestHandle.RequestId, requestDocumentVersion, requestGeneration);
-	}
-
-	private CompletionData[] CreateCompletionDataItems(IReadOnlyList<TextCompletionItem> items, int requestDocumentVersion, int requestGeneration)
-	{
-		var completionDataItems = new CompletionData[items.Count];
 		LuaThemeBrushSet brushSet = GetThemeBrushSet();
 
-		for (int i = 0; i < items.Count; i++)
-		{
-			TextCompletionItem completionItem = items[i].WithRequestContext(requestDocumentVersion, requestGeneration);
-			completionDataItems[i] = new(
-				completionItem,
-				item => LuaCompletionIconFactory.GetIcon(item.Kind, brushSet),
-				CanApplyCompletionItem,
-				NormalizeCompletionInsertion);
-		}
-
-		return completionDataItems;
+		return new CompletionData(
+			item,
+			completionItem => LuaCompletionIconFactory.GetIcon(completionItem.Kind, brushSet),
+			CanApplyCompletionItem,
+			NormalizeCompletionInsertion);
 	}
 
 	private (int StartOffset, int EndOffset) GetCompletionWindowOffsets(int offset)
@@ -181,7 +176,7 @@ public sealed partial class LuaEditor
 	{
 		TextDocument document = textArea.Document;
 		DocumentLine line = document.GetLineByOffset(Math.Clamp(replacementOffset, 0, document.TextLength));
-		string currentLineIndentation = IndentationOperations.GetLeadingWhitespace(document.GetText(line));
+		string currentLineIndentation = LuaIndentationText.GetLeadingWhitespace(document.GetText(line));
 
 		CompletionInsertionResult normalizedInsertion = LuaIndentationStrategy.Instance.NormalizeCompletionInsertion(new CompletionInsertionContext(
 			insertText,

@@ -1,5 +1,7 @@
 using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.Core.Scanning;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.LanguageServer.Abstractions;
 using NLog;
 using System;
 using System.Threading;
@@ -32,7 +34,7 @@ public sealed partial class LuaEditor : TextEditorBase
 	/// <summary>
 	/// Gets or sets the IntelliSense provider used to supply completions, hover text, diagnostics, and navigation results.
 	/// </summary>
-	public ILanguageServerIntelliSenseProvider? IntelliSenseProvider { get; set; }
+	public ILanguageServerFeatureProvider? IntelliSenseProvider { get; set; }
 
 	/// <summary>
 	/// Gets the monotonically increasing version of the logical document content snapshot. The
@@ -44,7 +46,7 @@ public sealed partial class LuaEditor : TextEditorBase
 	/// <summary>
 	/// Occurs when the editor resolves a definition location that should be opened by the host application.
 	/// </summary>
-	public event Action<TextDefinitionLocation>? DefinitionNavigationRequested;
+	public event Action<DefinitionLocation>? DefinitionNavigationRequested;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LuaEditor"/> class for the specified engine version.
@@ -52,7 +54,7 @@ public sealed partial class LuaEditor : TextEditorBase
 	/// <param name="engineVersion">The engine version used to configure editor behavior.</param>
 	public LuaEditor(Version engineVersion) : base(engineVersion)
 	{
-		CommentSyntax = new CommentSyntax("--", null, StringLiteralStyle.DoubleQuoted | StringLiteralStyle.SingleQuoted);
+		CommentSyntax = new CommentSyntax("--", null, StringLiteralStyles.DoubleQuoted | StringLiteralStyles.SingleQuoted);
 		TextArea.IndentationStrategy = new LuaAutoIndentationStrategy(Options);
 		_definitionNavigationController = new(this);
 		InitializeDefinitionNavigation(TryNavigateDefinitionAsync);

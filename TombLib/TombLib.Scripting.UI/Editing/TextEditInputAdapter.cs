@@ -1,6 +1,7 @@
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.IDEKit.Core.Editing;
 using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.LanguageServer.Abstractions;
 using System;
 using System.Collections.Generic;
 
@@ -8,7 +9,7 @@ namespace TombLib.Scripting.UI.Editing;
 
 internal static class TextEditInputAdapter
 {
-	public static IEnumerable<TextEditInput?> Convert(
+	public static IEnumerable<TextIncrementalEdit> Convert(
 		ITextSnapshot snapshot,
 		IEnumerable<TextEdit> edits)
 	{
@@ -19,7 +20,8 @@ internal static class TextEditInputAdapter
 		{
 			if (edit is null)
 			{
-				yield return null;
+				// A default entry has no replacement text, which the kernel reports as an issue.
+				yield return default;
 				continue;
 			}
 
@@ -27,11 +29,11 @@ internal static class TextEditInputAdapter
 				|| !TryGetOffset(snapshot, edit.Range.End.Line, edit.Range.End.Character, out int endOffset)
 				|| endOffset < startOffset)
 			{
-				yield return new TextEditInput(new TextRange(snapshot.TextLength, 1), edit.NewText ?? string.Empty);
+				yield return new TextIncrementalEdit(new TextRange(snapshot.TextLength, 1), edit.NewText ?? string.Empty);
 				continue;
 			}
 
-			yield return new TextEditInput(
+			yield return new TextIncrementalEdit(
 				new TextRange(startOffset, endOffset - startOffset),
 				edit.NewText ?? string.Empty);
 		}

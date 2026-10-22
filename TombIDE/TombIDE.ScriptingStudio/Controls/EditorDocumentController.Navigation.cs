@@ -8,6 +8,7 @@ using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.UI;
 using TombLib.Scripting.UI.Editors;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.Views;
 
 namespace TombIDE.ScriptingStudio.Controls;
 
@@ -130,7 +131,7 @@ internal sealed partial class EditorDocumentController
 		if (!_workspaceViews.Remove(editor, out IWorkspaceDocumentView? view))
 			return;
 
-		_documentManager?.UnregisterOpenView(view);
+		_documentManager?.DetachView(view);
 		view.Close();
 	}
 

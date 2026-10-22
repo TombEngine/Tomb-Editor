@@ -1,7 +1,8 @@
+using Nickelony.IDEKit.AvalonEdit.AutoClosing;
 using Nickelony.IDEKit.AvalonEdit.Bookmarks;
-using Nickelony.IDEKit.AvalonEdit.ChangeMarkers;
 using Nickelony.IDEKit.AvalonEdit.Comments;
 using Nickelony.IDEKit.AvalonEdit.Editing;
+using Nickelony.IDEKit.AvalonEdit.LineStatus;
 using Nickelony.IDEKit.Core.Bookmarks;
 using TombLib.Scripting.UI.Diagnostics;
 using TombLib.Scripting.UI.Documents;
@@ -32,10 +33,10 @@ namespace TombLib.Scripting.UI.Bases;
 internal sealed class TextEditorServiceComposition
 {
 	private TextEditorServiceComposition(
-		TextAutoClosingService autoClosingService,
-		BookmarkCoordinator bookmarkCoordinator,
+		AutoClosingService autoClosingService,
+		BookmarkTracker bookmarkCoordinator,
 		IBookmarkStore bookmarkStore,
-		TextLineCommentService commentService,
+		LineCommentService commentService,
 		ContentPersistenceCoordinator contentPersistenceCoordinator,
 		TextDiagnosticToolTipService diagnosticToolTipService,
 		TextEditorViewStateCoordinator statusCoordinator,
@@ -43,7 +44,7 @@ internal sealed class TextEditorServiceComposition
 		UnsavedChangesTracker unsavedChangesTracker)
 	{
 		AutoClosingService = autoClosingService;
-		BookmarkCoordinator = bookmarkCoordinator;
+		BookmarkTracker = bookmarkCoordinator;
 		BookmarkStore = bookmarkStore;
 		CommentService = commentService;
 		ContentPersistenceCoordinator = contentPersistenceCoordinator;
@@ -53,10 +54,10 @@ internal sealed class TextEditorServiceComposition
 		UnsavedChangesTracker = unsavedChangesTracker;
 	}
 
-	public TextAutoClosingService AutoClosingService { get; }
-	public BookmarkCoordinator BookmarkCoordinator { get; }
+	public AutoClosingService AutoClosingService { get; }
+	public BookmarkTracker BookmarkTracker { get; }
 	public IBookmarkStore BookmarkStore { get; }
-	public TextLineCommentService CommentService { get; }
+	public LineCommentService CommentService { get; }
 	public ContentPersistenceCoordinator ContentPersistenceCoordinator { get; }
 	public TextDiagnosticToolTipService DiagnosticToolTipService { get; }
 	public TextEditorViewStateCoordinator StatusCoordinator { get; }
@@ -70,7 +71,7 @@ internal sealed class TextEditorServiceComposition
 	/// <returns>The service composition bound to the editor.</returns>
 	public static TextEditorServiceComposition Create(TextEditorBase editor)
 	{
-		var bookmarkCoordinator = new BookmarkCoordinator(documentProvider: () => editor.Document);
+		var bookmarkCoordinator = new BookmarkTracker(documentProvider: () => editor.Document);
 		bookmarkCoordinator.Changed += (_, _) =>
 		{
 			editor.InvalidateBookmarkMargin();
@@ -81,13 +82,13 @@ internal sealed class TextEditorServiceComposition
 		unsavedChangesTracker.Changed += (_, _) => editor.InvalidateChangeMarkerMargin();
 
 		return new TextEditorServiceComposition(
-			autoClosingService: new TextAutoClosingService(),
+			autoClosingService: new AutoClosingService(),
 
 			bookmarkCoordinator: bookmarkCoordinator,
 
 			bookmarkStore: new BookmarkSidecarStore(".bkmrk"),
 
-			commentService: new TextLineCommentService(),
+			commentService: new LineCommentService(),
 
 			contentPersistenceCoordinator: new ContentPersistenceCoordinator(
 				contentProvider: () => editor.Content,

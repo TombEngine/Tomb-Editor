@@ -1,17 +1,22 @@
 using ICSharpCode.AvalonEdit.Document;
 using Moq;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
 using Nickelony.LanguageServer.Abstractions;
 using System.IO;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.TextEditing;
 using TombIDE.ScriptingStudio.Workspace;
-using Nickelony.IDEKit.Workspace.Views;
 using TombLib.Scripting.Lua;
-using Nickelony.IDEKit.Core.Text;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Editing;
-using Nickelony.IDEKit.Workspace.Documents;
 
 namespace TombEditor.Tests.ScriptingStudio;
 
@@ -45,14 +50,14 @@ public sealed class LuaReferenceAndRenameTests
 					.Returns((string filePath) => filePath.Equals(firstFilePath, StringComparison.OrdinalIgnoreCase)
 						? [editor]
 						: []);
-				var referencesProvider = new Mock<ILanguageServerReferencesProvider>();
-				referencesProvider.SetupGet(provider => provider.SupportsReferences).Returns(true);
+				var referencesProvider = new Mock<IReferenceProvider>();
+				referencesProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(new LanguageServerFeatureProviderCapabilities { SupportsReferences = true });
 				referencesProvider
-					.Setup(provider => provider.GetReferencesAsync(It.IsAny<TextReferenceRequest>(), It.IsAny<CancellationToken>()))
+					.Setup(provider => provider.GetReferencesAsync(It.IsAny<ReferenceRequest>(), It.IsAny<CancellationToken>()))
 					.ReturnsAsync([
-						new TextReferenceLocation(secondFilePath, new TextPositionRange(new TextPosition(0, 6), new TextPosition(0, 12))),
-						new TextReferenceLocation(firstFilePath, new TextPositionRange(new TextPosition(1, 7), new TextPosition(1, 12))),
-						new TextReferenceLocation(firstFilePath, new TextPositionRange(new TextPosition(0, 6), new TextPosition(0, 11)))
+						new ReferenceLocation(secondFilePath, new TextPositionRange(new TextPosition(0, 6), new TextPosition(0, 12))),
+						new ReferenceLocation(firstFilePath, new TextPositionRange(new TextPosition(1, 7), new TextPosition(1, 12))),
+						new ReferenceLocation(firstFilePath, new TextPositionRange(new TextPosition(0, 6), new TextPosition(0, 11)))
 					]);
 
 				var service = new LuaReferenceSearchService(textEditorHost.Object, referencesProvider.Object, rootPath);
@@ -93,11 +98,11 @@ public sealed class LuaReferenceAndRenameTests
 				textEditorHost
 					.Setup(host => host.GetOpenEditors(filePath))
 					.Returns([]);
-				var referencesProvider = new Mock<ILanguageServerReferencesProvider>();
-				referencesProvider.SetupGet(provider => provider.SupportsReferences).Returns(true);
+				var referencesProvider = new Mock<IReferenceProvider>();
+				referencesProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(new LanguageServerFeatureProviderCapabilities { SupportsReferences = true });
 				referencesProvider
-					.Setup(provider => provider.GetReferencesAsync(It.IsAny<TextReferenceRequest>(), It.IsAny<CancellationToken>()))
-					.ReturnsAsync([new TextReferenceLocation(filePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 6)))]);
+					.Setup(provider => provider.GetReferencesAsync(It.IsAny<ReferenceRequest>(), It.IsAny<CancellationToken>()))
+					.ReturnsAsync([new ReferenceLocation(filePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 6)))]);
 
 				WorkspaceDocumentSnapshot snapshot = new(
 					new WorkspaceDocumentKey(Guid.NewGuid()),
@@ -107,7 +112,7 @@ public sealed class LuaReferenceAndRenameTests
 					1,
 					false,
 					new StringTextSnapshot("canonical workspace text\n", filePath),
-					new TextFileFormat(TextEncodingKind.Utf8, false, TextNewlineStyle.Lf),
+					new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf),
 					FileStamp.Missing);
 				var documentManager = new TestDocumentBridge(snapshot);
 
@@ -139,101 +144,100 @@ public sealed class LuaReferenceAndRenameTests
 				Text = "local value = 1"
 			};
 			var textEditorHost = new Mock<ITextEditorHost>();
-			var editProvider = new Mock<ILanguageServerRenameProvider>();
-			editProvider.SetupGet(provider => provider.SupportsRename).Returns(true);
+			var editProvider = new Mock<IRenameProvider>();
+			editProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(new LanguageServerFeatureProviderCapabilities { SupportsRename = true });
 			editProvider
-				.Setup(provider => provider.RenameSymbolAsync(It.IsAny<TextRenameRequest>(), It.IsAny<CancellationToken>()))
-				.ReturnsAsync((TextWorkspaceEdit?)null);
+				.Setup(provider => provider.GetRenameEditsAsync(It.IsAny<RenameRequest>(), It.IsAny<CancellationToken>()))
+				.ReturnsAsync((WorkspaceEdit?)null);
 
 			var service = new TextWorkspaceCommandService(new TextWorkspaceEditApplier(textEditorHost.Object), editProvider.Object);
-			TextWorkspaceCommandResult result = service.RenameSymbolAsync(editor, 3, 4, "renamed").GetAwaiter().GetResult();
+			TextWorkspaceCommandResult result = service.RenameSymbolAsync(editor, 0, 6, "renamed").GetAwaiter().GetResult();
 
 			Assert.AreEqual(TextWorkspaceCommandStatus.NoChanges, result.Status);
-			editProvider.Verify(provider => provider.RenameSymbolAsync(
-				It.Is<TextRenameRequest>(request =>
-					request.FilePath == editor.FilePath
+			editProvider.Verify(provider => provider.GetRenameEditsAsync(
+				It.Is<RenameRequest>(request =>
+					request.DocumentId == editor.FilePath
 					&& request.DocumentText == editor.Text
-					&& request.Position.Line == 3
-					&& request.Position.Character == 4
+					&& request.SymbolOffset == 6
 					&& request.NewName == "renamed"),
 				It.IsAny<CancellationToken>()), Times.Once);
 			editor.Dispose();
 		});
 	}
 
-	private sealed class TestDocumentBridge(WorkspaceDocumentSnapshot snapshot) : IWorkspaceDocumentManager
+	private sealed class TestDocumentBridge(WorkspaceDocumentSnapshot snapshot) : IWorkspaceViewCoordinator
 	{
 		private readonly WorkspaceDocumentSnapshot _snapshot = snapshot;
 
 		public int OpenCount { get; private set; }
 
-		public Task<WorkspaceDocumentManagerOpenResult> OpenAsync(
+		public Task<WorkspaceViewCoordinatorOpenResult> OpenAsync(
 			string? filePath,
 			WorkspaceDocumentOpenOptions options,
 			CancellationToken cancellationToken = default)
 		{
 			OpenCount++;
-			return Task.FromResult(new WorkspaceDocumentManagerOpenResult(
-				WorkspaceDocumentManagerOpenOutcome.AlreadyOpen,
+			return Task.FromResult(new WorkspaceViewCoordinatorOpenResult(
+				WorkspaceViewCoordinatorOpenOutcome.AlreadyOpen,
 				_snapshot));
 		}
 
 		public IWorkspaceDocumentReader Documents => throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerOpenResult> OpenWithViewAsync(
+		public Task<WorkspaceViewCoordinatorOpenResult> OpenWithViewAsync(
 			string? filePath,
 			WorkspaceDocumentOpenOptions options,
 			IWorkspaceDocumentView view,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerMutationResult> ReplaceAsync(WorkspaceDocumentReplaceRequest request)
+		public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerMutationResult> DiscardAsync(WorkspaceDocumentDiscardRequest request)
+		public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> DiscardAsync(WorkspaceDocumentDiscardRequest request, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerRenameResult> RenameAsync(
+		public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentRenameResult>> RenameAsync(
 			WorkspaceDocumentRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerSaveAsResult> SaveAsAsync(
+		public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentSaveAsResult>> SaveAsAsync(
 			WorkspaceDocumentSaveAsRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerDeleteResult> DeleteAsync(
+		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentDeleteResult>> DeleteAsync(
 			WorkspaceDocumentDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerDirectoryRenameResult> RenameDirectoryAsync(
+		public Task<WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryRenameResult>> RenameDirectoryAsync(
 			WorkspaceDocumentDirectoryRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerDirectoryDeleteResult> DeleteDirectoryAsync(
+		public Task<WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
 			WorkspaceDocumentDirectoryDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerCommitResult> CommitAsync(
+		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult>> CommitAsync(
 			WorkspaceDocumentCommitRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerReloadResult> ReloadAsync(
+		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentReloadResult>> ReloadAsync(
 			WorkspaceDocumentReloadRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentManagerConflictResolutionResult> ResolveExternalConflictAsync(
+		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult>> ResolveExternalConflictAsync(
 			WorkspaceDocumentConflictResolutionRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public void UnregisterOpenView(IWorkspaceDocumentView view) { }
+		public void DetachView(IWorkspaceDocumentView view) { }
 
 		public Task StopAsync() => Task.CompletedTask;
 

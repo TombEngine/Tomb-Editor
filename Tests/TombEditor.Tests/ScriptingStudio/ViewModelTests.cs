@@ -5,15 +5,18 @@ using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Nickelony.IDEKit.Core.Pathing;
+using Nickelony.IDEKit.Workspace;
+using Nickelony.IDEKit.Core.Paths;
 using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
 using TombIDE.ScriptingStudio.ClassicScript;
 using TombIDE.ScriptingStudio.DocumentOutline;
 using TombIDE.ScriptingStudio.FileExplorer;
 using TombIDE.ScriptingStudio.Shell;
 using TombLib.WPF.Services.Abstract;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views;
 
 namespace TombEditor.Tests.ScriptingStudio;
 
@@ -229,7 +232,7 @@ public class ViewModelTests
                 0,
                 true,
                 new StringTextSnapshot("logical", filePath),
-                new TextFileFormat(TextEncodingKind.Utf8, false, TextNewlineStyle.Lf),
+                new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf),
                 new FileStamp(true, 4, DateTime.UnixEpoch, "disk"));
 
             try
@@ -302,7 +305,7 @@ public class ViewModelTests
     private static IWin32DialogOwnerProvider CreateDialogOwnerProvider()
         => new Mock<IWin32DialogOwnerProvider>().Object;
 
-    private sealed class RecordingDocumentBridge : IWorkspaceDocumentManager
+    private sealed class RecordingDocumentBridge : IWorkspaceViewCoordinator
     {
         private WorkspaceDocumentSnapshot? _snapshot;
 
@@ -323,48 +326,48 @@ public class ViewModelTests
 
         public int CommitCount { get; private set; }
 
-        public Task<WorkspaceDocumentManagerOpenResult> OpenAsync(
+        public Task<WorkspaceViewCoordinatorOpenResult> OpenAsync(
             string? filePath,
             WorkspaceDocumentOpenOptions options,
             CancellationToken cancellationToken = default)
         {
             OpenCount++;
-            return Task.FromResult(new WorkspaceDocumentManagerOpenResult(
-                WorkspaceDocumentManagerOpenOutcome.AlreadyOpen,
+            return Task.FromResult(new WorkspaceViewCoordinatorOpenResult(
+                WorkspaceViewCoordinatorOpenOutcome.AlreadyOpen,
                 _snapshot));
         }
 
         public IWorkspaceDocumentReader Documents { get; } = new EmptyDocumentReader();
 
-        public Task<WorkspaceDocumentManagerOpenResult> OpenWithViewAsync(
+        public Task<WorkspaceViewCoordinatorOpenResult> OpenWithViewAsync(
             string? filePath,
             WorkspaceDocumentOpenOptions options,
             IWorkspaceDocumentView view,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceDocumentManagerConflictResolutionResult> ResolveExternalConflictAsync(
+        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult>> ResolveExternalConflictAsync(
             WorkspaceDocumentConflictResolutionRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceDocumentManagerMutationResult> ReplaceAsync(WorkspaceDocumentReplaceRequest request)
+        public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceDocumentManagerMutationResult> DiscardAsync(WorkspaceDocumentDiscardRequest request)
+        public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> DiscardAsync(WorkspaceDocumentDiscardRequest request, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceDocumentManagerRenameResult> RenameAsync(
+        public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentRenameResult>> RenameAsync(
             WorkspaceDocumentRenameRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceDocumentManagerSaveAsResult> SaveAsAsync(
+        public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentSaveAsResult>> SaveAsAsync(
             WorkspaceDocumentSaveAsRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceDocumentManagerDeleteResult> DeleteAsync(
+        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentDeleteResult>> DeleteAsync(
             WorkspaceDocumentDeleteRequest request,
             CancellationToken cancellationToken = default)
         {
@@ -374,18 +377,15 @@ public class ViewModelTests
                 WorkspaceDocumentDeleteOutcome.Deleted,
                 request.Identity,
                 _snapshot);
-            return Task.FromResult(new WorkspaceDocumentManagerDeleteResult(
-                storeResult,
-                WorkspaceDocumentViewSynchronizationResult.Synchronized,
-                storeResult.Snapshot));
+            return Task.FromResult(WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentDeleteResult>.FromStore(storeResult, WorkspaceDocumentViewSynchronizationResult.Synchronized));
         }
 
-        public Task<WorkspaceDocumentManagerDirectoryRenameResult> RenameDirectoryAsync(
+        public Task<WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryRenameResult>> RenameDirectoryAsync(
             WorkspaceDocumentDirectoryRenameRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceDocumentManagerDirectoryDeleteResult> DeleteDirectoryAsync(
+        public Task<WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
             WorkspaceDocumentDirectoryDeleteRequest request,
             CancellationToken cancellationToken = default)
         {
@@ -395,13 +395,10 @@ public class ViewModelTests
                 WorkspaceDocumentDirectoryDeleteOutcome.Deleted,
                 request.DirectoryPath,
                 []);
-            return Task.FromResult(new WorkspaceDocumentManagerDirectoryDeleteResult(
-                storeResult,
-                WorkspaceDocumentViewSynchronizationResult.Synchronized,
-                storeResult.Snapshots));
+            return Task.FromResult(WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryDeleteResult>.FromStore(storeResult, WorkspaceDocumentViewSynchronizationResult.Synchronized));
         }
 
-        public Task<WorkspaceDocumentManagerCommitResult> CommitAsync(
+        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult>> CommitAsync(
             WorkspaceDocumentCommitRequest request,
             CancellationToken cancellationToken = default)
         {
@@ -418,18 +415,15 @@ public class ViewModelTests
                 WorkspaceDocumentCommitOutcome.Committed,
                 request.Identity,
                 _snapshot);
-            return Task.FromResult(new WorkspaceDocumentManagerCommitResult(
-                storeResult,
-                WorkspaceDocumentViewSynchronizationResult.Synchronized,
-                storeResult.Snapshot));
+            return Task.FromResult(WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult>.FromStore(storeResult, WorkspaceDocumentViewSynchronizationResult.Synchronized));
         }
 
-        public Task<WorkspaceDocumentManagerReloadResult> ReloadAsync(
+        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentReloadResult>> ReloadAsync(
             WorkspaceDocumentReloadRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public void UnregisterOpenView(IWorkspaceDocumentView view)
+        public void DetachView(IWorkspaceDocumentView view)
             => throw new NotSupportedException();
 
         public Task StopAsync()
@@ -440,7 +434,7 @@ public class ViewModelTests
 
         private sealed class EmptyDocumentReader : IWorkspaceDocumentReader
         {
-            public LocalPathComparisonPolicy PathComparison => LocalPathComparisonPolicy.ForCurrentPlatform;
+            public WorkspaceOptions Options => WorkspaceOptions.Default;
 
             public Task<WorkspaceDocumentOpenResult> OpenAsync(
                 string? filePath,

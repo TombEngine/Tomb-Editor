@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Nickelony.IDEKit.Core.Comments;
+using Nickelony.IDEKit.Core.Scanning;
 using TombLib.Scripting.UI.Bases;
 
 namespace TombLib.Scripting.TRX.Writers;
@@ -21,7 +22,7 @@ public sealed class ScriptReplacer
 	{
 		textEditor.TryReplaceFirstMatchingLine(
 			s_levelPropertyRegex,
-			(lineText, _) => TRXLevelNameParser.ExtractTitleName(CommentOperations.RemoveComments(lineText, new CommentSyntax("//", null, StringLiteralStyle.DoubleQuoted))),
+			(lineText, _) => TRXLevelNameParser.ExtractTitleName(CommentOperations.RemoveComments(lineText, new CommentSyntax("//", null, StringLiteralStyles.DoubleQuoted))),
 			oldName,
 			newName);
 	}

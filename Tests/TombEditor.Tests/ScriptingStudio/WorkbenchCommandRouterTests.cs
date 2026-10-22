@@ -3,6 +3,8 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using System;
@@ -118,15 +120,15 @@ public sealed class WorkbenchCommandRouterTests
 					messenger,
 					new FindReplaceService()));
 
-			var referencesProvider = new Mock<ILanguageServerReferencesProvider>();
-			referencesProvider.SetupGet(provider => provider.SupportsReferences).Returns(supportsReferences);
-			var editProvider = new Mock<ILanguageServerRenameProvider>();
-			editProvider.SetupGet(provider => provider.SupportsRename).Returns(supportsRename);
+			var referencesProvider = new Mock<IReferenceProvider>();
+			referencesProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(new LanguageServerFeatureProviderCapabilities { SupportsReferences = supportsReferences });
+			var editProvider = new Mock<IRenameProvider>();
+			editProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(new LanguageServerFeatureProviderCapabilities { SupportsRename = supportsRename });
 			ITextEditorHost textEditorHost = new Mock<ITextEditorHost>().Object;
 			var luaHostServices = new LuaHostServices(
 				new Mock<ILuaEditorLifecycleService>().Object,
 				new Mock<ILuaIntellisenseBridge>().Object,
-				new LuaTrackedDocumentStateService(textEditorHost, new Mock<ILuaLanguageServerIntelliSenseProvider>().Object),
+				new LuaTrackedDocumentStateService(textEditorHost, new Mock<ILanguageServerFeatureProvider>().Object),
 				new LuaReferenceSearchService(textEditorHost, referencesProvider.Object, @"C:\Scripts"),
 				new TextWorkspaceCommandService(new TextWorkspaceEditApplier(textEditorHost), editProvider.Object));
 

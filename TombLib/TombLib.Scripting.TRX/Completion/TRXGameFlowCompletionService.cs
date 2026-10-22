@@ -1,7 +1,9 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using NLog;
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.TRX.Models;
 using TombLib.Scripting.TRX.Resources;
@@ -12,7 +14,7 @@ namespace TombLib.Scripting.TRX.Completion;
 /// <summary>
 /// Builds completion items from the GameFlow JSON schema.
 /// </summary>
-public sealed class TRXGameFlowCompletionService : ITextCompletionProvider
+public sealed class TRXGameFlowCompletionService : ICompletionProvider
 {
 	private static readonly Logger s_log = LogManager.GetCurrentClassLogger();
 
@@ -25,7 +27,14 @@ public sealed class TRXGameFlowCompletionService : ITextCompletionProvider
 	public TRXGameFlowCompletionService(ITRXGameFlowSchemaService schemaService) => _schemaService = schemaService;
 
 	/// <inheritdoc/>
-	public IReadOnlyList<TextCompletionItem> GetCompletionItems(TextCompletionRequest request)
+	public Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetCompletionItems(request));
+	}
+
+	/// <inheritdoc/>
+	public IReadOnlyList<CompletionItem> GetCompletionItems(CompletionRequest request)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
@@ -59,7 +68,7 @@ public sealed class TRXGameFlowCompletionService : ITextCompletionProvider
 		foreach (TRXGameFlowProperty property in model.Properties)
 		{
 			var text = $"\"{property.Name}\": ";
-			var completionKind = property.IsArray ? TextCompletionItemKind.Array : TextCompletionItemKind.Property;
+			var completionKind = property.IsArray ? CompletionItemKind.Array : CompletionItemKind.Property;
 			var description = property.Description ?? $"Property: {property.Name}";
 
 			builder.TryAdd(text, completionKind, description);
@@ -69,12 +78,12 @@ public sealed class TRXGameFlowCompletionService : ITextCompletionProvider
 	private static void AddSchemaConstants(CompletionDataBuilder builder, TRXGameFlowSchemaModel model)
 	{
 		foreach (string constant in model.Keywords.Constants)
-			builder.TryAdd($"\"{constant}\"", TextCompletionItemKind.Constant);
+			builder.TryAdd($"\"{constant}\"", CompletionItemKind.Constant);
 	}
 
 	private static void AddJsonPrimitives(CompletionDataBuilder builder)
 	{
 		foreach (string primitive in Keywords.Values)
-			builder.TryAdd(primitive, TextCompletionItemKind.Constant);
+			builder.TryAdd(primitive, CompletionItemKind.Constant);
 	}
 }

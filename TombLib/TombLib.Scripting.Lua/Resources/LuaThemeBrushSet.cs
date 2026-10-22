@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System.Collections.Generic;
 using System.Windows.Media;
 
@@ -107,7 +107,7 @@ internal sealed class LuaThemeBrushSet
 	/// </summary>
 	/// <param name="kind">The completion item icon kind.</param>
 	/// <returns>The brush associated with that kind.</returns>
-	public Brush GetCompletionItemBrush(TextCompletionItemKind kind) => kind.Identifier switch
+	public Brush GetCompletionItemBrush(CompletionItemKind kind) => kind.Identifier switch
 	{
 		"Variable" => VariableBrush,
 		"Field" => PropertyBrush,

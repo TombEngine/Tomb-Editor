@@ -1,6 +1,6 @@
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Highlighting;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.SemanticTokens;
 using Nickelony.IDEKit.AvalonEdit.Rendering;
-using Nickelony.IDEKit.IntelliSense.SemanticTokens;
+using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
 using System;
 using System.Windows;
 using System.Windows.Media;
@@ -38,7 +38,7 @@ internal sealed class LuaSemanticTokenStyleResolver : ISemanticTokenStyleResolve
 	}
 
 	/// <inheritdoc/>
-	public TextRunStyle Resolve(TextSemanticToken token)
+	public TextRunStyle Resolve(SemanticToken token)
 	{
 		ArgumentNullException.ThrowIfNull(token);
 
@@ -71,7 +71,7 @@ internal sealed class LuaSemanticTokenStyleResolver : ISemanticTokenStyleResolve
 			token.HasModifier(LuaSemanticTokenKinds.Deprecated) ? DeprecatedDecorations : null);
 	}
 
-	private SolidColorBrush? ResolveVariableBrush(TextSemanticToken token)
+	private SolidColorBrush? ResolveVariableBrush(SemanticToken token)
 	{
 		if (token.HasModifier(LuaSemanticTokenKinds.DefaultLibrary))
 			return _brushSet.TypeBrush;

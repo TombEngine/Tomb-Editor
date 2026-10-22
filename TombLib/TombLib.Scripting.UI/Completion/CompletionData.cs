@@ -2,8 +2,9 @@ using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Editing;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Snippets;
+using Nickelony.IDEKit.LanguageFeatures.Markup;
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -36,37 +37,37 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 	private static readonly object NoDescriptionSentinel = new();
 
 	private readonly object _resolveSync = new();
-	private readonly Func<TextCompletionItem, ImageSource?>? _getImage;
-	private readonly Func<TextCompletionItem, bool>? _canApplyItem;
+	private readonly Func<CompletionItem, ImageSource?>? _getImage;
+	private readonly Func<CompletionItem, bool>? _canApplyItem;
 	private readonly Func<TextArea, int, string, int?, CompletionDataInsertionResult>? _normalizeInsertion;
 
-	private TextCompletionItem _item;
+	private CompletionItem _item;
 	private string? _displayDetail;
 	private object? _cachedDescription;
-	private Task<TextCompletionItem>? _resolveTask;
+	private Task<CompletionItem>? _resolveTask;
 
 	/// <summary>
 	/// Initializes a completion item with the given display text.
 	/// </summary>
 	public CompletionData(string text)
-		: this(new TextCompletionItem(text))
+		: this(new CompletionItem(text))
 	{ }
 
 	/// <summary>
 	/// Initializes a completion item with the given display text, insert text and description.
 	/// </summary>
 	public CompletionData(string text, string insertText, string description = "")
-		: this(new TextCompletionItem(text) { InsertText = insertText, Documentation = description })
+		: this(new CompletionItem(text) { InsertText = insertText, Documentation = description })
 	{ }
 
 	/// <summary>
-	/// Initializes a completion item from a <see cref="TextCompletionItem"/>, with optional hooks for
+	/// Initializes a completion item from a <see cref="CompletionItem"/>, with optional hooks for
 	/// icon lookup, apply gating and insertion normalization.
 	/// </summary>
 	public CompletionData(
-		TextCompletionItem item,
-		Func<TextCompletionItem, ImageSource?>? getImage = null,
-		Func<TextCompletionItem, bool>? canApplyItem = null,
+		CompletionItem item,
+		Func<CompletionItem, ImageSource?>? getImage = null,
+		Func<CompletionItem, bool>? canApplyItem = null,
 		Func<TextArea, int, string, int?, CompletionDataInsertionResult>? normalizeInsertion = null)
 	{
 		ArgumentNullException.ThrowIfNull(item);
@@ -144,14 +145,14 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 		string insertText = _item.TextEdit?.NewText ?? _item.InsertText;
 		int? insertCaretOffset = null;
 
-		if (_item.InsertTextFormat == TextCompletionInsertTextFormat.Snippet)
+		if (_item.InsertTextFormat == CompletionInsertTextFormat.Snippet)
 		{
-			TextSnippetExpansion expansion = TextSnippetExpander.Expand(insertText);
+			SnippetExpansion expansion = SnippetExpander.Expand(insertText);
 			insertText = expansion.Text;
 
 			// Land the caret after the final tabstop's text when the snippet carries one; tab
 			// navigation across the remaining placeholders stays host behavior.
-			foreach (TextSnippetPlaceholder placeholder in expansion.Placeholders)
+			foreach (SnippetPlaceholder placeholder in expansion.Placeholders)
 			{
 				if (placeholder.Index == 0)
 				{
@@ -188,7 +189,7 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 		if (!CanResolve)
 			return Description;
 
-		Task<TextCompletionItem> resolveTask;
+		Task<CompletionItem> resolveTask;
 
 		lock (_resolveSync)
 		{
@@ -200,7 +201,7 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 
 		try
 		{
-			TextCompletionItem resolvedItem = cancellationToken.CanBeCanceled
+			CompletionItem resolvedItem = cancellationToken.CanBeCanceled
 				? await resolveTask.WaitAsync(cancellationToken).ConfigureAwait(true)
 				: await resolveTask.ConfigureAwait(true);
 
@@ -242,7 +243,7 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 		return lines.Length == 0 ? null : string.Join(" ", lines).Trim();
 	}
 
-	private static bool CanApplyCompletionItem(TextCompletionItem item, Func<TextCompletionItem, bool>? canApplyItem)
+	private static bool CanApplyCompletionItem(CompletionItem item, Func<CompletionItem, bool>? canApplyItem)
 		=> canApplyItem?.Invoke(item) ?? true;
 
 	private static bool ContainsLineBreak(string text)
@@ -252,14 +253,14 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 		TextDocument document,
 		int fallbackOffset,
 		int fallbackLength,
-		TextCompletionTextEdit? textEdit,
+		CompletionTextEdit? textEdit,
 		bool useReplaceRange)
 	{
 		ArgumentNullException.ThrowIfNull(document);
 
 		var fallbackSegment = (fallbackOffset, fallbackLength);
 
-		if (textEdit is not TextCompletionTextEdit completionTextEdit)
+		if (textEdit is not CompletionTextEdit completionTextEdit)
 			return fallbackSegment;
 
 		TextRange range = useReplaceRange
@@ -287,10 +288,19 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 
 	private static bool ShouldUseReplaceRange(TextArea textArea) => textArea.OverstrikeMode;
 
+	/// <summary>
+	/// Returns the documentation text to show, or <see langword="null"/> when there is none. Markdown keeps its code fences for the
+	/// renderer; plain text drops the fence lines a server may still send around a code sample.
+	/// </summary>
+	private static string? GetDescriptionText(MarkupContent? documentation)
+		=> documentation?.Kind == MarkupKind.Markdown && !string.IsNullOrWhiteSpace(documentation.Value)
+			? documentation.Value
+			: MarkupDisplayText.ToPlainText(documentation);
+
 	private Border? BuildDescriptionContent()
 	{
 		bool hasDetail = !string.IsNullOrWhiteSpace(_item.Detail);
-		string? descriptionText = BacktickFenceTextNormalizer.NormalizeForPlainText(_item.Documentation, Environment.NewLine);
+		string? descriptionText = GetDescriptionText(_item.Documentation);
 		bool hasDescription = descriptionText is not null;
 
 		if (!hasDetail && !hasDescription)
@@ -318,7 +328,7 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 
 		if (descriptionText is string displayDescription)
 		{
-			panel.Children.Add(_item.DocumentationKind == TextMarkupKind.Markdown
+			panel.Children.Add(_item.Documentation?.Kind == MarkupKind.Markdown
 				? MarkdownToolTipRenderer.CreateContent(displayDescription, DescriptionForegroundBrush, DescriptionBackgroundBrush, false)
 				: MarkdownToolTipRenderer.CreatePlainTextContent(displayDescription, DescriptionForegroundBrush, false));
 		}
@@ -334,7 +344,7 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 		};
 	}
 
-	private void ApplyResolvedItem(TextCompletionItem resolvedItem)
+	private void ApplyResolvedItem(CompletionItem resolvedItem)
 	{
 		if (resolvedItem is null || ReferenceEquals(resolvedItem, _item))
 			return;

@@ -1,7 +1,7 @@
 using System;
-using Nickelony.IDEKit.IntelliSense.Completion;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Diagnostics;
 using TombLib.Scripting.TRX.Services;
@@ -26,9 +26,9 @@ public sealed class TRXLanguageServices
 		ITRXGameFlowSchemaService schemaService,
 		ITRXLineService lineService,
 		ITRXDocumentService documentService,
-		ITextDefinitionProvider definitionProvider,
-		ITextCompletionProvider completionProvider,
-		ITextHoverProvider hoverProvider)
+		IDefinitionProvider definitionProvider,
+		ICompletionProvider completionProvider,
+		IHoverProvider hoverProvider)
 	{
 		ArgumentNullException.ThrowIfNull(schemaService);
 		ArgumentNullException.ThrowIfNull(lineService);
@@ -63,17 +63,17 @@ public sealed class TRXLanguageServices
 	/// <summary>
 	/// Gets the definition provider.
 	/// </summary>
-	public ITextDefinitionProvider DefinitionProvider { get; }
+	public IDefinitionProvider DefinitionProvider { get; }
 
 	/// <summary>
 	/// Gets the completion provider.
 	/// </summary>
-	public ITextCompletionProvider CompletionProvider { get; }
+	public ICompletionProvider CompletionProvider { get; }
 
 	/// <summary>
 	/// Gets the hover provider.
 	/// </summary>
-	public ITextHoverProvider HoverProvider { get; }
+	public IHoverProvider HoverProvider { get; }
 
 	/// <summary>
 	/// Creates an error detector for a single editor instance that targets the given engine version.

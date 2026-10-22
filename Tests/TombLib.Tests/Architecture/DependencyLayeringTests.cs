@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.Versioning;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua;
@@ -41,9 +41,9 @@ public class DependencyLayeringTests
 	[TestMethod]
 	public void IntelliSenseContracts_LiveInDependencyFreeAssembly()
 	{
-		Assembly intellisenseAssembly = typeof(ITextDiagnosticsProvider).Assembly;
+		Assembly intellisenseAssembly = typeof(IDiagnosticsProvider).Assembly;
 
-		Assert.AreEqual("Nickelony.IDEKit.IntelliSense", intellisenseAssembly.GetName().Name, "IntelliSense contracts must live in the Nickelony.IDEKit.IntelliSense assembly.");
+		Assert.AreEqual("Nickelony.IDEKit.LanguageFeatures", intellisenseAssembly.GetName().Name, "Language feature contracts must live in the Nickelony.IDEKit.LanguageFeatures assembly.");
 
 		string[] forbidden = intellisenseAssembly.GetReferencedAssemblies()
 			.Select(reference => reference.Name)

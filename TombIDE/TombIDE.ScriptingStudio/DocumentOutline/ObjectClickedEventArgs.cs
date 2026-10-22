@@ -1,16 +1,16 @@
 #nullable enable
 
 using System;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 
 namespace TombIDE.ScriptingStudio.DocumentOutline;
 
 public class ObjectClickedEventArgs : EventArgs
 {
 	public string ObjectName { get; }
-	public TextDefinitionDiscriminator? IdentifyingObject { get; }
+	public DefinitionDiscriminator? IdentifyingObject { get; }
 
-	public ObjectClickedEventArgs(string objectName, TextDefinitionDiscriminator? identifyingObject = null)
+	public ObjectClickedEventArgs(string objectName, DefinitionDiscriminator? identifyingObject = null)
 	{
 		ObjectName = objectName;
 		IdentifyingObject = identifyingObject;

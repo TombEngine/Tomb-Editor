@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
 
 namespace TombLib.Scripting.UI.Presentation;
 
@@ -16,5 +16,5 @@ public interface ISyntaxPreviewSource
 	/// <summary>
 	/// Gets the current syntax preview, or <see langword="null"/> when none is available.
 	/// </summary>
-	TextSignatureHelp? GetSyntaxPreview();
+	SignatureHelpInformation? GetSyntaxPreview();
 }

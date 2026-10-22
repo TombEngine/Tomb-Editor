@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
 
 namespace TombLib.Scripting.UI.Presentation;
 
@@ -23,7 +23,7 @@ public readonly record struct TextEditorStatusPresentation(
 	bool CanResetZoom,
 	string ResetZoomToolTipText,
 	bool ShowSyntaxPreview,
-	TextSignatureHelp? SyntaxPreview)
+	SignatureHelpInformation? SyntaxPreview)
 {
 	/// <summary>
 	/// Creates an empty status presentation with no active editor.

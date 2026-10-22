@@ -1,7 +1,7 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging.Messages;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using System.Collections.Generic;
 
 namespace TombIDE.ScriptingStudio.Messaging;
@@ -15,5 +15,5 @@ public sealed class LuaDiagnosticsUpdatedMessage(LuaDiagnosticsPayload payload)
 
 public readonly record struct LuaDiagnosticsPayload(
 	string FilePath,
-	IReadOnlyList<TextDiagnostic> Diagnostics
+	IReadOnlyList<Diagnostic> Diagnostics
 );

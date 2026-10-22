@@ -4,13 +4,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using DarkUI.Controls;
 using System;
 using System.Collections.ObjectModel;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 
 namespace TombIDE.ScriptingStudio.DocumentOutline;
 
 public sealed partial class DocumentOutlineNodeViewModel : ObservableObject
 {
-	public DocumentOutlineNodeViewModel(string text, TextDefinitionDiscriminator? identifyingObject)
+	public DocumentOutlineNodeViewModel(string text, DefinitionDiscriminator? identifyingObject)
 	{
 		Text = text;
 		IdentifyingObject = identifyingObject;
@@ -18,7 +18,7 @@ public sealed partial class DocumentOutlineNodeViewModel : ObservableObject
 
 	public ObservableCollection<DocumentOutlineNodeViewModel> Children { get; } = [];
 
-	public TextDefinitionDiscriminator? IdentifyingObject { get; }
+	public DefinitionDiscriminator? IdentifyingObject { get; }
 
 	public string Text { get; }
 
@@ -32,7 +32,7 @@ public sealed partial class DocumentOutlineNodeViewModel : ObservableObject
 	{
 		ArgumentNullException.ThrowIfNull(node);
 
-		var viewModel = new DocumentOutlineNodeViewModel(node.Text, node.Tag as TextDefinitionDiscriminator)
+		var viewModel = new DocumentOutlineNodeViewModel(node.Text, node.Tag as DefinitionDiscriminator)
 		{
 			IsExpanded = node.Expanded
 		};

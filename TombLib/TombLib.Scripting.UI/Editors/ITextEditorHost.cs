@@ -31,7 +31,7 @@ public interface ITextEditorHost
 	ITextEditTarget GetTextEditTarget(TextEditorBase textEditor)
 	{
 		ArgumentNullException.ThrowIfNull(textEditor);
-		return textEditor.WorkspaceEditTarget ?? new AvalonEditTextEditTarget(textEditor);
+		return textEditor.WorkspaceEditTarget ?? new TextEditorEditTarget(textEditor);
 	}
 
 	/// <summary>

@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using TombLib.Scripting.ClassicScript.StringTables;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Documents;
 
@@ -202,7 +202,7 @@ public partial class StringEditorView
 		grid?.SelectAll();
 	}
 
-	public void GoToObject(string objectName, TextDefinitionDiscriminator? identifyingObject = null)
+	public void GoToObject(string objectName, DefinitionDiscriminator? identifyingObject = null)
 	{
 		// Callers pass the bare section name; the model stores it with brackets
 		// (e.g. "[Section1]"), matching the old WinForms behavior.

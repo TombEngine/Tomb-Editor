@@ -10,7 +10,7 @@ namespace TombIDE.ScriptingStudio.FindAndReplace;
 
 /// <summary>
 /// Builds find-and-replace result sources from an editor document. The text-level search and
-/// replace primitives live in <see cref="Nickelony.IDEKit.Core.FindReplace.FindReplaceText"/>.
+/// replace primitives live in <see cref="Nickelony.IDEKit.Core.FindReplace.FindReplaceOperations"/>.
 /// </summary>
 public sealed class FindReplaceService
 {
@@ -26,7 +26,7 @@ public sealed class FindReplaceService
 	{
 		ArgumentNullException.ThrowIfNull(textEditor);
 
-		MatchCollection documentMatches = FindReplaceText.FindAllMatches(textEditor.Text, new TextSearchQuery(pattern, options));
+		MatchCollection documentMatches = FindReplaceOperations.FindAllMatches(textEditor.Text, new SearchQuery(pattern, options));
 
 		if (documentMatches.Count == 0)
 			return new FindReplaceSource { Name = documentName };

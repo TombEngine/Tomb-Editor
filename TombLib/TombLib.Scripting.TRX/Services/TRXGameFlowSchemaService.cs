@@ -36,7 +36,7 @@ public sealed class TRXGameFlowSchemaService : ITRXGameFlowSchemaService
 		try
 		{
 			using var reader = new StreamReader(schemaFilePath);
-			JsonSchemaVocabularyIndexResult result = new JsonSchemaVocabularyIndexBuilder().Build(reader);
+			JsonSchemaVocabularyIndexResult result = JsonSchemaVocabularyIndexBuilder.Build(reader);
 
 			if (result.Succeeded)
 			{
@@ -46,8 +46,8 @@ public sealed class TRXGameFlowSchemaService : ITRXGameFlowSchemaService
 			else
 			{
 				LoadState = TRXSchemaLoadState.InvalidSchema;
-				s_log.Warn("Failed to parse the GameFlow schema at '{Path}'; schema-aware features are disabled. {Diagnostics}",
-					schemaFilePath, string.Join(" ", result.Diagnostics));
+				s_log.Warn(result.Failure?.Exception, "Failed to parse the GameFlow schema at '{Path}'; schema-aware features are disabled. {Failure}",
+					schemaFilePath, result.Failure?.Message);
 			}
 		}
 		catch (IOException exception)

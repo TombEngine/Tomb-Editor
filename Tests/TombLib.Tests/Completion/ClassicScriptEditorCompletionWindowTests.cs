@@ -1,6 +1,7 @@
+using Nickelony.IDEKit.Core.Text;
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Threading;
@@ -20,7 +21,7 @@ namespace TombLib.Tests;
 [TestClass]
 public class ClassicScriptEditorCompletionWindowTests
 {
-	private static readonly ITextCompletionProvider CompletionProvider = CreateCompletionProvider();
+	private static readonly ICompletionProvider CompletionProvider = CreateCompletionProvider();
 
 	private static ClassicScriptLanguageServices CreateLanguageServices()
 	{
@@ -41,7 +42,7 @@ public class ClassicScriptEditorCompletionWindowTests
 			indexService);
 	}
 
-	private static ITextCompletionProvider CreateCompletionProvider()
+	private static ICompletionProvider CreateCompletionProvider()
 	{
 		var lineService = new ClassicScriptLineService();
 		var mnemonicCatalogService = new ClassicScriptMnemonicCatalogService();
@@ -54,20 +55,20 @@ public class ClassicScriptEditorCompletionWindowTests
 	[TestMethod]
 	public void EmptyLineCompletion_ItemsExposeKindDetailText()
 	{
-		IReadOnlyList<TextCompletionItem> completionItems = CompletionProvider.GetCompletionItems(
-			new TextCompletionRequest(string.Empty, 0, ClassicScriptCompletionTriggers.EmptyLine));
+		IReadOnlyList<CompletionItem> completionItems = CompletionProvider.GetCompletionItemsAsync(
+			new CompletionRequest("test", string.Empty, 0, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
 
 		Assert.AreEqual("Old Command", completionItems.First(item => item.Kind.Identifier == "OldCommand").Detail);
 		Assert.AreEqual("New Command", completionItems.First(item => item.Kind.Identifier == "NewCommand").Detail);
-		Assert.AreEqual("Section", completionItems.First(item => item.Kind == TextCompletionItemKind.Section).Detail);
-		Assert.AreEqual("Directive", completionItems.First(item => item.Kind == TextCompletionItemKind.Directive).Detail);
+		Assert.AreEqual("Section", completionItems.First(item => item.Kind == CompletionItemKind.Section).Detail);
+		Assert.AreEqual("Directive", completionItems.First(item => item.Kind == CompletionItemKind.Directive).Detail);
 	}
 
 	[TestMethod]
 	public void EmptyLineCompletion_CommandItemsComeFromCatalog()
 	{
-		IReadOnlyList<TextCompletionItem> completionItems = CompletionProvider.GetCompletionItems(
-			new TextCompletionRequest(string.Empty, 0, ClassicScriptCompletionTriggers.EmptyLine));
+		IReadOnlyList<CompletionItem> completionItems = CompletionProvider.GetCompletionItemsAsync(
+			new CompletionRequest("test", string.Empty, 0, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
 
 		// FMV (one of the four entries absent from the legacy new-command array) is a new command.
 		Assert.IsTrue(completionItems.Any(item => item.Label.Equals("FMV", StringComparison.Ordinal)
@@ -79,15 +80,15 @@ public class ClassicScriptEditorCompletionWindowTests
 
 		// Directives are offered with a trailing space and are not duplicated with '='.
 		Assert.IsFalse(completionItems.Any(item => item.Label.StartsWith("#DEFINE=", StringComparison.Ordinal)));
-		Assert.IsTrue(completionItems.Any(item => item.Kind == TextCompletionItemKind.Directive
+		Assert.IsTrue(completionItems.Any(item => item.Kind == CompletionItemKind.Directive
 			&& item.Label.StartsWith("#DEFINE ", StringComparison.Ordinal)));
 	}
 
 	[TestMethod]
 	public void ContextualCompletion_HorizonEquals_OffersEnabledDisabled()
 	{
-		IReadOnlyList<TextCompletionItem> completionItems = CompletionProvider.GetCompletionItems(
-			new TextCompletionRequest("Horizon= ", 9, ClassicScriptCompletionTriggers.Contextual));
+		IReadOnlyList<CompletionItem> completionItems = CompletionProvider.GetCompletionItemsAsync(
+			new CompletionRequest("test", "Horizon= ", 9, ClassicScriptCompletionTriggers.Contextual)).GetAwaiter().GetResult();
 
 		Assert.IsTrue(completionItems.Any(item => item.Label == "ENABLED"));
 		Assert.IsTrue(completionItems.Any(item => item.Label == "DISABLED"));
@@ -96,8 +97,8 @@ public class ClassicScriptEditorCompletionWindowTests
 	[TestMethod]
 	public void WordCompletion_CaretAtStart_ReturnsNoItems()
 	{
-		IReadOnlyList<TextCompletionItem> completionItems = CompletionProvider.GetCompletionItems(
-			new TextCompletionRequest("CUST_", 0, ClassicScriptCompletionTriggers.Word));
+		IReadOnlyList<CompletionItem> completionItems = CompletionProvider.GetCompletionItemsAsync(
+			new CompletionRequest("test", "CUST_", 0, ClassicScriptCompletionTriggers.Word)).GetAwaiter().GetResult();
 
 		Assert.AreEqual(0, completionItems.Count);
 	}
@@ -118,18 +119,18 @@ public class ClassicScriptEditorCompletionWindowTests
 			try
 			{
 				CompletionData[] completionItems = [..
-					CompletionProvider.GetCompletionItems(
-						new TextCompletionRequest(editor.Text, editor.CaretOffset, ClassicScriptCompletionTriggers.EmptyLine))
+					CompletionProvider.GetCompletionItemsAsync(
+						new CompletionRequest("test", editor.Text, editor.CaretOffset, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult()
 						.Select(item => new CompletionData(item))];
 				int lineOffset = editor.Document.GetLineByOffset(editor.CaretOffset).Offset;
 
-				var completionController = (TextCompletionController)WPFTestHelper.InvokeInstanceMethod(
+				var completionController = (CompletionController)WPFTestHelper.InvokeInstanceMethod(
 					editor,
 					"get_CompletionController",
 					Type.EmptyTypes)
 					?? throw new InvalidOperationException("Completion controller was not found.");
 
-				bool opened = completionController.OpenOrRefresh(completionItems, lineOffset, editor.CaretOffset);
+				bool opened = completionController.OpenOrRefresh(completionItems, TextRange.FromBounds(lineOffset, editor.CaretOffset));
 
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 

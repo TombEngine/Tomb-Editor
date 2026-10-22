@@ -1,5 +1,5 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,7 +31,7 @@ public sealed class CompletionManager
 	/// <param name="completionData">The completion items to filter.</param>
 	/// <param name="currentWord">The word currently being typed.</param>
 	/// <returns>The completion items that match the current word.</returns>
-	public IReadOnlyList<TextCompletionItem> FilterCompletions(IReadOnlyList<TextCompletionItem> completionData, string currentWord)
+	public IReadOnlyList<CompletionItem> FilterCompletions(IReadOnlyList<CompletionItem> completionData, string currentWord)
 	{
 		ArgumentNullException.ThrowIfNull(completionData);
 		ArgumentNullException.ThrowIfNull(currentWord);
@@ -46,9 +46,9 @@ public sealed class CompletionManager
 		if (string.IsNullOrEmpty(wordForMatching))
 			return [.. completionData];
 
-		var matches = new List<TextCompletionItem>(completionData.Count);
+		var matches = new List<CompletionItem>(completionData.Count);
 
-		foreach (TextCompletionItem item in completionData)
+		foreach (CompletionItem item in completionData)
 		{
 			string insertText = item.InsertText;
 

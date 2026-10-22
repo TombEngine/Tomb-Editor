@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System.Windows.Media;
 
 namespace TombLib.Scripting.ClassicScript.Completion;
@@ -20,7 +20,7 @@ internal static class ClassicScriptCompletionIconProvider
 	private static readonly ImageSource? DirectiveImage = new ImageSourceConverter()
 		.ConvertFromString("pack://application:,,,/TombLib.Scripting.ClassicScript;component/Resources/Icons/Directive.png") as ImageSource;
 
-	public static ImageSource? GetImage(TextCompletionItem item) => item.Kind.Identifier switch
+	public static ImageSource? GetImage(CompletionItem item) => item.Kind.Identifier switch
 	{
 		"Section" => SectionImage,
 		"OldCommand" => OldCommandImage,

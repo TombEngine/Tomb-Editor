@@ -1,6 +1,7 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Highlighting;
-using Nickelony.IDEKit.AvalonEdit.TextMate.Highlighting;
+using Nickelony.IDEKit.AvalonEdit.TextMate;
+using Nickelony.IDEKit.TextMate;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -51,7 +52,7 @@ public static class LuaTextMateSyntaxHighlighting
 		var model = new TMModel(documentLines);
 		model.SetGrammar(grammar);
 		var styleResolver = new TextMateThemeStyleResolver(theme ?? DefaultTheme);
-		var transformer = new TextMateColorizingTransformer(editor.TextArea.TextView, model, styleResolver);
+		var transformer = new TextMateColorizer(editor.TextArea.TextView, model, styleResolver);
 
 		editor.TextArea.TextView.LineTransformers.Add(transformer);
 		installation = new LuaTextMateInstallation(editor, documentLines, model, transformer);
@@ -84,11 +85,11 @@ public sealed class LuaTextMateInstallation : IDisposable
 {
 	private readonly TextEditor _editor;
 	private readonly TextMateDocumentLineList _documentLines;
-	private readonly TextMateColorizingTransformer _transformer;
+	private readonly TextMateColorizer _transformer;
 	private bool _isDisposed;
 
 	internal LuaTextMateInstallation(TextEditor editor, TextMateDocumentLineList documentLines, TMModel model,
-		TextMateColorizingTransformer transformer)
+		TextMateColorizer transformer)
 	{
 		_editor = editor;
 		_documentLines = documentLines;

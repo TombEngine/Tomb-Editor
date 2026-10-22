@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
 
@@ -16,7 +16,7 @@ public class TRXDefinitionProviderTests
 	public void GetDefinition_KnownLevelTitle_ReturnsLocation()
 	{
 		const string document = "\"title\": \"Caves\"";
-		TextDefinitionLocation? location = _definitionProvider.GetDefinition(new TextDefinitionRequest(document, "Caves"));
+		DefinitionLocation? location = _definitionProvider.GetDefinition(new DefinitionRequest("test", document, "Caves"));
 
 		Assert.IsNotNull(location);
 		Assert.AreEqual(0, location!.TargetRange.Start.Line);
@@ -26,7 +26,7 @@ public class TRXDefinitionProviderTests
 	public void GetDefinition_LevelCommentName_ReturnsLocation()
 	{
 		const string document = "// Level 1: Caves";
-		TextDefinitionLocation? location = _definitionProvider.GetDefinition(new TextDefinitionRequest(document, "Caves"));
+		DefinitionLocation? location = _definitionProvider.GetDefinition(new DefinitionRequest("test", document, "Caves"));
 
 		Assert.IsNotNull(location);
 		Assert.AreEqual(0, location!.TargetRange.Start.Line);
@@ -36,7 +36,7 @@ public class TRXDefinitionProviderTests
 	public void GetDefinition_UnknownLevel_ReturnsNull()
 	{
 		const string document = "\"title\": \"Caves\"";
-		TextDefinitionLocation? location = _definitionProvider.GetDefinition(new TextDefinitionRequest(document, "Atlantis"));
+		DefinitionLocation? location = _definitionProvider.GetDefinition(new DefinitionRequest("test", document, "Atlantis"));
 
 		Assert.IsNull(location);
 	}
@@ -45,7 +45,7 @@ public class TRXDefinitionProviderTests
 	public void GetDefinition_EmptySymbolName_ReturnsNull()
 	{
 		const string document = "\"title\": \"Caves\"";
-		TextDefinitionLocation? location = _definitionProvider.GetDefinition(new TextDefinitionRequest(document, " "));
+		DefinitionLocation? location = _definitionProvider.GetDefinition(new DefinitionRequest("test", document, " "));
 
 		Assert.IsNull(location);
 	}

@@ -1,4 +1,5 @@
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.Core.Requests;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -6,7 +7,6 @@ using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
-using Nickelony.IDEKit.Core.Requests;
 using TombLib.Scripting.UI.Diagnostics;
 
 
@@ -29,6 +29,11 @@ using TombLib.Scripting.UI.Diagnostics;
 public sealed class ErrorDetectionWorker : IDisposable
 {
 	private static readonly Logger Log = LogManager.GetCurrentClassLogger();
+
+	/// <summary>
+	/// The document identifier sent for a document that has no logical identity yet.
+	/// </summary>
+	private const string UnsavedDocumentId = "untitled";
 
 	// Properties
 
@@ -53,13 +58,13 @@ public sealed class ErrorDetectionWorker : IDisposable
 
 	// Fields
 
-	private readonly ITextDiagnosticsProvider? _diagnosticsProvider;
+	private readonly IDiagnosticsProvider? _diagnosticsProvider;
 	private readonly Dispatcher _dispatcher;
 	private readonly DispatcherTimer _errorUpdateTimer = new();
 	private readonly Func<bool>? _suppressedProvider;
 	private readonly Func<int>? _sessionGenerationProvider;
 	private readonly Func<string?>? _logicalDocumentIdProvider;
-	private readonly RequestTokenSource _requestTokens = new();
+	private readonly LatestRequestGate _requestGate = new();
 
 	private CancellationTokenSource? _requestCancellation;
 	private volatile bool _isBusy;
@@ -79,7 +84,7 @@ public sealed class ErrorDetectionWorker : IDisposable
 	/// <param name="sessionGenerationProvider">The callback that reports the editor's current session generation (optional).</param>
 	/// <param name="logicalDocumentIdProvider">The callback that reports the editor's current logical document identity (optional).</param>
 	public ErrorDetectionWorker(
-		ITextDiagnosticsProvider? diagnosticsProvider,
+		IDiagnosticsProvider? diagnosticsProvider,
 		TimeSpan idleDelayInterval,
 		Func<bool>? suppressedProvider = null,
 		Func<int>? sessionGenerationProvider = null,
@@ -165,7 +170,7 @@ public sealed class ErrorDetectionWorker : IDisposable
 		_hasPendingContent = false;
 		_pendingContent = null;
 		_requestCancellation?.Cancel();
-		_requestTokens.Invalidate();
+		_requestGate.Invalidate();
 	}
 
 	private void ErrorUpdateTimer_Tick(object? sender, EventArgs e)
@@ -189,61 +194,64 @@ public sealed class ErrorDetectionWorker : IDisposable
 		_requestCancellation?.Cancel();
 		_requestCancellation = new CancellationTokenSource();
 
-		long requestId = _requestTokens.BeginRequest();
+		RequestHandle request = _requestGate.BeginRequest();
 		var requestIdentity = new TextEditorRequestIdentity(
 			LogicalDocumentId: _logicalDocumentIdProvider?.Invoke(),
 			DocumentVersion: 0,
 			SessionGeneration: _sessionGenerationProvider?.Invoke() ?? 0);
 		_isBusy = true;
 
-		_ = RunErrorCheckCoreAsync(editorContent, requestId, requestIdentity, _requestCancellation.Token);
+		_ = RunErrorCheckCoreAsync(editorContent, request, requestIdentity, _requestCancellation.Token);
 	}
 
-	private async Task RunErrorCheckCoreAsync(string editorContent, long requestId, TextEditorRequestIdentity requestIdentity, CancellationToken cancellationToken)
+	private async Task RunErrorCheckCoreAsync(string editorContent, RequestHandle request, TextEditorRequestIdentity requestIdentity, CancellationToken cancellationToken)
 	{
 		Exception? error = null;
-		IReadOnlyList<TextDiagnostic> result = [];
+		IReadOnlyList<Diagnostic> result = [];
 
 		try
 		{
 			// Full-document error detection is CPU-bound and the provider contract
-			// (ITextDiagnosticsProvider) explicitly permits background execution, so the provider
+			// (IDiagnosticsProvider) explicitly permits background execution, so the provider
 			// runs on the thread pool. Cancellation is cooperative at the run boundary: the token
 			// prevents a superseded run from starting and marks a run cancelled while in flight.
-			result = await Task.Run(() => GetDiagnostics(editorContent), cancellationToken).ConfigureAwait(false);
+			result = await Task.Run(() => GetDiagnosticsAsync(requestIdentity.LogicalDocumentId, editorContent, cancellationToken), cancellationToken).ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
 			// Cancelled by a newer request, reset, or disposal; the owner owns completion.
-			await _dispatcher.InvokeAsync(() => CompleteCanceledRequest(requestId));
+			await _dispatcher.InvokeAsync(() => CompleteCanceledRequest(request));
 			return;
 		}
 		catch (Exception ex)
 		{
-			Log.Warn(ex, "Error detection failed for request '{RequestId}'.", requestId);
+			Log.Warn(ex, "Error detection failed for request '{RequestId}'.", request.RequestId);
 			error = ex;
 		}
 
-		await _dispatcher.InvokeAsync(() => CompleteRequest(requestId, requestIdentity, result, error));
+		await _dispatcher.InvokeAsync(() => CompleteRequest(request, requestIdentity, result, error));
 	}
 
-	private IReadOnlyList<TextDiagnostic> GetDiagnostics(string editorContent)
+	// The document id is the one captured on the UI thread when the run started, because the editor's identity is read there.
+	private async Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(string? documentId, string editorContent, CancellationToken cancellationToken)
 	{
-		ITextDiagnosticsProvider? diagnosticsProvider = _diagnosticsProvider;
+		IDiagnosticsProvider? diagnosticsProvider = _diagnosticsProvider;
 
-		return diagnosticsProvider is null
-			? []
-			: diagnosticsProvider.GetDiagnostics(new TextDiagnosticsRequest(editorContent));
+		if (diagnosticsProvider is null)
+			return [];
+
+		var request = new DiagnosticsRequest(string.IsNullOrWhiteSpace(documentId) ? UnsavedDocumentId : documentId, editorContent);
+		return await diagnosticsProvider.GetDiagnosticsAsync(request, cancellationToken).ConfigureAwait(false);
 	}
 
-	private void CompleteRequest(long requestId, TextEditorRequestIdentity requestIdentity, object result, Exception? error)
+	private void CompleteRequest(RequestHandle request, TextEditorRequestIdentity requestIdentity, object result, Exception? error)
 	{
 		if (_isDisposed)
 			return;
 
 		// A newer request or an owner invalidation replaced this run before its work completed; the
 		// completed result is dropped rather than published.
-		if (!_requestTokens.IsCurrent(requestId))
+		if (!_requestGate.IsCurrent(request))
 		{
 			LastRequestOutcome = TextEditorRequestOutcome.Superseded;
 			CompleteInvalidatedRequest();
@@ -272,9 +280,9 @@ public sealed class ErrorDetectionWorker : IDisposable
 			RunPendingCheck();
 	}
 
-	private void CompleteCanceledRequest(long requestId)
+	private void CompleteCanceledRequest(RequestHandle request)
 	{
-		if (_isDisposed || _requestTokens.IsCurrent(requestId))
+		if (_isDisposed || _requestGate.IsCurrent(request))
 			return;
 
 		LastRequestOutcome = TextEditorRequestOutcome.Canceled;
@@ -323,6 +331,6 @@ public sealed class ErrorDetectionWorker : IDisposable
 		_hasPendingContent = false;
 		_pendingContent = null;
 		_requestCancellation?.Cancel();
-		_requestTokens.Invalidate();
+		_requestGate.Invalidate();
 	}
 }

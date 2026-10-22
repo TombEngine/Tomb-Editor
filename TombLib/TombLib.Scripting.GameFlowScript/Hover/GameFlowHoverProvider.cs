@@ -1,8 +1,11 @@
 using Nickelony.IDEKit.Core.Identifiers;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.GameFlowScript.Types;
 
 namespace TombLib.Scripting.GameFlowScript.Hover;
@@ -10,14 +13,21 @@ namespace TombLib.Scripting.GameFlowScript.Hover;
 /// <summary>
 /// Resolves hover information for GameFlow definitions.
 /// </summary>
-public sealed class GameFlowHoverProvider : ITextHoverProvider
+public sealed class GameFlowHoverProvider : IHoverProvider
 {
+	/// <inheritdoc/>
+	public Task<HoverInformation?> GetHoverAsync(HoverRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetHoverInfo(request));
+	}
+
 	/// <summary>
 	/// Gets the hover information for the given request.
 	/// </summary>
 	/// <param name="request">The hover request.</param>
 	/// <returns>The hover information, or <c>null</c> when the hovered word is not a known definition.</returns>
-	public TextHoverInfo? GetHoverInfo(TextHoverRequest request)
+	public HoverInformation? GetHoverInfo(HoverRequest request)
 	{
 		string? hoveredWord = GetWordFromOffset(request.DocumentText, request.HoveredOffset);
 
@@ -39,7 +49,7 @@ public sealed class GameFlowHoverProvider : ITextHoverProvider
 		return null;
 	}
 
-	private static TextHoverInfo CreateHoverInfo(string content, string symbolName, ObjectType objectType)
+	private static HoverInformation CreateHoverInfo(string content, string symbolName, ObjectType objectType)
 		=> new(content)
 		{
 			SymbolName = symbolName,

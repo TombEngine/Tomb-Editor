@@ -1,4 +1,6 @@
 using Moq;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
 using System;
 using System.Windows;
 using System.Windows.Threading;
@@ -14,7 +16,7 @@ public class LuaEditorDisposalTests
 	{
 		RunInSta(() =>
 		{
-			var provider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+			var provider = new Mock<ILanguageServerFeatureProvider>();
 			var editor = new LuaEditor(new Version(1, 0))
 			{
 				FilePath = @"C:\Workspace\Scripts\test.lua",
@@ -33,7 +35,7 @@ public class LuaEditorDisposalTests
 	{
 		RunInSta(() =>
 		{
-			var provider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+			var provider = new Mock<ILanguageServerFeatureProvider>();
 			var editor = new LuaEditor(new Version(1, 0))
 			{
 				FilePath = @"C:\Workspace\Scripts\test.lua",
@@ -83,7 +85,7 @@ public class LuaEditorDisposalTests
 
 	private static WeakReference CreateAndDisposeExercisedEditor()
 	{
-		var provider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+		var provider = new Mock<ILanguageServerFeatureProvider>();
 		var editor = new LuaEditor(new Version(1, 0))
 		{
 			FilePath = @"C:\Workspace\Scripts\exercised.lua",
@@ -92,7 +94,7 @@ public class LuaEditorDisposalTests
 		};
 		Window hostWindow = ShowInHostWindow(editor);
 
-		editor.SetSemanticTokens([new SemanticToken(0, 6, 5, "variable", [])]);
+		editor.SetSemanticTokens([new SemanticToken(new TextRange(6, 5), "variable", [])]);
 		editor.RunContentChangedWorker();
 		editor.Dispose();
 		hostWindow.Content = null;

@@ -1,5 +1,11 @@
 #nullable enable
 
+using Nickelony.IDEKit.AvalonEdit.Text;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
 using Nickelony.LanguageServer.Abstractions;
 using System;
 using System.Collections.Generic;
@@ -8,37 +14,36 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.UI.Presentation;
-using Nickelony.IDEKit.Core.Text;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.AvalonEdit.Documents;
-using Nickelony.IDEKit.Workspace.Documents;
 
 namespace TombIDE.ScriptingStudio.Lua;
 
 internal sealed class LuaReferenceSearchService(
 	ITextEditorHost textEditorHost,
-	ILanguageServerReferencesProvider referencesProvider,
+	IReferenceProvider referencesProvider,
 	string scriptRootDirectoryPath,
-	IWorkspaceDocumentManager? documentManager = null)
+	IWorkspaceViewCoordinator? documentManager = null)
 {
 	private readonly ITextEditorHost _textEditorHost = textEditorHost ?? throw new ArgumentNullException(nameof(textEditorHost));
-	private readonly ILanguageServerReferencesProvider _referencesProvider = referencesProvider ?? throw new ArgumentNullException(nameof(referencesProvider));
+	private readonly IReferenceProvider _referencesProvider = referencesProvider ?? throw new ArgumentNullException(nameof(referencesProvider));
 	private readonly string _scriptRootDirectoryPath = scriptRootDirectoryPath ?? string.Empty;
-	private readonly IWorkspaceDocumentManager? _documentManager = documentManager;
+	private readonly IWorkspaceViewCoordinator? _documentManager = documentManager;
 
-	public bool SupportsReferences => _referencesProvider.SupportsReferences;
+	// A language-server provider reports whether its server finds references; any other provider is taken to support it.
+	public bool SupportsReferences => _referencesProvider is not ILanguageServerCapabilitiesSource capabilitiesSource
+		|| capabilitiesSource.Capabilities.SupportsReferences;
 
 	public async Task<IReadOnlyList<TextReferenceGroup>> FindReferencesAsync(LuaEditor editor, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(editor);
 
-		IReadOnlyList<TextReferenceLocation> references = await _referencesProvider
+		IReadOnlyList<ReferenceLocation> references = await _referencesProvider
 			.GetReferencesAsync(
-				new TextReferenceRequest(
-					editor.FilePath,
+				new ReferenceRequest(
+					editor.LanguageDocumentId,
 					editor.Text,
-					new TextPosition(Math.Max(0, editor.CurrentRow - 1), Math.Max(0, editor.CurrentColumn - 1))),
+					editor.CaretOffset),
 				cancellationToken)
 			.ConfigureAwait(true);
 
@@ -46,7 +51,7 @@ internal sealed class LuaReferenceSearchService(
 	}
 
 	private async Task<IReadOnlyList<TextReferenceGroup>> BuildReferenceGroupsAsync(
-		IReadOnlyList<TextReferenceLocation> references,
+		IReadOnlyList<ReferenceLocation> references,
 		CancellationToken cancellationToken)
 	{
 		if (references.Count == 0)
@@ -55,23 +60,23 @@ internal sealed class LuaReferenceSearchService(
 		var snapshotCache = new Dictionary<string, ITextSnapshot?>(StringComparer.OrdinalIgnoreCase);
 		var groups = new List<TextReferenceGroup>();
 
-		foreach (IGrouping<string, TextReferenceLocation> fileGroup in references
-			.Where(reference => !string.IsNullOrWhiteSpace(reference.FilePath))
-			.GroupBy(reference => reference.FilePath, StringComparer.OrdinalIgnoreCase)
+		foreach (IGrouping<string, ReferenceLocation> fileGroup in references
+			.Where(reference => !string.IsNullOrWhiteSpace(reference.DocumentId))
+			.GroupBy(reference => reference.DocumentId, StringComparer.OrdinalIgnoreCase)
 			.OrderBy(group => GetDisplayPath(group.Key), StringComparer.OrdinalIgnoreCase))
 		{
 			var items = new List<TextReferenceListItem>();
-			foreach (TextReferenceLocation reference in fileGroup
+			foreach (ReferenceLocation reference in fileGroup
 				.OrderBy(reference => reference.Range.Start.Line)
 				.ThenBy(reference => reference.Range.Start.Character))
 			{
 				items.Add(new TextReferenceListItem(
-					reference.FilePath,
+					reference.DocumentId,
 					reference.Range,
 					reference.Range.Start.Line + 1,
 					reference.Range.Start.Character + 1,
 					await GetPreviewTextAsync(
-						reference.FilePath,
+						reference.DocumentId,
 						reference.Range.Start.Line + 1,
 						snapshotCache,
 						cancellationToken).ConfigureAwait(true)));
@@ -124,7 +129,7 @@ internal sealed class LuaReferenceSearchService(
 		if (_documentManager is null)
 			return null;
 
-WorkspaceDocumentManagerOpenResult result = await _documentManager
+WorkspaceViewCoordinatorOpenResult result = await _documentManager
 			.OpenAsync(filePath, DefaultWorkspaceOpenOptions, cancellationToken)
 			.ConfigureAwait(true);
 
@@ -142,5 +147,5 @@ WorkspaceDocumentManagerOpenResult result = await _documentManager
 
 	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
 		TextEncodingKind.Utf8,
-		new TextFileFormat(TextEncodingKind.Utf8, false, TextNewlineStyle.Lf));
+		new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
 }

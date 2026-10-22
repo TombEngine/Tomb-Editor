@@ -1,6 +1,8 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using System;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.GameFlowScript.Services;
 using TombLib.Scripting.GameFlowScript.Types;
 
@@ -9,7 +11,7 @@ namespace TombLib.Scripting.GameFlowScript.Navigation;
 /// <summary>
 /// Resolves definition locations for GameFlow objects.
 /// </summary>
-public sealed class GameFlowDefinitionProvider : ITextDefinitionProvider
+public sealed class GameFlowDefinitionProvider : IDefinitionProvider
 {
 	private readonly IGameFlowScriptDocumentService _documentService;
 
@@ -23,12 +25,19 @@ public sealed class GameFlowDefinitionProvider : ITextDefinitionProvider
 		_documentService = documentService;
 	}
 
+	/// <inheritdoc/>
+	public Task<DefinitionLocation?> GetDefinitionAsync(DefinitionRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetDefinition(request));
+	}
+
 	/// <summary>
 	/// Gets the definition location for the given request.
 	/// </summary>
 	/// <param name="request">The definition request.</param>
 	/// <returns>The definition location, or <c>null</c> when the object cannot be located.</returns>
-	public TextDefinitionLocation? GetDefinition(TextDefinitionRequest request)
+	public DefinitionLocation? GetDefinition(DefinitionRequest request)
 	{
 		if (request.Discriminator is not GameFlowObjectDiscriminator discriminator || string.IsNullOrWhiteSpace(request.SymbolName))
 			return null;
@@ -42,6 +51,6 @@ public sealed class GameFlowDefinitionProvider : ITextDefinitionProvider
 		// The finder reports a one-based line; the location record uses zero-based positions.
 		var lineStart = new TextPosition(lineNumber.Value - 1, 0);
 
-		return new TextDefinitionLocation(new TextPositionRange(lineStart, lineStart));
+		return new DefinitionLocation(new TextPositionRange(lineStart, lineStart));
 	}
 }

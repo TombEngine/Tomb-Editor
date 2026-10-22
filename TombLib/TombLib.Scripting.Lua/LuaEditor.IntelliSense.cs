@@ -274,8 +274,8 @@ public sealed partial class LuaEditor
 		// The session generation is advanced by the base at load, replace, rename, and disposal
 		// boundaries; this method only invalidates the language-service controllers. Canceling the
 		// in-flight provider calls keeps them from running on when the results are already stale.
-		CompletionController.Requests.CancelInFlightRequest();
-		CompletionController.Requests.InvalidateRequests();
+		CompletionController.CancelInFlightRequest();
+		CompletionController.InvalidateRequests();
 		_hoverController.CancelInFlightRequest();
 		_hoverController.InvalidateRequests();
 		_signatureHelpController.InvalidateRequests();

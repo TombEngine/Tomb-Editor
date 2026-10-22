@@ -2,6 +2,8 @@
 
 using Moq;
 using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using System;
@@ -124,7 +126,7 @@ public sealed class ScriptingPhase0ConstructionTests
 				_ => true,
 				_ => editor,
 				new(null, ScriptingDocumentConfigurationKind.Lua));
-			var intellisenseProvider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+			var intellisenseProvider = new Mock<ILanguageServerFeatureProvider>();
 			intellisenseProvider
 				.Setup(provider => provider.GetDiagnostics(It.IsAny<string>()))
 				.Throws(new InvalidOperationException("settings failed"));
@@ -135,11 +137,11 @@ public sealed class ScriptingPhase0ConstructionTests
 			var trackedState = new LuaTrackedDocumentStateService(textEditorHost, intellisenseProvider.Object);
 			var referenceService = new LuaReferenceSearchService(
 				textEditorHost,
-				Mock.Of<ILanguageServerReferencesProvider>(),
+				Mock.Of<IReferenceProvider>(),
 				@"C:\Scripts");
 			var workspaceCommandService = new TextWorkspaceCommandService(
 				new TextWorkspaceEditApplier(textEditorHost),
-				Mock.Of<ILanguageServerRenameProvider>());
+				Mock.Of<IRenameProvider>());
 
 			using var builder = new WorkbenchServiceTestBuilder();
 			builder.WithDockHost(dockHost);

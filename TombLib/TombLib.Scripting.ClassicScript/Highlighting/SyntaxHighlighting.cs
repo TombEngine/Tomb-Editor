@@ -1,4 +1,6 @@
 using Nickelony.IDEKit.AvalonEdit.Highlighting;
+using Nickelony.IDEKit.Core.Highlighting;
+using Nickelony.IDEKit.Core.Media;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -51,7 +53,7 @@ public sealed class SyntaxHighlighting : RegexHighlightingDefinition
 			rules.Add(new(BuildWordBoundaryAlternation(@"\b({0})\b\s*=", newCommands, RegexOptions.IgnoreCase | RegexOptions.Compiled), Style(_scheme.NewCommands)));
 
 		/* Next line keys */
-		rules.Add(new(new Regex(">"), new RegexHighlightingStyle(_scheme.NewCommands.HtmlColor, IsBold: true)));
+		rules.Add(new(new Regex(">"), new RegexHighlightingStyle(ParseColor(_scheme.NewCommands.HtmlColor), IsBold: true)));
 
 		/* Mnemonics */
 		if (_mnemonicCatalogService.GetAllFlags().Count > 0)
@@ -70,7 +72,11 @@ public sealed class SyntaxHighlighting : RegexHighlightingDefinition
 	}
 
 	private static RegexHighlightingStyle Style(HighlightingObject scheme)
-		=> new(scheme.HtmlColor, scheme.IsBold, scheme.IsItalic);
+		=> new(ParseColor(scheme.HtmlColor), scheme.IsBold, scheme.IsItalic);
+
+	// A scheme color that does not parse leaves the rule on the editor's foreground.
+	private static ArgbColor? ParseColor(string? htmlColor)
+		=> ArgbColor.TryParse(htmlColor, out ArgbColor color) ? color : null;
 
 	/// <summary>
 	/// Builds a compiled regex from a word-boundary template with every alternative regex-escaped.

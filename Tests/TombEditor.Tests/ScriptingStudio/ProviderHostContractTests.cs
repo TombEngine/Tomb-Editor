@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Moq;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.Settings;
@@ -60,7 +60,7 @@ public sealed class ProviderHostContractTests
 			try
 			{
 				File.WriteAllText(Path.Combine(scriptDirectoryPath, "gameflow.json5"), string.Empty);
-				var luaOutlineProviderFactory = new Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>(_ => null);
+				var luaOutlineProviderFactory = new Func<ScriptingDocumentContext, IDocumentSymbolProvider?>(_ => null);
 				var profile = CreateProfile(TRVersion.Game.TR1, supportsLua: true, scriptDirectoryPath, luaOutlineProviderFactory);
 				var registrations = new RegistrationCapture();
 
@@ -110,7 +110,7 @@ public sealed class ProviderHostContractTests
 	}
 
 	private static ScriptingWorkspaceProfile CreateProfile(TRVersion.Game gameVersion, bool supportsLua, string scriptDirectoryPath,
-		Func<ScriptingDocumentContext, ITextDocumentSymbolProvider?>? luaOutlineProviderFactory = null)
+		Func<ScriptingDocumentContext, IDocumentSymbolProvider?>? luaOutlineProviderFactory = null)
 		=> ScriptingWorkspaceProfileTestFactory.CreateSelectorProfile(gameVersion, supportsLua, scriptDirectoryPath,
 			luaOutlineProviderFactory: luaOutlineProviderFactory);
 

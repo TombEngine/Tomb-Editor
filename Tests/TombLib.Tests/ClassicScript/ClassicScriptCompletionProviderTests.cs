@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Scripting.ClassicScript.Completion;
@@ -15,7 +15,7 @@ namespace TombLib.Tests.ClassicScript;
 [TestClass]
 public class ClassicScriptCompletionProviderTests
 {
-	private static ITextCompletionProvider CreateProvider()
+	private static ICompletionProvider CreateProvider()
 	{
 		var lineService = new ClassicScriptLineService();
 		var mnemonicCatalogService = new ClassicScriptMnemonicCatalogService();
@@ -28,12 +28,12 @@ public class ClassicScriptCompletionProviderTests
 	[TestMethod]
 	public void ContextualTrigger_CaretInSecondArgument_ResolvesArgumentFromCaret()
 	{
-		ITextCompletionProvider provider = CreateProvider();
+		ICompletionProvider provider = CreateProvider();
 
 		// The caret sits after the comma, in the second argument, so the index resolved
 		// from the caret is beyond the single-argument syntax and yields no items.
-		IReadOnlyList<TextCompletionItem> items = provider.GetCompletionItems(
-			new TextCompletionRequest("Horizon= ENABLED, ", 18, ClassicScriptCompletionTriggers.Contextual));
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(
+			new CompletionRequest("test", "Horizon= ENABLED, ", 18, ClassicScriptCompletionTriggers.Contextual)).GetAwaiter().GetResult();
 
 		Assert.AreEqual(0, items.Count);
 	}
@@ -41,12 +41,12 @@ public class ClassicScriptCompletionProviderTests
 	[TestMethod]
 	public void ContextualTrigger_CaretInFirstArgument_OffersEnabledAndDisabled()
 	{
-		ITextCompletionProvider provider = CreateProvider();
+		ICompletionProvider provider = CreateProvider();
 
 		// The caret is inside the first argument, so the syntax resolves the first slot and
 		// the ENABLED/DISABLED values are offered.
-		IReadOnlyList<TextCompletionItem> items = provider.GetCompletionItems(
-			new TextCompletionRequest("Horizon= ", 9, ClassicScriptCompletionTriggers.Contextual));
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(
+			new CompletionRequest("test", "Horizon= ", 9, ClassicScriptCompletionTriggers.Contextual)).GetAwaiter().GetResult();
 
 		Assert.IsTrue(items.Any(item => item.Label == "ENABLED"));
 		Assert.IsTrue(items.Any(item => item.Label == "DISABLED"));
@@ -55,8 +55,8 @@ public class ClassicScriptCompletionProviderTests
 	[TestMethod]
 	public void NullRequest_Throws()
 	{
-		ITextCompletionProvider provider = CreateProvider();
+		ICompletionProvider provider = CreateProvider();
 
-		Assert.ThrowsException<ArgumentNullException>(() => provider.GetCompletionItems(null!));
+		Assert.ThrowsException<ArgumentNullException>(() => provider.GetCompletionItemsAsync(null!).GetAwaiter().GetResult());
 	}
 }

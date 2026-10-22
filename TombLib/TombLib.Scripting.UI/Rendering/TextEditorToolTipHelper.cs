@@ -1,5 +1,5 @@
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using System.Windows.Media;
 using TombLib.Scripting.UI.Resources;
 
@@ -23,22 +23,22 @@ public static class TextEditorToolTipHelper
 	/// <summary>
 	/// Resolves diagnostic tooltip border and background colors for the given severity.
 	/// </summary>
-	public static void GetDiagnosticToolTipColors(TextDiagnosticSeverity severity,
+	public static void GetDiagnosticToolTipColors(DiagnosticSeverity severity,
 		out SolidColorBrush border, out SolidColorBrush background)
 	{
 		switch (severity)
 		{
-			case TextDiagnosticSeverity.Warning:
+			case DiagnosticSeverity.Warning:
 				border = WarningToolTipBorder;
 				background = WarningToolTipBackground;
 				break;
 
-			case TextDiagnosticSeverity.Information:
+			case DiagnosticSeverity.Information:
 				border = InformationToolTipBorder;
 				background = InformationToolTipBackground;
 				break;
 
-			case TextDiagnosticSeverity.Hint:
+			case DiagnosticSeverity.Hint:
 				border = HintToolTipBorder;
 				background = HintToolTipBackground;
 				break;

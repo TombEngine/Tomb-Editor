@@ -1,6 +1,6 @@
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Signatures;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.SignatureHelp;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.SignatureHelp;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using TombLib.Scripting.Lua.Resources;
+using TombLib.Scripting.UI.Rendering;
 using TombLib.Scripting.UI.Signatures;
 
 namespace TombLib.Scripting.Lua;
@@ -34,7 +35,7 @@ public sealed partial class LuaEditor
 		Margin = new(0.0, 4.0, 0.0, 0.0)
 	};
 
-	private static TextBlock BuildSignatureBlock(TextSignatureHelp signatureInfo, LuaThemeBrushSet brushSet)
+	private static TextBlock BuildSignatureBlock(SignatureHelpInformation signatureInfo, LuaThemeBrushSet brushSet)
 	{
 		var textBlock = new TextBlock
 		{
@@ -44,7 +45,7 @@ public sealed partial class LuaEditor
 			Foreground = brushSet.SignatureForeground
 		};
 
-		TextSignatureInformation activeSignature = signatureInfo.ActiveSignature;
+		SignatureInformation activeSignature = signatureInfo.ActiveSignature;
 		string label = activeSignature.Label;
 
 		if (activeSignature.Parameters.Count == 0
@@ -71,7 +72,7 @@ public sealed partial class LuaEditor
 
 	private static bool TryGetActiveParameterRange(
 		string label,
-		IReadOnlyList<TextSignatureParameterInfo> parameters,
+		IReadOnlyList<ParameterInformation> parameters,
 		int? activeParameterIndex,
 		out int activeStart,
 		out int activeEnd)
@@ -103,10 +104,10 @@ public sealed partial class LuaEditor
 	/// <summary>
 	/// Owns signature help popup state, refresh scheduling, and provider request flow for Lua call-site assistance.
 	/// </summary>
-	private sealed class LuaSignatureHelpController
+	private sealed class LuaSignatureHelpController : ISignatureHelpProvider
 	{
 		private readonly LuaEditor _editor;
-		private readonly TextSignatureHelpController _controller;
+		private readonly SignatureHelpController _controller;
 		private readonly TextSignatureHelpPopupPresenter _popupPresenter;
 		private bool _disposed;
 
@@ -114,11 +115,12 @@ public sealed partial class LuaEditor
 		{
 			_editor = editor;
 			_popupPresenter = new(editor, editor.AttachHostWindowHandlers);
-			_controller = new(
-				new TextSignatureHelpControllerHooks
+			_controller = SignatureHelpControllerFactory.Create(
+				editor.TextArea,
+				provider: this,
+				new SignatureHelpControllerHooks
 				{
-					GetCurrentCaretOffset = () => _editor.CaretOffset,
-					RequestSignatureHelpAsync = RequestSignatureHelpAsync,
+					BuildRequest = (offset, context) => new SignatureHelpRequest(_editor.LanguageDocumentId, _editor.Text, offset, context),
 					ShowSignatureHelp = ShowToolTip,
 					DismissSignatureHelp = DismissPopup
 				});
@@ -126,15 +128,15 @@ public sealed partial class LuaEditor
 
 		internal bool IsVisible => _controller.CurrentPresentation.IsVisible;
 
-		internal bool IsPresentationVisibleOrRequestPending => _controller.CurrentPresentation.IsPresentationVisibleOrRequestPending;
+		internal bool IsPresentationVisibleOrRequestPending => _controller.CurrentPresentation.IsPresentationVisibleOrRequestScheduled;
 
 		internal void Dismiss() => _controller.Dismiss();
 
 		internal Task RequestAsync(int offset) => _controller.RequestAsync(offset);
 
-		internal void ScheduleRefresh() => _controller.ScheduleRefresh();
+		internal void ScheduleRefresh() => _controller.ScheduleRequest();
 
-		internal void CancelScheduledRefresh() => _controller.CancelScheduledRefresh();
+		internal void CancelScheduledRefresh() => _controller.CancelScheduledRequest();
 
 		internal void InvalidateRequests()
 		{
@@ -154,17 +156,17 @@ public sealed partial class LuaEditor
 
 		private void DismissPopup() => _popupPresenter.Close();
 
-		private void ShowToolTip(TextSignatureHelp signatureInfo)
+		private void ShowToolTip(SignatureHelpInformation signatureInfo)
 			=> _popupPresenter.Show(contentMaxWidth => CreatePanel(signatureInfo, contentMaxWidth));
 
-		private StackPanel CreatePanel(TextSignatureHelp signatureInfo, double contentMaxWidth)
+		private StackPanel CreatePanel(SignatureHelpInformation signatureInfo, double contentMaxWidth)
 		{
 			LuaThemeBrushSet brushSet = _editor.GetThemeBrushSet();
 			var panel = new StackPanel { MaxWidth = contentMaxWidth };
 			panel.Children.Add(BuildSignatureBlock(signatureInfo, brushSet));
 
-			TextSignatureInformation activeSignature = signatureInfo.ActiveSignature;
-			string? documentation = BacktickFenceTextNormalizer.NormalizeForPlainText(activeSignature.Documentation, Environment.NewLine);
+			SignatureInformation activeSignature = signatureInfo.ActiveSignature;
+			string? documentation = MarkupDisplayText.ToPlainText(activeSignature.Documentation);
 
 			if (documentation is not null)
 				panel.Children.Add(CreateSignatureDocumentationBlock(documentation, brushSet));
@@ -173,8 +175,8 @@ public sealed partial class LuaEditor
 				&& activeParameterIndex >= 0
 				&& activeParameterIndex < activeSignature.Parameters.Count)
 			{
-				TextSignatureParameterInfo activeParameter = activeSignature.Parameters[activeParameterIndex];
-				string? parameterDocumentation = BacktickFenceTextNormalizer.NormalizeForPlainText(activeParameter.Documentation, Environment.NewLine);
+				ParameterInformation activeParameter = activeSignature.Parameters[activeParameterIndex];
+				string? parameterDocumentation = MarkupDisplayText.ToPlainText(activeParameter.Documentation);
 
 				if (parameterDocumentation is not null)
 					panel.Children.Add(CreateSignatureDocumentationBlock(activeParameter.Label + ": " + parameterDocumentation, brushSet));
@@ -183,10 +185,7 @@ public sealed partial class LuaEditor
 			return panel;
 		}
 
-		private async Task<TextSignatureHelp?> RequestSignatureHelpAsync(
-			int offset,
-			TextSignatureHelpContext context,
-			CancellationToken cancellationToken)
+		public async Task<SignatureHelpInformation?> GetSignatureHelpAsync(SignatureHelpRequest request, CancellationToken cancellationToken = default)
 		{
 			// The shared controller performs the authoritative request-token check after the await, so only
 			// the cancellation token needs to reach the provider. The document-version and request-generation
@@ -204,10 +203,8 @@ public sealed partial class LuaEditor
 
 			try
 			{
-				(int line, int column) = _editor.GetPositionFromOffset(offset);
-
-				TextSignatureHelp? signatureInfo = await intelliSenseProvider
-					.GetSignatureHelpAsync(new LanguageServerSignatureHelpRequest(_editor.FilePath, _editor.Text, new TextPosition(line, column)), cancellationToken: cancellationToken)
+				SignatureHelpInformation? signatureInfo = await intelliSenseProvider
+					.GetSignatureHelpAsync(request, cancellationToken)
 					.ConfigureAwait(true);
 
 				return requestDocumentVersion == _editor._editorDocumentVersion

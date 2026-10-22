@@ -1,6 +1,8 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using System;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.TRX.Services;
 
 namespace TombLib.Scripting.TRX.Navigation;
@@ -8,7 +10,7 @@ namespace TombLib.Scripting.TRX.Navigation;
 /// <summary>
 /// Resolves definition locations for TRX level names.
 /// </summary>
-public sealed class TRXDefinitionProvider : ITextDefinitionProvider
+public sealed class TRXDefinitionProvider : IDefinitionProvider
 {
 	private readonly ITRXDocumentService _documentService;
 
@@ -23,7 +25,14 @@ public sealed class TRXDefinitionProvider : ITextDefinitionProvider
 	}
 
 	/// <inheritdoc/>
-	public TextDefinitionLocation? GetDefinition(TextDefinitionRequest request)
+	public Task<DefinitionLocation?> GetDefinitionAsync(DefinitionRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetDefinition(request));
+	}
+
+	/// <inheritdoc/>
+	public DefinitionLocation? GetDefinition(DefinitionRequest request)
 	{
 		if (string.IsNullOrWhiteSpace(request.SymbolName))
 			return null;
@@ -37,6 +46,6 @@ public sealed class TRXDefinitionProvider : ITextDefinitionProvider
 		// The finder reports a one-based line; the location record uses zero-based positions.
 		var lineStart = new TextPosition(lineNumber.Value - 1, 0);
 
-		return new TextDefinitionLocation(new TextPositionRange(lineStart, lineStart));
+		return new DefinitionLocation(new TextPositionRange(lineStart, lineStart));
 	}
 }

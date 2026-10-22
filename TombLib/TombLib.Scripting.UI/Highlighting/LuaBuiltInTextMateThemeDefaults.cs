@@ -1,4 +1,5 @@
-using Nickelony.IDEKit.AvalonEdit.TextMate.Highlighting;
+using Nickelony.IDEKit.AvalonEdit.TextMate;
+using Nickelony.IDEKit.TextMate;
 using System.Collections.Generic;
 
 namespace TombLib.Scripting.UI.Highlighting;

@@ -1,9 +1,11 @@
-using Nickelony.IDEKit.IntelliSense;
-using Nickelony.IDEKit.IntelliSense.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Markup;
 using NLog;
 using System;
 using System.Linq;
-using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.TRX.Models;
 using TombLib.Scripting.TRX.Services;
 
@@ -12,7 +14,7 @@ namespace TombLib.Scripting.TRX.Hover;
 /// <summary>
 /// Resolves hover information for GameFlow schema properties.
 /// </summary>
-public sealed class TRXGameFlowHoverService : ITextHoverProvider
+public sealed class TRXGameFlowHoverService : IHoverProvider
 {
 	private static readonly Logger s_log = LogManager.GetCurrentClassLogger();
 
@@ -27,7 +29,14 @@ public sealed class TRXGameFlowHoverService : ITextHoverProvider
 	public TRXGameFlowHoverService(ITRXGameFlowSchemaService schemaService) => _schemaService = schemaService;
 
 	/// <inheritdoc/>
-	public TextHoverInfo? GetHoverInfo(TextHoverRequest request)
+	public Task<HoverInformation?> GetHoverAsync(HoverRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetHoverInfo(request));
+	}
+
+	/// <inheritdoc/>
+	public HoverInformation? GetHoverInfo(HoverRequest request)
 	{
 		try
 		{
@@ -46,7 +55,7 @@ public sealed class TRXGameFlowHoverService : ITextHoverProvider
 			string? content = FindHoverInfo(model, propertyName);
 			return string.IsNullOrWhiteSpace(content)
 				? null
-				: new TextHoverInfo(content, TextMarkupKind.Markdown) { SymbolName = propertyName };
+				: new HoverInformation(new MarkupContent(content, MarkupKind.Markdown)) { SymbolName = propertyName };
 		}
 		catch (Exception exception)
 		{

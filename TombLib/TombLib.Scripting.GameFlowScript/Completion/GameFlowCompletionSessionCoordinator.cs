@@ -1,7 +1,10 @@
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.Core.Identifiers;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Documents;
 using TombLib.Scripting.GameFlowScript.Services;
 using TombLib.Scripting.UI.Completion;
@@ -17,30 +20,37 @@ public sealed class GameFlowCompletionSessionCoordinator(GameFlowCompletionProvi
 {
 	private readonly GameFlowCompletionProvider _completionProvider = completionProvider;
 	private readonly IGameFlowScriptLineService _lineService = lineService;
-	private readonly TextCompletionSessionKernel _kernel = new();
+	private readonly CompletionSessionKernel _kernel = new();
 
 	/// <summary>
-	/// Gets the decision for whether a completion session should open at the caret.
+	/// Gets the directive for whether a completion session should open at the caret.
 	/// </summary>
+	/// <param name="documentId">The identifier of the document.</param>
 	/// <param name="document">The current document.</param>
 	/// <param name="caretOffset">The caret offset.</param>
 	/// <param name="completionWindowIsOpen">Whether a completion window is already open.</param>
-	/// <returns>The completion session decision.</returns>
-	public TextCompletionSessionDecision GetOpenDecision(TextDocument document, int caretOffset, bool completionWindowIsOpen)
+	/// <param name="cancellationToken">A token that can cancel the completion request.</param>
+	/// <returns>The completion session directive.</returns>
+	public Task<CompletionSessionDirective> GetOpenDirectiveAsync(
+		string documentId,
+		TextDocument document,
+		int caretOffset,
+		bool completionWindowIsOpen,
+		CancellationToken cancellationToken = default)
 	{
-		var source = new StringTextSnapshot(document.Text, document.FileName);
+		var source = new StringTextSnapshot(document.Text, documentId);
 
 		if (completionWindowIsOpen || !ShouldShowCompletion(source, caretOffset))
-			return TextCompletionSessionDecision.None;
+			return Task.FromResult(CompletionSessionDirective.None);
 
-		TextCompletionWordSpan? wordInfo = LocateWord(document, caretOffset);
+		CompletionWordSpan? wordInfo = LocateWord(document, caretOffset);
 
 		return wordInfo is null
-			? TextCompletionSessionDecision.None
-			: _kernel.GetDecision(source, caretOffset, _completionProvider, wordSpan: wordInfo.Value);
+			? Task.FromResult(CompletionSessionDirective.None)
+			: _kernel.GetDirectiveAsync(documentId, source, caretOffset, _completionProvider, wordSpan: wordInfo.Value, cancellationToken: cancellationToken);
 	}
 
-	private static TextCompletionWordSpan? LocateWord(TextDocument document, int caretOffset)
+	private static CompletionWordSpan? LocateWord(TextDocument document, int caretOffset)
 	{
 		// TextUtilities.GetNextCaretPosition is AvalonEdit-specific and must use TextDocument.
 		int wordStartOffset = TextUtilities.GetNextCaretPosition(document, caretOffset, LogicalDirection.Backward, CaretPositioningMode.WordStartOrSymbol);
@@ -56,7 +66,7 @@ public sealed class GameFlowCompletionSessionCoordinator(GameFlowCompletionProvi
 		// semantics plus the ':' prefix quirk.
 		string filterWord = IdentifierOperations.GetWordEndingAt(document.Text, caretOffset);
 
-		return new TextCompletionWordSpan(filterWord, new Nickelony.IDEKit.Core.Text.TextRange(startOffset, caretOffset - startOffset));
+		return new CompletionWordSpan(filterWord, new Nickelony.IDEKit.Core.Text.TextRange(startOffset, caretOffset - startOffset));
 	}
 
 	private bool ShouldShowCompletion(ITextSnapshot source, int caretOffset)

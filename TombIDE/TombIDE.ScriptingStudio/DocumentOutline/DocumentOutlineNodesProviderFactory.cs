@@ -1,6 +1,6 @@
 #nullable enable
 
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.ContentNodes;
 using TombLib.Scripting.GameFlowScript;
@@ -26,15 +26,15 @@ internal sealed class DocumentOutlineNodesProviderFactory
 		_trxLanguageServices = trxLanguageServices;
 	}
 
-	public ITextDocumentSymbolProvider? CreateClassicScript()
+	public IDocumentSymbolProvider? CreateClassicScript()
 		=> _languageServices is null ? null : new ClassicScriptNodesProvider(_languageServices.LineService);
 
-	public ITextDocumentSymbolProvider? CreateStrings()
+	public IDocumentSymbolProvider? CreateStrings()
 		=> _languageServices is null ? null : new StringFileNodesProvider(_languageServices.LineService);
 
-	public ITextDocumentSymbolProvider? CreateGameFlowScript()
+	public IDocumentSymbolProvider? CreateGameFlowScript()
 		=> _gameFlowLanguageServices is null ? null : new GameFlowNodesProvider(_gameFlowLanguageServices.LineService);
 
-	public ITextDocumentSymbolProvider? CreateTrx()
+	public IDocumentSymbolProvider? CreateTrx()
 		=> _trxLanguageServices is null ? null : new TRXNodesProvider(_trxLanguageServices.LineService);
 }

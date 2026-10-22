@@ -1,10 +1,16 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.LanguageFeatures.CodeActions;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.IDEKit.LanguageFeatures.Formatting;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
+using Nickelony.LanguageServer.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -135,7 +141,7 @@ public class LuaEditorRequestCancellationTests
 		});
 	}
 
-	private static LuaEditor CreateEditor(ILuaLanguageServerIntelliSenseProvider provider, string text) => new(new Version(1, 0))
+	private static LuaEditor CreateEditor(ILanguageServerFeatureProvider provider, string text) => new(new Version(1, 0))
 	{
 		FilePath = @"C:\Workspace\Scripts\test.lua",
 		Text = text,
@@ -154,109 +160,22 @@ public class LuaEditorRequestCancellationTests
 			?? throw new InvalidOperationException("RequestSignatureHelpAsync returned null."));
 	}
 
-	private sealed class TrackingIntelliSenseProvider : ILuaLanguageServerIntelliSenseProvider
+	private sealed class TrackingIntelliSenseProvider : FakeLanguageServerFeatureProvider
 	{
-		private readonly TaskCompletionSource<IReadOnlyList<TextCompletionItem>> _completionResponse = new();
-		private readonly TaskCompletionSource<TextSignatureHelp?> _signatureHelpResponse = new();
-
-		public bool IsAvailable { get; set; } = true;
-
-		public LanguageServerProviderState State => LanguageServerProviderState.Ready;
-
-		public bool SupportsReferences => false;
-		public bool SupportsRename => false;
-		public bool SupportsFormatting => false;
-		public bool SupportsDocumentSymbols => false;
-		public bool SupportsCodeActions => false;
+		private readonly TaskCompletionSource<IReadOnlyList<CompletionItem>> _completionResponse = new();
+		private readonly TaskCompletionSource<SignatureHelpInformation?> _signatureHelpResponse = new();
 
 		public CancellationToken LastCompletionToken { get; private set; }
 
 		public CancellationToken LastSignatureHelpToken { get; private set; }
 
-		public event EventHandler<DiagnosticsUpdatedEventArgs>? DiagnosticsUpdated
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler? CapabilitiesChanged
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<StartupFailedEventArgs>? StartupFailed
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<WorkspaceWatcherFailedEventArgs>? WorkspaceWatcherFailed
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<SemanticTokensUpdatedEventArgs>? SemanticTokensUpdated
-		{
-			add { }
-			remove { }
-		}
-
-		public IReadOnlyList<TextDiagnostic> GetDiagnostics(string filePath) => [];
-
-		public IReadOnlyList<SemanticToken> GetSemanticTokens(string filePath) => [];
-
-		public void OpenDocument(string filePath, string content)
-		{ }
-
-		public void UpdateDocument(string filePath, string content)
-		{ }
-
-		public void CloseDocument(string filePath)
-		{ }
-
-		public void MoveDocument(string oldFilePath, string newFilePath, string content)
-		{ }
-
-		public Task<IReadOnlyList<TextCodeAction>> GetCodeActionsAsync(LanguageServerCodeActionRequest request,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextCodeAction>>([]);
-
-		public Task<IReadOnlyList<TextCompletionItem>> GetCompletionItemsAsync(LanguageServerCompletionRequest request,
-			CancellationToken cancellationToken = default)
+		public override Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
 		{
 			LastCompletionToken = cancellationToken;
 			return _completionResponse.Task;
 		}
 
-		public Task<TextHoverInfo?> GetHoverAsync(string filePath, string content,
-			TextPosition position, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextHoverInfo?>(null);
-
-		public Task<TextDefinitionLocation?> GetDefinitionAsync(string filePath, string content,
-			TextPosition position, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextDefinitionLocation?>(null);
-
-		public Task<IReadOnlyList<TextReferenceLocation>> GetReferencesAsync(string filePath, string content,
-			int line, int column, CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextReferenceLocation>>([]);
-
-		public Task<IReadOnlyList<TextReferenceLocation>> GetReferencesAsync(TextReferenceRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextReferenceLocation>>([]);
-
-		public Task<TextWorkspaceEdit?> RenameSymbolAsync(TextRenameRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextWorkspaceEdit?>(null);
-
-		public Task<TextWorkspaceEdit?> FormatDocumentAsync(TextFormatRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextWorkspaceEdit?>(null);
-
-		public Task<IReadOnlyList<TextDocumentSymbol>> GetDocumentSymbolsAsync(string filePath, string content,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextDocumentSymbol>>([]);
-
-		public Task<TextSignatureHelp?> GetSignatureHelpAsync(LanguageServerSignatureHelpRequest request,
-			CancellationToken cancellationToken = default)
+		public override Task<SignatureHelpInformation?> GetSignatureHelpAsync(SignatureHelpRequest request, CancellationToken cancellationToken = default)
 		{
 			LastSignatureHelpToken = cancellationToken;
 			return _signatureHelpResponse.Task;
@@ -267,10 +186,5 @@ public class LuaEditorRequestCancellationTests
 
 		public void CompleteSignatureHelpRequest()
 			=> _signatureHelpResponse.TrySetResult(null);
-
-		public void Dispose()
-		{ }
-
-		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 	}
 }

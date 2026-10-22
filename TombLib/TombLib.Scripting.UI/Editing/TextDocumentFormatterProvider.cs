@@ -1,33 +1,29 @@
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.IDEKit.Core.Formatting;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.IDEKit.LanguageFeatures.Formatting;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Nickelony.IDEKit.Core.Formatting;
-using Nickelony.IDEKit.Core.Text;
 
 namespace TombLib.Scripting.UI.Editing;
 
 /// <summary>
 /// Adapts a local document formatter to the shared workspace-edit formatting contract.
 /// </summary>
-public sealed class TextDocumentFormatterProvider : ILanguageServerFormattingProvider
+public sealed class TextDocumentFormatterProvider : IFormattingProvider
 {
-	private readonly ITextDocumentFormatter _documentFormatter;
+	private readonly IDocumentFormatter _documentFormatter;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TextDocumentFormatterProvider"/> class.
 	/// </summary>
 	/// <param name="documentFormatter">The document formatter this provider adapts.</param>
-	public TextDocumentFormatterProvider(ITextDocumentFormatter documentFormatter)
+	public TextDocumentFormatterProvider(IDocumentFormatter documentFormatter)
 	{
 		ArgumentNullException.ThrowIfNull(documentFormatter);
 		_documentFormatter = documentFormatter;
 	}
-
-	/// <summary>
-	/// Gets a value indicating whether formatting is supported.
-	/// </summary>
-	public bool SupportsFormatting => true;
 
 	/// <summary>
 	/// Formats the document text in the request and returns the workspace edit, or <c>null</c> when nothing changed.
@@ -35,7 +31,7 @@ public sealed class TextDocumentFormatterProvider : ILanguageServerFormattingPro
 	/// <param name="request">The formatting request.</param>
 	/// <param name="cancellationToken">The cancellation token.</param>
 	/// <returns>The workspace edit that applies the formatting, or <c>null</c> when the text is unchanged.</returns>
-	public Task<TextWorkspaceEdit?> FormatDocumentAsync(TextFormatRequest request, CancellationToken cancellationToken = default)
+	public Task<WorkspaceEdit?> GetFormattingEditsAsync(FormattingRequest request, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(request);
 		cancellationToken.ThrowIfCancellationRequested();
@@ -44,12 +40,12 @@ public sealed class TextDocumentFormatterProvider : ILanguageServerFormattingPro
 
 		// A formatter that declines (null) or returns the same text produces no edit.
 		if (formattedText is null || string.Equals(formattedText, request.DocumentText, StringComparison.Ordinal))
-			return Task.FromResult<TextWorkspaceEdit?>(null);
+			return Task.FromResult<WorkspaceEdit?>(null);
 
 		TextPositionRange documentRange = CreateDocumentRange(request.DocumentText);
 
-		return Task.FromResult<TextWorkspaceEdit?>(new TextWorkspaceEdit([
-			new TextDocumentEdit(request.FilePath, [
+		return Task.FromResult<WorkspaceEdit?>(new WorkspaceEdit([
+			new TextDocumentEdit(request.DocumentId, [
 				new TextEdit(documentRange, formattedText)
 			])
 		]));

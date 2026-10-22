@@ -1,15 +1,16 @@
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.IDEKit.AvalonEdit.Editing;
+using Nickelony.IDEKit.Core.Editing;
+using Nickelony.IDEKit.Core.Paths;
+using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.IDEKit.Workspace;
+using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.Replacement;
+using Nickelony.LanguageServer.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Versioning;
-using System.Text;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Pathing;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Editing;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 
@@ -21,6 +22,9 @@ namespace TombLib.Scripting.UI.Editing;
 [SupportedOSPlatform("windows")]
 public sealed class TextWorkspaceEditApplier
 {
+	// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
+	private static readonly WorkspaceOptions CaseInsensitivePaths = new() { PathComparison = LocalPathComparisonPolicy.CaseInsensitive };
+
 	private readonly ITextEditorHost _textEditorHost;
 
 	/// <summary>
@@ -39,7 +43,7 @@ public sealed class TextWorkspaceEditApplier
 	/// <param name="workspaceEdit">The workspace edit to apply.</param>
 	/// <param name="selectionState">The optional selection state to restore for the initiating editor.</param>
 	/// <returns>The explicit application result and its non-atomic change set.</returns>
-	public WorkspaceEditApplicationResult Apply(TextWorkspaceEdit workspaceEdit, TextWorkspaceEditSelectionState? selectionState = null)
+	public DocumentReplacementResult Apply(WorkspaceEdit workspaceEdit, TextWorkspaceEditSelectionState? selectionState = null)
 	{
 		ArgumentNullException.ThrowIfNull(workspaceEdit);
 
@@ -48,16 +52,15 @@ public sealed class TextWorkspaceEditApplier
 
 		PreparedWorkspaceEdit preparedEdit = Preflight(workspaceEdit, selectionState);
 		if (!preparedEdit.IsValid)
-			return WorkspaceEditApplicationResult.ValidationFailed(
+			return DocumentReplacementResult.ValidationFailed(
 				preparedEdit.Diagnostics,
 				preparedEdit.Failure,
-				// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
-				LocalPathComparisonPolicy.CaseInsensitive);
+				CaseInsensitivePaths);
 
 		return _textEditorHost.ExecutePreservingSelection(() =>
 		{
-			var documentChanges = new List<WorkspaceDocumentChange>();
-			var targetResults = new List<WorkspaceEditTargetResult>(preparedEdit.Targets.Count);
+			var documentChanges = new List<DocumentReplacementChange>();
+			var targetResults = new List<DocumentReplacementTargetResult>(preparedEdit.Targets.Count);
 			var unknownTargetIds = new List<string>();
 
 			for (int targetIndex = 0; targetIndex < preparedEdit.Targets.Count; targetIndex++)
@@ -69,7 +72,7 @@ public sealed class TextWorkspaceEditApplier
 						"TargetUnavailable",
 						$"The target '{target.TargetId}' could not be confirmed.");
 					targetResults.Add(target.CreateResult(
-						WorkspaceEditTargetOutcome.Unknown,
+						DocumentReplacementTargetOutcome.Unknown,
 						TryGetVersion(target.EditTarget),
 						failure));
 					unknownTargetIds.Add(target.TargetId);
@@ -83,7 +86,7 @@ public sealed class TextWorkspaceEditApplier
 				if (string.Equals(target.BeforeContent, target.ExpectedAfterContent, StringComparison.Ordinal))
 				{
 					targetResults.Add(target.CreateResult(
-						WorkspaceEditTargetOutcome.Applied,
+						DocumentReplacementTargetOutcome.Applied,
 						TryGetVersion(target.EditTarget)));
 					continue;
 				}
@@ -98,16 +101,16 @@ public sealed class TextWorkspaceEditApplier
 					{
 						if (!string.Equals(actualContent, target.BeforeContent, StringComparison.Ordinal))
 						{
-							documentChanges.Add(new WorkspaceDocumentChange
+							documentChanges.Add(new DocumentReplacementChange
 							{
-								TargetId = target.TargetId,
+								DocumentId = target.TargetId,
 								BeforeContent = target.BeforeContent,
 								AfterContent = actualContent ?? string.Empty
 							});
 							// The content changed, but not to the prepared final content, so the target's final
 							// state is unconfirmed.
 							targetResults.Add(target.CreateResult(
-								WorkspaceEditTargetOutcome.Unknown,
+								DocumentReplacementTargetOutcome.Unknown,
 								actualVersion,
 								new WorkspaceOperationFailure(
 									"UnexpectedTargetContent",
@@ -117,7 +120,7 @@ public sealed class TextWorkspaceEditApplier
 						{
 							unknownTargetIds.Add(target.TargetId);
 							targetResults.Add(target.CreateResult(
-								WorkspaceEditTargetOutcome.Unknown,
+								DocumentReplacementTargetOutcome.Unknown,
 								actualVersion,
 								new WorkspaceOperationFailure(
 									"TargetNotChanged",
@@ -133,14 +136,14 @@ public sealed class TextWorkspaceEditApplier
 								"The target did not reach the prepared final content."));
 					}
 
-					documentChanges.Add(new WorkspaceDocumentChange
+					documentChanges.Add(new DocumentReplacementChange
 					{
-						TargetId = target.TargetId,
+						DocumentId = target.TargetId,
 						BeforeContent = target.BeforeContent,
 						AfterContent = actualContent
 					});
 					targetResults.Add(target.CreateResult(
-						WorkspaceEditTargetOutcome.Applied,
+						DocumentReplacementTargetOutcome.Applied,
 						actualVersion));
 
 					if (target.SelectionState is not null && target.RestoredSelectionState is not null)
@@ -157,9 +160,9 @@ public sealed class TextWorkspaceEditApplier
 					{
 						if (!string.Equals(actualContent, target.BeforeContent, StringComparison.Ordinal))
 						{
-							documentChanges.Add(new WorkspaceDocumentChange
+							documentChanges.Add(new DocumentReplacementChange
 							{
-								TargetId = target.TargetId,
+								DocumentId = target.TargetId,
 								BeforeContent = target.BeforeContent,
 								AfterContent = actualContent ?? string.Empty
 							});
@@ -176,7 +179,7 @@ public sealed class TextWorkspaceEditApplier
 					// The target threw after it may have changed the document, so its final state is
 					// unconfirmed.
 					targetResults.Add(target.CreateResult(
-						WorkspaceEditTargetOutcome.Unknown,
+						DocumentReplacementTargetOutcome.Unknown,
 						TryGetVersion(target.EditTarget),
 						failure));
 					AddNotAppliedTargetResults(preparedEdit.Targets, targetResults, targetIndex + 1);
@@ -196,7 +199,7 @@ public sealed class TextWorkspaceEditApplier
 	/// </summary>
 	/// <param name="transaction">The transaction whose before snapshots should be restored.</param>
 	/// <returns>The file paths whose contents changed.</returns>
-	public IReadOnlyList<string> ApplyBeforeSnapshot(WorkspaceEditChangeSet transaction)
+	public IReadOnlyList<string> ApplyBeforeSnapshot(DocumentReplacementChangeSet transaction)
 		=> ApplyContentSnapshots(transaction, static documentChange => documentChange.BeforeContent);
 
 	/// <summary>
@@ -204,10 +207,10 @@ public sealed class TextWorkspaceEditApplier
 	/// </summary>
 	/// <param name="transaction">The transaction whose after snapshots should be restored.</param>
 	/// <returns>The file paths whose contents changed.</returns>
-	public IReadOnlyList<string> ApplyAfterSnapshot(WorkspaceEditChangeSet transaction)
+	public IReadOnlyList<string> ApplyAfterSnapshot(DocumentReplacementChangeSet transaction)
 		=> ApplyContentSnapshots(transaction, static documentChange => documentChange.AfterContent);
 
-	private IReadOnlyList<string> ApplyContentSnapshots(WorkspaceEditChangeSet transaction, Func<WorkspaceDocumentChange, string> selectContent)
+	private IReadOnlyList<string> ApplyContentSnapshots(DocumentReplacementChangeSet transaction, Func<DocumentReplacementChange, string> selectContent)
 	{
 		ArgumentNullException.ThrowIfNull(transaction);
 		ArgumentNullException.ThrowIfNull(selectContent);
@@ -219,13 +222,13 @@ public sealed class TextWorkspaceEditApplier
 		{
 			var updatedFiles = new List<string>(transaction.DocumentChanges.Count);
 
-			foreach (WorkspaceDocumentChange documentChange in transaction.DocumentChanges)
+			foreach (DocumentReplacementChange documentChange in transaction.DocumentChanges)
 			{
-				TextEditorBase textEditor = _textEditorHost.OpenTextEditor(documentChange.TargetId);
+				TextEditorBase textEditor = _textEditorHost.OpenTextEditor(documentChange.DocumentId);
 				ApplyDocumentContent(textEditor, selectContent(documentChange));
 				if (textEditor.WorkspaceEditTarget is null)
-					SynchronizeOpenEditors(documentChange.TargetId, textEditor);
-				updatedFiles.Add(documentChange.TargetId);
+					SynchronizeOpenEditors(documentChange.DocumentId, textEditor);
+				updatedFiles.Add(documentChange.DocumentId);
 			}
 
 			return (IReadOnlyList<string>)updatedFiles;
@@ -266,7 +269,7 @@ public sealed class TextWorkspaceEditApplier
 			if (string.Equals(editTarget.Text, content, StringComparison.Ordinal))
 				return;
 
-			editTarget.Apply(new PreparedTextEdits([new TextEditOperation(0, editTarget.Text.Length, content, 0)]));
+			editTarget.Apply(TextEditKernel.Prepare([new TextEditOperation(new TextRange(0, editTarget.Text.Length), content, 0)]).Edits);
 			return;
 		}
 
@@ -277,16 +280,16 @@ public sealed class TextWorkspaceEditApplier
 	}
 
 	private PreparedWorkspaceEdit Preflight(
-		TextWorkspaceEdit workspaceEdit,
+		WorkspaceEdit workspaceEdit,
 		TextWorkspaceEditSelectionState? selectionState)
 	{
 		var targets = new List<PreparedTarget>();
-		var targetResults = new List<WorkspaceEditTargetResult>();
+		var targetResults = new List<DocumentReplacementTargetResult>();
 		var diagnostics = new List<TextEditPreparationIssue>();
 		WorkspaceOperationFailure? failure = null;
 
 		IEnumerable<IGrouping<string, TextDocumentEdit>> fileGroups = workspaceEdit.DocumentEdits
-			.GroupBy(documentEdit => documentEdit.FilePath, StringComparer.OrdinalIgnoreCase)
+			.GroupBy(documentEdit => documentEdit.DocumentId, StringComparer.OrdinalIgnoreCase)
 			.OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase);
 
 		foreach (IGrouping<string, TextDocumentEdit> fileGroup in fileGroups)
@@ -298,12 +301,12 @@ public sealed class TextWorkspaceEditApplier
 					"InvalidTarget",
 					"A workspace edit target must have a file path.");
 				failure ??= targetFailure;
-				targetResults.Add(new WorkspaceEditTargetResult
+				targetResults.Add(new DocumentReplacementTargetResult
 				{
-					TargetId = targetId,
+					DocumentId = targetId,
 					ExpectedVersion = 0,
 					PreparedOperationCount = 0,
-					Outcome = WorkspaceEditTargetOutcome.NotApplied,
+					Outcome = DocumentReplacementTargetOutcome.NotApplied,
 					Failure = targetFailure
 				});
 				continue;
@@ -313,18 +316,18 @@ public sealed class TextWorkspaceEditApplier
 			{
 				TextEditorBase editor = _textEditorHost.OpenTextEditor(targetId);
 				ITextEditTarget editTarget = _textEditorHost.GetTextEditTarget(editor);
-				if (editTarget is not ITextEditTargetVersion)
+				if (editTarget is not ITextEditVersionSource)
 				{
 					WorkspaceOperationFailure targetFailure = new(
 						"UnsupportedTargetCapability",
 						$"The target '{targetId}' does not expose a document version.");
 					failure ??= targetFailure;
-					targetResults.Add(new WorkspaceEditTargetResult
+					targetResults.Add(new DocumentReplacementTargetResult
 					{
-						TargetId = targetId,
+						DocumentId = targetId,
 						ExpectedVersion = 0,
 						PreparedOperationCount = 0,
-						Outcome = WorkspaceEditTargetOutcome.NotApplied,
+						Outcome = DocumentReplacementTargetOutcome.NotApplied,
 						Failure = targetFailure
 					});
 					continue;
@@ -338,16 +341,16 @@ public sealed class TextWorkspaceEditApplier
 					TextEditInputAdapter.Convert(
 						snapshot,
 						fileGroup.SelectMany(documentEdit => documentEdit.TextEdits)));
-				if (!preparation.IsValid)
+				if (!preparation.Succeeded)
 				{
 					diagnostics.AddRange(preparation.Issues);
-					targetResults.Add(new WorkspaceEditTargetResult
+					targetResults.Add(new DocumentReplacementTargetResult
 					{
-						TargetId = targetId,
+						DocumentId = targetId,
 						ExpectedVersion = expectedVersion,
 						ActualVersion = expectedVersion,
 						PreparedOperationCount = preparation.Edits.Operations.Count,
-						Outcome = WorkspaceEditTargetOutcome.NotApplied
+						Outcome = DocumentReplacementTargetOutcome.NotApplied
 					});
 					continue;
 				}
@@ -365,24 +368,24 @@ public sealed class TextWorkspaceEditApplier
 					editor,
 					editTarget,
 					beforeContent,
-					ApplyOperations(beforeContent, preparation.Edits.Operations),
+					preparation.Edits.ApplyTo(beforeContent),
 					preparation.Edits,
 					expectedVersion,
 					selectionStateForTarget,
 					restoredSelectionState);
 				targets.Add(target);
-				targetResults.Add(target.CreateResult(WorkspaceEditTargetOutcome.NotApplied, expectedVersion));
+				targetResults.Add(target.CreateResult(DocumentReplacementTargetOutcome.NotApplied, expectedVersion));
 			}
 			catch (Exception exception)
 			{
 				WorkspaceOperationFailure targetFailure = new("TargetResolutionFailed", exception.Message, exception);
 				failure ??= targetFailure;
-				targetResults.Add(new WorkspaceEditTargetResult
+				targetResults.Add(new DocumentReplacementTargetResult
 				{
-					TargetId = targetId,
+					DocumentId = targetId,
 					ExpectedVersion = 0,
 					PreparedOperationCount = 0,
-					Outcome = WorkspaceEditTargetOutcome.NotApplied,
+					Outcome = DocumentReplacementTargetOutcome.NotApplied,
 					Failure = targetFailure
 				});
 			}
@@ -395,18 +398,6 @@ public sealed class TextWorkspaceEditApplier
 			preparedOperationCount,
 			diagnostics,
 			failure);
-	}
-
-	private static string ApplyOperations(string content, IReadOnlyList<TextEditOperation> operations)
-	{
-		var builder = new StringBuilder(content);
-		foreach (TextEditOperation operation in operations)
-		{
-			builder.Remove(operation.StartOffset, operation.Length);
-			builder.Insert(operation.StartOffset, operation.NewText);
-		}
-
-		return builder.ToString();
 	}
 
 	private static bool TryConfirmPreflightState(PreparedTarget target, out WorkspaceOperationFailure? failure)
@@ -433,7 +424,7 @@ public sealed class TextWorkspaceEditApplier
 	}
 
 	private static long? TryGetVersion(ITextEditTarget editTarget)
-		=> editTarget is ITextEditTargetVersion versionedTarget
+		=> editTarget is ITextEditVersionSource versionedTarget
 			? versionedTarget.Version
 			: null;
 
@@ -453,34 +444,32 @@ public sealed class TextWorkspaceEditApplier
 
 	private static void AddNotAppliedTargetResults(
 		IReadOnlyList<PreparedTarget> targets,
-		ICollection<WorkspaceEditTargetResult> targetResults,
+		ICollection<DocumentReplacementTargetResult> targetResults,
 		int startIndex)
 	{
 		for (int index = startIndex; index < targets.Count; index++)
-			targetResults.Add(targets[index].CreateResult(WorkspaceEditTargetOutcome.NotApplied, null));
+			targetResults.Add(targets[index].CreateResult(DocumentReplacementTargetOutcome.NotApplied, null));
 	}
 
-	private static WorkspaceEditApplicationResult CreateCompletedResult(
-		IReadOnlyList<WorkspaceDocumentChange> documentChanges,
-		IReadOnlyList<WorkspaceEditTargetResult> targetResults)
-		=> WorkspaceEditApplicationResult.Completed(
+	private static DocumentReplacementResult CreateCompletedResult(
+		IReadOnlyList<DocumentReplacementChange> documentChanges,
+		IReadOnlyList<DocumentReplacementTargetResult> targetResults)
+		=> DocumentReplacementResult.Completed(
 			targetResults,
-			new WorkspaceEditChangeSet(documentChanges),
-			// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
-			LocalPathComparisonPolicy.CaseInsensitive);
+			new DocumentReplacementChangeSet(documentChanges),
+			CaseInsensitivePaths);
 
-	private static WorkspaceEditApplicationResult CreatePartialResult(
-		IReadOnlyList<WorkspaceDocumentChange> documentChanges,
-		IReadOnlyList<WorkspaceEditTargetResult> targetResults,
+	private static DocumentReplacementResult CreatePartialResult(
+		IReadOnlyList<DocumentReplacementChange> documentChanges,
+		IReadOnlyList<DocumentReplacementTargetResult> targetResults,
 		IReadOnlyList<string> unknownTargetIds,
 		WorkspaceOperationFailure failure)
-		=> WorkspaceEditApplicationResult.PartiallyApplied(
+		=> DocumentReplacementResult.PartiallyApplied(
 			targetResults,
 			unknownTargetIds,
 			failure,
-			new WorkspaceEditChangeSet(documentChanges),
-			// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
-			LocalPathComparisonPolicy.CaseInsensitive);
+			new DocumentReplacementChangeSet(documentChanges),
+			CaseInsensitivePaths);
 
 	private void SynchronizeOpenEditors(string filePath, TextEditorBase sourceEditor)
 	{
@@ -500,13 +489,13 @@ public sealed class TextWorkspaceEditApplier
 
 	private sealed class PreparedWorkspaceEdit(
 		IReadOnlyList<PreparedTarget> targets,
-		IReadOnlyList<WorkspaceEditTargetResult> targetResults,
+		IReadOnlyList<DocumentReplacementTargetResult> targetResults,
 		int preparedOperationCount,
 		IReadOnlyList<TextEditPreparationIssue> diagnostics,
 		WorkspaceOperationFailure? failure)
 	{
 		public IReadOnlyList<PreparedTarget> Targets { get; } = targets;
-		public IReadOnlyList<WorkspaceEditTargetResult> TargetResults { get; } = targetResults;
+		public IReadOnlyList<DocumentReplacementTargetResult> TargetResults { get; } = targetResults;
 		public int PreparedOperationCount { get; } = preparedOperationCount;
 		public IReadOnlyList<TextEditPreparationIssue> Diagnostics { get; } = diagnostics;
 		public WorkspaceOperationFailure? Failure { get; } = failure;
@@ -534,13 +523,13 @@ public sealed class TextWorkspaceEditApplier
 		public TextWorkspaceEditSelectionState? SelectionState { get; } = selectionState;
 		public RestoredSelectionState? RestoredSelectionState { get; } = restoredSelectionState;
 
-		public WorkspaceEditTargetResult CreateResult(
-			WorkspaceEditTargetOutcome status,
+		public DocumentReplacementTargetResult CreateResult(
+			DocumentReplacementTargetOutcome status,
 			long? actualVersion,
 			WorkspaceOperationFailure? failure = null)
 			=> new()
 			{
-				TargetId = TargetId,
+				DocumentId = TargetId,
 				ExpectedVersion = ExpectedVersion,
 				ActualVersion = actualVersion,
 				PreparedOperationCount = Edits.Operations.Count,

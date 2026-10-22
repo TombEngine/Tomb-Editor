@@ -1,4 +1,5 @@
 using Nickelony.IDEKit.Core.Comments;
+using Nickelony.IDEKit.Core.Scanning;
 
 namespace TombLib.Scripting.TRX.Services;
 
@@ -9,7 +10,7 @@ namespace TombLib.Scripting.TRX.Services;
 /// </summary>
 public sealed class TRXLineService : ITRXLineService
 {
-	private static readonly CommentSyntax s_commentSyntax = new("//", null, StringLiteralStyle.DoubleQuoted);
+	private static readonly CommentSyntax s_commentSyntax = new("//", null, StringLiteralStyles.DoubleQuoted);
 
 	/// <inheritdoc/>
 	public string RemoveComments(string lineText)

@@ -1,7 +1,7 @@
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover;
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,56 +9,86 @@ using System.Windows.Media;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Rendering;
 using TombLib.Scripting.UI.Resources;
+using PackageHoverControllerFactory = Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover.HoverControllerFactory;
 
 namespace TombLib.Scripting.UI.Hover;
 
 /// <summary>
-/// Creates <see cref="TextHoverController"/> instances with standard tooltip presentation wiring,
+/// Creates <see cref="HoverController"/> instances with standard tooltip presentation wiring,
 /// eliminating boilerplate across language-specific editor projects.
 /// </summary>
 public static class HoverControllerFactory
 {
 	/// <summary>
-	/// Creates a <see cref="TextHoverController"/> wired with the standard hover and combined tooltip presentation.
+	/// Creates a <see cref="HoverController"/> wired with the standard hover and combined tooltip presentation.
 	/// </summary>
 	/// <param name="editor">The text editor that owns the controller.</param>
-	/// <param name="buildRequestState">Produces the hover request state for a given offset.</param>
+	/// <param name="buildDecision">Produces the hover decision for a given offset.</param>
 	/// <param name="requestHoverAsync">Resolves hover information asynchronously for a given offset.</param>
-	public static TextHoverController Create(
+	public static HoverController Create(
 		TextEditorBase editor,
-		Func<int, TextHoverEvaluationState> buildRequestState,
-		Func<int, CancellationToken, Task<TextHoverInfo?>> requestHoverAsync)
+		Func<int, HoverDecision> buildDecision,
+		Func<int, CancellationToken, Task<HoverInformation?>> requestHoverAsync)
 	{
-		return new TextHoverController(
-			owner: editor,
-			hooks: new TextHoverControllerHooks
+		ArgumentNullException.ThrowIfNull(requestHoverAsync);
+		return Create(editor, buildDecision, new DelegateHoverProvider(requestHoverAsync));
+	}
+
+	/// <summary>
+	/// Creates a <see cref="HoverController"/> over a hover provider, wired with the standard hover and combined tooltip presentation.
+	/// </summary>
+	/// <param name="editor">The text editor that owns the controller.</param>
+	/// <param name="buildDecision">Produces the hover decision for a given offset.</param>
+	/// <param name="provider">The provider that answers a hover request.</param>
+	/// <param name="resolveRequestOffset">Maps a hovered offset to the offset a request is made for; the hovered offset when omitted.</param>
+	/// <param name="contextVersionProvider">Reports the host context version, so a result for an older context is discarded.</param>
+	/// <param name="showTooltip">Shows the hover result; the standard presentation when omitted.</param>
+	public static HoverController Create(
+		TextEditorBase editor,
+		Func<int, HoverDecision> buildDecision,
+		IHoverProvider provider,
+		Func<int, int?>? resolveRequestOffset = null,
+		Func<int>? contextVersionProvider = null,
+		Action<HoverInformation?, Diagnostic?>? showTooltip = null)
+	{
+		ArgumentNullException.ThrowIfNull(editor);
+		ArgumentNullException.ThrowIfNull(buildDecision);
+		ArgumentNullException.ThrowIfNull(provider);
+
+		return PackageHoverControllerFactory.Create(
+			editor.TextArea,
+			provider,
+			new HoverControllerHooks
 			{
-				GetOffsetFromPoint = point =>
-				{
-					int offset = editor.GetOffsetFromPoint(point);
-					return offset >= 0 ? offset : null;
-				},
-				BuildEvaluationState = buildRequestState,
-				RequestHoverAsync = requestHoverAsync,
-				ResolveRequestOffset = hoveredOffset => hoveredOffset,
-				ShowTooltip = (hoverInfo, diagnosticInfo) =>
-				{
-					if (hoverInfo is not null && diagnosticInfo is not null)
-						ShowStandardCombinedToolTip(editor, hoverInfo, diagnosticInfo);
-					else if (hoverInfo is not null)
-						ShowStandardHoverToolTip(editor, hoverInfo);
-					else if (diagnosticInfo is not null)
-						editor.ShowDiagnosticToolTip(diagnosticInfo);
-					else
-						editor.HideToolTip();
-				}
+				BuildDecision = buildDecision,
+				BuildRequest = offset => new HoverRequest(editor.LanguageDocumentId, editor.Text, offset),
+				ResolveRequestOffset = resolveRequestOffset ?? (hoveredOffset => hoveredOffset),
+				ContextVersionProvider = contextVersionProvider,
+				ShowTooltip = showTooltip ?? ((hoverInfo, diagnosticInfo) => ShowStandardToolTip(editor, hoverInfo, diagnosticInfo))
 			});
+	}
+
+	/// <summary>
+	/// Shows the standard presentation of a hover result: the combined, hover or diagnostic tooltip, or none.
+	/// </summary>
+	public static void ShowStandardToolTip(TextEditorBase editor, HoverInformation? hoverInfo, Diagnostic? diagnosticInfo)
+	{
+		ArgumentNullException.ThrowIfNull(editor);
+
+		if (hoverInfo is not null && diagnosticInfo is not null)
+			ShowStandardCombinedToolTip(editor, hoverInfo, diagnosticInfo);
+		else if (hoverInfo is not null)
+			ShowStandardHoverToolTip(editor, hoverInfo);
+		else if (diagnosticInfo is not null)
+			editor.ShowDiagnosticToolTip(diagnosticInfo);
+		else
+			editor.HideToolTip();
 	}
 
 	/// <summary>
 	/// Shows a standard hover tooltip populated from <see cref="TextHoverToolTipContentFactory.CreateHoverContent"/>.
 	/// </summary>
-	public static void ShowStandardHoverToolTip(TextEditorBase editor, TextHoverInfo hoverInfo)
+	public static void ShowStandardHoverToolTip(TextEditorBase editor, HoverInformation hoverInfo)
 	{
 		ArgumentNullException.ThrowIfNull(editor);
 		ArgumentNullException.ThrowIfNull(hoverInfo);
@@ -78,8 +108,8 @@ public static class HoverControllerFactory
 	/// </summary>
 	public static void ShowStandardCombinedToolTip(
 		TextEditorBase editor,
-		TextHoverInfo hoverInfo,
-		TextDiagnostic diagnosticInfo)
+		HoverInformation hoverInfo,
+		Diagnostic diagnosticInfo)
 	{
 		ArgumentNullException.ThrowIfNull(editor);
 		ArgumentNullException.ThrowIfNull(hoverInfo);
@@ -102,9 +132,18 @@ public static class HoverControllerFactory
 	/// <summary>
 	/// Resolves diagnostic tooltip border and background colors for the given severity.
 	/// </summary>
-	public static (SolidColorBrush Border, SolidColorBrush Background) GetDiagnosticColors(TextDiagnosticSeverity severity)
+	public static (SolidColorBrush Border, SolidColorBrush Background) GetDiagnosticColors(DiagnosticSeverity severity)
 	{
 		TextEditorToolTipHelper.GetDiagnosticToolTipColors(severity, out SolidColorBrush border, out SolidColorBrush background);
 		return (border, background);
+	}
+
+	/// <summary>
+	/// Answers a hover request through a callback that takes the hovered offset.
+	/// </summary>
+	private sealed class DelegateHoverProvider(Func<int, CancellationToken, Task<HoverInformation?>> requestHoverAsync) : IHoverProvider
+	{
+		public Task<HoverInformation?> GetHoverAsync(HoverRequest request, CancellationToken cancellationToken = default)
+			=> requestHoverAsync(request.HoveredOffset, cancellationToken);
 	}
 }

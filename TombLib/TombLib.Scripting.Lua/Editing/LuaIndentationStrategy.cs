@@ -19,9 +19,9 @@ internal sealed class LuaIndentationStrategy : IIndentationPolicy
 	private LuaIndentationStrategy() { }
 
 	/// <inheritdoc/>
-	public string GetDesiredIndentation(in IndentationContext context)
+	public string GetDesiredIndentation(in IndentationRequest context)
 	{
-		string indentation = IndentationOperations.GetLeadingWhitespace(context.PreviousLineText);
+		string indentation = LuaIndentationText.GetLeadingWhitespace(context.PreviousLineText);
 
 		if (!context.UseSmartIndent)
 			return indentation;
@@ -62,7 +62,7 @@ internal sealed class LuaIndentationStrategy : IIndentationPolicy
 		return new EnterInsertionResult(
 			splitText,
 			newLineText.Length + nextLineIndentation.Length,
-			IndentationOperations.GetLeadingWhitespaceLength(context.LineTextAfterCaret));
+			LuaIndentationText.GetLeadingWhitespaceLength(context.LineTextAfterCaret));
 	}
 
 	/// <summary>
@@ -72,18 +72,18 @@ internal sealed class LuaIndentationStrategy : IIndentationPolicy
 	/// <returns>The normalized insertion text and caret offset.</returns>
 	public CompletionInsertionResult NormalizeCompletionInsertion(in CompletionInsertionContext context)
 	{
-		if (string.IsNullOrEmpty(context.Text) || !IndentationOperations.ContainsLineBreak(context.Text))
+		if (string.IsNullOrEmpty(context.Text) || !LuaIndentationText.ContainsLineBreak(context.Text))
 			return new CompletionInsertionResult(context.Text, context.CaretOffset);
 
-		IReadOnlyList<IndentationTextLine> lines = IndentationOperations.SplitLines(context.Text);
+		IReadOnlyList<LuaIndentationTextLine> lines = LuaIndentationText.SplitLines(context.Text);
 		var builder = new StringBuilder(context.Text.Length + Math.Max(0, lines.Count - 1) * context.CurrentLineIndentation.Length);
 		int? normalizedCaretOffset = null;
 		int relativeIndentLevel = 0;
 
 		for (int i = 0; i < lines.Count; i++)
 		{
-			IndentationTextLine line = lines[i];
-			int originalLeadingWhitespaceLength = IndentationOperations.GetLeadingWhitespaceLength(line.Content);
+			LuaIndentationTextLine line = lines[i];
+			int originalLeadingWhitespaceLength = LuaIndentationText.GetLeadingWhitespaceLength(line.Content);
 			string trimmedContent = line.Content[originalLeadingWhitespaceLength..];
 			int currentIndentLevel = i == 0
 				? 0

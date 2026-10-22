@@ -68,9 +68,9 @@ public static class LuaThemeRepository
 
 		return new ThemeCatalog<LuaTheme>(
 			themes,
-			new ThemeCatalogOptions<LuaTheme>(
+			ConfigurationDefaults.SelectedThemeName,
+			new ThemeCatalogHooks<LuaTheme>(
 				GetName: static theme => theme.Name,
-				DefaultThemeName: ConfigurationDefaults.SelectedThemeName,
 				GetAliases: static theme => theme.Aliases));
 	}
 }

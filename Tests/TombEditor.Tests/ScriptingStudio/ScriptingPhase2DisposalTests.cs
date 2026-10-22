@@ -5,6 +5,8 @@ using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using Microsoft.Extensions.DependencyInjection;
 using MvvmDialogs;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using TombIDE.ScriptingStudio.Composition;
@@ -106,14 +108,14 @@ public sealed class ScriptingPhase2DisposalTests
 			ITextEditorHost textEditorHost = new Mock<ITextEditorHost>().Object;
 			var trackedDocumentStateService = new LuaTrackedDocumentStateService(
 				textEditorHost,
-				new Mock<ILuaLanguageServerIntelliSenseProvider>().Object);
+				new Mock<ILanguageServerFeatureProvider>().Object);
 			var referenceSearchService = new LuaReferenceSearchService(
 				textEditorHost,
-				new Mock<ILanguageServerReferencesProvider>().Object,
+				new Mock<IReferenceProvider>().Object,
 				@"C:\Scripts");
 			var workspaceCommandService = new TextWorkspaceCommandService(
 				new TextWorkspaceEditApplier(textEditorHost),
-				new Mock<ILanguageServerRenameProvider>().Object);
+				new Mock<IRenameProvider>().Object);
 			builder.WithLuaCapabilities(
 				lifecycleService.Object,
 				intellisenseBridge.Object,

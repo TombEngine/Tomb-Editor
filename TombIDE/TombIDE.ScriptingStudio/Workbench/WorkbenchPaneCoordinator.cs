@@ -1,7 +1,7 @@
 #nullable enable
 
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using System;
 using System.Collections.Generic;
 using TombIDE.ScriptingStudio.Build;
@@ -76,7 +76,7 @@ internal sealed class WorkbenchPaneCoordinator
 	public void ShowLuaDiagnostics(
 		string filePath,
 		TextDocument document,
-		IReadOnlyList<TextDiagnostic> diagnostics)
+		IReadOnlyList<Diagnostic> diagnostics)
 	{
 		ArgumentNullException.ThrowIfNull(filePath);
 		ArgumentNullException.ThrowIfNull(document);

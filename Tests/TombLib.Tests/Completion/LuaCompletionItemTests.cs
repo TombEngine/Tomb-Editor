@@ -1,5 +1,7 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.LanguageServer.Client.Protocol;
 
 namespace TombLib.Tests;
 
@@ -9,36 +11,36 @@ public class LuaCompletionItemTests
 	[TestMethod]
 	public async Task WithRequestContext_PreservesRequestMetadataAcrossResolve()
 	{
-		var item = new TextCompletionItem("spawn")
+		var item = new CompletionItem("spawn")
 		{
 			InsertText = "spawn",
-			ResolveCallback = _ => Task.FromResult(new TextCompletionItem("spawn")
+			ResolveCallback = _ => Task.FromResult(new CompletionItem("spawn")
 			{
 				Detail = "function",
-				InsertTextFormat = TextCompletionInsertTextFormat.Snippet
+				InsertTextFormat = CompletionInsertTextFormat.Snippet
 			}),
-			InsertTextFormat = TextCompletionInsertTextFormat.Snippet
+			InsertTextFormat = CompletionInsertTextFormat.Snippet
 		}
 		.WithRequestContext(4, 7);
 
-		TextCompletionItem resolvedItem = item.WithResolvedContent(await item.ResolveAsync());
+		CompletionItem resolvedItem = item.WithResolvedContent(await item.ResolveAsync());
 
 		Assert.AreEqual(4, resolvedItem.RequestDocumentVersion);
 		Assert.AreEqual(7, resolvedItem.RequestGeneration);
 		Assert.AreEqual("function", resolvedItem.Detail);
-		Assert.AreEqual(TextCompletionInsertTextFormat.Snippet, resolvedItem.InsertTextFormat);
+		Assert.AreEqual(CompletionInsertTextFormat.Snippet, resolvedItem.InsertTextFormat);
 	}
 
 	[TestMethod]
 	public async Task CommitContext_DropsTextEditAndPreservesRequestStamps()
 	{
-		TextCompletionTextEdit textEdit = new(
+		CompletionTextEdit textEdit = new(
 			new TextRange(2, 3));
 
-		var item = new TextCompletionItem("Color")
+		var item = new CompletionItem("Color")
 		{
 			InsertText = "Color",
-			ResolveCallback = _ => Task.FromResult(new TextCompletionItem("Color")
+			ResolveCallback = _ => Task.FromResult(new CompletionItem("Color")
 			{
 				Detail = "enum",
 				TextEdit = textEdit
@@ -52,7 +54,7 @@ public class LuaCompletionItemTests
 		Assert.AreEqual(2, item.RequestGeneration);
 		Assert.IsNull(item.TextEdit);
 
-		TextCompletionItem resolvedItem = await item.ResolveAsync();
+		CompletionItem resolvedItem = await item.ResolveAsync();
 
 		// The raw resolve path returns the callback result as supplied, including its edit payload;
 		// a commit path that must not use resolved edit data re-applies WithoutTextEdit itself.

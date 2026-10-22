@@ -2,7 +2,7 @@
 
 using System;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Documents;
+using Nickelony.IDEKit.AvalonEdit.Text;
 using Nickelony.IDEKit.Core.Navigation;
 using Nickelony.IDEKit.Core.Text;
 
@@ -70,7 +70,7 @@ public static class SearchResultLocationResolver
 
 			return new(
 				SearchResultLocationStatus.MatchLocated,
-				new NavigationLocation(filePath, selectionStart, selectionStart, matchRange.Length, line.LineNumber));
+				new NavigationLocation(filePath, selectionStart, new TextRange(selectionStart, matchRange.Length), line.LineNumber));
 		}
 
 		// An empty match matches at every position, which has no meaningful occurrence index.
@@ -81,12 +81,12 @@ public static class SearchResultLocationResolver
 
 			return new(
 				SearchResultLocationStatus.MatchLocated,
-				new NavigationLocation(filePath, selectionStart, selectionStart, item.MatchSegmentText.Length, line.LineNumber));
+				new NavigationLocation(filePath, selectionStart, new TextRange(selectionStart, item.MatchSegmentText.Length), line.LineNumber));
 		}
 
 		return new(
 			SearchResultLocationStatus.LineStartFallback,
-			new NavigationLocation(filePath, line.Offset, line.Offset, 0, line.LineNumber));
+			new NavigationLocation(filePath, line.Offset, new TextRange(line.Offset, 0), line.LineNumber));
 	}
 
 	/// <summary>

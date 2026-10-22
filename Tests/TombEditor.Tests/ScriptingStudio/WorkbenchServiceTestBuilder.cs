@@ -3,6 +3,9 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.KeyBindings;
 using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using System;
@@ -19,7 +22,6 @@ using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Shell;
-using Nickelony.IDEKit.KeyBindings;
 using TombIDE.ScriptingStudio.TextEditing;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
@@ -46,7 +48,7 @@ internal sealed class WorkbenchServiceTestBuilder : IDisposable
 	private readonly Dictionary<IEditorControl, ScriptingDocumentRegistration> _registrations = [];
 	private readonly Mock<IEditorDocumentController> _documentController = new();
 	private IMessenger _messenger = new WeakReferenceMessenger();
-	private readonly TaskCompletionSource<IReadOnlyList<TextReferenceLocation>> _referenceCompletion =
+	private readonly TaskCompletionSource<IReadOnlyList<ReferenceLocation>> _referenceCompletion =
 		new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private ScriptingDocumentContext _documentContext = ScriptingDocumentContext.Empty;
 	private ScriptingWorkspaceProfile? _profile;
@@ -54,8 +56,8 @@ internal sealed class WorkbenchServiceTestBuilder : IDisposable
 	private Mock<IAvalonDockHost>? _dockHost;
 	private bool _ownsPaneCatalog;
 	private WorkbenchService? _workbench;
-	private Mock<ILanguageServerReferencesProvider> _referencesProvider = new();
-	private Mock<ILanguageServerRenameProvider> _editProvider = new();
+	private Mock<IReferenceProvider> _referencesProvider = new();
+	private Mock<IRenameProvider> _editProvider = new();
 	private Mock<IMessageService> _messageService = new();
 	private Mock<IDialogService> _dialogService = new();
 	private Mock<IGameProject>? _project;
@@ -78,12 +80,10 @@ internal sealed class WorkbenchServiceTestBuilder : IDisposable
 		_luaIntellisenseBridge = new Mock<ILuaIntellisenseBridge>().Object;
 		ConfigureController();
 
+		_referencesProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(new LanguageServerFeatureProviderCapabilities { SupportsReferences = true });
 		_referencesProvider
-			.SetupGet(provider => provider.SupportsReferences)
-			.Returns(true);
-		_referencesProvider
-			.Setup(provider => provider.GetReferencesAsync(It.IsAny<TextReferenceRequest>(), It.IsAny<CancellationToken>()))
-			.Callback<TextReferenceRequest, CancellationToken>((_, cancellationToken) => _referenceCancellationToken = cancellationToken)
+			.Setup(provider => provider.GetReferencesAsync(It.IsAny<ReferenceRequest>(), It.IsAny<CancellationToken>()))
+			.Callback<ReferenceRequest, CancellationToken>((_, cancellationToken) => _referenceCancellationToken = cancellationToken)
 			.Returns(_referenceCompletion.Task);
 	}
 
@@ -91,15 +91,15 @@ internal sealed class WorkbenchServiceTestBuilder : IDisposable
 
 	public IMessenger Messenger => _messenger;
 
-	public Mock<ILanguageServerReferencesProvider> ReferencesProvider => _referencesProvider;
+	public Mock<IReferenceProvider> ReferencesProvider => _referencesProvider;
 
-	public Mock<ILanguageServerRenameProvider> EditProvider => _editProvider;
+	public Mock<IRenameProvider> EditProvider => _editProvider;
 
 	public Mock<IMessageService> MessageService => _messageService;
 
 	public Mock<IDialogService> DialogService => _dialogService;
 
-	public TaskCompletionSource<IReadOnlyList<TextReferenceLocation>> ReferenceCompletion => _referenceCompletion;
+	public TaskCompletionSource<IReadOnlyList<ReferenceLocation>> ReferenceCompletion => _referenceCompletion;
 
 	public CancellationToken? ReferenceCancellationToken => _referenceCancellationToken;
 
@@ -159,14 +159,14 @@ internal sealed class WorkbenchServiceTestBuilder : IDisposable
 		return this;
 	}
 
-	public WorkbenchServiceTestBuilder WithReferenceProvider(Mock<ILanguageServerReferencesProvider> referencesProvider)
+	public WorkbenchServiceTestBuilder WithReferenceProvider(Mock<IReferenceProvider> referencesProvider)
 	{
 		ArgumentNullException.ThrowIfNull(referencesProvider);
 		_referencesProvider = referencesProvider;
 		return this;
 	}
 
-	public WorkbenchServiceTestBuilder WithEditProvider(Mock<ILanguageServerRenameProvider> editProvider)
+	public WorkbenchServiceTestBuilder WithEditProvider(Mock<IRenameProvider> editProvider)
 	{
 		ArgumentNullException.ThrowIfNull(editProvider);
 		_editProvider = editProvider;
@@ -401,7 +401,7 @@ internal sealed class WorkbenchServiceTestBuilder : IDisposable
 
 	private LuaTrackedDocumentStateService CreateLuaTrackedDocumentStateService(ITextEditorHost textEditorHost)
 	{
-		var intellisenseProvider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+		var intellisenseProvider = new Mock<ILanguageServerFeatureProvider>();
 		intellisenseProvider.Setup(provider => provider.GetDiagnostics(It.IsAny<string>())).Returns([]);
 		intellisenseProvider.Setup(provider => provider.GetSemanticTokens(It.IsAny<string>())).Returns([]);
 		return new LuaTrackedDocumentStateService(textEditorHost, intellisenseProvider.Object);

@@ -16,11 +16,13 @@ using TombIDE.Shared.SharedClasses;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Reloading;
+using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombIDE.ScriptingStudio.Workspace;
-using Nickelony.IDEKit.Workspace.Documents.FileSystem;
-using Nickelony.IDEKit.Workspace.Documents.Reloading;
 
 namespace TombIDE.ScriptingStudio.Controls;
 
@@ -29,7 +31,7 @@ internal sealed partial class EditorDocumentController : IEditorDocumentControll
 	private readonly EditorDocumentControllerCore _documentController;
 	private readonly FileReloadCoordinator<DialogResult> _fileReloadCoordinator = new();
 	private readonly IMessageService _messageService;
-	private readonly IWorkspaceDocumentManager? _documentManager;
+	private readonly IWorkspaceViewCoordinator? _documentManager;
 	private readonly IWorkspaceFileSystem? _workspaceFileSystem;
 	private readonly Dictionary<IEditorControl, IWorkspaceDocumentView> _workspaceViews = [];
 	private IEditorControl? _currentEditor;
@@ -41,7 +43,7 @@ internal sealed partial class EditorDocumentController : IEditorDocumentControll
 		Version currentEngineVersion,
 		string scriptRootDirectoryPath,
 		IMessageService? messageService = null,
-		IWorkspaceDocumentManager? documentManager = null,
+		IWorkspaceViewCoordinator? documentManager = null,
 		IWorkspaceFileSystem? workspaceFileSystem = null)
 	{
 		ArgumentNullException.ThrowIfNull(currentEngineVersion);

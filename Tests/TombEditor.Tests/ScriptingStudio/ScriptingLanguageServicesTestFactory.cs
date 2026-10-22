@@ -7,15 +7,15 @@ using TombLib.Scripting.ClassicScript.Navigation;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Signatures;
 using TombLib.Scripting.ClassicScript.Syntaxes;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Hover;
 using TombLib.Scripting.GameFlowScript.Navigation;
 using TombLib.Scripting.GameFlowScript.Services;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using Nickelony.IDEKit.IntelliSense.Signatures;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Hover;
@@ -51,9 +51,9 @@ internal static class ScriptingLanguageServicesTestFactory
         var commandService = new Mock<IClassicScriptCommandService>().Object;
 
         return new ClassicScriptLanguageServices(
-            new Mock<ITextDefinitionProvider>().Object,
-            new Mock<ITextHoverProvider>().Object,
-            new Mock<ITextSignatureHelpProvider>().Object,
+            new Mock<IDefinitionProvider>().Object,
+            new Mock<IHoverProvider>().Object,
+            new Mock<ISignatureHelpProvider>().Object,
             new ErrorDetector(
                 lineService,
                 commandService,
@@ -78,8 +78,8 @@ internal static class ScriptingLanguageServicesTestFactory
 
     public static GameFlowLanguageServices CreateGameFlowScriptStub()
         => new(
-            new Mock<ITextDefinitionProvider>().Object,
-            new Mock<ITextHoverProvider>().Object,
+            new Mock<IDefinitionProvider>().Object,
+            new Mock<IHoverProvider>().Object,
             new GameFlowCompletionProvider(),
             new Mock<IGameFlowScriptLineService>().Object,
             new Mock<IGameFlowScriptDocumentService>().Object);
@@ -108,8 +108,8 @@ internal static class ScriptingLanguageServicesTestFactory
             new Mock<ITRXGameFlowSchemaService>().Object,
             lineService,
             documentService,
-            new Mock<ITextDefinitionProvider>().Object,
-            new Mock<ITextCompletionProvider>().Object,
-            new Mock<ITextHoverProvider>().Object);
+            new Mock<IDefinitionProvider>().Object,
+            new Mock<ICompletionProvider>().Object,
+            new Mock<IHoverProvider>().Object);
     }
 }

@@ -9,7 +9,7 @@ namespace TombLib.Scripting.ClassicScript.Cleaning;
 /// <summary>
 /// Formats ClassicScript document content by normalizing spacing around tokens.
 /// </summary>
-public sealed class ClassicScriptDocumentFormatter : ITextDocumentFormatter
+public sealed class ClassicScriptDocumentFormatter : IDocumentFormatter
 {
 	/// <summary>
 	/// Gets or sets whether a space is inserted before the equals sign.

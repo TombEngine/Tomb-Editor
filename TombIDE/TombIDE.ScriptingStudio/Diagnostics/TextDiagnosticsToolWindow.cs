@@ -1,7 +1,7 @@
 #nullable enable
 
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -34,6 +34,6 @@ public sealed class TextDiagnosticsToolWindow : StudioDockPane
 	public void ShowPending()
 		=> _viewModel.ShowPending();
 
-	public void ShowDiagnostics(string filePath, TextDocument document, IReadOnlyList<TextDiagnostic> diagnostics)
+	public void ShowDiagnostics(string filePath, TextDocument document, IReadOnlyList<Diagnostic> diagnostics)
 		=> _viewModel.ShowDiagnostics(filePath, document, diagnostics);
 }

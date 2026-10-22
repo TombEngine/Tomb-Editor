@@ -1,6 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.IntelliSense.Completion;
-using Nickelony.IDEKit.IntelliSense.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Scripting.UI.Completion;
@@ -48,18 +49,18 @@ public class TRXIncompleteJson5ResilienceTests
 			for (int offset = 0; offset <= fragment.Length; offset++)
 			{
 				var document = new TextDocument(fragment);
-				TextCompletionSessionDecision firstCtrlSpace = coordinator.GetCtrlSpaceDecision(document, offset, false);
-				TextCompletionSessionDecision secondCtrlSpace = coordinator.GetCtrlSpaceDecision(document, offset, false);
+				CompletionSessionDirective firstCtrlSpace = coordinator.GetCtrlSpaceDirectiveAsync("test", document, offset, false).GetAwaiter().GetResult();
+				CompletionSessionDirective secondCtrlSpace = coordinator.GetCtrlSpaceDirectiveAsync("test", document, offset, false).GetAwaiter().GetResult();
 				AssertStable(firstCtrlSpace, secondCtrlSpace, fragment, offset, "Ctrl+Space");
 				AssertValidRange(firstCtrlSpace, fragment, offset, "Ctrl+Space");
 
-				TextCompletionSessionDecision firstQuoteTrigger = coordinator.GetTextEnteredDecision(document, offset, "\"", false);
-				TextCompletionSessionDecision secondQuoteTrigger = coordinator.GetTextEnteredDecision(document, offset, "\"", false);
+				CompletionSessionDirective firstQuoteTrigger = coordinator.GetTextEnteredDirectiveAsync("test", document, offset, "\"", false).GetAwaiter().GetResult();
+				CompletionSessionDirective secondQuoteTrigger = coordinator.GetTextEnteredDirectiveAsync("test", document, offset, "\"", false).GetAwaiter().GetResult();
 				AssertStable(firstQuoteTrigger, secondQuoteTrigger, fragment, offset, "quote trigger");
 				AssertValidRange(firstQuoteTrigger, fragment, offset, "quote trigger");
 
-				TextHoverInfo? firstHover = hoverService.GetHoverInfo(new TextHoverRequest(fragment, offset));
-				TextHoverInfo? secondHover = hoverService.GetHoverInfo(new TextHoverRequest(fragment, offset));
+				HoverInformation? firstHover = hoverService.GetHoverInfo(new HoverRequest("test", fragment, offset));
+				HoverInformation? secondHover = hoverService.GetHoverInfo(new HoverRequest("test", fragment, offset));
 				Assert.AreEqual(firstHover?.SymbolName, secondHover?.SymbolName, Describe(fragment, offset));
 				Assert.AreEqual(firstHover?.Content, secondHover?.Content, Describe(fragment, offset));
 				Assert.AreEqual(fragment, document.Text, Describe(fragment, offset));
@@ -80,34 +81,34 @@ public class TRXIncompleteJson5ResilienceTests
 		var hoverService = new TRXGameFlowHoverService(schemaService);
 		const string completionFragment = "{\"tit";
 
-		TextCompletionSessionDecision decision = coordinator.GetCtrlSpaceDecision(
+		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync("test", 
 			new TextDocument(completionFragment),
 			completionFragment.Length,
-			false);
+			false).GetAwaiter().GetResult();
 
 		Assert.IsNotNull(decision.Items);
 		Assert.IsTrue(decision.Items.Any(item => item.InsertText == "\"title\": "));
-		Assert.AreEqual(1, decision.StartOffset);
-		Assert.AreEqual(completionFragment.Length, decision.EndOffset);
+		Assert.AreEqual(1, decision.ReplacementRange?.Offset);
+		Assert.AreEqual(completionFragment.Length, decision.ReplacementRange?.EndOffset);
 
-		TextHoverInfo? hover = hoverService.GetHoverInfo(new TextHoverRequest("{\"title\": ", 3));
+		HoverInformation? hover = hoverService.GetHoverInfo(new HoverRequest("test", "{\"title\": ", 3));
 
 		Assert.IsNotNull(hover);
 		Assert.AreEqual("title", hover.SymbolName);
-		StringAssert.Contains(hover.Content, "Display title.");
+		StringAssert.Contains(hover.Content.Value, "Display title.");
 	}
 
 	private static void AssertStable(
-		TextCompletionSessionDecision first,
-		TextCompletionSessionDecision second,
+		CompletionSessionDirective first,
+		CompletionSessionDirective second,
 		string fragment,
 		int offset,
 		string operation)
 	{
 		string message = $"{operation} changed at offset {offset} in '{fragment}'.";
 		Assert.AreEqual(first.ShouldClose, second.ShouldClose, message);
-		Assert.AreEqual(first.StartOffset, second.StartOffset, message);
-		Assert.AreEqual(first.EndOffset, second.EndOffset, message);
+		Assert.AreEqual(first.ReplacementRange?.Offset, second.ReplacementRange?.Offset, message);
+		Assert.AreEqual(first.ReplacementRange?.EndOffset, second.ReplacementRange?.EndOffset, message);
 
 		string[] firstItems = first.Items?.Select(item => item.InsertText).ToArray() ?? [];
 		string[] secondItems = second.Items?.Select(item => item.InsertText).ToArray() ?? [];
@@ -115,12 +116,12 @@ public class TRXIncompleteJson5ResilienceTests
 	}
 
 	private static void AssertValidRange(
-		TextCompletionSessionDecision decision,
+		CompletionSessionDirective decision,
 		string fragment,
 		int offset,
 		string operation)
 	{
-		if (decision.StartOffset is not int startOffset || decision.EndOffset is not int endOffset)
+		if (decision.ReplacementRange?.Offset is not int startOffset || decision.ReplacementRange?.EndOffset is not int endOffset)
 			return;
 
 		Assert.IsTrue(startOffset >= 0, Describe(fragment, offset, operation));

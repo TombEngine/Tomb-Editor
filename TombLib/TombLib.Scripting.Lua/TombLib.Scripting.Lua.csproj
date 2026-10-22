@@ -19,7 +19,8 @@
     <PackageReference Include="Nickelony.LanguageServer.Lua" Version="$(NickelonyLanguageServerVersion)" />
     <PackageReference Include="Nickelony.IDEKit.AvalonEdit" Version="$(NickelonyIDEKitAvalonEditVersion)" />
     <PackageReference Include="Nickelony.IDEKit.Core" Version="$(NickelonyIDEKitCoreVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.IntelliSense" Version="$(NickelonyIDEKitIntelliSenseVersion)" />
+    <PackageReference Include="Nickelony.IDEKit.LanguageFeatures" Version="$(NickelonyIDEKitLanguageFeaturesVersion)" />
+    <PackageReference Include="Nickelony.IDEKit.LanguageFeatures.Controllers" Version="$(NickelonyIDEKitLanguageFeaturesControllersVersion)" />
     <ProjectReference Include="..\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" />
     <ProjectReference Include="..\TombLib.WPF\TombLib.WPF.csproj" />
   </ItemGroup>

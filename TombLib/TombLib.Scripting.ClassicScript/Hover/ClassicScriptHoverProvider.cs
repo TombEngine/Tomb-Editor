@@ -1,7 +1,9 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using System;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Types;
@@ -11,7 +13,7 @@ namespace TombLib.Scripting.ClassicScript.Hover;
 /// <summary>
 /// Resolves hover information for ClassicScript words.
 /// </summary>
-public sealed class ClassicScriptHoverProvider : ITextHoverProvider
+public sealed class ClassicScriptHoverProvider : IHoverProvider
 {
 	private readonly IClassicScriptLineService _lineService;
 	private readonly IClassicScriptCommandService _commandService;
@@ -33,12 +35,19 @@ public sealed class ClassicScriptHoverProvider : ITextHoverProvider
 		_mnemonicCatalogService = mnemonicCatalogService;
 	}
 
+	/// <inheritdoc/>
+	public Task<HoverInformation?> GetHoverAsync(HoverRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetHoverInfo(request));
+	}
+
 	/// <summary>
 	/// Gets the hover information for the given request.
 	/// </summary>
 	/// <param name="request">The hover request.</param>
 	/// <returns>The hover information, or <c>null</c> when the hovered word is not a known symbol.</returns>
-	public TextHoverInfo? GetHoverInfo(TextHoverRequest request)
+	public HoverInformation? GetHoverInfo(HoverRequest request)
 	{
 		var source = new StringTextSnapshot(request.DocumentText);
 
@@ -68,29 +77,29 @@ public sealed class ClassicScriptHoverProvider : ITextHoverProvider
 		return hoveredWord.Length > 0 && type != WordType.Unknown;
 	}
 
-	private TextHoverInfo? CreateHoverInfo(ITextSnapshot source, int hoveredOffset, string hoveredWord, WordType type)
+	private HoverInformation? CreateHoverInfo(ITextSnapshot source, int hoveredOffset, string hoveredWord, WordType type)
 	{
 		if (type is WordType.MnemonicConstant or WordType.Hexadecimal or WordType.Decimal)
 			return CreateConstantHoverInfo(source, hoveredOffset, hoveredWord, type);
 
-		return new TextHoverInfo($"For more information about the \"{hoveredWord}\" {type}, Press F12.")
+		return new HoverInformation($"For more information about the \"{hoveredWord}\" {type}, Press F12.")
 		{
 			SymbolName = hoveredWord,
 			DefinitionDiscriminator = GetDefinitionDiscriminator(type)
 		};
 	}
 
-	private static TextDefinitionDiscriminator? GetDefinitionDiscriminator(WordType type)
+	private static DefinitionDiscriminator? GetDefinitionDiscriminator(WordType type)
 		=> type == WordType.Header ? new ClassicScriptObjectDiscriminator(ObjectType.Section) : null;
 
-	private TextHoverInfo? CreateConstantHoverInfo(ITextSnapshot source, int hoveredOffset, string hoveredWord, WordType type)
+	private HoverInformation? CreateConstantHoverInfo(ITextSnapshot source, int hoveredOffset, string hoveredWord, WordType type)
 	{
 		string? currentFlagPrefix = _commandService.GetFlagPrefixOfCurrentArgument(source, hoveredOffset);
 
 		if (currentFlagPrefix is null)
 		{
 			return type == WordType.MnemonicConstant
-				? new TextHoverInfo($"For more information about the \"{hoveredWord}\" Constant, Press F12.") { SymbolName = hoveredWord }
+				? new HoverInformation($"For more information about the \"{hoveredWord}\" Constant, Press F12.") { SymbolName = hoveredWord }
 				: null;
 		}
 
@@ -99,7 +108,7 @@ public sealed class ClassicScriptHoverProvider : ITextHoverProvider
 
 		string content = $"{flagName}\n{hexValue}\n{decimalValue}\n\nFor more information about the \"{flagName}\" Constant, Press F12.";
 
-		return new TextHoverInfo(content) { SymbolName = hoveredWord };
+		return new HoverInformation(content) { SymbolName = hoveredWord };
 	}
 
 	private bool TryGetMnemonicInfo(string hoveredWord, WordType type, string currentFlagPrefix, out string flagName, out string hexValue, out string decimalValue)

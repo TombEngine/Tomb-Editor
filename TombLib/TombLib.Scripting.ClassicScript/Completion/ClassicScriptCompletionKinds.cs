@@ -1,20 +1,20 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 
 namespace TombLib.Scripting.ClassicScript.Completion;
 
 /// <summary>
 /// Defines the ClassicScript-specific completion kinds layered on top of the shared
-/// <see cref="TextCompletionItemKind"/> well-known set.
+/// <see cref="CompletionItemKind"/> well-known set.
 /// </summary>
 internal static class ClassicScriptCompletionKinds
 {
 	/// <summary>
 	/// Identifies a legacy (TR4/TRNG) command completion item.
 	/// </summary>
-	public static readonly TextCompletionItemKind OldCommand = TextCompletionItemKind.CreateCustom("OldCommand");
+	public static readonly CompletionItemKind OldCommand = CompletionItemKind.CreateCustom("OldCommand");
 
 	/// <summary>
 	/// Identifies a new-style (TRNG) command completion item.
 	/// </summary>
-	public static readonly TextCompletionItemKind NewCommand = TextCompletionItemKind.CreateCustom("NewCommand");
+	public static readonly CompletionItemKind NewCommand = CompletionItemKind.CreateCustom("NewCommand");
 }

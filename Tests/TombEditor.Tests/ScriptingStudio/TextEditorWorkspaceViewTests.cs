@@ -2,12 +2,13 @@
 
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.AvalonEdit.Editing;
+using Nickelony.IDEKit.Core.Editing;
 using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
 using Nickelony.IDEKit.Workspace.Views;
 using TombIDE.ScriptingStudio.TextEditing;
 using TombLib.Scripting.UI.Bases;
-using Nickelony.IDEKit.Core.Editing;
 
 namespace TombEditor.Tests.ScriptingStudio;
 
@@ -18,7 +19,7 @@ public sealed class TextEditorWorkspaceViewTests
 	private static readonly TextFileFormat FileFormat = new(
 		TextEncodingKind.Utf8,
 		false,
-		TextNewlineStyle.Lf);
+		LineTerminatorStyle.Lf);
 
 	[TestMethod]
 	public void AttachRefreshAndAcknowledge_SuppressPublicationAndMaintainState()
@@ -62,9 +63,9 @@ public sealed class TextEditorWorkspaceViewTests
 					"acknowledged",
 					version: 6,
 					documentKey: refreshed.DocumentKey));
-			WorkspaceDocumentViewRefreshResult acknowledgedResult = view.AcknowledgeApply(acknowledgement);
+			WorkspaceDocumentViewApplyResult acknowledgedResult = view.AcknowledgeApply(acknowledgement);
 
-			Assert.AreEqual(WorkspaceDocumentViewRefreshOutcome.Refreshed, acknowledgedResult.Outcome);
+			Assert.AreEqual(WorkspaceDocumentViewApplyOutcome.Applied, acknowledgedResult.Outcome);
 			Assert.AreEqual("acknowledged", editor.Text);
 			Assert.AreEqual(0, requests.Count);
 
@@ -104,7 +105,7 @@ public sealed class TextEditorWorkspaceViewTests
 			view.ApplyRequested += (_, args) => requests.Add(args.Request);
 
 			view.Open(CreateSnapshot("script.txt", "initial", version: 4));
-			view.Apply(new PreparedTextEdits([new TextEditOperation(0, "initial".Length, "changed", 0)]));
+			view.Apply(TextEditKernel.Prepare([new TextEditOperation(TextRange.FromBounds(0, "initial".Length), "changed", 0)]).Edits);
 
 			Assert.AreEqual("changed", view.Text);
 			Assert.AreEqual(1, requests.Count);
@@ -137,9 +138,9 @@ public sealed class TextEditorWorkspaceViewTests
 				WorkspaceDocumentMutationOutcome.StaleDocument,
 				new WorkspaceDocumentRequestIdentity(initial.DocumentKey, initial.DocumentId, initial.Version),
 				CreateSnapshot("script.txt", "canonical", version: 5, documentKey: initial.DocumentKey));
-			WorkspaceDocumentViewRefreshResult result = view.AcknowledgeApply(stale);
+			WorkspaceDocumentViewApplyResult result = view.AcknowledgeApply(stale);
 
-			Assert.AreEqual(WorkspaceDocumentViewRefreshOutcome.MarkedStale, result.Outcome);
+			Assert.AreEqual(WorkspaceDocumentViewApplyOutcome.Failed, result.Outcome);
 			Assert.AreEqual("local", editor.Text);
 			Assert.IsTrue(view.HasPendingEdits);
 			Assert.IsTrue(view.HasConflict);
@@ -161,7 +162,7 @@ public sealed class TextEditorWorkspaceViewTests
 
 			var secondView = new TextEditorWorkspaceView(editor, host);
 			secondView.Open(CreateSnapshot("script.txt", "initial", version: 4));
-			var otherTarget = new AvalonEditTextEditTarget(editor);
+			var otherTarget = new TextEditorEditTarget(editor);
 			host.ActiveEditTarget = otherTarget;
 
 			secondView.Close();

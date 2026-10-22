@@ -1,13 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using ICSharpCode.AvalonEdit.Document;
+using Nickelony.IDEKit.AvalonEdit.Text;
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Data;
-using Nickelony.IDEKit.AvalonEdit.Documents;
 using TombLib.Scripting.UI.Presentation;
 
 namespace TombLib.Scripting.UI.Presentation;
@@ -115,7 +115,7 @@ public sealed partial class TextDiagnosticsViewModel : ObservableObject
 	/// <param name="filePath">The path of the document.</param>
 	/// <param name="document">The document the diagnostics belong to.</param>
 	/// <param name="diagnostics">The diagnostics to show.</param>
-	public void ShowDiagnostics(string filePath, TextDocument document, IReadOnlyList<TextDiagnostic> diagnostics)
+	public void ShowDiagnostics(string filePath, TextDocument document, IReadOnlyList<Diagnostic> diagnostics)
 	{
 		ArgumentNullException.ThrowIfNull(document);
 		ArgumentNullException.ThrowIfNull(diagnostics);
@@ -156,17 +156,17 @@ public sealed partial class TextDiagnosticsViewModel : ObservableObject
 
 		return diagnostic.Severity switch
 		{
-			TextDiagnosticSeverity.Error => ShowErrors,
-			TextDiagnosticSeverity.Warning => ShowWarnings,
+			DiagnosticSeverity.Error => ShowErrors,
+			DiagnosticSeverity.Warning => ShowWarnings,
 			_ => ShowMessages
 		};
 	}
 
-	private static TextDiagnosticListItem CreateItem(string filePath, TextDocument document, TextDiagnostic diagnostic)
+	private static TextDiagnosticListItem CreateItem(string filePath, TextDocument document, Diagnostic diagnostic)
 	{
 		int documentLength = document.TextLength;
-		int startOffset = document.ClampOffset(diagnostic.StartOffset);
-		int endOffset = Math.Max(startOffset, Math.Min(diagnostic.EndOffset, documentLength));
+		int startOffset = document.ClampOffset(diagnostic.Range.Offset);
+		int endOffset = Math.Max(startOffset, Math.Min(diagnostic.Range.EndOffset, documentLength));
 
 		DocumentLine line = document.GetLineByOffset(startOffset);
 		int lineNumber = line.LineNumber;

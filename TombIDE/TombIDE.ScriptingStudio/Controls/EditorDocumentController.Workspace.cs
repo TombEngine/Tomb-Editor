@@ -17,10 +17,13 @@ using TombIDE.Shared;
 using TombIDE.Shared.SharedClasses;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
+using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.Workspace;
 using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Documents.FileSystem;
-using Nickelony.IDEKit.Workspace.Documents.Reloading;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Reloading;
+using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
 
 namespace TombIDE.ScriptingStudio.Controls;
 
@@ -112,16 +115,16 @@ internal sealed partial class EditorDocumentController
 			if (snapshot.IsDirty)
 				continue;
 
-			WorkspaceDocumentManagerMutationResult replacement = _documentManager
+			WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult> replacement = _documentManager
 				.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
 					new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 					backupFileContent,
 					snapshot.FileFormat))
 				.GetAwaiter()
 				.GetResult();
-			if (replacement.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange))
+			if (replacement.StoreResult.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange))
 				System.Diagnostics.Debug.WriteLine(
-					$"Unable to restore backup for '{originalFilePath}': {replacement.Outcome}.");
+					$"Unable to restore backup for '{originalFilePath}': {replacement.StoreResult.Outcome}.");
 		}
 	}
 
@@ -151,7 +154,7 @@ internal sealed partial class EditorDocumentController
 		var request = new WorkspaceDocumentReloadRequest(
 			new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version));
 
-		WorkspaceDocumentManagerReloadResult reload = _documentManager!
+		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentReloadResult> reload = _documentManager!
 			.ReloadAsync(request)
 			.GetAwaiter()
 			.GetResult();
@@ -162,7 +165,7 @@ internal sealed partial class EditorDocumentController
 		return reload.StoreResult ?? new WorkspaceDocumentReloadResult(
 			WorkspaceDocumentReloadOutcome.OperationInProgress,
 			request.Identity,
-			reload.Snapshot);
+			reload.StoreResult?.Snapshot);
 	}
 
 	private WorkspaceDocumentConflictResolutionResult? ResolveWorkspaceConflict(
@@ -173,15 +176,15 @@ internal sealed partial class EditorDocumentController
 			|| reloadResult.Snapshot is not WorkspaceDocumentSnapshot snapshot)
 			return null;
 
-		WorkspaceDocumentConflictResolutionChoice resolutionChoice;
+		WorkspaceDocumentConflictResolutionMode resolutionChoice;
 		if (choice == DialogResult.Yes)
-			resolutionChoice = WorkspaceDocumentConflictResolutionChoice.UseDisk;
+			resolutionChoice = WorkspaceDocumentConflictResolutionMode.ResolveWithDisk;
 		else if (choice == DialogResult.No)
-			resolutionChoice = WorkspaceDocumentConflictResolutionChoice.UseLogical;
+			resolutionChoice = WorkspaceDocumentConflictResolutionMode.ResolveWithLogical;
 		else
 			return null;
 
-		if (resolutionChoice == WorkspaceDocumentConflictResolutionChoice.UseDisk)
+		if (resolutionChoice == WorkspaceDocumentConflictResolutionMode.ResolveWithDisk)
 		{
 			List<string> unsynchronizedViewIds = [];
 			foreach (IWorkspaceDocumentView view in _workspaceViews.Values
@@ -206,7 +209,7 @@ internal sealed partial class EditorDocumentController
 				return null;
 		}
 
-		WorkspaceDocumentManagerConflictResolutionResult resolved = _documentManager
+		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult> resolved = _documentManager
 			.ResolveExternalConflictAsync(new WorkspaceDocumentConflictResolutionRequest(
 				new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 				reloadResult.ObservedOnDiskStamp ?? snapshot.OnDiskStamp,
@@ -218,7 +221,7 @@ internal sealed partial class EditorDocumentController
 			// stayed unsynchronized is reported as a failed resolution - the coordinator re-reports the
 			// original conflict - while the manager still tracks the unsynchronized view and blocks
 			// later disk operations for it.
-			if (resolved.Views.Outcome == WorkspaceDocumentViewSynchronizationOutcome.Unsynchronized)
+			if (resolved.ViewSynchronization.Outcome == WorkspaceDocumentViewSynchronizationOutcome.Unsynchronized)
 				return null;
 
 			return resolved.StoreResult;
@@ -230,7 +233,7 @@ internal sealed partial class EditorDocumentController
 		if (_documentManager is null)
 			return false;
 
-		WorkspaceDocumentManagerOpenResult result = _documentManager
+		WorkspaceViewCoordinatorOpenResult result = _documentManager
 				.OpenAsync(filePath, DefaultWorkspaceOpenOptions)
 				.GetAwaiter()
 				.GetResult();
@@ -273,12 +276,12 @@ internal sealed partial class EditorDocumentController
 
 		using IDisposable processingScope = editor.BeginProcessingScope(options.ProcessingMode);
 
-		WorkspaceDocumentManagerOpenResult result = _documentManager
+		WorkspaceViewCoordinatorOpenResult result = _documentManager
 			.OpenWithViewAsync(filePath, DefaultWorkspaceOpenOptions, view)
 			.GetAwaiter()
 			.GetResult();
 
-		if (result.Outcome != WorkspaceDocumentManagerOpenOutcome.Opened)
+		if (result.Outcome != WorkspaceViewCoordinatorOpenOutcome.Opened)
 		{
 			view.Close();
 			editor.Dispose();
@@ -291,7 +294,7 @@ internal sealed partial class EditorDocumentController
 
 	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
 		TextEncodingKind.Utf8,
-		new TextFileFormat(TextEncodingKind.Utf8, false, TextNewlineStyle.Lf));
+		new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
 
 	private void Editor_ContentChangedWorkerRunCompleted(object? sender, EventArgs e)
 	{

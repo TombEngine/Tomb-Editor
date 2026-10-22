@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System.Windows.Media;
 using TombLib.Scripting.Lua.Completion;
 using TombLib.Scripting.Lua.Resources;
@@ -31,7 +31,7 @@ public class LuaCompletionIconFactoryTests
 
 			foreach (string identifier in kindIdentifiers)
 			{
-				ImageSource icon = LuaCompletionIconFactory.GetIcon(TextCompletionItemKind.FromIdentifier(identifier), brushSet);
+				ImageSource icon = LuaCompletionIconFactory.GetIcon(CompletionItemKind.FromIdentifier(identifier), brushSet);
 
 				Assert.IsNotNull(icon, $"Kind '{identifier}' must produce an icon.");
 				Assert.IsTrue(icon.IsFrozen, $"Kind '{identifier}' must produce a frozen icon.");
@@ -46,8 +46,8 @@ public class LuaCompletionIconFactoryTests
 		{
 			LuaThemeBrushSet brushSet = CreateBrushSet("IconCacheTestThemeA");
 
-			ImageSource first = LuaCompletionIconFactory.GetIcon(TextCompletionItemKind.Method, brushSet);
-			ImageSource second = LuaCompletionIconFactory.GetIcon(TextCompletionItemKind.Method, brushSet);
+			ImageSource first = LuaCompletionIconFactory.GetIcon(CompletionItemKind.Method, brushSet);
+			ImageSource second = LuaCompletionIconFactory.GetIcon(CompletionItemKind.Method, brushSet);
 
 			Assert.AreSame(first, second);
 		});
@@ -60,8 +60,8 @@ public class LuaCompletionIconFactoryTests
 		{
 			LuaThemeBrushSet brushSet = CreateBrushSet("IconCacheTestThemeA");
 
-			ImageSource methodIcon = LuaCompletionIconFactory.GetIcon(TextCompletionItemKind.Method, brushSet);
-			ImageSource keywordIcon = LuaCompletionIconFactory.GetIcon(TextCompletionItemKind.Keyword, brushSet);
+			ImageSource methodIcon = LuaCompletionIconFactory.GetIcon(CompletionItemKind.Method, brushSet);
+			ImageSource keywordIcon = LuaCompletionIconFactory.GetIcon(CompletionItemKind.Keyword, brushSet);
 
 			Assert.AreNotSame(methodIcon, keywordIcon);
 		});
@@ -75,8 +75,8 @@ public class LuaCompletionIconFactoryTests
 			LuaThemeBrushSet themeA = CreateBrushSet("IconCacheTestThemeA");
 			LuaThemeBrushSet themeB = CreateBrushSet("IconCacheTestThemeB");
 
-			ImageSource first = LuaCompletionIconFactory.GetIcon(TextCompletionItemKind.Method, themeA);
-			ImageSource second = LuaCompletionIconFactory.GetIcon(TextCompletionItemKind.Method, themeB);
+			ImageSource first = LuaCompletionIconFactory.GetIcon(CompletionItemKind.Method, themeA);
+			ImageSource second = LuaCompletionIconFactory.GetIcon(CompletionItemKind.Method, themeB);
 
 			Assert.AreNotSame(first, second);
 		});

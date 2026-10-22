@@ -13,7 +13,10 @@ using TombIDE.ScriptingStudio.Shell;
 using TombIDE.Shared.SharedClasses;
 using TombLib.Forms.ViewModels;
 using TombLib.Forms.Views;
+using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
 
 namespace TombIDE.ScriptingStudio.FileExplorer;
 
@@ -57,35 +60,35 @@ public sealed partial class FileExplorerViewModel
 
 				if (_documentManager is not null)
 				{
-					WorkspaceDocumentManagerOpenResult openResult = _documentManager
+					WorkspaceViewCoordinatorOpenResult openResult = _documentManager
 						.OpenAsync(filePath, GetWorkspaceOpenOptions())
 						.GetAwaiter()
 						.GetResult();
 					if (openResult.Snapshot is not WorkspaceDocumentSnapshot snapshot)
 						throw new IOException(openResult.Failure?.Message ?? "The file could not be opened.");
 
-					WorkspaceDocumentManagerMutationResult replacement = _documentManager
+					WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult> replacement = _documentManager
 						.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
 							new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 							content,
 							new TextFileFormat(
 								TextEncodingKind.Utf8,
 								false,
-								TextNewlineStyle.Lf)))
+								LineTerminatorStyle.Lf)))
 						.GetAwaiter()
 						.GetResult();
-					if (replacement.Snapshot is not WorkspaceDocumentSnapshot replacementSnapshot)
+					if (replacement.StoreResult.Snapshot is not WorkspaceDocumentSnapshot replacementSnapshot)
 						throw new IOException("The file content could not be prepared.");
 
-					WorkspaceDocumentManagerCommitResult commit = _documentManager
+					WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> commit = _documentManager
 						.CommitAsync(
 							new WorkspaceDocumentCommitRequest(
 								new(replacementSnapshot.DocumentKey, replacementSnapshot.DocumentId, replacementSnapshot.Version),
 								replacementSnapshot.OnDiskStamp))
 						.GetAwaiter()
 						.GetResult();
-					if (commit.Outcome != WorkspaceDocumentCommitOutcome.Committed
-						|| commit.Views.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
+					if (commit.StoreResult?.Outcome != WorkspaceDocumentCommitOutcome.Committed
+						|| commit.ViewSynchronization.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
 						throw new IOException(commit.StoreResult?.Failure?.Message ?? "The file could not be saved.");
 				}
 				else
@@ -178,13 +181,13 @@ public sealed partial class FileExplorerViewModel
 				if (!PrepareRetainedDocumentsForDelete(_documentManager.Documents.GetSnapshotsUnderDirectory(SelectedItem.FullPath)))
 					return;
 
-				WorkspaceDocumentManagerDirectoryDeleteResult result = _documentManager
+				WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryDeleteResult> result = _documentManager
 					.DeleteDirectoryAsync(new WorkspaceDocumentDirectoryDeleteRequest(
 						SelectedItem.FullPath))
 					.GetAwaiter()
 					.GetResult();
-				if (result.Outcome != WorkspaceDocumentDirectoryDeleteOutcome.Deleted
-					|| result.Views.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
+				if (result.StoreResult?.Outcome != WorkspaceDocumentDirectoryDeleteOutcome.Deleted
+					|| result.ViewSynchronization.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
 					throw new IOException(result.StoreResult?.Failure?.Message ?? "The folder could not be deleted.");
 			}
 			else if (SelectedItem.IsDirectory)
@@ -197,15 +200,15 @@ public sealed partial class FileExplorerViewModel
 
 				snapshot = OpenWorkspaceSnapshot(SelectedItem.FullPath);
 
-				WorkspaceDocumentManagerDeleteResult result = _documentManager
+				WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentDeleteResult> result = _documentManager
 					.DeleteAsync(
 						new WorkspaceDocumentDeleteRequest(
 							new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 							snapshot.OnDiskStamp))
 					.GetAwaiter()
 					.GetResult();
-				if (result.Outcome != WorkspaceDocumentDeleteOutcome.Deleted
-					|| result.Views.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
+				if (result.StoreResult?.Outcome != WorkspaceDocumentDeleteOutcome.Deleted
+					|| result.ViewSynchronization.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
 					throw new IOException(result.StoreResult?.Failure?.Message ?? "The file could not be deleted.");
 			}
 			else
@@ -290,12 +293,12 @@ public sealed partial class FileExplorerViewModel
 			{
 				if (SelectedItem.IsDirectory && _documentManager is not null)
 				{
-					WorkspaceDocumentManagerDirectoryRenameResult result = _documentManager
+					WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryRenameResult> result = _documentManager
 						.RenameDirectoryAsync(new WorkspaceDocumentDirectoryRenameRequest(SelectedItem.FullPath, newPath))
 						.GetAwaiter()
 						.GetResult();
-					if (result.Outcome != WorkspaceDocumentDirectoryRenameOutcome.Renamed
-						|| result.Views.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
+					if (result.StoreResult?.Outcome != WorkspaceDocumentDirectoryRenameOutcome.Renamed
+						|| result.ViewSynchronization.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
 						throw new IOException(result.StoreResult?.Failure?.Message ?? "The folder could not be renamed.");
 				}
 				else if (SelectedItem.IsDirectory)
@@ -303,7 +306,7 @@ public sealed partial class FileExplorerViewModel
 				else if (_documentManager is not null)
 				{
 					WorkspaceDocumentSnapshot snapshot = OpenWorkspaceSnapshot(SelectedItem.FullPath);
-					WorkspaceDocumentManagerRenameResult result = _documentManager
+					WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentRenameResult> result = _documentManager
 						.RenameAsync(
 							new WorkspaceDocumentRenameRequest(
 								new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
@@ -311,8 +314,8 @@ public sealed partial class FileExplorerViewModel
 								newPath))
 						.GetAwaiter()
 						.GetResult();
-					if (result.Outcome != WorkspaceDocumentRenameOutcome.Renamed
-						|| result.Views.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
+					if (result.StoreResult?.Outcome != WorkspaceDocumentRenameOutcome.Renamed
+						|| result.ViewSynchronization.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
 						throw new IOException(result.StoreResult?.Failure?.Message ?? "The file could not be renamed.");
 				}
 				else
@@ -346,7 +349,7 @@ public sealed partial class FileExplorerViewModel
 
 	private WorkspaceDocumentSnapshot OpenWorkspaceSnapshot(string path)
 	{
-			WorkspaceDocumentManagerOpenResult openResult = _documentManager!
+			WorkspaceViewCoordinatorOpenResult openResult = _documentManager!
 			.OpenAsync(path, GetWorkspaceOpenOptions())
 			.GetAwaiter()
 			.GetResult();
@@ -372,7 +375,7 @@ public sealed partial class FileExplorerViewModel
 				DialogResult.Cancel,
 				DialogResult.Yes);
 
-			WorkspaceDocumentManagerOpenResult openResult = _documentManager
+			WorkspaceViewCoordinatorOpenResult openResult = _documentManager
 				.OpenAsync(snapshot.DisplayPath, GetWorkspaceOpenOptions())
 				.GetAwaiter()
 				.GetResult();
@@ -381,24 +384,24 @@ public sealed partial class FileExplorerViewModel
 
 			if (choice == DialogResult.Yes)
 			{
-				WorkspaceDocumentManagerCommitResult commit = _documentManager
+				WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> commit = _documentManager
 					.CommitAsync(new WorkspaceDocumentCommitRequest(
 						new(currentSnapshot.DocumentKey, currentSnapshot.DocumentId, currentSnapshot.Version),
 						currentSnapshot.OnDiskStamp))
 					.GetAwaiter()
 					.GetResult();
-				if (commit.Outcome != WorkspaceDocumentCommitOutcome.Committed
-					|| commit.Views.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
+				if (commit.StoreResult?.Outcome != WorkspaceDocumentCommitOutcome.Committed
+					|| commit.ViewSynchronization.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
 					return false;
 			}
 			else if (choice == DialogResult.No)
 			{
-				WorkspaceDocumentManagerMutationResult discard = _documentManager
+				WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult> discard = _documentManager
 					.DiscardAsync(new WorkspaceDocumentDiscardRequest(
 						new(currentSnapshot.DocumentKey, currentSnapshot.DocumentId, currentSnapshot.Version)))
 					.GetAwaiter()
 					.GetResult();
-				if (discard.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange))
+				if (discard.StoreResult.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange))
 					return false;
 			}
 			else
@@ -411,7 +414,7 @@ public sealed partial class FileExplorerViewModel
 	private static WorkspaceDocumentOpenOptions GetWorkspaceOpenOptions()
 		=> new(
 			TextEncodingKind.Utf8,
-			new TextFileFormat(TextEncodingKind.Utf8, false, TextNewlineStyle.Lf));
+			new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
 
 	private string EnsureDefaultExtension(string fileName)
 	{

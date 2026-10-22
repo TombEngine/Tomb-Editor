@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 
 namespace TombLib.Scripting.UI.Editors;
 
@@ -14,5 +14,5 @@ public interface INameBasedObjectNavigator
 	/// </summary>
 	/// <param name="objectName">The name of the object to navigate to.</param>
 	/// <param name="identifyingObject">An optional discriminator that disambiguates the target.</param>
-	void GoToObject(string objectName, TextDefinitionDiscriminator? identifyingObject = null);
+	void GoToObject(string objectName, DefinitionDiscriminator? identifyingObject = null);
 }

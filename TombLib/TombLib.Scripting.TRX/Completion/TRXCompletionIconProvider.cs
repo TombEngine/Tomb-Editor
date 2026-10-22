@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System.Windows.Media;
 
 namespace TombLib.Scripting.TRX.Completion;
@@ -14,7 +14,7 @@ internal static class TRXCompletionIconProvider
 	private static readonly ImageSource? s_propertyImage = new ImageSourceConverter()
 		.ConvertFromString("pack://application:,,,/TombLib.Scripting.TRX;component/Resources/Icons/Property.png") as ImageSource;
 
-	public static ImageSource? GetImage(TextCompletionItem item) => item.Kind.Identifier switch
+	public static ImageSource? GetImage(CompletionItem item) => item.Kind.Identifier switch
 	{
 		"Array" => s_arrayImage,
 		"Property" => s_propertyImage,

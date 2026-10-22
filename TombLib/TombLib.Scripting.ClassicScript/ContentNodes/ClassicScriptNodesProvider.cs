@@ -1,5 +1,8 @@
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
-using System.Collections.Generic;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Types;
 
@@ -8,7 +11,7 @@ namespace TombLib.Scripting.ClassicScript.ContentNodes;
 /// <summary>
 /// Provides the document symbols (outline entries) for a ClassicScript document.
 /// </summary>
-public sealed class ClassicScriptNodesProvider : ITextDocumentSymbolProvider
+public sealed class ClassicScriptNodesProvider : IDocumentSymbolProvider
 {
 	private readonly ClassicScriptContentNodeService _nodeService;
 
@@ -22,19 +25,28 @@ public sealed class ClassicScriptNodesProvider : ITextDocumentSymbolProvider
 	}
 
 	/// <inheritdoc/>
-	public IReadOnlyList<TextDocumentSymbol> GetSymbols(TextDocumentSymbolRequest request)
+	public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetDocumentSymbols(request));
+	}
+
+	/// <summary>
+	/// Gets the document symbols for the request synchronously; the outline is computed from the request text alone.
+	/// </summary>
+	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentSymbolRequest request)
 	{
 		IReadOnlyList<ClassicScriptContentNodeGroup> groups = _nodeService.GetNodeGroups(request.DocumentText, request.FilterText);
 
 		// Group roots are modules and entries are variables, matching the outline vocabulary the editors display.
-		var groupProjection = new DocumentSymbolProjection<ClassicScriptContentNodeGroup>(
-			static group => group.Header,
-			static _ => TextDocumentSymbolKind.Module);
-		var itemProjection = new DocumentSymbolProjection<ClassicScriptContentNode>(
-			static node => node.Text,
-			static _ => TextDocumentSymbolKind.Variable,
-			static node => new ClassicScriptObjectDiscriminator(node.ObjectType));
+		var groupProjection = new DocumentSymbolOutlineHooks<ClassicScriptContentNodeGroup> { NameSelector = static group => group.Header, KindSelector = static _ => DocumentSymbolKind.Module };
+		var itemProjection = new DocumentSymbolOutlineHooks<ClassicScriptContentNode>
+		{
+			NameSelector = static node => node.Text,
+			KindSelector = static _ => DocumentSymbolKind.Variable,
+			DataSelector = static node => new ClassicScriptObjectDiscriminator(node.ObjectType)
+		};
 
-		return DocumentSymbolOutlineBuilder.BuildGroupedOutline(groups, groupProjection, static group => group.Nodes, itemProjection);
+		return DocumentSymbolOutlineBuilder.Build(groups, groupProjection, static group => group.Nodes, itemProjection);
 	}
 }

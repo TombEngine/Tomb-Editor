@@ -1,6 +1,9 @@
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
 using System;
-using System.Collections.Generic;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Scripting.GameFlowScript.Services;
 using TombLib.Scripting.GameFlowScript.Types;
 
@@ -9,7 +12,7 @@ namespace TombLib.Scripting.GameFlowScript.ContentNodes;
 /// <summary>
 /// Provides the document symbols (outline entries) for a GameFlow script document.
 /// </summary>
-public sealed class GameFlowNodesProvider : ITextDocumentSymbolProvider
+public sealed class GameFlowNodesProvider : IDocumentSymbolProvider
 {
 	private readonly GameFlowContentNodeService _nodeService;
 
@@ -24,19 +27,28 @@ public sealed class GameFlowNodesProvider : ITextDocumentSymbolProvider
 	}
 
 	/// <inheritdoc/>
-	public IReadOnlyList<TextDocumentSymbol> GetSymbols(TextDocumentSymbolRequest request)
+	public Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetDocumentSymbols(request));
+	}
+
+	/// <summary>
+	/// Gets the document symbols for the request synchronously; the outline is computed from the request text alone.
+	/// </summary>
+	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentSymbolRequest request)
 	{
 		IReadOnlyList<GameFlowContentNodeGroup> groups = _nodeService.GetNodeGroups(request.DocumentText, request.FilterText);
 
 		// Group roots are modules and entries are variables, matching the outline vocabulary the editors display.
-		var groupProjection = new DocumentSymbolProjection<GameFlowContentNodeGroup>(
-			static group => group.Header,
-			static _ => TextDocumentSymbolKind.Module);
-		var itemProjection = new DocumentSymbolProjection<GameFlowContentNode>(
-			static node => node.Text,
-			static _ => TextDocumentSymbolKind.Variable,
-			static node => new GameFlowObjectDiscriminator(node.ObjectType));
+		var groupProjection = new DocumentSymbolOutlineHooks<GameFlowContentNodeGroup> { NameSelector = static group => group.Header, KindSelector = static _ => DocumentSymbolKind.Module };
+		var itemProjection = new DocumentSymbolOutlineHooks<GameFlowContentNode>
+		{
+			NameSelector = static node => node.Text,
+			KindSelector = static _ => DocumentSymbolKind.Variable,
+			DataSelector = static node => new GameFlowObjectDiscriminator(node.ObjectType)
+		};
 
-		return DocumentSymbolOutlineBuilder.BuildGroupedOutline(groups, groupProjection, static group => group.Nodes, itemProjection);
+		return DocumentSymbolOutlineBuilder.Build(groups, groupProjection, static group => group.Nodes, itemProjection);
 	}
 }

@@ -1,9 +1,12 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.IDEKit.Core.Diagnostics;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.KeyBindings;
+using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using System;
 using System.Collections.Generic;
@@ -21,7 +24,6 @@ using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Messaging;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Shell;
-using Nickelony.IDEKit.KeyBindings;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.TextEditing;
 using TombIDE.ScriptingStudio.UI;
@@ -154,7 +156,7 @@ public sealed class ScriptingPhase4TransitionTests
 			harness.Activate(harness.LuaEditor, harness.LuaRegistration);
 			harness.SendLuaDiagnostics("lua-active");
 			harness.ReferenceCompletion.SetResult([
-				new TextReferenceLocation(harness.LuaEditor.FilePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))]);
+				new ReferenceLocation(harness.LuaEditor.FilePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))]);
 			StartReferenceSearch(harness.Workbench, harness.LuaEditor).GetAwaiter().GetResult();
 			Assert.AreEqual(1, references.Groups.Count);
 
@@ -188,7 +190,7 @@ public sealed class ScriptingPhase4TransitionTests
 
 			harness.Activate(harness.LuaEditor, harness.LuaRegistration);
 			harness.ReferenceCompletion.SetResult([
-				new TextReferenceLocation(harness.LuaEditor.FilePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))]);
+				new ReferenceLocation(harness.LuaEditor.FilePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))]);
 			referenceTask.GetAwaiter().GetResult();
 
 			Assert.AreEqual(0, references.Groups.Count);
@@ -268,8 +270,8 @@ public sealed class ScriptingPhase4TransitionTests
 	private static TextReferencesResultsViewModel GetReferencesViewModel(TextReferencesResultsToolWindow pane)
 		=> (TextReferencesResultsViewModel)((TombLib.Scripting.UI.Presentation.TextReferencesResultsView)pane.Content).DataContext;
 
-	private static TextDiagnostic CreateDiagnostic(string message)
-		=> new(TextDiagnosticSeverity.Error, message, 0, 1);
+	private static Diagnostic CreateDiagnostic(string message)
+		=> new(DiagnosticSeverity.Error, message, new Nickelony.IDEKit.Core.Text.TextRange(0, 1));
 
 	private static Task StartReferenceSearch(WorkbenchService workbench, LuaEditor editor)
 	{
@@ -303,8 +305,8 @@ public sealed class ScriptingPhase4TransitionTests
 		{
 			Messenger = new WeakReferenceMessenger();
 			Controller = new Mock<IEditorDocumentController>();
-			ReferencesProvider = new Mock<ILanguageServerReferencesProvider>();
-			ReferenceCompletion = new TaskCompletionSource<IReadOnlyList<TextReferenceLocation>>(
+			ReferencesProvider = new Mock<IReferenceProvider>();
+			ReferenceCompletion = new TaskCompletionSource<IReadOnlyList<ReferenceLocation>>(
 				TaskCreationOptions.RunContinuationsAsynchronously);
 
 			LuaEditor = CreateLuaEditor("active.lua");
@@ -344,17 +346,17 @@ public sealed class ScriptingPhase4TransitionTests
 			}
 
 			ITextEditorHost textEditorHost = CreateTextEditorHost();
-			var intellisenseProvider = new Mock<ILuaLanguageServerIntelliSenseProvider>();
+			var intellisenseProvider = new Mock<ILanguageServerFeatureProvider>();
 			intellisenseProvider.Setup(provider => provider.GetDiagnostics(It.IsAny<string>())).Returns([]);
 			intellisenseProvider.Setup(provider => provider.GetSemanticTokens(It.IsAny<string>())).Returns([]);
 			var trackedDocumentState = new LuaTrackedDocumentStateService(textEditorHost, intellisenseProvider.Object);
 
 			ConfigureController();
-			ReferencesProvider.SetupGet(provider => provider.SupportsReferences).Returns(true);
+			ReferencesProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(new LanguageServerFeatureProviderCapabilities { SupportsReferences = true });
 			ReferencesProvider
-				.Setup(provider => provider.GetReferencesAsync(It.IsAny<TextReferenceRequest>(), It.IsAny<CancellationToken>()))
-				.Callback<TextReferenceRequest, CancellationToken>((_, cancellationToken) => ReferenceCancellationToken = cancellationToken)
-				.Returns((TextReferenceRequest _, CancellationToken _) => ReferenceCompletion.Task);
+				.Setup(provider => provider.GetReferencesAsync(It.IsAny<ReferenceRequest>(), It.IsAny<CancellationToken>()))
+				.Callback<ReferenceRequest, CancellationToken>((_, cancellationToken) => ReferenceCancellationToken = cancellationToken)
+				.Returns((ReferenceRequest _, CancellationToken _) => ReferenceCompletion.Task);
 
 			ScriptingWorkspaceProfile profile = ScriptingWorkspaceProfileTestFactory.CreateLuaProfile(
 				viewCommands: [UICommand.LuaDiagnostics, UICommand.LuaReferencesResults],
@@ -380,7 +382,7 @@ public sealed class ScriptingPhase4TransitionTests
 				new FindReplaceService());
 			var luaWorkspaceCommandService = new TextWorkspaceCommandService(
 				new TextWorkspaceEditApplier(textEditorHost),
-				new Mock<ILanguageServerRenameProvider>().Object);
+				new Mock<IRenameProvider>().Object);
 
 			Workbench = WorkbenchServiceTestFactory.Create(
 				profile,
@@ -418,9 +420,9 @@ public sealed class ScriptingPhase4TransitionTests
 
 		public Mock<IEditorDocumentController> Controller { get; }
 
-		public Mock<ILanguageServerReferencesProvider> ReferencesProvider { get; }
+		public Mock<IReferenceProvider> ReferencesProvider { get; }
 
-		public TaskCompletionSource<IReadOnlyList<TextReferenceLocation>> ReferenceCompletion { get; }
+		public TaskCompletionSource<IReadOnlyList<ReferenceLocation>> ReferenceCompletion { get; }
 
 		public CancellationToken? ReferenceCancellationToken { get; private set; }
 

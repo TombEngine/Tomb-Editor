@@ -1,6 +1,7 @@
 using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover;
-	using Nickelony.IDEKit.IntelliSense.Diagnostics;
-	using Nickelony.IDEKit.IntelliSense.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
 	using System.Threading;
 	using System.Threading.Tasks;
 
@@ -8,26 +9,17 @@ namespace TombLib.Scripting.ClassicScript;
 
 public sealed partial class ClassicScriptEditor
 {
-	private TextHoverEvaluationState BuildHoverRequestState(int hoveredOffset)
+	private HoverDecision BuildHoverDecision(int hoveredOffset)
 	{
-		TryGetDiagnosticInfo(hoveredOffset, out TextDiagnostic? diagnosticInfo, allowLineFallback: false);
+		TryGetDiagnosticInfo(hoveredOffset, out Diagnostic? diagnosticInfo, allowLineFallback: false);
 
-		return new TextHoverEvaluationState
+		return new HoverDecision
 		{
 			ShouldRequestHover = true,
 			RequestOffset = hoveredOffset,
 			CanShowHoverContent = true,
 			CanShowDiagnosticFallback = false,
-			DiagnosticInfo = diagnosticInfo,
+			Diagnostic = diagnosticInfo,
 		};
-	}
-
-	private Task<TextHoverInfo?> RequestHover(int hoveredOffset, CancellationToken cancellationToken)
-	{
-		// The hover provider is synchronous; the token is honored before the request starts.
-		cancellationToken.ThrowIfCancellationRequested();
-
-		return Task.FromResult(
-			_languageServices.HoverProvider.GetHoverInfo(new TextHoverRequest(Document.Text, hoveredOffset)));
 	}
 }

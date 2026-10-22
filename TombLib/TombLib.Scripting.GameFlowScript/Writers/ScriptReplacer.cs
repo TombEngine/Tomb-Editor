@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using TombLib.Scripting.GameFlowScript.Resources;
 using Nickelony.IDEKit.Core.Comments;
+using Nickelony.IDEKit.Core.Scanning;
 using TombLib.Scripting.UI.Bases;
 
 namespace TombLib.Scripting.GameFlowScript.Writers;
@@ -22,7 +23,7 @@ public sealed class ScriptReplacer
 	{
 		textEditor.TryReplaceFirstMatchingLine(
 			LevelPropertyRegex,
-			(lineText, regex) => regex.Replace(CommentOperations.RemoveComments(lineText, new CommentSyntax("//", null, StringLiteralStyle.DoubleQuoted | StringLiteralStyle.TripleDoubleQuoted)), string.Empty).Trim(),
+			(lineText, regex) => regex.Replace(CommentOperations.RemoveComments(lineText, new CommentSyntax("//", null, StringLiteralStyles.DoubleQuoted | StringLiteralStyles.TripleDoubleQuoted)), string.Empty).Trim(),
 			oldName,
 			newName);
 	}

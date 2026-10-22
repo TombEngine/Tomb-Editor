@@ -1,5 +1,7 @@
+using System.Threading;
+using System.Threading.Tasks;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Types;
 
@@ -8,7 +10,7 @@ namespace TombLib.Scripting.ClassicScript.Navigation;
 /// <summary>
 /// Resolves definition locations for ClassicScript objects.
 /// </summary>
-public sealed class ClassicScriptDefinitionProvider : ITextDefinitionProvider
+public sealed class ClassicScriptDefinitionProvider : IDefinitionProvider
 {
 	private readonly IClassicScriptCommandService _commandService;
 
@@ -19,12 +21,19 @@ public sealed class ClassicScriptDefinitionProvider : ITextDefinitionProvider
 	public ClassicScriptDefinitionProvider(IClassicScriptCommandService commandService)
 		=> _commandService = commandService;
 
+	/// <inheritdoc/>
+	public Task<DefinitionLocation?> GetDefinitionAsync(DefinitionRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		return Task.FromResult(GetDefinition(request));
+	}
+
 	/// <summary>
 	/// Gets the definition location for the given request.
 	/// </summary>
 	/// <param name="request">The definition request.</param>
 	/// <returns>The definition location, or <c>null</c> when the object cannot be located.</returns>
-	public TextDefinitionLocation? GetDefinition(TextDefinitionRequest request)
+	public DefinitionLocation? GetDefinition(DefinitionRequest request)
 	{
 		if (request.Discriminator is not ClassicScriptObjectDiscriminator discriminator || string.IsNullOrWhiteSpace(request.SymbolName))
 			return null;
@@ -38,6 +47,6 @@ public sealed class ClassicScriptDefinitionProvider : ITextDefinitionProvider
 		// The finder reports a one-based line; the location record uses zero-based positions.
 		var lineStart = new TextPosition(lineNumber.Value - 1, 0);
 
-		return new TextDefinitionLocation(new TextPositionRange(lineStart, lineStart));
+		return new DefinitionLocation(new TextPositionRange(lineStart, lineStart));
 	}
 }

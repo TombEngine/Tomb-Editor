@@ -31,6 +31,10 @@ using TombLib.Scripting.TRX.Services;
 using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Lua;
+using Nickelony.LanguageServer.Provider;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -118,7 +122,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 		//   subscriptions and detachment only.
 		// Keep workspace automation, references, and workspace edits as host contributions.
 		// They must not dispose the provider or duplicate editor document cleanup.
-		services.AddScoped<ILuaLanguageServerIntelliSenseProvider>(sp =>
+		services.AddScoped<ILanguageServerFeatureProvider>(sp =>
 		{
 			var projectContext = sp.GetRequiredService<IScriptingProjectContext>();
 
@@ -127,33 +131,35 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 
 			string? executablePath = LuaLanguageServerLocator.ResolveExecutablePath();
 
-			ILogger<LuaLanguageServerIntelliSenseProvider> logger =
-				sp.GetRequiredService<ILogger<LuaLanguageServerIntelliSenseProvider>>();
+			ILogger<LanguageServerFeatureProvider> logger =
+				sp.GetRequiredService<ILogger<LanguageServerFeatureProvider>>();
 
-			return new LuaLanguageServerIntelliSenseProvider(
+			LanguageServerProfile profile = LuaLanguageServerProfileFactory.Create(new LuaLanguageServerOptions
+			{
+				// Tomb scripts intentionally redefine table fields in places, so the duplicate-set-field diagnostic is suppressed.
+				DisabledDiagnostics = [@"duplicate-set-field"]
+			});
+
+			return new LanguageServerFeatureProvider(
+				profile,
 				[projectContext.ScriptRootDirectoryPath],
 				executablePath,
-				new LuaLanguageServerOptions
-				{
-					// Tomb scripts intentionally redefine table fields in places, so the duplicate-set-field diagnostic is suppressed.
-					DisabledDiagnostics = [@"duplicate-set-field"]
-				},
-				logger);
+				logger: logger);
 		});
 
 		// Lua tracked document state (manages per-document diagnostics and semantic tokens).
 		services.AddScoped<LuaTrackedDocumentStateService>(sp =>
 		{
 			var textEditorHost = sp.GetRequiredService<ITextEditorHost>();
-			var intellisenseProvider = sp.GetRequiredService<ILuaLanguageServerIntelliSenseProvider>();
+			var intellisenseProvider = sp.GetRequiredService<ILanguageServerFeatureProvider>();
 			return new LuaTrackedDocumentStateService(textEditorHost, intellisenseProvider);
 		});
 		services.AddScoped<LuaReferenceSearchService>(sp =>
 		{
 			var projectContext = sp.GetRequiredService<IScriptingProjectContext>();
 			var textEditorHost = sp.GetRequiredService<ITextEditorHost>();
-			var intellisenseProvider = sp.GetRequiredService<ILuaLanguageServerIntelliSenseProvider>();
-			var documentManager = sp.GetRequiredService<IWorkspaceDocumentManager>();
+			var intellisenseProvider = sp.GetRequiredService<ILanguageServerFeatureProvider>();
+			var documentManager = sp.GetRequiredService<IWorkspaceViewCoordinator>();
 			return new LuaReferenceSearchService(
 				textEditorHost,
 				intellisenseProvider,
@@ -164,7 +170,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 		services.AddScoped<TextWorkspaceCommandService>(sp =>
 		{
 			var editApplier = sp.GetRequiredService<TextWorkspaceEditApplier>();
-			var intellisenseProvider = sp.GetRequiredService<ILuaLanguageServerIntelliSenseProvider>();
+			var intellisenseProvider = sp.GetRequiredService<ILanguageServerFeatureProvider>();
 			return new TextWorkspaceCommandService(editApplier, intellisenseProvider);
 		});
 
@@ -173,7 +179,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 		{
 			var dockHost = sp.GetRequiredService<IAvalonDockHost>();
 			var messenger = sp.GetRequiredService<IMessenger>();
-			var intellisenseProvider = sp.GetRequiredService<ILuaLanguageServerIntelliSenseProvider>();
+			var intellisenseProvider = sp.GetRequiredService<ILanguageServerFeatureProvider>();
 			return new LuaIntellisenseEventBridge(dockHost, messenger, intellisenseProvider);
 		});
 
@@ -182,7 +188,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 		{
 			var documentController = sp.GetRequiredService<IEditorDocumentController>();
 			var messenger = sp.GetRequiredService<IMessenger>();
-			var intellisenseProvider = sp.GetRequiredService<ILuaLanguageServerIntelliSenseProvider>();
+			var intellisenseProvider = sp.GetRequiredService<ILanguageServerFeatureProvider>();
 			var trackedDocumentStateService = sp.GetRequiredService<LuaTrackedDocumentStateService>();
 			return new LuaDocumentLifecycleCoordinator(
 				documentController,

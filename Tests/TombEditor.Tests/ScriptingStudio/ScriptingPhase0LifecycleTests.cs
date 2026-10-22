@@ -7,14 +7,14 @@ using System.Reflection;
 using System.Windows.Threading;
 using Moq;
 using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.KeyBindings;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.Editors.ClassicScript.StringEditor;
 using TombIDE.ScriptingStudio.Diagnostics;
 using TombIDE.ScriptingStudio.Messaging;
 using TombIDE.ScriptingStudio.Shell;
-using Nickelony.IDEKit.KeyBindings;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Scripting.ClassicScript;
@@ -366,7 +366,7 @@ public sealed class ScriptingPhase0LifecycleTests
 
 			try
 			{
-				editor.SetDiagnostics([new TextDiagnostic(TextDiagnosticSeverity.Error, "error", 0, 1)]);
+				editor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Error, "error", new Nickelony.IDEKit.Core.Text.TextRange(0, 1))]);
 			}
 			finally
 			{
@@ -451,7 +451,7 @@ public sealed class ScriptingPhase0LifecycleTests
 			builder.SetNoDocument();
 			string statusBeforeLatePublication = diagnostics.StatusText;
 
-			editor.SetDiagnostics([new TextDiagnostic(TextDiagnosticSeverity.Error, "late", 0, 1)]);
+			editor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Error, "late", new Nickelony.IDEKit.Core.Text.TextRange(0, 1))]);
 
 			Assert.AreEqual(statusBeforeLatePublication, diagnostics.StatusText);
 			Assert.AreEqual(0, GetDiagnosticsSubscriptionCount(editor));

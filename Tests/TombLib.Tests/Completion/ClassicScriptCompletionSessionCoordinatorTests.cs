@@ -1,4 +1,5 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
 using System.Linq;
 using TombLib.Scripting.ClassicScript.Completion;
 using TombLib.Scripting.ClassicScript.Mnemonics;
@@ -25,7 +26,7 @@ public class ClassicScriptCompletionSessionCoordinatorTests
 	{
 		var coordinator = CreateCoordinator();
 
-		TextCompletionSessionDecision decision = await coordinator.GetTextEnteredDecisionAsync(
+		CompletionSessionDirective decision = await coordinator.GetTextEnteredDecisionAsync(
 			"Horizon= ",
 			null,
 			9,
@@ -35,8 +36,8 @@ public class ClassicScriptCompletionSessionCoordinatorTests
 		Assert.IsNotNull(decision.Items);
 		Assert.IsTrue(decision.Items.Any(item => item.Label == "ENABLED"));
 		Assert.IsTrue(decision.Items.Any(item => item.Label == "DISABLED"));
-		Assert.AreEqual(9, decision.StartOffset);
-		Assert.AreEqual(9, decision.EndOffset);
+		Assert.AreEqual(9, decision.ReplacementRange?.Offset);
+		Assert.AreEqual(9, decision.ReplacementRange?.EndOffset);
 	}
 
 	[TestMethod]
@@ -46,7 +47,7 @@ public class ClassicScriptCompletionSessionCoordinatorTests
 
 		const string text = "Customize= CUST_LOOK_TRASPARENT, ";
 
-		TextCompletionSessionDecision decision = await coordinator.GetTextEnteredDecisionAsync(
+		CompletionSessionDirective decision = await coordinator.GetTextEnteredDecisionAsync(
 			text,
 			null,
 			text.Length,
@@ -56,8 +57,8 @@ public class ClassicScriptCompletionSessionCoordinatorTests
 		Assert.IsNotNull(decision.Items);
 		Assert.IsTrue(decision.Items.Any(item => item.Label == "ENABLED"));
 		Assert.IsTrue(decision.Items.Any(item => item.Label == "DISABLED"));
-		Assert.AreEqual(text.Length, decision.StartOffset);
-		Assert.AreEqual(text.Length, decision.EndOffset);
+		Assert.AreEqual(text.Length, decision.ReplacementRange?.Offset);
+		Assert.AreEqual(text.Length, decision.ReplacementRange?.EndOffset);
 	}
 
 	[TestMethod]
@@ -65,7 +66,7 @@ public class ClassicScriptCompletionSessionCoordinatorTests
 	{
 		var coordinator = CreateCoordinator();
 
-		TextCompletionSessionDecision decision = await coordinator.GetCtrlSpaceDecisionAsync(string.Empty, null, 0, false);
+		CompletionSessionDirective decision = await coordinator.GetCtrlSpaceDecisionAsync(string.Empty, null, 0, false);
 
 		Assert.IsNotNull(decision.Items);
 	}
@@ -75,8 +76,8 @@ public class ClassicScriptCompletionSessionCoordinatorTests
 	{
 		var coordinator = CreateCoordinator();
 
-		TextCompletionSessionDecision decision = await coordinator.GetCtrlSpaceDecisionAsync("Horizon=", null, 0, false);
+		CompletionSessionDirective decision = await coordinator.GetCtrlSpaceDecisionAsync("Horizon=", null, 0, false);
 
-		Assert.AreEqual(TextCompletionSessionDecision.None, decision);
+		Assert.AreEqual(CompletionSessionDirective.None, decision);
 	}
 }

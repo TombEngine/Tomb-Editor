@@ -1,5 +1,6 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
 using Nickelony.IDEKit.Core.Identifiers;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
 using ICSharpCode.AvalonEdit.Document;
 using System.Diagnostics;
 using System.Globalization;
@@ -15,13 +16,13 @@ namespace TombLib.Tests;
 [TestClass]
 public class TRXCompletionManagerTests
 {
-	private static readonly IReadOnlyList<TextCompletionItem> Items =
+	private static readonly IReadOnlyList<CompletionItem> Items =
 	[
-		new TextCompletionItem("\"title\": "),
-		new TextCompletionItem("\"level\": "),
-		new TextCompletionItem("true"),
-		new TextCompletionItem("false"),
-		new TextCompletionItem("null")
+		new CompletionItem("\"title\": "),
+		new CompletionItem("\"level\": "),
+		new CompletionItem("true"),
+		new CompletionItem("false"),
+		new CompletionItem("null")
 	];
 
 	private static CompletionManager CreateManager()
@@ -30,7 +31,7 @@ public class TRXCompletionManagerTests
 	[TestMethod]
 	public void FilterCompletions_EmptyWord_ReturnsAllItems()
 	{
-		IReadOnlyList<TextCompletionItem> result = CreateManager().FilterCompletions(Items, string.Empty);
+		IReadOnlyList<CompletionItem> result = CreateManager().FilterCompletions(Items, string.Empty);
 
 		Assert.AreEqual(Items.Count, result.Count);
 	}
@@ -38,7 +39,7 @@ public class TRXCompletionManagerTests
 	[TestMethod]
 	public void FilterCompletions_QuoteOnlyWord_ReturnsAllItems()
 	{
-		IReadOnlyList<TextCompletionItem> result = CreateManager().FilterCompletions(Items, "\"");
+		IReadOnlyList<CompletionItem> result = CreateManager().FilterCompletions(Items, "\"");
 
 		Assert.AreEqual(Items.Count, result.Count);
 	}
@@ -46,7 +47,7 @@ public class TRXCompletionManagerTests
 	[TestMethod]
 	public void FilterCompletions_MatchesQuotedPrefixCaseInsensitively()
 	{
-		IReadOnlyList<TextCompletionItem> result = CreateManager().FilterCompletions(Items, "\"Ti");
+		IReadOnlyList<CompletionItem> result = CreateManager().FilterCompletions(Items, "\"Ti");
 
 		Assert.AreEqual(1, result.Count);
 		Assert.AreEqual("\"title\": ", result[0].InsertText);
@@ -55,7 +56,7 @@ public class TRXCompletionManagerTests
 	[TestMethod]
 	public void FilterCompletions_MatchesWordWithoutQuotes()
 	{
-		IReadOnlyList<TextCompletionItem> result = CreateManager().FilterCompletions(Items, "lev");
+		IReadOnlyList<CompletionItem> result = CreateManager().FilterCompletions(Items, "lev");
 
 		Assert.AreEqual(1, result.Count);
 		Assert.AreEqual("\"level\": ", result[0].InsertText);
@@ -64,7 +65,7 @@ public class TRXCompletionManagerTests
 	[TestMethod]
 	public void FilterCompletions_NoMatch_ReturnsEmpty()
 	{
-		IReadOnlyList<TextCompletionItem> result = CreateManager().FilterCompletions(Items, "zzz");
+		IReadOnlyList<CompletionItem> result = CreateManager().FilterCompletions(Items, "zzz");
 
 		Assert.AreEqual(0, result.Count);
 	}
@@ -79,7 +80,7 @@ public class TRXCompletionManagerTests
 		{
 			// Under tr-TR, "TITLE".ToLower() is "tıtle" (dotless i), so a culture-sensitive
 			// filter would fail to match "title"; ordinal ignore-case matching must still match.
-			IReadOnlyList<TextCompletionItem> result = CreateManager().FilterCompletions(Items, "\"TITLE");
+			IReadOnlyList<CompletionItem> result = CreateManager().FilterCompletions(Items, "\"TITLE");
 
 			Assert.AreEqual(1, result.Count);
 			Assert.AreEqual("\"title\": ", result[0].InsertText);
@@ -93,13 +94,13 @@ public class TRXCompletionManagerTests
 	[TestMethod]
 	public void FilterCompletions_PrefixMatchesSortBeforeContainsMatches()
 	{
-		IReadOnlyList<TextCompletionItem> customItems =
+		IReadOnlyList<CompletionItem> customItems =
 		[
-			new TextCompletionItem("\"partition\": "),
-			new TextCompletionItem("\"title\": ")
+			new CompletionItem("\"partition\": "),
+			new CompletionItem("\"title\": ")
 		];
 
-		IReadOnlyList<TextCompletionItem> result = CreateManager().FilterCompletions(customItems, "\"ti");
+		IReadOnlyList<CompletionItem> result = CreateManager().FilterCompletions(customItems, "\"ti");
 
 		Assert.AreEqual(2, result.Count);
 		Assert.AreEqual("\"title\": ", result[0].InsertText);
@@ -110,9 +111,9 @@ public class TRXCompletionManagerTests
 	public void FilterCompletions_SingleStage_IsNoSlowerOrHeavierThanDoubleStage()
 	{
 		CompletionManager manager = CreateManager();
-		var context = new TextCompletionRequest("\"ti", 3);
+		var context = new CompletionRequest("test", "\"ti", 3);
 
-		// The pre-Phase-19 path filtered in the provider (TextCompletionFilter) and again in the
+		// The pre-Phase-19 path filtered in the provider (CompletionFilter) and again in the
 		// coordinator (CompletionManager); the coordinator-owned single stage must not regress it.
 		const int iterations = 500;
 
@@ -145,28 +146,28 @@ public class TRXCompletionManagerTests
 		int smallCaretOffset = smallDocument.TextLength;
 		int largeCaretOffset = largeDocument.TextLength;
 
-		TextCompletionSessionDecision decision = coordinator.GetCtrlSpaceDecision(largeDocument, largeCaretOffset, false);
+		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync("test", largeDocument, largeCaretOffset, false).GetAwaiter().GetResult();
 
 		Assert.IsNotNull(decision.Items);
 		Assert.IsTrue(decision.Items.Any(item => item.InsertText == "\"title\": "));
-		Assert.IsTrue(decision.StartOffset >= 0);
-		Assert.AreEqual(largeCaretOffset, decision.EndOffset);
+		Assert.IsTrue(decision.ReplacementRange?.Offset >= 0);
+		Assert.AreEqual(largeCaretOffset, decision.ReplacementRange?.EndOffset);
 
 		const int iterations = 100;
-		coordinator.GetCtrlSpaceDecision(smallDocument, smallCaretOffset, false);
-		coordinator.GetCtrlSpaceDecision(largeDocument, largeCaretOffset, false);
+		coordinator.GetCtrlSpaceDirectiveAsync("test", smallDocument, smallCaretOffset, false).GetAwaiter().GetResult();
+		coordinator.GetCtrlSpaceDirectiveAsync("test", largeDocument, largeCaretOffset, false).GetAwaiter().GetResult();
 
 		long smallAllocated = MeasureAllocations(
-			() => coordinator.GetCtrlSpaceDecision(smallDocument, smallCaretOffset, false),
+			() => coordinator.GetCtrlSpaceDirectiveAsync("test", smallDocument, smallCaretOffset, false).GetAwaiter().GetResult(),
 			iterations);
 		long largeAllocated = MeasureAllocations(
-			() => coordinator.GetCtrlSpaceDecision(largeDocument, largeCaretOffset, false),
+			() => coordinator.GetCtrlSpaceDirectiveAsync("test", largeDocument, largeCaretOffset, false).GetAwaiter().GetResult(),
 			iterations);
 		double smallElapsed = MeasureElapsed(
-			() => coordinator.GetCtrlSpaceDecision(smallDocument, smallCaretOffset, false),
+			() => coordinator.GetCtrlSpaceDirectiveAsync("test", smallDocument, smallCaretOffset, false).GetAwaiter().GetResult(),
 			iterations);
 		double largeElapsed = MeasureElapsed(
-			() => coordinator.GetCtrlSpaceDecision(largeDocument, largeCaretOffset, false),
+			() => coordinator.GetCtrlSpaceDirectiveAsync("test", largeDocument, largeCaretOffset, false).GetAwaiter().GetResult(),
 			iterations);
 
 		Assert.IsTrue(largeAllocated <= smallAllocated * 20 + 1_000_000,
@@ -175,12 +176,12 @@ public class TRXCompletionManagerTests
 			$"Large document took {largeElapsed:F1} ms vs {smallElapsed:F1} ms for the small document.");
 	}
 
-	private static IReadOnlyList<TextCompletionItem> RunSingleStageFilter(CompletionManager manager)
+	private static IReadOnlyList<CompletionItem> RunSingleStageFilter(CompletionManager manager)
 		=> manager.FilterCompletions(Items, "\"ti");
 
-	private static IReadOnlyList<TextCompletionItem> RunDoubleStageFilter(CompletionManager manager, TextCompletionRequest context)
+	private static IReadOnlyList<CompletionItem> RunDoubleStageFilter(CompletionManager manager, CompletionRequest context)
 	{
-		IReadOnlyList<TextCompletionItem> providerFiltered = TextCompletionFilter.FilterByWord(Items, IdentifierOperations.GetWordEndingAt(context.DocumentText, context.CaretOffset));
+		IReadOnlyList<CompletionItem> providerFiltered = CompletionFilter.FilterByWord(Items, IdentifierOperations.GetWordEndingAt(context.DocumentText, context.CaretOffset));
 		return manager.FilterCompletions(providerFiltered, "\"ti");
 	}
 

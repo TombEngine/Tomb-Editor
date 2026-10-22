@@ -4,8 +4,10 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Highlighting;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
 using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.Core.Scanning;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 	using TombLib.Scripting.UI.Bases;
 	using TombLib.Scripting.UI.Editors;
 	using TombLib.Scripting.UI.Resources;
@@ -36,9 +38,9 @@ public sealed partial class GameFlowEditor : TextEditorBase, INameBasedObjectNav
 		_completionCoordinator = languageServices.CreateCompletionCoordinator();
 
 		InitializeDefinitionNavigation(TryNavigateDefinition);
-		InitializeHover(BuildStandardHoverRequestState, RequestHover);
+		InitializeHover(BuildStandardHoverDecision, _languageServices.HoverProvider);
 
-		CommentSyntax = new CommentSyntax("//", null, StringLiteralStyle.DoubleQuoted | StringLiteralStyle.TripleDoubleQuoted);
+		CommentSyntax = new CommentSyntax("//", null, StringLiteralStyles.DoubleQuoted | StringLiteralStyles.TripleDoubleQuoted);
 	}
 
 	/// <inheritdoc/>
@@ -46,19 +48,23 @@ public sealed partial class GameFlowEditor : TextEditorBase, INameBasedObjectNav
 	{
 		TryHandleCtrlSpaceCompletion(
 			e,
-			() => CompletionController.ApplyDecision(
-				_completionCoordinator.GetOpenDecision(Document, CaretOffset, CompletionController.ActiveWindow is not null)));
+			() => _ = RequestOpenCompletionAsync());
 	}
 
 	/// <inheritdoc/>
 	protected override void OnLanguageTextEntered(TextCompositionEventArgs e)
 	{
 		if (IntelliSenseEnabled && CompletionEnabled)
-		{
-			CompletionController.ApplyDecision(
-				_completionCoordinator.GetOpenDecision(Document, CaretOffset, CompletionController.ActiveWindow is not null));
-		}
+			_ = RequestOpenCompletionAsync();
 	}
+
+	private Task<bool> RequestOpenCompletionAsync()
+		=> CompletionController.RequestAsync(cancellationToken => _completionCoordinator.GetOpenDirectiveAsync(
+			LanguageDocumentId,
+			Document,
+			CaretOffset,
+			CompletionController.WindowPresenter.IsWindowOpen,
+			cancellationToken));
 
 	/// <inheritdoc/>
 	public override void UpdateSettings(TombLib.Scripting.UI.Bases.ConfigurationBase configuration)
@@ -77,15 +83,9 @@ public sealed partial class GameFlowEditor : TextEditorBase, INameBasedObjectNav
 	}
 
 	private Task<bool> TryNavigateDefinition(int offset, CancellationToken cancellationToken)
-	{
-		// The definition provider is synchronous; the token is honored before the request starts.
-		cancellationToken.ThrowIfCancellationRequested();
-
-		return Task.FromResult(
-			TryGoToDefinition(_languageServices.DefinitionProvider, _languageServices.HoverProvider, offset));
-	}
+		=> TryGoToDefinitionAsync(_languageServices.DefinitionProvider, _languageServices.HoverProvider, offset, cancellationToken);
 
 	/// <inheritdoc/>
-	public void GoToObject(string objectName, TextDefinitionDiscriminator? identifyingObject = null)
-		=> GoToDefinition(_languageServices.DefinitionProvider, objectName, identifyingObject);
+	public void GoToObject(string objectName, DefinitionDiscriminator? identifyingObject = null)
+		=> _ = GoToDefinitionAsync(_languageServices.DefinitionProvider, objectName, identifyingObject);
 }

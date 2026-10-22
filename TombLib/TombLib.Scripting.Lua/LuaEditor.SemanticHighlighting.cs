@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Highlighting;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.SemanticTokens;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.SemanticTokens;
+using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -21,7 +21,7 @@ public sealed partial class LuaEditor
 	public void SetSemanticTokens(IReadOnlyList<SemanticToken> tokens)
 	{
 		EnsureSemanticTokensColorizerAttached();
-		_semanticTokensColorizer.SetTokens(SemanticTokenConversion.ToTextSemanticTokens(tokens, TextLineMap.Build(Document.Text)));
+		_semanticTokensColorizer.ApplyTokens(tokens);
 	}
 
 	/// <summary>

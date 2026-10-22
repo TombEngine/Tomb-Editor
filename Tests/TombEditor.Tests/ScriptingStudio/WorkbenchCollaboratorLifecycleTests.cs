@@ -3,6 +3,8 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using System;
@@ -140,7 +142,7 @@ public sealed class WorkbenchCollaboratorLifecycleTests
 
 			coordinator.Dispose();
 			coordinator.Dispose();
-			messenger.Send(new LuaWorkspaceWatcherFailedMessage(new WorkspaceWatcherFailure("late watcher failure")));
+			messenger.Send(new LuaWorkspaceWatcherFailedMessage(new WorkspaceFileWatcherFailure(ProviderFailureCodes.WatcherStartFailed, "late watcher failure")));
 
 			messageService.Verify(
 				service => service.ShowInformation("late watcher failure", "Lua IntelliSense"),
@@ -168,15 +170,15 @@ public sealed class WorkbenchCollaboratorLifecycleTests
 				new(null, ScriptingDocumentConfigurationKind.Lua));
 			documentController.SetupGet(controller => controller.CurrentDocumentContext).Returns(
 				new ScriptingDocumentContext(1, editor, editor.FilePath, registration));
-			var completion = new TaskCompletionSource<IReadOnlyList<TextReferenceLocation>>(
+			var completion = new TaskCompletionSource<IReadOnlyList<ReferenceLocation>>(
 				TaskCreationOptions.RunContinuationsAsynchronously);
 			var requestStarted = new TaskCompletionSource<CancellationToken>(
 				TaskCreationOptions.RunContinuationsAsynchronously);
-			var referencesProvider = new Mock<ILanguageServerReferencesProvider>();
-			referencesProvider.SetupGet(provider => provider.SupportsReferences).Returns(true);
+			var referencesProvider = new Mock<IReferenceProvider>();
+			referencesProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(new LanguageServerFeatureProviderCapabilities { SupportsReferences = true });
 			referencesProvider
-				.Setup(provider => provider.GetReferencesAsync(It.IsAny<TextReferenceRequest>(), It.IsAny<CancellationToken>()))
-				.Callback<TextReferenceRequest, CancellationToken>((_, token) => requestStarted.SetResult(token))
+				.Setup(provider => provider.GetReferencesAsync(It.IsAny<ReferenceRequest>(), It.IsAny<CancellationToken>()))
+				.Callback<ReferenceRequest, CancellationToken>((_, token) => requestStarted.SetResult(token))
 				.Returns(completion.Task);
 			ITextEditorHost textEditorHost = new Mock<ITextEditorHost>().Object;
 			var coordinator = new WorkbenchCodeNavigationCoordinator(
@@ -298,21 +300,21 @@ public sealed class WorkbenchCollaboratorLifecycleTests
 	}
 
 	private static LuaHostServices CreateLuaHostServices(
-		ILanguageServerReferencesProvider? referencesProvider = null,
+		IReferenceProvider? referencesProvider = null,
 		ITextEditorHost? textEditorHost = null)
 	{
 		textEditorHost ??= new Mock<ITextEditorHost>().Object;
 		return new LuaHostServices(
 			new Mock<ILuaEditorLifecycleService>().Object,
 			new Mock<ILuaIntellisenseBridge>().Object,
-			new LuaTrackedDocumentStateService(textEditorHost, new Mock<ILuaLanguageServerIntelliSenseProvider>().Object),
+			new LuaTrackedDocumentStateService(textEditorHost, new Mock<ILanguageServerFeatureProvider>().Object),
 			new LuaReferenceSearchService(
 				textEditorHost,
-				referencesProvider ?? new Mock<ILanguageServerReferencesProvider>().Object,
+				referencesProvider ?? new Mock<IReferenceProvider>().Object,
 				@"C:\Scripts"),
 			new TextWorkspaceCommandService(
 				new TombLib.Scripting.UI.Editing.TextWorkspaceEditApplier(textEditorHost),
-				new Mock<ILanguageServerRenameProvider>().Object));
+				new Mock<IRenameProvider>().Object));
 	}
 
 	private static int GetDiagnosticsSubscriptionCount(TextEditorBase editor)

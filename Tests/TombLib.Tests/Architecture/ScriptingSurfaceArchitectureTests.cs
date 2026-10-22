@@ -1,5 +1,11 @@
 using System.Reflection;
+using Nickelony.IDEKit.Core.Formatting;
 using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua;
@@ -23,12 +29,12 @@ public class ScriptingSurfaceArchitectureTests
 
 	private static readonly string[] FeatureContractNames =
 	[
-		"ITextCompletionProvider",
-		"ITextHoverProvider",
-		"ITextDefinitionProvider",
-		"ITextSignatureHelpProvider",
-		"ITextDiagnosticsProvider",
-		"ITextDocumentFormatter"
+		"ICompletionProvider",
+		"IHoverProvider",
+		"IDefinitionProvider",
+		"ISignatureHelpProvider",
+		"IDiagnosticsProvider",
+		"IDocumentFormatter"
 	];
 
 	[TestMethod]

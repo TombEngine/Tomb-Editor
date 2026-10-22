@@ -1,7 +1,7 @@
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
 
 namespace TombLib.Tests.Requests;
 
@@ -13,21 +13,21 @@ namespace TombLib.Tests.Requests;
 public class TextRequestValidationTests
 {
     // ---------------------------------------------------------------------------
-    // TextHoverRequest
+    // HoverRequest
     // ---------------------------------------------------------------------------
 
     [TestMethod]
     public void HoverRequest_NegativeOffset_Throws()
-        => Assert.ThrowsException<ArgumentOutOfRangeException>(() => new TextHoverRequest("text", -1));
+        => Assert.ThrowsException<ArgumentOutOfRangeException>(() => new HoverRequest("test", "text", -1));
 
     [TestMethod]
     public void HoverRequest_OffsetBeyondTextLength_Throws()
-        => Assert.ThrowsException<ArgumentOutOfRangeException>(() => new TextHoverRequest("text", 5));
+        => Assert.ThrowsException<ArgumentOutOfRangeException>(() => new HoverRequest("test", "text", 5));
 
     [TestMethod]
     public void HoverRequest_OffsetAtTextLength_IsValid()
     {
-        var request = new TextHoverRequest("text", 4);
+        var request = new HoverRequest("test", "text", 4);
 
         Assert.AreEqual("text", request.DocumentText);
         Assert.AreEqual(4, request.HoveredOffset);
@@ -36,8 +36,8 @@ public class TextRequestValidationTests
     [TestMethod]
     public void HoverRequest_EqualRequests_AreEqual()
     {
-        var first = new TextHoverRequest("text", 2);
-        var second = new TextHoverRequest("text", 2);
+        var first = new HoverRequest("test", "text", 2);
+        var second = new HoverRequest("test", "text", 2);
 
         Assert.AreEqual(first, second);
         Assert.AreEqual(first.GetHashCode(), second.GetHashCode());
@@ -46,52 +46,52 @@ public class TextRequestValidationTests
     [TestMethod]
     public void HoverRequest_DifferentOffset_AreNotEqual()
     {
-        var first = new TextHoverRequest("text", 2);
-        var second = new TextHoverRequest("text", 3);
+        var first = new HoverRequest("test", "text", 2);
+        var second = new HoverRequest("test", "text", 3);
 
         Assert.AreNotEqual(first, second);
     }
 
     // ---------------------------------------------------------------------------
-    // TextSignatureHelpRequest
+    // SignatureHelpRequest
     // ---------------------------------------------------------------------------
 
     [TestMethod]
     public void SignatureHelpRequest_NegativeOffset_Throws()
-        => Assert.ThrowsException<ArgumentOutOfRangeException>(() => new TextSignatureHelpRequest("text", -1));
+        => Assert.ThrowsException<ArgumentOutOfRangeException>(() => new SignatureHelpRequest("test", "text", -1));
 
     [TestMethod]
     public void SignatureHelpRequest_OffsetBeyondTextLength_Throws()
-        => Assert.ThrowsException<ArgumentOutOfRangeException>(() => new TextSignatureHelpRequest("text", 5));
+        => Assert.ThrowsException<ArgumentOutOfRangeException>(() => new SignatureHelpRequest("test", "text", 5));
 
     [TestMethod]
     public void SignatureHelpRequest_OffsetAtTextLength_IsValid()
     {
-        var request = new TextSignatureHelpRequest("text", 4);
+        var request = new SignatureHelpRequest("test", "text", 4);
 
         Assert.AreEqual(4, request.CaretOffset);
     }
 
     // ---------------------------------------------------------------------------
-    // TextDiagnosticsRequest
+    // DiagnosticsRequest
     // ---------------------------------------------------------------------------
 
     [TestMethod]
     public void DiagnosticsRequest_ValidConstruction_ExposesDocumentText()
     {
-        var request = new TextDiagnosticsRequest("text");
+        var request = new DiagnosticsRequest("test", "text");
 
         Assert.AreEqual("text", request.DocumentText);
     }
 
     // ---------------------------------------------------------------------------
-    // TextDefinitionRequest
+    // DefinitionRequest
     // ---------------------------------------------------------------------------
 
     [TestMethod]
     public void DefinitionRequest_DefaultDiscriminator_IsNull()
     {
-        var request = new TextDefinitionRequest("text", "Level");
+        var request = new DefinitionRequest("test", "text", "Level");
 
         Assert.IsNull(request.Discriminator);
     }
@@ -99,11 +99,11 @@ public class TextRequestValidationTests
     [TestMethod]
     public void DefinitionRequest_Discriminator_PassesThrough()
     {
-        TextDefinitionDiscriminator discriminator = new TestDiscriminator();
-        var request = new TextDefinitionRequest("text", "Level", discriminator);
+        DefinitionDiscriminator discriminator = new TestDiscriminator();
+        var request = new DefinitionRequest("test", "text", "Level", discriminator);
 
         Assert.AreSame(discriminator, request.Discriminator);
     }
 
-    private sealed record TestDiscriminator : TextDefinitionDiscriminator;
+    private sealed record TestDiscriminator : DefinitionDiscriminator;
 }

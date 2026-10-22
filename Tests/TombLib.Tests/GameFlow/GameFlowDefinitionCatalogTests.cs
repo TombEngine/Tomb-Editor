@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Hover;
 using TombLib.Scripting.GameFlowScript.Navigation;
@@ -15,7 +15,7 @@ public class GameFlowDefinitionCatalogTests
 	public void SectionHover_ProvidesDefinitionDiscriminator()
 	{
 		var hoverProvider = new GameFlowHoverProvider();
-		TextHoverInfo? hoverInfo = hoverProvider.GetHoverInfo(new TextHoverRequest("TITLE:\nLEVEL: Caves", 1));
+		HoverInformation? hoverInfo = hoverProvider.GetHoverInfo(new HoverRequest("test", "TITLE:\nLEVEL: Caves", 1));
 
 		Assert.IsNotNull(hoverInfo);
 		Assert.AreEqual(new GameFlowObjectDiscriminator(ObjectType.Section), hoverInfo.DefinitionDiscriminator);
@@ -23,9 +23,9 @@ public class GameFlowDefinitionCatalogTests
 		var lineService = new GameFlowScriptLineService();
 		var documentService = new GameFlowScriptDocumentService(lineService);
 		var definitionProvider = new GameFlowDefinitionProvider(documentService);
-		var request = new TextDefinitionRequest("TITLE:\nLEVEL: Caves", hoverInfo.SymbolName!, hoverInfo.DefinitionDiscriminator);
+		var request = new DefinitionRequest("test", "TITLE:\nLEVEL: Caves", hoverInfo.SymbolName!, hoverInfo.DefinitionDiscriminator);
 
-		TextDefinitionLocation? definition = definitionProvider.GetDefinition(request);
+		DefinitionLocation? definition = definitionProvider.GetDefinition(request);
 
 		Assert.IsNotNull(definition);
 		Assert.AreEqual(0, definition.TargetRange.Start.Line);
@@ -47,15 +47,15 @@ public class GameFlowDefinitionCatalogTests
 		var definitionProvider = new GameFlowDefinitionProvider(documentService);
 		const string document = "TITLE:\nLEVEL: Caves";
 
-		Assert.IsNull(definitionProvider.GetDefinition(new TextDefinitionRequest(document, "TITLE")));
-		Assert.IsNull(definitionProvider.GetDefinition(new TextDefinitionRequest(document, "TITLE", new UnrecognizedDiscriminator())));
+		Assert.IsNull(definitionProvider.GetDefinition(new DefinitionRequest("test", document, "TITLE")));
+		Assert.IsNull(definitionProvider.GetDefinition(new DefinitionRequest("test", document, "TITLE", new UnrecognizedDiscriminator())));
 
-		TextDefinitionLocation? location = definitionProvider.GetDefinition(
-			new TextDefinitionRequest(document, "TITLE", new GameFlowObjectDiscriminator(ObjectType.Section)));
+		DefinitionLocation? location = definitionProvider.GetDefinition(
+			new DefinitionRequest("test", document, "TITLE", new GameFlowObjectDiscriminator(ObjectType.Section)));
 
 		Assert.IsNotNull(location);
 		Assert.AreEqual(0, location!.TargetRange.Start.Line);
 	}
 
-	private sealed record UnrecognizedDiscriminator : TextDefinitionDiscriminator;
+	private sealed record UnrecognizedDiscriminator : DefinitionDiscriminator;
 }

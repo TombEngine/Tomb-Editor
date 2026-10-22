@@ -1,5 +1,5 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Documents;
+using Nickelony.IDEKit.AvalonEdit.Text;
 using Nickelony.IDEKit.Core.Identifiers;
 using Nickelony.IDEKit.Core.Text;
 using System;

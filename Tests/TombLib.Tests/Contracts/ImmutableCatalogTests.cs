@@ -1,4 +1,5 @@
-using Nickelony.IDEKit.AvalonEdit.TextMate.Highlighting;
+using Nickelony.IDEKit.AvalonEdit.TextMate;
+using Nickelony.IDEKit.TextMate;
 using System.Text.Json;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua.Themes;

@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.IDEKit.Workspace;
 using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Workspace;
-using Nickelony.IDEKit.Workspace.Documents.FileSystem;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

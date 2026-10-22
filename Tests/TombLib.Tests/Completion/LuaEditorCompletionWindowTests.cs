@@ -1,11 +1,17 @@
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Completion;
-using Nickelony.IDEKit.IntelliSense.Diagnostics;
-using Nickelony.IDEKit.IntelliSense.DocumentSymbols;
-using Nickelony.IDEKit.IntelliSense.Hover;
-using Nickelony.IDEKit.IntelliSense.Navigation;
-using Nickelony.IDEKit.IntelliSense.Signatures;
+using Nickelony.IDEKit.LanguageFeatures.CodeActions;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.IDEKit.LanguageFeatures.Editing;
+using Nickelony.IDEKit.LanguageFeatures.Formatting;
+using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Rename;
+using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
+using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
+using Nickelony.LanguageServer.Abstractions;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,7 +33,7 @@ public class LuaEditorCompletionWindowTests
 
 			provider.EnqueueCompletionResponse(
 			[
-				new TextCompletionItem("spawn_room") { Detail = "local variable" }
+				new CompletionItem("spawn_room") { Detail = "local variable" }
 			]);
 
 			var editor = CreateEditor(provider, "spa");
@@ -92,12 +98,12 @@ public class LuaEditorCompletionWindowTests
 
 			provider.EnqueueCompletionResponse(
 			[
-				new TextCompletionItem("spawn_room") { Detail = "local variable" }
+				new CompletionItem("spawn_room") { Detail = "local variable" }
 			]);
 
 			provider.EnqueueCompletionResponse(
 			[
-				new TextCompletionItem("spell_room") { Detail = "global variable" }
+				new CompletionItem("spell_room") { Detail = "global variable" }
 			]);
 
 			var editor = CreateEditor(provider, "spa");
@@ -148,7 +154,7 @@ public class LuaEditorCompletionWindowTests
 
 			provider.EnqueueCompletionResponse(
 			[
-				new TextCompletionItem("spawn_room") { Detail = "local variable" }
+				new CompletionItem("spawn_room") { Detail = "local variable" }
 			]);
 
 			provider.EnqueueCompletionResponse([]);
@@ -174,7 +180,7 @@ public class LuaEditorCompletionWindowTests
 		});
 	}
 
-	private static LuaEditor CreateEditor(ILuaLanguageServerIntelliSenseProvider provider, string text) => new(new Version(1, 0))
+	private static LuaEditor CreateEditor(ILanguageServerFeatureProvider provider, string text) => new(new Version(1, 0))
 	{
 		FilePath = @"C:\Workspace\Scripts\test.lua",
 		Text = text,
@@ -201,115 +207,27 @@ public class LuaEditorCompletionWindowTests
 
 	private readonly record struct CompletionRequest(string FilePath, string Content, TextPosition Position, string? TriggerCharacter);
 
-	private sealed class FakeLuaCompletionProvider : ILuaLanguageServerIntelliSenseProvider
+	private sealed class FakeLuaCompletionProvider : FakeLanguageServerFeatureProvider
 	{
-		private readonly Queue<IReadOnlyList<TextCompletionItem>> _completionResponses = [];
-
-		public bool IsAvailable { get; set; } = true;
-
-		public LanguageServerProviderState State => LanguageServerProviderState.Ready;
-
-		public bool SupportsReferences => false;
-		public bool SupportsRename => false;
-		public bool SupportsFormatting => false;
-		public bool SupportsDocumentSymbols => false;
-		public bool SupportsCodeActions => false;
+		private readonly Queue<IReadOnlyList<CompletionItem>> _completionResponses = [];
 
 		public List<CompletionRequest> CompletionRequests { get; } = [];
 
-		public event EventHandler<DiagnosticsUpdatedEventArgs>? DiagnosticsUpdated
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler? CapabilitiesChanged
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<StartupFailedEventArgs>? StartupFailed
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<WorkspaceWatcherFailedEventArgs>? WorkspaceWatcherFailed
-		{
-			add { }
-			remove { }
-		}
-
-		public event EventHandler<SemanticTokensUpdatedEventArgs>? SemanticTokensUpdated
-		{
-			add { }
-			remove { }
-		}
-
-		public void EnqueueCompletionResponse(IReadOnlyList<TextCompletionItem> items)
+		public void EnqueueCompletionResponse(IReadOnlyList<CompletionItem> items)
 			=> _completionResponses.Enqueue(items);
 
-		public IReadOnlyList<TextDiagnostic> GetDiagnostics(string filePath) => [];
-
-		public IReadOnlyList<SemanticToken> GetSemanticTokens(string filePath) => [];
-
-		public void OpenDocument(string filePath, string content)
-		{ }
-
-		public void UpdateDocument(string filePath, string content)
-		{ }
-
-		public void CloseDocument(string filePath)
-		{ }
-
-		public void MoveDocument(string oldFilePath, string newFilePath, string content)
-		{ }
-
-		public Task<IReadOnlyList<TextCodeAction>> GetCodeActionsAsync(LanguageServerCodeActionRequest request,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextCodeAction>>([]);
-
-		public Task<IReadOnlyList<TextCompletionItem>> GetCompletionItemsAsync(LanguageServerCompletionRequest request,
+		public override Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(
+			Nickelony.IDEKit.LanguageFeatures.Completion.CompletionRequest request,
 			CancellationToken cancellationToken = default)
 		{
-			CompletionRequests.Add(new CompletionRequest(request.FilePath, request.DocumentText, request.Position, request.TriggerCharacter));
-			IReadOnlyList<TextCompletionItem> response = _completionResponses.Count > 0 ? _completionResponses.Dequeue() : [];
+			CompletionRequests.Add(new CompletionRequest(
+				request.DocumentId,
+				request.DocumentText,
+				PositionOf(request.DocumentText, request.CaretOffset),
+				request.Context.TriggerCharacter?.ToString()));
+
+			IReadOnlyList<CompletionItem> response = _completionResponses.Count > 0 ? _completionResponses.Dequeue() : [];
 			return Task.FromResult(response);
 		}
-
-		public Task<TextHoverInfo?> GetHoverAsync(string filePath, string content,
-			TextPosition position, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextHoverInfo?>(null);
-
-		public Task<TextDefinitionLocation?> GetDefinitionAsync(string filePath, string content,
-			TextPosition position, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextDefinitionLocation?>(null);
-
-		public Task<IReadOnlyList<TextReferenceLocation>> GetReferencesAsync(string filePath, string content,
-			int line, int column, CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextReferenceLocation>>([]);
-
-		public Task<IReadOnlyList<TextReferenceLocation>> GetReferencesAsync(TextReferenceRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextReferenceLocation>>([]);
-
-		public Task<TextWorkspaceEdit?> RenameSymbolAsync(TextRenameRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextWorkspaceEdit?>(null);
-
-		public Task<TextWorkspaceEdit?> FormatDocumentAsync(TextFormatRequest request, CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextWorkspaceEdit?>(null);
-
-		public Task<IReadOnlyList<TextDocumentSymbol>> GetDocumentSymbolsAsync(string filePath, string content,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<IReadOnlyList<TextDocumentSymbol>>([]);
-
-		public Task<TextSignatureHelp?> GetSignatureHelpAsync(LanguageServerSignatureHelpRequest request,
-			CancellationToken cancellationToken = default)
-			=> Task.FromResult<TextSignatureHelp?>(null);
-
-		public void Dispose()
-		{ }
-
-		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 	}
 }

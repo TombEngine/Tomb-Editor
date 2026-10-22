@@ -53,7 +53,7 @@ internal sealed class LuaReferencesPaneProvider : IStudioPaneContributionProvide
 	{
 		NavigateToLocation(
 			reference.FilePath,
-			textEditor => TextAreaNavigationOperations.CreateRangeLocation(
+			textEditor => TextAreaExtensions.CreateRangeLocation(
 				textEditor.TextArea,
 				reference.FilePath,
 				new TextLocation(reference.Range.Start.Line + 1, reference.Range.Start.Character + 1),
@@ -75,6 +75,6 @@ internal sealed class LuaReferencesPaneProvider : IStudioPaneContributionProvide
 		if (location is null)
 			return;
 
-		TextAreaNavigationOperations.ApplyLocation(textEditor.TextArea, location.Value);
+		TextAreaExtensions.ApplyLocation(textEditor.TextArea, location.Value);
 	}
 }

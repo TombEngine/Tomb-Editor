@@ -5,23 +5,25 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombIDE.ScriptingStudio.Controls;
+using Nickelony.IDEKit.AvalonEdit.Text;
 using Nickelony.IDEKit.Core.Text;
+using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.IDEKit.Workspace.Views.Coordination;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.AvalonEdit.Documents;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views;
 
 namespace TombIDE.ScriptingStudio.TextEditing;
 
 internal sealed class DocumentControllerTextEditorHost : ITextEditorHost, IEditorViewHost
 {
 	private readonly IEditorDocumentController _documentController;
-	private readonly IWorkspaceDocumentManager? _documentManager;
+	private readonly IWorkspaceViewCoordinator? _documentManager;
 
 	public DocumentControllerTextEditorHost(
 		IEditorDocumentController documentController,
-		IWorkspaceDocumentManager? documentManager = null)
+		IWorkspaceViewCoordinator? documentManager = null)
 	{
 		_documentController = documentController ?? throw new ArgumentNullException(nameof(documentController));
 		_documentManager = documentManager;
@@ -43,7 +45,7 @@ internal sealed class DocumentControllerTextEditorHost : ITextEditorHost, IEdito
 		if (_documentManager is null)
 			throw new InvalidOperationException("Canonical document snapshots require a workspace manager.");
 
-WorkspaceDocumentManagerOpenResult result = _documentManager
+WorkspaceViewCoordinatorOpenResult result = _documentManager
 			.OpenAsync(filePath, DefaultWorkspaceOpenOptions)
 			.GetAwaiter()
 			.GetResult();
@@ -143,5 +145,5 @@ WorkspaceDocumentManagerOpenResult result = _documentManager
 
 	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
 		TextEncodingKind.Utf8,
-		new TextFileFormat(TextEncodingKind.Utf8, false, TextNewlineStyle.Lf));
+		new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
 }

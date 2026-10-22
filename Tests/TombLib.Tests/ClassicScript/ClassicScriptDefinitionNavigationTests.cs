@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using System.Windows;
 using System.Windows.Input;
 using TombLib.Scripting.ClassicScript;
@@ -46,17 +46,17 @@ public class ClassicScriptDefinitionNavigationTests
 		var definitionProvider = new ClassicScriptDefinitionProvider(commandService);
 		const string document = "[Level]\nName=Level1";
 
-		Assert.IsNull(definitionProvider.GetDefinition(new TextDefinitionRequest(document, "[Level]")));
-		Assert.IsNull(definitionProvider.GetDefinition(new TextDefinitionRequest(document, "[Level]", new UnrecognizedDiscriminator())));
+		Assert.IsNull(definitionProvider.GetDefinition(new DefinitionRequest("test", document, "[Level]")));
+		Assert.IsNull(definitionProvider.GetDefinition(new DefinitionRequest("test", document, "[Level]", new UnrecognizedDiscriminator())));
 
-		TextDefinitionLocation? location = definitionProvider.GetDefinition(
-			new TextDefinitionRequest(document, "[Level]", new ClassicScriptObjectDiscriminator(ObjectType.Section)));
+		DefinitionLocation? location = definitionProvider.GetDefinition(
+			new DefinitionRequest("test", document, "[Level]", new ClassicScriptObjectDiscriminator(ObjectType.Section)));
 
 		Assert.IsNotNull(location);
 		Assert.AreEqual(0, location!.TargetRange.Start.Line);
 	}
 
-	private sealed record UnrecognizedDiscriminator : TextDefinitionDiscriminator;
+	private sealed record UnrecognizedDiscriminator : DefinitionDiscriminator;
 
 	[TestMethod]
 	public void TryHandleKeyDownAsync_F12OnSectionHeader_MovesToDefinition()

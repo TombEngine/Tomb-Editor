@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
 using System;
 using System.Collections.Concurrent;
 using System.Windows.Media;
@@ -33,7 +33,7 @@ internal static class LuaCompletionIconFactory
 	/// <param name="kind">The shared completion kind.</param>
 	/// <param name="brushSet">The brush set used to color the icon.</param>
 	/// <returns>A cached frozen image for the requested icon.</returns>
-	public static ImageSource GetIcon(TextCompletionItemKind kind, LuaThemeBrushSet brushSet)
+	public static ImageSource GetIcon(CompletionItemKind kind, LuaThemeBrushSet brushSet)
 	{
 		// Icons are themed per active theme; when the theme changes, drop the stale entries so the
 		// cache stays bounded to the currently active theme.
@@ -46,9 +46,9 @@ internal static class LuaCompletionIconFactory
 		return Cache.GetOrAdd(new LuaCompletionIconCacheKey(brushSet.ThemeName, kind), _ => CreateIcon(kind, brushSet));
 	}
 
-	private readonly record struct LuaCompletionIconCacheKey(string ThemeName, TextCompletionItemKind Kind);
+	private readonly record struct LuaCompletionIconCacheKey(string ThemeName, CompletionItemKind Kind);
 
-	private static DrawingImage CreateIcon(TextCompletionItemKind kind, LuaThemeBrushSet brushSet)
+	private static DrawingImage CreateIcon(CompletionItemKind kind, LuaThemeBrushSet brushSet)
 	{
 		var drawingGroup = new DrawingGroup();
 
@@ -85,7 +85,7 @@ internal static class LuaCompletionIconFactory
 		};
 	}
 
-	private static string[] GetPathData(TextCompletionItemKind kind)
+	private static string[] GetPathData(CompletionItemKind kind)
 	{
 		return GetGlyphIdentifier(kind.Identifier) switch
 		{

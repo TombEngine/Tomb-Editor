@@ -1,6 +1,6 @@
+using Nickelony.IDEKit.AvalonEdit.Navigation;
 using Nickelony.IDEKit.Core.Requests;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.IntelliSense.Navigation;
+using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,7 +15,7 @@ public sealed partial class LuaEditor
 	private sealed class LuaDefinitionNavigationController
 	{
 		private readonly LuaEditor _editor;
-		private readonly LatestRequestCoordinator _latestRequestCoordinator = new();
+		private readonly LatestRequestGate _latestRequestCoordinator = new();
 
 		internal LuaDefinitionNavigationController(LuaEditor editor)
 		{
@@ -44,16 +44,16 @@ public sealed partial class LuaEditor
 			int requestDocumentVersion = _editor.DocumentVersion;
 			int requestGeneration = _editor.SessionGeneration;
 
-			(int line, int column) = _editor.GetPositionFromOffset(definitionOffset);
 			string filePath = _editor.FilePath;
 			string text = _editor.Text;
+			string symbolName = _editor.TextArea.GetWordFromOffset(definitionOffset) ?? string.Empty;
 
 			try
 			{
 				RequestOutcome outcome = await _latestRequestCoordinator.RunAsync(
-					(intelliSenseProvider, filePath, text, requestDocumentVersion, requestGeneration, line, column),
+					(intelliSenseProvider, filePath, text, symbolName, requestDocumentVersion, requestGeneration, definitionOffset),
 					(state, token) => state.intelliSenseProvider.GetDefinitionAsync(
-						state.filePath, state.text, new TextPosition(state.line, state.column), token),
+						new DefinitionRequest(state.filePath, state.text, state.symbolName, symbolOffset: state.definitionOffset), token),
 					(state, location) => location is not null
 						&& _editor.DocumentVersion == state.requestDocumentVersion
 						&& _editor.SessionGeneration == state.requestGeneration

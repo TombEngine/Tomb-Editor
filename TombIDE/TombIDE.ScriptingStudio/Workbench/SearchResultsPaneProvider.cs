@@ -43,6 +43,6 @@ internal sealed class SearchResultsPaneProvider : IStudioPaneContributionProvide
 		if (resolved.Status == SearchResultLocationStatus.LineNotFound || resolved.Location is not NavigationLocation location)
 			return;
 
-		TextAreaNavigationOperations.ApplyLocation(textEditor.TextArea, location);
+		TextAreaExtensions.ApplyLocation(textEditor.TextArea, location);
 	}
 }

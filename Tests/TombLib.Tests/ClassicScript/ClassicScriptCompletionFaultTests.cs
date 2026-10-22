@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.Core.Requests;
-using Nickelony.IDEKit.IntelliSense.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
 using System.Threading.Tasks;
 using System.Windows;
 using TombLib.Scripting.ClassicScript;
@@ -39,7 +39,7 @@ public class ClassicScriptCompletionFaultTests
 	}
 
 	[TestMethod]
-	public void ApplyCompletionDecisionAsync_FaultedDecisionTask_DoesNotEscapeException()
+	public void QueueCompletionDecision_FaultedDecisionTask_DoesNotEscapeException()
 	{
 		WPFTestHelper.RunInSta(() =>
 		{
@@ -51,21 +51,16 @@ public class ClassicScriptCompletionFaultTests
 
 			try
 			{
-				var faultedTask = Task.FromException<TextCompletionSessionDecision>(new InvalidOperationException("completion provider failed"));
+				var faultedTask = Task.FromException<CompletionSessionDirective>(new InvalidOperationException("completion provider failed"));
 
-				var decisionTask = WPFTestHelper.InvokeInstanceMethod(
+				WPFTestHelper.InvokeInstanceMethod(
 					editor,
-					"ApplyCompletionDecisionAsync",
-					[typeof(Task<TextCompletionSessionDecision>), typeof(string), typeof(int), typeof(RequestHandle)],
-					faultedTask,
-					editor.Text,
-					editor.CaretOffset,
-					RequestHandle.None) as Task;
+					"QueueCompletionDecision",
+					[typeof(Task<CompletionSessionDirective>)],
+					faultedTask);
 
-				Assert.IsNotNull(decisionTask);
-
-				// The fault must be observed inside the handler; awaiting must not rethrow.
-				decisionTask!.GetAwaiter().GetResult();
+				// The completion controller observes the fault and logs it, so pumping the dispatcher must not rethrow.
+				WPFTestHelper.PumpDispatcher(editor.Dispatcher, System.Windows.Threading.DispatcherPriority.Background);
 
 				// The editor remains usable after the faulted decision.
 				Assert.AreEqual("Rain=ENABLED", editor.Text);

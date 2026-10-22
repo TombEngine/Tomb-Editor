@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Nickelony.IDEKit.AvalonEdit.Navigation;
 using Nickelony.IDEKit.Core.Navigation;
+using Nickelony.IDEKit.Core.Text;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Diagnostics;
 using TombIDE.ScriptingStudio.Shell;
@@ -62,8 +63,7 @@ internal sealed class DocumentDiagnosticsPaneProvider : IStudioPaneContributionP
 			_ => new NavigationLocation(
 				diagnostic.FilePath,
 				diagnostic.StartOffset,
-				diagnostic.StartOffset,
-				Math.Max(0, diagnostic.EndOffset - diagnostic.StartOffset),
+				new TextRange(diagnostic.StartOffset, Math.Max(0, diagnostic.EndOffset - diagnostic.StartOffset)),
 				diagnostic.LineNumber));
 	}
 
@@ -82,6 +82,6 @@ internal sealed class DocumentDiagnosticsPaneProvider : IStudioPaneContributionP
 		if (location is null)
 			return;
 
-		TextAreaNavigationOperations.ApplyLocation(textEditor.TextArea, location.Value);
+		TextAreaExtensions.ApplyLocation(textEditor.TextArea, location.Value);
 	}
 }
