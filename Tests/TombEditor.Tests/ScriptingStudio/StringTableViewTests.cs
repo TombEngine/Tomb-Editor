@@ -308,6 +308,9 @@ public sealed class StringTableViewTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
+		public Task<WorkspaceDocumentViewSynchronizationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+			=> Task.FromResult(WorkspaceDocumentViewSynchronizationResult.Synchronized);
+
 		public void DetachView(IWorkspaceDocumentView view) { }
 
 		public Task StopAsync() => Task.CompletedTask;

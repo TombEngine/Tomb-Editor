@@ -373,6 +373,9 @@ public class RootShellViewModelTests
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
+        public Task<WorkspaceDocumentViewSynchronizationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+        	=> Task.FromResult(WorkspaceDocumentViewSynchronizationResult.Synchronized);
+
         public void DetachView(IWorkspaceDocumentView view)
             => throw new NotSupportedException();
 

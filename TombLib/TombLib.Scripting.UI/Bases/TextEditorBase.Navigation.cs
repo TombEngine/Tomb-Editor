@@ -217,7 +217,7 @@ public abstract partial class TextEditorBase
 		ArgumentNullException.ThrowIfNull(definitionProvider);
 		ArgumentNullException.ThrowIfNull(hoverProvider);
 
-		return this.TextArea.TryGoToDefinitionAsync(
+		return this.TextArea.TryGoToDefinitionByHoverAsync(
 			definitionProvider.GetDefinitionAsync,
 			hoverProvider.GetHoverAsync,
 			LanguageDocumentId,

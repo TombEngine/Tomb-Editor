@@ -29,7 +29,7 @@ namespace TombIDE.ScriptingStudio.Controls;
 internal sealed partial class EditorDocumentController : IEditorDocumentController
 {
 	private readonly EditorDocumentControllerCore _documentController;
-	private readonly FileReloadCoordinator<DialogResult> _fileReloadCoordinator = new();
+	private FileReloadCoordinator<DialogResult>? _fileReloadCoordinator;
 	private readonly IMessageService _messageService;
 	private readonly IWorkspaceViewCoordinator? _documentManager;
 	private readonly IWorkspaceFileSystem? _workspaceFileSystem;

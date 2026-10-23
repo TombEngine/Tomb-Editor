@@ -9,6 +9,7 @@ using System.Windows.Media;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Rendering;
 using TombLib.Scripting.UI.Resources;
+using HoverPointerOptions = Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover.HoverPointerOptions;
 using PackageHoverControllerFactory = Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover.HoverControllerFactory;
 
 namespace TombLib.Scripting.UI.Hover;
@@ -19,6 +20,9 @@ namespace TombLib.Scripting.UI.Hover;
 /// </summary>
 public static class HoverControllerFactory
 {
+	// The editors request a hover from their own MouseHover event, so the controller asks for none when the pointer rests.
+	private static readonly HoverPointerOptions s_hostDrivenRequests = new() { RestDelay = null };
+
 	/// <summary>
 	/// Creates a <see cref="HoverController"/> wired with the standard hover and combined tooltip presentation.
 	/// </summary>
@@ -65,7 +69,8 @@ public static class HoverControllerFactory
 				ResolveRequestOffset = resolveRequestOffset ?? (hoveredOffset => hoveredOffset),
 				ContextVersionProvider = contextVersionProvider,
 				ShowTooltip = showTooltip ?? ((hoverInfo, diagnosticInfo) => ShowStandardToolTip(editor, hoverInfo, diagnosticInfo))
-			});
+			},
+			s_hostDrivenRequests);
 	}
 
 	/// <summary>

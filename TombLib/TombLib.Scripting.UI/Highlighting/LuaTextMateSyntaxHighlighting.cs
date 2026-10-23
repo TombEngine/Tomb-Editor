@@ -48,14 +48,8 @@ public static class LuaTextMateSyntaxHighlighting
 		if (grammar is null)
 			return false;
 
-		var documentLines = new TextMateDocumentLineList(editor.Document);
-		var model = new TMModel(documentLines);
-		model.SetGrammar(grammar);
-		var styleResolver = new TextMateThemeStyleResolver(theme ?? DefaultTheme);
-		var transformer = new TextMateColorizer(editor.TextArea.TextView, model, styleResolver);
-
-		editor.TextArea.TextView.LineTransformers.Add(transformer);
-		installation = new LuaTextMateInstallation(editor, documentLines, model, transformer);
+		// The session starts the tokenizer after its colorizer listens, and installs the colorizer below the other line transformers.
+		installation = new LuaTextMateInstallation(TextMateHighlightingSession.Start(editor.TextArea.TextView, grammar, theme ?? DefaultTheme));
 		return true;
 	}
 
@@ -83,41 +77,19 @@ public static class LuaTextMateSyntaxHighlighting
 /// </summary>
 public sealed class LuaTextMateInstallation : IDisposable
 {
-	private readonly TextEditor _editor;
-	private readonly TextMateDocumentLineList _documentLines;
-	private readonly TextMateColorizer _transformer;
-	private bool _isDisposed;
+	private readonly TextMateHighlightingSession _session;
 
-	internal LuaTextMateInstallation(TextEditor editor, TextMateDocumentLineList documentLines, TMModel model,
-		TextMateColorizer transformer)
-	{
-		_editor = editor;
-		_documentLines = documentLines;
-		_transformer = transformer;
-		Model = model;
-	}
+	internal LuaTextMateInstallation(TextMateHighlightingSession session)
+		=> _session = session;
 
 	/// <summary>
 	/// Gets the TextMate model backing the highlighting.
 	/// </summary>
-	public TMModel Model { get; }
+	public TMModel Model => _session.Model;
 
 	/// <summary>
-	/// Disposes the highlighting transformer, model and document lines, and removes the transformer from the editor.
+	/// Disposes the highlighting session, which removes its colorizer from the editor.
 	/// </summary>
 	public void Dispose()
-	{
-		if (_isDisposed)
-			return;
-
-		_isDisposed = true;
-
-		_transformer.Dispose();
-
-		if (_editor.TextArea.TextView.LineTransformers.Contains(_transformer))
-			_editor.TextArea.TextView.LineTransformers.Remove(_transformer);
-
-		Model.Dispose();
-		_documentLines.Dispose();
-	}
+		=> _session.Dispose();
 }

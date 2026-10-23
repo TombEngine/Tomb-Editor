@@ -55,29 +55,43 @@ internal sealed partial class EditorDocumentController
 			SharedMethods.DeleteFiles(files);
 	}
 
+	// The reload coordinator reads the documents of the manager, so it is created when the first reload is queued.
+	private FileReloadCoordinator<DialogResult>? FileReloads
+		=> _documentManager is null
+			? null
+			: _fileReloadCoordinator ??= new FileReloadCoordinator<DialogResult>(CreateFileReloadHooks(), _documentManager.Documents);
+
 	public void AddFileToReloadQueue(string filePath)
-		=> _fileReloadCoordinator.QueueFile(filePath);
+		=> FileReloads?.QueueFiles([filePath]);
 
 	public void TryRunFileReloadQueue()
 	{
-		if (_documentManager is null)
+		if (FileReloads is not { } fileReloads)
 			return;
 
-		_fileReloadCoordinator
-			.ProcessQueuedFilesAsync(new FileReloadHooks<DialogResult>(
-				(WorkspaceDocumentReloadResult result, CancellationToken _) =>
-					Task.FromResult(ShowFileReloadPrompt(result.Snapshot?.DisplayPath ?? result.RequestedIdentity.DocumentId)),
-				(string filePath, CancellationToken _) => Task.FromResult(ReloadWorkspaceDocument(filePath)),
-				(WorkspaceDocumentReloadResult result, CancellationToken _) =>
-				{
-					ReportReloadFailure(result);
-					return Task.CompletedTask;
-				},
-				(WorkspaceDocumentReloadResult result, DialogResult choice, CancellationToken _) =>
-					Task.FromResult(ResolveWorkspaceConflict(result, choice))))
+		// The hooks complete synchronously, so the pass runs to its end on this UI thread before the call returns.
+		fileReloads
+			.ProcessQueuedFilesAsync()
 			.GetAwaiter()
 			.GetResult();
 		CloseInvalidEditors();
+	}
+
+	private FileReloadHooks<DialogResult> CreateFileReloadHooks()
+	{
+		return new FileReloadHooks<DialogResult>
+		{
+			DecideReload = (WorkspaceDocumentReloadResult result, CancellationToken _) =>
+				Task.FromResult(ShowFileReloadPrompt(result.Snapshot?.DisplayPath ?? result.RequestedIdentity.DocumentId)),
+			ReloadDocument = (string filePath, CancellationToken _) => Task.FromResult(ReloadWorkspaceDocument(filePath)),
+			ReportReloadFailure = (WorkspaceDocumentReloadResult result, CancellationToken _) =>
+			{
+				ReportReloadFailure(result);
+				return Task.CompletedTask;
+			},
+			ResolveConflict = (WorkspaceDocumentReloadResult result, DialogResult choice, CancellationToken _) =>
+				Task.FromResult(ResolveWorkspaceConflict(result, choice))
+		};
 	}
 
 	private DialogResult ShowFileReloadPrompt(string filePath)
