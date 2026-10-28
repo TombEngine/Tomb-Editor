@@ -32,9 +32,9 @@ using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
 using Nickelony.IDEKit.Workspace.Documents;
 using Nickelony.IDEKit.Workspace.Views.Coordination;
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using Nickelony.LanguageServer.Provider;
+using Nickelony.LanguageServer.Provider.Abstractions;
 
 namespace TombIDE.ScriptingStudio.Composition;
 

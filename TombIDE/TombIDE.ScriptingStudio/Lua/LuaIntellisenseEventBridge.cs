@@ -3,7 +3,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using TombIDE.ScriptingStudio.Messaging;
@@ -35,7 +35,7 @@ internal sealed class LuaIntellisenseEventBridge : ILuaIntellisenseBridge
 		_intellisenseProvider.SemanticTokensUpdated += IntellisenseProvider_SemanticTokensUpdated;
 		_intellisenseProvider.CapabilitiesChanged += IntellisenseProvider_CapabilitiesChanged;
 		_intellisenseProvider.StartupFailed += IntellisenseProvider_StartupFailed;
-		_intellisenseProvider.WorkspaceFileWatcherFailed += IntellisenseProvider_WorkspaceWatcherFailed;
+		_intellisenseProvider.WorkspaceFileWatchFailed += IntellisenseProvider_WorkspaceWatcherFailed;
 	}
 
 	public void Detach()
@@ -44,7 +44,7 @@ internal sealed class LuaIntellisenseEventBridge : ILuaIntellisenseBridge
 		_intellisenseProvider.SemanticTokensUpdated -= IntellisenseProvider_SemanticTokensUpdated;
 		_intellisenseProvider.CapabilitiesChanged -= IntellisenseProvider_CapabilitiesChanged;
 		_intellisenseProvider.StartupFailed -= IntellisenseProvider_StartupFailed;
-		_intellisenseProvider.WorkspaceFileWatcherFailed -= IntellisenseProvider_WorkspaceWatcherFailed;
+		_intellisenseProvider.WorkspaceFileWatchFailed -= IntellisenseProvider_WorkspaceWatcherFailed;
 	}
 
 	public void Dispose()
@@ -62,7 +62,7 @@ internal sealed class LuaIntellisenseEventBridge : ILuaIntellisenseBridge
 	private void IntellisenseProvider_StartupFailed(object? sender, StartupFailedEventArgs eventArgs)
 		=> DispatchToUi(() => _messenger.Send(new LuaStartupFailedMessage(eventArgs.Failure)));
 
-	private void IntellisenseProvider_WorkspaceWatcherFailed(object? sender, WorkspaceFileWatcherFailedEventArgs eventArgs)
+	private void IntellisenseProvider_WorkspaceWatcherFailed(object? sender, WorkspaceFileWatchFailedEventArgs eventArgs)
 		=> DispatchToUi(() => _messenger.Send(new LuaWorkspaceWatcherFailedMessage(eventArgs.Failure)));
 
 	private void DispatchToUi(Action action)

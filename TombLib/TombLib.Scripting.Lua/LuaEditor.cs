@@ -1,7 +1,7 @@
 using Nickelony.IDEKit.Core.Comments;
 using Nickelony.IDEKit.Core.Scanning;
 using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using NLog;
 using System;
 using System.Threading;
@@ -58,6 +58,7 @@ public sealed partial class LuaEditor : TextEditorBase
 		TextArea.IndentationStrategy = new LuaAutoIndentationStrategy(Options);
 		_definitionNavigationController = new(this);
 		InitializeDefinitionNavigation(TryNavigateDefinitionAsync);
+		InitializeLuaCompletion();
 		_hoverController = new(this);
 		_signatureHelpController = new(this);
 		BindLuaIntelliSenseEvents();

@@ -9,7 +9,7 @@ using Nickelony.IDEKit.LanguageFeatures.Hover;
 using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using TombLib.Scripting.Lua.ContentNodes;
 
 namespace TombLib.Tests;

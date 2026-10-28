@@ -6,7 +6,7 @@ using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using Nickelony.IDEKit.Workspace.Documents;
 using Nickelony.IDEKit.Workspace.FileSystem;
 using Nickelony.IDEKit.Workspace.Views.Coordination;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -146,6 +146,6 @@ WorkspaceViewCoordinatorOpenResult result = await _documentManager
 	}
 
 	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
-		TextEncodingKind.Utf8,
-		new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
+		[TextEncoding.Utf8],
+		new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf));
 }

@@ -3,7 +3,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using ICSharpCode.AvalonEdit.CodeCompletion;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
 using Nickelony.IDEKit.Core.Comments;
 using Nickelony.IDEKit.Core.Scanning;
 using Nickelony.IDEKit.LanguageFeatures.Completion;
@@ -59,11 +58,11 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 	{
 		if (TryHandleCtrlSpaceCompletion(
 			e,
-			() => _ = CompletionController.RequestAsync(cancellationToken => _completionCoordinator.GetCtrlSpaceDirectiveAsync(
+			() => _ = RequestCompletionDirectiveAsync(cancellationToken => _completionCoordinator.GetCtrlSpaceDirectiveAsync(
 				LanguageDocumentId,
 				Document,
 				CaretOffset,
-				CompletionController.WindowPresenter.IsWindowOpen,
+				IsCompletionWindowOpen,
 				cancellationToken))))
 		{
 			return;
@@ -91,12 +90,12 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 		if (IntelliSenseEnabled && CompletionEnabled)
 		{
 			string inputText = e.Text;
-			_ = CompletionController.RequestAsync(cancellationToken => _completionCoordinator.GetTextEnteredDirectiveAsync(
+			_ = RequestCompletionDirectiveAsync(cancellationToken => _completionCoordinator.GetTextEnteredDirectiveAsync(
 				LanguageDocumentId,
 				Document,
 				CaretOffset,
 				inputText,
-				CompletionController.WindowPresenter.IsWindowOpen,
+				IsCompletionWindowOpen,
 				cancellationToken));
 		}
 

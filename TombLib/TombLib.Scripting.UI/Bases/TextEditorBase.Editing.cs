@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Nickelony.IDEKit.AvalonEdit.Comments;
 using Nickelony.IDEKit.AvalonEdit.Editing;
+using Nickelony.IDEKit.AvalonEdit.Indentation;
 using Nickelony.IDEKit.AvalonEdit.Navigation;
 using Nickelony.IDEKit.Core.AutoClosing;
 using Nickelony.IDEKit.Core.Comments;
@@ -496,21 +497,23 @@ public abstract partial class TextEditorBase
 	#region Formatting
 
 	/// <summary>
-	/// Converts spaces to tabs throughout the document content.
+	/// Converts the leading spaces of every line to tabs in one undo step and makes the editor indent with tabs.
+	/// A tab stop is <c>Options.IndentationSize</c> columns; the caret, the selection and the scroll position stay.
 	/// </summary>
 	public void ConvertSpacesToTabs()
 	{
 		EnsureNotDisposed();
-			Content = WhitespaceOperations.ConvertIndentationToTabs(Content, 4);
+		this.ConvertIndentationToTabs();
 	}
 
 	/// <summary>
-	/// Converts tabs to spaces throughout the document content.
+	/// Converts the leading tabs of every line to spaces in one undo step and makes the editor indent with spaces.
+	/// A tab inside a line, such as inside a string, stays; the caret, the selection and the scroll position stay.
 	/// </summary>
 	public void ConvertTabsToSpaces()
 	{
 		EnsureNotDisposed();
-			Content = WhitespaceOperations.ExpandTabs(Content, 4);
+		this.ConvertIndentationToSpaces();
 	}
 
 	/// <summary>

@@ -1,6 +1,7 @@
 using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.LanguageFeatures.CodeActions;
 using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.IDEKit.LanguageFeatures.Controllers.SignatureHelp;
 using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
@@ -11,8 +12,8 @@ using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
 using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Client.Protocol;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System.Reflection;
 using System.Windows;
 using static TombLib.Tests.WPFTestHelper;
@@ -66,25 +67,43 @@ public class LuaEditorIntelliSenseStateTests
 	}
 
 	[TestMethod]
-	public void TryGetCompletionTrigger_ReturnsExplicitAndImplicitTriggers()
+	public void GetCompletionScope_AnswersCodeWhereTypingMayOpenCompletion()
 	{
-		Assert.IsTrue(InvokeTryGetCompletionTrigger(".", out char? dotTrigger));
-		Assert.AreEqual('.', dotTrigger);
+		RunInSta(() =>
+		{
+			var editor = new LuaEditor(new Version(1, 0))
+			{
+				FilePath = @"C:\Workspace\Scripts\test.lua",
+				Text = "string.\nlocal value = str\n-- note",
+				IntelliSenseProvider = new FakeLuaIntellisenseProvider()
+			};
 
-		Assert.IsTrue(InvokeTryGetCompletionTrigger(":", out char? colonTrigger));
-		Assert.AreEqual(':', colonTrigger);
-
-		Assert.IsTrue(InvokeTryGetCompletionTrigger("a", out char? identifierTrigger));
-		Assert.IsNull(identifierTrigger);
+			Assert.AreEqual(CompletionScopes.Code, GetCompletionScope(editor, 7));
+			Assert.AreEqual(CompletionScopes.Code, GetCompletionScope(editor, 25));
+			Assert.AreEqual(CompletionScopes.None, GetCompletionScope(editor, 31));
+		});
 	}
 
 	[TestMethod]
-	public void TryGetCompletionTrigger_RejectsEmptyMultiCharacterAndNonIdentifierInput()
+	public void GetCompletionScope_AnswersNoneAfterAMemberAccessWordAndWhileCompletionIsOff()
 	{
-		Assert.IsFalse(InvokeTryGetCompletionTrigger(null, out _));
-		Assert.IsFalse(InvokeTryGetCompletionTrigger(string.Empty, out _));
-		Assert.IsFalse(InvokeTryGetCompletionTrigger("ab", out _));
-		Assert.IsFalse(InvokeTryGetCompletionTrigger(" ", out _));
+		RunInSta(() =>
+		{
+			var editor = new LuaEditor(new Version(1, 0))
+			{
+				FilePath = @"C:\Workspace\Scripts\test.lua",
+				Text = "string.r",
+				IntelliSenseProvider = new FakeLuaIntellisenseProvider()
+			};
+
+			Assert.AreEqual(CompletionScopes.None, GetCompletionScope(editor, 8));
+
+			editor.Text = "str";
+			Assert.AreEqual(CompletionScopes.Code, GetCompletionScope(editor, 3));
+
+			editor.CompletionEnabled = false;
+			Assert.AreEqual(CompletionScopes.None, GetCompletionScope(editor, 3));
+		});
 	}
 
 	[TestMethod]
@@ -448,22 +467,10 @@ public class LuaEditorIntelliSenseStateTests
 			?? throw new InvalidOperationException($"Private static method '{methodName}' returned null."));
 	}
 
-	private static bool InvokeTryGetCompletionTrigger(string? inputText, out char? triggerCharacter)
+	private static CompletionScopes GetCompletionScope(LuaEditor editor, int offset)
 	{
-		MethodInfo method = typeof(LuaEditor).GetMethod(
-			"TryGetCompletionTrigger",
-			BindingFlags.Static | BindingFlags.NonPublic,
-			binder: null,
-			[typeof(string), typeof(char?).MakeByRefType()],
-			modifiers: null)
-			?? throw new InvalidOperationException("Private static method 'TryGetCompletionTrigger' was not found.");
-
-		object?[] arguments = [inputText, null];
-		bool result = (bool)(method.Invoke(null, arguments)
-			?? throw new InvalidOperationException("Private static method 'TryGetCompletionTrigger' returned null."));
-
-		triggerCharacter = arguments[1] as char?;
-		return result;
+		return (CompletionScopes)(InvokeInstanceMethod(editor, "GetCompletionScope", [typeof(int)], offset)
+			?? throw new InvalidOperationException("Private instance method 'GetCompletionScope' returned null."));
 	}
 
 	private readonly record struct ProviderRequest(string FilePath, string Content, TextPosition Position);

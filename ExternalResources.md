@@ -20,7 +20,7 @@ A big thank you to all the authors for making their work publicly available and 
 | Lua Language Server    | Bundled zip (`TIDE/LuaLS`) | 3.18.1     | MIT           | https://github.com/LuaLS/lua-language-server |
 | Nickelony.IDEKit.Core            | NuGet through sibling local feed | 1.0.0-preview.2 | Custom (in-repo integration) | - |
 | Nickelony.IDEKit.Workspace       | NuGet through sibling local feed | 1.0.0-preview.2 | Custom (in-repo integration) | - |
-| Nickelony.LanguageServer.Abstractions | NuGet through sibling local feed | 1.0.0-preview.2 | Custom (in-repo integration) | - |
+| Nickelony.LanguageServer.Provider.Abstractions | NuGet through sibling local feed | 1.0.0-preview.2 | Custom (in-repo integration) | - |
 | Nickelony.LanguageServer.Lua          | NuGet through sibling local feed | 1.0.0-preview.2 | Custom (in-repo integration) | - |
 | Nickelony.LanguageServer.Client       | NuGet through sibling local feed | 1.0.0-preview.2 | Custom (in-repo integration) | - |
 

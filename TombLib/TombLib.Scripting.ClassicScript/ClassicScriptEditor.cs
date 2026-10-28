@@ -1,6 +1,5 @@
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Rendering;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
 using Nickelony.IDEKit.AvalonEdit.Text;
 using Nickelony.IDEKit.Core.Comments;
 using Nickelony.IDEKit.Core.Formatting;
@@ -8,7 +7,7 @@ using Nickelony.IDEKit.Core.Requests;
 using Nickelony.IDEKit.Core.Scanning;
 using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
 using NLog;
@@ -137,13 +136,13 @@ public sealed partial class ClassicScriptEditor : TextEditorBase, ISyntaxPreview
 	// Completion
 
 	private void QueueCtrlSpaceCompletionDecision()
-		=> QueueCompletionDecision(_completionCoordinator.GetCtrlSpaceDecisionAsync(Text, FilePath, CaretOffset, CompletionController.WindowPresenter.IsWindowOpen));
+		=> QueueCompletionDecision(_completionCoordinator.GetCtrlSpaceDecisionAsync(Text, FilePath, CaretOffset, IsCompletionWindowOpen));
 
 	private void QueueTextEnteredCompletionDecision(string inputText)
-		=> QueueCompletionDecision(_completionCoordinator.GetTextEnteredDecisionAsync(Text, FilePath, CaretOffset, inputText, CompletionController.WindowPresenter.IsWindowOpen));
+		=> QueueCompletionDecision(_completionCoordinator.GetTextEnteredDecisionAsync(Text, FilePath, CaretOffset, inputText, IsCompletionWindowOpen));
 
 	/// <summary>
-	/// Applies a completion directive through the controller, which drops a superseded request and logs a failed one. A directive
+	/// Applies a completion directive through the base request gate, which drops a superseded request and logs a failed one. A directive
 	/// computed for other text or another caret position, or one that arrives after a window opened, applies nothing.
 	/// </summary>
 	private void QueueCompletionDecision(Task<CompletionSessionDirective> decisionTask)
@@ -151,11 +150,11 @@ public sealed partial class ClassicScriptEditor : TextEditorBase, ISyntaxPreview
 		string requestText = Text;
 		int requestCaretOffset = CaretOffset;
 
-		_ = CompletionController.RequestAsync(async _ =>
+		_ = RequestCompletionDirectiveAsync(async _ =>
 		{
 			CompletionSessionDirective decision = await decisionTask.ConfigureAwait(true);
 
-			bool isCurrent = !CompletionController.WindowPresenter.IsWindowOpen
+			bool isCurrent = !IsCompletionWindowOpen
 				&& decision.Items is not null
 				&& decision.ReplacementRange.HasValue
 				&& string.Equals(Text, requestText, StringComparison.Ordinal)

@@ -2,7 +2,7 @@ using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.Core.Identifiers;
 using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Documents;
@@ -47,7 +47,7 @@ public sealed class GameFlowCompletionSessionCoordinator(GameFlowCompletionProvi
 
 		return wordInfo is null
 			? Task.FromResult(CompletionSessionDirective.None)
-			: _kernel.GetDirectiveAsync(documentId, source, caretOffset, _completionProvider, wordSpan: wordInfo.Value, cancellationToken: cancellationToken);
+			: _kernel.GetDirectiveForWordSpanAsync(documentId, _completionProvider, source, caretOffset, wordInfo.Value, cancellationToken: cancellationToken);
 	}
 
 	private static CompletionWordSpan? LocateWord(TextDocument document, int caretOffset)

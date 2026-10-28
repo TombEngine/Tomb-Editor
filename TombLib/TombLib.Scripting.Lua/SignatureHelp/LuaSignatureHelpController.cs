@@ -121,7 +121,7 @@ public sealed partial class LuaEditor
 				new SignatureHelpControllerHooks
 				{
 					BuildRequest = (offset, context) => new SignatureHelpRequest(_editor.LanguageDocumentId, _editor.Text, offset, context),
-					ShowSignatureHelp = ShowToolTip,
+					ShowSignatureHelp = (signatureInfo, _) => ShowToolTip(signatureInfo),
 					DismissSignatureHelp = DismissPopup
 				});
 		}

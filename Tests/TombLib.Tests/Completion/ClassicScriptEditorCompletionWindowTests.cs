@@ -124,13 +124,13 @@ public class ClassicScriptEditorCompletionWindowTests
 						.Select(item => new CompletionData(item))];
 				int lineOffset = editor.Document.GetLineByOffset(editor.CaretOffset).Offset;
 
-				var completionController = (CompletionController)WPFTestHelper.InvokeInstanceMethod(
+				var completionPresenter = (CompletionPresenter)WPFTestHelper.InvokeInstanceMethod(
 					editor,
-					"get_CompletionController",
+					"get_CompletionPresenter",
 					Type.EmptyTypes)
-					?? throw new InvalidOperationException("Completion controller was not found.");
+					?? throw new InvalidOperationException("Completion presenter was not found.");
 
-				bool opened = completionController.OpenOrRefresh(completionItems, TextRange.FromBounds(lineOffset, editor.CaretOffset));
+				bool opened = completionPresenter.OpenOrRefresh(completionItems, TextRange.FromBounds(lineOffset, editor.CaretOffset));
 
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 

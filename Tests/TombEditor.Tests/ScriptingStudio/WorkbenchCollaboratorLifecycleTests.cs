@@ -5,8 +5,8 @@ using Moq;
 using MvvmDialogs;
 using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Reflection;
 using System.Threading;
@@ -142,7 +142,7 @@ public sealed class WorkbenchCollaboratorLifecycleTests
 
 			coordinator.Dispose();
 			coordinator.Dispose();
-			messenger.Send(new LuaWorkspaceWatcherFailedMessage(new WorkspaceFileWatcherFailure(ProviderFailureCodes.WatcherStartFailed, "late watcher failure")));
+			messenger.Send(new LuaWorkspaceWatcherFailedMessage(new WorkspaceFileWatchFailure(ProviderFailureCodes.FileWatchStartFailed, "late watcher failure")));
 
 			messageService.Verify(
 				service => service.ShowInformation("late watcher failure", "Lua IntelliSense"),

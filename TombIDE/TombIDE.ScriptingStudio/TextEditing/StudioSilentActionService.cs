@@ -1,6 +1,8 @@
 #nullable enable
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Shell;
 using TombLib.Scripting.UI.Bases;
@@ -51,7 +53,9 @@ internal sealed class StudioSilentActionService
 		_documentManager = documentManager;
 		_workspaceEditApplier = documentManager is null
 			? null
-			: new DocumentReplacementApplier(new CoordinatorDocumentReplacer(documentManager), CaseInsensitivePaths);
+			: new DocumentReplacementApplier(
+				(request, cancellationToken) => ReplaceThroughCoordinatorAsync(documentManager, request, cancellationToken),
+				CaseInsensitivePaths);
 	}
 
 	public SilentActionFileState CaptureFileState(string filePath, EditorType editorType = EditorType.Default)
@@ -131,16 +135,17 @@ internal sealed class StudioSilentActionService
 			return;
 		}
 
-		_workspaceEditApplier!.Apply([
-			new DocumentReplacementTargetPreparation
+		_workspaceEditApplier!.ApplyAsync([
+			new DocumentReplacementTarget
 			{
-				DocumentId = editor.FilePath,
 				Identity = new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 				BeforeContent = snapshot.Content,
 				AfterContent = editor.Text,
 				BeforeFileFormat = snapshot.FileFormat,
 				AfterFileFormat = snapshot.FileFormat
-			}]);
+			}])
+			.GetAwaiter()
+			.GetResult();
 
 		_documentController.SaveFile(editor);
 	}
@@ -164,13 +169,21 @@ WorkspaceViewCoordinatorOpenResult result = _documentManager
 	/// <summary>
 	/// Replaces documents through the view coordinator, so the open views of a replaced document stay synchronized.
 	/// </summary>
-	private sealed class CoordinatorDocumentReplacer(IWorkspaceViewCoordinator coordinator) : IWorkspaceDocumentReplacer
+	private static async Task<DocumentReplacementAttemptResult> ReplaceThroughCoordinatorAsync(
+		IWorkspaceViewCoordinator coordinator,
+		WorkspaceDocumentReplaceRequest request,
+		CancellationToken cancellationToken)
 	{
-		public WorkspaceDocumentMutationResult Replace(WorkspaceDocumentReplaceRequest request)
-			=> coordinator.ReplaceAsync(request).GetAwaiter().GetResult().StoreResult;
+		var replaced = await coordinator.ReplaceAsync(request, cancellationToken).ConfigureAwait(false);
+
+		return replaced.StoreResult is { } storeResult
+			? DocumentReplacementAttemptResult.Reached(storeResult)
+			: DocumentReplacementAttemptResult.Refused(new WorkspaceOperationFailure(
+				WorkspaceViewOperationFailureCodes.ViewHoldsPendingEdits,
+				$"The views of '{request.Identity.DocumentId}' hold edits the store does not have."));
 	}
 
 	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
-		TextEncodingKind.Utf8,
-		new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
+		[TextEncoding.Utf8],
+		new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf));
 }

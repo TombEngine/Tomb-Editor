@@ -10,7 +10,7 @@ using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
 using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -150,7 +150,9 @@ public class LuaEditorRequestCancellationTests
 
 	private static Task InvokeCompletionRequest(LuaEditor editor)
 	{
-		return (Task)(InvokeInstanceMethod(editor, "RequestCompletionAsync", [typeof(int), typeof(char?)], 3, null)
+		editor.CaretOffset = 3;
+
+		return (Task)(InvokeInstanceMethod(editor, "RequestCompletionAsync", Type.EmptyTypes)
 			?? throw new InvalidOperationException("RequestCompletionAsync returned null."));
 	}
 

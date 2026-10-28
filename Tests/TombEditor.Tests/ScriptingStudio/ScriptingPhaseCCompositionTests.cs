@@ -3,9 +3,9 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Lua;
 using Nickelony.LanguageServer.Provider;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.IO;
 using System.Reflection;

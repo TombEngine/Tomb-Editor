@@ -2,7 +2,7 @@
 
 using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;

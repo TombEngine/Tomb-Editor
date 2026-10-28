@@ -232,7 +232,7 @@ public class ViewModelTests
                 0,
                 true,
                 new StringTextSnapshot("logical", filePath),
-                new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf),
+                new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf),
                 new FileStamp(true, 4, DateTime.UnixEpoch, "disk"));
 
             try
@@ -351,7 +351,7 @@ public class ViewModelTests
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
+        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
         public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> DiscardAsync(WorkspaceDocumentDiscardRequest request, CancellationToken cancellationToken = default)
@@ -423,8 +423,12 @@ public class ViewModelTests
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceDocumentViewSynchronizationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
-        	=> Task.FromResult(WorkspaceDocumentViewSynchronizationResult.Synchronized);
+        public Task<WorkspaceViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+        	=> Task.FromResult(new WorkspaceViewCoordinatorPublicationResult(WorkspaceDocumentViewSynchronizationResult.Synchronized));
+
+        public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
+
+        public IReadOnlyList<WorkspaceDocumentSnapshot> AttachedDocuments => [];
 
         public void DetachView(IWorkspaceDocumentView view)
             => throw new NotSupportedException();

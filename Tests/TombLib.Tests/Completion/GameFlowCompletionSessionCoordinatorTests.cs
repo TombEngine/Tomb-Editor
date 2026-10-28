@@ -1,6 +1,6 @@
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Services;
 

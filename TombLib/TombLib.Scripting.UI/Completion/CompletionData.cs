@@ -1,9 +1,10 @@
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Editing;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
 using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Snippets;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Commit;
 using Nickelony.IDEKit.LanguageFeatures.Markup;
 using System;
 using System.ComponentModel;
@@ -19,12 +20,9 @@ using TombLib.Scripting.UI.Resources;
 namespace TombLib.Scripting.UI.Completion;
 
 /// <summary>
-/// Describes the text and caret offset to insert when a completion item is applied.
-/// </summary>
-public readonly record struct CompletionDataInsertionResult(string Text, int? CaretOffset);
-
-/// <summary>
-/// Implements AvalonEdit's completion-item UI contract for the shared scripting completion model.
+/// Implements AvalonEdit's completion-item UI contract for the shared scripting completion model. The item commits
+/// through the shared <see cref="CompletionItemAdapter"/>, so it applies the item's additional text edits and expands
+/// its snippets as the shared completion window does.
 /// </summary>
 public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 {
@@ -38,8 +36,7 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 
 	private readonly object _resolveSync = new();
 	private readonly Func<CompletionItem, ImageSource?>? _getImage;
-	private readonly Func<CompletionItem, bool>? _canApplyItem;
-	private readonly Func<TextArea, int, string, int?, CompletionDataInsertionResult>? _normalizeInsertion;
+	private readonly CompletionItemAdapterHooks _commitHooks;
 
 	private CompletionItem _item;
 	private string? _displayDetail;
@@ -64,17 +61,31 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 	/// Initializes a completion item from a <see cref="CompletionItem"/>, with optional hooks for
 	/// icon lookup, apply gating and insertion normalization.
 	/// </summary>
+	/// <param name="item">The completion item to present and commit.</param>
+	/// <param name="getImage">Returns the icon of an item, or <see langword="null"/> for none.</param>
+	/// <param name="canApplyItem">Answers whether an item may still commit; a commit that is declined inserts nothing.</param>
+	/// <param name="adjustInsertion">
+	/// Rewrites a multi-line insertion before it is committed, such as to indent it; it receives the document before the
+	/// commit and the start offset of the range the insertion replaces. A single-line insertion is committed as it is.
+	/// </param>
 	public CompletionData(
 		CompletionItem item,
 		Func<CompletionItem, ImageSource?>? getImage = null,
 		Func<CompletionItem, bool>? canApplyItem = null,
-		Func<TextArea, int, string, int?, CompletionDataInsertionResult>? normalizeInsertion = null)
+		Func<ITextSnapshot, int, CompletionInsertion, CompletionInsertion>? adjustInsertion = null)
 	{
 		ArgumentNullException.ThrowIfNull(item);
 		_item = item;
 		_getImage = getImage;
-		_canApplyItem = canApplyItem;
-		_normalizeInsertion = normalizeInsertion;
+		_commitHooks = new CompletionItemAdapterHooks
+		{
+			CanCommit = canApplyItem,
+			AdjustInsertion = adjustInsertion is null
+				? null
+				: (snapshot, replacementOffset, insertion) => ContainsLineBreak(insertion.Text)
+					? adjustInsertion(snapshot, replacementOffset, insertion)
+					: insertion
+		};
 		_displayDetail = FlattenSingleLineText(_item.Detail);
 	}
 
@@ -129,56 +140,12 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 	/// Applies the completion item to the document at the given completion segment, honoring any
 	/// configured apply gate and insertion normalization.
 	/// </summary>
+	/// <remarks>
+	/// The shared adapter applies the insertion and the item's additional text edits in one undo unit. The adapter holds
+	/// one item, so a new one is built for each commit from the current item, which a resolve or a rebase may have replaced.
+	/// </remarks>
 	public void Complete(TextArea textArea, ISegment completionSegment, EventArgs insertionRequestEventArgs)
-	{
-		ArgumentNullException.ThrowIfNull(textArea);
-		ArgumentNullException.ThrowIfNull(completionSegment);
-		ArgumentNullException.ThrowIfNull(insertionRequestEventArgs);
-
-		if (!CanApplyCompletionItem(_item, _canApplyItem))
-			return;
-
-		TextDocument document = textArea.Document;
-
-		// The edit payload supersedes the plain insertion text (LSP text-edit semantics), so its
-		// replacement text is what gets committed when the item carries one.
-		string insertText = _item.TextEdit?.NewText ?? _item.InsertText;
-		int? insertCaretOffset = null;
-
-		if (_item.InsertTextFormat == CompletionInsertTextFormat.Snippet)
-		{
-			SnippetExpansion expansion = SnippetExpander.Expand(insertText);
-			insertText = expansion.Text;
-
-			// Land the caret after the final tabstop's text when the snippet carries one; tab
-			// navigation across the remaining placeholders stays host behavior.
-			foreach (SnippetPlaceholder placeholder in expansion.Placeholders)
-			{
-				if (placeholder.Index == 0)
-				{
-					insertCaretOffset = placeholder.Range.EndOffset;
-					break;
-				}
-			}
-		}
-
-		(int replacementOffset, int replacementLength) = ResolveCompletionSegment(
-			document,
-			completionSegment.Offset,
-			completionSegment.Length,
-			_item.TextEdit,
-			ShouldUseReplaceRange(textArea));
-
-		if (ContainsLineBreak(insertText) && _normalizeInsertion is not null)
-		{
-			CompletionDataInsertionResult normalizedInsertion = _normalizeInsertion(textArea, replacementOffset, insertText, insertCaretOffset);
-			insertText = normalizedInsertion.Text;
-			insertCaretOffset = normalizedInsertion.CaretOffset;
-		}
-
-		document.Replace(replacementOffset, replacementLength, insertText);
-		textArea.Caret.Offset = replacementOffset + (insertCaretOffset ?? insertText.Length);
-	}
+		=> new CompletionItemAdapter(_item, _commitHooks).Complete(textArea, completionSegment, insertionRequestEventArgs);
 
 	/// <summary>
 	/// Resolves and returns the item's description, or the cached description when the item does
@@ -243,50 +210,8 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 		return lines.Length == 0 ? null : string.Join(" ", lines).Trim();
 	}
 
-	private static bool CanApplyCompletionItem(CompletionItem item, Func<CompletionItem, bool>? canApplyItem)
-		=> canApplyItem?.Invoke(item) ?? true;
-
 	private static bool ContainsLineBreak(string text)
 		=> text.IndexOfAny(['\r', '\n']) >= 0;
-
-	private static (int Offset, int Length) ResolveCompletionSegment(
-		TextDocument document,
-		int fallbackOffset,
-		int fallbackLength,
-		CompletionTextEdit? textEdit,
-		bool useReplaceRange)
-	{
-		ArgumentNullException.ThrowIfNull(document);
-
-		var fallbackSegment = (fallbackOffset, fallbackLength);
-
-		if (textEdit is not CompletionTextEdit completionTextEdit)
-			return fallbackSegment;
-
-		TextRange range = useReplaceRange
-			? completionTextEdit.ReplacementRange
-			: completionTextEdit.InsertRange;
-
-		return TryCreateCompletionSegment(document, range, out (int Offset, int Length) replacementSegment)
-			? replacementSegment
-			: fallbackSegment;
-	}
-
-	private static bool TryCreateCompletionSegment(TextDocument document,
-		TextRange range,
-		out (int Offset, int Length) segment)
-	{
-		segment = default;
-
-		// Completion ranges are absolute document offsets; they must fit within the document.
-		if (range.EndOffset > document.TextLength)
-			return false;
-
-		segment = (range.Offset, range.Length);
-		return true;
-	}
-
-	private static bool ShouldUseReplaceRange(TextArea textArea) => textArea.OverstrikeMode;
 
 	/// <summary>
 	/// Returns the documentation text to show, or <see langword="null"/> when there is none. Markdown keeps its code fences for the

@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Highlighting;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
 using Nickelony.IDEKit.Core.Comments;
 using Nickelony.IDEKit.Core.Scanning;
 using Nickelony.IDEKit.LanguageFeatures.Navigation;
@@ -59,11 +58,11 @@ public sealed partial class GameFlowEditor : TextEditorBase, INameBasedObjectNav
 	}
 
 	private Task<bool> RequestOpenCompletionAsync()
-		=> CompletionController.RequestAsync(cancellationToken => _completionCoordinator.GetOpenDirectiveAsync(
+		=> RequestCompletionDirectiveAsync(cancellationToken => _completionCoordinator.GetOpenDirectiveAsync(
 			LanguageDocumentId,
 			Document,
 			CaretOffset,
-			CompletionController.WindowPresenter.IsWindowOpen,
+			IsCompletionWindowOpen,
 			cancellationToken));
 
 	/// <inheritdoc/>

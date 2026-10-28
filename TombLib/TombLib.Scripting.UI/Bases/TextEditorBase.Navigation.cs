@@ -1,4 +1,3 @@
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
 using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Navigation;
 using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
 using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
@@ -27,11 +26,6 @@ public abstract partial class TextEditorBase
 	/// Gets the identifier this editor's document carries in language requests: its file path, or a fixed placeholder while it has none.
 	/// </summary>
 	public string LanguageDocumentId => string.IsNullOrWhiteSpace(FilePath) ? UnsavedDocumentId : FilePath;
-
-	/// <summary>
-	/// Gets the completion controller that drives completion windows and decisions for this editor.
-	/// </summary>
-	protected CompletionController CompletionController { get; }
 
 	/// <summary>
 	/// Initializes definition navigation for the language.
@@ -191,9 +185,9 @@ public abstract partial class TextEditorBase
 		EnsureNotDisposed();
 		ArgumentNullException.ThrowIfNull(definitionProvider);
 
-		return this.TextArea.TryGoToDefinitionBySymbolAsync(
-			definitionProvider.GetDefinitionAsync,
+		return this.TextArea.GoToDefinitionBySymbolAsync(
 			LanguageDocumentId,
+			definitionProvider.GetDefinitionAsync,
 			objectName,
 			identifyingObject,
 			cancellationToken: cancellationToken);
@@ -217,10 +211,10 @@ public abstract partial class TextEditorBase
 		ArgumentNullException.ThrowIfNull(definitionProvider);
 		ArgumentNullException.ThrowIfNull(hoverProvider);
 
-		return this.TextArea.TryGoToDefinitionByHoverAsync(
+		return this.TextArea.GoToDefinitionByHoverAsync(
+			LanguageDocumentId,
 			definitionProvider.GetDefinitionAsync,
 			hoverProvider.GetHoverAsync,
-			LanguageDocumentId,
 			offset,
 			cancellationToken: cancellationToken);
 	}

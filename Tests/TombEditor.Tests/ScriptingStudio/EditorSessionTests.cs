@@ -17,7 +17,7 @@ namespace TombEditor.Tests.ScriptingStudio;
 public sealed class EditorSessionTests
 {
 	private static readonly TextFileFormat FileFormat = new(
-		TextEncodingKind.Utf8,
+		TextEncoding.Utf8,
 		false,
 		LineTerminatorStyle.Lf);
 

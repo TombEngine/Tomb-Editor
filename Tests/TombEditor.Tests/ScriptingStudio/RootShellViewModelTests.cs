@@ -327,7 +327,7 @@ public class RootShellViewModelTests
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
+        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
         public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> DiscardAsync(WorkspaceDocumentDiscardRequest request, CancellationToken cancellationToken = default)
@@ -373,8 +373,12 @@ public class RootShellViewModelTests
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceDocumentViewSynchronizationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
-        	=> Task.FromResult(WorkspaceDocumentViewSynchronizationResult.Synchronized);
+        public Task<WorkspaceViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+        	=> Task.FromResult(new WorkspaceViewCoordinatorPublicationResult(WorkspaceDocumentViewSynchronizationResult.Synchronized));
+
+        public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
+
+        public IReadOnlyList<WorkspaceDocumentSnapshot> AttachedDocuments => [];
 
         public void DetachView(IWorkspaceDocumentView view)
             => throw new NotSupportedException();

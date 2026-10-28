@@ -32,7 +32,7 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 	private int _suppressionDepth;
 	private bool _hasPendingEdits;
 	private bool _hasConflict;
-	private bool _deleteGuardActive;
+	private int _deleteLeaseDepth;
 	private bool _wasReadOnly;
 
 	/// <summary>
@@ -221,17 +221,19 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewDeleteLeaseResult ApplyDeleteLease()
+	public WorkspaceDocumentViewDeleteLeaseResult EnterDeleteLease()
 	{
-		if (_deleteGuardActive)
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
-
 		try
 		{
-			_wasReadOnly = _editor.IsReadOnly;
-			_editor.IsReadOnly = true;
-			_deleteGuardActive = true;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
+			// The first lease saves the read-only state and sets it; the last release restores it.
+			if (_deleteLeaseDepth == 0)
+			{
+				_wasReadOnly = _editor.IsReadOnly;
+				_editor.IsReadOnly = true;
+			}
+
+			_deleteLeaseDepth++;
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Entered);
 		}
 		catch (Exception exception)
 		{
@@ -244,14 +246,16 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 	/// <inheritdoc/>
 	public WorkspaceDocumentViewDeleteLeaseResult ReleaseDeleteLease()
 	{
-		if (!_deleteGuardActive)
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
+		if (_deleteLeaseDepth == 0)
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
 
 		try
 		{
-			_editor.IsReadOnly = _wasReadOnly;
-			_deleteGuardActive = false;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
+			if (_deleteLeaseDepth == 1)
+				_editor.IsReadOnly = _wasReadOnly;
+
+			_deleteLeaseDepth--;
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
 		}
 		catch (Exception exception)
 		{
@@ -311,8 +315,12 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 	/// <inheritdoc/>
 	public void Close()
 	{
-		if (_deleteGuardActive)
+		// A closed view gives the editor back its read-only state whatever number of leases it still holds.
+		if (_deleteLeaseDepth > 0)
+		{
+			_deleteLeaseDepth = 1;
 			ReleaseDeleteLease();
+		}
 
 		_editor.Document.Changed -= EditorDocument_Changed;
 		ClearActiveEditTarget();

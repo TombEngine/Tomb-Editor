@@ -9,7 +9,6 @@ using System.Windows.Media;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Rendering;
 using TombLib.Scripting.UI.Resources;
-using HoverPointerOptions = Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover.HoverPointerOptions;
 using PackageHoverControllerFactory = Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover.HoverControllerFactory;
 
 namespace TombLib.Scripting.UI.Hover;
@@ -68,7 +67,7 @@ public static class HoverControllerFactory
 				BuildRequest = offset => new HoverRequest(editor.LanguageDocumentId, editor.Text, offset),
 				ResolveRequestOffset = resolveRequestOffset ?? (hoveredOffset => hoveredOffset),
 				ContextVersionProvider = contextVersionProvider,
-				ShowTooltip = showTooltip ?? ((hoverInfo, diagnosticInfo) => ShowStandardToolTip(editor, hoverInfo, diagnosticInfo))
+				ShowHover = (hoverInfo, diagnosticInfo, _) => (showTooltip ?? ((hover, diagnostic) => ShowStandardToolTip(editor, hover, diagnostic)))(hoverInfo, diagnosticInfo)
 			},
 			s_hostDrivenRequests);
 	}

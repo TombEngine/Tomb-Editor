@@ -1,7 +1,7 @@
 using Nickelony.IDEKit.Core.Editing;
 using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.LanguageFeatures.Editing;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 

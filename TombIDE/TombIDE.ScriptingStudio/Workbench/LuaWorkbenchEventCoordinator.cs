@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.AvalonEdit.Navigation;
 using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
@@ -94,7 +94,7 @@ internal sealed class LuaWorkbenchEventCoordinator : IDisposable
 		_messenger.Send(new CommandStateRefreshMessage());
 	}
 
-	private void HandleLuaWorkspaceWatcherFailed(WorkspaceFileWatcherFailure failure)
+	private void HandleLuaWorkspaceWatcherFailed(WorkspaceFileWatchFailure failure)
 		=> _messageService.ShowInformation(failure.Message, "Lua IntelliSense");
 
 	private void NavigateToLuaDefinition(DefinitionLocation location)

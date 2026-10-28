@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using TextMateSharp.Grammars;
-using TextMateSharp.Model;
 using TextMateSharp.Registry;
 
 namespace TombLib.Scripting.UI.Highlighting;
@@ -81,11 +80,6 @@ public sealed class LuaTextMateInstallation : IDisposable
 
 	internal LuaTextMateInstallation(TextMateHighlightingSession session)
 		=> _session = session;
-
-	/// <summary>
-	/// Gets the TextMate model backing the highlighting.
-	/// </summary>
-	public TMModel Model => _session.Model;
 
 	/// <summary>
 	/// Disposes the highlighting session, which removes its colorizer from the editor.

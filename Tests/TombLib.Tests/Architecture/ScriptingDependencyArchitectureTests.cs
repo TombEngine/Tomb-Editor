@@ -48,7 +48,7 @@ public class ScriptingDependencyArchitectureTests
 	public void NeutralCore_RemainsDependencyFree()
 	{
 		Assert.IsFalse(
-			ReferencesAssembly(typeof(TextRange).Assembly, "Nickelony.LanguageServer.Abstractions"),
+			ReferencesAssembly(typeof(TextRange).Assembly, "Nickelony.LanguageServer.Provider.Abstractions"),
 			"Nickelony.IDEKit.Core must remain dependency-free.");
 	}
 

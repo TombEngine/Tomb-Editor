@@ -42,9 +42,9 @@ public class GameFlowEditorCompletionWindowTests
 
 			try
 			{
-				CompletionController completionController = GetCompletionController(editor);
+				CompletionPresenter completionPresenter = GetCompletionPresenter(editor);
 
-				Assert.IsTrue(completionController.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(1, 3)));
+				Assert.IsTrue(completionPresenter.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(1, 3)));
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 
 				CompletionWindow? completionWindow = editor.ActiveCompletionWindow;
@@ -76,9 +76,9 @@ public class GameFlowEditorCompletionWindowTests
 
 			try
 			{
-				CompletionController completionController = GetCompletionController(editor);
+				CompletionPresenter completionPresenter = GetCompletionPresenter(editor);
 
-				Assert.IsTrue(completionController.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(1, 3)));
+				Assert.IsTrue(completionPresenter.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(1, 3)));
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 
 				CompletionWindow? firstWindow = editor.ActiveCompletionWindow;
@@ -86,7 +86,7 @@ public class GameFlowEditorCompletionWindowTests
 
 				// A changed replacement start closes the visible window and opens a new one instead of
 				// leaving the old window open.
-				Assert.IsTrue(completionController.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(0, 2)));
+				Assert.IsTrue(completionPresenter.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(0, 2)));
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 
 				CompletionWindow? secondWindow = editor.ActiveCompletionWindow;
@@ -117,9 +117,9 @@ public class GameFlowEditorCompletionWindowTests
 
 			try
 			{
-				CompletionController completionController = GetCompletionController(editor);
+				CompletionPresenter completionPresenter = GetCompletionPresenter(editor);
 
-				bool opened = completionController.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(1, 3));
+				bool opened = completionPresenter.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(1, 3));
 
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 
@@ -139,11 +139,44 @@ public class GameFlowEditorCompletionWindowTests
 		});
 	}
 
-	private static CompletionController GetCompletionController(GameFlowEditor editor)
+	[TestMethod]
+	public void RequestOpenCompletion_OpensTheWindowThroughTheEditorsRequestGate()
 	{
-		object? controller = WPFTestHelper.InvokeInstanceMethod(editor, "get_CompletionController", Type.EmptyTypes);
+		WPFTestHelper.RunInSta(() =>
+		{
+			var editor = new GameFlowEditor(new Version(1, 0), CreateLanguageServices())
+			{
+				Text = "T"
+			};
 
-		return controller as CompletionController
-			?? throw new InvalidOperationException("Completion controller was not found.");
+			editor.CaretOffset = 1;
+
+			Window hostWindow = WPFTestHelper.ShowInHostWindow(editor);
+
+			try
+			{
+				var request = (Task<bool>)(WPFTestHelper.InvokeInstanceMethod(editor, "RequestOpenCompletionAsync", Type.EmptyTypes)
+					?? throw new InvalidOperationException("RequestOpenCompletionAsync returned null."));
+
+				bool opened = request.GetAwaiter().GetResult();
+				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
+
+				Assert.IsTrue(opened);
+				Assert.IsNotNull(editor.ActiveCompletionWindow);
+			}
+			finally
+			{
+				editor.ActiveCompletionWindow?.Close();
+				hostWindow.Close();
+			}
+		});
+	}
+
+	private static CompletionPresenter GetCompletionPresenter(GameFlowEditor editor)
+	{
+		object? presenter = WPFTestHelper.InvokeInstanceMethod(editor, "get_CompletionPresenter", Type.EmptyTypes);
+
+		return presenter as CompletionPresenter
+			?? throw new InvalidOperationException("Completion presenter was not found.");
 	}
 }

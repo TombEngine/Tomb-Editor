@@ -1,5 +1,5 @@
 using Nickelony.IDEKit.Core.Text;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 
 namespace TombLib.Scripting.UI.Presentation;
 

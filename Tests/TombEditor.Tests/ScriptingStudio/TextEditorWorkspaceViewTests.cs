@@ -17,7 +17,7 @@ namespace TombEditor.Tests.ScriptingStudio;
 public sealed class TextEditorWorkspaceViewTests
 {
 	private static readonly TextFileFormat FileFormat = new(
-		TextEncodingKind.Utf8,
+		TextEncoding.Utf8,
 		false,
 		LineTerminatorStyle.Lf);
 
@@ -144,6 +144,28 @@ public sealed class TextEditorWorkspaceViewTests
 			Assert.AreEqual("local", editor.Text);
 			Assert.IsTrue(view.HasPendingEdits);
 			Assert.IsTrue(view.HasConflict);
+		});
+
+	[TestMethod]
+	public void DeleteLeases_NestAndTheLastReleaseRestoresTheReadOnlyState()
+		=> StaTestHelper.RunInSta(() =>
+		{
+			var editor = CreateEditor();
+			var view = new TextEditorWorkspaceView(editor, new FakeViewHost(editor));
+			view.Open(CreateSnapshot("script.txt", "initial", version: 4));
+
+			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Entered, view.EnterDeleteLease().Outcome);
+			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Entered, view.EnterDeleteLease().Outcome);
+			Assert.IsTrue(editor.IsReadOnly);
+
+			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Released, view.ReleaseDeleteLease().Outcome);
+			Assert.IsTrue(editor.IsReadOnly);
+
+			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Released, view.ReleaseDeleteLease().Outcome);
+			Assert.IsFalse(editor.IsReadOnly);
+
+			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Released, view.ReleaseDeleteLease().Outcome);
+			Assert.IsFalse(editor.IsReadOnly);
 		});
 
 	[TestMethod]

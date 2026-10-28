@@ -11,7 +11,7 @@ using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
 using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -41,7 +41,7 @@ public class LuaEditorCompletionWindowTests
 
 			try
 			{
-				InvokePrivateTask(editor, "RequestCompletionAsync", [typeof(int), typeof(char?)], 3, null).GetAwaiter().GetResult();
+				RequestCompletionAt(editor, 3).GetAwaiter().GetResult();
 				PumpDispatcher(editor.Dispatcher, DispatcherPriority.ContextIdle);
 
 				CompletionWindow? completionWindow = editor.ActiveCompletionWindow;
@@ -75,7 +75,7 @@ public class LuaEditorCompletionWindowTests
 
 			try
 			{
-				InvokePrivateTask(editor, "RequestCompletionAsync", [typeof(int), typeof(char?)], 3, null).GetAwaiter().GetResult();
+				RequestCompletionAt(editor, 3).GetAwaiter().GetResult();
 				PumpDispatcher(editor.Dispatcher, DispatcherPriority.ContextIdle);
 
 				Assert.AreEqual(0, provider.CompletionRequests.Count);
@@ -111,7 +111,7 @@ public class LuaEditorCompletionWindowTests
 
 			try
 			{
-				InvokePrivateTask(editor, "RequestCompletionAsync", [typeof(int), typeof(char?)], 3, null).GetAwaiter().GetResult();
+				RequestCompletionAt(editor, 3).GetAwaiter().GetResult();
 				PumpDispatcher(editor.Dispatcher, DispatcherPriority.ContextIdle);
 
 				CompletionWindow? firstWindow = editor.ActiveCompletionWindow;
@@ -124,7 +124,7 @@ public class LuaEditorCompletionWindowTests
 				editor.Text = "spe";
 				editor.CaretOffset = 3;
 
-				InvokePrivateTask(editor, "RequestCompletionAsync", [typeof(int), typeof(char?)], 3, null).GetAwaiter().GetResult();
+				RequestCompletionAt(editor, 3).GetAwaiter().GetResult();
 				PumpDispatcher(editor.Dispatcher, DispatcherPriority.ContextIdle);
 
 				CompletionWindow? refreshedWindow = editor.ActiveCompletionWindow;
@@ -164,10 +164,10 @@ public class LuaEditorCompletionWindowTests
 
 			try
 			{
-				InvokePrivateTask(editor, "RequestCompletionAsync", [typeof(int), typeof(char?)], 3, null).GetAwaiter().GetResult();
+				RequestCompletionAt(editor, 3).GetAwaiter().GetResult();
 				PumpDispatcher(editor.Dispatcher, DispatcherPriority.ContextIdle);
 
-				InvokePrivateTask(editor, "RequestCompletionAsync", [typeof(int), typeof(char?)], 3, null).GetAwaiter().GetResult();
+				RequestCompletionAt(editor, 3).GetAwaiter().GetResult();
 				PumpDispatcher(editor.Dispatcher, DispatcherPriority.ContextIdle);
 
 				Assert.IsNull(editor.ActiveCompletionWindow);
@@ -187,10 +187,12 @@ public class LuaEditorCompletionWindowTests
 		IntelliSenseProvider = provider
 	};
 
-	private static Task InvokePrivateTask(object instance, string methodName, Type[] parameterTypes, params object?[] arguments)
+	private static Task RequestCompletionAt(LuaEditor editor, int caretOffset)
 	{
-		return (Task)(InvokeInstanceMethod(instance, methodName, parameterTypes, arguments)
-			?? throw new InvalidOperationException($"Private instance method '{methodName}' returned null."));
+		editor.CaretOffset = caretOffset;
+
+		return (Task)(InvokeInstanceMethod(editor, "RequestCompletionAsync", Type.EmptyTypes)
+			?? throw new InvalidOperationException("Private instance method 'RequestCompletionAsync' returned null."));
 	}
 
 	private static void CloseCompletionWindow(LuaEditor editor)

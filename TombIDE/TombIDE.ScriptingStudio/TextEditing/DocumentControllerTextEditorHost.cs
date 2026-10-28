@@ -144,6 +144,6 @@ WorkspaceViewCoordinatorOpenResult result = _documentManager
 	}
 
 	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
-		TextEncodingKind.Utf8,
-		new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
+		[TextEncoding.Utf8],
+		new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf));
 }

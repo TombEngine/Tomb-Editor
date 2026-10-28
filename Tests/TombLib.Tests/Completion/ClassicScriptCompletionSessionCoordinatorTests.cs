@@ -1,5 +1,5 @@
 using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
 using System.Linq;
 using TombLib.Scripting.ClassicScript.Completion;
 using TombLib.Scripting.ClassicScript.Mnemonics;

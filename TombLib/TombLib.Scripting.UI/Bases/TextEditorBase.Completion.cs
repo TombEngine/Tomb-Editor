@@ -1,17 +1,40 @@
 using ICSharpCode.AvalonEdit.CodeCompletion;
+using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.Core.Requests;
+using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombLib.Scripting.UI.Completion;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
 
 namespace TombLib.Scripting.UI.Bases;
 
 public abstract partial class TextEditorBase
 {
+	private readonly RequestLifetime _completionRequests = new();
+
+	private ICompletionProvider? _completionProvider;
+	private CompletionControllerHooks? _completionControllerHooks;
+	private CompletionControllerOptions? _completionControllerOptions;
+	private CompletionSessionKernel? _completionKernel;
+	private CompletionController? _completionController;
+	private string? _completionControllerDocumentId;
+
 	/// <summary>
-	/// Gets the open completion window, which the controller's window hook records when it creates one.
+	/// Gets the presenter that shows completion decisions in the completion window and its tooltip.
+	/// </summary>
+	protected CompletionPresenter CompletionPresenter { get; }
+
+	/// <summary>
+	/// Gets the completion controller that requests items from the provider given to <see cref="InitializeCompletion"/>, or
+	/// <see langword="null"/> when the editor computes its completion decisions itself.
+	/// </summary>
+	protected CompletionController? CompletionController => _completionController;
+
+	/// <summary>
+	/// Gets the open completion window, which the presenter's window hook records when it creates one.
 	/// </summary>
 	internal CompletionWindow? ActiveCompletionWindow => _completionWindowCoordinator.IsWindowOpen ? _activeCompletionWindow : null;
 
@@ -21,13 +44,82 @@ public abstract partial class TextEditorBase
 	protected bool IsCompletionWindowOpen => _completionWindowCoordinator.IsWindowOpen;
 
 	/// <summary>
-	/// Runs a completion request that was scheduled through
-	/// <see cref="Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion.CompletionController.ScheduleRequest"/>.
-	/// The base implementation does nothing; editors that use debounced completion override it.
+	/// Initializes provider-driven completion for the language: the controller opens completion on typed characters and requests items
+	/// from the provider. The controller serves the current <see cref="LanguageDocumentId"/> and is rebuilt when that identifier changes.
 	/// </summary>
-	/// <param name="cancellationToken">A token that can cancel the scheduled request.</param>
-	/// <returns>A task that completes after the scheduled request concluded.</returns>
-	protected virtual Task RequestScheduledCompletionAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+	/// <param name="provider">The provider that answers completion requests.</param>
+	/// <param name="hooks">The optional hooks that report the scope at the caret and the host context version.</param>
+	/// <param name="options">The optional controller options, such as the typing trigger policy.</param>
+	/// <param name="kernel">The optional kernel that turns the provider items into a decision.</param>
+	protected void InitializeCompletion(
+		ICompletionProvider provider,
+		CompletionControllerHooks? hooks = null,
+		CompletionControllerOptions? options = null,
+		CompletionSessionKernel? kernel = null)
+	{
+		EnsureNotDisposed();
+		ArgumentNullException.ThrowIfNull(provider);
+
+		_completionProvider = provider;
+		_completionControllerHooks = hooks;
+		_completionControllerOptions = options;
+		_completionKernel = kernel;
+
+		RebuildCompletionController();
+	}
+
+	private void RebuildCompletionController()
+	{
+		if (_completionProvider is null)
+			return;
+
+		string documentId = LanguageDocumentId;
+
+		if (_completionController is not null && string.Equals(_completionControllerDocumentId, documentId, StringComparison.Ordinal))
+			return;
+
+		_completionController?.Dispose();
+
+		_completionController = CompletionControllerFactory.Create(
+			TextArea,
+			documentId,
+			_completionProvider,
+			CompletionPresenter,
+			_completionControllerHooks,
+			_completionControllerOptions,
+			_completionKernel);
+
+		_completionControllerDocumentId = documentId;
+	}
+
+	/// <summary>
+	/// Runs a completion request whose decision the editor computes itself and shows it through <see cref="CompletionPresenter"/>.
+	/// A newer request supersedes the one in flight, and a canceled or superseded decision is discarded.
+	/// </summary>
+	/// <param name="computeDirectiveAsync">The callback that computes the decision for this request.</param>
+	/// <returns><see langword="true"/> when the decision opened or refreshed the completion window; otherwise <see langword="false"/>.</returns>
+	protected async Task<bool> RequestCompletionDirectiveAsync(Func<CancellationToken, Task<CompletionSessionDirective>> computeDirectiveAsync)
+	{
+		EnsureNotDisposed();
+		ArgumentNullException.ThrowIfNull(computeDirectiveAsync);
+
+		bool applied = false;
+
+		RequestOutcome outcome = await _completionRequests.RunAsync(
+			computeDirectiveAsync,
+			static (compute, cancellationToken) => compute(cancellationToken),
+			directive => applied = CompletionPresenter.ApplyDirective(directive),
+			exception => s_logger.Warn(exception, "Completion request failed."))
+			.ConfigureAwait(true);
+
+		return outcome == RequestOutcome.Completed && applied;
+	}
+
+	/// <summary>
+	/// Cancels the completion request in flight and rejects the result of every request that has not been applied yet.
+	/// </summary>
+	protected void CancelCompletionRequests()
+		=> _completionRequests.CancelAndInvalidate();
 
 	/// <summary>
 	/// Handles Ctrl+Space to trigger completion when completion is enabled.

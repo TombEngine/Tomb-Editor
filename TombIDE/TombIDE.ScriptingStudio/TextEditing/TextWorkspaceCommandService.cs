@@ -8,7 +8,7 @@ using Nickelony.IDEKit.LanguageFeatures.Editing;
 using Nickelony.IDEKit.LanguageFeatures.Formatting;
 using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.IDEKit.Workspace.Replacement;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Threading;
 using System.Threading.Tasks;

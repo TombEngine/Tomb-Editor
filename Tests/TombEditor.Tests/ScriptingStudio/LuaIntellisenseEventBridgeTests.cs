@@ -4,9 +4,9 @@ using Moq;
 using Nickelony.IDEKit.Core.Diagnostics;
 using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
 using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
-using Nickelony.LanguageServer.Abstractions;
 using Nickelony.LanguageServer.Client;
 using Nickelony.LanguageServer.Lua;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -38,14 +38,14 @@ public sealed class LuaIntellisenseEventBridgeTests
             messenger.Register<LuaWorkspaceWatcherFailedMessage>(recipient);
             var bridge = CreateBridge(provider.Object, messenger);
             var startupFailure = new StartupFailure(ProviderFailureCodes.StartFailed, "startup failed", true);
-            var watcherFailure = new WorkspaceFileWatcherFailure(ProviderFailureCodes.WatcherStartFailed, "watcher failed");
+            var watcherFailure = new WorkspaceFileWatchFailure(ProviderFailureCodes.FileWatchStartFailed, "watcher failed");
 
             bridge.Attach();
             provider.Raise(item => item.StartupFailed += null, new StartupFailedEventArgs(startupFailure));
-            provider.Raise(item => item.WorkspaceFileWatcherFailed += null, new WorkspaceFileWatcherFailedEventArgs(watcherFailure));
+            provider.Raise(item => item.WorkspaceFileWatchFailed += null, new WorkspaceFileWatchFailedEventArgs(watcherFailure));
 
             Assert.AreEqual(startupFailure, recipient.StartupFailure);
-            Assert.AreEqual(watcherFailure, recipient.WorkspaceFileWatcherFailure);
+            Assert.AreEqual(watcherFailure, recipient.WorkspaceFileWatchFailure);
 
             bridge.Dispose();
         });
@@ -66,10 +66,10 @@ public sealed class LuaIntellisenseEventBridgeTests
             bridge.Attach();
             bridge.Detach();
             provider.Raise(item => item.StartupFailed += null, new StartupFailedEventArgs(new StartupFailure(ProviderFailureCodes.StartFailed, "startup failed", false)));
-            provider.Raise(item => item.WorkspaceFileWatcherFailed += null, new WorkspaceFileWatcherFailedEventArgs(new WorkspaceFileWatcherFailure(ProviderFailureCodes.WatcherStartFailed, "watcher failed")));
+            provider.Raise(item => item.WorkspaceFileWatchFailed += null, new WorkspaceFileWatchFailedEventArgs(new WorkspaceFileWatchFailure(ProviderFailureCodes.FileWatchStartFailed, "watcher failed")));
 
             Assert.IsNull(recipient.StartupFailure);
-            Assert.IsNull(recipient.WorkspaceFileWatcherFailure);
+            Assert.IsNull(recipient.WorkspaceFileWatchFailure);
 
             bridge.Dispose();
         });
@@ -90,11 +90,11 @@ public sealed class LuaIntellisenseEventBridgeTests
             bridge.Attach();
             bridge.Dispose();
             provider.Raise(item => item.StartupFailed += null, new StartupFailedEventArgs(new StartupFailure(ProviderFailureCodes.StartFailed, "startup failed", false)));
-            provider.Raise(item => item.WorkspaceFileWatcherFailed += null, new WorkspaceFileWatcherFailedEventArgs(new WorkspaceFileWatcherFailure(ProviderFailureCodes.WatcherStartFailed, "watcher failed")));
+            provider.Raise(item => item.WorkspaceFileWatchFailed += null, new WorkspaceFileWatchFailedEventArgs(new WorkspaceFileWatchFailure(ProviderFailureCodes.FileWatchStartFailed, "watcher failed")));
 
             provider.Verify(item => item.Dispose(), Times.Never);
             Assert.IsNull(recipient.StartupFailure);
-            Assert.IsNull(recipient.WorkspaceFileWatcherFailure);
+            Assert.IsNull(recipient.WorkspaceFileWatchFailure);
         });
     }
 
@@ -176,13 +176,13 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         public StartupFailure? StartupFailure { get; private set; }
 
-        public WorkspaceFileWatcherFailure? WorkspaceFileWatcherFailure { get; private set; }
+        public WorkspaceFileWatchFailure? WorkspaceFileWatchFailure { get; private set; }
 
         public void Receive(LuaStartupFailedMessage message)
             => StartupFailure = message.Value;
 
         public void Receive(LuaWorkspaceWatcherFailedMessage message)
-            => WorkspaceFileWatcherFailure = message.Value;
+            => WorkspaceFileWatchFailure = message.Value;
     }
 
     internal sealed class RefreshRecipient(Action refresh) : IRecipient<ShellUiRefreshMessage>

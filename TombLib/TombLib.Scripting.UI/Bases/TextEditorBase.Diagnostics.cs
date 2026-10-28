@@ -45,6 +45,8 @@ public abstract partial class TextEditorBase
 
 	internal void InvalidateDiagnosticLayer()
 	{
+		_diagnosticsRenderer?.ApplySegments(CreateDiagnosticSegments());
+
 		TextArea.TextView.InvalidateLayer(KnownLayer.Background);
 		TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
 		TextArea.TextView.InvalidateLayer(KnownLayer.Caret);
@@ -104,6 +106,6 @@ public abstract partial class TextEditorBase
 		if (!IntelliSenseEnabled || !LiveErrorUnderlining)
 			return [];
 
-		return DiagnosticSegmentConversion.Project(Diagnostics);
+		return DiagnosticSegmentConversion.Project(_diagnosticToolTipService.Diagnostics);
 	}
 }

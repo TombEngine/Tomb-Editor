@@ -54,7 +54,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private static readonly DocumentFormattingService s_formattingService = new();
+	private static readonly DocumentFormatterService s_formattingService = new();
 
 	static TextEditorBase()
 	{
@@ -114,6 +114,9 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 
 			Document.FileName = value;
 			_contentPersistenceCoordinator.FilePath = value;
+
+			// The completion controller serves one document identifier, so a renamed document needs a new one.
+			RebuildCompletionController();
 		}
 	}
 
@@ -453,6 +456,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 		{
 			EnsureNotDisposed();
 			_intelliSenseEnabled = value;
+			_diagnosticsRenderer?.ApplySegments(CreateDiagnosticSegments());
 		}
 	}
 
@@ -483,6 +487,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 		{
 			EnsureNotDisposed();
 			_liveErrorUnderlining = value;
+			_diagnosticsRenderer?.ApplySegments(CreateDiagnosticSegments());
 		}
 	}
 
@@ -597,7 +602,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 
 	private BookmarkMargin _bookmarkMargin;
 	private ChangeMarkerMargin _changeMarkerMargin;
-	private IBackgroundRenderer _diagnosticsRenderer;
+	private DiagnosticsRenderer _diagnosticsRenderer;
 
 	private TextDefinitionTriggerController? _definitionTriggerController;
 	private HoverController? _hoverController;
@@ -639,7 +644,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 		_unsavedChangesTracker = services.UnsavedChangesTracker;
 		_specialToolTip = _toolTipPresenter.Popup;
 
-		CompletionController = new CompletionController(
+		CompletionPresenter = new CompletionPresenter(
 			this.TextArea,
 			new CompletionPresentationOptions
 			{
@@ -655,7 +660,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 					BorderBrush = TextEditorColorPalette.ToolTipBorder
 				}
 			},
-			hooks: new CompletionControllerHooks
+			hooks: new CompletionPresenterHooks
 			{
 				ConfigureWindow = window =>
 				{
@@ -668,13 +673,10 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 					: Task.FromResult<object?>(item.Description),
 				GetDisplayInfo = static item => item is CompletionData completionData
 					? (completionData.DisplayText, completionData.DisplayDetail)
-					: (item.Text, null),
-				// The debounced request runs through the editor's overridable scheduled-request member;
-				// editors that do not use debounced completion keep the base no-op.
-				ScheduledRequestAsync = RequestScheduledCompletionAsync
+					: (item.Text, null)
 			});
 
-		_completionWindowCoordinator = CompletionController.WindowPresenter;
+		_completionWindowCoordinator = CompletionPresenter.WindowPresenter;
 		_completionWindowCoordinator.WindowClosed += (_, _) => _activeCompletionWindow = null;
 
 		InitializePersistenceCoordinator();
@@ -728,7 +730,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 	{
 		_changeMarkerMargin = new ChangeMarkerMargin(_unsavedChangesTracker);
 		_bookmarkMargin = new BookmarkMargin(_bookmarkCoordinator);
-			_diagnosticsRenderer = new DiagnosticsRenderer(CreateDiagnosticSegments);
+			_diagnosticsRenderer = new DiagnosticsRenderer(TextArea.TextView);
 	}
 
 	internal void InvalidateBookmarkMargin()
@@ -884,7 +886,9 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 		_diagnosticsCoordinator?.Dispose();
 		_hoverController?.Dispose();
 		_definitionTriggerController?.Dispose();
-		CompletionController.Dispose();
+		_completionController?.Dispose();
+		_completionRequests.Dispose();
+		CompletionPresenter.Dispose();
 
 		_toolTipPresenter.Dispose();
 		_completionWindowCoordinator.Close();

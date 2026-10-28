@@ -2,7 +2,7 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;

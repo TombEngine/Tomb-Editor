@@ -94,7 +94,7 @@ public sealed partial class LuaEditor
 		CancelPendingCompletionRequest();
 		_hoverController.CancelInFlightRequest();
 
-		CompletionController.CancelTooltipUpdate();
+		CompletionPresenter.CancelTooltipUpdate();
 
 		_definitionNavigationController.CancelPendingRequest();
 		CloseCompletionWindow();
@@ -139,7 +139,7 @@ public sealed partial class LuaEditor
 
 			// The completion request is asynchronous and exception-safe; the hook stays synchronous.
 			if (LuaEditorInteractionRules.IsValidManualCompletionContext(Document, CaretOffset))
-				_ = RequestCompletionAsync(CaretOffset, null);
+				_ = RequestCompletionAsync();
 		}
 	}
 
@@ -193,47 +193,12 @@ public sealed partial class LuaEditor
 		if (SignatureHelpPopupsEnabled && ShouldRefreshSignatureHelpAfterTextInput(e.Text))
 			ScheduleSignatureHelpRefresh();
 
-		if (!CompletionEnabled)
-			return;
-
-		if (TryGetCompletionTrigger(e.Text, out char? triggerCharacter)
-			&& LuaEditorInteractionRules.IsValidCompletionContext(Document, CaretOffset, triggerCharacter))
-		{
-			if (triggerCharacter is null)
-			{
-				ScheduleCompletionRequest();
-			}
-			else
-			{
-				CancelPendingCompletionRequest();
-
-				// The completion request is asynchronous and exception-safe; the hook stays synchronous.
-				_ = RequestCompletionAsync(CaretOffset, triggerCharacter);
-			}
-		}
+		// The completion controller opens completion on the typed characters itself, in the scope that GetCompletionScope answers.
 	}
 
 	[MemberNotNullWhen(true, nameof(IntelliSenseProvider))]
 	private bool IsIntelliSenseAvailable()
 		=> IntelliSenseEnabled && IntelliSenseProvider?.IsAvailable == true && !string.IsNullOrWhiteSpace(FilePath);
-
-	private static bool TryGetCompletionTrigger(string? inputText, out char? triggerCharacter)
-	{
-		triggerCharacter = null;
-
-		if (string.IsNullOrEmpty(inputText) || inputText.Length != 1)
-			return false;
-
-		char typedChar = inputText[0];
-
-		if (typedChar == '.' || typedChar == ':')
-		{
-			triggerCharacter = typedChar;
-			return true;
-		}
-
-		return LuaLineParser.IsIdentifierTriggerCharacter(typedChar);
-	}
 
 	private static bool ShouldKeepCompletionWindowOpen(string? inputText)
 		=> inputText?.Length == 1 && LuaLineParser.IsIdentifierCharacter(inputText[0]);
@@ -274,8 +239,8 @@ public sealed partial class LuaEditor
 		// The session generation is advanced by the base at load, replace, rename, and disposal
 		// boundaries; this method only invalidates the language-service controllers. Canceling the
 		// in-flight provider calls keeps them from running on when the results are already stale.
-		CompletionController.CancelInFlightRequest();
-		CompletionController.InvalidateRequests();
+		CompletionController?.CancelInFlightRequest();
+		CompletionController?.InvalidateRequests();
 		_hoverController.CancelInFlightRequest();
 		_hoverController.InvalidateRequests();
 		_signatureHelpController.InvalidateRequests();

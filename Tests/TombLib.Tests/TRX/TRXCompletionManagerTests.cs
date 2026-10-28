@@ -1,6 +1,6 @@
 using Nickelony.IDEKit.Core.Identifiers;
 using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
 using ICSharpCode.AvalonEdit.Document;
 using System.Diagnostics;
 using System.Globalization;

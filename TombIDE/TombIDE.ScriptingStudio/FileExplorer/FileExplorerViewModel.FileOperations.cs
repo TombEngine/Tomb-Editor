@@ -67,17 +67,17 @@ public sealed partial class FileExplorerViewModel
 					if (openResult.Snapshot is not WorkspaceDocumentSnapshot snapshot)
 						throw new IOException(openResult.Failure?.Message ?? "The file could not be opened.");
 
-					WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult> replacement = _documentManager
+					WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult> replacement = _documentManager
 						.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
 							new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 							content,
 							new TextFileFormat(
-								TextEncodingKind.Utf8,
+								TextEncoding.Utf8,
 								false,
 								LineTerminatorStyle.Lf)))
 						.GetAwaiter()
 						.GetResult();
-					if (replacement.StoreResult.Snapshot is not WorkspaceDocumentSnapshot replacementSnapshot)
+					if (replacement.StoreResult?.Snapshot is not WorkspaceDocumentSnapshot replacementSnapshot)
 						throw new IOException("The file content could not be prepared.");
 
 					WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> commit = _documentManager
@@ -413,8 +413,8 @@ public sealed partial class FileExplorerViewModel
 
 	private static WorkspaceDocumentOpenOptions GetWorkspaceOpenOptions()
 		=> new(
-			TextEncodingKind.Utf8,
-			new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
+			[TextEncoding.Utf8],
+			new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf));
 
 	private string EnsureDefaultExtension(string fileName)
 	{

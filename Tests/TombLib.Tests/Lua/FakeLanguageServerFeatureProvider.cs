@@ -10,7 +10,8 @@ using Nickelony.IDEKit.LanguageFeatures.Navigation;
 using Nickelony.IDEKit.LanguageFeatures.Rename;
 using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
 using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.IDEKit.LanguageFeatures.WorkspaceSymbols;
+using Nickelony.LanguageServer.Provider.Abstractions;
 
 namespace TombLib.Tests;
 
@@ -27,7 +28,7 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 
 	public event EventHandler<StartupFailedEventArgs>? StartupFailed { add { } remove { } }
 
-	public event EventHandler<WorkspaceFileWatcherFailedEventArgs>? WorkspaceFileWatcherFailed { add { } remove { } }
+	public event EventHandler<WorkspaceFileWatchFailedEventArgs>? WorkspaceFileWatchFailed { add { } remove { } }
 
 	public event EventHandler<DiagnosticsUpdatedEventArgs>? DiagnosticsUpdated { add { } remove { } }
 
@@ -71,6 +72,9 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 
 	public virtual Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 		=> Task.FromResult<IReadOnlyList<DocumentSymbol>>([]);
+
+	public virtual Task<IReadOnlyList<WorkspaceSymbol>> GetWorkspaceSymbolsAsync(WorkspaceSymbolRequest request, CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<WorkspaceSymbol>>([]);
 
 	public virtual void Dispose() { }
 

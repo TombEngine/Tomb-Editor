@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.Core.Text;
 using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -297,13 +297,13 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 
 		string documentId = GetDocumentId(filePath);
 
-		return await _kernel.GetDirectiveAsync(
+		return await _kernel.GetDirectiveForWordSpanAsync(
 			documentId,
+			_completionProvider,
 			new StringTextSnapshot(document.Text, documentId),
 			caretOffset,
-			_completionProvider,
-			ClassicScriptCompletionTriggers.Word,
-			wordInfo).ConfigureAwait(false);
+			wordInfo,
+			ClassicScriptCompletionTriggers.Word).ConfigureAwait(false);
 	}
 
 	private async Task<CompletionSessionDirective> GetEmptyLineDecisionAsync(ITextSnapshot source, string? filePath, int caretOffset)
@@ -318,7 +318,7 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 		int lineStartOffset = source.GetLineByOffset(caretOffset).Offset;
 		var wordInfo = new CompletionWordSpan(string.Empty, new Nickelony.IDEKit.Core.Text.TextRange(lineStartOffset, caretOffset - lineStartOffset));
 
-		return await _kernel.GetDirectiveAsync(GetDocumentId(filePath), source, caretOffset, _completionProvider, ClassicScriptCompletionTriggers.EmptyLine, wordInfo).ConfigureAwait(false);
+		return await _kernel.GetDirectiveForWordSpanAsync(GetDocumentId(filePath), _completionProvider, source, caretOffset, wordInfo, ClassicScriptCompletionTriggers.EmptyLine).ConfigureAwait(false);
 	}
 
 	private async Task<CompletionSessionDirective> GetContextualDecisionAsync(TextDocument document, string? filePath, int caretOffset, bool insertAtCaret = false)
@@ -356,13 +356,13 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 			// The provider answers synchronously, so the coordinator offloads the kernel to the thread pool;
 			// supersession is decided by the request id check below.
 			CompletionSessionDirective decision = await Task.Run(
-				() => _kernel.GetDirectiveAsync(
+				() => _kernel.GetDirectiveForWordSpanAsync(
 					documentId,
+					_completionProvider,
 					source,
 					caretOffset,
-					_completionProvider,
-					ClassicScriptCompletionTriggers.Contextual,
-					wordInfo)).ConfigureAwait(false);
+					wordInfo,
+					ClassicScriptCompletionTriggers.Contextual)).ConfigureAwait(false);
 
 			return requestId == Volatile.Read(ref _latestRequestId)
 				? decision

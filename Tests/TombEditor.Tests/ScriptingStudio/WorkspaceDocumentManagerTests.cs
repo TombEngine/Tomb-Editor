@@ -26,12 +26,12 @@ namespace TombEditor.Tests.ScriptingStudio;
 public sealed class WorkspaceDocumentManagerTests
 {
 	private static readonly TextFileFormat DefaultFormat = new(
-		TextEncodingKind.Utf8,
+		TextEncoding.Utf8,
 		false,
 		LineTerminatorStyle.Lf);
 
 	private static readonly WorkspaceDocumentOpenOptions OpenOptions = new(
-		TextEncodingKind.Utf8,
+		[TextEncoding.Utf8],
 		DefaultFormat);
 
 	// The preview.36 store rejects relative paths: document identity is an absolute path, so the
@@ -164,13 +164,13 @@ public sealed class WorkspaceDocumentManagerTests
 
 		peer.ThrowOnRefresh = false;
 		WorkspaceDocumentSnapshot afterCommit = retried.StoreResult?.Snapshot!;
-		WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult> refreshed = await manager.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
+		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult> refreshed = await manager.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
 			new(afterCommit.DocumentKey, afterCommit.DocumentId, afterCommit.Version),
 			"changed again",
 			afterCommit.FileFormat));
 
-		Assert.AreEqual(WorkspaceDocumentMutationOutcome.Changed, refreshed.StoreResult.Outcome);
-		WorkspaceDocumentSnapshot current = refreshed.StoreResult.Snapshot!;
+		Assert.AreEqual(WorkspaceDocumentMutationOutcome.Changed, refreshed.StoreResult?.Outcome);
+		WorkspaceDocumentSnapshot current = refreshed.StoreResult?.Snapshot!;
 		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> committed = await manager.CommitAsync(new WorkspaceDocumentCommitRequest(
 			new(current.DocumentKey, current.DocumentId, current.Version),
 			current.OnDiskStamp));
@@ -178,9 +178,9 @@ public sealed class WorkspaceDocumentManagerTests
 		Assert.AreEqual(WorkspaceDocumentCommitOutcome.Committed, committed.StoreResult?.Outcome);
 		Assert.AreEqual(WorkspaceDocumentViewSynchronizationOutcome.Synchronized, committed.ViewSynchronization.Outcome);
 
-		// The peer failed once on apply and once on the commit retry; the second replace's refresh
-		// recovered it (commits keep the document version, so the final commit refreshes nothing).
-		Assert.AreEqual(3, peer.RefreshCount);
+		// The peer failed once on apply and once on the commit retry; the second replace's refresh recovered it,
+		// and the final commit refreshes it again so that its dirty state clears.
+		Assert.AreEqual(4, peer.RefreshCount);
 	}
 
 	[TestMethod]
@@ -216,11 +216,11 @@ public sealed class WorkspaceDocumentManagerTests
 		Assert.IsTrue(fileSystem.ReplacementStarted.Task.IsCompleted, "The commit did not write to disk.");
 		source.ThrowOnAcknowledge = false;
 		WorkspaceDocumentSnapshot afterCommit = commit.StoreResult?.Snapshot!;
-		WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult> refreshed = await manager.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
+		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult> refreshed = await manager.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
 			new(afterCommit.DocumentKey, afterCommit.DocumentId, afterCommit.Version),
 			"changed again",
 			afterCommit.FileFormat));
-		WorkspaceDocumentSnapshot current = refreshed.StoreResult.Snapshot!;
+		WorkspaceDocumentSnapshot current = refreshed.StoreResult?.Snapshot!;
 		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> committed = await manager.CommitAsync(new WorkspaceDocumentCommitRequest(
 			new(current.DocumentKey, current.DocumentId, current.Version),
 			current.OnDiskStamp));
@@ -638,7 +638,7 @@ public sealed class WorkspaceDocumentManagerTests
 			return new WorkspaceDocumentViewIdentityResult(WorkspaceDocumentViewIdentityOutcome.Updated);
 		}
 
-		public WorkspaceDocumentViewDeleteLeaseResult ApplyDeleteLease()
+		public WorkspaceDocumentViewDeleteLeaseResult EnterDeleteLease()
 		{
 			if (ThrowOnDeleteBarrier)
 				return new WorkspaceDocumentViewDeleteLeaseResult(
@@ -646,7 +646,7 @@ public sealed class WorkspaceDocumentManagerTests
 					new WorkspaceOperationFailure("DeleteBarrierFailed", "delete guard failed"));
 
 			DeleteBarrierActive = true;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Entered);
 		}
 
 		public WorkspaceDocumentViewDeleteLeaseResult ReleaseDeleteLease()
@@ -657,7 +657,7 @@ public sealed class WorkspaceDocumentManagerTests
 					new WorkspaceOperationFailure("DeleteBarrierFailed", "delete guard failed"));
 
 			DeleteBarrierActive = false;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
 		}
 
 		public WorkspaceDocumentViewApplyResult AcknowledgeApply(WorkspaceDocumentMutationResult result)

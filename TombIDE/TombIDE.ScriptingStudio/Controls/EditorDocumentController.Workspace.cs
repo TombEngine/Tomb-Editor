@@ -59,7 +59,7 @@ internal sealed partial class EditorDocumentController
 	private FileReloadCoordinator<DialogResult>? FileReloads
 		=> _documentManager is null
 			? null
-			: _fileReloadCoordinator ??= new FileReloadCoordinator<DialogResult>(CreateFileReloadHooks(), _documentManager.Documents);
+			: _fileReloadCoordinator ??= new FileReloadCoordinator<DialogResult>(_documentManager.Documents, CreateFileReloadHooks());
 
 	public void AddFileToReloadQueue(string filePath)
 		=> FileReloads?.QueueFiles([filePath]);
@@ -129,16 +129,16 @@ internal sealed partial class EditorDocumentController
 			if (snapshot.IsDirty)
 				continue;
 
-			WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult> replacement = _documentManager
+			WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult> replacement = _documentManager
 				.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
 					new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 					backupFileContent,
 					snapshot.FileFormat))
 				.GetAwaiter()
 				.GetResult();
-			if (replacement.StoreResult.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange))
+			if (replacement.StoreResult?.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange))
 				System.Diagnostics.Debug.WriteLine(
-					$"Unable to restore backup for '{originalFilePath}': {replacement.StoreResult.Outcome}.");
+					$"Unable to restore backup for '{originalFilePath}': {replacement.StoreResult?.Outcome.ToString() ?? "blocked by a view"}.");
 		}
 	}
 
@@ -152,7 +152,7 @@ internal sealed partial class EditorDocumentController
 			.GetAwaiter()
 			.GetResult();
 		if (result.RawBytes is ReadOnlyMemory<byte> rawBytes)
-			return WorkspaceTextCodec.Decode(rawBytes.Span, TextEncodingKind.Utf8, out _);
+			return WorkspaceTextCodec.Decode(rawBytes.Span, [TextEncoding.Utf8], out _);
 
 		return result.Content;
 	}
@@ -307,8 +307,8 @@ internal sealed partial class EditorDocumentController
 	}
 
 	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
-		TextEncodingKind.Utf8,
-		new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf));
+		[TextEncoding.Utf8],
+		new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf));
 
 	private void Editor_ContentChangedWorkerRunCompleted(object? sender, EventArgs e)
 	{

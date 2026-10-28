@@ -2,7 +2,7 @@
 
 using Nickelony.IDEKit.AvalonEdit.Navigation;
 using Nickelony.IDEKit.AvalonEdit.Text;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Threading;

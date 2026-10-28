@@ -8,7 +8,7 @@ using Nickelony.IDEKit.Workspace.Documents;
 using Nickelony.IDEKit.Workspace.FileSystem;
 using Nickelony.IDEKit.Workspace.Views;
 using Nickelony.IDEKit.Workspace.Views.Coordination;
-using Nickelony.LanguageServer.Abstractions;
+using Nickelony.LanguageServer.Provider.Abstractions;
 using System.IO;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.TextEditing;
@@ -112,7 +112,7 @@ public sealed class LuaReferenceAndRenameTests
 					1,
 					false,
 					new StringTextSnapshot("canonical workspace text\n", filePath),
-					new TextFileFormat(TextEncodingKind.Utf8, false, LineTerminatorStyle.Lf),
+					new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf),
 					FileStamp.Missing);
 				var documentManager = new TestDocumentBridge(snapshot);
 
@@ -191,7 +191,7 @@ public sealed class LuaReferenceAndRenameTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
+		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
 		public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> DiscardAsync(WorkspaceDocumentDiscardRequest request, CancellationToken cancellationToken = default)
@@ -237,8 +237,12 @@ public sealed class LuaReferenceAndRenameTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentViewSynchronizationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
-			=> Task.FromResult(WorkspaceDocumentViewSynchronizationResult.Synchronized);
+		public Task<WorkspaceViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+			=> Task.FromResult(new WorkspaceViewCoordinatorPublicationResult(WorkspaceDocumentViewSynchronizationResult.Synchronized));
+
+		public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
+
+		public IReadOnlyList<WorkspaceDocumentSnapshot> AttachedDocuments => [];
 
 		public void DetachView(IWorkspaceDocumentView view) { }
 

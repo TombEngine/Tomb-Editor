@@ -22,7 +22,7 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 	private long _version;
 	private bool _hasPendingEdits;
 	private bool _hasConflict;
-	private bool _deleteGuardActive;
+	private int _deleteLeaseDepth;
 	private bool _wasEnabled;
 
 	public StringEditorWorkspaceView(StringEditorView view)
@@ -198,17 +198,19 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 		}
 	}
 
-	public WorkspaceDocumentViewDeleteLeaseResult ApplyDeleteLease()
+	public WorkspaceDocumentViewDeleteLeaseResult EnterDeleteLease()
 	{
-		if (_deleteGuardActive)
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
-
 		try
 		{
-			_wasEnabled = _view.IsEnabled;
-			_view.IsEnabled = false;
-			_deleteGuardActive = true;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
+			// The first lease saves the enabled state and disables the view; the last release restores it.
+			if (_deleteLeaseDepth == 0)
+			{
+				_wasEnabled = _view.IsEnabled;
+				_view.IsEnabled = false;
+			}
+
+			_deleteLeaseDepth++;
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Entered);
 		}
 		catch (Exception exception)
 		{
@@ -220,14 +222,16 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 
 	public WorkspaceDocumentViewDeleteLeaseResult ReleaseDeleteLease()
 	{
-		if (!_deleteGuardActive)
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
+		if (_deleteLeaseDepth == 0)
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
 
 		try
 		{
-			_view.IsEnabled = _wasEnabled;
-			_deleteGuardActive = false;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Succeeded);
+			if (_deleteLeaseDepth == 1)
+				_view.IsEnabled = _wasEnabled;
+
+			_deleteLeaseDepth--;
+			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
 		}
 		catch (Exception exception)
 		{
@@ -281,8 +285,12 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 
 	public void Close()
 	{
-		if (_deleteGuardActive)
+		// A closed view gives the view back its enabled state whatever number of leases it still holds.
+		if (_deleteLeaseDepth > 0)
+		{
+			_deleteLeaseDepth = 1;
 			ReleaseDeleteLease();
+		}
 
 		_view.WorkspaceContentChanged -= OnWorkspaceContentChanged;
 		_view.DetachWorkspaceView();

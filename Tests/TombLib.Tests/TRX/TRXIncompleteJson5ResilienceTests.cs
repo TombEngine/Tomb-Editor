@@ -1,6 +1,6 @@
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Sessions;
+using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.IDEKit.LanguageFeatures.Hover;
 using System.Collections.Generic;
 using System.Linq;
