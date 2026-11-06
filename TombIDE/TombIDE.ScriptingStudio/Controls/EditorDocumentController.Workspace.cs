@@ -1,5 +1,7 @@
 #nullable enable
 
+using Nickelony.CodeKit.Documents.Failures;
+using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,13 +19,12 @@ using TombIDE.Shared;
 using TombIDE.Shared.SharedClasses;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Reloading;
-using Nickelony.IDEKit.Workspace.Views;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Reloading;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 
 namespace TombIDE.ScriptingStudio.Controls;
 
@@ -81,15 +82,15 @@ internal sealed partial class EditorDocumentController
 	{
 		return new FileReloadHooks<DialogResult>
 		{
-			DecideReload = (WorkspaceDocumentReloadResult result, CancellationToken _) =>
+			DecideReload = (DocumentReloadResult result, CancellationToken _) =>
 				Task.FromResult(ShowFileReloadPrompt(result.Snapshot?.DisplayPath ?? result.RequestedIdentity.DocumentId)),
 			ReloadDocument = (string filePath, CancellationToken _) => Task.FromResult(ReloadWorkspaceDocument(filePath)),
-			ReportReloadFailure = (WorkspaceDocumentReloadResult result, CancellationToken _) =>
+			ReportReloadFailure = (DocumentReloadResult result, CancellationToken _) =>
 			{
 				ReportReloadFailure(result);
 				return Task.CompletedTask;
 			},
-			ResolveConflict = (WorkspaceDocumentReloadResult result, DialogResult choice, CancellationToken _) =>
+			ResolveConflict = (DocumentReloadResult result, DialogResult choice, CancellationToken _) =>
 				Task.FromResult(ResolveWorkspaceConflict(result, choice))
 		};
 	}
@@ -117,7 +118,7 @@ internal sealed partial class EditorDocumentController
 			OpenFile(originalFilePath);
 
 			if (_documentManager is null
-				|| !TryGetWorkspaceSnapshot(originalFilePath, out WorkspaceDocumentSnapshot? snapshot)
+				|| !TryGetWorkspaceSnapshot(originalFilePath, out DocumentSnapshot? snapshot)
 				|| snapshot is null)
 			{
 				if (_currentEditor is not null)
@@ -129,14 +130,14 @@ internal sealed partial class EditorDocumentController
 			if (snapshot.IsDirty)
 				continue;
 
-			WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult> replacement = _documentManager
-				.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
+			DocumentViewCoordinatorDocumentResult<DocumentMutationResult> replacement = _documentManager
+				.ReplaceAsync(new DocumentReplaceRequest(
 					new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 					backupFileContent,
 					snapshot.FileFormat))
 				.GetAwaiter()
 				.GetResult();
-			if (replacement.StoreResult?.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange))
+			if (replacement.StoreResult?.Outcome is not (DocumentMutationOutcome.Changed or DocumentMutationOutcome.NoChange))
 				System.Diagnostics.Debug.WriteLine(
 					$"Unable to restore backup for '{originalFilePath}': {replacement.StoreResult?.Outcome.ToString() ?? "blocked by a view"}.");
 		}
@@ -147,28 +148,28 @@ internal sealed partial class EditorDocumentController
 		if (_workspaceFileSystem is null)
 			return File.ReadAllText(filePath);
 
-		WorkspaceFileReadResult result = _workspaceFileSystem
+		FileReadResult result = _workspaceFileSystem
 			.ReadAsync(filePath, CancellationToken.None)
 			.GetAwaiter()
 			.GetResult();
 		if (result.RawBytes is ReadOnlyMemory<byte> rawBytes)
-			return WorkspaceTextCodec.Decode(rawBytes.Span, [TextEncoding.Utf8], out _);
+			return TextFileCodec.Decode(rawBytes.Span, [TextEncoding.Utf8], out _, out _);
 
 		return result.Content;
 	}
 
-	private WorkspaceDocumentReloadResult ReloadWorkspaceDocument(string filePath)
+	private DocumentReloadResult ReloadWorkspaceDocument(string filePath)
 	{
-		if (!TryGetWorkspaceSnapshot(filePath, out WorkspaceDocumentSnapshot? snapshot) || snapshot is null)
-			return new WorkspaceDocumentReloadResult(
-				WorkspaceDocumentReloadOutcome.DocumentNotFound,
-				new WorkspaceDocumentRequestIdentity(new WorkspaceDocumentKey(Guid.Empty), filePath, 0),
+		if (!TryGetWorkspaceSnapshot(filePath, out DocumentSnapshot? snapshot) || snapshot is null)
+			return new DocumentReloadResult(
+				DocumentReloadOutcome.DocumentNotFound,
+				new DocumentRequestIdentity(new DocumentKey(Guid.Empty), filePath, 0),
 				null);
 
-		var request = new WorkspaceDocumentReloadRequest(
+		var request = new DocumentReloadRequest(
 			new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version));
 
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentReloadResult> reload = _documentManager!
+		DocumentViewCoordinatorDocumentResult<DocumentReloadResult> reload = _documentManager!
 			.ReloadAsync(request)
 			.GetAwaiter()
 			.GetResult();
@@ -176,44 +177,44 @@ internal sealed partial class EditorDocumentController
 		// The reload coordinator consumes store-level results. Attached views that blocked the reload
 		// report no store result; mapping that to a non-reloaded status makes the coordinator report
 		// the failure, which is the desired outcome for a view-blocked reload.
-		return reload.StoreResult ?? new WorkspaceDocumentReloadResult(
-			WorkspaceDocumentReloadOutcome.OperationInProgress,
+		return reload.StoreResult ?? new DocumentReloadResult(
+			DocumentReloadOutcome.OperationInProgress,
 			request.Identity,
 			reload.StoreResult?.Snapshot);
 	}
 
-	private WorkspaceDocumentConflictResolutionResult? ResolveWorkspaceConflict(
-		WorkspaceDocumentReloadResult reloadResult,
+	private DocumentConflictResolutionResult? ResolveWorkspaceConflict(
+		DocumentReloadResult reloadResult,
 		DialogResult choice)
 	{
 		if (_documentManager is null
-			|| reloadResult.Snapshot is not WorkspaceDocumentSnapshot snapshot)
+			|| reloadResult.Snapshot is not DocumentSnapshot snapshot)
 			return null;
 
-		WorkspaceDocumentConflictResolutionMode resolutionChoice;
+		DocumentConflictResolutionMode resolutionChoice;
 		if (choice == DialogResult.Yes)
-			resolutionChoice = WorkspaceDocumentConflictResolutionMode.ResolveWithDisk;
+			resolutionChoice = DocumentConflictResolutionMode.ResolveWithDisk;
 		else if (choice == DialogResult.No)
-			resolutionChoice = WorkspaceDocumentConflictResolutionMode.ResolveWithLogical;
+			resolutionChoice = DocumentConflictResolutionMode.ResolveWithLogical;
 		else
 			return null;
 
-		if (resolutionChoice == WorkspaceDocumentConflictResolutionMode.ResolveWithDisk)
+		if (resolutionChoice == DocumentConflictResolutionMode.ResolveWithDisk)
 		{
 			List<string> unsynchronizedViewIds = [];
-			foreach (IWorkspaceDocumentView view in _workspaceViews.Values
+			foreach (IDocumentView view in _workspaceViews.Values
 				.Where(view => view is IWorkspaceScriptView scriptView
 					&& string.Equals(scriptView.DocumentId, snapshot.DocumentId, StringComparison.Ordinal)))
 			{
-				WorkspaceDocumentViewRefreshResult discardResult = view is IWorkspaceViewPendingEdits pendingEdits
+				DocumentViewRefreshResult discardResult = view is IWorkspaceViewPendingEdits pendingEdits
 					? pendingEdits.DiscardPendingEdits(snapshot)
-					: new WorkspaceDocumentViewRefreshResult(
-						WorkspaceDocumentViewRefreshOutcome.Failed,
-						new WorkspaceOperationFailure(
-							WorkspaceViewOperationFailureCodes.ViewRefreshFailed,
+					: new DocumentViewRefreshResult(
+						DocumentViewRefreshOutcome.Failed,
+						new DocumentOperationFailure(
+							DocumentViewOperationFailureCodes.ViewRefreshFailed,
 							"The view does not support discarding pending edits."));
 
-				if (discardResult.Outcome != WorkspaceDocumentViewRefreshOutcome.Refreshed)
+				if (discardResult.Outcome != DocumentViewRefreshOutcome.Refreshed)
 					unsynchronizedViewIds.Add(view.ViewId);
 			}
 
@@ -223,8 +224,8 @@ internal sealed partial class EditorDocumentController
 				return null;
 		}
 
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult> resolved = _documentManager
-			.ResolveExternalConflictAsync(new WorkspaceDocumentConflictResolutionRequest(
+		DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult> resolved = _documentManager
+			.ResolveExternalConflictAsync(new DocumentConflictResolutionRequest(
 				new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 				reloadResult.ObservedOnDiskStamp ?? snapshot.OnDiskStamp,
 				resolutionChoice))
@@ -235,19 +236,19 @@ internal sealed partial class EditorDocumentController
 			// stayed unsynchronized is reported as a failed resolution - the coordinator re-reports the
 			// original conflict - while the manager still tracks the unsynchronized view and blocks
 			// later disk operations for it.
-			if (resolved.ViewSynchronization.Outcome == WorkspaceDocumentViewSynchronizationOutcome.Unsynchronized)
+			if (resolved.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Unsynchronized)
 				return null;
 
 			return resolved.StoreResult;
 	}
 
-	private bool TryGetWorkspaceSnapshot(string filePath, out WorkspaceDocumentSnapshot? snapshot)
+	private bool TryGetWorkspaceSnapshot(string filePath, out DocumentSnapshot? snapshot)
 	{
 		snapshot = null;
 		if (_documentManager is null)
 			return false;
 
-		WorkspaceViewCoordinatorOpenResult result = _documentManager
+		DocumentViewCoordinatorOpenResult result = _documentManager
 				.OpenAsync(filePath, DefaultWorkspaceOpenOptions)
 				.GetAwaiter()
 				.GetResult();
@@ -255,11 +256,11 @@ internal sealed partial class EditorDocumentController
 		return snapshot is not null;
 	}
 
-	private void ReportReloadFailure(WorkspaceDocumentReloadResult result)
+	private void ReportReloadFailure(DocumentReloadResult result)
 	{
-		if (result.Outcome is WorkspaceDocumentReloadOutcome.ExternalFileConflict
-			or WorkspaceDocumentReloadOutcome.Unchanged
-			or WorkspaceDocumentReloadOutcome.Reloaded)
+		if (result.Outcome is DocumentReloadOutcome.ExternalFileConflict
+			or DocumentReloadOutcome.Unchanged
+			or DocumentReloadOutcome.Reloaded)
 			return;
 
 		if (result.Failure is not null)
@@ -274,7 +275,7 @@ internal sealed partial class EditorDocumentController
 			return true;
 		}
 
-		IWorkspaceDocumentView? view = editor switch
+		IDocumentView? view = editor switch
 		{
 			TextEditorBase textEditor when editor.EditorType == EditorType.Text
 				=> new TextEditorWorkspaceView(textEditor, new AvalonEditWorkspaceViewHostAdapter(textEditor)),
@@ -290,12 +291,12 @@ internal sealed partial class EditorDocumentController
 
 		using IDisposable processingScope = editor.BeginProcessingScope(options.ProcessingMode);
 
-		WorkspaceViewCoordinatorOpenResult result = _documentManager
+		DocumentViewCoordinatorOpenResult result = _documentManager
 			.OpenWithViewAsync(filePath, DefaultWorkspaceOpenOptions, view)
 			.GetAwaiter()
 			.GetResult();
 
-		if (result.Outcome != WorkspaceViewCoordinatorOpenOutcome.Opened)
+		if (result.Outcome != DocumentViewCoordinatorOpenOutcome.Opened)
 		{
 			view.Close();
 			editor.Dispose();
@@ -306,9 +307,11 @@ internal sealed partial class EditorDocumentController
 		return true;
 	}
 
-	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
-		[TextEncoding.Utf8],
-		new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf));
+	private static readonly DocumentOpenOptions DefaultWorkspaceOpenOptions = new()
+	{
+		NoBomEncodings = [TextEncoding.Utf8],
+		NewFileFormat = new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf)
+	};
 
 	private void Editor_ContentChangedWorkerRunCompleted(object? sender, EventArgs e)
 	{

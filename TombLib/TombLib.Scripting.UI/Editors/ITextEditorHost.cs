@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.Versioning;
-using Nickelony.IDEKit.AvalonEdit.Editing;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Editing;
 using TombLib.Scripting.UI.Bases;
 
 namespace TombLib.Scripting.UI.Editors;

@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
 
 namespace TombLib.Scripting.ClassicScript.Completion;
 

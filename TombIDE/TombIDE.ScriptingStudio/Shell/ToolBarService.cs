@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
-using Nickelony.KeyBindings;
+using Nickelony.Toolkit.KeyBindings;
 using TombIDE.ScriptingStudio.CommandSurface;
 using TombIDE.ScriptingStudio.ToolStrips;
 using TombIDE.ScriptingStudio.UI;
@@ -28,7 +28,7 @@ internal sealed class ToolBarService : IToolBarService
 
 	public ToolBarService(
 		ScriptingWorkspaceProfile workspaceProfile,
-		IKeyBindingService<UICommand> keyBindingService)
+		IKeyBindingService keyBindingService)
 	{
 		ArgumentNullException.ThrowIfNull(workspaceProfile);
 		ArgumentNullException.ThrowIfNull(keyBindingService);

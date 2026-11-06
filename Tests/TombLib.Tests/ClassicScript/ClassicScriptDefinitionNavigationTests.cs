@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using System.Windows;
 using System.Windows.Input;
 using TombLib.Scripting.ClassicScript;

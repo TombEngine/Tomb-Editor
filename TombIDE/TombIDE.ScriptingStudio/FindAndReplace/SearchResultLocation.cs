@@ -1,6 +1,6 @@
 #nullable enable
 
-using Nickelony.IDEKit.Core.Navigation;
+using Nickelony.CodeKit.Editor.Navigation;
 
 namespace TombIDE.ScriptingStudio.FindAndReplace;
 

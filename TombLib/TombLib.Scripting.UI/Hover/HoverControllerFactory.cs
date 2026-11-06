@@ -1,7 +1,7 @@
-using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,7 +9,7 @@ using System.Windows.Media;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Rendering;
 using TombLib.Scripting.UI.Resources;
-using PackageHoverControllerFactory = Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover.HoverControllerFactory;
+using PackageHoverControllerFactory = Nickelony.CodeKit.LanguageFeatures.Wpf.Hover.HoverControllerFactory;
 
 namespace TombLib.Scripting.UI.Hover;
 

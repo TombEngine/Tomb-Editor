@@ -30,11 +30,11 @@ using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
 using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
-using Nickelony.LanguageServer.Lua;
-using Nickelony.LanguageServer.Provider;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Lsp.Lua;
+using Nickelony.Lsp.Provider;
+using Nickelony.Lsp.Provider.Abstractions;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -159,7 +159,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			var projectContext = sp.GetRequiredService<IScriptingProjectContext>();
 			var textEditorHost = sp.GetRequiredService<ITextEditorHost>();
 			var intellisenseProvider = sp.GetRequiredService<ILanguageServerFeatureProvider>();
-			var documentManager = sp.GetRequiredService<IWorkspaceViewCoordinator>();
+			var documentManager = sp.GetRequiredService<IDocumentViewCoordinator>();
 			return new LuaReferenceSearchService(
 				textEditorHost,
 				intellisenseProvider,

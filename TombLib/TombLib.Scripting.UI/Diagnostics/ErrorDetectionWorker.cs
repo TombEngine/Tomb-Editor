@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.Core.Requests;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.AsyncCoordination.Requests;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -194,7 +194,7 @@ public sealed class ErrorDetectionWorker : IDisposable
 		_requestCancellation?.Cancel();
 		_requestCancellation = new CancellationTokenSource();
 
-		RequestHandle request = _requestGate.BeginRequest();
+		RequestHandle request = _requestGate.Begin();
 		var requestIdentity = new TextEditorRequestIdentity(
 			LogicalDocumentId: _logicalDocumentIdProvider?.Invoke(),
 			DocumentVersion: 0,

@@ -1,17 +1,18 @@
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.CodeActions;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
-using Nickelony.IDEKit.LanguageFeatures.Editing;
-using Nickelony.IDEKit.LanguageFeatures.Formatting;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
-using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
-using Nickelony.IDEKit.LanguageFeatures.WorkspaceSymbols;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.LanguageFeatures.CodeActions;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.LanguageFeatures.Folding;
+using Nickelony.CodeKit.LanguageFeatures.Formatting;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.WorkspaceSymbols;
+using Nickelony.CodeKit.Text;
+using Nickelony.Lsp.Provider.Abstractions;
 
 namespace TombLib.Tests;
 
@@ -34,13 +35,15 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 
 	public event EventHandler<SemanticTokensUpdatedEventArgs>? SemanticTokensUpdated { add { } remove { } }
 
-	public virtual void OpenDocument(string documentId, string documentText) { }
+	public virtual void OpenDocument(string documentId, string documentText, long? documentVersion = null) { }
 
-	public virtual void UpdateDocument(string documentId, string documentText) { }
+	public virtual void UpdateDocument(string documentId, string documentText, long? documentVersion = null) { }
 
 	public virtual void CloseDocument(string documentId) { }
 
-	public virtual void RenameDocument(string oldDocumentId, string newDocumentId, string documentText) { }
+	public virtual void RenameDocument(string oldDocumentId, string newDocumentId, string documentText, long? documentVersion = null) { }
+
+	public virtual void SaveDocument(string documentId) { }
 
 	public virtual IReadOnlyList<Diagnostic> GetDiagnostics(string documentId) => [];
 
@@ -69,6 +72,9 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 
 	public virtual Task<WorkspaceEdit?> GetFormattingEditsAsync(FormattingRequest request, CancellationToken cancellationToken = default)
 		=> Task.FromResult<WorkspaceEdit?>(null);
+
+	public virtual Task<IReadOnlyList<FoldingRange>?> GetFoldingRangesAsync(FoldingRangeRequest request, CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<FoldingRange>?>([]);
 
 	public virtual Task<IReadOnlyList<DocumentSymbol>> GetDocumentSymbolsAsync(DocumentSymbolRequest request, CancellationToken cancellationToken = default)
 		=> Task.FromResult<IReadOnlyList<DocumentSymbol>>([]);

@@ -16,8 +16,8 @@ using TombIDE.ScriptingStudio.Shell;
 using TombIDE.Shared.SharedClasses;
 using TombLib.Forms.ViewModels;
 using TombLib.Forms.Views;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.FileExplorer;
@@ -28,7 +28,7 @@ public sealed partial class FileExplorerViewModel : ObservableObject, IDisposabl
 	private readonly IMessageService _messageService;
 	private readonly ILocalizationService _localizationService;
 	private readonly IWin32DialogOwnerProvider _dialogOwnerProvider;
-	private readonly IWorkspaceViewCoordinator? _documentManager;
+	private readonly IDocumentViewCoordinator? _documentManager;
 	private readonly FileSystemWatcher _fileSystemWatcher;
 
 	private string _commentPrefix = string.Empty;
@@ -50,7 +50,7 @@ public sealed partial class FileExplorerViewModel : ObservableObject, IDisposabl
 		IMessageService messageService,
 		ILocalizationService localizationService,
 		IWin32DialogOwnerProvider dialogOwnerProvider,
-		IWorkspaceViewCoordinator? documentManager)
+		IDocumentViewCoordinator? documentManager)
 	{
 		ArgumentNullException.ThrowIfNull(dialogService);
 		ArgumentNullException.ThrowIfNull(messageService);

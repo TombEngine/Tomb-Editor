@@ -1,7 +1,7 @@
 #nullable enable
 
 using NLog;
-using Nickelony.KeyBindings;
+using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
 using System.IO;

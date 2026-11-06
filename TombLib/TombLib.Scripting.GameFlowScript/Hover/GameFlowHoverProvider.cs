@@ -1,7 +1,7 @@
-using Nickelony.IDEKit.Core.Identifiers;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Identifiers;
 using System;
 using System.Collections.Generic;
 using System.Threading;

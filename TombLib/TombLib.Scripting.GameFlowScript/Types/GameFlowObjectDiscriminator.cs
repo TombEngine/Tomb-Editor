@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
 
 namespace TombLib.Scripting.GameFlowScript.Types;
 

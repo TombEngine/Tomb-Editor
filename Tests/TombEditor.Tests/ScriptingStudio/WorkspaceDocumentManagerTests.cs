@@ -1,6 +1,8 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Failures;
+using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,14 +11,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Workspace;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Paths;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Views;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Text.Editing;
+using Nickelony.Toolkit.LocalPaths;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using TombIDE.Shared.Messaging;
 
 namespace TombEditor.Tests.ScriptingStudio;
@@ -30,9 +31,11 @@ public sealed class WorkspaceDocumentManagerTests
 		false,
 		LineTerminatorStyle.Lf);
 
-	private static readonly WorkspaceDocumentOpenOptions OpenOptions = new(
-		[TextEncoding.Utf8],
-		DefaultFormat);
+	private static readonly DocumentOpenOptions OpenOptions = new()
+	{
+		NoBomEncodings = [TextEncoding.Utf8],
+		NewFileFormat = DefaultFormat
+	};
 
 	// The preview.36 store rejects relative paths: document identity is an absolute path, so the
 	// tests derive theirs from a stable per-run temp root.
@@ -46,16 +49,16 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task OpenWithView_OpensUnloadedViewBeforeRegistration()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var view = new TestView("text");
 
-		WorkspaceViewCoordinatorOpenResult result = await manager.OpenWithViewAsync(
+		DocumentViewCoordinatorOpenResult result = await manager.OpenWithViewAsync(
 			TestPath("script.lua"),
 			OpenOptions,
 			view);
 
-		Assert.AreEqual(WorkspaceViewCoordinatorOpenOutcome.Opened, result.Outcome);
+		Assert.AreEqual(DocumentViewCoordinatorOpenOutcome.Opened, result.Outcome);
 		Assert.IsTrue(view.WasUnloadedWhenAttached);
 		Assert.AreEqual(1, view.OpenCount);
 		Assert.AreEqual(1, view.PublishSubscriberCount);
@@ -66,38 +69,38 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task OpenWithView_RejectsLoadedPendingAndAlreadyRegisteredViews()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 
 		var pendingView = new TestView("pending") { HasPendingEdits = true };
-		WorkspaceViewCoordinatorOpenResult pending = await manager.OpenWithViewAsync(
+		DocumentViewCoordinatorOpenResult pending = await manager.OpenWithViewAsync(
 			TestPath("pending.lua"),
 			OpenOptions,
 			pendingView);
 
 		var loadedView = new TestView("loaded")
 		{
-			InitialDocumentKey = new WorkspaceDocumentKey(Guid.NewGuid())
+			InitialDocumentKey = new DocumentKey(Guid.NewGuid())
 		};
-		WorkspaceViewCoordinatorOpenResult loaded = await manager.OpenWithViewAsync(
+		DocumentViewCoordinatorOpenResult loaded = await manager.OpenWithViewAsync(
 			TestPath("loaded.lua"),
 			OpenOptions,
 			loadedView);
 
 		var attachedView = new TestView("attached");
-		WorkspaceViewCoordinatorOpenResult attached = await manager.OpenWithViewAsync(
+		DocumentViewCoordinatorOpenResult attached = await manager.OpenWithViewAsync(
 			TestPath("attached.lua"),
 			OpenOptions,
 			attachedView);
-		WorkspaceViewCoordinatorOpenResult duplicate = await manager.OpenWithViewAsync(
+		DocumentViewCoordinatorOpenResult duplicate = await manager.OpenWithViewAsync(
 			TestPath("attached.lua"),
 			OpenOptions,
 			attachedView);
 
-		Assert.AreEqual(WorkspaceViewCoordinatorOpenOutcome.ViewUnavailable, pending.Outcome);
-		Assert.AreEqual(WorkspaceViewCoordinatorOpenOutcome.ViewUnavailable, loaded.Outcome);
-		Assert.AreEqual(WorkspaceViewCoordinatorOpenOutcome.Opened, attached.Outcome);
-		Assert.AreEqual(WorkspaceViewCoordinatorOpenOutcome.AlreadyOpen, duplicate.Outcome);
+		Assert.AreEqual(DocumentViewCoordinatorOpenOutcome.ViewUnavailable, pending.Outcome);
+		Assert.AreEqual(DocumentViewCoordinatorOpenOutcome.ViewUnavailable, loaded.Outcome);
+		Assert.AreEqual(DocumentViewCoordinatorOpenOutcome.Opened, attached.Outcome);
+		Assert.AreEqual(DocumentViewCoordinatorOpenOutcome.AlreadyOpen, duplicate.Outcome);
 		Assert.AreEqual(1, fileSystem.ReadCount);
 		Assert.AreEqual(0, pendingView.OpenCount);
 		Assert.AreEqual(0, loadedView.OpenCount);
@@ -108,19 +111,19 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task FailedOpen_ClosesPartialViewAndDoesNotRegisterIt()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var view = new TestView("failed")
 		{
-			AttachStatus = WorkspaceDocumentViewOpenOutcome.Unavailable
+			AttachStatus = DocumentViewOpenOutcome.Unavailable
 		};
 
-		WorkspaceViewCoordinatorOpenResult result = await manager.OpenWithViewAsync(
+		DocumentViewCoordinatorOpenResult result = await manager.OpenWithViewAsync(
 			TestPath("failed.lua"),
 			OpenOptions,
 			view);
 
-		Assert.AreEqual(WorkspaceViewCoordinatorOpenOutcome.ViewRejected, result.Outcome);
+		Assert.AreEqual(DocumentViewCoordinatorOpenOutcome.ViewRejected, result.Outcome);
 		Assert.AreEqual(1, view.DetachCount);
 		Assert.AreEqual(0, view.PublishSubscriberCount);
 	}
@@ -129,19 +132,19 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task Replace_AcknowledgesSourceBeforePeerAndRecoversFailedPeer()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
+		await using var store = new DocumentStore(fileSystem);
 		var actions = new List<string>();
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var source = new TestView("source", actions);
 		var peer = new TestView("peer", actions) { ThrowOnRefresh = true };
 
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(
 			TestPath("script.lua"),
 			OpenOptions,
 			source)).Snapshot!;
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, peer);
 
-		source.RaiseApply(new WorkspaceDocumentReplaceRequest(
+		source.RaiseApply(new DocumentReplaceRequest(
 			new(initial.DocumentKey, initial.DocumentId, initial.Version),
 			"changed",
 			initial.FileFormat));
@@ -149,34 +152,34 @@ public sealed class WorkspaceDocumentManagerTests
 		Assert.AreEqual("source.ack", actions[0]);
 		Assert.AreEqual("peer.refresh", actions[1]);
 
-		WorkspaceDocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> retried = await manager.CommitAsync(new WorkspaceDocumentCommitRequest(
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> retried = await manager.CommitAsync(new DocumentCommitRequest(
 			new(changed.DocumentKey, changed.DocumentId, changed.Version),
 			changed.OnDiskStamp));
 
 		// A commit is not blocked by a peer whose only outstanding state is a prior synchronization
 		// failure: the write proceeds and the post-commit refresh retries the failed peer.
 		Assert.IsNotNull(retried.StoreResult);
-		Assert.AreEqual(WorkspaceDocumentCommitOutcome.Committed, retried.StoreResult?.Outcome);
-		Assert.AreEqual(WorkspaceDocumentViewSynchronizationOutcome.Unsynchronized, retried.ViewSynchronization.Outcome);
+		Assert.AreEqual(DocumentCommitOutcome.Committed, retried.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentViewSynchronizationOutcome.Unsynchronized, retried.ViewSynchronization.Outcome);
 		CollectionAssert.AreEqual(new[] { "peer" }, retried.ViewSynchronization.Issues.Select(issue => issue.ViewId).ToArray());
 		Assert.IsTrue(fileSystem.ReplacementStarted.Task.IsCompleted, "The retried commit did not write to disk.");
 
 		peer.ThrowOnRefresh = false;
-		WorkspaceDocumentSnapshot afterCommit = retried.StoreResult?.Snapshot!;
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult> refreshed = await manager.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
+		DocumentSnapshot afterCommit = retried.StoreResult?.Snapshot!;
+		DocumentViewCoordinatorDocumentResult<DocumentMutationResult> refreshed = await manager.ReplaceAsync(new DocumentReplaceRequest(
 			new(afterCommit.DocumentKey, afterCommit.DocumentId, afterCommit.Version),
 			"changed again",
 			afterCommit.FileFormat));
 
-		Assert.AreEqual(WorkspaceDocumentMutationOutcome.Changed, refreshed.StoreResult?.Outcome);
-		WorkspaceDocumentSnapshot current = refreshed.StoreResult?.Snapshot!;
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> committed = await manager.CommitAsync(new WorkspaceDocumentCommitRequest(
+		Assert.AreEqual(DocumentMutationOutcome.Changed, refreshed.StoreResult?.Outcome);
+		DocumentSnapshot current = refreshed.StoreResult?.Snapshot!;
+		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> committed = await manager.CommitAsync(new DocumentCommitRequest(
 			new(current.DocumentKey, current.DocumentId, current.Version),
 			current.OnDiskStamp));
 
-		Assert.AreEqual(WorkspaceDocumentCommitOutcome.Committed, committed.StoreResult?.Outcome);
-		Assert.AreEqual(WorkspaceDocumentViewSynchronizationOutcome.Synchronized, committed.ViewSynchronization.Outcome);
+		Assert.AreEqual(DocumentCommitOutcome.Committed, committed.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentViewSynchronizationOutcome.Synchronized, committed.ViewSynchronization.Outcome);
 
 		// The peer failed once on apply and once on the commit retry; the second replace's refresh recovered it,
 		// and the final commit refreshes it again so that its dirty state clears.
@@ -187,82 +190,82 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task ThrowingAcknowledgement_IsRecoveredByCommitRefresh()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var source = new TestView("source") { ThrowOnAcknowledge = true };
 		var peer = new TestView("peer");
 
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(
 			TestPath("script.lua"),
 			OpenOptions,
 			source)).Snapshot!;
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, peer);
 
-		source.RaiseApply(new WorkspaceDocumentReplaceRequest(
+		source.RaiseApply(new DocumentReplaceRequest(
 			new(initial.DocumentKey, initial.DocumentId, initial.Version),
 			"changed",
 			initial.FileFormat));
 
-		WorkspaceDocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> commit = await manager.CommitAsync(new WorkspaceDocumentCommitRequest(
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> commit = await manager.CommitAsync(new DocumentCommitRequest(
 			new(changed.DocumentKey, changed.DocumentId, changed.Version),
 			changed.OnDiskStamp));
 
 		// A throwing acknowledgement marks the source view as unsynchronized instead of blocking the
 		// commit; the post-commit refresh retries the view and clears the state.
 		Assert.IsNotNull(commit.StoreResult);
-		Assert.AreEqual(WorkspaceDocumentCommitOutcome.Committed, commit.StoreResult?.Outcome);
-		Assert.AreEqual(WorkspaceDocumentViewSynchronizationOutcome.Synchronized, commit.ViewSynchronization.Outcome);
+		Assert.AreEqual(DocumentCommitOutcome.Committed, commit.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentViewSynchronizationOutcome.Synchronized, commit.ViewSynchronization.Outcome);
 		Assert.IsTrue(fileSystem.ReplacementStarted.Task.IsCompleted, "The commit did not write to disk.");
 		source.ThrowOnAcknowledge = false;
-		WorkspaceDocumentSnapshot afterCommit = commit.StoreResult?.Snapshot!;
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult> refreshed = await manager.ReplaceAsync(new WorkspaceDocumentReplaceRequest(
+		DocumentSnapshot afterCommit = commit.StoreResult?.Snapshot!;
+		DocumentViewCoordinatorDocumentResult<DocumentMutationResult> refreshed = await manager.ReplaceAsync(new DocumentReplaceRequest(
 			new(afterCommit.DocumentKey, afterCommit.DocumentId, afterCommit.Version),
 			"changed again",
 			afterCommit.FileFormat));
-		WorkspaceDocumentSnapshot current = refreshed.StoreResult?.Snapshot!;
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> committed = await manager.CommitAsync(new WorkspaceDocumentCommitRequest(
+		DocumentSnapshot current = refreshed.StoreResult?.Snapshot!;
+		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> committed = await manager.CommitAsync(new DocumentCommitRequest(
 			new(current.DocumentKey, current.DocumentId, current.Version),
 			current.OnDiskStamp));
 
-		Assert.AreEqual(WorkspaceDocumentCommitOutcome.Committed, committed.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentCommitOutcome.Committed, committed.StoreResult?.Outcome);
 	}
 
 	[TestMethod]
 	public async Task Commit_PostflightReportsViewThatBecomesPendingDuringWrite()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		var pendingReplacement = new TaskCompletionSource<WorkspaceFileReplacementResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var pendingReplacement = new TaskCompletionSource<FileReplacementResult>(TaskCreationOptions.RunContinuationsAsynchronously);
 		fileSystem.PendingReplacement = pendingReplacement.Task;
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var source = new TestView("source");
 		var peer = new TestView("peer");
 
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(
 			TestPath("script.lua"),
 			OpenOptions,
 			source)).Snapshot!;
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, peer);
-		source.RaiseApply(new WorkspaceDocumentReplaceRequest(
+		source.RaiseApply(new DocumentReplaceRequest(
 			new(initial.DocumentKey, initial.DocumentId, initial.Version),
 			"changed",
 			initial.FileFormat));
 
-		WorkspaceDocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
-		Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult>> commit = manager.CommitAsync(new WorkspaceDocumentCommitRequest(
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		Task<DocumentViewCoordinatorDocumentResult<DocumentCommitResult>> commit = manager.CommitAsync(new DocumentCommitRequest(
 			new(changed.DocumentKey, changed.DocumentId, changed.Version),
 			changed.OnDiskStamp));
 		await fileSystem.ReplacementStarted.Task;
 		peer.HasPendingEdits = true;
-		pendingReplacement.SetResult(new WorkspaceFileReplacementResult(
-			WorkspaceFileReplacementOutcome.Replaced,
+		pendingReplacement.SetResult(new FileReplacementResult(
+			FileReplacementOutcome.Replaced,
 			new FileStamp(true, 7, DateTime.UnixEpoch.AddMinutes(1), "committed")));
 
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> result = await commit;
+		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> result = await commit;
 
-		Assert.AreEqual(WorkspaceDocumentCommitOutcome.Committed, result.StoreResult?.Outcome);
-		Assert.AreEqual(WorkspaceDocumentViewSynchronizationOutcome.Unsynchronized, result.ViewSynchronization.Outcome);
+		Assert.AreEqual(DocumentCommitOutcome.Committed, result.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentViewSynchronizationOutcome.Unsynchronized, result.ViewSynchronization.Outcome);
 		CollectionAssert.AreEqual(new[] { "peer" }, result.ViewSynchronization.Issues.Select(issue => issue.ViewId).ToArray());
 	}
 
@@ -270,34 +273,34 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task ResolveConflict_UseDiskReportsViewThatBecomesPendingDuringRead()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		var pendingRead = new TaskCompletionSource<WorkspaceFileReadResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		var pendingRead = new TaskCompletionSource<FileReadResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var source = new TestView("source");
 		var peer = new TestView("peer");
 
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, source)).Snapshot!;
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, source)).Snapshot!;
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, peer);
 		fileSystem.ResetReadStarted();
 		fileSystem.PendingRead = pendingRead.Task;
-		source.RaiseApply(new WorkspaceDocumentReplaceRequest(
+		source.RaiseApply(new DocumentReplaceRequest(
 			new(initial.DocumentKey, initial.DocumentId, initial.Version),
 			"changed",
 			initial.FileFormat));
-		WorkspaceDocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
-		Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult>> resolution = manager.ResolveExternalConflictAsync(
-			new WorkspaceDocumentConflictResolutionRequest(
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		Task<DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult>> resolution = manager.ResolveExternalConflictAsync(
+			new DocumentConflictResolutionRequest(
 				new(changed.DocumentKey, changed.DocumentId, changed.Version),
 				initial.OnDiskStamp,
-				WorkspaceDocumentConflictResolutionMode.ResolveWithDisk));
+				DocumentConflictResolutionMode.ResolveWithDisk));
 		await fileSystem.ReadStarted.Task;
 		peer.HasPendingEdits = true;
-		pendingRead.SetResult(WorkspaceFileReadResult.FromContent("disk", DefaultFormat, initial.OnDiskStamp));
+		pendingRead.SetResult(FileReadResult.FromContent("disk", DefaultFormat, initial.OnDiskStamp));
 
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult> result = await resolution;
+		DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult> result = await resolution;
 
-		Assert.AreEqual(WorkspaceDocumentConflictResolutionOutcome.ResolvedWithDisk, result.StoreResult?.Outcome);
-		Assert.AreEqual(WorkspaceDocumentViewSynchronizationOutcome.Unsynchronized, result.ViewSynchronization.Outcome);
+		Assert.AreEqual(DocumentConflictResolutionOutcome.ResolvedWithDisk, result.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentViewSynchronizationOutcome.Unsynchronized, result.ViewSynchronization.Outcome);
 		CollectionAssert.AreEqual(new[] { "peer" }, result.ViewSynchronization.Issues.Select(issue => issue.ViewId).ToArray());
 	}
 
@@ -305,35 +308,35 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task ResolveConflict_UseLogicalReportsViewThatBecomesPendingDuringWrite()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		var pendingReplacement = new TaskCompletionSource<WorkspaceFileReplacementResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var pendingReplacement = new TaskCompletionSource<FileReplacementResult>(TaskCreationOptions.RunContinuationsAsynchronously);
 		fileSystem.PendingReplacement = pendingReplacement.Task;
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var source = new TestView("source");
 		var peer = new TestView("peer");
 
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, source)).Snapshot!;
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, source)).Snapshot!;
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, peer);
-		source.RaiseApply(new WorkspaceDocumentReplaceRequest(
+		source.RaiseApply(new DocumentReplaceRequest(
 			new(initial.DocumentKey, initial.DocumentId, initial.Version),
 			"changed",
 			initial.FileFormat));
-		WorkspaceDocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
-		Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult>> resolution = manager.ResolveExternalConflictAsync(
-			new WorkspaceDocumentConflictResolutionRequest(
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		Task<DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult>> resolution = manager.ResolveExternalConflictAsync(
+			new DocumentConflictResolutionRequest(
 				new(changed.DocumentKey, changed.DocumentId, changed.Version),
 				new FileStamp(true, 8, DateTime.UnixEpoch.AddMinutes(1), "external"),
-				WorkspaceDocumentConflictResolutionMode.ResolveWithLogical));
+				DocumentConflictResolutionMode.ResolveWithLogical));
 		await fileSystem.ReplacementStarted.Task;
 		peer.HasPendingEdits = true;
-		pendingReplacement.SetResult(new WorkspaceFileReplacementResult(
-			WorkspaceFileReplacementOutcome.Replaced,
+		pendingReplacement.SetResult(new FileReplacementResult(
+			FileReplacementOutcome.Replaced,
 			new FileStamp(true, 7, DateTime.UnixEpoch.AddMinutes(1), "committed")));
 
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult> result = await resolution;
+		DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult> result = await resolution;
 
-		Assert.AreEqual(WorkspaceDocumentConflictResolutionOutcome.ResolvedWithLogical, result.StoreResult?.Outcome);
-		Assert.AreEqual(WorkspaceDocumentViewSynchronizationOutcome.Unsynchronized, result.ViewSynchronization.Outcome);
+		Assert.AreEqual(DocumentConflictResolutionOutcome.ResolvedWithLogical, result.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentViewSynchronizationOutcome.Unsynchronized, result.ViewSynchronization.Outcome);
 		CollectionAssert.AreEqual(new[] { "peer" }, result.ViewSynchronization.Issues.Select(issue => issue.ViewId).ToArray());
 	}
 
@@ -341,27 +344,27 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task Delete_BlocksViewsUntilStoreDeletionThenClosesThem()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		var pendingDelete = new TaskCompletionSource<WorkspaceFileDeleteResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+		var pendingDelete = new TaskCompletionSource<FileDeleteResult>(TaskCreationOptions.RunContinuationsAsynchronously);
 		fileSystem.PendingDelete = pendingDelete.Task;
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var first = new TestView("first");
 		var second = new TestView("second");
 
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, first)).Snapshot!;
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, first)).Snapshot!;
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, second);
-		Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentDeleteResult>> delete = manager.DeleteAsync(new WorkspaceDocumentDeleteRequest(
+		Task<DocumentViewCoordinatorDocumentResult<DocumentDeleteResult>> delete = manager.DeleteAsync(new DocumentDeleteRequest(
 			new(initial.DocumentKey, initial.DocumentId, initial.Version),
 			initial.OnDiskStamp));
 		await fileSystem.DeleteStarted.Task;
 
 		Assert.IsTrue(first.DeleteBarrierActive);
 		Assert.IsTrue(second.DeleteBarrierActive);
-		pendingDelete.SetResult(new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Deleted));
+		pendingDelete.SetResult(new FileDeleteResult(FileDeleteOutcome.Deleted));
 
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentDeleteResult> result = await delete;
+		DocumentViewCoordinatorDocumentResult<DocumentDeleteResult> result = await delete;
 
-		Assert.AreEqual(WorkspaceDocumentDeleteOutcome.Deleted, result.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentDeleteOutcome.Deleted, result.StoreResult?.Outcome);
 		Assert.AreEqual(1, first.DetachCount);
 		Assert.AreEqual(1, second.DetachCount);
 		Assert.IsFalse(first.DeleteBarrierActive);
@@ -372,21 +375,21 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task RenameDirectory_RekeysRetainedDescendantAndAcknowledgesView()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var view = new TestView("text");
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(
 			TestPath("folder", "one.lua"),
 			OpenOptions,
 			view)).Snapshot!;
 
-		WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryRenameResult> result = await manager.RenameDirectoryAsync(
-			new WorkspaceDocumentDirectoryRenameRequest(
+		DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult> result = await manager.RenameDirectoryAsync(
+			new DocumentDirectoryRenameRequest(
 				TestPath("folder"),
 				TestPath("moved")));
 
-		Assert.AreEqual(WorkspaceDocumentDirectoryRenameOutcome.Renamed, result.StoreResult?.Outcome);
-		WorkspaceDocumentSnapshot renamed = result.StoreResult!.Snapshots[0];
+		Assert.AreEqual(DocumentDirectoryRenameOutcome.Renamed, result.StoreResult?.Outcome);
+		DocumentSnapshot renamed = result.StoreResult!.Snapshots[0];
 		Assert.AreEqual(TestPath("moved", "one.lua"), renamed.DocumentId);
 		Assert.AreEqual(renamed.DocumentId, view.DocumentId);
 		Assert.AreEqual(renamed.DocumentKey, view.DocumentKey);
@@ -398,23 +401,23 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task RenameDirectory_AcknowledgementFailureKeepsStoreIdentityAndReportsView()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var view = new TestView("text") { ThrowOnIdentityAcknowledge = true };
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(
 			TestPath("folder", "one.lua"),
 			OpenOptions,
 			view)).Snapshot!;
 
-		WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryRenameResult> result = await manager.RenameDirectoryAsync(
-			new WorkspaceDocumentDirectoryRenameRequest(
+		DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult> result = await manager.RenameDirectoryAsync(
+			new DocumentDirectoryRenameRequest(
 				TestPath("folder"),
 				TestPath("moved")));
 
-		Assert.AreEqual(WorkspaceDocumentDirectoryRenameOutcome.Renamed, result.StoreResult?.Outcome);
-		Assert.AreEqual(WorkspaceDocumentViewSynchronizationOutcome.Unsynchronized, result.ViewSynchronization.Outcome);
+		Assert.AreEqual(DocumentDirectoryRenameOutcome.Renamed, result.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentViewSynchronizationOutcome.Unsynchronized, result.ViewSynchronization.Outcome);
 		CollectionAssert.AreEqual(new[] { "text" }, result.ViewSynchronization.Issues.Select(issue => issue.ViewId).ToArray());
-		WorkspaceDocumentSnapshot renamed = result.StoreResult!.Snapshots[0];
+		DocumentSnapshot renamed = result.StoreResult!.Snapshots[0];
 		Assert.IsFalse(store.TryGetSnapshot(initial.DocumentId, out _));
 		Assert.IsTrue(store.TryGetSnapshot(renamed.DocumentId, out _));
 	}
@@ -423,17 +426,17 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task Rename_AcknowledgesOpenedViewAndPreservesKey()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var view = new TestView("text");
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, view)).Snapshot!;
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, view)).Snapshot!;
 
-		WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentRenameResult> result = await manager.RenameAsync(new WorkspaceDocumentRenameRequest(
+		DocumentViewCoordinatorUnblockedResult<DocumentRenameResult> result = await manager.RenameAsync(new DocumentRenameRequest(
 			new(initial.DocumentKey, initial.DocumentId, initial.Version),
 			initial.OnDiskStamp,
 			TestPath("renamed.lua")));
 
-		Assert.AreEqual(WorkspaceDocumentRenameOutcome.Renamed, result.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentRenameOutcome.Renamed, result.StoreResult?.Outcome);
 		Assert.AreEqual(initial.DocumentKey, result.StoreResult?.Snapshot!.DocumentKey);
 		Assert.AreEqual(result.StoreResult?.Snapshot.DocumentId, view.DocumentId);
 		Assert.AreEqual(result.StoreResult?.Snapshot.DocumentKey, view.DocumentKey);
@@ -443,19 +446,19 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task SaveAs_AcknowledgesOpenedViewAndPreservesKey()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
-		await using var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
+		await using var store = new DocumentStore(fileSystem);
+		await using var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
 		var view = new TestView("text");
-		WorkspaceDocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, view)).Snapshot!;
+		DocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, view)).Snapshot!;
 		fileSystem.CapturedStamps.Enqueue(initial.OnDiskStamp);
 		fileSystem.CapturedStamps.Enqueue(FileStamp.Missing);
 
-		WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentSaveAsResult> result = await manager.SaveAsAsync(new WorkspaceDocumentSaveAsRequest(
+		DocumentViewCoordinatorUnblockedResult<DocumentSaveAsResult> result = await manager.SaveAsAsync(new DocumentSaveAsRequest(
 			new(initial.DocumentKey, initial.DocumentId, initial.Version),
 			initial.OnDiskStamp,
 			TestPath("saved-as.lua")));
 
-		Assert.AreEqual(WorkspaceDocumentSaveAsOutcome.SavedAs, result.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentSaveAsOutcome.SavedAs, result.StoreResult?.Outcome);
 		Assert.AreEqual(initial.DocumentKey, result.StoreResult?.Snapshot!.DocumentKey);
 		Assert.AreEqual(result.StoreResult?.Snapshot.DocumentId, view.DocumentId);
 		Assert.AreEqual(result.StoreResult?.Snapshot.DocumentKey, view.DocumentKey);
@@ -465,10 +468,10 @@ public sealed class WorkspaceDocumentManagerTests
 	public async Task StopAsync_DetachesOnceRejectsNewWorkAndPreventsLatePublication()
 	{
 		var fileSystem = new TestFileSystem("initial");
-		await using var store = new WorkspaceDocumentStore(fileSystem);
+		await using var store = new DocumentStore(fileSystem);
 		var view = new TestView("text");
-		var manager = new WorkspaceViewCoordinator(store, InlineUiDispatcher.Instance);
-		WorkspaceDocumentSnapshot snapshot = (await manager.OpenWithViewAsync(
+		var manager = new DocumentViewCoordinator(store, InlineUiDispatcher.Instance);
+		DocumentSnapshot snapshot = (await manager.OpenWithViewAsync(
 			TestPath("script.lua"),
 			OpenOptions,
 			view)).Snapshot!;
@@ -477,7 +480,7 @@ public sealed class WorkspaceDocumentManagerTests
 		Task secondStop = manager.StopAsync();
 		await firstStop;
 		await secondStop;
-		view.RaiseApply(new WorkspaceDocumentReplaceRequest(
+		view.RaiseApply(new DocumentReplaceRequest(
 			new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 			"late",
 			snapshot.FileFormat));
@@ -499,14 +502,14 @@ public sealed class WorkspaceDocumentManagerTests
 		var services = new ServiceCollection();
 		services.AddScriptingStudioHostComposition();
 		services.AddScoped<IUiDispatcherService>(_ => new ImmediateUiDispatcher());
-		services.AddScoped<IWorkspaceDocumentStore>(_ => trackedStore);
+		services.AddScoped<IDocumentStore>(_ => trackedStore);
 
 		using ServiceProvider serviceProvider = services.BuildServiceProvider();
 		AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
-		IWorkspaceViewCoordinator firstBridge = scope.ServiceProvider.GetRequiredService<IWorkspaceViewCoordinator>();
-		IWorkspaceViewCoordinator secondBridge = scope.ServiceProvider.GetRequiredService<IWorkspaceViewCoordinator>();
-		IWorkspaceDocumentStore firstStore = scope.ServiceProvider.GetRequiredService<IWorkspaceDocumentStore>();
-		IWorkspaceDocumentStore secondStore = scope.ServiceProvider.GetRequiredService<IWorkspaceDocumentStore>();
+		IDocumentViewCoordinator firstBridge = scope.ServiceProvider.GetRequiredService<IDocumentViewCoordinator>();
+		IDocumentViewCoordinator secondBridge = scope.ServiceProvider.GetRequiredService<IDocumentViewCoordinator>();
+		IDocumentStore firstStore = scope.ServiceProvider.GetRequiredService<IDocumentStore>();
+		IDocumentStore secondStore = scope.ServiceProvider.GetRequiredService<IDocumentStore>();
 		var view = new TestView("composition", disposalOrder);
 
 		await firstBridge.OpenWithViewAsync(TestPath("composition.lua"), OpenOptions, view);
@@ -522,11 +525,11 @@ public sealed class WorkspaceDocumentManagerTests
 		Assert.AreEqual(1, trackedStore.DisposeCount);
 	}
 
-	private static WorkspaceDocumentSnapshot GetSnapshot(
-		IWorkspaceDocumentStore store,
+	private static DocumentSnapshot GetSnapshot(
+		IDocumentStore store,
 		string documentId)
 	{
-		Assert.IsTrue(store.TryGetSnapshot(documentId, out WorkspaceDocumentSnapshot? snapshot));
+		Assert.IsTrue(store.TryGetSnapshot(documentId, out DocumentSnapshot? snapshot));
 		return snapshot!;
 	}
 
@@ -547,10 +550,10 @@ public sealed class WorkspaceDocumentManagerTests
 		}
 	}
 
-	private sealed class TestView : IWorkspaceDocumentDeleteLeaseView, ITextEditTarget
+	private sealed class TestView : IDocumentDeleteLeaseView, ITextEditTarget
 	{
 		private readonly List<string>? _actions;
-		private WorkspaceDocumentKey? _documentKey;
+		private DocumentKey? _documentKey;
 
 		public TestView(string projectionId, List<string>? actions = null)
 		{
@@ -568,19 +571,19 @@ public sealed class WorkspaceDocumentManagerTests
 
 		public void Apply(PreparedTextEdits edits) { }
 
-		public WorkspaceDocumentKey? DocumentKey
+		public DocumentKey? DocumentKey
 		{
 			get => _documentKey ?? InitialDocumentKey;
 			private set => _documentKey = value;
 		}
 
-		public WorkspaceDocumentKey? InitialDocumentKey { get; init; }
+		public DocumentKey? InitialDocumentKey { get; init; }
 
 		public bool HasPendingEdits { get; set; }
 
 		public bool HasConflict { get; init; }
 
-		public WorkspaceDocumentViewOpenOutcome AttachStatus { get; init; } = WorkspaceDocumentViewOpenOutcome.Opened;
+		public DocumentViewOpenOutcome AttachStatus { get; init; } = DocumentViewOpenOutcome.Opened;
 
 		public bool ThrowOnRefresh { get; set; }
 
@@ -602,19 +605,19 @@ public sealed class WorkspaceDocumentManagerTests
 
 		public int PublishSubscriberCount => ApplyRequested?.GetInvocationList().Length ?? 0;
 
-		public WorkspaceDocumentViewOpenResult Open(WorkspaceDocumentSnapshot snapshot)
+		public DocumentViewOpenResult Open(DocumentSnapshot snapshot)
 		{
 			WasUnloadedWhenAttached = DocumentKey is null && !HasPendingEdits && !HasConflict;
 			OpenCount++;
-			if (AttachStatus != WorkspaceDocumentViewOpenOutcome.Opened)
-				return new WorkspaceDocumentViewOpenResult(AttachStatus);
+			if (AttachStatus != DocumentViewOpenOutcome.Opened)
+				return new DocumentViewOpenResult(AttachStatus);
 
 			DocumentId = snapshot.DocumentId;
 			DocumentKey = snapshot.DocumentKey;
-			return new WorkspaceDocumentViewOpenResult(WorkspaceDocumentViewOpenOutcome.Opened);
+			return new DocumentViewOpenResult(DocumentViewOpenOutcome.Opened);
 		}
 
-		public WorkspaceDocumentViewRefreshResult Refresh(WorkspaceDocumentSnapshot snapshot)
+		public DocumentViewRefreshResult Refresh(DocumentSnapshot snapshot)
 		{
 			RefreshCount++;
 			_actions?.Add($"{ViewId}.refresh");
@@ -623,44 +626,44 @@ public sealed class WorkspaceDocumentManagerTests
 
 			DocumentId = snapshot.DocumentId;
 			DocumentKey = snapshot.DocumentKey;
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.Refreshed);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.Refreshed);
 		}
 
-		public WorkspaceDocumentViewIdentityResult AcknowledgeIdentity(WorkspaceDocumentViewIdentityChange change)
+		public DocumentViewIdentityResult AcknowledgeIdentity(DocumentViewIdentityChange change)
 		{
 			if (ThrowOnIdentityAcknowledge)
-				return new WorkspaceDocumentViewIdentityResult(
-					WorkspaceDocumentViewIdentityOutcome.Failed,
-					new WorkspaceOperationFailure("IdentityAcknowledgementFailed", "identity acknowledgement failed"));
+				return new DocumentViewIdentityResult(
+					DocumentViewIdentityOutcome.Failed,
+					new DocumentOperationFailure("IdentityAcknowledgementFailed", "identity acknowledgement failed"));
 
 			DocumentId = change.Snapshot.DocumentId;
 			DocumentKey = change.Snapshot.DocumentKey;
-			return new WorkspaceDocumentViewIdentityResult(WorkspaceDocumentViewIdentityOutcome.Updated);
+			return new DocumentViewIdentityResult(DocumentViewIdentityOutcome.Updated);
 		}
 
-		public WorkspaceDocumentViewDeleteLeaseResult EnterDeleteLease()
+		public DocumentViewDeleteLeaseResult EnterDeleteLease()
 		{
 			if (ThrowOnDeleteBarrier)
-				return new WorkspaceDocumentViewDeleteLeaseResult(
-					WorkspaceDocumentViewDeleteLeaseOutcome.Failed,
-					new WorkspaceOperationFailure("DeleteBarrierFailed", "delete guard failed"));
+				return new DocumentViewDeleteLeaseResult(
+					DocumentViewDeleteLeaseOutcome.Failed,
+					new DocumentOperationFailure("DeleteBarrierFailed", "delete guard failed"));
 
 			DeleteBarrierActive = true;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Entered);
+			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Entered);
 		}
 
-		public WorkspaceDocumentViewDeleteLeaseResult ReleaseDeleteLease()
+		public DocumentViewDeleteLeaseResult ReleaseDeleteLease()
 		{
 			if (ThrowOnDeleteBarrier)
-				return new WorkspaceDocumentViewDeleteLeaseResult(
-					WorkspaceDocumentViewDeleteLeaseOutcome.Failed,
-					new WorkspaceOperationFailure("DeleteBarrierFailed", "delete guard failed"));
+				return new DocumentViewDeleteLeaseResult(
+					DocumentViewDeleteLeaseOutcome.Failed,
+					new DocumentOperationFailure("DeleteBarrierFailed", "delete guard failed"));
 
 			DeleteBarrierActive = false;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
+			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Released);
 		}
 
-		public WorkspaceDocumentViewApplyResult AcknowledgeApply(WorkspaceDocumentMutationResult result)
+		public DocumentViewApplyResult AcknowledgeApply(DocumentMutationResult result)
 		{
 			_actions?.Add($"{ViewId}.ack");
 			if (ThrowOnAcknowledge)
@@ -669,7 +672,7 @@ public sealed class WorkspaceDocumentManagerTests
 			if (result.Snapshot is not null)
 				DocumentKey = result.Snapshot.DocumentKey;
 
-			return new WorkspaceDocumentViewApplyResult(WorkspaceDocumentViewApplyOutcome.Applied);
+			return new DocumentViewApplyResult(DocumentViewApplyOutcome.Applied);
 		}
 
 		public void Close()
@@ -679,11 +682,11 @@ public sealed class WorkspaceDocumentManagerTests
 				_actions.Add("view.detach");
 		}
 
-		public void RaiseApply(WorkspaceDocumentReplaceRequest request)
+		public void RaiseApply(DocumentReplaceRequest request)
 			=> ApplyRequested?.Invoke(this, new ApplyRequestedEventArgs(request));
 	}
 
-	private sealed class TestFileSystem : IWorkspaceFileSystem
+	private sealed class TestFileSystem : IDocumentFileSystem
 	{
 		private readonly TextFileFormat _fileFormat = DefaultFormat;
 		private readonly string _content;
@@ -695,7 +698,7 @@ public sealed class WorkspaceDocumentManagerTests
 
 		public int ReadCount { get; private set; }
 
-		public Task<WorkspaceFileReadResult>? PendingRead { get; set; }
+		public Task<FileReadResult>? PendingRead { get; set; }
 
 		public TaskCompletionSource<object?> ReadStarted { get; private set; } =
 			new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -707,14 +710,14 @@ public sealed class WorkspaceDocumentManagerTests
 
 		public Queue<FileStamp> CapturedStamps { get; } = new();
 
-		public async Task<WorkspaceFileReadResult> ReadAsync(string path, CancellationToken cancellationToken)
+		public async Task<FileReadResult> ReadAsync(string path, CancellationToken cancellationToken)
 		{
 			ReadCount++;
 			ReadStarted.TrySetResult(null);
 			if (PendingRead is not null)
 				return await PendingRead.WaitAsync(cancellationToken);
 
-			return WorkspaceFileReadResult.FromContent(
+			return FileReadResult.FromContent(
 				_content,
 				_fileFormat,
 				new FileStamp(true, _content.Length, DateTime.UnixEpoch, "hash"));
@@ -729,7 +732,7 @@ public sealed class WorkspaceDocumentManagerTests
 			return Task.FromResult(new FileStamp(true, _content.Length, DateTime.UnixEpoch, "hash"));
 		}
 
-		public async Task<WorkspaceFileReplacementResult> WriteFileAsync(
+		public async Task<FileReplacementResult> WriteFileAsync(
 			string destinationPath,
 			ReadOnlyMemory<byte> content,
 			FileStamp expectedStamp,
@@ -739,29 +742,29 @@ public sealed class WorkspaceDocumentManagerTests
 			if (PendingReplacement is not null)
 				return await PendingReplacement.WaitAsync(cancellationToken);
 
-			return new WorkspaceFileReplacementResult(
-				WorkspaceFileReplacementOutcome.Replaced,
+			return new FileReplacementResult(
+				FileReplacementOutcome.Replaced,
 				new FileStamp(true, content.Length, DateTime.UnixEpoch, "written"));
 		}
 
-		public Task<WorkspaceFileMoveResult> MoveAsync(
+		public Task<FileMoveResult> MoveAsync(
 			string sourcePath,
 			string destinationPath,
 			FileStamp expectedSourceStamp,
 			CancellationToken cancellationToken)
-			=> Task.FromResult(new WorkspaceFileMoveResult(
-				WorkspaceFileMoveOutcome.Moved,
+			=> Task.FromResult(new FileMoveResult(
+				FileMoveOutcome.Moved,
 				expectedSourceStamp));
 
-		public Task<WorkspaceFileMoveResult> MoveDirectoryAsync(
+		public Task<FileMoveResult> MoveDirectoryAsync(
 			string sourcePath,
 			string destinationPath,
 			CancellationToken cancellationToken)
-			=> Task.FromResult(new WorkspaceFileMoveResult(WorkspaceFileMoveOutcome.Moved));
+			=> Task.FromResult(new FileMoveResult(FileMoveOutcome.Moved));
 
-		public Task<WorkspaceFileDeleteResult>? PendingDelete { get; set; }
+		public Task<FileDeleteResult>? PendingDelete { get; set; }
 
-		public Task<WorkspaceFileReplacementResult>? PendingReplacement { get; set; }
+		public Task<FileReplacementResult>? PendingReplacement { get; set; }
 
 		public TaskCompletionSource<object?> ReplacementStarted { get; } =
 			new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -769,32 +772,32 @@ public sealed class WorkspaceDocumentManagerTests
 		public TaskCompletionSource<object?> DeleteStarted { get; } =
 			new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-		public Task<WorkspaceFileDeleteResult> DeleteAsync(
+		public Task<FileDeleteResult> DeleteAsync(
 			string path,
 			FileStamp expectedStamp,
 			CancellationToken cancellationToken)
 		{
 			DeleteStarted.TrySetResult(null);
 			return PendingDelete?.WaitAsync(cancellationToken)
-				?? Task.FromResult(new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Deleted));
+				?? Task.FromResult(new FileDeleteResult(FileDeleteOutcome.Deleted));
 		}
 
-		public Task<WorkspaceFileDeleteResult> DeleteDirectoryAsync(
+		public Task<FileDeleteResult> DeleteDirectoryAsync(
 			string path,
 			CancellationToken cancellationToken)
-			=> Task.FromResult(new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Deleted));
+			=> Task.FromResult(new FileDeleteResult(FileDeleteOutcome.Deleted));
 	}
 
-	private sealed class TrackingStore : IWorkspaceDocumentStore
+	private sealed class TrackingStore : IDocumentStore
 	{
 		private readonly List<string> _disposalOrder;
-		private readonly WorkspaceDocumentSnapshot _snapshot;
+		private readonly DocumentSnapshot _snapshot;
 
 		public TrackingStore(List<string> disposalOrder)
 		{
 			_disposalOrder = disposalOrder;
-			_snapshot = new WorkspaceDocumentSnapshot(
-				new WorkspaceDocumentKey(Guid.NewGuid()),
+			_snapshot = new DocumentSnapshot(
+				new DocumentKey(Guid.NewGuid()),
 				TestPath("composition.lua"),
 				"composition.lua",
 				0,
@@ -807,72 +810,78 @@ public sealed class WorkspaceDocumentManagerTests
 
 		public int DisposeCount { get; private set; }
 
-		public Task<WorkspaceDocumentOpenResult> OpenAsync(
+		public Task<DocumentOpenResult> OpenAsync(
 			string? filePath,
-			WorkspaceDocumentOpenOptions options,
+			DocumentOpenOptions options,
 			CancellationToken cancellationToken = default)
-			=> Task.FromResult(new WorkspaceDocumentOpenResult(WorkspaceDocumentOpenOutcome.Opened, _snapshot));
+			=> Task.FromResult(new DocumentOpenResult(DocumentOpenOutcome.Opened, _snapshot));
 
-		public bool TryGetSnapshot(string? filePath, out WorkspaceDocumentSnapshot? snapshot)
+		public bool TryGetSnapshot(string? filePath, out DocumentSnapshot? snapshot)
 		{
 			snapshot = _snapshot;
 			return true;
 		}
 
-		public IReadOnlyList<WorkspaceDocumentSnapshot> GetSnapshotsUnderDirectory(string? directoryPath)
+		public IReadOnlyList<DocumentSnapshot> GetSnapshots()
 			=> [_snapshot];
 
-		public WorkspaceOptions Options => WorkspaceOptions.Default;
+		public IReadOnlyList<DocumentSnapshot> GetSnapshotsUnderDirectory(string? directoryPath)
+			=> [_snapshot];
 
-		public WorkspaceDocumentMutationResult Replace(WorkspaceDocumentReplaceRequest request)
-			=> new(WorkspaceDocumentMutationOutcome.NoChange, request.Identity, _snapshot);
+		public DocumentStoreOptions Options => DocumentStoreOptions.Default;
 
-		public Task<WorkspaceDocumentCommitResult> CommitAsync(
-			WorkspaceDocumentCommitRequest request,
+		public DocumentMutationResult Replace(DocumentReplaceRequest request)
+			=> new(DocumentMutationOutcome.NoChange, request.Identity, _snapshot);
+
+		public Task<DocumentCommitResult> CommitAsync(
+			DocumentCommitRequest request,
 			CancellationToken cancellationToken = default)
-			=> Task.FromResult(new WorkspaceDocumentCommitResult(
-				WorkspaceDocumentCommitOutcome.Committed,
+			=> Task.FromResult(new DocumentCommitResult(
+				DocumentCommitOutcome.Committed,
 				request.Identity,
 				_snapshot));
 
-		public Task<WorkspaceDocumentReloadResult> ReloadAsync(
-			WorkspaceDocumentReloadRequest request,
+		public Task<DocumentReloadResult> ReloadAsync(
+			DocumentReloadRequest request,
 			CancellationToken cancellationToken = default)
-			=> Task.FromResult(new WorkspaceDocumentReloadResult(
-				WorkspaceDocumentReloadOutcome.Unchanged,
+			=> Task.FromResult(new DocumentReloadResult(
+				DocumentReloadOutcome.Unchanged,
 				request.Identity,
 				_snapshot));
 
-		public Task<WorkspaceDocumentConflictResolutionResult> ResolveExternalConflictAsync(
-			WorkspaceDocumentConflictResolutionRequest request,
+		public Task<DocumentConflictResolutionResult> ResolveExternalConflictAsync(
+			DocumentConflictResolutionRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public WorkspaceDocumentMutationResult Discard(WorkspaceDocumentDiscardRequest request)
-			=> new(WorkspaceDocumentMutationOutcome.NoChange, request.Identity, _snapshot);
+		public DocumentReleaseResult Release(DocumentReleaseRequest request)
+			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentRenameResult> RenameAsync(
-			WorkspaceDocumentRenameRequest request,
+		public DocumentMutationResult Discard(DocumentDiscardRequest request)
+			=> new(DocumentMutationOutcome.NoChange, request.Identity, _snapshot);
+
+		public Task<DocumentRenameResult> RenameAsync(
+			DocumentRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentSaveAsResult> SaveAsAsync(
-			WorkspaceDocumentSaveAsRequest request,
+		public Task<DocumentSaveAsResult> SaveAsAsync(
+			DocumentSaveAsRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentDeleteResult> DeleteAsync(
-			WorkspaceDocumentDeleteRequest request,
+		public Task<DocumentDeleteResult> DeleteAsync(
+			DocumentDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentDirectoryRenameResult> RenameDirectoryAsync(
-			WorkspaceDocumentDirectoryRenameRequest request,
+		public Task<DocumentDirectoryRenameResult> RenameDirectoryAsync(
+			DocumentDirectoryRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceDocumentDirectoryDeleteResult> DeleteDirectoryAsync(
-			WorkspaceDocumentDirectoryDeleteRequest request,
+		public Task<DocumentDirectoryDeleteResult> DeleteDirectoryAsync(
+			DocumentDirectoryDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 

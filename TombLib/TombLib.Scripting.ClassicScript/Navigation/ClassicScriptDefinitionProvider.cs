@@ -1,7 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Types;
 

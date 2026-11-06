@@ -1,12 +1,13 @@
 #nullable enable
 
-using Nickelony.IDEKit.AvalonEdit.Text;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Editor.Wpf.Text;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -23,12 +24,12 @@ internal sealed class LuaReferenceSearchService(
 	ITextEditorHost textEditorHost,
 	IReferenceProvider referencesProvider,
 	string scriptRootDirectoryPath,
-	IWorkspaceViewCoordinator? documentManager = null)
+	IDocumentViewCoordinator? documentManager = null)
 {
 	private readonly ITextEditorHost _textEditorHost = textEditorHost ?? throw new ArgumentNullException(nameof(textEditorHost));
 	private readonly IReferenceProvider _referencesProvider = referencesProvider ?? throw new ArgumentNullException(nameof(referencesProvider));
 	private readonly string _scriptRootDirectoryPath = scriptRootDirectoryPath ?? string.Empty;
-	private readonly IWorkspaceViewCoordinator? _documentManager = documentManager;
+	private readonly IDocumentViewCoordinator? _documentManager = documentManager;
 
 	// A language-server provider reports whether its server finds references; any other provider is taken to support it.
 	public bool SupportsReferences => _referencesProvider is not ILanguageServerCapabilitiesSource capabilitiesSource
@@ -129,7 +130,7 @@ internal sealed class LuaReferenceSearchService(
 		if (_documentManager is null)
 			return null;
 
-WorkspaceViewCoordinatorOpenResult result = await _documentManager
+DocumentViewCoordinatorOpenResult result = await _documentManager
 			.OpenAsync(filePath, DefaultWorkspaceOpenOptions, cancellationToken)
 			.ConfigureAwait(true);
 
@@ -145,7 +146,9 @@ WorkspaceViewCoordinatorOpenResult result = await _documentManager
 		return snapshot.GetText(line.Offset, line.Length);
 	}
 
-	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
-		[TextEncoding.Utf8],
-		new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf));
+	private static readonly DocumentOpenOptions DefaultWorkspaceOpenOptions = new()
+	{
+		NoBomEncodings = [TextEncoding.Utf8],
+		NewFileFormat = new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf)
+	};
 }

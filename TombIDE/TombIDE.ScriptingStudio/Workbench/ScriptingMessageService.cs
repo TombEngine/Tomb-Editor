@@ -8,9 +8,9 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using TombIDE.ScriptingStudio.ClassicScript;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
@@ -56,7 +56,7 @@ internal sealed class ScriptingMessageService : IDisposable
 		ClassicScriptLanguageServices languageServices,
 		GameFlowLanguageServices gameFlowLanguageServices,
 		TRXLanguageServices trxLanguageServices,
-		IWorkspaceViewCoordinator? documentManager = null)
+		IDocumentViewCoordinator? documentManager = null)
 	{
 		ArgumentNullException.ThrowIfNull(messenger);
 		ArgumentNullException.ThrowIfNull(workspaceProfile);
@@ -172,7 +172,7 @@ internal sealed class ScriptingMessageService : IDisposable
 	private static IStudioWorkspaceAutomationProvider CreateWorkspaceAutomationProvider(
 		ScriptingWorkspaceProfile workspaceProfile,
 		IEditorDocumentController documentController,
-		IWorkspaceViewCoordinator? documentManager,
+		IDocumentViewCoordinator? documentManager,
 		Action applyEditorSettings,
 		string engineDirectoryPath,
 		string engineExecutableFilePath,
@@ -202,7 +202,7 @@ internal sealed class ScriptingMessageService : IDisposable
 	private static IStudioWorkspaceAutomationProvider CreateClassicScriptProvider(
 		ScriptingWorkspaceProfile workspaceProfile,
 		IEditorDocumentController documentController,
-		IWorkspaceViewCoordinator? documentManager,
+		IDocumentViewCoordinator? documentManager,
 		Action applyEditorSettings,
 		string engineDirectoryPath,
 		IScriptingHostOperations hostOperations,
@@ -279,7 +279,7 @@ internal sealed class ScriptingMessageService : IDisposable
 	private static IStudioWorkspaceAutomationProvider CreateGameFlowProvider(
 		ScriptingWorkspaceProfile workspaceProfile,
 		IEditorDocumentController documentController,
-		IWorkspaceViewCoordinator? documentManager,
+		IDocumentViewCoordinator? documentManager,
 		string engineDirectoryPath,
 		string engineExecutableFilePath,
 		IScriptingHostOperations hostOperations,
@@ -326,7 +326,7 @@ internal sealed class ScriptingMessageService : IDisposable
 	private static IStudioWorkspaceAutomationProvider CreateLuaProvider(
 		ScriptingWorkspaceProfile workspaceProfile,
 		IEditorDocumentController documentController,
-		IWorkspaceViewCoordinator? documentManager,
+		IDocumentViewCoordinator? documentManager,
 		IScriptingHostOperations hostOperations)
 	{
 		var textEditorHost = new DocumentControllerTextEditorHost(documentController, documentManager);
@@ -408,7 +408,7 @@ internal sealed class ScriptingMessageService : IDisposable
 	private static IStudioWorkspaceAutomationProvider CreateTrxProvider(
 		ScriptingWorkspaceProfile workspaceProfile,
 		IEditorDocumentController documentController,
-		IWorkspaceViewCoordinator? documentManager,
+		IDocumentViewCoordinator? documentManager,
 		IScriptingHostOperations hostOperations,
 		TRXLanguageServices trxLanguageServices)
 	{
@@ -427,7 +427,7 @@ internal sealed class ScriptingMessageService : IDisposable
 						PathHelper.GetScriptFilePath(documentController.ScriptRootDirectoryPath, workspaceProfile.GameVersion));
 					return snapshot is not null
 						&& trxLanguageServices.DocumentService.IsLevelScriptDefined(
-							new Nickelony.IDEKit.Core.Text.StringTextSnapshot(
+							new Nickelony.CodeKit.Text.StringTextSnapshot(
 								snapshot.GetText(0, snapshot.TextLength),
 								snapshot.DocumentId),
 							levelName);

@@ -2,9 +2,9 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;

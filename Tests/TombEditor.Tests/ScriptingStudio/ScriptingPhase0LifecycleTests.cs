@@ -6,9 +6,9 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Threading;
 using Moq;
-using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.KeyBindings;
+using Nickelony.CodeKit.Text.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.KeyBindings;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.Editors.ClassicScript.StringEditor;
@@ -306,7 +306,7 @@ public sealed class ScriptingPhase0LifecycleTests
 				_ => { },
 				_ => { },
 				_ => false,
-				new Mock<IKeyBindingService<UICommand>>().Object);
+				new Mock<IKeyBindingService>().Object);
 
 			coordinator.Attach();
 			controller.Raise(value => value.FileOpened += null, editor.Object, EventArgs.Empty);
@@ -366,7 +366,7 @@ public sealed class ScriptingPhase0LifecycleTests
 
 			try
 			{
-				editor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Error, "error", new Nickelony.IDEKit.Core.Text.TextRange(0, 1))]);
+				editor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Error, "error", new Nickelony.CodeKit.Text.TextRange(0, 1))]);
 			}
 			finally
 			{
@@ -451,7 +451,7 @@ public sealed class ScriptingPhase0LifecycleTests
 			builder.SetNoDocument();
 			string statusBeforeLatePublication = diagnostics.StatusText;
 
-			editor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Error, "late", new Nickelony.IDEKit.Core.Text.TextRange(0, 1))]);
+			editor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Error, "late", new Nickelony.CodeKit.Text.TextRange(0, 1))]);
 
 			Assert.AreEqual(statusBeforeLatePublication, diagnostics.StatusText);
 			Assert.AreEqual(0, GetDiagnosticsSubscriptionCount(editor));
@@ -648,7 +648,7 @@ public sealed class ScriptingPhase0LifecycleTests
 			_ => { },
 			_ => { },
 			_ => false,
-			new Mock<IKeyBindingService<UICommand>>().Object);
+			new Mock<IKeyBindingService>().Object);
 
 	private static WeakReference CreateDisposedLifecycleCoordinator(IEditorControl editor)
 	{

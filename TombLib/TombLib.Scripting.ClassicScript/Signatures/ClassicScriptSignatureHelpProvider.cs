@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using TombLib.Scripting.ClassicScript.Services;
 
 namespace TombLib.Scripting.ClassicScript.Signatures;

@@ -1,25 +1,25 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Rendering;
-using Nickelony.IDEKit.AvalonEdit.AutoClosing;
-using Nickelony.IDEKit.AvalonEdit.Bookmarks;
-using Nickelony.IDEKit.AvalonEdit.Comments;
-using Nickelony.IDEKit.AvalonEdit.Diagnostics;
-using Nickelony.IDEKit.AvalonEdit.Editing;
-using Nickelony.IDEKit.AvalonEdit.Formatting;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.AvalonEdit.LineStatus;
-using Nickelony.IDEKit.Core.Bookmarks;
-using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Formatting;
-using Nickelony.IDEKit.Core.Scanning;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Editor.Bookmarks;
+using Nickelony.CodeKit.Editor.Comments;
+using Nickelony.CodeKit.Editor.Formatting;
+using Nickelony.CodeKit.Editor.Scanning;
+using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
+using Nickelony.CodeKit.Editor.Wpf.Bookmarks;
+using Nickelony.CodeKit.Editor.Wpf.Comments;
+using Nickelony.CodeKit.Editor.Wpf.Diagnostics;
+using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.Editor.Wpf.Formatting;
+using Nickelony.CodeKit.Editor.Wpf.LineStatus;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Navigation;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Editing;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -593,7 +593,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 	private readonly AutoClosingService _autoClosingService;
 	private readonly LineCommentService _commentService;
 	private readonly CompletionWindowPresenter _completionWindowCoordinator;
-	private CompletionWindow? _activeCompletionWindow;
+	private CompletionPopup? _activeCompletionWindow;
 	private readonly ContentPersistenceCoordinator _contentPersistenceCoordinator;
 	private readonly TextDiagnosticToolTipService _diagnosticToolTipService;
 	private readonly TextEditorViewStateCoordinator _statusCoordinator;
@@ -729,7 +729,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 	private void InitializeRenderers()
 	{
 		_changeMarkerMargin = new ChangeMarkerMargin(_unsavedChangesTracker);
-		_bookmarkMargin = new BookmarkMargin(_bookmarkCoordinator);
+		_bookmarkMargin = new BookmarkMargin(_bookmarkCoordinator, _bookmarkCoordinator);
 			_diagnosticsRenderer = new DiagnosticsRenderer(TextArea.TextView);
 	}
 

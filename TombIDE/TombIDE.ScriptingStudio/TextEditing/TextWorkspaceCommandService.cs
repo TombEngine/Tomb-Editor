@@ -1,14 +1,14 @@
 #nullable enable
 
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Editing;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Editing;
-using Nickelony.IDEKit.LanguageFeatures.Formatting;
-using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.IDEKit.Workspace.Replacement;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Documents.Replacement;
+using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.LanguageFeatures.Formatting;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Editing;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -49,7 +49,7 @@ internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier works
 
 			return result.Outcome switch
 			{
-				DocumentReplacementOutcome.Completed when result.ChangeSet.HasChanges => TextWorkspaceCommandResult.Applied(result),
+				DocumentReplacementOutcome.Completed when result.Changes.HasChanges => TextWorkspaceCommandResult.Applied(result),
 				DocumentReplacementOutcome.Completed => TextWorkspaceCommandResult.NoChanges,
 				DocumentReplacementOutcome.ValidationFailed => TextWorkspaceCommandResult.ValidationFailed(result),
 				DocumentReplacementOutcome.PartiallyApplied => TextWorkspaceCommandResult.PartiallyApplied(result),
@@ -88,7 +88,7 @@ internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier works
 
 			return result.Outcome switch
 			{
-				DocumentReplacementOutcome.Completed when result.ChangeSet.HasChanges => TextWorkspaceCommandResult.Applied(result),
+				DocumentReplacementOutcome.Completed when result.Changes.HasChanges => TextWorkspaceCommandResult.Applied(result),
 				DocumentReplacementOutcome.Completed => TextWorkspaceCommandResult.NoChanges,
 				DocumentReplacementOutcome.ValidationFailed => TextWorkspaceCommandResult.ValidationFailed(result),
 				DocumentReplacementOutcome.PartiallyApplied => TextWorkspaceCommandResult.PartiallyApplied(result),
@@ -118,6 +118,10 @@ internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier works
 		return new FormattingRequest(
 			editor.LanguageDocumentId,
 			editor.Text,
-			new FormattingOptions(tabSize, editor.Options.ConvertTabsToSpaces));
+			new FormattingOptions
+			{
+				TabSize = tabSize,
+				InsertSpaces = editor.Options.ConvertTabsToSpaces
+			});
 	}
 }

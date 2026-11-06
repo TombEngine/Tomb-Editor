@@ -15,14 +15,13 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Nickelony.LanguageServer.Provider.Abstractions" Version="$(NickelonyLanguageServerVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyLspVersion)" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Nickelony.IDEKit.AvalonEdit" Version="$(NickelonyIDEKitAvalonEditVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.Core" Version="$(NickelonyIDEKitCoreVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.LanguageFeatures" Version="$(NickelonyIDEKitLanguageFeaturesVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.LanguageFeatures.Controllers" Version="$(NickelonyIDEKitLanguageFeaturesControllersVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.JsonSchema" Version="$(NickelonyIDEKitJsonSchemaVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyCodeKitEditorVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyCodeKitEditorWpfVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyCodeKitLanguageFeaturesVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyCodeKitLanguageFeaturesControllersVersion)" />
     <ProjectReference Include="..\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" />
   </ItemGroup>
   <ItemGroup>

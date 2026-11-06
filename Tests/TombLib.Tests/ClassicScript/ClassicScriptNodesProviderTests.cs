@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using TombLib.Scripting.ClassicScript.ContentNodes;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Types;

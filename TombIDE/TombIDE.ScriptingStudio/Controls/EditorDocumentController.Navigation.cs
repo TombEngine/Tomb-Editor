@@ -7,8 +7,8 @@ using System.Linq;
 using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.UI;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views;
 
 namespace TombIDE.ScriptingStudio.Controls;
 
@@ -128,7 +128,7 @@ internal sealed partial class EditorDocumentController
 	{
 		editor.ContentChangedWorkerRunCompleted -= Editor_ContentChangedWorkerRunCompleted;
 
-		if (!_workspaceViews.Remove(editor, out IWorkspaceDocumentView? view))
+		if (!_workspaceViews.Remove(editor, out IDocumentView? view))
 			return;
 
 		_documentManager?.DetachView(view);

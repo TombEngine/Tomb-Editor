@@ -1,6 +1,6 @@
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.DocumentSymbols;
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;

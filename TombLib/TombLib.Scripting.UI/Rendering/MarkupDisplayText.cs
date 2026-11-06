@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.Markup;
+using Nickelony.CodeKit.LanguageFeatures.Markup;
 using System;
 using System.Linq;
 

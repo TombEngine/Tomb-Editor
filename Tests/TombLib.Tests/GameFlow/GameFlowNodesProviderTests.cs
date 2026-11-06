@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using TombLib.Scripting.GameFlowScript.ContentNodes;
 using TombLib.Scripting.GameFlowScript.Services;
 using TombLib.Scripting.GameFlowScript.Types;

@@ -2,9 +2,9 @@ using TombLib.Scripting.ClassicScript.Completion;
 using TombLib.Scripting.ClassicScript.Diagnostics;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 
 namespace TombLib.Scripting.ClassicScript;
 

@@ -1,7 +1,7 @@
 #nullable enable
 
 using System;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
 
 namespace TombIDE.ScriptingStudio.DocumentOutline;
 

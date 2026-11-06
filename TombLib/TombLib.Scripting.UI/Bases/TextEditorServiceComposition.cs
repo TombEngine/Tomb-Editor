@@ -1,9 +1,9 @@
-using Nickelony.IDEKit.AvalonEdit.AutoClosing;
-using Nickelony.IDEKit.AvalonEdit.Bookmarks;
-using Nickelony.IDEKit.AvalonEdit.Comments;
-using Nickelony.IDEKit.AvalonEdit.Editing;
-using Nickelony.IDEKit.AvalonEdit.LineStatus;
-using Nickelony.IDEKit.Core.Bookmarks;
+using Nickelony.CodeKit.Editor.Bookmarks;
+using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
+using Nickelony.CodeKit.Editor.Wpf.Bookmarks;
+using Nickelony.CodeKit.Editor.Wpf.Comments;
+using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.Editor.Wpf.LineStatus;
 using TombLib.Scripting.UI.Diagnostics;
 using TombLib.Scripting.UI.Documents;
 using TombLib.Scripting.UI.Editors;

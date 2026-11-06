@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Text;
-using Nickelony.IDEKit.Core.Identifiers;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Editor.Wpf.Text;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Identifiers;
 
 namespace TombLib.Scripting.TRX.Completion;
 

@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit.Rendering;
-using Nickelony.IDEKit.AvalonEdit.Diagnostics;
-using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Editor.Wpf.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;

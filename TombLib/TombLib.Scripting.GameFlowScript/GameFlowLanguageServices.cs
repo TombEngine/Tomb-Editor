@@ -1,9 +1,9 @@
 using System;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Services;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
 
 namespace TombLib.Scripting.GameFlowScript;
 

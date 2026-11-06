@@ -1,5 +1,6 @@
 using System.Reflection;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Editor.Indentation;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua;
@@ -24,10 +25,13 @@ public class ScriptingDependencyArchitectureTests
 		"TombLib.WPF"
 	];
 
+	// The neutral core is the text model and the editor logic.
+	private static readonly Assembly[] NeutralCoreAssemblies = [typeof(TextRange).Assembly, typeof(IndentationOperations).Assembly];
+
 	[TestMethod]
 	public void NeutralCore_DoesNotReferenceUiOrHostAssemblies()
 	{
-		string[] offending = GetReferencedAssemblyNames(typeof(TextRange).Assembly)
+		string[] offending = NeutralCoreAssemblies.SelectMany(GetReferencedAssemblyNames)
 			.Where(static name => ForbiddenNeutralCoreReferences.Contains(name))
 			.ToArray();
 
@@ -37,7 +41,7 @@ public class ScriptingDependencyArchitectureTests
 	[TestMethod]
 	public void NeutralCore_DoesNotReferenceSiblingScriptingProjects()
 	{
-		string[] siblingReferences = GetReferencedAssemblyNames(typeof(TextRange).Assembly)
+		string[] siblingReferences = NeutralCoreAssemblies.SelectMany(GetReferencedAssemblyNames)
 			.Where(static name => name.StartsWith("TombLib.Scripting", StringComparison.Ordinal))
 			.ToArray();
 
@@ -47,19 +51,22 @@ public class ScriptingDependencyArchitectureTests
 	[TestMethod]
 	public void NeutralCore_RemainsDependencyFree()
 	{
-		Assert.IsFalse(
-			ReferencesAssembly(typeof(TextRange).Assembly, "Nickelony.LanguageServer.Provider.Abstractions"),
-			"Nickelony.IDEKit.Core must remain dependency-free.");
+		foreach (Assembly neutralCore in NeutralCoreAssemblies)
+		{
+			Assert.IsFalse(
+				ReferencesAssembly(neutralCore, "Nickelony.Lsp.Provider.Abstractions"),
+				$"{neutralCore.GetName().Name} must remain dependency-free.");
+		}
 	}
 
 	[TestMethod]
 	public void EditorIntegrationProjects_ReferenceTheNeutralCore()
 	{
-		Assert.IsTrue(ReferencesAssembly(typeof(TextEditorBase).Assembly, "Nickelony.IDEKit.Core"), "TombLib.Scripting.UI must reference Nickelony.IDEKit.Core.");
-		Assert.IsTrue(ReferencesAssembly(typeof(ClassicScriptEditor).Assembly, "Nickelony.IDEKit.Core"), "TombLib.Scripting.ClassicScript must reference Nickelony.IDEKit.Core.");
-		Assert.IsTrue(ReferencesAssembly(typeof(GameFlowEditor).Assembly, "Nickelony.IDEKit.Core"), "TombLib.Scripting.GameFlowScript must reference Nickelony.IDEKit.Core.");
-		Assert.IsTrue(ReferencesAssembly(typeof(TRXEditor).Assembly, "Nickelony.IDEKit.Core"), "TombLib.Scripting.TRX must reference Nickelony.IDEKit.Core.");
-		Assert.IsTrue(ReferencesAssembly(typeof(LuaEditor).Assembly, "Nickelony.IDEKit.Core"), "TombLib.Scripting.Lua must reference Nickelony.IDEKit.Core.");
+		Assert.IsTrue(ReferencesAssembly(typeof(TextEditorBase).Assembly, "Nickelony.CodeKit.Editor"), "TombLib.Scripting.UI must reference Nickelony.CodeKit.Editor.");
+		Assert.IsTrue(ReferencesAssembly(typeof(ClassicScriptEditor).Assembly, "Nickelony.CodeKit.Editor"), "TombLib.Scripting.ClassicScript must reference Nickelony.CodeKit.Editor.");
+		Assert.IsTrue(ReferencesAssembly(typeof(GameFlowEditor).Assembly, "Nickelony.CodeKit.Editor"), "TombLib.Scripting.GameFlowScript must reference Nickelony.CodeKit.Editor.");
+		Assert.IsTrue(ReferencesAssembly(typeof(TRXEditor).Assembly, "Nickelony.CodeKit.Editor"), "TombLib.Scripting.TRX must reference Nickelony.CodeKit.Editor.");
+		Assert.IsTrue(ReferencesAssembly(typeof(LuaEditor).Assembly, "Nickelony.CodeKit.Editor"), "TombLib.Scripting.Lua must reference Nickelony.CodeKit.Editor.");
 	}
 
 	private static string[] GetReferencedAssemblyNames(Assembly assembly)

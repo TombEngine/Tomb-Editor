@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Threading;

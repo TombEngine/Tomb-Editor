@@ -1,13 +1,13 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.KeyBindings;
-using Nickelony.LanguageServer.Lua;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Text.Diagnostics;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Lsp.Lua;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -271,7 +271,7 @@ public sealed class ScriptingPhase4TransitionTests
 		=> (TextReferencesResultsViewModel)((TombLib.Scripting.UI.Presentation.TextReferencesResultsView)pane.Content).DataContext;
 
 	private static Diagnostic CreateDiagnostic(string message)
-		=> new(DiagnosticSeverity.Error, message, new Nickelony.IDEKit.Core.Text.TextRange(0, 1));
+		=> new(DiagnosticSeverity.Error, message, new Nickelony.CodeKit.Text.TextRange(0, 1));
 
 	private static Task StartReferenceSearch(WorkbenchService workbench, LuaEditor editor)
 	{
@@ -567,9 +567,9 @@ public sealed class ScriptingPhase4TransitionTests
 			return textEditorHost.Object;
 		}
 
-		private static IKeyBindingService<UICommand> CreateKeyBindingService()
-			=> new KeyBindingService<UICommand>(
-				new CommandCatalog<UICommand>([]),
+		private static IKeyBindingService CreateKeyBindingService()
+			=> new KeyBindingService(
+				new KeyBindingCatalog([]),
 				new KeyBindingTestStore());
 
 	}

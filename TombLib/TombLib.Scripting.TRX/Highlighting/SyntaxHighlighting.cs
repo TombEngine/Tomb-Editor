@@ -1,6 +1,6 @@
-using Nickelony.IDEKit.AvalonEdit.Highlighting;
-using Nickelony.IDEKit.Core.Highlighting;
-using Nickelony.IDEKit.Core.Media;
+using Nickelony.CodeKit.Editor.Highlighting;
+using Nickelony.CodeKit.Editor.Media;
+using Nickelony.CodeKit.Editor.Wpf.Highlighting;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.TRX.Resources;

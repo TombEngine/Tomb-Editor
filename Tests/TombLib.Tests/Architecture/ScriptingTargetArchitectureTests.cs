@@ -1,5 +1,6 @@
 using System.Reflection;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Editor.Indentation;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua;
@@ -55,6 +56,7 @@ public class ScriptingTargetArchitectureTests
 		Assembly[] scriptingAssemblies =
 		[
 			typeof(TextRange).Assembly,
+			typeof(IndentationOperations).Assembly,
 			typeof(TextEditorBase).Assembly,
 			typeof(ClassicScriptLanguageServices).Assembly,
 			typeof(GameFlowLanguageServices).Assembly,

@@ -19,20 +19,20 @@
 
   <PropertyGroup>
     <Version>2.1</Version>
-    <NickelonyIDEKitCoreVersion Condition="'$(NickelonyIDEKitCoreVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitCoreVersion>
-    <NickelonyIDEKitLanguageFeaturesVersion Condition="'$(NickelonyIDEKitLanguageFeaturesVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitLanguageFeaturesVersion>
-    <NickelonyIDEKitLanguageFeaturesControllersVersion Condition="'$(NickelonyIDEKitLanguageFeaturesControllersVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitLanguageFeaturesControllersVersion>
-    <NickelonyIDEKitWorkspaceVersion Condition="'$(NickelonyIDEKitWorkspaceVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitWorkspaceVersion>
-    <NickelonyIDEKitWorkspaceViewsVersion Condition="'$(NickelonyIDEKitWorkspaceViewsVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitWorkspaceViewsVersion>
-    <NickelonyKeyBindingsVersion Condition="'$(NickelonyKeyBindingsVersion)' == ''">1.0.0-preview.48</NickelonyKeyBindingsVersion>
-    <NickelonyKeyBindingsWpfVersion Condition="'$(NickelonyKeyBindingsWpfVersion)' == ''">1.0.0-preview.48</NickelonyKeyBindingsWpfVersion>
-    <NickelonyIDEKitAvalonEditVersion Condition="'$(NickelonyIDEKitAvalonEditVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitAvalonEditVersion>
-    <NickelonyIDEKitAvalonEditLanguageFeaturesVersion Condition="'$(NickelonyIDEKitAvalonEditLanguageFeaturesVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitAvalonEditLanguageFeaturesVersion>
-    <NickelonyIDEKitAvalonEditMarkdownVersion Condition="'$(NickelonyIDEKitAvalonEditMarkdownVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitAvalonEditMarkdownVersion>
-    <NickelonyIDEKitAvalonEditTextMateVersion Condition="'$(NickelonyIDEKitAvalonEditTextMateVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitAvalonEditTextMateVersion>
-    <NickelonyIDEKitJsonSchemaVersion Condition="'$(NickelonyIDEKitJsonSchemaVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitJsonSchemaVersion>
-    <NickelonyIDEKitProcessesVersion Condition="'$(NickelonyIDEKitProcessesVersion)' == ''">1.0.0-preview.48</NickelonyIDEKitProcessesVersion>
-    <NickelonyLanguageServerVersion Condition="'$(NickelonyLanguageServerVersion)' == ''">1.0.0-preview.48</NickelonyLanguageServerVersion>
+    <NickelonyCodeKitEditorVersion Condition="'$(NickelonyCodeKitEditorVersion)' == ''">1.0.0-preview.49</NickelonyCodeKitEditorVersion>
+    <NickelonyCodeKitLanguageFeaturesVersion Condition="'$(NickelonyCodeKitLanguageFeaturesVersion)' == ''">1.0.0-preview.49</NickelonyCodeKitLanguageFeaturesVersion>
+    <NickelonyCodeKitLanguageFeaturesControllersVersion Condition="'$(NickelonyCodeKitLanguageFeaturesControllersVersion)' == ''">1.0.0-preview.49</NickelonyCodeKitLanguageFeaturesControllersVersion>
+    <NickelonyCodeKitDocumentsVersion Condition="'$(NickelonyCodeKitDocumentsVersion)' == ''">1.0.0-preview.49</NickelonyCodeKitDocumentsVersion>
+    <NickelonyCodeKitDocumentsViewsVersion Condition="'$(NickelonyCodeKitDocumentsViewsVersion)' == ''">1.0.0-preview.49</NickelonyCodeKitDocumentsViewsVersion>
+    <NickelonyToolkitKeyBindingsVersion Condition="'$(NickelonyToolkitKeyBindingsVersion)' == ''">1.0.0-preview.49</NickelonyToolkitKeyBindingsVersion>
+    <NickelonyToolkitKeyBindingsWpfVersion Condition="'$(NickelonyToolkitKeyBindingsWpfVersion)' == ''">1.0.0-preview.49</NickelonyToolkitKeyBindingsWpfVersion>
+    <NickelonyCodeKitEditorWpfVersion Condition="'$(NickelonyCodeKitEditorWpfVersion)' == ''">1.0.0-preview.49</NickelonyCodeKitEditorWpfVersion>
+    <NickelonyCodeKitLanguageFeaturesWpfVersion Condition="'$(NickelonyCodeKitLanguageFeaturesWpfVersion)' == ''">1.0.0-preview.49</NickelonyCodeKitLanguageFeaturesWpfVersion>
+    <NickelonyCodeKitMarkdownWpfVersion Condition="'$(NickelonyCodeKitMarkdownWpfVersion)' == ''">1.0.0-preview.49</NickelonyCodeKitMarkdownWpfVersion>
+    <NickelonyCodeKitTextMateWpfVersion Condition="'$(NickelonyCodeKitTextMateWpfVersion)' == ''">1.0.0-preview.49</NickelonyCodeKitTextMateWpfVersion>
+    <NickelonyToolkitAsyncCoordinationWpfVersion Condition="'$(NickelonyToolkitAsyncCoordinationWpfVersion)' == ''">1.0.0-preview.49</NickelonyToolkitAsyncCoordinationWpfVersion>
+    <NickelonyToolkitSubprocessVersion Condition="'$(NickelonyToolkitSubprocessVersion)' == ''">1.0.0-preview.49</NickelonyToolkitSubprocessVersion>
+    <NickelonyLspVersion Condition="'$(NickelonyLspVersion)' == ''">1.0.0-preview.49</NickelonyLspVersion>
     <Company>Tomb Engine Team</Company>
     <Copyright>Copyright © Tomb Engine Team 2017 - 2026</Copyright>
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>

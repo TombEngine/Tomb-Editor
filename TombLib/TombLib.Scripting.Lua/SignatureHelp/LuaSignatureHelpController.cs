@@ -1,6 +1,6 @@
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.SignatureHelp;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.SignatureHelp;
-using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.SignatureHelp;
 using System;
 using System.Collections.Generic;
 using System.Threading;

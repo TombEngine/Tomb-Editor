@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using DarkUI.Controls;
 using System;
 using System.Collections.ObjectModel;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
 
 namespace TombIDE.ScriptingStudio.DocumentOutline;
 

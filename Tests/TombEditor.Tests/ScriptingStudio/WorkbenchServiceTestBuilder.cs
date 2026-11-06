@@ -3,11 +3,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.KeyBindings;
-using Nickelony.LanguageServer.Lua;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.Lsp.Lua;
+using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -407,9 +407,9 @@ internal sealed class WorkbenchServiceTestBuilder : IDisposable
 		return new LuaTrackedDocumentStateService(textEditorHost, intellisenseProvider.Object);
 	}
 
-	private static IKeyBindingService<UICommand> CreateKeyBindingService()
-		=> new KeyBindingService<UICommand>(
-			new CommandCatalog<UICommand>([]),
+	private static IKeyBindingService CreateKeyBindingService()
+		=> new KeyBindingService(
+			new KeyBindingCatalog([]),
 			new KeyBindingTestStore());
 
 }

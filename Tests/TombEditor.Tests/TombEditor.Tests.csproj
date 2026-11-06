@@ -18,19 +18,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.IDEKit.Core" Version="$(NickelonyIDEKitCoreVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.AvalonEdit" Version="$(NickelonyIDEKitAvalonEditVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.Workspace" Version="$(NickelonyIDEKitWorkspaceVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.Workspace.Views" Version="$(NickelonyIDEKitWorkspaceViewsVersion)" />
-    <PackageReference Include="Nickelony.KeyBindings" Version="$(NickelonyKeyBindingsVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyCodeKitEditorVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyCodeKitEditorWpfVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Documents" Version="$(NickelonyCodeKitDocumentsVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Documents.Views" Version="$(NickelonyCodeKitDocumentsViewsVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyToolkitKeyBindingsVersion)" />
     <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
     <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.LanguageServer.Provider.Abstractions" Version="$(NickelonyLanguageServerVersion)" />
-    <PackageReference Include="Nickelony.LanguageServer.Client" Version="$(NickelonyLanguageServerVersion)" />
-    <PackageReference Include="Nickelony.LanguageServer.Lua" Version="$(NickelonyLanguageServerVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyLspVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Client" Version="$(NickelonyLspVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyLspVersion)" />
   </ItemGroup>
 
   <ItemGroup>

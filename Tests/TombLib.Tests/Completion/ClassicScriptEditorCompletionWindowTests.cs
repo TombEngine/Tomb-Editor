@@ -1,7 +1,6 @@
-using Nickelony.IDEKit.Core.Text;
-using ICSharpCode.AvalonEdit.CodeCompletion;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Threading;
@@ -134,7 +133,7 @@ public class ClassicScriptEditorCompletionWindowTests
 
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 
-				CompletionWindow? completionWindow = editor.ActiveCompletionWindow;
+				CompletionPopup? completionWindow = editor.ActiveCompletionWindow;
 
 				Assert.IsTrue(opened);
 				Assert.IsNotNull(completionWindow);

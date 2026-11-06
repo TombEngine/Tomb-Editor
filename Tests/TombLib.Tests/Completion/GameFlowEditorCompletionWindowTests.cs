@@ -1,6 +1,5 @@
-using Nickelony.IDEKit.Core.Text;
-using ICSharpCode.AvalonEdit.CodeCompletion;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
 using System.Windows;
 using System.Windows.Threading;
 using TombLib.Scripting.GameFlowScript;
@@ -47,7 +46,7 @@ public class GameFlowEditorCompletionWindowTests
 				Assert.IsTrue(completionPresenter.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(1, 3)));
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 
-				CompletionWindow? completionWindow = editor.ActiveCompletionWindow;
+				CompletionPopup? completionWindow = editor.ActiveCompletionWindow;
 				Assert.IsNotNull(completionWindow);
 
 				completionWindow.Close();
@@ -81,7 +80,7 @@ public class GameFlowEditorCompletionWindowTests
 				Assert.IsTrue(completionPresenter.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(1, 3)));
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 
-				CompletionWindow? firstWindow = editor.ActiveCompletionWindow;
+				CompletionPopup? firstWindow = editor.ActiveCompletionWindow;
 				Assert.IsNotNull(firstWindow);
 
 				// A changed replacement start closes the visible window and opens a new one instead of
@@ -89,11 +88,11 @@ public class GameFlowEditorCompletionWindowTests
 				Assert.IsTrue(completionPresenter.OpenOrRefresh([new CompletionData("Level")], TextRange.FromBounds(0, 2)));
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 
-				CompletionWindow? secondWindow = editor.ActiveCompletionWindow;
+				CompletionPopup? secondWindow = editor.ActiveCompletionWindow;
 
 				Assert.AreNotSame(firstWindow, secondWindow);
-				Assert.IsFalse(firstWindow.IsVisible);
-				Assert.IsTrue(secondWindow!.IsVisible);
+				Assert.IsFalse(firstWindow.IsOpen);
+				Assert.IsTrue(secondWindow!.IsOpen);
 			}
 			finally
 			{
@@ -123,7 +122,7 @@ public class GameFlowEditorCompletionWindowTests
 
 				WPFTestHelper.PumpDispatcher(editor.Dispatcher, DispatcherPriority.Background);
 
-				CompletionWindow? completionWindow = editor.ActiveCompletionWindow;
+				CompletionPopup? completionWindow = editor.ActiveCompletionWindow;
 
 				Assert.IsTrue(opened);
 				Assert.IsNotNull(completionWindow);

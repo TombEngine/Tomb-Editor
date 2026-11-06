@@ -10,8 +10,8 @@ using TombIDE.ScriptingStudio.UI;
 using TombIDE.Shared;
 using TombIDE.Shared.SharedClasses;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using TombIDE.ScriptingStudio.Workspace;
 
 namespace TombIDE.ScriptingStudio.Controls;
@@ -96,17 +96,17 @@ internal sealed partial class EditorDocumentController
 
 	private FileSavingResult CommitWorkspaceDocument(IEditorControl editor)
 	{
-WorkspaceViewCoordinatorOpenResult openResult = _documentManager!
+DocumentViewCoordinatorOpenResult openResult = _documentManager!
 			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions)
 			.GetAwaiter()
 			.GetResult();
 
-		if (openResult.Snapshot is not WorkspaceDocumentSnapshot snapshot)
+		if (openResult.Snapshot is not DocumentSnapshot snapshot)
 			return FileSavingResult.Failed;
 
-		WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult> result = _documentManager
+		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> result = _documentManager
 			.CommitAsync(
-				new WorkspaceDocumentCommitRequest(
+				new DocumentCommitRequest(
 					new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 					snapshot.OnDiskStamp))
 			.GetAwaiter()
@@ -116,10 +116,10 @@ WorkspaceViewCoordinatorOpenResult openResult = _documentManager!
 		{
 			// A commit that succeeded while an attached view stayed unsynchronized reports a failed
 			// save, matching the behavior of the previous library status for that outcome.
-			WorkspaceDocumentCommitOutcome.Committed
-				when result.ViewSynchronization.Outcome == WorkspaceDocumentViewSynchronizationOutcome.Unsynchronized => FileSavingResult.Failed,
-			WorkspaceDocumentCommitOutcome.Committed => FileSavingResult.Success,
-			WorkspaceDocumentCommitOutcome.Canceled => FileSavingResult.Canceled,
+			DocumentCommitOutcome.Committed
+				when result.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Unsynchronized => FileSavingResult.Failed,
+			DocumentCommitOutcome.Committed => FileSavingResult.Success,
+			DocumentCommitOutcome.Canceled => FileSavingResult.Canceled,
 			_ => FileSavingResult.Failed
 		};
 	}
@@ -162,29 +162,29 @@ WorkspaceViewCoordinatorOpenResult openResult = _documentManager!
 
 		if (_documentManager is not null)
 		{
-			WorkspaceViewCoordinatorOpenResult openResult = _documentManager
+			DocumentViewCoordinatorOpenResult openResult = _documentManager
 				.OpenAsync(oldFilePath, DefaultWorkspaceOpenOptions)
 				.GetAwaiter()
 				.GetResult();
-			WorkspaceDocumentSnapshot? snapshot = openResult.Snapshot;
+			DocumentSnapshot? snapshot = openResult.Snapshot;
 			if (snapshot is not null)
 			{
-				WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentSaveAsResult> saveAsResult = _documentManager
+				DocumentViewCoordinatorUnblockedResult<DocumentSaveAsResult> saveAsResult = _documentManager
 					.SaveAsAsync(
-						new WorkspaceDocumentSaveAsRequest(
+						new DocumentSaveAsRequest(
 							new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
 							snapshot.OnDiskStamp,
 							newFilePath))
 					.GetAwaiter()
 					.GetResult();
 
-				if (saveAsResult.StoreResult.Outcome == WorkspaceDocumentSaveAsOutcome.Canceled)
+				if (saveAsResult.StoreResult.Outcome == DocumentSaveAsOutcome.Canceled)
 					return FileSavingResult.Canceled;
 
 				// A save that was blocked by a view or left a view unsynchronized still reports a
 				// failed save; only a store success with synchronized views is treated as success.
-				if (saveAsResult.StoreResult.Outcome != WorkspaceDocumentSaveAsOutcome.SavedAs
-					|| saveAsResult.ViewSynchronization.Outcome != WorkspaceDocumentViewSynchronizationOutcome.Synchronized)
+				if (saveAsResult.StoreResult.Outcome != DocumentSaveAsOutcome.SavedAs
+					|| saveAsResult.ViewSynchronization.Outcome != DocumentViewSynchronizationOutcome.Synchronized)
 					return FileSavingResult.Failed;
 
 				foreach (IEditorControl openEditor in FindEditorsOfFile(oldFilePath).ToList())
@@ -289,7 +289,7 @@ WorkspaceViewCoordinatorOpenResult openResult = _documentManager!
 
 		try
 		{
-			WorkspaceViewCoordinatorOpenResult openResult = _documentManager
+			DocumentViewCoordinatorOpenResult openResult = _documentManager
 				.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions)
 				.GetAwaiter()
 				.GetResult();
@@ -307,21 +307,21 @@ WorkspaceViewCoordinatorOpenResult openResult = _documentManager!
 		if (_documentManager is null || !_workspaceViews.ContainsKey(editor))
 			return true;
 
-		WorkspaceViewCoordinatorOpenResult openResult = _documentManager
+		DocumentViewCoordinatorOpenResult openResult = _documentManager
 			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions)
 			.GetAwaiter()
 			.GetResult();
 
-		if (openResult.Snapshot is not WorkspaceDocumentSnapshot snapshot)
+		if (openResult.Snapshot is not DocumentSnapshot snapshot)
 			return false;
 
-		WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult> result = _documentManager
-			.DiscardAsync(new WorkspaceDocumentDiscardRequest(
+		DocumentViewCoordinatorUnblockedResult<DocumentMutationResult> result = _documentManager
+			.DiscardAsync(new DocumentDiscardRequest(
 				new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version)))
 			.GetAwaiter()
 			.GetResult();
 
-		return result.StoreResult.Outcome is WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange;
+		return result.StoreResult.Outcome is DocumentMutationOutcome.Changed or DocumentMutationOutcome.NoChange;
 	}
 
 	private void SaveOtherEditorsOfFile(IEditorControl excludedEditor)

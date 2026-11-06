@@ -1,11 +1,11 @@
 using ICSharpCode.AvalonEdit.Document;
 using Moq;
-using Nickelony.IDEKit.AvalonEdit.Editing;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Editing;
-using Nickelony.IDEKit.Workspace.Replacement;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.Text.Editing;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.Documents.Replacement;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,7 +41,7 @@ public sealed class TextWorkspaceEditApplierTests
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
 
 				Assert.AreEqual(DocumentReplacementOutcome.Completed, result.Outcome);
-				Assert.IsTrue(result.ChangeSet.HasChanges);
+				Assert.IsTrue(result.Changes.HasChanges);
 				Assert.AreEqual(2, result.TargetResults.Count);
 				CollectionAssert.AreEquivalent(
 					new[] { @"C:\Scripts\first.lua", @"C:\Scripts\second.lua" },
@@ -50,12 +50,12 @@ public sealed class TextWorkspaceEditApplierTests
 				Assert.AreEqual("changed", firstMirror.Text);
 				Assert.AreEqual("updated", secondEditor.Text);
 
-				applier.ApplyBeforeSnapshot(result.ChangeSet);
+				applier.ApplyBeforeSnapshot(result.Changes);
 				Assert.AreEqual("first", firstEditor.Text);
 				Assert.AreEqual("first", firstMirror.Text);
 				Assert.AreEqual("second", secondEditor.Text);
 
-				applier.ApplyAfterSnapshot(result.ChangeSet);
+				applier.ApplyAfterSnapshot(result.Changes);
 				Assert.AreEqual("changed", firstEditor.Text);
 				Assert.AreEqual("changed", firstMirror.Text);
 				Assert.AreEqual("updated", secondEditor.Text);
@@ -93,7 +93,7 @@ public sealed class TextWorkspaceEditApplierTests
 					result.TargetResults.Select(target => target.DocumentId).ToArray());
 				CollectionAssert.AreEqual(
 					new[] { @"C:\Scripts\first.lua", @"C:\Scripts\second.lua" },
-					result.ChangeSet.DocumentChanges.Select(change => change.DocumentId).ToArray());
+					result.Changes.DocumentChanges.Select(change => change.DocumentId).ToArray());
 			}
 			finally
 			{
@@ -123,7 +123,7 @@ public sealed class TextWorkspaceEditApplierTests
 
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
 				Assert.AreEqual(DocumentReplacementOutcome.ValidationFailed, result.Outcome);
-				Assert.IsFalse(result.ChangeSet.HasChanges);
+				Assert.IsFalse(result.Changes.HasChanges);
 				Assert.AreEqual(0, result.ChangedDocumentIds.Count);
 				Assert.AreEqual(0, result.UnknownDocumentIds.Count);
 				Assert.AreEqual("first", firstEditor.Text);
@@ -158,7 +158,7 @@ public sealed class TextWorkspaceEditApplierTests
 
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
 				Assert.AreEqual(DocumentReplacementOutcome.ValidationFailed, result.Outcome);
-				Assert.IsFalse(result.ChangeSet.HasChanges);
+				Assert.IsFalse(result.Changes.HasChanges);
 				Assert.AreEqual("abcdef", editor.Text);
 			}
 			finally
@@ -184,7 +184,7 @@ public sealed class TextWorkspaceEditApplierTests
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
 
 				Assert.AreEqual(DocumentReplacementOutcome.Completed, result.Outcome);
-				Assert.IsFalse(result.ChangeSet.HasChanges);
+				Assert.IsFalse(result.Changes.HasChanges);
 				Assert.AreEqual(1, result.PreparedOperationCount);
 				Assert.AreEqual(DocumentReplacementTargetOutcome.Applied, result.TargetResults[0].Outcome);
 				Assert.AreEqual("same", editor.Text);
@@ -284,7 +284,7 @@ public sealed class TextWorkspaceEditApplierTests
 				Assert.AreEqual("changed", firstEditor.Text);
 				Assert.AreEqual(2, result.TargetResults.Count);
 				Assert.AreEqual(DocumentReplacementTargetOutcome.Unknown, result.TargetResults[1].Outcome);
-				Assert.AreEqual(1, result.ChangeSet.DocumentChanges.Count);
+				Assert.AreEqual(1, result.Changes.DocumentChanges.Count);
 			}
 			finally
 			{

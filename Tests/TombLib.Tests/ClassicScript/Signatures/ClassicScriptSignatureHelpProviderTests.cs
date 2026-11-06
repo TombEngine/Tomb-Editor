@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Signatures;

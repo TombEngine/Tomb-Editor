@@ -5,17 +5,17 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
-using Nickelony.IDEKit.AvalonEdit.Comments;
-using Nickelony.IDEKit.AvalonEdit.Editing;
-using Nickelony.IDEKit.AvalonEdit.Indentation;
-using Nickelony.IDEKit.AvalonEdit.Navigation;
-using Nickelony.IDEKit.Core.AutoClosing;
-using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Formatting;
-using Nickelony.IDEKit.Core.Indentation;
-using Nickelony.IDEKit.Core.Scanning;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Editor.Wpf.Comments;
+using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.Editor.Wpf.Indentation;
+using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.AutoClosing;
+using Nickelony.CodeKit.Editor.Comments;
+using Nickelony.CodeKit.Text.Editing;
+using Nickelony.CodeKit.Editor.Formatting;
+using Nickelony.CodeKit.Editor.Indentation;
+using Nickelony.CodeKit.Editor.Scanning;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.UI.Rendering;
 using TombLib.Scripting.UI.Resources;
 
@@ -27,7 +27,7 @@ public abstract partial class TextEditorBase
 
 	private void HandleAutoClosing(TextCompositionEventArgs e)
 	{
-		AutoClosingResult result = _autoClosingService.ApplyTextEntering(this, e, CreateAutoClosingOptions());
+		AppliedAutoClosing result = _autoClosingService.ApplyTextEntering(this, e, CreateAutoClosingOptions());
 
 		if (result.Action.Kind == AutoClosingActionKind.SkipExistingClosingText && result.Action.ClosingText is not null)
 			OnAutoClosingElementSkipped(result.Action.ClosingText);

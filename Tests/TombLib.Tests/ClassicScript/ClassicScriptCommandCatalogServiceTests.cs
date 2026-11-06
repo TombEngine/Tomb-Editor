@@ -43,7 +43,7 @@ public class ClassicScriptCommandCatalogServiceTests
 	}
 
 	[TestMethod]
-	public void CommandCatalog_ContainsRequiredCommandsAndValidMetadata()
+	public void KeyBindingCatalog_ContainsRequiredCommandsAndValidMetadata()
 	{
 		Assert.IsTrue(_service.NewCommands.Contains("#DEFINE", StringComparer.OrdinalIgnoreCase));
 		Assert.IsTrue(_service.NewCommands.Contains("#FIRST_ID", StringComparer.OrdinalIgnoreCase));

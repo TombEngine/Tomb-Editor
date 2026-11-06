@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Indentation;
-using Nickelony.IDEKit.AvalonEdit.Indentation;
+using Nickelony.CodeKit.Editor.Wpf.Indentation;
 
 namespace TombLib.Scripting.Lua.Editing;
 

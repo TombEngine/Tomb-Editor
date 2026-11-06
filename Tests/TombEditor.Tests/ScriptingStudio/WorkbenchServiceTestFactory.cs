@@ -8,7 +8,7 @@ using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Shell;
-using Nickelony.KeyBindings;
+using Nickelony.Toolkit.KeyBindings;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
@@ -27,7 +27,7 @@ internal static class WorkbenchServiceTestFactory
 		IScriptingProjectContext projectContext,
 		IMessenger messenger,
 		IMessageService messageService,
-		IKeyBindingService<UICommand> keyBindingService,
+		IKeyBindingService keyBindingService,
 		IMenuService menuService,
 		IToolBarService toolBarService,
 		IStatusBarService statusBarService,

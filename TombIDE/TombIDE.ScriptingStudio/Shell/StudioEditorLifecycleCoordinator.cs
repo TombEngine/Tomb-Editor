@@ -1,8 +1,8 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
-using Nickelony.KeyBindings;
-using Nickelony.KeyBindings.Wpf;
+using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.KeyBindings.Wpf;
 using System;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Messaging;
@@ -17,7 +17,7 @@ internal sealed class StudioEditorLifecycleCoordinator : IEditorLifecycleService
 	private readonly IEditorDocumentController _documentController;
 	private readonly IMessenger _messenger;
 	private readonly Action<IEditorControl> _applyUserSettings;
-	private readonly KeyBindingDispatcher<UICommand> _shortcutDispatcher;
+	private readonly KeyBindingDispatcher _shortcutDispatcher;
 
 	public StudioEditorLifecycleCoordinator(
 		IEditorDocumentController documentController,
@@ -25,16 +25,23 @@ internal sealed class StudioEditorLifecycleCoordinator : IEditorLifecycleService
 		Action<IEditorControl> applyUserSettings,
 		Action<UICommand> executeCommand,
 		Func<UICommand, bool> canExecuteCommand,
-		IKeyBindingService<UICommand> shortcutBindings)
+		IKeyBindingService shortcutBindings)
 	{
 		_documentController = documentController ?? throw new ArgumentNullException(nameof(documentController));
 		_messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
 		_applyUserSettings = applyUserSettings ?? throw new ArgumentNullException(nameof(applyUserSettings));
-		_shortcutDispatcher = new KeyBindingDispatcher<UICommand>(
+		ArgumentNullException.ThrowIfNull(canExecuteCommand);
+		ArgumentNullException.ThrowIfNull(executeCommand);
+
+		_shortcutDispatcher = new KeyBindingDispatcher(
 			shortcutBindings ?? throw new ArgumentNullException(nameof(shortcutBindings)),
-			new KeyBindingDispatcherHooks<UICommand>(
-				canExecuteCommand ?? throw new ArgumentNullException(nameof(canExecuteCommand)),
-				executeCommand ?? throw new ArgumentNullException(nameof(executeCommand))));
+			new KeyBindingDispatcherHooks(
+				commandId => UICommandIds.TryGetCommand(commandId, out UICommand command) && canExecuteCommand(command),
+				commandId =>
+				{
+					if (UICommandIds.TryGetCommand(commandId, out UICommand command))
+						executeCommand(command);
+				}));
 	}
 
 	public void Attach()

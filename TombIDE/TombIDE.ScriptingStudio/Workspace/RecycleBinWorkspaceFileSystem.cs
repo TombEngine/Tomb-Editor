@@ -5,29 +5,29 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualBasic.FileIO;
-using Nickelony.IDEKit.Workspace;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Failures;
+using Nickelony.CodeKit.Documents.FileSystem;
 
 namespace TombIDE.ScriptingStudio.Workspace;
 
 /// <summary>
-/// Decorates an <see cref="IWorkspaceFileSystem"/> with Windows shell recycle-bin deletion so the
+/// Decorates an <see cref="IDocumentFileSystem"/> with Windows shell recycle-bin deletion so the
 /// workspace document authority removes files and directories through the recycle bin instead of
 /// deleting them permanently. The workspace library itself is host-neutral and deletes permanently.
 /// </summary>
-internal sealed class RecycleBinWorkspaceFileSystem : IWorkspaceFileSystem
+internal sealed class RecycleBinWorkspaceFileSystem : IDocumentFileSystem
 {
-	private readonly IWorkspaceFileSystem _inner;
+	private readonly IDocumentFileSystem _inner;
 	private readonly Action<string> _sendFileToRecycleBin;
 	private readonly Action<string> _sendDirectoryToRecycleBin;
 
-	public RecycleBinWorkspaceFileSystem(IWorkspaceFileSystem inner)
+	public RecycleBinWorkspaceFileSystem(IDocumentFileSystem inner)
 		: this(inner, SendFileToRecycleBin, SendDirectoryToRecycleBin)
 	{ }
 
 	internal RecycleBinWorkspaceFileSystem(
-		IWorkspaceFileSystem inner,
+		IDocumentFileSystem inner,
 		Action<string> sendFileToRecycleBin,
 		Action<string> sendDirectoryToRecycleBin)
 	{
@@ -36,33 +36,33 @@ internal sealed class RecycleBinWorkspaceFileSystem : IWorkspaceFileSystem
 		_sendDirectoryToRecycleBin = sendDirectoryToRecycleBin ?? throw new ArgumentNullException(nameof(sendDirectoryToRecycleBin));
 	}
 
-	public Task<WorkspaceFileReadResult> ReadAsync(string path, CancellationToken cancellationToken)
+	public Task<FileReadResult> ReadAsync(string path, CancellationToken cancellationToken)
 		=> _inner.ReadAsync(path, cancellationToken);
 
 	public Task<FileStamp> CaptureStampAsync(string path, CancellationToken cancellationToken)
 		=> _inner.CaptureStampAsync(path, cancellationToken);
 
-	public Task<WorkspaceFileReplacementResult> WriteFileAsync(
+	public Task<FileReplacementResult> WriteFileAsync(
 		string destinationPath,
 		ReadOnlyMemory<byte> content,
 		FileStamp expectedStamp,
 		CancellationToken cancellationToken)
 		=> _inner.WriteFileAsync(destinationPath, content, expectedStamp, cancellationToken);
 
-	public Task<WorkspaceFileMoveResult> MoveAsync(
+	public Task<FileMoveResult> MoveAsync(
 		string sourcePath,
 		string destinationPath,
 		FileStamp expectedSourceStamp,
 		CancellationToken cancellationToken)
 		=> _inner.MoveAsync(sourcePath, destinationPath, expectedSourceStamp, cancellationToken);
 
-	public Task<WorkspaceFileMoveResult> MoveDirectoryAsync(
+	public Task<FileMoveResult> MoveDirectoryAsync(
 		string sourcePath,
 		string destinationPath,
 		CancellationToken cancellationToken)
 		=> _inner.MoveDirectoryAsync(sourcePath, destinationPath, cancellationToken);
 
-	public async Task<WorkspaceFileDeleteResult> DeleteAsync(
+	public async Task<FileDeleteResult> DeleteAsync(
 		string path,
 		FileStamp expectedStamp,
 		CancellationToken cancellationToken)
@@ -79,26 +79,26 @@ internal sealed class RecycleBinWorkspaceFileSystem : IWorkspaceFileSystem
 			cancellationToken.ThrowIfCancellationRequested();
 			FileStamp actualStamp = await _inner.CaptureStampAsync(path, cancellationToken).ConfigureAwait(false);
 			if (actualStamp != expectedStamp)
-				return new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.ExternalFileConflict, actualStamp);
+				return new FileDeleteResult(FileDeleteOutcome.ExternalFileConflict, actualStamp);
 
 			if (File.Exists(path))
 				_sendFileToRecycleBin(path);
 
-			return new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Deleted);
+			return new FileDeleteResult(FileDeleteOutcome.Deleted);
 		}
 		catch (OperationCanceledException)
 		{
-			return new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Canceled);
+			return new FileDeleteResult(FileDeleteOutcome.Canceled);
 		}
 		catch (Exception exception)
 		{
-			return new WorkspaceFileDeleteResult(
-				WorkspaceFileDeleteOutcome.DeleteFailed,
-				Failure: new WorkspaceOperationFailure("DeleteFailed", exception.Message, exception));
+			return new FileDeleteResult(
+				FileDeleteOutcome.DeleteFailed,
+				Failure: new DocumentOperationFailure("DeleteFailed", exception.Message, exception));
 		}
 	}
 
-	public Task<WorkspaceFileDeleteResult> DeleteDirectoryAsync(string path, CancellationToken cancellationToken)
+	public Task<FileDeleteResult> DeleteDirectoryAsync(string path, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(path);
 
@@ -111,17 +111,17 @@ internal sealed class RecycleBinWorkspaceFileSystem : IWorkspaceFileSystem
 			if (Directory.Exists(path))
 				_sendDirectoryToRecycleBin(path);
 
-			return Task.FromResult(new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Deleted));
+			return Task.FromResult(new FileDeleteResult(FileDeleteOutcome.Deleted));
 		}
 		catch (OperationCanceledException)
 		{
-			return Task.FromResult(new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Canceled));
+			return Task.FromResult(new FileDeleteResult(FileDeleteOutcome.Canceled));
 		}
 		catch (Exception exception)
 		{
-			return Task.FromResult(new WorkspaceFileDeleteResult(
-				WorkspaceFileDeleteOutcome.DeleteFailed,
-				Failure: new WorkspaceOperationFailure("DeleteFailed", exception.Message, exception)));
+			return Task.FromResult(new FileDeleteResult(
+				FileDeleteOutcome.DeleteFailed,
+				Failure: new DocumentOperationFailure("DeleteFailed", exception.Message, exception)));
 		}
 	}
 

@@ -1,7 +1,7 @@
-using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.Core.Requests;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Diagnostics;
+using Nickelony.Toolkit.AsyncCoordination.Requests;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;

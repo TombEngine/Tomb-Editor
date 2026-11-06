@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System;
 using System.Collections.Generic;
 using System.Threading;

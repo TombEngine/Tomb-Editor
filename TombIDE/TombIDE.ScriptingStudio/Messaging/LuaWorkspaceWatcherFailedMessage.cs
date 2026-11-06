@@ -1,7 +1,7 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging.Messages;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.Lsp.Provider.Abstractions;
 
 namespace TombIDE.ScriptingStudio.Messaging;
 

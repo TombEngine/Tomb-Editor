@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Markup;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Markup;
 using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Models;
 using TombLib.Scripting.TRX.Services;

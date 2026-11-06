@@ -6,9 +6,9 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.IDEKit.Workspace;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Failures;
+using Nickelony.CodeKit.Documents.FileSystem;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Workspace;
 
@@ -33,9 +33,9 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 
 		try
 		{
-			WorkspaceFileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, CancellationToken.None);
+			FileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, CancellationToken.None);
 
-			Assert.AreEqual(WorkspaceFileDeleteOutcome.Deleted, result.Outcome);
+			Assert.AreEqual(FileDeleteOutcome.Deleted, result.Outcome);
 			CollectionAssert.AreEqual(new[] { path }, recycled);
 			Assert.IsTrue(File.Exists(path), "The shell callback is a test stub and must not delete the file.");
 		}
@@ -59,9 +59,9 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 
 		try
 		{
-			WorkspaceFileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, CancellationToken.None);
+			FileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, CancellationToken.None);
 
-			Assert.AreEqual(WorkspaceFileDeleteOutcome.ExternalFileConflict, result.Outcome);
+			Assert.AreEqual(FileDeleteOutcome.ExternalFileConflict, result.Outcome);
 			Assert.AreEqual(observedStamp, result.ObservedOnDiskStamp);
 			Assert.AreEqual(0, recycled.Count);
 			Assert.IsTrue(File.Exists(path));
@@ -82,9 +82,9 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 			recycled.Add,
 			_ => { });
 
-		WorkspaceFileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, CancellationToken.None);
+		FileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, CancellationToken.None);
 
-		Assert.AreEqual(WorkspaceFileDeleteOutcome.Deleted, result.Outcome);
+		Assert.AreEqual(FileDeleteOutcome.Deleted, result.Outcome);
 		Assert.AreEqual(0, recycled.Count);
 	}
 
@@ -100,10 +100,10 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 
 		try
 		{
-			WorkspaceFileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, CancellationToken.None);
+			FileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, CancellationToken.None);
 
-			Assert.AreEqual(WorkspaceFileDeleteOutcome.DeleteFailed, result.Outcome);
-			Assert.AreEqual(WorkspaceOperationFailureCodes.DeleteFailed, result.Failure!.Code);
+			Assert.AreEqual(FileDeleteOutcome.DeleteFailed, result.Outcome);
+			Assert.AreEqual(DocumentOperationFailureCodes.DeleteFailed, result.Failure!.Code);
 			Assert.IsTrue(File.Exists(path));
 		}
 		finally
@@ -127,9 +127,9 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 
 		try
 		{
-			WorkspaceFileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, cancellation.Token);
+			FileDeleteResult result = await fileSystem.DeleteAsync(path, s_stamp, cancellation.Token);
 
-			Assert.AreEqual(WorkspaceFileDeleteOutcome.Canceled, result.Outcome);
+			Assert.AreEqual(FileDeleteOutcome.Canceled, result.Outcome);
 			Assert.AreEqual(0, recycled.Count);
 		}
 		finally
@@ -151,9 +151,9 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 
 		try
 		{
-			WorkspaceFileDeleteResult result = await fileSystem.DeleteDirectoryAsync(path, CancellationToken.None);
+			FileDeleteResult result = await fileSystem.DeleteDirectoryAsync(path, CancellationToken.None);
 
-			Assert.AreEqual(WorkspaceFileDeleteOutcome.Deleted, result.Outcome);
+			Assert.AreEqual(FileDeleteOutcome.Deleted, result.Outcome);
 			CollectionAssert.AreEqual(new[] { path }, recycled);
 			Assert.IsTrue(Directory.Exists(path), "The shell callback is a test stub and must not delete the directory.");
 		}
@@ -173,9 +173,9 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 			_ => { },
 			recycled.Add);
 
-		WorkspaceFileDeleteResult result = await fileSystem.DeleteDirectoryAsync(path, CancellationToken.None);
+		FileDeleteResult result = await fileSystem.DeleteDirectoryAsync(path, CancellationToken.None);
 
-		Assert.AreEqual(WorkspaceFileDeleteOutcome.Deleted, result.Outcome);
+		Assert.AreEqual(FileDeleteOutcome.Deleted, result.Outcome);
 		Assert.AreEqual(0, recycled.Count);
 	}
 
@@ -188,16 +188,16 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 		using ServiceProvider serviceProvider = services.BuildServiceProvider();
 		using IServiceScope scope = serviceProvider.CreateScope();
 
-		IWorkspaceFileSystem fileSystem = scope.ServiceProvider.GetRequiredService<IWorkspaceFileSystem>();
+		IDocumentFileSystem fileSystem = scope.ServiceProvider.GetRequiredService<IDocumentFileSystem>();
 
 		Assert.IsInstanceOfType(fileSystem, typeof(RecycleBinWorkspaceFileSystem));
 	}
 
-	private sealed class StubFileSystem : IWorkspaceFileSystem
+	private sealed class StubFileSystem : IDocumentFileSystem
 	{
 		public FileStamp CurrentStamp { get; set; } = FileStamp.Missing;
 
-		public Task<WorkspaceFileReadResult> ReadAsync(string path, CancellationToken cancellationToken)
+		public Task<FileReadResult> ReadAsync(string path, CancellationToken cancellationToken)
 			=> throw new NotSupportedException();
 
 		public Task<FileStamp> CaptureStampAsync(string path, CancellationToken cancellationToken)
@@ -206,39 +206,39 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 			return Task.FromResult(CurrentStamp);
 		}
 
-		public Task<WorkspaceFileReplacementResult> WriteFileAsync(
+		public Task<FileReplacementResult> WriteFileAsync(
 			string destinationPath,
 			ReadOnlyMemory<byte> content,
 			FileStamp expectedStamp,
 			CancellationToken cancellationToken)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceFileMoveResult> MoveAsync(
+		public Task<FileMoveResult> MoveAsync(
 			string sourcePath,
 			string destinationPath,
 			FileStamp expectedSourceStamp,
 			CancellationToken cancellationToken)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceFileMoveResult> MoveDirectoryAsync(
+		public Task<FileMoveResult> MoveDirectoryAsync(
 			string sourcePath,
 			string destinationPath,
 			CancellationToken cancellationToken)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceFileDeleteResult> DeleteAsync(
+		public Task<FileDeleteResult> DeleteAsync(
 			string path,
 			FileStamp expectedStamp,
 			CancellationToken cancellationToken)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			return Task.FromResult(new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Deleted));
+			return Task.FromResult(new FileDeleteResult(FileDeleteOutcome.Deleted));
 		}
 
-		public Task<WorkspaceFileDeleteResult> DeleteDirectoryAsync(string path, CancellationToken cancellationToken)
+		public Task<FileDeleteResult> DeleteDirectoryAsync(string path, CancellationToken cancellationToken)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			return Task.FromResult(new WorkspaceFileDeleteResult(WorkspaceFileDeleteOutcome.Deleted));
+			return Task.FromResult(new FileDeleteResult(FileDeleteOutcome.Deleted));
 		}
 	}
 }

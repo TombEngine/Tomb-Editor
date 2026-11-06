@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.SemanticTokens;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
+using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;

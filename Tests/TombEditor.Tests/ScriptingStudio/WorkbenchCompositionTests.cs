@@ -3,11 +3,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.KeyBindings;
-using Nickelony.LanguageServer.Lua;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Lsp.Lua;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -126,9 +126,9 @@ public sealed class WorkbenchCompositionTests
 			NullWhen(nameof(WorkbenchComposition.FileSyncService), new StudioFileExplorerDocumentSyncService(), nullDependency));
 	}
 
-	private static IKeyBindingService<UICommand> CreateKeyBindingService()
-		=> new KeyBindingService<UICommand>(
-			new CommandCatalog<UICommand>([]),
+	private static IKeyBindingService CreateKeyBindingService()
+		=> new KeyBindingService(
+			new KeyBindingCatalog([]),
 			new KeyBindingTestStore());
 
 	private static T NullWhen<T>(string dependencyName, T value, string? nullDependency)

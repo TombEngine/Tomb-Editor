@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System.Windows.Media;
 
 namespace TombLib.Scripting.TRX.Completion;

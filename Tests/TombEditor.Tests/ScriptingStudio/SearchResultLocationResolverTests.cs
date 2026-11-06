@@ -1,6 +1,6 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.Core.Navigation;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Editor.Navigation;
+using Nickelony.CodeKit.Text;
 using TombIDE.ScriptingStudio.FindAndReplace;
 
 namespace TombEditor.Tests.ScriptingStudio;

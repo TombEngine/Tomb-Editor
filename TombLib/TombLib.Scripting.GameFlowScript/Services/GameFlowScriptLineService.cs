@@ -1,8 +1,8 @@
 using System;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.GameFlowScript.Resources;
-using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.Core.Scanning;
+using Nickelony.CodeKit.Editor.Comments;
+using Nickelony.CodeKit.Editor.Scanning;
 
 namespace TombLib.Scripting.GameFlowScript.Services;
 

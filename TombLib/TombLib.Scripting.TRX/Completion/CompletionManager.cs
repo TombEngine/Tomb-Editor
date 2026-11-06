@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.Linq;

@@ -1,7 +1,7 @@
 #nullable enable
 
 using DarkUI.Controls;
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using System.Collections.Generic;
 
 namespace TombIDE.ScriptingStudio.DocumentOutline;

@@ -1,16 +1,17 @@
 #nullable enable
 
+using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombIDE.ScriptingStudio.Controls;
-using Nickelony.IDEKit.AvalonEdit.Text;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Views;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Editor.Wpf.Text;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 
@@ -19,11 +20,11 @@ namespace TombIDE.ScriptingStudio.TextEditing;
 internal sealed class DocumentControllerTextEditorHost : ITextEditorHost, IEditorViewHost
 {
 	private readonly IEditorDocumentController _documentController;
-	private readonly IWorkspaceViewCoordinator? _documentManager;
+	private readonly IDocumentViewCoordinator? _documentManager;
 
 	public DocumentControllerTextEditorHost(
 		IEditorDocumentController documentController,
-		IWorkspaceViewCoordinator? documentManager = null)
+		IDocumentViewCoordinator? documentManager = null)
 	{
 		_documentController = documentController ?? throw new ArgumentNullException(nameof(documentController));
 		_documentManager = documentManager;
@@ -45,7 +46,7 @@ internal sealed class DocumentControllerTextEditorHost : ITextEditorHost, IEdito
 		if (_documentManager is null)
 			throw new InvalidOperationException("Canonical document snapshots require a workspace manager.");
 
-WorkspaceViewCoordinatorOpenResult result = _documentManager
+DocumentViewCoordinatorOpenResult result = _documentManager
 			.OpenAsync(filePath, DefaultWorkspaceOpenOptions)
 			.GetAwaiter()
 			.GetResult();
@@ -67,7 +68,7 @@ WorkspaceViewCoordinatorOpenResult result = _documentManager
 	}
 
 	public EditorSessionOpenResult Open(
-		WorkspaceDocumentSnapshot snapshot,
+		DocumentSnapshot snapshot,
 		EditorSessionOptions options)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
@@ -143,7 +144,9 @@ WorkspaceViewCoordinatorOpenResult result = _documentManager
 			?? throw new InvalidOperationException($"Unable to open '{filePath}'.");
 	}
 
-	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
-		[TextEncoding.Utf8],
-		new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf));
+	private static readonly DocumentOpenOptions DefaultWorkspaceOpenOptions = new()
+	{
+		NoBomEncodings = [TextEncoding.Utf8],
+		NewFileFormat = new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf)
+	};
 }

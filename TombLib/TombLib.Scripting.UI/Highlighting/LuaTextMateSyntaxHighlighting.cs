@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Highlighting;
-using Nickelony.IDEKit.AvalonEdit.TextMate;
-using Nickelony.IDEKit.TextMate;
+using Nickelony.CodeKit.TextMate;
+using Nickelony.CodeKit.TextMate.Wpf;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;

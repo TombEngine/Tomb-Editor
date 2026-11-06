@@ -14,9 +14,9 @@ using TombIDE.Shared.Messaging.Scripting;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
-using Nickelony.KeyBindings;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Toolkit.KeyBindings;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Workbench;
@@ -28,7 +28,7 @@ internal sealed class WorkbenchComposition
 		IScriptingProjectContext projectContext,
 		IMessenger messenger,
 		IMessageService messageService,
-		IKeyBindingService<UICommand> keyBindingService,
+		IKeyBindingService keyBindingService,
 		IMenuService menuService,
 		IToolBarService toolBarService,
 		IStatusBarService statusBarService,
@@ -46,7 +46,7 @@ internal sealed class WorkbenchComposition
 		GameFlowLanguageServices gameFlowLanguageServices,
 		TRXLanguageServices trxLanguageServices,
 		StudioFileExplorerDocumentSyncService fileSyncService,
-		IWorkspaceViewCoordinator? documentManager = null)
+		IDocumentViewCoordinator? documentManager = null)
 	{
 		ArgumentNullException.ThrowIfNull(workspaceProfile);
 		ArgumentNullException.ThrowIfNull(projectContext);
@@ -101,14 +101,14 @@ internal sealed class WorkbenchComposition
 	public IScriptingProjectContext ProjectContext { get; }
 	public IMessenger Messenger { get; }
 	public IMessageService MessageService { get; }
-	public IKeyBindingService<UICommand> KeyBindingService { get; }
+	public IKeyBindingService KeyBindingService { get; }
 	public IMenuService MenuService { get; }
 	public IToolBarService ToolBarService { get; }
 	public IStatusBarService StatusBarService { get; }
 	public IPaneHostService PaneHostService { get; }
 	public IWin32DialogOwnerProvider DialogOwnerProvider { get; }
 	public IEditorDocumentController DocumentController { get; }
-	public IWorkspaceViewCoordinator? DocumentBridge { get; }
+	public IDocumentViewCoordinator? DocumentBridge { get; }
 	public IAvalonDockHost DockHost { get; }
 	public PaneCatalog PaneCatalog { get; }
 	public FindAndReplaceViewModel FindAndReplaceViewModel { get; }

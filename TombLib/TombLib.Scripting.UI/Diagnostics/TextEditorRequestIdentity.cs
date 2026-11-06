@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Editing;
 
 namespace TombLib.Scripting.UI.Diagnostics;
 

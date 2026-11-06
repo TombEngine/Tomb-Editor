@@ -3,7 +3,7 @@
 using System;
 using System.Runtime.ExceptionServices;
 using System.Threading;
-using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.CodeKit.Documents;
 
 namespace TombIDE.ScriptingStudio.TextEditing;
 
@@ -37,7 +37,7 @@ public readonly record struct EditorSessionOptions(
 public interface IEditorSession : IDisposable
 {
 	/// <summary>Gets the workspace document key of the leased view.</summary>
-	WorkspaceDocumentKey DocumentKey { get; }
+	DocumentKey DocumentKey { get; }
 
 	/// <summary>Gets the workspace document identifier of the leased view.</summary>
 	string DocumentId { get; }
@@ -121,7 +121,7 @@ public interface IEditorViewHost
 	/// <param name="options">The session options whose <see cref="EditorSessionOptions.Mode"/> governs the release.</param>
 	/// <returns>The attach outcome with a session when a view was produced.</returns>
 	EditorSessionOpenResult Open(
-		WorkspaceDocumentSnapshot snapshot,
+		DocumentSnapshot snapshot,
 		EditorSessionOptions options);
 }
 
@@ -137,7 +137,7 @@ public interface IEditorViewHost
 /// </remarks>
 public sealed class EditorSession : IEditorSession
 {
-	private readonly WorkspaceDocumentKey _documentKey;
+	private readonly DocumentKey _documentKey;
 	private readonly string _documentId;
 	private readonly bool _openedView;
 	private Action? _closeView;
@@ -154,7 +154,7 @@ public sealed class EditorSession : IEditorSession
 	/// <returns>A session that owns the opened view.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="snapshot"/>, <paramref name="closeView"/>, or <paramref name="activateEditor"/> is <see langword="null"/>.</exception>
 	public static EditorSession Open(
-		WorkspaceDocumentSnapshot snapshot,
+		DocumentSnapshot snapshot,
 		EditorSessionOptions options,
 		Action closeView,
 		Action activateEditor)
@@ -173,13 +173,13 @@ public sealed class EditorSession : IEditorSession
 	/// <returns>A session that leases the existing view.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="snapshot"/> or <paramref name="activateEditor"/> is <see langword="null"/>.</exception>
 	public static EditorSession Reuse(
-		WorkspaceDocumentSnapshot snapshot,
+		DocumentSnapshot snapshot,
 		EditorSessionOptions options,
 		Action activateEditor)
 		=> new(snapshot, options, openedView: false, closeView: null, activateEditor);
 
 	private EditorSession(
-		WorkspaceDocumentSnapshot snapshot,
+		DocumentSnapshot snapshot,
 		EditorSessionOptions options,
 		bool openedView,
 		Action? closeView,
@@ -202,7 +202,7 @@ public sealed class EditorSession : IEditorSession
 	}
 
 	/// <inheritdoc />
-	public WorkspaceDocumentKey DocumentKey => _documentKey;
+	public DocumentKey DocumentKey => _documentKey;
 
 	/// <inheritdoc />
 	public string DocumentId => _documentId;

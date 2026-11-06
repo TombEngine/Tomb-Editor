@@ -1,6 +1,6 @@
 #nullable enable
 
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using System;
 using System.Collections.Generic;
 using System.Linq;

@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using Nickelony.IDEKit.AvalonEdit.Navigation;
+using Nickelony.CodeKit.Editor.Wpf.Navigation;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Rendering;
 

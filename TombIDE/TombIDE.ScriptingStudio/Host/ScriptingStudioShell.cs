@@ -6,8 +6,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using TombIDE.ScriptingStudio.Shell;
 using TombIDE.Shared.Messaging;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 
 namespace TombIDE.ScriptingStudio.Host;
 
@@ -16,7 +16,7 @@ internal sealed class ScriptingStudioShell : IScriptingStudioShell
 	private readonly AsyncServiceScope _shellScope;
 	private readonly RootShellHost _host;
 	private readonly RootShellViewModel _viewModel;
-	private readonly IWorkspaceViewCoordinator _documentManager;
+	private readonly IDocumentViewCoordinator _documentManager;
 	private readonly IUiDispatcherService _uiDispatcher;
 	private readonly object _stateLock = new();
 	private Task? _stopTask;
@@ -24,7 +24,7 @@ internal sealed class ScriptingStudioShell : IScriptingStudioShell
 	public ScriptingStudioShell(
 		AsyncServiceScope shellScope,
 		RootShellViewModel viewModel,
-		IWorkspaceViewCoordinator documentManager,
+		IDocumentViewCoordinator documentManager,
 		IUiDispatcherService uiDispatcher)
 	{
 		ArgumentNullException.ThrowIfNull(viewModel);

@@ -1,6 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.GameFlowScript.Resources;
 using TombLib.Scripting.GameFlowScript.Types;
 

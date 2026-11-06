@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System.Windows.Media;
 using TombLib.Scripting.Lua.Completion;
 using TombLib.Scripting.Lua.Resources;

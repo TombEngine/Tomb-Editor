@@ -1,8 +1,8 @@
 #nullable enable
 
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;

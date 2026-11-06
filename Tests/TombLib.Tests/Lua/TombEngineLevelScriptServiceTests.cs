@@ -1,6 +1,6 @@
 using System;
 using TombLib.Scripting.Lua.Documents;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Text;
 
 namespace TombLib.Tests;
 

@@ -1,8 +1,8 @@
 #nullable enable
 
-using Nickelony.IDEKit.AvalonEdit.Navigation;
-using Nickelony.IDEKit.AvalonEdit.Text;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Wpf.Text;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Threading;

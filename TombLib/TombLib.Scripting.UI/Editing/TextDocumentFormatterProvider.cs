@@ -1,7 +1,7 @@
-using Nickelony.IDEKit.Core.Formatting;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Editing;
-using Nickelony.IDEKit.LanguageFeatures.Formatting;
+using Nickelony.CodeKit.Editor.Formatting;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.LanguageFeatures.Formatting;
+using Nickelony.CodeKit.Text;
 using System;
 using System.Threading;
 using System.Threading.Tasks;

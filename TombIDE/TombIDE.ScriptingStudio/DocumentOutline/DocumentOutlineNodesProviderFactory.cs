@@ -1,6 +1,6 @@
 #nullable enable
 
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.ContentNodes;
 using TombLib.Scripting.GameFlowScript;

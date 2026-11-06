@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using Nickelony.LanguageServer.Lua;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.Lsp.Lua;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,11 +41,12 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
                 controller => controller.DocumentRenamed += null,
                 new DocumentRenamedEventArgs(editor.FilePath, @"C:\Scripts\renamed.lua"));
 
-            provider.Verify(item => item.OpenDocument(editor.FilePath, editor.Text), Times.Once);
+            provider.Verify(item => item.OpenDocument(editor.FilePath, editor.Text, null), Times.Once);
             provider.Verify(item => item.RenameDocument(
                 editor.FilePath,
                 @"C:\Scripts\renamed.lua",
-                editor.Text), Times.Once);
+                editor.Text,
+                null), Times.Once);
 
             coordinator.Dispose();
             editor.Dispose();
@@ -75,11 +76,12 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
                 controller => controller.DocumentRenamed += null,
                 new DocumentRenamedEventArgs(editor.FilePath, @"C:\Scripts\renamed.lua"));
 
-            provider.Verify(item => item.OpenDocument(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            provider.Verify(item => item.OpenDocument(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<long?>()), Times.Never);
             provider.Verify(item => item.RenameDocument(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
-                It.IsAny<string>()), Times.Never);
+                It.IsAny<string>(),
+                It.IsAny<long?>()), Times.Never);
 
             coordinator.Dispose();
             editor.Dispose();
@@ -110,11 +112,12 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
                 controller => controller.DocumentRenamed += null,
                 new DocumentRenamedEventArgs(editor.FilePath, @"C:\Scripts\renamed.lua"));
 
-            provider.Verify(item => item.OpenDocument(editor.FilePath, editor.Text), Times.Once);
+            provider.Verify(item => item.OpenDocument(editor.FilePath, editor.Text, null), Times.Once);
             provider.Verify(item => item.RenameDocument(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
-                It.IsAny<string>()), Times.Once);
+                It.IsAny<string>(),
+                It.IsAny<long?>()), Times.Once);
 
             coordinator.Dispose();
             editor.Dispose();
@@ -178,7 +181,7 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
             openEditors.Add(reopenedEditor);
             documentController.Raise(controller => controller.FileOpened += null, reopenedEditor, EventArgs.Empty);
 
-            provider.Verify(item => item.OpenDocument(firstEditor.FilePath, firstEditor.Text), Times.Exactly(2));
+            provider.Verify(item => item.OpenDocument(firstEditor.FilePath, firstEditor.Text, null), Times.Exactly(2));
             provider.Verify(item => item.CloseDocument(firstEditor.FilePath), Times.Once);
 
             coordinator.Dispose();
@@ -218,8 +221,8 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
             documentController.Raise(controller => controller.FileOpened += null, firstEditor, EventArgs.Empty);
             documentController.Raise(controller => controller.FileOpened += null, secondEditor, EventArgs.Empty);
 
-            provider.Verify(item => item.OpenDocument(firstEditor.FilePath, firstEditor.Text), Times.Once);
-            provider.Verify(item => item.OpenDocument(secondEditor.FilePath, secondEditor.Text), Times.Once);
+            provider.Verify(item => item.OpenDocument(firstEditor.FilePath, firstEditor.Text, null), Times.Once);
+            provider.Verify(item => item.OpenDocument(secondEditor.FilePath, secondEditor.Text, null), Times.Once);
 
             documentController.Raise(controller => controller.EditorClosed += null, new EditorControlEventArgs(firstEditor));
             documentController.Raise(controller => controller.EditorClosed += null, new EditorControlEventArgs(secondEditor));

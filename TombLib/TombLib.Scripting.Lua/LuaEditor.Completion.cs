@@ -1,15 +1,11 @@
 using ICSharpCode.AvalonEdit.CodeCompletion;
-using Nickelony.IDEKit.Core.Indentation;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Commit;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Lua.Completion;
-using TombLib.Scripting.Lua.Editing;
 using TombLib.Scripting.Lua.Resources;
 using TombLib.Scripting.UI.Completion;
 
@@ -73,7 +69,7 @@ public sealed partial class LuaEditor
 	private void RebaseOpenCompletionItems()
 		=> RebaseOpenCompletionItems(_editorDocumentVersion, SessionGeneration);
 
-	private static bool IsCompletionItemCurrent(int? requestDocumentVersion,
+	private static bool IsCompletionItemCurrent(long? requestDocumentVersion,
 		int currentDocumentVersion,
 		int? requestGeneration,
 		int currentGeneration,
@@ -104,24 +100,7 @@ public sealed partial class LuaEditor
 		return new CompletionData(
 			item,
 			completionItem => LuaCompletionIconFactory.GetIcon(completionItem.Kind, brushSet),
-			CanApplyCompletionItem,
-			NormalizeCompletionInsertion);
-	}
-
-	private CompletionInsertion NormalizeCompletionInsertion(ITextSnapshot snapshot, int replacementOffset, CompletionInsertion insertion)
-	{
-		ITextLine line = snapshot.GetLineByOffset(Math.Clamp(replacementOffset, 0, snapshot.TextLength));
-		string currentLineIndentation = LuaIndentationText.GetLeadingWhitespace(snapshot.GetText(line.Offset, line.Length));
-
-		CompletionInsertionResult normalizedInsertion = LuaIndentationStrategy.Instance.NormalizeCompletionInsertion(new CompletionInsertionContext(
-			insertion.Text,
-			insertion.CaretOffset,
-			currentLineIndentation,
-			IndentationOperations.CreateIndentationUnit(
-				Options.ConvertTabsToSpaces,
-				Options.IndentationSize)));
-
-		return new CompletionInsertion(normalizedInsertion.Text, normalizedInsertion.CaretOffset);
+			CanApplyCompletionItem);
 	}
 
 	/// <summary>

@@ -1,13 +1,11 @@
-using Nickelony.IDEKit.Core.Indentation;
+using Nickelony.CodeKit.Editor.Indentation;
 using System;
-using System.Collections.Generic;
-using System.Text;
 using TombLib.Scripting.Lua.Parsing;
 
 namespace TombLib.Scripting.Lua.Editing;
 
 /// <summary>
-/// Computes Lua-specific newline indentation and multiline completion normalization.
+/// Computes Lua-specific newline indentation.
 /// </summary>
 internal sealed class LuaIndentationStrategy : IIndentationPolicy
 {
@@ -63,77 +61,6 @@ internal sealed class LuaIndentationStrategy : IIndentationPolicy
 			splitText,
 			newLineText.Length + nextLineIndentation.Length,
 			LuaIndentationText.GetLeadingWhitespaceLength(context.LineTextAfterCaret));
-	}
-
-	/// <summary>
-	/// Normalizes multiline completion insertion relative to the current line indentation.
-	/// </summary>
-	/// <param name="context">The completion-insertion inputs.</param>
-	/// <returns>The normalized insertion text and caret offset.</returns>
-	public CompletionInsertionResult NormalizeCompletionInsertion(in CompletionInsertionContext context)
-	{
-		if (string.IsNullOrEmpty(context.Text) || !LuaIndentationText.ContainsLineBreak(context.Text))
-			return new CompletionInsertionResult(context.Text, context.CaretOffset);
-
-		IReadOnlyList<LuaIndentationTextLine> lines = LuaIndentationText.SplitLines(context.Text);
-		var builder = new StringBuilder(context.Text.Length + Math.Max(0, lines.Count - 1) * context.CurrentLineIndentation.Length);
-		int? normalizedCaretOffset = null;
-		int relativeIndentLevel = 0;
-
-		for (int i = 0; i < lines.Count; i++)
-		{
-			LuaIndentationTextLine line = lines[i];
-			int originalLeadingWhitespaceLength = LuaIndentationText.GetLeadingWhitespaceLength(line.Content);
-			string trimmedContent = line.Content[originalLeadingWhitespaceLength..];
-			int currentIndentLevel = i == 0
-				? 0
-				: Math.Max(0, relativeIndentLevel - GetDedentLevel(trimmedContent));
-			string normalizedIndentation = i == 0
-				? string.Empty
-				: IndentationOperations.BuildIndentation(context.CurrentLineIndentation, context.IndentationUnit, currentIndentLevel);
-			string normalizedLineContent = trimmedContent.Length == 0
-				? normalizedIndentation
-				: normalizedIndentation + trimmedContent;
-
-			if (context.CaretOffset.HasValue
-				&& context.CaretOffset.Value >= line.StartOffset
-				&& context.CaretOffset.Value <= line.StartOffset + line.Content.Length)
-			{
-				int caretColumn = context.CaretOffset.Value - line.StartOffset;
-				int normalizedLeadingWhitespaceLength = normalizedLineContent.Length - trimmedContent.Length;
-				int contentColumn = Math.Max(0, caretColumn - originalLeadingWhitespaceLength);
-				normalizedCaretOffset = builder.Length + normalizedLeadingWhitespaceLength + contentColumn;
-			}
-
-			builder.Append(normalizedLineContent);
-			builder.Append(line.Terminator);
-			relativeIndentLevel = currentIndentLevel + GetIndentIncrease(trimmedContent);
-		}
-
-		if (context.CaretOffset == context.Text.Length)
-			normalizedCaretOffset = builder.Length;
-
-		return new CompletionInsertionResult(builder.ToString(), normalizedCaretOffset ?? context.CaretOffset);
-	}
-
-	private static int GetDedentLevel(string lineText)
-	{
-		string codeText = LuaLineParser.ExtractCodeText(lineText).TrimStart();
-
-		if (string.IsNullOrEmpty(codeText))
-			return 0;
-
-		return StartsWithDedentToken(codeText) ? 1 : 0;
-	}
-
-	private static int GetIndentIncrease(string lineText)
-	{
-		string codeText = LuaLineParser.ExtractCodeText(lineText).Trim();
-
-		if (string.IsNullOrEmpty(codeText))
-			return 0;
-
-		return ShouldIncreaseIndentAfterCode(codeText) ? 1 : 0;
 	}
 
 	private static bool ShouldIncreaseIndentAfterLine(string lineText)

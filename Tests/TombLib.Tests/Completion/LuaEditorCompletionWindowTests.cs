@@ -1,18 +1,17 @@
-using ICSharpCode.AvalonEdit.CodeCompletion;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.CodeActions;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
-using Nickelony.IDEKit.LanguageFeatures.Editing;
-using Nickelony.IDEKit.LanguageFeatures.Formatting;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
-using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
-using Nickelony.LanguageServer.Provider.Abstractions;
-using System.Reflection;
+using Nickelony.CodeKit.LanguageFeatures.CodeActions;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.LanguageFeatures.Formatting;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
+using Nickelony.CodeKit.Text;
+using Nickelony.Lsp.Provider.Abstractions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -44,7 +43,7 @@ public class LuaEditorCompletionWindowTests
 				RequestCompletionAt(editor, 3).GetAwaiter().GetResult();
 				PumpDispatcher(editor.Dispatcher, DispatcherPriority.ContextIdle);
 
-				CompletionWindow? completionWindow = editor.ActiveCompletionWindow;
+				CompletionPopup? completionWindow = editor.ActiveCompletionWindow;
 
 				Assert.IsNotNull(completionWindow);
 				Assert.AreEqual(1, completionWindow.CompletionList.CompletionData.Count);
@@ -114,9 +113,9 @@ public class LuaEditorCompletionWindowTests
 				RequestCompletionAt(editor, 3).GetAwaiter().GetResult();
 				PumpDispatcher(editor.Dispatcher, DispatcherPriority.ContextIdle);
 
-				CompletionWindow? firstWindow = editor.ActiveCompletionWindow;
+				CompletionPopup? firstWindow = editor.ActiveCompletionWindow;
 				Assert.IsNotNull(firstWindow);
-				ToolTip firstToolTip = GetCompletionToolTip(firstWindow);
+				ToolTip firstToolTip = firstWindow.Tooltip;
 				var staleToolTipContent = new TextBlock { Text = "old tooltip" };
 				firstToolTip.Content = staleToolTipContent;
 				firstToolTip.IsOpen = true;
@@ -127,7 +126,7 @@ public class LuaEditorCompletionWindowTests
 				RequestCompletionAt(editor, 3).GetAwaiter().GetResult();
 				PumpDispatcher(editor.Dispatcher, DispatcherPriority.ContextIdle);
 
-				CompletionWindow? refreshedWindow = editor.ActiveCompletionWindow;
+				CompletionPopup? refreshedWindow = editor.ActiveCompletionWindow;
 				Assert.IsNotNull(refreshedWindow);
 				var refreshedItem = (CompletionData)refreshedWindow.CompletionList.CompletionData[0];
 
@@ -198,15 +197,6 @@ public class LuaEditorCompletionWindowTests
 	private static void CloseCompletionWindow(LuaEditor editor)
 		=> InvokeInstanceMethod(editor, "CloseCompletionWindow", Type.EmptyTypes);
 
-	private static ToolTip GetCompletionToolTip(CompletionWindow completionWindow)
-	{
-		FieldInfo field = typeof(CompletionWindow).GetField("toolTip", BindingFlags.Instance | BindingFlags.NonPublic)
-			?? throw new InvalidOperationException("CompletionWindow private field 'toolTip' was not found.");
-
-		return (ToolTip)(field.GetValue(completionWindow)
-			?? throw new InvalidOperationException("CompletionWindow private field 'toolTip' returned null."));
-	}
-
 	private readonly record struct CompletionRequest(string FilePath, string Content, TextPosition Position, string? TriggerCharacter);
 
 	private sealed class FakeLuaCompletionProvider : FakeLanguageServerFeatureProvider
@@ -219,7 +209,7 @@ public class LuaEditorCompletionWindowTests
 			=> _completionResponses.Enqueue(items);
 
 		public override Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(
-			Nickelony.IDEKit.LanguageFeatures.Completion.CompletionRequest request,
+			Nickelony.CodeKit.LanguageFeatures.Completion.CompletionRequest request,
 			CancellationToken cancellationToken = default)
 		{
 			CompletionRequests.Add(new CompletionRequest(

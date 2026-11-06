@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Text.Diagnostics;
 using System.Windows.Media;
 using TombLib.Scripting.UI.Resources;
 

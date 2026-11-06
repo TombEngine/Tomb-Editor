@@ -8,9 +8,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using TombIDE.ScriptingStudio.Controls;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.FindReplace;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Text.Editing;
+using Nickelony.CodeKit.Editor.FindReplace;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.UI.Bases;
 
 namespace TombIDE.ScriptingStudio.FindAndReplace;

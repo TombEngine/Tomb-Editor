@@ -1,7 +1,7 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging.Messages;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using System.Collections.Generic;
 
 namespace TombIDE.ScriptingStudio.Messaging;

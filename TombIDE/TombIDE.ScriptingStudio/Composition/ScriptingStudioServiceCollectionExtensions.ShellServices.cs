@@ -3,10 +3,10 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using MvvmDialogs;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
-using Nickelony.KeyBindings;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.KeyBindings;
 using System;
 using TombIDE.ScriptingStudio.ClassicScript;
 using TombIDE.ScriptingStudio.Controls;
@@ -61,7 +61,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 		services.AddScoped<ITextEditorHost>(sp =>
 		{
 			var documentController = sp.GetRequiredService<IEditorDocumentController>();
-			var documentManager = sp.GetRequiredService<IWorkspaceViewCoordinator>();
+			var documentManager = sp.GetRequiredService<IDocumentViewCoordinator>();
 			return new DocumentControllerTextEditorHost(documentController, documentManager);
 		});
 
@@ -88,18 +88,18 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 		});
 
 		// Shortcut binding service (shell-scoped, merges catalog defaults with persisted overrides).
-		services.AddScoped<IKeyBindingService<UICommand>>(sp =>
+		services.AddScoped<IKeyBindingService>(sp =>
 		{
-			var catalog = sp.GetRequiredService<CommandCatalog<UICommand>>();
+			var catalog = sp.GetRequiredService<KeyBindingCatalog>();
 			var settingsStore = sp.GetRequiredService<IScriptingStudioShellSettingsStore>();
 			var profile = sp.GetRequiredService<ScriptingWorkspaceProfile>();
 
-			return new KeyBindingService<UICommand>(
+			return new KeyBindingService(
 				catalog,
 				new ShellOverridesStore(settingsStore, profile),
 				new KeyBindingServiceOptions
 				{
-					DisplayTextFormatter = new DesktopKeyDisplayTextFormatter(KeyBindingPlatformProfile.Windows)
+					DisplayTextFormatter = new DesktopKeyDisplayTextFormatter(KeyDisplayProfile.Windows)
 				});
 		});
 
@@ -107,13 +107,13 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 		services.AddScoped<IMenuService>(sp =>
 		{
 			var profile = sp.GetRequiredService<ScriptingWorkspaceProfile>();
-			var keyBindingService = sp.GetRequiredService<IKeyBindingService<UICommand>>();
+			var keyBindingService = sp.GetRequiredService<IKeyBindingService>();
 			return new MenuService(profile, keyBindingService);
 		});
 		services.AddScoped<IToolBarService>(sp =>
 		{
 			var profile = sp.GetRequiredService<ScriptingWorkspaceProfile>();
-			var keyBindingService = sp.GetRequiredService<IKeyBindingService<UICommand>>();
+			var keyBindingService = sp.GetRequiredService<IKeyBindingService>();
 			return new ToolBarService(profile, keyBindingService);
 		});
 		services.AddScoped<IStatusBarService>(sp =>
@@ -151,7 +151,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			var messageService = sp.GetRequiredService<IMessageService>();
 			var localizationService = sp.GetRequiredService<ILocalizationService>();
 			var dialogOwnerProvider = sp.GetRequiredService<IWin32DialogOwnerProvider>();
-			var documentManager = sp.GetRequiredService<IWorkspaceViewCoordinator>();
+			var documentManager = sp.GetRequiredService<IDocumentViewCoordinator>();
 			return new FileExplorerViewModel(dialogService, messageService, localizationService, dialogOwnerProvider, documentManager);
 		});
 
@@ -244,14 +244,14 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			var projectContext = sp.GetRequiredService<IScriptingProjectContext>();
 			var messenger = sp.GetRequiredService<IMessenger>();
 			var messageService = sp.GetRequiredService<IMessageService>();
-			var keyBindingService = sp.GetRequiredService<IKeyBindingService<UICommand>>();
+			var keyBindingService = sp.GetRequiredService<IKeyBindingService>();
 			var menuService = sp.GetRequiredService<IMenuService>();
 			var toolBarService = sp.GetRequiredService<IToolBarService>();
 			var statusBarService = sp.GetRequiredService<IStatusBarService>();
 			var paneHostService = sp.GetRequiredService<IPaneHostService>();
 			var dialogOwnerProvider = sp.GetRequiredService<IWin32DialogOwnerProvider>();
 			var documentController = sp.GetRequiredService<IEditorDocumentController>();
-			var documentManager = sp.GetRequiredService<IWorkspaceViewCoordinator>();
+			var documentManager = sp.GetRequiredService<IDocumentViewCoordinator>();
 			var dockHost = sp.GetRequiredService<IAvalonDockHost>();
 			var paneCatalog = sp.GetRequiredService<PaneCatalog>();
 			var findAndReplaceViewModel = sp.GetRequiredService<FindAndReplaceViewModel>();

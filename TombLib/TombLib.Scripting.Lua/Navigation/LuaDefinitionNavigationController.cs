@@ -1,6 +1,6 @@
-using Nickelony.IDEKit.AvalonEdit.Navigation;
-using Nickelony.IDEKit.Core.Requests;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.Toolkit.AsyncCoordination.Requests;
 using System;
 using System.Threading;
 using System.Threading.Tasks;

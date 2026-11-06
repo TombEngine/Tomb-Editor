@@ -1,7 +1,7 @@
-using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.Core.Scanning;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Editor.Comments;
+using Nickelony.CodeKit.Editor.Scanning;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.Lsp.Provider.Abstractions;
 using NLog;
 using System;
 using System.Threading;

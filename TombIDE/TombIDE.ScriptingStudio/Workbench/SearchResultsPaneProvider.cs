@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Nickelony.IDEKit.AvalonEdit.Navigation;
-using Nickelony.IDEKit.Core.Navigation;
+using Nickelony.CodeKit.Editor.Navigation;
+using Nickelony.CodeKit.Editor.Wpf.Navigation;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Shell;

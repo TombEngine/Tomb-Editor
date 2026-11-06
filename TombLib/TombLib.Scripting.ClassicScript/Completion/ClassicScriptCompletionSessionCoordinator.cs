@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
+using Nickelony.CodeKit.Text;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -293,7 +293,7 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 			return CompletionSessionDirective.None;
 
 		string word = document.GetText(wordStartOffset, caretOffset - wordStartOffset);
-		var wordInfo = new CompletionWordSpan(word, new Nickelony.IDEKit.Core.Text.TextRange(wordStartOffset, caretOffset - wordStartOffset));
+		var wordInfo = new CompletionWordSpan(word, new Nickelony.CodeKit.Text.TextRange(wordStartOffset, caretOffset - wordStartOffset));
 
 		string documentId = GetDocumentId(filePath);
 
@@ -316,7 +316,7 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 		// The empty-line replacement range starts at the line start; an empty filter word keeps the
 		// full command and section catalog offered by the provider.
 		int lineStartOffset = source.GetLineByOffset(caretOffset).Offset;
-		var wordInfo = new CompletionWordSpan(string.Empty, new Nickelony.IDEKit.Core.Text.TextRange(lineStartOffset, caretOffset - lineStartOffset));
+		var wordInfo = new CompletionWordSpan(string.Empty, new Nickelony.CodeKit.Text.TextRange(lineStartOffset, caretOffset - lineStartOffset));
 
 		return await _kernel.GetDirectiveForWordSpanAsync(GetDocumentId(filePath), _completionProvider, source, caretOffset, wordInfo, ClassicScriptCompletionTriggers.EmptyLine).ConfigureAwait(false);
 	}
@@ -348,7 +348,7 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 		// The provider returns the fully context-filtered candidate set (ENABLED/DISABLED or
 		// prefix-matched mnemonics), so the kernel is told not to filter by word; the replacement
 		// range is still supplied here so the kernel owns the open/no-op decision with it.
-		var wordInfo = new CompletionWordSpan(string.Empty, new Nickelony.IDEKit.Core.Text.TextRange(startOffset.Value, caretOffset - startOffset.Value));
+		var wordInfo = new CompletionWordSpan(string.Empty, new Nickelony.CodeKit.Text.TextRange(startOffset.Value, caretOffset - startOffset.Value));
 
 		try
 		{
@@ -380,7 +380,7 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 		if (items.Count == 0 || !startOffset.HasValue || !endOffset.HasValue)
 			return CompletionSessionDirective.None;
 
-		return CompletionSessionDirective.Open(items, Nickelony.IDEKit.Core.Text.TextRange.FromBounds(startOffset.Value, endOffset.Value));
+		return CompletionSessionDirective.Open(items, Nickelony.CodeKit.Text.TextRange.FromBounds(startOffset.Value, endOffset.Value));
 	}
 
 	private static bool HasItems(CompletionSessionDirective decision)

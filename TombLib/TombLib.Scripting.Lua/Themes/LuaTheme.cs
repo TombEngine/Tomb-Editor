@@ -1,5 +1,5 @@
-using Nickelony.IDEKit.AvalonEdit.TextMate;
-using Nickelony.IDEKit.TextMate;
+using Nickelony.CodeKit.TextMate;
+using Nickelony.CodeKit.TextMate.Wpf;
 using TombLib.Scripting.Lua.Resources;
 using TombLib.Scripting.UI.Bases;
 

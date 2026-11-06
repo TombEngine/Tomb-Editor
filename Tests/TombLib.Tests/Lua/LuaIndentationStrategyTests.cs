@@ -1,6 +1,6 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.Core.Indentation;
+using Nickelony.CodeKit.Editor.Indentation;
 using TombLib.Scripting.Lua.Editing;
 
 namespace TombLib.Tests;
@@ -38,19 +38,6 @@ public class LuaIndentationStrategyTests
 		strategy.IndentLine(document, document.GetLineByNumber(2));
 
 		Assert.AreEqual("if value then\r\nend", document.Text);
-	}
-
-	[TestMethod]
-	public void NormalizeCompletionInsertion_DedentsEndLineAndPreservesCaretAndCrLf()
-	{
-		CompletionInsertionResult result = LuaIndentationStrategy.Instance.NormalizeCompletionInsertion(new CompletionInsertionContext(
-			"if condition then\r\n\t\r\nend",
-			"if condition then\r\n\t".Length,
-			"    ",
-			"    "));
-
-		Assert.AreEqual("if condition then\r\n        \r\n    end", result.Text);
-		Assert.AreEqual("if condition then\r\n        ".Length, result.CaretOffset);
 	}
 
 	[TestMethod]

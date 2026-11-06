@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.ClassicScript.Types;
 
 namespace TombLib.Scripting.ClassicScript.Services;

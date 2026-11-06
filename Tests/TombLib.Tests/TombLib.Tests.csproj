@@ -19,10 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.IDEKit.Core" Version="$(NickelonyIDEKitCoreVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.LanguageFeatures" Version="$(NickelonyIDEKitLanguageFeaturesVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.LanguageFeatures.Controllers" Version="$(NickelonyIDEKitLanguageFeaturesControllersVersion)" />
-    <PackageReference Include="Nickelony.IDEKit.Processes" Version="$(NickelonyIDEKitProcessesVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyCodeKitEditorVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyCodeKitLanguageFeaturesVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyCodeKitLanguageFeaturesControllersVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyToolkitSubprocessVersion)" />
     <ProjectReference Include="..\..\TombIDE\TombIDE.Shared\TombIDE.Shared.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
@@ -35,9 +35,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.LanguageServer.Provider.Abstractions" Version="$(NickelonyLanguageServerVersion)" />
-    <PackageReference Include="Nickelony.LanguageServer.Client" Version="$(NickelonyLanguageServerVersion)" />
-    <PackageReference Include="Nickelony.LanguageServer.Lua" Version="$(NickelonyLanguageServerVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyLspVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Client" Version="$(NickelonyLspVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyLspVersion)" />
   </ItemGroup>
 
   <ItemGroup>

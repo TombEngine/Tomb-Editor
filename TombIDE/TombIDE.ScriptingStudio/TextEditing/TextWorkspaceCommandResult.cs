@@ -1,7 +1,7 @@
 #nullable enable
 
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Workspace.Replacement;
+using Nickelony.CodeKit.Documents.Replacement;
+using Nickelony.CodeKit.Text.Editing;
 
 namespace TombIDE.ScriptingStudio.TextEditing;
 
@@ -18,7 +18,7 @@ internal readonly record struct TextWorkspaceCommandResult(
 	TextWorkspaceCommandStatus Status,
 	DocumentReplacementResult? ApplicationResult)
 {
-	public DocumentReplacementChangeSet? ChangeSet => ApplicationResult?.ChangeSet;
+	public DocumentReplacementChanges? ChangeSet => ApplicationResult?.Changes;
 
 	public static TextWorkspaceCommandResult NoChanges { get; } = new(TextWorkspaceCommandStatus.NoChanges, null);
 

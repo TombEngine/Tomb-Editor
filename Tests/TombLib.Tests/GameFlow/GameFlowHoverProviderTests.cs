@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
 using System;
 using System.Linq;
 using TombLib.Scripting.GameFlowScript;

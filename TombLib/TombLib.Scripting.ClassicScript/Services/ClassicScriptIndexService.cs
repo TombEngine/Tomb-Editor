@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.UI.Extensions;
 

@@ -3,7 +3,7 @@
 Purpose: Lua language provider for Tomb Engine scripts.
 
 Unlike the other language packages, Lua is driven by an external language server
-(`Nickelony.LanguageServer.Lua`) rather than local catalogs. The editor (`LuaEditor`) and
+(`Nickelony.Lsp.Lua`) rather than local catalogs. The editor (`LuaEditor`) and
 its configuration (`LuaEditorConfiguration`) compose directly instead of through a
 language-services aggregate. Hover, signature help, and definition navigation controllers
 are private to the editor.

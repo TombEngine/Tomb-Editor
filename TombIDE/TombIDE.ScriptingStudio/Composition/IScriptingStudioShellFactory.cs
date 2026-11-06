@@ -8,8 +8,8 @@ using TombIDE.ScriptingStudio.Shell;
 using TombIDE.Shared;
 using TombIDE.Shared.Messaging;
 using TombIDE.Shared.Messaging.Scripting;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -53,8 +53,8 @@ internal sealed class ScriptingStudioShellFactory : IScriptingStudioShellFactory
 
 			RootShellViewModel viewModel =
 				shellScope.ServiceProvider.GetRequiredService<RootShellViewModel>();
-			IWorkspaceViewCoordinator documentManager =
-				shellScope.ServiceProvider.GetRequiredService<IWorkspaceViewCoordinator>();
+			IDocumentViewCoordinator documentManager =
+				shellScope.ServiceProvider.GetRequiredService<IDocumentViewCoordinator>();
 			IUiDispatcherService uiDispatcher =
 				shellScope.ServiceProvider.GetRequiredService<IUiDispatcherService>();
 

@@ -2,15 +2,15 @@
 
 using System;
 using System.Text.RegularExpressions;
-using Nickelony.IDEKit.Core.FindReplace;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Editor.FindReplace;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.UI.Bases;
 
 namespace TombIDE.ScriptingStudio.FindAndReplace;
 
 /// <summary>
 /// Builds find-and-replace result sources from an editor document. The text-level search and
-/// replace primitives live in <see cref="Nickelony.IDEKit.Core.FindReplace.FindReplaceOperations"/>.
+/// replace primitives live in <see cref="Nickelony.CodeKit.Editor.FindReplace.FindReplaceOperations"/>.
 /// </summary>
 public sealed class FindReplaceService
 {

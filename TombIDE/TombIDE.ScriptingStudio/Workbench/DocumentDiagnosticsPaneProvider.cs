@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using Nickelony.IDEKit.AvalonEdit.Navigation;
-using Nickelony.IDEKit.Core.Navigation;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Navigation;
+using Nickelony.CodeKit.Text;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Diagnostics;
 using TombIDE.ScriptingStudio.Shell;

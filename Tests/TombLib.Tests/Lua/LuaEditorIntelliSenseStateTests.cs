@@ -1,19 +1,19 @@
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.CodeActions;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.SignatureHelp;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
-using Nickelony.IDEKit.LanguageFeatures.Editing;
-using Nickelony.IDEKit.LanguageFeatures.Formatting;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
-using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
-using Nickelony.LanguageServer.Client.Protocol;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.LanguageFeatures.CodeActions;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.LanguageFeatures.Formatting;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.Text;
+using Nickelony.Lsp.Protocol;
+using Nickelony.Lsp.Provider.Abstractions;
 using System.Reflection;
 using System.Windows;
 using static TombLib.Tests.WPFTestHelper;
@@ -236,8 +236,8 @@ public class LuaEditorIntelliSenseStateTests
 	{
 		bool isCurrent = InvokePrivateStaticBooleanMethod(
 			"IsCompletionItemCurrent",
-			[typeof(int?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
-			8,
+			[typeof(long?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
+			8L,
 			8,
 			2,
 			2,
@@ -252,7 +252,7 @@ public class LuaEditorIntelliSenseStateTests
 	{
 		Assert.IsTrue(InvokePrivateStaticBooleanMethod(
 			"IsCompletionItemCurrent",
-			[typeof(int?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
+			[typeof(long?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
 			null,
 			8,
 			null,
@@ -262,8 +262,8 @@ public class LuaEditorIntelliSenseStateTests
 
 		Assert.IsFalse(InvokePrivateStaticBooleanMethod(
 			"IsCompletionItemCurrent",
-			[typeof(int?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
-			8,
+			[typeof(long?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
+			8L,
 			9,
 			2,
 			2,
@@ -272,8 +272,8 @@ public class LuaEditorIntelliSenseStateTests
 
 		Assert.IsFalse(InvokePrivateStaticBooleanMethod(
 			"IsCompletionItemCurrent",
-			[typeof(int?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
-			8,
+			[typeof(long?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
+			8L,
 			8,
 			null,
 			2,
@@ -282,8 +282,8 @@ public class LuaEditorIntelliSenseStateTests
 
 		Assert.IsFalse(InvokePrivateStaticBooleanMethod(
 			"IsCompletionItemCurrent",
-			[typeof(int?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
-			8,
+			[typeof(long?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
+			8L,
 			8,
 			2,
 			2,
@@ -292,8 +292,8 @@ public class LuaEditorIntelliSenseStateTests
 
 		Assert.IsFalse(InvokePrivateStaticBooleanMethod(
 			"IsCompletionItemCurrent",
-			[typeof(int?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
-			8,
+			[typeof(long?), typeof(int), typeof(int?), typeof(int), typeof(bool), typeof(bool)],
+			8L,
 			8,
 			2,
 			2,

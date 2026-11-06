@@ -1,9 +1,9 @@
 using System;
 using System.Text.RegularExpressions;
-using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.Core.Identifiers;
-using Nickelony.IDEKit.Core.Scanning;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Editor.Comments;
+using Nickelony.CodeKit.Editor.Scanning;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Identifiers;
 using TombLib.Scripting.ClassicScript.Types;
 
 namespace TombLib.Scripting.ClassicScript.Services;

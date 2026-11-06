@@ -1,7 +1,7 @@
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Hover;
 	using System.Threading;
 	using System.Threading.Tasks;
 

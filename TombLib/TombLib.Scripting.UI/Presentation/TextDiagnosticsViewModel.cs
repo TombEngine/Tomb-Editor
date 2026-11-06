@@ -1,8 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Text;
-using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Editor.Wpf.Text;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;

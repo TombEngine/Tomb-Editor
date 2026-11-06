@@ -1,8 +1,8 @@
-using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.Core.Scanning;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Editor.Comments;
+using Nickelony.CodeKit.Editor.Scanning;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Linq;

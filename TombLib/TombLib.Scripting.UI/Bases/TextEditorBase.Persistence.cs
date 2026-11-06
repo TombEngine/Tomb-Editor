@@ -1,5 +1,5 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Bookmarks;
+using Nickelony.CodeKit.Editor.Wpf.Bookmarks;
 using System;
 using System.Threading;
 using TombLib.Scripting.UI.Editors;

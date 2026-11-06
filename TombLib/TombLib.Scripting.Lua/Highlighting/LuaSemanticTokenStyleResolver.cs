@@ -1,6 +1,6 @@
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.SemanticTokens;
-using Nickelony.IDEKit.AvalonEdit.Rendering;
-using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.Editor.Wpf.Rendering;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
 using System;
 using System.Windows;
 using System.Windows.Media;

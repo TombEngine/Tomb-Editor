@@ -1,5 +1,7 @@
 #nullable enable
 
+using Nickelony.CodeKit.Documents.Failures;
+using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,14 +9,13 @@ using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Shell;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.Core.Paths;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Replacement;
-using Nickelony.IDEKit.Workspace.Views;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.Toolkit.LocalPaths;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Replacement;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 
 namespace TombIDE.ScriptingStudio.TextEditing;
 
@@ -35,9 +36,9 @@ internal sealed class StudioSilentActionService
 	private readonly IEditorDocumentController _documentController;
 	private readonly IScriptingHostOperations _hostOperations;
 	private readonly IEditorViewHost? _viewHost;
-	private readonly IWorkspaceViewCoordinator? _documentManager;
+	private readonly IDocumentViewCoordinator? _documentManager;
 	// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
-	private static readonly WorkspaceOptions CaseInsensitivePaths = new() { PathComparison = LocalPathComparisonPolicy.CaseInsensitive };
+	private static readonly DocumentStoreOptions CaseInsensitivePaths = new() { PathComparison = LocalPathComparisonPolicy.CaseInsensitive };
 
 	private readonly DocumentReplacementApplier? _workspaceEditApplier;
 
@@ -45,7 +46,7 @@ internal sealed class StudioSilentActionService
 		IEditorDocumentController documentController,
 		IScriptingHostOperations hostOperations,
 		IEditorViewHost? viewHost = null,
-		IWorkspaceViewCoordinator? documentManager = null)
+		IDocumentViewCoordinator? documentManager = null)
 	{
 		_documentController = documentController ?? throw new ArgumentNullException(nameof(documentController));
 		_hostOperations = hostOperations ?? throw new ArgumentNullException(nameof(hostOperations));
@@ -124,12 +125,12 @@ internal sealed class StudioSilentActionService
 
 	private void ApplyThroughWorkspace(TextEditorBase editor)
 	{
-			WorkspaceViewCoordinatorOpenResult openResult = _documentManager!
+			DocumentViewCoordinatorOpenResult openResult = _documentManager!
 			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions)
 			.GetAwaiter()
 			.GetResult();
 
-		if (openResult.Snapshot is not WorkspaceDocumentSnapshot snapshot)
+		if (openResult.Snapshot is not DocumentSnapshot snapshot)
 		{
 			_documentController.SaveFile(editor);
 			return;
@@ -155,12 +156,12 @@ internal sealed class StudioSilentActionService
 		if (_viewHost is null || _documentManager is null)
 			return null;
 
-WorkspaceViewCoordinatorOpenResult result = _documentManager
+DocumentViewCoordinatorOpenResult result = _documentManager
 			.OpenAsync(filePath, DefaultWorkspaceOpenOptions)
 			.GetAwaiter()
 			.GetResult();
 
-		WorkspaceDocumentSnapshot snapshot = result.Snapshot
+		DocumentSnapshot snapshot = result.Snapshot
 			?? throw new InvalidOperationException($"Unable to resolve the canonical document for '{filePath}'.");
 
 		return _viewHost.Open(snapshot, new(EditorSessionMode.Transient)).Session;
@@ -170,20 +171,22 @@ WorkspaceViewCoordinatorOpenResult result = _documentManager
 	/// Replaces documents through the view coordinator, so the open views of a replaced document stay synchronized.
 	/// </summary>
 	private static async Task<DocumentReplacementAttemptResult> ReplaceThroughCoordinatorAsync(
-		IWorkspaceViewCoordinator coordinator,
-		WorkspaceDocumentReplaceRequest request,
+		IDocumentViewCoordinator coordinator,
+		DocumentReplaceRequest request,
 		CancellationToken cancellationToken)
 	{
 		var replaced = await coordinator.ReplaceAsync(request, cancellationToken).ConfigureAwait(false);
 
 		return replaced.StoreResult is { } storeResult
 			? DocumentReplacementAttemptResult.Reached(storeResult)
-			: DocumentReplacementAttemptResult.Refused(new WorkspaceOperationFailure(
-				WorkspaceViewOperationFailureCodes.ViewHoldsPendingEdits,
+			: DocumentReplacementAttemptResult.Refused(new DocumentOperationFailure(
+				DocumentViewOperationFailureCodes.ViewHoldsPendingEdits,
 				$"The views of '{request.Identity.DocumentId}' hold edits the store does not have."));
 	}
 
-	private static readonly WorkspaceDocumentOpenOptions DefaultWorkspaceOpenOptions = new(
-		[TextEncoding.Utf8],
-		new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf));
+	private static readonly DocumentOpenOptions DefaultWorkspaceOpenOptions = new()
+	{
+		NoBomEncodings = [TextEncoding.Utf8],
+		NewFileFormat = new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf)
+	};
 }

@@ -1,11 +1,9 @@
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Editing;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Commit;
-using Nickelony.IDEKit.LanguageFeatures.Markup;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Markup;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
 using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -59,32 +57,22 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 
 	/// <summary>
 	/// Initializes a completion item from a <see cref="CompletionItem"/>, with optional hooks for
-	/// icon lookup, apply gating and insertion normalization.
+	/// icon lookup and apply gating.
 	/// </summary>
 	/// <param name="item">The completion item to present and commit.</param>
 	/// <param name="getImage">Returns the icon of an item, or <see langword="null"/> for none.</param>
 	/// <param name="canApplyItem">Answers whether an item may still commit; a commit that is declined inserts nothing.</param>
-	/// <param name="adjustInsertion">
-	/// Rewrites a multi-line insertion before it is committed, such as to indent it; it receives the document before the
-	/// commit and the start offset of the range the insertion replaces. A single-line insertion is committed as it is.
-	/// </param>
 	public CompletionData(
 		CompletionItem item,
 		Func<CompletionItem, ImageSource?>? getImage = null,
-		Func<CompletionItem, bool>? canApplyItem = null,
-		Func<ITextSnapshot, int, CompletionInsertion, CompletionInsertion>? adjustInsertion = null)
+		Func<CompletionItem, bool>? canApplyItem = null)
 	{
 		ArgumentNullException.ThrowIfNull(item);
 		_item = item;
 		_getImage = getImage;
 		_commitHooks = new CompletionItemAdapterHooks
 		{
-			CanCommit = canApplyItem,
-			AdjustInsertion = adjustInsertion is null
-				? null
-				: (snapshot, replacementOffset, insertion) => ContainsLineBreak(insertion.Text)
-					? adjustInsertion(snapshot, replacementOffset, insertion)
-					: insertion
+			CanCommit = canApplyItem
 		};
 		_displayDetail = FlattenSingleLineText(_item.Detail);
 	}
@@ -138,7 +126,7 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 
 	/// <summary>
 	/// Applies the completion item to the document at the given completion segment, honoring any
-	/// configured apply gate and insertion normalization.
+	/// configured apply gate.
 	/// </summary>
 	/// <remarks>
 	/// The shared adapter applies the insertion and the item's additional text edits in one undo unit. The adapter holds
@@ -209,9 +197,6 @@ public sealed class CompletionData : ICompletionData, INotifyPropertyChanged
 		string[] lines = text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 		return lines.Length == 0 ? null : string.Join(" ", lines).Trim();
 	}
-
-	private static bool ContainsLineBreak(string text)
-		=> text.IndexOfAny(['\r', '\n']) >= 0;
 
 	/// <summary>
 	/// Returns the documentation text to show, or <see langword="null"/> when there is none. Markdown keeps its code fences for the

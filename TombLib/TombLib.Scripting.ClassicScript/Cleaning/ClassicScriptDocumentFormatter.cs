@@ -1,6 +1,6 @@
 using System;
 using System.Text;
-using Nickelony.IDEKit.Core.Formatting;
+using Nickelony.CodeKit.Editor.Formatting;
 using TombLib.Scripting.ClassicScript.Resources;
 using TombLib.Scripting.UI.Extensions;
 

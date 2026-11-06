@@ -14,7 +14,7 @@ using TombLib.Scripting.ClassicScript.StringTables;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Documents;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.CodeKit.Documents;
 
 namespace TombIDE.ScriptingStudio.Editors.ClassicScript.StringEditor;
 

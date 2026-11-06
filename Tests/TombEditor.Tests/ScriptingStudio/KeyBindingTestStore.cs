@@ -1,4 +1,4 @@
-using Nickelony.KeyBindings;
+using Nickelony.Toolkit.KeyBindings;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

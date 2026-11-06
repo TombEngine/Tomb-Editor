@@ -1,6 +1,6 @@
-using Nickelony.IDEKit.AvalonEdit.Highlighting;
-using Nickelony.IDEKit.Core.Highlighting;
-using Nickelony.IDEKit.Core.Media;
+using Nickelony.CodeKit.Editor.Highlighting;
+using Nickelony.CodeKit.Editor.Media;
+using Nickelony.CodeKit.Editor.Wpf.Highlighting;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -24,8 +24,10 @@ public sealed class SyntaxHighlighting : RegexHighlightingDefinition
 	/// </summary>
 	/// <param name="scheme">The color scheme used for the highlighting rules.</param>
 	public SyntaxHighlighting(ColorScheme scheme)
-		: base("ClassicScript Rules", new RegexHighlightingDefinitionOptions(
-			CacheVersion: () => ClassicScriptMnemonicCatalogService.CurrentSnapshotVersion))
+		: base("ClassicScript Rules", new RegexHighlightingDefinitionOptions
+		{
+			CacheVersion = () => ClassicScriptMnemonicCatalogService.CurrentSnapshotVersion
+		})
 	{
 		_scheme = scheme;
 	}

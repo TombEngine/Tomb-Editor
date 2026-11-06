@@ -5,7 +5,7 @@ namespace TombLib.Tests;
 
 // Phase 6 migration tests: prove that the unified Commands.json catalog preserves the
 // exact command names, kinds, sections, and syntax values that used to live in
-// CommandCatalog.json and the four Syntaxes/*.json files.
+// KeyBindingCatalog.json and the four Syntaxes/*.json files.
 [TestClass]
 public class ClassicScriptCommandsMigrationTests
 {

@@ -15,11 +15,11 @@ using TombIDE.Shared;
 using TombIDE.Shared.SharedClasses;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Reloading;
-using Nickelony.IDEKit.Workspace.Views;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Reloading;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombIDE.ScriptingStudio.Workspace;
@@ -31,9 +31,9 @@ internal sealed partial class EditorDocumentController : IEditorDocumentControll
 	private readonly EditorDocumentControllerCore _documentController;
 	private FileReloadCoordinator<DialogResult>? _fileReloadCoordinator;
 	private readonly IMessageService _messageService;
-	private readonly IWorkspaceViewCoordinator? _documentManager;
-	private readonly IWorkspaceFileSystem? _workspaceFileSystem;
-	private readonly Dictionary<IEditorControl, IWorkspaceDocumentView> _workspaceViews = [];
+	private readonly IDocumentViewCoordinator? _documentManager;
+	private readonly IDocumentFileSystem? _workspaceFileSystem;
+	private readonly Dictionary<IEditorControl, IDocumentView> _workspaceViews = [];
 	private IEditorControl? _currentEditor;
 	private ScriptingDocumentContext _currentDocumentContext = ScriptingDocumentContext.Empty;
 	private long _documentContextGeneration;
@@ -43,8 +43,8 @@ internal sealed partial class EditorDocumentController : IEditorDocumentControll
 		Version currentEngineVersion,
 		string scriptRootDirectoryPath,
 		IMessageService? messageService = null,
-		IWorkspaceViewCoordinator? documentManager = null,
-		IWorkspaceFileSystem? workspaceFileSystem = null)
+		IDocumentViewCoordinator? documentManager = null,
+		IDocumentFileSystem? workspaceFileSystem = null)
 	{
 		ArgumentNullException.ThrowIfNull(currentEngineVersion);
 

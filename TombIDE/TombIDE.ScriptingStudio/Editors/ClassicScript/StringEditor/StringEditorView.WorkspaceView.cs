@@ -3,7 +3,7 @@
 using System;
 using System.Linq;
 using TombLib.Scripting.ClassicScript.StringTables;
-using Nickelony.IDEKit.Workspace.Documents;
+using Nickelony.CodeKit.Documents;
 
 namespace TombIDE.ScriptingStudio.Editors.ClassicScript.StringEditor;
 
@@ -34,7 +34,7 @@ public partial class StringEditorView
 			new ClassicScriptStringTableParseOptions(parsedNewline));
 
 	internal void ApplyWorkspaceSnapshot(
-		WorkspaceDocumentSnapshot snapshot,
+		DocumentSnapshot snapshot,
 		ClassicScriptStringTable table)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);

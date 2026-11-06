@@ -2,11 +2,11 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Editing;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.Lsp.Provider.Abstractions;
 using System;
 using System.Reflection;
 using System.Threading;

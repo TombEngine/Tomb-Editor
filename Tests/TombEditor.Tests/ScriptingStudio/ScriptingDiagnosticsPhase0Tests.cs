@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
-using Nickelony.IDEKit.Core.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.KeyBindings;
+using Nickelony.CodeKit.Text.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.KeyBindings;
 using MvvmDialogs;
 using Moq;
 using System.Collections;
@@ -156,8 +156,8 @@ public sealed class ScriptingDiagnosticsPhase0Tests
         dockHost.Setup(value => value.Dispatcher).Returns(Dispatcher.CurrentDispatcher);
 
         var messenger = new WeakReferenceMessenger();
-        var keyBindingService = new KeyBindingService<UICommand>(
-            new CommandCatalog<UICommand>([]),
+        var keyBindingService = new KeyBindingService(
+            new KeyBindingCatalog([]),
             new KeyBindingTestStore());
         var findAndReplaceViewModel = new FindAndReplaceViewModel(
             documentController,
@@ -208,7 +208,7 @@ public sealed class ScriptingDiagnosticsPhase0Tests
                 DocumentMode.TRX,
                 activeEditor,
                 new(ScriptingSettingsPageKind.TRX, ScriptingDocumentConfigurationKind.TRX));
-            activeEditor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Warning, "active", new Nickelony.IDEKit.Core.Text.TextRange(0, 1))]);
+            activeEditor.SetDiagnostics([new Diagnostic(DiagnosticSeverity.Warning, "active", new Nickelony.CodeKit.Text.TextRange(0, 1))]);
 
             var controller = new Mock<IEditorDocumentController>();
             controller.SetupGet(value => value.CurrentEditor).Returns(activeEditor);
@@ -369,6 +369,6 @@ public sealed class ScriptingDiagnosticsPhase0Tests
     private sealed class FixedDiagnosticsProvider : IDiagnosticsProvider
     {
         public Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(DiagnosticsRequest request, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Diagnostic>>([new Diagnostic(DiagnosticSeverity.Error, "completed", new Nickelony.IDEKit.Core.Text.TextRange(0, 1))]);
+            => Task.FromResult<IReadOnlyList<Diagnostic>>([new Diagnostic(DiagnosticSeverity.Error, "completed", new Nickelony.CodeKit.Text.TextRange(0, 1))]);
     }
 }

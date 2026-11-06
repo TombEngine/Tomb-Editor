@@ -1,8 +1,8 @@
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Navigation;
 using System;
 using System.Threading;
 using System.Threading.Tasks;

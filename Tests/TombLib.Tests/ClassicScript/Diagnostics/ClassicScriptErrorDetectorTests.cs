@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using System;
 using System.Collections.Generic;
 using TombLib.Scripting.ClassicScript.Diagnostics;

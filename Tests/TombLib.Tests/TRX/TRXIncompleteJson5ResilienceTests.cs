@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Scripting.UI.Completion;

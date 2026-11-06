@@ -1,4 +1,4 @@
-using Nickelony.IDEKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 
 namespace TombLib.Scripting.UI.Presentation;
 

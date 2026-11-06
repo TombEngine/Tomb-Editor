@@ -14,7 +14,7 @@ public class StudioToolStripItem
 
 	/// <summary>
 	/// Optional explicit shortcut display text override.
-	/// When empty, the display text is obtained from <see cref="Nickelony.IDEKit.KeyBindings.IKeyBindingService{TCommandId}"/>.
+	/// When empty, the display text is obtained from <see cref="Nickelony.Toolkit.KeyBindings.IKeyBindingService"/>.
 	/// </summary>
 	public string ShortcutDisplayText { get; set; } = string.Empty;
 

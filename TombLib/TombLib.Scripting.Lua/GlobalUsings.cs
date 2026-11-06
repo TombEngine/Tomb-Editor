@@ -1,4 +1,4 @@
-global using Nickelony.LanguageServer.Client;
-global using Nickelony.LanguageServer.Lua;
-global using Nickelony.LanguageServer.Provider;
-global using Nickelony.LanguageServer.Provider.Abstractions;
+global using Nickelony.Lsp.Client;
+global using Nickelony.Lsp.Lua;
+global using Nickelony.Lsp.Provider;
+global using Nickelony.Lsp.Provider.Abstractions;

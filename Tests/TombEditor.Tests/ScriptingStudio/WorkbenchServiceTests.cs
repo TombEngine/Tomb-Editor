@@ -1,11 +1,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
-using Nickelony.IDEKit.LanguageFeatures.Rename;
-using Nickelony.KeyBindings;
-using Nickelony.LanguageServer.Lua;
-using Nickelony.LanguageServer.Provider.Abstractions;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Lsp.Lua;
+using Nickelony.Lsp.Provider.Abstractions;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Lua;
@@ -66,19 +66,19 @@ public class WorkbenchServiceTests
         return contextMock.Object;
     }
 
-    private static IKeyBindingService<UICommand> CreateKeyBindingService()
+    private static IKeyBindingService CreateKeyBindingService()
     {
-        return new KeyBindingService<UICommand>(
+        return new KeyBindingService(
             CreateDefaultCatalog(),
             new KeyBindingTestStore());
     }
 
-    private static CommandCatalog<UICommand> CreateDefaultCatalog()
+    private static KeyBindingCatalog CreateDefaultCatalog()
     {
-        return new CommandCatalog<UICommand>([
-            new CommandDescriptor<UICommand>(UICommand.Save, nameof(UICommand.Save), CommandRemappingPolicy.Remappable,
+        return new KeyBindingCatalog([
+            new KeyBindingDescriptor(UICommandIds.Get(UICommand.Save), KeyBindingRemappingPolicy.Remappable,
                 new KeyStroke(KeyCode.S, KeyModifiers.Control)),
-            new CommandDescriptor<UICommand>(UICommand.Find, nameof(UICommand.Find), CommandRemappingPolicy.Remappable,
+            new KeyBindingDescriptor(UICommandIds.Get(UICommand.Find), KeyBindingRemappingPolicy.Remappable,
                 new KeyStroke(KeyCode.F, KeyModifiers.Control),
                 new KeyStroke(KeyCode.H, KeyModifiers.Control))
         ]);

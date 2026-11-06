@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,12 +11,12 @@ using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.Editors.ClassicScript.StringEditor;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workspace;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Views;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Text.Editing;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 
@@ -42,13 +43,13 @@ public sealed class StringTableViewTests
 			view.WorkspaceContentChanged += (_, _) => workspaceChangeCount++;
 			view.ContentChangedWorkerRunCompleted += (_, _) => workerCompletionCount++;
 			workspaceView.ApplyRequested += (_, _) => publicationCount++;
-			WorkspaceDocumentSnapshot snapshot = CreateSnapshot(
+			DocumentSnapshot snapshot = CreateSnapshot(
 				"language.txt",
 				"; keep this source comment\r\n\r\n[Strings]\r\nHello", 4);
 
-			WorkspaceDocumentViewOpenResult result = workspaceView.Open(snapshot);
+			DocumentViewOpenResult result = workspaceView.Open(snapshot);
 
-			Assert.AreEqual(WorkspaceDocumentViewOpenOutcome.Opened, result.Outcome);
+			Assert.AreEqual(DocumentViewOpenOutcome.Opened, result.Outcome);
 			Assert.AreEqual(snapshot.Content, workspaceView.Text);
 			Assert.AreEqual(snapshot.Content, view.WorkspaceCanonicalContent);
 			Assert.IsFalse(workspaceView.HasPendingEdits);
@@ -65,9 +66,9 @@ public sealed class StringTableViewTests
 		{
 			using var view = new StringEditorView(new Version(1, 0));
 			var workspaceView = new StringEditorWorkspaceView(view);
-			var requests = new List<WorkspaceDocumentReplaceRequest>();
+			var requests = new List<DocumentReplaceRequest>();
 			workspaceView.ApplyRequested += (_, args) => requests.Add(args.Request);
-			WorkspaceDocumentSnapshot snapshot = CreateSnapshot("language.txt", "[Strings]\r\nHello", 4);
+			DocumentSnapshot snapshot = CreateSnapshot("language.txt", "[Strings]\r\nHello", 4);
 			workspaceView.Open(snapshot);
 
 			workspaceView.Apply(TextEditKernel.Prepare([new TextEditOperation(TextRange.FromBounds(11, 16), "Changed", 0)]).Edits);
@@ -86,7 +87,7 @@ public sealed class StringTableViewTests
 		{
 			using var view = new StringEditorView(new Version(1, 0));
 			var workspaceView = new StringEditorWorkspaceView(view);
-			var requests = new List<WorkspaceDocumentReplaceRequest>();
+			var requests = new List<DocumentReplaceRequest>();
 			workspaceView.ApplyRequested += (_, args) => requests.Add(args.Request);
 			workspaceView.Open(CreateSnapshot("language.txt", "[Strings]\r\nHello", 4));
 
@@ -104,24 +105,24 @@ public sealed class StringTableViewTests
 		{
 			using var view = new StringEditorView(new Version(1, 0));
 			var workspaceView = new StringEditorWorkspaceView(view);
-			WorkspaceDocumentSnapshot initial = CreateSnapshot("language.txt", "[Strings]\r\nHello", 4);
+			DocumentSnapshot initial = CreateSnapshot("language.txt", "[Strings]\r\nHello", 4);
 			workspaceView.Open(initial);
 			workspaceView.Apply(TextEditKernel.Prepare([new TextEditOperation(TextRange.FromBounds(11, 16), "Local", 0)]).Edits);
-			WorkspaceDocumentSnapshot acknowledged = CreateSnapshot(
+			DocumentSnapshot acknowledged = CreateSnapshot(
 				"language.txt",
 				"[Strings]\r\nCanonical",
 				5,
 				initial.DocumentKey);
 
-			WorkspaceDocumentViewApplyResult result = workspaceView.AcknowledgeApply(new WorkspaceDocumentMutationResult(
-				WorkspaceDocumentMutationOutcome.Changed,
-				new WorkspaceDocumentRequestIdentity(
+			DocumentViewApplyResult result = workspaceView.AcknowledgeApply(new DocumentMutationResult(
+				DocumentMutationOutcome.Changed,
+				new DocumentRequestIdentity(
 					acknowledged.DocumentKey,
 					acknowledged.DocumentId,
 					acknowledged.Version),
 				acknowledged));
 
-			Assert.AreEqual(WorkspaceDocumentViewApplyOutcome.Applied, result.Outcome);
+			Assert.AreEqual(DocumentViewApplyOutcome.Applied, result.Outcome);
 			Assert.AreEqual(acknowledged.Content, workspaceView.Text);
 			Assert.IsFalse(workspaceView.HasPendingEdits);
 			Assert.IsFalse(workspaceView.HasConflict);
@@ -136,10 +137,10 @@ public sealed class StringTableViewTests
 			workspaceView.Open(CreateSnapshot("language.txt", "[Strings]\r\nHello", 4));
 			workspaceView.Apply(TextEditKernel.Prepare([new TextEditOperation(TextRange.FromBounds(11, 16), "Local", 0)]).Edits);
 
-			WorkspaceDocumentViewRefreshResult result = workspaceView.Refresh(
+			DocumentViewRefreshResult result = workspaceView.Refresh(
 				CreateSnapshot("language.txt", "[Strings]\r\nCanonical", 5, workspaceView.DocumentKey));
 
-			Assert.AreEqual(WorkspaceDocumentViewRefreshOutcome.MarkedStale, result.Outcome);
+			Assert.AreEqual(DocumentViewRefreshOutcome.MarkedStale, result.Outcome);
 			Assert.IsTrue(workspaceView.HasPendingEdits);
 			Assert.IsTrue(workspaceView.HasConflict);
 			Assert.AreEqual("[Strings]\r\nLocal", workspaceView.Text);
@@ -152,10 +153,10 @@ public sealed class StringTableViewTests
 			using var view = new StringEditorView(new Version(1, 0));
 			var workspaceView = new StringEditorWorkspaceView(view);
 
-			WorkspaceDocumentViewOpenResult result = workspaceView.Open(
+			DocumentViewOpenResult result = workspaceView.Open(
 				CreateSnapshot("language.txt", "[ExtraNG]\r\nnot a row", 1));
 
-			Assert.AreEqual(WorkspaceDocumentViewOpenOutcome.Unavailable, result.Outcome);
+			Assert.AreEqual(DocumentViewOpenOutcome.Unavailable, result.Outcome);
 			Assert.AreEqual("ParseFailed", result.Failure!.Code);
 			Assert.IsNull(workspaceView.DocumentKey);
 			Assert.IsFalse(view.WorkspaceViewAttached);
@@ -201,13 +202,13 @@ public sealed class StringTableViewTests
 			}
 		});
 
-	private static WorkspaceDocumentSnapshot CreateSnapshot(
+	private static DocumentSnapshot CreateSnapshot(
 		string fileName,
 		string content,
 		long version,
-		WorkspaceDocumentKey? documentKey = null)
+		DocumentKey? documentKey = null)
 		=> new(
-			documentKey ?? new WorkspaceDocumentKey(Guid.NewGuid()),
+			documentKey ?? new DocumentKey(Guid.NewGuid()),
 			fileName,
 			fileName,
 			version,
@@ -217,10 +218,10 @@ public sealed class StringTableViewTests
 			FileFormat,
 			FileStamp.Missing);
 
-	private sealed class TestStringDocumentBridge : IWorkspaceViewCoordinator
+	private sealed class TestStringDocumentBridge : IDocumentViewCoordinator
 	{
 		private readonly string _content;
-		private readonly WorkspaceDocumentKey _documentKey = new(Guid.NewGuid());
+		private readonly DocumentKey _documentKey = new(Guid.NewGuid());
 
 		public TestStringDocumentBridge(string content)
 		{
@@ -231,91 +232,102 @@ public sealed class StringTableViewTests
 
 		public string? ContentBeforeAttach { get; private set; }
 
-		public Task<WorkspaceViewCoordinatorOpenResult> OpenAsync(
+		public Task<DocumentViewCoordinatorOpenResult> OpenAsync(
 			string? filePath,
-			WorkspaceDocumentOpenOptions options,
+			DocumentOpenOptions options,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public IWorkspaceDocumentReader Documents => throw new NotSupportedException();
+		public IDocumentReader Documents => throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorOpenResult> OpenWithViewAsync(
+		public Task<DocumentViewCoordinatorOpenResult> OpenWithViewAsync(
 			string? filePath,
-			WorkspaceDocumentOpenOptions options,
-			IWorkspaceDocumentView view,
+			DocumentOpenOptions options,
+			IDocumentView view,
 			CancellationToken cancellationToken = default)
 		{
 			OpenCount++;
 			ContentBeforeAttach = (view as ITextEditTarget)?.Text;
-			WorkspaceDocumentSnapshot snapshot = CreateSnapshot(
+			DocumentSnapshot snapshot = CreateSnapshot(
 				filePath ?? string.Empty,
 				_content,
 				1,
 				_documentKey);
-			WorkspaceDocumentViewOpenResult attach = view.Open(snapshot);
+			DocumentViewOpenResult attach = view.Open(snapshot);
 
-			if (attach.Outcome != WorkspaceDocumentViewOpenOutcome.Opened)
-				return Task.FromResult(new WorkspaceViewCoordinatorOpenResult(WorkspaceViewCoordinatorOpenOutcome.ViewRejected, snapshot));
+			if (attach.Outcome != DocumentViewOpenOutcome.Opened)
+				return Task.FromResult(new DocumentViewCoordinatorOpenResult(DocumentViewCoordinatorOpenOutcome.ViewRejected, snapshot));
 
-			return Task.FromResult(new WorkspaceViewCoordinatorOpenResult(
-				WorkspaceViewCoordinatorOpenOutcome.Opened,
+			return Task.FromResult(new DocumentViewCoordinatorOpenResult(
+				DocumentViewCoordinatorOpenOutcome.Opened,
 				snapshot));
 		}
 
-		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
+		public Task<DocumentViewCoordinatorDocumentResult<DocumentMutationResult>> ReplaceAsync(DocumentReplaceRequest request, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> DiscardAsync(WorkspaceDocumentDiscardRequest request, CancellationToken cancellationToken = default)
+		public Task<DocumentViewCoordinatorUnblockedResult<DocumentMutationResult>> DiscardAsync(DocumentDiscardRequest request, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentRenameResult>> RenameAsync(
-			WorkspaceDocumentRenameRequest request,
+		public Task<DocumentViewCoordinatorUnblockedResult<DocumentRenameResult>> RenameAsync(
+			DocumentRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentSaveAsResult>> SaveAsAsync(
-			WorkspaceDocumentSaveAsRequest request,
+		public Task<DocumentViewCoordinatorUnblockedResult<DocumentSaveAsResult>> SaveAsAsync(
+			DocumentSaveAsRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentDeleteResult>> DeleteAsync(
-			WorkspaceDocumentDeleteRequest request,
+		public Task<DocumentViewCoordinatorDocumentResult<DocumentDeleteResult>> DeleteAsync(
+			DocumentDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryRenameResult>> RenameDirectoryAsync(
-			WorkspaceDocumentDirectoryRenameRequest request,
+		public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult>> RenameDirectoryAsync(
+			DocumentDirectoryRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
-			WorkspaceDocumentDirectoryDeleteRequest request,
+		public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
+			DocumentDirectoryDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult>> CommitAsync(
-			WorkspaceDocumentCommitRequest request,
+		public Task<DocumentViewCoordinatorDocumentResult<DocumentCommitResult>> CommitAsync(
+			DocumentCommitRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentReloadResult>> ReloadAsync(
-			WorkspaceDocumentReloadRequest request,
+		public Task<DocumentViewCoordinatorDocumentResult<DocumentReloadResult>> ReloadAsync(
+			DocumentReloadRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult>> ResolveExternalConflictAsync(
-			WorkspaceDocumentConflictResolutionRequest request,
+		public Task<DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult>> ResolveExternalConflictAsync(
+			DocumentConflictResolutionRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<WorkspaceViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
-			=> Task.FromResult(new WorkspaceViewCoordinatorPublicationResult(WorkspaceDocumentViewSynchronizationResult.Synchronized));
+		public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+			=> Task.FromResult(new DocumentViewCoordinatorPublicationResult(DocumentViewSynchronizationResult.Synchronized));
 
 		public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
 
-		public IReadOnlyList<WorkspaceDocumentSnapshot> AttachedDocuments => [];
+		public IReadOnlyList<DocumentSnapshot> AttachedDocuments => [];
 
-		public void DetachView(IWorkspaceDocumentView view) { }
+		public IReadOnlyList<IDocumentView> GetAttachedViews(string? filePath)
+			=> throw new NotSupportedException();
+
+		public bool IsViewAttached(IDocumentView view)
+			=> throw new NotSupportedException();
+
+		public Task<DocumentViewCoordinatorDocumentResult<DocumentReleaseResult>> ReleaseAsync(
+			DocumentReleaseRequest request,
+			CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException();
+
+		public void DetachView(IDocumentView view) { }
 
 		public Task StopAsync() => Task.CompletedTask;
 

@@ -1,12 +1,13 @@
 #nullable enable
 
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Editing;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Editing;
+using Nickelony.Toolkit.TextFiles;
 using TombIDE.ScriptingStudio.TextEditing;
 using TombLib.Scripting.UI.Bases;
 
@@ -27,16 +28,16 @@ public sealed class TextEditorWorkspaceViewTests
 		{
 			var editor = CreateEditor();
 			var view = new TextEditorWorkspaceView(editor, new FakeViewHost(editor));
-			var requests = new List<WorkspaceDocumentReplaceRequest>();
+			var requests = new List<DocumentReplaceRequest>();
 			view.ApplyRequested += (_, args) => requests.Add(args.Request);
 
-			WorkspaceDocumentSnapshot initial = CreateSnapshot(
+			DocumentSnapshot initial = CreateSnapshot(
 				"script.txt",
 				"initial",
 				version: 4);
-			WorkspaceDocumentViewOpenResult attach = view.Open(initial);
+			DocumentViewOpenResult attach = view.Open(initial);
 
-			Assert.AreEqual(WorkspaceDocumentViewOpenOutcome.Opened, attach.Outcome);
+			Assert.AreEqual(DocumentViewOpenOutcome.Opened, attach.Outcome);
 			Assert.AreEqual("initial", editor.Text);
 			Assert.AreEqual(initial.DocumentId, view.DocumentId);
 			Assert.AreEqual(initial.DocumentKey, view.DocumentKey);
@@ -44,28 +45,28 @@ public sealed class TextEditorWorkspaceViewTests
 			Assert.IsFalse(view.HasConflict);
 			Assert.AreEqual(0, requests.Count);
 
-			WorkspaceDocumentSnapshot refreshed = CreateSnapshot(
+			DocumentSnapshot refreshed = CreateSnapshot(
 				"script.txt",
 				"refreshed",
 				version: 5,
 				documentKey: initial.DocumentKey);
-			WorkspaceDocumentViewRefreshResult refresh = view.Refresh(refreshed);
+			DocumentViewRefreshResult refresh = view.Refresh(refreshed);
 
-			Assert.AreEqual(WorkspaceDocumentViewRefreshOutcome.Refreshed, refresh.Outcome);
+			Assert.AreEqual(DocumentViewRefreshOutcome.Refreshed, refresh.Outcome);
 			Assert.AreEqual("refreshed", editor.Text);
 			Assert.AreEqual(0, requests.Count);
 
-			WorkspaceDocumentMutationResult acknowledgement = new(
-				WorkspaceDocumentMutationOutcome.Changed,
-				new WorkspaceDocumentRequestIdentity(refreshed.DocumentKey, refreshed.DocumentId, refreshed.Version),
+			DocumentMutationResult acknowledgement = new(
+				DocumentMutationOutcome.Changed,
+				new DocumentRequestIdentity(refreshed.DocumentKey, refreshed.DocumentId, refreshed.Version),
 				CreateSnapshot(
 					"script.txt",
 					"acknowledged",
 					version: 6,
 					documentKey: refreshed.DocumentKey));
-			WorkspaceDocumentViewApplyResult acknowledgedResult = view.AcknowledgeApply(acknowledgement);
+			DocumentViewApplyResult acknowledgedResult = view.AcknowledgeApply(acknowledgement);
 
-			Assert.AreEqual(WorkspaceDocumentViewApplyOutcome.Applied, acknowledgedResult.Outcome);
+			Assert.AreEqual(DocumentViewApplyOutcome.Applied, acknowledgedResult.Outcome);
 			Assert.AreEqual("acknowledged", editor.Text);
 			Assert.AreEqual(0, requests.Count);
 
@@ -79,10 +80,10 @@ public sealed class TextEditorWorkspaceViewTests
 		{
 			var editor = CreateEditor();
 			var view = new TextEditorWorkspaceView(editor, new FakeViewHost(editor));
-			var requests = new List<WorkspaceDocumentReplaceRequest>();
+			var requests = new List<DocumentReplaceRequest>();
 			view.ApplyRequested += (_, args) => requests.Add(args.Request);
 
-			WorkspaceDocumentSnapshot initial = CreateSnapshot("script.txt", "initial", version: 4);
+			DocumentSnapshot initial = CreateSnapshot("script.txt", "initial", version: 4);
 			view.Open(initial);
 			editor.Text = "changed";
 
@@ -101,7 +102,7 @@ public sealed class TextEditorWorkspaceViewTests
 		{
 			var editor = CreateEditor();
 			var view = new TextEditorWorkspaceView(editor, new FakeViewHost(editor));
-			var requests = new List<WorkspaceDocumentReplaceRequest>();
+			var requests = new List<DocumentReplaceRequest>();
 			view.ApplyRequested += (_, args) => requests.Add(args.Request);
 
 			view.Open(CreateSnapshot("script.txt", "initial", version: 4));
@@ -130,17 +131,17 @@ public sealed class TextEditorWorkspaceViewTests
 		{
 			var editor = CreateEditor();
 			var view = new TextEditorWorkspaceView(editor, new FakeViewHost(editor));
-			WorkspaceDocumentSnapshot initial = CreateSnapshot("script.txt", "initial", version: 4);
+			DocumentSnapshot initial = CreateSnapshot("script.txt", "initial", version: 4);
 			view.Open(initial);
 			editor.Text = "local";
 
-			WorkspaceDocumentMutationResult stale = new(
-				WorkspaceDocumentMutationOutcome.StaleDocument,
-				new WorkspaceDocumentRequestIdentity(initial.DocumentKey, initial.DocumentId, initial.Version),
+			DocumentMutationResult stale = new(
+				DocumentMutationOutcome.StaleDocument,
+				new DocumentRequestIdentity(initial.DocumentKey, initial.DocumentId, initial.Version),
 				CreateSnapshot("script.txt", "canonical", version: 5, documentKey: initial.DocumentKey));
-			WorkspaceDocumentViewApplyResult result = view.AcknowledgeApply(stale);
+			DocumentViewApplyResult result = view.AcknowledgeApply(stale);
 
-			Assert.AreEqual(WorkspaceDocumentViewApplyOutcome.Failed, result.Outcome);
+			Assert.AreEqual(DocumentViewApplyOutcome.Failed, result.Outcome);
 			Assert.AreEqual("local", editor.Text);
 			Assert.IsTrue(view.HasPendingEdits);
 			Assert.IsTrue(view.HasConflict);
@@ -154,17 +155,17 @@ public sealed class TextEditorWorkspaceViewTests
 			var view = new TextEditorWorkspaceView(editor, new FakeViewHost(editor));
 			view.Open(CreateSnapshot("script.txt", "initial", version: 4));
 
-			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Entered, view.EnterDeleteLease().Outcome);
-			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Entered, view.EnterDeleteLease().Outcome);
+			Assert.AreEqual(DocumentViewDeleteLeaseOutcome.Entered, view.EnterDeleteLease().Outcome);
+			Assert.AreEqual(DocumentViewDeleteLeaseOutcome.Entered, view.EnterDeleteLease().Outcome);
 			Assert.IsTrue(editor.IsReadOnly);
 
-			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Released, view.ReleaseDeleteLease().Outcome);
+			Assert.AreEqual(DocumentViewDeleteLeaseOutcome.Released, view.ReleaseDeleteLease().Outcome);
 			Assert.IsTrue(editor.IsReadOnly);
 
-			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Released, view.ReleaseDeleteLease().Outcome);
+			Assert.AreEqual(DocumentViewDeleteLeaseOutcome.Released, view.ReleaseDeleteLease().Outcome);
 			Assert.IsFalse(editor.IsReadOnly);
 
-			Assert.AreEqual(WorkspaceDocumentViewDeleteLeaseOutcome.Released, view.ReleaseDeleteLease().Outcome);
+			Assert.AreEqual(DocumentViewDeleteLeaseOutcome.Released, view.ReleaseDeleteLease().Outcome);
 			Assert.IsFalse(editor.IsReadOnly);
 		});
 
@@ -199,9 +200,9 @@ public sealed class TextEditorWorkspaceViewTests
 			var host = new FakeViewHost(editor) { ThrowOnApplyAuthoritativeContent = true };
 			var view = new TextEditorWorkspaceView(editor, host);
 
-			WorkspaceDocumentViewOpenResult attach = view.Open(CreateSnapshot("script.txt", "canonical", version: 4));
+			DocumentViewOpenResult attach = view.Open(CreateSnapshot("script.txt", "canonical", version: 4));
 
-			Assert.AreEqual(WorkspaceDocumentViewOpenOutcome.Unavailable, attach.Outcome);
+			Assert.AreEqual(DocumentViewOpenOutcome.Unavailable, attach.Outcome);
 			Assert.IsNotNull(attach.Failure);
 			Assert.IsNull(host.ActiveEditTarget);
 		});
@@ -223,14 +224,14 @@ public sealed class TextEditorWorkspaceViewTests
 	private static ICSharpCode.AvalonEdit.TextEditor CreateEditor()
 		=> new() { Document = new TextDocument(string.Empty) };
 
-	private static WorkspaceDocumentSnapshot CreateSnapshot(
+	private static DocumentSnapshot CreateSnapshot(
 		string fileName,
 		string content,
 		long version,
-		WorkspaceDocumentKey? documentKey = null)
+		DocumentKey? documentKey = null)
 	{
-		return new WorkspaceDocumentSnapshot(
-			documentKey ?? new WorkspaceDocumentKey(Guid.NewGuid()),
+		return new DocumentSnapshot(
+			documentKey ?? new DocumentKey(Guid.NewGuid()),
 			fileName,
 			fileName,
 			version,

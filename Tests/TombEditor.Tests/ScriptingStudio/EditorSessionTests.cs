@@ -1,13 +1,14 @@
 #nullable enable
 
 using Moq;
+using Nickelony.Toolkit.TextFiles;
 using System;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.TextEditing;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
 using TombLib.Scripting.UI.Editors;
 
 namespace TombEditor.Tests.ScriptingStudio;
@@ -48,7 +49,7 @@ public sealed class EditorSessionTests
 				.Setup(controller => controller.ActivateEditor(It.IsAny<IEditorControl>()))
 				.Callback((IEditorControl editor) => currentEditor = editor);
 
-			WorkspaceDocumentSnapshot snapshot = CreateSnapshot(filePath, "canonical");
+			DocumentSnapshot snapshot = CreateSnapshot(filePath, "canonical");
 			var host = new DocumentControllerTextEditorHost(documentController.Object);
 			EditorSessionOpenResult result = host.Open(
 				snapshot,
@@ -104,9 +105,9 @@ public sealed class EditorSessionTests
 			Assert.AreSame(previousEditor, currentEditor);
 		});
 
-	private static WorkspaceDocumentSnapshot CreateSnapshot(string filePath, string content)
+	private static DocumentSnapshot CreateSnapshot(string filePath, string content)
 		=> new(
-			new WorkspaceDocumentKey(Guid.NewGuid()),
+			new DocumentKey(Guid.NewGuid()),
 			filePath,
 			filePath,
 			0,

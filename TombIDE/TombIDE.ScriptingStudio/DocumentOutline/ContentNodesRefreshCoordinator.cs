@@ -1,8 +1,8 @@
 #nullable enable
 
 using DarkUI.Controls;
-using Nickelony.IDEKit.Core.Requests;
-using Nickelony.IDEKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.Toolkit.AsyncCoordination.Requests;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;

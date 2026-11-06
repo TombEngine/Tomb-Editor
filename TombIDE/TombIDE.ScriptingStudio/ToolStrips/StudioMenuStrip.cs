@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Nickelony.KeyBindings;
+using Nickelony.Toolkit.KeyBindings;
 using TombIDE.ScriptingStudio.CommandSurface;
 using TombIDE.ScriptingStudio.UI;
 
@@ -20,7 +20,7 @@ public sealed class StudioMenuStrip
 
 	internal StudioMenuStripView View { get; }
 
-	public IKeyBindingService<UICommand>? KeyBindingService { get; set; }
+	public IKeyBindingService? KeyBindingService { get; set; }
 
 	public IReadOnlyList<StudioToolStripItem> DocumentModeContributionItems { get; set; } = [];
 

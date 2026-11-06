@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit;
-using Nickelony.IDEKit.AvalonEdit.Markdown;
-using Nickelony.IDEKit.Core.Media;
-using Nickelony.IDEKit.Markdown;
+using Nickelony.CodeKit.Editor.Media;
+using Nickelony.CodeKit.Markdown;
+using Nickelony.CodeKit.Markdown.Wpf;
 using System;
 using System.Diagnostics;
 using System.Windows;
@@ -9,7 +9,7 @@ using System.Windows.Media;
 using TombLib.Scripting.UI.Highlighting;
 using TombLib.Scripting.UI.Resources;
 using static TombLib.WPF.BrushHelpers;
-using PackageMarkdownToolTipRenderer = Nickelony.IDEKit.AvalonEdit.Markdown.MarkdownRenderer;
+using PackageMarkdownToolTipRenderer = Nickelony.CodeKit.Markdown.Wpf.MarkdownRenderer;
 
 namespace TombLib.Scripting.UI.Rendering;
 
@@ -38,7 +38,7 @@ public static class MarkdownToolTipRenderer
 			LinkForeground = ToArgbColor(DefaultLinkForeground),
 			MaxWidth = ToolTipDefaults.PopupMaxWidth,
 			MaxHeight = ToolTipDefaults.PopupMaxHeight,
-			CodeMaxWidth = ToolTipDefaults.TextMaxWidth
+			MaxCodeWidth = ToolTipDefaults.TextMaxWidth
 		};
 
 	private static MarkdownRenderOptions CreateOptions(bool allowScrolling)

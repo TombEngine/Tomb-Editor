@@ -2,13 +2,13 @@
 
 using System;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.AvalonEdit.Editing;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Failures;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Editing;
 using TombIDE.ScriptingStudio.Workspace;
 using TombLib.Scripting.UI.Editing;
 
@@ -18,7 +18,7 @@ namespace TombIDE.ScriptingStudio.TextEditing;
 /// Projects a workspace document into an AvalonEdit text editor, publishing edits and
 /// acknowledging store mutations while keeping the editor's document as the local view.
 /// </summary>
-internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseView, ITextEditTarget, ITextEditVersionSource, IWorkspaceScriptView, IWorkspaceViewPendingEdits
+internal sealed class TextEditorWorkspaceView : IDocumentDeleteLeaseView, ITextEditTarget, ITextEditVersionSource, IWorkspaceScriptView, IWorkspaceViewPendingEdits
 {
 	private readonly ICSharpCode.AvalonEdit.TextEditor _editor;
 	private readonly IAvalonEditWorkspaceViewHost _host;
@@ -26,7 +26,7 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 	private readonly string _projectionId = Guid.NewGuid().ToString("N");
 	private string _text;
 	private string _documentId = string.Empty;
-	private WorkspaceDocumentKey? _documentKey;
+	private DocumentKey? _documentKey;
 	private TextFileFormat _fileFormat;
 	private long _version;
 	private int _suppressionDepth;
@@ -60,7 +60,7 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 	public string DocumentId => _documentId;
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentKey? DocumentKey => _documentKey;
+	public DocumentKey? DocumentKey => _documentKey;
 
 	/// <inheritdoc/>
 	public bool HasPendingEdits => _hasPendingEdits;
@@ -92,81 +92,81 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewOpenResult Open(WorkspaceDocumentSnapshot snapshot)
+	public DocumentViewOpenResult Open(DocumentSnapshot snapshot)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
 
 		if (_documentKey is not null)
-			return new WorkspaceDocumentViewOpenResult(WorkspaceDocumentViewOpenOutcome.AlreadyOpen);
+			return new DocumentViewOpenResult(DocumentViewOpenOutcome.AlreadyOpen);
 
 		if (_hasPendingEdits || _hasConflict)
-			return new WorkspaceDocumentViewOpenResult(WorkspaceDocumentViewOpenOutcome.Unavailable);
+			return new DocumentViewOpenResult(DocumentViewOpenOutcome.Unavailable);
 
 		try
 		{
 			ApplyAttachSnapshot(snapshot);
 			SetViewState(snapshot);
-			return new WorkspaceDocumentViewOpenResult(WorkspaceDocumentViewOpenOutcome.Opened);
+			return new DocumentViewOpenResult(DocumentViewOpenOutcome.Opened);
 		}
 		catch (Exception exception)
 		{
 			ClearActiveEditTarget();
-			return new WorkspaceDocumentViewOpenResult(
-				WorkspaceDocumentViewOpenOutcome.Unavailable,
-				new WorkspaceOperationFailure("OpenFailed", exception.Message, exception));
+			return new DocumentViewOpenResult(
+				DocumentViewOpenOutcome.Unavailable,
+				new DocumentOperationFailure("OpenFailed", exception.Message, exception));
 		}
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewRefreshResult Refresh(WorkspaceDocumentSnapshot snapshot)
+	public DocumentViewRefreshResult Refresh(DocumentSnapshot snapshot)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
 
 		if (_documentKey is null)
-			return new WorkspaceDocumentViewRefreshResult(
-				WorkspaceDocumentViewRefreshOutcome.Failed,
-				new WorkspaceOperationFailure("ViewNotAttached", "The view is not attached."));
+			return new DocumentViewRefreshResult(
+				DocumentViewRefreshOutcome.Failed,
+				new DocumentOperationFailure("ViewNotAttached", "The view is not attached."));
 
 		if (snapshot.DocumentKey != _documentKey
 			|| !string.Equals(snapshot.DocumentId, _documentId, StringComparison.Ordinal))
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.MarkedStale);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.MarkedStale);
 		}
 
 		if (snapshot.Version < _version)
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.MarkedStale);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.MarkedStale);
 
 		if (_hasPendingEdits || _hasConflict)
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.MarkedStale);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.MarkedStale);
 		}
 
 		try
 		{
 			ApplyRefreshedSnapshot(snapshot);
 			SetViewState(snapshot);
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.Refreshed);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.Refreshed);
 		}
 		catch (Exception exception)
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewRefreshResult(
-				WorkspaceDocumentViewRefreshOutcome.Failed,
-				new WorkspaceOperationFailure("ViewRefreshFailed", exception.Message, exception));
+			return new DocumentViewRefreshResult(
+				DocumentViewRefreshOutcome.Failed,
+				new DocumentOperationFailure("ViewRefreshFailed", exception.Message, exception));
 		}
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewRefreshResult DiscardPendingEdits(WorkspaceDocumentSnapshot snapshot)
+	public DocumentViewRefreshResult DiscardPendingEdits(DocumentSnapshot snapshot)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
 
 		if (_documentKey is null
 			|| snapshot.DocumentKey != _documentKey
 			|| !string.Equals(snapshot.DocumentId, _documentId, StringComparison.Ordinal))
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.MarkedStale);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.MarkedStale);
 
 		try
 		{
@@ -180,28 +180,28 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 			_hasConflict = false;
 			_host.RecordPersistedContent(snapshot.Content);
 			_host.IsContentChanged = snapshot.IsDirty;
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.Refreshed);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.Refreshed);
 		}
 		catch (Exception exception)
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewRefreshResult(
-				WorkspaceDocumentViewRefreshOutcome.Failed,
-				new WorkspaceOperationFailure("ViewDiscardFailed", exception.Message, exception));
+			return new DocumentViewRefreshResult(
+				DocumentViewRefreshOutcome.Failed,
+				new DocumentOperationFailure("ViewDiscardFailed", exception.Message, exception));
 		}
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewIdentityResult AcknowledgeIdentity(WorkspaceDocumentViewIdentityChange change)
+	public DocumentViewIdentityResult AcknowledgeIdentity(DocumentViewIdentityChange change)
 	{
 		ArgumentNullException.ThrowIfNull(change);
 
 		if (_documentKey is null
 			|| _documentKey != change.OldDocumentKey
 			|| !string.Equals(_documentId, change.OldDocumentId, StringComparison.Ordinal))
-			return new WorkspaceDocumentViewIdentityResult(
-				WorkspaceDocumentViewIdentityOutcome.Failed,
-				new WorkspaceOperationFailure("ViewIdentityMismatch", "The view is not attached to the expected document identity."));
+			return new DocumentViewIdentityResult(
+				DocumentViewIdentityOutcome.Failed,
+				new DocumentOperationFailure("ViewIdentityMismatch", "The view is not attached to the expected document identity."));
 
 		try
 		{
@@ -209,19 +209,19 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 			SetViewState(change.Snapshot);
 			_hasPendingEdits = false;
 			_hasConflict = false;
-			return new WorkspaceDocumentViewIdentityResult(WorkspaceDocumentViewIdentityOutcome.Updated);
+			return new DocumentViewIdentityResult(DocumentViewIdentityOutcome.Updated);
 		}
 		catch (Exception exception)
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewIdentityResult(
-				WorkspaceDocumentViewIdentityOutcome.Failed,
-				new WorkspaceOperationFailure("ViewIdentityUpdateFailed", exception.Message, exception));
+			return new DocumentViewIdentityResult(
+				DocumentViewIdentityOutcome.Failed,
+				new DocumentOperationFailure("ViewIdentityUpdateFailed", exception.Message, exception));
 		}
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewDeleteLeaseResult EnterDeleteLease()
+	public DocumentViewDeleteLeaseResult EnterDeleteLease()
 	{
 		try
 		{
@@ -233,21 +233,21 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 			}
 
 			_deleteLeaseDepth++;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Entered);
+			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Entered);
 		}
 		catch (Exception exception)
 		{
-			return new WorkspaceDocumentViewDeleteLeaseResult(
-				WorkspaceDocumentViewDeleteLeaseOutcome.Failed,
-				new WorkspaceOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
+			return new DocumentViewDeleteLeaseResult(
+				DocumentViewDeleteLeaseOutcome.Failed,
+				new DocumentOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
 		}
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewDeleteLeaseResult ReleaseDeleteLease()
+	public DocumentViewDeleteLeaseResult ReleaseDeleteLease()
 	{
 		if (_deleteLeaseDepth == 0)
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
+			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Released);
 
 		try
 		{
@@ -255,27 +255,27 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 				_editor.IsReadOnly = _wasReadOnly;
 
 			_deleteLeaseDepth--;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
+			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Released);
 		}
 		catch (Exception exception)
 		{
-			return new WorkspaceDocumentViewDeleteLeaseResult(
-				WorkspaceDocumentViewDeleteLeaseOutcome.Failed,
-				new WorkspaceOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
+			return new DocumentViewDeleteLeaseResult(
+				DocumentViewDeleteLeaseOutcome.Failed,
+				new DocumentOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
 		}
 	}
 
 	/// <inheritdoc/>
-	public WorkspaceDocumentViewApplyResult AcknowledgeApply(WorkspaceDocumentMutationResult result)
+	public DocumentViewApplyResult AcknowledgeApply(DocumentMutationResult result)
 	{
 		ArgumentNullException.ThrowIfNull(result);
 
 		if (_documentKey is null)
-			return new WorkspaceDocumentViewApplyResult(
-				WorkspaceDocumentViewApplyOutcome.Failed,
-				new WorkspaceOperationFailure("ViewNotAttached", "The view is not attached."));
+			return new DocumentViewApplyResult(
+				DocumentViewApplyOutcome.Failed,
+				new DocumentOperationFailure("ViewNotAttached", "The view is not attached."));
 
-		if (result.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange)
+		if (result.Outcome is not (DocumentMutationOutcome.Changed or DocumentMutationOutcome.NoChange)
 			|| result.Snapshot is null)
 		{
 			_hasConflict = true;
@@ -297,20 +297,20 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 			SetViewState(result.Snapshot);
 			_hasPendingEdits = false;
 			_hasConflict = false;
-			return new WorkspaceDocumentViewApplyResult(WorkspaceDocumentViewApplyOutcome.Applied);
+			return new DocumentViewApplyResult(DocumentViewApplyOutcome.Applied);
 		}
 		catch (Exception exception)
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewApplyResult(
-				WorkspaceDocumentViewApplyOutcome.Failed,
-				new WorkspaceOperationFailure("ViewAcknowledgeFailed", exception.Message, exception));
+			return new DocumentViewApplyResult(
+				DocumentViewApplyOutcome.Failed,
+				new DocumentOperationFailure("ViewAcknowledgeFailed", exception.Message, exception));
 		}
 	}
 
 	// A view that cannot take the store's answer as its state reports the apply as failed, so the coordinator treats it as unsynchronized.
-	private static WorkspaceDocumentViewApplyResult StaleApply()
-		=> new(WorkspaceDocumentViewApplyOutcome.Failed, new WorkspaceOperationFailure("ViewStale", "The view is stale or conflicted."));
+	private static DocumentViewApplyResult StaleApply()
+		=> new(DocumentViewApplyOutcome.Failed, new DocumentOperationFailure("ViewStale", "The view is stale or conflicted."));
 
 	/// <inheritdoc/>
 	public void Close()
@@ -353,13 +353,13 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 		ApplyRequested?.Invoke(
 			this,
 			new ApplyRequestedEventArgs(
-				new WorkspaceDocumentReplaceRequest(
+				new DocumentReplaceRequest(
 					new(_documentKey.Value, _documentId, _version),
 					content,
 					_fileFormat)));
 	}
 
-	private void ApplyAttachSnapshot(WorkspaceDocumentSnapshot snapshot)
+	private void ApplyAttachSnapshot(DocumentSnapshot snapshot)
 	{
 		using IDisposable suppression = BeginSuppression();
 		TextWorkspaceEditSelectionState selectionState = TextWorkspaceEditSelectionState.Capture(_editor, _host.FilePath ?? snapshot.DisplayPath);
@@ -373,7 +373,7 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 		_text = snapshot.Content;
 	}
 
-	private void ApplyRefreshedSnapshot(WorkspaceDocumentSnapshot snapshot)
+	private void ApplyRefreshedSnapshot(DocumentSnapshot snapshot)
 	{
 		using IDisposable suppression = BeginSuppression();
 		TextWorkspaceEditSelectionState selectionState = TextWorkspaceEditSelectionState.Capture(_editor, _host.FilePath ?? snapshot.DisplayPath);
@@ -387,7 +387,7 @@ internal sealed class TextEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseVie
 		_text = snapshot.Content;
 	}
 
-	private void SetViewState(WorkspaceDocumentSnapshot snapshot)
+	private void SetViewState(DocumentSnapshot snapshot)
 	{
 		_documentId = snapshot.DocumentId;
 		_documentKey = snapshot.DocumentKey;

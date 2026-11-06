@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
-using Nickelony.IDEKit.Core.Comments;
-using Nickelony.IDEKit.Core.Scanning;
+using Nickelony.CodeKit.Editor.Comments;
+using Nickelony.CodeKit.Editor.Scanning;
 using TombLib.Scripting.UI.Bases;
 
 namespace TombLib.Scripting.TRX.Writers;

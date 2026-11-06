@@ -1,8 +1,8 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.Core.Identifiers;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Identifiers;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Documents;
@@ -66,7 +66,7 @@ public sealed class GameFlowCompletionSessionCoordinator(GameFlowCompletionProvi
 		// semantics plus the ':' prefix quirk.
 		string filterWord = IdentifierOperations.GetWordEndingAt(document.Text, caretOffset);
 
-		return new CompletionWordSpan(filterWord, new Nickelony.IDEKit.Core.Text.TextRange(startOffset, caretOffset - startOffset));
+		return new CompletionWordSpan(filterWord, new Nickelony.CodeKit.Text.TextRange(startOffset, caretOffset - startOffset));
 	}
 
 	private bool ShouldShowCompletion(ITextSnapshot source, int caretOffset)

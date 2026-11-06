@@ -1,6 +1,6 @@
 using Moq;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.Text;
 using System;
 using System.Windows;
 using System.Windows.Threading;

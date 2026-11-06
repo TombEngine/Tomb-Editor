@@ -1,5 +1,5 @@
 
-using Nickelony.IDEKit.LanguageFeatures.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
 	using System.Threading;
 	using System.Threading.Tasks;
 

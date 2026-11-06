@@ -1,9 +1,9 @@
-using Nickelony.IDEKit.JsonSchema;
 using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombLib.Scripting.TRX.JsonSchema;
 using TombLib.Scripting.TRX.Models;
 
 namespace TombLib.Scripting.TRX.Services;

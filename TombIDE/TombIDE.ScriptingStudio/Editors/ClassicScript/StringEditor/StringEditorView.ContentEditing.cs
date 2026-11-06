@@ -8,7 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using TombLib.Scripting.ClassicScript.StringTables;
-using Nickelony.IDEKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Documents;
 

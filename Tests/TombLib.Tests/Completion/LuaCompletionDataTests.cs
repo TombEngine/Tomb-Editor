@@ -1,8 +1,7 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion.Commit;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.Text;
 using TombLib.Scripting.UI.Completion;
 using static TombLib.Tests.WPFTestHelper;
 
@@ -81,33 +80,48 @@ public class LuaCompletionDataTests
 	}
 
 	[TestMethod]
-	public void Complete_AdjustsOnlyAnInsertionWithALineBreak()
+	public void Complete_MultiLineInsertionOnAnIndentedLine_IndentsTheContinuationLinesOnce()
 	{
 		RunInSta(() =>
 		{
-			TextEditor editor = CreateEditor("a");
-			var adjustedTexts = new List<string>();
+			TextEditor editor = CreateIndentedEditor();
 
-			CompletionInsertion Adjust(ITextSnapshot snapshot, int replacementOffset, CompletionInsertion insertion)
-			{
-				adjustedTexts.Add(insertion.Text);
-				return new CompletionInsertion(insertion.Text.Replace("\n", "\n\t"), insertion.CaretOffset);
-			}
+			// The shape LuaLS sends for a keyword: the body is one tab deep and the closing keyword has no indentation.
+			var data = new CompletionData(new CompletionItem("if") { InsertText = "if condition then\r\n\t\r\nend" });
 
-			var multiLine = new CompletionData(new CompletionItem("if") { InsertText = "if\nend" }, adjustInsertion: Adjust);
-			var singleLine = new CompletionData(new CompletionItem("x") { InsertText = "x" }, adjustInsertion: Adjust);
+			data.Complete(editor.TextArea, new TextSegment { StartOffset = 7, Length = 2 }, EventArgs.Empty);
 
-			multiLine.Complete(editor.TextArea, new TextSegment { StartOffset = 0, Length = 1 }, EventArgs.Empty);
-			Assert.AreEqual("if\n\tend", editor.Text);
-
-			editor.Text = "a";
-			singleLine.Complete(editor.TextArea, new TextSegment { StartOffset = 0, Length = 1 }, EventArgs.Empty);
-
-			Assert.AreEqual("x", editor.Text);
-			CollectionAssert.AreEqual(new[] { "if\nend" }, adjustedTexts);
+			Assert.AreEqual("x\r\n    if condition then\r\n        \r\n    end", editor.Text);
+			Assert.AreEqual(editor.Text.Length, editor.CaretOffset);
 		});
 	}
 
+	[TestMethod]
+	public void Complete_MultiLineSnippetOnAnIndentedLine_IndentsTheContinuationLinesOnce()
+	{
+		RunInSta(() =>
+		{
+			TextEditor editor = CreateIndentedEditor();
+
+			var data = new CompletionData(new CompletionItem("if")
+			{
+				InsertText = "if ${1:condition} then\n\t$0\nend",
+				InsertTextFormat = CompletionInsertTextFormat.Snippet
+			});
+
+			data.Complete(editor.TextArea, new TextSegment { StartOffset = 7, Length = 2 }, EventArgs.Empty);
+
+			Assert.AreEqual("x\r\n    if condition then\r\n        \r\n    end", editor.Text);
+		});
+	}
+
+	private static TextEditor CreateIndentedEditor()
+	{
+		TextEditor editor = CreateEditor("x\r\n    if");
+		editor.Options.ConvertTabsToSpaces = true;
+		editor.Options.IndentationSize = 4;
+		return editor;
+	}
 	private static TextEditor CreateEditor(string text)
 		=> new() { Text = text, CaretOffset = text.Length };
 

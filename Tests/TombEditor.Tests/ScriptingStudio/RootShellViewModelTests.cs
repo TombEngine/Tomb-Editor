@@ -18,9 +18,9 @@ using TombLib.LevelData;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.Views;
-using Nickelony.IDEKit.Workspace.Views.Coordination;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using TombLib.WPF.Services.Abstract;
 using static TombEditor.Tests.ScriptingStudio.ScriptingStudioChromeTestFixture;
 using static TombEditor.Tests.ScriptingStudio.ScriptingWorkspaceProfileTestFactory;
@@ -308,79 +308,90 @@ public class RootShellViewModelTests
         });
     }
 
-    private sealed class TestDocumentBridge : IWorkspaceViewCoordinator
+    private sealed class TestDocumentBridge : IDocumentViewCoordinator
     {
         public int StopCount { get; private set; }
 
-        public Task<WorkspaceViewCoordinatorOpenResult> OpenAsync(
+        public Task<DocumentViewCoordinatorOpenResult> OpenAsync(
             string? filePath,
-            WorkspaceDocumentOpenOptions options,
+            DocumentOpenOptions options,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public IWorkspaceDocumentReader Documents => throw new NotSupportedException();
+        public IDocumentReader Documents => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorOpenResult> OpenWithViewAsync(
+        public Task<DocumentViewCoordinatorOpenResult> OpenWithViewAsync(
             string? filePath,
-            WorkspaceDocumentOpenOptions options,
-            IWorkspaceDocumentView view,
+            DocumentOpenOptions options,
+            IDocumentView view,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentMutationResult>> ReplaceAsync(WorkspaceDocumentReplaceRequest request, CancellationToken cancellationToken = default)
+        public Task<DocumentViewCoordinatorDocumentResult<DocumentMutationResult>> ReplaceAsync(DocumentReplaceRequest request, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentMutationResult>> DiscardAsync(WorkspaceDocumentDiscardRequest request, CancellationToken cancellationToken = default)
+        public Task<DocumentViewCoordinatorUnblockedResult<DocumentMutationResult>> DiscardAsync(DocumentDiscardRequest request, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentRenameResult>> RenameAsync(
-            WorkspaceDocumentRenameRequest request,
+        public Task<DocumentViewCoordinatorUnblockedResult<DocumentRenameResult>> RenameAsync(
+            DocumentRenameRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorUnblockedResult<WorkspaceDocumentSaveAsResult>> SaveAsAsync(
-            WorkspaceDocumentSaveAsRequest request,
+        public Task<DocumentViewCoordinatorUnblockedResult<DocumentSaveAsResult>> SaveAsAsync(
+            DocumentSaveAsRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentDeleteResult>> DeleteAsync(
-            WorkspaceDocumentDeleteRequest request,
+        public Task<DocumentViewCoordinatorDocumentResult<DocumentDeleteResult>> DeleteAsync(
+            DocumentDeleteRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryRenameResult>> RenameDirectoryAsync(
-            WorkspaceDocumentDirectoryRenameRequest request,
+        public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult>> RenameDirectoryAsync(
+            DocumentDirectoryRenameRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorDirectoryResult<WorkspaceDocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
-            WorkspaceDocumentDirectoryDeleteRequest request,
+        public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
+            DocumentDirectoryDeleteRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentCommitResult>> CommitAsync(
-            WorkspaceDocumentCommitRequest request,
+        public Task<DocumentViewCoordinatorDocumentResult<DocumentCommitResult>> CommitAsync(
+            DocumentCommitRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentReloadResult>> ReloadAsync(
-            WorkspaceDocumentReloadRequest request,
+        public Task<DocumentViewCoordinatorDocumentResult<DocumentReloadResult>> ReloadAsync(
+            DocumentReloadRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorDocumentResult<WorkspaceDocumentConflictResolutionResult>> ResolveExternalConflictAsync(
-            WorkspaceDocumentConflictResolutionRequest request,
+        public Task<DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult>> ResolveExternalConflictAsync(
+            DocumentConflictResolutionRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<WorkspaceViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
-        	=> Task.FromResult(new WorkspaceViewCoordinatorPublicationResult(WorkspaceDocumentViewSynchronizationResult.Synchronized));
+        public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+        	=> Task.FromResult(new DocumentViewCoordinatorPublicationResult(DocumentViewSynchronizationResult.Synchronized));
 
         public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
 
-        public IReadOnlyList<WorkspaceDocumentSnapshot> AttachedDocuments => [];
+        public IReadOnlyList<DocumentSnapshot> AttachedDocuments => [];
 
-        public void DetachView(IWorkspaceDocumentView view)
+        public IReadOnlyList<IDocumentView> GetAttachedViews(string? filePath)
+            => throw new NotSupportedException();
+
+        public bool IsViewAttached(IDocumentView view)
+            => throw new NotSupportedException();
+
+        public Task<DocumentViewCoordinatorDocumentResult<DocumentReleaseResult>> ReleaseAsync(
+            DocumentReleaseRequest request,
+            CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public void DetachView(IDocumentView view)
             => throw new NotSupportedException();
 
         public Task StopAsync()

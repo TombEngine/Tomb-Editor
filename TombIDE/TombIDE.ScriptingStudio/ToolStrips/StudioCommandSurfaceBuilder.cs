@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using Nickelony.KeyBindings;
+using Nickelony.Toolkit.KeyBindings;
 using TombIDE.ScriptingStudio.CommandSurface;
 using TombIDE.ScriptingStudio.UI;
 
@@ -12,9 +12,9 @@ namespace TombIDE.ScriptingStudio.ToolStrips;
 
 internal sealed class StudioCommandSurfaceBuilder
 {
-	private readonly IKeyBindingService<UICommand>? _keyBindingService;
+	private readonly IKeyBindingService? _keyBindingService;
 
-	public StudioCommandSurfaceBuilder(IKeyBindingService<UICommand>? keyBindingService = null)
+	public StudioCommandSurfaceBuilder(IKeyBindingService? keyBindingService = null)
 	{
 		_keyBindingService = keyBindingService;
 	}
@@ -86,7 +86,9 @@ internal sealed class StudioCommandSurfaceBuilder
 	}
 
 	private string GetDisplayText(UICommand command, string fallbackDisplayText)
-		=> _keyBindingService?.GetDisplayText(command, fallbackDisplayText) ?? fallbackDisplayText;
+		=> _keyBindingService is not null && UICommandIds.TryGetId(command, out string? commandId)
+			? _keyBindingService.GetDisplayText(commandId, fallbackDisplayText)
+			: fallbackDisplayText;
 
 	private static IReadOnlyList<StudioToolStripItem> CombineMenuItems(
 		IReadOnlyList<StudioToolStripItem>? workspaceItems,

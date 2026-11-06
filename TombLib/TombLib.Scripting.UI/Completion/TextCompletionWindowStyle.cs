@@ -1,4 +1,4 @@
-using ICSharpCode.AvalonEdit.CodeCompletion;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -11,13 +11,13 @@ internal static class TextCompletionWindowStyle
 {
 	private static readonly Style ItemContainerStyle = CreateItemContainerStyle();
 
-	public static void Apply(CompletionWindow window)
+	public static void Apply(CompletionPopup window)
 	{
 		if (window is null)
 			return;
 
-		window.FontFamily = window.TextArea.FontFamily;
-		window.FontSize = window.TextArea.FontSize;
+		window.CompletionList.FontFamily = window.TextArea.FontFamily;
+		window.CompletionList.FontSize = window.TextArea.FontSize;
 		window.CompletionList.HorizontalContentAlignment = HorizontalAlignment.Stretch;
 		window.CompletionList.ListBox.HorizontalContentAlignment = HorizontalAlignment.Stretch;
 		window.CompletionList.ListBox.BorderThickness = new Thickness(0.0);

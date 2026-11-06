@@ -1,8 +1,7 @@
-using ICSharpCode.AvalonEdit.CodeCompletion;
-using Nickelony.IDEKit.AvalonEdit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.Core.Requests;
-using Nickelony.IDEKit.LanguageFeatures.Completion;
-using Nickelony.IDEKit.LanguageFeatures.Controllers.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
+using Nickelony.Toolkit.AsyncCoordination.Requests;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,7 +35,7 @@ public abstract partial class TextEditorBase
 	/// <summary>
 	/// Gets the open completion window, which the presenter's window hook records when it creates one.
 	/// </summary>
-	internal CompletionWindow? ActiveCompletionWindow => _completionWindowCoordinator.IsWindowOpen ? _activeCompletionWindow : null;
+	internal CompletionPopup? ActiveCompletionWindow => _completionWindowCoordinator.IsWindowOpen ? _activeCompletionWindow : null;
 
 	/// <summary>
 	/// Gets whether the completion window is currently open.
@@ -148,7 +147,7 @@ public abstract partial class TextEditorBase
 	/// <param name="requestGeneration">The session generation of the request.</param>
 	protected void RebaseOpenCompletionItems(int requestDocumentVersion, int requestGeneration)
 	{
-		CompletionWindow? completionWindow = ActiveCompletionWindow;
+		CompletionPopup? completionWindow = ActiveCompletionWindow;
 
 		if (completionWindow?.CompletionList?.CompletionData is null)
 			return;

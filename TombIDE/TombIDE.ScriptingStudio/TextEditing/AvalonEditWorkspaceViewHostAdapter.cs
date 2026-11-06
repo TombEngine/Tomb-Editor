@@ -1,8 +1,8 @@
 #nullable enable
 
 using System;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Text;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Editing;
 using TombLib.Scripting.UI.Bases;
 
 namespace TombIDE.ScriptingStudio.TextEditing;

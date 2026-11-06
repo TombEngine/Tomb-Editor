@@ -1,23 +1,23 @@
 #nullable enable
 
+using Nickelony.CodeKit.Documents.Failures;
 using System;
 using TombIDE.ScriptingStudio.Editors.ClassicScript.StringEditor;
 using TombLib.Scripting.ClassicScript.StringTables;
-using Nickelony.IDEKit.Core.Editing;
-using Nickelony.IDEKit.Core.Text;
-using Nickelony.IDEKit.Workspace;
-using Nickelony.IDEKit.Workspace.Documents;
-using Nickelony.IDEKit.Workspace.FileSystem;
-using Nickelony.IDEKit.Workspace.Views;
+using Nickelony.CodeKit.Text.Editing;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views;
 
 namespace TombIDE.ScriptingStudio.Workspace;
 
-internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseView, ITextEditTarget, ITextEditVersionSource, IWorkspaceScriptView, IWorkspaceViewPendingEdits
+internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITextEditTarget, ITextEditVersionSource, IWorkspaceScriptView, IWorkspaceViewPendingEdits
 {
 	private readonly StringEditorView _view;
 	private readonly string _projectionId = Guid.NewGuid().ToString("N");
 	private string _documentId = string.Empty;
-	private WorkspaceDocumentKey? _documentKey;
+	private DocumentKey? _documentKey;
 	private TextFileFormat _fileFormat;
 	private long _version;
 	private bool _hasPendingEdits;
@@ -37,7 +37,7 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 
 	public string DocumentId => _documentId;
 
-	public WorkspaceDocumentKey? DocumentKey => _documentKey;
+	public DocumentKey? DocumentKey => _documentKey;
 
 	public bool HasPendingEdits => _hasPendingEdits;
 
@@ -70,36 +70,36 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 		OnWorkspaceContentChanged(_view, EventArgs.Empty);
 	}
 
-	public WorkspaceDocumentViewOpenResult Open(WorkspaceDocumentSnapshot snapshot)
+	public DocumentViewOpenResult Open(DocumentSnapshot snapshot)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
 
 		if (_documentKey is not null)
-			return new WorkspaceDocumentViewOpenResult(WorkspaceDocumentViewOpenOutcome.AlreadyOpen);
+			return new DocumentViewOpenResult(DocumentViewOpenOutcome.AlreadyOpen);
 
 		if (_hasPendingEdits || _hasConflict)
-			return new WorkspaceDocumentViewOpenResult(WorkspaceDocumentViewOpenOutcome.Unavailable);
+			return new DocumentViewOpenResult(DocumentViewOpenOutcome.Unavailable);
 
 		if (!TryParse(snapshot.Content, out ClassicScriptStringTableParseResult? parseResult))
-			return new WorkspaceDocumentViewOpenResult(
-				WorkspaceDocumentViewOpenOutcome.Unavailable,
-				new WorkspaceOperationFailure("ParseFailed", parseResult.Diagnostics[0].Message));
+			return new DocumentViewOpenResult(
+				DocumentViewOpenOutcome.Unavailable,
+				new DocumentOperationFailure("ParseFailed", parseResult.Diagnostics[0].Message));
 
 		try
 		{
 			_view.ApplyWorkspaceSnapshot(snapshot, parseResult.Model!);
 			SetViewState(snapshot);
-			return new WorkspaceDocumentViewOpenResult(WorkspaceDocumentViewOpenOutcome.Opened);
+			return new DocumentViewOpenResult(DocumentViewOpenOutcome.Opened);
 		}
 		catch (Exception exception)
 		{
-			return new WorkspaceDocumentViewOpenResult(
-				WorkspaceDocumentViewOpenOutcome.Unavailable,
-				new WorkspaceOperationFailure("OpenFailed", exception.Message, exception));
+			return new DocumentViewOpenResult(
+				DocumentViewOpenOutcome.Unavailable,
+				new DocumentOperationFailure("OpenFailed", exception.Message, exception));
 		}
 	}
 
-	public WorkspaceDocumentViewRefreshResult Refresh(WorkspaceDocumentSnapshot snapshot)
+	public DocumentViewRefreshResult Refresh(DocumentSnapshot snapshot)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
 
@@ -110,13 +110,13 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 			|| !string.Equals(snapshot.DocumentId, _documentId, StringComparison.Ordinal))
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.MarkedStale);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.MarkedStale);
 		}
 
 		if (snapshot.Version < _version || _hasPendingEdits || _hasConflict)
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.MarkedStale);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.MarkedStale);
 		}
 
 		if (!TryParse(snapshot.Content, out ClassicScriptStringTableParseResult? parseResult))
@@ -129,7 +129,7 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 		{
 			_view.ApplyWorkspaceSnapshot(snapshot, parseResult.Model!);
 			SetViewState(snapshot);
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.Refreshed);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.Refreshed);
 		}
 		catch (Exception exception)
 		{
@@ -138,14 +138,14 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 		}
 	}
 
-	public WorkspaceDocumentViewRefreshResult DiscardPendingEdits(WorkspaceDocumentSnapshot snapshot)
+	public DocumentViewRefreshResult DiscardPendingEdits(DocumentSnapshot snapshot)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
 
 		if (_documentKey is null
 			|| snapshot.DocumentKey != _documentKey
 			|| !string.Equals(snapshot.DocumentId, _documentId, StringComparison.Ordinal))
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.MarkedStale);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.MarkedStale);
 
 		if (!TryParse(snapshot.Content, out ClassicScriptStringTableParseResult? parseResult))
 			return Failed("ParseFailed", parseResult.Diagnostics[0].Message);
@@ -156,7 +156,7 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 			SetViewState(snapshot);
 			_hasPendingEdits = false;
 			_hasConflict = false;
-			return new WorkspaceDocumentViewRefreshResult(WorkspaceDocumentViewRefreshOutcome.Refreshed);
+			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.Refreshed);
 		}
 		catch (Exception exception)
 		{
@@ -165,21 +165,21 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 		}
 	}
 
-	public WorkspaceDocumentViewIdentityResult AcknowledgeIdentity(WorkspaceDocumentViewIdentityChange change)
+	public DocumentViewIdentityResult AcknowledgeIdentity(DocumentViewIdentityChange change)
 	{
 		ArgumentNullException.ThrowIfNull(change);
 
 		if (_documentKey is null
 			|| _documentKey != change.OldDocumentKey
 			|| !string.Equals(_documentId, change.OldDocumentId, StringComparison.Ordinal))
-			return new WorkspaceDocumentViewIdentityResult(
-				WorkspaceDocumentViewIdentityOutcome.Failed,
-				new WorkspaceOperationFailure("ViewIdentityMismatch", "The view is not attached to the expected document identity."));
+			return new DocumentViewIdentityResult(
+				DocumentViewIdentityOutcome.Failed,
+				new DocumentOperationFailure("ViewIdentityMismatch", "The view is not attached to the expected document identity."));
 
 		if (!TryParse(change.Snapshot.Content, out ClassicScriptStringTableParseResult? parseResult))
-			return new WorkspaceDocumentViewIdentityResult(
-				WorkspaceDocumentViewIdentityOutcome.Failed,
-				new WorkspaceOperationFailure("ParseFailed", parseResult.Diagnostics[0].Message));
+			return new DocumentViewIdentityResult(
+				DocumentViewIdentityOutcome.Failed,
+				new DocumentOperationFailure("ParseFailed", parseResult.Diagnostics[0].Message));
 
 		try
 		{
@@ -187,18 +187,18 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 			SetViewState(change.Snapshot);
 			_hasPendingEdits = false;
 			_hasConflict = false;
-			return new WorkspaceDocumentViewIdentityResult(WorkspaceDocumentViewIdentityOutcome.Updated);
+			return new DocumentViewIdentityResult(DocumentViewIdentityOutcome.Updated);
 		}
 		catch (Exception exception)
 		{
 			_hasConflict = true;
-			return new WorkspaceDocumentViewIdentityResult(
-				WorkspaceDocumentViewIdentityOutcome.Failed,
-				new WorkspaceOperationFailure("ViewIdentityUpdateFailed", exception.Message, exception));
+			return new DocumentViewIdentityResult(
+				DocumentViewIdentityOutcome.Failed,
+				new DocumentOperationFailure("ViewIdentityUpdateFailed", exception.Message, exception));
 		}
 	}
 
-	public WorkspaceDocumentViewDeleteLeaseResult EnterDeleteLease()
+	public DocumentViewDeleteLeaseResult EnterDeleteLease()
 	{
 		try
 		{
@@ -210,20 +210,20 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 			}
 
 			_deleteLeaseDepth++;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Entered);
+			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Entered);
 		}
 		catch (Exception exception)
 		{
-			return new WorkspaceDocumentViewDeleteLeaseResult(
-				WorkspaceDocumentViewDeleteLeaseOutcome.Failed,
-				new WorkspaceOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
+			return new DocumentViewDeleteLeaseResult(
+				DocumentViewDeleteLeaseOutcome.Failed,
+				new DocumentOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
 		}
 	}
 
-	public WorkspaceDocumentViewDeleteLeaseResult ReleaseDeleteLease()
+	public DocumentViewDeleteLeaseResult ReleaseDeleteLease()
 	{
 		if (_deleteLeaseDepth == 0)
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
+			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Released);
 
 		try
 		{
@@ -231,24 +231,24 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 				_view.IsEnabled = _wasEnabled;
 
 			_deleteLeaseDepth--;
-			return new WorkspaceDocumentViewDeleteLeaseResult(WorkspaceDocumentViewDeleteLeaseOutcome.Released);
+			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Released);
 		}
 		catch (Exception exception)
 		{
-			return new WorkspaceDocumentViewDeleteLeaseResult(
-				WorkspaceDocumentViewDeleteLeaseOutcome.Failed,
-				new WorkspaceOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
+			return new DocumentViewDeleteLeaseResult(
+				DocumentViewDeleteLeaseOutcome.Failed,
+				new DocumentOperationFailure("DeleteBarrierUpdateFailed", exception.Message, exception));
 		}
 	}
 
-	public WorkspaceDocumentViewApplyResult AcknowledgeApply(WorkspaceDocumentMutationResult result)
+	public DocumentViewApplyResult AcknowledgeApply(DocumentMutationResult result)
 	{
 		ArgumentNullException.ThrowIfNull(result);
 
 		if (_documentKey is null)
 			return FailedApply("ViewNotAttached", "The view is not attached.");
 
-		if (result.Outcome is not (WorkspaceDocumentMutationOutcome.Changed or WorkspaceDocumentMutationOutcome.NoChange)
+		if (result.Outcome is not (DocumentMutationOutcome.Changed or DocumentMutationOutcome.NoChange)
 			|| result.Snapshot is null)
 		{
 			_hasConflict = true;
@@ -274,7 +274,7 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 			SetViewState(result.Snapshot);
 			_hasPendingEdits = false;
 			_hasConflict = false;
-			return new WorkspaceDocumentViewApplyResult(WorkspaceDocumentViewApplyOutcome.Applied);
+			return new DocumentViewApplyResult(DocumentViewApplyOutcome.Applied);
 		}
 		catch (Exception exception)
 		{
@@ -310,13 +310,13 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 		ApplyRequested?.Invoke(
 			this,
 			new ApplyRequestedEventArgs(
-				new WorkspaceDocumentReplaceRequest(
+				new DocumentReplaceRequest(
 					new(_documentKey.Value, _documentId, _version),
 					_view.WorkspacePendingContent,
 					_fileFormat)));
 	}
 
-	private void SetViewState(WorkspaceDocumentSnapshot snapshot)
+	private void SetViewState(DocumentSnapshot snapshot)
 	{
 		_documentId = snapshot.DocumentId;
 		_documentKey = snapshot.DocumentKey;
@@ -345,23 +345,23 @@ internal sealed class StringEditorWorkspaceView : IWorkspaceDocumentDeleteLeaseV
 		return "\n";
 	}
 
-	private static WorkspaceDocumentViewRefreshResult Failed(
+	private static DocumentViewRefreshResult Failed(
 		string code,
 		string message,
 		Exception? exception = null)
 		=> new(
-			WorkspaceDocumentViewRefreshOutcome.Failed,
-			new WorkspaceOperationFailure(code, message, exception));
+			DocumentViewRefreshOutcome.Failed,
+			new DocumentOperationFailure(code, message, exception));
 
-	private static WorkspaceDocumentViewApplyResult FailedApply(
+	private static DocumentViewApplyResult FailedApply(
 		string code,
 		string message,
 		Exception? exception = null)
 		=> new(
-			WorkspaceDocumentViewApplyOutcome.Failed,
-			new WorkspaceOperationFailure(code, message, exception));
+			DocumentViewApplyOutcome.Failed,
+			new DocumentOperationFailure(code, message, exception));
 
 	// A view that cannot take the store's answer as its state reports the apply as failed, so the coordinator treats it as unsynchronized.
-	private static WorkspaceDocumentViewApplyResult StaleApply()
+	private static DocumentViewApplyResult StaleApply()
 		=> FailedApply("ViewStale", "The view is stale or conflicted.");
 }
