@@ -26,7 +26,7 @@ public class ChromeServiceTests
             new KeyBindingDescriptor(UICommandIds.Get(UICommand.Find), KeyBindingRemappingPolicy.Remappable,
                 new KeyStroke(KeyCode.F, KeyModifiers.Control))
         ]);
-        return new KeyBindingService(catalog, new KeyBindingTestStore());
+        return KeyBindingService.Create(catalog, new KeyBindingTestStore(), new KeyBindingOverrides());
     }
 
     [TestMethod]

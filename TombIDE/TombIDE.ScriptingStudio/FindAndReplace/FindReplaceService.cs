@@ -26,7 +26,7 @@ public sealed class FindReplaceService
 	{
 		ArgumentNullException.ThrowIfNull(textEditor);
 
-		MatchCollection documentMatches = FindReplaceOperations.FindAllMatches(textEditor.Text, new SearchQuery(pattern, options));
+		MatchCollection documentMatches = FindReplaceOperations.FindAllMatches(textEditor.Text, new RegexFindQuery(pattern, options));
 
 		if (documentMatches.Count == 0)
 			return new FindReplaceSource { Name = documentName };

@@ -1,6 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
 using TombIDE.ScriptingStudio.FindAndReplace;
 
 namespace TombEditor.Tests.ScriptingStudio;
@@ -8,6 +9,8 @@ namespace TombEditor.Tests.ScriptingStudio;
 [TestClass]
 public sealed class SearchResultLocationResolverTests
 {
+    private const string FilePath = @"C:\Scripts\path.lua";
+
     [TestMethod]
     public void Resolve_SelectsRequestedMatchOccurrence()
     {
@@ -15,13 +18,13 @@ public sealed class SearchResultLocationResolverTests
 
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(1, "beta beta", "beta", 1));
 
         Assert.AreEqual(SearchResultLocationStatus.MatchLocated, status);
         Assert.IsNotNull(location);
 
-        Assert.AreEqual("path.lua", location.Value.DocumentId);
+        Assert.AreEqual(DocumentUri.FromLocalPath(FilePath), location.Value.DocumentUri);
         Assert.AreEqual(5, location.Value.CaretOffset);
         Assert.AreEqual(5, location.Value.Selection.Offset);
         Assert.AreEqual(4, location.Value.Selection.Length);
@@ -35,7 +38,7 @@ public sealed class SearchResultLocationResolverTests
 
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(1, "BETA beta", "beta", 1),
             StringComparison.OrdinalIgnoreCase);
 
@@ -55,7 +58,7 @@ public sealed class SearchResultLocationResolverTests
 
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(2, "beta beta", "beta", 0));
 
         Assert.AreEqual(SearchResultLocationStatus.LineNotFound, status);
@@ -69,7 +72,7 @@ public sealed class SearchResultLocationResolverTests
 
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(2, "gamma beta", "beta", 5));
 
         Assert.AreEqual(SearchResultLocationStatus.LineStartFallback, status);
@@ -88,7 +91,7 @@ public sealed class SearchResultLocationResolverTests
 
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(2, "gamma beta", "zzz", 0));
 
         Assert.AreEqual(SearchResultLocationStatus.LineStartFallback, status);
@@ -105,7 +108,7 @@ public sealed class SearchResultLocationResolverTests
 
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(1, "foo(a) bar foo(a)", "foo(a)", 1));
 
         Assert.AreEqual(SearchResultLocationStatus.MatchLocated, status);
@@ -125,7 +128,7 @@ public sealed class SearchResultLocationResolverTests
         // A lone '(' is invalid regex, but the match text is treated as a literal.
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(1, "foo(a) bar", "(", 0));
 
         Assert.AreEqual(SearchResultLocationStatus.MatchLocated, status);
@@ -143,7 +146,7 @@ public sealed class SearchResultLocationResolverTests
 
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(1, "alpha beta", string.Empty, 0));
 
         Assert.AreEqual(SearchResultLocationStatus.LineStartFallback, status);
@@ -162,7 +165,7 @@ public sealed class SearchResultLocationResolverTests
         // The stored segment text does not match the line, but the exact range does; the range wins.
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(2, "gamma delta", "stale", 0)
             {
                 MatchRangeInLine = new TextRange(6, 5)
@@ -182,7 +185,7 @@ public sealed class SearchResultLocationResolverTests
 
         (SearchResultLocationStatus status, NavigationLocation? location) = SearchResultLocationResolver.Resolve(
             document,
-            "path.lua",
+            FilePath,
             new FindReplaceItem(1, "beta beta", "beta", 1)
             {
                 MatchRangeInLine = new TextRange(50, 4)

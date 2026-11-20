@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
@@ -33,7 +34,7 @@ public class TRXCompletionSessionCoordinatorTests
 			new CompletionItem("\"title\": "),
 			new CompletionItem("\"level\": "));
 
-		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync("test", new TextDocument("\"ti"), 3, false).GetAwaiter().GetResult();
+		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), new TextDocument("\"ti"), 3, false).GetAwaiter().GetResult();
 
 		Assert.IsNotNull(decision.Items);
 		Assert.AreEqual(1, decision.Items.Count);
@@ -47,7 +48,7 @@ public class TRXCompletionSessionCoordinatorTests
 	{
 		TRXCompletionSessionCoordinator coordinator = CreateCoordinator(new CompletionItem("\"title\": "));
 
-		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync("test", new TextDocument("\"zz"), 3, false).GetAwaiter().GetResult();
+		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), new TextDocument("\"zz"), 3, false).GetAwaiter().GetResult();
 
 		// The provider returned candidates, but the typed word filtered all of them out, so the
 		// kernel reports the NoMatches state instead of the plain None.

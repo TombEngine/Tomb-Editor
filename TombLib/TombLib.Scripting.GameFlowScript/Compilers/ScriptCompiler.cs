@@ -138,8 +138,13 @@ public static class ScriptCompiler
 		{
 			ProcessRunResult result = processRunner.Run(request);
 
-			// Foreign repair (Processes outcome enum migration): preserve the previous
-			// "!Started || TimedOut || Canceled" failure condition, which is exactly "did not exit".
+			if (result.Outcome == ProcessRunOutcome.StartFailed)
+			{
+				Log.Error(result.Exception, "Failed to start the script compiler '{0}'.", batchFilePath);
+				return false;
+			}
+
+			// Any outcome other than an exit (timeout, cancellation, unobserved exit) fails the compile.
 			if (result.Outcome != ProcessRunOutcome.Exited)
 				return false;
 

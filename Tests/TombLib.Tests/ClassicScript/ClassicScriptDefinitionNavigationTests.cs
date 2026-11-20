@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using System.Windows;
 using System.Windows.Input;
@@ -46,11 +47,11 @@ public class ClassicScriptDefinitionNavigationTests
 		var definitionProvider = new ClassicScriptDefinitionProvider(commandService);
 		const string document = "[Level]\nName=Level1";
 
-		Assert.IsNull(definitionProvider.GetDefinition(new DefinitionRequest("test", document, "[Level]")));
-		Assert.IsNull(definitionProvider.GetDefinition(new DefinitionRequest("test", document, "[Level]", new UnrecognizedDiscriminator())));
+		Assert.IsNull(definitionProvider.GetDefinition(new DefinitionRequest(DocumentUri.Untitled("test"), document, "[Level]")));
+		Assert.IsNull(definitionProvider.GetDefinition(new DefinitionRequest(DocumentUri.Untitled("test"), document, "[Level]", new UnrecognizedDiscriminator())));
 
 		DefinitionLocation? location = definitionProvider.GetDefinition(
-			new DefinitionRequest("test", document, "[Level]", new ClassicScriptObjectDiscriminator(ObjectType.Section)));
+			new DefinitionRequest(DocumentUri.Untitled("test"), document, "[Level]", new ClassicScriptObjectDiscriminator(ObjectType.Section)));
 
 		Assert.IsNotNull(location);
 		Assert.AreEqual(0, location!.TargetRange.Start.Line);

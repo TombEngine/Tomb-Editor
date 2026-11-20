@@ -3,6 +3,7 @@
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,13 +17,13 @@ internal sealed class LuaTrackedDocumentStateService(ITextEditorHost textEditorH
 	private readonly ILanguageServerFeatureProvider _intellisenseProvider = intellisenseProvider ?? throw new ArgumentNullException(nameof(intellisenseProvider));
 
 	public IReadOnlyList<Diagnostic> GetDiagnostics(string filePath)
-		=> _intellisenseProvider.GetDiagnostics(filePath);
+		=> _intellisenseProvider.GetDiagnostics(DocumentUri.FromLocalPath(filePath)).Diagnostics;
 
 	public void OpenDocument(LuaEditor editor)
 	{
 		ArgumentNullException.ThrowIfNull(editor);
 
-		_intellisenseProvider.OpenDocument(editor.FilePath, editor.Text);
+		_intellisenseProvider.OpenDocument(DocumentUri.FromLocalPath(editor.FilePath), editor.Text);
 		ApplyTrackedState(editor);
 	}
 
@@ -30,28 +31,29 @@ internal sealed class LuaTrackedDocumentStateService(ITextEditorHost textEditorH
 	{
 		ArgumentNullException.ThrowIfNull(editor);
 
-		_intellisenseProvider.UpdateDocument(editor.FilePath, editor.Text);
+		_intellisenseProvider.UpdateDocument(DocumentUri.FromLocalPath(editor.FilePath), editor.Text);
 	}
 
 	public void RenameDocument(string oldFilePath, string newFilePath, LuaEditor editor)
 	{
 		ArgumentNullException.ThrowIfNull(editor);
 
-		_intellisenseProvider.RenameDocument(oldFilePath, newFilePath, editor.Text);
+		_intellisenseProvider.RenameDocument(DocumentUri.FromLocalPath(oldFilePath), DocumentUri.FromLocalPath(newFilePath), editor.Text);
 	}
 
 	public void ApplyTrackedState(LuaEditor editor)
 	{
 		ArgumentNullException.ThrowIfNull(editor);
 
-		ApplyDiagnosticsToEditor(editor, _intellisenseProvider.GetDiagnostics(editor.FilePath));
-		ApplySemanticTokensToEditor(editor, _intellisenseProvider.GetSemanticTokens(editor.FilePath));
+		ApplyDiagnosticsToEditor(editor, _intellisenseProvider.GetDiagnostics(DocumentUri.FromLocalPath(editor.FilePath)).Diagnostics);
+		ApplySemanticTokensToEditor(editor, _intellisenseProvider.GetSemanticTokens(DocumentUri.FromLocalPath(editor.FilePath)).Tokens);
 	}
 
 	public void ApplyTrackedStateToEditors(string filePath)
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _intellisenseProvider.GetDiagnostics(filePath);
-		IReadOnlyList<SemanticToken> semanticTokens = _intellisenseProvider.GetSemanticTokens(filePath);
+		var documentUri = DocumentUri.FromLocalPath(filePath);
+		IReadOnlyList<Diagnostic> diagnostics = _intellisenseProvider.GetDiagnostics(documentUri).Diagnostics;
+		IReadOnlyList<SemanticToken> semanticTokens = _intellisenseProvider.GetSemanticTokens(documentUri).Tokens;
 
 		ApplyDiagnosticsUpdate(filePath, diagnostics);
 		ApplySemanticTokensUpdate(filePath, semanticTokens);

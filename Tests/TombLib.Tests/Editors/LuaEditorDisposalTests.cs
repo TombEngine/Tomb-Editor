@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Moq;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.Text;
@@ -26,7 +27,7 @@ public class LuaEditorDisposalTests
 			// Explicit disposal must close the LSP document even when Unloaded never fires.
 			editor.Dispose();
 
-			provider.Verify(x => x.CloseDocument(@"C:\Workspace\Scripts\test.lua"), Times.Once);
+			provider.Verify(x => x.CloseDocument(DocumentUri.FromLocalPath(@"C:\Workspace\Scripts\test.lua")), Times.Once);
 		});
 	}
 
@@ -54,7 +55,7 @@ public class LuaEditorDisposalTests
 				hostWindow.Close();
 			}
 
-			provider.Verify(x => x.CloseDocument(@"C:\Workspace\Scripts\test.lua"), Times.Once);
+			provider.Verify(x => x.CloseDocument(DocumentUri.FromLocalPath(@"C:\Workspace\Scripts\test.lua")), Times.Once);
 		});
 	}
 

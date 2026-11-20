@@ -1,5 +1,8 @@
 #nullable enable
 
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.LocalPaths;
 using Moq;
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
@@ -128,11 +131,11 @@ public sealed class ScriptingPhase0ConstructionTests
 				new(null, ScriptingDocumentConfigurationKind.Lua));
 			var intellisenseProvider = new Mock<ILanguageServerFeatureProvider>();
 			intellisenseProvider
-				.Setup(provider => provider.GetDiagnostics(It.IsAny<string>()))
+				.Setup(provider => provider.GetDiagnostics(It.IsAny<DocumentUri>()))
 				.Throws(new InvalidOperationException("settings failed"));
 			intellisenseProvider
-				.Setup(provider => provider.GetSemanticTokens(It.IsAny<string>()))
-				.Returns([]);
+				.Setup(provider => provider.GetSemanticTokens(It.IsAny<DocumentUri>()))
+				.Returns(SemanticTokensSnapshot.Empty);
 			var textEditorHost = Mock.Of<ITextEditorHost>();
 			var trackedState = new LuaTrackedDocumentStateService(textEditorHost, intellisenseProvider.Object);
 			var referenceService = new LuaReferenceSearchService(

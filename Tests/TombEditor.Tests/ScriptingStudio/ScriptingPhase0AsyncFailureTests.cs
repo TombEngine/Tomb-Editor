@@ -1,5 +1,8 @@
 #nullable enable
 
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.LocalPaths;
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using Nickelony.CodeKit.Text;
@@ -92,7 +95,7 @@ public sealed class ScriptingPhase0AsyncFailureTests
 				"An unrelated shell refresh must not overwrite an in-flight reference request.");
 
 			builder.ReferenceCompletion.SetResult([
-				new ReferenceLocation(editor.FilePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))
+				new ReferenceLocation(DocumentUri.FromLocalPath(editor.FilePath), new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))
 			]);
 			request.GetAwaiter().GetResult();
 			Assert.AreNotEqual(Strings.Default.LuaReferencesLoading, references.StatusText);
@@ -131,7 +134,7 @@ public sealed class ScriptingPhase0AsyncFailureTests
 				"Applying editor settings must not overwrite an in-flight reference request.");
 
 			builder.ReferenceCompletion.SetResult([
-				new ReferenceLocation(editor.FilePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))
+				new ReferenceLocation(DocumentUri.FromLocalPath(editor.FilePath), new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))
 			]);
 			request.GetAwaiter().GetResult();
 			Assert.AreNotEqual(Strings.Default.LuaReferencesLoading, references.StatusText);
@@ -160,7 +163,7 @@ public sealed class ScriptingPhase0AsyncFailureTests
 			Task request = StartReferenceSearch(builder.Workbench, editor);
 			editor.Text = "local value = 2";
 			builder.ReferenceCompletion.SetResult([
-				new ReferenceLocation(editor.FilePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))
+				new ReferenceLocation(DocumentUri.FromLocalPath(editor.FilePath), new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))
 			]);
 			request.GetAwaiter().GetResult();
 

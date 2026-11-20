@@ -223,7 +223,7 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 	// ------------------------------------------------------------------
 
 	/// <inheritdoc/>
-	public string? GetFullIncludePath(ITextSnapshot source, int offset)
+	public string? GetFullIncludePath(ITextSnapshot source, string? sourceFilePath, int offset)
 	{
 		ITextLine caretLine = source.GetLineByOffset(offset);
 		string caretLineText = source.GetText(caretLine.Offset, caretLine.Length);
@@ -231,10 +231,10 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 		if (!_lineService.IsValidIncludeLine(caretLineText))
 			return null;
 
-		if (source.DocumentId is null)
+		if (sourceFilePath is null)
 			return null;
 
-		string? rootPath = Path.GetDirectoryName(source.DocumentId);
+		string? rootPath = Path.GetDirectoryName(sourceFilePath);
 
 		if (rootPath is null)
 			return null;

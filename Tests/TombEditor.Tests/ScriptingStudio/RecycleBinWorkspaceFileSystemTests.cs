@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Failures;
 using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.Toolkit.LocalPaths;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Workspace;
 
@@ -217,12 +218,14 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 			string sourcePath,
 			string destinationPath,
 			FileStamp expectedSourceStamp,
+			DocumentIdentityPolicy identity,
 			CancellationToken cancellationToken)
 			=> throw new NotSupportedException();
 
 		public Task<FileMoveResult> MoveDirectoryAsync(
 			string sourcePath,
 			string destinationPath,
+			DocumentIdentityPolicy identity,
 			CancellationToken cancellationToken)
 			=> throw new NotSupportedException();
 
@@ -240,5 +243,8 @@ public sealed class RecycleBinWorkspaceFileSystemTests
 			cancellationToken.ThrowIfCancellationRequested();
 			return Task.FromResult(new FileDeleteResult(FileDeleteOutcome.Deleted));
 		}
+
+		public Task<FileDirectoryCreationResult> CreateDirectoryAsync(string path, CancellationToken cancellationToken)
+			=> throw new NotSupportedException();
 	}
 }

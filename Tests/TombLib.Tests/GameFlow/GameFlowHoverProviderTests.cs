@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using System;
 using System.Linq;
@@ -46,7 +47,7 @@ public class GameFlowHoverProviderTests
 		string text = $"LEVEL: {symbol}";
 		int offset = text.IndexOf(symbol, StringComparison.Ordinal) + symbol.Length / 2;
 
-		HoverInformation? hoverInfo = hoverProvider.GetHoverInfo(new HoverRequest("test", text, offset));
+		HoverInformation? hoverInfo = hoverProvider.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), text, offset));
 
 		Assert.IsNotNull(hoverInfo);
 		Assert.AreEqual(new GameFlowObjectDiscriminator(expectedIdentifier), hoverInfo.DefinitionDiscriminator);

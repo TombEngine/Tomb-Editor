@@ -225,7 +225,7 @@ public sealed partial class ClassicScriptEditor : TextEditorBase, ISyntaxPreview
 	{
 		// The ClassicScript provider computes the help from the request text alone, so its task is already complete.
 		return _languageServices.SignatureHelpProvider
-			.GetSignatureHelpAsync(new SignatureHelpRequest(LanguageDocumentId, Document.Text, CaretOffset))
+			.GetSignatureHelpAsync(new SignatureHelpRequest(LanguageDocumentUri, Document.Text, CaretOffset))
 			.GetAwaiter()
 			.GetResult();
 	}

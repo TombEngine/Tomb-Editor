@@ -7,14 +7,13 @@ using Nickelony.CodeKit.Editor.Formatting;
 using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
 using Nickelony.CodeKit.Editor.Wpf.Bookmarks;
-using Nickelony.CodeKit.Editor.Wpf.Comments;
 using Nickelony.CodeKit.Editor.Wpf.Diagnostics;
 using Nickelony.CodeKit.Editor.Wpf.Editing;
-using Nickelony.CodeKit.Editor.Wpf.Formatting;
 using Nickelony.CodeKit.Editor.Wpf.LineStatus;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Navigation;
@@ -592,7 +591,7 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 	private readonly IBookmarkStore _bookmarkStore;
 	private readonly AutoClosingService _autoClosingService;
 	private readonly LineCommentService _commentService;
-	private readonly CompletionWindowPresenter _completionWindowCoordinator;
+	private readonly CompletionPopupPresenter _completionWindowCoordinator;
 	private CompletionPopup? _activeCompletionWindow;
 	private readonly ContentPersistenceCoordinator _contentPersistenceCoordinator;
 	private readonly TextDiagnosticToolTipService _diagnosticToolTipService;
@@ -644,25 +643,15 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 		_unsavedChangesTracker = services.UnsavedChangesTracker;
 		_specialToolTip = _toolTipPresenter.Popup;
 
+		// The completion popup and its tooltip read their colors and chrome from theme keys, which the
+		// text area (the placement target of both) resolves ahead of the package defaults.
+		ApplyCompletionPresentationResources(this.TextArea.Resources);
+
 		CompletionPresenter = new CompletionPresenter(
 			this.TextArea,
-			new CompletionPresentationOptions
-			{
-				WindowTheme = new CompletionWindowTheme
-				{
-					BorderBrush = TextEditorColorPalette.ToolTipBorder,
-					Background = TextEditorColorPalette.ToolTipBackground,
-					Foreground = TextEditorColorPalette.ToolTipForeground
-				},
-				TooltipTheme = CompletionTooltipTheme.Default with
-				{
-					Background = TextEditorColorPalette.ToolTipBackground,
-					BorderBrush = TextEditorColorPalette.ToolTipBorder
-				}
-			},
 			hooks: new CompletionPresenterHooks
 			{
-				ConfigureWindow = window =>
+				ConfigurePopup = window =>
 				{
 					TextCompletionWindowStyle.Apply(window);
 					_activeCompletionWindow = window;
@@ -676,8 +665,8 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 					: (item.Text, null)
 			});
 
-		_completionWindowCoordinator = CompletionPresenter.WindowPresenter;
-		_completionWindowCoordinator.WindowClosed += (_, _) => _activeCompletionWindow = null;
+		_completionWindowCoordinator = CompletionPresenter.PopupPresenter;
+		_completionWindowCoordinator.PopupClosed += (_, _) => _activeCompletionWindow = null;
 
 		InitializePersistenceCoordinator();
 		InitializeRenderers();
@@ -685,6 +674,18 @@ public abstract partial class TextEditorBase : TextEditor, IEditorControl
 		BindEventMethods();
 
 		EngineVersion = engineVersion ?? new Version(0, 0);
+	}
+
+	private static void ApplyCompletionPresentationResources(ResourceDictionary resources)
+	{
+		resources[LanguageFeaturesResourceKeys.CompletionPresenterPopupBackground] = TextEditorColorPalette.ToolTipBackground;
+		resources[LanguageFeaturesResourceKeys.CompletionPresenterPopupForeground] = TextEditorColorPalette.ToolTipForeground;
+		resources[LanguageFeaturesResourceKeys.CompletionPresenterPopupBorderBrush] = TextEditorColorPalette.ToolTipBorder;
+		resources[LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground] = TextEditorColorPalette.ToolTipBackground;
+		resources[LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground] = SystemColors.InfoTextBrush;
+		resources[LanguageFeaturesResourceKeys.CompletionPresenterTooltipBorderBrush] = TextEditorColorPalette.ToolTipBorder;
+		resources[LanguageFeaturesResourceKeys.CompletionPresenterTooltipBorderThickness] = new Thickness(0.0);
+		resources[LanguageFeaturesResourceKeys.CompletionPresenterTooltipPadding] = new Thickness(0.0);
 	}
 
 	/// <summary>

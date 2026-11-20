@@ -1,6 +1,9 @@
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.LocalPaths;
 using ICSharpCode.AvalonEdit.Document;
 using Moq;
-using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Text.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
@@ -34,8 +37,8 @@ public sealed class TextWorkspaceEditApplierTests
 			{
 				var workspaceEdit = new WorkspaceEdit(
 					[
-						new TextDocumentEdit(@"C:\Scripts\first.lua", [CreateEdit(1, 1, 1, 6, "changed")]),
-						new TextDocumentEdit(@"C:\Scripts\second.lua", [CreateEdit(1, 1, 1, 7, "updated")])
+						new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\first.lua"), [CreateEdit(1, 1, 1, 6, "changed")]),
+						new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\second.lua"), [CreateEdit(1, 1, 1, 7, "updated")])
 					]);
 
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
@@ -44,8 +47,8 @@ public sealed class TextWorkspaceEditApplierTests
 				Assert.IsTrue(result.Changes.HasChanges);
 				Assert.AreEqual(2, result.TargetResults.Count);
 				CollectionAssert.AreEquivalent(
-					new[] { @"C:\Scripts\first.lua", @"C:\Scripts\second.lua" },
-					result.ChangedDocumentIds.ToArray());
+					new[] { DocumentUri.FromLocalPath(@"C:\Scripts\first.lua"), DocumentUri.FromLocalPath(@"C:\Scripts\second.lua") },
+					result.ChangedDocumentUris.ToArray());
 				Assert.AreEqual("changed", firstEditor.Text);
 				Assert.AreEqual("changed", firstMirror.Text);
 				Assert.AreEqual("updated", secondEditor.Text);
@@ -82,18 +85,18 @@ public sealed class TextWorkspaceEditApplierTests
 			{
 				var workspaceEdit = new WorkspaceEdit(
 					[
-						new TextDocumentEdit(@"C:\Scripts\second.lua", [CreateEdit(1, 1, 1, 7, "updated")]),
-						new TextDocumentEdit(@"C:\Scripts\first.lua", [CreateEdit(1, 1, 1, 6, "changed")])
+						new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\second.lua"), [CreateEdit(1, 1, 1, 7, "updated")]),
+						new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\first.lua"), [CreateEdit(1, 1, 1, 6, "changed")])
 					]);
 
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
 
 				CollectionAssert.AreEqual(
-					new[] { @"C:\Scripts\first.lua", @"C:\Scripts\second.lua" },
-					result.TargetResults.Select(target => target.DocumentId).ToArray());
+					new[] { DocumentUri.FromLocalPath(@"C:\Scripts\first.lua"), DocumentUri.FromLocalPath(@"C:\Scripts\second.lua") },
+					result.TargetResults.Select(target => target.DocumentUri).ToArray());
 				CollectionAssert.AreEqual(
-					new[] { @"C:\Scripts\first.lua", @"C:\Scripts\second.lua" },
-					result.Changes.DocumentChanges.Select(change => change.DocumentId).ToArray());
+					new[] { DocumentUri.FromLocalPath(@"C:\Scripts\first.lua"), DocumentUri.FromLocalPath(@"C:\Scripts\second.lua") },
+					result.Changes.DocumentChanges.Select(change => change.DocumentUri).ToArray());
 			}
 			finally
 			{
@@ -117,15 +120,15 @@ public sealed class TextWorkspaceEditApplierTests
 			{
 				var workspaceEdit = new WorkspaceEdit(
 					[
-						new TextDocumentEdit(@"C:\Scripts\first.lua", [CreateEdit(1, 1, 1, 6, "changed")]),
-						new TextDocumentEdit(@"C:\Scripts\second.lua", [CreateEdit(2, 1, 2, 2, "invalid")])
+						new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\first.lua"), [CreateEdit(1, 1, 1, 6, "changed")]),
+						new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\second.lua"), [CreateEdit(2, 1, 2, 2, "invalid")])
 					]);
 
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
 				Assert.AreEqual(DocumentReplacementOutcome.ValidationFailed, result.Outcome);
 				Assert.IsFalse(result.Changes.HasChanges);
-				Assert.AreEqual(0, result.ChangedDocumentIds.Count);
-				Assert.AreEqual(0, result.UnknownDocumentIds.Count);
+				Assert.AreEqual(0, result.ChangedDocumentUris.Count);
+				Assert.AreEqual(0, result.UnknownDocumentUris.Count);
 				Assert.AreEqual("first", firstEditor.Text);
 				Assert.AreEqual("second", secondEditor.Text);
 			}
@@ -150,7 +153,7 @@ public sealed class TextWorkspaceEditApplierTests
 			{
 				var workspaceEdit = new WorkspaceEdit(
 					[
-						new TextDocumentEdit(@"C:\Scripts\overlap.lua", [
+						new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\overlap.lua"), [
 							CreateEdit(1, 2, 1, 5, "X"),
 							CreateEdit(1, 3, 1, 4, "Y")
 						])
@@ -179,7 +182,7 @@ public sealed class TextWorkspaceEditApplierTests
 			try
 			{
 				var workspaceEdit = new WorkspaceEdit(
-					[new TextDocumentEdit(@"C:\Scripts\no-op.lua", [CreateEdit(1, 1, 1, 5, "same")])]);
+					[new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\no-op.lua"), [CreateEdit(1, 1, 1, 5, "same")])]);
 
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
 
@@ -209,7 +212,7 @@ public sealed class TextWorkspaceEditApplierTests
 			try
 			{
 				var workspaceEdit = new WorkspaceEdit(
-					[new TextDocumentEdit(@"C:\Scripts\selection.lua", [CreateEdit(1, 1, 1, 1, "X")])]);
+					[new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\selection.lua"), [CreateEdit(1, 1, 1, 1, "X")])]);
 
 				applier.Apply(workspaceEdit, TextWorkspaceEditSelectionState.Capture(editor, editor.FilePath));
 
@@ -238,7 +241,7 @@ public sealed class TextWorkspaceEditApplierTests
 			try
 			{
 				var workspaceEdit = new WorkspaceEdit(
-					[new TextDocumentEdit(@"C:\Scripts\unsupported.lua", [CreateEdit(1, 1, 1, 7, "changed")])]);
+					[new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\unsupported.lua"), [CreateEdit(1, 1, 1, 7, "changed")])]);
 
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
 
@@ -272,18 +275,18 @@ public sealed class TextWorkspaceEditApplierTests
 			{
 				var workspaceEdit = new WorkspaceEdit(
 					[
-						new TextDocumentEdit(@"C:\Scripts\first.lua", [CreateEdit(1, 1, 1, 6, "changed")]),
-						new TextDocumentEdit(@"C:\Scripts\second.lua", [CreateEdit(1, 1, 1, 7, "updated")])
+						new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\first.lua"), [CreateEdit(1, 1, 1, 6, "changed")]),
+						new TextDocumentEdit(DocumentUri.FromLocalPath(@"C:\Scripts\second.lua"), [CreateEdit(1, 1, 1, 7, "updated")])
 					]);
 
 				DocumentReplacementResult result = applier.Apply(workspaceEdit);
 
 				Assert.AreEqual(DocumentReplacementOutcome.PartiallyApplied, result.Outcome);
-				CollectionAssert.Contains(result.ChangedDocumentIds.ToArray(), @"C:\Scripts\first.lua");
-				CollectionAssert.Contains(result.UnknownDocumentIds.ToArray(), @"C:\Scripts\second.lua");
+				CollectionAssert.Contains(result.ChangedDocumentUris.ToArray(), DocumentUri.FromLocalPath(@"C:\Scripts\first.lua"));
+				CollectionAssert.Contains(result.UnknownDocumentUris.ToArray(), DocumentUri.FromLocalPath(@"C:\Scripts\second.lua"));
 				Assert.AreEqual("changed", firstEditor.Text);
 				Assert.AreEqual(2, result.TargetResults.Count);
-				Assert.AreEqual(DocumentReplacementTargetOutcome.Unknown, result.TargetResults[1].Outcome);
+				Assert.AreEqual(DocumentReplacementTargetOutcome.StateUnknown, result.TargetResults[1].Outcome);
 				Assert.AreEqual(1, result.Changes.DocumentChanges.Count);
 			}
 			finally
@@ -328,7 +331,7 @@ public sealed class TextWorkspaceEditApplierTests
 		public ITextEditTarget GetTextEditTarget(TextEditorBase editor)
 			=> _targets.TryGetValue(editor, out ITextEditTarget? target)
 				? target
-				: new TextEditorEditTarget(editor);
+				: editor.GetCodeEditor().EditTarget;
 	}
 
 	private sealed class UnversionedTarget(string initialText) : ITextEditTarget

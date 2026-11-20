@@ -78,7 +78,7 @@ internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier works
 		try
 		{
 			WorkspaceEdit? workspaceEdit = await _editProvider
-				.GetRenameEditsAsync(new RenameRequest(editor.LanguageDocumentId, editor.Text, GetOffset(editor, line, column), newName), cancellationToken)
+				.GetRenameEditsAsync(new RenameRequest(editor.LanguageDocumentUri, editor.Text, GetOffset(editor, line, column), newName), cancellationToken)
 				.ConfigureAwait(true);
 
 			if (workspaceEdit is null || !workspaceEdit.HasChanges)
@@ -116,7 +116,7 @@ internal sealed class TextWorkspaceCommandService(TextWorkspaceEditApplier works
 			: 4;
 
 		return new FormattingRequest(
-			editor.LanguageDocumentId,
+			editor.LanguageDocumentUri,
 			editor.Text,
 			new FormattingOptions
 			{

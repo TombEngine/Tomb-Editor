@@ -3,6 +3,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Documents.Failures;
 using Nickelony.Toolkit.TextFiles;
+using System.Diagnostics.CodeAnalysis;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -145,16 +146,16 @@ public sealed class WorkspaceDocumentManagerTests
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, peer);
 
 		source.RaiseApply(new DocumentReplaceRequest(
-			new(initial.DocumentKey, initial.DocumentId, initial.Version),
+			new(initial.DocumentKey, initial.DocumentUri, initial.Version),
 			"changed",
 			initial.FileFormat));
 
 		Assert.AreEqual("source.ack", actions[0]);
 		Assert.AreEqual("peer.refresh", actions[1]);
 
-		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentUri);
 		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> retried = await manager.CommitAsync(new DocumentCommitRequest(
-			new(changed.DocumentKey, changed.DocumentId, changed.Version),
+			new(changed.DocumentKey, changed.DocumentUri, changed.Version),
 			changed.OnDiskStamp));
 
 		// A commit is not blocked by a peer whose only outstanding state is a prior synchronization
@@ -168,14 +169,14 @@ public sealed class WorkspaceDocumentManagerTests
 		peer.ThrowOnRefresh = false;
 		DocumentSnapshot afterCommit = retried.StoreResult?.Snapshot!;
 		DocumentViewCoordinatorDocumentResult<DocumentMutationResult> refreshed = await manager.ReplaceAsync(new DocumentReplaceRequest(
-			new(afterCommit.DocumentKey, afterCommit.DocumentId, afterCommit.Version),
+			new(afterCommit.DocumentKey, afterCommit.DocumentUri, afterCommit.Version),
 			"changed again",
 			afterCommit.FileFormat));
 
 		Assert.AreEqual(DocumentMutationOutcome.Changed, refreshed.StoreResult?.Outcome);
 		DocumentSnapshot current = refreshed.StoreResult?.Snapshot!;
 		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> committed = await manager.CommitAsync(new DocumentCommitRequest(
-			new(current.DocumentKey, current.DocumentId, current.Version),
+			new(current.DocumentKey, current.DocumentUri, current.Version),
 			current.OnDiskStamp));
 
 		Assert.AreEqual(DocumentCommitOutcome.Committed, committed.StoreResult?.Outcome);
@@ -202,13 +203,13 @@ public sealed class WorkspaceDocumentManagerTests
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, peer);
 
 		source.RaiseApply(new DocumentReplaceRequest(
-			new(initial.DocumentKey, initial.DocumentId, initial.Version),
+			new(initial.DocumentKey, initial.DocumentUri, initial.Version),
 			"changed",
 			initial.FileFormat));
 
-		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentUri);
 		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> commit = await manager.CommitAsync(new DocumentCommitRequest(
-			new(changed.DocumentKey, changed.DocumentId, changed.Version),
+			new(changed.DocumentKey, changed.DocumentUri, changed.Version),
 			changed.OnDiskStamp));
 
 		// A throwing acknowledgement marks the source view as unsynchronized instead of blocking the
@@ -220,12 +221,12 @@ public sealed class WorkspaceDocumentManagerTests
 		source.ThrowOnAcknowledge = false;
 		DocumentSnapshot afterCommit = commit.StoreResult?.Snapshot!;
 		DocumentViewCoordinatorDocumentResult<DocumentMutationResult> refreshed = await manager.ReplaceAsync(new DocumentReplaceRequest(
-			new(afterCommit.DocumentKey, afterCommit.DocumentId, afterCommit.Version),
+			new(afterCommit.DocumentKey, afterCommit.DocumentUri, afterCommit.Version),
 			"changed again",
 			afterCommit.FileFormat));
 		DocumentSnapshot current = refreshed.StoreResult?.Snapshot!;
 		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> committed = await manager.CommitAsync(new DocumentCommitRequest(
-			new(current.DocumentKey, current.DocumentId, current.Version),
+			new(current.DocumentKey, current.DocumentUri, current.Version),
 			current.OnDiskStamp));
 
 		Assert.AreEqual(DocumentCommitOutcome.Committed, committed.StoreResult?.Outcome);
@@ -248,13 +249,13 @@ public sealed class WorkspaceDocumentManagerTests
 			source)).Snapshot!;
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, peer);
 		source.RaiseApply(new DocumentReplaceRequest(
-			new(initial.DocumentKey, initial.DocumentId, initial.Version),
+			new(initial.DocumentKey, initial.DocumentUri, initial.Version),
 			"changed",
 			initial.FileFormat));
 
-		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentUri);
 		Task<DocumentViewCoordinatorDocumentResult<DocumentCommitResult>> commit = manager.CommitAsync(new DocumentCommitRequest(
-			new(changed.DocumentKey, changed.DocumentId, changed.Version),
+			new(changed.DocumentKey, changed.DocumentUri, changed.Version),
 			changed.OnDiskStamp));
 		await fileSystem.ReplacementStarted.Task;
 		peer.HasPendingEdits = true;
@@ -284,13 +285,13 @@ public sealed class WorkspaceDocumentManagerTests
 		fileSystem.ResetReadStarted();
 		fileSystem.PendingRead = pendingRead.Task;
 		source.RaiseApply(new DocumentReplaceRequest(
-			new(initial.DocumentKey, initial.DocumentId, initial.Version),
+			new(initial.DocumentKey, initial.DocumentUri, initial.Version),
 			"changed",
 			initial.FileFormat));
-		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentUri);
 		Task<DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult>> resolution = manager.ResolveExternalConflictAsync(
 			new DocumentConflictResolutionRequest(
-				new(changed.DocumentKey, changed.DocumentId, changed.Version),
+				new(changed.DocumentKey, changed.DocumentUri, changed.Version),
 				initial.OnDiskStamp,
 				DocumentConflictResolutionMode.ResolveWithDisk));
 		await fileSystem.ReadStarted.Task;
@@ -318,13 +319,13 @@ public sealed class WorkspaceDocumentManagerTests
 		DocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, source)).Snapshot!;
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, peer);
 		source.RaiseApply(new DocumentReplaceRequest(
-			new(initial.DocumentKey, initial.DocumentId, initial.Version),
+			new(initial.DocumentKey, initial.DocumentUri, initial.Version),
 			"changed",
 			initial.FileFormat));
-		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentId);
+		DocumentSnapshot changed = GetSnapshot(store, initial.DocumentUri);
 		Task<DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult>> resolution = manager.ResolveExternalConflictAsync(
 			new DocumentConflictResolutionRequest(
-				new(changed.DocumentKey, changed.DocumentId, changed.Version),
+				new(changed.DocumentKey, changed.DocumentUri, changed.Version),
 				new FileStamp(true, 8, DateTime.UnixEpoch.AddMinutes(1), "external"),
 				DocumentConflictResolutionMode.ResolveWithLogical));
 		await fileSystem.ReplacementStarted.Task;
@@ -354,7 +355,7 @@ public sealed class WorkspaceDocumentManagerTests
 		DocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, first)).Snapshot!;
 		await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, second);
 		Task<DocumentViewCoordinatorDocumentResult<DocumentDeleteResult>> delete = manager.DeleteAsync(new DocumentDeleteRequest(
-			new(initial.DocumentKey, initial.DocumentId, initial.Version),
+			new(initial.DocumentKey, initial.DocumentUri, initial.Version),
 			initial.OnDiskStamp));
 		await fileSystem.DeleteStarted.Task;
 
@@ -383,18 +384,18 @@ public sealed class WorkspaceDocumentManagerTests
 			OpenOptions,
 			view)).Snapshot!;
 
-		DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult> result = await manager.RenameDirectoryAsync(
-			new DocumentDirectoryRenameRequest(
+		DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult> result = await manager.RenameFolderAsync(
+			new DocumentFolderRenameRequest(
 				TestPath("folder"),
 				TestPath("moved")));
 
-		Assert.AreEqual(DocumentDirectoryRenameOutcome.Renamed, result.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentFolderRenameOutcome.Renamed, result.StoreResult?.Outcome);
 		DocumentSnapshot renamed = result.StoreResult!.Snapshots[0];
-		Assert.AreEqual(TestPath("moved", "one.lua"), renamed.DocumentId);
-		Assert.AreEqual(renamed.DocumentId, view.DocumentId);
+		Assert.AreEqual(DocumentUri.FromLocalPath(TestPath("moved", "one.lua")), renamed.DocumentUri);
+		Assert.AreEqual(renamed.DocumentUri, view.DocumentUri);
 		Assert.AreEqual(renamed.DocumentKey, view.DocumentKey);
-		Assert.IsFalse(store.TryGetSnapshot(initial.DocumentId, out _));
-		Assert.IsTrue(store.TryGetSnapshot(renamed.DocumentId, out _));
+		Assert.IsFalse(store.TryGetSnapshot(initial.DocumentUri, out _));
+		Assert.IsTrue(store.TryGetSnapshot(renamed.DocumentUri, out _));
 	}
 
 	[TestMethod]
@@ -409,17 +410,17 @@ public sealed class WorkspaceDocumentManagerTests
 			OpenOptions,
 			view)).Snapshot!;
 
-		DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult> result = await manager.RenameDirectoryAsync(
-			new DocumentDirectoryRenameRequest(
+		DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult> result = await manager.RenameFolderAsync(
+			new DocumentFolderRenameRequest(
 				TestPath("folder"),
 				TestPath("moved")));
 
-		Assert.AreEqual(DocumentDirectoryRenameOutcome.Renamed, result.StoreResult?.Outcome);
+		Assert.AreEqual(DocumentFolderRenameOutcome.Renamed, result.StoreResult?.Outcome);
 		Assert.AreEqual(DocumentViewSynchronizationOutcome.Unsynchronized, result.ViewSynchronization.Outcome);
 		CollectionAssert.AreEqual(new[] { "text" }, result.ViewSynchronization.Issues.Select(issue => issue.ViewId).ToArray());
 		DocumentSnapshot renamed = result.StoreResult!.Snapshots[0];
-		Assert.IsFalse(store.TryGetSnapshot(initial.DocumentId, out _));
-		Assert.IsTrue(store.TryGetSnapshot(renamed.DocumentId, out _));
+		Assert.IsFalse(store.TryGetSnapshot(initial.DocumentUri, out _));
+		Assert.IsTrue(store.TryGetSnapshot(renamed.DocumentUri, out _));
 	}
 
 	[TestMethod]
@@ -432,14 +433,14 @@ public sealed class WorkspaceDocumentManagerTests
 		DocumentSnapshot initial = (await manager.OpenWithViewAsync(TestPath("script.lua"), OpenOptions, view)).Snapshot!;
 
 		DocumentViewCoordinatorUnblockedResult<DocumentRenameResult> result = await manager.RenameAsync(new DocumentRenameRequest(
-			new(initial.DocumentKey, initial.DocumentId, initial.Version),
+			new(initial.DocumentKey, initial.DocumentUri, initial.Version),
 			initial.OnDiskStamp,
 			TestPath("renamed.lua")));
 
 		Assert.AreEqual(DocumentRenameOutcome.Renamed, result.StoreResult?.Outcome);
 		Assert.AreEqual(initial.DocumentKey, result.StoreResult?.Snapshot!.DocumentKey);
-		Assert.AreEqual(result.StoreResult?.Snapshot.DocumentId, view.DocumentId);
-		Assert.AreEqual(result.StoreResult?.Snapshot.DocumentKey, view.DocumentKey);
+		Assert.AreEqual(result.StoreResult?.Snapshot!.DocumentUri, view.DocumentUri);
+		Assert.AreEqual(result.StoreResult?.Snapshot!.DocumentKey, view.DocumentKey);
 	}
 
 	[TestMethod]
@@ -454,14 +455,14 @@ public sealed class WorkspaceDocumentManagerTests
 		fileSystem.CapturedStamps.Enqueue(FileStamp.Missing);
 
 		DocumentViewCoordinatorUnblockedResult<DocumentSaveAsResult> result = await manager.SaveAsAsync(new DocumentSaveAsRequest(
-			new(initial.DocumentKey, initial.DocumentId, initial.Version),
+			new(initial.DocumentKey, initial.DocumentUri, initial.Version),
 			initial.OnDiskStamp,
 			TestPath("saved-as.lua")));
 
 		Assert.AreEqual(DocumentSaveAsOutcome.SavedAs, result.StoreResult?.Outcome);
 		Assert.AreEqual(initial.DocumentKey, result.StoreResult?.Snapshot!.DocumentKey);
-		Assert.AreEqual(result.StoreResult?.Snapshot.DocumentId, view.DocumentId);
-		Assert.AreEqual(result.StoreResult?.Snapshot.DocumentKey, view.DocumentKey);
+		Assert.AreEqual(result.StoreResult?.Snapshot!.DocumentUri, view.DocumentUri);
+		Assert.AreEqual(result.StoreResult?.Snapshot!.DocumentKey, view.DocumentKey);
 	}
 
 	[TestMethod]
@@ -481,7 +482,7 @@ public sealed class WorkspaceDocumentManagerTests
 		await firstStop;
 		await secondStop;
 		view.RaiseApply(new DocumentReplaceRequest(
-			new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
+			new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 			"late",
 			snapshot.FileFormat));
 
@@ -527,9 +528,9 @@ public sealed class WorkspaceDocumentManagerTests
 
 	private static DocumentSnapshot GetSnapshot(
 		IDocumentStore store,
-		string documentId)
+		DocumentUri documentUri)
 	{
-		Assert.IsTrue(store.TryGetSnapshot(documentId, out DocumentSnapshot? snapshot));
+		Assert.IsTrue(store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot));
 		return snapshot!;
 	}
 
@@ -565,7 +566,7 @@ public sealed class WorkspaceDocumentManagerTests
 
 		public string ViewId { get; }
 
-		public string DocumentId { get; private set; } = string.Empty;
+		public DocumentUri? DocumentUri { get; private set; }
 
 		public string Text => string.Empty;
 
@@ -605,43 +606,55 @@ public sealed class WorkspaceDocumentManagerTests
 
 		public int PublishSubscriberCount => ApplyRequested?.GetInvocationList().Length ?? 0;
 
-		public DocumentViewOpenResult Open(DocumentSnapshot snapshot)
+		public ValueTask<DocumentViewOpenResult> OpenAsync(DocumentSnapshot snapshot, CancellationToken cancellationToken = default)
+			=> ValueTask.FromResult(Open(snapshot));
+
+		private DocumentViewOpenResult Open(DocumentSnapshot snapshot)
 		{
 			WasUnloadedWhenAttached = DocumentKey is null && !HasPendingEdits && !HasConflict;
 			OpenCount++;
 			if (AttachStatus != DocumentViewOpenOutcome.Opened)
 				return new DocumentViewOpenResult(AttachStatus);
 
-			DocumentId = snapshot.DocumentId;
+			DocumentUri = snapshot.DocumentUri;
 			DocumentKey = snapshot.DocumentKey;
 			return new DocumentViewOpenResult(DocumentViewOpenOutcome.Opened);
 		}
 
-		public DocumentViewRefreshResult Refresh(DocumentSnapshot snapshot)
+		public ValueTask<DocumentViewRefreshResult> RefreshAsync(DocumentSnapshot snapshot, CancellationToken cancellationToken = default)
+			=> ValueTask.FromResult(Refresh(snapshot));
+
+		private DocumentViewRefreshResult Refresh(DocumentSnapshot snapshot)
 		{
 			RefreshCount++;
 			_actions?.Add($"{ViewId}.refresh");
 			if (ThrowOnRefresh)
 				throw new InvalidOperationException("refresh failed");
 
-			DocumentId = snapshot.DocumentId;
+			DocumentUri = snapshot.DocumentUri;
 			DocumentKey = snapshot.DocumentKey;
 			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.Refreshed);
 		}
 
-		public DocumentViewIdentityResult AcknowledgeIdentity(DocumentViewIdentityChange change)
+		public ValueTask<DocumentViewIdentityResult> AcknowledgeIdentityAsync(DocumentViewIdentityChange change, CancellationToken cancellationToken = default)
+			=> ValueTask.FromResult(AcknowledgeIdentity(change));
+
+		private DocumentViewIdentityResult AcknowledgeIdentity(DocumentViewIdentityChange change)
 		{
 			if (ThrowOnIdentityAcknowledge)
 				return new DocumentViewIdentityResult(
 					DocumentViewIdentityOutcome.Failed,
 					new DocumentOperationFailure("IdentityAcknowledgementFailed", "identity acknowledgement failed"));
 
-			DocumentId = change.Snapshot.DocumentId;
+			DocumentUri = change.Snapshot.DocumentUri;
 			DocumentKey = change.Snapshot.DocumentKey;
 			return new DocumentViewIdentityResult(DocumentViewIdentityOutcome.Updated);
 		}
 
-		public DocumentViewDeleteLeaseResult EnterDeleteLease()
+		public ValueTask<DocumentViewDeleteLeaseResult> EnterDeleteLeaseAsync(CancellationToken cancellationToken = default)
+			=> ValueTask.FromResult(EnterDeleteLease());
+
+		private DocumentViewDeleteLeaseResult EnterDeleteLease()
 		{
 			if (ThrowOnDeleteBarrier)
 				return new DocumentViewDeleteLeaseResult(
@@ -652,7 +665,10 @@ public sealed class WorkspaceDocumentManagerTests
 			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Entered);
 		}
 
-		public DocumentViewDeleteLeaseResult ReleaseDeleteLease()
+		public ValueTask<DocumentViewDeleteLeaseResult> ReleaseDeleteLeaseAsync(CancellationToken cancellationToken = default)
+			=> ValueTask.FromResult(ReleaseDeleteLease());
+
+		private DocumentViewDeleteLeaseResult ReleaseDeleteLease()
 		{
 			if (ThrowOnDeleteBarrier)
 				return new DocumentViewDeleteLeaseResult(
@@ -663,7 +679,10 @@ public sealed class WorkspaceDocumentManagerTests
 			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Released);
 		}
 
-		public DocumentViewApplyResult AcknowledgeApply(DocumentMutationResult result)
+		public ValueTask<DocumentViewApplyResult> AcknowledgeApplyAsync(DocumentMutationResult result, CancellationToken cancellationToken = default)
+			=> ValueTask.FromResult(AcknowledgeApply(result));
+
+		private DocumentViewApplyResult AcknowledgeApply(DocumentMutationResult result)
 		{
 			_actions?.Add($"{ViewId}.ack");
 			if (ThrowOnAcknowledge)
@@ -675,7 +694,13 @@ public sealed class WorkspaceDocumentManagerTests
 			return new DocumentViewApplyResult(DocumentViewApplyOutcome.Applied);
 		}
 
-		public void Close()
+		public ValueTask CloseAsync(CancellationToken cancellationToken = default)
+		{
+			Close();
+			return ValueTask.CompletedTask;
+		}
+
+		private void Close()
 		{
 			DetachCount++;
 			if (_actions is not null)
@@ -751,6 +776,7 @@ public sealed class WorkspaceDocumentManagerTests
 			string sourcePath,
 			string destinationPath,
 			FileStamp expectedSourceStamp,
+			DocumentIdentityPolicy identity,
 			CancellationToken cancellationToken)
 			=> Task.FromResult(new FileMoveResult(
 				FileMoveOutcome.Moved,
@@ -759,6 +785,7 @@ public sealed class WorkspaceDocumentManagerTests
 		public Task<FileMoveResult> MoveDirectoryAsync(
 			string sourcePath,
 			string destinationPath,
+			DocumentIdentityPolicy identity,
 			CancellationToken cancellationToken)
 			=> Task.FromResult(new FileMoveResult(FileMoveOutcome.Moved));
 
@@ -786,6 +813,9 @@ public sealed class WorkspaceDocumentManagerTests
 			string path,
 			CancellationToken cancellationToken)
 			=> Task.FromResult(new FileDeleteResult(FileDeleteOutcome.Deleted));
+
+		public Task<FileDirectoryCreationResult> CreateDirectoryAsync(string path, CancellationToken cancellationToken)
+			=> Task.FromResult(new FileDirectoryCreationResult(FileDirectoryCreationOutcome.Created));
 	}
 
 	private sealed class TrackingStore : IDocumentStore
@@ -798,12 +828,12 @@ public sealed class WorkspaceDocumentManagerTests
 			_disposalOrder = disposalOrder;
 			_snapshot = new DocumentSnapshot(
 				new DocumentKey(Guid.NewGuid()),
-				TestPath("composition.lua"),
+				DocumentUri.FromLocalPath(TestPath("composition.lua")),
 				"composition.lua",
 				0,
 				0,
 				false,
-				new StringTextSnapshot("initial", "composition.lua"),
+				new StringTextSnapshot("initial"),
 				DefaultFormat,
 				new FileStamp(true, 7, DateTime.UnixEpoch, "hash"));
 		}
@@ -812,11 +842,14 @@ public sealed class WorkspaceDocumentManagerTests
 
 		public Task<DocumentOpenResult> OpenAsync(
 			string? filePath,
-			DocumentOpenOptions options,
+			DocumentOpenOptions? options,
 			CancellationToken cancellationToken = default)
 			=> Task.FromResult(new DocumentOpenResult(DocumentOpenOutcome.Opened, _snapshot));
 
-		public bool TryGetSnapshot(string? filePath, out DocumentSnapshot? snapshot)
+		public DocumentOpenResult CreateUntitled(string initialText = "", DocumentOpenOptions? options = null)
+			=> throw new NotSupportedException();
+
+		public bool TryGetSnapshot(DocumentUri? documentUri, [NotNullWhen(true)] out DocumentSnapshot? snapshot)
 		{
 			snapshot = _snapshot;
 			return true;
@@ -825,7 +858,7 @@ public sealed class WorkspaceDocumentManagerTests
 		public IReadOnlyList<DocumentSnapshot> GetSnapshots()
 			=> [_snapshot];
 
-		public IReadOnlyList<DocumentSnapshot> GetSnapshotsUnderDirectory(string? directoryPath)
+		public IReadOnlyList<DocumentSnapshot> GetSnapshotsUnderFolder(string? directoryPath)
 			=> [_snapshot];
 
 		public DocumentStoreOptions Options => DocumentStoreOptions.Default;
@@ -875,13 +908,13 @@ public sealed class WorkspaceDocumentManagerTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentDirectoryRenameResult> RenameDirectoryAsync(
-			DocumentDirectoryRenameRequest request,
+		public Task<DocumentFolderRenameResult> RenameFolderAsync(
+			DocumentFolderRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentDirectoryDeleteResult> DeleteDirectoryAsync(
-			DocumentDirectoryDeleteRequest request,
+		public Task<DocumentFolderDeleteResult> DeleteFolderAsync(
+			DocumentFolderDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 

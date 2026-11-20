@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
@@ -310,7 +311,7 @@ public class LuaEditorIntelliSenseStateTests
 			{
 				DefinitionResponse = new DefinitionLocation(
 					new TextPositionRange(new TextPosition(4, 2), new TextPosition(4, 2)),
-					@"C:\Workspace\Definitions\spawn.lua")
+					DocumentUri.FromLocalPath(@"C:\Workspace\Definitions\spawn.lua"))
 			};
 
 			var editor = new LuaEditor(new Version(1, 0))
@@ -337,7 +338,7 @@ public class LuaEditorIntelliSenseStateTests
 			}
 
 			Assert.IsNotNull(navigatedLocation);
-			Assert.AreEqual(provider.DefinitionResponse!.DocumentId, navigatedLocation.DocumentId);
+			Assert.AreEqual(provider.DefinitionResponse!.DocumentUri, navigatedLocation.DocumentUri);
 			Assert.AreEqual(provider.DefinitionResponse.TargetRange, navigatedLocation.TargetRange);
 			Assert.AreEqual(provider.DefinitionResponse.SelectionRange, navigatedLocation.SelectionRange);
 			Assert.AreEqual(1, provider.DefinitionRequests.Count);
@@ -499,13 +500,13 @@ public class LuaEditorIntelliSenseStateTests
 
 		public override Task<DefinitionLocation?> GetDefinitionAsync(DefinitionRequest request, CancellationToken cancellationToken = default)
 		{
-			DefinitionRequests.Add(new ProviderRequest(request.DocumentId, request.DocumentText, PositionOf(request.DocumentText, request.SymbolOffset ?? 0)));
+			DefinitionRequests.Add(new ProviderRequest(request.DocumentUri.LocalPath ?? request.DocumentUri.ToString(), request.DocumentText, PositionOf(request.DocumentText, request.SymbolOffset ?? 0)));
 			return Task.FromResult(DefinitionResponse);
 		}
 
 		public override Task<SignatureHelpInformation?> GetSignatureHelpAsync(SignatureHelpRequest request, CancellationToken cancellationToken = default)
 		{
-			var providerRequest = new ProviderRequest(request.DocumentId, request.DocumentText, PositionOf(request.DocumentText, request.CaretOffset));
+			var providerRequest = new ProviderRequest(request.DocumentUri.LocalPath ?? request.DocumentUri.ToString(), request.DocumentText, PositionOf(request.DocumentText, request.CaretOffset));
 			SignatureRequests.Add(providerRequest);
 
 			if (SignatureHelpHandler is not null)

@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
@@ -213,7 +214,7 @@ public class LuaEditorCompletionWindowTests
 			CancellationToken cancellationToken = default)
 		{
 			CompletionRequests.Add(new CompletionRequest(
-				request.DocumentId,
+				request.DocumentUri.LocalPath ?? request.DocumentUri.ToString(),
 				request.DocumentText,
 				PositionOf(request.DocumentText, request.CaretOffset),
 				request.Context.TriggerCharacter?.ToString()));

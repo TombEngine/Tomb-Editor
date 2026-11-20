@@ -2,6 +2,7 @@ using ICSharpCode.AvalonEdit.Document;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -37,14 +38,14 @@ public sealed class TRXCompletionSessionCoordinator
 	/// <summary>
 	/// Computes the completion session directive for a Ctrl+Space invocation.
 	/// </summary>
-	/// <param name="documentId">The identifier of the document.</param>
+	/// <param name="documentUri">The URI of the document.</param>
 	/// <param name="document">The current document.</param>
 	/// <param name="caretOffset">The current caret offset.</param>
 	/// <param name="completionWindowIsOpen">Whether a completion window is already open.</param>
 	/// <param name="cancellationToken">A token that can cancel the completion request.</param>
 	/// <returns>The completion session directive to apply.</returns>
 	public Task<CompletionSessionDirective> GetCtrlSpaceDirectiveAsync(
-		string documentId,
+		DocumentUri documentUri,
 		TextDocument document,
 		int caretOffset,
 		bool completionWindowIsOpen,
@@ -53,13 +54,13 @@ public sealed class TRXCompletionSessionCoordinator
 		if (completionWindowIsOpen || !_textAnalysisService.IsValidPositionForCtrlSpaceCompletion(document, caretOffset))
 			return Task.FromResult(CompletionSessionDirective.None);
 
-		return CreateOpenDirectiveAsync(documentId, document, caretOffset, cancellationToken);
+		return CreateOpenDirectiveAsync(documentUri, document, caretOffset, cancellationToken);
 	}
 
 	/// <summary>
 	/// Computes the completion session directive for text entered into the editor.
 	/// </summary>
-	/// <param name="documentId">The identifier of the document.</param>
+	/// <param name="documentUri">The URI of the document.</param>
 	/// <param name="document">The current document.</param>
 	/// <param name="caretOffset">The current caret offset.</param>
 	/// <param name="inputText">The text that was entered.</param>
@@ -67,7 +68,7 @@ public sealed class TRXCompletionSessionCoordinator
 	/// <param name="cancellationToken">A token that can cancel the completion request.</param>
 	/// <returns>The completion session directive to apply.</returns>
 	public async Task<CompletionSessionDirective> GetTextEnteredDirectiveAsync(
-		string documentId,
+		DocumentUri documentUri,
 		TextDocument document,
 		int caretOffset,
 		string inputText,
@@ -76,7 +77,7 @@ public sealed class TRXCompletionSessionCoordinator
 	{
 		if (completionWindowIsOpen)
 		{
-			CompletionSessionDirective directive = await CreateOpenDirectiveAsync(documentId, document, caretOffset, cancellationToken).ConfigureAwait(true);
+			CompletionSessionDirective directive = await CreateOpenDirectiveAsync(documentUri, document, caretOffset, cancellationToken).ConfigureAwait(true);
 
 			return directive != CompletionSessionDirective.None
 				? CompletionSessionDirective.None
@@ -90,13 +91,13 @@ public sealed class TRXCompletionSessionCoordinator
 			if (!_textAnalysisService.IsValidContextForCompletion(document, contextOffset))
 				return CompletionSessionDirective.None;
 
-			return await CreateOpenDirectiveAsync(documentId, document, caretOffset, cancellationToken).ConfigureAwait(true);
+			return await CreateOpenDirectiveAsync(documentUri, document, caretOffset, cancellationToken).ConfigureAwait(true);
 		}
 
-		var source = new StringTextSnapshot(document.Text, documentId);
+		var source = new StringTextSnapshot(document.Text);
 
 		if (_completionManager.ShouldTriggerCompletionOnEmptyLine(source, caretOffset))
-			return await CreateOpenDirectiveAsync(documentId, document, caretOffset, cancellationToken).ConfigureAwait(true);
+			return await CreateOpenDirectiveAsync(documentUri, document, caretOffset, cancellationToken).ConfigureAwait(true);
 
 		return CompletionSessionDirective.None;
 	}
@@ -104,13 +105,13 @@ public sealed class TRXCompletionSessionCoordinator
 	private static bool ShouldTriggerCompletion(string inputText)
 		=> inputText == "\"";
 
-	private Task<CompletionSessionDirective> CreateOpenDirectiveAsync(string documentId, TextDocument document, int caretOffset, CancellationToken cancellationToken)
+	private Task<CompletionSessionDirective> CreateOpenDirectiveAsync(DocumentUri documentUri, TextDocument document, int caretOffset, CancellationToken cancellationToken)
 	{
 		string currentWord = _textAnalysisService.GetCurrentWordBeingTyped(document, caretOffset);
-		var source = new StringTextSnapshot(document.Text, documentId);
+		var source = new StringTextSnapshot(document.Text);
 		(int startOffset, int endOffset) = _completionManager.GetCompletionWindowOffsets(source, caretOffset, currentWord);
 
 		var wordInfo = new CompletionWordSpan(currentWord, new TextRange(startOffset, endOffset - startOffset));
-		return _kernel.GetDirectiveForWordSpanAsync(documentId, _completionProvider, source, caretOffset, wordInfo, cancellationToken: cancellationToken);
+		return _kernel.GetDirectiveForWordSpanAsync(documentUri, _completionProvider, source, caretOffset, wordInfo, cancellationToken: cancellationToken);
 	}
 }

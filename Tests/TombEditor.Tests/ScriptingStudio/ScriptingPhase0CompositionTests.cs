@@ -1,5 +1,8 @@
 #nullable enable
 
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -126,8 +129,8 @@ public sealed class ScriptingPhase0CompositionTests
 							var intellisenseProvider = new Mock<ILanguageServerFeatureProvider>();
 							provider = intellisenseProvider;
 							intellisenseProvider.Setup(value => value.DisposeAsync()).Callback(() => disposalOrder.Add("provider"));
-							intellisenseProvider.Setup(provider => provider.GetDiagnostics(It.IsAny<string>())).Returns([]);
-							intellisenseProvider.Setup(provider => provider.GetSemanticTokens(It.IsAny<string>())).Returns([]);
+							intellisenseProvider.Setup(provider => provider.GetDiagnostics(It.IsAny<DocumentUri>())).Returns(DiagnosticsSnapshot.Empty);
+							intellisenseProvider.Setup(provider => provider.GetSemanticTokens(It.IsAny<DocumentUri>())).Returns(SemanticTokensSnapshot.Empty);
 							services.AddScoped<ILanguageServerFeatureProvider>(_ => intellisenseProvider.Object);
 							lifecycleService = new Mock<ILuaEditorLifecycleService>();
 							intellisenseBridge = new Mock<ILuaIntellisenseBridge>();

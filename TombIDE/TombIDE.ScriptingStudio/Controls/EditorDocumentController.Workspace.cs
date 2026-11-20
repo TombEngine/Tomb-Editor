@@ -1,6 +1,7 @@
 #nullable enable
 
 using Nickelony.CodeKit.Documents.Failures;
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
@@ -83,7 +84,7 @@ internal sealed partial class EditorDocumentController
 		return new FileReloadHooks<DialogResult>
 		{
 			DecideReload = (DocumentReloadResult result, CancellationToken _) =>
-				Task.FromResult(ShowFileReloadPrompt(result.Snapshot?.DisplayPath ?? result.RequestedIdentity.DocumentId)),
+				Task.FromResult(ShowFileReloadPrompt(result.Snapshot?.DisplayName ?? result.RequestedIdentity.DocumentUri.LocalPath ?? result.RequestedIdentity.DocumentUri.ToString())),
 			ReloadDocument = (string filePath, CancellationToken _) => Task.FromResult(ReloadWorkspaceDocument(filePath)),
 			ReportReloadFailure = (DocumentReloadResult result, CancellationToken _) =>
 			{
@@ -132,7 +133,7 @@ internal sealed partial class EditorDocumentController
 
 			DocumentViewCoordinatorDocumentResult<DocumentMutationResult> replacement = _documentManager
 				.ReplaceAsync(new DocumentReplaceRequest(
-					new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
+					new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 					backupFileContent,
 					snapshot.FileFormat))
 				.GetAwaiter()
@@ -163,11 +164,11 @@ internal sealed partial class EditorDocumentController
 		if (!TryGetWorkspaceSnapshot(filePath, out DocumentSnapshot? snapshot) || snapshot is null)
 			return new DocumentReloadResult(
 				DocumentReloadOutcome.DocumentNotFound,
-				new DocumentRequestIdentity(new DocumentKey(Guid.Empty), filePath, 0),
+				new DocumentRequestIdentity(new DocumentKey(Guid.Empty), DocumentUri.FromLocalPath(filePath), 0),
 				null);
 
 		var request = new DocumentReloadRequest(
-			new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version));
+			new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version));
 
 		DocumentViewCoordinatorDocumentResult<DocumentReloadResult> reload = _documentManager!
 			.ReloadAsync(request)
@@ -204,7 +205,7 @@ internal sealed partial class EditorDocumentController
 			List<string> unsynchronizedViewIds = [];
 			foreach (IDocumentView view in _workspaceViews.Values
 				.Where(view => view is IWorkspaceScriptView scriptView
-					&& string.Equals(scriptView.DocumentId, snapshot.DocumentId, StringComparison.Ordinal)))
+					&& scriptView.DocumentUri == snapshot.DocumentUri))
 			{
 				DocumentViewRefreshResult discardResult = view is IWorkspaceViewPendingEdits pendingEdits
 					? pendingEdits.DiscardPendingEdits(snapshot)
@@ -226,7 +227,7 @@ internal sealed partial class EditorDocumentController
 
 		DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult> resolved = _documentManager
 			.ResolveExternalConflictAsync(new DocumentConflictResolutionRequest(
-				new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
+				new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 				reloadResult.ObservedOnDiskStamp ?? snapshot.OnDiskStamp,
 				resolutionChoice))
 			.GetAwaiter()
@@ -298,7 +299,7 @@ internal sealed partial class EditorDocumentController
 
 		if (result.Outcome != DocumentViewCoordinatorOpenOutcome.Opened)
 		{
-			view.Close();
+			view.CloseAsync().GetAwaiter().GetResult();
 			editor.Dispose();
 			return false;
 		}

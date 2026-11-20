@@ -41,6 +41,36 @@ public class ScriptCompilerProcessTests
 	}
 
 	[TestMethod]
+	public void RunCompileWorkflow_StartFailed_ReturnsFalseAndCleansStagingDirectory()
+	{
+		(string baseDirectory, string inputDirectory, string gameflowDirectory, string outputDirectory) = CreateWorkflowDirectories();
+
+		try
+		{
+			bool result = ScriptCompiler.RunCompileWorkflow(
+				inputDirectory,
+				outputDirectory,
+				gameflowDirectory,
+				ScriptCompiler.BuildClassicBatchContent(isTR3: false, pause: false),
+				"tombpc.dat",
+				"gameFlow.exe",
+				pause: false,
+				new FakeProcessRunner(_ => new ProcessRunResult
+				{
+					Outcome = ProcessRunOutcome.StartFailed,
+					Exception = new System.ComponentModel.Win32Exception("Access is denied.")
+				}));
+
+			Assert.IsFalse(result);
+			Assert.IsFalse(File.Exists(Path.Combine(gameflowDirectory, "compile.bat")));
+		}
+		finally
+		{
+			Directory.Delete(baseDirectory, recursive: true);
+		}
+	}
+
+	[TestMethod]
 	public void RunCompileWorkflow_Paused_ProcessRunsToCompletionAndCopiesOutput()
 	{
 		(string baseDirectory, string inputDirectory, string gameflowDirectory, string outputDirectory) = CreateWorkflowDirectories();

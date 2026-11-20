@@ -1,7 +1,7 @@
 using Nickelony.CodeKit.Editor.Bookmarks;
+using Nickelony.CodeKit.Editor.Comments;
 using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
 using Nickelony.CodeKit.Editor.Wpf.Bookmarks;
-using Nickelony.CodeKit.Editor.Wpf.Comments;
 using Nickelony.CodeKit.Editor.Wpf.Editing;
 using Nickelony.CodeKit.Editor.Wpf.LineStatus;
 using TombLib.Scripting.UI.Diagnostics;

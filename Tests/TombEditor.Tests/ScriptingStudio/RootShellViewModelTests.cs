@@ -21,6 +21,7 @@ using TombLib.Scripting.TRX;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Toolkit.LocalPaths;
 using TombLib.WPF.Services.Abstract;
 using static TombEditor.Tests.ScriptingStudio.ScriptingStudioChromeTestFixture;
 using static TombEditor.Tests.ScriptingStudio.ScriptingWorkspaceProfileTestFactory;
@@ -314,7 +315,7 @@ public class RootShellViewModelTests
 
         public Task<DocumentViewCoordinatorOpenResult> OpenAsync(
             string? filePath,
-            DocumentOpenOptions options,
+            DocumentOpenOptions? options,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
@@ -322,7 +323,7 @@ public class RootShellViewModelTests
 
         public Task<DocumentViewCoordinatorOpenResult> OpenWithViewAsync(
             string? filePath,
-            DocumentOpenOptions options,
+            DocumentOpenOptions? options,
             IDocumentView view,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
@@ -348,13 +349,13 @@ public class RootShellViewModelTests
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult>> RenameDirectoryAsync(
-            DocumentDirectoryRenameRequest request,
+        public Task<DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult>> RenameFolderAsync(
+            DocumentFolderRenameRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
-            DocumentDirectoryDeleteRequest request,
+        public Task<DocumentViewCoordinatorFolderResult<DocumentFolderDeleteResult>> DeleteFolderAsync(
+            DocumentFolderDeleteRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
@@ -373,14 +374,14 @@ public class RootShellViewModelTests
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+        public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
         	=> Task.FromResult(new DocumentViewCoordinatorPublicationResult(DocumentViewSynchronizationResult.Synchronized));
 
         public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
 
         public IReadOnlyList<DocumentSnapshot> AttachedDocuments => [];
 
-        public IReadOnlyList<IDocumentView> GetAttachedViews(string? filePath)
+        public IReadOnlyList<IDocumentView> GetAttachedViews(DocumentUri? documentUri)
             => throw new NotSupportedException();
 
         public bool IsViewAttached(IDocumentView view)
@@ -389,6 +390,12 @@ public class RootShellViewModelTests
         public Task<DocumentViewCoordinatorDocumentResult<DocumentReleaseResult>> ReleaseAsync(
             DocumentReleaseRequest request,
             CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<DocumentViewCoordinatorOpenResult> AttachViewAsync(DocumentUri documentUri, IDocumentView view, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<DocumentViewCoordinatorOpenResult> CreateUntitledWithViewAsync(string initialText, DocumentOpenOptions? options, IDocumentView view, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
         public void DetachView(IDocumentView view)

@@ -463,36 +463,6 @@ public class TextSourceTests
     }
 
     // ---------------------------------------------------------------------------
-    // FileName
-    // ---------------------------------------------------------------------------
-
-    [TestMethod]
-    public void FileName_StringTextSnapshot_ReturnsSuppliedName()
-    {
-        var source = new StringTextSnapshot("text", @"C:\path\to\file.txt");
-
-        Assert.AreEqual(@"C:\path\to\file.txt", source.DocumentId);
-    }
-
-    [TestMethod]
-    public void FileName_StringTextSnapshot_DefaultsToNull()
-    {
-        var source = new StringTextSnapshot("text");
-
-        Assert.IsNull(source.DocumentId);
-    }
-
-    [TestMethod]
-    public void FileName_TextDocumentSnapshot_ReturnsDocumentFileName()
-    {
-        var document = new TextDocument("text");
-        document.FileName = @"C:\path\to\file.txt";
-        var source = new TextDocumentSnapshot(document);
-
-        Assert.AreEqual(@"C:\path\to\file.txt", source.DocumentId);
-    }
-
-    // ---------------------------------------------------------------------------
     // LF vs CRLF parity
     // ---------------------------------------------------------------------------
 

@@ -4,6 +4,7 @@ using System;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using Nickelony.CodeKit.Documents;
+using Nickelony.Toolkit.LocalPaths;
 
 namespace TombIDE.ScriptingStudio.TextEditing;
 
@@ -39,8 +40,8 @@ public interface IEditorSession : IDisposable
 	/// <summary>Gets the workspace document key of the leased view.</summary>
 	DocumentKey DocumentKey { get; }
 
-	/// <summary>Gets the workspace document identifier of the leased view.</summary>
-	string DocumentId { get; }
+	/// <summary>Gets the URI of the workspace document of the leased view.</summary>
+	DocumentUri DocumentUri { get; }
 
 	/// <summary>Gets the mode that governs how the view is released.</summary>
 	EditorSessionMode Mode { get; }
@@ -138,7 +139,7 @@ public interface IEditorViewHost
 public sealed class EditorSession : IEditorSession
 {
 	private readonly DocumentKey _documentKey;
-	private readonly string _documentId;
+	private readonly DocumentUri _documentUri;
 	private readonly bool _openedView;
 	private Action? _closeView;
 	private Action? _activateEditor;
@@ -193,7 +194,7 @@ public sealed class EditorSession : IEditorSession
 		// Only the identity and the release callbacks are retained; keeping the snapshot would make the
 		// document content reachable for the session's whole lifetime for two fields.
 		_documentKey = snapshot.DocumentKey;
-		_documentId = snapshot.DocumentId;
+		_documentUri = snapshot.DocumentUri;
 		_openedView = openedView;
 		_closeView = closeView;
 		_activateEditor = activateEditor;
@@ -205,7 +206,7 @@ public sealed class EditorSession : IEditorSession
 	public DocumentKey DocumentKey => _documentKey;
 
 	/// <inheritdoc />
-	public string DocumentId => _documentId;
+	public DocumentUri DocumentUri => _documentUri;
 
 	/// <inheritdoc />
 	public EditorSessionMode Mode { get; }

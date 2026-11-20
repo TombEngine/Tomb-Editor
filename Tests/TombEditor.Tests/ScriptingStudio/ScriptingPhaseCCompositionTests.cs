@@ -1,5 +1,8 @@
 #nullable enable
 
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.LocalPaths;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -160,7 +163,7 @@ public sealed class ScriptingPhaseCCompositionTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
             provider.StartupFailed += (_, eventArgs) => startupFailure.SetResult(eventArgs.Failure);
 
-            provider.OpenDocument(@"C:\Scripts\main.lua", "return 1");
+            provider.OpenDocument(DocumentUri.FromLocalPath(@"C:\Scripts\main.lua"), "return 1");
 
             Assert.IsTrue(startupFailure.Task.Wait(TimeSpan.FromSeconds(5)));
             Assert.AreEqual(ProviderMissingExecutableMessage, startupFailure.Task.Result.Message);

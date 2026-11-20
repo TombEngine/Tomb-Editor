@@ -74,13 +74,13 @@ DocumentViewCoordinatorOpenResult result = _documentManager
 		ArgumentNullException.ThrowIfNull(snapshot);
 
 		IEditorControl? previousEditor = _documentController.CurrentEditor;
-		IEditorControl? editor = _documentController.FindEditorsOfFile(snapshot.DisplayPath).FirstOrDefault();
+		IEditorControl? editor = _documentController.FindEditorsOfFile(snapshot.DisplayName).FirstOrDefault();
 		bool acquiredView = false;
 
 		if (editor is null)
 		{
-			_documentController.OpenSourceFile(snapshot.DisplayPath);
-			editor = _documentController.FindEditorsOfFile(snapshot.DisplayPath).FirstOrDefault();
+			_documentController.OpenSourceFile(snapshot.DisplayName);
+			editor = _documentController.FindEditorsOfFile(snapshot.DisplayName).FirstOrDefault();
 			acquiredView = editor is not null;
 		}
 

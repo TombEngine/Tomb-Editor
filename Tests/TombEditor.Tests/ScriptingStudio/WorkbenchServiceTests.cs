@@ -68,9 +68,10 @@ public class WorkbenchServiceTests
 
     private static IKeyBindingService CreateKeyBindingService()
     {
-        return new KeyBindingService(
+        return KeyBindingService.Create(
             CreateDefaultCatalog(),
-            new KeyBindingTestStore());
+            new KeyBindingTestStore(),
+            new KeyBindingOverrides());
     }
 
     private static KeyBindingCatalog CreateDefaultCatalog()
@@ -134,7 +135,7 @@ public class WorkbenchServiceTests
     {
         return new LuaTrackedDocumentStateService(
             new Mock<ITextEditorHost>().Object,
-            new Mock<ILanguageServerFeatureProvider>().Object);
+            new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots().Object);
     }
 
     private static LuaReferenceSearchService CreateLuaReferenceSearchService()

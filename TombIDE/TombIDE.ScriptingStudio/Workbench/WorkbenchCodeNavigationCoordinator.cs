@@ -1,6 +1,7 @@
 #nullable enable
 
-using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Navigation;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.Text;
 using Nickelony.Lsp.Provider.Abstractions;
 using System;
@@ -100,7 +101,7 @@ internal sealed class WorkbenchCodeNavigationCoordinator : IDisposable
 		}
 		else if (_documentController.CurrentEditor is TextEditorBase textEditor and INameBasedObjectNavigator navigator)
 		{
-			string? word = textEditor.TextArea.GetWordFromOffset(textEditor.CaretOffset);
+			string? word = textEditor.GetCodeEditor().GetWordFromOffset(textEditor.CaretOffset);
 
 			if (word is not null)
 				navigator.GoToObject(word);
@@ -195,7 +196,7 @@ internal sealed class WorkbenchCodeNavigationCoordinator : IDisposable
 			if (workspaceCommandService is null || !workspaceCommandService.SupportsRename)
 				return;
 
-			string currentName = editor.TextArea.GetWordFromOffset(editor.CaretOffset) ?? string.Empty;
+			string currentName = editor.GetCodeEditor().GetWordFromOffset(editor.CaretOffset) ?? string.Empty;
 			var inputBox = new InputBoxWindowViewModel(
 				title: "Rename Symbol",
 				label: "New name:",

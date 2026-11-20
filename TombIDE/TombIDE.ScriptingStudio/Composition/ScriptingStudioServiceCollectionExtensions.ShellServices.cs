@@ -8,6 +8,8 @@ using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.KeyBindings;
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.ClassicScript;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.DocumentOutline;
@@ -94,9 +96,15 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			var settingsStore = sp.GetRequiredService<IScriptingStudioShellSettingsStore>();
 			var profile = sp.GetRequiredService<ScriptingWorkspaceProfile>();
 
-			return new KeyBindingService(
+			var overridesStore = new ShellOverridesStore(settingsStore, profile);
+
+			// The store reads the settings file synchronously, so its document is read once here and the factory does not block on I/O it does not own.
+			KeyBindingOverrides initialOverrides = overridesStore.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+			return KeyBindingService.Create(
 				catalog,
-				new ShellOverridesStore(settingsStore, profile),
+				overridesStore,
+				initialOverrides,
 				new KeyBindingServiceOptions
 				{
 					DisplayTextFormatter = new DesktopKeyDisplayTextFormatter(KeyDisplayProfile.Windows)
@@ -356,10 +364,10 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			_profile = profile;
 		}
 
-		public KeyBindingOverrides Load()
-			=> _settingsStore.Load(_profile).ShortcutOverrides;
+		public Task<KeyBindingOverrides> LoadAsync(CancellationToken cancellationToken)
+			=> Task.FromResult(_settingsStore.Load(_profile).ShortcutOverrides);
 
-		public bool Save(KeyBindingOverrides snapshot)
-			=> _settingsStore.SaveShortcutOverrides(_profile.Kind, snapshot);
+		public Task<bool> SaveAsync(KeyBindingOverrides snapshot, CancellationToken cancellationToken)
+			=> Task.FromResult(_settingsStore.SaveShortcutOverrides(_profile.Kind, snapshot));
 	}
 }

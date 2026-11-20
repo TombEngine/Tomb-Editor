@@ -1,6 +1,6 @@
 using Nickelony.CodeKit.Editor.Highlighting;
-using Nickelony.CodeKit.Editor.Media;
 using Nickelony.CodeKit.Editor.Wpf.Highlighting;
+using Nickelony.Toolkit.ColorSpaces;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;

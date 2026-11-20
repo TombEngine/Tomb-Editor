@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
@@ -26,7 +27,7 @@ public class ClassicScriptSignatureHelpProviderTests
 	public void GetSignatureHelp_InsideKnownCommand_ReturnsSyntaxAndActiveParameter()
 	{
 		const string text = "[Level]\nLegend= ";
-		SignatureHelpInformation? info = _signatureHelpProvider.GetSignatureHelp(new SignatureHelpRequest("test", text, text.Length));
+		SignatureHelpInformation? info = _signatureHelpProvider.GetSignatureHelp(new SignatureHelpRequest(DocumentUri.Untitled("test"), text, text.Length));
 
 		Assert.IsNotNull(info);
 		StringAssert.Contains(info!.ActiveSignature.Label, "Legend");
@@ -37,7 +38,7 @@ public class ClassicScriptSignatureHelpProviderTests
 	public void GetSignatureHelp_OutsideKnownCommand_ReturnsNull()
 	{
 		const string text = "not a command at all";
-		SignatureHelpInformation? info = _signatureHelpProvider.GetSignatureHelp(new SignatureHelpRequest("test", text, 5));
+		SignatureHelpInformation? info = _signatureHelpProvider.GetSignatureHelp(new SignatureHelpRequest(DocumentUri.Untitled("test"), text, 5));
 
 		Assert.IsNull(info);
 	}
@@ -46,7 +47,7 @@ public class ClassicScriptSignatureHelpProviderTests
 	public void GetSignatureHelp_InCommentLine_ReturnsNull()
 	{
 		const string text = "[Level]\n; Legend= commented out";
-		SignatureHelpInformation? info = _signatureHelpProvider.GetSignatureHelp(new SignatureHelpRequest("test", text, text.Length));
+		SignatureHelpInformation? info = _signatureHelpProvider.GetSignatureHelp(new SignatureHelpRequest(DocumentUri.Untitled("test"), text, text.Length));
 
 		Assert.IsNull(info);
 	}

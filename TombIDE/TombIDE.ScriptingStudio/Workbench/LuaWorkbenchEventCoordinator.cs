@@ -2,9 +2,12 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor;
+using Nickelony.CodeKit.Editor.Navigation;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
@@ -101,9 +104,9 @@ internal sealed class LuaWorkbenchEventCoordinator : IDisposable
 	{
 		ArgumentNullException.ThrowIfNull(location);
 
-		string? targetFilePath = !string.IsNullOrWhiteSpace(location.DocumentId)
-			? location.DocumentId
-			: (_documentController.CurrentEditor as TextEditorBase)?.FilePath;
+		// A definition that names no file, or a document that is no file, is opened in the current editor.
+		string? targetFilePath = location.DocumentUri?.LocalPath
+			?? (_documentController.CurrentEditor as TextEditorBase)?.FilePath;
 
 		if (string.IsNullOrWhiteSpace(targetFilePath))
 			return;
@@ -113,13 +116,13 @@ internal sealed class LuaWorkbenchEventCoordinator : IDisposable
 		if (_documentController.CurrentEditor is TextEditorBase textEditor)
 		{
 			// The definition location carries zero-based LSP positions; editor positions are one-based.
-			var position = new TextLocation(
-				location.TargetRange.Start.Line + 1,
-				location.TargetRange.Start.Character + 1);
+			CodeEditor codeEditor = textEditor.GetCodeEditor();
 
-			TextAreaExtensions.ApplyLocation(
-				textEditor.TextArea,
-				TextAreaExtensions.CreateCaretLocation(textEditor.TextArea, targetFilePath, position));
+			codeEditor.ApplyLocation(
+				codeEditor.CreateCaretLocation(
+					DocumentUri.FromLocalPath(targetFilePath),
+					location.TargetRange.Start.Line + 1,
+					location.TargetRange.Start.Character + 1));
 		}
 	}
 

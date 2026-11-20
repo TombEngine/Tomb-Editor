@@ -3,6 +3,7 @@
 using DarkUI.Controls;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.Toolkit.AsyncCoordination.Requests;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -18,23 +19,23 @@ internal sealed class ContentNodesRefreshCoordinator
 
 	public void RequestRefresh(
 		IDocumentSymbolProvider nodesProvider,
-		string documentId,
+		DocumentUri documentUri,
 		string content,
 		string filter,
 		Func<IDocumentSymbolProvider, bool> canApplyRefresh,
 		Action<IReadOnlyList<DarkTreeNode>> applyNodes)
 	{
 		ArgumentNullException.ThrowIfNull(nodesProvider);
-		ArgumentException.ThrowIfNullOrWhiteSpace(documentId);
+		ArgumentNullException.ThrowIfNull(documentUri);
 		ArgumentNullException.ThrowIfNull(canApplyRefresh);
 		ArgumentNullException.ThrowIfNull(applyNodes);
 
-		_ = RefreshAsync(nodesProvider, documentId, content ?? string.Empty, filter ?? string.Empty, canApplyRefresh, applyNodes);
+		_ = RefreshAsync(nodesProvider, documentUri, content ?? string.Empty, filter ?? string.Empty, canApplyRefresh, applyNodes);
 	}
 
 	private async Task RefreshAsync(
 		IDocumentSymbolProvider nodesProvider,
-		string documentId,
+		DocumentUri documentUri,
 		string content,
 		string filter,
 		Func<IDocumentSymbolProvider, bool> canApplyRefresh,
@@ -43,11 +44,11 @@ internal sealed class ContentNodesRefreshCoordinator
 		try
 		{
 			await _latestRequestCoordinator.RunAsync(
-				(nodesProvider, documentId, content, filter),
+				(nodesProvider, documentUri, content, filter),
 				static (state, token) => Task.Run(async () =>
 				{
 					IReadOnlyList<DocumentSymbol> symbols = await state.nodesProvider
-						.GetDocumentSymbolsAsync(new DocumentSymbolRequest(state.documentId, state.content, state.filter), token)
+						.GetDocumentSymbolsAsync(new DocumentSymbolRequest(state.documentUri, state.content, state.filter), token)
 						.ConfigureAwait(false);
 
 					return DocumentSymbolTreeNodeConverter.ToTreeNodes(symbols);

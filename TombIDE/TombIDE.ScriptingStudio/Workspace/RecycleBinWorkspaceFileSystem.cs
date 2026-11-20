@@ -8,6 +8,7 @@ using Microsoft.VisualBasic.FileIO;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Failures;
 using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.Toolkit.LocalPaths;
 
 namespace TombIDE.ScriptingStudio.Workspace;
 
@@ -53,14 +54,19 @@ internal sealed class RecycleBinWorkspaceFileSystem : IDocumentFileSystem
 		string sourcePath,
 		string destinationPath,
 		FileStamp expectedSourceStamp,
+		DocumentIdentityPolicy identity,
 		CancellationToken cancellationToken)
-		=> _inner.MoveAsync(sourcePath, destinationPath, expectedSourceStamp, cancellationToken);
+		=> _inner.MoveAsync(sourcePath, destinationPath, expectedSourceStamp, identity, cancellationToken);
 
 	public Task<FileMoveResult> MoveDirectoryAsync(
 		string sourcePath,
 		string destinationPath,
+		DocumentIdentityPolicy identity,
 		CancellationToken cancellationToken)
-		=> _inner.MoveDirectoryAsync(sourcePath, destinationPath, cancellationToken);
+		=> _inner.MoveDirectoryAsync(sourcePath, destinationPath, identity, cancellationToken);
+
+	public Task<FileDirectoryCreationResult> CreateDirectoryAsync(string path, CancellationToken cancellationToken)
+		=> _inner.CreateDirectoryAsync(path, cancellationToken);
 
 	public async Task<FileDeleteResult> DeleteAsync(
 		string path,

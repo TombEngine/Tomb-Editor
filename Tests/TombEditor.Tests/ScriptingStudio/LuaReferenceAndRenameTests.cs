@@ -1,3 +1,5 @@
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using ICSharpCode.AvalonEdit.Document;
 using Moq;
 using Nickelony.CodeKit.Text;
@@ -8,6 +10,7 @@ using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.TextFiles;
 using System.IO;
@@ -56,9 +59,9 @@ public sealed class LuaReferenceAndRenameTests
 				referencesProvider
 					.Setup(provider => provider.GetReferencesAsync(It.IsAny<ReferenceRequest>(), It.IsAny<CancellationToken>()))
 					.ReturnsAsync([
-						new ReferenceLocation(secondFilePath, new TextPositionRange(new TextPosition(0, 6), new TextPosition(0, 12))),
-						new ReferenceLocation(firstFilePath, new TextPositionRange(new TextPosition(1, 7), new TextPosition(1, 12))),
-						new ReferenceLocation(firstFilePath, new TextPositionRange(new TextPosition(0, 6), new TextPosition(0, 11)))
+						new ReferenceLocation(DocumentUri.FromLocalPath(secondFilePath), new TextPositionRange(new TextPosition(0, 6), new TextPosition(0, 12))),
+						new ReferenceLocation(DocumentUri.FromLocalPath(firstFilePath), new TextPositionRange(new TextPosition(1, 7), new TextPosition(1, 12))),
+						new ReferenceLocation(DocumentUri.FromLocalPath(firstFilePath), new TextPositionRange(new TextPosition(0, 6), new TextPosition(0, 11)))
 					]);
 
 				var service = new LuaReferenceSearchService(textEditorHost.Object, referencesProvider.Object, rootPath);
@@ -103,16 +106,16 @@ public sealed class LuaReferenceAndRenameTests
 				referencesProvider.As<ILanguageServerCapabilitiesSource>().SetupGet(provider => provider.Capabilities).Returns(new LanguageServerFeatureProviderCapabilities { SupportsReferences = true });
 				referencesProvider
 					.Setup(provider => provider.GetReferencesAsync(It.IsAny<ReferenceRequest>(), It.IsAny<CancellationToken>()))
-					.ReturnsAsync([new ReferenceLocation(filePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 6)))]);
+					.ReturnsAsync([new ReferenceLocation(DocumentUri.FromLocalPath(filePath), new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 6)))]);
 
 				DocumentSnapshot snapshot = new(
 					new DocumentKey(Guid.NewGuid()),
-					filePath,
+					DocumentUri.FromLocalPath(Path.GetFullPath(filePath)),
 					filePath,
 					1,
 					1,
 					false,
-					new StringTextSnapshot("canonical workspace text\n", filePath),
+					new StringTextSnapshot("canonical workspace text\n"),
 					new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf),
 					FileStamp.Missing);
 				var documentManager = new TestDocumentBridge(snapshot);
@@ -157,7 +160,7 @@ public sealed class LuaReferenceAndRenameTests
 			Assert.AreEqual(TextWorkspaceCommandStatus.NoChanges, result.Status);
 			editProvider.Verify(provider => provider.GetRenameEditsAsync(
 				It.Is<RenameRequest>(request =>
-					request.DocumentId == editor.FilePath
+					request.DocumentUri == DocumentUri.FromLocalPath(editor.FilePath)
 					&& request.DocumentText == editor.Text
 					&& request.SymbolOffset == 6
 					&& request.NewName == "renamed"),
@@ -174,7 +177,7 @@ public sealed class LuaReferenceAndRenameTests
 
 		public Task<DocumentViewCoordinatorOpenResult> OpenAsync(
 			string? filePath,
-			DocumentOpenOptions options,
+			DocumentOpenOptions? options,
 			CancellationToken cancellationToken = default)
 		{
 			OpenCount++;
@@ -187,7 +190,7 @@ public sealed class LuaReferenceAndRenameTests
 
 		public Task<DocumentViewCoordinatorOpenResult> OpenWithViewAsync(
 			string? filePath,
-			DocumentOpenOptions options,
+			DocumentOpenOptions? options,
 			IDocumentView view,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
@@ -213,13 +216,13 @@ public sealed class LuaReferenceAndRenameTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult>> RenameDirectoryAsync(
-			DocumentDirectoryRenameRequest request,
+		public Task<DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult>> RenameFolderAsync(
+			DocumentFolderRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
-			DocumentDirectoryDeleteRequest request,
+		public Task<DocumentViewCoordinatorFolderResult<DocumentFolderDeleteResult>> DeleteFolderAsync(
+			DocumentFolderDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
@@ -238,14 +241,14 @@ public sealed class LuaReferenceAndRenameTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+		public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
 			=> Task.FromResult(new DocumentViewCoordinatorPublicationResult(DocumentViewSynchronizationResult.Synchronized));
 
 		public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
 
 		public IReadOnlyList<DocumentSnapshot> AttachedDocuments => [];
 
-		public IReadOnlyList<IDocumentView> GetAttachedViews(string? filePath)
+		public IReadOnlyList<IDocumentView> GetAttachedViews(DocumentUri? documentUri)
 			=> throw new NotSupportedException();
 
 		public bool IsViewAttached(IDocumentView view)
@@ -254,6 +257,12 @@ public sealed class LuaReferenceAndRenameTests
 		public Task<DocumentViewCoordinatorDocumentResult<DocumentReleaseResult>> ReleaseAsync(
 			DocumentReleaseRequest request,
 			CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException();
+
+		public Task<DocumentViewCoordinatorOpenResult> AttachViewAsync(DocumentUri documentUri, IDocumentView view, CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException();
+
+		public Task<DocumentViewCoordinatorOpenResult> CreateUntitledWithViewAsync(string initialText, DocumentOpenOptions? options, IDocumentView view, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
 		public void DetachView(IDocumentView view) { }

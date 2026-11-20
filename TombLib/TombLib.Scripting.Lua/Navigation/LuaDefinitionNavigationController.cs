@@ -1,5 +1,7 @@
-using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Navigation;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.AsyncCoordination.Requests;
 using System;
 using System.Threading;
@@ -44,16 +46,16 @@ public sealed partial class LuaEditor
 			int requestDocumentVersion = _editor.DocumentVersion;
 			int requestGeneration = _editor.SessionGeneration;
 
-			string filePath = _editor.FilePath;
+			DocumentUri documentUri = _editor.LanguageDocumentUri;
 			string text = _editor.Text;
-			string symbolName = _editor.TextArea.GetWordFromOffset(definitionOffset) ?? string.Empty;
+			string symbolName = _editor.GetCodeEditor().GetWordFromOffset(definitionOffset) ?? string.Empty;
 
 			try
 			{
 				RequestOutcome outcome = await _latestRequestCoordinator.RunAsync(
-					(intelliSenseProvider, filePath, text, symbolName, requestDocumentVersion, requestGeneration, definitionOffset),
+					(intelliSenseProvider, documentUri, text, symbolName, requestDocumentVersion, requestGeneration, definitionOffset),
 					(state, token) => state.intelliSenseProvider.GetDefinitionAsync(
-						new DefinitionRequest(state.filePath, state.text, state.symbolName, symbolOffset: state.definitionOffset), token),
+						new DefinitionRequest(state.documentUri, state.text, state.symbolName, symbolOffset: state.definitionOffset), token),
 					(state, location) => location is not null
 						&& _editor.DocumentVersion == state.requestDocumentVersion
 						&& _editor.SessionGeneration == state.requestGeneration

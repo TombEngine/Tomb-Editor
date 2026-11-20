@@ -64,7 +64,7 @@ public static class HoverControllerFactory
 			new HoverControllerHooks
 			{
 				BuildDecision = buildDecision,
-				BuildRequest = offset => new HoverRequest(editor.LanguageDocumentId, editor.Text, offset),
+				BuildRequest = offset => new HoverRequest(editor.LanguageDocumentUri, editor.Text, offset),
 				ResolveRequestOffset = resolveRequestOffset ?? (hoveredOffset => hoveredOffset),
 				ContextVersionProvider = contextVersionProvider,
 				ShowHover = (hoverInfo, diagnosticInfo, _) => (showTooltip ?? ((hover, diagnostic) => ShowStandardToolTip(editor, hover, diagnostic)))(hoverInfo, diagnosticInfo)

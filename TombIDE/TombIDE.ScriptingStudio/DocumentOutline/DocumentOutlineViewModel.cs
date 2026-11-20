@@ -3,11 +3,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using DarkUI.Controls;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.UI;
+using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 using TombLib.WPF.Services.Abstract;
 
@@ -167,9 +169,9 @@ public sealed partial class DocumentOutlineViewModel : ObservableObject, IDispos
 		IDocumentSymbolProvider nodesProvider = NodesProvider;
 		string content = editorControl.Content;
 
-		string documentId = string.IsNullOrWhiteSpace(editorControl.FilePath) ? "untitled" : editorControl.FilePath;
+		DocumentUri documentUri = TextEditorBase.GetLanguageDocumentUri(editorControl.FilePath);
 
-		_refreshCoordinator.RequestRefresh(nodesProvider, documentId, content, filter, CanApplyRefreshResult, ApplyNodes);
+		_refreshCoordinator.RequestRefresh(nodesProvider, documentUri, content, filter, CanApplyRefreshResult, ApplyNodes);
 	}
 
 	private void UpdateNodesProvider()

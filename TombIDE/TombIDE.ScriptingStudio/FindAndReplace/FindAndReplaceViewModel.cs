@@ -11,6 +11,7 @@ using TombIDE.ScriptingStudio.Controls;
 using Nickelony.CodeKit.Text.Editing;
 using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.TextSearch;
 using TombLib.Scripting.UI.Bases;
 
 namespace TombIDE.ScriptingStudio.FindAndReplace;
@@ -108,8 +109,8 @@ public partial class FindAndReplaceViewModel : ObservableObject
 	/// </summary>
 	private (string pattern, RegexOptions options) GetCurrentPatternAndOptions()
 	{
-		string pattern = FindReplaceOperations.BuildPattern(FindText, UseRegex, MatchWholeWord);
-		RegexOptions options = FindReplaceOperations.BuildRegexOptions(CaseSensitive);
+		string pattern = FindPatternBuilder.Build(FindText, UseRegex, MatchWholeWord);
+		RegexOptions options = FindPatternBuilder.BuildOptions(CaseSensitive);
 		return (pattern, options);
 	}
 
@@ -184,7 +185,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 			return;
 		}
 
-		var query = new SearchQuery(pattern, options);
+		var query = new RegexFindQuery(pattern, options);
 
 		// The match helpers return absolute document offsets and exclude the selection themselves:
 		// a previous search ends at the selection start and a next search begins at the selection end.
@@ -196,7 +197,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 		{
 			if (SearchAllTabs)
 				FindMatchInAnotherTab(order, pattern, options);
-			else if (FindReplaceOperations.CountMatches(editor.Text, new SearchQuery(pattern, options)) == 0)
+			else if (FindReplaceOperations.CountMatches(editor.Text, new RegexFindQuery(pattern, options)) == 0)
 				ShowStatus("No matches found in the current document.", FindReplaceStatusType.Error);
 			else
 				EndSuccessfulSearch(order, editor);
@@ -338,7 +339,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 			return;
 
 		if (UseRegex)
-			ApplySelectionReplacement(editor, FindReplaceOperations.ReplaceAll(editor.SelectedText, new SearchQuery(pattern, options), ReplaceText));
+			ApplySelectionReplacement(editor, FindReplaceOperations.ReplaceAll(editor.SelectedText, new RegexFindQuery(pattern, options), ReplaceText));
 		else
 			ApplySelectionReplacement(editor, ReplaceText);
 	}
@@ -444,12 +445,12 @@ public partial class FindAndReplaceViewModel : ObservableObject
 				return;
 			}
 
-			matchCount = FindReplaceOperations.CountMatches(editor.Text, new SearchQuery(pattern, options));
+			matchCount = FindReplaceOperations.CountMatches(editor.Text, new RegexFindQuery(pattern, options));
 
 			if (matchCount > 0)
 			{
 				editor.SelectAll();
-				ApplySelectionReplacement(editor, FindReplaceOperations.ReplaceAll(editor.Text, new SearchQuery(pattern, options), ReplaceText));
+				ApplySelectionReplacement(editor, FindReplaceOperations.ReplaceAll(editor.Text, new RegexFindQuery(pattern, options), ReplaceText));
 				MoveCaretToDocumentStart(editor);
 			}
 		}
@@ -462,7 +463,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 				foreach (TextEditorBase editor in GetOpenTextEditors())
 				{
 					editor.SelectAll();
-					ApplySelectionReplacement(editor, FindReplaceOperations.ReplaceAll(editor.Text, new SearchQuery(pattern, options), ReplaceText));
+					ApplySelectionReplacement(editor, FindReplaceOperations.ReplaceAll(editor.Text, new RegexFindQuery(pattern, options), ReplaceText));
 					MoveCaretToDocumentStart(editor);
 				}
 			}
@@ -502,7 +503,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 
 	private void ShowMatchCountStatus(string documentText, string pattern, RegexOptions options)
 	{
-		int currentDocumentMatchCount = FindReplaceOperations.CountMatches(documentText, new SearchQuery(pattern, options));
+		int currentDocumentMatchCount = FindReplaceOperations.CountMatches(documentText, new RegexFindQuery(pattern, options));
 
 		if (SearchCurrentDocument)
 		{
@@ -524,7 +525,7 @@ public partial class FindAndReplaceViewModel : ObservableObject
 		int matchCount = 0;
 
 		foreach (TextEditorBase editor in GetOpenTextEditors())
-			matchCount += FindReplaceOperations.CountMatches(editor.Text, new SearchQuery(pattern, options));
+			matchCount += FindReplaceOperations.CountMatches(editor.Text, new RegexFindQuery(pattern, options));
 
 		return matchCount;
 	}

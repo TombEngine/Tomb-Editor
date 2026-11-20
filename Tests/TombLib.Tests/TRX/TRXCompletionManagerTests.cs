@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.Text.Identifiers;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
@@ -111,7 +112,7 @@ public class TRXCompletionManagerTests
 	public void FilterCompletions_SingleStage_IsNoSlowerOrHeavierThanDoubleStage()
 	{
 		CompletionManager manager = CreateManager();
-		var context = new CompletionRequest("test", "\"ti", 3);
+		var context = new CompletionRequest(DocumentUri.Untitled("test"), "\"ti", 3);
 
 		// The pre-Phase-19 path filtered in the provider (CompletionFilter) and again in the
 		// coordinator (CompletionManager); the coordinator-owned single stage must not regress it.
@@ -146,7 +147,7 @@ public class TRXCompletionManagerTests
 		int smallCaretOffset = smallDocument.TextLength;
 		int largeCaretOffset = largeDocument.TextLength;
 
-		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync("test", largeDocument, largeCaretOffset, false).GetAwaiter().GetResult();
+		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), largeDocument, largeCaretOffset, false).GetAwaiter().GetResult();
 
 		Assert.IsNotNull(decision.Items);
 		Assert.IsTrue(decision.Items.Any(item => item.InsertText == "\"title\": "));
@@ -154,20 +155,20 @@ public class TRXCompletionManagerTests
 		Assert.AreEqual(largeCaretOffset, decision.ReplacementRange?.EndOffset);
 
 		const int iterations = 100;
-		coordinator.GetCtrlSpaceDirectiveAsync("test", smallDocument, smallCaretOffset, false).GetAwaiter().GetResult();
-		coordinator.GetCtrlSpaceDirectiveAsync("test", largeDocument, largeCaretOffset, false).GetAwaiter().GetResult();
+		coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), smallDocument, smallCaretOffset, false).GetAwaiter().GetResult();
+		coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), largeDocument, largeCaretOffset, false).GetAwaiter().GetResult();
 
 		long smallAllocated = MeasureAllocations(
-			() => coordinator.GetCtrlSpaceDirectiveAsync("test", smallDocument, smallCaretOffset, false).GetAwaiter().GetResult(),
+			() => coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), smallDocument, smallCaretOffset, false).GetAwaiter().GetResult(),
 			iterations);
 		long largeAllocated = MeasureAllocations(
-			() => coordinator.GetCtrlSpaceDirectiveAsync("test", largeDocument, largeCaretOffset, false).GetAwaiter().GetResult(),
+			() => coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), largeDocument, largeCaretOffset, false).GetAwaiter().GetResult(),
 			iterations);
 		double smallElapsed = MeasureElapsed(
-			() => coordinator.GetCtrlSpaceDirectiveAsync("test", smallDocument, smallCaretOffset, false).GetAwaiter().GetResult(),
+			() => coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), smallDocument, smallCaretOffset, false).GetAwaiter().GetResult(),
 			iterations);
 		double largeElapsed = MeasureElapsed(
-			() => coordinator.GetCtrlSpaceDirectiveAsync("test", largeDocument, largeCaretOffset, false).GetAwaiter().GetResult(),
+			() => coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), largeDocument, largeCaretOffset, false).GetAwaiter().GetResult(),
 			iterations);
 
 		Assert.IsTrue(largeAllocated <= smallAllocated * 20 + 1_000_000,

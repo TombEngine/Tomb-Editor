@@ -45,7 +45,7 @@ public sealed class TextDocumentFormatterProvider : IFormattingProvider
 		TextPositionRange documentRange = CreateDocumentRange(request.DocumentText);
 
 		return Task.FromResult<WorkspaceEdit?>(new WorkspaceEdit([
-			new TextDocumentEdit(request.DocumentId, [
+			new TextDocumentEdit(request.DocumentUri, [
 				new TextEdit(documentRange, formattedText)
 			])
 		]));

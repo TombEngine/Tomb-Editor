@@ -107,12 +107,12 @@ DocumentViewCoordinatorOpenResult openResult = _documentManager!
 		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> result = _documentManager
 			.CommitAsync(
 				new DocumentCommitRequest(
-					new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
+					new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 					snapshot.OnDiskStamp))
 			.GetAwaiter()
 			.GetResult();
 
-		return result.StoreResult.Outcome switch
+		return result.StoreResult?.Outcome switch
 		{
 			// A commit that succeeded while an attached view stayed unsynchronized reports a failed
 			// save, matching the behavior of the previous library status for that outcome.
@@ -172,7 +172,7 @@ DocumentViewCoordinatorOpenResult openResult = _documentManager!
 				DocumentViewCoordinatorUnblockedResult<DocumentSaveAsResult> saveAsResult = _documentManager
 					.SaveAsAsync(
 						new DocumentSaveAsRequest(
-							new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
+							new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 							snapshot.OnDiskStamp,
 							newFilePath))
 					.GetAwaiter()
@@ -317,7 +317,7 @@ DocumentViewCoordinatorOpenResult openResult = _documentManager!
 
 		DocumentViewCoordinatorUnblockedResult<DocumentMutationResult> result = _documentManager
 			.DiscardAsync(new DocumentDiscardRequest(
-				new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version)))
+				new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version)))
 			.GetAwaiter()
 			.GetResult();
 

@@ -1,3 +1,5 @@
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.Toolkit.LocalPaths;
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using Nickelony.CodeKit.Text.Diagnostics;
@@ -156,7 +158,7 @@ public sealed class ScriptingPhase4TransitionTests
 			harness.Activate(harness.LuaEditor, harness.LuaRegistration);
 			harness.SendLuaDiagnostics("lua-active");
 			harness.ReferenceCompletion.SetResult([
-				new ReferenceLocation(harness.LuaEditor.FilePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))]);
+				new ReferenceLocation(DocumentUri.FromLocalPath(harness.LuaEditor.FilePath), new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))]);
 			StartReferenceSearch(harness.Workbench, harness.LuaEditor).GetAwaiter().GetResult();
 			Assert.AreEqual(1, references.Groups.Count);
 
@@ -190,7 +192,7 @@ public sealed class ScriptingPhase4TransitionTests
 
 			harness.Activate(harness.LuaEditor, harness.LuaRegistration);
 			harness.ReferenceCompletion.SetResult([
-				new ReferenceLocation(harness.LuaEditor.FilePath, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))]);
+				new ReferenceLocation(DocumentUri.FromLocalPath(harness.LuaEditor.FilePath), new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)))]);
 			referenceTask.GetAwaiter().GetResult();
 
 			Assert.AreEqual(0, references.Groups.Count);
@@ -347,8 +349,8 @@ public sealed class ScriptingPhase4TransitionTests
 
 			ITextEditorHost textEditorHost = CreateTextEditorHost();
 			var intellisenseProvider = new Mock<ILanguageServerFeatureProvider>();
-			intellisenseProvider.Setup(provider => provider.GetDiagnostics(It.IsAny<string>())).Returns([]);
-			intellisenseProvider.Setup(provider => provider.GetSemanticTokens(It.IsAny<string>())).Returns([]);
+			intellisenseProvider.Setup(provider => provider.GetDiagnostics(It.IsAny<DocumentUri>())).Returns(DiagnosticsSnapshot.Empty);
+			intellisenseProvider.Setup(provider => provider.GetSemanticTokens(It.IsAny<DocumentUri>())).Returns(SemanticTokensSnapshot.Empty);
 			var trackedDocumentState = new LuaTrackedDocumentStateService(textEditorHost, intellisenseProvider.Object);
 
 			ConfigureController();
@@ -568,9 +570,10 @@ public sealed class ScriptingPhase4TransitionTests
 		}
 
 		private static IKeyBindingService CreateKeyBindingService()
-			=> new KeyBindingService(
+			=> KeyBindingService.Create(
 				new KeyBindingCatalog([]),
-				new KeyBindingTestStore());
+				new KeyBindingTestStore(),
+				new KeyBindingOverrides());
 
 	}
 

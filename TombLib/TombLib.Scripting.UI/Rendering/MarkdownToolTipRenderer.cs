@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit;
-using Nickelony.CodeKit.Editor.Media;
 using Nickelony.CodeKit.Markdown;
 using Nickelony.CodeKit.Markdown.Wpf;
+using Nickelony.Toolkit.ColorSpaces;
 using System;
 using System.Diagnostics;
 using System.Windows;

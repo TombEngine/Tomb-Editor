@@ -2,6 +2,7 @@ using ICSharpCode.AvalonEdit.Document;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -11,6 +12,7 @@ using System.Threading.Tasks;
 using System.Windows.Documents;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
+using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.UI.Extensions;
 
@@ -69,7 +71,7 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 			return Task.FromResult(CompletionSessionDirective.None);
 
 		TextDocument document = CreateDocument(documentText, filePath);
-		ITextSnapshot source = new StringTextSnapshot(document.Text, document.FileName);
+		ITextSnapshot source = new StringTextSnapshot(document.Text);
 		string? wholeLineText = _commandService.GetWholeCommandLineText(source, caretOffset);
 
 		return string.IsNullOrEmpty(wholeLineText)
@@ -97,7 +99,7 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 			return CompletionSessionDirective.None;
 
 		TextDocument document = CreateDocument(documentText, filePath);
-		ITextSnapshot source = new StringTextSnapshot(document.Text, document.FileName);
+		ITextSnapshot source = new StringTextSnapshot(document.Text);
 
 		if (EditorCompletionTriggerHelper.IsSingleCharacterLine(document.GetText(document.GetLineByOffset(caretOffset))))
 			return await GetEmptyLineDecisionAsync(source, filePath, caretOffset).ConfigureAwait(false);
@@ -295,12 +297,12 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 		string word = document.GetText(wordStartOffset, caretOffset - wordStartOffset);
 		var wordInfo = new CompletionWordSpan(word, new Nickelony.CodeKit.Text.TextRange(wordStartOffset, caretOffset - wordStartOffset));
 
-		string documentId = GetDocumentId(filePath);
+		DocumentUri documentUri = GetDocumentUri(filePath);
 
 		return await _kernel.GetDirectiveForWordSpanAsync(
-			documentId,
+			documentUri,
 			_completionProvider,
-			new StringTextSnapshot(document.Text, documentId),
+			new StringTextSnapshot(document.Text),
 			caretOffset,
 			wordInfo,
 			ClassicScriptCompletionTriggers.Word).ConfigureAwait(false);
@@ -318,14 +320,14 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 		int lineStartOffset = source.GetLineByOffset(caretOffset).Offset;
 		var wordInfo = new CompletionWordSpan(string.Empty, new Nickelony.CodeKit.Text.TextRange(lineStartOffset, caretOffset - lineStartOffset));
 
-		return await _kernel.GetDirectiveForWordSpanAsync(GetDocumentId(filePath), _completionProvider, source, caretOffset, wordInfo, ClassicScriptCompletionTriggers.EmptyLine).ConfigureAwait(false);
+		return await _kernel.GetDirectiveForWordSpanAsync(GetDocumentUri(filePath), _completionProvider, source, caretOffset, wordInfo, ClassicScriptCompletionTriggers.EmptyLine).ConfigureAwait(false);
 	}
 
 	private async Task<CompletionSessionDirective> GetContextualDecisionAsync(TextDocument document, string? filePath, int caretOffset, bool insertAtCaret = false)
 	{
 		int requestId = Interlocked.Increment(ref _latestRequestId);
-		string documentId = GetDocumentId(filePath);
-		var source = new StringTextSnapshot(document.Text, documentId);
+		DocumentUri documentUri = GetDocumentUri(filePath);
+		var source = new StringTextSnapshot(document.Text);
 
 		int wordStartOffset = insertAtCaret
 			? caretOffset
@@ -357,7 +359,7 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 			// supersession is decided by the request id check below.
 			CompletionSessionDirective decision = await Task.Run(
 				() => _kernel.GetDirectiveForWordSpanAsync(
-					documentId,
+					documentUri,
 					_completionProvider,
 					source,
 					caretOffset,
@@ -386,9 +388,9 @@ public sealed class ClassicScriptCompletionSessionCoordinator
 	private static bool HasItems(CompletionSessionDirective decision)
 		=> decision.Items is not null && decision.Items.Count > 0;
 
-	// The kernel needs a document id; an unsaved document has no path, and the local provider ignores the id.
-	private static string GetDocumentId(string? filePath)
-		=> string.IsNullOrWhiteSpace(filePath) ? "untitled" : filePath;
+	// The kernel needs a document URI; an unsaved document has no path, and the local provider ignores the URI.
+	private static DocumentUri GetDocumentUri(string? filePath)
+		=> TextEditorBase.GetLanguageDocumentUri(filePath);
 
 	private static TextDocument CreateDocument(string documentText, string? filePath) => new(documentText)
 	{

@@ -5,9 +5,11 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
-using Nickelony.CodeKit.Editor.Wpf.Comments;
+using Nickelony.CodeKit.Editor.Editing;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.Editing;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
+using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.Editor.Wpf.Navigation;
 using Nickelony.CodeKit.Editor.AutoClosing;
 using Nickelony.CodeKit.Editor.Comments;
@@ -90,8 +92,7 @@ public abstract partial class TextEditorBase
 	/// <param name="caretOffset">The caret offset after the edit; defaults to just after the inserted text.</param>
 	public void InsertText(int insertOffset, string newText, int? caretOffset = null)
 	{
-		TextEditorEditingExtensions.ApplyEdit(
-			this,
+		this.GetCodeEditor().ApplyEdit(
 			new TextEditRequest(new TextRange(insertOffset, 0), newText) { CaretOffsetAfterEdit = caretOffset },
 			WorkspaceEditTarget);
 
@@ -110,8 +111,7 @@ public abstract partial class TextEditorBase
 	/// <param name="caretOffset">The caret offset after the edit; defaults to just after the inserted text.</param>
 	public void ReplaceText(int startOffset, int length, string newText, int? caretOffset = null)
 	{
-		TextEditorEditingExtensions.ApplyEdit(
-			this,
+		this.GetCodeEditor().ApplyEdit(
 			new TextEditRequest(new TextRange(startOffset, length), newText) { CaretOffsetAfterEdit = caretOffset },
 			WorkspaceEditTarget);
 
@@ -127,7 +127,7 @@ public abstract partial class TextEditorBase
 	/// <returns><see langword="true"/> when a matching line was replaced; otherwise, <see langword="false"/>.</returns>
 	public bool TryReplaceFirstMatchingLine(Func<string, string?> replacementSelector, bool scrollToLine = true)
 	{
-		bool replaced = TextEditorEditingExtensions.TryReplaceFirstMatchingLine(this, replacementSelector, ToScrollingMode(scrollToLine), WorkspaceEditTarget);
+		bool replaced = this.GetCodeEditor().TryReplaceFirstMatchingLine(replacementSelector, ToScrollingMode(scrollToLine), WorkspaceEditTarget);
 
 		if (replaced && WorkspaceEditTarget is null)
 			RunContentChangedWorker();
@@ -156,8 +156,7 @@ public abstract partial class TextEditorBase
 		// The rename workflow is host vocabulary: a line regex selects candidate lines, a name extractor
 		// normalizes the name on each candidate, and the replacement only applies when the extracted name
 		// matches. It composes the library's generic selector-driven replacement.
-		bool replaced = TextEditorEditingExtensions.TryReplaceFirstMatchingLine(
-			this,
+		bool replaced = this.GetCodeEditor().TryReplaceFirstMatchingLine(
 			lineText =>
 			{
 				if (!lineRegex.IsMatch(lineText))
@@ -213,7 +212,7 @@ public abstract partial class TextEditorBase
 	}
 
 	private void ApplyLineCommentTransformation(LineCommentActionKind action)
-		=> _commentService.ApplyEdit(this, CommentSyntax, action);
+		=> _commentService.ApplyEdit(this.GetCodeEditor(), CommentSyntax, action);
 
 	#endregion Multiline commenting
 
@@ -324,7 +323,7 @@ public abstract partial class TextEditorBase
 	public void SelectLine(DocumentLine line)
 	{
 		EnsureNotDisposed();
-		TextEditorEditingExtensions.SelectLine(this, line);
+		this.GetCodeEditor().SelectLine(line.LineNumber);
 	}
 
 	/// <summary>
@@ -348,7 +347,7 @@ public abstract partial class TextEditorBase
 	public void ReplaceLine(DocumentLine line, string replacement, bool deselectAfterwards = false)
 	{
 		EnsureNotDisposed();
-		TextEditorEditingExtensions.ReplaceLine(this, line, replacement, deselectAfterwards ? LineReplacementSelectionMode.Collapse : LineReplacementSelectionMode.Select);
+		this.GetCodeEditor().ReplaceLine(line.LineNumber, replacement, deselectAfterwards ? LineReplacementSelectionMode.Collapse : LineReplacementSelectionMode.Select);
 	}
 
 	/// <summary>
@@ -358,7 +357,7 @@ public abstract partial class TextEditorBase
 	public void ReplaceContent(string newContent)
 	{
 		EnsureNotDisposed();
-		TextEditorEditingExtensions.ReplaceContent(this, newContent);
+		this.GetCodeEditor().ReplaceContent(newContent);
 	}
 
 	/// <summary>
@@ -409,7 +408,7 @@ public abstract partial class TextEditorBase
 	public string? GetWordFromOffset(int offset)
 	{
 		EnsureNotDisposed();
-		return TextAreaExtensions.GetWordFromOffset(this.TextArea, offset);
+		return this.GetCodeEditor().GetWordFromOffset(offset);
 	}
 
 	#endregion View operations
@@ -503,7 +502,7 @@ public abstract partial class TextEditorBase
 	public void ConvertSpacesToTabs()
 	{
 		EnsureNotDisposed();
-		this.ConvertIndentationToTabs();
+		this.GetCodeEditor().ConvertIndentationToTabs();
 	}
 
 	/// <summary>
@@ -513,7 +512,7 @@ public abstract partial class TextEditorBase
 	public void ConvertTabsToSpaces()
 	{
 		EnsureNotDisposed();
-		this.ConvertIndentationToSpaces();
+		this.GetCodeEditor().ConvertIndentationToSpaces();
 	}
 
 	/// <summary>
@@ -523,7 +522,7 @@ public abstract partial class TextEditorBase
 	public virtual void TidyCode(bool trimOnly = false)
 	{
 		EnsureNotDisposed();
-		s_formattingService.FormatDocument(this, trimOnly ? TrimTrailingWhitespaceFormatter.Instance : DocumentFormatter);
+		s_formattingService.FormatDocument(this.GetCodeEditor(), trimOnly ? TrimTrailingWhitespaceFormatter.Instance : DocumentFormatter);
 	}
 
 	#endregion Formatting

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.IO;
 using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
@@ -15,6 +16,7 @@ using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 
@@ -82,12 +84,12 @@ public sealed class DocumentControllerTextEditorHostTests
 		long version)
 		=> new(
 			new DocumentKey(Guid.NewGuid()),
-			filePath,
+			DocumentUri.FromLocalPath(Path.GetFullPath(filePath)),
 			filePath,
 			version,
 			version,
 			false,
-			new StringTextSnapshot(content, filePath),
+			new StringTextSnapshot(content),
 			FileFormat,
 			FileStamp.Missing);
 
@@ -99,7 +101,7 @@ public sealed class DocumentControllerTextEditorHostTests
 
 		public Task<DocumentViewCoordinatorOpenResult> OpenAsync(
 			string? filePath,
-			DocumentOpenOptions options,
+			DocumentOpenOptions? options,
 			CancellationToken cancellationToken = default)
 		{
 			OpenCount++;
@@ -112,7 +114,7 @@ public sealed class DocumentControllerTextEditorHostTests
 
 		public Task<DocumentViewCoordinatorOpenResult> OpenWithViewAsync(
 			string? filePath,
-			DocumentOpenOptions options,
+			DocumentOpenOptions? options,
 			IDocumentView view,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
@@ -138,13 +140,13 @@ public sealed class DocumentControllerTextEditorHostTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult>> RenameDirectoryAsync(
-			DocumentDirectoryRenameRequest request,
+		public Task<DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult>> RenameFolderAsync(
+			DocumentFolderRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
-			DocumentDirectoryDeleteRequest request,
+		public Task<DocumentViewCoordinatorFolderResult<DocumentFolderDeleteResult>> DeleteFolderAsync(
+			DocumentFolderDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
@@ -163,14 +165,14 @@ public sealed class DocumentControllerTextEditorHostTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+		public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
 			=> Task.FromResult(new DocumentViewCoordinatorPublicationResult(DocumentViewSynchronizationResult.Synchronized));
 
 		public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
 
 		public IReadOnlyList<DocumentSnapshot> AttachedDocuments => [];
 
-		public IReadOnlyList<IDocumentView> GetAttachedViews(string? filePath)
+		public IReadOnlyList<IDocumentView> GetAttachedViews(DocumentUri? documentUri)
 			=> throw new NotSupportedException();
 
 		public bool IsViewAttached(IDocumentView view)
@@ -179,6 +181,12 @@ public sealed class DocumentControllerTextEditorHostTests
 		public Task<DocumentViewCoordinatorDocumentResult<DocumentReleaseResult>> ReleaseAsync(
 			DocumentReleaseRequest request,
 			CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException();
+
+		public Task<DocumentViewCoordinatorOpenResult> AttachViewAsync(DocumentUri documentUri, IDocumentView view, CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException();
+
+		public Task<DocumentViewCoordinatorOpenResult> CreateUntitledWithViewAsync(string initialText, DocumentOpenOptions? options, IDocumentView view, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
 		public void DetachView(IDocumentView view) { }

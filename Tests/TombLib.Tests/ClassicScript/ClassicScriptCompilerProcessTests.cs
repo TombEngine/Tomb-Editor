@@ -29,6 +29,23 @@ public class ClassicScriptCompilerProcessTests
 	}
 
 	[TestMethod]
+	public void NGCompiler_StartFailedResult_ThrowsWithTheStartFailureAsInnerException()
+	{
+		using var directories = CompilerDirectories.Create();
+		var startFailure = new System.ComponentModel.Win32Exception("The system cannot find the file specified.");
+
+		InvalidOperationException exception = Assert.ThrowsException<InvalidOperationException>(() => NGCompiler.CompileCore(
+			directories.InputDirectory,
+			directories.OutputDirectory,
+			newIncludeMethod: false,
+			directories.Paths,
+			new FakeProcessRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.StartFailed, Exception = startFailure })));
+
+		Assert.AreSame(startFailure, exception.InnerException);
+		StringAssert.Contains(exception.Message, startFailure.Message);
+	}
+
+	[TestMethod]
 	public void NGCompiler_SuccessfulProcess_CopiesCompiledFilesAndCapturesStartInfo()
 	{
 		using var directories = CompilerDirectories.Create();
@@ -164,6 +181,23 @@ public class ClassicScriptCompilerProcessTests
 
 		StringAssert.Contains(exception.Message, "process start failed");
 		Assert.IsFalse(File.Exists(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "stale-output.tmp")));
+	}
+
+	[TestMethod]
+	public void TR4Compiler_StartFailedResult_ThrowsWithTheStartFailureAsInnerException()
+	{
+		using var directories = CompilerDirectories.Create();
+		var startFailure = new System.ComponentModel.Win32Exception("The system cannot find the file specified.");
+
+		InvalidOperationException exception = Assert.ThrowsException<InvalidOperationException>(
+			() => TR4Compiler.CompileCore(
+				directories.InputDirectory,
+				directories.OutputDirectory,
+				directories.Paths,
+				new FakeProcessRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.StartFailed, Exception = startFailure })));
+
+		Assert.AreSame(startFailure, exception.InnerException);
+		StringAssert.Contains(exception.Message, startFailure.Message);
 	}
 
 	[TestMethod]

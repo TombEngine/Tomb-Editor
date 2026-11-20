@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using Nickelony.Lsp.Lua;
 using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,7 +24,7 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
         StaTestHelper.RunInSta(() =>
         {
             var editor = CreateEditor();
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var documentController = CreateDocumentController(editor);
             var trackedState = CreateTrackedState(editor, provider.Object);
             var coordinator = new LuaDocumentLifecycleCoordinator(
@@ -41,10 +42,10 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
                 controller => controller.DocumentRenamed += null,
                 new DocumentRenamedEventArgs(editor.FilePath, @"C:\Scripts\renamed.lua"));
 
-            provider.Verify(item => item.OpenDocument(editor.FilePath, editor.Text, null), Times.Once);
+            provider.Verify(item => item.OpenDocument(DocumentUri.FromLocalPath(editor.FilePath), editor.Text, null), Times.Once);
             provider.Verify(item => item.RenameDocument(
-                editor.FilePath,
-                @"C:\Scripts\renamed.lua",
+                DocumentUri.FromLocalPath(editor.FilePath),
+                DocumentUri.FromLocalPath(@"C:\Scripts\renamed.lua"),
                 editor.Text,
                 null), Times.Once);
 
@@ -59,7 +60,7 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
         StaTestHelper.RunInSta(() =>
         {
             var editor = CreateEditor();
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var documentController = CreateDocumentController(editor);
             var trackedState = CreateTrackedState(editor, provider.Object);
             var coordinator = new LuaDocumentLifecycleCoordinator(
@@ -76,10 +77,10 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
                 controller => controller.DocumentRenamed += null,
                 new DocumentRenamedEventArgs(editor.FilePath, @"C:\Scripts\renamed.lua"));
 
-            provider.Verify(item => item.OpenDocument(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<long?>()), Times.Never);
+            provider.Verify(item => item.OpenDocument(It.IsAny<DocumentUri>(), It.IsAny<string>(), It.IsAny<long?>()), Times.Never);
             provider.Verify(item => item.RenameDocument(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
+                It.IsAny<DocumentUri>(),
+                It.IsAny<DocumentUri>(),
                 It.IsAny<string>(),
                 It.IsAny<long?>()), Times.Never);
 
@@ -94,7 +95,7 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
         StaTestHelper.RunInSta(() =>
         {
             var editor = CreateEditor();
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var documentController = CreateDocumentController(editor);
             var trackedState = CreateTrackedState(editor, provider.Object);
             var coordinator = new LuaDocumentLifecycleCoordinator(
@@ -112,10 +113,10 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
                 controller => controller.DocumentRenamed += null,
                 new DocumentRenamedEventArgs(editor.FilePath, @"C:\Scripts\renamed.lua"));
 
-            provider.Verify(item => item.OpenDocument(editor.FilePath, editor.Text, null), Times.Once);
+            provider.Verify(item => item.OpenDocument(DocumentUri.FromLocalPath(editor.FilePath), editor.Text, null), Times.Once);
             provider.Verify(item => item.RenameDocument(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
+                It.IsAny<DocumentUri>(),
+                It.IsAny<DocumentUri>(),
                 It.IsAny<string>(),
                 It.IsAny<long?>()), Times.Once);
 
@@ -130,7 +131,7 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
         StaTestHelper.RunInSta(() =>
         {
             var editor = CreateEditor();
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var documentController = CreateDocumentController(editor);
             var trackedState = CreateTrackedState(editor, provider.Object);
             var coordinator = new LuaDocumentLifecycleCoordinator(
@@ -143,7 +144,7 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
             editor.IntelliSenseProvider = provider.Object;
             editor.Dispose();
 
-            provider.Verify(item => item.CloseDocument(editor.FilePath), Times.Once);
+            provider.Verify(item => item.CloseDocument(DocumentUri.FromLocalPath(editor.FilePath)), Times.Once);
 
             coordinator.Dispose();
         });
@@ -156,7 +157,7 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
         {
             var firstEditor = CreateEditor();
             var reopenedEditor = CreateEditor();
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var openEditors = new List<IEditorControl> { firstEditor };
             var documentController = new Mock<IEditorDocumentController>();
             documentController.Setup(controller => controller.GetOpenEditors()).Returns(() => openEditors);
@@ -181,8 +182,8 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
             openEditors.Add(reopenedEditor);
             documentController.Raise(controller => controller.FileOpened += null, reopenedEditor, EventArgs.Empty);
 
-            provider.Verify(item => item.OpenDocument(firstEditor.FilePath, firstEditor.Text, null), Times.Exactly(2));
-            provider.Verify(item => item.CloseDocument(firstEditor.FilePath), Times.Once);
+            provider.Verify(item => item.OpenDocument(DocumentUri.FromLocalPath(firstEditor.FilePath), firstEditor.Text, null), Times.Exactly(2));
+            provider.Verify(item => item.CloseDocument(DocumentUri.FromLocalPath(firstEditor.FilePath)), Times.Once);
 
             coordinator.Dispose();
             reopenedEditor.Dispose();
@@ -196,7 +197,7 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
         {
             var firstEditor = CreateEditor(@"C:\Scripts\first.lua", "local first = 1");
             var secondEditor = CreateEditor(@"C:\Scripts\second.lua", "local second = 2");
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var openEditors = new List<IEditorControl> { firstEditor, secondEditor };
             var documentController = new Mock<IEditorDocumentController>();
             documentController.Setup(controller => controller.GetOpenEditors()).Returns(() => openEditors);
@@ -221,16 +222,16 @@ public sealed class LuaDocumentLifecycleCoordinatorTests
             documentController.Raise(controller => controller.FileOpened += null, firstEditor, EventArgs.Empty);
             documentController.Raise(controller => controller.FileOpened += null, secondEditor, EventArgs.Empty);
 
-            provider.Verify(item => item.OpenDocument(firstEditor.FilePath, firstEditor.Text, null), Times.Once);
-            provider.Verify(item => item.OpenDocument(secondEditor.FilePath, secondEditor.Text, null), Times.Once);
+            provider.Verify(item => item.OpenDocument(DocumentUri.FromLocalPath(firstEditor.FilePath), firstEditor.Text, null), Times.Once);
+            provider.Verify(item => item.OpenDocument(DocumentUri.FromLocalPath(secondEditor.FilePath), secondEditor.Text, null), Times.Once);
 
             documentController.Raise(controller => controller.EditorClosed += null, new EditorControlEventArgs(firstEditor));
             documentController.Raise(controller => controller.EditorClosed += null, new EditorControlEventArgs(secondEditor));
 			firstEditor.Dispose();
 			secondEditor.Dispose();
 
-            provider.Verify(item => item.CloseDocument(firstEditor.FilePath), Times.Once);
-            provider.Verify(item => item.CloseDocument(secondEditor.FilePath), Times.Once);
+            provider.Verify(item => item.CloseDocument(DocumentUri.FromLocalPath(firstEditor.FilePath)), Times.Once);
+            provider.Verify(item => item.CloseDocument(DocumentUri.FromLocalPath(secondEditor.FilePath)), Times.Once);
 
             coordinator.Dispose();
         });

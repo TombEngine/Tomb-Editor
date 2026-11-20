@@ -38,7 +38,10 @@ internal sealed class StudioSilentActionService
 	private readonly IEditorViewHost? _viewHost;
 	private readonly IDocumentViewCoordinator? _documentManager;
 	// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
-	private static readonly DocumentStoreOptions CaseInsensitivePaths = new() { PathComparison = LocalPathComparisonPolicy.CaseInsensitive };
+	private static readonly DocumentStoreOptions CaseInsensitivePaths = new()
+	{
+		DocumentIdentity = new DocumentIdentityPolicy { FileDefault = LocalPathComparisonPolicy.CaseInsensitive }
+	};
 
 	private readonly DocumentReplacementApplier? _workspaceEditApplier;
 
@@ -139,7 +142,7 @@ internal sealed class StudioSilentActionService
 		_workspaceEditApplier!.ApplyAsync([
 			new DocumentReplacementTarget
 			{
-				Identity = new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
+				Identity = new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 				BeforeContent = snapshot.Content,
 				AfterContent = editor.Text,
 				BeforeFileFormat = snapshot.FileFormat,
@@ -181,7 +184,7 @@ DocumentViewCoordinatorOpenResult result = _documentManager
 			? DocumentReplacementAttemptResult.Reached(storeResult)
 			: DocumentReplacementAttemptResult.Refused(new DocumentOperationFailure(
 				DocumentViewOperationFailureCodes.ViewHoldsPendingEdits,
-				$"The views of '{request.Identity.DocumentId}' hold edits the store does not have."));
+				$"The views of '{request.Identity.DocumentUri}' hold edits the store does not have."));
 	}
 
 	private static readonly DocumentOpenOptions DefaultWorkspaceOpenOptions = new()

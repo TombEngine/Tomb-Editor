@@ -59,7 +59,7 @@ public sealed partial class GameFlowEditor : TextEditorBase, INameBasedObjectNav
 
 	private Task<bool> RequestOpenCompletionAsync()
 		=> RequestCompletionDirectiveAsync(cancellationToken => _completionCoordinator.GetOpenDirectiveAsync(
-			LanguageDocumentId,
+			LanguageDocumentUri,
 			Document,
 			CaretOffset,
 			IsCompletionWindowOpen,

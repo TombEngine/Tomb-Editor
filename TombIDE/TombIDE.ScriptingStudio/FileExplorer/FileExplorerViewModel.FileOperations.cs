@@ -70,7 +70,7 @@ public sealed partial class FileExplorerViewModel
 
 					DocumentViewCoordinatorDocumentResult<DocumentMutationResult> replacement = _documentManager
 						.ReplaceAsync(new DocumentReplaceRequest(
-							new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
+							new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 							content,
 							new TextFileFormat(
 								TextEncoding.Utf8,
@@ -84,7 +84,7 @@ public sealed partial class FileExplorerViewModel
 					DocumentViewCoordinatorDocumentResult<DocumentCommitResult> commit = _documentManager
 						.CommitAsync(
 							new DocumentCommitRequest(
-								new(replacementSnapshot.DocumentKey, replacementSnapshot.DocumentId, replacementSnapshot.Version),
+								new(replacementSnapshot.DocumentKey, replacementSnapshot.DocumentUri, replacementSnapshot.Version),
 								replacementSnapshot.OnDiskStamp))
 						.GetAwaiter()
 						.GetResult();
@@ -179,15 +179,15 @@ public sealed partial class FileExplorerViewModel
 		{
 			if (SelectedItem.IsDirectory && _documentManager is not null)
 			{
-				if (!PrepareRetainedDocumentsForDelete(_documentManager.Documents.GetSnapshotsUnderDirectory(SelectedItem.FullPath)))
+				if (!PrepareRetainedDocumentsForDelete(_documentManager.Documents.GetSnapshotsUnderFolder(SelectedItem.FullPath)))
 					return;
 
-				DocumentViewCoordinatorDirectoryResult<DocumentDirectoryDeleteResult> result = _documentManager
-					.DeleteDirectoryAsync(new DocumentDirectoryDeleteRequest(
+				DocumentViewCoordinatorFolderResult<DocumentFolderDeleteResult> result = _documentManager
+					.DeleteFolderAsync(new DocumentFolderDeleteRequest(
 						SelectedItem.FullPath))
 					.GetAwaiter()
 					.GetResult();
-				if (result.StoreResult?.Outcome != DocumentDirectoryDeleteOutcome.Deleted
+				if (result.StoreResult?.Outcome != DocumentFolderDeleteOutcome.Deleted
 					|| result.ViewSynchronization.Outcome != DocumentViewSynchronizationOutcome.Synchronized)
 					throw new IOException(result.StoreResult?.Failure?.Message ?? "The folder could not be deleted.");
 			}
@@ -204,7 +204,7 @@ public sealed partial class FileExplorerViewModel
 				DocumentViewCoordinatorDocumentResult<DocumentDeleteResult> result = _documentManager
 					.DeleteAsync(
 						new DocumentDeleteRequest(
-							new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
+							new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 							snapshot.OnDiskStamp))
 					.GetAwaiter()
 					.GetResult();
@@ -294,11 +294,11 @@ public sealed partial class FileExplorerViewModel
 			{
 				if (SelectedItem.IsDirectory && _documentManager is not null)
 				{
-					DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult> result = _documentManager
-						.RenameDirectoryAsync(new DocumentDirectoryRenameRequest(SelectedItem.FullPath, newPath))
+					DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult> result = _documentManager
+						.RenameFolderAsync(new DocumentFolderRenameRequest(SelectedItem.FullPath, newPath))
 						.GetAwaiter()
 						.GetResult();
-					if (result.StoreResult?.Outcome != DocumentDirectoryRenameOutcome.Renamed
+					if (result.StoreResult?.Outcome != DocumentFolderRenameOutcome.Renamed
 						|| result.ViewSynchronization.Outcome != DocumentViewSynchronizationOutcome.Synchronized)
 						throw new IOException(result.StoreResult?.Failure?.Message ?? "The folder could not be renamed.");
 				}
@@ -310,7 +310,7 @@ public sealed partial class FileExplorerViewModel
 					DocumentViewCoordinatorUnblockedResult<DocumentRenameResult> result = _documentManager
 						.RenameAsync(
 							new DocumentRenameRequest(
-								new(snapshot.DocumentKey, snapshot.DocumentId, snapshot.Version),
+								new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 								snapshot.OnDiskStamp,
 								newPath))
 						.GetAwaiter()
@@ -369,7 +369,7 @@ public sealed partial class FileExplorerViewModel
 				continue;
 
 			DialogResult choice = _messageService.ShowConfirmation(
-				_localizationService.Format("UnsavedChangesMessage", snapshot.DisplayPath),
+				_localizationService.Format("UnsavedChangesMessage", snapshot.DisplayName),
 				_localizationService["UnsavedChangesTitle"],
 				DialogResult.Yes,
 				DialogResult.No,
@@ -377,7 +377,7 @@ public sealed partial class FileExplorerViewModel
 				DialogResult.Yes);
 
 			DocumentViewCoordinatorOpenResult openResult = _documentManager
-				.OpenAsync(snapshot.DisplayPath, GetWorkspaceOpenOptions())
+				.OpenAsync(snapshot.DisplayName, GetWorkspaceOpenOptions())
 				.GetAwaiter()
 				.GetResult();
 			if (openResult.Snapshot is not DocumentSnapshot currentSnapshot)
@@ -387,7 +387,7 @@ public sealed partial class FileExplorerViewModel
 			{
 				DocumentViewCoordinatorDocumentResult<DocumentCommitResult> commit = _documentManager
 					.CommitAsync(new DocumentCommitRequest(
-						new(currentSnapshot.DocumentKey, currentSnapshot.DocumentId, currentSnapshot.Version),
+						new(currentSnapshot.DocumentKey, currentSnapshot.DocumentUri, currentSnapshot.Version),
 						currentSnapshot.OnDiskStamp))
 					.GetAwaiter()
 					.GetResult();
@@ -399,7 +399,7 @@ public sealed partial class FileExplorerViewModel
 			{
 				DocumentViewCoordinatorUnblockedResult<DocumentMutationResult> discard = _documentManager
 					.DiscardAsync(new DocumentDiscardRequest(
-						new(currentSnapshot.DocumentKey, currentSnapshot.DocumentId, currentSnapshot.Version)))
+						new(currentSnapshot.DocumentKey, currentSnapshot.DocumentUri, currentSnapshot.Version)))
 					.GetAwaiter()
 					.GetResult();
 				if (discard.StoreResult.Outcome is not (DocumentMutationOutcome.Changed or DocumentMutationOutcome.NoChange))

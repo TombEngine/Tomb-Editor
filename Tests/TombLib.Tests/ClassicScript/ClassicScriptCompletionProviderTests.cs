@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,7 +34,7 @@ public class ClassicScriptCompletionProviderTests
 		// The caret sits after the comma, in the second argument, so the index resolved
 		// from the caret is beyond the single-argument syntax and yields no items.
 		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(
-			new CompletionRequest("test", "Horizon= ENABLED, ", 18, ClassicScriptCompletionTriggers.Contextual)).GetAwaiter().GetResult();
+			new CompletionRequest(DocumentUri.Untitled("test"), "Horizon= ENABLED, ", 18, ClassicScriptCompletionTriggers.Contextual)).GetAwaiter().GetResult();
 
 		Assert.AreEqual(0, items.Count);
 	}
@@ -46,7 +47,7 @@ public class ClassicScriptCompletionProviderTests
 		// The caret is inside the first argument, so the syntax resolves the first slot and
 		// the ENABLED/DISABLED values are offered.
 		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(
-			new CompletionRequest("test", "Horizon= ", 9, ClassicScriptCompletionTriggers.Contextual)).GetAwaiter().GetResult();
+			new CompletionRequest(DocumentUri.Untitled("test"), "Horizon= ", 9, ClassicScriptCompletionTriggers.Contextual)).GetAwaiter().GetResult();
 
 		Assert.IsTrue(items.Any(item => item.Label == "ENABLED"));
 		Assert.IsTrue(items.Any(item => item.Label == "DISABLED"));

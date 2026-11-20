@@ -120,7 +120,7 @@ public sealed partial class LuaEditor
 				provider: this,
 				new SignatureHelpControllerHooks
 				{
-					BuildRequest = (offset, context) => new SignatureHelpRequest(_editor.LanguageDocumentId, _editor.Text, offset, context),
+					BuildRequest = (offset, context) => new SignatureHelpRequest(_editor.LanguageDocumentUri, _editor.Text, offset, context),
 					ShowSignatureHelp = (signatureInfo, _) => ShowToolTip(signatureInfo),
 					DismissSignatureHelp = DismissPopup
 				});

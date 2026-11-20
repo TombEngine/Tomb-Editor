@@ -17,19 +17,23 @@ internal sealed class LuaIndentationStrategy : IIndentationPolicy
 	private LuaIndentationStrategy() { }
 
 	/// <inheritdoc/>
-	public string GetDesiredIndentation(in IndentationRequest context)
+	public EnterAction GetEnterAction(in IndentationRequest request)
 	{
-		string indentation = LuaIndentationText.GetLeadingWhitespace(context.PreviousLineText);
+		if (!request.UseSmartIndent)
+			return EnterAction.None;
 
-		if (!context.UseSmartIndent)
-			return indentation;
+		bool increases = ShouldIncreaseIndentAfterLine(request.PreviousLineText);
+		bool dedents = StartsWithDedentToken(request.CurrentLineText);
 
-		if (ShouldIncreaseIndentAfterLine(context.PreviousLineText))
-			indentation += context.IndentationUnit;
+		// A break between an opener and its closer, as in `if x then|end`, opens an indented line for the body and moves the
+		// closer to a further line at the indentation of the opener.
+		if (increases && dedents)
+			return EnterAction.IndentOutdent;
 
-		if (StartsWithDedentToken(context.CurrentLineText))
-                        indentation = IndentationOperations.TruncateIndentationByUnitLength(indentation, context.IndentationUnit);
-		return indentation;
+		if (increases)
+			return EnterAction.Indent;
+
+		return dedents ? EnterAction.Outdent : EnterAction.None;
 	}
 
 	/// <summary>

@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using TombLib.Scripting.GameFlowScript.ContentNodes;
 using TombLib.Scripting.GameFlowScript.Services;
@@ -16,7 +17,7 @@ public class GameFlowNodesProviderTests
         var provider = new GameFlowNodesProvider(_lineService);
         const string content = "TITLE:\r\nLEVEL: Caves // comment\r\nEND:\r\n";
 
-        IReadOnlyList<DocumentSymbol> nodes = provider.GetDocumentSymbols(new DocumentSymbolRequest("test", content, string.Empty));
+        IReadOnlyList<DocumentSymbol> nodes = provider.GetDocumentSymbols(new DocumentSymbolRequest(DocumentUri.Untitled("test"), content, string.Empty));
 
         Assert.AreEqual(2, nodes.Count);
         Assert.AreEqual("Sections", nodes[0].Name);
@@ -36,7 +37,7 @@ public class GameFlowNodesProviderTests
         var provider = new GameFlowNodesProvider(_lineService);
         const string content = "TITLE:\r\nLEVEL: Caves\r\nLEVEL: Venice\r\n";
 
-        IReadOnlyList<DocumentSymbol> nodes = provider.GetDocumentSymbols(new DocumentSymbolRequest("test", content, "ven"));
+        IReadOnlyList<DocumentSymbol> nodes = provider.GetDocumentSymbols(new DocumentSymbolRequest(DocumentUri.Untitled("test"), content, "ven"));
 
         Assert.AreEqual(1, nodes.Count);
         Assert.AreEqual("Levels", nodes[0].Name);

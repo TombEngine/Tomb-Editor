@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Diagnostics;
 
 
@@ -29,11 +30,6 @@ using TombLib.Scripting.UI.Diagnostics;
 public sealed class ErrorDetectionWorker : IDisposable
 {
 	private static readonly Logger Log = LogManager.GetCurrentClassLogger();
-
-	/// <summary>
-	/// The document identifier sent for a document that has no logical identity yet.
-	/// </summary>
-	private const string UnsavedDocumentId = "untitled";
 
 	// Properties
 
@@ -232,15 +228,15 @@ public sealed class ErrorDetectionWorker : IDisposable
 		await _dispatcher.InvokeAsync(() => CompleteRequest(request, requestIdentity, result, error));
 	}
 
-	// The document id is the one captured on the UI thread when the run started, because the editor's identity is read there.
-	private async Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(string? documentId, string editorContent, CancellationToken cancellationToken)
+	// The file path is the one captured on the UI thread when the run started, because the editor's identity is read there.
+	private async Task<IReadOnlyList<Diagnostic>> GetDiagnosticsAsync(string? filePath, string editorContent, CancellationToken cancellationToken)
 	{
 		IDiagnosticsProvider? diagnosticsProvider = _diagnosticsProvider;
 
 		if (diagnosticsProvider is null)
 			return [];
 
-		var request = new DiagnosticsRequest(string.IsNullOrWhiteSpace(documentId) ? UnsavedDocumentId : documentId, editorContent);
+		var request = new DiagnosticsRequest(TextEditorBase.GetLanguageDocumentUri(filePath), editorContent);
 		return await diagnosticsProvider.GetDiagnosticsAsync(request, cancellationToken).ConfigureAwait(false);
 	}
 

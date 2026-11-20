@@ -23,7 +23,12 @@ namespace TombLib.Scripting.UI.Editing;
 public sealed class TextWorkspaceEditApplier
 {
 	// Host flavor: target ids are Windows file paths, so deduplicate them case-insensitively.
-	private static readonly DocumentStoreOptions CaseInsensitivePaths = new() { PathComparison = LocalPathComparisonPolicy.CaseInsensitive };
+	private static readonly DocumentStoreOptions CaseInsensitivePaths = new()
+	{
+		DocumentIdentity = new DocumentIdentityPolicy { FileDefault = LocalPathComparisonPolicy.CaseInsensitive }
+	};
+
+	private static readonly DocumentUriComparer CaseInsensitivePathComparer = CaseInsensitivePaths.DocumentIdentity.Comparer;
 
 	private readonly ITextEditorHost _textEditorHost;
 
@@ -61,7 +66,7 @@ public sealed class TextWorkspaceEditApplier
 		{
 			var documentChanges = new List<DocumentReplacementChange>();
 			var targetResults = new List<DocumentReplacementTargetResult>(preparedEdit.Targets.Count);
-			var unknownTargetIds = new List<string>();
+			var unknownTargetIds = new List<DocumentUri>();
 
 			for (int targetIndex = 0; targetIndex < preparedEdit.Targets.Count; targetIndex++)
 			{
@@ -72,10 +77,10 @@ public sealed class TextWorkspaceEditApplier
 						"TargetUnavailable",
 						$"The target '{target.TargetId}' could not be confirmed.");
 					targetResults.Add(target.CreateResult(
-						DocumentReplacementTargetOutcome.Unknown,
+						DocumentReplacementTargetOutcome.StateUnknown,
 						TryGetVersion(target.EditTarget),
 						failure));
-					unknownTargetIds.Add(target.TargetId);
+					unknownTargetIds.Add(target.DocumentUri);
 					AddNotAppliedTargetResults(preparedEdit.Targets, targetResults, targetIndex + 1);
 					return CreatePartialResult(documentChanges,
 						targetResults,
@@ -103,14 +108,14 @@ public sealed class TextWorkspaceEditApplier
 						{
 							documentChanges.Add(new DocumentReplacementChange
 							{
-								DocumentId = target.TargetId,
+								DocumentUri = target.DocumentUri,
 								BeforeContent = target.BeforeContent,
 								AfterContent = actualContent ?? string.Empty
 							});
 							// The content changed, but not to the prepared final content, so the target's final
 							// state is unconfirmed.
 							targetResults.Add(target.CreateResult(
-								DocumentReplacementTargetOutcome.Unknown,
+								DocumentReplacementTargetOutcome.StateUnknown,
 								actualVersion,
 								new DocumentOperationFailure(
 									"UnexpectedTargetContent",
@@ -118,9 +123,9 @@ public sealed class TextWorkspaceEditApplier
 						}
 						else
 						{
-							unknownTargetIds.Add(target.TargetId);
+							unknownTargetIds.Add(target.DocumentUri);
 							targetResults.Add(target.CreateResult(
-								DocumentReplacementTargetOutcome.Unknown,
+								DocumentReplacementTargetOutcome.StateUnknown,
 								actualVersion,
 								new DocumentOperationFailure(
 									"TargetNotChanged",
@@ -138,7 +143,7 @@ public sealed class TextWorkspaceEditApplier
 
 					documentChanges.Add(new DocumentReplacementChange
 					{
-						DocumentId = target.TargetId,
+						DocumentUri = target.DocumentUri,
 						BeforeContent = target.BeforeContent,
 						AfterContent = actualContent
 					});
@@ -162,24 +167,24 @@ public sealed class TextWorkspaceEditApplier
 						{
 							documentChanges.Add(new DocumentReplacementChange
 							{
-								DocumentId = target.TargetId,
+								DocumentUri = target.DocumentUri,
 								BeforeContent = target.BeforeContent,
 								AfterContent = actualContent ?? string.Empty
 							});
 						}
 						else
-							unknownTargetIds.Add(target.TargetId);
+							unknownTargetIds.Add(target.DocumentUri);
 					}
 					else
 					{
-						unknownTargetIds.Add(target.TargetId);
+						unknownTargetIds.Add(target.DocumentUri);
 					}
 
 					DocumentOperationFailure failure = new("TargetApplicationFailed", exception.Message, exception);
 					// The target threw after it may have changed the document, so its final state is
 					// unconfirmed.
 					targetResults.Add(target.CreateResult(
-						DocumentReplacementTargetOutcome.Unknown,
+						DocumentReplacementTargetOutcome.StateUnknown,
 						TryGetVersion(target.EditTarget),
 						failure));
 					AddNotAppliedTargetResults(preparedEdit.Targets, targetResults, targetIndex + 1);
@@ -224,11 +229,15 @@ public sealed class TextWorkspaceEditApplier
 
 			foreach (DocumentReplacementChange documentChange in transaction.DocumentChanges)
 			{
-				TextEditorBase textEditor = _textEditorHost.OpenTextEditor(documentChange.DocumentId);
+				// A text editor opens only a file, so a change to a document that is no file has no editor to restore.
+				if (documentChange.DocumentUri.LocalPath is not { } filePath)
+					continue;
+
+				TextEditorBase textEditor = _textEditorHost.OpenTextEditor(filePath);
 				ApplyDocumentContent(textEditor, selectContent(documentChange));
 				if (textEditor.WorkspaceEditTarget is null)
-					SynchronizeOpenEditors(documentChange.DocumentId, textEditor);
-				updatedFiles.Add(documentChange.DocumentId);
+					SynchronizeOpenEditors(filePath, textEditor);
+				updatedFiles.Add(filePath);
 			}
 
 			return (IReadOnlyList<string>)updatedFiles;
@@ -288,13 +297,13 @@ public sealed class TextWorkspaceEditApplier
 		var diagnostics = new List<TextEditPreparationIssue>();
 		DocumentOperationFailure? failure = null;
 
-		IEnumerable<IGrouping<string, TextDocumentEdit>> fileGroups = workspaceEdit.DocumentEdits
-			.GroupBy(documentEdit => documentEdit.DocumentId, StringComparer.OrdinalIgnoreCase)
-			.OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase);
+		IEnumerable<IGrouping<DocumentUri, TextDocumentEdit>> fileGroups = workspaceEdit.DocumentEdits
+			.GroupBy(documentEdit => documentEdit.DocumentUri, CaseInsensitivePathComparer)
+			.OrderBy(group => group.Key, CaseInsensitivePathComparer);
 
-		foreach (IGrouping<string, TextDocumentEdit> fileGroup in fileGroups)
+		foreach (IGrouping<DocumentUri, TextDocumentEdit> fileGroup in fileGroups)
 		{
-			string targetId = fileGroup.Key;
+			string? targetId = fileGroup.Key.LocalPath;
 			if (string.IsNullOrWhiteSpace(targetId))
 			{
 				DocumentOperationFailure targetFailure = new(
@@ -303,7 +312,7 @@ public sealed class TextWorkspaceEditApplier
 				failure ??= targetFailure;
 				targetResults.Add(new DocumentReplacementTargetResult
 				{
-					DocumentId = targetId,
+					DocumentUri = fileGroup.Key,
 					ExpectedVersion = 0,
 					PreparedOperationCount = 0,
 					Outcome = DocumentReplacementTargetOutcome.NotApplied,
@@ -324,7 +333,7 @@ public sealed class TextWorkspaceEditApplier
 					failure ??= targetFailure;
 					targetResults.Add(new DocumentReplacementTargetResult
 					{
-						DocumentId = targetId,
+						DocumentUri = fileGroup.Key,
 						ExpectedVersion = 0,
 						PreparedOperationCount = 0,
 						Outcome = DocumentReplacementTargetOutcome.NotApplied,
@@ -335,7 +344,7 @@ public sealed class TextWorkspaceEditApplier
 
 				string beforeContent = editTarget.Text;
 				long expectedVersion = TryGetVersion(editTarget) ?? 0;
-				var snapshot = new StringTextSnapshot(beforeContent, targetId);
+				var snapshot = new StringTextSnapshot(beforeContent);
 				TextEditPreparationResult preparation = TextEditKernel.Prepare(
 					snapshot,
 					TextEditInputAdapter.Convert(
@@ -346,7 +355,7 @@ public sealed class TextWorkspaceEditApplier
 					diagnostics.AddRange(preparation.Issues);
 					targetResults.Add(new DocumentReplacementTargetResult
 					{
-						DocumentId = targetId,
+						DocumentUri = fileGroup.Key,
 						ExpectedVersion = expectedVersion,
 						ActualVersion = expectedVersion,
 						PreparedOperationCount = preparation.Edits.Operations.Count,
@@ -382,7 +391,7 @@ public sealed class TextWorkspaceEditApplier
 				failure ??= targetFailure;
 				targetResults.Add(new DocumentReplacementTargetResult
 				{
-					DocumentId = targetId,
+					DocumentUri = fileGroup.Key,
 					ExpectedVersion = 0,
 					PreparedOperationCount = 0,
 					Outcome = DocumentReplacementTargetOutcome.NotApplied,
@@ -462,7 +471,7 @@ public sealed class TextWorkspaceEditApplier
 	private static DocumentReplacementResult CreatePartialResult(
 		IReadOnlyList<DocumentReplacementChange> documentChanges,
 		IReadOnlyList<DocumentReplacementTargetResult> targetResults,
-		IReadOnlyList<string> unknownTargetIds,
+		IReadOnlyList<DocumentUri> unknownTargetIds,
 		DocumentOperationFailure failure)
 		=> DocumentReplacementResult.PartiallyApplied(
 			targetResults,
@@ -514,6 +523,7 @@ public sealed class TextWorkspaceEditApplier
 		RestoredSelectionState? restoredSelectionState)
 	{
 		public string TargetId { get; } = targetId;
+		public DocumentUri DocumentUri { get; } = DocumentUri.FromLocalPath(targetId);
 		public TextEditorBase Editor { get; } = editor;
 		public ITextEditTarget EditTarget { get; } = editTarget;
 		public string BeforeContent { get; } = beforeContent;
@@ -529,7 +539,7 @@ public sealed class TextWorkspaceEditApplier
 			DocumentOperationFailure? failure = null)
 			=> new()
 			{
-				DocumentId = TargetId,
+				DocumentUri = DocumentUri,
 				ExpectedVersion = ExpectedVersion,
 				ActualVersion = actualVersion,
 				PreparedOperationCount = Edits.Operations.Count,

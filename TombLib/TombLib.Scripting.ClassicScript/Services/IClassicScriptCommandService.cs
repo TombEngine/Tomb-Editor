@@ -82,9 +82,9 @@ public interface IClassicScriptCommandService
 	/// <summary>
 	/// Resolves the full file system path of an include directive at the specified offset.
 	/// Returns <see langword="null"/> if the line is not a valid include directive
-	/// or the source has no file name.
+	/// or the source has no file path.
 	/// </summary>
-	string? GetFullIncludePath(ITextSnapshot source, int offset);
+	string? GetFullIncludePath(ITextSnapshot source, string? sourceFilePath, int offset);
 
 	// ------------------------------------------------------------------
 	// Section queries

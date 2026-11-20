@@ -156,9 +156,10 @@ public sealed class ScriptingDiagnosticsPhase0Tests
         dockHost.Setup(value => value.Dispatcher).Returns(Dispatcher.CurrentDispatcher);
 
         var messenger = new WeakReferenceMessenger();
-        var keyBindingService = new KeyBindingService(
+        var keyBindingService = KeyBindingService.Create(
             new KeyBindingCatalog([]),
-            new KeyBindingTestStore());
+            new KeyBindingTestStore(),
+            new KeyBindingOverrides());
         var findAndReplaceViewModel = new FindAndReplaceViewModel(
             documentController,
             messenger,

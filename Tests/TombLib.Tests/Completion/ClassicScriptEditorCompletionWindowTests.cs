@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
@@ -55,7 +56,7 @@ public class ClassicScriptEditorCompletionWindowTests
 	public void EmptyLineCompletion_ItemsExposeKindDetailText()
 	{
 		IReadOnlyList<CompletionItem> completionItems = CompletionProvider.GetCompletionItemsAsync(
-			new CompletionRequest("test", string.Empty, 0, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
+			new CompletionRequest(DocumentUri.Untitled("test"), string.Empty, 0, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
 
 		Assert.AreEqual("Old Command", completionItems.First(item => item.Kind.Identifier == "OldCommand").Detail);
 		Assert.AreEqual("New Command", completionItems.First(item => item.Kind.Identifier == "NewCommand").Detail);
@@ -67,7 +68,7 @@ public class ClassicScriptEditorCompletionWindowTests
 	public void EmptyLineCompletion_CommandItemsComeFromCatalog()
 	{
 		IReadOnlyList<CompletionItem> completionItems = CompletionProvider.GetCompletionItemsAsync(
-			new CompletionRequest("test", string.Empty, 0, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
+			new CompletionRequest(DocumentUri.Untitled("test"), string.Empty, 0, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
 
 		// FMV (one of the four entries absent from the legacy new-command array) is a new command.
 		Assert.IsTrue(completionItems.Any(item => item.Label.Equals("FMV", StringComparison.Ordinal)
@@ -87,7 +88,7 @@ public class ClassicScriptEditorCompletionWindowTests
 	public void ContextualCompletion_HorizonEquals_OffersEnabledDisabled()
 	{
 		IReadOnlyList<CompletionItem> completionItems = CompletionProvider.GetCompletionItemsAsync(
-			new CompletionRequest("test", "Horizon= ", 9, ClassicScriptCompletionTriggers.Contextual)).GetAwaiter().GetResult();
+			new CompletionRequest(DocumentUri.Untitled("test"), "Horizon= ", 9, ClassicScriptCompletionTriggers.Contextual)).GetAwaiter().GetResult();
 
 		Assert.IsTrue(completionItems.Any(item => item.Label == "ENABLED"));
 		Assert.IsTrue(completionItems.Any(item => item.Label == "DISABLED"));
@@ -97,7 +98,7 @@ public class ClassicScriptEditorCompletionWindowTests
 	public void WordCompletion_CaretAtStart_ReturnsNoItems()
 	{
 		IReadOnlyList<CompletionItem> completionItems = CompletionProvider.GetCompletionItemsAsync(
-			new CompletionRequest("test", "CUST_", 0, ClassicScriptCompletionTriggers.Word)).GetAwaiter().GetResult();
+			new CompletionRequest(DocumentUri.Untitled("test"), "CUST_", 0, ClassicScriptCompletionTriggers.Word)).GetAwaiter().GetResult();
 
 		Assert.AreEqual(0, completionItems.Count);
 	}
@@ -119,7 +120,7 @@ public class ClassicScriptEditorCompletionWindowTests
 			{
 				CompletionData[] completionItems = [..
 					CompletionProvider.GetCompletionItemsAsync(
-						new CompletionRequest("test", editor.Text, editor.CaretOffset, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult()
+						new CompletionRequest(DocumentUri.Untitled("test"), editor.Text, editor.CaretOffset, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult()
 						.Select(item => new CompletionData(item))];
 				int lineOffset = editor.Document.GetLineByOffset(editor.CaretOffset).Offset;
 

@@ -7,7 +7,10 @@ using TombLib.Scripting.ClassicScript.StringTables;
 using Nickelony.CodeKit.Text.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Documents;
-using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.TextFiles;
+using System.Threading;
+using System.Threading.Tasks;
 using Nickelony.CodeKit.Documents.Views;
 
 namespace TombIDE.ScriptingStudio.Workspace;
@@ -16,7 +19,7 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 {
 	private readonly StringEditorView _view;
 	private readonly string _projectionId = Guid.NewGuid().ToString("N");
-	private string _documentId = string.Empty;
+	private DocumentUri? _documentUri;
 	private DocumentKey? _documentKey;
 	private TextFileFormat _fileFormat;
 	private long _version;
@@ -35,7 +38,7 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 
 	public string ViewId => _projectionId;
 
-	public string DocumentId => _documentId;
+	public DocumentUri? DocumentUri => _documentUri;
 
 	public DocumentKey? DocumentKey => _documentKey;
 
@@ -70,7 +73,10 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 		OnWorkspaceContentChanged(_view, EventArgs.Empty);
 	}
 
-	public DocumentViewOpenResult Open(DocumentSnapshot snapshot)
+	public ValueTask<DocumentViewOpenResult> OpenAsync(DocumentSnapshot snapshot, CancellationToken cancellationToken = default)
+		=> ValueTask.FromResult(Open(snapshot));
+
+	private DocumentViewOpenResult Open(DocumentSnapshot snapshot)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
 
@@ -99,7 +105,10 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 		}
 	}
 
-	public DocumentViewRefreshResult Refresh(DocumentSnapshot snapshot)
+	public ValueTask<DocumentViewRefreshResult> RefreshAsync(DocumentSnapshot snapshot, CancellationToken cancellationToken = default)
+		=> ValueTask.FromResult(Refresh(snapshot));
+
+	private DocumentViewRefreshResult Refresh(DocumentSnapshot snapshot)
 	{
 		ArgumentNullException.ThrowIfNull(snapshot);
 
@@ -107,7 +116,7 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 			return Failed("ViewNotAttached", "The view is not attached.");
 
 		if (snapshot.DocumentKey != _documentKey
-			|| !string.Equals(snapshot.DocumentId, _documentId, StringComparison.Ordinal))
+			|| snapshot.DocumentUri != _documentUri)
 		{
 			_hasConflict = true;
 			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.MarkedStale);
@@ -144,7 +153,7 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 
 		if (_documentKey is null
 			|| snapshot.DocumentKey != _documentKey
-			|| !string.Equals(snapshot.DocumentId, _documentId, StringComparison.Ordinal))
+			|| snapshot.DocumentUri != _documentUri)
 			return new DocumentViewRefreshResult(DocumentViewRefreshOutcome.MarkedStale);
 
 		if (!TryParse(snapshot.Content, out ClassicScriptStringTableParseResult? parseResult))
@@ -165,13 +174,16 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 		}
 	}
 
-	public DocumentViewIdentityResult AcknowledgeIdentity(DocumentViewIdentityChange change)
+	public ValueTask<DocumentViewIdentityResult> AcknowledgeIdentityAsync(DocumentViewIdentityChange change, CancellationToken cancellationToken = default)
+		=> ValueTask.FromResult(AcknowledgeIdentity(change));
+
+	private DocumentViewIdentityResult AcknowledgeIdentity(DocumentViewIdentityChange change)
 	{
 		ArgumentNullException.ThrowIfNull(change);
 
 		if (_documentKey is null
 			|| _documentKey != change.OldDocumentKey
-			|| !string.Equals(_documentId, change.OldDocumentId, StringComparison.Ordinal))
+			|| _documentUri != change.OldDocumentUri)
 			return new DocumentViewIdentityResult(
 				DocumentViewIdentityOutcome.Failed,
 				new DocumentOperationFailure("ViewIdentityMismatch", "The view is not attached to the expected document identity."));
@@ -198,7 +210,10 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 		}
 	}
 
-	public DocumentViewDeleteLeaseResult EnterDeleteLease()
+	public ValueTask<DocumentViewDeleteLeaseResult> EnterDeleteLeaseAsync(CancellationToken cancellationToken = default)
+		=> ValueTask.FromResult(EnterDeleteLease());
+
+	private DocumentViewDeleteLeaseResult EnterDeleteLease()
 	{
 		try
 		{
@@ -220,7 +235,10 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 		}
 	}
 
-	public DocumentViewDeleteLeaseResult ReleaseDeleteLease()
+	public ValueTask<DocumentViewDeleteLeaseResult> ReleaseDeleteLeaseAsync(CancellationToken cancellationToken = default)
+		=> ValueTask.FromResult(ReleaseDeleteLease());
+
+	private DocumentViewDeleteLeaseResult ReleaseDeleteLease()
 	{
 		if (_deleteLeaseDepth == 0)
 			return new DocumentViewDeleteLeaseResult(DocumentViewDeleteLeaseOutcome.Released);
@@ -241,7 +259,10 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 		}
 	}
 
-	public DocumentViewApplyResult AcknowledgeApply(DocumentMutationResult result)
+	public ValueTask<DocumentViewApplyResult> AcknowledgeApplyAsync(DocumentMutationResult result, CancellationToken cancellationToken = default)
+		=> ValueTask.FromResult(AcknowledgeApply(result));
+
+	private DocumentViewApplyResult AcknowledgeApply(DocumentMutationResult result)
 	{
 		ArgumentNullException.ThrowIfNull(result);
 
@@ -256,7 +277,7 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 		}
 
 		if (result.RequestedIdentity.DocumentKey != _documentKey
-			|| !string.Equals(result.RequestedIdentity.DocumentId, _documentId, StringComparison.Ordinal))
+			|| result.RequestedIdentity.DocumentUri != _documentUri)
 		{
 			_hasConflict = true;
 			return StaleApply();
@@ -283,7 +304,13 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 		}
 	}
 
-	public void Close()
+	public ValueTask CloseAsync(CancellationToken cancellationToken = default)
+	{
+		Close();
+		return ValueTask.CompletedTask;
+	}
+
+	private void Close()
 	{
 		// A closed view gives the view back its enabled state whatever number of leases it still holds.
 		if (_deleteLeaseDepth > 0)
@@ -294,7 +321,7 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 
 		_view.WorkspaceContentChanged -= OnWorkspaceContentChanged;
 		_view.DetachWorkspaceView();
-		_documentId = string.Empty;
+		_documentUri = null;
 		_documentKey = null;
 		_version = 0;
 		_hasPendingEdits = false;
@@ -311,14 +338,14 @@ internal sealed class StringEditorWorkspaceView : IDocumentDeleteLeaseView, ITex
 			this,
 			new ApplyRequestedEventArgs(
 				new DocumentReplaceRequest(
-					new(_documentKey.Value, _documentId, _version),
+					new(_documentKey.Value, _documentUri!, _version),
 					_view.WorkspacePendingContent,
 					_fileFormat)));
 	}
 
 	private void SetViewState(DocumentSnapshot snapshot)
 	{
-		_documentId = snapshot.DocumentId;
+		_documentUri = snapshot.DocumentUri;
 		_documentKey = snapshot.DocumentKey;
 		_fileFormat = snapshot.FileFormat;
 		_version = snapshot.Version;

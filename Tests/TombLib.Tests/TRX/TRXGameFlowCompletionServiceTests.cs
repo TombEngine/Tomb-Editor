@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.TRX.Completion;
@@ -25,7 +26,7 @@ public class TRXGameFlowCompletionServiceTests
 
 		var service = new TRXGameFlowCompletionService(new StubSchemaService(model));
 
-		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest("test", string.Empty, 0));
+		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest(DocumentUri.Untitled("test"), string.Empty, 0));
 
 		Assert.IsTrue(items.Any(item => item.InsertText == "\"title\": "));
 		Assert.IsTrue(items.Any(item => item.InsertText == "true"));
@@ -40,7 +41,7 @@ public class TRXGameFlowCompletionServiceTests
 
 		var service = new TRXGameFlowCompletionService(new StubSchemaService(model));
 
-		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest("test", "\"tit", 4));
+		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest(DocumentUri.Untitled("test"), "\"tit", 4));
 
 		// The provider returns the full candidate set: both schema properties plus the JSON primitives.
 		Assert.AreEqual(5, items.Count);
@@ -53,7 +54,7 @@ public class TRXGameFlowCompletionServiceTests
 	{
 		var service = new TRXGameFlowCompletionService(new StubSchemaService(null));
 
-		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest("test", string.Empty, 0));
+		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest(DocumentUri.Untitled("test"), string.Empty, 0));
 
 		Assert.IsFalse(items.Any(item => item.InsertText == "\"title\": "));
 		Assert.IsTrue(items.Any(item => item.InsertText == "true"));
@@ -66,7 +67,7 @@ public class TRXGameFlowCompletionServiceTests
 	{
 		var service = new TRXGameFlowCompletionService(new StubSchemaService(new TRXGameFlowSchemaModel([], TRXSchemaKeywords.Empty)));
 
-		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest("test", string.Empty, 0));
+		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest(DocumentUri.Untitled("test"), string.Empty, 0));
 
 		Assert.AreEqual(3, items.Count);
 		Assert.IsTrue(items.All(item => item.InsertText is "true" or "false" or "null"));
@@ -79,7 +80,7 @@ public class TRXGameFlowCompletionServiceTests
 
 		var service = new TRXGameFlowCompletionService(new StubSchemaService(model));
 
-		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest("test", string.Empty, 0));
+		IReadOnlyList<CompletionItem> items = service.GetCompletionItems(new CompletionRequest(DocumentUri.Untitled("test"), string.Empty, 0));
 
 		var item = items.First(candidate => candidate.InsertText == "\"levels\": ");
 		Assert.AreEqual(CompletionItemKind.Array, item.Kind);

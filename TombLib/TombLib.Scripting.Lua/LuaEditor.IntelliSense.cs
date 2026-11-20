@@ -105,7 +105,7 @@ public sealed partial class LuaEditor
 		ClearDiagnostics();
 		ClearSemanticTokens();
 
-		IntelliSenseProvider?.CloseDocument(FilePath);
+		IntelliSenseProvider?.CloseDocument(LanguageDocumentUri);
 	}
 
 	private void DisposeLuaControllers()

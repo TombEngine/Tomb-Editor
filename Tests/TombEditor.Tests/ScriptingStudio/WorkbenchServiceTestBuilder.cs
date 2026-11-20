@@ -1,5 +1,8 @@
 #nullable enable
 
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.LocalPaths;
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using MvvmDialogs;
@@ -402,14 +405,15 @@ internal sealed class WorkbenchServiceTestBuilder : IDisposable
 	private LuaTrackedDocumentStateService CreateLuaTrackedDocumentStateService(ITextEditorHost textEditorHost)
 	{
 		var intellisenseProvider = new Mock<ILanguageServerFeatureProvider>();
-		intellisenseProvider.Setup(provider => provider.GetDiagnostics(It.IsAny<string>())).Returns([]);
-		intellisenseProvider.Setup(provider => provider.GetSemanticTokens(It.IsAny<string>())).Returns([]);
+		intellisenseProvider.Setup(provider => provider.GetDiagnostics(It.IsAny<DocumentUri>())).Returns(DiagnosticsSnapshot.Empty);
+		intellisenseProvider.Setup(provider => provider.GetSemanticTokens(It.IsAny<DocumentUri>())).Returns(SemanticTokensSnapshot.Empty);
 		return new LuaTrackedDocumentStateService(textEditorHost, intellisenseProvider.Object);
 	}
 
 	private static IKeyBindingService CreateKeyBindingService()
-		=> new KeyBindingService(
+		=> KeyBindingService.Create(
 			new KeyBindingCatalog([]),
-			new KeyBindingTestStore());
+			new KeyBindingTestStore(),
+			new KeyBindingOverrides());
 
 }

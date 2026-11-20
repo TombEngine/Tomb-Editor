@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Markup;
 using TombLib.Scripting.TRX.Hover;
@@ -23,7 +24,7 @@ public class TRXGameFlowHoverServiceTests
 	{
 		var service = new TRXGameFlowHoverService(new StubSchemaService(null));
 
-		var result = service.GetHoverInfo(new HoverRequest("test", "\"name\":", 2));
+		var result = service.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), "\"name\":", 2));
 
 		Assert.IsNull(result);
 	}
@@ -36,7 +37,7 @@ public class TRXGameFlowHoverServiceTests
 			TRXSchemaKeywords.Empty);
 		var service = new TRXGameFlowHoverService(new StubSchemaService(model));
 
-		var result = service.GetHoverInfo(new HoverRequest("test", "\"name\":", 2));
+		var result = service.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), "\"name\":", 2));
 
 		Assert.IsNotNull(result);
 		Assert.AreEqual(MarkupKind.Markdown, result.Content.Kind);
@@ -52,7 +53,7 @@ public class TRXGameFlowHoverServiceTests
 			TRXSchemaKeywords.Empty);
 		var service = new TRXGameFlowHoverService(new StubSchemaService(model));
 
-		var result = service.GetHoverInfo(new HoverRequest("test", "\"levels\":", 2));
+		var result = service.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), "\"levels\":", 2));
 
 		Assert.IsNotNull(result);
 		Assert.IsTrue(result.Content.Value.Contains("Type: `Array`"));
@@ -67,7 +68,7 @@ public class TRXGameFlowHoverServiceTests
 			TRXSchemaKeywords.Empty);
 		var service = new TRXGameFlowHoverService(new StubSchemaService(model));
 
-		var result = service.GetHoverInfo(new HoverRequest("test", "\"unknown\":", 2));
+		var result = service.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), "\"unknown\":", 2));
 
 		Assert.IsNull(result);
 	}
@@ -82,7 +83,7 @@ public class TRXGameFlowHoverServiceTests
 
 		// Hovering the value position of "secret" (equal to a known property name) yields no
 		// hover information because only property-name positions are hoverable.
-		var result = service.GetHoverInfo(new HoverRequest("test", "\"name\": \"secret\"", 11));
+		var result = service.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), "\"name\": \"secret\"", 11));
 
 		Assert.IsNull(result);
 	}
@@ -96,7 +97,7 @@ public class TRXGameFlowHoverServiceTests
 		var service = new TRXGameFlowHoverService(new StubSchemaService(model));
 
 		// Hovering the colon immediately after the property name is outside the property range.
-		var result = service.GetHoverInfo(new HoverRequest("test", "\"name\":", 6));
+		var result = service.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), "\"name\":", 6));
 
 		Assert.IsNull(result);
 	}

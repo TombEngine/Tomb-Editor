@@ -50,11 +50,18 @@ internal sealed class LuaIntellisenseEventBridge : ILuaIntellisenseBridge
 	public void Dispose()
 		=> Detach();
 
+	// The editors of the host are files, so an update for a document that is no file has no editor to reach.
 	private void IntellisenseProvider_DiagnosticsUpdated(object? sender, DiagnosticsUpdatedEventArgs eventArgs)
-		=> DispatchToUi(() => _messenger.Send(new LuaDiagnosticsUpdatedMessage(new LuaDiagnosticsPayload(eventArgs.DocumentId, eventArgs.Diagnostics))));
+	{
+		if (eventArgs.DocumentUri.LocalPath is { } filePath)
+			DispatchToUi(() => _messenger.Send(new LuaDiagnosticsUpdatedMessage(new LuaDiagnosticsPayload(filePath, eventArgs.Diagnostics))));
+	}
 
 	private void IntellisenseProvider_SemanticTokensUpdated(object? sender, SemanticTokensUpdatedEventArgs eventArgs)
-		=> DispatchToUi(() => _messenger.Send(new LuaSemanticTokensUpdatedMessage(new LuaSemanticTokensPayload(eventArgs.DocumentId, eventArgs.SemanticTokens))));
+	{
+		if (eventArgs.DocumentUri.LocalPath is { } filePath)
+			DispatchToUi(() => _messenger.Send(new LuaSemanticTokensUpdatedMessage(new LuaSemanticTokensPayload(filePath, eventArgs.SemanticTokens))));
+	}
 
 	private void IntellisenseProvider_CapabilitiesChanged(object? sender, EventArgs e)
 		=> DispatchToUi(() => _messenger.Send(new ShellUiRefreshMessage()));

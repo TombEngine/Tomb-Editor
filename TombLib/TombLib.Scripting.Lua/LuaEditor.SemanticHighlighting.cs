@@ -43,7 +43,7 @@ public sealed partial class LuaEditor
 		else
 		{
 			_semanticTokenStyleResolver.UpdateTheme(brushSet);
-			_semanticTokensColorizer.Rebuild();
+			TextArea.TextView.Redraw();
 		}
 
 		if (!TextArea.TextView.LineTransformers.Contains(_semanticTokensColorizer))

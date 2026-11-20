@@ -1,4 +1,4 @@
-using Nickelony.CodeKit.Editor.Themes;
+using Nickelony.Toolkit.Theming;
 using NLog;
 using System;
 using System.Collections.Generic;

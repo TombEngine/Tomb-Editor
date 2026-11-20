@@ -1,6 +1,7 @@
 using Moq;
 using MvvmDialogs;
 using Nickelony.Toolkit.TextFiles;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.ComponentModel;
 using System.Threading;
@@ -202,7 +203,7 @@ public class ViewModelTests
                 viewModel.DeleteSelectedItemCommand.Execute(null);
 
                 Assert.IsNotNull(manager.Request);
-                Assert.AreEqual(directoryPath, manager.Request!.DirectoryPath);
+                Assert.AreEqual(directoryPath, manager.Request!.FolderPath);
                 Assert.AreEqual(1, manager.DeleteDirectoryCount);
                 Assert.IsTrue(Directory.Exists(directoryPath));
             }
@@ -226,12 +227,12 @@ public class ViewModelTests
             File.WriteAllText(filePath, "disk");
             var snapshot = new DocumentSnapshot(
                 new DocumentKey(Guid.NewGuid()),
-                Path.GetFullPath(filePath),
+                DocumentUri.FromLocalPath(Path.GetFullPath(filePath)),
                 filePath,
                 1,
                 0,
                 true,
-                new StringTextSnapshot("logical", filePath),
+                new StringTextSnapshot("logical"),
                 new TextFileFormat(TextEncoding.Utf8, false, LineTerminatorStyle.Lf),
                 new FileStamp(true, 4, DateTime.UnixEpoch, "disk"));
 
@@ -314,7 +315,7 @@ public class ViewModelTests
             _snapshot = snapshot;
         }
 
-        public DocumentDirectoryDeleteRequest? Request { get; private set; }
+        public DocumentFolderDeleteRequest? Request { get; private set; }
 
         public DocumentDeleteRequest? DeleteRequest { get; private set; }
 
@@ -328,7 +329,7 @@ public class ViewModelTests
 
         public Task<DocumentViewCoordinatorOpenResult> OpenAsync(
             string? filePath,
-            DocumentOpenOptions options,
+            DocumentOpenOptions? options,
             CancellationToken cancellationToken = default)
         {
             OpenCount++;
@@ -341,7 +342,7 @@ public class ViewModelTests
 
         public Task<DocumentViewCoordinatorOpenResult> OpenWithViewAsync(
             string? filePath,
-            DocumentOpenOptions options,
+            DocumentOpenOptions? options,
             IDocumentView view,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
@@ -380,22 +381,22 @@ public class ViewModelTests
             return Task.FromResult(DocumentViewCoordinatorDocumentResult<DocumentDeleteResult>.FromStore(storeResult, DocumentViewSynchronizationResult.Synchronized));
         }
 
-        public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult>> RenameDirectoryAsync(
-            DocumentDirectoryRenameRequest request,
+        public Task<DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult>> RenameFolderAsync(
+            DocumentFolderRenameRequest request,
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
-            DocumentDirectoryDeleteRequest request,
+        public Task<DocumentViewCoordinatorFolderResult<DocumentFolderDeleteResult>> DeleteFolderAsync(
+            DocumentFolderDeleteRequest request,
             CancellationToken cancellationToken = default)
         {
             DeleteDirectoryCount++;
             Request = request;
-            DocumentDirectoryDeleteResult storeResult = new(
-                DocumentDirectoryDeleteOutcome.Deleted,
-                request.DirectoryPath,
+            DocumentFolderDeleteResult storeResult = new(
+                DocumentFolderDeleteOutcome.Deleted,
+                request.FolderPath,
                 []);
-            return Task.FromResult(DocumentViewCoordinatorDirectoryResult<DocumentDirectoryDeleteResult>.FromStore(storeResult, DocumentViewSynchronizationResult.Synchronized));
+            return Task.FromResult(DocumentViewCoordinatorFolderResult<DocumentFolderDeleteResult>.FromStore(storeResult, DocumentViewSynchronizationResult.Synchronized));
         }
 
         public Task<DocumentViewCoordinatorDocumentResult<DocumentCommitResult>> CommitAsync(
@@ -423,14 +424,14 @@ public class ViewModelTests
             CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+        public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
         	=> Task.FromResult(new DocumentViewCoordinatorPublicationResult(DocumentViewSynchronizationResult.Synchronized));
 
         public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
 
         public IReadOnlyList<DocumentSnapshot> AttachedDocuments => [];
 
-        public IReadOnlyList<IDocumentView> GetAttachedViews(string? filePath)
+        public IReadOnlyList<IDocumentView> GetAttachedViews(DocumentUri? documentUri)
             => throw new NotSupportedException();
 
         public bool IsViewAttached(IDocumentView view)
@@ -439,6 +440,12 @@ public class ViewModelTests
         public Task<DocumentViewCoordinatorDocumentResult<DocumentReleaseResult>> ReleaseAsync(
             DocumentReleaseRequest request,
             CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<DocumentViewCoordinatorOpenResult> AttachViewAsync(DocumentUri documentUri, IDocumentView view, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<DocumentViewCoordinatorOpenResult> CreateUntitledWithViewAsync(string initialText, DocumentOpenOptions? options, IDocumentView view, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
         public void DetachView(IDocumentView view)
@@ -456,17 +463,17 @@ public class ViewModelTests
 
             public Task<DocumentOpenResult> OpenAsync(
                 string? filePath,
-                DocumentOpenOptions options,
+                DocumentOpenOptions? options,
                 CancellationToken cancellationToken = default)
                 => throw new NotSupportedException();
 
             public IReadOnlyList<DocumentSnapshot> GetSnapshots()
                 => [];
 
-            public IReadOnlyList<DocumentSnapshot> GetSnapshotsUnderDirectory(string? directoryPath)
+            public IReadOnlyList<DocumentSnapshot> GetSnapshotsUnderFolder(string? directoryPath)
                 => [];
 
-            public bool TryGetSnapshot(string? filePath, out DocumentSnapshot? snapshot)
+            public bool TryGetSnapshot(DocumentUri? documentUri, [NotNullWhen(true)] out DocumentSnapshot? snapshot)
             {
                 snapshot = null;
                 return false;

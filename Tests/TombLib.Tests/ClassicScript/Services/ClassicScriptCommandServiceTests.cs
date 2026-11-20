@@ -426,17 +426,17 @@ public class ClassicScriptCommandServiceTests
     [TestMethod]
     public void GetFullIncludePath_ValidIncludeWithSourceFileName_ReturnsCombinedPath()
     {
-        var source = new StringTextSnapshot("#include \"scripts\\common.txt\"", "C:\\project\\level.txt");
+        var source = new StringTextSnapshot("#include \"scripts\\common.txt\"");
 
-        Assert.AreEqual(Path.Combine("C:\\project", "scripts\\common.txt"), _commandService.GetFullIncludePath(source, 0));
+        Assert.AreEqual(Path.Combine("C:\\project", "scripts\\common.txt"), _commandService.GetFullIncludePath(source, "C:\\project\\level.txt", 0));
     }
 
     [TestMethod]
     public void GetFullIncludePath_NotAnIncludeLine_ReturnsNull()
     {
-        var source = new StringTextSnapshot("Legend= 42", "C:\\project\\level.txt");
+        var source = new StringTextSnapshot("Legend= 42");
 
-        Assert.IsNull(_commandService.GetFullIncludePath(source, 0));
+        Assert.IsNull(_commandService.GetFullIncludePath(source, "C:\\project\\level.txt", 0));
     }
 
     // ------------------------------------------------------------------

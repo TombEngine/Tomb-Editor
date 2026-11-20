@@ -42,7 +42,7 @@ internal sealed class LuaReferenceSearchService(
 		IReadOnlyList<ReferenceLocation> references = await _referencesProvider
 			.GetReferencesAsync(
 				new ReferenceRequest(
-					editor.LanguageDocumentId,
+					editor.LanguageDocumentUri,
 					editor.Text,
 					editor.CaretOffset),
 				cancellationToken)
@@ -61,9 +61,10 @@ internal sealed class LuaReferenceSearchService(
 		var snapshotCache = new Dictionary<string, ITextSnapshot?>(StringComparer.OrdinalIgnoreCase);
 		var groups = new List<TextReferenceGroup>();
 
+		// A reference in a document that is no file has no path to show or open, so it is left out.
 		foreach (IGrouping<string, ReferenceLocation> fileGroup in references
-			.Where(reference => !string.IsNullOrWhiteSpace(reference.DocumentId))
-			.GroupBy(reference => reference.DocumentId, StringComparer.OrdinalIgnoreCase)
+			.Where(reference => reference.DocumentUri.IsFile)
+			.GroupBy(reference => reference.DocumentUri.LocalPath!, StringComparer.OrdinalIgnoreCase)
 			.OrderBy(group => GetDisplayPath(group.Key), StringComparer.OrdinalIgnoreCase))
 		{
 			var items = new List<TextReferenceListItem>();
@@ -72,12 +73,12 @@ internal sealed class LuaReferenceSearchService(
 				.ThenBy(reference => reference.Range.Start.Character))
 			{
 				items.Add(new TextReferenceListItem(
-					reference.DocumentId,
+					reference.DocumentUri.LocalPath!,
 					reference.Range,
 					reference.Range.Start.Line + 1,
 					reference.Range.Start.Character + 1,
 					await GetPreviewTextAsync(
-						reference.DocumentId,
+						reference.DocumentUri.LocalPath!,
 						reference.Range.Start.Line + 1,
 						snapshotCache,
 						cancellationToken).ConfigureAwait(true)));

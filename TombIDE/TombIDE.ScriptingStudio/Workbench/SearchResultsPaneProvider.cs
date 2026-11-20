@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Nickelony.CodeKit.Editor.Navigation;
-using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Wpf;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Shell;
@@ -43,6 +43,6 @@ internal sealed class SearchResultsPaneProvider : IStudioPaneContributionProvide
 		if (resolved.Status == SearchResultLocationStatus.LineNotFound || resolved.Location is not NavigationLocation location)
 			return;
 
-		TextAreaExtensions.ApplyLocation(textEditor.TextArea, location);
+		textEditor.GetCodeEditor().ApplyLocation(location);
 	}
 }

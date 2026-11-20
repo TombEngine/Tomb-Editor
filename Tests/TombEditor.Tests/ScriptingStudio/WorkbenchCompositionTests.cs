@@ -127,9 +127,10 @@ public sealed class WorkbenchCompositionTests
 	}
 
 	private static IKeyBindingService CreateKeyBindingService()
-		=> new KeyBindingService(
+		=> KeyBindingService.Create(
 			new KeyBindingCatalog([]),
-			new KeyBindingTestStore());
+			new KeyBindingTestStore(),
+			new KeyBindingOverrides());
 
 	private static T NullWhen<T>(string dependencyName, T value, string? nullDependency)
 		where T : class

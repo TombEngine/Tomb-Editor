@@ -132,7 +132,9 @@ internal sealed partial class EditorDocumentController
 			return;
 
 		_documentManager?.DetachView(view);
-		view.Close();
+
+		// Both workspace views complete CloseAsync before it returns, so reading the task does not block the UI thread.
+		view.CloseAsync().GetAwaiter().GetResult();
 	}
 
 	private void RaiseEditorTitleChanged(IEditorControl editor)

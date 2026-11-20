@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using System;
 using System.Collections.Generic;
@@ -31,7 +32,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_EmptyContent_ReturnsNoDiagnostics()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", string.Empty));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), string.Empty));
 
 		Assert.AreEqual(0, diagnostics.Count);
 	}
@@ -39,7 +40,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_InvalidSectionName_ReturnsSectionDiagnostic()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[Bogus]"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[Bogus]"));
 
 		Assert.AreEqual(1, diagnostics.Count);
 		StringAssert.Contains(diagnostics[0].Message, "Invalid section name");
@@ -48,7 +49,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_ValidSectionHeader_ReturnsNoDiagnostics()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[Level]"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[Level]"));
 
 		Assert.AreEqual(0, diagnostics.Count);
 	}
@@ -56,7 +57,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_UnknownCommand_ReturnsCommandDiagnostic()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[Level]\nBogus= 1"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[Level]\nBogus= 1"));
 
 		Assert.AreEqual(1, diagnostics.Count);
 		StringAssert.Contains(diagnostics[0].Message, "Invalid command");
@@ -65,7 +66,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_WrongSectionCommand_ReturnsSectionDiagnostic()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[Options]\nLegend= 42"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[Options]\nLegend= 42"));
 
 		Assert.AreEqual(1, diagnostics.Count);
 		StringAssert.Contains(diagnostics[0].Message, "wrong section");
@@ -74,7 +75,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_ValidCommandInLevelSection_ReturnsNoDiagnostics()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[Level]\nLegend= 42"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[Level]\nLegend= 42"));
 
 		Assert.AreEqual(0, diagnostics.Count);
 	}
@@ -82,7 +83,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_InvalidArgumentCount_ReturnsArgumentCountDiagnostic()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[Level]\nName= Level1, extra"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[Level]\nName= Level1, extra"));
 
 		Assert.AreEqual(1, diagnostics.Count);
 		StringAssert.Contains(diagnostics[0].Message, "Invalid argument count");
@@ -93,7 +94,7 @@ public class ClassicScriptErrorDetectorTests
 	{
 		// AddEffect accepts array arguments, so the empty middle argument is detected
 		// instead of being rejected as an argument-count mismatch.
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[Level]\nAddEffect= 1, , 2"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[Level]\nAddEffect= 1, , 2"));
 
 		Assert.AreEqual(1, diagnostics.Count);
 		StringAssert.Contains(diagnostics[0].Message, "Empty arguments");
@@ -102,7 +103,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_NGStringWithoutIndex_ReturnsNgStringDiagnostic()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[ExtraNG]\nnotAnIndexedString"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[ExtraNG]\nnotAnIndexedString"));
 
 		Assert.AreEqual(1, diagnostics.Count);
 		StringAssert.Contains(diagnostics[0].Message, "NG string must start with an index");
@@ -111,7 +112,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_ValidNGString_ReturnsNoDiagnostics()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[ExtraNG]\n0: First String"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[ExtraNG]\n0: First String"));
 
 		Assert.AreEqual(0, diagnostics.Count);
 	}
@@ -119,7 +120,7 @@ public class ClassicScriptErrorDetectorTests
 	[TestMethod]
 	public void GetDiagnostics_MultipleMisplacedContinuationMarkers_ReturnsDiagnostic()
 	{
-		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest("test", "[Level]\nName= Level1 > >"));
+		IReadOnlyList<Diagnostic> diagnostics = _errorDetector.GetDiagnostics(new DiagnosticsRequest(DocumentUri.Untitled("test"), "[Level]\nName= Level1 > >"));
 
 		Assert.AreEqual(1, diagnostics.Count);
 		StringAssert.Contains(diagnostics[0].Message, "Misplaced");

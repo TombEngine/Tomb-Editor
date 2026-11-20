@@ -3,6 +3,7 @@ using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Identifiers;
+using Nickelony.Toolkit.LocalPaths;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Documents;
@@ -25,20 +26,20 @@ public sealed class GameFlowCompletionSessionCoordinator(GameFlowCompletionProvi
 	/// <summary>
 	/// Gets the directive for whether a completion session should open at the caret.
 	/// </summary>
-	/// <param name="documentId">The identifier of the document.</param>
+	/// <param name="documentUri">The URI of the document.</param>
 	/// <param name="document">The current document.</param>
 	/// <param name="caretOffset">The caret offset.</param>
 	/// <param name="completionWindowIsOpen">Whether a completion window is already open.</param>
 	/// <param name="cancellationToken">A token that can cancel the completion request.</param>
 	/// <returns>The completion session directive.</returns>
 	public Task<CompletionSessionDirective> GetOpenDirectiveAsync(
-		string documentId,
+		DocumentUri documentUri,
 		TextDocument document,
 		int caretOffset,
 		bool completionWindowIsOpen,
 		CancellationToken cancellationToken = default)
 	{
-		var source = new StringTextSnapshot(document.Text, documentId);
+		var source = new StringTextSnapshot(document.Text);
 
 		if (completionWindowIsOpen || !ShouldShowCompletion(source, caretOffset))
 			return Task.FromResult(CompletionSessionDirective.None);
@@ -47,7 +48,7 @@ public sealed class GameFlowCompletionSessionCoordinator(GameFlowCompletionProvi
 
 		return wordInfo is null
 			? Task.FromResult(CompletionSessionDirective.None)
-			: _kernel.GetDirectiveForWordSpanAsync(documentId, _completionProvider, source, caretOffset, wordInfo.Value, cancellationToken: cancellationToken);
+			: _kernel.GetDirectiveForWordSpanAsync(documentUri, _completionProvider, source, caretOffset, wordInfo.Value, cancellationToken: cancellationToken);
 	}
 
 	private static CompletionWordSpan? LocateWord(TextDocument document, int caretOffset)

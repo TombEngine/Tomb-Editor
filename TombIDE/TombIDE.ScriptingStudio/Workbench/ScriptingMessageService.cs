@@ -428,8 +428,7 @@ internal sealed class ScriptingMessageService : IDisposable
 					return snapshot is not null
 						&& trxLanguageServices.DocumentService.IsLevelScriptDefined(
 							new Nickelony.CodeKit.Text.StringTextSnapshot(
-								snapshot.GetText(0, snapshot.TextLength),
-								snapshot.DocumentId),
+								snapshot.GetText(0, snapshot.TextLength)),
 							levelName);
 				},
 				(oldName, newName) =>

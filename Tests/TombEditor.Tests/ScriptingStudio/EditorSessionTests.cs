@@ -1,5 +1,7 @@
 #nullable enable
 
+using System.IO;
+using Nickelony.Toolkit.LocalPaths;
 using Moq;
 using Nickelony.Toolkit.TextFiles;
 using System;
@@ -59,7 +61,7 @@ public sealed class EditorSessionTests
 			Assert.IsNotNull(result.Session);
 			IEditorSession session = result.Session ?? throw new AssertFailedException("Expected an acquired session.");
 			Assert.AreEqual(snapshot.DocumentKey, session.DocumentKey);
-			Assert.AreEqual(snapshot.DocumentId, session.DocumentId);
+			Assert.AreEqual(snapshot.DocumentUri, session.DocumentUri);
 			Assert.IsTrue(session.IsActive);
 
 			session.Dispose();
@@ -108,12 +110,12 @@ public sealed class EditorSessionTests
 	private static DocumentSnapshot CreateSnapshot(string filePath, string content)
 		=> new(
 			new DocumentKey(Guid.NewGuid()),
-			filePath,
+			DocumentUri.FromLocalPath(Path.GetFullPath(filePath)),
 			filePath,
 			0,
 			0,
 			false,
-			new StringTextSnapshot(content, filePath),
+			new StringTextSnapshot(content),
 			FileFormat,
 			FileStamp.Missing);
 }

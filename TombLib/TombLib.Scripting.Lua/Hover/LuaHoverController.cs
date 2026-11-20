@@ -1,4 +1,5 @@
-using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Navigation;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
@@ -54,7 +55,7 @@ public sealed partial class LuaEditor
 				&& canShowToolTip
 				&& LuaEditorInteractionRules.TryGetHoverOffset(_editor.Document, hoveredOffset, out hoverOffset))
 			{
-				shouldRequestHover = !string.IsNullOrWhiteSpace(_editor.TextArea.GetWordFromOffset(hoverOffset));
+				shouldRequestHover = !string.IsNullOrWhiteSpace(_editor.GetCodeEditor().GetWordFromOffset(hoverOffset));
 			}
 
 			return new HoverDecision
@@ -75,7 +76,7 @@ public sealed partial class LuaEditor
 			if (!LuaEditorInteractionRules.TryGetHoverOffset(_editor.Document, hoveredOffset, out int hoverOffset))
 				return null;
 
-			return string.IsNullOrWhiteSpace(_editor.TextArea.GetWordFromOffset(hoverOffset))
+			return string.IsNullOrWhiteSpace(_editor.GetCodeEditor().GetWordFromOffset(hoverOffset))
 				? null
 				: hoverOffset;
 		}

@@ -5,6 +5,7 @@ using ICSharpCode.AvalonEdit.Document;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.Editor.Wpf.Text;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
 
 namespace TombIDE.ScriptingStudio.FindAndReplace;
 
@@ -56,6 +57,8 @@ public static class SearchResultLocationResolver
 		ArgumentNullException.ThrowIfNull(filePath);
 		ArgumentNullException.ThrowIfNull(item);
 
+		var documentUri = DocumentUri.FromLocalPath(filePath);
+
 		if (item.LineNumber < 1 || item.LineNumber > document.LineCount)
 			return new(SearchResultLocationStatus.LineNotFound, null);
 
@@ -70,7 +73,7 @@ public static class SearchResultLocationResolver
 
 			return new(
 				SearchResultLocationStatus.MatchLocated,
-				new NavigationLocation(filePath, selectionStart, new TextRange(selectionStart, matchRange.Length), line.LineNumber));
+				new NavigationLocation(documentUri, selectionStart, new TextRange(selectionStart, matchRange.Length), line.LineNumber));
 		}
 
 		// An empty match matches at every position, which has no meaningful occurrence index.
@@ -81,12 +84,12 @@ public static class SearchResultLocationResolver
 
 			return new(
 				SearchResultLocationStatus.MatchLocated,
-				new NavigationLocation(filePath, selectionStart, new TextRange(selectionStart, item.MatchSegmentText.Length), line.LineNumber));
+				new NavigationLocation(documentUri, selectionStart, new TextRange(selectionStart, item.MatchSegmentText.Length), line.LineNumber));
 		}
 
 		return new(
 			SearchResultLocationStatus.LineStartFallback,
-			new NavigationLocation(filePath, line.Offset, new TextRange(line.Offset, 0), line.LineNumber));
+			new NavigationLocation(documentUri, line.Offset, new TextRange(line.Offset, 0), line.LineNumber));
 	}
 
 	/// <summary>

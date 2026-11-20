@@ -43,7 +43,7 @@ public partial class StringEditorView
 		using IDisposable resetScope = _contentPersistenceCoordinator.BeginResetScope();
 		using IDisposable suppressionScope = BeginWorkspaceSuppression();
 
-		FilePath = snapshot.DisplayPath;
+		FilePath = snapshot.DisplayName;
 		ApplyWorkspaceTable(table);
 
 		_workspaceViewAttached = true;

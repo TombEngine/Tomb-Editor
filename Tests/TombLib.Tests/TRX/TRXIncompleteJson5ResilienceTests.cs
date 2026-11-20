@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
@@ -49,18 +50,18 @@ public class TRXIncompleteJson5ResilienceTests
 			for (int offset = 0; offset <= fragment.Length; offset++)
 			{
 				var document = new TextDocument(fragment);
-				CompletionSessionDirective firstCtrlSpace = coordinator.GetCtrlSpaceDirectiveAsync("test", document, offset, false).GetAwaiter().GetResult();
-				CompletionSessionDirective secondCtrlSpace = coordinator.GetCtrlSpaceDirectiveAsync("test", document, offset, false).GetAwaiter().GetResult();
+				CompletionSessionDirective firstCtrlSpace = coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), document, offset, false).GetAwaiter().GetResult();
+				CompletionSessionDirective secondCtrlSpace = coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), document, offset, false).GetAwaiter().GetResult();
 				AssertStable(firstCtrlSpace, secondCtrlSpace, fragment, offset, "Ctrl+Space");
 				AssertValidRange(firstCtrlSpace, fragment, offset, "Ctrl+Space");
 
-				CompletionSessionDirective firstQuoteTrigger = coordinator.GetTextEnteredDirectiveAsync("test", document, offset, "\"", false).GetAwaiter().GetResult();
-				CompletionSessionDirective secondQuoteTrigger = coordinator.GetTextEnteredDirectiveAsync("test", document, offset, "\"", false).GetAwaiter().GetResult();
+				CompletionSessionDirective firstQuoteTrigger = coordinator.GetTextEnteredDirectiveAsync(DocumentUri.Untitled("test"), document, offset, "\"", false).GetAwaiter().GetResult();
+				CompletionSessionDirective secondQuoteTrigger = coordinator.GetTextEnteredDirectiveAsync(DocumentUri.Untitled("test"), document, offset, "\"", false).GetAwaiter().GetResult();
 				AssertStable(firstQuoteTrigger, secondQuoteTrigger, fragment, offset, "quote trigger");
 				AssertValidRange(firstQuoteTrigger, fragment, offset, "quote trigger");
 
-				HoverInformation? firstHover = hoverService.GetHoverInfo(new HoverRequest("test", fragment, offset));
-				HoverInformation? secondHover = hoverService.GetHoverInfo(new HoverRequest("test", fragment, offset));
+				HoverInformation? firstHover = hoverService.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), fragment, offset));
+				HoverInformation? secondHover = hoverService.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), fragment, offset));
 				Assert.AreEqual(firstHover?.SymbolName, secondHover?.SymbolName, Describe(fragment, offset));
 				Assert.AreEqual(firstHover?.Content, secondHover?.Content, Describe(fragment, offset));
 				Assert.AreEqual(fragment, document.Text, Describe(fragment, offset));
@@ -81,7 +82,7 @@ public class TRXIncompleteJson5ResilienceTests
 		var hoverService = new TRXGameFlowHoverService(schemaService);
 		const string completionFragment = "{\"tit";
 
-		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync("test", 
+		CompletionSessionDirective decision = coordinator.GetCtrlSpaceDirectiveAsync(DocumentUri.Untitled("test"), 
 			new TextDocument(completionFragment),
 			completionFragment.Length,
 			false).GetAwaiter().GetResult();
@@ -91,7 +92,7 @@ public class TRXIncompleteJson5ResilienceTests
 		Assert.AreEqual(1, decision.ReplacementRange?.Offset);
 		Assert.AreEqual(completionFragment.Length, decision.ReplacementRange?.EndOffset);
 
-		HoverInformation? hover = hoverService.GetHoverInfo(new HoverRequest("test", "{\"title\": ", 3));
+		HoverInformation? hover = hoverService.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), "{\"title\": ", 3));
 
 		Assert.IsNotNull(hover);
 		Assert.AreEqual("title", hover.SymbolName);

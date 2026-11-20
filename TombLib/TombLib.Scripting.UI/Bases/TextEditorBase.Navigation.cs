@@ -1,9 +1,13 @@
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Navigation;
+using Nickelony.Toolkit.LocalPaths;
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -18,14 +22,24 @@ public abstract partial class TextEditorBase
 	#region Language seam
 
 	/// <summary>
-	/// The document identifier sent for a document that has no file path yet.
+	/// The name of the untitled document URI that a document with no file path yet carries in language requests.
 	/// </summary>
-	private const string UnsavedDocumentId = "untitled";
+	private const string UnsavedDocumentName = "untitled";
 
 	/// <summary>
-	/// Gets the identifier this editor's document carries in language requests: its file path, or a fixed placeholder while it has none.
+	/// Gets the URI this editor's document carries in language requests: the URI of its file path, or an untitled URI while it has none.
 	/// </summary>
-	public string LanguageDocumentId => string.IsNullOrWhiteSpace(FilePath) ? UnsavedDocumentId : FilePath;
+	public DocumentUri LanguageDocumentUri => GetLanguageDocumentUri(FilePath);
+
+	/// <summary>
+	/// Gets the URI a document with the given file path carries in language requests.
+	/// </summary>
+	/// <param name="filePath">The file path of the document, or <see langword="null"/> or blank when it has none.</param>
+	/// <returns>The <c>file</c> URI of the full path, or the untitled URI when <paramref name="filePath"/> is blank.</returns>
+	public static DocumentUri GetLanguageDocumentUri(string? filePath)
+		=> string.IsNullOrWhiteSpace(filePath)
+			? DocumentUri.Untitled(UnsavedDocumentName)
+			: DocumentUri.FromLocalPath(Path.GetFullPath(filePath));
 
 	/// <summary>
 	/// Initializes definition navigation for the language.
@@ -185,8 +199,8 @@ public abstract partial class TextEditorBase
 		EnsureNotDisposed();
 		ArgumentNullException.ThrowIfNull(definitionProvider);
 
-		return this.TextArea.GoToDefinitionBySymbolAsync(
-			LanguageDocumentId,
+		return this.GetCodeEditor().GoToDefinitionBySymbolAsync(
+			LanguageDocumentUri,
 			definitionProvider.GetDefinitionAsync,
 			objectName,
 			identifyingObject,
@@ -211,8 +225,8 @@ public abstract partial class TextEditorBase
 		ArgumentNullException.ThrowIfNull(definitionProvider);
 		ArgumentNullException.ThrowIfNull(hoverProvider);
 
-		return this.TextArea.GoToDefinitionByHoverAsync(
-			LanguageDocumentId,
+		return this.GetCodeEditor().GoToDefinitionByHoverAsync(
+			LanguageDocumentUri,
 			definitionProvider.GetDefinitionAsync,
 			hoverProvider.GetHoverAsync,
 			offset,

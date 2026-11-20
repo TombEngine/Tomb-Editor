@@ -7,7 +7,7 @@ namespace TombEditor.Tests.ScriptingStudio;
 /// </summary>
 internal sealed class KeyBindingTestStore : IKeyBindingOverrideStore
 {
-	public KeyBindingOverrides Load() => new();
+	public Task<KeyBindingOverrides> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(new KeyBindingOverrides());
 
-	public bool Save(KeyBindingOverrides snapshot) => true;
+	public Task<bool> SaveAsync(KeyBindingOverrides snapshot, CancellationToken cancellationToken) => Task.FromResult(true);
 }

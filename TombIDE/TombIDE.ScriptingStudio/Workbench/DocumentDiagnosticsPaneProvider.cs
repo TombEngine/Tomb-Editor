@@ -2,9 +2,10 @@
 
 using System;
 using System.Collections.Generic;
-using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Diagnostics;
 using TombIDE.ScriptingStudio.Shell;
@@ -61,7 +62,7 @@ internal sealed class DocumentDiagnosticsPaneProvider : IStudioPaneContributionP
 		NavigateToLocation(
 			diagnostic.FilePath,
 			_ => new NavigationLocation(
-				diagnostic.FilePath,
+				DocumentUri.FromLocalPath(diagnostic.FilePath),
 				diagnostic.StartOffset,
 				new TextRange(diagnostic.StartOffset, Math.Max(0, diagnostic.EndOffset - diagnostic.StartOffset)),
 				diagnostic.LineNumber));
@@ -82,6 +83,6 @@ internal sealed class DocumentDiagnosticsPaneProvider : IStudioPaneContributionP
 		if (location is null)
 			return;
 
-		TextAreaExtensions.ApplyLocation(textEditor.TextArea, location.Value);
+		textEditor.GetCodeEditor().ApplyLocation(location.Value);
 	}
 }

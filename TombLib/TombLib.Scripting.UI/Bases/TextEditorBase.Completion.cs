@@ -1,6 +1,7 @@
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.AsyncCoordination.Requests;
 using System;
 using System.Threading;
@@ -19,7 +20,7 @@ public abstract partial class TextEditorBase
 	private CompletionControllerOptions? _completionControllerOptions;
 	private CompletionSessionKernel? _completionKernel;
 	private CompletionController? _completionController;
-	private string? _completionControllerDocumentId;
+	private DocumentUri? _completionControllerDocumentUri;
 
 	/// <summary>
 	/// Gets the presenter that shows completion decisions in the completion window and its tooltip.
@@ -35,16 +36,16 @@ public abstract partial class TextEditorBase
 	/// <summary>
 	/// Gets the open completion window, which the presenter's window hook records when it creates one.
 	/// </summary>
-	internal CompletionPopup? ActiveCompletionWindow => _completionWindowCoordinator.IsWindowOpen ? _activeCompletionWindow : null;
+	internal CompletionPopup? ActiveCompletionWindow => _completionWindowCoordinator.IsPopupOpen ? _activeCompletionWindow : null;
 
 	/// <summary>
 	/// Gets whether the completion window is currently open.
 	/// </summary>
-	protected bool IsCompletionWindowOpen => _completionWindowCoordinator.IsWindowOpen;
+	protected bool IsCompletionWindowOpen => _completionWindowCoordinator.IsPopupOpen;
 
 	/// <summary>
 	/// Initializes provider-driven completion for the language: the controller opens completion on typed characters and requests items
-	/// from the provider. The controller serves the current <see cref="LanguageDocumentId"/> and is rebuilt when that identifier changes.
+	/// from the provider. The controller serves the current <see cref="LanguageDocumentUri"/> and is rebuilt when that identifier changes.
 	/// </summary>
 	/// <param name="provider">The provider that answers completion requests.</param>
 	/// <param name="hooks">The optional hooks that report the scope at the caret and the host context version.</param>
@@ -72,23 +73,23 @@ public abstract partial class TextEditorBase
 		if (_completionProvider is null)
 			return;
 
-		string documentId = LanguageDocumentId;
+		DocumentUri documentUri = LanguageDocumentUri;
 
-		if (_completionController is not null && string.Equals(_completionControllerDocumentId, documentId, StringComparison.Ordinal))
+		if (_completionController is not null && _completionControllerDocumentUri == documentUri)
 			return;
 
 		_completionController?.Dispose();
 
 		_completionController = CompletionControllerFactory.Create(
 			TextArea,
-			documentId,
+			documentUri,
 			_completionProvider,
 			CompletionPresenter,
 			_completionControllerHooks,
 			_completionControllerOptions,
 			_completionKernel);
 
-		_completionControllerDocumentId = documentId;
+		_completionControllerDocumentUri = documentUri;
 	}
 
 	/// <summary>
@@ -108,7 +109,7 @@ public abstract partial class TextEditorBase
 			computeDirectiveAsync,
 			static (compute, cancellationToken) => compute(cancellationToken),
 			directive => applied = CompletionPresenter.ApplyDirective(directive),
-			exception => s_logger.Warn(exception, "Completion request failed."))
+			onFailure: exception => s_logger.Warn(exception, "Completion request failed."))
 			.ConfigureAwait(true);
 
 		return outcome == RequestOutcome.Completed && applied;

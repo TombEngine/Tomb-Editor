@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using TombLib.Scripting.TRX.ContentNodes;
 using TombLib.Scripting.TRX.Services;
@@ -13,7 +14,7 @@ public class TRXNodesProviderTests
     private readonly ITRXLineService _lineService = new TRXLineService();
 
     private static IReadOnlyList<DocumentSymbol> GetSymbols(string content, string filter = "")
-        => new TRXNodesProvider(new TRXLineService()).GetDocumentSymbols(new DocumentSymbolRequest("test", content, filter));
+        => new TRXNodesProvider(new TRXLineService()).GetDocumentSymbols(new DocumentSymbolRequest(DocumentUri.Untitled("test"), content, filter));
 
     // ---------------------------------------------------------------------------
     // Title properties

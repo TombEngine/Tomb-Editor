@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.Versioning;
-using Nickelony.CodeKit.Editor.Wpf.Editing;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Editing;
 using TombLib.Scripting.UI.Bases;
@@ -31,7 +31,7 @@ public interface ITextEditorHost
 	ITextEditTarget GetTextEditTarget(TextEditorBase textEditor)
 	{
 		ArgumentNullException.ThrowIfNull(textEditor);
-		return textEditor.WorkspaceEditTarget ?? new TextEditorEditTarget(textEditor);
+		return textEditor.WorkspaceEditTarget ?? textEditor.GetCodeEditor().EditTarget;
 	}
 
 	/// <summary>

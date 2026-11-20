@@ -59,7 +59,7 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 		if (TryHandleCtrlSpaceCompletion(
 			e,
 			() => _ = RequestCompletionDirectiveAsync(cancellationToken => _completionCoordinator.GetCtrlSpaceDirectiveAsync(
-				LanguageDocumentId,
+				LanguageDocumentUri,
 				Document,
 				CaretOffset,
 				IsCompletionWindowOpen,
@@ -91,7 +91,7 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 		{
 			string inputText = e.Text;
 			_ = RequestCompletionDirectiveAsync(cancellationToken => _completionCoordinator.GetTextEnteredDirectiveAsync(
-				LanguageDocumentId,
+				LanguageDocumentUri,
 				Document,
 				CaretOffset,
 				inputText,

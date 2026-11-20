@@ -65,6 +65,10 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 		// Route Microsoft.Extensions.Logging (used by the Nickelony language server packages) into the app's NLog targets.
 		services.AddLogging(builder => builder.AddNLog());
 
+		// FromCurrent refuses a thread-pool thread, and a DI scope can resolve on any thread, so the
+		// UI-thread dispatcher is captured here once, on the thread that composes the host.
+		UiDispatcher uiDispatcher = UiDispatcher.FromCurrent();
+
 		services.AddSingleton<IMessenger>(_ => new WeakReferenceMessenger());
 		services.AddTransient<IUiDispatcherService>(_ => SynchronizationContextUiDispatcherService.FromCurrentContext());
 		services.AddSingleton(CreateDefaultCommandCatalog);
@@ -81,7 +85,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			// depends on the task being incomplete.
 			return new DocumentViewCoordinator(
 				sp.GetRequiredService<IDocumentStore>(),
-				UiDispatcher.FromCurrent());
+				uiDispatcher);
 		});
 
 		AddClassicScriptServices(services);

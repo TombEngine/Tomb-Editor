@@ -7,6 +7,7 @@ using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.Lsp.Client;
 using Nickelony.Lsp.Lua;
 using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,7 +32,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var messenger = new WeakReferenceMessenger();
             var recipient = new StatusMessageRecipient();
             messenger.Register<LuaStartupFailedMessage>(recipient);
@@ -56,7 +57,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var messenger = new WeakReferenceMessenger();
             var recipient = new StatusMessageRecipient();
             messenger.Register<LuaStartupFailedMessage>(recipient);
@@ -80,7 +81,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var messenger = new WeakReferenceMessenger();
             var recipient = new StatusMessageRecipient();
             messenger.Register<LuaStartupFailedMessage>(recipient);
@@ -103,7 +104,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var messenger = new WeakReferenceMessenger();
             int refreshCount = 0;
             messenger.Register<ShellUiRefreshMessage>(new RefreshRecipient(() => refreshCount++));
@@ -126,7 +127,7 @@ public sealed class LuaIntellisenseEventBridgeTests
     {
         StaTestHelper.RunInSta(() =>
         {
-            var provider = new Mock<ILanguageServerFeatureProvider>();
+            var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
             var messenger = new WeakReferenceMessenger();
             var recipient = new DocumentUpdateRecipient();
             messenger.Register<LuaDiagnosticsUpdatedMessage>(recipient);
@@ -143,8 +144,8 @@ public sealed class LuaIntellisenseEventBridgeTests
             };
 
             bridge.Attach();
-            provider.Raise(item => item.DiagnosticsUpdated += null, new DiagnosticsUpdatedEventArgs(filePath, diagnostics));
-            provider.Raise(item => item.SemanticTokensUpdated += null, new SemanticTokensUpdatedEventArgs(filePath, semanticTokens));
+            provider.Raise(item => item.DiagnosticsUpdated += null, new DiagnosticsUpdatedEventArgs(DocumentUri.FromLocalPath(filePath), diagnostics, version: null));
+            provider.Raise(item => item.SemanticTokensUpdated += null, new SemanticTokensUpdatedEventArgs(DocumentUri.FromLocalPath(filePath), semanticTokens, version: null));
 
             Assert.AreEqual(filePath, recipient.Diagnostics?.FilePath);
             CollectionAssert.AreEqual(diagnostics, recipient.Diagnostics?.Diagnostics.ToArray());
@@ -152,8 +153,8 @@ public sealed class LuaIntellisenseEventBridgeTests
             CollectionAssert.AreEqual(semanticTokens, recipient.SemanticTokens?.SemanticTokens.ToArray());
 
             bridge.Detach();
-            provider.Raise(item => item.DiagnosticsUpdated += null, new DiagnosticsUpdatedEventArgs(@"C:\Scripts\late.lua", diagnostics));
-            provider.Raise(item => item.SemanticTokensUpdated += null, new SemanticTokensUpdatedEventArgs(@"C:\Scripts\late.lua", semanticTokens));
+            provider.Raise(item => item.DiagnosticsUpdated += null, new DiagnosticsUpdatedEventArgs(DocumentUri.FromLocalPath(@"C:\Scripts\late.lua"), diagnostics, version: null));
+            provider.Raise(item => item.SemanticTokensUpdated += null, new SemanticTokensUpdatedEventArgs(DocumentUri.FromLocalPath(@"C:\Scripts\late.lua"), semanticTokens, version: null));
 
             Assert.AreEqual(filePath, recipient.Diagnostics?.FilePath);
             Assert.AreEqual(filePath, recipient.SemanticTokens?.FilePath);
@@ -229,7 +230,7 @@ public sealed class LuaIntellisenseEventBridgeTests
 
     private static WorkspaceReferences CreateAndDisposeWorkspace()
     {
-        var provider = new Mock<ILanguageServerFeatureProvider>();
+        var provider = new Mock<ILanguageServerFeatureProvider>().WithEmptySnapshots();
         var editor = new LuaEditor(new Version(1, 0))
         {
             FilePath = @"C:\Scripts\exercised.lua",
@@ -269,10 +270,10 @@ public sealed class LuaIntellisenseEventBridgeTests
         documentController.Raise(controller => controller.FileOpened += null, editor, EventArgs.Empty);
         provider.Raise(
             item => item.DiagnosticsUpdated += null,
-            new DiagnosticsUpdatedEventArgs(editor.FilePath, Array.Empty<Diagnostic>()));
+            new DiagnosticsUpdatedEventArgs(DocumentUri.FromLocalPath(editor.FilePath), Array.Empty<Diagnostic>(), version: null));
         provider.Raise(
             item => item.SemanticTokensUpdated += null,
-            new SemanticTokensUpdatedEventArgs(editor.FilePath, new[] { new SemanticToken(new TextRange(6, 5), "variable", Array.Empty<string>()) }));
+            new SemanticTokensUpdatedEventArgs(DocumentUri.FromLocalPath(editor.FilePath), new[] { new SemanticToken(new TextRange(6, 5), "variable", Array.Empty<string>()) }, version: null));
         Assert.AreEqual(1, updateRecipient.DiagnosticsCount);
         Assert.AreEqual(1, updateRecipient.SemanticTokensCount);
         documentController.Raise(controller => controller.EditorClosed += null, new EditorControlEventArgs(editor));
@@ -280,10 +281,10 @@ public sealed class LuaIntellisenseEventBridgeTests
         coordinator.Dispose();
         provider.Raise(
             item => item.DiagnosticsUpdated += null,
-            new DiagnosticsUpdatedEventArgs(editor.FilePath, Array.Empty<Diagnostic>()));
+            new DiagnosticsUpdatedEventArgs(DocumentUri.FromLocalPath(editor.FilePath), Array.Empty<Diagnostic>(), version: null));
         provider.Raise(
             item => item.SemanticTokensUpdated += null,
-            new SemanticTokensUpdatedEventArgs(editor.FilePath, Array.Empty<SemanticToken>()));
+            new SemanticTokensUpdatedEventArgs(DocumentUri.FromLocalPath(editor.FilePath), Array.Empty<SemanticToken>(), version: null));
         Assert.AreEqual(1, updateRecipient.DiagnosticsCount);
         Assert.AreEqual(1, updateRecipient.SemanticTokensCount);
         editor.Dispose();

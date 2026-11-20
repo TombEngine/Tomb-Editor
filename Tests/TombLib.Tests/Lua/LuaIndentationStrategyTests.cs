@@ -25,7 +25,7 @@ public class LuaIndentationStrategyTests
 	}
 
 	[TestMethod]
-	public void IndentLine_BeforeEnd_DedentsCurrentLineWithoutExtraInsertion()
+	public void IndentLine_BetweenThenAndEnd_OpensAnIndentedLineAndMovesEndBelowIt()
 	{
 		var strategy = new LuaAutoIndentationStrategy(new TextEditorOptions
 		{
@@ -37,7 +37,7 @@ public class LuaIndentationStrategyTests
 
 		strategy.IndentLine(document, document.GetLineByNumber(2));
 
-		Assert.AreEqual("if value then\r\nend", document.Text);
+		Assert.AreEqual("if value then\r\n    \r\nend", document.Text);
 	}
 
 	[TestMethod]

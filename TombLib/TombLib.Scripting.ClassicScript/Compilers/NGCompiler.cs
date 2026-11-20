@@ -53,7 +53,13 @@ public static class NGCompiler
 					UseShellExecute = true
 				};
 
-				processRunner.Run(request);
+				ProcessRunResult result = processRunner.Run(request);
+
+				if (result.Outcome == ProcessRunOutcome.StartFailed)
+				{
+					Log.Warn(result.Exception, "Failed to register the required libraries.");
+					return false;
+				}
 			}
 			catch (Exception exception)
 			{
@@ -105,7 +111,10 @@ public static class NGCompiler
 			UseShellExecute = true
 		};
 
-		processRunner.Run(request);
+		ProcessRunResult result = processRunner.Run(request);
+
+		if (result.Outcome == ProcessRunOutcome.StartFailed)
+			throw new InvalidOperationException($"Failed to start the NG compiler '{request.FileName}': {result.Exception?.Message}", result.Exception);
 
 		FixLogs(projectEnginePath, compilerPaths, out bool containsError);
 		CopyCompiledFilesToProject(projectEnginePath, compilerPaths);

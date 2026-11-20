@@ -69,7 +69,10 @@ public static class TR4Compiler
 				UseShellExecute = true
 			};
 
-			processRunner.Run(request);
+			ProcessRunResult result = processRunner.Run(request);
+
+			if (result.Outcome == ProcessRunOutcome.StartFailed)
+				throw new InvalidOperationException($"Failed to start DOSBox '{request.FileName}': {result.Exception?.Message}", result.Exception);
 
 			string logFilePath = Path.Combine(compilerPaths.TR4ScriptCompilerDirectory, "logs.txt");
 			string logFileContent = File.ReadAllText(logFilePath, Encoding.GetEncoding(1252));

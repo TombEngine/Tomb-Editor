@@ -1,9 +1,11 @@
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Scripting.UI.Bases;
 
 namespace TombLib.Scripting.Lua.ContentNodes;
 
@@ -25,7 +27,7 @@ namespace TombLib.Scripting.Lua.ContentNodes;
 public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 {
 	private readonly ILanguageServerFeatureProvider _intelliSenseProvider;
-	private readonly string _filePath;
+	private readonly DocumentUri _documentUri;
 
 	private IReadOnlyList<DocumentSymbol> _lastSymbols = [];
 
@@ -43,7 +45,7 @@ public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 		_intelliSenseProvider = intelliSenseProvider ?? throw new ArgumentNullException(nameof(intelliSenseProvider));
 		ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-		_filePath = filePath;
+		_documentUri = TextEditorBase.GetLanguageDocumentUri(filePath);
 	}
 
 	/// <inheritdoc/>
@@ -57,7 +59,7 @@ public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 		{
 			// The server sees the bound document path; the filter is applied here, because the server has no filter.
 			symbols = await _intelliSenseProvider
-				.GetDocumentSymbolsAsync(new DocumentSymbolRequest(_filePath, request.DocumentText, string.Empty), cancellationToken)
+				.GetDocumentSymbolsAsync(new DocumentSymbolRequest(_documentUri, request.DocumentText, string.Empty), cancellationToken)
 				.ConfigureAwait(false);
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

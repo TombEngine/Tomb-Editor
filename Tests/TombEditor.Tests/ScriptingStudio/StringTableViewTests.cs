@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.IO;
 using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
@@ -17,6 +18,7 @@ using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 
@@ -47,7 +49,7 @@ public sealed class StringTableViewTests
 				"language.txt",
 				"; keep this source comment\r\n\r\n[Strings]\r\nHello", 4);
 
-			DocumentViewOpenResult result = workspaceView.Open(snapshot);
+			DocumentViewOpenResult result = workspaceView.OpenAsync(snapshot).GetAwaiter().GetResult();
 
 			Assert.AreEqual(DocumentViewOpenOutcome.Opened, result.Outcome);
 			Assert.AreEqual(snapshot.Content, workspaceView.Text);
@@ -69,7 +71,7 @@ public sealed class StringTableViewTests
 			var requests = new List<DocumentReplaceRequest>();
 			workspaceView.ApplyRequested += (_, args) => requests.Add(args.Request);
 			DocumentSnapshot snapshot = CreateSnapshot("language.txt", "[Strings]\r\nHello", 4);
-			workspaceView.Open(snapshot);
+			workspaceView.OpenAsync(snapshot).GetAwaiter().GetResult();
 
 			workspaceView.Apply(TextEditKernel.Prepare([new TextEditOperation(TextRange.FromBounds(11, 16), "Changed", 0)]).Edits);
 
@@ -89,7 +91,7 @@ public sealed class StringTableViewTests
 			var workspaceView = new StringEditorWorkspaceView(view);
 			var requests = new List<DocumentReplaceRequest>();
 			workspaceView.ApplyRequested += (_, args) => requests.Add(args.Request);
-			workspaceView.Open(CreateSnapshot("language.txt", "[Strings]\r\nHello", 4));
+			workspaceView.OpenAsync(CreateSnapshot("language.txt", "[Strings]\r\nHello", 4)).GetAwaiter().GetResult();
 
 			var viewModel = (StringEditorViewModel)view.DataContext;
 			viewModel.Sections[0].Rows[0].StringValue = "Changed";
@@ -106,7 +108,7 @@ public sealed class StringTableViewTests
 			using var view = new StringEditorView(new Version(1, 0));
 			var workspaceView = new StringEditorWorkspaceView(view);
 			DocumentSnapshot initial = CreateSnapshot("language.txt", "[Strings]\r\nHello", 4);
-			workspaceView.Open(initial);
+			workspaceView.OpenAsync(initial).GetAwaiter().GetResult();
 			workspaceView.Apply(TextEditKernel.Prepare([new TextEditOperation(TextRange.FromBounds(11, 16), "Local", 0)]).Edits);
 			DocumentSnapshot acknowledged = CreateSnapshot(
 				"language.txt",
@@ -114,13 +116,13 @@ public sealed class StringTableViewTests
 				5,
 				initial.DocumentKey);
 
-			DocumentViewApplyResult result = workspaceView.AcknowledgeApply(new DocumentMutationResult(
+			DocumentViewApplyResult result = workspaceView.AcknowledgeApplyAsync(new DocumentMutationResult(
 				DocumentMutationOutcome.Changed,
 				new DocumentRequestIdentity(
 					acknowledged.DocumentKey,
-					acknowledged.DocumentId,
+					acknowledged.DocumentUri,
 					acknowledged.Version),
-				acknowledged));
+				acknowledged)).GetAwaiter().GetResult();
 
 			Assert.AreEqual(DocumentViewApplyOutcome.Applied, result.Outcome);
 			Assert.AreEqual(acknowledged.Content, workspaceView.Text);
@@ -134,11 +136,11 @@ public sealed class StringTableViewTests
 		{
 			using var view = new StringEditorView(new Version(1, 0));
 			var workspaceView = new StringEditorWorkspaceView(view);
-			workspaceView.Open(CreateSnapshot("language.txt", "[Strings]\r\nHello", 4));
+			workspaceView.OpenAsync(CreateSnapshot("language.txt", "[Strings]\r\nHello", 4)).GetAwaiter().GetResult();
 			workspaceView.Apply(TextEditKernel.Prepare([new TextEditOperation(TextRange.FromBounds(11, 16), "Local", 0)]).Edits);
 
-			DocumentViewRefreshResult result = workspaceView.Refresh(
-				CreateSnapshot("language.txt", "[Strings]\r\nCanonical", 5, workspaceView.DocumentKey));
+			DocumentViewRefreshResult result = workspaceView.RefreshAsync(
+				CreateSnapshot("language.txt", "[Strings]\r\nCanonical", 5, workspaceView.DocumentKey)).GetAwaiter().GetResult();
 
 			Assert.AreEqual(DocumentViewRefreshOutcome.MarkedStale, result.Outcome);
 			Assert.IsTrue(workspaceView.HasPendingEdits);
@@ -153,8 +155,8 @@ public sealed class StringTableViewTests
 			using var view = new StringEditorView(new Version(1, 0));
 			var workspaceView = new StringEditorWorkspaceView(view);
 
-			DocumentViewOpenResult result = workspaceView.Open(
-				CreateSnapshot("language.txt", "[ExtraNG]\r\nnot a row", 1));
+			DocumentViewOpenResult result = workspaceView.OpenAsync(
+				CreateSnapshot("language.txt", "[ExtraNG]\r\nnot a row", 1)).GetAwaiter().GetResult();
 
 			Assert.AreEqual(DocumentViewOpenOutcome.Unavailable, result.Outcome);
 			Assert.AreEqual("ParseFailed", result.Failure!.Code);
@@ -209,12 +211,12 @@ public sealed class StringTableViewTests
 		DocumentKey? documentKey = null)
 		=> new(
 			documentKey ?? new DocumentKey(Guid.NewGuid()),
-			fileName,
+			DocumentUri.FromLocalPath(Path.GetFullPath(fileName)),
 			fileName,
 			version,
 			version,
 			false,
-			new StringTextSnapshot(content, fileName),
+			new StringTextSnapshot(content),
 			FileFormat,
 			FileStamp.Missing);
 
@@ -234,7 +236,7 @@ public sealed class StringTableViewTests
 
 		public Task<DocumentViewCoordinatorOpenResult> OpenAsync(
 			string? filePath,
-			DocumentOpenOptions options,
+			DocumentOpenOptions? options,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
@@ -242,7 +244,7 @@ public sealed class StringTableViewTests
 
 		public Task<DocumentViewCoordinatorOpenResult> OpenWithViewAsync(
 			string? filePath,
-			DocumentOpenOptions options,
+			DocumentOpenOptions? options,
 			IDocumentView view,
 			CancellationToken cancellationToken = default)
 		{
@@ -253,7 +255,7 @@ public sealed class StringTableViewTests
 				_content,
 				1,
 				_documentKey);
-			DocumentViewOpenResult attach = view.Open(snapshot);
+			DocumentViewOpenResult attach = view.OpenAsync(snapshot).GetAwaiter().GetResult();
 
 			if (attach.Outcome != DocumentViewOpenOutcome.Opened)
 				return Task.FromResult(new DocumentViewCoordinatorOpenResult(DocumentViewCoordinatorOpenOutcome.ViewRejected, snapshot));
@@ -284,13 +286,13 @@ public sealed class StringTableViewTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryRenameResult>> RenameDirectoryAsync(
-			DocumentDirectoryRenameRequest request,
+		public Task<DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult>> RenameFolderAsync(
+			DocumentFolderRenameRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentViewCoordinatorDirectoryResult<DocumentDirectoryDeleteResult>> DeleteDirectoryAsync(
-			DocumentDirectoryDeleteRequest request,
+		public Task<DocumentViewCoordinatorFolderResult<DocumentFolderDeleteResult>> DeleteFolderAsync(
+			DocumentFolderDeleteRequest request,
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
@@ -309,14 +311,14 @@ public sealed class StringTableViewTests
 			CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
-		public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(string documentId, CancellationToken cancellationToken = default)
+		public Task<DocumentViewCoordinatorPublicationResult> PublishPendingEditsAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
 			=> Task.FromResult(new DocumentViewCoordinatorPublicationResult(DocumentViewSynchronizationResult.Synchronized));
 
 		public event EventHandler<AttachedDocumentChangedEventArgs>? AttachedDocumentChanged { add { } remove { } }
 
 		public IReadOnlyList<DocumentSnapshot> AttachedDocuments => [];
 
-		public IReadOnlyList<IDocumentView> GetAttachedViews(string? filePath)
+		public IReadOnlyList<IDocumentView> GetAttachedViews(DocumentUri? documentUri)
 			=> throw new NotSupportedException();
 
 		public bool IsViewAttached(IDocumentView view)
@@ -325,6 +327,12 @@ public sealed class StringTableViewTests
 		public Task<DocumentViewCoordinatorDocumentResult<DocumentReleaseResult>> ReleaseAsync(
 			DocumentReleaseRequest request,
 			CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException();
+
+		public Task<DocumentViewCoordinatorOpenResult> AttachViewAsync(DocumentUri documentUri, IDocumentView view, CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException();
+
+		public Task<DocumentViewCoordinatorOpenResult> CreateUntitledWithViewAsync(string initialText, DocumentOpenOptions? options, IDocumentView view, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
 
 		public void DetachView(IDocumentView view) { }
