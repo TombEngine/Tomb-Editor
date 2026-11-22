@@ -63,6 +63,56 @@ public class NgCenterBuilderTests
 	}
 
 	[TestMethod]
+	public async Task NgCenter_NoScriptDatAndACleanLog_FailsWithAFallbackProblem()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		var runner = directories.CreateRunner(_ =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "LastCompilerLog.txt"), "Scanning English.txt");
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		var builder = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, runner);
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(ClassicScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.AreEqual(DiagnosticSeverity.Error, result.Problems.Single().Severity);
+		Assert.AreEqual("NG Center", result.Problems.Single().Source);
+	}
+
+	[TestMethod]
+	public async Task NgCenter_NoLogAtAll_FailsWithAFallbackProblem()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		var runner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
+
+		var builder = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, runner);
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(ClassicScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.AreEqual(1, result.Problems.Count);
+	}
+
+	[TestMethod]
+	public async Task NgCenter_IndentedErrorLine_FailsTheVerdictAndStillHasAProblem()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		var runner = directories.CreateRunner(_ =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "LastCompilerLog.txt"), "  ERROR: indented failure");
+			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "Script.dat"), "script data");
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		var builder = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, runner);
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(ClassicScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.AreEqual(1, result.Problems.Count);
+		Assert.AreEqual(DiagnosticSeverity.Error, result.Problems.Single().Severity);
+	}
+
+	[TestMethod]
 	public async Task NgCenter_ProcessStartFailure_IsAFailedBuildNotAnException()
 	{
 		using var directories = ExternalCompilerDirectories.Create();

@@ -105,6 +105,11 @@ public sealed class NgCenterBuilder : IScriptBuilder
 
 		List<ScriptProblem> problems = ReadLog(progress);
 
+		// The verdict (an "ERROR:" anywhere in a line, or no Script.dat) and the problems (lines that start with a prefix) use
+		// different rules, so a failed build can have no problem; it still needs one to show.
+		if (!succeeded && problems.Count == 0)
+			problems.Add(new ScriptProblem(null, null, CodeKitSeverity.Error, "NG Center failed to compile the script. See the compiler output.", Source));
+
 		return new ScriptBuildResult(succeeded, problems, stopwatch.Elapsed);
 	}
 

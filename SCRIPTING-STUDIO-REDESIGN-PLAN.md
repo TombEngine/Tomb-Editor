@@ -2186,7 +2186,10 @@ behaviour work (T23).
       Done 2026-11-22: `NgCenterBuilder` runs `NGCompiler` unchanged (library registration check, copy to the VGE folder,
       `UseNewInclude` merge, `LastCompilerLog.txt`), then reports the log lines (`ERROR:` and `WARNING:` lines with their severity)
       and one project-level problem for each of them; a failure to run it is a failed build with one problem, not an exception.
-      The existing fake `IProcessRunner` tests of `NGCompiler` stay; 5 new tests of the builder use the same fake runner.
+      A failed build whose log gave no problem (the verdict also fails on an `ERROR:` inside a line or on a missing `Script.dat`, while
+      problems only come from lines that start with a prefix) gets one fallback error problem, as the TR4 builder has (Phase 2 review
+      #4); the real `LastCompilerLog.txt` line format is unconfirmed, so the matching is unchanged.
+      The existing fake `IProcessRunner` tests of `NGCompiler` stay; 8 new tests of the builder use the same fake runner.
 - [x] ClassicScript: `TR4Compiler` behind `IScriptBuilder` for TR4 projects.
       Done 2026-11-22: `Tr4ScriptBuilder` runs `TR4Compiler.Run` (DOSBox) and passes the log through; the compiler reports
       no verdict, so the build succeeds when this run wrote a `Script.dat` (`TR4Compiler.Run` deletes the staging file first and reports
