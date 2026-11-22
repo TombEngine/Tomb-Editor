@@ -4,6 +4,8 @@ using System.Linq;
 
 namespace TombLib.Scripting.ClassicScript.Commands;
 
+// TODO(phase 2, "ClassicScript: the existing regex completion, hover and signature help providers", T48 stage A): this catalog reads the current JSON
+// files; it is replaced by the stage A reference data of NG_Scripter.NET.
 /// <summary>
 /// Loads the authoritative command kind and section data from Commands.json
 /// (Resources/ClassicScript/Commands.json) once and serves it as read-only lists.

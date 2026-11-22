@@ -10,6 +10,8 @@ using TombLib.Scripting.ClassicScript.Mnemonics.Services;
 
 namespace TombLib.Scripting.ClassicScript.Mnemonics;
 
+// TODO(phase 2, "ClassicScript: the existing regex completion, hover and signature help providers", T48 stage A): this catalog reads the current JSON
+// files; it is replaced by the stage A reference data of NG_Scripter.NET.
 /// <summary>
 /// Serves the ClassicScript mnemonic catalog as an immutable snapshot.
 /// The snapshot is shared process-wide through a static field so that every catalog instance

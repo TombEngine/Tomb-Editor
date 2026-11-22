@@ -199,6 +199,8 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		(_provider as IDisposable)?.Dispose();
 	}
 
+	// TODO(phase 2, "Stage A adapters (a) to (c)", T48 stage A): the compiler reports no stopped state, so this note is a heuristic on
+	// the public result (one located error); replace it with the stopped state of TRNGScriptCompiler.LanguageService.
 	/// <summary>
 	/// Describes an analysis that stopped at its first error, from the public result of the compiler.
 	/// </summary>

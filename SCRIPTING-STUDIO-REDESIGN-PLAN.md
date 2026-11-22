@@ -2445,7 +2445,11 @@ closes cleanly. Test counts: `TombLib.Tests` 565 became 526, `TombLib.Scripting.
 424, WadTool.Tests 7 and SoundTool.Tests 13 are unchanged: 2015 pass against 1689 (326 more, among them the 35 architecture cases that were ignored).
 Not part of this note, because they need the stage A agents (NG_Scripter.NET) or the adapter agent: the three stage A items, the ClassicScript
 catalog sources, the folding, symbol and semantic token adapters, the `#INCLUDE` link adapter, the stage A half of the regex provider item (the
-snapshot half is done) and the consistency tests move; their slots stay empty with a TODO naming the item. Phase 2 is closed when those are done.
+snapshot half is done) and the consistency tests move; their slots stay empty with a `TODO(phase 2, "<item>", T48 stage A)` naming the item (the
+TODOs are at the grammar assets and the feature slots of `ClassicScriptLanguage`, at `NgScripterDiagnosticsSource.CreateStoppedNote`, at the
+three JSON catalog services of the regex providers and at the catalog check of `ScriptEngineProfileReader`; the consistency tests move has no
+slot in this repository, so no TODO). Counts here are those of the exit commit; the Phase 2 review fixes add tests (decision log). Phase 2 is
+closed when those are done.
 
 ### Phase 3 - Generic editor host in TombLib.Scripting.Wpf
 

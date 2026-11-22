@@ -252,6 +252,8 @@ public sealed class ScriptEngineProfileReader
 		return files ?? [];
 	}
 
+	// TODO(phase 2, "ClassicScript: catalog sources for the TR4 and TRNG profiles", T48 stage A): the bundled profiles leave catalogs out, and the
+	// catalog source ids are not checked against a registry until the NG reference catalog source exists.
 	private List<CatalogSource> ValidateCatalogs(List<CatalogFile>? files, List<ScriptEngineProfileIssue> issues)
 	{
 		var catalogs = new List<CatalogSource>();
