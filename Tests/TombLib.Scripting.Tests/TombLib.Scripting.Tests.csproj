@@ -19,11 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyCodeKitEditorVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyLspVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
   <ItemGroup>

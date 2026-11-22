@@ -15,13 +15,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyLspVersion)" />
-    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyLspVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyCodeKitEditorVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyCodeKitEditorWpfVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyCodeKitLanguageFeaturesVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyCodeKitLanguageFeaturesControllersVersion)" />
-    <PackageReference Include="Nickelony.Toolkit.Theming" Version="$(NickelonyToolkitThemingVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Theming" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" />
     <ProjectReference Include="..\TombLib.WPF\TombLib.WPF.csproj" />
   </ItemGroup>

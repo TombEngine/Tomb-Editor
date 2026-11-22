@@ -19,10 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyCodeKitEditorVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyCodeKitLanguageFeaturesVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyCodeKitLanguageFeaturesControllersVersion)" />
-    <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyToolkitSubprocessVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\..\TombIDE\TombIDE.Shared\TombIDE.Shared.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
@@ -35,9 +35,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyLspVersion)" />
-    <PackageReference Include="Nickelony.Lsp.Client" Version="$(NickelonyLspVersion)" />
-    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyLspVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Client" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
   <ItemGroup>

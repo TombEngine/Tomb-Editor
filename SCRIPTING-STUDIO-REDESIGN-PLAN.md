@@ -1448,7 +1448,7 @@ design steps, Haiku for mechanical moves and renames.
       skipped; `Tests/TombEditor.Tests` 424 passed, 0 failed, 0 skipped; `WadTool.Tests` 7 passed;
       `SoundTool.Tests` 13 passed. Total 1457 passed, no failures, no hangs. Not run: `Tests/TombLib.Scripting.Tests`
       (empty shell, not in the solution).
-- [ ] Versions (T39): replace the per-package `Nickelony*Version` properties in `Directory.Build.props` with
+- [x] Versions (T39): replace the per-package `Nickelony*Version` properties in `Directory.Build.props` with
       one `NickelonyVersion` property and update every existing `PackageReference`. Packages this plan adds
       (all with `Version="$(NickelonyVersion)"`): `Toolkit.Commands`, `Commands.Surface`,
       `Commands.Surface.Wpf`, `Commands.Mcp`, `QuickPick`, `QuickPick.Wpf`, `QuickPick.Commands`,
@@ -1464,6 +1464,17 @@ design steps, Haiku for mechanical moves and renames.
       `Dirkster.AvalonDock.Themes.VS2013`. NG_Scripter.NET needs no version property (project reference,
       T13). Bump the Nickelony preview version whenever a package is re-packed (the NuGet cache serves stale
       same-version packages).
+      Done (2026-11-22): `Directory.Build.props` has one `NickelonyVersion` property (`1.0.0-preview.51`; the
+      15 per-package properties are gone) and all 9 projects that referenced Nickelony packages
+      (`TombLib.Scripting.ClassicScript`, `.GameFlowScript`, `.Lua`, `.TRX`, `.UI`, `TombIDE.ScriptingStudio`,
+      `Tests/TombLib.Tests`, `Tests/TombEditor.Tests`, `Tests/TombLib.Scripting.Tests`) use
+      `Version="$(NickelonyVersion)"`. The repo has no central package management (no
+      `Directory.Packages.props`), so the packages this plan adds are not declared yet; each phase adds its
+      `PackageReference` with `Version="$(NickelonyVersion)"` to the project that first uses it. Every package
+      in the list above (and `KeyBindings(.Wpf)`) exist as `1.0.0-preview.51` in
+      `../LanguageServer/artifacts/packages`; none is missing. The `Dirkster.AvalonDock*` version properties are
+      not added: they depend on D1, which is undecided. Debug and Release x64 build with 0 errors, all tests
+      still pass (1457).
 - [ ] Spike D1: branch, upgrade `Dirkster.AvalonDock` to 5.x in DarkUI.WPF, port `DarkUIDockTheme`, run the
       Tomb Editor docking rows of `WPF-PARITY-TEST-PLAN.md` (including TE-M14), and a start-up and theme smoke
       test of WadTool and SoundTool (they do not dock but load DarkUI.WPF themes). Test whether 5.x reads 4.x

@@ -40,16 +40,16 @@
   <ItemGroup>
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\..\DarkUI\DarkUI\DarkUI.csproj" />
-    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyCodeKitEditorVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyCodeKitEditorWpfVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Documents" Version="$(NickelonyCodeKitDocumentsVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Documents.Views" Version="$(NickelonyCodeKitDocumentsViewsVersion)" />
-    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyToolkitKeyBindingsVersion)" />
-    <PackageReference Include="Nickelony.Toolkit.KeyBindings.Wpf" Version="$(NickelonyToolkitKeyBindingsWpfVersion)" />
-    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyToolkitAsyncCoordinationWpfVersion)" />
-    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyLspVersion)" />
-    <PackageReference Include="Nickelony.Lsp.Client" Version="$(NickelonyLspVersion)" />
-    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyLspVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Documents" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Documents.Views" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Client" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />

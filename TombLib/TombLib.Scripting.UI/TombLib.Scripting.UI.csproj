@@ -16,17 +16,17 @@
     <PackageReference Include="TextMateSharp.Grammars" Version="2.0.4" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyLspVersion)" />
+    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\..\DarkUI\DarkUI\DarkUI.csproj" />
-    <PackageReference Include="Nickelony.CodeKit.Documents" Version="$(NickelonyCodeKitDocumentsVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyCodeKitEditorVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyCodeKitEditorWpfVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Wpf" Version="$(NickelonyCodeKitLanguageFeaturesWpfVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Markdown.Wpf" Version="$(NickelonyCodeKitMarkdownWpfVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.TextMate.Wpf" Version="$(NickelonyCodeKitTextMateWpfVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Documents" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.Markdown.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.TextMate.Wpf" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib\TombLib.csproj" />
     <ProjectReference Include="..\TombLib.WPF\TombLib.WPF.csproj" />
   </ItemGroup>
