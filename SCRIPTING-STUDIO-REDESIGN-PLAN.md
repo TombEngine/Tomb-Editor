@@ -2296,8 +2296,13 @@ behaviour work (T23).
       or the owned `NgScripterDiagnosticsSource` (TRNG, with a `ClassicScriptLanguageHost`)). The symbol, folding, link and semantic
       token slots stay empty with a TODO that names the stage A adapter items, as does the dialect hand-over to the language
       service, and the grammar and language configuration files wait for the stage A deliverable. 29 tests.
-- [ ] ClassicScript: the string-table parser in the language library is the only one; mark the studio copy
+- [x] ClassicScript: the string-table parser in the language library is the only one; mark the studio copy
       (`ContentReader`/`ContentBuilder`) for deletion.
+      Done 2026-11-22: `TombLib.Scripting.ClassicScript.StringTables` (`ClassicScriptStringTableParser`, `ClassicScriptStringTableWriter`) is the
+      only parser and writer of the target design and the language classification reads a snapshot
+      (`ClassicScriptFileClassificationService.GetFileKind(ITextSnapshot)`); `ContentReader` and `ContentBuilder` of the current studio carry a
+      "Legacy (T23)" marker and go with the studio at the end of phase 5. The studio still uses them for its own string editor
+      (behaviour unchanged).
 - [ ] `TombIDE.ProjectMaster` references only `TombLib.Scripting.ClassicScript`; verify it no longer pulls WPF
       scripting assemblies.
 - [ ] TRX split: WPF/AvalonEdit parts out of the language project (as for ClassicScript, per T23); drop

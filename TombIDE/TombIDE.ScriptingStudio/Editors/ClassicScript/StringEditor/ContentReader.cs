@@ -6,6 +6,9 @@ using System.Text.RegularExpressions;
 
 namespace TombIDE.ScriptingStudio.Editors.ClassicScript.StringEditor;
 
+// Legacy (T23, marked for deletion in phase 2): the string table parser and writer of the language library
+// (TombLib.Scripting.ClassicScript.StringTables) are the only ones of the target design. This copy serves the current WPF studio
+// only and is deleted with it at the end of phase 5.
 public class ContentReader
 {
 	private static readonly Regex SectionHeaderPattern = new Regex(@"^\s*\[\b.*\b\]\s*(;.*)?$", RegexOptions.Compiled);
