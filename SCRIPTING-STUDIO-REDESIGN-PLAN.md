@@ -931,7 +931,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
   | Optional per-project binding override | none (old global "Enable Lua documents") | T17 override file (`.tide\settings.json`, T46) |
   | Main script file (opened when no tab is restored) | `IGameProject.MainScriptFilePath` | session restore (T46) |
   | Game language names and default language file | `GameLanguageNames`, `GetDefaultGameLanguageFilePath` | ClassicScript strings, TEN `Strings.lua` |
-  | Plugins folder | `PluginsDirectoryPath` | NG_Scripter.NET options, plugin entries |
+  | Plugins folder | `PluginsDirectoryPath` | NG_Scripter.NET options (`ScriptWorkspace.PluginsFolder`, which the build, the diagnostics and the editor environment all read), plugin entries |
   | Level list (name, data file, script entry) | `KnownLevelProjectFilePaths` / `.trlvl` | engine script integration (register, rename, level status) |
   | Project change notifications (renamed level, new level, plugins changed) | `IDE` events, messenger | automation, explorer refresh, plugin mnemonics |
 
@@ -2700,6 +2700,11 @@ from then on only the new studio exists.
       `TRVersion`, `.trproj` or `.trlvl` (un-ignore the phase 5 rule in `StudioArchitectureTests`; it scans
       `TombIDE.ScriptingStudio.Next`, and after the rename the studio project that holds `ScriptWorkspaceFactory`). Tests: a workspace for every game version; the contract table in 2.7
       matches what the factory fills.
+      The factory sets `ScriptWorkspace.PluginsFolder` from `IGameProject.PluginsDirectoryPath` (TRNG: the `Plugin_*.script` files live in
+      `Plugins\<name>\`, not in the engine folder; with a null or wrong folder every plugin constant is unknown and painted as an error, 700
+      tokens on the T13 large project; Phase 2 adapters review #5). Test: the TRNG workspace has the project's plugins folder, a TEN or TR4
+      workspace has none. No product code builds a `ScriptWorkspace` before this item, so nothing sets the folder earlier; the Layer A
+      tests (`NgScripterPluginsFolderTests`) pin that the folder reaches the build, the diagnostics and the editor.
 - [ ] `TombIDE.Shared` boundary (T27): architecture test that the new studio references no `TombIDE.Shared`
       type outside the allow-listed adapter files (`ScriptWorkspaceFactory`, the host composition). In
       particular no `IDE.Instance`, `PathHelper`, `GameVersionHelper`, `SharedMethods` or `DefaultLayouts`:
