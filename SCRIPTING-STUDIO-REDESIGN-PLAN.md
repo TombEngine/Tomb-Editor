@@ -4,6 +4,14 @@ Handoff document for the agent that implements this work. It holds the findings,
 the decisions already taken, the open decisions, and a phase-by-phase checklist. Tick a box in the same
 commit that completes the item. Add a line to the decision log for every decision you take or change.
 
+Resume point (2026-11-22 checkpoint): phases 0, 1 and 2 are closed and reviewed; nothing is pushed. tomb-gate4 is
+on `Nickelony/Toolkit-preview.50`, NG_Scripter.NET `develop` is at `d43d28c` (owner-staged files in that
+checkout stay untouched), ../LanguageServer `overhaul` packs `1.0.0-preview.58`. Next: the NG_Scripter.NET
+Core project split and the remaining pre-release audit tests (the item "NG_Scripter.NET Core project split" just
+before phase 3, and the design-audit row of the decision log), and phase 3, which may run in a sibling worktree in
+parallel with that NG_Scripter.NET work. Phases 4 and 5 still wait for the owner's manual docking pass.
+Working files (smoke scripts, the T13 benchmark, the stage A tools, every review report) are in `../tomb-gate4-work` (see its README.txt).
+
 Scope:
 
 - `TombLib/TombLib.Scripting.ClassicScript`, `.GameFlowScript`, `.Lua`, `.TRX`, `.UI`.
@@ -1436,6 +1444,11 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     completion, hover and signature providers, moved to `ITextSnapshot` with no new investment, reading the
     stage A reference data. If the stage A syntax model is solid at the end of phase 2, pulling stage B items
     forward is allowed with an owner decision.
+  - Stage B is deferred, not cancelled (owner, 2026-11-22): ClassicScript is in maintenance mode (vanilla TR4
+    will likely go, TRNG moves to TRNG-CE, which keeps `Script.txt` for a while), so stage B is scheduled only
+    by an owner decision, prioritised by TRNG-CE's ClassicScript support. Maintenance mode limits scope, not
+    code quality. Its recorded design (see "Later, after release 1" in phase 10 and the decision log) covers the
+    public Core API, the design-audit items left for it, the server package and the parser agreement test.
   - Timing (T13 spike): warm `CompilationHost` runs take 5-29 ms from an ordinary path; the 80-105 ms first
     seen was ancestor-folder listing in path resolution, fixed upstream, and a cached environment saves only
     4-8 ms of a run. Typing features therefore need a per-document tolerant parse (the cached environment is an
@@ -1583,6 +1596,11 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T48, 2.2, phase 2, phase 11 | Moveable slot names that the WinForms Reference Browser listed and the fallback list lacks (Phase 2 adapters review #4): without an `Objects.h` in the engine folder, `ClassicScriptReferenceSource` serves the stock slots of the compiler (`default-slots.json` of NG_Scripter.NET: 492 moveables and 161 statics), where the WinForms `MoveableSlotIndices.xml` had 521 moveables and 160 statics. Compared name by name, these 30 moveable names are missing now: LOCUST_EMITTER, FISH_EMITTER, KAYAK, KAYAK_LARA, CUSTOM_SPRITES, BRIDGE_TILT3, BRIDGE_TILT4, BRIDGE_CUSTOM, ROBOT_CLEANER, ROBOT_STAR_WARS, MECH_WARRIOR, MECH_WARRIOR_LARA, UW_PROPULSOR, UW_PROPULSOR_LARA, MINE_CART, MINE_CART_LARA and NEW_SLOT5, NEW_SLOT6, NEW_SLOT7, NEW_SLOT8, NEW_SLOT9, NEW_SLOT10, NEW_SLOT11, NEW_SLOT12, NEW_SLOT13, NEW_SLOT14, NEW_SLOT15, NEW_SLOT16, NEW_SLOT17, NEW_SLOT18 (FISH is the one name that is new). The fallback now follows the compiler's stock `Objects.h`, so these names disappear from the Reference Browser and the completion of a project whose engine folder has no `Objects.h` (the TRNG TombIDE preset plus its shared files has none; `TIDE/NGC/VGE/Objects.h` and `TIDE/NGC/TRNG/Objects.h` do not have them either). Whether NG Center accepts these names is an open owner question (phase 11 owner questions); no code changes until it is answered: if it does, the stock list or the project layout is incomplete and the fix belongs in NG_Scripter.NET; if it does not, this row is the record of a visible removal | agent (owner delegated) |
 | 2026-11-22 | Phase 2 adapters review (1df70beff..de2731b68), T48, 0.1, 2.2, 2.7, phases 2, 3 and 5 | Phase 2 adapters review (`1df70beff..de2731b68`, 6 commits), 14 findings. Fixed in code: (1) the deadlock: `ClassicScriptProjectContext` and `ClassicScriptReferenceSource` held a lock across `Dispatcher.Invoke` (through `ClassicScriptOverlays.Create(host)`), so a pool-thread token compute and a UI-thread folding request waited for each other; the overlay now comes from the texts the synchronization target receives (`ClassicScriptOpenBuffers`, filled by open, update, rename and close; its lock never encloses another lock, a callback or a log call), nothing in the features calls the dispatcher any more, and the reference source takes its overlay before its own lock; `NgReferenceCatalogSource.Create` lost its `host` parameter (it reads the disk; nothing called it with a host); regression test `Providers_CalledOnTheDispatcherThread_DoNotDeadlockWithATokenCompute` (a real dispatcher thread, 300 opens with folding and outline requests; it hangs against the old code, which I checked in a worktree of the previous commit, and passes in 3 of 3 runs now), plus unit tests of the buffers and of the lock-free reference source (`0f44bd449`); (2) a file the project does not reach is parsed as a script, or as a language file when it opens with a string section (an unreached strings file would otherwise paint every line as an unknown command), so drafts keep folding, outline, links and tokens; tests with a new include that no `#INCLUDE` names (`0f44bd449`); (3) a save, a structure edit and the new public `IClassicScriptProjectNotifications.NotifyFilesChanged(paths)` (the feature set's `DocumentSynchronization` implements it) read the project files and the environment again and compute the tokens of every open document again when the set of files or the environment changed (a change of the file set raises an event of the context; only changed tokens, or tokens of another version, are published); the phase 5 file watcher item has an unticked sub-item and the interface has `TODO(phase 5, "file watcher", T47f)`; tests for the save, the structure edit and the disk edit (`0f44bd449`); (5) no product code builds a `ScriptWorkspace` yet (the factory is a phase 5 item and the current WPF studio does not construct the new language), so nothing could set `PluginsFolder` earlier and there is no wiring point to change now; `NgScripterPluginsFolderTests` pin that the folder reaches the build (the compiler knows the plugin constants with it and loses them without it), the options of the workspace and those of the binding, and the 2.7 table and the phase 5 factory item now require `PluginsFolder = IGameProject.PluginsDirectoryPath` with a test (`ecc04878a`); (9) `ScriptEngineProfileReader` defaults its catalog sources to `ScriptCatalogSourceRegistry.BuiltInIds`, an empty list still means none (`aacb24ea8`); (10) a stop without a location no longer repeats its message ("Analysis stopped at the error above; other problems are hidden.") and the stopped note carries the code of the stopping diagnostic (`6f86cdcd9`); (11) the token source is `IDisposable`, owned by the feature set, checks a disposed flag before computing and publishing, and a compute that finishes after a close forgets the document again (tests with a gated context for both) (`0f44bd449`); (12) the `Unknown` help topic is no longer an old command, so completion does not offer `Unknown=` (the topics stay in the Reference Browser) (`f80a87ad2`); (13) `ClassicScriptLabels` (English default `{0} (file not found)`, the placeholder is validated) is passed through `ClassicScriptLanguage` and `BuiltInScriptLanguages.Create`; the studio fills it in phase 5 (plan sub-item and `TODO(phase 5, "language labels", T3)`) (`11a1d6059`); (14) the cancellable text read is back as `NgScripterTextCache.GetAsync` (the diagnostics source uses it, the builder keeps the synchronous `Get`), the overlay failure is logged through `ILogger`, the stray blank line is gone and the diagnostics source tests are CRLF (`0f44bd449`, `6f86cdcd9`). Plan only: (6) the `TODO(phase 2, ...)` markers now read `TODO(phase 2 follow-ups, "compiler-emitted codes" / "folding kinds", T48)` and the two items exist, unticked, under "Phase 2 follow-ups (after the NG_Scripter.NET compiler-codes branch)", which also says phase 2 is closed except for them (`6f86cdcd9`); (8) the 0.1 pin is `0936f4e` ("Pin the counts of the Customize and Parameters subcommands", in NG_Scripter.NET `develop`; the `NG_Scripter.NET-adapters` worktree is removed), the consistency item and the closing note say so, and the two test counts are corrected (the catalog item is 8 methods, 13 cases with the data rows; the diagnostics item is 5 new and 2 renamed tests); (4) no code change, an owner question (see the row above for the 30 names); (7) no history rewrite: the intermediate commits `e0faf94e6`, `64337a69d`, `75ab97b4f` and `db5e33251` leave `TombLib.Tests` red (the two FMV assertions of `ClassicScriptSyntaxHighlightingTests` and `ClassicScriptEditorCompletionWindowTests` change only in `de2731b68`), and the three decision rows of the stage A adapters arrived in that closing commit; each commit stays green from here. Not fixed: (4) waits for the owner. The flaky STA test `TryHandleKeyDownAsync_F12OnSectionHeader_MovesToDefinition` did not reproduce in the review (12 runs under load); it is left alone | agent (owner delegated) |
 | 2026-11-22 | 0.1, T48, 2.2, phase 2 | NG_Scripter.NET pin moves to `d43d28c` (`develop` merged the compiler-codes branch: the compiler emits the codes, `CompilerDiagnostic.Code` is a `required string`, `ClassicScriptDiagnosticCodes` and `CodedDiagnostic` are gone, `ClassicScriptAnalysis.StoppedAt` is a `CompilerDiagnostic`, `ClassicScriptFoldingKind` is Section, Continuation, Comment and Imports, and the service reports the engine-folder and plugin-folder findings and TRNG8001 to TRNG8003). The two Phase 2 follow-ups are done in the consumer switch commit: the mapper and the stopped note read the code of the compiler, the folding provider maps Section to the custom kind "Section", Continuation to None, Comment to Comment and Imports to Imports, the TODO markers are removed and both items are ticked. Nickelony packages move to `1.0.0-preview.58` (it only adds hidden overloads to `CompositeFormatValidation`, which TombIDE does not call; `Directory.Build.props`, `ExternalResources.md`, 0.1 and the adoption line) | agent (owner delegated) |
+| 2026-11-22 | T48, phase 10 | Owner: ClassicScript is in maintenance mode (vanilla TR4 will likely be removed, TRNG moves to TRNG-CE with Lua, but TRNG-CE keeps `Script.txt` for a while). Release 1 gets parity and fixes for bugs users would see; stage B is deferred, not cancelled, and scheduled only by an owner decision. Maintenance mode limits scope, not code quality: a fix is skipped only when it is truly diminishing returns. Dropped as speculative: translation-ready compiler messages, a compiler namespace layering test | owner |
+| 2026-11-22 | T48 | Owner asked why the language service mapped message text to codes; the compiler now emits them (`CompilerDiagnostic.Code`, public `DiagnosticIds`, codes frozen at `e7443fc`, service-owned TRNG8xxx), reviewed, fixed and spot-checked twice in NG_Scripter.NET (`REVIEW_FINDINGS.md`), in `develop` at `d43d28c`. `ClassicScriptFoldingKind` is Section, Continuation, Comment and Imports (owner: sections deserve their own kind; `Region` means marker regions in LSP) | owner, agent |
+| 2026-11-22 | T48 | Design audit of the language service (`../tomb-gate4-work/reports/design-audit-service.md`) for other places that rebuild what the compiler knows. Done before release 1: service option and constants-file findings come from the compiler's own checks, the stamp resolves paths the compiler's way, one constants loader (`d43d28c`). Still before release 1 (a follow-up NG_Scripter.NET branch, with or after the Core split): the compiler's comment rule shared with the service and a test that the forgiving parser agrees with the compiler over the parity corpus, the file and language-file lists compared with the compiler over every fixture, NG command sections and the section/directive sets compared with the compiler's tables. The rest is stage B (see "Later, after release 1"). Correct as is: the tr4 dialect flags, sounds, default slots, the grammar, and no data flowing from the service to the compiler | agent (owner delegated) |
+| 2026-11-22 | T48, phase 2 | NG_Scripter.NET Core project split (owner agreed): mechanical, after phase 2 and before release 1, see the item before phase 3. The validate/encode separation is rejected (parity risk, no user gain); the public Core API waits for stage B | owner |
+| 2026-11-22 | 0.1, phase 10 | Working files of the plan (smoke scripts, the T13 benchmark and its generator, the stage A tools, every review and audit report) live in `../tomb-gate4-work` (README.txt inside), not in a session scratchpad; delete it in the phase 10 clean-up item with `../tomb-gate4-sources` | owner |
 
 ## 4. UI proposal
 
@@ -2573,6 +2591,25 @@ and the language service splits its folding kinds). It is in NG_Scripter.NET `de
       so, with the custom kind `FoldingRangeKind.CreateCustom("Section")` (the language service documents its own LSP kind as `"section"`; the
       editor host and the themes see the capitalised one as decided), and the folding tests expect the Section kind for the section ranges.
 
+#### NG_Scripter.NET Core project split (after phase 2, before release 1)
+
+Owner, 2026-11-22: a mechanical split, so the compiler enforces the boundary that the language service may not
+reach the emitter. Measured at `d43d28c`: namespaces equal folders and no namespace below `Pipeline` references
+`Pipeline` or `Hosting`. Not in scope: separating checks from encoding (the builders do both, as the VB6 port
+does; rewriting that risks parity for no user gain) and a deliberate public Core API that would retire the
+`InternalsVisibleTo` grant (stage B, below).
+
+- [ ] In a worktree of NG_Scripter.NET (never commit in the owner's main checkout): create
+      `TRNGScriptCompiler.Core` (`net8.0;net10.0`, the same props) holding `Kernel`, `Model`, `Plugins`,
+      `Constants`, `Script`, `Ng` and `Language` with their namespaces unchanged; `TRNGScriptCompiler` keeps
+      `Pipeline` and `Hosting` and references Core; the language service references Core, not the compiler;
+      Core grants `InternalsVisibleTo` to the compiler, the service and the tests. Architecture tests: Core
+      references neither the compiler nor the service, and the service does not reference the compiler. Parity
+      51/51 byte-identical, full suite, docs (README, ARCHITECTURE, LANGUAGE-SERVICE, CONTRIBUTING), Opus review,
+      then fast-forward `develop`. tomb-gate4: rebuild and test against the new pin (TombIDE keeps referencing the
+      compiler and the service; Core comes transitively), update the 0.1 pin row and the phase 10 `Libs/` item
+      (three DLLs instead of two).
+
 ### Phase 3 - Generic editor host in TombLib.Scripting.Wpf
 
 - [ ] Create `TombLib/TombLib.Scripting.Wpf` (new project, `net8.0-windows`, WPF, `Nullable` enabled, tabs;
@@ -3190,6 +3227,15 @@ reproduced or covered by a decision in the log (T19); record exceptions in the l
 - [ ] Remove `CustomTabControl.dll` reference, duplicated `NativeMethods`, unused resources.
 - [ ] Update project READMEs (they still mention a removed `TombLib.Scripting` dependency and a missing
       stabilization plan file).
+- [ ] Shutdown under load: in the 2026-11-22 adapter fix wave TombIDE sometimes did not exit within 30 s of the
+      main window's close request in the TRNG smoke run (3 of about 10 runs, only while the machine was busy
+      right after builds and tests; 6 of 6 idle runs exited in time with code 0, and the current studio does not
+      construct the new ClassicScript features). Reproduce under load; if it hangs, capture `dotnet-stack` of the
+      stuck process and fix the cause.
+- [ ] Clean-up of the working folders outside the repositories: delete `../tomb-gate4-work` (working files of
+      this plan), `../tomb-gate4-sources` (downloaded reference sources, 0.1) and the spike worktrees
+      (`../tomb-gate4-d1`, `-d2`, `-ui`; `../tomb-gate4-develop` is the WinForms baseline and goes last), and
+      remove any NG_Scripter.NET worktree that is left.
 
 - [ ] Nickelony binaries for the release (T44): switch from the local preview feed to the compiled Nickelony
       DLLs committed under `Libs/` (same version for all, T39), so the repository builds without
@@ -3215,6 +3261,30 @@ the same `ILanguageFeatureSet` slots and verified against WinForms (TR4 stays mi
 (`TRNGScriptCompiler.LanguageServer`) and a VS Code extension (grammar, `language-configuration.json`, client).
 Revisit TombIDE talking to that server out of process through `Lsp.Provider` like Lua, and
 `Nickelony.Lsp.Server` (`../LanguageServer/IDEAS.md`).
+Deferred (owner, 2026-11-22): scheduled only by an owner decision, prioritised by TRNG-CE's ClassicScript support.
+Its design, decided so far:
+- Server: a `TRNGScriptCompiler.LanguageServer` project maps the service's types to `Nickelony.Lsp.Protocol`
+  types in one place; the JSON-RPC hosting comes from a small `Nickelony.Lsp.Server` package in
+  ../LanguageServer that shares the framing with `Nickelony.Lsp.Client` (the server-side capability and legend
+  types live in `Lsp.Client/Handshake` today). A conformance test drives the server through
+  `Nickelony.Lsp.Client` over the same fixtures as the in-process service and requires identical results.
+- The language service keeps its own small result types (positions, ranges, symbols, folding, links, tokens) and
+  takes no CodeKit or `Lsp.Protocol` dependency: a package reference would tie NG_Scripter.NET to TombIDE's
+  preview `NickelonyVersion` in the shared output, pull Toolkit packages into the compiler repository and
+  allocate per token. Revisit adopting `CodeKit.Text` positions and ranges only once CodeKit's API is locked
+  (T44).
+- Core API: a deliberate public API of `TRNGScriptCompiler.Core` (catalogs, resolver, include walk, comment
+  rule, define evaluator) replaces the service's `InternalsVisibleTo` reads. The compiler's analysis stays
+  in the compiler; the service consumes its results (resolved `#DEFINE` values, declared plugin constants)
+  and never re-derives them. The define evaluator replaces NCalc in TombIDE.
+- Design-audit items left for stage B (`../tomb-gate4-work/reports/design-audit-service.md`): name
+  classification through `ConstantCatalog` and the resolver (areas 3, 10, 11), an `[Options]` command table
+  owned by the compiler (4b), help text generated from the VB6 help files (4d), the compiler recording which
+  diagnostic stopped the analysis (9), one shared input reader and one shared include helper (1, 2), the include
+  section context and the define values (12b, 12c). A test that the forgiving parser and the compiler agree on
+  section boundaries and include targets over every fixture comes first.
+- Translation-ready compiler messages (templates keyed by code with arguments) were considered and dropped
+  (owner: not needed); `CompilerDiagnostic.Message` stays the English text of the VB6 log.
 
 ### Phase 11 - Tomb Editor reuse (separate track, optional)
 
