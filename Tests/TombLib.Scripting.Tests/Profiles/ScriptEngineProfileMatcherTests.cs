@@ -172,6 +172,15 @@ public class ScriptEngineProfileMatcherTests
 	}
 
 	[TestMethod]
+	public void IsRequiredFile_ProfileWritesTheFileWithBackslashes_StillMatches()
+	{
+		ScriptEngineProfileMatcher matcher = CreateMatcher([s_luaBinding], [], @"Levels\Intro.lua", @"\Gameflow.lua");
+
+		Assert.IsTrue(matcher.IsRequiredFile(Path.Combine(ScriptFolder, "Levels", "Intro.lua")));
+		Assert.IsTrue(matcher.IsRequiredFile(Path.Combine(ScriptFolder, "Gameflow.lua")));
+	}
+
+	[TestMethod]
 	public void IsRequiredFile_OtherFileOrOtherFolder_ReturnsFalse()
 	{
 		ScriptEngineProfileMatcher matcher = CreateMatcher([s_gameFlowBinding], [], "script.txt");

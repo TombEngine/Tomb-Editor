@@ -2,7 +2,6 @@ using Nickelony.Toolkit.FileEnumeration;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using TombLib.Scripting.State;
 
@@ -43,7 +42,7 @@ public sealed class ScriptEngineProfileMatcher
 
 		_bindings = [.. profile.Languages.Select(CreateBindingFilters)];
 		_triggers = [.. profile.Builders.Select(builder => new TriggerFilter(builder, new PathGlobFilter(builder.Triggers, _comparison)))];
-		_requiredFiles = [.. profile.RequiredFiles.Select(file => file.Replace(Path.DirectorySeparatorChar, '/').Trim('/'))];
+		_requiredFiles = [.. profile.RequiredFiles.Select(file => file.Replace('\\', '/').Trim('/'))];
 	}
 
 	/// <summary>

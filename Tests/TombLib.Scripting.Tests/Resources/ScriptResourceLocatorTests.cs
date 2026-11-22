@@ -37,4 +37,15 @@ public class ScriptResourceLocatorTests
 
 		Assert.AreEqual(@"C:\Program\TombIDE\Resources\ClassicScript\Commands.json", file.Resolve(new ScriptResourceLocator(ProgramDirectory)));
 	}
+
+	[TestMethod]
+	[DataRow(@"ClassicScript\Commands.json")]
+	[DataRow(@"ClassicScript\/Commands.json")]
+	[DataRow("/ClassicScript//Commands.json")]
+	public void ScriptResourceFile_ResolvesBackslashAndRepeatedSeparatorsTheSameWay(string relativePath)
+	{
+		var file = new ScriptResourceFile(ScriptResourceArea.Resources, relativePath);
+
+		Assert.AreEqual(@"C:\Program\TombIDE\Resources\ClassicScript\Commands.json", file.Resolve(new ScriptResourceLocator(ProgramDirectory)));
+	}
 }
