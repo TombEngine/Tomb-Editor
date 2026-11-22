@@ -38,13 +38,22 @@
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.PanelBorderBrush}" Color="Transparent" />
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.TabBackground}" Color="{DynamicResource Color_Background_Low}" />
 
-    <!--  Auto-hide tabs.  -->
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabDefaultBackground}" Color="{DynamicResource Color_Background_Low}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabDefaultBorder}" Color="{DynamicResource Color_Border}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabDefaultText}" Color="{DynamicResource Color_Text}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabHoveredBackground}" Color="{DynamicResource Color_Background_High}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabHoveredBorder}" Color="{DynamicResource Color_Border}" />
-    <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.AutoHideTabHoveredText}" Color="{DynamicResource Color_Text_OnHighlight}" />
+    <!--
+        Auto-hide tabs (the strips that pinned panes collapse to at the window edge). Every pair is a
+        background with the text that the palette already pairs with it, so each palette keeps the label
+        readable: Color_Background_Control and Color_Background_High carry Color_Text, Color_Selection
+        carries Color_Text_OnHighlight (the pair of a selected document tab). The keys are our own so the
+        look does not depend on which palette dictionary defines the VS2013 AutoHideTab keys.
+    -->
+    <SolidColorBrush x:Key="DarkUIAutoHideTabBackground" Color="{DynamicResource Color_Background_Control}" />
+    <SolidColorBrush x:Key="DarkUIAutoHideTabBorder" Color="{DynamicResource Color_Border}" />
+    <SolidColorBrush x:Key="DarkUIAutoHideTabText" Color="{DynamicResource Color_Text}" />
+    <SolidColorBrush x:Key="DarkUIAutoHideTabHoveredBackground" Color="{DynamicResource Color_Background_High}" />
+    <SolidColorBrush x:Key="DarkUIAutoHideTabHoveredBorder" Color="{DynamicResource Color_Highlight}" />
+    <SolidColorBrush x:Key="DarkUIAutoHideTabHoveredText" Color="{DynamicResource Color_Text}" />
+    <SolidColorBrush x:Key="DarkUIAutoHideTabActiveBackground" Color="{DynamicResource Color_Selection}" />
+    <SolidColorBrush x:Key="DarkUIAutoHideTabActiveBorder" Color="{DynamicResource Color_Highlight}" />
+    <SolidColorBrush x:Key="DarkUIAutoHideTabActiveText" Color="{DynamicResource Color_Text_OnHighlight}" />
 
     <!--  Document well tabs and their buttons.  -->
     <SolidColorBrush x:Key="{x:Static reskeys:ResourceKeys.DocumentWellTabSelectedActiveBackground}" Color="{DynamicResource Color_Selection}" />
@@ -777,20 +786,26 @@
         </ItemsControl>
     </ControlTemplate>
 
+    <!--
+        The label of an auto-hide tab takes the Foreground that the tab border sets, so the hovered and active
+        states recolor it. Two things the stock look gets wrong: the VS2013 header template binds Foreground to
+        the enclosing TabItem (a side tab has none, so the binding fails and the label is black on every
+        palette), and the implicit TextBlock style of DarkUI sets Foreground, so plain inheritance does not work.
+    -->
     <ControlTemplate x:Key="AvalonDockThemeVs2013AnchorTemplate" TargetType="{x:Type avalonDockControls:LayoutAnchorControl}">
         <Border
             x:Name="Bd"
             Margin="0,0,12,0"
             Padding="0,6,0,4"
-            Background="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabDefaultBackground}}"
-            BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabDefaultBorder}}"
+            Background="{DynamicResource DarkUIAutoHideTabBackground}"
+            BorderBrush="{DynamicResource DarkUIAutoHideTabBorder}"
             BorderThickness="0,0,0,6"
-            TextElement.Foreground="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabDefaultText}}"
+            TextElement.Foreground="{DynamicResource DarkUIAutoHideTabText}"
             TextOptions.TextFormattingMode="Display">
-            <ContentPresenter
-                Content="{Binding Model, RelativeSource={RelativeSource TemplatedParent}}"
-                ContentTemplate="{Binding AnchorableHeaderTemplate, Mode=OneWay, RelativeSource={RelativeSource AncestorType={x:Type avalonDock:DockingManager}, Mode=FindAncestor}}"
-                ContentTemplateSelector="{Binding AnchorableHeaderTemplateSelector, Mode=OneWay, RelativeSource={RelativeSource AncestorType={x:Type avalonDock:DockingManager}, Mode=FindAncestor}}" />
+            <TextBlock
+                Foreground="{Binding Path=(TextElement.Foreground), ElementName=Bd}"
+                Text="{Binding Model.Title, RelativeSource={RelativeSource TemplatedParent}}"
+                TextTrimming="CharacterEllipsis" />
         </Border>
         <ControlTemplate.Triggers>
             <Trigger Property="Side" Value="Right">
@@ -804,10 +819,17 @@
             </Trigger>
 
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabHoveredBackground}}" />
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabHoveredBorder}}" />
-                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource {x:Static reskeys:ResourceKeys.AutoHideTabHoveredText}}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DarkUIAutoHideTabHoveredBackground}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DarkUIAutoHideTabHoveredBorder}" />
+                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource DarkUIAutoHideTabHoveredText}" />
             </Trigger>
+
+            <!--  The pane whose flyout is open (or that has the focus) wins over the hover look.  -->
+            <DataTrigger Binding="{Binding Model.IsActive, RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DarkUIAutoHideTabActiveBackground}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DarkUIAutoHideTabActiveBorder}" />
+                <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource DarkUIAutoHideTabActiveText}" />
+            </DataTrigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
