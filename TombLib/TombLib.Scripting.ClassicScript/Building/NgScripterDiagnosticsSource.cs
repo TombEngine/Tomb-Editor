@@ -216,7 +216,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// <returns>The note, or <see langword="null"/> when the analysis ran on to the composition or stopped at no error.</returns>
 	internal static ScriptProblem? CreateStoppedNote(DiagnosticsResult result)
 	{
-		if (ClassicScriptAnalysis.From(result).StoppedAt is not { } stop)
+		if (ClassicScriptAnalysis.From(result.Diagnostics, result.ReachedComposition).StoppedAt is not { } stop)
 			return null;
 
 		// A stop that has a location is a squiggle in that file; one that has none is already a project problem of its own, so the note does
