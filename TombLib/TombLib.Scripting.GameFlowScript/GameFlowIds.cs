@@ -14,12 +14,12 @@ public static class GameFlowIds
 	public static readonly ScriptLanguageId Language = new("gameFlow");
 
 	/// <summary>
-	/// The builder of TR2 scripts, which runs the classic GameFlow compiler for Tomb Raider 2.
+	/// The builder of TR2 scripts, which runs the classic GameFlow compiler for TR2.
 	/// </summary>
 	public static readonly ScriptBuilderId GameFlow2Builder = new("gameFlow2");
 
 	/// <summary>
-	/// The builder of TR3 scripts: the classic compiler for Tomb Raider 3, or the version 2 compiler of an engine from 2.0 on.
+	/// The builder of TR3 scripts: the classic compiler for TR3, or the version 2 compiler of an engine from 2.0 on.
 	/// </summary>
 	public static readonly ScriptBuilderId GameFlow3Builder = new("gameFlow3");
 }

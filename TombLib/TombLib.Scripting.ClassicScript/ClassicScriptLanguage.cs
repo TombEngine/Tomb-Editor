@@ -19,7 +19,7 @@ using TombLib.Scripting.Resources;
 namespace TombLib.Scripting.ClassicScript;
 
 /// <summary>
-/// The ClassicScript language: the script and language files of the classic Tomb Raider engines (TR4 and TRNG).
+/// The ClassicScript language: the script and language files of the TR4 and TRNG engines.
 /// </summary>
 /// <remarks>
 /// <para>
