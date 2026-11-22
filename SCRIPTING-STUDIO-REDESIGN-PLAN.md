@@ -376,9 +376,9 @@ Public surface that matters to us:
   `%TEMP%` with about 257,000 entries), not the constants file. From an ordinary path a warm `CompilationHost`
   run takes 5 ms (preset project) to 29 ms (8,358 lines), and the constants, `Objects.h` and plugin reads cost
   only 4-8 ms of that. Debounced project
-  diagnostics are fine as planned; typing features (completion, signature help, semantic tokens) need a cached
-  project environment plus a per-document parse, not a full analysis. The T13 spike measures this on real
-  projects.
+  diagnostics are fine as planned; typing features (completion, signature help, semantic tokens) need a
+  per-document tolerant parse, not a full analysis (a cached project environment is an optimisation that saves
+  only those 4-8 ms).
 
 Consequences for the plan:
 
@@ -1344,7 +1344,8 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     answer, so the adapters stay mechanical) and no package references (the Nickelony previews are not locked,
     T44, and NG_Scripter.NET's CI cannot reach the local feed). It reads the compiler's read-only tables through
     `InternalsVisibleTo` under an architecture test that lists the internals it may touch. The compiler path,
-    its public surface, its parity tests and the `CompilationHost` diagnostics do not change; any
+    its public surface, its parity tests and the `CompilationHost` diagnostics do not change (members may be
+    added; the content, order and count of the diagnostics stay as they are); any
     compiler-internal change needs parity runs (`Run-Parity.ps1`), and a small duplicated tolerant tokenizer is
     preferred over changing the compiler's lexer. The compiler stays the only diagnostics source (T13); TR4
     keeps the existing regex `ErrorDetector` (D14). TombIDE adapts the neutral types to CodeKit providers
@@ -1368,10 +1369,12 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     completion, hover and signature providers, moved to `ITextSnapshot` with no new investment, reading the
     stage A reference data. If the stage A syntax model is solid at the end of phase 2, pulling stage B items
     forward is allowed with an owner decision.
-  - Timing (T13 spike): warm `CompilationHost` runs take 5-29 ms from an ordinary path; the 80-105 ms first seen
-    was ancestor-folder listing in path resolution, fixed upstream. Typing features therefore need a cached project environment plus a per-document parse. The phase
-    0 T13 spike measures a cached environment and the first-stopping-error behaviour of the compiler's parser
-    (VB6 behaviour; it must not change).
+  - Timing (T13 spike): warm `CompilationHost` runs take 5-29 ms from an ordinary path; the 80-105 ms first
+    seen was ancestor-folder listing in path resolution, fixed upstream, and a cached environment saves only
+    4-8 ms of a run. Typing features therefore need a per-document tolerant parse (the cached environment is an
+    optimisation). The compiler's parser stops at the first error and hides every other diagnostic (VB6
+    behaviour, measured by the spike; it must not change), which is why the language service has its own
+    tolerant parse.
   - Release coupling: NG_Scripter.NET is pinned by tag for a release; its compiled DLLs go under `Libs/` like the
     Nickelony libraries (phase 10, T44). It is a second sibling project to keep building (0.1; the Stanza drift
     broke the build once).
@@ -1697,7 +1700,8 @@ design steps, Haiku for mechanical moves and renames.
       security-block padding is random otherwise), not a raw byte diff; note any divergence against
       `docs/PARITY-DECISIONS.md`. Extended by T48: also measure a cached project environment (the constants file
       parse cost on its own, which the compiler repeats on every run: 80-105 ms per run in the synthetic probe,
-      about 5 ms more per 1,000 lines) and record the first-stopping-error behaviour of `ScriptParser` (VB6
+      about 5 ms more per 1,000 lines; superseded, see the result: that cost was path casing resolution) and
+      record the first-stopping-error behaviour of `ScriptParser` (VB6
       behaviour, it must not change for the compiler), so the language service knows what it must tolerate.
       Result (2026-11-22; NG_Scripter.NET `96dac79`; no real owner projects yet, so the TRNG preset, the
       seeded `Fixtures/Workspace` corpus and a generated 8,358-line project with 100 levels, includes, three
@@ -1718,7 +1722,9 @@ design steps, Haiku for mechanical moves and renames.
       NG_Scripter.NET: a public tolerant per-document parse that does not stop at the first error (spans,
       sections, defines, include graph, `Plugin=` lines), the environment as cached public read-only data, an
       "analysis stopped here" flag with stable diagnostic codes, and per-buffer analysis of language and include
-      files. Compiler output bytes and stopping behaviour stay unchanged.
+      files. Compiler output bytes and stopping behaviour stay unchanged. These consequences are carried into the
+      phase 2 items for `NgScripterDiagnosticsSource`, the options builder and the analysis adapters; the stage A
+      needs are met in the language-service layer, not by changing the compiler.
 - [x] Ask the owner D14 (T48): which directives the DOS `script.exe` (TR4) accepts and its line and argument
       rules, for the TR4 dialect checks of stage B. Record the answer in the log. Answer: old commands only;
       keep TR4 minimal (D14).
@@ -1932,11 +1938,20 @@ behaviour work (T23).
       preview.52 (T47g): pass `new ProjectDiagnosticsSourceHooks(AnalyzeAsync, ReadTextAsync)`, where
       `ReadTextAsync` reads the file (it runs on a pool thread) and returns `null` for documents open in an editor;
       subscribe to `WorkspaceDiagnosticsUpdated` on the UI thread. Used for TRNG projects instead of the regex provider; TR4
-      keeps the TombLib provider. Tests with a temp project folder, including an error in an unopened include.
+      keeps the TombLib provider. Behaviour from the T13 spike: a 200 ms settle with the previous run cancelled
+      (`ProjectDiagnosticsSource` does both) and one warm-up analysis when the project opens; text read from disk
+      for the overlay or by `ReadTextAsync` is decoded as Windows-1252 (Latin-1 breaks accented lookups);
+      diagnostics with column and length 0 underline the whole line, and diagnostics with no file or line become
+      project-level Problems entries without a squiggle; when the analysis stopped at a parse error (below), the
+      Problems list says so ("analysis stopped at <location>, other problems are hidden") instead of showing
+      zero other problems. Tests with a temp project folder, including an error in an unopened include, a
+      stopping error, and a diagnostic with no line.
 - [ ] ClassicScript: options builder that maps `ScriptWorkspace` to `TRNGCompilerOptions` (engine folder,
       script folder, plugin folder, constants file, main language). Start from
       `TRNGCompilerOptions.CreateDefaults(engineDirectory, mainLanguage)` (and `ResolvePluginDirectory`) and
-      override only what the workspace knows better; do not re-implement the folder rules.
+      override only what the workspace knows better; do not re-implement the folder rules. `ConstantsFilePath`
+      is the `scripter_constants.txt` that ships next to `TRNGScriptCompiler.dll`, never the stale copy in
+      `TIDE/NGC` (T13 spike).
 - [ ] NG_Scripter.NET stage A, reference data (T48; in the NG_Scripter.NET repository, its own commits, passing
       its documentation and style gates): move the datasets to JSON, one file and one JSON Schema per dataset,
       named fields instead of positional rows, wording unchanged (a wording fix is a separate, reviewed data
@@ -1966,6 +1981,18 @@ behaviour work (T23).
       command catalog, `Objects.h`, plugin scripts, keyed by file stamp, overlay aware). Gate: the compiler's
       tests, parity tests and `Run-Parity.ps1` pass unchanged. If the syntax model is solid at the end of this
       phase, pulling stage B items forward needs an owner decision.
+- [ ] NG_Scripter.NET stage A, analysis adapters in the language-service layer (T13 spike needs, T48; the
+      compiler's output, stopping behaviour and public members stay as they are, additions only): (a) a
+      stopped-analysis state: when the compiler's parse stopped at its first error, the language service
+      reports "analysis stopped here" with the location, so a stopping error is never read as "no other
+      problems"; (b) stable diagnostic codes for the compiler's diagnostics, so Problems filtering, hover and
+      tests do not depend on message text (a table-tested mapping in the language service); (c) per-buffer
+      analysis of include and language files, not only `script.txt`: the tolerant syntax model, symbols and
+      links accept those buffers against the cached environment. All three are built from the public
+      results. If a needed fact cannot be derived from them, the addition becomes a compiler-side change as
+      its own reviewed NG_Scripter.NET commit behind the parity tests and `Run-Parity.ps1`, with an owner
+      decision first. Tests: a script with an unknown command reports exactly one stopping diagnostic and
+      the stopped state; the same text edited in an include buffer is analysed per buffer.
 - [ ] ClassicScript: catalog sources for the TR4 and TRNG profiles (T33) with typed rows: an
       `NgReferenceCatalogSource` reads the language service's public `ReferenceCatalog` (typed rows plus the
       column metadata, T18), with the data folders located through `IScriptResourceLocator` (replaces the
@@ -2348,6 +2375,12 @@ exit so the long-lived branch (T23) does not drift.
       old NG_Center compiler (T13): the setting is disabled with a short explanation and saves never trigger a
       build. A locked `Script.dat` (game running) is one Problems entry, never a modal. Tests: build on save is
       off and disabled when `NgCenterBuilder` is selected; an autosave or an automation save never builds.
+- [ ] TRNG usable milestone check (T13, T45): when the owner supplies real TRNG projects (0.1), rerun the phase
+      0 T13 comparison on two of them, one large: `CompilationHost` and `Compile` timings, byte comparison
+      with `NG_Center.exe` through NG_Scripter.NET's parity method with `DeterministicSeed` set, divergences
+      noted against `docs/PARITY-DECISIONS.md`. The spike had no real projects (it used the preset, the fixture
+      corpus and a generated 8,358-line project). If none exist by the milestone, record the owner's
+      acceptance of the synthetic corpus in the decision log instead. Show the result with the milestone.
 - [ ] String-table editor rewritten as MVVM over the language library's string-table model; virtualized grid;
       undo through the document history; scoped shortcuts; no code-behind logic beyond focus handling.
 - [ ] GameFlow module: documents, build with version gate, manual.
