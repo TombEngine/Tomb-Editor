@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Layer A core: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference (plan section 2.1). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>CS1591</WarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.9" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.FileEnumeration" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
+  </ItemGroup>
+
+</Project>

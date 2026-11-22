@@ -1,10 +1,11 @@
 root = true
 
 # Shared code-style and analyzer settings for the TombLib library projects,
-# including the six TombLib.Scripting* provider libraries.
+# including the TombLib.Scripting* libraries (TombLib.Scripting, TombLib.Scripting.UI, .ClassicScript,
+# .GameFlowScript, .Lua and .TRX; the projects the redesign plan adds later join this list).
 # Formatting conventions mirror AGENTS.md. Analyzer severities are set to
 # "suggestion" so rules run consistently in the IDE without breaking builds;
-# the six scripting projects also set EnforceCodeStyleInBuild so the style
+# the scripting projects also set EnforceCodeStyleInBuild so the style
 # analyzers run in the normal build (Phase 7 of the remedy plan).
 
 [*]
@@ -18,7 +19,9 @@ indent_style = space
 indent_size = 4
 tab_width = 4
 
-# The six TombLib.Scripting* provider libraries are tab-indented (user rule 2026-08-08).
+# The TombLib.Scripting* libraries (TombLib.Scripting, TombLib.Scripting.UI, .ClassicScript, .GameFlowScript,
+# .Lua and .TRX) are tab-indented (user rule 2026-08-08). The same rule covers every TombIDE* project, and
+# the TombLib.Scripting.Engines and TombLib.Scripting.Wpf projects of the redesign plan when they are created.
 # This overrides the 4-space default for those projects; do not convert their tabs to spaces.
 [TombLib.Scripting*/**/*.cs]
 indent_style = tab
@@ -100,7 +103,7 @@ dotnet_style_readonly_field = true:suggestion
 dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
 
 # ---------------------------------------------------------------------------
-# Analyzer severities (consistency across all six scripting projects).
+# Analyzer severities (consistency across all scripting projects).
 # Set to "suggestion" so they surface in the IDE without failing the build.
 # ---------------------------------------------------------------------------
 dotnet_analyzer_diagnostic.category-Documentation.severity = suggestion

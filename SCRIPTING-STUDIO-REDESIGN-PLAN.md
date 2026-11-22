@@ -441,9 +441,10 @@ Allowed references:
   net8.0 and dependency-free, for `ProjectStateFolder`), Lsp.Provider.Abstractions, Lsp.Lua (Lua only;
   it brings Lsp.Provider and Lsp.Client), `TRNGScriptCompiler` and `TRNGScriptCompiler.LanguageService`
   (ClassicScript only; the language service has its own neutral types and no package references, T48),
-  Toolkit.Subprocess, Toolkit.TextFiles. Never `PresentationFramework`, `WindowsBase`, `ICSharpCode.AvalonEdit`,
-  `System.Windows.Forms`, `TombLib.WPF`, `TombLib` (it is net8.0-windows and pulls SharpDX, NAudio and
-  AssimpNet; so no `TRVersion` in Layer A).
+  Toolkit.Subprocess, Toolkit.TextFiles, Microsoft.Extensions.Logging.Abstractions (the `ILogger` of
+  `LanguageBindingContext` and the Nickelony components). Never `PresentationFramework`, `WindowsBase`,
+  `ICSharpCode.AvalonEdit`, `System.Windows.Forms`, `TombLib.WPF`, `TombLib` (it is net8.0-windows and pulls
+  SharpDX, NAudio and AssimpNet; so no `TRVersion` in Layer A).
 - Inside A: `TombLib.Scripting` <- each language library <- `TombLib.Scripting.Engines`. Languages never
   reference each other or the engines project.
 - B -> A, CodeKit WPF packages, TombLib.WPF (localization, brushes), DarkUI.WPF. Never `TombLib.Scripting.UI`.
@@ -1467,6 +1468,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T13, T48, 1.5, phase 0 | T13 spike: NG_Scripter.NET diagnostics 5-29 ms and compile 10-28 ms warm, parity with NG_Center confirmed; the 80-105 ms first measured was ancestor-folder listing in path resolution (fixed upstream), not the constants file; diagnostics debounce 200 ms with a warm-up run; stopping errors hide all other diagnostics, so the language service needs its own tolerant parse | agent (owner delegated) |
 | 2026-11-22 | Section 0, 0.1, 2.6, phases 0, 7, section 7 | Preview.54 adopted (`Directory.Build.props`, `ExternalResources.md`; 0 errors, all tests pass, no mechanical fixes needed). Upstream fixes landed: ghost floating window (CodeKit `168b9df34`), focus return with `EditorAvalonDockPresenterHooks.FocusTargetOf` (`5df40a22e`), `EditorLayout.Arrange(EditorLayoutState)` (`cb0b2a079`), public `QuickPickRowModel` constructor (`7ca09f425`), ElementHost interop documented (`68f6b499b`, still a host duty), and the localization records of preview.53 (`FindBarLabels`, `ChangeReviewLabels`, `HelpModeName`, `FileOperationMessages`, `DocumentFileOperationMessages`; U1-U4 done). NG_Scripter.NET pin moved from `96dac79` to `412c795` | agent (owner delegated) |
 | 2026-11-22 | Phase 0 | Phase 0 closed: the exit criteria are met (Debug and Release x64 build with 0 errors; tests 1013 / 424 / 7 / 13 pass; the old studio opens a TRNG and a TEN project at HEAD and closes cleanly after a T23 fix for a close-time exception; `AvalonDockVersion` added; stale plan text updated after the checkpoint review). The owner manual docking pass stays open and gates phases 4 and 5, not phase 1 | agent (owner delegated) |
+| 2026-11-22 | 2.1, phase 1 | Layer A may reference `Microsoft.Extensions.Logging.Abstractions` (the logger of `LanguageBindingContext` is the `ILogger` the Nickelony components take; Lsp.Lua brings it anyway) | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1880,9 +1882,13 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
 
 ### Phase 1 - TombLib.Scripting core and clean layering (no behaviour change)
 
-- [ ] Create `TombLib/TombLib.Scripting` (`<TargetFramework>net8.0</TargetFramework>`, no WPF, `Nullable`
+- [x] Create `TombLib/TombLib.Scripting` (`<TargetFramework>net8.0</TargetFramework>`, no WPF, `Nullable`
       enabled, `EnforceCodeStyleInBuild` true, `GenerateDocumentationFile` true, tabs). Add to the solution;
       update the `TombLib/.editorconfig` comment listing the tab-indented `TombLib.Scripting*` projects.
+      Done 2026-11-22: net8.0, in the solution under the TombLib folder, `TombLib/.editorconfig` comments list the
+      tab-indented projects. References: `Nickelony.CodeKit.LanguageFeatures` (brings `CodeKit.Text`),
+      `Toolkit.FileEnumeration`, `Toolkit.LocalPaths` and `Microsoft.Extensions.Logging.Abstractions` (for the logger
+      of `LanguageBindingContext`; added to the Layer A list in 2.1).
 - [ ] Move the UI-free helpers from `TombLib.Scripting.UI` into it: `Extensions/StringExtensions`,
       `IO/ScriptDirectoryCopier`, the logic of `Editing/StockLevelNameWriter` (as a snapshot -> edit function),
       and any other type in `Extensions/` or `IO/` that references no WPF or AvalonEdit type (list them in
