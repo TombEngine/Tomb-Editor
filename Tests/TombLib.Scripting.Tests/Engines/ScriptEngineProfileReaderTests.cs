@@ -1,4 +1,6 @@
 using TombLib.Scripting.Building;
+using TombLib.Scripting.Engines.Building;
+using TombLib.Scripting.Engines.Languages;
 using TombLib.Scripting.Engines.Profiles;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
@@ -259,6 +261,29 @@ public class ScriptEngineProfileReaderTests
 
 		Assert.IsFalse(missing.Succeeded);
 		Assert.AreEqual("(file)", missing.Issues.Single().Path);
+	}
+
+	[TestMethod]
+	public void ReaderWithoutCatalogSources_KnowsTheBuiltInOnesAndReadsTheBundledProfiles()
+	{
+		var reader = new ScriptEngineProfileReader(BuiltInScriptLanguages.Create(), ScriptBuilderRegistry.BuiltInIds);
+
+		foreach (ScriptEngineProfileId id in BuiltInScriptEngineProfiles.Ids)
+		{
+			ScriptEngineProfileReadResult result = BuiltInScriptEngineProfiles.Read(id, reader);
+
+			Assert.IsTrue(result.Succeeded, $"{id}: {string.Join("; ", result.Issues)}");
+		}
+
+		Assert.IsTrue(reader.Read(ValidProfile).Succeeded);
+	}
+
+	[TestMethod]
+	public void ReaderWithAnEmptyListOfCatalogSources_RejectsACatalogSource()
+	{
+		var reader = new ScriptEngineProfileReader(BuiltInScriptLanguages.Create(), ScriptBuilderRegistry.BuiltInIds, []);
+
+		Assert.AreEqual("catalogs[0].source", reader.Read(ValidProfile).Issues.Single(issue => issue.Path.StartsWith("catalogs", StringComparison.Ordinal)).Path);
 	}
 
 	[TestMethod]

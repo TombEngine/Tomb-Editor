@@ -47,12 +47,15 @@ public sealed class ScriptEngineProfileReader
 	/// </summary>
 	/// <param name="languages">The languages a profile may bind; they also validate the options of a binding.</param>
 	/// <param name="builders">The builders a profile may name.</param>
-	/// <param name="catalogSources">The catalog sources a profile may name, or <see langword="null"/> for none.</param>
+	/// <param name="catalogSources">
+	/// The catalog sources a profile may name, or <see langword="null"/> for the built-in ones (<see cref="ScriptCatalogSourceRegistry.BuiltInIds"/>), so
+	/// the bundled profiles read; pass an empty list for none.
+	/// </param>
 	public ScriptEngineProfileReader(IEnumerable<IScriptLanguage> languages, IEnumerable<ScriptBuilderId> builders, IEnumerable<CatalogSourceId>? catalogSources = null)
 	{
 		_languages = languages.ToDictionary(language => language.Id);
 		_builders = [.. builders];
-		_catalogSources = [.. catalogSources ?? []];
+		_catalogSources = [.. catalogSources ?? ScriptCatalogSourceRegistry.BuiltInIds];
 	}
 
 	/// <summary>
