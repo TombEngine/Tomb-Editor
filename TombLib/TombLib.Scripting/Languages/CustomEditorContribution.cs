@@ -3,6 +3,7 @@ using Nickelony.Toolkit.FileEnumeration;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace TombLib.Scripting.Languages;
 
@@ -27,6 +28,10 @@ public sealed record CustomEditorContribution(
 	Func<ITextSnapshot, bool>? ContentCheck,
 	bool IsDefault)
 {
+	// The glob filters are built once per contribution (the editor list is asked for every opened file). They live beside
+	// the record, not in it, so the record stays a plain value for equality and with expressions.
+	private static readonly ConditionalWeakTable<CustomEditorContribution, FileFilters> s_filters = new();
+
 	/// <summary>
 	/// Gets a value indicating whether <see cref="Matches"/> needs the text of the file.
 	/// </summary>
@@ -43,11 +48,22 @@ public sealed record CustomEditorContribution(
 	/// </returns>
 	public bool Matches(string fileName, ITextSnapshot? content = null, LocalPathComparisonPolicy? comparison = null)
 	{
-		var filter = new PathGlobFilter(FilePatterns, comparison ?? LocalPathComparisonPolicy.ForCurrentPlatform);
+		LocalPathComparisonPolicy policy = comparison ?? LocalPathComparisonPolicy.ForCurrentPlatform;
 
-		if (!filter.Matches(fileName))
+		if (!s_filters.GetValue(this, static contribution => new FileFilters(contribution.FilePatterns)).Get(policy).Matches(fileName))
 			return false;
 
 		return ContentCheck is null || (content is not null && ContentCheck(content));
+	}
+
+	private sealed class FileFilters(IReadOnlyList<string> patterns)
+	{
+		private PathGlobFilter? _caseSensitive;
+		private PathGlobFilter? _caseInsensitive;
+
+		public PathGlobFilter Get(LocalPathComparisonPolicy policy)
+			=> policy.IgnoreCase
+				? _caseInsensitive ??= new(patterns, policy)
+				: _caseSensitive ??= new(patterns, policy);
 	}
 }

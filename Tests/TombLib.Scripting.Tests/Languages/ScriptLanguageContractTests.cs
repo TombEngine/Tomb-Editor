@@ -146,6 +146,32 @@ public class ScriptLanguageContractTests
 		Assert.IsFalse(editor.Matches("gameflow.txt"));
 	}
 
+	[TestMethod]
+	public void CustomEditorContribution_RepeatedMatchesWithBothPolicies_KeepTheirOwnAnswers()
+	{
+		var editor = new CustomEditorContribution("json", "Editor.Json", ["*.json"], null, IsDefault: false);
+
+		for (int i = 0; i < 3; i++)
+		{
+			Assert.IsTrue(editor.Matches("a.json", comparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseSensitive));
+			Assert.IsFalse(editor.Matches("A.JSON", comparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseSensitive));
+			Assert.IsTrue(editor.Matches("A.JSON", comparison: Nickelony.Toolkit.LocalPaths.LocalPathComparisonPolicy.CaseInsensitive));
+		}
+	}
+
+	[TestMethod]
+	public void CustomEditorContribution_WithCopy_MatchesItsOwnPatterns()
+	{
+		var json = new CustomEditorContribution("json", "Editor.Json", ["*.json"], null, IsDefault: false);
+		_ = json.Matches("a.json");
+
+		CustomEditorContribution text = json with { FilePatterns = ["*.txt"] };
+
+		Assert.IsFalse(text.Matches("a.json"));
+		Assert.IsTrue(text.Matches("a.txt"));
+		Assert.IsTrue(json.Matches("a.json"));
+	}
+
 	private static LanguageBindingContext CreateContext(LanguageBinding binding, object? options)
 	{
 		var profile = new ScriptEngineProfile(new("test"), [binding], [], [], [], null);
