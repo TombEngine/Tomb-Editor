@@ -442,9 +442,18 @@ Allowed references:
   it brings Lsp.Provider and Lsp.Client), `TRNGScriptCompiler` and `TRNGScriptCompiler.LanguageService`
   (ClassicScript only; the language service has its own neutral types and no package references, T48),
   Toolkit.Subprocess, Toolkit.TextFiles, Microsoft.Extensions.Logging.Abstractions (the `ILogger` of
-  `LanguageBindingContext` and the Nickelony components). Never `PresentationFramework`, `WindowsBase`,
+  `LanguageBindingContext` and the Nickelony components), any other UI-free (net8.0) `Nickelony.*` package that
+  benefits the code (owner, 2026-11-22: every Nickelony library may be used where it helps; add it to this list
+  and the architecture tests when it is first referenced), and NCalc for ClassicScript only until T48 stage B
+  (below). Never `PresentationFramework`, `WindowsBase`,
   `ICSharpCode.AvalonEdit`, `System.Windows.Forms`, `TombLib.WPF`, `TombLib` (it is net8.0-windows and pulls
   SharpDX, NAudio and AssimpNet; so no `TRVersion` in Layer A).
+- Dependency outcomes from phase 1 (owner, 2026-11-22): NLog leaves the language libraries; they log through
+  `ILogger` (T42 bridge in the studio). NCalc stays in ClassicScript only for `#DEFINE` arithmetic in
+  `ClassicScriptIndexService` (next free index) and is removed in T48 stage B, when that feature uses
+  NG_Scripter.NET's own VB6-faithful evaluation (NCalc may differ on integer division, precedence or hex).
+  `Nickelony.Toolkit.ColorSpaces` leaves the language libraries with the regex highlighting classes (D2,
+  phase 2 split); it is allowed in Layer B and wherever it still helps.
 - Inside A: `TombLib.Scripting` <- each language library <- `TombLib.Scripting.Engines`. Languages never
   reference each other or the engines project.
 - B -> A, CodeKit WPF packages, TombLib.WPF (localization, brushes), DarkUI.WPF. Never `TombLib.Scripting.UI`.
@@ -1475,6 +1484,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | phase 1 | Type renames use the language prefixes `ClassicScript`, `GameFlow`, `Trx` (the plan's `TrxDiagnosticsProvider` spelling; the older `TRX*` types such as `TRXEditor` keep their names until phase 2 touches them); `ObjectType` collided in ClassicScript and GameFlow too and was renamed with the listed types; `ScriptReplacer` became `ClassicScriptReplacer`, `GameFlowScriptReplacer`, `TrxScriptReplacer` | agent (owner delegated) |
 | 2026-11-22 | 2.1, T23, phase 1 | Architecture tests live in `Tests/TombLib.Scripting.Tests/Architecture` (non-STA); the old `Scripting*` tests that froze the legacy layering (languages reference `TombLib.Scripting.UI`, editor projects reference `CodeKit.Editor`) are removed and the rules that still hold are kept. Finding for phase 2: the language libraries also reference NLog, NCalc and `Nickelony.Toolkit.ColorSpaces`, which section 2.1 does not list; phase 2 either removes them (NLog goes behind the `ILogger` bridge, T42) or adds them to the list | agent (owner delegated) |
 | 2026-11-22 | Phase 1, 7.1 | Phase 1 closed: the exit criteria are met (Debug and Release x64 build with 0 errors; tests 565 + 545 (+29 phase-tagged ignores) / 424 / 7 / 13 pass; the old studio opens a TRNG and a TEN project in Debug and Release and closes cleanly). Found: the shared Debug output can keep old `NLog.dll` and `System.IO.Pipelines.dll` after incremental builds (section 7.1) | agent (owner delegated) |
+| 2026-11-22 | 2.1, phase 2 | Owner: any `Nickelony.*` library may be used where it benefits the code (UI-free ones in Layer A, listed and tested when first referenced). Phase 1 dependency findings settled: NLog leaves the language libraries (ILogger), NCalc stays in ClassicScript until T48 stage B, ColorSpaces leaves with the regex highlighting (D2) | owner |
 
 ## 4. UI proposal
 
