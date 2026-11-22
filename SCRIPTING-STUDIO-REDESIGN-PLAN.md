@@ -1466,6 +1466,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | Phase 5 | Owner: TombIDE becomes per-monitor DPI aware (PerMonitorV2) like Tomb Editor; its WinForms windows are fixed at 100-200 % and across monitors | owner |
 | 2026-11-22 | T13, T48, 1.5, phase 0 | T13 spike: NG_Scripter.NET diagnostics 5-29 ms and compile 10-28 ms warm, parity with NG_Center confirmed; the 80-105 ms first measured was ancestor-folder listing in path resolution (fixed upstream), not the constants file; diagnostics debounce 200 ms with a warm-up run; stopping errors hide all other diagnostics, so the language service needs its own tolerant parse | agent (owner delegated) |
 | 2026-11-22 | Section 0, 0.1, 2.6, phases 0, 7, section 7 | Preview.54 adopted (`Directory.Build.props`, `ExternalResources.md`; 0 errors, all tests pass, no mechanical fixes needed). Upstream fixes landed: ghost floating window (CodeKit `168b9df34`), focus return with `EditorAvalonDockPresenterHooks.FocusTargetOf` (`5df40a22e`), `EditorLayout.Arrange(EditorLayoutState)` (`cb0b2a079`), public `QuickPickRowModel` constructor (`7ca09f425`), ElementHost interop documented (`68f6b499b`, still a host duty), and the localization records of preview.53 (`FindBarLabels`, `ChangeReviewLabels`, `HelpModeName`, `FileOperationMessages`, `DocumentFileOperationMessages`; U1-U4 done). NG_Scripter.NET pin moved from `96dac79` to `412c795` | agent (owner delegated) |
+| 2026-11-22 | Phase 0 | Phase 0 closed: the exit criteria are met (Debug and Release x64 build with 0 errors; tests 1013 / 424 / 7 / 13 pass; the old studio opens a TRNG and a TEN project at HEAD and closes cleanly after a T23 fix for a close-time exception; `AvalonDockVersion` added; stale plan text updated after the checkpoint review). The owner manual docking pass stays open and gates phases 4 and 5, not phase 1 | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1868,11 +1869,14 @@ design steps, Haiku for mechanical moves and renames.
 - [x] Upstream prerequisites (T47g, T44): for each entry of that list, check its state in `../LanguageServer`
       (backlog ids, previews), and decide with the owner: fix it upstream before the phase that needs it, or
       trim the release-1 item named there. Record each answer in the decision log.
-- [ ] Update the decision log.
+- [x] Update the decision log. Done 2026-11-22: every phase 0 decision has a row (D1, D2, D3, D4, D6, D8, D9,
+      D14, T3, T9, T13, T23, T47a, T47g, T48, T39) and the closing row names the phase 0 close.
 
-Exit: long-lived branch confirmed (T23), D1 decided and executed (or b recorded), D2 decided, D3/D4/D6/D8
-confirmed or explicitly deferred, baseline test counts recorded, NG_Scripter.NET builds as a project
-reference inside `Tomb Editor.sln`.
+Exit: long-lived branch confirmed (T23), D1 decided and executed, D2 decided, D3/D4/D6/D8 confirmed, baseline
+test counts recorded, NG_Scripter.NET builds as a project reference (through the reference; it is not a
+solution project, which its item allows), and the old studio opens a project at HEAD (smoke test above).
+Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays open: it gates phases 4 and
+5, which use the presenter, not phase 1.
 
 ### Phase 1 - TombLib.Scripting core and clean layering (no behaviour change)
 
