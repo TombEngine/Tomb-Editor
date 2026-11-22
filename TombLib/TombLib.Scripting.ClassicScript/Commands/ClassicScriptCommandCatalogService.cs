@@ -7,7 +7,7 @@ namespace TombLib.Scripting.ClassicScript.Commands;
 /// Serves the section names and the command names of ClassicScript from the reference data of NG_Scripter.NET.
 /// </summary>
 /// <remarks>
-/// A command is old when the reference lists it as a classic command (or as a topic of the classic help) and new otherwise, as a
+/// A command is old when the reference lists it as a classic command and new otherwise, as a
 /// directive or an NG command; a command that the reference does not know counts as new, as it always did.
 /// </remarks>
 public sealed class ClassicScriptCommandCatalogService

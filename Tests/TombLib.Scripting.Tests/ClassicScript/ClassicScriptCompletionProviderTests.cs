@@ -27,6 +27,18 @@ public class ClassicScriptCompletionProviderTests
 	}
 
 	[TestMethod]
+	public void EmptyLineTrigger_DoesNotOfferTheUnknownTopicAsACommand()
+	{
+		ICompletionProvider provider = CreateProvider();
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(
+			new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\n", 11, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
+
+		Assert.IsTrue(items.Any(item => item.Label == "LoadSave"));
+		Assert.IsFalse(items.Any(item => item.Label.StartsWith("Unknown", StringComparison.OrdinalIgnoreCase)));
+	}
+
+	[TestMethod]
 	public void ContextualTrigger_CaretInSecondArgument_ResolvesArgumentFromCaret()
 	{
 		ICompletionProvider provider = CreateProvider();

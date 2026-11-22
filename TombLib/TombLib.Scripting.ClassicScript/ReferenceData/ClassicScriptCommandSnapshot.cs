@@ -29,12 +29,10 @@ internal sealed class ClassicScriptCommandSnapshot
 	{
 		Sections = [.. reference.Sections.Select(section => section.Name)];
 
-		// A classic command and a topic of the old help are an old command; a directive and an NG command are a new one, directives first.
-		OldCommands =
-		[
-			.. reference.Commands.Where(command => command.Kind == ReferenceCommandKind.Classic).Select(command => command.Name),
-			.. reference.Topics.Where(topic => topic.Kind == ReferenceCommandKind.Classic).Select(topic => topic.Name)
-		];
+		// A classic command is an old command; a directive and an NG command are a new one, directives first. The topics of the classic help
+		// (Unknown, which describes commands of unclear use) are no command, so they are left out of both lists and stay in the Reference
+		// Browser (Phase 2 adapters review #12).
+		OldCommands = [.. reference.Commands.Where(command => command.Kind == ReferenceCommandKind.Classic).Select(command => command.Name)];
 
 		ReferenceCommand[] newCommands =
 		[
@@ -59,7 +57,7 @@ internal sealed class ClassicScriptCommandSnapshot
 	public IReadOnlyList<string> Sections { get; }
 
 	/// <summary>
-	/// Gets the names of the classic commands, then the topics of the classic help.
+	/// Gets the names of the classic commands.
 	/// </summary>
 	public IReadOnlyList<string> OldCommands { get; }
 

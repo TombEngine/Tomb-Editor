@@ -10,11 +10,10 @@ public class ClassicScriptCommandCatalogServiceTests
 	private readonly ClassicScriptCommandCatalogService _service = new();
 
 	[TestMethod]
-	public void IsOldCommand_ClassifiesClassicCommandsAndTopicsAsOld()
+	public void IsOldCommand_ClassifiesClassicCommandsAsOld()
 	{
 		Assert.IsTrue(_service.IsOldCommand("Legend"));
 		Assert.IsTrue(_service.IsOldCommand("AnimatingMIP"));
-		Assert.IsTrue(_service.IsOldCommand("unknown")); // "Unknown" is a topic of the classic help.
 		Assert.IsTrue(_service.IsOldCommand("Cut"));     // Commands without help text are classic commands too.
 		Assert.IsTrue(_service.IsOldCommand("File"));
 		Assert.IsTrue(_service.IsOldCommand("Layer2"));
@@ -44,7 +43,6 @@ public class ClassicScriptCommandCatalogServiceTests
 		Assert.IsTrue(_service.IsNewCommand("#INCLUDE"));
 		Assert.IsTrue(_service.IsNewCommand("definitely_not_a_real_command")); // Absent from both lists, as it always counted.
 		Assert.IsFalse(_service.IsNewCommand("Legend"));
-		Assert.IsFalse(_service.IsNewCommand("Unknown"));
 	}
 
 	[TestMethod]
@@ -55,10 +53,12 @@ public class ClassicScriptCommandCatalogServiceTests
 	}
 
 	[TestMethod]
-	public void OldCommands_ListTheClassicCommandsThenTheTopics()
+	public void OldCommands_ListTheClassicCommandsAlone_NotTheTopicsOfTheHelp()
 	{
 		Assert.AreEqual("AnimatingMIP", _service.OldCommands[0]);
-		Assert.AreEqual("Unknown", _service.OldCommands[^1]);
+		Assert.IsFalse(_service.OldCommands.Contains("Unknown", StringComparer.OrdinalIgnoreCase));
+		Assert.IsFalse(_service.IsOldCommand("Unknown"));
+		Assert.IsFalse(_service.NewCommands.Contains("Unknown", StringComparer.OrdinalIgnoreCase));
 	}
 
 	[TestMethod]
