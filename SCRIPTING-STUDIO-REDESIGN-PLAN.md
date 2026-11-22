@@ -1370,6 +1370,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T47a, phase 0 | New ClassicScript (TR4, TRNG) and GameFlow (TR2, TR3) files are Windows-1252, no BOM, CRLF; existing files keep their detected format (strict UTF-8 first, then Windows-1252; BOM kept); saving a character outside Windows-1252 asks first (Cancel by default; UTF-8 with BOM only keeps the text, the build rejects it); the NG_Center and TR4 copy steps decode the detected encoding and write Windows-1252 strictly; the TR4 and TRNG preset BOM is removed; Windows-1252 is a hard game requirement. Basis: NG_Scripter.NET reads unmarked text as Windows-1252 and warns on UTF-8 without a BOM and on any BOM; the WinForms studio corrupts Windows-1252 accents on open (AvalonEdit decodes as UTF-8) and copies files to NG_Center and GameFlow as UTF-8 or raw bytes; details in the phase 0 encodings item | owner (agent recommendation confirmed with changes) |
 | 2026-11-22 | T47(g), phases 0, 5 and 7 | Owner: upstream prerequisites settled. Fixed upstream now: `ProjectDiagnosticsSource` implements `IWorkspaceDiagnosticsSource`, `WorkspaceStateStore` options for a hidden folder and an ignore file. Trimmed from release 1: rename and replace previews (EDITOR-209), fold state (EDITOR-225). Own grouped results pane instead of EDITOR-220. Accepted: `BookmarkWorkspaceStore` synchronous I/O. Not needed: prefix overrides, state delete and list. The owner owns the libraries and NG_Scripter.NET; gaps are fixed there directly | owner |
 | 2026-11-22 | D1, phase 0 | Decided (a): AvalonDock 5.0.2 across DarkUI.WPF, Tomb Editor and the old studio; no theme port and no layout migration needed; pixel-identical in all four themes; manual docking checks listed for the owner | agent (owner delegated) |
+| 2026-11-22 | T3, phase 0 | Localization of Nickelony controls: a studio-side `ControlStrings` adapter fills the libraries' options, labels records and hooks from `ILocalizationService`; hard-coded texts fixed upstream with labels records (FindBar, QuickPick help mode name, ChangeReviewPanel, FileOperations messages) | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1611,9 +1612,29 @@ design steps, Haiku for mechanical moves and renames.
 - [ ] Spike: theme bridge proof for QuickPick and TreeList on DarkUI Dark and Light. Evidence: the list of
       Nickelony resource keys mapped to DarkUI `Brush_*` keys, and side-by-side screenshots (scratch only, not
       committed) of each control next to a DarkUI control on both themes.
-- [ ] Spike: localization of Nickelony controls. List the user-visible texts in FindBar, QuickPick,
+- [x] Spike: localization of Nickelony controls. List the user-visible texts in FindBar, QuickPick,
       MessageBox and the key-binding controls, and decide how `TombLib.WPF` strings reach them without
       `Toolkit.Localization` (T3). Record the decision.
+      Result (2026-11-22): no library control references `Toolkit.Localization`; texts come from records with
+      English defaults (`QuickPickControllerOptions`, `CommandQuickPickOptions`, `FileQuickPickOptions`,
+      `OpenEditorsQuickPickOptions`, `GoToLineQuickPickOptions`, `DocumentSymbolQuickPickOptions`,
+      `WorkspaceSymbolQuickPickOptions`, `MessageBoxLabels` through `MessageBoxWindow.DefaultOptions`,
+      `MessageBoxPromptOptions`, `TreeListControllerOptions`, `DragOptions`, `HoverPresentationOptions`,
+      `KeyDisplayProfile`), from host hooks (`CommandQuickPickHooks.GetTitle` / `GetCategory`,
+      `EditorAvalonDockPresenterHooks.ContextMenuOf` / `TitleOf`, document failure `Code`s for host-built
+      prompts), or are hard-coded. KeyBindings.Wpf has no controls (the shortcut editor is host-built).
+      Decision: one studio-side adapter (`ControlStrings`, a singleton over `ILocalizationService` with
+      absolute keys under `~TombIDE.Controls.`, reusing `Common.*` for OK / Cancel / Yes / No) fills those
+      records and hooks; it listens to `Localizer.Instance.PropertyChanged` ("Item[]") and raises `Changed`
+      so palette providers and explorer options are rebuilt (open message boxes keep their text). About 79
+      strings need no upstream change. Hard-coded texts are fixed upstream (owner owns the libraries) with
+      labels records in the libraries' own style: U1 `FindBarLabels` + `FindBar.Labels` (part names,
+      counter texts, timeout and too-large messages, template words; key hints appended in code), U2
+      `QuickPickControllerOptions.HelpModeName`, U3 `ChangeReviewLabels` + `ChangeReviewPanel.Labels`, U4
+      `FileOperationMessages` (about 45 templates for `FileNamePolicy`, `FileOperationPlanner`, runner, undo
+      entries, file systems and `FileTreePolicy`); about 165 strings in total after them. Test: every key the
+      adapter reads resolves to something other than its last segment (the `Localizer` miss fallback). Margin
+      and popup automation names stay English unless the studio overrides them.
 - [ ] Spike D2: open a 5k-line `script.txt` with a TextMate grammar and with regex rules; measure first paint
       and typing latency; decide D2.
 - [x] Delete leftover `Tests/TombLib.LanguageServer.Core.Tests` and `Tests/TombLib.LanguageServer.Lua.Tests`
