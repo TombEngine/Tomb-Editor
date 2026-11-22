@@ -7,6 +7,7 @@ using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.FindReplace;
 using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.CodeKit.LanguageFeatures.DocumentColors;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Formatting;
@@ -15,6 +16,7 @@ using Nickelony.CodeKit.LanguageFeatures.Rename;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Breadcrumbs;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
 using Nickelony.CodeKit.Markdown;
+using Nickelony.CodeKit.Themes;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.LocalPaths;
 using System;
@@ -27,6 +29,7 @@ using TombLib.Scripting.Languages;
 using TombLib.Scripting.Resources;
 using TombLib.Scripting.Wpf.Editing;
 using TombLib.Scripting.Wpf.Features;
+using TombLib.Scripting.Wpf.Highlighting;
 
 namespace TombLib.Scripting.Wpf.Editor;
 
@@ -56,8 +59,10 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 
 	private readonly BookmarkFeature _bookmarks;
 	private readonly ChangeMarkerFeature _changeMarkers;
+	private readonly SyntaxHighlightingFeature _highlighting;
 
 	private NavigationHistoryObserver? _navigation;
+	private ColorTheme? _theme;
 	private ScriptEditorSession? _session;
 	private ScriptEditorSettings _settings;
 	private ISemanticTokenStyleResolver? _semanticTokenStyles;
@@ -92,6 +97,10 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		_logger = _services.Logger ?? NullLogger.Instance;
 
 		Editor = new TextEditor();
+
+		// The editor, its text area and its text view take their colours from the keys of the theme.
+		EditorSurface.ApplyStyle(Editor);
+
 		DocumentView = new EditorDocumentView(viewId, Editor, publishDelay);
 		FindBar = new FindBar(Editor)
 		{
@@ -109,6 +118,10 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		{
 			IsPasteReindentEnabled = _settings.PasteReindent
 		};
+
+		// The grammar colours the bottom layer of the text view; a theme gives it its colours (Theme), the semantic tokens paint over it.
+		_highlighting = new SyntaxHighlightingFeature(Editor, _logger);
+		_highlighting.SetGrammar(language.Assets.Grammar.Resolve(resources));
 
 		// The margins belong to the editor for its whole life, so the folding margin that a session installs lands after them.
 		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _logger);
@@ -176,6 +189,22 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	public ScriptEditorSettings Settings => _settings;
 
 	/// <summary>
+	/// Gets or sets the colour theme whose TextMate rules colour the text of the grammar of the language; <see langword="null"/>
+	/// leaves the text in the colour of the editor. A new theme recolours the text at once, without tokenizing it again. The theme
+	/// colours of the editor itself (background, selection, margins) are the application's: it writes them to the resources with
+	/// <c>EditorThemeColorApplier</c>.
+	/// </summary>
+	public ColorTheme? Theme
+	{
+		get => _theme;
+		set
+		{
+			_theme = value;
+			_highlighting.TokenTheme = value?.TokenTheme ?? new();
+		}
+	}
+
+	/// <summary>
 	/// Gets or sets the resolver that maps a semantic token type to a style, which the theme provides. Without it the semantic
 	/// tokens of the language are not painted; setting it builds the coloring again.
 	/// </summary>
@@ -228,6 +257,8 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 
 
 	internal ScriptEditorSession? Session => _session;
+
+	internal SyntaxHighlightingFeature Highlighting => _highlighting;
 
 	internal BookmarkFeature Bookmarks => _bookmarks;
 
@@ -508,6 +539,7 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		_session = null;
 
 		_navigation?.Dispose();
+		_highlighting.Dispose();
 		_changeMarkers.Dispose();
 		_bookmarks.Dispose();
 		Behaviors.Dispose();
@@ -523,6 +555,8 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 
 		ScriptLanguage = language;
 		Behaviors.Apply(configuration.Configuration);
+
+		_highlighting.SetGrammar(language.Assets.Grammar.Resolve(resources));
 	}
 
 	private void HandleColorActivated(object? sender, DocumentColor color)

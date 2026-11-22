@@ -91,9 +91,10 @@ public class ScriptEditorViewTests
 		using ScriptEditorView view = new("missing #1", missing, fixture.Resources, new ScriptEditorServices { Logger = logger });
 
 		Assert.AreEqual(default, view.Behaviors.Configuration.Comments);
-		Assert.AreEqual(1, logger.Warnings.Count);
+		Assert.AreEqual(2, logger.Warnings.Count, "the configuration and the grammar are both missing");
 		StringAssert.Contains(logger.Warnings[0], "does not exist");
 		StringAssert.Contains(logger.Warnings[0], "missing");
+		StringAssert.Contains(logger.Warnings[1], "TextMate grammar");
 	});
 
 	[TestMethod]

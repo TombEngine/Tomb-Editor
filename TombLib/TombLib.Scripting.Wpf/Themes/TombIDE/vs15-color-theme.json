@@ -129,7 +129,8 @@
 		{
 			"name": "GameFlowScript Comments",
 			"scope": [
-				"comment.line.gameflow"
+				"comment.line.gameflow",
+				"comment.block.gameflow"
 			],
 			"settings": {
 				"foreground": "#008000"

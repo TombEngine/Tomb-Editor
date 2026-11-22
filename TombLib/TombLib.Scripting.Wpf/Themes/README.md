@@ -46,7 +46,7 @@ converted `TombIDE/` themes set exactly the old colours on the suffixed scopes, 
 | TRX Properties | `support.type.property-name` |
 | TRX Values | `constant.numeric` |
 | TRX Strings | `string.quoted` |
-| Comments | `comment.line.semicolon` (ClassicScript), `comment.line` (GameFlowScript), `comment` (TRX) |
+| Comments | `comment.line.semicolon` (ClassicScript), `comment.line` and `comment.block` (GameFlowScript), `comment` (TRX) |
 
 Lua uses its TextMate grammar's own scopes and the Lua language server's semantic tokens.
 

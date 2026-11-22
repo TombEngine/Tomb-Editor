@@ -43,13 +43,17 @@ internal sealed class ScriptEditorFixture : IDisposable
 	/// </summary>
 	/// <param name="name">The folder name of the language below <c>Configs</c>.</param>
 	/// <param name="configuration">The JSON of the language configuration file.</param>
+	/// <param name="withGrammar">Whether the folder gets a grammar file, an empty one that tags nothing.</param>
 	/// <returns>The language.</returns>
-	public FakeLanguage CreateLanguage(string name, string configuration)
+	public FakeLanguage CreateLanguage(string name, string configuration, bool withGrammar = true)
 	{
 		string folder = Path.Combine(_programDirectory, "Configs", name);
 
 		Directory.CreateDirectory(folder);
 		File.WriteAllText(Path.Combine(folder, "language-configuration.json"), configuration);
+
+		if (withGrammar)
+			File.WriteAllText(Path.Combine(folder, $"{name}.tmLanguage.json"), $$"""{ "scopeName": "source.{{name}}", "patterns": [] }""");
 
 		return new FakeLanguage(name);
 	}

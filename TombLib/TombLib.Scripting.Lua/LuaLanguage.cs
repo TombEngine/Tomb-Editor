@@ -44,12 +44,11 @@ public sealed class LuaLanguage : IScriptLanguage
 	/// <inheritdoc/>
 	public string DisplayName => "Lua";
 
-	// The language configuration ships with this project (Configs/Languages/Lua). The grammar is the one the editor of the current studio
-	// already loads (TODO(phase 3, "Highlighting per D2"): it moves next to the language with the editor host).
+	// The language configuration and the TextMate grammar ship with this project (Configs/Languages/Lua).
 	/// <inheritdoc/>
 	public ScriptLanguageAssets Assets { get; } = new(
 		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/Lua/language-configuration.json"),
-		new ScriptResourceFile(ScriptResourceArea.Configs, "TextEditors/Grammars/Lua/lua.tmLanguage.json"),
+		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/Lua/lua.tmLanguage.json"),
 		"source.lua");
 
 	/// <inheritdoc/>

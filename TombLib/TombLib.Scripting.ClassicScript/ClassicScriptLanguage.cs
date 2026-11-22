@@ -94,9 +94,8 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 	/// <inheritdoc/>
 	public string DisplayName => "ClassicScript";
 
-	// The language configuration is the file of TRNGScriptCompiler.LanguageService, which this project copies to this place at build time.
-	// TODO(phase 3, "Highlighting per D2"): the TextMate grammar is ClassicScriptGrammar.ReadTextMateGrammar() of the language service;
-	// the editor host copies it to the place named here.
+	// The language configuration and the generic TextMate grammar are the files of TRNGScriptCompiler.LanguageService, which this project
+	// copies to these places at build time (the exact colour of a command or a mnemonic comes from the semantic tokens on top, D2).
 	/// <inheritdoc/>
 	public ScriptLanguageAssets Assets { get; } = new(
 		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/ClassicScript/language-configuration.json"),

@@ -31,12 +31,17 @@
     </Content>
   </ItemGroup>
 
-  <!-- The language configuration (comments, brackets, auto-closing pairs) is the file of the language service, the source of truth of
-       the ClassicScript language (T48): it is copied to where ClassicScriptLanguage.Assets names it, never duplicated here. -->
+  <!-- The language configuration (comments, brackets, auto-closing pairs) and the generic TextMate grammar (the exact colour of a command
+       or a mnemonic comes from the semantic tokens on top, D2) are the files of the language service, the source of truth of the
+       ClassicScript language (T48): they are copied to where ClassicScriptLanguage.Assets names them, never duplicated here. -->
   <ItemGroup>
     <Content Include="..\..\..\NG_Scripter.NET\TRNGScriptCompiler.LanguageService\Grammar\language-configuration.json" Link="Configs\Languages\ClassicScript\language-configuration.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Configs\Languages\ClassicScript\language-configuration.json</TargetPath>
+    </Content>
+    <Content Include="..\..\..\NG_Scripter.NET\TRNGScriptCompiler.LanguageService\Grammar\classicscript.tmLanguage.json" Link="Configs\Languages\ClassicScript\classicscript.tmLanguage.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Configs\Languages\ClassicScript\classicscript.tmLanguage.json</TargetPath>
     </Content>
   </ItemGroup>
 

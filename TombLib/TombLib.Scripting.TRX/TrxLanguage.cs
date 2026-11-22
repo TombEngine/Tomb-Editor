@@ -30,8 +30,7 @@ public sealed class TrxLanguage : IScriptLanguage
 	/// <inheritdoc/>
 	public string DisplayName => "TRX";
 
-	// The language configuration ships with this project (Configs/Languages/TRX).
-	// TODO(phase 3, "Highlighting per D2"): the TRX JSON5 grammar is delivered with the editor host; this is the place the application copies it to.
+	// The language configuration and the TextMate grammar (JSON5) ship with this project (Configs/Languages/TRX).
 	/// <inheritdoc/>
 	public ScriptLanguageAssets Assets { get; } = new(
 		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/TRX/language-configuration.json"),

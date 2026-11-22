@@ -61,7 +61,7 @@ public static class LuaTextMateSyntaxHighlighting
 
 	private static IGrammar? LoadGrammarState()
 	{
-		string grammarFilePath = Path.Combine(AppContext.BaseDirectory, "Configs", "TextEditors", "Grammars", "Lua", "lua.tmLanguage.json");
+		string grammarFilePath = Path.Combine(AppContext.BaseDirectory, "Configs", "Languages", "Lua", "lua.tmLanguage.json");
 
 		if (!File.Exists(grammarFilePath))
 			return null;
