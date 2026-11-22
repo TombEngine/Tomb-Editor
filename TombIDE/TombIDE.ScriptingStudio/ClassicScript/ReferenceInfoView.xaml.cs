@@ -59,6 +59,13 @@ public partial class ReferenceInfoView : Window
 
 	public void ClosePermanently()
 	{
+		// The shell scope can be disposed on a pool thread after an asynchronous shutdown step.
+		if (!Dispatcher.CheckAccess())
+		{
+			Dispatcher.Invoke(ClosePermanently);
+			return;
+		}
+
 		_viewModel.RequestHide -= OnRequestHide;
 		_isActuallyClosing = true;
 		Close();

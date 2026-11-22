@@ -1605,6 +1605,29 @@ design steps, Haiku for mechanical moves and renames.
       floating panels on a second monitor and at 125 / 150 / 200 % DPI, hotkeys while a floating panel has
       focus, TE-M13 docking, floating toolbox positions on restart, the old studio's dock in a live project,
       WadTool and SoundTool in other themes.
+- [x] Old-studio project-open smoke test at HEAD (section 5 gate; review B1). Done 2026-11-22 at `a0c3013ae` (Debug
+      x64, AvalonDock 5.0.2, preview.54). Setup: one TRNG and one TEN project were built in a scratch folder from the
+      presets (`TRNG.zip` plus `TR4-TRNG Shared Files.zip`, `TEN.zip`, the launcher and a legacy `.trproj`, as the
+      new-project wizard does) and opened with `TombIDE.exe <project>.trproj`; the Script tab was selected with one
+      synthetic click after checking that the foreground window belonged to the TombIDE process; the Debug build
+      output got a temporary `NLog.config`, because TombIDE writes no log file of its own (T42) and the studio and
+      the Nickelony `ILogger` bridge log through NLog; the changed `Configs` files were backed up and restored.
+      Result: TRNG opens, the studio loads in under 6 s, `Script.txt` opens as the main script, no dialog, the log
+      holds only 13 warnings about editor configuration files that do not exist yet (defaults are used). Layout
+      restore: the saved dock XML was edited between runs (bottom pane height 25 to 180); the next start showed 180
+      and saved it again, so `XmlLayoutSerializer.Deserialize` with the serialization callback ran and not the
+      silent default-layout fallback of `RestoreLayout`. TEN: the layout that 4.x wrote on 2026-11-20 (File Explorer
+      and Document Outline tabbed, 424 wide; Lua Diagnostics at the bottom) restored under 5.0.2 and was saved back
+      in 5.x form; LuaLS started, its diagnostics reached the pane, and no `lua-language-server.exe` was left after
+      closing. Finding: closing the TEN project showed an unhandled exception dialog
+      (`InvalidOperationException`, `ReferenceInfoView.ClosePermanently` calling `Window.Close` on a pool thread:
+      `ScriptingStudioShell.StopCoreAsync` continues off the UI thread after the asynchronous Lua shutdown and then
+      disposes the shell scope). That code was not touched in phase 0 (last changed before `3da400f81`), so it is
+      older than D1 and the preview bumps; it was not run on the pre-phase-0 commit to prove it. Fixed as a T23
+      mechanical fix: `ReferenceInfoView` and `FindAndReplaceView.ClosePermanently` marshal to their dispatcher.
+      Rerun: TEN closes with exit code 0, no dialog, no leftover process. Not covered here (owner pass above): real
+      mouse drags, layout save / switch / reset, other themes, DPI, TR4 and GameFlow projects. Screenshots and the
+      logs are scratch only (not committed).
 - [x] Spike: host `EditorAvalonDockPresenter` with two documents and two `DockedPanel`s in a throwaway WPF
       window inside the TombIDE process (ElementHost), with `DarkUIDockTheme`. Confirm it looks the same as
       Tomb Editor's docking (T9; compare screenshots side by side), and that floating windows, keyboard focus

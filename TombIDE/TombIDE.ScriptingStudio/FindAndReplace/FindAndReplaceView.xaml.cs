@@ -63,6 +63,13 @@ public partial class FindAndReplaceView : Window
 	/// </summary>
 	public void ClosePermanently()
 	{
+		// The shell scope can be disposed on a pool thread after an asynchronous shutdown step.
+		if (!Dispatcher.CheckAccess())
+		{
+			Dispatcher.Invoke(ClosePermanently);
+			return;
+		}
+
 		_isActuallyClosing = true;
 		Close();
 	}
