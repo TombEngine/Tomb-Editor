@@ -1261,24 +1261,29 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     last edit location, and an `ILogger`-to-NLog bridge for every Nickelony component (extends T42).
   - (g) Upstream prerequisites (fix upstream, T44; phase 0 settles each, paths relative to
     `../LanguageServer/`):
-    - Workspace-edit preview, EDITOR-209 (`BACKLOG.md:975`, planned for 1.2): the phase 7 rename and
-      replace-in-files previews depend on it.
-    - Grouped locations results control, EDITOR-220 (`BACKLOG.md:469`): the phase 7 References and Find in
-      Files panes depend on it.
-    - Fold state, EDITOR-225 (`BACKLOG.md:995`): keeping folds across sessions; not release-1 critical.
-    - `WorkspaceStateStore` has no hidden folder, ignore file, list or delete (`IDEAS.md:366-370`): TombIDE
-      creates `.tide` itself until `WorkspaceStateStoreOptions { HideFolder, IgnoreFileContent }`,
-      `DeleteAsync` and `ListAsync` exist.
-    - `BookmarkWorkspaceStore` blocks on async I/O (`BookmarkWorkspaceStore.cs:83-85,143-163`): it needs an
-      async sibling and `TryRenameFolder` (`IDEAS.md:359-378`); accepted for release 1 while the file stays
-      small, although it conflicts with the no-synchronous-IO rule of 2.5.
+    Outcome of the phase 0 check (owner, 2026-11-22; the owner owns these libraries, so gaps are fixed there):
+    - Workspace-edit preview, EDITOR-209 (`BACKLOG.md:975`; upstream schedules it after 1.0,
+      `RELEASE_1_0_PLAN.md:374`): large. Trimmed from release 1: rename and replace in files show the file
+      and edit counts and ask for confirmation, with one undo step.
+    - Grouped locations results control, EDITOR-220 (`BACKLOG.md:469`, after 1.0): large. Release 1 builds its
+      own grouped results pane on `TreeList` (shared by Find in Files, References and Problems grouping) and
+      may switch to the library control later.
+    - Fold state, EDITOR-225 (`BACKLOG.md:995`): trimmed; folds are not kept across sessions in release 1.
+    - `WorkspaceStateStore` hidden folder and ignore file (not recorded upstream before; `IDEAS.md:359-378`
+      covers only delete, list, a synchronous path and `TryRenameFolder`): fixed upstream in phase 0 with a
+      store options record; TombIDE uses it for `.tide`. Delete and list are not needed in release 1.
+    - `BookmarkWorkspaceStore` blocks on async I/O (`BookmarkWorkspaceStore.cs:83-85,143-163`): accepted for
+      release 1 (small files; the library documents why it cannot deadlock). TombIDE always calls the async
+      `IBookmarkStore` members. `TryRenameFolder` stays an upstream idea.
     - `ProjectDiagnosticsSource` does not implement `IWorkspaceDiagnosticsSource`
-      (`ProjectDiagnosticsSource.cs:62`): phase 2 verifies that unopened files still reach `ProblemTracker`;
-      if not, implement it upstream.
+      (`ProjectDiagnosticsSource.cs:62`): fixed upstream in phase 0, so the Entire project scope of Problems
+      sees TRNG diagnostics in unopened files.
     - Quick-pick prefixes are not overridable (`WorkspaceSymbolQuickPickProvider.cs:67`,
-      `OpenEditorsQuickPickProvider.cs:61`): an options `Prefix` would let hosts rearrange them; until then
-      the plan keeps CodeKit's prefixes and moves the catalog.
-    - Theme keys for `ChangeReviewPanel` (phase 4 bridge, used by phase 9).
+      `OpenEditorsQuickPickProvider.cs:61`): not needed; the plan keeps CodeKit's prefixes and the catalog
+      uses `%`.
+    - Theme keys for `ChangeReviewPanel`: they exist (12 `DocumentViewsResourceKeys.ChangeReviewPanel*` keys);
+      the phase 4 bridge maps them. The shared hover and pressed brush and the fixed disabled opacity
+      (`BACKLOG.md:1227`, THEMING-2) are cosmetic and reported upstream only if they look wrong.
 
 ### Open (resolve in phase 0 and record the outcome in the log)
 
@@ -1362,6 +1367,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T36, T46, phase 5 | Owner: drafts of unsaved text restore silently on project open, as VS Code's hot exit (documents open dirty, no prompt, no status bar message) | owner |
 | 2026-11-22 | Phase 0, T23, D3, D4, D6, D8, D9 | Owner: pre-plan working-tree changes committed as they were (`TombEngine.wad2` left uncommitted), `DispatcherTaskWaiter` committed as a T23 mechanical fix; the long-lived branch is `Nickelony/Toolkit-preview.50`; agents commit per logical step, nothing is pushed; D3, D4, D6 (with the T16 options-shell home in `TombLib.Workbench.Wpf`) and D8 keep their defaults; D9 deferred, the test-only ClassicScript + Lua profile stands in | owner |
 | 2026-11-22 | T47a, phase 0 | New ClassicScript (TR4, TRNG) and GameFlow (TR2, TR3) files are Windows-1252, no BOM, CRLF; existing files keep their detected format (strict UTF-8 first, then Windows-1252; BOM kept); saving a character outside Windows-1252 warns and offers UTF-8 with BOM. Basis: NG_Scripter.NET reads unmarked text as Windows-1252 and warns on UTF-8 without a BOM and on any BOM; the WinForms studio corrupts Windows-1252 accents on open (AvalonEdit decodes as UTF-8) and copies files to NG_Center and GameFlow as UTF-8 or raw bytes; details in the phase 0 encodings item (agent recommendation, owner to confirm) | agent |
+| 2026-11-22 | T47(g), phases 0, 5 and 7 | Owner: upstream prerequisites settled. Fixed upstream now: `ProjectDiagnosticsSource` implements `IWorkspaceDiagnosticsSource`, `WorkspaceStateStore` options for a hidden folder and an ignore file. Trimmed from release 1: rename and replace previews (EDITOR-209), fold state (EDITOR-225). Own grouped results pane instead of EDITOR-220. Accepted: `BookmarkWorkspaceStore` synchronous I/O. Not needed: prefix overrides, state delete and list. The owner owns the libraries and NG_Scripter.NET; gaps are fixed there directly | owner |
 
 ## 4. UI proposal
 
@@ -1593,7 +1599,7 @@ design steps, Haiku for mechanical moves and renames.
 - [x] Delete leftover `Tests/TombLib.LanguageServer.Core.Tests` and `Tests/TombLib.LanguageServer.Lua.Tests`
       folders (untracked `bin`/`obj` only; confirm with `git ls-files` first). Done 2026-11-22: `git ls-files`
       listed nothing for either folder, only `bin`/`obj` files existed, nothing referenced them; folders removed.
-- [ ] Upstream prerequisites (T47g, T44): for each entry of that list, check its state in `../LanguageServer`
+- [x] Upstream prerequisites (T47g, T44): for each entry of that list, check its state in `../LanguageServer`
       (backlog ids, previews), and decide with the owner: fix it upstream before the phase that needs it, or
       trim the release-1 item named there. Record each answer in the decision log.
 - [ ] Update the decision log.
@@ -1916,8 +1922,8 @@ from then on only the new studio exists.
       `tabs.json` (T46): open tabs, active and pinned tabs, caret and first visible line per tab (neither the
       library nor the sample keeps view state), reference group id and side. A file of another version or with
       damaged text falls back to the default and is replaced; an unreadable file is never overwritten
-      (`../LanguageServer/samples/Nickelony.Samples.Wpf/SampleDockState.cs:47-100`). Fold state follows once
-      upstream EDITOR-225 exists (T47g). When no tab is restored (first open, no tab file, an empty saved list,
+      (`../LanguageServer/samples/Nickelony.Samples.Wpf/SampleDockState.cs:47-100`). Fold state is not kept in
+      release 1 (T47g). When no tab is restored (first open, no tab file, an empty saved list,
       or every saved path missing or rejected), the studio opens the project's main script file (`Script.txt`,
       `Gameflow.lua` or `gameflow.json5`) from `IGameProject.MainScriptFilePath` through the host contract, as
       WinForms does; a missing main file opens nothing and logs a warning. Tests: caret and scroll are restored
@@ -2099,11 +2105,10 @@ Exit: in the new studio, every language opens with its editor features and build
 - [ ] Search, in-file: `FindBar` wiring in `ScriptEditorView` (Ctrl+F, Ctrl+H, F3).
 - [ ] Search, find in files: Find in Files pane in the bottom group (search and include globs above grouped
       results) through `FileSearch` (include/exclude globs, open buffers); highlighted matches. The exclude
-      globs default to `.tide` and `.API` (T46). The grouped results control depends on upstream EDITOR-220
-      (T47g); without it the pane is hand-built.
-- [ ] Search, replace in files with a preview and one undo step. The preview depends on upstream EDITOR-209
-      (T47g); without it, release 1 shows the file and match counts and asks for confirmation, as
-      `SampleFindAndReplace.cs:66-72` does, and the preview is logged as trimmed.
+      globs default to `.tide` and `.API` (T46). The grouped results pane is TombIDE's own
+      `TreeList` pane (T47g), shared with References and Problems grouping.
+- [ ] Search, replace in files with one undo step. No preview in release 1 (T47g): it shows the file and
+      match counts and asks for confirmation, as `SampleFindAndReplace.cs:66-72` does.
 - [ ] Problems list (T20): one `ProblemTracker` fed by every diagnostics provider, the Lua server and builders;
       columns (severity, description, source, file, row) sortable; group by file; Enter or double-click
       navigates. Replaces "Lua Diagnostics".
@@ -2116,10 +2121,9 @@ Exit: in the new studio, every language opens with its editor features and build
       (T46); status bar counts open Problems filtered to that severity. Tests: persistence across reopen.
 - [ ] Output: build output as a virtualized list with severity colours from theme resources, clickable
       locations via `OutputLinkScanner`, copy, clear, word wrap, auto-scroll lock.
-- [ ] References: find all references results; rename symbol with a workspace edit preview (Lua today). The
-      results view depends on upstream EDITOR-220 and the rename preview on EDITOR-209 (T47g); without the
-      preview, the rename asks for confirmation with the file and edit counts (a `PromptAsync` with validation
-      takes the new name) and the preview is logged as trimmed.
+- [ ] References: find all references results; rename symbol (Lua today). Results use the shared grouped
+      results pane; no rename preview in release 1 (T47g): the rename asks for confirmation with the file and
+      edit counts (a `PromptAsync` with validation takes the new name).
 - [ ] Script Catalog core (T18, after the prototype at the top of this phase): catalog loading (all ten
       categories, plugin mnemonics merged and marked as plugin entries), per-catalog column metadata (header,
       kind identity / number / short text / long text, priority, default Ctrl+C column, has descriptions);
