@@ -45,7 +45,8 @@ public sealed class ClassicScriptReferenceSource
 	/// <param name="createOptions">Creates the compiler options of the binding, on each check of the environment.</param>
 	/// <param name="getOverlay">
 	/// Creates the overlay of the unsaved buffers (full path to text), or <see langword="null"/> for a source that reads the disk only.
-	/// It is called whenever the environment is checked, from any thread.
+	/// It is called whenever the environment is checked, from any thread, before the source takes its own lock, and it must not wait
+	/// for another thread that may be using the source.
 	/// </param>
 	/// <param name="recheckInterval">How long a checked environment is trusted, or <see langword="null"/> for 250 ms.</param>
 	public ClassicScriptReferenceSource(Func<TRNGCompilerOptions> createOptions, Func<VirtualFileSystem?>? getOverlay = null, TimeSpan? recheckInterval = null)
@@ -80,10 +81,17 @@ public sealed class ClassicScriptReferenceSource
 		{
 			lock (_gate)
 			{
-				if (_current is not null && _sinceCheck.IsRunning && _sinceCheck.Elapsed < RecheckInterval)
-					return _current;
+				if (IsTrusted())
+					return _current!;
+			}
 
-				return Check();
+			// The overlay is taken outside the lock: the callback is the caller's, and a lock held across it can join a cycle.
+			VirtualFileSystem? overlay = _getOverlay?.Invoke();
+
+			lock (_gate)
+			{
+				// Another thread may have checked while this one made the overlay.
+				return IsTrusted() ? _current! : Check(overlay);
 			}
 		}
 	}
@@ -99,8 +107,10 @@ public sealed class ClassicScriptReferenceSource
 	/// <returns>The current environment.</returns>
 	public ClassicScriptEnvironment Refresh()
 	{
+		VirtualFileSystem? overlay = _getOverlay?.Invoke();
+
 		lock (_gate)
-			return Check();
+			return Check(overlay);
 	}
 
 	/// <summary>
@@ -109,11 +119,13 @@ public sealed class ClassicScriptReferenceSource
 	/// <returns>The new environment.</returns>
 	public ClassicScriptEnvironment Reload()
 	{
+		VirtualFileSystem? overlay = _getOverlay?.Invoke();
+
 		lock (_gate)
 		{
 			_cache = new ClassicScriptEnvironmentCache();
 
-			return Check();
+			return Check(overlay);
 		}
 	}
 
@@ -137,10 +149,14 @@ public sealed class ClassicScriptReferenceSource
 			PluginDirectory = Volatile.Read(ref s_defaultPluginDirectory)
 		});
 
-	// Runs under the lock: the options and the overlay are created for each check, and a changed environment bumps the version.
-	private ClassicScriptEnvironment Check()
+	// Runs under the lock.
+	private bool IsTrusted()
+		=> _current is not null && _sinceCheck.IsRunning && _sinceCheck.Elapsed < RecheckInterval;
+
+	// Runs under the lock: the options are created for each check, and a changed environment bumps the version.
+	private ClassicScriptEnvironment Check(VirtualFileSystem? overlay)
 	{
-		ClassicScriptEnvironment environment = _cache.GetEnvironment(_createOptions(), _getOverlay?.Invoke());
+		ClassicScriptEnvironment environment = _cache.GetEnvironment(_createOptions(), overlay);
 
 		if (!ReferenceEquals(environment, _current))
 		{

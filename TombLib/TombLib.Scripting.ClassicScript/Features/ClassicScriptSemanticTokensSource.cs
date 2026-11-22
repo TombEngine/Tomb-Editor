@@ -6,8 +6,10 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Scripting.ClassicScript.ReferenceData;
 using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.Features;
@@ -18,18 +20,25 @@ namespace TombLib.Scripting.ClassicScript.Features;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The source learns the texts through <see cref="IDocumentSynchronizationTarget"/>, which the editor host reports to; each report
-/// computes the tokens of the new text on a pool thread, and only the newest report of a document publishes. A document that is not a
-/// file of the project gets none. A token has the name of its type and modifiers in the legend of the language service;
-/// <see cref="ClassicScriptSemanticTokenScopes"/> maps them to the scopes of the editor themes. Number and text tokens are not
-/// published, because the grammar colours them.
+/// The source learns the texts through <see cref="IDocumentSynchronizationTarget"/>, which the editor host reports to, and keeps them in
+/// the open buffers of the context, which the project files and the links read through; each report computes the tokens of the new text
+/// on a pool thread, and only the newest report of a document publishes. A document that the project does not reach is read as a
+/// script (see <see cref="ClassicScriptProjectContext"/>). A token has the name of its type and modifiers in the legend of the
+/// language service; <see cref="ClassicScriptSemanticTokenScopes"/> maps them to the scopes of the editor themes. Number and text
+/// tokens are not published, because the grammar colours them.
 /// </para>
 /// <para>
-/// Opening, saving or renaming a document also makes the next request read the files of the project again, so a changed include
-/// graph is seen.
+/// Opening a document makes the next request read the files of the project again. Saving one, or a report of
+/// <see cref="NotifyFilesChanged"/>, reads them and the environment again now, and when the set of files or the environment is another
+/// (so are an edit of the <c>#INCLUDE</c> or <c>File=</c> lines), the tokens of every open document are computed again, and published
+/// where they changed.
+/// </para>
+/// <para>
+/// Disposing the source stops it: no later report computes or publishes anything. A raise that was already under way may still reach a
+/// handler.
 /// </para>
 /// </remarks>
-internal sealed class ClassicScriptSemanticTokensSource : ISemanticTokensSource, IDocumentSynchronizationTarget
+internal sealed class ClassicScriptSemanticTokensSource : ISemanticTokensSource, IDocumentSynchronizationTarget, IClassicScriptProjectNotifications, IDisposable
 {
 	private readonly object _gate = new();
 	private readonly ClassicScriptProjectContext _context;
@@ -38,11 +47,15 @@ internal sealed class ClassicScriptSemanticTokensSource : ISemanticTokensSource,
 	private readonly Dictionary<string, long> _latest = new(StringComparer.OrdinalIgnoreCase);
 
 	private long _generation;
+	private int _refreshPending;
+	private bool _disposed;
 
 	public ClassicScriptSemanticTokensSource(ClassicScriptProjectContext context, ILogger? logger = null)
 	{
 		_context = context;
 		_logger = logger ?? NullLogger.Instance;
+
+		_context.ProjectChanged += OnProjectChanged;
 	}
 
 	/// <inheritdoc/>
@@ -65,23 +78,29 @@ internal sealed class ClassicScriptSemanticTokensSource : ISemanticTokensSource,
 	/// <inheritdoc/>
 	public void OpenDocument(DocumentUri documentUri, string documentText, long? documentVersion = null)
 	{
+		_context.Buffers.Set(documentUri, documentText, documentVersion);
 		_context.InvalidateProjectFiles();
 
-		Update(documentUri, documentText, documentVersion);
+		Update(documentUri, documentText, documentVersion, onlyIfChanged: false);
 	}
 
 	/// <inheritdoc/>
 	public void UpdateDocument(DocumentUri documentUri, string documentText, long? documentVersion = null)
-		=> Update(documentUri, documentText, documentVersion);
+	{
+		_context.Buffers.Set(documentUri, documentText, documentVersion);
+
+		Update(documentUri, documentText, documentVersion, onlyIfChanged: false);
+	}
 
 	/// <inheritdoc/>
 	public void RenameDocument(DocumentUri oldDocumentUri, DocumentUri newDocumentUri, string documentText, long? documentVersion = null)
 	{
 		CloseDocument(oldDocumentUri);
 
+		_context.Buffers.Set(newDocumentUri, documentText, documentVersion);
 		_context.InvalidateProjectFiles();
 
-		Update(newDocumentUri, documentText, documentVersion);
+		Update(newDocumentUri, documentText, documentVersion, onlyIfChanged: false);
 	}
 
 	/// <inheritdoc/>
@@ -96,51 +115,43 @@ internal sealed class ClassicScriptSemanticTokensSource : ISemanticTokensSource,
 			_latest.Remove(path);
 		}
 
+		_context.Buffers.Remove(documentUri);
 		_context.Forget(documentUri);
 	}
 
 	/// <inheritdoc/>
 	public void SaveDocument(DocumentUri documentUri)
-		=> _context.InvalidateProjectFiles();
-
-	// Computes the tokens on a pool thread, so typing waits for nothing; a report that a newer one overtook publishes nothing.
-	private void Update(DocumentUri documentUri, string text, long? version)
 	{
-		if (documentUri.LocalPath is not { } path)
-			return;
+		_context.InvalidateProjectFiles();
 
-		long generation;
-
-		lock (_gate)
-			_latest[path] = generation = ++_generation;
-
-		_ = Task.Run(() => Compute(documentUri, path, text, version, generation));
+		ScheduleRefresh();
 	}
 
-	private void Compute(DocumentUri documentUri, string path, string text, long? version, long generation)
+	/// <inheritdoc/>
+	public void NotifyFilesChanged(IEnumerable<string> paths)
 	{
-		try
+		if (!paths.Any())
+			return;
+
+		_context.InvalidateProjectFiles();
+
+		ScheduleRefresh();
+	}
+
+	/// <summary>
+	/// Stops the source: no later report computes or publishes anything.
+	/// </summary>
+	public void Dispose()
+	{
+		lock (_gate)
 		{
-			if (!IsLatest(path, generation))
-				return;
+			_disposed = true;
 
-			IReadOnlyList<SemanticToken> tokens = GetTokens(documentUri, text);
-
-			lock (_gate)
-			{
-				if (!_latest.TryGetValue(path, out long latest) || latest != generation)
-					return;
-
-				_published[path] = new Published(tokens, version);
-			}
-
-			SemanticTokensUpdated?.Invoke(this, new SemanticTokensUpdatedEventArgs(documentUri, tokens, version));
+			_published.Clear();
+			_latest.Clear();
 		}
-		catch (Exception exception)
-		{
-			// A failure of one report must not stop the next one; the previous tokens stay on show.
-			_logger.LogWarning(exception, "The semantic tokens of '{Path}' could not be computed.", path);
-		}
+
+		_context.ProjectChanged -= OnProjectChanged;
 	}
 
 	/// <summary>
@@ -148,7 +159,7 @@ internal sealed class ClassicScriptSemanticTokensSource : ISemanticTokensSource,
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
 	/// <param name="text">The text of the document.</param>
-	/// <returns>The tokens, none when the document is not a file of the project.</returns>
+	/// <returns>The tokens, none when the document is not a local file.</returns>
 	public IReadOnlyList<SemanticToken> GetTokens(DocumentUri documentUri, string text)
 	{
 		if (_context.GetDocument(documentUri, text) is not { } parsed)
@@ -171,10 +182,118 @@ internal sealed class ClassicScriptSemanticTokensSource : ISemanticTokensSource,
 		return result;
 	}
 
+	// Computes the tokens on a pool thread, so typing waits for nothing; a report that a newer one overtook publishes nothing. A report
+	// that only recomputes (the project changed) is skipped for a document that was closed meanwhile, and publishes only what changed.
+	private void Update(DocumentUri documentUri, string text, long? version, bool onlyIfChanged)
+	{
+		if (documentUri.LocalPath is not { } path)
+			return;
+
+		long generation;
+
+		lock (_gate)
+		{
+			if (_disposed)
+				return;
+
+			// A recompute works from a snapshot of the open documents. It yields to a document that was closed, and to one that a newer
+			// report changed since (that report computes it), so a stale text never overtakes a newer one.
+			if (onlyIfChanged && (!_latest.ContainsKey(path) || !_context.Buffers.IsCurrent(documentUri, text)))
+				return;
+
+			_latest[path] = generation = ++_generation;
+		}
+
+		_ = Task.Run(() => Compute(documentUri, path, text, version, generation, onlyIfChanged));
+	}
+
+	private void Compute(DocumentUri documentUri, string path, string text, long? version, long generation, bool onlyIfChanged)
+	{
+		try
+		{
+			if (!IsLatest(path, generation))
+				return;
+
+			IReadOnlyList<SemanticToken> tokens = GetTokens(documentUri, text);
+			bool publish = false;
+
+			lock (_gate)
+			{
+				if (!_disposed && _latest.TryGetValue(path, out long latest) && latest == generation)
+				{
+					if (!onlyIfChanged || !_published.TryGetValue(path, out Published? previous) || previous.Version != version || !previous.Tokens.SequenceEqual(tokens))
+					{
+						_published[path] = new Published(tokens, version);
+						publish = true;
+					}
+				}
+			}
+
+			if (publish)
+				SemanticTokensUpdated?.Invoke(this, new SemanticTokensUpdatedEventArgs(documentUri, tokens, version));
+		}
+		catch (Exception exception)
+		{
+			// A failure of one report must not stop the next one; the previous tokens stay on show.
+			_logger.LogWarning(exception, "The semantic tokens of '{Path}' could not be computed.", path);
+		}
+		finally
+		{
+			ForgetIfClosed(documentUri, path);
+		}
+	}
+
+	// The parse of a document that was closed while its report ran must not stay in the context.
+	private void ForgetIfClosed(DocumentUri documentUri, string path)
+	{
+		bool open;
+
+		lock (_gate)
+			open = _latest.ContainsKey(path);
+
+		if (!open)
+			_context.Forget(documentUri);
+	}
+
 	private bool IsLatest(string path, long generation)
 	{
 		lock (_gate)
-			return _latest.TryGetValue(path, out long latest) && latest == generation;
+			return !_disposed && _latest.TryGetValue(path, out long latest) && latest == generation;
+	}
+
+	// Reads the files of the project and the environment on a pool thread; reports that arrive while one is queued share it.
+	private void ScheduleRefresh()
+	{
+		if (Interlocked.Exchange(ref _refreshPending, 1) == 1)
+			return;
+
+		_ = Task.Run(() =>
+		{
+			Volatile.Write(ref _refreshPending, 0);
+
+			try
+			{
+				if (!IsDisposed())
+					_context.Refresh();
+			}
+			catch (Exception exception)
+			{
+				_logger.LogWarning(exception, "The files of the ClassicScript project could not be read again.");
+			}
+		});
+	}
+
+	private bool IsDisposed()
+	{
+		lock (_gate)
+			return _disposed;
+	}
+
+	// The files or the environment of the project changed: every open document may read differently now.
+	private void OnProjectChanged(object? sender, EventArgs e)
+	{
+		foreach (ClassicScriptOpenBuffers.OpenDocument document in _context.Buffers.GetDocuments())
+			Update(document.Uri, document.Text, document.Version, onlyIfChanged: true);
 	}
 
 	private static List<string>? GetModifiers(ClassicScriptTokenModifiers modifiers)

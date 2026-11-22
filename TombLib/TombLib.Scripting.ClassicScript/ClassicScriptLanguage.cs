@@ -12,6 +12,7 @@ using TombLib.Scripting.ClassicScript.Features;
 using TombLib.Scripting.ClassicScript.Hover;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Navigation;
+using TombLib.Scripting.ClassicScript.ReferenceData;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Signatures;
 using TombLib.Scripting.ClassicScript.Syntaxes;
@@ -29,7 +30,8 @@ namespace TombLib.Scripting.ClassicScript;
 /// A binding has typed options (<see cref="ClassicScriptOptions"/>: dialect, constants file, main language). The feature set of a
 /// binding offers the completion, hover, signature help, definition and formatting providers, which read the reference data of
 /// NG_Scripter.NET, and the folding, outline, link and semantic token adapters over its language service (the semantic token source is
-/// also the document synchronization target the editor host reports to). Diagnostics depend on the
+/// also the document synchronization target the editor host reports to, and the <see cref="IClassicScriptProjectNotifications"/> that a
+/// file watcher reports changes on disk to). Diagnostics depend on the
 /// dialect: the <c>tr4</c> dialect uses the regex <see cref="ClassicScriptDiagnosticsProvider"/>; the <c>trng</c> dialect uses
 /// <see cref="NgScripterDiagnosticsSource"/>, which the feature set owns together with its compiler host, and which needs a
 /// <see cref="ClassicScriptLanguageHost"/> (the dispatcher and the open buffers of the application).
@@ -144,11 +146,12 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 	{
 		ClassicScriptOptions options = binding.GetOptions<ClassicScriptOptions>() ?? new ClassicScriptOptions();
 
-		// The binding shares one language service, one cached environment and one parse of each document between all its features.
+		// The binding shares one language service, one cached environment and one parse of each document between all its features. The
+		// unsaved texts come from what the editor host reports, never from the application thread.
 		var context = new ClassicScriptProjectContext(
 			options.Dialect == ClassicScriptDialect.Tr4 ? NgDialect.Tr4 : NgDialect.Trng,
 			() => NgScripterOptionsBuilder.Create(binding, options),
-			_host);
+			new ClassicScriptOpenBuffers(binding.Logger));
 
 		var lineService = new ClassicScriptLineService();
 		var mnemonicCatalogService = new ClassicScriptMnemonicCatalogService(context.Reference);
@@ -172,14 +175,14 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 		};
 
 		if (options.Dialect == ClassicScriptDialect.Tr4)
-			return new LanguageFeatureSet(features with { Diagnostics = new ClassicScriptDiagnosticsProvider(lineService, commandService, syntaxCatalogService) });
+			return new LanguageFeatureSet(features with { Diagnostics = new ClassicScriptDiagnosticsProvider(lineService, commandService, syntaxCatalogService) }, semanticTokens);
 
 		if (_host is null)
-			return new LanguageFeatureSet(features);
+			return new LanguageFeatureSet(features, semanticTokens);
 
 		var source = new NgScripterDiagnosticsSource(binding, options, _host.GetOpenBuffers, _host.Dispatcher);
 
-		return new LanguageFeatureSet(features with { DiagnosticsSource = source, WorkspaceDiagnostics = source }, source);
+		return new LanguageFeatureSet(features with { DiagnosticsSource = source, WorkspaceDiagnostics = source }, semanticTokens, source);
 	}
 
 	private static ClassicScriptDialect? ParseDialect(JsonElement value, List<ScriptLanguageOptionsIssue> issues)

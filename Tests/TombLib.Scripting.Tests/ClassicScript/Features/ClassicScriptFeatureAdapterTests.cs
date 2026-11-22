@@ -9,11 +9,14 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.ClassicScript.Building;
 using TombLib.Scripting.ClassicScript.Features;
+using TombLib.Scripting.ClassicScript.ReferenceData;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
 using TombLib.Scripting.Tests.ClassicScript.Building;
+using NgDialect = TRNGScriptCompiler.LanguageService.ClassicScriptDialect;
 
 namespace TombLib.Scripting.Tests.ClassicScript.Features;
 
@@ -32,7 +35,39 @@ public class ClassicScriptFeatureAdapterTests
 
 	private const string Include = "[Level]\r\nName= Second Level\r\nLevel= data\\second,2\r\n";
 
+	// A file without a section: read as a script, its lines are unknown commands; read as a language file, they are text.
+	private const string FrenchText = "; note\r\nHello world\r\nSecond = line\r\nName= x\r\n";
+
 	private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
+
+	// A project context whose parse waits at the gate, so a test closes or disposes while a compute is under way.
+	private sealed class GatedContext : ClassicScriptProjectContext
+	{
+		public GatedContext(NgProjectFixture project)
+			: base(NgDialect.Trng, () => NgScripterOptionsBuilder.Create(project.CreateWorkspace()), new ClassicScriptOpenBuffers())
+		{ }
+
+		public ManualResetEventSlim Entered { get; } = new();
+
+		public ManualResetEventSlim Release { get; } = new();
+
+		public ManualResetEventSlim Returned { get; } = new();
+
+		public override ClassicScriptParsedDocument? GetDocument(DocumentUri documentUri, string text)
+		{
+			Entered.Set();
+			Release.Wait(s_timeout);
+
+			try
+			{
+				return base.GetDocument(documentUri, text);
+			}
+			finally
+			{
+				Returned.Set();
+			}
+		}
+	}
 
 	private sealed class Harness : IDisposable
 	{
@@ -49,9 +84,10 @@ public class ClassicScriptFeatureAdapterTests
 			if (pluginScript is not null)
 			{
 				pluginsFolder = Path.Combine(Project.Root, "Plugins");
+				PluginScriptPath = Path.Combine(pluginsFolder, "Plugin_Demo.script");
 
 				Directory.CreateDirectory(pluginsFolder);
-				File.WriteAllText(Path.Combine(pluginsFolder, "Plugin_Demo.script"), pluginScript);
+				File.WriteAllText(PluginScriptPath, pluginScript);
 			}
 
 			Buffers = [];
@@ -73,6 +109,8 @@ public class ClassicScriptFeatureAdapterTests
 		public NgProjectFixture Project { get; }
 
 		public Dictionary<string, string> Buffers { get; }
+
+		public string PluginScriptPath { get; } = string.Empty;
 
 		public ILanguageFeatureSet Set { get; }
 
@@ -111,6 +149,35 @@ public class ClassicScriptFeatureAdapterTests
 			}
 		}
 
+		public Task RunOnDispatcherAsync(Action action)
+			=> _dispatcher.InvokeAsync(action);
+
+		// Runs the trigger, then waits for the first publication of the document that the predicate accepts.
+		public async Task<IReadOnlyList<SemanticToken>> WaitForUpdateAsync(string path, Func<IReadOnlyList<SemanticToken>, bool> accept, Action trigger)
+		{
+			DocumentUri uri = Uri(path);
+			var published = new TaskCompletionSource<IReadOnlyList<SemanticToken>>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			void OnUpdated(object? sender, SemanticTokensUpdatedEventArgs e)
+			{
+				if (e.DocumentUri == uri && accept(e.SemanticTokens))
+					published.TrySetResult(e.SemanticTokens);
+			}
+
+			Features.SemanticTokens!.SemanticTokensUpdated += OnUpdated;
+
+			try
+			{
+				trigger();
+
+				return await published.Task.WaitAsync(s_timeout);
+			}
+			finally
+			{
+				Features.SemanticTokens.SemanticTokensUpdated -= OnUpdated;
+			}
+		}
+
 		public void Dispose()
 		{
 			Set.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -121,6 +188,9 @@ public class ClassicScriptFeatureAdapterTests
 
 	private static string TextOf(SemanticToken token, string text)
 		=> token.Range.GetText(text);
+
+	private static bool HasUnknownWords(IReadOnlyList<SemanticToken> tokens)
+		=> tokens.Any(token => token.Type is "unknownCommand" or "unknownName");
 
 	[TestMethod]
 	public void CreateFeatures_FillsTheAdapterSlots_ForBothDialects()
@@ -164,14 +234,17 @@ public class ClassicScriptFeatureAdapterTests
 	}
 
 	[TestMethod]
-	public async Task Folding_FileThatIsNotPartOfTheProject_HasNoRanges()
+	public async Task Folding_AFileTheProjectDoesNotReachYet_IsFoldedAsAScript()
 	{
 		using var harness = new Harness();
-		string stranger = Path.Combine(harness.Project.ScriptFolder, "stranger.txt");
+		string draft = Path.Combine(harness.Project.ScriptFolder, "draft.txt");
 
-		File.WriteAllText(stranger, Script);
+		// A new include that no #INCLUDE names yet.
+		File.WriteAllText(draft, Include);
 
-		Assert.IsNull(await harness.Features.Folding!.GetFoldingRangesAsync(new FoldingRangeRequest(Harness.Uri(stranger), Script)));
+		IReadOnlyList<FoldingRange> ranges = (await harness.Features.Folding!.GetFoldingRangesAsync(new FoldingRangeRequest(Harness.Uri(draft), Include)))!;
+
+		Assert.IsTrue(ranges.Any(range => range.StartLine == 0 && range.EndLine == 2 && range.Kind == FoldingRangeKind.Region));
 	}
 
 	[TestMethod]
@@ -189,6 +262,33 @@ public class ClassicScriptFeatureAdapterTests
 		Assert.IsTrue(language.Children.Any(child => child.Kind == DocumentSymbolKind.File));
 		Assert.IsTrue(symbols.SelectMany(symbol => symbol.Children).Any(child => child.Kind == DocumentSymbolKind.Constant && child.Name == "MY_FLAG"));
 		Assert.AreEqual("[Language]", language.SelectionRange!.Value.GetText(Script));
+	}
+
+	[TestMethod]
+	public async Task Symbols_AFileTheProjectDoesNotReachYet_ListsItsSections()
+	{
+		using var harness = new Harness();
+		string draft = Path.Combine(harness.Project.ScriptFolder, "draft.txt");
+
+		File.WriteAllText(draft, Include);
+
+		IReadOnlyList<DocumentSymbol> symbols = await harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(Harness.Uri(draft), Include, string.Empty));
+
+		Assert.AreEqual("Second Level", symbols.Single(symbol => symbol.Kind == DocumentSymbolKind.Module).Name);
+	}
+
+	[TestMethod]
+	public async Task Links_AFileTheProjectDoesNotReachYet_HasItsLinks()
+	{
+		using var harness = new Harness();
+		string draft = Path.Combine(harness.Project.ScriptFolder, "draft.txt");
+		const string text = "#INCLUDE \"levels.txt\"\r\n[Level]\r\nName= A\r\n";
+
+		File.WriteAllText(draft, text);
+
+		IReadOnlyList<DocumentLink> links = (await harness.Features.DocumentLinks!.GetDocumentLinksAsync(new DocumentLinkRequest(Harness.Uri(draft), text)))!;
+
+		Assert.AreEqual(harness.IncludePath, links.Single().Target!.LocalPath, ignoreCase: true);
 	}
 
 	[TestMethod]
@@ -256,7 +356,8 @@ public class ClassicScriptFeatureAdapterTests
 	{
 		using var harness = new Harness();
 
-		harness.Buffers[Path.Combine(harness.Project.ScriptFolder, "missing.txt")] = Include;
+		// The host reports the open document; the link reads it as a file that exists.
+		harness.Features.DocumentSynchronization!.OpenDocument(Harness.Uri(Path.Combine(harness.Project.ScriptFolder, "missing.txt")), Include, 1);
 
 		IReadOnlyList<DocumentLink> links = (await harness.Features.DocumentLinks!.GetDocumentLinksAsync(new DocumentLinkRequest(Harness.Uri(harness.ScriptPath), Script)))!;
 
@@ -342,37 +443,238 @@ public class ClassicScriptFeatureAdapterTests
 	}
 
 	[TestMethod]
-	public async Task SemanticTokens_FileThatIsNotPartOfTheProject_HasNone()
+	public async Task SemanticTokens_AFileTheProjectDoesNotReachYet_IsReadAsAScript()
 	{
 		using var harness = new Harness();
-		string stranger = Path.Combine(harness.Project.ScriptFolder, "stranger.txt");
+		string draft = Path.Combine(harness.Project.ScriptFolder, "draft.txt");
 
-		File.WriteAllText(stranger, Script);
+		File.WriteAllText(draft, Include);
 
-		IReadOnlyList<SemanticToken> tokens = await harness.WaitForTokensAsync(stranger, Script);
+		IReadOnlyList<SemanticToken> tokens = await harness.WaitForTokensAsync(draft, Include);
 
-		Assert.AreEqual(0, tokens.Count);
+		Assert.AreEqual("section", tokens.First(token => TextOf(token, Include) == "[Level]").Type);
+		Assert.AreEqual("classicCommand", tokens.First(token => TextOf(token, Include) == "Name").Type);
 	}
 
 	[TestMethod]
-	public async Task SemanticTokens_AnIncludeAddedByAnEdit_MakesTheNewFileAProjectFile()
+	public async Task SemanticTokens_AnUnreachedFileThatOpensWithAStringSection_IsReadAsALanguageFile()
 	{
 		using var harness = new Harness();
-		string newPath = Path.Combine(harness.Project.ScriptFolder, "extra.txt");
+		string french = Path.Combine(harness.Project.ScriptFolder, "French.txt");
+		const string text = "[Strings]\r\nFirst Level\r\nSecond = line\r\n";
 
-		File.WriteAllText(newPath, Include);
+		File.WriteAllText(french, text);
 
-		// The first read of the project files happens now; the file is not part of the project yet.
-		Assert.AreEqual(0, (await harness.WaitForTokensAsync(newPath, Include)).Count);
+		IReadOnlyList<SemanticToken> tokens = await harness.WaitForTokensAsync(french, text);
 
-		string edited = Script + "#INCLUDE \"extra.txt\"\r\n";
+		Assert.AreEqual("section", tokens.First(token => TextOf(token, text) == "[Strings]").Type);
+		Assert.IsFalse(tokens.Any(token => token.Type is "unknownCommand" or "unknownName"));
+	}
 
-		// The edit is unsaved: the host reports it as an open buffer, which the project files are read through.
-		harness.Buffers[harness.ScriptPath] = edited;
+	[TestMethod]
+	public async Task SemanticTokens_AnEditOfTheLanguageLines_ComputesTheOtherOpenDocumentsAgain()
+	{
+		using var harness = new Harness();
+		string french = Path.Combine(harness.Project.ScriptFolder, "French.txt");
 
-		await harness.WaitForTokensAsync(harness.ScriptPath, edited);
+		File.WriteAllText(french, FrenchText);
 
-		Assert.IsTrue((await harness.WaitForTokensAsync(newPath, Include)).Count > 0);
+		await harness.WaitForTokensAsync(harness.ScriptPath, Script);
+
+		// Nothing lists the file yet, so it is read as a script, whose lines are not commands.
+		Assert.IsTrue(HasUnknownWords(await harness.WaitForTokensAsync(french, FrenchText)));
+
+		string edited = Script.Replace("File= 0,English.txt\r\n", "File= 0,English.txt\r\nFile= 1,French.txt\r\n");
+
+		// The edit is of the script alone; the tokens of the other open document change with the kind the project gives it.
+		IReadOnlyList<SemanticToken> tokens = await harness.WaitForUpdateAsync(french, token => !HasUnknownWords(token), () => harness.Features.DocumentSynchronization!.UpdateDocument(Harness.Uri(harness.ScriptPath), edited, 2));
+
+		Assert.IsFalse(HasUnknownWords(tokens));
+	}
+
+	[TestMethod]
+	public async Task SemanticTokens_AnIncludeAddedByAnEdit_LeavesTheTokensOfTheNewFileAsTheyAre()
+	{
+		using var harness = new Harness();
+		string extra = Path.Combine(harness.Project.ScriptFolder, "extra.txt");
+
+		File.WriteAllText(extra, Include);
+
+		await harness.WaitForTokensAsync(harness.ScriptPath, Script);
+		await harness.WaitForTokensAsync(extra, Include);
+
+		// The include makes the file a project file; it is a script either way, so its tokens do not change and nothing is published.
+		bool published = false;
+
+		harness.Features.SemanticTokens!.SemanticTokensUpdated += (_, e) => published |= e.DocumentUri == Harness.Uri(extra);
+		harness.Features.DocumentSynchronization!.UpdateDocument(Harness.Uri(harness.ScriptPath), Script + "#INCLUDE \"extra.txt\"\r\n", 2);
+
+		await Task.Delay(TimeSpan.FromMilliseconds(500.0));
+
+		Assert.IsFalse(published);
+		Assert.IsTrue(harness.Features.SemanticTokens.GetSemanticTokens(Harness.Uri(extra)).Tokens.Count > 0);
+	}
+
+	[TestMethod]
+	public async Task NotifyFilesChanged_AnEditOnDisk_ComputesTheOpenDocumentsAgain()
+	{
+		using var harness = new Harness();
+		string french = Path.Combine(harness.Project.ScriptFolder, "French.txt");
+
+		File.WriteAllText(french, FrenchText);
+
+		// Only the French file is open; the script is read from disk.
+		Assert.IsTrue(HasUnknownWords(await harness.WaitForTokensAsync(french, FrenchText)));
+
+		// Another program lists the file in the script, and the workbench file watcher tells the binding.
+		harness.Project.WriteScript(Script.Replace("File= 0,English.txt\r\n", "File= 0,English.txt\r\nFile= 1,French.txt\r\n"));
+
+		var notifications = (IClassicScriptProjectNotifications)harness.Features.DocumentSynchronization!;
+		IReadOnlyList<SemanticToken> tokens = await harness.WaitForUpdateAsync(french, token => !HasUnknownWords(token), () => notifications.NotifyFilesChanged([harness.ScriptPath]));
+
+		Assert.IsFalse(HasUnknownWords(tokens));
+	}
+
+	[TestMethod]
+	public async Task NotifyFilesChanged_NoPath_DoesNothing()
+	{
+		using var harness = new Harness();
+		string french = Path.Combine(harness.Project.ScriptFolder, "French.txt");
+
+		File.WriteAllText(french, FrenchText);
+
+		await harness.WaitForTokensAsync(french, FrenchText);
+
+		harness.Project.WriteScript(Script.Replace("File= 0,English.txt\r\n", "File= 0,English.txt\r\nFile= 1,French.txt\r\n"));
+
+		bool published = false;
+
+		harness.Features.SemanticTokens!.SemanticTokensUpdated += (_, _) => published = true;
+		((IClassicScriptProjectNotifications)harness.Features.DocumentSynchronization!).NotifyFilesChanged([]);
+
+		await Task.Delay(TimeSpan.FromMilliseconds(500.0));
+
+		Assert.IsFalse(published);
+	}
+
+	[TestMethod]
+	public async Task SaveDocument_AChangedPluginScript_ComputesTheOpenDocumentsAgain()
+	{
+		using var harness = new Harness(pluginScript: "<START_CONSTANTS>\r\nPLUGIN_OTHER_FLAG:$40\r\n<END>\r\n");
+		const string text = "[Level]\r\nName= A\r\nSnow= PLUGIN_DEMO_FLAG\r\n";
+
+		harness.Project.WriteScript(text);
+
+		IReadOnlyList<SemanticToken> before = await harness.WaitForTokensAsync(harness.ScriptPath, text);
+
+		Assert.AreNotEqual("pluginConstant", before.First(token => TextOf(token, text) == "PLUGIN_DEMO_FLAG").Type);
+
+		// The plugin script gains the constant on disk, and a save in the editor reads the project and its environment again.
+		File.WriteAllText(harness.PluginScriptPath, "<START_CONSTANTS>\r\nPLUGIN_OTHER_FLAG:$40\r\nPLUGIN_DEMO_FLAG:$41\r\n<END>\r\n");
+
+		IReadOnlyList<SemanticToken> after = await harness.WaitForUpdateAsync(
+			harness.ScriptPath,
+			tokens => tokens.Any(token => TextOf(token, text) == "PLUGIN_DEMO_FLAG" && token.Type == "pluginConstant"),
+			() => harness.Features.DocumentSynchronization!.SaveDocument(Harness.Uri(harness.ScriptPath)));
+
+		Assert.AreEqual("pluginConstant", after.First(token => TextOf(token, text) == "PLUGIN_DEMO_FLAG").Type);
+	}
+
+	[TestMethod]
+	[Timeout(90000)]
+	public async Task Providers_CalledOnTheDispatcherThread_DoNotDeadlockWithATokenCompute()
+	{
+		using var harness = new Harness();
+		DocumentUri uri = Harness.Uri(harness.ScriptPath);
+
+		// The application thread opens a document again for each text and asks for the folding and the outline of a text a little ahead of
+		// the synchronized one, as an editor does with the live text, while the semantic tokens of the earlier texts compute on pool
+		// threads. A lock held across a call back to this thread would wait for the thread that waits for the lock.
+		Task application = harness.RunOnDispatcherAsync(() =>
+		{
+			for (int version = 1; version <= 300; version++)
+			{
+				string text = Script + new string(' ', version);
+
+				harness.Features.DocumentSynchronization!.OpenDocument(uri, text, version);
+				harness.Features.Folding!.GetFoldingRangesAsync(new FoldingRangeRequest(uri, text + "x")).GetAwaiter().GetResult();
+				harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, text + "y", string.Empty)).GetAwaiter().GetResult();
+			}
+		});
+
+		Assert.AreSame(application, await Task.WhenAny(application, Task.Delay(s_timeout)), "The application thread did not finish: it is waiting for a lock.");
+
+		await application;
+	}
+
+	[TestMethod]
+	public void SemanticTokens_AComputeThatFinishesAfterClose_DoesNotCacheTheDocument()
+	{
+		using var project = new NgProjectFixture();
+		var context = new GatedContext(project);
+		var source = new ClassicScriptSemanticTokensSource(context);
+		DocumentUri uri = Harness.Uri(project.ScriptPath);
+
+		source.OpenDocument(uri, NgProjectFixture.ValidScript, 1);
+
+		Assert.IsTrue(context.Entered.Wait(s_timeout));
+
+		// The compute has passed its check and is about to parse; the document is closed now.
+		source.CloseDocument(uri);
+		context.Release.Set();
+
+		Assert.IsTrue(context.Returned.Wait(s_timeout));
+		Assert.IsTrue(SpinWait.SpinUntil(() => !context.IsCached(uri), TimeSpan.FromSeconds(5.0)), "The closed document stays in the cache.");
+		Assert.AreEqual(0, source.GetSemanticTokens(uri).Tokens.Count);
+	}
+
+	[TestMethod]
+	public void SemanticTokens_AComputeThatFinishesAfterDispose_PublishesNothing()
+	{
+		using var project = new NgProjectFixture();
+		var context = new GatedContext(project);
+		var source = new ClassicScriptSemanticTokensSource(context);
+		DocumentUri uri = Harness.Uri(project.ScriptPath);
+		bool published = false;
+
+		source.SemanticTokensUpdated += (_, _) => published = true;
+		source.OpenDocument(uri, NgProjectFixture.ValidScript, 1);
+
+		Assert.IsTrue(context.Entered.Wait(s_timeout));
+
+		source.Dispose();
+		context.Release.Set();
+
+		Assert.IsTrue(context.Returned.Wait(s_timeout));
+
+		Thread.Sleep(500);
+
+		Assert.IsFalse(published);
+		Assert.AreEqual(0, source.GetSemanticTokens(uri).Tokens.Count);
+		Assert.IsFalse(context.IsCached(uri));
+
+		// A report after the disposal computes nothing.
+		source.UpdateDocument(uri, NgProjectFixture.ValidScript, 2);
+
+		Thread.Sleep(300);
+
+		Assert.IsFalse(published);
+	}
+
+	[TestMethod]
+	public async Task DisposingTheFeatureSet_StopsTheSemanticTokens()
+	{
+		using var harness = new Harness();
+		bool published = false;
+
+		await harness.Set.DisposeAsync();
+
+		harness.Features.SemanticTokens!.SemanticTokensUpdated += (_, _) => published = true;
+		harness.Features.DocumentSynchronization!.UpdateDocument(Harness.Uri(harness.ScriptPath), Script, 1);
+
+		await Task.Delay(TimeSpan.FromMilliseconds(500.0));
+
+		Assert.IsFalse(published);
 	}
 
 	[TestMethod]

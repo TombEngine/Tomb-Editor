@@ -46,15 +46,12 @@ public sealed class NgReferenceCatalogSource : IScriptCatalogSource
 	/// Creates the source of one ClassicScript language binding.
 	/// </summary>
 	/// <param name="binding">What the binding sees: the folders, the binding root and the options of the language.</param>
-	/// <param name="host">What the application supplies for the overlay of unsaved buffers, or <see langword="null"/> for none.</param>
-	/// <returns>The source; it reads the environment of the project each time the catalogs are asked for.</returns>
-	public static NgReferenceCatalogSource Create(LanguageBindingContext binding, ClassicScriptLanguageHost? host = null)
+	/// <returns>The source; it reads the environment of the project, from the files on disk, each time the catalogs are asked for.</returns>
+	public static NgReferenceCatalogSource Create(LanguageBindingContext binding)
 	{
 		ClassicScriptOptions options = binding.GetOptions<ClassicScriptOptions>() ?? new ClassicScriptOptions();
 
-		return new NgReferenceCatalogSource(
-			new ClassicScriptReferenceSource(() => NgScripterOptionsBuilder.Create(binding, options), () => ClassicScriptOverlays.Create(host)),
-			options.Dialect);
+		return new NgReferenceCatalogSource(new ClassicScriptReferenceSource(() => NgScripterOptionsBuilder.Create(binding, options)), options.Dialect);
 	}
 
 	/// <inheritdoc/>
