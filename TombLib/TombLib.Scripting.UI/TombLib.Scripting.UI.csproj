@@ -43,7 +43,7 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </Content>
-    <Content Include="GameFlow\Configs\**\*">
+    <Content Include="GameFlowScript\Configs\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </Content>

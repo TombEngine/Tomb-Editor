@@ -2350,7 +2350,7 @@ behaviour work (T23).
       `UseWPF`, AvalonEdit, Editor.Wpf; `net8.0`. Remove the GameFlow/TRX clone code by sharing helpers in
       `TombLib.Scripting`.
       Done 2026-11-22: `TombLib.Scripting.GameFlowScript` is `net8.0` without WPF, AvalonEdit, Editor.Wpf, NLog or UI references; the moved types
-      live in `TombLib.Scripting.UI/GameFlow`. Shared helper: `SnapshotEdits.RenameFirstMatchingLine`, used by the new `GameFlowScriptWriter`
+      live in `TombLib.Scripting.UI/GameFlowScript` (folder renamed from `GameFlow` to match the namespace, Phase 2 review #14). Shared helper: `SnapshotEdits.RenameFirstMatchingLine`, used by the new `GameFlowScriptWriter`
       and `TrxScriptWriter`, which replace the editor-driven replacers (15 new tests, 4 old STA tests retired; the writers also fit the
       phase 6 engine integrations).
 - [x] GameFlow builder: `ScriptCompiler` behind `IScriptBuilder` (keep the TR3 version gate; TR2 vs TR3 comes
