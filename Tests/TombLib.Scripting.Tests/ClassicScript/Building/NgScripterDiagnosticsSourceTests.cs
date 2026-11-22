@@ -298,14 +298,34 @@ public class NgScripterDiagnosticsSourceTests
 	}
 
 	[TestMethod]
-	public void CreateStoppedNote_ErrorWithoutALocation_GivesItsMessage()
+	public void CreateStoppedNote_ErrorWithoutALocation_DoesNotRepeatItsMessage()
 	{
-		var diagnostics = new[] { new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a" } };
+		var diagnostics = new[] { new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "The script folder is missing." } };
 
 		ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty });
 
-		Assert.AreEqual("Analysis stopped: a; other problems are hidden.", note?.Message);
-		Assert.IsNull(note?.FilePath);
+		Assert.AreEqual("Analysis stopped at the error above; other problems are hidden.", note?.Message);
+		Assert.IsFalse(note!.Message.Contains("script folder", StringComparison.Ordinal));
+		Assert.IsNull(note.FilePath);
+	}
+
+	[TestMethod]
+	public void CreateStoppedNote_CarriesTheCodeOfTheStoppingDiagnostic()
+	{
+		var diagnostics = new[]
+		{
+			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "Unknown command NoSuchCommand=", LineNumber = 3, SourceFile = @"C:\s\script.txt" },
+			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "The script folder is missing." }
+		};
+
+		foreach (CompilerDiagnostic stop in diagnostics.Reverse())
+		{
+			ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = [stop], Log = string.Empty });
+
+			Assert.IsNotNull(note?.Code);
+			Assert.AreEqual(NgScripterDiagnosticMapper.GetCode(stop), note.Code);
+			Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(note.Code, "^TRNG[0-9]{4}$"), note.Code);
+		}
 	}
 
 	[TestMethod]

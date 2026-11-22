@@ -219,14 +219,16 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		if (GetStoppedAt(ClassicScriptAnalysis.From(result)) is not { } stop)
 			return null;
 
+		// A stop that has a location is a squiggle in that file; one that has none is already a project problem of its own, so the note does
+		// not repeat its message.
 		string message = stop is { SourceFile: { } sourceFile, LineNumber: { } lineNumber }
 			? $"Analysis stopped at {Path.GetFileName(sourceFile)}, line {lineNumber}; other problems are hidden."
-			: $"Analysis stopped: {stop.Message}; other problems are hidden.";
+			: "Analysis stopped at the error above; other problems are hidden.";
 
-		return new ScriptProblem(stop.SourceFile, null, CodeKitSeverity.Information, message, NgScripterDiagnosticMapper.SourceName);
+		return new ScriptProblem(stop.SourceFile, null, CodeKitSeverity.Information, message, NgScripterDiagnosticMapper.SourceName, NgScripterDiagnosticMapper.GetCode(stop));
 	}
 
-	// TODO(phase 2, "compiler-emitted codes", T48): the stop is a coded diagnostic of the language service today; when the compiler emits
+	// TODO(phase 2 follow-ups, "compiler-emitted codes", T48): the stop is a coded diagnostic of the language service today; when the compiler emits
 	// the codes itself, StoppedAt is the diagnostic and this reads analysis.StoppedAt.
 	private static CompilerDiagnostic? GetStoppedAt(ClassicScriptAnalysis analysis)
 		=> analysis.StoppedAt?.Diagnostic;
@@ -261,7 +263,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 				continue;
 			}
 
-			ITextSnapshot? text = texts.Get(sourceFile);
+			ITextSnapshot? text = await texts.GetAsync(sourceFile, cancellationToken).ConfigureAwait(false);
 
 			if (text is null || NgScripterDiagnosticMapper.ToDiagnostic(diagnostic, text) is not { } editorDiagnostic)
 			{

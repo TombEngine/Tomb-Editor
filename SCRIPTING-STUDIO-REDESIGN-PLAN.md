@@ -2544,6 +2544,17 @@ costs about 4 ms for the parse and the semantic tokens on a pool thread, under 0
 `../NG_Scripter.NET-adapters` (branch `tombide/adapters`, `0936f4e`, not merged). `TombLib.Tests` has shown one flaky STA test under load
 (`TryHandleKeyDownAsync_F12OnSectionHeader_MovesToDefinition`, passes on a rerun, not related to the reference data).
 
+#### Phase 2 follow-ups (after the NG_Scripter.NET compiler-codes branch)
+
+Phase 2 is closed except for these two items, which wait for the `../NG_Scripter.NET-codes` branch (the compiler emits the diagnostic codes
+and the language service splits its folding kinds). Their `TODO(phase 2 follow-ups, "<item>", T48)` markers are in the code.
+
+- [ ] compiler-emitted codes: switch `NgScripterDiagnosticMapper.GetCode` and `NgScripterDiagnosticsSource.GetStoppedAt` to
+      `CompilerDiagnostic.Code` and `CompilerDiagnostic.StoppedAt`, delete the message-to-code mapping the language service does today, and fix
+      the `CompilerDiagnostic` initializers in the tests so they carry codes.
+- [ ] folding kinds: in `ClassicScriptFoldingProvider.ToKind` map `Section` to the custom kind "Section", `Continuation` to
+      `FoldingRangeKind.None`, `Comment` to `Comment` and `Imports` to `Imports` (today `Region` covers both of the first two).
+
 ### Phase 3 - Generic editor host in TombLib.Scripting.Wpf
 
 - [ ] Create `TombLib/TombLib.Scripting.Wpf` (new project, `net8.0-windows`, WPF, `Nullable` enabled, tabs;

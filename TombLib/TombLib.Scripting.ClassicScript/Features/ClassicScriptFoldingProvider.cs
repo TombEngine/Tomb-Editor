@@ -49,7 +49,7 @@ internal sealed class ClassicScriptFoldingProvider : IFoldingRangeProvider
 		return result;
 	}
 
-	// TODO(phase 2, "folding kinds", T48): the language service splits Region into Section and Continuation; then Section maps to
+	// TODO(phase 2 follow-ups, "folding kinds", T48): the language service splits Region into Section and Continuation; then Section maps to
 	// FoldingRangeKind.CreateCustom("Section"), Continuation to FoldingRangeKind.None, Comment to Comment and Imports to Imports.
 	// This switch is the only place that knows the enum.
 	private static FoldingRangeKind ToKind(ClassicScriptFoldingKind kind) => kind switch

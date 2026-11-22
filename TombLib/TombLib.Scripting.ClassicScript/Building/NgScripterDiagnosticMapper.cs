@@ -95,9 +95,9 @@ internal static class NgScripterDiagnosticMapper
 			? new Diagnostic(ToSeverity(diagnostic.Severity), diagnostic.Message, range) { Source = SourceName, Code = GetCode(diagnostic) }
 			: null;
 
-	// TODO(phase 2, "compiler-emitted codes", T48): this is the only place that reads the code of a diagnostic. The language service maps
-	// the message to the code today; when the compiler emits the code itself, this becomes diagnostic.Code.
-	private static string GetCode(CompilerDiagnostic diagnostic)
+	// TODO(phase 2 follow-ups, "compiler-emitted codes", T48): this is the only place that reads the code of a diagnostic. The language
+	// service maps the message to the code today; when the compiler emits the code itself, this becomes diagnostic.Code.
+	internal static string GetCode(CompilerDiagnostic diagnostic)
 		=> ClassicScriptDiagnosticCodes.GetCode(diagnostic);
 
 	private static int GetCodeEnd(ITextSnapshot text, ITextLine line)
