@@ -26,14 +26,14 @@ using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.SharedClasses;
 using TombLib.LevelData;
 using TombLib.Scripting.ClassicScript.Writers;
+using TombLib.Scripting.GameFlowScript.Writers;
 using TombLib.Scripting.Lua.Documents;
+using TombLib.Scripting.TRX.Writers;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.GameFlowScript;
-using TombLib.Scripting.UI.GameFlowScript.Writers;
 using TombLib.Scripting.UI.TRX;
-using TombLib.Scripting.UI.TRX.Writers;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -304,7 +304,7 @@ internal sealed class ScriptingMessageService : IDisposable
 		GameFlowLanguageServices languageServices)
 	{
 		var textEditorHost = new DocumentControllerTextEditorHost(documentController, documentManager);
-		var scriptReplacer = new GameFlowScriptReplacer();
+		var scriptWriter = new GameFlowScriptWriter();
 		var silentActionService = new StudioSilentActionService(documentController, hostOperations, textEditorHost, documentManager);
 
 		return new GameFlowWorkspaceAutomationProvider(
@@ -330,7 +330,9 @@ internal sealed class ScriptingMessageService : IDisposable
 				(oldName, newName) =>
 				{
 					TextEditorBase editor = textEditorHost.OpenTextEditor(PathHelper.GetScriptFilePath(documentController.ScriptRootDirectoryPath, TRVersion.Game.TR2));
-					scriptReplacer.RenameLevelScript(editor, oldName, newName);
+					WorkspaceEdit? edit = scriptWriter.RenameLevelScript(EditorWorkspaceEdits.GetDocumentUri(editor), EditorWorkspaceEdits.CreateSnapshot(editor), oldName, newName);
+
+					EditorWorkspaceEdits.ApplyAndScroll(textEditorHost, editor, edit);
 				},
 				documentController.SaveAll,
 				showCompilerLogsPane,
@@ -428,7 +430,7 @@ internal sealed class ScriptingMessageService : IDisposable
 		TRXLanguageServices trxLanguageServices)
 	{
 		var textEditorHost = new DocumentControllerTextEditorHost(documentController, documentManager);
-		var scriptReplacer = new TrxScriptReplacer();
+		var scriptWriter = new TrxScriptWriter();
 		var silentActionService = new StudioSilentActionService(documentController, hostOperations, textEditorHost, documentManager);
 
 		return new TrxWorkspaceAutomationProvider(
@@ -449,7 +451,9 @@ internal sealed class ScriptingMessageService : IDisposable
 				(oldName, newName) =>
 				{
 					TextEditorBase editor = textEditorHost.OpenTextEditor(PathHelper.GetScriptFilePath(documentController.ScriptRootDirectoryPath, workspaceProfile.GameVersion));
-					scriptReplacer.RenameLevelScript(editor, oldName, newName);
+					WorkspaceEdit? edit = scriptWriter.RenameLevelScript(EditorWorkspaceEdits.GetDocumentUri(editor), EditorWorkspaceEdits.CreateSnapshot(editor), oldName, newName);
+
+					EditorWorkspaceEdits.ApplyAndScroll(textEditorHost, editor, edit);
 				}));
 	}
 

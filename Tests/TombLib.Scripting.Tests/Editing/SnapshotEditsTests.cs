@@ -1,6 +1,7 @@
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
+using System.Text.RegularExpressions;
 using TombLib.Scripting.Editing;
 
 namespace TombLib.Scripting.Tests.Editing;
@@ -47,6 +48,25 @@ public class SnapshotEditsTests
 	[TestMethod]
 	public void ReplaceFirstMatchingLine_IdenticalReplacement_ReturnsNull()
 		=> Assert.IsNull(SnapshotEdits.ReplaceFirstMatchingLine(new StringTextSnapshot("a\r\nb"), line => line));
+
+	[TestMethod]
+	public void RenameFirstMatchingLine_RenamesTheOldNameInTheFirstCandidateThatHoldsIt()
+	{
+		const string text = "name: A\r\nname: B\r\nname: B\r\n";
+		var nameLine = new Regex(@"^name:\s*");
+
+		TextEdit? edit = SnapshotEdits.RenameFirstMatchingLine(new StringTextSnapshot(text), nameLine, line => nameLine.Replace(line, string.Empty).Trim(), "B", "C");
+
+		Assert.AreEqual("name: A\r\nname: C\r\nname: B\r\n", WorkspaceEditText.Apply(text, SnapshotEdits.ToWorkspaceEdit(s_uri, edit)));
+	}
+
+	[TestMethod]
+	public void RenameFirstMatchingLine_LineThatDoesNotMatchThePattern_IsNotACandidate()
+	{
+		var nameLine = new Regex(@"^name:");
+
+		Assert.IsNull(SnapshotEdits.RenameFirstMatchingLine(new StringTextSnapshot("title: B\r\n"), nameLine, line => "B", "B", "C"));
+	}
 
 	[TestMethod]
 	public void ToWorkspaceEdit_NullEdit_ReturnsNull()

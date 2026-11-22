@@ -2,6 +2,7 @@ using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
+using System.Text.RegularExpressions;
 
 namespace TombLib.Scripting.Editing;
 
@@ -69,6 +70,19 @@ public static class SnapshotEdits
 
 		return null;
 	}
+
+	/// <summary>
+	/// Creates the edit that renames a named entry in the first line that holds it: the line must match a pattern, the name
+	/// that <paramref name="extractName"/> reads from it must equal the old name, and the old name is then replaced in the line.
+	/// </summary>
+	/// <param name="snapshot">The text to scan.</param>
+	/// <param name="lineRegex">The pattern that selects the candidate lines, for example a <c>title:</c> property.</param>
+	/// <param name="extractName">Reads the name of an entry from the text of a candidate line, comments removed.</param>
+	/// <param name="oldName">The name to replace.</param>
+	/// <param name="newName">The new name.</param>
+	/// <returns>An edit that rewrites the line, or <see langword="null"/> when no candidate line holds <paramref name="oldName"/>.</returns>
+	public static TextEdit? RenameFirstMatchingLine(ITextSnapshot snapshot, Regex lineRegex, Func<string, string> extractName, string oldName, string newName)
+		=> ReplaceFirstMatchingLine(snapshot, lineText => lineRegex.IsMatch(lineText) && extractName(lineText) == oldName ? lineText.Replace(oldName, newName) : null);
 
 	/// <summary>
 	/// Wraps one text edit of a file in a workspace edit.
