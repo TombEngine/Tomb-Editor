@@ -167,6 +167,11 @@ Companion documents:
   and the original TR4 engine sources (https://github.com/Trxyebeep/tomb4-legacy). NG_Scripter.NET's
   `scripter_constants.txt` is the most up-to-date constants file; the copy in `TIDE/NGC` is older and is never
   used as a data source.
+  Agents may download and extract these sources for research and parity checks (owner, 2026-11-22). Keep them
+  in one folder only, `C:\Users\Nicke\source\repos\tomb-gate4-sources\<name>` (a sibling of the worktrees, never
+  inside a repository and never at a drive root), treat them as read-only reference data (do not build or run
+  anything inside that folder), and note each download with its URL and date in a `SOURCES.txt` there. Delete
+  the whole folder once the plan no longer needs it (phase 10 clean-up).
 
 ## 1. Findings
 
