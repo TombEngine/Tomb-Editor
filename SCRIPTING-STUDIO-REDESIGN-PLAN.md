@@ -1558,6 +1558,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T33, 2.2, phase 2 | ClassicScript writers: `ClassicScriptScriptWriter` (append level block, add plugin entry, rename level) and `ClassicScriptLanguageFileWriter` (add level name, add NG string, rename string) take a `DocumentUri` and an `ITextSnapshot` and return a `WorkspaceEdit?` (`null` = nothing to change); the shared `SnapshotEdits` in `TombLib.Scripting` builds the edits (insert at an offset, replace the first matching line, wrap in a workspace edit). The editor-driven `ClassicScriptReplacer`, `ClassicScriptLanguageStringWriter` and `ClassicScriptEditor.TryAddNewPluginEntry` are deleted; the old studio applies the new edits through `TextWorkspaceEditApplier` (`EditorWorkspaceEdits`, mechanical fix, T23) and keeps the old scrolling. Behaviour kept on purpose: the editor-driven check "is this NG string already defined" stopped one line short of the end of the file (so a string on the last line is not found and can be added twice); it is ported as it was and noted in the code, to be fixed with the integration in phase 6. One deliberate robustness change: the NG string is matched literally (`Regex.Escape`), where the old code put it into a pattern unescaped and failed on strings with regex characters. The editor-level undo and dirty-flag tests of the plugin entry became two applier tests in `TombLib.Tests` | agent (owner delegated) |
 | 2026-11-22 | 2.7, T13, phase 2 | The options builder needs the plugins folder, which `ScriptWorkspace` did not carry although the 2.7 table lists it: `ScriptWorkspace` gets the init property `PluginsFolder` (`null` = the compiler default), set by the host adapter from `PluginsDirectoryPath`. Main language: the compiler warns on every run when none is selected, and the old studio always took `English.dat`, so the builder selects `English` when the script folder holds `English.txt` and leaves it to the compiler otherwise; `ClassicScriptOptions.MainLanguage` overrides it. The shared `ScriptEncodings.Windows1252` (code page provider registered once) joins `TombLib.Scripting.IO` for the encoding items | agent (owner delegated) |
 | 2026-11-22 | D14, T13, phase 2 | `Tr4ScriptBuilder` decides success by a fresh `Script.dat` in the engine folder, because the DOS `script.exe` log has no machine-readable verdict (the old studio only showed the log) and D14 keeps TR4 minimal; the log lines are passed through unparsed | agent (owner delegated) |
+| 2026-11-22 | T13, T47c, T48, phase 2 | `NgScripterDiagnosticsSource` keeps the project-level entries (no file or no line, and the stopped note) in its own `ProjectProblems` list instead of squeezing them into the per-document map: CodeKit `Diagnostic` needs a document and an offset range, so a project entry would have needed a fake document and would have drawn a squiggle. The Problems pane (phase 7) merges the list with the per-document sources. The "analysis stopped" note uses the heuristic "failed with exactly one located error" until the stage A language service reports the state itself (upstream need) | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -2184,7 +2185,7 @@ behaviour work (T23).
       three builders, and answers `CanBuildOnSave` (only the in-process builder can). The settings also carry
       `UseNewIncludeMethod`, which only NG Center reads. The diagnostics source takes no builder setting at all, so diagnostics
       stay on NG_Scripter.NET either way (a test builds both). 8 tests.
-- [ ] ClassicScript: `NgScripterDiagnosticsSource : IDiagnosticsSource` over `CompilationHost`, built on CodeKit
+- [x] ClassicScript: `NgScripterDiagnosticsSource : IDiagnosticsSource` over `CompilationHost`, built on CodeKit
       `ProjectDiagnosticsSource` (T47c: it settles, cancels on change, runs one analysis with one waiting and
       diffs results per document, which replaces hand-written debounce and generation logic) - project-wide,
       open buffers as `dirtyFiles`, stale generations dropped, results split per file (script, includes,
@@ -2201,6 +2202,14 @@ behaviour work (T23).
       Problems list says so ("analysis stopped at <location>, other problems are hidden") instead of showing
       zero other problems. Tests with a temp project folder, including an error in an unopened include, a
       stopping error, and a diagnostic with no line.
+      Done 2026-11-22: `NgScripterDiagnosticsSource` composes a `CompilationHost` with CodeKit `ProjectDiagnosticsSource` (settle,
+      cancellation, one run in flight and one waiting, per-document differences, `WorkspaceDiagnosticsUpdated` for unopened
+      files through `ReadTextAsync`, which skips the documents that are open). The host supplies the open buffers (full path
+      to text) and reports changes (also once when the project opens, the warm-up run). Per-file results become CodeKit
+      `Diagnostic`s with offset ranges read against the overlay or the Windows-1252 file text; diagnostics with no file or no line
+      are `ProjectProblems` (a list with a change event, no squiggle). A failed analysis with exactly one located error adds the
+      note "Analysis stopped at <file>, line <n>; other problems are hidden." (derived from the public result; the stage A language
+      service state of "analysis stopped here" replaces it). A canceled result keeps the previous diagnostics. 12 tests.
 - [x] ClassicScript: options builder that maps `ScriptWorkspace` to `TRNGCompilerOptions` (engine folder,
       script folder, plugin folder, constants file, main language). Start from
       `TRNGCompilerOptions.CreateDefaults(engineDirectory, mainLanguage)` (and `ResolvePluginDirectory`) and
