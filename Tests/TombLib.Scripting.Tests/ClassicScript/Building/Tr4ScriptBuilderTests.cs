@@ -1,0 +1,85 @@
+using Nickelony.Toolkit.Subprocess;
+using TombLib.Scripting.Building;
+using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.ClassicScript.Building;
+using TombLib.Scripting.Profiles;
+using DiagnosticSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
+
+namespace TombLib.Scripting.Tests.ClassicScript.Building;
+
+[TestClass]
+public class Tr4ScriptBuilderTests
+{
+	private static ScriptBuildRequest CreateRequest(ScriptBuilderId id)
+		=> new(new BuilderBinding(id, []));
+
+	[TestMethod]
+	public async Task Tr4_FreshScriptDat_SucceedsAndReportsTheLogLines()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		var runner = directories.CreateRunner(_ =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "Compiling\r\nDone");
+			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "Script.dat"), "tr4 data");
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+		var lines = new List<ScriptBuildOutputLine>();
+
+		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
+			.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress(lines), CancellationToken.None);
+
+		Assert.IsTrue(result.Succeeded);
+		Assert.AreEqual(0, result.Problems.Count);
+		CollectionAssert.AreEqual(new[] { "Compiling", "Done" }, lines.Select(line => line.Text).ToArray());
+		Assert.AreEqual("tr4 data", File.ReadAllText(Path.Combine(directories.EngineFolder, "Script.dat")));
+	}
+
+	[TestMethod]
+	public async Task Tr4_NoScriptDat_FailsWithOneProblem()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		var runner = directories.CreateRunner(_ =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "Error in the script");
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
+			.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.AreEqual(DiagnosticSeverity.Error, result.Problems.Single().Severity);
+	}
+
+	[TestMethod]
+	public async Task Tr4_StaleScriptDatInTheEngineFolder_DoesNotCountAsSuccess()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		string stale = Path.Combine(directories.EngineFolder, "Script.dat");
+		File.WriteAllText(stale, "old data");
+		File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-1));
+		var runner = directories.CreateRunner(_ =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "Error in the script");
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
+			.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+	}
+
+	[TestMethod]
+	public async Task Tr4_MissingLog_IsAFailedBuildNotAnException()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		var runner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
+
+		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
+			.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.AreEqual(1, result.Problems.Count);
+	}
+}
