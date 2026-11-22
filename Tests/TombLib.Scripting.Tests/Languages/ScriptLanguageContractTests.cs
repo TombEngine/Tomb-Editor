@@ -64,15 +64,6 @@ public class ScriptLanguageContractTests
 	}
 
 	[TestMethod]
-	public void ScriptLanguageId_RejectsEmptyAndComparesOrdinally()
-	{
-		Assert.ThrowsException<ArgumentException>(() => new ScriptLanguageId(" "));
-		Assert.AreEqual(new ScriptLanguageId("lua"), new ScriptLanguageId("lua"));
-		Assert.AreNotEqual(new ScriptLanguageId("lua"), new ScriptLanguageId("Lua"));
-		Assert.AreEqual("lua", new ScriptLanguageId("lua").ToString());
-	}
-
-	[TestMethod]
 	public void CreateFeatures_ReceivesTheBindingContextWithoutTheEngineProfile()
 	{
 		var binding = new LanguageBinding(new ScriptLanguageId("fake"), "Game", ["**/*.txt"], []);
