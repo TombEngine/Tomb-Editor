@@ -23,7 +23,10 @@ public sealed class LanguageFeatureSet : ILanguageFeatureSet
 	/// Initializes a new instance of the <see cref="LanguageFeatureSet"/> class.
 	/// </summary>
 	/// <param name="features">The providers of the binding.</param>
-	/// <param name="owned">The backends this set disposes, in order of creation; each implements <see cref="IAsyncDisposable"/> or <see cref="IDisposable"/>.</param>
+	/// <param name="owned">
+	/// The backends this set disposes, in order of creation; each implements <see cref="IAsyncDisposable"/> or
+	/// <see cref="IDisposable"/>.
+	/// </param>
 	/// <exception cref="ArgumentException">An entry of <paramref name="owned"/> implements neither disposal interface.</exception>
 	public LanguageFeatureSet(LanguageFeatures features, params object[] owned)
 	{

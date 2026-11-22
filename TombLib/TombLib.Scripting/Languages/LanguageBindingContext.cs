@@ -16,7 +16,9 @@ namespace TombLib.Scripting.Languages;
 /// <param name="EngineFolder">The engine folder.</param>
 /// <param name="BindingRoot">The full path of the folder the binding is rooted at.</param>
 /// <param name="Binding">The language binding the feature set is created for.</param>
-/// <param name="Options">The typed options of the binding as the language parsed them, or <see langword="null"/> when the language has no options.</param>
+/// <param name="Options">
+/// The typed options of the binding as the language parsed them, or <see langword="null"/> when the language has no options.
+/// </param>
 /// <param name="Documents">The source of document text, open buffers first.</param>
 /// <param name="Resources">The locator of the content files that ship with the application.</param>
 /// <param name="Logger">The logger of the binding.</param>

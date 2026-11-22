@@ -19,7 +19,10 @@ namespace TombLib.Scripting.Profiles;
 /// The folder of the binding, relative to the script folder, for example <c>.</c> or <c>Scripts</c>. It must not be rooted
 /// or contain a <c>..</c> segment (<see cref="BindingRoot"/>).
 /// </param>
-/// <param name="Include">Globs, relative to <paramref name="RootFolder"/>, of the files the language owns, for example <c>*.txt</c> or <c>Includes/**/*.txt</c>.</param>
+/// <param name="Include">
+/// Globs, relative to <paramref name="RootFolder"/>, of the files the language owns, for example <c>*.txt</c> or
+/// <c>Includes/**/*.txt</c>.
+/// </param>
 /// <param name="Exclude">Globs, relative to <paramref name="RootFolder"/>, of files that stay out, for example <c>Engine/**</c>.</param>
 /// <param name="Options">The options of the language; the language types and validates them (its <c>ParseOptions</c> method).</param>
 public sealed record LanguageBinding(

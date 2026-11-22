@@ -7,7 +7,8 @@ namespace TombLib.Scripting.Profiles;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Identifiers compare ordinally and are case-sensitive. They appear in the JSON engine profile files and in the project override file, so an engine keeps its identifier stable.
+/// Identifiers compare ordinally and are case-sensitive. They appear in the JSON engine profile files and in the project
+/// override file, so an engine keeps its identifier stable.
 /// </para>
 /// <para>
 /// Like <see cref="Languages.ScriptLanguageId"/> this is a sealed record class, so there is no usable

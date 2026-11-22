@@ -49,7 +49,9 @@ public static class ProjectStateFolder
 	/// Determines whether a path below the project root is excluded because it is, or lies below, a folder named <c>.tide</c>.
 	/// </summary>
 	/// <param name="relativePath">The path relative to the project root; both directory separators are accepted.</param>
-	/// <returns><see langword="true"/> when any segment of <paramref name="relativePath"/> is <c>.tide</c>; otherwise, <see langword="false"/>.</returns>
+	/// <returns>
+	/// <see langword="true"/> when any segment of <paramref name="relativePath"/> is <c>.tide</c>; otherwise, <see langword="false"/>.
+	/// </returns>
 	/// <exception cref="ArgumentException"><paramref name="relativePath"/> is rooted; the folders above the project root never count.</exception>
 	public static bool IsExcludedRelativePath(string relativePath)
 	{
@@ -81,7 +83,9 @@ public static class ProjectStateFolder
 		if (!LocalPath.TryNormalize(path, out string normalizedPath) || !LocalPath.TryNormalize(projectRoot, out string normalizedRoot))
 			return false;
 
-		return LocalPath.TryGetRelativePathWithSlashes(normalizedPath, normalizedRoot, LocalPathComparisonPolicy.CaseInsensitive, out string relativePath)
+		LocalPathComparisonPolicy comparison = LocalPathComparisonPolicy.CaseInsensitive;
+
+		return LocalPath.TryGetRelativePathWithSlashes(normalizedPath, normalizedRoot, comparison, out string relativePath)
 			&& IsExcludedRelativePath(relativePath);
 	}
 }

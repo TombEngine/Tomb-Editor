@@ -226,7 +226,8 @@ public sealed record LanguageFeatures
 	public IWillSaveTarget? WillSave { get; init; }
 
 	/// <summary>
-	/// Gets the target that is told about the files that the host creates, renames and deletes, and returns the edits that go with them (Lua updates <c>require</c> paths).
+	/// Gets the target that is told about the files that the host creates, renames and deletes, and returns the edits that
+	/// go with them (Lua updates <c>require</c> paths).
 	/// </summary>
 	public IFileOperationTarget? FileOperations { get; init; }
 
@@ -236,7 +237,8 @@ public sealed record LanguageFeatures
 	public IWorkspaceFolderTarget? WorkspaceFolders { get; init; }
 
 	/// <summary>
-	/// Gets the source that tells the host that the answers of a feature are stale, so it requests them again (semantic tokens, inlay hints, code lenses).
+	/// Gets the source that tells the host that the answers of a feature are stale, so it requests them again (semantic
+	/// tokens, inlay hints, code lenses).
 	/// </summary>
 	public IFeatureRefreshSource? FeatureRefresh { get; init; }
 }

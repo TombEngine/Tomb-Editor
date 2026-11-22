@@ -7,7 +7,8 @@ namespace TombLib.Scripting.Profiles;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Identifiers compare ordinally and are case-sensitive. An engine profile names its catalog sources by identifier and the catalog loader resolves the reader.
+/// Identifiers compare ordinally and are case-sensitive. An engine profile names its catalog sources by identifier and
+/// the catalog loader resolves the reader.
 /// </para>
 /// <para>
 /// Like <see cref="Languages.ScriptLanguageId"/> this is a sealed record class, so there is no usable
