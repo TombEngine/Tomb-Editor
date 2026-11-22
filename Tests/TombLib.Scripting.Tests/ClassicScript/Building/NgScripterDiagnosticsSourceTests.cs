@@ -262,7 +262,7 @@ public class NgScripterDiagnosticsSourceTests
 	[TestMethod]
 	public void CreateStoppedNote_AnalysisThatReachedTheComposition_ReturnsNull()
 	{
-		var diagnostics = new[] { new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" } };
+		var diagnostics = new[] { new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" } };
 
 		Assert.IsNull(NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, ReachedComposition = true, Diagnostics = diagnostics, Log = string.Empty }));
 	}
@@ -272,8 +272,8 @@ public class NgScripterDiagnosticsSourceTests
 	{
 		var diagnostics = new[]
 		{
-			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" },
-			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "b", LineNumber = 2, SourceFile = @"C:\s\inc.txt" }
+			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" },
+			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "b", LineNumber = 2, SourceFile = @"C:\s\inc.txt" }
 		};
 
 		ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty });
@@ -286,8 +286,8 @@ public class NgScripterDiagnosticsSourceTests
 	{
 		var diagnostics = new[]
 		{
-			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Warning, Message = "w" },
-			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 7, SourceFile = @"C:\s\inc.txt" }
+			new CompilerDiagnostic { Code = DiagnosticIds.ScriptFolderGuessed, Severity = TRNGScriptCompiler.DiagnosticSeverity.Warning, Message = "w" },
+			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 7, SourceFile = @"C:\s\inc.txt" }
 		};
 
 		ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty });
@@ -300,7 +300,7 @@ public class NgScripterDiagnosticsSourceTests
 	[TestMethod]
 	public void CreateStoppedNote_ErrorWithoutALocation_DoesNotRepeatItsMessage()
 	{
-		var diagnostics = new[] { new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "The script folder is missing." } };
+		var diagnostics = new[] { new CompilerDiagnostic { Code = DiagnosticIds.OptionPathNotFound, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "The script folder is missing." } };
 
 		ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty });
 
@@ -314,8 +314,8 @@ public class NgScripterDiagnosticsSourceTests
 	{
 		var diagnostics = new[]
 		{
-			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "Unknown command NoSuchCommand=", LineNumber = 3, SourceFile = @"C:\s\script.txt" },
-			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "The script folder is missing." }
+			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "Unknown command NoSuchCommand=", LineNumber = 3, SourceFile = @"C:\s\script.txt" },
+			new CompilerDiagnostic { Code = DiagnosticIds.OptionPathNotFound, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "The script folder is missing." }
 		};
 
 		foreach (CompilerDiagnostic stop in diagnostics.Reverse())
@@ -323,8 +323,7 @@ public class NgScripterDiagnosticsSourceTests
 			ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = [stop], Log = string.Empty });
 
 			Assert.IsNotNull(note?.Code);
-			Assert.AreEqual(NgScripterDiagnosticMapper.GetCode(stop), note.Code);
-			Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(note.Code, "^TRNG[0-9]{4}$"), note.Code);
+			Assert.AreEqual(stop.Code, note.Code);
 		}
 	}
 
@@ -361,7 +360,7 @@ public class NgScripterDiagnosticsSourceTests
 	public async Task Analysis_ARunThatAChangeSupersededAfterItsHook_PublishesNoProjectProblems()
 	{
 		using var project = new NgProjectFixture();
-		var superseded = new TRNGScriptCompiler.CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "from the superseded run" };
+		var superseded = new TRNGScriptCompiler.CompilerDiagnostic { Code = DiagnosticIds.OptionPathNotFound, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "from the superseded run" };
 		var provider = new ScriptedProvider(
 			new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = [superseded], Log = string.Empty },
 			new DiagnosticsResult { Generation = 2, Success = true, ReachedComposition = true, Diagnostics = [], Log = string.Empty });

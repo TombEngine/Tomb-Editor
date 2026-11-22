@@ -13,6 +13,8 @@ namespace TombLib.Scripting.ClassicScript.Features;
 /// </summary>
 internal sealed class ClassicScriptFoldingProvider : IFoldingRangeProvider
 {
+	private static readonly FoldingRangeKind s_sectionKind = FoldingRangeKind.CreateCustom("Section");
+
 	private readonly ClassicScriptProjectContext _context;
 
 	public ClassicScriptFoldingProvider(ClassicScriptProjectContext context)
@@ -49,13 +51,13 @@ internal sealed class ClassicScriptFoldingProvider : IFoldingRangeProvider
 		return result;
 	}
 
-	// TODO(phase 2 follow-ups, "folding kinds", T48): the language service splits Region into Section and Continuation; then Section maps to
-	// FoldingRangeKind.CreateCustom("Section"), Continuation to FoldingRangeKind.None, Comment to Comment and Imports to Imports.
 	// This switch is the only place that knows the enum.
 	private static FoldingRangeKind ToKind(ClassicScriptFoldingKind kind) => kind switch
 	{
+		ClassicScriptFoldingKind.Section => s_sectionKind,
+		ClassicScriptFoldingKind.Continuation => FoldingRangeKind.None,
 		ClassicScriptFoldingKind.Comment => FoldingRangeKind.Comment,
 		ClassicScriptFoldingKind.Imports => FoldingRangeKind.Imports,
-		_ => FoldingRangeKind.Region
+		_ => FoldingRangeKind.None
 	};
 }

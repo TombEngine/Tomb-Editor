@@ -81,7 +81,7 @@ internal static class NgScripterDiagnosticMapper
 				: new TextPositionRange(new TextPosition(lineNumber - 1, diagnostic.Column), new TextPosition(lineNumber - 1, diagnostic.Column));
 		}
 
-		return new ScriptProblem(diagnostic.SourceFile, range, ToSeverity(diagnostic.Severity), diagnostic.Message, SourceName, GetCode(diagnostic));
+		return new ScriptProblem(diagnostic.SourceFile, range, ToSeverity(diagnostic.Severity), diagnostic.Message, SourceName, diagnostic.Code);
 	}
 
 	/// <summary>
@@ -92,13 +92,8 @@ internal static class NgScripterDiagnosticMapper
 	/// <returns>The editor diagnostic, or <see langword="null"/> when the diagnostic is not tied to a line.</returns>
 	public static Diagnostic? ToDiagnostic(CompilerDiagnostic diagnostic, ITextSnapshot text)
 		=> GetRange(diagnostic, text) is { } range
-			? new Diagnostic(ToSeverity(diagnostic.Severity), diagnostic.Message, range) { Source = SourceName, Code = GetCode(diagnostic) }
+			? new Diagnostic(ToSeverity(diagnostic.Severity), diagnostic.Message, range) { Source = SourceName, Code = diagnostic.Code }
 			: null;
-
-	// TODO(phase 2 follow-ups, "compiler-emitted codes", T48): this is the only place that reads the code of a diagnostic. The language
-	// service maps the message to the code today; when the compiler emits the code itself, this becomes diagnostic.Code.
-	internal static string GetCode(CompilerDiagnostic diagnostic)
-		=> ClassicScriptDiagnosticCodes.GetCode(diagnostic);
 
 	private static int GetCodeEnd(ITextSnapshot text, ITextLine line)
 	{

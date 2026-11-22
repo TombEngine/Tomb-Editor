@@ -13,7 +13,7 @@ public class NgScripterDiagnosticMapperTests
 	private const string Text = "[Level]\r\nName= Caves ; the first level\r\n  Fog= 1,2 \r\n; only a comment\r\n";
 
 	private static CompilerDiagnostic Create(int? line, int column = 0, int length = 0, NgSeverity severity = NgSeverity.Error)
-		=> new() { LineNumber = line, Column = column, Length = length, Severity = severity, Message = "message", SourceFile = @"C:\Script\script.txt" };
+		=> new() { Code = DiagnosticIds.UnknownCommand, LineNumber = line, Column = column, Length = length, Severity = severity, Message = "message", SourceFile = @"C:\Script\script.txt" };
 
 	private static string Slice(TextRange? range)
 		=> new StringTextSnapshot(Text).GetText(range!.Value.Offset, range.Value.Length);
@@ -51,12 +51,12 @@ public class NgScripterDiagnosticMapperTests
 		=> Assert.IsNull(NgScripterDiagnosticMapper.GetRange(Create(null), new StringTextSnapshot(Text)));
 
 	[TestMethod]
-	public void ToProblemAndToDiagnostic_CarryTheStableCodeOfTheDiagnostic()
+	public void ToProblemAndToDiagnostic_CarryTheCodeTheCompilerEmitted()
 	{
 		var diagnostic = Create(2);
 
-		Assert.AreEqual(TRNGScriptCompiler.LanguageService.ClassicScriptDiagnosticCodes.Unclassified, NgScripterDiagnosticMapper.ToProblem(diagnostic, new StringTextSnapshot(Text)).Code);
-		Assert.AreEqual(TRNGScriptCompiler.LanguageService.ClassicScriptDiagnosticCodes.Unclassified, NgScripterDiagnosticMapper.ToDiagnostic(diagnostic, new StringTextSnapshot(Text))?.Code);
+		Assert.AreEqual(DiagnosticIds.UnknownCommand, NgScripterDiagnosticMapper.ToProblem(diagnostic, new StringTextSnapshot(Text)).Code);
+		Assert.AreEqual(DiagnosticIds.UnknownCommand, NgScripterDiagnosticMapper.ToDiagnostic(diagnostic, new StringTextSnapshot(Text))?.Code);
 	}
 
 	[TestMethod]

@@ -20,11 +20,11 @@ A big thank you to all the authors for making their work publicly available and 
 | Lua Language Server    | Bundled zip (`TIDE/LuaLS`) | 3.18.1     | MIT           | https://github.com/LuaLS/lua-language-server |
 | Dirkster.AvalonDock (with .Serializer.Xml and .Themes.VS2013) | NuGet (`AvalonDockVersion` in `Directory.Build.props`) | 5.0.2 | Ms-PL | https://github.com/Dirkster99/AvalonDock |
 | NG_Scripter.NET        | ProjectReference to the sibling repository `../NG_Scripter.NET` | pinned by commit (`87587f8`) | MIT | https://github.com/Nickelony/NG_Scripter.NET |
-| Nickelony.CodeKit.Editor         | NuGet through sibling local feed | 1.0.0-preview.57 | Custom (in-repo integration) | - |
-| Nickelony.CodeKit.Documents      | NuGet through sibling local feed | 1.0.0-preview.57 | Custom (in-repo integration) | - |
-| Nickelony.Lsp.Provider.Abstractions | NuGet through sibling local feed | 1.0.0-preview.57 | Custom (in-repo integration) | - |
-| Nickelony.Lsp.Lua                | NuGet through sibling local feed | 1.0.0-preview.57 | Custom (in-repo integration) | - |
-| Nickelony.Lsp.Client             | NuGet through sibling local feed | 1.0.0-preview.57 | Custom (in-repo integration) | - |
+| Nickelony.CodeKit.Editor         | NuGet through sibling local feed | 1.0.0-preview.58 | Custom (in-repo integration) | - |
+| Nickelony.CodeKit.Documents      | NuGet through sibling local feed | 1.0.0-preview.58 | Custom (in-repo integration) | - |
+| Nickelony.Lsp.Provider.Abstractions | NuGet through sibling local feed | 1.0.0-preview.58 | Custom (in-repo integration) | - |
+| Nickelony.Lsp.Lua                | NuGet through sibling local feed | 1.0.0-preview.58 | Custom (in-repo integration) | - |
+| Nickelony.Lsp.Client             | NuGet through sibling local feed | 1.0.0-preview.58 | Custom (in-repo integration) | - |
 
 ### Main Software Documentation
   

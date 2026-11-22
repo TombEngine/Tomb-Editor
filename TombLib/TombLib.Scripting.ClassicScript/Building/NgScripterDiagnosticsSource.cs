@@ -216,7 +216,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// <returns>The note, or <see langword="null"/> when the analysis ran on to the composition or stopped at no error.</returns>
 	internal static ScriptProblem? CreateStoppedNote(DiagnosticsResult result)
 	{
-		if (GetStoppedAt(ClassicScriptAnalysis.From(result)) is not { } stop)
+		if (ClassicScriptAnalysis.From(result).StoppedAt is not { } stop)
 			return null;
 
 		// A stop that has a location is a squiggle in that file; one that has none is already a project problem of its own, so the note does
@@ -225,13 +225,8 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 			? $"Analysis stopped at {Path.GetFileName(sourceFile)}, line {lineNumber}; other problems are hidden."
 			: "Analysis stopped at the error above; other problems are hidden.";
 
-		return new ScriptProblem(stop.SourceFile, null, CodeKitSeverity.Information, message, NgScripterDiagnosticMapper.SourceName, NgScripterDiagnosticMapper.GetCode(stop));
+		return new ScriptProblem(stop.SourceFile, null, CodeKitSeverity.Information, message, NgScripterDiagnosticMapper.SourceName, stop.Code);
 	}
-
-	// TODO(phase 2 follow-ups, "compiler-emitted codes", T48): the stop is a coded diagnostic of the language service today; when the compiler emits
-	// the codes itself, StoppedAt is the diagnostic and this reads analysis.StoppedAt.
-	private static CompilerDiagnostic? GetStoppedAt(ClassicScriptAnalysis analysis)
-		=> analysis.StoppedAt?.Diagnostic;
 
 	private async Task<IReadOnlyDictionary<DocumentUri, IReadOnlyList<Diagnostic>>> AnalyzeAsync(CancellationToken cancellationToken)
 	{

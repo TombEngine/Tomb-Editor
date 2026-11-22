@@ -217,8 +217,8 @@ public class ClassicScriptFeatureAdapterTests
 		// Lines are 0-based: [Language] 0..4, the includes 3..4, the comment run 6..7, [Options] 8..11, [Level] 12..16.
 		Assert.IsTrue(ranges.Any(range => range.StartLine == 3 && range.EndLine == 4 && range.Kind == FoldingRangeKind.Imports));
 		Assert.IsTrue(ranges.Any(range => range.StartLine == 6 && range.EndLine == 7 && range.Kind == FoldingRangeKind.Comment));
-		Assert.IsTrue(ranges.Any(range => range.StartLine == 0 && range.EndLine == 4 && range.Kind == FoldingRangeKind.Region));
-		Assert.IsTrue(ranges.Any(range => range.StartLine == 12 && range.EndLine == 16 && range.Kind == FoldingRangeKind.Region));
+		Assert.IsTrue(ranges.Any(range => range.StartLine == 0 && range.EndLine == 4 && range.Kind == FoldingRangeKind.CreateCustom("Section")));
+		Assert.IsTrue(ranges.Any(range => range.StartLine == 12 && range.EndLine == 16 && range.Kind == FoldingRangeKind.CreateCustom("Section")));
 		Assert.IsTrue(ranges.All(range => range.EndLine > range.StartLine));
 	}
 
@@ -244,7 +244,7 @@ public class ClassicScriptFeatureAdapterTests
 
 		IReadOnlyList<FoldingRange> ranges = (await harness.Features.Folding!.GetFoldingRangesAsync(new FoldingRangeRequest(Harness.Uri(draft), Include)))!;
 
-		Assert.IsTrue(ranges.Any(range => range.StartLine == 0 && range.EndLine == 2 && range.Kind == FoldingRangeKind.Region));
+		Assert.IsTrue(ranges.Any(range => range.StartLine == 0 && range.EndLine == 2 && range.Kind == FoldingRangeKind.CreateCustom("Section")));
 	}
 
 	[TestMethod]
