@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using System.Text.Json;
 using TombLib.Scripting.ClassicScript.Building;
 using TombLib.Scripting.ClassicScript.Cleaning;
+using TombLib.Scripting.ClassicScript.Commands;
 using TombLib.Scripting.ClassicScript.Completion;
 using TombLib.Scripting.ClassicScript.Diagnostics;
 using TombLib.Scripting.ClassicScript.Documents;
+using TombLib.Scripting.ClassicScript.Features;
 using TombLib.Scripting.ClassicScript.Hover;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Navigation;
@@ -15,6 +17,7 @@ using TombLib.Scripting.ClassicScript.Signatures;
 using TombLib.Scripting.ClassicScript.Syntaxes;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Resources;
+using NgDialect = TRNGScriptCompiler.LanguageService.ClassicScriptDialect;
 
 namespace TombLib.Scripting.ClassicScript;
 
@@ -24,7 +27,9 @@ namespace TombLib.Scripting.ClassicScript;
 /// <remarks>
 /// <para>
 /// A binding has typed options (<see cref="ClassicScriptOptions"/>: dialect, constants file, main language). The feature set of a
-/// binding offers the completion, hover, signature help, definition and formatting providers. Diagnostics depend on the
+/// binding offers the completion, hover, signature help, definition and formatting providers, which read the reference data of
+/// NG_Scripter.NET, and the folding, outline, link and semantic token adapters over its language service (the semantic token source is
+/// also the document synchronization target the editor host reports to). Diagnostics depend on the
 /// dialect: the <c>tr4</c> dialect uses the regex <see cref="ClassicScriptDiagnosticsProvider"/>; the <c>trng</c> dialect uses
 /// <see cref="NgScripterDiagnosticsSource"/>, which the feature set owns together with its compiler host, and which needs a
 /// <see cref="ClassicScriptLanguageHost"/> (the dispatcher and the open buffers of the application).
@@ -82,8 +87,8 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 	/// <inheritdoc/>
 	public string DisplayName => "ClassicScript";
 
-	// TODO(phase 2, "TRNGScriptCompiler.LanguageService and its tests", T48 stage A): the TextMate grammar and the language
-	// configuration ship with the NG_Scripter.NET language service; these are the places the application copies them to.
+	// TODO(phase 3, "Highlighting per D2"): the TextMate grammar and the language configuration are ClassicScriptGrammar.ReadTextMateGrammar()
+	// and ReadLanguageConfiguration() of TRNGScriptCompiler.LanguageService; the editor host copies them to these places.
 	/// <inheritdoc/>
 	public ScriptLanguageAssets Assets { get; } = new(
 		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/ClassicScript/language-configuration.json"),
@@ -139,22 +144,31 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 	{
 		ClassicScriptOptions options = binding.GetOptions<ClassicScriptOptions>() ?? new ClassicScriptOptions();
 
+		// The binding shares one language service, one cached environment and one parse of each document between all its features.
+		var context = new ClassicScriptProjectContext(
+			options.Dialect == ClassicScriptDialect.Tr4 ? NgDialect.Tr4 : NgDialect.Trng,
+			() => NgScripterOptionsBuilder.Create(binding, options),
+			_host);
+
 		var lineService = new ClassicScriptLineService();
-		var mnemonicCatalogService = new ClassicScriptMnemonicCatalogService();
-		var syntaxCatalogService = new ClassicScriptSyntaxCatalogService();
+		var mnemonicCatalogService = new ClassicScriptMnemonicCatalogService(context.Reference);
+		var syntaxCatalogService = new ClassicScriptSyntaxCatalogService(context.Reference);
+		var commandCatalogService = new ClassicScriptCommandCatalogService(context.Reference);
 		var commandService = new ClassicScriptCommandService(lineService, mnemonicCatalogService, syntaxCatalogService, new BindingLogger<ClassicScriptCommandService>(binding.Logger));
+		var semanticTokens = new ClassicScriptSemanticTokensSource(context, binding.Logger);
 
 		var features = new LanguageFeatures
 		{
-			Completion = new ClassicScriptCompletionProvider(commandService, mnemonicCatalogService),
+			Completion = new ClassicScriptCompletionProvider(commandService, mnemonicCatalogService, commandCatalogService),
 			Hover = new ClassicScriptHoverProvider(lineService, commandService, mnemonicCatalogService),
 			SignatureHelp = new ClassicScriptSignatureHelpProvider(commandService),
 			Definitions = new ClassicScriptDefinitionProvider(commandService),
-			Formatting = new ClassicScriptFormattingProvider(new ClassicScriptDocumentFormatter())
-
-			// TODO(phase 2, "IFoldingRangeProvider / IDocumentSymbolProvider / ISemanticTokensSource" and "IDocumentLinkProvider for
-			// #INCLUDE lines", T48 stage A): fill Folding, DocumentSymbols, SemanticTokens and DocumentLinks from thin adapters over
-			// TRNGScriptCompiler.LanguageService, and pass options.Dialect to it.
+			Formatting = new ClassicScriptFormattingProvider(new ClassicScriptDocumentFormatter()),
+			Folding = new ClassicScriptFoldingProvider(context),
+			DocumentSymbols = new ClassicScriptSymbolProvider(context),
+			DocumentLinks = new ClassicScriptLinkProvider(context),
+			SemanticTokens = semanticTokens,
+			DocumentSynchronization = semanticTokens
 		};
 
 		if (options.Dialect == ClassicScriptDialect.Tr4)

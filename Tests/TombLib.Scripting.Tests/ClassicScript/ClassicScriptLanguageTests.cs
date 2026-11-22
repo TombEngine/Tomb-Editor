@@ -183,20 +183,6 @@ public class ClassicScriptLanguageTests
 	}
 
 	[TestMethod]
-	public async Task CreateFeatures_LeavesTheStageAAdapterSlotsEmpty()
-	{
-		using var project = new NgProjectFixture();
-
-		await using ILanguageFeatureSet set = new ClassicScriptLanguage().CreateFeatures(CreateContext(project, new ClassicScriptOptions(ClassicScriptDialect.Tr4)));
-
-		// TODO(phase 2, T48 stage A adapters): these slots are filled by the adapters over the language service.
-		Assert.IsNull(set.Features.Folding);
-		Assert.IsNull(set.Features.DocumentSymbols);
-		Assert.IsNull(set.Features.DocumentLinks);
-		Assert.IsNull(set.Features.SemanticTokens);
-	}
-
-	[TestMethod]
 	public async Task CreateFeatures_FormattingSlot_FormatsThroughTheProvider()
 	{
 		using var project = new NgProjectFixture();

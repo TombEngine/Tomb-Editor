@@ -2300,14 +2300,36 @@ behaviour work (T23).
       column metadata, T18) and needs no data folder (the `CatalogSource` carries no options for it); a source that
       reads files gets its folder from the source options, located through `IScriptResourceLocator` (replaces the
       `DataTable` path); keep the command name display rule.
-- [ ] ClassicScript: `IFoldingRangeProvider` (sections and `#INCLUDE` blocks), `IDocumentSymbolProvider` (Outline
+- [x] ClassicScript: `IFoldingRangeProvider` (sections and `#INCLUDE` blocks), `IDocumentSymbolProvider` (Outline
       groups, T21) and `ISemanticTokensSource` (legend mapped to the scope table of T31) as adapters over the
       language service (T48 stage A; `using` aliases for the name clashes in 1.5).
-- [ ] ClassicScript: `IDocumentLinkProvider` for `#INCLUDE` lines (T47e) as an adapter over the language
+      Done 2026-11-22 (`Features` in the language library, internal adapters that `ClassicScriptLanguage.CreateFeatures` puts in the slots for
+      both dialects, the dialect handed to the language service): `ClassicScriptProjectContext` is what the features of a binding share: the
+      language service, the reference source (one cached environment, the overlay of the unsaved buffers through the host dispatcher), the
+      project files (`ClassicScriptProjectFiles.Read`, read at first use and again after a document is opened, saved or renamed, or when an edit
+      changes the `#INCLUDE` or `File=` lines of a script, never per keystroke; it also tells whether a buffer is a script or include file or a
+      language file, and a file the project does not reach has no features) and one parse for each text version of each document.
+      `ClassicScriptFoldingProvider` (Region, Comment and Imports ranges; a range of one line is dropped);
+      `ClassicScriptSymbolProvider` (sections, with the includes and defines as children: Section, Level as Module, Include as File, Define
+      as Constant; the filter text of the request applies), with the public `ClassicScriptOutlineGroups.Group` that arranges them into the
+      four root groups of T21 (Sections, Levels, Includes, Defines; empty groups left out, localization key `Outline.<Group>`);
+      `ClassicScriptSemanticTokensSource` is also the `IDocumentSynchronizationTarget` of the binding (the host reports open, update, rename,
+      save and close to it): each report computes the tokens on a pool thread and only the newest one of a document publishes, with the
+      type names and modifiers of the language service legend and no number or text tokens (the grammar colours them);
+      `ClassicScriptSemanticTokenScopes.GetScope` maps a type to the TextMate scope of the table of T31 (`.classicscript` suffix last;
+      the unknown types go under `invalid.illegal`, a token the dialect lacks under `invalid.deprecated`, which a theme colours as an
+      error). 23 tests together with the link ones (`Tests/TombLib.Scripting.Tests/ClassicScript/Features`).
+- [x] ClassicScript: `IDocumentLinkProvider` for `#INCLUDE` lines (T47e) as an adapter over the language
       service's links: Ctrl+click with an underline and an "Open link" command, the WinForms behaviour (F5 and
       Ctrl+double-click opened the include; parity inventory 3b). Pattern:
       `../LanguageServer/shared/Samples/DocumentLinks/SampleDocumentLinks.cs`. Tests: link ranges and targets
       for plain, quoted and relative `#INCLUDE` paths (in NG_Scripter.NET), and the adapter mapping here.
+      Done 2026-11-22: `ClassicScriptLinkProvider` maps the links of the language service (the name argument of each include, the target
+      with the include path rules of the compiler, an unsaved buffer of the overlay counting as an existing file) to `DocumentLink`s; the
+      TR4 dialect has none. A link whose file does not exist is still given, with the target path beside the including file and the
+      tooltip "<path> (file not found)", as the links of a Visual Studio Code language service are (decision log): the application that
+      opens it reports the failure, and the compiler's diagnostics already mark a missing include. The Ctrl+click wiring and the "Open
+      link" command are phase 3 and 7.
 - [x] ClassicScript: the existing regex completion, hover and signature help providers (and the argument hint
       feed) move to `ITextSnapshot` with no new investment, reading the stage A reference data; stage B
       replaces them (T48). Behaviour checked against WinForms (T10, T19).
@@ -2345,12 +2367,12 @@ behaviour work (T23).
       `tr4` / `trng`, NG constants file) and the string table as a custom editor for language files. Its
       TRNG feature set owns the `CompilationHost` (T35); the dialect is passed to the language service, whose
       adapters fill the symbol, folding, link and semantic token slots (T48).
-      Done 2026-11-22 except the adapter slots: `ClassicScriptLanguage` (`ParseOptions` for `dialect`, `constantsFile`,
+      Done 2026-11-22: `ClassicScriptLanguage` (`ParseOptions` for `dialect`, `constantsFile`,
       `mainLanguage`; the string table as the default custom editor of a `.txt` whose first section is a string section;
-      `CreateFeatures` with completion, hover, signature help, definition, formatting and, by dialect, the regex diagnostics (TR4)
-      or the owned `NgScripterDiagnosticsSource` (TRNG, with a `ClassicScriptLanguageHost`)). The symbol, folding, link and semantic
-      token slots stay empty with a TODO that names the stage A adapter items, as does the dialect hand-over to the language
-      service, and the grammar and language configuration files wait for the stage A deliverable. 29 tests.
+      `CreateFeatures` with completion, hover, signature help, definition, formatting, the folding, outline, link and semantic token
+      adapters over the language service (the dialect is handed over) and, by dialect, the regex diagnostics (TR4)
+      or the owned `NgScripterDiagnosticsSource` (TRNG, with a `ClassicScriptLanguageHost`)). The grammar and language configuration
+      are `ClassicScriptGrammar` of the language service; the editor host copies them to the places `Assets` names (phase 3, D2). 29 tests.
 - [x] ClassicScript: the string-table parser in the language library is the only one; mark the studio copy
       (`ContentReader`/`ContentBuilder`) for deletion.
       Done 2026-11-22: `TombLib.Scripting.ClassicScript.StringTables` (`ClassicScriptStringTableParser`, `ClassicScriptStringTableWriter`) is the
