@@ -14,6 +14,7 @@ using Nickelony.CodeKit.LanguageFeatures.Controllers.InlineValues;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.LinkedEditing;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.SelectionRanges;
 using Nickelony.CodeKit.LanguageFeatures.InlineValues;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Breadcrumbs;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.CodeLenses;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.DocumentHighlights;
@@ -72,7 +73,8 @@ internal sealed class ScriptEditorSession : IDisposable
 		ScriptEditorServices services,
 		ScriptEditorSettings settings,
 		ScriptEditorPresentation presentation,
-		ISemanticTokenStyleResolver? semanticStyles)
+		ISemanticTokenStyleResolver? semanticStyles,
+		BreadcrumbBar breadcrumbBar)
 	{
 		_editor = editor;
 		_documentUri = documentUri;
@@ -134,6 +136,9 @@ internal sealed class ScriptEditorSession : IDisposable
 
 		if (features.Rename is { } rename)
 			Rename = new RenameFeature(editor, documentUri, rename);
+
+		if (features.DocumentSymbols is { } symbols)
+			Symbols = new SymbolFeature(editor, documentUri, symbols, breadcrumbBar, logger);
 
 		if (features.Folding is { } folding)
 			Folding = FoldingControllerFactory.Create(editor.TextArea, documentUri, folding, logger: logger);
@@ -203,6 +208,9 @@ internal sealed class ScriptEditorSession : IDisposable
 	/// <summary>Gets the rename of the name at the caret, or <see langword="null"/> when the language cannot rename.</summary>
 	public RenameFeature? Rename { get; }
 
+	/// <summary>Gets the breadcrumbs and the sticky scroll over the document symbols, or <see langword="null"/> when the language has no document symbols.</summary>
+	public SymbolFeature? Symbols { get; }
+
 	/// <summary>Gets the folding controller, or <see langword="null"/> when the language has no folding ranges.</summary>
 	public FoldingController? Folding { get; }
 
@@ -256,6 +264,8 @@ internal sealed class ScriptEditorSession : IDisposable
 		if (Colors is { } colors)
 			colors.IsEnabled = settings.DocumentColors;
 
+		Symbols?.Apply(settings);
+
 		UpdateInlineValueContext();
 
 		SetCodeLensesEnabled(settings.CodeLenses);
@@ -294,6 +304,7 @@ internal sealed class ScriptEditorSession : IDisposable
 		Selection?.Dispose();
 		Highlights?.Dispose();
 		Folding?.Dispose();
+		Symbols?.Dispose();
 		Navigation.Dispose();
 		Links?.Dispose();
 		_semanticTokens?.Dispose();

@@ -3,12 +3,16 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Languages;
+using Nickelony.CodeKit.Editor.Navigation;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.FindReplace;
+using Nickelony.CodeKit.Editor.Wpf.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.DocumentColors;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Formatting;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Breadcrumbs;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
 using Nickelony.CodeKit.Markdown;
 using Nickelony.Toolkit.ColorSpaces;
@@ -53,6 +57,7 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	private readonly BookmarkFeature _bookmarks;
 	private readonly ChangeMarkerFeature _changeMarkers;
 
+	private NavigationHistoryObserver? _navigation;
 	private ScriptEditorSession? _session;
 	private ScriptEditorSettings _settings;
 	private ISemanticTokenStyleResolver? _semanticTokenStyles;
@@ -109,8 +114,18 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _logger);
 		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
 
+		// The bar stays out of the way until a session with symbols shows it.
+		Breadcrumbs = new BreadcrumbBar { FontSize = 12.0, Visibility = Visibility.Collapsed };
+
 		Grid layout = new();
 
+		layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+		layout.RowDefinitions.Add(new RowDefinition());
+
+		Grid.SetRow(Editor, 1);
+		Grid.SetRow(FindBar, 1);
+
+		layout.Children.Add(Breadcrumbs);
 		layout.Children.Add(Editor);
 		layout.Children.Add(FindBar);
 
@@ -195,6 +210,23 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	/// </summary>
 	public IReadOnlyList<int> ChangedLines => _changeMarkers.Lines;
 
+	/// <summary>
+	/// Gets the bar above the editor that shows the path of the caret through the symbols of the language (file, section, command).
+	/// It is collapsed while the language has no document symbols or <see cref="ScriptEditorSettings.Breadcrumbs"/> is off. The
+	/// application sets its colors and font from its theme.
+	/// </summary>
+	public BreadcrumbBar Breadcrumbs { get; }
+
+	/// <summary>
+	/// Gets the observer that reports the caret, the edits and the focus of this editor to the navigation history of the workbench
+	/// (<see cref="ScriptEditorServices.NavigationHistory"/>), or <see langword="null"/> while the application supplied no history
+	/// or the view is not attached. The workbench reads the place the user is at from it (<see cref="NavigationHistoryObserver.CreateLocation"/>),
+	/// reports a tab that became the active one (<see cref="NavigationHistoryObserver.HandleActivated"/>), and lets only the first
+	/// view of a document report its text changes (<see cref="NavigationHistoryObserver.ReportsTextChanges"/>).
+	/// </summary>
+	public NavigationHistoryObserver? NavigationObserver => _navigation;
+
+
 	internal ScriptEditorSession? Session => _session;
 
 	internal BookmarkFeature Bookmarks => _bookmarks;
@@ -235,12 +267,22 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 			_services,
 			_settings,
 			_presentation,
-			_semanticTokenStyles);
+			_semanticTokenStyles,
+			Breadcrumbs);
 
 		if (_session.Colors is { } colors)
 			colors.ColorActivated += HandleColorActivated;
 
 		_bookmarks.Bind(documentUri);
+
+		// The history of the workbench follows the document through a rename; the observer lives as long as the editor.
+		if (_services.NavigationHistory is { } history)
+		{
+			if (_navigation is null)
+				_navigation = new NavigationHistoryObserver(Editor, documentUri, history);
+			else
+				_navigation.DocumentUri = documentUri;
+		}
 	}
 
 	/// <summary>
@@ -320,6 +362,16 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	/// <returns><see langword="true"/> when a link was under the caret and was opened.</returns>
 	public Task<bool> OpenLinkAtCaretAsync()
 		=> _session?.Links?.OpenAtCaretAsync() ?? Task.FromResult(false);
+
+	/// <summary>
+	/// Shows a place of this document: selects the range of the location, puts the caret on it and scrolls it into view. The
+	/// navigation service of the workbench calls it for back, forward, last edit and a jump into this document; a location that
+	/// names another document is applied to this editor all the same, so the caller opens the right view first.
+	/// </summary>
+	/// <param name="location">The place to show.</param>
+	/// <param name="focus">Whether the editor takes the keyboard focus.</param>
+	public void ShowLocation(NavigationLocation location, bool focus = true)
+		=> Editor.GetCodeEditor().ApplyLocation(location, focus ? EditorFocusMode.Focus : EditorFocusMode.LeaveUnchanged);
 
 	/// <summary>
 	/// Grows the selection to the next larger syntactic range (Shift+Alt+Right).
@@ -455,6 +507,7 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		_session?.Dispose();
 		_session = null;
 
+		_navigation?.Dispose();
 		_changeMarkers.Dispose();
 		_bookmarks.Dispose();
 		Behaviors.Dispose();

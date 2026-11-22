@@ -7,7 +7,8 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// time through <see cref="ScriptEditorView.ApplySettings"/>.
 /// </summary>
 /// <remarks>
-/// A feature the language does not answer stays off whatever the setting says. The labels that the inlay hints and the code
+/// A feature the language does not answer stays off whatever the setting says (the breadcrumbs need the
+/// document symbols of the language). The labels that the inlay hints and the code
 /// lenses draw are off by default (phase 8 of the redesign plan adds their settings page); so are the features that no
 /// current language answers (inline completions, linked editing, inline values).
 /// </remarks>
@@ -52,6 +53,12 @@ public sealed record ScriptEditorSettings
 	/// Gets a value indicating whether pasted lines are indented to the line they are pasted into.
 	/// </summary>
 	public bool PasteReindent { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the bar above the editor shows the path of the caret through the symbols of the language
+	/// (file, section, command).
+	/// </summary>
+	public bool Breadcrumbs { get; init; } = true;
 
 	/// <summary>
 	/// Gets how long the pointer rests over a name before its hover shows, or <see langword="null"/> for the library default.

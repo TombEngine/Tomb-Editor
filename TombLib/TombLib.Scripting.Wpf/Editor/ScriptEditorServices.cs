@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Bookmarks;
+using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
@@ -57,6 +58,14 @@ public sealed record ScriptEditorServices
 	/// ask first (clear all bookmarks) never open a dialog themselves; without this callback they do nothing.
 	/// </summary>
 	public Func<string, Task<bool>>? ConfirmAsync { get; init; }
+
+	/// <summary>
+	/// Gets the navigation history of the workbench (one for all the editors of a window), or <see langword="null"/> for none. With
+	/// it, each editor reports its caret, edits and focus to the history (<see cref="ScriptEditorView.NavigationObserver"/>), and
+	/// each go to definition and Ctrl+click records the place it leaves, so the back and forward commands work without a call from
+	/// the studio. The workbench owns the history and its commands; the editor only feeds it.
+	/// </summary>
+	public NavigationHistory? NavigationHistory { get; init; }
 
 	/// <summary>
 	/// Gets the document identity policy of the document store, so the controllers compare document URIs exactly as the store does
