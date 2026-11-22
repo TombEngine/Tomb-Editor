@@ -3,8 +3,9 @@ using ICSharpCode.AvalonEdit.Rendering;
 using System.Windows;
 using System.Windows.Media;
 using TombLib.Scripting.ClassicScript.Services;
+using TombLib.Scripting.UI.ClassicScript;
 
-namespace TombLib.Scripting.ClassicScript.Highlighting;
+namespace TombLib.Scripting.UI.ClassicScript.Highlighting;
 
 /// <summary>
 /// Renders section separator lines in the ClassicScript editor text view.

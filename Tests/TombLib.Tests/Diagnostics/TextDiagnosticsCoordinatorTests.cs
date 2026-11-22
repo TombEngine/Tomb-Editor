@@ -17,6 +17,7 @@ using TombLib.Scripting.ClassicScript.Navigation;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Signatures;
 using TombLib.Scripting.ClassicScript.Syntaxes;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Diagnostics;
 using TombLib.Scripting.UI.Editors;
 

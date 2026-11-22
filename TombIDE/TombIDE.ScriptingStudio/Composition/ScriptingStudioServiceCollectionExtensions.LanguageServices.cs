@@ -28,6 +28,7 @@ using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
 using Nickelony.CodeKit.Documents;

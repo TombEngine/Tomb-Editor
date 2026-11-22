@@ -1,4 +1,5 @@
-using NLog;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -14,9 +15,15 @@ namespace TombLib.Scripting.ClassicScript.Mnemonics.Services;
 /// </summary>
 public sealed class MnemonicDefinitionsLoader
 {
-	private static readonly Logger Log = LogManager.GetCurrentClassLogger();
-
+	private readonly ILogger _logger;
 	private readonly ClassicScriptReferenceTableLoader _referenceTableLoader = new();
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="MnemonicDefinitionsLoader"/> class.
+	/// </summary>
+	/// <param name="logger">The logger for load failures, or <see langword="null"/> to log nothing.</param>
+	public MnemonicDefinitionsLoader(ILogger? logger = null)
+		=> _logger = logger ?? NullLogger.Instance;
 
 	/// <summary>
 	/// Loads the mnemonic definitions from the given paths.
@@ -51,7 +58,7 @@ public sealed class MnemonicDefinitionsLoader
 		}
 		catch (Exception exception)
 		{
-			Log.Warn(exception, "Failed to load standard mnemonics from '{Path}'; using an empty list.", mnemonicConstantsJsonPath);
+			_logger.LogWarning(exception, "Failed to load standard mnemonics from '{Path}'; using an empty list.", mnemonicConstantsJsonPath);
 			return [];
 		}
 	}
@@ -59,7 +66,7 @@ public sealed class MnemonicDefinitionsLoader
 	private static string CellText(object? value)
 		=> value is null || value == DBNull.Value ? string.Empty : value.ToString() ?? string.Empty;
 
-	private static IReadOnlyList<PluginMnemonicDefinition> LoadPluginMnemonics(string pluginScriptsDirectoryPath)
+	private IReadOnlyList<PluginMnemonicDefinition> LoadPluginMnemonics(string pluginScriptsDirectoryPath)
 	{
 		var pluginMnemonics = new List<PluginMnemonicDefinition>();
 
@@ -117,7 +124,7 @@ public sealed class MnemonicDefinitionsLoader
 					}
 					catch (Exception exception)
 					{
-						Log.Warn(exception, "Failed to parse a mnemonic line in '{File}'.", file);
+						_logger.LogWarning(exception, "Failed to parse a mnemonic line in '{File}'.", file);
 					}
 				}
 			}
@@ -126,7 +133,7 @@ public sealed class MnemonicDefinitionsLoader
 		}
 		catch (Exception exception)
 		{
-			Log.Warn(exception, "Failed to load plugin mnemonics from '{Directory}'; using an empty list.", pluginScriptsDirectoryPath);
+			_logger.LogWarning(exception, "Failed to load plugin mnemonics from '{Directory}'; using an empty list.", pluginScriptsDirectoryPath);
 			return [];
 		}
 	}

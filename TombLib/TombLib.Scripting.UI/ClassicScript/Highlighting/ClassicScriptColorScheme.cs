@@ -2,7 +2,7 @@ using System;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Highlighting;
 
-namespace TombLib.Scripting.ClassicScript.Highlighting;
+namespace TombLib.Scripting.UI.ClassicScript.Highlighting;
 
 /// <summary>
 /// The color scheme used by the ClassicScript editor highlighting.

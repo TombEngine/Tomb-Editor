@@ -15,6 +15,7 @@ using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
 using TombLib.WPF.Services.Abstract;
 

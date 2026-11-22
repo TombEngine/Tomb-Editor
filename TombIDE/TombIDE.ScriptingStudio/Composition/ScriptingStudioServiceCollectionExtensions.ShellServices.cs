@@ -30,6 +30,7 @@ using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua.ContentNodes;
 using TombLib.Scripting.TRX;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;

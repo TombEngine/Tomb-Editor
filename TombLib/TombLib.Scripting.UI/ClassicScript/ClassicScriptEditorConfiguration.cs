@@ -1,12 +1,12 @@
 using System.IO;
 using System.Xml.Serialization;
-using TombLib.Scripting.ClassicScript.Highlighting;
 using TombLib.Scripting.ClassicScript.Resources;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.ClassicScript.Highlighting;
 using TombLib.Scripting.UI.Resources;
 using TombLib.Utils;
 
-namespace TombLib.Scripting.ClassicScript;
+namespace TombLib.Scripting.UI.ClassicScript;
 
 /// <summary>
 /// Configuration for the ClassicScript editor, including its color scheme.

@@ -1,7 +1,7 @@
 using TombLib.Scripting.ClassicScript;
-using TombLib.Scripting.ClassicScript.Highlighting;
+using TombLib.Scripting.UI.ClassicScript;
 
-namespace TombLib.Scripting.Tests;
+namespace TombLib.Tests;
 
 // Verify that the bundled ClassicScript color schemes load from JSON through the
 // real ClassicScriptEditorConfiguration path.

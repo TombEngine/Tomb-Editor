@@ -8,12 +8,13 @@ using TombLib.Scripting.ClassicScript.Navigation;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Signatures;
 using TombLib.Scripting.ClassicScript.Syntaxes;
-using TombLib.Scripting.ClassicScript.Writers;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
+using TombLib.Scripting.UI.ClassicScript;
+using TombLib.Scripting.UI.ClassicScript.Writers;
 
 namespace TombLib.Tests;
 

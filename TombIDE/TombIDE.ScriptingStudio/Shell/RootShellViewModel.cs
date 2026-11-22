@@ -20,6 +20,7 @@ using TombIDE.Shared.Messaging.Scripting;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Shell;

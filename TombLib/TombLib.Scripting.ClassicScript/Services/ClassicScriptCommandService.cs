@@ -1,4 +1,5 @@
-using NLog;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,9 +18,8 @@ namespace TombLib.Scripting.ClassicScript.Services;
 /// </summary>
 public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 {
-	private static readonly Logger Log = LogManager.GetCurrentClassLogger();
-
 	private readonly IClassicScriptLineService _lineService;
+	private readonly ILogger _logger;
 	private readonly ClassicScriptMnemonicCatalogService _mnemonicCatalogService;
 	private readonly ClassicScriptSyntaxCatalogService _syntaxCatalogService;
 
@@ -34,12 +34,18 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ClassicScriptCommandService"/> class.
 	/// </summary>
+	/// <param name="lineService">The line service.</param>
+	/// <param name="mnemonicCatalogService">The mnemonic catalog.</param>
+	/// <param name="syntaxCatalogService">The syntax catalog.</param>
+	/// <param name="logger">The logger for recoverable failures, or <see langword="null"/> to log nothing.</param>
 	public ClassicScriptCommandService(
 		IClassicScriptLineService lineService,
 		ClassicScriptMnemonicCatalogService mnemonicCatalogService,
-		ClassicScriptSyntaxCatalogService syntaxCatalogService)
+		ClassicScriptSyntaxCatalogService syntaxCatalogService,
+		ILogger<ClassicScriptCommandService>? logger = null)
 	{
 		_lineService = lineService;
+		_logger = logger ?? NullLogger<ClassicScriptCommandService>.Instance;
 		_mnemonicCatalogService = mnemonicCatalogService;
 		_syntaxCatalogService = syntaxCatalogService;
 	}
@@ -213,7 +219,7 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 		}
 		catch (Exception exception)
 		{
-			Log.Warn(exception, "Failed to determine the flag prefix of the current argument.");
+			_logger.LogWarning(exception, "Failed to determine the flag prefix of the current argument.");
 			return null;
 		}
 	}

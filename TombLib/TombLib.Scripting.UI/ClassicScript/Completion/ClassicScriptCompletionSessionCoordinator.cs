@@ -10,13 +10,14 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Documents;
+using TombLib.Scripting.ClassicScript.Completion;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.Extensions;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Completion;
 
-namespace TombLib.Scripting.ClassicScript.Completion;
+namespace TombLib.Scripting.UI.ClassicScript.Completion;
 
 /// <summary>
 /// Coordinates completion session decisions for the ClassicScript editor.

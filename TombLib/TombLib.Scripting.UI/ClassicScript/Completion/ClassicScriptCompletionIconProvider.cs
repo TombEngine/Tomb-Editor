@@ -1,7 +1,7 @@
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System.Windows.Media;
 
-namespace TombLib.Scripting.ClassicScript.Completion;
+namespace TombLib.Scripting.UI.ClassicScript.Completion;
 
 internal static class ClassicScriptCompletionIconProvider
 {

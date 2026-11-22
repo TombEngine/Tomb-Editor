@@ -11,7 +11,6 @@ using TombLib.Scripting.ClassicScript.Commands;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.Extensions;
-using TombLib.Scripting.UI.Completion;
 
 namespace TombLib.Scripting.ClassicScript.Completion;
 

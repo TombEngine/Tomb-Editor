@@ -17,14 +17,15 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using TombLib.Scripting.ClassicScript.Cleaning;
 using TombLib.Scripting.ClassicScript.Completion;
-using TombLib.Scripting.ClassicScript.Highlighting;
-using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.ClassicScript.Completion;
+using TombLib.Scripting.UI.ClassicScript.Highlighting;
+using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Presentation;
 using TombLib.Scripting.UI.Resources;
 
-namespace TombLib.Scripting.ClassicScript;
+namespace TombLib.Scripting.UI.ClassicScript;
 
 /// <summary>
 /// The ClassicScript editor.

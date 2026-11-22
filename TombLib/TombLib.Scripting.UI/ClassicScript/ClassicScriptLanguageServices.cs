@@ -5,8 +5,9 @@ using TombLib.Scripting.ClassicScript.Services;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using TombLib.Scripting.UI.ClassicScript.Completion;
 
-namespace TombLib.Scripting.ClassicScript;
+namespace TombLib.Scripting.UI.ClassicScript;
 
 /// <summary>
 /// Aggregates the services used by the ClassicScript editor.

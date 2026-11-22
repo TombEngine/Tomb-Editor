@@ -5,7 +5,7 @@ using Nickelony.CodeKit.LanguageFeatures.Wpf.Hover;
 	using System.Threading;
 	using System.Threading.Tasks;
 
-namespace TombLib.Scripting.ClassicScript;
+namespace TombLib.Scripting.UI.ClassicScript;
 
 public sealed partial class ClassicScriptEditor
 {

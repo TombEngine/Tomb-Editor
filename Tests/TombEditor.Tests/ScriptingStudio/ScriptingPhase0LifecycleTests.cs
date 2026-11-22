@@ -21,6 +21,7 @@ using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Presentation;
 

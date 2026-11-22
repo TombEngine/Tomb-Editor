@@ -5,7 +5,7 @@ using Nickelony.CodeKit.Text;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.UI.Bases;
 
-namespace TombLib.Scripting.ClassicScript.Writers;
+namespace TombLib.Scripting.UI.ClassicScript.Writers;
 
 /// <summary>
 /// Performs script-wide renames inside an open ClassicScript editor.

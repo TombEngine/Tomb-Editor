@@ -7,6 +7,7 @@ using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.ContentNodes;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.TRX.ContentNodes;
+using TombLib.Scripting.UI.ClassicScript;
 
 namespace TombIDE.ScriptingStudio.DocumentOutline;
 

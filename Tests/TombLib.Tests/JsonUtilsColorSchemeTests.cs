@@ -1,4 +1,5 @@
 using System.IO;
+using TombLib.Scripting.UI.ClassicScript.Highlighting;
 using TombLib.Utils;
 
 namespace TombLib.Tests;
@@ -63,7 +64,7 @@ public class JsonUtilsColorSchemeTests
 	{
 		string path = Path.Combine(GetSchemesDirectory("ClassicScript"), "Monokai.json");
 
-		var scheme = JsonUtils.ReadJsonFile<TombLib.Scripting.ClassicScript.Highlighting.ClassicScriptColorScheme>(path);
+		var scheme = JsonUtils.ReadJsonFile<ClassicScriptColorScheme>(path);
 
 		Assert.AreEqual("#2C2C2A", scheme.Background);
 		Assert.AreEqual("Gainsboro", scheme.Foreground);

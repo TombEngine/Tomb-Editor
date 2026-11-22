@@ -22,6 +22,7 @@ using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Toolkit.LocalPaths;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.WPF.Services.Abstract;
 using static TombEditor.Tests.ScriptingStudio.ScriptingStudioChromeTestFixture;
 using static TombEditor.Tests.ScriptingStudio.ScriptingWorkspaceProfileTestFactory;

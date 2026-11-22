@@ -6,6 +6,7 @@ using TombLib.LevelData;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
+using TombLib.Scripting.UI.ClassicScript;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

@@ -7,7 +7,7 @@ using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.Editing;
 using TombLib.Scripting.UI.Bases;
 
-namespace TombLib.Scripting.ClassicScript.Writers;
+namespace TombLib.Scripting.UI.ClassicScript.Writers;
 
 /// <summary>
 /// Writes ClassicScript language string entries into an open editor.

@@ -5,6 +5,7 @@ using TombLib.Scripting.ClassicScript.Completion;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Syntaxes;
+using TombLib.Scripting.UI.ClassicScript.Completion;
 
 namespace TombLib.Tests;
 

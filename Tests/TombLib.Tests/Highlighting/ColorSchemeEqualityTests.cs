@@ -1,6 +1,6 @@
-using TombLib.Scripting.ClassicScript.Highlighting;
 using TombLib.Scripting.GameFlowScript.Highlighting;
 using TombLib.Scripting.TRX.Highlighting;
+using TombLib.Scripting.UI.ClassicScript.Highlighting;
 using TombLib.Scripting.UI.Highlighting;
 
 namespace TombLib.Tests;

@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Commands;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.ClassicScript;
 
 namespace TombIDE.ScriptingStudio.Controls;
 

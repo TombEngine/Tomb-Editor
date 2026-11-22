@@ -28,5 +28,15 @@
     <PackageReference Include="Nickelony.CodeKit.TextMate.Wpf" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib\TombLib.csproj" />
     <ProjectReference Include="..\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="ClassicScript\Configs\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="ClassicScript\Resources\Icons\*.png" />
   </ItemGroup>
 </Project>

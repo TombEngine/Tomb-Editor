@@ -1,4 +1,5 @@
-using NLog;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,7 +12,14 @@ namespace TombLib.Scripting.ClassicScript.Commands;
 /// </summary>
 public sealed class ClassicScriptCommandsLoader
 {
-	private static readonly Logger Log = LogManager.GetCurrentClassLogger();
+	private readonly ILogger _logger;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ClassicScriptCommandsLoader"/> class.
+	/// </summary>
+	/// <param name="logger">The logger for load failures, or <see langword="null"/> to log nothing.</param>
+	public ClassicScriptCommandsLoader(ILogger? logger = null)
+		=> _logger = logger ?? NullLogger.Instance;
 
 	/// <summary>
 	/// Loads the command catalog from the bundled commands resource.
@@ -43,7 +51,7 @@ public sealed class ClassicScriptCommandsLoader
 		}
 		catch (Exception exception)
 		{
-			Log.Warn(exception, "Failed to load the command catalog from '{Path}'; using an empty catalog.", filePath);
+			_logger.LogWarning(exception, "Failed to load the command catalog from '{Path}'; using an empty catalog.", filePath);
 			return new ClassicScriptCommandsCatalog([], []);
 		}
 	}

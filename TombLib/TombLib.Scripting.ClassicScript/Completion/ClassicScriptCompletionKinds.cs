@@ -6,7 +6,7 @@ namespace TombLib.Scripting.ClassicScript.Completion;
 /// Defines the ClassicScript-specific completion kinds layered on top of the shared
 /// <see cref="CompletionItemKind"/> well-known set.
 /// </summary>
-internal static class ClassicScriptCompletionKinds
+public static class ClassicScriptCompletionKinds
 {
 	/// <summary>
 	/// Identifies a legacy (TR4/TRNG) command completion item.

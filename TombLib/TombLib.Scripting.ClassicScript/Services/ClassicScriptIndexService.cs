@@ -1,5 +1,6 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NCalc;
-using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,10 +17,9 @@ namespace TombLib.Scripting.ClassicScript.Services;
 /// </summary>
 public sealed class ClassicScriptIndexService : IClassicScriptIndexService
 {
-	private static readonly Logger Log = LogManager.GetCurrentClassLogger();
-
 	private readonly IClassicScriptCommandService _commandService;
 	private readonly IClassicScriptLineService _lineService;
+	private readonly ILogger _logger;
 	private readonly ClassicScriptMnemonicCatalogService _mnemonicCatalogService;
 
 	// Commands that support sequential free-index discovery.
@@ -33,11 +33,17 @@ public sealed class ClassicScriptIndexService : IClassicScriptIndexService
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ClassicScriptIndexService"/> class.
 	/// </summary>
+	/// <param name="commandService">The command service.</param>
+	/// <param name="lineService">The line service.</param>
+	/// <param name="mnemonicCatalogService">The mnemonic catalog.</param>
+	/// <param name="logger">The logger for recoverable failures, or <see langword="null"/> to log nothing.</param>
 	public ClassicScriptIndexService(
 		IClassicScriptCommandService commandService,
 		IClassicScriptLineService lineService,
-		ClassicScriptMnemonicCatalogService mnemonicCatalogService)
+		ClassicScriptMnemonicCatalogService mnemonicCatalogService,
+		ILogger<ClassicScriptIndexService>? logger = null)
 	{
+		_logger = logger ?? NullLogger<ClassicScriptIndexService>.Instance;
 		_commandService = commandService;
 		_lineService = lineService;
 		_mnemonicCatalogService = mnemonicCatalogService;
@@ -169,7 +175,7 @@ public sealed class ClassicScriptIndexService : IClassicScriptIndexService
 		catch (Exception exception)
 		{
 			// A malformed define expression yields the default result instead of failing the scan.
-			Log.Warn(exception, "Failed to evaluate a define expression; using the default result.");
+			_logger.LogWarning(exception, "Failed to evaluate a define expression; using the default result.");
 		}
 
 		return clampToMinOne && result < 1 ? 1 : result;

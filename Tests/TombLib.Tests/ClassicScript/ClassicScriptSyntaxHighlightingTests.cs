@@ -1,6 +1,6 @@
 using ICSharpCode.AvalonEdit.Highlighting;
-using TombLib.Scripting.ClassicScript.Highlighting;
 using TombLib.Scripting.ClassicScript.Mnemonics;
+using TombLib.Scripting.UI.ClassicScript.Highlighting;
 using TombLib.Scripting.UI.Highlighting;
 
 namespace TombLib.Tests;

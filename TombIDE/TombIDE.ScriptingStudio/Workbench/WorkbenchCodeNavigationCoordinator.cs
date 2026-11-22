@@ -16,6 +16,7 @@ using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Presentation;
 using TombLib.WPF.Services.Abstract;

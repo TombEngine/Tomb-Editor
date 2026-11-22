@@ -23,6 +23,7 @@ using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Documents;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
 
 namespace TombIDE.ScriptingStudio.WorkspaceProfile;

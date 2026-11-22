@@ -8,7 +8,7 @@ using TombLib.Scripting.ClassicScript.Commands;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.UI.Highlighting;
 
-namespace TombLib.Scripting.ClassicScript.Highlighting;
+namespace TombLib.Scripting.UI.ClassicScript.Highlighting;
 
 /// <summary>
 /// Provides the highlighting definition for the ClassicScript editor.

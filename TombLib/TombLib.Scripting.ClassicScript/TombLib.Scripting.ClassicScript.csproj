@@ -1,46 +1,29 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Explicit usings (repository standard; implicit usings are not used). -->
+  <!-- Layer A language library: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference (plan section 2.1).
+       Explicit usings (repository standard; implicit usings are not used). -->
   <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <UseWPF>true</UseWPF>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>CS1591</WarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Resources\Icons\Constant.png" />
-    <None Remove="Resources\Icons\Directive.png" />
-    <None Remove="Resources\Icons\NewCommand.png" />
-    <None Remove="Resources\Icons\OldCommand.png" />
-    <None Remove="Resources\Icons\Section.png" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
-    <ProjectReference Include="..\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" />
     <ProjectReference Include="..\..\..\NG_Scripter.NET\TRNGScriptCompiler\TRNGScriptCompiler.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="Configs\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
-    </Content>
     <Content Include="Resources\ClassicScript\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Resources\ClassicScript\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
@@ -49,14 +32,6 @@
 
   <ItemGroup>
     <PackageReference Include="CoreCLR-NCalc" Version="2.2.101" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Resource Include="Resources\Icons\Constant.png" />
-    <Resource Include="Resources\Icons\Directive.png" />
-    <Resource Include="Resources\Icons\NewCommand.png" />
-    <Resource Include="Resources\Icons\OldCommand.png" />
-    <Resource Include="Resources\Icons\Section.png" />
   </ItemGroup>
 
 </Project>

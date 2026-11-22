@@ -29,6 +29,7 @@ using TombLib.LevelData;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;

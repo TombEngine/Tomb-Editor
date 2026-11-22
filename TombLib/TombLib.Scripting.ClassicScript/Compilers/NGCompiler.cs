@@ -1,5 +1,6 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.Subprocess;
-using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,8 +14,6 @@ namespace TombLib.Scripting.ClassicScript.Compilers;
 /// </summary>
 public static class NGCompiler
 {
-	private static readonly Logger Log = LogManager.GetCurrentClassLogger();
-
 	private static readonly IProcessRunner s_processRunner = new ProcessRunner();
 
 	static NGCompiler()
@@ -25,18 +24,22 @@ public static class NGCompiler
 	/// <summary>
 	/// Ensures the libraries required by the NG compiler are registered.
 	/// </summary>
+	/// <param name="logger">The logger for registration failures, or <see langword="null"/> to log nothing.</param>
 	/// <returns><c>true</c> when the required libraries are available; otherwise, <c>false</c>.</returns>
-	public static bool AreLibrariesRegistered()
+	public static bool AreLibrariesRegistered(ILogger? logger = null)
 	{
-		return AreLibrariesRegistered(ClassicScriptCompilerPaths.Default, s_processRunner);
+		return AreLibrariesRegistered(ClassicScriptCompilerPaths.Default, s_processRunner, logger);
 	}
 
 	internal static bool AreLibrariesRegistered(
 		ClassicScriptCompilerPaths compilerPaths,
-		IProcessRunner processRunner)
+		IProcessRunner processRunner,
+		ILogger? logger = null)
 	{
 		ArgumentNullException.ThrowIfNull(compilerPaths);
 		ArgumentNullException.ThrowIfNull(processRunner);
+
+		logger ??= NullLogger.Instance;
 
 		bool requiredFilesExist = File.Exists(compilerPaths.MscomctlSystemFile)
 			&& File.Exists(compilerPaths.Richtx32SystemFile)
@@ -57,13 +60,13 @@ public static class NGCompiler
 
 				if (result.Outcome == ProcessRunOutcome.StartFailed)
 				{
-					Log.Warn(result.Exception, "Failed to register the required libraries.");
+					logger.LogWarning(result.Exception, "Failed to register the required libraries.");
 					return false;
 				}
 			}
 			catch (Exception exception)
 			{
-				Log.Warn(exception, "Failed to register the required libraries.");
+				logger.LogWarning(exception, "Failed to register the required libraries.");
 				return false;
 			}
 		}
@@ -77,12 +80,13 @@ public static class NGCompiler
 	/// <param name="projectScriptPath">The path of the project script directory.</param>
 	/// <param name="projectEnginePath">The path of the project engine directory.</param>
 	/// <param name="newIncludeMethod">Whether the new include merging method is used.</param>
+	/// <param name="logger">The logger for recoverable failures, or <see langword="null"/> to log nothing.</param>
 	/// <returns><c>true</c> when the compilation produced a data file.</returns>
-	public static bool Compile(string projectScriptPath, string projectEnginePath, bool newIncludeMethod = false)
+	public static bool Compile(string projectScriptPath, string projectEnginePath, bool newIncludeMethod = false, ILogger? logger = null)
 	{
-		ThrowIfLibrariesNotRegistered(AreLibrariesRegistered());
+		ThrowIfLibrariesNotRegistered(AreLibrariesRegistered(logger));
 
-		return CompileCore(projectScriptPath, projectEnginePath, newIncludeMethod, ClassicScriptCompilerPaths.Default, s_processRunner);
+		return CompileCore(projectScriptPath, projectEnginePath, newIncludeMethod, ClassicScriptCompilerPaths.Default, s_processRunner, logger);
 	}
 
 	internal static bool CompileCore(
@@ -90,7 +94,8 @@ public static class NGCompiler
 		string projectEnginePath,
 		bool newIncludeMethod,
 		ClassicScriptCompilerPaths compilerPaths,
-		IProcessRunner processRunner)
+		IProcessRunner processRunner,
+		ILogger? logger = null)
 	{
 		ArgumentNullException.ThrowIfNull(compilerPaths);
 		ArgumentNullException.ThrowIfNull(processRunner);
@@ -98,7 +103,7 @@ public static class NGCompiler
 		CopyFilesToVGEScriptDirectory(projectScriptPath, compilerPaths.VGEScriptDirectory);
 
 		if (newIncludeMethod)
-			MergeIncludes(compilerPaths);
+			MergeIncludes(compilerPaths, logger ?? NullLogger.Instance);
 
 		File.Delete(Path.Combine(compilerPaths.VGEDirectory, "LastCompilerLog.txt"));
 		File.Delete(Path.Combine(compilerPaths.VGEDirectory, "Script.dat"));
@@ -136,7 +141,7 @@ public static class NGCompiler
 			throw new InvalidOperationException("The required libraries are not registered.");
 	}
 
-	private static void MergeIncludes(ClassicScriptCompilerPaths compilerPaths)
+	private static void MergeIncludes(ClassicScriptCompilerPaths compilerPaths, ILogger logger)
 	{
 		string vgeScriptFilePath = Path.Combine(compilerPaths.VGEScriptDirectory, "Script.txt");
 
@@ -145,7 +150,7 @@ public static class NGCompiler
 		// The visited set tracks the include path currently being expanded so recursive
 		// includes cannot loop. It is scoped to this merge call rather than stored statically.
 		var visitedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { vgeScriptFilePath };
-		lines = ReplaceIncludesWithFileContents(lines, visitedFiles, compilerPaths.VGEScriptDirectory);
+		lines = ReplaceIncludesWithFileContents(lines, visitedFiles, compilerPaths.VGEScriptDirectory, logger);
 
 		string newFileContent = string.Join(Environment.NewLine, lines);
 		File.WriteAllText(vgeScriptFilePath, newFileContent, Encoding.GetEncoding(1252));
@@ -157,8 +162,14 @@ public static class NGCompiler
 	/// cycles through the visited set.
 	/// </summary>
 	/// <returns>The lines with all include directives replaced by their file contents.</returns>
-	internal static string[] ReplaceIncludesWithFileContents(string[] lines, HashSet<string> visitedFiles, string includeBaseDirectory)
+	internal static string[] ReplaceIncludesWithFileContents(
+		string[] lines,
+		HashSet<string> visitedFiles,
+		string includeBaseDirectory,
+		ILogger? logger = null)
 	{
+		logger ??= NullLogger.Instance;
+
 		var newLines = new List<string>();
 
 		foreach (string line in lines)
@@ -175,7 +186,7 @@ public static class NGCompiler
 						newLines.Add("; // // // // <" + partialIncludePath.ToUpper() + "> // // // //");
 
 						string[] includeLines = File.ReadAllLines(includedFilePath);
-						includeLines = ReplaceIncludesWithFileContents(includeLines, visitedFiles, includeBaseDirectory);
+						includeLines = ReplaceIncludesWithFileContents(includeLines, visitedFiles, includeBaseDirectory, logger);
 
 						newLines.AddRange(includeLines);
 
@@ -188,7 +199,7 @@ public static class NGCompiler
 				}
 				catch (Exception exception)
 				{
-					Log.Warn(exception, "Failed to merge include line '{Line}'.", line);
+					logger.LogWarning(exception, "Failed to merge include line '{Line}'.", line);
 				}
 			}
 
