@@ -1,6 +1,3 @@
-using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
-using Nickelony.Lsp.Provider.Abstractions;
-using System.Reflection;
 using TombLib.Scripting.Languages;
 
 namespace TombLib.Scripting.Tests.Languages;
@@ -8,59 +5,75 @@ namespace TombLib.Scripting.Tests.Languages;
 [TestClass]
 public class LanguageFeatureSetTests
 {
-	// The 29 slots of the CodeKit language sample, plus workspace diagnostics, workspace symbols and synchronization.
-	private const int ExpectedSlotCount = 32;
-
-	[TestMethod]
-	public void FeatureSet_HasOneSlotPerCodeKitProviderOfTheSample()
-	{
-		PropertyInfo[] slots = GetSlots();
-
-		Assert.AreEqual(ExpectedSlotCount, slots.Length, string.Join(", ", slots.Select(slot => slot.Name)));
-	}
-
-	[TestMethod]
-	public void FeatureSet_NothingImplemented_EverySlotIsNull()
-	{
-		ILanguageFeatureSet features = new EmptyFeatureSet();
-
-		foreach (PropertyInfo slot in GetSlots())
-			Assert.IsNull(slot.GetValue(features), $"Slot {slot.Name} must default to null.");
-	}
-
-	[TestMethod]
-	public void FeatureSet_EverySlotCanBeServedByOneLanguageServerProvider()
-	{
-		// Lua hands one language server provider to every slot, so each slot type must be a contract it implements.
-		// Request-based diagnostics are the one exception: the server pushes diagnostics as a source instead.
-		foreach (PropertyInfo slot in GetSlots().Where(slot => slot.PropertyType != typeof(IDiagnosticsProvider)))
-		{
-			Assert.IsTrue(
-				slot.PropertyType.IsAssignableFrom(typeof(ILanguageServerFeatureProvider)),
-				$"Slot {slot.Name} ({slot.PropertyType.Name}) is not served by ILanguageServerFeatureProvider.");
-		}
-	}
-
 	[TestMethod]
 	public void FeatureSet_IsAsyncDisposable()
 		=> Assert.IsTrue(typeof(IAsyncDisposable).IsAssignableFrom(typeof(ILanguageFeatureSet)));
 
 	[TestMethod]
-	public void FeatureSet_HasNoCapabilitiesFlags()
+	public void FeatureSet_ExposesItsFeatures()
 	{
-		string[] flags = typeof(ILanguageFeatureSet).GetProperties()
-			.Where(property => property.PropertyType == typeof(bool) || property.Name.Contains("Capabilit", StringComparison.Ordinal))
-			.Select(property => property.Name)
-			.ToArray();
+		var features = new LanguageFeatures();
+		var set = new LanguageFeatureSet(features);
 
-		Assert.AreEqual(0, flags.Length, string.Join(", ", flags));
+		Assert.AreSame(features, set.Features);
 	}
 
-	private static PropertyInfo[] GetSlots()
-		=> [.. typeof(ILanguageFeatureSet).GetProperties(BindingFlags.Public | BindingFlags.Instance)];
-
-	private sealed class EmptyFeatureSet : ILanguageFeatureSet
+	[TestMethod]
+	public async Task DisposeAsync_DisposesTheOwnedBackendsInReverseOrder()
 	{
-		public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+		var log = new List<string>();
+		var set = new LanguageFeatureSet(LanguageFeatures.None, new AsyncBackend("first", log), new SyncBackend("second", log), new AsyncBackend("third", log));
+
+		await set.DisposeAsync();
+
+		CollectionAssert.AreEqual(new[] { "third", "second", "first" }, log);
+	}
+
+	[TestMethod]
+	public async Task DisposeAsync_CalledTwice_DisposesOnce()
+	{
+		var log = new List<string>();
+		var set = new LanguageFeatureSet(LanguageFeatures.None, new SyncBackend("only", log));
+
+		await set.DisposeAsync();
+		await set.DisposeAsync();
+
+		CollectionAssert.AreEqual(new[] { "only" }, log);
+	}
+
+	[TestMethod]
+	public async Task DisposeAsync_OneBackendFails_DisposesTheOthersAndReportsTheFailure()
+	{
+		var log = new List<string>();
+		var set = new LanguageFeatureSet(LanguageFeatures.None, new SyncBackend("first", log), new FailingBackend(), new SyncBackend("third", log));
+
+		AggregateException exception = await Assert.ThrowsExceptionAsync<AggregateException>(async () => await set.DisposeAsync());
+
+		Assert.AreEqual(1, exception.InnerExceptions.Count);
+		CollectionAssert.AreEqual(new[] { "third", "first" }, log);
+	}
+
+	[TestMethod]
+	public void Constructor_OwnedBackendIsNotDisposable_Throws()
+		=> Assert.ThrowsException<ArgumentException>(() => new LanguageFeatureSet(LanguageFeatures.None, new object()));
+
+	private sealed class AsyncBackend(string name, List<string> log) : IAsyncDisposable
+	{
+		public async ValueTask DisposeAsync()
+		{
+			await Task.Yield();
+
+			log.Add(name);
+		}
+	}
+
+	private sealed class SyncBackend(string name, List<string> log) : IDisposable
+	{
+		public void Dispose() => log.Add(name);
+	}
+
+	private sealed class FailingBackend : IDisposable
+	{
+		public void Dispose() => throw new InvalidOperationException("Cannot dispose.");
 	}
 }

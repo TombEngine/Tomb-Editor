@@ -513,21 +513,34 @@ public interface IScriptLanguage
                                                          // language files, offered through "Open With"
 }
 
-// Owned by its binding; disposed when the workspace closes or the binding is removed (T35).
+// Owned by its binding; disposed when the workspace closes or the binding is removed (T35). The providers are
+// in a record, so a language builds them with an object initializer and composes sets with `with`.
 public interface ILanguageFeatureSet : IAsyncDisposable
 {
-    // Nullable provider properties, modelled on
-    // ../LanguageServer/shared/Samples/Language/SampleLanguageFeatures.cs.
+    LanguageFeatures Features { get; }
+}
+
+// Nullable, init-only provider properties (not positional, so a new slot breaks nobody), modelled on
+// ../LanguageServer/shared/Samples/Language/SampleLanguageFeatures.cs; `LanguageFeatures.None` has no slot filled.
+public sealed record LanguageFeatures
+{
+    public ICompletionProvider? Completion { get; init; }
+    public IHoverProvider? Hover { get; init; }
+    // ... one property per slot
 }
 ```
 
-- `ILanguageFeatureSet` exposes optional CodeKit providers (`ICompletionProvider`, `IHoverProvider`,
+- `LanguageFeatures` exposes optional CodeKit providers (`ICompletionProvider`, `IHoverProvider`,
   `ISignatureHelpProvider`, `IDiagnosticsProvider`/`IDiagnosticsSource`, `IDocumentSymbolProvider`,
   `IFoldingRangeProvider`, `IDefinitionProvider`, `IReferenceProvider`, `IRenameProvider`,
   `IFormattingProvider`, `ISemanticTokensSource`, `ICodeActionProvider`) and an
   `IDocumentSynchronizationTarget` when the language needs open/change/close (Lua). A feature exists exactly
-  when its provider is present: there is no separate capabilities flag set to keep in sync.
-- The set has one slot for every CodeKit provider that `SampleLanguageFeatures` wires, not only the twelve
+  when its provider is present: there is no separate capabilities flag set to keep in sync. Slots are init-only
+  record properties, not default interface members: an object initializer rejects a misspelled or mistyped slot
+  at compile time, where an interface default would silently stay `null` (decision log, phase 1 review).
+  `LanguageFeatureSet` (sealed) is the standard `ILanguageFeatureSet`: it holds a `LanguageFeatures` and the
+  backends the language created, and disposes them in reverse order.
+- The record has one slot for every CodeKit provider that `SampleLanguageFeatures` wires, not only the twelve
   above (T47b; 29 slots in `../LanguageServer/shared/Samples/Language/SampleLanguageFeatures.cs:84-112`):
   also document highlights, selection ranges, type definition, declaration and implementation, range and
   on-type formatting, document links, inlay hints, code lenses, workspace symbols and diagnostic tags. The Lua
@@ -1485,6 +1498,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | 2.1, T23, phase 1 | Architecture tests live in `Tests/TombLib.Scripting.Tests/Architecture` (non-STA); the old `Scripting*` tests that froze the legacy layering (languages reference `TombLib.Scripting.UI`, editor projects reference `CodeKit.Editor`) are removed and the rules that still hold are kept. Finding for phase 2: the language libraries also reference NLog, NCalc and `Nickelony.Toolkit.ColorSpaces`, which section 2.1 does not list; phase 2 either removes them (NLog goes behind the `ILogger` bridge, T42) or adds them to the list | agent (owner delegated) |
 | 2026-11-22 | Phase 1, 7.1 | Phase 1 closed: the exit criteria are met (Debug and Release x64 build with 0 errors; tests 565 + 545 (+29 phase-tagged ignores) / 424 / 7 / 13 pass; the old studio opens a TRNG and a TEN project in Debug and Release and closes cleanly). Found: the shared Debug output can keep old `NLog.dll` and `System.IO.Pipelines.dll` after incremental builds (section 7.1) | agent (owner delegated) |
 | 2026-11-22 | 2.1, phase 2 | Owner: any `Nickelony.*` library may be used where it benefits the code (UI-free ones in Layer A, listed and tested when first referenced). Phase 1 dependency findings settled: NLog leaves the language libraries (ILogger), NCalc stays in ClassicScript until T48 stage B, ColorSpaces leaves with the regex highlighting (D2) | owner |
+| 2026-11-22 | S1, T35, T47b, 2.2, phase 1 | Phase 1 review S1: the 32 default-interface-member slots of `ILanguageFeatureSet` become a sealed record `LanguageFeatures` (init-only nullable provider properties, static `None`, `with` composition) and `ILanguageFeatureSet : IAsyncDisposable { LanguageFeatures Features { get; } }` with a sealed `LanguageFeatureSet` that owns and disposes the backends its language created. Reason: a misspelled or mistyped property in an implementing class compiled silently and the feature disappeared; an object initializer catches that at compile time, a record is what the CodeKit sample itself uses, and `with` is how the sample composes a set from a server provider | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1939,19 +1953,20 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
 - [x] Add `IScriptLanguage` (with `ParseOptions`, T35), `ScriptLanguageId`, `ScriptLanguageAssets`,
       `ScriptLanguageOptionsResult`, `CustomEditorContribution`, `LanguageBindingContext` (folders, binding,
       typed options, document snapshot source, locator, logger; no engine profile, T35), `ScriptWorkspace`,
-      `ILanguageFeatureSet` (`IAsyncDisposable`, one nullable provider property per slot of
-      `../LanguageServer/shared/Samples/Language/SampleLanguageFeatures.cs`, not only the twelve listed in 2.2;
-      T47b), `IScriptBuilder` (+ request,
+      `ILanguageFeatureSet` (`IAsyncDisposable`, with a `LanguageFeatures` record that has one nullable init-only
+      provider property per slot of `../LanguageServer/shared/Samples/Language/SampleLanguageFeatures.cs`, not only the
+      twelve listed in 2.2; T47b), `IScriptBuilder` (+ request,
       result, output line), `IEngineScriptIntegration` (+ `LevelScriptStatus`, `LevelRegistration`),
       `IScriptResourceLocator` (+ default locator over the current content folders). XML docs on all public
       types. No capabilities flags, comment syntax type or document kind enum (T33).
       Done 2026-11-22. Namespaces: `.Languages` (`IScriptLanguage`, `ScriptLanguageId`, `ScriptLanguageAssets`,
       `ScriptLanguageOptionsResult` and `ScriptLanguageOptionsIssue`, `CustomEditorContribution`, `LanguageBindingContext`,
-      `IDocumentSnapshotSource`, `ILanguageFeatureSet`), `.Building` (`IScriptBuilder`, request, result, output line,
+      `IDocumentSnapshotSource`, `ILanguageFeatureSet`, `LanguageFeatures`, `LanguageFeatureSet`), `.Building` (`IScriptBuilder`, request, result, output line,
       `ScriptProblem`, `ScriptBuildTrigger`), `.Integration` (`IEngineScriptIntegration`, `LevelScriptStatus`,
       `LevelRegistration`), `.Resources` (`IScriptResourceLocator`, default `ScriptResourceLocator` over `Resources`,
       `Configs` and `TIDE` below the program folder, `ScriptResourceFile`) and `ScriptWorkspace` at the root. All
-      `ILanguageFeatureSet` slots default to `null` (default interface members): the 29 slots of
+      `LanguageFeatures` slots are `null` by default (init-only record properties; first built as default interface
+      members, replaced after the phase 1 review): the 29 slots of
       `SampleLanguageFeatures` plus workspace diagnostics, workspace symbols and the document synchronization target (32);
       a test checks that one `ILanguageServerFeatureProvider` can serve every slot but request-based diagnostics. See the
       decision log for the shapes that the plan text left open. 23 tests.

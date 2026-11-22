@@ -74,6 +74,8 @@ internal sealed class FakeScriptLanguage : IScriptLanguage
 	{
 		public LanguageBindingContext Context { get; } = context;
 
+		public LanguageFeatures Features => LanguageFeatures.None;
+
 		public bool IsDisposed { get; private set; }
 
 		public ValueTask DisposeAsync()
