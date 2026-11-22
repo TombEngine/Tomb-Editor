@@ -18,11 +18,11 @@ A big thank you to all the authors for making their work publicly available and 
 | FastColoredTextBox     | NuGet                      | 2.16.21    | LGPLv3        | https://www.codeproject.com/Articles/161871/Fast-Colored-TextBox-for-syntax-highlighting |
 | System.Drawing.PSD     | NuGet                      | 1.1        | BSD 3-clause  | https://github.com/bizzehdee/System.Drawing.PSD |
 | Lua Language Server    | Bundled zip (`TIDE/LuaLS`) | 3.18.1     | MIT           | https://github.com/LuaLS/lua-language-server |
-| Nickelony.CodeKit.Editor         | NuGet through sibling local feed | 1.0.0-preview.51 | Custom (in-repo integration) | - |
-| Nickelony.CodeKit.Documents      | NuGet through sibling local feed | 1.0.0-preview.51 | Custom (in-repo integration) | - |
-| Nickelony.Lsp.Provider.Abstractions | NuGet through sibling local feed | 1.0.0-preview.51 | Custom (in-repo integration) | - |
-| Nickelony.Lsp.Lua                | NuGet through sibling local feed | 1.0.0-preview.51 | Custom (in-repo integration) | - |
-| Nickelony.Lsp.Client             | NuGet through sibling local feed | 1.0.0-preview.51 | Custom (in-repo integration) | - |
+| Nickelony.CodeKit.Editor         | NuGet through sibling local feed | 1.0.0-preview.54 | Custom (in-repo integration) | - |
+| Nickelony.CodeKit.Documents      | NuGet through sibling local feed | 1.0.0-preview.54 | Custom (in-repo integration) | - |
+| Nickelony.Lsp.Provider.Abstractions | NuGet through sibling local feed | 1.0.0-preview.54 | Custom (in-repo integration) | - |
+| Nickelony.Lsp.Lua                | NuGet through sibling local feed | 1.0.0-preview.54 | Custom (in-repo integration) | - |
+| Nickelony.Lsp.Client             | NuGet through sibling local feed | 1.0.0-preview.54 | Custom (in-repo integration) | - |
 
 ### Main Software Documentation
   
