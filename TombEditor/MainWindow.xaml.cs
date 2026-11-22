@@ -1,7 +1,8 @@
 #nullable enable
 
+using AvalonDock.Core;
 using AvalonDock.Layout;
-using AvalonDock.Layout.Serialization;
+using AvalonDock.Serializer.Xml;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
 using PopUpInfo = TombLib.WPF.PopUpInfo;

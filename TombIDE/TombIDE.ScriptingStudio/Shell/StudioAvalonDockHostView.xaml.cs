@@ -1,8 +1,9 @@
 #nullable enable
 
 using AvalonDock;
+using AvalonDock.Core;
 using AvalonDock.Layout;
-using AvalonDock.Layout.Serialization;
+using AvalonDock.Serializer.Xml;
 using System;
 using System.Collections.Generic;
 using System.IO;
