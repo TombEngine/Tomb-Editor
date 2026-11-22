@@ -1473,6 +1473,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T23, phase 1 | `TombLib.Scripting.UI` keeps its `DarkUI.WPF`, `TombLib` and `TombLib.WPF` references: the plan expected them to be unused, but `TextDiagnosticsView.xaml` uses `SpacedStack`, `ConfigurationBase` uses `XmlUtils` and `TextEditorContextMenuFactory` uses `Localizer`; the project is legacy and deleted in phase 5, so no rewrite. `UseWindowsForms` and the `DarkUI` reference were unused and are removed | agent (owner delegated) |
 | 2026-11-22 | T23, 2.1, phase 1 | Lua TextMate code (`LuaTextMateSyntaxHighlighting`, `LuaBuiltInTextMateThemeDefaults`, `LuaFallbackHighlightingLoader`) stays in `TombLib.Scripting.UI` until that project is deleted: the plan allows it, and moving it into the Lua project would have to be undone in phase 2 when that project loses WPF | agent (owner delegated) |
 | 2026-11-22 | phase 1 | Type renames use the language prefixes `ClassicScript`, `GameFlow`, `Trx` (the plan's `TrxDiagnosticsProvider` spelling; the older `TRX*` types such as `TRXEditor` keep their names until phase 2 touches them); `ObjectType` collided in ClassicScript and GameFlow too and was renamed with the listed types; `ScriptReplacer` became `ClassicScriptReplacer`, `GameFlowScriptReplacer`, `TrxScriptReplacer` | agent (owner delegated) |
+| 2026-11-22 | 2.1, T23, phase 1 | Architecture tests live in `Tests/TombLib.Scripting.Tests/Architecture` (non-STA); the old `Scripting*` tests that froze the legacy layering (languages reference `TombLib.Scripting.UI`, editor projects reference `CodeKit.Editor`) are removed and the rules that still hold are kept. Finding for phase 2: the language libraries also reference NLog, NCalc and `Nickelony.Toolkit.ColorSpaces`, which section 2.1 does not list; phase 2 either removes them (NLog goes behind the `ILogger` bridge, T42) or adds them to the list | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1983,10 +1984,21 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       `Tests/TombLib.Tests/{ClassicScript,TRX,GameFlow,Lua}`: everything there that needs no STA thread, AvalonEdit or
       editor type. The other 21 files stay in `TombLib.Tests` (582 tests; 582 + 431 = 1013). The shared
       `FakeLanguageServerFeatureProvider` lives in the new project and is linked into `TombLib.Tests`, which still needs it.
-- [ ] Rewrite the scripting architecture tests for the target layering (section 2.1, including the allowed
+- [x] Rewrite the scripting architecture tests for the target layering (section 2.1, including the allowed
       Layer A package list, the core <- language <- `TombLib.Scripting.Engines` direction and the
       `TombLib.Workbench` net8.0 rule), exempting `TombLib.Scripting.UI` and `TombIDE.ScriptingStudio`. Mark
       rules that later phases satisfy as `[Ignore("phase N")]` with the reason.
+      Done 2026-11-22: the three `Scripting*` architecture test files of `TombLib.Tests` are replaced by
+      `Tests/TombLib.Scripting.Tests/Architecture` (`LayerAArchitectureTests`, `NeutralPackageArchitectureTests`,
+      `ScriptingSurfaceArchitectureTests`, `WorkbenchArchitectureTests`, `StudioArchitectureTests`, helper
+      `ScriptingAssemblies` with the forbidden and allowed reference lists of section 2.1; `DependencyLayeringTests` stays).
+      Active (16): core is `net8.0`, UI-free, allowed packages only, no other scripting project; languages do not reference
+      each other or the engines project and do not compile `GlobalPaths.cs`; nothing references the host; sealed feature
+      implementations and no legacy identifiers; the neutral Nickelony packages stay UI-free; ProjectMaster references only
+      ClassicScript. Ignored (29, each with its phase): language rules `net8.0`, UI-free, allowed packages, references the
+      core (phase 2), the four engines rules (phase 2), the `TombLib.Workbench` rules (phase 4), project model and
+      `TombIDE.Shared` only in adapter files (phase 5), no engine constants in the Lua module (phase 6). Run un-ignored,
+      they fail for the stated reasons only. `TombLib.Scripting.UI` and `TombIDE.ScriptingStudio` are the listed exemptions.
 
 Exit: test counts equal the baseline (moved tests counted once; tests ignored under T23 listed); the current
 WPF studio still opens a project.
