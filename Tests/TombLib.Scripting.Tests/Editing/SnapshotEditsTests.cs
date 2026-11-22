@@ -61,6 +61,22 @@ public class SnapshotEditsTests
 	}
 
 	[TestMethod]
+	public void RenameFirstMatchingLine_EmptyOldName_Throws()
+	{
+		var nameLine = new Regex(@"^name:");
+
+		Assert.ThrowsException<ArgumentException>(() => SnapshotEdits.RenameFirstMatchingLine(new StringTextSnapshot("name: \r\n"), nameLine, line => string.Empty, string.Empty, "C"));
+	}
+
+	[TestMethod]
+	public void RenameFirstMatchingLine_NullOldName_Throws()
+	{
+		var nameLine = new Regex(@"^name:");
+
+		Assert.ThrowsException<ArgumentNullException>(() => SnapshotEdits.RenameFirstMatchingLine(new StringTextSnapshot("name: \r\n"), nameLine, line => string.Empty, null!, "C"));
+	}
+
+	[TestMethod]
 	public void RenameFirstMatchingLine_LineThatDoesNotMatchThePattern_IsNotACandidate()
 	{
 		var nameLine = new Regex(@"^name:");

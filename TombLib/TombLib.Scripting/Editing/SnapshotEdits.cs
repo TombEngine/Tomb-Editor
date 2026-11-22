@@ -81,8 +81,13 @@ public static class SnapshotEdits
 	/// <param name="oldName">The name to replace.</param>
 	/// <param name="newName">The new name.</param>
 	/// <returns>An edit that rewrites the line, or <see langword="null"/> when no candidate line holds <paramref name="oldName"/>.</returns>
+	/// <exception cref="ArgumentException"><paramref name="oldName"/> is <see langword="null"/> or empty.</exception>
 	public static TextEdit? RenameFirstMatchingLine(ITextSnapshot snapshot, Regex lineRegex, Func<string, string> extractName, string oldName, string newName)
-		=> ReplaceFirstMatchingLine(snapshot, lineText => lineRegex.IsMatch(lineText) && extractName(lineText) == oldName ? lineText.Replace(oldName, newName) : null);
+	{
+		ArgumentException.ThrowIfNullOrEmpty(oldName);
+
+		return ReplaceFirstMatchingLine(snapshot, lineText => lineRegex.IsMatch(lineText) && extractName(lineText) == oldName ? lineText.Replace(oldName, newName) : null);
+	}
 
 	/// <summary>
 	/// Wraps one text edit of a file in a workspace edit.
