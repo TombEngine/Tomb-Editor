@@ -24,6 +24,14 @@ public sealed record ScriptWorkspace(
 	IScriptResourceLocator Resources)
 {
 	/// <summary>
+	/// Gets the folder that holds the plugin scripts and libraries of the engine, or <see langword="null"/> when the project has none.
+	/// </summary>
+	/// <remarks>
+	/// Only engines with plugins use it (TRNG: the compiler reads the plugin scripts from it). The host reads it from its project model.
+	/// </remarks>
+	public string? PluginsFolder { get; init; }
+
+	/// <summary>
 	/// Gets the full path of the folder that a language binding is rooted at.
 	/// </summary>
 	/// <param name="binding">The language binding.</param>
