@@ -152,7 +152,10 @@ Companion documents:
   analyzers, `GenerateDocumentationFile`, warnings as errors for XML docs); phase 0 checks that these do not
   break the tomb-gate4 build. Record the NG_Scripter.NET commit the branch was verified against (pin by
   commit). It had uncommitted changes on 2026-11-20 (`LanguageParserTests.cs`,
-  `docs/differences/language-files.md`); build and verify against a committed state.
+  `docs/differences/language-files.md`); build and verify against a committed state. Verified against
+  `cfd92f06b94d64777cbbc0682e9c6bb4e6d8b9ce` (`develop`, 2026-10-29); the sibling checkout `../NG_Scripter.NET` is
+  required next to `../LanguageServer`. The repo root `Directory.Build.rsp` switches off its Stanza analyzers (see
+  the phase 0 item).
 
 ## 1. Findings
 
@@ -1471,7 +1474,7 @@ design steps, Haiku for mechanical moves and renames.
       `Version="$(NickelonyVersion)"`. The repo has no central package management (no
       `Directory.Packages.props`), so the packages this plan adds are not declared yet; each phase adds its
       `PackageReference` with `Version="$(NickelonyVersion)"` to the project that first uses it. Every package
-      in the list above (and `KeyBindings(.Wpf)`) exist as `1.0.0-preview.51` in
+      in the list above (and `KeyBindings(.Wpf)`) exists as `1.0.0-preview.51` in
       `../LanguageServer/artifacts/packages`; none is missing. The `Dirkster.AvalonDock*` version properties are
       not added: they depend on D1, which is undecided. Debug and Release x64 build with 0 errors, all tests
       still pass (1457).
@@ -1492,7 +1495,7 @@ design steps, Haiku for mechanical moves and renames.
       window inside the TombIDE process (ElementHost), with `DarkUIDockTheme`. Confirm it looks the same as
       Tomb Editor's docking (T9; compare screenshots side by side), and that floating windows, keyboard focus
       and layout capture/restore work through the ElementHost boundary.
-- [ ] NG_Scripter.NET project reference (T13, D7 = b): add a `ProjectReference` from
+- [x] NG_Scripter.NET project reference (T13, D7 = b): add a `ProjectReference` from
       `TombLib.Scripting.ClassicScript` to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`
       (and add the project to `Tomb Editor.sln` in a solution folder if the IDE needs it). Confirm it builds
       inside `Tomb Editor.sln` with tomb-gate4's SDK, both from `dotnet build` and from the MSBuild command in
@@ -1503,6 +1506,30 @@ design steps, Haiku for mechanical moves and renames.
       the NG_Scripter.NET commit the branch was verified against (pin by commit) and document in 0.1 that a
       sibling `../NG_Scripter.NET` checkout next to `../LanguageServer` is required. Do not change
       NG_Scripter.NET behaviour; any API addition goes upstream as its own change.
+      Done (2026-11-22): the `ProjectReference` is in `TombLib.Scripting.ClassicScript.csproj`. Findings: (1)
+      `LangVersion` 12, `Nullable`, `ImplicitUsings`, `TreatWarningsAsErrors`, `AnalysisMode`, the
+      `net8.0;net10.0` multi-targeting and `GenerateDocumentationFile` apply to its project only; a `net8.0-windows`
+      consumer builds the `net8.0` output (the `net10.0` targeting pack is needed only for restore, SDK 10.0.402
+      has it); `global.json` is read only by `dotnet` runs started inside its folder, so it does not affect the
+      tomb-gate4 SDK choice. (2) The Stanza analyzers did break the build: NG_Scripter.NET adds
+      `..\Stanza` analyzers (ZA rules, pinned as errors in its `.editorconfig`) when that checkout exists, and the
+      current `../Stanza` (HEAD `46c4653a`) reports 49 ZA errors against NG_Scripter.NET at `cfd92f0`, in the
+      NG_Scripter.NET repository's own standalone `dotnet build` too (the two checkouts have drifted apart). They
+      are that repository's formatting gate, not a build requirement here, so the repo root now has
+      `Directory.Build.rsp` with `-p:StanzaRepoRoot=stanza-disabled-by-tomb-gate4` (the documented override); a
+      global property is needed because every project that uses ClassicScript (`TombLib.Tests`, ProjectMaster,
+      the studio, TombIDE) also builds NG_Scripter.NET as a transitive reference, which a per-reference
+      `AdditionalProperties` does not reach. `dotnet build` and the MSBuild.exe command in 0.1 read the file; the
+      Visual Studio IDE is not known to (untested), so an IDE build can still report ZA errors while the checkouts disagree (fix:
+      sync Stanza and NG_Scripter.NET, or set the `StanzaRepoRoot` environment variable). (3)
+      `scripter_constants.txt` is copied to `Build (x64)\net8.0-windows\` and `BuildRelease (x64)\net8.0-windows\`
+      next to `TombIDE.exe`, together with `TRNGScriptCompiler.dll` and its xml; `TombIDE.deps.json` lists it.
+      (4) `Tomb Editor.sln` is not changed: the project builds through the reference (Debug and Release x64
+      with `dotnet build`, and the 0.1 MSBuild Rebuild command), 0 errors, all tests pass (1457).
+      Adding it to the solution would need a Platform mapping and builds it twice; do it only if the IDE needs
+      it. Pinned: NG_Scripter.NET `develop` at `cfd92f06b94d64777cbbc0682e9c6bb4e6d8b9ce` ("Codebase refactor",
+      2026-10-29). Its working tree had two staged, uncommitted changes (`LanguageParserTests.cs`,
+      `docs/differences/language-files.md`) that do not touch the library sources; they were not changed here.
 - [ ] Spike T13: run `CompilationHost.GetDiagnosticsAsync` and `TRNGCompiler.Compile` on two real TRNG
       projects (one large); record timings; compare outputs with NGC.exe using NG_Scripter.NET's own parity
       method (`Run-Parity.ps1`, `docs/TESTING.md`; set `TRNGCompilerOptions.DeterministicSeed`, because the

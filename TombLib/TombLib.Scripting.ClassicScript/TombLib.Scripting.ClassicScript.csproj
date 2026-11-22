@@ -32,6 +32,7 @@
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" />
+    <ProjectReference Include="..\..\..\NG_Scripter.NET\TRNGScriptCompiler\TRNGScriptCompiler.csproj" />
   </ItemGroup>
 
   <ItemGroup>

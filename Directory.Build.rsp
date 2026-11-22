@@ -1,0 +1,6 @@
+# Read automatically by dotnet and MSBuild.exe command-line builds of this repository.
+# NG_Scripter.NET (project reference, T13) pulls in the Stanza style analyzers from ..\Stanza as errors through its own
+# Directory.Build.props. Those are that repository's formatting gate, not a build requirement here (they fail whenever the
+# two checkouts drift apart), so point StanzaRepoRoot at a folder that does not exist. It must be a global property:
+# NG_Scripter.NET is also built as a transitive reference of every project that uses TombLib.Scripting.ClassicScript.
+-p:StanzaRepoRoot=stanza-disabled-by-tomb-gate4
