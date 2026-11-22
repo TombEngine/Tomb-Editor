@@ -13,7 +13,7 @@ Scope:
   `Tests/TombLib.Scripting.Tests` (the non-STA language tests, the contract tests and the architecture tests).
 - Adoption of the sister libraries `Nickelony.Toolkit.*`, `Nickelony.CodeKit.*` and `Nickelony.Lsp.*`
   (source: `../LanguageServer`, local feed: `../LanguageServer/artifacts/packages`, all at
-  `1.0.0-preview.54`). They are in active development and TombIDE is their proving ground (T44).
+  `1.0.0-preview.56`). They are in active development and TombIDE is their proving ground (T44).
 - A shared command, palette and agent-bridge layer that Tomb Editor can adopt later.
 
 Companion documents:
@@ -151,19 +151,20 @@ Companion documents:
   break the tomb-gate4 build. Record the NG_Scripter.NET commit the branch was verified against (pin by
   commit). It had uncommitted changes on 2026-11-20 (`LanguageParserTests.cs`,
   `docs/differences/language-files.md`); build and verify against a committed state. Verified against
-  `412c795` (`develop`, 2026-11-22, "path casing without ancestor listings"; `96dac79` before it fixed the
-  Stanza analyzer drift); tomb-gate4 builds with 0 errors against it (Debug x64, full Rebuild, all tests
-  pass). The two staged files named above were still staged in the checkout on 2026-11-22; they do not touch
-  the library sources, but the staged `TRNGScriptCompiler.Tests/Language/LanguageParserTests.cs` fails the
-  Stanza gate (ZA0013, line 20), so `TRNGScriptCompiler.Tests` does not build, and `dotnet test`, the parity
+  `87587f8` (`develop`, 2026-11-22, "Run the Stanza analyzers only for a build of this repository, never for a
+  consumer"; `412c795` and `96dac79` before it); tomb-gate4 builds with 0 errors against it (Debug and Release
+  x64 with the plain commands below, `dotnet build` of the solution, all tests pass). The two staged files named
+  above were still staged in the checkout on 2026-11-22; they do not touch the library sources, but the staged
+  `TRNGScriptCompiler.Tests/Language/LanguageParserTests.cs` failed the Stanza gate (ZA0013, line 20) of
+  NG_Scripter.NET's own builds, so `TRNGScriptCompiler.Tests` may not build there, and `dotnet test`, the parity
   tests and the documentation gates that phase 2 (T48) relies on cannot run there, until the owner fixes or
-  unstages it. The sibling checkout
-  `../NG_Scripter.NET` is required next to `../LanguageServer`, and NG_Scripter.NET adds the `../Stanza`
-  analyzers as errors when that checkout exists, so keep the two in step (fix drift in NG_Scripter.NET, never
-  switch the analyzers off here).
+  unstages it. The sibling checkout `../NG_Scripter.NET` is required next to `../LanguageServer`. Stanza now
+  gates only NG_Scripter.NET's own builds: TombIDE builds never run NG_Scripter.NET's Stanza analyzers unless
+  `StanzaRepoRoot` is set explicitly, so do not set the `StanzaRepoRoot` environment variable in a shell that
+  builds TombIDE (and never switch analyzers off here to hide drift; drift is fixed in NG_Scripter.NET).
 - From T48 on NG_Scripter.NET is also the home of a second project, `TRNGScriptCompiler.LanguageService` (and its
   tests), in the same checkout. It is referenced and built under the same sibling-checkout rules as the compiler
-  (own `global.json`, analyzers and Stanza drift; verify `dotnet build` and the MSBuild command above after every
+  (own `global.json` and analyzers; verify `dotnet build` and the MSBuild command above after every
   pin bump), so the sibling build surface doubles. During the plan the pin is a commit; a release pins a tag
   (phase 10, T44).
 - Primary sources when a ClassicScript question is not settled by NG_Scripter.NET, its parity decisions or the
@@ -1441,7 +1442,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     tolerant parse.
   - Release coupling: NG_Scripter.NET is pinned by tag for a release; its compiled DLLs go under `Libs/` like the
     Nickelony libraries (phase 10, T44). It is a second sibling project to keep building (0.1; the Stanza drift
-    broke the build once).
+    broke the build once, and since NG_Scripter.NET `87587f8` Stanza no longer runs for consumer builds).
 
 ### Decided in phase 0 (D-ids; the decision log has the dates)
 
@@ -1552,6 +1553,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | Phase 1 review S10, 0, 0.1, 2.1, phase 1 | Phase 1 review S10: plan text made consistent with the code after phase 1: the scope line and 0.1 no longer call `Tests/TombLib.Scripting.Tests` an empty shell outside the solution and the 0.1 test commands list it, 2.1 points the architecture tests to `Tests/TombLib.Scripting.Tests/Architecture`, the phase 1 exit arithmetic is corrected to 440 moved, 105 new and 8 deleted (1013 - 8 + 105 = 1110), the T46 case wording and the nested `.tide` rule match the code (S3), the stale ignore reason of the language package rule names the three settled dependency outcomes (S8), and the contradiction between the TEN helpers in `TombLib.Scripting.Lua` and the engine-agnostic Lua module test is resolved by scoping the test to the studio module (S8) | agent (owner delegated) |
 | 2026-11-22 | S9, 7.1, 0 (build) | Phase 1 review S9 (owner delegated the shared output race): `NLogVersion` 5.5.0 and `MicrosoftExtensionsVersion` 9.0.9 are properties in `Directory.Build.props`, used by every project that references NLog (and `NLog.Extensions.Logging`) or `Microsoft.Extensions.*` (the hard-coded 9.0.9 in three project files is gone), `TombLib.csproj` references `System.IO.Pipelines` 8.0.0 directly (the highest version StreamJsonRpc and Nerdbank need, which lifts every project above TombLib), and the Lua, TRX and UI projects reference `Microsoft.Extensions.Logging.Abstractions` directly because the Lsp packages pulled 8.0.3 into them. Reason: all projects copy into one output folder, so a package resolved to two versions is a race (NLog 5.0.0 against 5.5.0 and Pipelines 6.0.3 against 8.0.0 broke the Tomb IDE after incremental builds); the new `SharedOutputPackageTests` guard found the Logging.Abstractions mismatch that the review had not listed. Verified: a clean Debug rebuild and builds of TombEditor, WadTool, SoundTool, TombLib and TombIDE alone in mixed order (with the DLLs deleted between them) leave NLog 5.5.0 and System.IO.Pipelines 8.0.0 in the output; Tomb Editor, WadTool and SoundTool start; a TRNG and a TEN project open in the old studio and close with exit code 0 | agent (owner delegated) |
 | 2026-11-22 | Review candidate (build), 7.1 | Central Package Management with transitive pinning (`Directory.Packages.props`, `ManagePackageVersionsCentrally`, `CentralPackageTransitivePinningEnabled`) recorded as a later candidate to replace the version properties of S9, not done now; the `SharedOutputPackageTests` guard covers the same drift until then | agent (owner delegated) |
+| 2026-11-22 | Section 0, 0.1, phase 0 | Preview.56 adopted (`Directory.Build.props`, `ExternalResources.md`; 0 errors in Debug and Release x64 with the plain commands and with `dotnet build`, all tests pass, old-studio smoke runs pass, no mechanical fixes needed). Changes since preview.54 that did not touch TombIDE code: `DocumentFileOperationMessages.NoReason` became `NoReasonFormat`, format records refuse wrong placeholders at assignment, and `DragOptions.ItemCountFormat` is validated. `Nickelony.Toolkit.Localization` is now a dependency of CodeKit.Editor, Documents.Views(.FileOperations), Toolkit.FileOperations, Toolkit.DragAndDrop and TreeList, so it resolves transitively in the Layer A projects and the studio. T3 still holds (it is not adopted: no code here references it, the studio keeps `ILocalizationService`); it is a UI-free Nickelony package (2.1, d2dee5858), so `SharedOutputPackageTests` and the Layer A architecture tests pass unchanged and the allowed list is not extended (like `AtomicFiles`, `TextDiff` and the other transitive Nickelony packages it is not listed because the rules check direct references and compiled references). NG_Scripter.NET pin moved from `412c795` to `87587f8`: Stanza now gates only NG_Scripter.NET's own builds, TombIDE builds never run its Stanza analyzers unless `StanzaRepoRoot` is set explicitly, and the environment variable must not be set in a shell that builds TombIDE (0.1) | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1659,13 +1661,13 @@ design steps, Haiku for mechanical moves and renames.
       T13). Bump the Nickelony preview version whenever a package is re-packed (the NuGet cache serves stale
       same-version packages).
       Done (2026-11-22): `Directory.Build.props` has one `NickelonyVersion` property (`1.0.0-preview.51`, now
-      preview.54; the 15 per-package properties are gone) and all 9 projects that referenced Nickelony packages
+      preview.56; the 15 per-package properties are gone) and all 9 projects that referenced Nickelony packages
       (`TombLib.Scripting.ClassicScript`, `.GameFlowScript`, `.Lua`, `.TRX`, `.UI`, `TombIDE.ScriptingStudio`,
       `Tests/TombLib.Tests`, `Tests/TombEditor.Tests`, `Tests/TombLib.Scripting.Tests`) use
       `Version="$(NickelonyVersion)"`. The repo has no central package management (no
       `Directory.Packages.props`), so the packages this plan adds are not declared yet; each phase adds its
       `PackageReference` with `Version="$(NickelonyVersion)"` to the project that first uses it. Every package
-      in the list above (and `KeyBindings(.Wpf)`) exists as `1.0.0-preview.51` (now preview.54) in
+      in the list above (and `KeyBindings(.Wpf)`) exists as `1.0.0-preview.51` (now preview.56) in
       `../LanguageServer/artifacts/packages`; none is missing. Debug and Release x64 build with 0 errors, all
       tests still pass (1457).
       Done (2026-11-22, after D1): `Directory.Build.props` also has `AvalonDockVersion` (5.0.2), used for the
@@ -1786,7 +1788,7 @@ design steps, Haiku for mechanical moves and renames.
       (4) `Tomb Editor.sln` is not changed: the project builds through the reference (Debug and Release x64
       with `dotnet build`, and the 0.1 MSBuild Rebuild command), 0 errors, all tests pass (1457).
       Adding it to the solution would need a Platform mapping and builds it twice; do it only if the IDE needs
-      it. Pinned: NG_Scripter.NET `develop` at `96dac79` (now `412c795`, section 0.1; first verified at
+      it. Pinned: NG_Scripter.NET `develop` at `96dac79` (now `87587f8`, section 0.1; first verified at
       `cfd92f0`, "Codebase refactor"). Its working tree had two staged, uncommitted changes
       (`LanguageParserTests.cs`, `docs/differences/language-files.md`) that do not touch the library sources;
       they were not changed here.

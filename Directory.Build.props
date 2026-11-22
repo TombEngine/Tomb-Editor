@@ -19,7 +19,7 @@
 
   <PropertyGroup>
     <Version>2.1</Version>
-    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.54</NickelonyVersion>
+    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.56</NickelonyVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
     <!-- Every project copies into one shared output folder, so a package that two projects resolve to different versions
          is a race: the last writer wins. NLog and Microsoft.Extensions.* take one version here; System.IO.Pipelines is
