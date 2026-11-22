@@ -1922,10 +1922,16 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
 - [ ] Rename colliding types with language prefixes (`ErrorDetector` -> `ClassicScriptDiagnosticsProvider` /
       `TrxDiagnosticsProvider`, `ColorScheme`, `SyntaxHighlighting`, `ScriptReplacer`, `LanguageStringWriter`,
       `Patterns`, `ConfigurationDefaults`).
-- [ ] Add the project `Tests/TombLib.Scripting.Tests` to the solution (non-STA, MSTest 2.2.10 like the other
+- [x] Add the project `Tests/TombLib.Scripting.Tests` to the solution (non-STA, MSTest 2.2.10 like the other
       projects). It is `net8.0` today; set it to `net8.0-windows` with `UseWPF=false` until phase 2 ends (it
       must reference the still-`net8.0-windows` language projects), then back to `net8.0`. Move pure-logic
       tests from `Tests/TombLib.Tests/{ClassicScript,TRX,GameFlow,Lua}` that need no WPF.
+      Done 2026-11-22: the project is in the solution (under Tests), `net8.0-windows` with `UseWPF=false` (back to
+      `net8.0` at the end of phase 2), tab-indented, namespace `TombLib.Scripting.Tests`; the language projects and
+      `TombLib.Scripting.UI` grant it `InternalsVisibleTo`. 43 files with 431 tests moved from
+      `Tests/TombLib.Tests/{ClassicScript,TRX,GameFlow,Lua}`: everything there that needs no STA thread, AvalonEdit or
+      editor type. The other 21 files stay in `TombLib.Tests` (582 tests; 582 + 431 = 1013). The shared
+      `FakeLanguageServerFeatureProvider` lives in the new project and is linked into `TombLib.Tests`, which still needs it.
 - [ ] Rewrite the scripting architecture tests for the target layering (section 2.1, including the allowed
       Layer A package list, the core <- language <- `TombLib.Scripting.Engines` direction and the
       `TombLib.Workbench` net8.0 rule), exempting `TombLib.Scripting.UI` and `TombIDE.ScriptingStudio`. Mark

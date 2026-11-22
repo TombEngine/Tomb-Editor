@@ -41,6 +41,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Shared with Tests/TombLib.Scripting.Tests, where the pure-logic Lua tests live. -->
+    <Compile Include="../TombLib.Scripting.Tests/Lua/FakeLanguageServerFeatureProvider.cs" Link="Lua/FakeLanguageServerFeatureProvider.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 

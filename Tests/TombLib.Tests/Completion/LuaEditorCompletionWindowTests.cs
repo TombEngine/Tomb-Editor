@@ -13,6 +13,7 @@ using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
 using Nickelony.CodeKit.Text;
 using Nickelony.Lsp.Provider.Abstractions;
+using TombLib.Scripting.Tests;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;

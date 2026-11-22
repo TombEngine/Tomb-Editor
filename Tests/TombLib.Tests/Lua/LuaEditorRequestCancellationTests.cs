@@ -11,6 +11,7 @@ using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.Text;
 using Nickelony.Lsp.Provider.Abstractions;
+using TombLib.Scripting.Tests;
 using System;
 using System.Collections.Generic;
 using System.IO;

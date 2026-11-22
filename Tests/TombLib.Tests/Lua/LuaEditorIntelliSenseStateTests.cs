@@ -15,6 +15,7 @@ using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.Text;
 using Nickelony.Lsp.Protocol;
 using Nickelony.Lsp.Provider.Abstractions;
+using TombLib.Scripting.Tests;
 using System.Reflection;
 using System.Windows;
 using static TombLib.Tests.WPFTestHelper;
