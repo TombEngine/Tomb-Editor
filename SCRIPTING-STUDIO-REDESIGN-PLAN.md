@@ -426,7 +426,8 @@ Layer C  shared workbench infrastructure (no scripting references; T38)
          TombLib.Workbench                      net8.0: command catalog and ids, runner, key binding service and
                                                 override store, palette providers, agent bridge, DI helpers
          TombLib.Workbench.Wpf                  net8.0-windows: key dispatch, surface emitters, palette
-                                                presenter, MessageBox service, Nickelony-to-DarkUI theme bridge
+                                                presenter, MessageBox service, Nickelony-to-DarkUI theme bridge,
+                                                shared options shell (T16)
 Layer D  application
          TombIDE.ScriptingStudio                shell, documents, language modules, feature panes
 ```
@@ -716,7 +717,7 @@ coupling:
 - `TombLib.Workbench.Wpf` (net8.0-windows): the window-level `PreviewKeyDown` dispatcher chain (editor tier,
   then global tier), `CommandSurfaceEmitter` output styled by DarkUI.WPF, icon factory over `TombLib.Icons`,
   `QuickPickPresenter`, the approval dialog, `MessageBoxService` over `Toolkit.MessageBox.Wpf` (async, DarkUI
-  themed) and the theme bridge below.
+  themed), the shared options shell (T16, D6) and the theme bridge below.
 - Theme bridge: resource dictionaries that map the Light/Dark keys of QuickPick, TreeList, FindBar,
   completion popup, MessageBox, the AvalonDock presenter and the change review panel (phase 9) onto DarkUI
   `Brush_*` resources, so every Nickelony control follows the DarkUI theme (Dark, Black, Light, Classic).
@@ -973,8 +974,8 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     to generated ones (Keyboard shortcuts, language preview, Agent bridge), live preview inside the dialog.
   - Model (amended by T43): pages are generated from declared settings, not from Tomb Editor's reflection-based
     `OptionTab` / `OptionGroup` / `OptionItem` / `OptionKind` model; Tomb Editor's look is the styling.
-  - Home: `TombLib.WPF` (or `TombLib.Workbench.Wpf`, T38, if the shortcuts page pulls Toolkit packages; then
-    the shell in `TombLib.WPF` and the shortcuts page in `TombLib.Workbench.Wpf`).
+  - Home: `TombLib.Workbench.Wpf` (T38, D6; confirmed 2026-11-22): the shell, its generated pages and the
+    shortcuts page.
   - Mockup: "Options v2" artboard; "Options v1" is kept on the canvas for comparison only.
 - T17. (Owner) ClassicScript and Lua must be usable in the same workspace; an upcoming engine supports both,
   and TRX will use Lua next to its JSON5 gameflow. The design must stay flexible for any combination:
@@ -1197,7 +1198,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
   does not), with `PathGlobFilter`; no glob specificity ranking.
 - T38. (Plan review) `TombLib.Workbench` is split into `TombLib.Workbench` (net8.0: catalog, runner, key
   binding service, palette controller and providers, agent bridge) and `TombLib.Workbench.Wpf` (key
-  dispatch, emitters, presenters, dialogs, theme bridge). Reason: Tomb Editor reuse and a later non-WPF host
+  dispatch, emitters, presenters, dialogs, options shell, theme bridge). Reason: Tomb Editor reuse and a later non-WPF host
   without WPF coupling; the split costs nothing when the projects are created.
 - T39. (Plan review) One MSBuild property `NickelonyVersion` in `Directory.Build.props` versions every
   Nickelony package, replacing the per-package properties. Reason: every preview nuspec pins its siblings to
@@ -1345,8 +1346,9 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     `InternalsVisibleTo` under an architecture test that lists the internals it may touch. The compiler path,
     its public surface, its parity tests and the `CompilationHost` diagnostics do not change; any
     compiler-internal change needs parity runs (`Run-Parity.ps1`), and a small duplicated tolerant tokenizer is
-    preferred over changing the compiler's lexer. The compiler stays the only diagnostics source (T13), except
-    the TR4 checks. TombIDE adapts the neutral types to CodeKit providers (Layer A, ClassicScript only).
+    preferred over changing the compiler's lexer. The compiler stays the only diagnostics source (T13); TR4
+    keeps the existing regex `ErrorDetector` (D14). TombIDE adapts the neutral types to CodeKit providers
+    (Layer A, ClassicScript only).
   - Dialect: a flag `tr4` / `trng` in the language service, never in the compiler (a TR4 mode there would be a
     compile behaviour with no VB6 reference). TR4 filters commands and sections to the classic ones and marks NG
     commands.
@@ -1374,32 +1376,35 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     Nickelony libraries (phase 10, T44). It is a second sibling project to keep building (0.1; the Stanza drift
     broke the build once).
 
-### Open (resolve in phase 0 and record the outcome in the log)
+### Decided in phase 0 (D-ids; the decision log has the dates)
 
-- D1 (decided 2026-11-22: option a, AvalonDock 5.0.2; result in the phase 0 "Execute D1" item and the log).
-- D2 (decided 2026-11-22, moved to Taken: TextMate for every language).
-- D3. Build execution. TRNG: in-process `IScriptBuilder` over NG_Scripter.NET by default, NG_Center kept as
-  the old compiler (settled by T13). TR4 and
-  GameFlow: own `IScriptBuilder` over `Toolkit.Subprocess`, or `Toolkit.Tasks` problem matchers if their
-  console output suits them. Default: own `IScriptBuilder` everywhere, results pushed into `ProblemTracker`.
-- D4. Explorer row rendering: custom `TreeListView` row template with real file and folder icons
-  (`TombLib.Icons` or shell icons) vs. glyphs. Default: custom row with icons.
-- D6. Whether `TombLib.Workbench` and `TombLib.Workbench.Wpf` (T38) are their own projects or folders in
-  `TombLib.WPF`. Default: own projects, so tools that do not want the Toolkit packages do not get them. The
-  T16 options-shell home ("TombLib.WPF, or TombLib.Workbench.Wpf for the shortcuts page") is confirmed
-  together with D6.
-- D8. Build on save scope: TRNG only (in-process, milliseconds), or also TR4 and GameFlow (external
-  processes, slower). Default: TRNG with NG_Scripter.NET only (never with NG_Center, T13).
-- D9. The upcoming ClassicScript + Lua engine (owner to supply; on 2026-11-22 the owner said TRNG will be replaced
-  by TRNG-CE, which also supports Lua, so this is expected to be TRNG-CE, the successor of the TRNG profile): its `TRVersion.Game` value, folder layout
-  (where `script.txt` and the Lua scripts live), how its level registration and strings work (its `IEngineScriptIntegration`),
-  whether its Lua build step depends on the ClassicScript output, and where its Lua API stubs come from. Until
-  then, the test-only profile from phase 6 stands in for it.
+- D1 (2026-11-22: option a, AvalonDock 5.0.2; result in the phase 0 "Execute D1" item and the log).
+- D2 (2026-11-22: TextMate for every language).
+- D3. Build execution (confirmed 2026-11-22). TRNG: in-process `IScriptBuilder` over NG_Scripter.NET by default,
+  NG_Center kept as the old compiler (T13). TR4 and GameFlow: own `IScriptBuilder` over `Toolkit.Subprocess`,
+  results pushed into `ProblemTracker`; `Toolkit.Tasks` problem matchers only if their console output suits
+  them.
+- D4. Explorer row rendering (confirmed 2026-11-22): a custom `TreeListView` row template with real file and
+  folder icons (`TombLib.Icons` or shell icons), not glyphs.
+- D6. Project layout of the workbench (confirmed 2026-11-22): `TombLib.Workbench` and `TombLib.Workbench.Wpf`
+  (T38) are their own projects, so tools that do not want the Toolkit packages do not get them. The T16
+  options shell lives in `TombLib.Workbench.Wpf` (the shell, its generated pages and the shortcuts page).
+- D8. Build on save scope (confirmed 2026-11-22): TRNG with NG_Scripter.NET only (in-process, milliseconds),
+  never with NG_Center (T13); TR4 and GameFlow builds do not run on save.
 - D13 (settled by the owner, moved to Taken as T26). TRX + Lua from day 1 for all TRX versions, no gate.
 - D14 (answered by the owner 2026-11-22, see the log): the DOS `script.exe` accepts only the old commands
   (`Commands.json` "old" set). TR4 support stays minimal: the `tr4` dialect offers only the old commands, the
   DOSBox build and the regex `ErrorDetector` stay as they are, and no TR4 syntax checks are built. Vanilla TR4
   will most likely be removed later, and TRNG will be replaced by TRNG-CE, which also supports Lua.
+
+### Open
+
+- D9. The upcoming ClassicScript + Lua engine (owner to supply; on 2026-11-22 the owner said TRNG will be
+  replaced by TRNG-CE, which also supports Lua, so this is expected to be TRNG-CE, the successor of the TRNG
+  profile): its `TRVersion.Game` value, folder layout (where `script.txt` and the Lua scripts live), how its
+  level registration and strings work (its `IEngineScriptIntegration`), whether its Lua build step depends on
+  the ClassicScript output, and where its Lua API stubs come from. Deferred by the owner on 2026-11-22; until
+  then, the test-only profile from phase 6 stands in for it.
 
 ### Decision log
 
@@ -2502,7 +2507,7 @@ and a TEN project.
       scope (`.tide\settings.json`, T46) where it makes sense, the JSON files as the single source of truth
       (Options UI and hand edits stay
       in sync), versioned with upgrades for the new format only.
-- [ ] Shared options shell (T16, T43): a new window in the shared library (home per D6) with Tomb Editor's
+- [ ] Shared options shell (T16, T43): a new window in `TombLib.Workbench.Wpf` (D6) with Tomb Editor's
       look (sidebar page list, GroupBoxes, DarkUI controls, Apply / OK / Cancel), whose pages, groups and
       controls are generated from the registry's descriptors: control per value type and editor hint, page
       tree from each descriptor's category, search over title, description and id, modified marker and reset
@@ -2739,7 +2744,8 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   edit NG_Scripter.NET from this work (changes go upstream, as the owner's own commits there; the T48 language
   service is built in that repository, never as copied files here).
 - Language service rules (T48): the compiler never references the language service, its parse is never made
-  tolerant and its diagnostics stay the only squiggle source (except TR4 checks); any compiler-internal change
+  tolerant and its diagnostics stay the only squiggle source (TR4 keeps the regex `ErrorDetector`, D14); any
+  compiler-internal change
   made to serve the language service goes through the parity tests and `Run-Parity.ps1`, and a small duplicated
   tolerant tokenizer is preferred. The `tr4` / `trng` dialect flag lives in the language service only. Typing
   features never run a full `CompilationHost` analysis per keystroke; they use the cached project environment.
@@ -2762,7 +2768,7 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   there (phase 2); until stage B, the kept TombIDE providers read that data.
 - Two answers for one question (T48): a tolerant syntax layer can see errors the compiler reports differently,
   because the compiler stops at the first parse error. Keep one diagnostics answerer (the compiler); the syntax
-  layer feeds features, not squiggles, except for the TR4 dialect checks.
+  layer feeds features, not squiggles; TR4 keeps its regex `ErrorDetector` (D14).
 - Release coupling (T48): each language-service fix is an NG_Scripter.NET commit plus a pin bump here. Pin by
   tag for releases, keep a short changelog of language-service changes, and ship the compiled DLLs under
   `Libs/` (phase 10).
