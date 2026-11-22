@@ -21,4 +21,12 @@
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
   </ItemGroup>
 
+  <!-- The language configuration (comments, brackets, auto-closing pairs, indentation) that the editor host reads through ScriptLanguageAssets. -->
+  <ItemGroup>
+    <Content Include="Configs\Languages\Lua\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Configs\Languages\Lua\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </Content>
+  </ItemGroup>
+
 </Project>

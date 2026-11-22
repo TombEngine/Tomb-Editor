@@ -44,8 +44,8 @@ public sealed class LuaLanguage : IScriptLanguage
 	/// <inheritdoc/>
 	public string DisplayName => "Lua";
 
-	// TODO(phase 3, "Highlighting per D2"): the language configuration is delivered with the editor host; this is the place the application
-	// copies it to. The grammar is the one the editor of the current studio already loads.
+	// The language configuration ships with this project (Configs/Languages/Lua). The grammar is the one the editor of the current studio
+	// already loads (TODO(phase 3, "Highlighting per D2"): it moves next to the language with the editor host).
 	/// <inheritdoc/>
 	public ScriptLanguageAssets Assets { get; } = new(
 		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/Lua/language-configuration.json"),

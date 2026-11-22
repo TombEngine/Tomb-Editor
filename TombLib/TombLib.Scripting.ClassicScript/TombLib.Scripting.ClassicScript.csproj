@@ -31,6 +31,15 @@
     </Content>
   </ItemGroup>
 
+  <!-- The language configuration (comments, brackets, auto-closing pairs) is the file of the language service, the source of truth of
+       the ClassicScript language (T48): it is copied to where ClassicScriptLanguage.Assets names it, never duplicated here. -->
+  <ItemGroup>
+    <Content Include="..\..\..\NG_Scripter.NET\TRNGScriptCompiler.LanguageService\Grammar\language-configuration.json" Link="Configs\Languages\ClassicScript\language-configuration.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Configs\Languages\ClassicScript\language-configuration.json</TargetPath>
+    </Content>
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="CoreCLR-NCalc" Version="2.2.101" />
   </ItemGroup>
