@@ -30,9 +30,12 @@ namespace TombEditor
         /// </summary>
         private bool HandleHotkey(Keys keyData)
         {
-            // Only act when this window is the active one; modal dialogs and other windows handle
-            // their own keys (the legacy ProcessCmdKey was scoped to FormMain in the same way).
-            if (!IsActive)
+            // Only act when this window or one of its floating dock windows is the active one; modal dialogs
+            // and other windows handle their own keys (the legacy ProcessCmdKey was scoped to FormMain in the
+            // same way). A floating dock window is part of the main window, so its keys follow the same path.
+            bool floatingDockWindowActive = !IsActive && IsFloatingDockWindowActive();
+
+            if (!IsActive && !floatingDockWindowActive)
                 return false;
 
             // Disable all hotkeys in fly mode except ToggleFlyMode; the Alt key is swallowed so the menu bar does not activate.
@@ -64,7 +67,7 @@ namespace TombEditor
             {
                 Editor = _editor,
                 KeyData = keyData,
-                Window = WPFUtils.GetWindowOwner()
+                Window = floatingDockWindowActive ? this.GetWin32Window() : WPFUtils.GetWindowOwner()
             });
 
             // Don't open menus with the alt key
@@ -73,6 +76,14 @@ namespace TombEditor
 
             return false;
         }
+
+        /// <summary>
+        /// Returns <see langword="true"/> when a floating dock window (a toolbox pulled out of the main
+        /// window, or the popped-out 3D / 2D view) is the active window.
+        /// </summary>
+        private bool IsFloatingDockWindowActive()
+            => dockManager.FloatingWindows.Any(window => window.IsActive)
+            || editorDockManager.FloatingWindows.Any(window => window.IsActive);
 
         /// <summary>
         /// WPF-aware equivalent of <c>KeyboardInput.IsEditingText</c>: returns

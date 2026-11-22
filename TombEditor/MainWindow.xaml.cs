@@ -3,10 +3,12 @@
 using AvalonDock.Core;
 using AvalonDock.Layout;
 using AvalonDock.Serializer.Xml;
+using DarkUI.WPF.AvalonDock;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -56,12 +58,26 @@ public partial class MainWindow : Window
 
     private bool _sessionEnding;
 
+    // Height of an anchorable caption, and the sizes of an auto-hide flyout that has none of its own yet.
+    private const double DockCaptionHeight = 25;
+    private const double DefaultFlyoutWidth = 286;
+    private const double DefaultFlyoutHeight = 226;
+    private const double MinFlyoutMinimum = 150;
+    private const double MaxFlyoutMinimum = 480;
+
+    // Smallest size each pane asked for while it was docked, by ContentId.
+    private readonly Dictionary<string, Size> _flyoutMinimums = [];
+
     public MainWindow(Editor editor)
     {
         _editor = editor;
         _messageService = ServiceLocator.ResolveService<IMessageService>();
         _localizationService = ServiceLocator.ResolveService<ILocalizationService>();
         InitializeComponent();
+
+        // A floating toolbox saved on a monitor that is gone (or a new layout from another monitor setup) comes back on screen.
+        FloatingWindowRescuer.Attach(dockManager);
+        FloatingWindowRescuer.Attach(editorDockManager);
 
         // After a docking splitter drag, stale pixels can remain around the hosted 3D view; repaint once the layout settles.
         var redrawTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
@@ -426,9 +442,16 @@ public partial class MainWindow : Window
         if (FindAnchorable(contentId) is { } anchorable)
         {
             if (anchorable.IsHidden)
+            {
                 anchorable.Show();
+
+                // A pane that last floated on a monitor that is gone would show up off screen.
+                FloatingWindowRescuer.RescueAll(dockManager);
+            }
             else
+            {
                 anchorable.Hide();
+            }
         }
         else if (contentId == "itemProperties")
         {
@@ -470,7 +493,6 @@ public partial class MainWindow : Window
 
     private void ApplyDockMinimums()
     {
-        const double CaptionHeight = 25;
         const double TabStripHeight = 22;
 
         foreach (var pane in dockManager.Layout.Descendents().OfType<LayoutAnchorablePane>())
@@ -485,9 +507,59 @@ public partial class MainWindow : Window
 
             var tabStrip = pane.ChildrenCount > 1 ? TabStripHeight : 0;
             pane.DockMinWidth = Math.Ceiling(views.Max(view => view.DesiredSize.Width));
-            pane.DockMinHeight = Math.Ceiling(views.Max(view => view.DesiredSize.Height) + CaptionHeight + tabStrip);
+            pane.DockMinHeight = Math.Ceiling(views.Max(view => view.DesiredSize.Height) + DockCaptionHeight + tabStrip);
+
+            // Remember what each pane asks for: once it is auto-hidden its content is not measured any more.
+            foreach (var anchorable in pane.Children.OfType<LayoutAnchorable>())
+            {
+                if (anchorable.Content is FrameworkElement view && HasDesiredSize(view))
+                    _flyoutMinimums[anchorable.ContentId] = GetFlyoutMinimum(view);
+            }
+        }
+
+        ApplyFlyoutSizes();
+
+        // Floating windows of a restored layout exist by now.
+        FloatingWindowRescuer.RescueAll(dockManager);
+        FloatingWindowRescuer.RescueAll(editorDockManager);
+    }
+
+    /// <summary>
+    /// Gives every pane's auto-hide flyout a useful size. AvalonDock opens a flyout at the width stored in the
+    /// anchorable, which is zero for a pane that was never auto-hidden, so it fell back to its tiny minimum.
+    /// </summary>
+    private void ApplyFlyoutSizes()
+    {
+        var preferred = new Size(DefaultFlyoutWidth, DefaultFlyoutHeight);
+
+        foreach (var anchorable in dockManager.Layout.Descendents().OfType<LayoutAnchorable>().ToList())
+        {
+            var minimum = _flyoutMinimums.TryGetValue(anchorable.ContentId, out var known) ? known : MeasureFlyoutMinimum(anchorable);
+            DockFlyoutSizing.Apply(anchorable, minimum, preferred);
         }
     }
+
+    private static Size MeasureFlyoutMinimum(LayoutAnchorable anchorable)
+    {
+        if (anchorable.Content is not FrameworkElement view)
+            return new Size(MinFlyoutMinimum, MinFlyoutMinimum);
+
+        // A pane that starts auto-hidden has not been laid out yet.
+        if (!HasDesiredSize(view))
+            view.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+
+        return GetFlyoutMinimum(view);
+    }
+
+    private static bool HasDesiredSize(FrameworkElement view)
+        => view.DesiredSize.Width > 0 || view.DesiredSize.Height > 0;
+
+    // A content that asks for a lot (a list with auto-sized columns) must not make the flyout unusable, and one
+    // that asks for almost nothing must not make it a sliver.
+    private static Size GetFlyoutMinimum(FrameworkElement view)
+        => new(
+            Math.Clamp(Math.Ceiling(view.DesiredSize.Width), MinFlyoutMinimum, MaxFlyoutMinimum),
+            Math.Clamp(Math.Ceiling(view.DesiredSize.Height) + DockCaptionHeight, MinFlyoutMinimum, MaxFlyoutMinimum));
 
     private void ApplyFlybyTimelineVisibility()
     {
