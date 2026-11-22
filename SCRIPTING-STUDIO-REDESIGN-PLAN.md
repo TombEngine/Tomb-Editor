@@ -2279,6 +2279,12 @@ behaviour work (T23).
 - [ ] ClassicScript: the existing regex completion, hover and signature help providers (and the argument hint
       feed) move to `ITextSnapshot` with no new investment, reading the stage A reference data; stage B
       replaces them (T48). Behaviour checked against WinForms (T10, T19).
+      State 2026-11-22 (in part): the snapshot half is done, since phase 1 or earlier: `ClassicScriptCompletionProvider`,
+      `ClassicScriptHoverProvider` and `ClassicScriptSignatureHelpProvider` build an `ITextSnapshot` from the request text, live in the
+      UI-free library and fill the `ClassicScriptLanguage` slots; the argument hint feed is the signature help provider. Their data comes
+      from `ClassicScriptMnemonicCatalogService` and the command and syntax catalogs, which read the current JSON files. Reading the
+      stage A reference data waits for the stage A reference-data items (NG_Scripter.NET), which replace those catalogs; the item stays
+      open until then.
 - [x] ClassicScript: `IFormattingProvider` over `CodeCleaner` for the WinForms "Reindent Code" command (parity
       inventory 1b; T47e). Tests: golden before and after text for a sample script.
       Done 2026-11-22: `ClassicScriptFormattingProvider` (`Cleaning`; `CodeCleaner` is `ClassicScriptDocumentFormatter` since the
