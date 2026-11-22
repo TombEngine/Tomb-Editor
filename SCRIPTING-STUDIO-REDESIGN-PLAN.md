@@ -465,8 +465,9 @@ Allowed references:
   build messages), or invariant English for compiler diagnostics that come from NG_Scripter.NET or the
   language server; Layers B and D localize through `ILocalizationService`. New strings go to
   `TombLib/TombLib.WPF/Resources/Localization/EN/TombIDE.json`. How TombLib.WPF strings reach the Nickelony
-  controls (FindBar, QuickPick, MessageBox, key-binding controls) is settled by a phase 0 spike (T3 forbids
-  Toolkit.Localization).
+  controls (FindBar, QuickPick, MessageBox, key-binding controls) was settled by the phase 0 localization
+  spike: the studio-side `ControlStrings` adapter fills the libraries' options and labels records from
+  `ILocalizationService` (T3 forbids Toolkit.Localization).
 - `TombIDE.ProjectMaster` -> `TombLib.Scripting.ClassicScript` only (no WPF dependency follows).
 - Tomb Editor -> C (commands, palette, agent bridge) and optionally A/B for Lua.
 - Other hosts (Avalonia later): Layer A and `TombLib.Workbench` are UI-free; studio view models use
@@ -493,7 +494,7 @@ public interface IScriptLanguage
     ScriptLanguageId Id { get; }                         // "classicScript", "gameFlow", "trx", "lua"
     string DisplayName { get; }
     ScriptLanguageAssets Assets { get; }                 // language-configuration.json (comments, brackets,
-                                                         // indentation, word pattern) and a grammar or regex rule file
+                                                         // indentation, word pattern) and a TextMate grammar (D2)
     // Typed options object or validation issues; the defaults when options is null.
     ScriptLanguageOptionsResult ParseOptions(JsonElement? options);
     // Cheap and never blocks: servers and analysis hosts start lazily on first use.
@@ -1453,7 +1454,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T47, T20, T42, T44, 2.2, 2.4, 2.5, phases 0 and 1-10, section 7 | Sample adoption review accepted for release 1: file encodings (`NoBomEncodings` [Utf8, Windows1252], reopen and save with encoding); every CodeKit provider slot in `ILanguageFeatureSet`; real sources for Entire project Problems; `#` stays workspace symbols and the Script Catalog moves to `%`, open-editors mode added; ClassicScript `#INCLUDE` links, Reindent and Trim; sticky scroll, tab rules, pinned tabs, go to last edit, `ILogger`-to-NLog bridge; upstream prerequisites listed | owner (delegated) |
 | 2026-11-22 | T26, T32, phase 6 | Owner correction: only TEN has `.API` and `.luarc.json` and ships them; TRX has neither and its Lua stub layout is not defined yet (it will have its own structure); the studio needs no change if that layout is configuration the Lua language server reads from the project, otherwise the TRX profile or integration is updated then | owner |
 | 2026-11-22 | T36, T46, phase 5 | Owner: drafts of unsaved text restore silently on project open, as VS Code's hot exit (documents open dirty, no prompt, no status bar message) | owner |
-| 2026-11-22 | Phase 0, T23, D3, D4, D6, D8, D9 | Owner: pre-plan working-tree changes committed as they were (`TombEngine.wad2` left uncommitted), `DispatcherTaskWaiter` committed as a T23 mechanical fix; the long-lived branch is `Nickelony/Toolkit-preview.50`; agents commit per logical step, nothing is pushed; D3, D4, D6 (with the T16 options-shell home in `TombLib.Workbench.Wpf`) and D8 keep their defaults; D9 deferred, the test-only ClassicScript + Lua profile stands in | owner |
+| 2026-11-22 | Phase 0, T23, D3, D4, D6, D8, D9 | Owner: pre-plan working-tree changes committed as they were (`TombEngine.wad2` left uncommitted), `DispatcherTaskWaiter` committed as a T23 mechanical fix; the long-lived branch is `Nickelony/Toolkit-preview.50`; agents commit per logical step, nothing is pushed; D3, D4, D6 (with the T16 options-shell home in `TombLib.Workbench.Wpf`) and D8 keep their defaults; D9 deferred, the test-only ClassicScript + Lua profile stands in. Later note (2026-11-22): the `TombEngine.wad2` change is no longer in the working tree | owner |
 | 2026-11-22 | T47a, phase 0 | New ClassicScript (TR4, TRNG) and GameFlow (TR2, TR3) files are Windows-1252, no BOM, CRLF; existing files keep their detected format (strict UTF-8 first, then Windows-1252; BOM kept); saving a character outside Windows-1252 asks first (Cancel by default; UTF-8 with BOM only keeps the text, the build rejects it); the NG_Center and TR4 copy steps decode the detected encoding and write Windows-1252 strictly; the TR4 and TRNG preset BOM is removed; Windows-1252 is a hard game requirement. Basis: NG_Scripter.NET reads unmarked text as Windows-1252 and warns on UTF-8 without a BOM and on any BOM; the WinForms studio corrupts Windows-1252 accents on open (AvalonEdit decodes as UTF-8) and copies files to NG_Center and GameFlow as UTF-8 or raw bytes; details in the phase 0 encodings item | owner (agent recommendation confirmed with changes) |
 | 2026-11-22 | T47(g), phases 0, 5 and 7 | Owner: upstream prerequisites settled. Fixed upstream now: `ProjectDiagnosticsSource` implements `IWorkspaceDiagnosticsSource`, `WorkspaceStateStore` options for a hidden folder and an ignore file. Trimmed from release 1: rename and replace previews (EDITOR-209), fold state (EDITOR-225). Own grouped results pane instead of EDITOR-220. Accepted: `BookmarkWorkspaceStore` synchronous I/O. Not needed: prefix overrides, state delete and list. The owner owns the libraries and NG_Scripter.NET; gaps are fixed there directly | owner |
 | 2026-11-22 | D1, phase 0 | Decided (a): AvalonDock 5.0.2 across DarkUI.WPF, Tomb Editor and the old studio; no theme port and no layout migration needed; pixel-identical in all four themes; manual docking checks listed for the owner | agent (owner delegated) |
@@ -1605,7 +1606,8 @@ design steps, Haiku for mechanical moves and renames.
       identical in 5.0.2). 5.x reads 4.x layout XML through its legacy path and 4.x reads 5.x output, so no
       migration or reset. Debug and Release x64 build, 1457 tests pass; Tomb Editor screenshots are
       pixel-identical to 4.x in Dark, Black, Light and WinRoomEdit, including float, hide, pin, re-show and
-      persistence across restart; WadTool, SoundTool and TombIDE start cleanly (Dark only).
+      persistence across restart; WadTool, SoundTool and TombIDE start cleanly (Dark only;
+      the other themes are in the owner pass below).
 - [ ] Owner manual pass after D1 (not automatable): drag-to-dock with the overlay targets, tab reorder and
       drag between panes, auto-hide flyouts, re-docking a floating window (double-click on its caption did
       nothing in 4.x either), Window > Layouts save / switch / reset, Window menu check states and Alt+T,
@@ -1698,8 +1700,10 @@ design steps, Haiku for mechanical moves and renames.
       (4) `Tomb Editor.sln` is not changed: the project builds through the reference (Debug and Release x64
       with `dotnet build`, and the 0.1 MSBuild Rebuild command), 0 errors, all tests pass (1457).
       Adding it to the solution would need a Platform mapping and builds it twice; do it only if the IDE needs
-      it. Pinned: NG_Scripter.NET `develop` at `96dac79` (now `412c795`, section 0.1; first verified at `cfd92f0`, "Codebase refactor"). Its working tree had two staged, uncommitted changes (`LanguageParserTests.cs`,
-      `docs/differences/language-files.md`) that do not touch the library sources; they were not changed here.
+      it. Pinned: NG_Scripter.NET `develop` at `96dac79` (now `412c795`, section 0.1; first verified at
+      `cfd92f0`, "Codebase refactor"). Its working tree had two staged, uncommitted changes
+      (`LanguageParserTests.cs`, `docs/differences/language-files.md`) that do not touch the library sources;
+      they were not changed here.
 - [x] Spike T13: run `CompilationHost.GetDiagnosticsAsync` and `TRNGCompiler.Compile` on two real TRNG
       projects (one large); record timings; compare outputs with NGC.exe using NG_Scripter.NET's own parity
       method (`Run-Parity.ps1`, `docs/TESTING.md`; set `TRNGCompilerOptions.DeterministicSeed`, because the
