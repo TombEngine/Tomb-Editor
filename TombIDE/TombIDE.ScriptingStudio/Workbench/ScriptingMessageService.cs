@@ -11,6 +11,7 @@ using System.Windows.Forms;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
 using TombIDE.ScriptingStudio.ClassicScript;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
@@ -26,6 +27,7 @@ using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.SharedClasses;
 using TombLib.LevelData;
 using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.ClassicScript.Writers;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Writers;
 using TombLib.Scripting.Lua.Documents;
@@ -33,7 +35,6 @@ using TombLib.Scripting.TRX;
 using TombLib.Scripting.TRX.Writers;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
-using TombLib.Scripting.UI.ClassicScript.Writers;
 using TombLib.Scripting.UI.Editors;
 
 namespace TombIDE.ScriptingStudio.Workbench;
@@ -214,8 +215,8 @@ internal sealed class ScriptingMessageService : IDisposable
 		ClassicScriptLanguageServices languageServices)
 	{
 		var textEditorHost = new DocumentControllerTextEditorHost(documentController, documentManager);
-		var scriptReplacer = new ClassicScriptReplacer(languageServices.LineService);
-		var languageStringWriter = new ClassicScriptLanguageStringWriter(languageServices.CommandService);
+		var scriptWriter = new ClassicScriptScriptWriter(languageServices.CommandService, languageServices.IndexService, languageServices.LineService);
+		var languageFileWriter = new ClassicScriptLanguageFileWriter(languageServices.CommandService, languageServices.LineService);
 		var silentActionService = new StudioSilentActionService(documentController, hostOperations, textEditorHost, documentManager);
 
 		return new ClassicScriptWorkspaceAutomationProvider(
@@ -228,7 +229,9 @@ internal sealed class ScriptingMessageService : IDisposable
 				scriptText =>
 				{
 					TextEditorBase editor = textEditorHost.OpenTextEditor(PathHelper.GetScriptFilePath(documentController.ScriptRootDirectoryPath, TRVersion.Game.TR4));
-					editor.InsertText(editor.Text.Length, Environment.NewLine + scriptText + Environment.NewLine);
+					WorkspaceEdit edit = scriptWriter.AppendLevelBlock(EditorWorkspaceEdits.GetDocumentUri(editor), EditorWorkspaceEdits.CreateSnapshot(editor), scriptText);
+
+					EditorWorkspaceEdits.Apply(textEditorHost, editor, edit);
 					editor.ScrollToLine(editor.LineCount);
 				},
 				levelName =>
@@ -236,15 +239,24 @@ internal sealed class ScriptingMessageService : IDisposable
 					TextEditorBase editor = textEditorHost.OpenTextEditor(
 						PathHelper.GetLanguageFilePath(documentController.ScriptRootDirectoryPath, TRVersion.Game.TR4),
 						openSourceView: true);
-					languageStringWriter.WriteNewLevelNameString(editor, levelName);
+					WorkspaceEdit? edit = languageFileWriter.AddLevelName(EditorWorkspaceEdits.GetDocumentUri(editor), EditorWorkspaceEdits.CreateSnapshot(editor), levelName);
+
+					EditorWorkspaceEdits.Apply(textEditorHost, editor, edit);
 				},
 				pluginString => textEditorHost.OpenEditor<ClassicScriptEditor>(
 					PathHelper.GetScriptFilePath(documentController.ScriptRootDirectoryPath, TRVersion.Game.TR4)) is ClassicScriptEditor editor
-					&& editor.TryAddNewPluginEntry(pluginString),
+					&& EditorWorkspaceEdits.Apply(
+						textEditorHost,
+						editor,
+						scriptWriter.AddPluginEntry(EditorWorkspaceEdits.GetDocumentUri(editor), EditorWorkspaceEdits.CreateSnapshot(editor), pluginString)),
 				ngString => textEditorHost.OpenTextEditor(
 					PathHelper.GetLanguageFilePath(documentController.ScriptRootDirectoryPath, TRVersion.Game.TRNG),
 					openSourceView: true) is TextEditorBase languageEditor
-					&& languageStringWriter.WriteNewNGString(languageEditor, ngString),
+					&& EditorWorkspaceEdits.ApplyAndScroll(
+						textEditorHost,
+						languageEditor,
+						languageFileWriter.AddNgString(EditorWorkspaceEdits.GetDocumentUri(languageEditor), EditorWorkspaceEdits.CreateSnapshot(languageEditor), ngString),
+						linesAfterFirstEdit: 1),
 				levelName =>
 				{
 					ITextSnapshot? snapshot = textEditorHost.TryGetTextSnapshot(
@@ -260,14 +272,18 @@ internal sealed class ScriptingMessageService : IDisposable
 				(oldName, newName) =>
 				{
 					TextEditorBase editor = textEditorHost.OpenTextEditor(PathHelper.GetScriptFilePath(documentController.ScriptRootDirectoryPath, TRVersion.Game.TR4));
-					scriptReplacer.RenameLevelScript(editor, oldName, newName);
+					WorkspaceEdit? edit = scriptWriter.RenameLevelScript(EditorWorkspaceEdits.GetDocumentUri(editor), EditorWorkspaceEdits.CreateSnapshot(editor), oldName, newName);
+
+					EditorWorkspaceEdits.ApplyAndScroll(textEditorHost, editor, edit);
 				},
 				(oldName, newName) =>
 				{
 					TextEditorBase editor = textEditorHost.OpenTextEditor(
 						PathHelper.GetLanguageFilePath(documentController.ScriptRootDirectoryPath, TRVersion.Game.TR4),
 						openSourceView: true);
-					scriptReplacer.RenameLanguageString(editor, oldName, newName);
+					WorkspaceEdit? edit = languageFileWriter.RenameLanguageString(EditorWorkspaceEdits.GetDocumentUri(editor), EditorWorkspaceEdits.CreateSnapshot(editor), oldName, newName);
+
+					EditorWorkspaceEdits.ApplyAndScroll(textEditorHost, editor, edit);
 				},
 				applyEditorSettings,
 				documentController.SaveAll,

@@ -230,35 +230,4 @@ public sealed partial class ClassicScriptEditor : TextEditorBase, ISyntaxPreview
 			.GetAwaiter()
 			.GetResult();
 	}
-
-	/// <summary>
-	/// Appends a new plugin entry to the Options section.
-	/// </summary>
-	/// <param name="pluginString">The plugin definition string to add.</param>
-	/// <returns><c>true</c> when the plugin entry was added; otherwise, <c>false</c>.</returns>
-	public bool TryAddNewPluginEntry(string pluginString)
-	{
-		ITextSnapshot source = new TextDocumentSnapshot(Document);
-		int? optionsSectionLineNumber = _languageServices.CommandService.FindDocumentLineOfSection(source, "Options");
-
-		if (optionsSectionLineNumber is null)
-			return false;
-
-		if (_languageServices.CommandService.IsPluginDefined(source, pluginString))
-			return false;
-
-		ITextLine optionsLine = source.GetLineByNumber(optionsSectionLineNumber.Value);
-		int nextFreePluginIndex = _languageServices.IndexService.GetNextFreeIndex(source, optionsLine.Offset, "Plugin");
-		int? lastSectionLineNumber = _languageServices.CommandService.GetLastLineOfCurrentSection(source, optionsLine.Offset);
-
-		if (lastSectionLineNumber is null)
-			return false;
-
-		ITextLine lastSectionLine = source.GetLineByNumber(lastSectionLineNumber.Value);
-		int insertOffset = lastSectionLine.Offset + lastSectionLine.Length;
-
-		InsertText(insertOffset, $"{Environment.NewLine}Plugin= {nextFreePluginIndex}, {pluginString}, IGNORE");
-
-		return true;
-	}
 }

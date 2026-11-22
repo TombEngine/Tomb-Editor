@@ -1,3 +1,7 @@
+using Nickelony.CodeKit.Documents.Replacement;
+using Nickelony.CodeKit.Editor.Wpf.Text;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.Toolkit.LocalPaths;
 using System.Windows;
 using System.Windows.Threading;
 using TombLib.Scripting.ClassicScript;
@@ -8,13 +12,16 @@ using TombLib.Scripting.ClassicScript.Navigation;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Signatures;
 using TombLib.Scripting.ClassicScript.Syntaxes;
+using TombLib.Scripting.ClassicScript.Writers;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
+using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
-using TombLib.Scripting.UI.ClassicScript.Writers;
+using TombLib.Scripting.UI.Editing;
+using TombLib.Scripting.UI.Editors;
 
 namespace TombLib.Tests;
 
@@ -108,32 +115,7 @@ public class TextEditorProgrammaticEditTests
 	}
 
 	[TestMethod]
-	public void TryAddNewPluginEntry_AppendsPluginLineToOptionsSection()
-	{
-		WPFTestHelper.RunInSta(() =>
-		{
-			var editor = new ClassicScriptEditor(new Version(1, 0), CreateClassicScriptLanguageServices())
-			{
-				Text = "[Options]\r\nPlugin= 0, SomePlugin, IGNORE"
-			};
-			Window hostWindow = WPFTestHelper.ShowInHostWindow(editor);
-
-			try
-			{
-				bool added = editor.TryAddNewPluginEntry("NewPlugin");
-
-				Assert.IsTrue(added);
-				Assert.AreEqual("[Options]\r\nPlugin= 0, SomePlugin, IGNORE\r\nPlugin= 1, NewPlugin, IGNORE", editor.Text);
-			}
-			finally
-			{
-				hostWindow.Close();
-			}
-		});
-	}
-
-	[TestMethod]
-	public void TryAddNewPluginEntry_EditIsSingleUndoStep()
+	public void PluginEntryEdit_AppliedThroughTheWorkspaceApplier_IsASingleUndoStep()
 	{
 		WPFTestHelper.RunInSta(() =>
 		{
@@ -147,9 +129,10 @@ public class TextEditorProgrammaticEditTests
 			{
 				editor.Document.UndoStack.ClearAll();
 
-				bool added = editor.TryAddNewPluginEntry("NewPlugin");
+				bool applied = ApplyPluginEntry(editor, "NewPlugin");
 
-				Assert.IsTrue(added);
+				Assert.IsTrue(applied);
+				Assert.AreEqual("[Options]\r\nPlugin= 0, SomePlugin, IGNORE\r\nPlugin= 1, NewPlugin, IGNORE", editor.Text);
 				Assert.IsTrue(editor.Document.UndoStack.CanUndo);
 
 				editor.Document.UndoStack.Undo();
@@ -165,7 +148,7 @@ public class TextEditorProgrammaticEditTests
 	}
 
 	[TestMethod]
-	public void TryAddNewPluginEntry_MarksContentChanged()
+	public void PluginEntryEdit_AppliedThroughTheWorkspaceApplier_MarksContentChanged()
 	{
 		WPFTestHelper.RunInSta(() =>
 		{
@@ -180,9 +163,9 @@ public class TextEditorProgrammaticEditTests
 				editor.ApplyPersistedContent(editor.Text);
 				Assert.IsFalse(editor.IsContentChanged);
 
-				bool added = editor.TryAddNewPluginEntry("NewPlugin");
+				bool applied = ApplyPluginEntry(editor, "NewPlugin");
 
-				Assert.IsTrue(added);
+				Assert.IsTrue(applied);
 				Assert.IsTrue(editor.IsContentChanged);
 			}
 			finally
@@ -192,30 +175,30 @@ public class TextEditorProgrammaticEditTests
 		});
 	}
 
-	[TestMethod]
-	public void WriteNewNGString_InsertsNumberedLineAfterLastIndex()
+	private static bool ApplyPluginEntry(ClassicScriptEditor editor, string pluginString)
 	{
-		WPFTestHelper.RunInSta(() =>
-		{
-			var editor = new ClassicScriptEditor(new Version(1, 0), CreateClassicScriptLanguageServices())
-			{
-				Text = "[ExtraNG]\r\n0: ExistingString"
-			};
-			Window hostWindow = WPFTestHelper.ShowInHostWindow(editor);
+		ClassicScriptLanguageServices services = CreateClassicScriptLanguageServices();
+		var writer = new ClassicScriptScriptWriter(services.CommandService, services.IndexService, services.LineService);
+		WorkspaceEdit? edit = writer.AddPluginEntry(DocumentUri.FromLocalPath(@"C:\Project\Script\Script.txt"), new TextDocumentSnapshot(editor.Document), pluginString);
 
-			try
-			{
-				var writer = new ClassicScriptLanguageStringWriter(CreateClassicScriptLanguageServices().CommandService);
-				bool written = writer.WriteNewNGString(editor, "NewString");
+		return edit is not null && new TextWorkspaceEditApplier(new SingleEditorHost(editor)).Apply(edit).Outcome == DocumentReplacementOutcome.Completed;
+	}
 
-				Assert.IsTrue(written);
-				Assert.AreEqual("[ExtraNG]\r\n0: ExistingString\r\n1: NewString", editor.Text);
-			}
-			finally
-			{
-				hostWindow.Close();
-			}
-		});
+	private sealed class SingleEditorHost : ITextEditorHost
+	{
+		private readonly TextEditorBase _editor;
+
+		public SingleEditorHost(TextEditorBase editor)
+			=> _editor = editor;
+
+		public TextEditorBase OpenTextEditor(string filePath, EditorType editorType = EditorType.Default, bool openSourceView = false)
+			=> _editor;
+
+		public IReadOnlyList<IEditorControl> GetOpenEditors(string filePath)
+			=> [_editor];
+
+		public TResult ExecutePreservingSelection<TResult>(Func<TResult> action)
+			=> action();
 	}
 
 	[TestMethod]
