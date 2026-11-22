@@ -73,7 +73,7 @@ public class ClassicScriptFeatureAdapterTests
 	{
 		private readonly DedicatedThreadDispatcher _dispatcher = new("ClassicScriptFeatureAdapterTests");
 
-		public Harness(ClassicScriptDialect dialect = ClassicScriptDialect.Trng, string? pluginScript = null, bool withHost = true)
+		public Harness(ClassicScriptDialect dialect = ClassicScriptDialect.Trng, string? pluginScript = null, bool withHost = true, ClassicScriptLabels? labels = null)
 		{
 			Project = new NgProjectFixture();
 			Project.WriteScript(Script);
@@ -103,7 +103,7 @@ public class ClassicScriptFeatureAdapterTests
 			ClassicScriptLanguageHost? host = withHost ? new ClassicScriptLanguageHost(_dispatcher, () => new Dictionary<string, string>(Buffers)) : null;
 
 			// The feature set is created on the thread of the application, as its diagnostics source requires.
-			Set = _dispatcher.Invoke(() => new ClassicScriptLanguage(host).CreateFeatures(context));
+			Set = _dispatcher.Invoke(() => new ClassicScriptLanguage(host, labels).CreateFeatures(context));
 		}
 
 		public NgProjectFixture Project { get; }
@@ -349,6 +349,25 @@ public class ClassicScriptFeatureAdapterTests
 		Assert.AreEqual(harness.IncludePath, links[0].Tooltip, ignoreCase: true);
 		Assert.AreEqual(Path.Combine(harness.Project.ScriptFolder, "missing.txt"), links[1].Target!.LocalPath, ignoreCase: true);
 		StringAssert.EndsWith(links[1].Tooltip, "(file not found)");
+	}
+
+	[TestMethod]
+	public async Task Links_TheTooltipOfAMissingFile_ComesFromTheLabels()
+	{
+		using var harness = new Harness(labels: new ClassicScriptLabels { FileNotFoundTooltipFormat = "Datei fehlt: {0}" });
+
+		IReadOnlyList<DocumentLink> links = (await harness.Features.DocumentLinks!.GetDocumentLinksAsync(new DocumentLinkRequest(Harness.Uri(harness.ScriptPath), Script)))!;
+
+		Assert.AreEqual("Datei fehlt: " + Path.Combine(harness.Project.ScriptFolder, "missing.txt"), links[1].Tooltip, ignoreCase: true);
+		Assert.AreEqual(harness.IncludePath, links[0].Tooltip, ignoreCase: true);
+	}
+
+	[TestMethod]
+	public void Labels_AFormatWithoutThePathPlaceholder_IsRefused()
+	{
+		Assert.AreEqual("{0} (file not found)", new ClassicScriptLabels().FileNotFoundTooltipFormat);
+		Assert.ThrowsException<ArgumentException>(() => new ClassicScriptLabels { FileNotFoundTooltipFormat = "missing" });
+		Assert.ThrowsException<ArgumentException>(() => new ClassicScriptLabels { FileNotFoundTooltipFormat = " " });
 	}
 
 	[TestMethod]

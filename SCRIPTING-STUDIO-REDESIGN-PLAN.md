@@ -2706,6 +2706,10 @@ from then on only the new studio exists.
 - [ ] `--mcp-relay` check at the top of `TombIDE/TombIDE/Program.cs` `Main`, before WPF initialisation
       (inactive until phase 9 turns the bridge on).
 - [ ] Composition root with one `Add<Slice>()` per slice; scoped per opened project.
+      - [ ] Language labels: the composition root fills `ClassicScriptLabels` (the "file not found" tooltip of the `#INCLUDE` links, English by
+            default) from `ILocalizationService` the way `ControlStrings` fills the library labels records, and passes it through
+            `BuiltInScriptLanguages.Create` (Phase 2 adapters review #13; `TODO(phase 5, "language labels", T3)` at the
+            `ClassicScriptLanguage` constructor). Test: a German label reaches the tooltip of a missing include.
 - [ ] Project model boundary (T25, 2.7): `ScriptWorkspaceFactory` builds `ScriptWorkspace` from the current
       project; architecture test that only the allow-listed types reference `IGameProject`, `ILevelProject`,
       `TRVersion`, `.trproj` or `.trlvl` (un-ignore the phase 5 rule in `StudioArchitectureTests`; it scans

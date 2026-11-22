@@ -58,6 +58,7 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 	private const string MainLanguageOption = "mainLanguage";
 
 	private readonly ClassicScriptLanguageHost? _host;
+	private readonly ClassicScriptLabels _labels;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ClassicScriptLanguage"/> class.
@@ -66,9 +67,13 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 	/// What the application supplies for the project-wide TRNG diagnostics, or <see langword="null"/> for a language without them
 	/// (the <c>trng</c> dialect then has no diagnostics source).
 	/// </param>
-	public ClassicScriptLanguage(ClassicScriptLanguageHost? host = null)
+	/// <param name="labels">The texts the language shows, or <see langword="null"/> for the English defaults.</param>
+	// TODO(phase 5, "language labels", T3): the studio composition root fills ClassicScriptLabels from ILocalizationService (keys under
+	// ~TombIDE.Controls., as ControlStrings does) and passes it here through BuiltInScriptLanguages.Create.
+	public ClassicScriptLanguage(ClassicScriptLanguageHost? host = null, ClassicScriptLabels? labels = null)
 	{
 		_host = host;
+		_labels = labels ?? new ClassicScriptLabels();
 
 		var classifier = new ClassicScriptFileClassificationService(new ClassicScriptLineService());
 
@@ -169,7 +174,7 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 			Formatting = new ClassicScriptFormattingProvider(new ClassicScriptDocumentFormatter()),
 			Folding = new ClassicScriptFoldingProvider(context),
 			DocumentSymbols = new ClassicScriptSymbolProvider(context),
-			DocumentLinks = new ClassicScriptLinkProvider(context),
+			DocumentLinks = new ClassicScriptLinkProvider(context, _labels),
 			SemanticTokens = semanticTokens,
 			DocumentSynchronization = semanticTokens
 		};

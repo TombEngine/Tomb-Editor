@@ -19,7 +19,8 @@ public static class BuiltInScriptLanguages
 	/// The host of the ClassicScript language (the dispatcher and the open buffers of the application), or <see langword="null"/> for a
 	/// language that only reads options and writes scripts, which is all that reading an engine profile needs.
 	/// </param>
+	/// <param name="classicScriptLabels">The texts of the ClassicScript language, or <see langword="null"/> for the English defaults.</param>
 	/// <returns>The languages, in a fixed order: ClassicScript, GameFlow, TRX, Lua.</returns>
-	public static IReadOnlyList<IScriptLanguage> Create(ClassicScriptLanguageHost? classicScriptHost = null)
-		=> [new ClassicScriptLanguage(classicScriptHost), new GameFlowLanguage(), new TrxLanguage(), new LuaLanguage()];
+	public static IReadOnlyList<IScriptLanguage> Create(ClassicScriptLanguageHost? classicScriptHost = null, ClassicScriptLabels? classicScriptLabels = null)
+		=> [new ClassicScriptLanguage(classicScriptHost, classicScriptLabels), new GameFlowLanguage(), new TrxLanguage(), new LuaLanguage()];
 }

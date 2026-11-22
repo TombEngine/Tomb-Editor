@@ -1,6 +1,7 @@
 using Nickelony.CodeKit.LanguageFeatures.DocumentLinks;
 using Nickelony.Toolkit.LocalPaths;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using TRNGScriptCompiler.LanguageService;
@@ -12,16 +13,20 @@ namespace TombLib.Scripting.ClassicScript.Features;
 /// </summary>
 /// <remarks>
 /// The link covers the file name of the line. When the file does not exist the link still points at the path beside
-/// the including file, as the links of a Visual Studio Code language service do, and its tooltip says that the file was not found; the
+/// the including file, as the links of a Visual Studio Code language service do, and its tooltip (<see cref="ClassicScriptLabels.FileNotFoundTooltipFormat"/>) says that the file was not found; the
 /// application that opens the link reports the failure, and the diagnostics of the compiler already mark the missing include. The TR4
 /// dialect has no includes, so it has no links.
 /// </remarks>
 internal sealed class ClassicScriptLinkProvider : IDocumentLinkProvider
 {
 	private readonly ClassicScriptProjectContext _context;
+	private readonly ClassicScriptLabels _labels;
 
-	public ClassicScriptLinkProvider(ClassicScriptProjectContext context)
-		=> _context = context;
+	public ClassicScriptLinkProvider(ClassicScriptProjectContext context, ClassicScriptLabels? labels = null)
+	{
+		_context = context;
+		_labels = labels ?? new ClassicScriptLabels();
+	}
 
 	/// <inheritdoc/>
 	public Task<IReadOnlyList<DocumentLink>?> GetDocumentLinksAsync(DocumentLinkRequest request, CancellationToken cancellationToken = default)
@@ -54,7 +59,7 @@ internal sealed class ClassicScriptLinkProvider : IDocumentLinkProvider
 
 			result.Add(new DocumentLink(range, DocumentUri.FromLocalPath(link.TargetPath))
 			{
-				Tooltip = link.TargetExists ? link.TargetPath : link.TargetPath + " (file not found)"
+				Tooltip = link.TargetExists ? link.TargetPath : string.Format(CultureInfo.CurrentCulture, _labels.FileNotFoundTooltipFormat, link.TargetPath)
 			});
 		}
 
