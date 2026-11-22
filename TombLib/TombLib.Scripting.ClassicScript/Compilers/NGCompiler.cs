@@ -145,7 +145,8 @@ public static class NGCompiler
 	{
 		string vgeScriptFilePath = Path.Combine(compilerPaths.VGEScriptDirectory, "Script.txt");
 
-		string[] lines = File.ReadAllLines(vgeScriptFilePath);
+		// The staged copies are Windows-1252, so the merge reads and writes them as Windows-1252.
+		string[] lines = File.ReadAllLines(vgeScriptFilePath, ScriptEncodings.Windows1252);
 
 		// The visited set tracks the include path currently being expanded so recursive
 		// includes cannot loop. It is scoped to this merge call rather than stored statically.
@@ -153,7 +154,7 @@ public static class NGCompiler
 		lines = ReplaceIncludesWithFileContents(lines, visitedFiles, compilerPaths.VGEScriptDirectory, logger);
 
 		string newFileContent = string.Join(Environment.NewLine, lines);
-		File.WriteAllText(vgeScriptFilePath, newFileContent, Encoding.GetEncoding(1252));
+		File.WriteAllText(vgeScriptFilePath, newFileContent, ScriptEncodings.Windows1252);
 	}
 
 	/// <summary>
@@ -185,7 +186,7 @@ public static class NGCompiler
 					{
 						newLines.Add("; // // // // <" + partialIncludePath.ToUpper() + "> // // // //");
 
-						string[] includeLines = File.ReadAllLines(includedFilePath);
+						string[] includeLines = File.ReadAllLines(includedFilePath, ScriptEncodings.Windows1252);
 						includeLines = ReplaceIncludesWithFileContents(includeLines, visitedFiles, includeBaseDirectory, logger);
 
 						newLines.AddRange(includeLines);

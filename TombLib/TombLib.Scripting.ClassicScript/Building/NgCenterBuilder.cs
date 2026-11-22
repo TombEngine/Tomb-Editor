@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.ClassicScript.Compilers;
+using TombLib.Scripting.IO;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 
 namespace TombLib.Scripting.ClassicScript.Building;
@@ -89,6 +90,12 @@ public sealed class NgCenterBuilder : IScriptBuilder
 				_paths,
 				_processRunner,
 				_logger);
+		}
+		catch (ScriptEncodingException exception)
+		{
+			_logger.LogWarning(exception, "A script file holds a character that Windows-1252 lacks.");
+
+			return new ScriptBuildResult(false, [ScriptEncodingProblem.Create(exception, Source)], stopwatch.Elapsed);
 		}
 		catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
 		{

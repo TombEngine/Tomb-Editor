@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.ClassicScript.Compilers;
+using TombLib.Scripting.IO;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 
 namespace TombLib.Scripting.ClassicScript.Building;
@@ -67,6 +68,12 @@ public sealed class Tr4ScriptBuilder : IScriptBuilder
 		try
 		{
 			log = TR4Compiler.CompileCore(NgScripterOptionsBuilder.GetScriptFolder(_workspace), _workspace.EngineFolder, _paths, _processRunner);
+		}
+		catch (ScriptEncodingException exception)
+		{
+			_logger.LogWarning(exception, "A script file holds a character that Windows-1252 lacks.");
+
+			return new ScriptBuildResult(false, [ScriptEncodingProblem.Create(exception, Source)], DateTime.UtcNow - startedUtc);
 		}
 		catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
 		{

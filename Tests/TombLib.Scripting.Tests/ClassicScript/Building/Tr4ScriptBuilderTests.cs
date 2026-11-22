@@ -92,6 +92,43 @@ public class Tr4ScriptBuilderTests
 	}
 
 	[TestMethod]
+	public async Task Tr4_Windows1252File_ReachesTheStagingFolderWithItsAccents()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		File.WriteAllBytes(Path.Combine(directories.ScriptFolder, "English.txt"), TombLib.Scripting.IO.ScriptEncodings.Windows1252.GetBytes("[Strings]\r\ncafé\r\n"));
+		byte[]? staged = null;
+		var runner = directories.CreateRunner(_ =>
+		{
+			staged = File.ReadAllBytes(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "English.txt"));
+			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "log");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
+			.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		CollectionAssert.AreEqual(TombLib.Scripting.IO.ScriptEncodings.Windows1252.GetBytes("[Strings]\r\ncafé"), staged!.Take(staged!.Length - 2).ToArray());
+	}
+
+	[TestMethod]
+	public async Task Tr4_CharacterOutsideWindows1252_FailsTheBuildAtThatCharacter()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		string path = Path.Combine(directories.ScriptFolder, "English.txt");
+		File.WriteAllText(path, "[Strings]\r\nabЖ\r\n", new System.Text.UTF8Encoding(false));
+		var runner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
+
+		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
+			.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.IsFalse(runner.RunCalled);
+		Assert.AreEqual(path, result.Problems.Single().FilePath);
+		Assert.AreEqual(new Nickelony.CodeKit.Text.TextPosition(1, 2), result.Problems.Single().Range!.Value.Start);
+	}
+
+	[TestMethod]
 	public async Task Tr4_MissingLog_IsAFailedBuildNotAnException()
 	{
 		using var directories = ExternalCompilerDirectories.Create();
