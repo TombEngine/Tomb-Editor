@@ -1663,8 +1663,12 @@ design steps, Haiku for mechanical moves and renames.
       a host duty (documented upstream, `68f6b499b`): `AttachWindow` calls
       `ElementHost.EnableModelessKeyboardInterop(window)` for each floating window. `EditorLayout.Arrange(
       EditorLayoutState)` (`cb0b2a079`) applies a saved layout without recreating tabs and replaces the sample
-      arranger; `QuickPickRowModel` has a public constructor (`7ca09f425`). The shutdown order (`Dock.Dispose()`
-      then `Root.DockAllFloatingWindows()`) was not re-checked.
+      arranger; `QuickPickRowModel` has a public constructor (`7ca09f425`). Not re-run in the ElementHost: the spike
+      worktree `tomb-gate4-ui` still pins preview.51, and upstream tests the focus return only in plain WPF
+      (`RestoreFocus` uses `Keyboard.Focus` on a delayed dispatcher call). Verify in phase 5, inside the
+      ElementHost: the `FocusTargetOf` focus return, the ghost floating window cleanup, `EditorLayout.Arrange`,
+      and the shutdown order (`Dock.Dispose()` then `Root.DockAllFloatingWindows()`). The spike logs also show
+      that AvalonDock sets the Win32 owner of floating windows itself, so the host sets no owner.
 - [x] NG_Scripter.NET project reference (T13, D7 = b): add a `ProjectReference` from
       `TombLib.Scripting.ClassicScript` to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`
       (and add the project to `Tomb Editor.sln` in a solution folder if the IDE needs it). Confirm it builds
@@ -1829,7 +1833,14 @@ design steps, Haiku for mechanical moves and renames.
       method-group conversions of `FileNamePolicy.Validate` / `GetUniqueName` to delegates need a lambda. `ControlStrings`
       fills all of them. Test: every key the
       adapter reads resolves to something other than its last segment (the `Localizer` miss fallback). Margin
-      and popup automation names stay English unless the studio overrides them.
+      and popup automation names stay English unless the studio overrides them. Two limits of the preview.53
+      records (review, 2026-11-22): (1) the file-operation messages are fixed at construction
+      (`FileOperationService.Messages` is get-only and is copied into the planner, runner, undo entries and file
+      systems), so a runtime language switch (`Localizer.LoadLanguage`) means rebuilding those services and
+      loses the file-operation undo history; low impact while only English ships, and a `Func` provider is an
+      upstream option later; (2) `DocumentWritableFileTreeFileSystem` defaults its `inner` file system to the
+      English `LocalWritableFileTreeFileSystem.Instance`, so `ControlStrings` must pass
+      `new LocalWritableFileTreeFileSystem(messages)` as `inner`, or the `IOException` text stays English.
 - [x] Spike D2: open a 5k-line `script.txt` with a TextMate grammar and with regex rules; measure first paint
       and typing latency; decide D2.
       Result (2026-11-22, D2 decided: TextMate everywhere; worktree branch `spike/d2-highlighting`, commit
@@ -1840,7 +1851,13 @@ design steps, Haiku for mechanical moves and renames.
       command as a rule) takes 0.35 s for the deep restore, so it is not used. TRX JSON5: regex 17 ms, TextMate
       40 ms. Theming is identical for both pipelines (100% character match with vs15, dark_modern and
       light_modern). The flash is hidden by keeping the editor hidden (or on the previous frame) until the first
-      viewport is tokenized.
+      viewport is tokenized. Caveat on the typing figure: "under 1 ms per key" is the time to layout done, where
+      the typed letters are not yet coloured in the TextMate pipelines (fraction 0.00; regex 1.00); they are
+      coloured in the first frame (1.00 and 0.99). Keystroke to final colours, pooled over runs, median / p95 /
+      max: no highlighting 0.90 / 1.40 / 3.8, regex 0.96 / 1.55 / 5.3, full-list TextMate 15.9 / 36.3 / 341,
+      generic TextMate 15.6 / 36.9 / 4876 ms (the render pass of the generic run peaked at 4879 ms, against
+      85 ms without highlighting). The multi-second outlier is one stall in the pooled runs and is not
+      explained; phase 3 checks it (see the highlighting item).
 - [x] Delete leftover `Tests/TombLib.LanguageServer.Core.Tests` and `Tests/TombLib.LanguageServer.Lua.Tests`
       folders (untracked `bin`/`obj` only; confirm with `git ls-files` first). Done 2026-11-22: `git ls-files`
       listed nothing for either folder, only `bin`/`obj` files existed, nothing referenced them; folders removed.
@@ -2106,6 +2123,12 @@ build and open a project (T23).
       (or shows the previous frame) until the first viewport is tokenized, which hides the 20-50 ms first-paint
       flash. Tests: a 5k-line script shows no unhighlighted frame; typing colours the typed letters in the first
       frame.
+- [ ] Typing latency check for D2 (spike outlier): repeat the D2 measurement on the real host with the generic
+      ClassicScript grammar and the semantic tokens on top: at least three runs of 200 keystrokes in the middle of
+      a 5k-line script, recording keystroke to final colours (median, p95, max). The spike's generic TextMate
+      run had a single 4.9 s stall (median 15.6 ms, p95 36.9 ms). Pass: no keystroke above 250 ms; if the stall
+      reproduces, find the cause (a whole-document re-tokenize after an edit, the line-state cache, a GC pause)
+      before the generic grammar ships, and record the result here and in the decision log.
 - [ ] Theme catalog (T31): load `Themes/themes.json` (id, label, `uiTheme` passed to `ColorThemeReader` as
       the kind, path), copy the folder to the output, resolve `include` chains; DarkUI Dark, Black and
       Classic use `defaults.dark`, DarkUI Light uses `defaults.light`, until the user picks a theme. A
@@ -2443,7 +2466,10 @@ Exit: in the new studio, every language opens with its editor features and build
       folder is the project root.
 - [ ] Explorer file operations: `FileOperationService` + `DocumentFileOperationParticipant` (awaited, never
       blocking the UI thread; messages from `ControlStrings` through `FileOperationMessages` and
-      `DocumentFileOperationMessages`, passed to the planner, policy, service, file systems and participant); inline rename and new file/folder; undo. The participant hooks carry bookmarks
+      `DocumentFileOperationMessages`, passed to the planner, policy, service, file systems and participant;
+      the `DocumentWritableFileTreeFileSystem` gets `new LocalWritableFileTreeFileSystem(messages)` as `inner`,
+      and a language switch rebuilds the services and loses their undo history, see the T3 result); inline
+      rename and new file/folder; undo. The participant hooks carry bookmarks
       along with renames (`IBookmarkStore.TryRename`) and clear them on delete (pattern:
       `SampleExplorerHooks.cs:145-151`). Test: a renamed file keeps its bookmarks.
 - [ ] Explorer drag and drop and clipboard.
