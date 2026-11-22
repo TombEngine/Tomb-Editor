@@ -58,7 +58,7 @@ public sealed class ScriptEngineProfileMatcher
 			if (!LocalPath.TryGetRelativePathWithSlashes(normalizedPath, filters.Root, _comparison, out string relativePath))
 				continue;
 
-			if (relativePath.Length == 0 || ProjectStateFolder.IsStatePath(relativePath, _comparison))
+			if (relativePath.Length == 0 || ProjectStateFolder.IsExcludedRelativePath(relativePath))
 				continue;
 
 			if (filters.Include.Matches(relativePath) && !filters.Exclude.ExcludesPath(relativePath))

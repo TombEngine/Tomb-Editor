@@ -437,8 +437,8 @@ Allowed references:
 - A -> CodeKit.Text, CodeKit.LanguageFeatures, CodeKit.LanguageFeatures.Controllers (neutral providers such as
   `StructuralFoldingRangeProvider` and `RegexDocumentSymbolProvider`), CodeKit.Editor (the whole package is
   net8.0; its WPF half is CodeKit.Editor.Wpf, which A never references), Toolkit.AsyncCoordination,
-  Toolkit.FileEnumeration (`PathGlobFilter` for binding globs), Toolkit.LocalPaths (`LocalPathComparisonPolicy`,
-  net8.0 and dependency-free, for `ProjectStateFolder`), Lsp.Provider.Abstractions, Lsp.Lua (Lua only;
+  Toolkit.FileEnumeration (`PathGlobFilter` for binding globs), Toolkit.LocalPaths (`LocalPath` and `LocalPathComparisonPolicy`,
+  net8.0 and dependency-free, for the profile matcher and `ProjectStateFolder`), Lsp.Provider.Abstractions, Lsp.Lua (Lua only;
   it brings Lsp.Provider and Lsp.Client), `TRNGScriptCompiler` and `TRNGScriptCompiler.LanguageService`
   (ClassicScript only; the language service has its own neutral types and no package references, T48),
   Toolkit.Subprocess, Toolkit.TextFiles, Microsoft.Extensions.Logging.Abstractions (the `ILogger` of
@@ -1307,7 +1307,9 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
   - Safety: a `.tide` can arrive in someone else's ZIP, so every restored path is checked to lie under the
     project root (or the script folder when it is outside the root) before it opens, and a full-path key is
     never followed to a UNC path.
-  - One shared `.tide` exclusion (compared case-insensitively through the one `LocalPathComparisonPolicy`) is
+  - One shared `.tide` exclusion (`ProjectStateFolder`: any `.tide` segment below the project root, nested ones
+    included, compared `OrdinalIgnoreCase` on every platform because the folder travels in archives; the folders
+    above the root never count, so a project stored under a folder named `.tide` keeps its files) is
     used by the File Explorer (hidden even with Show All Files on, T29), find in files, quick open, the file
     watcher, the builders' script folder copy, the script file lookups that replace `PathHelper`, and the
     archive service (a custom script folder can equal the project root).
@@ -1511,6 +1513,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | 2.1, phase 2 | Owner: any `Nickelony.*` library may be used where it benefits the code (UI-free ones in Layer A, listed and tested when first referenced). Phase 1 dependency findings settled: NLog leaves the language libraries (ILogger), NCalc stays in ClassicScript until T48 stage B, ColorSpaces leaves with the regex highlighting (D2) | owner |
 | 2026-11-22 | S1, T35, T47b, 2.2, phase 1 | Phase 1 review S1: the 32 default-interface-member slots of `ILanguageFeatureSet` become a sealed record `LanguageFeatures` (init-only nullable provider properties, static `None`, `with` composition) and `ILanguageFeatureSet : IAsyncDisposable { LanguageFeatures Features { get; } }` with a sealed `LanguageFeatureSet` that owns and disposes the backends its language created. Reason: a misspelled or mistyped property in an implementing class compiled silently and the feature disappeared; an object initializer catches that at compile time, a record is what the CodeKit sample itself uses, and `with` is how the sample composes a set from a server provider | agent (owner delegated) |
 | 2026-11-22 | S2, T47b, 2.1, 2.2, phase 1 | Phase 1 review S2: `LanguageFeatures` gets the five server contracts of `ILanguageServerFeatureProvider` that had no slot, `IFileOperationTarget`, `IWorkspaceFolderTarget` (both `Nickelony.Lsp.Provider.Abstractions`), `IWillSaveTarget`, `IFeatureRefreshSource` and `IColorPresentationProvider` (`CodeKit.LanguageFeatures`), as `FileOperations`, `WorkspaceFolders`, `WillSave`, `FeatureRefresh` and `ColorPresentations` (37 slots); the core references `Lsp.Provider.Abstractions`. Reason: the Lua module only supplies the server path and observes state, so the generic host had no typed handle to rename and delete updates, folder changes, will-save edits, server-requested refresh or the colour picker, and a type test on one designated object would hide the dependency. The capabilities, readiness and range-token siblings stay out: only the code that owns the provider needs them. A test asserts that every contract the server provider implements is a slot or on that short list | agent (owner delegated) |
+| 2026-11-22 | S3, T46, 2.1, phase 1 | Phase 1 review S3: `ProjectStateFolder` has one rule. `IsExcludedRelativePath(relativePath)` takes a path below the project root (rooted input throws `ArgumentException`) and `IsInStateFolder(path, projectRoot)` takes an absolute path and applies the same rule to the part below the root; any `.tide` segment, nested ones included, excludes; names compare `OrdinalIgnoreCase` on every platform (T46 wording kept, no `LocalPathComparisonPolicy` parameter); the ambiguous one-argument absolute overload is dropped and `IsStateFolderName` is now `IsName`. Reason: the two overloads disagreed on `Scripts\.tide`, and the absolute one excluded every file of a project stored under a folder named `.tide` because ancestors above the root were scanned; one rule is what the explorer, search and the watcher all need, and the archive travels between platforms so the platform case policy was the wrong comparison | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1945,14 +1948,17 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       `Tests/TombLib.Scripting.Tests`. `ClassicScript` and `GameFlowScript` reference `TombLib.Scripting`.
 - [x] Shared state-folder exclusion (T46): a small UI-free type in `TombLib.Scripting` (for example
       `ProjectStateFolder`: the folder name `.tide` and "is this path the state folder or under it", compared
-      case-insensitively through the one `LocalPathComparisonPolicy`), used by every scan listed in T46. Tests:
+      `OrdinalIgnoreCase`), used by every scan listed in T46. Tests:
       `.tide`, `.TIDE\state\tabs.json` and `<root>\.tide` match; `.tidex`, `tide` and a file named `.tide.txt`
       do not.
-      Done 2026-11-22: `TombLib.Scripting.State.ProjectStateFolder` (`Name`, `GetPath`, `IsStateFolderName`, and `IsStatePath`
-      with and without a project root; the case rule is a `LocalPathComparisonPolicy`, the current platform's by default).
+      Done 2026-11-22, reworked after the phase 1 review: `TombLib.Scripting.State.ProjectStateFolder` (`Name`, `GetPath`,
+      `IsName`, `IsExcludedRelativePath(relativePath)` for a path below the project root (rooted input throws) and
+      `IsInStateFolder(path, projectRoot)` for an absolute path). There is one rule: any `.tide` segment below the root
+      excludes the path, a nested `Scripts\.tide` included, compared `OrdinalIgnoreCase`; the first version had two
+      overloads that disagreed on a nested folder and treated a project stored under a folder named `.tide` as all state.
       Only the type exists in this phase: the scans that must use it (explorer, search, quick open, watcher, builders' copy,
-      archive) are built or reworked in later phases (phases 2, 5 and 7). 39 tests cover the cases listed here, the root
-      overload, case policies and other drives or sibling folders.
+      archive) are built or reworked in later phases (phases 2, 5 and 7). Tests cover the cases listed here, nested and
+      rooted paths, case variants, other drives and sibling folders, and a project stored under a `.tide` folder.
 - [x] Add `ScriptEngineProfile`, `LanguageBinding`, `BuilderBinding`, `CatalogSource` (T17, T33) next to the
       language types below, with unit tests for first-match file resolution over `PathGlobFilter` (T37),
       builder trigger matching, and option validation through a fake language's `ParseOptions`.
@@ -2951,8 +2957,8 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   made to serve the language service goes through the parity tests and `Run-Parity.ps1`, and a small duplicated
   tolerant tokenizer is preferred. The `tr4` / `trng` dialect flag lives in the language service only. Typing
   features never run a full `CompilationHost` analysis per keystroke; they use the cached project environment.
-- State folder (T46): compare `.tide` paths case-insensitively through the one shared check, never with a
-  literal string compare; validate every restored path against the project root (or the script folder) before
+- State folder (T46): ask `ProjectStateFolder` (`IsExcludedRelativePath` for a path below the root,
+  `IsInStateFolder` for an absolute path), never a literal string compare or a scan of the whole absolute path; validate every restored path against the project root (or the script folder) before
   opening it, since a `.tide` can arrive in someone else's ZIP; never put state, drafts or caches in the script
   folder (it ships inside engine releases and is copied into the compiler staging folders).
 - Encodings (T47a): ClassicScript and GameFlow language files are code-page text, often with no byte-order
