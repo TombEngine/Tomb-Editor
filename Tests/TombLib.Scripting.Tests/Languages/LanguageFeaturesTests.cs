@@ -10,11 +10,12 @@ namespace TombLib.Scripting.Tests.Languages;
 [TestClass]
 public class LanguageFeaturesTests
 {
-	// The 29 slots of the CodeKit language sample, workspace diagnostics, workspace symbols and document synchronization.
-	private const int ExpectedSlotCount = 32;
+	// The 29 slots of the CodeKit language sample, workspace diagnostics, workspace symbols, document synchronization and
+	// the four further contracts that a language server provider implements next to its providers.
+	private const int ExpectedSlotCount = 37;
 
 	[TestMethod]
-	public void LanguageFeatures_HasOneSlotPerCodeKitProviderOfTheSample()
+	public void LanguageFeatures_HasOneSlotPerContractOfTheSampleAndTheServer()
 	{
 		PropertyInfo[] slots = GetSlots();
 
@@ -54,6 +55,40 @@ public class LanguageFeaturesTests
 				slot.PropertyType.IsAssignableFrom(typeof(ILanguageServerFeatureProvider)),
 				$"Slot {slot.Name} ({slot.PropertyType.Name}) is not served by ILanguageServerFeatureProvider.");
 		}
+	}
+
+	[TestMethod]
+	public void LanguageFeatures_ServerContractsOfTheProviderAreSlots()
+	{
+		// A host must reach file operations, workspace folders, will-save, refresh and color presentations without a type test.
+		string[] expected = ["IFileOperationTarget", "IWorkspaceFolderTarget", "IWillSaveTarget", "IFeatureRefreshSource", "IColorPresentationProvider"];
+		string[] slotTypes = [.. GetSlots().Select(slot => slot.PropertyType.Name)];
+
+		foreach (string contract in expected)
+			CollectionAssert.Contains(slotTypes, contract);
+	}
+
+	[TestMethod]
+	public void LanguageFeatures_EveryContractOfTheServerProviderThatHasASlotTypeIsASlot()
+	{
+		// Every contract the language server provider implements next to its providers is a slot, except the ones that are not
+		// feature slots: disposal, the capabilities source, the streaming workspace symbols and the semantic token range target.
+		string[] notSlots =
+		[
+			nameof(IDisposable),
+			nameof(IAsyncDisposable),
+			nameof(ILanguageServerCapabilitiesSource),
+			"IWorkspaceSymbolStreamingProvider",
+			"IWorkspaceSymbolReadiness",
+			nameof(ISemanticTokenRangeTarget)
+		];
+
+		Type[] slotTypes = [.. GetSlots().Select(slot => slot.PropertyType)];
+		string[] missing = [.. typeof(ILanguageServerFeatureProvider).GetInterfaces()
+			.Where(contract => !notSlots.Contains(contract.Name) && !slotTypes.Contains(contract))
+			.Select(contract => contract.Name)];
+
+		Assert.AreEqual(0, missing.Length, "The server provider implements contracts that no slot exposes: " + string.Join(", ", missing));
 	}
 
 	[TestMethod]

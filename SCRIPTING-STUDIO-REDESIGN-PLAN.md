@@ -546,6 +546,17 @@ public sealed record LanguageFeatures
   on-type formatting, document links, inlay hints, code lenses, workspace symbols and diagnostic tags. The Lua
   feature set hands every slot to its `LanguageServerFeatureProvider` (as `SampleLanguageFeatures.FromServer`
   does, `:208-244`), so those LuaLS features come for free; a language fills only the slots it can answer.
+- Server contracts are slots too, so the host reaches them without a type test: `ILanguageServerFeatureProvider` also
+  implements `IFileOperationTarget` (will and did rename, delete and create; LuaLS updates `require` paths when a file
+  moves), `IWorkspaceFolderTarget`, `IWillSaveTarget`, `IFeatureRefreshSource` (the server asks for a new request of
+  semantic tokens, inlay hints or code lenses) and `IColorPresentationProvider` (the colour picker that goes with
+  `DocumentColors`), so `LanguageFeatures` has `FileOperations`, `WorkspaceFolders`, `WillSave`, `FeatureRefresh` and
+  `ColorPresentations` (37 slots in all; `IFileOperationTarget` and `IWorkspaceFolderTarget` are in
+  `Nickelony.Lsp.Provider.Abstractions`, the other three in `CodeKit.LanguageFeatures`; names verified in preview.54). Not slots: resolvers (type-tested on the provider that offered the
+  item) and the siblings only the owner of the provider needs (`ILanguageServerCapabilitiesSource`,
+  `IWorkspaceSymbolReadiness`, `ISemanticTokenRangeTarget`), which the Lua module reads from its own reference.
+  The core therefore references `Nickelony.Lsp.Provider.Abstractions` (allowed in 2.1; it brings only
+  `CodeKit.LanguageFeatures` and `Toolkit.LocalPaths`).
 - Comment syntax, brackets and indentation come from `language-configuration.json` only (no separate
   `CommentSyntax` type).
 - `LanguageBindingContext` is what one binding sees (T35): the workspace folders (project root, script folder,
@@ -1499,6 +1510,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | Phase 1, 7.1 | Phase 1 closed: the exit criteria are met (Debug and Release x64 build with 0 errors; tests 565 + 545 (+29 phase-tagged ignores) / 424 / 7 / 13 pass; the old studio opens a TRNG and a TEN project in Debug and Release and closes cleanly). Found: the shared Debug output can keep old `NLog.dll` and `System.IO.Pipelines.dll` after incremental builds (section 7.1) | agent (owner delegated) |
 | 2026-11-22 | 2.1, phase 2 | Owner: any `Nickelony.*` library may be used where it benefits the code (UI-free ones in Layer A, listed and tested when first referenced). Phase 1 dependency findings settled: NLog leaves the language libraries (ILogger), NCalc stays in ClassicScript until T48 stage B, ColorSpaces leaves with the regex highlighting (D2) | owner |
 | 2026-11-22 | S1, T35, T47b, 2.2, phase 1 | Phase 1 review S1: the 32 default-interface-member slots of `ILanguageFeatureSet` become a sealed record `LanguageFeatures` (init-only nullable provider properties, static `None`, `with` composition) and `ILanguageFeatureSet : IAsyncDisposable { LanguageFeatures Features { get; } }` with a sealed `LanguageFeatureSet` that owns and disposes the backends its language created. Reason: a misspelled or mistyped property in an implementing class compiled silently and the feature disappeared; an object initializer catches that at compile time, a record is what the CodeKit sample itself uses, and `with` is how the sample composes a set from a server provider | agent (owner delegated) |
+| 2026-11-22 | S2, T47b, 2.1, 2.2, phase 1 | Phase 1 review S2: `LanguageFeatures` gets the five server contracts of `ILanguageServerFeatureProvider` that had no slot, `IFileOperationTarget`, `IWorkspaceFolderTarget` (both `Nickelony.Lsp.Provider.Abstractions`), `IWillSaveTarget`, `IFeatureRefreshSource` and `IColorPresentationProvider` (`CodeKit.LanguageFeatures`), as `FileOperations`, `WorkspaceFolders`, `WillSave`, `FeatureRefresh` and `ColorPresentations` (37 slots); the core references `Lsp.Provider.Abstractions`. Reason: the Lua module only supplies the server path and observes state, so the generic host had no typed handle to rename and delete updates, folder changes, will-save edits, server-requested refresh or the colour picker, and a type test on one designated object would hide the dependency. The capabilities, readiness and range-token siblings stay out: only the code that owns the provider needs them. A test asserts that every contract the server provider implements is a slot or on that short list | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1967,7 +1979,9 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       `Configs` and `TIDE` below the program folder, `ScriptResourceFile`) and `ScriptWorkspace` at the root. All
       `LanguageFeatures` slots are `null` by default (init-only record properties; first built as default interface
       members, replaced after the phase 1 review): the 29 slots of
-      `SampleLanguageFeatures` plus workspace diagnostics, workspace symbols and the document synchronization target (32);
+      `SampleLanguageFeatures` plus workspace diagnostics, workspace symbols and the document synchronization target (32),
+      and after the review the five server contracts (file operations, workspace folders, will-save, feature refresh and
+      color presentations; 37);
       a test checks that one `ILanguageServerFeatureProvider` can serve every slot but request-based diagnostics. See the
       decision log for the shapes that the plan text left open. 23 tests.
 - [x] `TombLib.Scripting.UI` keeps its name (never renamed; T23, deleted at the end of phase 5): remove its
@@ -2217,10 +2231,12 @@ build and open a project (T23).
       references Layer A and CodeKit WPF packages, never `TombLib.Scripting.UI`). Add to the solution.
 - [ ] `ScriptEditorView` host: AvalonEdit `TextEditor` + CodeKit `EditorDocumentView` + controller factories
       for every provider of the `ILanguageFeatureSet` + `FindBar`. Driven by `IScriptLanguage`. Every slot of
-      the feature set (T47b) has its controller: document highlights, selection ranges (expand and shrink),
+      the feature set (T47b) that is an editor feature has its controller: document highlights, selection ranges (expand and shrink),
       go to type definition, declaration and implementation, range and on-type formatting, document links
       (underline and Ctrl+click), diagnostic tags (unused names faded, deprecated struck through), workspace
-      symbols, and inlay hints and code lenses behind settings (phase 8, off by default).
+      symbols, color presentations (the swatch picker), and inlay hints and code lenses behind settings (phase 8, off
+      by default). The server contracts (file operations, workspace folders, will-save, feature refresh and
+      synchronization) have no editor control: the studio drives them (save, rename, delete and refresh).
 - [ ] Language-configuration behaviours from `language-configuration.json`: line editing, comments,
       auto-closing, indentation.
 - [ ] Margins: bookmarks margin, change markers, folding presenter. Bookmarks persist through
