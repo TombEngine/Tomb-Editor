@@ -153,9 +153,10 @@ Companion documents:
   break the tomb-gate4 build. Record the NG_Scripter.NET commit the branch was verified against (pin by
   commit). It had uncommitted changes on 2026-11-20 (`LanguageParserTests.cs`,
   `docs/differences/language-files.md`); build and verify against a committed state. Verified against
-  `cfd92f06b94d64777cbbc0682e9c6bb4e6d8b9ce` (`develop`, 2026-10-29); the sibling checkout `../NG_Scripter.NET` is
-  required next to `../LanguageServer`. The repo root `Directory.Build.rsp` switches off its Stanza analyzers (see
-  the phase 0 item).
+  `96dac79` (`develop`, 2026-11-22, Stanza analyzer drift fixed upstream); the sibling checkout
+  `../NG_Scripter.NET` is required next to `../LanguageServer`, and NG_Scripter.NET adds the `../Stanza`
+  analyzers as errors when that checkout exists, so keep the two in step (fix drift in NG_Scripter.NET, never
+  switch the analyzers off here).
 
 ## 1. Findings
 
@@ -1366,7 +1367,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T26, T32, phase 6 | Owner correction: only TEN has `.API` and `.luarc.json` and ships them; TRX has neither and its Lua stub layout is not defined yet (it will have its own structure); the studio needs no change if that layout is configuration the Lua language server reads from the project, otherwise the TRX profile or integration is updated then | owner |
 | 2026-11-22 | T36, T46, phase 5 | Owner: drafts of unsaved text restore silently on project open, as VS Code's hot exit (documents open dirty, no prompt, no status bar message) | owner |
 | 2026-11-22 | Phase 0, T23, D3, D4, D6, D8, D9 | Owner: pre-plan working-tree changes committed as they were (`TombEngine.wad2` left uncommitted), `DispatcherTaskWaiter` committed as a T23 mechanical fix; the long-lived branch is `Nickelony/Toolkit-preview.50`; agents commit per logical step, nothing is pushed; D3, D4, D6 (with the T16 options-shell home in `TombLib.Workbench.Wpf`) and D8 keep their defaults; D9 deferred, the test-only ClassicScript + Lua profile stands in | owner |
-| 2026-11-22 | T47a, phase 0 | New ClassicScript (TR4, TRNG) and GameFlow (TR2, TR3) files are Windows-1252, no BOM, CRLF; existing files keep their detected format (strict UTF-8 first, then Windows-1252; BOM kept); saving a character outside Windows-1252 warns and offers UTF-8 with BOM. Basis: NG_Scripter.NET reads unmarked text as Windows-1252 and warns on UTF-8 without a BOM and on any BOM; the WinForms studio corrupts Windows-1252 accents on open (AvalonEdit decodes as UTF-8) and copies files to NG_Center and GameFlow as UTF-8 or raw bytes; details in the phase 0 encodings item (agent recommendation, owner to confirm) | agent |
+| 2026-11-22 | T47a, phase 0 | New ClassicScript (TR4, TRNG) and GameFlow (TR2, TR3) files are Windows-1252, no BOM, CRLF; existing files keep their detected format (strict UTF-8 first, then Windows-1252; BOM kept); saving a character outside Windows-1252 asks first (Cancel by default; UTF-8 with BOM only keeps the text, the build rejects it); the NG_Center and TR4 copy steps decode the detected encoding and write Windows-1252 strictly; the TR4 and TRNG preset BOM is removed; Windows-1252 is a hard game requirement. Basis: NG_Scripter.NET reads unmarked text as Windows-1252 and warns on UTF-8 without a BOM and on any BOM; the WinForms studio corrupts Windows-1252 accents on open (AvalonEdit decodes as UTF-8) and copies files to NG_Center and GameFlow as UTF-8 or raw bytes; details in the phase 0 encodings item | owner (agent recommendation confirmed with changes) |
 | 2026-11-22 | T47(g), phases 0, 5 and 7 | Owner: upstream prerequisites settled. Fixed upstream now: `ProjectDiagnosticsSource` implements `IWorkspaceDiagnosticsSource`, `WorkspaceStateStore` options for a hidden folder and an ignore file. Trimmed from release 1: rename and replace previews (EDITOR-209), fold state (EDITOR-225). Own grouped results pane instead of EDITOR-220. Accepted: `BookmarkWorkspaceStore` synchronous I/O. Not needed: prefix overrides, state delete and list. The owner owns the libraries and NG_Scripter.NET; gaps are fixed there directly | owner |
 
 ## 4. UI proposal
@@ -1521,35 +1522,40 @@ design steps, Haiku for mechanical moves and renames.
       tomb-gate4 SDK choice. (2) The Stanza analyzers did break the build: NG_Scripter.NET adds
       `..\Stanza` analyzers (ZA rules, pinned as errors in its `.editorconfig`) when that checkout exists, and the
       current `../Stanza` (HEAD `46c4653a`) reports 49 ZA errors against NG_Scripter.NET at `cfd92f0`, in the
-      NG_Scripter.NET repository's own standalone `dotnet build` too (the two checkouts have drifted apart). They
-      are that repository's formatting gate, not a build requirement here, so the repo root now has
-      `Directory.Build.rsp` with `-p:StanzaRepoRoot=stanza-disabled-by-tomb-gate4` (the documented override); a
-      global property is needed because every project that uses ClassicScript (`TombLib.Tests`, ProjectMaster,
-      the studio, TombIDE) also builds NG_Scripter.NET as a transitive reference, which a per-reference
-      `AdditionalProperties` does not reach. `dotnet build` and the MSBuild.exe command in 0.1 read the file; the
-      Visual Studio IDE is not known to (untested), so an IDE build can still report ZA errors while the checkouts disagree (fix:
-      sync Stanza and NG_Scripter.NET, or set the `StanzaRepoRoot` environment variable). (3)
+      NG_Scripter.NET repository's own standalone `dotnet build` too (the two checkouts have drifted apart). A
+      temporary `Directory.Build.rsp` switched them off; it is removed again because the drift was fixed
+      upstream (NG_Scripter.NET `96dac79`: two retired `.editorconfig` keys renamed and blank lines added by
+      Stanza's own code fixes, no behaviour change, its tests and `Run-Parity.ps1` pass), and tomb-gate4 builds
+      with 0 errors without it. (3)
       `scripter_constants.txt` is copied to `Build (x64)\net8.0-windows\` and `BuildRelease (x64)\net8.0-windows\`
       next to `TombIDE.exe`, together with `TRNGScriptCompiler.dll` and its xml; `TombIDE.deps.json` lists it.
       (4) `Tomb Editor.sln` is not changed: the project builds through the reference (Debug and Release x64
       with `dotnet build`, and the 0.1 MSBuild Rebuild command), 0 errors, all tests pass (1457).
       Adding it to the solution would need a Platform mapping and builds it twice; do it only if the IDE needs
-      it. Pinned: NG_Scripter.NET `develop` at `cfd92f06b94d64777cbbc0682e9c6bb4e6d8b9ce` ("Codebase refactor",
-      2026-10-29). Its working tree had two staged, uncommitted changes (`LanguageParserTests.cs`,
+      it. Pinned: NG_Scripter.NET `develop` at `96dac79` (first verified at `cfd92f0`, "Codebase refactor"). Its working tree had two staged, uncommitted changes (`LanguageParserTests.cs`,
       `docs/differences/language-files.md`) that do not touch the library sources; they were not changed here.
 - [ ] Spike T13: run `CompilationHost.GetDiagnosticsAsync` and `TRNGCompiler.Compile` on two real TRNG
       projects (one large); record timings; compare outputs with NGC.exe using NG_Scripter.NET's own parity
       method (`Run-Parity.ps1`, `docs/TESTING.md`; set `TRNGCompilerOptions.DeterministicSeed`, because the
       security-block padding is random otherwise), not a raw byte diff; note any divergence against
       `docs/PARITY-DECISIONS.md`.
-- [ ] Encodings (T47a): check which encoding NG_Scripter.NET reads for `script.txt`, includes and language
+- [x] Encodings (T47a): check which encoding NG_Scripter.NET reads for `script.txt`, includes and language
       files, and which one the WinForms studio saved them in (the ClassicScript compilers use Windows-1252:
       `TombLib.Scripting.ClassicScript/Compilers/CompilerFileCopy.cs:20`, `NGCompiler.cs:151`), on files with
       accented letters; the same for GameFlow. Decide the format of new ClassicScript and GameFlow files (code
       page, byte-order mark, line terminators) and record it in the log. The current WPF studio decodes
       everything as UTF-8 and writes new files as UTF-8 without a BOM
       (`EditorDocumentController.Workspace.cs:299-300`); that is not the answer.
-      Finding (2026-11-22, agent; not ticked: the owner confirms the format below).
+      Owner decision (2026-11-22): new ClassicScript and GameFlow files are Windows-1252, no BOM, CRLF; the
+      NG_Center and TR4 copy steps decode each file with its detected encoding and keep writing Windows-1252;
+      the BOM is removed from the TR4 and TRNG preset `Script.txt`. Windows-1252 is a hard requirement of the
+      TRNG game (and TR4): compiled strings in any other encoding are not understood and may crash it, so
+      nothing may ever write UTF-8 into compiled output. Consequences: the copy steps encode strictly and fail
+      the build with file, line and character for any character Windows-1252 lacks (never `?`); in ClassicScript
+      files such a character is an error diagnostic (NG_Scripter.NET reports it already, PD-30); saving one into
+      a Windows-1252 file asks first and names the game requirement: Cancel (default) or keep the text by saving
+      as UTF-8 with BOM, which the build then rejects until the character is removed.
+      Finding (2026-11-22, agent).
       NG_Scripter.NET (`Kernel/Infrastructure/TextFileUtilities.cs`, `Kernel/Text/Vb6Ansi.cs`,
       `docs/differences/text-and-its-encoding.md`, PD-27, PD-30, PD-43, PD-44): every text input (`script.txt`,
       includes, language files, constants, plugin scripts, `Objects.h`, `@file` texts) is read as Windows-1252
@@ -1578,8 +1584,7 @@ design steps, Haiku for mechanical moves and renames.
       raw ANSI; NG_Scripter.NET reads it silently and writes Windows-1252 anyway), it is accepted by all of
       them, and it needs no conversion step. Existing files keep their detected
       format (T47a): strict UTF-8 first, then Windows-1252; a file with a BOM keeps it; an all-ASCII file is saved
-      as Windows-1252 without a BOM. When a character outside Windows-1252 is typed or pasted into a
-      Windows-1252 file, the save must warn and offer UTF-8 with BOM instead of writing `?`. Consequences to
+      as Windows-1252 without a BOM. A character outside Windows-1252 is handled as the owner decision above says. Consequences to
       record for later phases: (1) the new studio fixes the WinForms corruption of Windows-1252 files by design
       (do not preserve it); (2) a UTF-8 file without a BOM (what the WinForms studio saved) is kept as is but
       NG_Scripter.NET warns about it, so the studio should offer "Save with encoding: Windows-1252" from that
@@ -1731,6 +1736,13 @@ behaviour work (T23).
       GameFlow builders (it skips `.backup` today) also skips `.tide` through the shared exclusion (phase 1),
       because for TR2, TR3, TR4 and TRNG the script folder can be the project root. Tests: a script folder that
       equals the project root and holds a `.tide` folder is copied without it.
+- [ ] Compile copy encoding (T47a, owner 2026-11-22): the NG_Center and TR4 copy steps
+      (`CompilerFileCopy`, `NGCompiler`, `TR4Compiler`) decode each `.txt` with its detected encoding (strict
+      UTF-8, then Windows-1252, BOM honoured) and write Windows-1252 with an exception fallback: a character
+      Windows-1252 lacks fails the build with file, line and character instead of becoming `?` (the game needs
+      Windows-1252 and may crash on anything else). Nothing else about NG_Center changes (T13). Tests: a
+      Windows-1252 file with accented letters and a UTF-8 file with the same letters both produce identical
+      Windows-1252 copies; a character outside Windows-1252 fails with its location.
 - [ ] GameFlow features: diagnostics provider (unknown keywords, bad level references); folding provider;
       `GameFlowLanguage`.
 - [ ] Lua split: move `LuaEditor*`, TextMate and other WPF parts out of the language project (as for
