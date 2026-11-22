@@ -19,7 +19,7 @@ public class GameFlowDefinitionCatalogTests
 		HoverInformation? hoverInfo = hoverProvider.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), "TITLE:\nLEVEL: Caves", 1));
 
 		Assert.IsNotNull(hoverInfo);
-		Assert.AreEqual(new GameFlowObjectDiscriminator(ObjectType.Section), hoverInfo.DefinitionDiscriminator);
+		Assert.AreEqual(new GameFlowObjectDiscriminator(GameFlowObjectType.Section), hoverInfo.DefinitionDiscriminator);
 
 		var lineService = new GameFlowScriptLineService();
 		var documentService = new GameFlowScriptDocumentService(lineService);
@@ -52,7 +52,7 @@ public class GameFlowDefinitionCatalogTests
 		Assert.IsNull(definitionProvider.GetDefinition(new DefinitionRequest(DocumentUri.Untitled("test"), document, "TITLE", new UnrecognizedDiscriminator())));
 
 		DefinitionLocation? location = definitionProvider.GetDefinition(
-			new DefinitionRequest(DocumentUri.Untitled("test"), document, "TITLE", new GameFlowObjectDiscriminator(ObjectType.Section)));
+			new DefinitionRequest(DocumentUri.Untitled("test"), document, "TITLE", new GameFlowObjectDiscriminator(GameFlowObjectType.Section)));
 
 		Assert.IsNotNull(location);
 		Assert.AreEqual(0, location!.TargetRange.Start.Line);

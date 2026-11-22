@@ -10,7 +10,7 @@ public class GameFlowSyntaxHighlightingTests
 	[TestMethod]
 	public void HighlightingContract_AllIHighlightingDefinitionMembersAreUsable()
 	{
-		var highlighting = new SyntaxHighlighting(new ColorScheme());
+		var highlighting = new GameFlowSyntaxHighlighting(new GameFlowColorScheme());
 
 		Assert.AreEqual("GameFlowScript Rules", highlighting.Name);
 		Assert.IsNotNull(highlighting.MainRuleSet);
@@ -25,7 +25,7 @@ public class GameFlowSyntaxHighlightingTests
 	[TestMethod]
 	public void MainRuleSet_MalformedHighlightingColors_DoesNotThrow()
 	{
-		var scheme = new ColorScheme
+		var scheme = new GameFlowColorScheme
 		{
 			Background = "not-a-color",
 			Foreground = "not-a-color",
@@ -34,7 +34,7 @@ public class GameFlowSyntaxHighlightingTests
 			Values = new HighlightingObject { HtmlColor = "not-a-color" }
 		};
 
-		var highlighting = new SyntaxHighlighting(scheme);
+		var highlighting = new GameFlowSyntaxHighlighting(scheme);
 
 		// Malformed user-edited color data must not prevent the rule set from being built.
 		Assert.IsNotNull(highlighting.MainRuleSet);

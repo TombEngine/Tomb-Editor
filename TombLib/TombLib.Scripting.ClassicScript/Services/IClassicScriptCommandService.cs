@@ -134,7 +134,7 @@ public interface IClassicScriptCommandService
 	/// Finds the one-based line number of a named object of the specified type.
 	/// Returns <see langword="null"/> if no matching object is found.
 	/// </summary>
-	int? FindDocumentLineOfObject(ITextSnapshot source, string objectName, ObjectType type);
+	int? FindDocumentLineOfObject(ITextSnapshot source, string objectName, ClassicScriptObjectType type);
 
 	/// <summary>
 	/// Determines whether a level script with the specified name is defined

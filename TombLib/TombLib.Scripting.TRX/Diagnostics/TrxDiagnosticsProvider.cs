@@ -13,17 +13,17 @@ namespace TombLib.Scripting.TRX.Diagnostics;
 /// <summary>
 /// Detects errors in TRX documents, such as removed keywords for the target engine version.
 /// </summary>
-public sealed class ErrorDetector : IDiagnosticsProvider
+public sealed class TrxDiagnosticsProvider : IDiagnosticsProvider
 {
 	private readonly ITRXLineService _lineService;
 	private readonly Version _engineVersion;
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="ErrorDetector"/> class.
+	/// Initializes a new instance of the <see cref="TrxDiagnosticsProvider"/> class.
 	/// </summary>
 	/// <param name="lineService">The line service used to analyze document lines.</param>
 	/// <param name="engineVersion">The engine version whose removed-keyword rules apply.</param>
-	public ErrorDetector(ITRXLineService lineService, Version engineVersion)
+	public TrxDiagnosticsProvider(ITRXLineService lineService, Version engineVersion)
 	{
 		ArgumentNullException.ThrowIfNull(lineService);
 		ArgumentNullException.ThrowIfNull(engineVersion);

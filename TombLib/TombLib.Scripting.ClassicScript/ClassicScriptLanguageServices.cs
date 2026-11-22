@@ -19,7 +19,7 @@ public sealed class ClassicScriptLanguageServices
 	/// <param name="definitionProvider">The definition provider.</param>
 	/// <param name="hoverProvider">The hover provider.</param>
 	/// <param name="signatureHelpProvider">The signature help provider.</param>
-	/// <param name="errorDetector">The error detector.</param>
+	/// <param name="diagnosticsProvider">The diagnostics provider.</param>
 	/// <param name="lineService">The ClassicScript line service.</param>
 	/// <param name="commandService">The ClassicScript command service.</param>
 	/// <param name="indexService">The ClassicScript index service.</param>
@@ -27,7 +27,7 @@ public sealed class ClassicScriptLanguageServices
 		IDefinitionProvider definitionProvider,
 		IHoverProvider hoverProvider,
 		ISignatureHelpProvider signatureHelpProvider,
-		ErrorDetector errorDetector,
+		ClassicScriptDiagnosticsProvider diagnosticsProvider,
 		IClassicScriptLineService lineService,
 		IClassicScriptCommandService commandService,
 		IClassicScriptIndexService indexService)
@@ -35,7 +35,7 @@ public sealed class ClassicScriptLanguageServices
 		DefinitionProvider = definitionProvider;
 		HoverProvider = hoverProvider;
 		SignatureHelpProvider = signatureHelpProvider;
-		ErrorDetector = errorDetector;
+		DiagnosticsProvider = diagnosticsProvider;
 		LineService = lineService;
 		CommandService = commandService;
 		IndexService = indexService;
@@ -57,9 +57,9 @@ public sealed class ClassicScriptLanguageServices
 	public ISignatureHelpProvider SignatureHelpProvider { get; }
 
 	/// <summary>
-	/// Gets the error detector.
+	/// Gets the diagnostics provider.
 	/// </summary>
-	public ErrorDetector ErrorDetector { get; }
+	public ClassicScriptDiagnosticsProvider DiagnosticsProvider { get; }
 
 	/// <summary>
 	/// Gets the ClassicScript line service.

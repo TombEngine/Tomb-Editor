@@ -13,7 +13,7 @@ namespace TombLib.Scripting.GameFlowScript.ContentNodes;
 
 internal sealed class GameFlowContentNodeService
 {
-	private static readonly Regex LevelPropertyRegex = new(Patterns.LevelProperty, RegexOptions.IgnoreCase);
+	private static readonly Regex LevelPropertyRegex = new(GameFlowPatterns.LevelProperty, RegexOptions.IgnoreCase);
 	private readonly IGameFlowScriptLineService _lineService;
 
 	public GameFlowContentNodeService(IGameFlowScriptLineService lineService)
@@ -77,7 +77,7 @@ internal sealed class GameFlowContentNodeService
 			return null;
 		}
 
-		return new GameFlowContentNode(headerText, ObjectType.Section);
+		return new GameFlowContentNode(headerText, GameFlowObjectType.Section);
 	}
 
 	private static GameFlowContentNode? GetLevelNode(string lineText, string filter)
@@ -91,7 +91,7 @@ internal sealed class GameFlowContentNodeService
 		if (string.IsNullOrWhiteSpace(levelName) || !levelName.Contains(filter, StringComparison.OrdinalIgnoreCase))
 			return null;
 
-		return new GameFlowContentNode(levelName, ObjectType.Level);
+		return new GameFlowContentNode(levelName, GameFlowObjectType.Level);
 	}
 }
 
@@ -101,4 +101,4 @@ internal sealed class GameFlowContentNodeGroup(string header, IReadOnlyList<Game
 	public IReadOnlyList<GameFlowContentNode> Nodes { get; } = nodes ?? [];
 }
 
-internal readonly record struct GameFlowContentNode(string Text, ObjectType ObjectType);
+internal readonly record struct GameFlowContentNode(string Text, GameFlowObjectType ObjectType);

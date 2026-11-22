@@ -23,19 +23,19 @@ public class ClassicScriptNodesProviderTests
 		Assert.AreEqual(4, nodes.Count);
 		Assert.AreEqual("Sections", nodes[0].Name);
 		Assert.AreEqual("[Options]", nodes[0].Children[0].Name);
-		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ObjectType.Section), nodes[0].Children[0].Data);
+		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ClassicScriptObjectType.Section), nodes[0].Children[0].Data);
 
 		Assert.AreEqual("Levels", nodes[1].Name);
 		Assert.AreEqual("Caves", nodes[1].Children[0].Name);
-		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ObjectType.Level), nodes[1].Children[0].Data);
+		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ClassicScriptObjectType.Level), nodes[1].Children[0].Data);
 
 		Assert.AreEqual("Includes", nodes[2].Name);
 		Assert.AreEqual("strings.txt", nodes[2].Children[0].Name);
-		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ObjectType.Include), nodes[2].Children[0].Data);
+		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ClassicScriptObjectType.Include), nodes[2].Children[0].Data);
 
 		Assert.AreEqual("Defines", nodes[3].Name);
 		Assert.AreEqual("SECRET_FLAG", nodes[3].Children[0].Name);
-		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ObjectType.Define), nodes[3].Children[0].Data);
+		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ClassicScriptObjectType.Define), nodes[3].Children[0].Data);
 	}
 
 	[TestMethod]

@@ -75,7 +75,7 @@ public sealed partial class LuaEditor : TextEditorBase
 		if (configuration is not LuaEditorConfiguration config)
 			return;
 
-		var theme = config.Theme ?? LuaThemeRepository.GetTheme(ConfigurationDefaults.SelectedThemeName);
+		var theme = config.Theme ?? LuaThemeRepository.GetTheme(LuaConfigurationDefaults.SelectedThemeName);
 		_themeBrushSet = LuaEditorColorPalette.Create(theme);
 		_textMateHighlighting?.Dispose();
 		_textMateHighlighting = null;
@@ -98,7 +98,7 @@ public sealed partial class LuaEditor : TextEditorBase
 
 	private LuaThemeBrushSet GetThemeBrushSet()
 	{
-		_themeBrushSet ??= LuaEditorColorPalette.Create(LuaThemeRepository.GetTheme(ConfigurationDefaults.SelectedThemeName));
+		_themeBrushSet ??= LuaEditorColorPalette.Create(LuaThemeRepository.GetTheme(LuaConfigurationDefaults.SelectedThemeName));
 		return _themeBrushSet;
 	}
 }

@@ -10,7 +10,7 @@ namespace TombLib.Scripting.GameFlowScript.Writers;
 /// GameFlow has no NG-string mechanism, so level names are written into the shared stock
 /// language slot used by ClassicScript rather than appending a new numbered string.
 /// </remarks>
-public sealed class LanguageStringWriter
+public sealed class GameFlowLanguageStringWriter
 {
 	/// <summary>
 	/// Writes a new level name string for the given level name.

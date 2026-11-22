@@ -552,13 +552,13 @@ public class TextEditorBaseDisposalTests
 		var syntaxCatalogService = new ClassicScriptSyntaxCatalogService();
 		var commandService = new ClassicScriptCommandService(lineService, mnemonicCatalogService, syntaxCatalogService);
 		var indexService = new ClassicScriptIndexService(commandService, lineService, mnemonicCatalogService);
-		var errorDetector = new ErrorDetector(lineService, commandService, syntaxCatalogService);
+		var diagnosticsProvider = new ClassicScriptDiagnosticsProvider(lineService, commandService, syntaxCatalogService);
 
 		return new ClassicScriptLanguageServices(
 			new ClassicScriptDefinitionProvider(commandService),
 			new ClassicScriptHoverProvider(lineService, commandService, mnemonicCatalogService),
 			new ClassicScriptSignatureHelpProvider(commandService),
-			errorDetector,
+			diagnosticsProvider,
 			lineService,
 			commandService,
 			indexService);

@@ -28,12 +28,12 @@ using TombLib.LevelData;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Writers;
 using TombLib.Scripting.GameFlowScript;
+using TombLib.Scripting.GameFlowScript.Writers;
 using TombLib.Scripting.Lua.Documents;
 using TombLib.Scripting.TRX;
+using TombLib.Scripting.TRX.Writers;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
-using GameFlowScriptReplacer = TombLib.Scripting.GameFlowScript.Writers.ScriptReplacer;
-using TRXScriptReplacer = TombLib.Scripting.TRX.Writers.ScriptReplacer;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -213,8 +213,8 @@ internal sealed class ScriptingMessageService : IDisposable
 		ClassicScriptLanguageServices languageServices)
 	{
 		var textEditorHost = new DocumentControllerTextEditorHost(documentController, documentManager);
-		var scriptReplacer = new ScriptReplacer(languageServices.LineService);
-		var languageStringWriter = new LanguageStringWriter(languageServices.CommandService);
+		var scriptReplacer = new ClassicScriptReplacer(languageServices.LineService);
+		var languageStringWriter = new ClassicScriptLanguageStringWriter(languageServices.CommandService);
 		var silentActionService = new StudioSilentActionService(documentController, hostOperations, textEditorHost, documentManager);
 
 		return new ClassicScriptWorkspaceAutomationProvider(
@@ -413,7 +413,7 @@ internal sealed class ScriptingMessageService : IDisposable
 		TRXLanguageServices trxLanguageServices)
 	{
 		var textEditorHost = new DocumentControllerTextEditorHost(documentController, documentManager);
-		var scriptReplacer = new TRXScriptReplacer();
+		var scriptReplacer = new TrxScriptReplacer();
 		var silentActionService = new StudioSilentActionService(documentController, hostOperations, textEditorHost, documentManager);
 
 		return new TrxWorkspaceAutomationProvider(

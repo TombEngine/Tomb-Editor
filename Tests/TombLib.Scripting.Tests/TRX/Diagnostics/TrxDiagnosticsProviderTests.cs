@@ -8,13 +8,13 @@ using TombLib.Scripting.TRX.Services;
 namespace TombLib.Scripting.Tests.TRX.Diagnostics;
 
 /// <summary>
-/// Direct tests for <see cref="ErrorDetector"/> covering removed-keyword version
+/// Direct tests for <see cref="TrxDiagnosticsProvider"/> covering removed-keyword version
 /// boundaries, comments, strings, and multiple diagnostics.
 /// </summary>
 [TestClass]
-public class TRXErrorDetectorTests
+public class TrxDiagnosticsProviderTests
 {
-	private static ErrorDetector CreateDetector(Version engineVersion)
+	private static TrxDiagnosticsProvider CreateDetector(Version engineVersion)
 		=> new(new TRXLineService(), engineVersion);
 
 	[TestMethod]

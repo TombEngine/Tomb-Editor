@@ -11,7 +11,7 @@ namespace TombLib.Scripting.ClassicScript;
 /// <summary>
 /// Configuration for the ClassicScript editor, including its color scheme.
 /// </summary>
-public sealed class ClassicScriptEditorConfiguration : ColorSchemeConfigBase<ColorScheme>
+public sealed class ClassicScriptEditorConfiguration : ColorSchemeConfigBase<ClassicScriptColorScheme>
 {
 	/// <inheritdoc/>
 	public override string DefaultPath { get; }
@@ -21,37 +21,37 @@ public sealed class ClassicScriptEditorConfiguration : ColorSchemeConfigBase<Col
 	/// <summary>
 	/// Gets or sets whether section separator lines are rendered.
 	/// </summary>
-	public bool ShowSectionSeparators { get; set; } = ConfigurationDefaults.ShowSectionSeparators;
+	public bool ShowSectionSeparators { get; set; } = ClassicScriptConfigurationDefaults.ShowSectionSeparators;
 
 	/// <summary>
 	/// Gets or sets whether a space is inserted before the equals sign when tidying.
 	/// </summary>
 	[XmlElement("Tidy_PreEqualSpace")]
-	public bool SpaceBeforeEquals { get; set; } = ConfigurationDefaults.SpaceBeforeEquals;
+	public bool SpaceBeforeEquals { get; set; } = ClassicScriptConfigurationDefaults.SpaceBeforeEquals;
 
 	/// <summary>
 	/// Gets or sets whether a space is inserted after the equals sign when tidying.
 	/// </summary>
 	[XmlElement("Tidy_PostEqualSpace")]
-	public bool SpaceAfterEquals { get; set; } = ConfigurationDefaults.SpaceAfterEquals;
+	public bool SpaceAfterEquals { get; set; } = ClassicScriptConfigurationDefaults.SpaceAfterEquals;
 
 	/// <summary>
 	/// Gets or sets whether a space is inserted before the comma when tidying.
 	/// </summary>
 	[XmlElement("Tidy_PreCommaSpace")]
-	public bool SpaceBeforeComma { get; set; } = ConfigurationDefaults.SpaceBeforeComma;
+	public bool SpaceBeforeComma { get; set; } = ClassicScriptConfigurationDefaults.SpaceBeforeComma;
 
 	/// <summary>
 	/// Gets or sets whether a space is inserted after the comma when tidying.
 	/// </summary>
 	[XmlElement("Tidy_PostCommaSpace")]
-	public bool SpaceAfterComma { get; set; } = ConfigurationDefaults.SpaceAfterComma;
+	public bool SpaceAfterComma { get; set; } = ClassicScriptConfigurationDefaults.SpaceAfterComma;
 
 	/// <summary>
 	/// Gets or sets whether multiple spaces are collapsed when tidying.
 	/// </summary>
 	[XmlElement("Tidy_ReduceSpaces")]
-	public bool CollapseMultipleSpaces { get; set; } = ConfigurationDefaults.CollapseMultipleSpaces;
+	public bool CollapseMultipleSpaces { get; set; } = ClassicScriptConfigurationDefaults.CollapseMultipleSpaces;
 
 	// Color scheme
 
@@ -60,8 +60,8 @@ public sealed class ClassicScriptEditorConfiguration : ColorSchemeConfigBase<Col
 		=> Path.Combine(ScriptingPaths.Default.ClassicScriptColorConfigsDirectory, colorSchemeName + ScriptingDefaults.ColorSchemeFileExtension);
 
 	/// <inheritdoc/>
-	protected override ColorScheme ReadColorSchemeFile(string colorSchemeFilePath)
-		=> JsonUtils.ReadJsonFile<ColorScheme>(colorSchemeFilePath);
+	protected override ClassicScriptColorScheme ReadColorSchemeFile(string colorSchemeFilePath)
+		=> JsonUtils.ReadJsonFile<ClassicScriptColorScheme>(colorSchemeFilePath);
 
 	// Construction
 
@@ -70,7 +70,7 @@ public sealed class ClassicScriptEditorConfiguration : ColorSchemeConfigBase<Col
 	/// </summary>
 	public ClassicScriptEditorConfiguration()
 	{
-		DefaultPath = Path.Combine(ScriptingPaths.Default.TextEditorConfigsDirectory, ConfigurationDefaults.ConfigurationFileName);
+		DefaultPath = Path.Combine(ScriptingPaths.Default.TextEditorConfigsDirectory, ClassicScriptConfigurationDefaults.ConfigurationFileName);
 
 		// These type of brackets aren't being used while writing in Classic Script, therefore auto closing should be disabled for them
 		AutoCloseParentheses = false;

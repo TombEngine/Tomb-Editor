@@ -14,27 +14,27 @@ public sealed class ClassicScriptDocumentFormatter : IDocumentFormatter
 	/// <summary>
 	/// Gets or sets whether a space is inserted before the equals sign.
 	/// </summary>
-	public bool SpaceBeforeEquals { get; set; } = ConfigurationDefaults.SpaceBeforeEquals;
+	public bool SpaceBeforeEquals { get; set; } = ClassicScriptConfigurationDefaults.SpaceBeforeEquals;
 
 	/// <summary>
 	/// Gets or sets whether a space is inserted after the equals sign.
 	/// </summary>
-	public bool SpaceAfterEquals { get; set; } = ConfigurationDefaults.SpaceAfterEquals;
+	public bool SpaceAfterEquals { get; set; } = ClassicScriptConfigurationDefaults.SpaceAfterEquals;
 
 	/// <summary>
 	/// Gets or sets whether a space is inserted before the comma.
 	/// </summary>
-	public bool SpaceBeforeComma { get; set; } = ConfigurationDefaults.SpaceBeforeComma;
+	public bool SpaceBeforeComma { get; set; } = ClassicScriptConfigurationDefaults.SpaceBeforeComma;
 
 	/// <summary>
 	/// Gets or sets whether a space is inserted after the comma.
 	/// </summary>
-	public bool SpaceAfterComma { get; set; } = ConfigurationDefaults.SpaceAfterComma;
+	public bool SpaceAfterComma { get; set; } = ClassicScriptConfigurationDefaults.SpaceAfterComma;
 
 	/// <summary>
 	/// Gets or sets whether multiple spaces are collapsed.
 	/// </summary>
-	public bool CollapseMultipleSpaces { get; set; } = ConfigurationDefaults.CollapseMultipleSpaces;
+	public bool CollapseMultipleSpaces { get; set; } = ClassicScriptConfigurationDefaults.CollapseMultipleSpaces;
 
 	/// <summary>
 	/// Formats the given editor content.

@@ -7,7 +7,7 @@ namespace TombLib.Scripting.ClassicScript.Highlighting;
 /// <summary>
 /// The color scheme used by the ClassicScript editor highlighting.
 /// </summary>
-public sealed class ColorScheme : ColorSchemeBase
+public sealed class ClassicScriptColorScheme : ColorSchemeBase
 {
 	/// <summary>
 	/// Gets or sets the highlighting object for sections.
@@ -44,17 +44,17 @@ public sealed class ColorScheme : ColorSchemeBase
 	/// <summary>
 	/// Determines whether two color schemes are equal.
 	/// </summary>
-	public static bool operator ==(ColorScheme? a, ColorScheme? b) => Equals(a, b);
+	public static bool operator ==(ClassicScriptColorScheme? a, ClassicScriptColorScheme? b) => Equals(a, b);
 
 	/// <summary>
 	/// Determines whether two color schemes are not equal.
 	/// </summary>
-	public static bool operator !=(ColorScheme? a, ColorScheme? b) => !Equals(a, b);
+	public static bool operator !=(ClassicScriptColorScheme? a, ClassicScriptColorScheme? b) => !Equals(a, b);
 
 	/// <inheritdoc/>
 	public override bool Equals(object? obj)
 	{
-		if (obj is not ColorScheme objectToCompare)
+		if (obj is not ClassicScriptColorScheme objectToCompare)
 			return false;
 
 		return Sections == objectToCompare.Sections

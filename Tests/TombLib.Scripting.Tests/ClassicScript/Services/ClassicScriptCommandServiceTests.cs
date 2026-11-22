@@ -644,7 +644,7 @@ public class ClassicScriptCommandServiceTests
     {
         var source = new StringTextSnapshot("[Level]\nLegend= 42\n[Options]\nName= tut1");
 
-        Assert.AreEqual(3, _commandService.FindDocumentLineOfObject(source, "[Options]", ObjectType.Section));
+        Assert.AreEqual(3, _commandService.FindDocumentLineOfObject(source, "[Options]", ClassicScriptObjectType.Section));
     }
 
     [TestMethod]
@@ -652,7 +652,7 @@ public class ClassicScriptCommandServiceTests
     {
         var source = new StringTextSnapshot("[Level]\nName= tut1\nLegend= 42");
 
-        int? lineNumber = _commandService.FindDocumentLineOfObject(source, "tut1", ObjectType.Level);
+        int? lineNumber = _commandService.FindDocumentLineOfObject(source, "tut1", ClassicScriptObjectType.Level);
 
         Assert.IsNotNull(lineNumber);
     }
@@ -662,7 +662,7 @@ public class ClassicScriptCommandServiceTests
     {
         var source = new StringTextSnapshot("#include \"scripts\\common.txt\"\n[Level]");
 
-        Assert.AreEqual(1, _commandService.FindDocumentLineOfObject(source, "scripts", ObjectType.Include));
+        Assert.AreEqual(1, _commandService.FindDocumentLineOfObject(source, "scripts", ClassicScriptObjectType.Include));
     }
 
     [TestMethod]
@@ -670,7 +670,7 @@ public class ClassicScriptCommandServiceTests
     {
         var source = new StringTextSnapshot("#define MY_CONSTANT 42\n[Level]");
 
-        Assert.AreEqual(1, _commandService.FindDocumentLineOfObject(source, "MY_CONSTANT", ObjectType.Define));
+        Assert.AreEqual(1, _commandService.FindDocumentLineOfObject(source, "MY_CONSTANT", ClassicScriptObjectType.Define));
     }
 
     // ------------------------------------------------------------------

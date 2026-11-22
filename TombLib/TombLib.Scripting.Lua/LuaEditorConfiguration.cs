@@ -21,7 +21,7 @@ public sealed class LuaEditorConfiguration : TextEditorConfigBase
 	/// Gets or sets the selected Lua theme name. The name is stored as given and resolved to a theme
 	/// (including legacy aliases) through <see cref="Theme"/>.
 	/// </summary>
-	public string SelectedThemeName { get; set; } = ConfigurationDefaults.SelectedThemeName;
+	public string SelectedThemeName { get; set; } = LuaConfigurationDefaults.SelectedThemeName;
 
 	/// <summary>
 	/// Gets the resolved theme object for the current selection.
@@ -34,6 +34,6 @@ public sealed class LuaEditorConfiguration : TextEditorConfigBase
 	/// </summary>
 	public LuaEditorConfiguration()
 	{
-		DefaultPath = Path.Combine(ScriptingPaths.Default.TextEditorConfigsDirectory, ConfigurationDefaults.ConfigurationFileName);
+		DefaultPath = Path.Combine(ScriptingPaths.Default.TextEditorConfigsDirectory, LuaConfigurationDefaults.ConfigurationFileName);
 	}
 }

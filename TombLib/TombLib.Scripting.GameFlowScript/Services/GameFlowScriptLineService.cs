@@ -14,7 +14,7 @@ namespace TombLib.Scripting.GameFlowScript.Services;
 public sealed class GameFlowScriptLineService : IGameFlowScriptLineService
 {
 	// Regex pattern for the GameFlow section-header syntax.
-	private static readonly Regex SectionHeaderRegex = new(Patterns.Sections, RegexOptions.IgnoreCase | RegexOptions.Compiled);
+	private static readonly Regex SectionHeaderRegex = new(GameFlowPatterns.Sections, RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
 	private static readonly CommentSyntax s_commentSyntax = new("//", null, StringLiteralStyles.DoubleQuoted | StringLiteralStyles.TripleDoubleQuoted);
 

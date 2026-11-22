@@ -16,7 +16,7 @@ namespace TombLib.Scripting.TRX.ContentNodes;
 /// </summary>
 public sealed class TRXNodesProvider : IDocumentSymbolProvider
 {
-	private static readonly Regex s_levelCommentRegex = new(Patterns.LevelCommentName, RegexOptions.IgnoreCase);
+	private static readonly Regex s_levelCommentRegex = new(TrxPatterns.LevelCommentName, RegexOptions.IgnoreCase);
 
 	private readonly ITRXLineService _lineService;
 

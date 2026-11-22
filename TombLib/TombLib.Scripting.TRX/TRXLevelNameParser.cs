@@ -12,7 +12,7 @@ public static class TRXLevelNameParser
 	/// Matches a TRX title property line. The pattern has no <c>^</c> anchor, so
 	/// leading whitespace before the title property is tolerated.
 	/// </summary>
-	public static readonly Regex LevelPropertyRegex = new(Patterns.LevelProperty, RegexOptions.IgnoreCase);
+	public static readonly Regex LevelPropertyRegex = new(TrxPatterns.LevelProperty, RegexOptions.IgnoreCase);
 
 	/// <summary>
 	/// Extracts the level name from a title property line, e.g. <c>"title": "MyLevel",</c>

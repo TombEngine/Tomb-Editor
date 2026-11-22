@@ -11,7 +11,7 @@ public class ClassicScriptSyntaxHighlightingTests
 	[TestMethod]
 	public void MainRuleSet_IsRebuiltWhenMnemonicCatalogReloads()
 	{
-		var highlighting = new SyntaxHighlighting(new ColorScheme());
+		var highlighting = new ClassicScriptSyntaxHighlighting(new ClassicScriptColorScheme());
 		HighlightingRuleSet first = highlighting.MainRuleSet;
 
 		// Reloading the shared catalog bumps the snapshot version, which must invalidate the cache.
@@ -26,7 +26,7 @@ public class ClassicScriptSyntaxHighlightingTests
 	[TestMethod]
 	public void MainRuleSet_CommandAndSectionRegexesComeFromCatalog()
 	{
-		var highlighting = new SyntaxHighlighting(new ColorScheme());
+		var highlighting = new ClassicScriptSyntaxHighlighting(new ClassicScriptColorScheme());
 		HighlightingRuleSet ruleSet = highlighting.MainRuleSet;
 
 		HighlightingRule sectionsRule = ruleSet.Rules.First(rule => rule.Regex.IsMatch("[Level]"));
@@ -48,7 +48,7 @@ public class ClassicScriptSyntaxHighlightingTests
 	[TestMethod]
 	public void MainRuleSet_MalformedHighlightingColors_DoesNotThrow()
 	{
-		var scheme = new ColorScheme
+		var scheme = new ClassicScriptColorScheme
 		{
 			Background = "not-a-color",
 			Foreground = "not-a-color",
@@ -57,7 +57,7 @@ public class ClassicScriptSyntaxHighlightingTests
 			NewCommands = new HighlightingObject { HtmlColor = "not-a-color" }
 		};
 
-		var highlighting = new SyntaxHighlighting(scheme);
+		var highlighting = new ClassicScriptSyntaxHighlighting(scheme);
 
 		// Malformed user-edited color data must not prevent the rule set from being built.
 		Assert.IsNotNull(highlighting.MainRuleSet);
@@ -67,7 +67,7 @@ public class ClassicScriptSyntaxHighlightingTests
 	[TestMethod]
 	public void HighlightingContract_AllIHighlightingDefinitionMembersAreUsable()
 	{
-		var highlighting = new SyntaxHighlighting(new ColorScheme());
+		var highlighting = new ClassicScriptSyntaxHighlighting(new ClassicScriptColorScheme());
 
 		Assert.AreEqual("ClassicScript Rules", highlighting.Name);
 		Assert.IsNotNull(highlighting.MainRuleSet);

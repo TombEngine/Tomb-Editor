@@ -25,7 +25,7 @@ public interface IGameFlowScriptLineService
 
 	/// <summary>
 	/// Returns <c>true</c> when the line matches a GameFlowScript section header keyword
-	/// followed by a colon (<c>Keyword:</c>). Uses the <c>Patterns.Sections</c> regex.
+	/// followed by a colon (<c>Keyword:</c>). Uses the <c>GameFlowPatterns.Sections</c> regex.
 	/// </summary>
 	bool IsSectionHeaderLine(string lineText);
 

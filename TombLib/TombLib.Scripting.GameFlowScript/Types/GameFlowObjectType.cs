@@ -3,7 +3,7 @@ namespace TombLib.Scripting.GameFlowScript.Types;
 /// <summary>
 /// Identifies the kind of a GameFlow object.
 /// </summary>
-public enum ObjectType
+public enum GameFlowObjectType
 {
 	/// <summary>
 	/// A section definition.

@@ -10,7 +10,7 @@ namespace TombLib.Scripting.TRX;
 /// <summary>
 /// Configuration for the TRX editor, including its color scheme.
 /// </summary>
-public sealed class TRXEditorConfiguration : ColorSchemeConfigBase<ColorScheme>
+public sealed class TRXEditorConfiguration : ColorSchemeConfigBase<TrxColorScheme>
 {
 	/// <summary>
 	/// Gets the default path used to persist this configuration.
@@ -22,7 +22,7 @@ public sealed class TRXEditorConfiguration : ColorSchemeConfigBase<ColorScheme>
 	/// <summary>
 	/// Gets or sets whether commas are added automatically after closing braces and brackets.
 	/// </summary>
-	public bool AutoAddCommas { get; set; } = ConfigurationDefaults.AutoAddCommas;
+	public bool AutoAddCommas { get; set; } = TrxConfigurationDefaults.AutoAddCommas;
 
 	// Color scheme
 
@@ -31,8 +31,8 @@ public sealed class TRXEditorConfiguration : ColorSchemeConfigBase<ColorScheme>
 		=> Path.Combine(ScriptingPaths.Default.TRXColorConfigsDirectory, colorSchemeName + ScriptingDefaults.ColorSchemeFileExtension);
 
 	/// <inheritdoc/>
-	protected override ColorScheme ReadColorSchemeFile(string colorSchemeFilePath)
-		=> JsonUtils.ReadJsonFile<ColorScheme>(colorSchemeFilePath);
+	protected override TrxColorScheme ReadColorSchemeFile(string colorSchemeFilePath)
+		=> JsonUtils.ReadJsonFile<TrxColorScheme>(colorSchemeFilePath);
 
 	// Construction
 
@@ -41,7 +41,7 @@ public sealed class TRXEditorConfiguration : ColorSchemeConfigBase<ColorScheme>
 	/// </summary>
 	public TRXEditorConfiguration()
 	{
-		DefaultPath = Path.Combine(ScriptingPaths.Default.TextEditorConfigsDirectory, ConfigurationDefaults.ConfigurationFileName);
+		DefaultPath = Path.Combine(ScriptingPaths.Default.TextEditorConfigsDirectory, TrxConfigurationDefaults.ConfigurationFileName);
 
 		AutoCloseParentheses = false;
 

@@ -23,12 +23,12 @@ public class GameFlowNodesProviderTests
         Assert.AreEqual("Sections", nodes[0].Name);
         Assert.AreEqual(1, nodes[0].Children.Count);
         Assert.AreEqual("TITLE", nodes[0].Children[0].Name);
-        Assert.AreEqual(new GameFlowObjectDiscriminator(ObjectType.Section), nodes[0].Children[0].Data);
+        Assert.AreEqual(new GameFlowObjectDiscriminator(GameFlowObjectType.Section), nodes[0].Children[0].Data);
 
         Assert.AreEqual("Levels", nodes[1].Name);
         Assert.AreEqual(1, nodes[1].Children.Count);
         Assert.AreEqual("Caves", nodes[1].Children[0].Name);
-        Assert.AreEqual(new GameFlowObjectDiscriminator(ObjectType.Level), nodes[1].Children[0].Data);
+        Assert.AreEqual(new GameFlowObjectDiscriminator(GameFlowObjectType.Level), nodes[1].Children[0].Data);
     }
 
     [TestMethod]

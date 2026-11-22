@@ -64,11 +64,11 @@ public static class LuaThemeRepository
 		}
 
 		if (themes.Count == 0)
-			themes.Add(LuaBuiltInThemes.CreateDefaultTheme().Normalize(ConfigurationDefaults.SelectedThemeName));
+			themes.Add(LuaBuiltInThemes.CreateDefaultTheme().Normalize(LuaConfigurationDefaults.SelectedThemeName));
 
 		return new ThemeCatalog<LuaTheme>(
 			themes,
-			ConfigurationDefaults.SelectedThemeName,
+			LuaConfigurationDefaults.SelectedThemeName,
 			new ThemeCatalogHooks<LuaTheme>(
 				GetName: static theme => theme.Name,
 				GetAliases: static theme => theme.Aliases));

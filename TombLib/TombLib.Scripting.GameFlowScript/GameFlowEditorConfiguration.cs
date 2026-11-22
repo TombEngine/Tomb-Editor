@@ -10,7 +10,7 @@ namespace TombLib.Scripting.GameFlowScript;
 /// <summary>
 /// Configuration for the GameFlow editor, including its color scheme.
 /// </summary>
-public sealed class GameFlowEditorConfiguration : ColorSchemeConfigBase<ColorScheme>
+public sealed class GameFlowEditorConfiguration : ColorSchemeConfigBase<GameFlowColorScheme>
 {
 	/// <inheritdoc/>
 	public override string DefaultPath { get; }
@@ -22,8 +22,8 @@ public sealed class GameFlowEditorConfiguration : ColorSchemeConfigBase<ColorSch
 		=> Path.Combine(ScriptingPaths.Default.GameFlowColorConfigsDirectory, colorSchemeName + ScriptingDefaults.ColorSchemeFileExtension);
 
 	/// <inheritdoc/>
-	protected override ColorScheme ReadColorSchemeFile(string colorSchemeFilePath)
-		=> JsonUtils.ReadJsonFile<ColorScheme>(colorSchemeFilePath);
+	protected override GameFlowColorScheme ReadColorSchemeFile(string colorSchemeFilePath)
+		=> JsonUtils.ReadJsonFile<GameFlowColorScheme>(colorSchemeFilePath);
 
 	// Construction
 
@@ -32,7 +32,7 @@ public sealed class GameFlowEditorConfiguration : ColorSchemeConfigBase<ColorSch
 	/// </summary>
 	public GameFlowEditorConfiguration()
 	{
-		DefaultPath = Path.Combine(ScriptingPaths.Default.TextEditorConfigsDirectory, ConfigurationDefaults.ConfigurationFileName);
+		DefaultPath = Path.Combine(ScriptingPaths.Default.TextEditorConfigsDirectory, GameFlowConfigurationDefaults.ConfigurationFileName);
 
 		AutoCloseParentheses = false;
 		AutoCloseBraces = false;

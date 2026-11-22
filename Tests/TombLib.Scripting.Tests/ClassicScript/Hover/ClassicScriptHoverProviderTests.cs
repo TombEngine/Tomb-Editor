@@ -45,7 +45,7 @@ public class ClassicScriptHoverProviderTests
 		HoverInformation? hoverInfo = _hoverProvider.GetHoverInfo(new HoverRequest(DocumentUri.Untitled("test"), text, 1));
 
 		Assert.IsNotNull(hoverInfo);
-		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ObjectType.Section), hoverInfo!.DefinitionDiscriminator);
+		Assert.AreEqual(new ClassicScriptObjectDiscriminator(ClassicScriptObjectType.Section), hoverInfo!.DefinitionDiscriminator);
 	}
 
 	[TestMethod]

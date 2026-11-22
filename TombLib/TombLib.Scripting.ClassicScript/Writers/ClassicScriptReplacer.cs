@@ -10,17 +10,17 @@ namespace TombLib.Scripting.ClassicScript.Writers;
 /// <summary>
 /// Performs script-wide renames inside an open ClassicScript editor.
 /// </summary>
-public sealed class ScriptReplacer
+public sealed class ClassicScriptReplacer
 {
 	private static readonly Regex NameCommandRegex = new(@"^\s*\bName\s*=\s*", RegexOptions.IgnoreCase);
 
 	private readonly IClassicScriptLineService _lineService;
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="ScriptReplacer"/> class.
+	/// Initializes a new instance of the <see cref="ClassicScriptReplacer"/> class.
 	/// </summary>
 	/// <param name="lineService">The line service used to clean lines before matching.</param>
-	public ScriptReplacer(IClassicScriptLineService lineService)
+	public ClassicScriptReplacer(IClassicScriptLineService lineService)
 		=> _lineService = lineService;
 
 	/// <summary>

@@ -13,17 +13,17 @@ namespace TombLib.Scripting.ClassicScript.Highlighting;
 /// <summary>
 /// Provides the highlighting definition for the ClassicScript editor.
 /// </summary>
-public sealed class SyntaxHighlighting : RegexHighlightingDefinition
+public sealed class ClassicScriptSyntaxHighlighting : RegexHighlightingDefinition
 {
-	private readonly ColorScheme _scheme;
+	private readonly ClassicScriptColorScheme _scheme;
 	private readonly ClassicScriptMnemonicCatalogService _mnemonicCatalogService = new();
 	private readonly ClassicScriptCommandCatalogService _commandCatalogService = new();
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="SyntaxHighlighting"/> class.
+	/// Initializes a new instance of the <see cref="ClassicScriptSyntaxHighlighting"/> class.
 	/// </summary>
 	/// <param name="scheme">The color scheme used for the highlighting rules.</param>
-	public SyntaxHighlighting(ColorScheme scheme)
+	public ClassicScriptSyntaxHighlighting(ClassicScriptColorScheme scheme)
 		: base("ClassicScript Rules", new RegexHighlightingDefinitionOptions
 		{
 			CacheVersion = () => ClassicScriptMnemonicCatalogService.CurrentSnapshotVersion

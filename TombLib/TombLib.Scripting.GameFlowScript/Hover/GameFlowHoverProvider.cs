@@ -35,21 +35,21 @@ public sealed class GameFlowHoverProvider : IHoverProvider
 			return null;
 
 		if (Contains(GameFlowDefinitionCatalog.Sections, hoveredWord))
-			return CreateHoverInfo($"GameFlow section \"{hoveredWord}\".", hoveredWord, ObjectType.Section);
+			return CreateHoverInfo($"GameFlow section \"{hoveredWord}\".", hoveredWord, GameFlowObjectType.Section);
 
 		if (Contains(GameFlowDefinitionCatalog.SpecialProperties, hoveredWord))
-			return CreateHoverInfo($"GameFlow special property \"{hoveredWord}\".", hoveredWord, ObjectType.SpecialProperty);
+			return CreateHoverInfo($"GameFlow special property \"{hoveredWord}\".", hoveredWord, GameFlowObjectType.SpecialProperty);
 
 		if (Contains(GameFlowDefinitionCatalog.Properties, hoveredWord))
-			return CreateHoverInfo($"GameFlow property \"{hoveredWord}\".", hoveredWord, ObjectType.Property);
+			return CreateHoverInfo($"GameFlow property \"{hoveredWord}\".", hoveredWord, GameFlowObjectType.Property);
 
 		if (Contains(GameFlowDefinitionCatalog.Constants, hoveredWord))
-			return CreateHoverInfo($"GameFlow constant \"{hoveredWord}\".", hoveredWord, ObjectType.Constant);
+			return CreateHoverInfo($"GameFlow constant \"{hoveredWord}\".", hoveredWord, GameFlowObjectType.Constant);
 
 		return null;
 	}
 
-	private static HoverInformation CreateHoverInfo(string content, string symbolName, ObjectType objectType)
+	private static HoverInformation CreateHoverInfo(string content, string symbolName, GameFlowObjectType objectType)
 		=> new(content)
 		{
 			SymbolName = symbolName,

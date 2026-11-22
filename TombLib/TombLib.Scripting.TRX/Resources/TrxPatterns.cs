@@ -9,13 +9,13 @@ namespace TombLib.Scripting.TRX.Resources;
 /// Defines the regex patterns used for TRX syntax highlighting. Schema-derived keywords are
 /// regex-escaped before being embedded so schema text can never produce an invalid pattern.
 /// </summary>
-public sealed class Patterns
+public sealed class TrxPatterns
 {
 	/// <summary>
-	/// Initializes a new instance of the <see cref="Patterns"/> class.
+	/// Initializes a new instance of the <see cref="TrxPatterns"/> class.
 	/// </summary>
 	/// <param name="schemaService">The schema service used to derive keyword patterns.</param>
-	public Patterns(ITRXGameFlowSchemaService schemaService)
+	public TrxPatterns(ITRXGameFlowSchemaService schemaService)
 	{
 		Comments = "//.*$";
 

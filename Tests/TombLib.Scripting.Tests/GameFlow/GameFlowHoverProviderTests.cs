@@ -19,7 +19,7 @@ public class GameFlowHoverProviderTests
 			&& !GameFlowDefinitionCatalog.Sections.Contains(name, StringComparer.OrdinalIgnoreCase)
 			&& !GameFlowDefinitionCatalog.SpecialProperties.Contains(name, StringComparer.OrdinalIgnoreCase));
 
-		AssertHoverDiscriminator(property, ObjectType.Property);
+		AssertHoverDiscriminator(property, GameFlowObjectType.Property);
 	}
 
 	[TestMethod]
@@ -31,17 +31,17 @@ public class GameFlowHoverProviderTests
 			&& !GameFlowDefinitionCatalog.SpecialProperties.Contains(name, StringComparer.OrdinalIgnoreCase)
 			&& !GameFlowDefinitionCatalog.Properties.Contains(name, StringComparer.OrdinalIgnoreCase));
 
-		AssertHoverDiscriminator(constant, ObjectType.Constant);
+		AssertHoverDiscriminator(constant, GameFlowObjectType.Constant);
 	}
 
 	[TestMethod]
 	public void SectionHover_StillUsesTypedSectionIdentifier()
 	{
 		string section = GameFlowDefinitionCatalog.Sections.First(name => !string.IsNullOrWhiteSpace(name));
-		AssertHoverDiscriminator(section, ObjectType.Section);
+		AssertHoverDiscriminator(section, GameFlowObjectType.Section);
 	}
 
-	private static void AssertHoverDiscriminator(string symbol, ObjectType expectedIdentifier)
+	private static void AssertHoverDiscriminator(string symbol, GameFlowObjectType expectedIdentifier)
 	{
 		var hoverProvider = new GameFlowHoverProvider();
 		string text = $"LEVEL: {symbol}";

@@ -9,9 +9,9 @@ namespace TombLib.Scripting.GameFlowScript.Writers;
 /// <summary>
 /// Performs script-wide renames inside an open GameFlow editor.
 /// </summary>
-public sealed class ScriptReplacer
+public sealed class GameFlowScriptReplacer
 {
-	private static readonly Regex LevelPropertyRegex = new(Patterns.LevelProperty, RegexOptions.IgnoreCase);
+	private static readonly Regex LevelPropertyRegex = new(GameFlowPatterns.LevelProperty, RegexOptions.IgnoreCase);
 
 	/// <summary>
 	/// Renames a level script reference in the editor.

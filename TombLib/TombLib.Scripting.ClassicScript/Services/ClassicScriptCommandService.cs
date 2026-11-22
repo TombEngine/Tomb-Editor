@@ -367,7 +367,7 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 	// ------------------------------------------------------------------
 
 	/// <inheritdoc/>
-	public int? FindDocumentLineOfObject(ITextSnapshot source, string objectName, ObjectType type)
+	public int? FindDocumentLineOfObject(ITextSnapshot source, string objectName, ClassicScriptObjectType type)
 	{
 		foreach (ITextLine line in source.Lines)
 		{
@@ -375,22 +375,22 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 
 			switch (type)
 			{
-				case ObjectType.Section:
+				case ClassicScriptObjectType.Section:
 					if (lineText.TrimStart().StartsWith(objectName, StringComparison.Ordinal))
 						return line.LineNumber;
 					break;
 
-				case ObjectType.Level:
+				case ClassicScriptObjectType.Level:
 					if (NameCommandRegex.Replace(lineText, string.Empty).StartsWith(objectName, StringComparison.Ordinal))
 						return line.LineNumber;
 					break;
 
-				case ObjectType.Include:
+				case ClassicScriptObjectType.Include:
 					if (IncludeCommandRegex.Replace(lineText, string.Empty).TrimStart('"').StartsWith(objectName, StringComparison.Ordinal))
 						return line.LineNumber;
 					break;
 
-				case ObjectType.Define:
+				case ClassicScriptObjectType.Define:
 					if (DefineCommandRegex.Replace(lineText, string.Empty).StartsWith(objectName, StringComparison.Ordinal))
 						return line.LineNumber;
 					break;

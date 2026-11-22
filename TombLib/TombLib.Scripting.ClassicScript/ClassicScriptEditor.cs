@@ -100,7 +100,7 @@ public sealed partial class ClassicScriptEditor : TextEditorBase, ISyntaxPreview
 
 		InitializeDefinitionNavigation(TryNavigateDefinition);
 		InitializeHover(BuildHoverDecision, _languageServices.HoverProvider);
-		InitializeDiagnostics(_languageServices.ErrorDetector);
+		InitializeDiagnostics(_languageServices.DiagnosticsProvider);
 
 		_sectionRenderer = InitializeRenderers();
 
@@ -195,7 +195,7 @@ public sealed partial class ClassicScriptEditor : TextEditorBase, ISyntaxPreview
 		if (configuration is not ClassicScriptEditorConfiguration config)
 			return;
 
-		SyntaxHighlighting = new SyntaxHighlighting(config.ColorScheme);
+		SyntaxHighlighting = new ClassicScriptSyntaxHighlighting(config.ColorScheme);
 
 		Background = ScriptingColorParser.CreateBrush(config.ColorScheme.Background, ScriptingColorParser.DefaultBackgroundColor);
 		Foreground = ScriptingColorParser.CreateBrush(config.ColorScheme.Foreground, ScriptingColorParser.DefaultForegroundColor);

@@ -73,7 +73,7 @@ public sealed partial class GameFlowEditor : TextEditorBase, INameBasedObjectNav
 		if (configuration is not GameFlowEditorConfiguration config)
 			return;
 
-		SyntaxHighlighting = new SyntaxHighlighting(config.ColorScheme);
+		SyntaxHighlighting = new GameFlowSyntaxHighlighting(config.ColorScheme);
 
 		Background = ScriptingColorParser.CreateBrush(config.ColorScheme.Background, ScriptingColorParser.DefaultBackgroundColor);
 		Foreground = ScriptingColorParser.CreateBrush(config.ColorScheme.Foreground, ScriptingColorParser.DefaultForegroundColor);

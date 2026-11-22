@@ -46,7 +46,7 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 		InitializeDefinitionNavigation(TryNavigateDefinition);
 		InitializeHover(BuildStandardHoverDecision, _languageServices.HoverProvider);
 
-		InitializeDiagnostics(_languageServices.CreateErrorDetector(EngineVersion));
+		InitializeDiagnostics(_languageServices.CreateDiagnosticsProvider(EngineVersion));
 
 		CommentSyntax = new CommentSyntax("//", null, StringLiteralStyles.DoubleQuoted);
 	}
@@ -142,7 +142,7 @@ public sealed partial class TRXEditor : TextEditorBase, INameBasedObjectNavigato
 		if (configuration is not TRXEditorConfiguration config)
 			return;
 
-		SyntaxHighlighting = new SyntaxHighlighting(config.ColorScheme, _languageServices.SchemaService);
+		SyntaxHighlighting = new TrxSyntaxHighlighting(config.ColorScheme, _languageServices.SchemaService);
 
 		Background = ScriptingColorParser.CreateBrush(config.ColorScheme.Background, ScriptingColorParser.DefaultBackgroundColor);
 		Foreground = ScriptingColorParser.CreateBrush(config.ColorScheme.Foreground, ScriptingColorParser.DefaultForegroundColor);

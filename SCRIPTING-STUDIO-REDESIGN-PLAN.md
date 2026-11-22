@@ -385,7 +385,7 @@ Consequences for the plan:
 - ClassicScript on TRNG projects gets an in-process "fake LSP": an `IDiagnosticsSource` over
   `CompilationHost` that analyses the whole project on a short debounce after each edit, with open buffers
   from the document store as the overlay, and publishes per-file diagnostics to the squiggles and the
-  Problems list. It replaces the regex `ErrorDetector` for TRNG projects (one answerer per language). TR4
+  Problems list. It replaces the regex `ClassicScriptDiagnosticsProvider` (was `ErrorDetector`) for TRNG projects (one answerer per language). TR4
   projects keep the TombLib provider.
   The diagnostics always come from NG_Scripter.NET, whichever compiler the build uses.
 - The default TRNG build becomes an in-process `IScriptBuilder` over `TRNGCompiler.Compile`: no external
@@ -1352,7 +1352,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     added; the content, order and count of the diagnostics stay as they are); any
     compiler-internal change needs parity runs (`Run-Parity.ps1`), and a small duplicated tolerant tokenizer is
     preferred over changing the compiler's lexer. The compiler stays the only diagnostics source (T13); TR4
-    keeps the existing regex `ErrorDetector` (D14). TombIDE adapts the neutral types to CodeKit providers
+    keeps the existing regex `ClassicScriptDiagnosticsProvider` (D14). TombIDE adapts the neutral types to CodeKit providers
     (Layer A, ClassicScript only).
   - Dialect: a flag `tr4` / `trng` in the language service, never in the compiler (a TR4 mode there would be a
     compile behaviour with no VB6 reference). TR4 filters commands and sections to the classic ones and marks NG
@@ -1401,7 +1401,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 - D13 (settled by the owner, moved to Taken as T26). TRX + Lua from day 1 for all TRX versions, no gate.
 - D14 (answered by the owner 2026-11-22, see the log): the DOS `script.exe` accepts only the old commands
   (`Commands.json` "old" set). TR4 support stays minimal: the `tr4` dialect offers only the old commands, the
-  DOSBox build and the regex `ErrorDetector` stay as they are, and no TR4 syntax checks are built. Vanilla TR4
+  DOSBox build and the regex `ClassicScriptDiagnosticsProvider` stay as they are, and no TR4 syntax checks are built. Vanilla TR4
   will most likely be removed later, and TRNG will be replaced by TRNG-CE, which also supports Lua.
 
 ### Open
@@ -1472,6 +1472,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T33, T35, T47b, phase 1 | Language contract shapes the plan text left open: `CustomEditorContribution` carries an `EditorId` and a localization key (the editor factory is registered by the application under that id, Layer A has no UI types); `ScriptLanguageAssets` names files through `ScriptResourceFile` (area plus relative path); `ScriptLanguageOptionsResult` is Success(options) or Failure(issues) with invariant-English issues; `CatalogSource` is (source id, data folder, optional language); `ILanguageFeatureSet` uses default interface members so a language fills only its slots, and has 32 slots (the 29 of `SampleLanguageFeatures`, workspace diagnostics, workspace symbols, document synchronization); `ScriptEngineProfileMatcher` holds first-match, trigger and required-file matching; `IScriptResourceLocator` is area based (Resources, Configs, Tools=`TIDE`) | agent (owner delegated) |
 | 2026-11-22 | T23, phase 1 | `TombLib.Scripting.UI` keeps its `DarkUI.WPF`, `TombLib` and `TombLib.WPF` references: the plan expected them to be unused, but `TextDiagnosticsView.xaml` uses `SpacedStack`, `ConfigurationBase` uses `XmlUtils` and `TextEditorContextMenuFactory` uses `Localizer`; the project is legacy and deleted in phase 5, so no rewrite. `UseWindowsForms` and the `DarkUI` reference were unused and are removed | agent (owner delegated) |
 | 2026-11-22 | T23, 2.1, phase 1 | Lua TextMate code (`LuaTextMateSyntaxHighlighting`, `LuaBuiltInTextMateThemeDefaults`, `LuaFallbackHighlightingLoader`) stays in `TombLib.Scripting.UI` until that project is deleted: the plan allows it, and moving it into the Lua project would have to be undone in phase 2 when that project loses WPF | agent (owner delegated) |
+| 2026-11-22 | phase 1 | Type renames use the language prefixes `ClassicScript`, `GameFlow`, `Trx` (the plan's `TrxDiagnosticsProvider` spelling; the older `TRX*` types such as `TRXEditor` keep their names until phase 2 touches them); `ObjectType` collided in ClassicScript and GameFlow too and was renamed with the listed types; `ScriptReplacer` became `ClassicScriptReplacer`, `GameFlowScriptReplacer`, `TrxScriptReplacer` | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1959,9 +1960,19 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       deleted (T23); no code changed and there is no UI -> Lua reference. Moving them into the Lua project now would
       only move them back out in phase 2 (the Lua project loses WPF), and the new editor host highlights Lua through
       `CodeKit.TextMate` with the Lua grammar (phase 3).
-- [ ] Rename colliding types with language prefixes (`ErrorDetector` -> `ClassicScriptDiagnosticsProvider` /
+- [x] Rename colliding types with language prefixes (`ErrorDetector` -> `ClassicScriptDiagnosticsProvider` /
       `TrxDiagnosticsProvider`, `ColorScheme`, `SyntaxHighlighting`, `ScriptReplacer`, `LanguageStringWriter`,
       `Patterns`, `ConfigurationDefaults`).
+      Done 2026-11-22 with Roslyn (a one-off rename tool, so only type references changed, never the `ColorScheme`
+      properties); files renamed with `git mv`. Names: `ClassicScriptDiagnosticsProvider`, `TrxDiagnosticsProvider`,
+      `ClassicScriptColorScheme` / `GameFlowColorScheme` / `TrxColorScheme`, `ClassicScriptSyntaxHighlighting` /
+      `GameFlowSyntaxHighlighting` / `TrxSyntaxHighlighting`, `ClassicScriptReplacer` / `GameFlowScriptReplacer` /
+      `TrxScriptReplacer`, `ClassicScriptLanguageStringWriter` / `GameFlowLanguageStringWriter`, `GameFlowPatterns` /
+      `TrxPatterns`, `ClassicScriptConfigurationDefaults` / `GameFlowConfigurationDefaults` / `LuaConfigurationDefaults` /
+      `TrxConfigurationDefaults`, and the also-colliding `ObjectType` as `ClassicScriptObjectType` / `GameFlowObjectType`.
+      The `ErrorDetector` property and parameter names followed (`DiagnosticsProvider`, `CreateDiagnosticsProvider`), the
+      test classes of the diagnostics and replacer types were renamed, and the using aliases that existed only to
+      disambiguate (`GameFlowColorScheme`, `TrxColorScheme`, `GameFlowScriptReplacer`, `TRXScriptReplacer`) are gone.
 - [x] Add the project `Tests/TombLib.Scripting.Tests` to the solution (non-STA, MSTest 2.2.10 like the other
       projects). It is `net8.0` today; set it to `net8.0-windows` with `UseWPF=false` until phase 2 ends (it
       must reference the still-`net8.0-windows` language projects), then back to `net8.0`. Move pure-logic
@@ -2872,7 +2883,7 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   edit NG_Scripter.NET from this work (changes go upstream, as the owner's own commits there; the T48 language
   service is built in that repository, never as copied files here).
 - Language service rules (T48): the compiler never references the language service, its parse is never made
-  tolerant and its diagnostics stay the only squiggle source (TR4 keeps the regex `ErrorDetector`, D14); any
+  tolerant and its diagnostics stay the only squiggle source (TR4 keeps the regex `ClassicScriptDiagnosticsProvider`, D14); any
   compiler-internal change
   made to serve the language service goes through the parity tests and `Run-Parity.ps1`, and a small duplicated
   tolerant tokenizer is preferred. The `tr4` / `trng` dialect flag lives in the language service only. Typing
@@ -2896,7 +2907,7 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   there (phase 2); until stage B, the kept TombIDE providers read that data.
 - Two answers for one question (T48): a tolerant syntax layer can see errors the compiler reports differently,
   because the compiler stops at the first parse error. Keep one diagnostics answerer (the compiler); the syntax
-  layer feeds features, not squiggles; TR4 keeps its regex `ErrorDetector` (D14).
+  layer feeds features, not squiggles; TR4 keeps its regex `ClassicScriptDiagnosticsProvider` (D14).
 - Release coupling (T48): each language-service fix is an NG_Scripter.NET commit plus a pin bump here. Pin by
   tag for releases, keep a short changelog of language-service changes, and ship the compiled DLLs under
   `Libs/` (phase 10).

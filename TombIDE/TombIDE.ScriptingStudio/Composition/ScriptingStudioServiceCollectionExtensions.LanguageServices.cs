@@ -57,13 +57,13 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			var indexService = sp.GetRequiredService<IClassicScriptIndexService>();
 			var mnemonicCatalogService = sp.GetRequiredService<ClassicScriptMnemonicCatalogService>();
 			var syntaxCatalogService = sp.GetRequiredService<ClassicScriptSyntaxCatalogService>();
-			var errorDetector = new ErrorDetector(lineService, commandService, syntaxCatalogService);
+			var diagnosticsProvider = new ClassicScriptDiagnosticsProvider(lineService, commandService, syntaxCatalogService);
 
 			return new ClassicScriptLanguageServices(
 				new ClassicScriptDefinitionProvider(commandService),
 				new ClassicScriptHoverProvider(lineService, commandService, mnemonicCatalogService),
 				new ClassicScriptSignatureHelpProvider(commandService),
-				errorDetector,
+				diagnosticsProvider,
 				lineService,
 				commandService,
 				indexService);

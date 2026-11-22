@@ -76,11 +76,11 @@ public sealed class TRXLanguageServices
 	public IHoverProvider HoverProvider { get; }
 
 	/// <summary>
-	/// Creates an error detector for a single editor instance that targets the given engine version.
+	/// Creates a diagnostics provider for a single editor instance that targets the given engine version.
 	/// </summary>
 	/// <param name="engineVersion">The engine version whose removed-keyword rules apply.</param>
-	/// <returns>An error detector bound to the engine version.</returns>
-	public ErrorDetector CreateErrorDetector(Version engineVersion)
+	/// <returns>A diagnostics provider bound to the engine version.</returns>
+	public TrxDiagnosticsProvider CreateDiagnosticsProvider(Version engineVersion)
 		=> new(LineService, engineVersion);
 
 	/// <summary>

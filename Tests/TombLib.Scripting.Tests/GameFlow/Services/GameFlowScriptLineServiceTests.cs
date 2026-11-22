@@ -169,7 +169,7 @@ public class GameFlowScriptLineServiceTests
     [TestMethod]
     public void IsSectionHeaderLine_LeadingWhitespace_ReturnsFalse()
     {
-        // Legacy quirk: Patterns.Sections ^ anchor prevents leading whitespace.
+        // Legacy quirk: GameFlowPatterns.Sections ^ anchor prevents leading whitespace.
         Assert.IsFalse(_lineService.IsSectionHeaderLine("  TITLE:"));
     }
 
@@ -206,7 +206,7 @@ public class GameFlowScriptLineServiceTests
     [TestMethod]
     public void GetSectionHeaderText_LeadingWhitespace_ReturnsNull()
     {
-        // Legacy quirk: Patterns.Sections ^ anchor prevents leading whitespace.
+        // Legacy quirk: GameFlowPatterns.Sections ^ anchor prevents leading whitespace.
         string? result = _lineService.GetSectionHeaderText("  TITLE:");
 
         Assert.IsNull(result);

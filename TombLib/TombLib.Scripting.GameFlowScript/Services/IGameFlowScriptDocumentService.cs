@@ -20,5 +20,5 @@ public interface IGameFlowScriptDocumentService
 	/// matching the given <paramref name="objectName"/>. Returns <c>null</c> when
 	/// no matching line is found.
 	/// </summary>
-	int? FindDocumentLineOfObject(ITextSnapshot source, string objectName, ObjectType type);
+	int? FindDocumentLineOfObject(ITextSnapshot source, string objectName, GameFlowObjectType type);
 }

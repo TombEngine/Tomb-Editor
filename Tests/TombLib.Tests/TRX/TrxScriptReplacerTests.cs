@@ -9,7 +9,7 @@ using TombLib.Scripting.TRX.Writers;
 namespace TombLib.Tests;
 
 [TestClass]
-public class TRXScriptReplacerTests
+public class TrxScriptReplacerTests
 {
 	private static TRXLanguageServices CreateLanguageServices()
 	{
@@ -39,7 +39,7 @@ public class TRXScriptReplacerTests
 
 			try
 			{
-				var replacer = new ScriptReplacer();
+				var replacer = new TrxScriptReplacer();
 				replacer.RenameLevelScript(editor, "MyLevel", "NewLevel");
 
 				Assert.AreEqual("\"title\": \"NewLevel\",\r\n", editor.Text);
@@ -64,7 +64,7 @@ public class TRXScriptReplacerTests
 
 			try
 			{
-				var replacer = new ScriptReplacer();
+				var replacer = new TrxScriptReplacer();
 				replacer.RenameLevelScript(editor, "Missing", "NewLevel");
 
 				Assert.AreEqual("\"title\": \"MyLevel\",\r\n", editor.Text);

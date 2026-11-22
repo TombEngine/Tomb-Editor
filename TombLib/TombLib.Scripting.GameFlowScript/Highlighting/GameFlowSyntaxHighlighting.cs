@@ -11,15 +11,15 @@ namespace TombLib.Scripting.GameFlowScript.Highlighting;
 /// <summary>
 /// Provides the highlighting definition for the GameFlow editor.
 /// </summary>
-public sealed class SyntaxHighlighting : RegexHighlightingDefinition
+public sealed class GameFlowSyntaxHighlighting : RegexHighlightingDefinition
 {
-	private readonly ColorScheme _scheme;
+	private readonly GameFlowColorScheme _scheme;
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="SyntaxHighlighting"/> class.
+	/// Initializes a new instance of the <see cref="GameFlowSyntaxHighlighting"/> class.
 	/// </summary>
 	/// <param name="scheme">The color scheme used for the highlighting rules.</param>
-	public SyntaxHighlighting(ColorScheme scheme)
+	public GameFlowSyntaxHighlighting(GameFlowColorScheme scheme)
 		: base("GameFlowScript Rules")
 	{
 		_scheme = scheme;
@@ -30,22 +30,22 @@ public sealed class SyntaxHighlighting : RegexHighlightingDefinition
 	{
 		var rules = new List<RegexHighlightingRule>();
 
-		rules.Add(new(new Regex(Patterns.Comments), Style(_scheme.Comments)));
-		rules.Add(new(new Regex(Patterns.BlockComments), Style(_scheme.Comments)));
+		rules.Add(new(new Regex(GameFlowPatterns.Comments), Style(_scheme.Comments)));
+		rules.Add(new(new Regex(GameFlowPatterns.BlockComments), Style(_scheme.Comments)));
 
 		if (GameFlowDefinitionCatalog.Sections.Count > 0)
-			rules.Add(new(new Regex(Patterns.Sections, RegexOptions.IgnoreCase), Style(_scheme.Sections)));
+			rules.Add(new(new Regex(GameFlowPatterns.Sections, RegexOptions.IgnoreCase), Style(_scheme.Sections)));
 
 		if (GameFlowDefinitionCatalog.SpecialProperties.Count > 0)
-			rules.Add(new(new Regex(Patterns.SpecialProperties, RegexOptions.IgnoreCase), Style(_scheme.SpecialProperties)));
+			rules.Add(new(new Regex(GameFlowPatterns.SpecialProperties, RegexOptions.IgnoreCase), Style(_scheme.SpecialProperties)));
 
 		if (GameFlowDefinitionCatalog.Properties.Count > 0)
-			rules.Add(new(new Regex(Patterns.Properties, RegexOptions.IgnoreCase), Style(_scheme.Properties)));
+			rules.Add(new(new Regex(GameFlowPatterns.Properties, RegexOptions.IgnoreCase), Style(_scheme.Properties)));
 
 		if (GameFlowDefinitionCatalog.Constants.Count > 0)
-			rules.Add(new(new Regex(Patterns.Constants, RegexOptions.IgnoreCase), Style(_scheme.Constants)));
+			rules.Add(new(new Regex(GameFlowPatterns.Constants, RegexOptions.IgnoreCase), Style(_scheme.Constants)));
 
-		rules.Add(new(new Regex(Patterns.Values), Style(_scheme.Values)));
+		rules.Add(new(new Regex(GameFlowPatterns.Values), Style(_scheme.Values)));
 
 		return rules;
 	}

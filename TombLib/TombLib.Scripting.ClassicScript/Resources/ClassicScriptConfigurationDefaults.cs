@@ -3,7 +3,7 @@ namespace TombLib.Scripting.ClassicScript.Resources;
 /// <summary>
 /// Defines default values used by Classic Script editor configuration objects.
 /// </summary>
-public static class ConfigurationDefaults
+public static class ClassicScriptConfigurationDefaults
 {
 	/// <summary>
 	/// Gets the default file name used to persist Classic Script editor configuration.

@@ -18,7 +18,7 @@ namespace TombLib.Scripting.ClassicScript.Diagnostics;
 /// <summary>
 /// Detects errors in ClassicScript document content.
 /// </summary>
-public sealed class ErrorDetector : IDiagnosticsProvider
+public sealed class ClassicScriptDiagnosticsProvider : IDiagnosticsProvider
 {
 	private readonly IClassicScriptLineService _lineService;
 	private readonly IClassicScriptCommandService _commandService;
@@ -26,12 +26,12 @@ public sealed class ErrorDetector : IDiagnosticsProvider
 	private readonly ClassicScriptCommandCatalogService _commandCatalogService = new();
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="ErrorDetector"/> class.
+	/// Initializes a new instance of the <see cref="ClassicScriptDiagnosticsProvider"/> class.
 	/// </summary>
 	/// <param name="lineService">The line service used to analyze document lines.</param>
 	/// <param name="commandService">The command service used to validate command syntax.</param>
 	/// <param name="syntaxCatalogService">The syntax catalog service used to validate arguments.</param>
-	public ErrorDetector(
+	public ClassicScriptDiagnosticsProvider(
 		IClassicScriptLineService lineService,
 		IClassicScriptCommandService commandService,
 		ClassicScriptSyntaxCatalogService syntaxCatalogService)

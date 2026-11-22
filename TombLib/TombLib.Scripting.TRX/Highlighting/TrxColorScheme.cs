@@ -7,7 +7,7 @@ namespace TombLib.Scripting.TRX.Highlighting;
 /// <summary>
 /// Defines the highlighting colors used for the TRX language.
 /// </summary>
-public sealed class ColorScheme : ColorSchemeBase
+public sealed class TrxColorScheme : ColorSchemeBase
 {
 	/// <summary>
 	/// Gets or sets the highlighting for comments.
@@ -44,19 +44,19 @@ public sealed class ColorScheme : ColorSchemeBase
 	/// <summary>
 	/// Determines whether two color schemes are equal.
 	/// </summary>
-	public static bool operator ==(ColorScheme? a, ColorScheme? b) => Equals(a, b);
+	public static bool operator ==(TrxColorScheme? a, TrxColorScheme? b) => Equals(a, b);
 
 	/// <summary>
 	/// Determines whether two color schemes are not equal.
 	/// </summary>
-	public static bool operator !=(ColorScheme? a, ColorScheme? b) => !Equals(a, b);
+	public static bool operator !=(TrxColorScheme? a, TrxColorScheme? b) => !Equals(a, b);
 
 	/// <summary>
 	/// Determines whether this color scheme equals another object.
 	/// </summary>
 	public override bool Equals(object? obj)
 	{
-		if (obj is not ColorScheme other)
+		if (obj is not TrxColorScheme other)
 			return false;
 
 		return Comments == other.Comments

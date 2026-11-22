@@ -16,7 +16,7 @@ public class TRXSyntaxHighlightingTests
 	public void HighlightingContract_AllIHighlightingDefinitionMembersAreUsable()
 	{
 		var schemaService = new TRXGameFlowSchemaService(TRXResourcePaths.GetGameFlowSchemaPath());
-		var highlighting = new SyntaxHighlighting(new ColorScheme(), schemaService);
+		var highlighting = new TrxSyntaxHighlighting(new TrxColorScheme(), schemaService);
 
 		Assert.AreEqual("TRX Rules", highlighting.Name);
 		Assert.IsNotNull(highlighting.MainRuleSet);
@@ -36,7 +36,7 @@ public class TRXSyntaxHighlightingTests
 		try
 		{
 			var schemaService = new TRXGameFlowSchemaService(path);
-			var patterns = new Patterns(schemaService);
+			var patterns = new TrxPatterns(schemaService);
 
 			// Schema-derived keywords are regex-escaped, so the pattern matches them literally.
 			Assert.IsTrue(patterns.Properties.Contains(Regex.Escape("level.foo(")));
@@ -57,7 +57,7 @@ public class TRXSyntaxHighlightingTests
 		try
 		{
 			var schemaService = new TRXGameFlowSchemaService(path);
-			var highlighting = new SyntaxHighlighting(new ColorScheme(), schemaService);
+			var highlighting = new TrxSyntaxHighlighting(new TrxColorScheme(), schemaService);
 
 			// Building the rule set must not throw because schema text produced an invalid regex.
 			Assert.IsNotNull(highlighting.MainRuleSet);
@@ -73,7 +73,7 @@ public class TRXSyntaxHighlightingTests
 	public void MainRuleSet_MalformedHighlightingColors_DoesNotThrow()
 	{
 		var schemaService = new TRXGameFlowSchemaService(TRXResourcePaths.GetGameFlowSchemaPath());
-		var scheme = new ColorScheme
+		var scheme = new TrxColorScheme
 		{
 			Background = "not-a-color",
 			Foreground = "not-a-color",
@@ -82,7 +82,7 @@ public class TRXSyntaxHighlightingTests
 			Values = new HighlightingObject { HtmlColor = "not-a-color" }
 		};
 
-		var highlighting = new SyntaxHighlighting(scheme, schemaService);
+		var highlighting = new TrxSyntaxHighlighting(scheme, schemaService);
 
 		// Malformed user-edited color data must not prevent the rule set from being built.
 		Assert.IsNotNull(highlighting.MainRuleSet);

@@ -8,7 +8,7 @@ namespace TombLib.Scripting.TRX.Writers;
 /// <summary>
 /// Applies script-wide renames to TRX documents.
 /// </summary>
-public sealed class ScriptReplacer
+public sealed class TrxScriptReplacer
 {
 	private static readonly Regex s_levelPropertyRegex = TRXLevelNameParser.LevelPropertyRegex;
 

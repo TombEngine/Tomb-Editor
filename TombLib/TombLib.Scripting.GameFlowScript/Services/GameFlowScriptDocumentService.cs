@@ -14,7 +14,7 @@ namespace TombLib.Scripting.GameFlowScript.Services;
 public sealed class GameFlowScriptDocumentService : IGameFlowScriptDocumentService
 {
 	private readonly IGameFlowScriptLineService _lineService;
-	private readonly Regex _levelPropertyRegex = new(Patterns.LevelProperty, RegexOptions.IgnoreCase);
+	private readonly Regex _levelPropertyRegex = new(GameFlowPatterns.LevelProperty, RegexOptions.IgnoreCase);
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="GameFlowScriptDocumentService"/> class.
@@ -49,7 +49,7 @@ public sealed class GameFlowScriptDocumentService : IGameFlowScriptDocumentServi
 	}
 
 	/// <inheritdoc/>
-	public int? FindDocumentLineOfObject(ITextSnapshot source, string objectName, ObjectType type)
+	public int? FindDocumentLineOfObject(ITextSnapshot source, string objectName, GameFlowObjectType type)
 	{
 		ArgumentNullException.ThrowIfNull(source);
 		ArgumentNullException.ThrowIfNull(objectName);
@@ -60,13 +60,13 @@ public sealed class GameFlowScriptDocumentService : IGameFlowScriptDocumentServi
 
 			switch (type)
 			{
-				case ObjectType.Section:
+				case GameFlowObjectType.Section:
 					if (lineText.StartsWith(objectName, StringComparison.Ordinal))
 						return line.LineNumber;
 
 					break;
 
-				case ObjectType.Level:
+				case GameFlowObjectType.Level:
 					string levelText = _levelPropertyRegex.Replace(lineText, string.Empty);
 
 					if (levelText.StartsWith(objectName, StringComparison.Ordinal))

@@ -1,7 +1,7 @@
-using ClassicColorScheme = TombLib.Scripting.ClassicScript.Highlighting.ColorScheme;
-using GameFlowColorScheme = TombLib.Scripting.GameFlowScript.Highlighting.ColorScheme;
+using TombLib.Scripting.ClassicScript.Highlighting;
+using TombLib.Scripting.GameFlowScript.Highlighting;
+using TombLib.Scripting.TRX.Highlighting;
 using TombLib.Scripting.UI.Highlighting;
-using TrxColorScheme = TombLib.Scripting.TRX.Highlighting.ColorScheme;
 
 namespace TombLib.Tests;
 
@@ -11,8 +11,8 @@ public class ColorSchemeEqualityTests
 	[TestMethod]
 	public void ClassicScriptColorScheme_EqualSchemes_AreEqualAndHashEqual()
 	{
-		var first = new ClassicColorScheme();
-		var second = new ClassicColorScheme();
+		var first = new ClassicScriptColorScheme();
+		var second = new ClassicScriptColorScheme();
 
 		Assert.IsTrue(first == second);
 		Assert.IsFalse(first != second);
@@ -23,8 +23,8 @@ public class ColorSchemeEqualityTests
 	[TestMethod]
 	public void ClassicScriptColorScheme_DifferentSchemes_AreNotEqual()
 	{
-		var first = new ClassicColorScheme();
-		var second = new ClassicColorScheme
+		var first = new ClassicScriptColorScheme();
+		var second = new ClassicScriptColorScheme
 		{
 			Sections = new HighlightingObject { HtmlColor = "Red" }
 		};
@@ -37,8 +37,8 @@ public class ColorSchemeEqualityTests
 	[TestMethod]
 	public void ClassicScriptColorScheme_NullComparisons_AreNullSafe()
 	{
-		var scheme = new ClassicColorScheme();
-		ClassicColorScheme? nullScheme = null;
+		var scheme = new ClassicScriptColorScheme();
+		ClassicScriptColorScheme? nullScheme = null;
 
 		Assert.IsFalse(scheme == null);
 		Assert.IsTrue(scheme != null);

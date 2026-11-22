@@ -90,7 +90,7 @@ public sealed class ClassicScriptHoverProvider : IHoverProvider
 	}
 
 	private static DefinitionDiscriminator? GetDefinitionDiscriminator(WordType type)
-		=> type == WordType.Header ? new ClassicScriptObjectDiscriminator(ObjectType.Section) : null;
+		=> type == WordType.Header ? new ClassicScriptObjectDiscriminator(ClassicScriptObjectType.Section) : null;
 
 	private HoverInformation? CreateConstantHoverInfo(ITextSnapshot source, int hoveredOffset, string hoveredWord, WordType type)
 	{

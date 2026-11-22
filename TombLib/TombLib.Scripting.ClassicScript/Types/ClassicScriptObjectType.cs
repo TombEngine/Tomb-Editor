@@ -3,7 +3,7 @@ namespace TombLib.Scripting.ClassicScript.Types;
 /// <summary>
 /// Identifies the kind of a ClassicScript object.
 /// </summary>
-public enum ObjectType
+public enum ClassicScriptObjectType
 {
 	/// <summary>
 	/// A section definition.

@@ -98,7 +98,7 @@ internal sealed class ClassicScriptContentNodeService
 			return null;
 		}
 
-		return new ClassicScriptContentNode($"[{headerText}]", ObjectType.Section);
+		return new ClassicScriptContentNode($"[{headerText}]", ClassicScriptObjectType.Section);
 	}
 
 	private ClassicScriptContentNode? GetLevelNode(string lineText, string filter)
@@ -112,7 +112,7 @@ internal sealed class ClassicScriptContentNodeService
 		if (string.IsNullOrWhiteSpace(levelName) || !levelName.Contains(filter, StringComparison.OrdinalIgnoreCase))
 			return null;
 
-		return new ClassicScriptContentNode(levelName, ObjectType.Level);
+		return new ClassicScriptContentNode(levelName, ClassicScriptObjectType.Level);
 	}
 
 	private static ClassicScriptContentNode? GetIncludeNode(string lineText, string filter)
@@ -125,7 +125,7 @@ internal sealed class ClassicScriptContentNodeService
 		if (string.IsNullOrWhiteSpace(includeFileName) || !includeFileName.Contains(filter, StringComparison.OrdinalIgnoreCase))
 			return null;
 
-		return new ClassicScriptContentNode(includeFileName, ObjectType.Include);
+		return new ClassicScriptContentNode(includeFileName, ClassicScriptObjectType.Include);
 	}
 
 	private static ClassicScriptContentNode? GetDefineNode(string lineText, string filter)
@@ -138,7 +138,7 @@ internal sealed class ClassicScriptContentNodeService
 		if (string.IsNullOrWhiteSpace(definedConstantName) || !definedConstantName.Contains(filter, StringComparison.OrdinalIgnoreCase))
 			return null;
 
-		return new ClassicScriptContentNode(definedConstantName, ObjectType.Define);
+		return new ClassicScriptContentNode(definedConstantName, ClassicScriptObjectType.Define);
 	}
 }
 
@@ -148,4 +148,4 @@ internal sealed class ClassicScriptContentNodeGroup(string header, IReadOnlyList
 	public IReadOnlyList<ClassicScriptContentNode> Nodes { get; } = nodes ?? [];
 }
 
-internal readonly record struct ClassicScriptContentNode(string Text, ObjectType ObjectType);
+internal readonly record struct ClassicScriptContentNode(string Text, ClassicScriptObjectType ObjectType);

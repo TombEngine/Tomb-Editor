@@ -3,7 +3,7 @@
 /// <summary>
 /// Defines default values used by Lua editor configuration objects.
 /// </summary>
-public static class ConfigurationDefaults
+public static class LuaConfigurationDefaults
 {
 	/// <summary>
 	/// Gets the default file name used to persist Lua editor configuration.

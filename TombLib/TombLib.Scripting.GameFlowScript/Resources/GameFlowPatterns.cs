@@ -3,7 +3,7 @@ namespace TombLib.Scripting.GameFlowScript.Resources;
 /// <summary>
 /// Provides the regular expression patterns used by the GameFlow highlighting and navigation.
 /// </summary>
-public static class Patterns
+public static class GameFlowPatterns
 {
 	/// <summary>
 	/// Gets the pattern for line comments.

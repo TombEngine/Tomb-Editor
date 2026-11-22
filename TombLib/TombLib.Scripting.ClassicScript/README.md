@@ -7,7 +7,7 @@ Implements the shared neutral provider contracts for ClassicScript:
 - signature help - `ClassicScriptSignatureHelpProvider`
 - hover - `ClassicScriptHoverProvider`
 - definition - `ClassicScriptDefinitionProvider`
-- diagnostics - `ErrorDetector`
+- diagnostics - `ClassicScriptDiagnosticsProvider`
 - formatting - `ClassicScriptDocumentFormatter`
 
 Provides the editor (`ClassicScriptEditor`), configuration

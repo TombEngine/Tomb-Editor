@@ -12,7 +12,7 @@ using TombLib.Scripting.ClassicScript.Writers;
 namespace TombLib.Tests;
 
 [TestClass]
-public class ClassicScriptScriptReplacerTests
+public class ClassicScriptReplacerTests
 {
 	private static ClassicScriptLanguageServices CreateLanguageServices()
 	{
@@ -21,13 +21,13 @@ public class ClassicScriptScriptReplacerTests
 		var syntaxCatalogService = new ClassicScriptSyntaxCatalogService();
 		var commandService = new ClassicScriptCommandService(lineService, mnemonicCatalogService, syntaxCatalogService);
 		var indexService = new ClassicScriptIndexService(commandService, lineService, mnemonicCatalogService);
-		var errorDetector = new ErrorDetector(lineService, commandService, syntaxCatalogService);
+		var diagnosticsProvider = new ClassicScriptDiagnosticsProvider(lineService, commandService, syntaxCatalogService);
 
 		return new ClassicScriptLanguageServices(
 			new ClassicScriptDefinitionProvider(commandService),
 			new ClassicScriptHoverProvider(lineService, commandService, mnemonicCatalogService),
 			new ClassicScriptSignatureHelpProvider(commandService),
-			errorDetector,
+			diagnosticsProvider,
 			lineService,
 			commandService,
 			indexService);
@@ -46,7 +46,7 @@ public class ClassicScriptScriptReplacerTests
 
 			try
 			{
-				var replacer = new ScriptReplacer(CreateLanguageServices().LineService);
+				var replacer = new ClassicScriptReplacer(CreateLanguageServices().LineService);
 				replacer.RenameLevelScript(editor, "Level1", "Level2");
 
 				Assert.AreEqual("[Level]\r\nName=Level2\r\n", editor.Text);
@@ -71,7 +71,7 @@ public class ClassicScriptScriptReplacerTests
 
 			try
 			{
-				var replacer = new ScriptReplacer(CreateLanguageServices().LineService);
+				var replacer = new ClassicScriptReplacer(CreateLanguageServices().LineService);
 				replacer.RenameLevelScript(editor, "Level1", "Level2");
 
 				Assert.AreEqual("[Level]\r\nName=Level2 ; keep me\r\n", editor.Text);
@@ -96,7 +96,7 @@ public class ClassicScriptScriptReplacerTests
 
 			try
 			{
-				var replacer = new ScriptReplacer(CreateLanguageServices().LineService);
+				var replacer = new ClassicScriptReplacer(CreateLanguageServices().LineService);
 				replacer.RenameLevelScript(editor, "Level1", "Level2");
 
 				Assert.AreEqual(
@@ -129,7 +129,7 @@ public class ClassicScriptScriptReplacerTests
 
 			try
 			{
-				var replacer = new ScriptReplacer(CreateLanguageServices().LineService);
+				var replacer = new ClassicScriptReplacer(CreateLanguageServices().LineService);
 				replacer.RenameLanguageString(editor, "MyString", "NewString");
 
 				Assert.AreEqual("[ExtraNG]\r\n0: NewString\r\n", editor.Text);
@@ -154,7 +154,7 @@ public class ClassicScriptScriptReplacerTests
 
 			try
 			{
-				var replacer = new ScriptReplacer(CreateLanguageServices().LineService);
+				var replacer = new ClassicScriptReplacer(CreateLanguageServices().LineService);
 				replacer.RenameLanguageString(editor, "MyString", "NewString");
 
 				Assert.AreEqual(
@@ -187,7 +187,7 @@ public class ClassicScriptScriptReplacerTests
 
 			try
 			{
-				var replacer = new ScriptReplacer(CreateLanguageServices().LineService);
+				var replacer = new ClassicScriptReplacer(CreateLanguageServices().LineService);
 				replacer.RenameLevelScript(editor, "Missing", "Level2");
 
 				Assert.AreEqual("[Level]\r\nName=Level1\r\n", editor.Text);

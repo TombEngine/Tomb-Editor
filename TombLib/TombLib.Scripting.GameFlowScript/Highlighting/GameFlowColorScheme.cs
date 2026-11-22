@@ -7,7 +7,7 @@ namespace TombLib.Scripting.GameFlowScript.Highlighting;
 /// <summary>
 /// The color scheme used by the GameFlow editor highlighting.
 /// </summary>
-public sealed class ColorScheme : ColorSchemeBase
+public sealed class GameFlowColorScheme : ColorSchemeBase
 {
 	/// <summary>
 	/// Gets or sets the highlighting object for comments.
@@ -44,17 +44,17 @@ public sealed class ColorScheme : ColorSchemeBase
 	/// <summary>
 	/// Determines whether two color schemes are equal.
 	/// </summary>
-	public static bool operator ==(ColorScheme? a, ColorScheme? b) => Equals(a, b);
+	public static bool operator ==(GameFlowColorScheme? a, GameFlowColorScheme? b) => Equals(a, b);
 
 	/// <summary>
 	/// Determines whether two color schemes are not equal.
 	/// </summary>
-	public static bool operator !=(ColorScheme? a, ColorScheme? b) => !Equals(a, b);
+	public static bool operator !=(GameFlowColorScheme? a, GameFlowColorScheme? b) => !Equals(a, b);
 
 	/// <inheritdoc/>
 	public override bool Equals(object? obj)
 	{
-		if (obj is not ColorScheme objectToCompare)
+		if (obj is not GameFlowColorScheme objectToCompare)
 			return false;
 
 		return Comments == objectToCompare.Comments

@@ -12,15 +12,15 @@ namespace TombLib.Scripting.ClassicScript.Writers;
 /// <summary>
 /// Writes ClassicScript language string entries into an open editor.
 /// </summary>
-public sealed class LanguageStringWriter
+public sealed class ClassicScriptLanguageStringWriter
 {
 	private readonly IClassicScriptCommandService _commandService;
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="LanguageStringWriter"/> class.
+	/// Initializes a new instance of the <see cref="ClassicScriptLanguageStringWriter"/> class.
 	/// </summary>
 	/// <param name="commandService">The command service used to locate document sections.</param>
-	public LanguageStringWriter(IClassicScriptCommandService commandService)
+	public ClassicScriptLanguageStringWriter(IClassicScriptCommandService commandService)
 		=> _commandService = commandService;
 
 	/// <summary>

@@ -12,17 +12,17 @@ namespace TombLib.Scripting.TRX.Highlighting;
 /// <summary>
 /// Provides the TRX highlighting definition built from the active color scheme and GameFlow schema.
 /// </summary>
-public sealed class SyntaxHighlighting : RegexHighlightingDefinition
+public sealed class TrxSyntaxHighlighting : RegexHighlightingDefinition
 {
-	private readonly ColorScheme _scheme;
+	private readonly TrxColorScheme _scheme;
 	private readonly ITRXGameFlowSchemaService _schemaService;
 
 	/// <summary>
-	/// Initializes a new instance of the <see cref="SyntaxHighlighting"/> class.
+	/// Initializes a new instance of the <see cref="TrxSyntaxHighlighting"/> class.
 	/// </summary>
 	/// <param name="scheme">The color scheme used for the highlighting rules.</param>
 	/// <param name="schemaService">The schema service used to source the highlighting keywords.</param>
-	public SyntaxHighlighting(ColorScheme scheme, ITRXGameFlowSchemaService schemaService)
+	public TrxSyntaxHighlighting(TrxColorScheme scheme, ITRXGameFlowSchemaService schemaService)
 		: base("TRX Rules")
 	{
 		_scheme = scheme;
@@ -32,7 +32,7 @@ public sealed class SyntaxHighlighting : RegexHighlightingDefinition
 	/// <inheritdoc/>
 	protected override IEnumerable<RegexHighlightingRule> BuildRules()
 	{
-		var patterns = new Patterns(_schemaService);
+		var patterns = new TrxPatterns(_schemaService);
 		var rules = new List<RegexHighlightingRule>();
 
 		(string regex, HighlightingObject scheme, RegexOptions options)[] ruleDescriptors =

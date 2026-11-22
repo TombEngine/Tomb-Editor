@@ -6,4 +6,4 @@ namespace TombLib.Scripting.ClassicScript.Types;
 /// Identifies the ClassicScript object kind of a definition lookup.
 /// </summary>
 /// <param name="ObjectType">The ClassicScript object kind.</param>
-public sealed record ClassicScriptObjectDiscriminator(ObjectType ObjectType) : DefinitionDiscriminator;
+public sealed record ClassicScriptObjectDiscriminator(ClassicScriptObjectType ObjectType) : DefinitionDiscriminator;

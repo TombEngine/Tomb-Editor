@@ -44,7 +44,7 @@ public class GameFlowScriptDocumentServiceTests
     [TestMethod]
     public void IsLevelScriptDefined_LevelWithLeadingWhitespace_ReturnsFalse()
     {
-        // Legacy quirk: ^ anchor in Patterns.LevelProperty prevents leading whitespace.
+        // Legacy quirk: ^ anchor in GameFlowPatterns.LevelProperty prevents leading whitespace.
         var source = new StringTextSnapshot("  LEVEL: Caves\r\n");
 
         Assert.IsFalse(_documentService.IsLevelScriptDefined(source, "Caves"));
@@ -88,7 +88,7 @@ public class GameFlowScriptDocumentServiceTests
     public void FindDocumentLineOfObject_SectionExactMatch_ReturnsLineNumber()
     {
         var source = new StringTextSnapshot("TITLE:\nLEVEL: Caves\nEND:\n");
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "TITLE:", ObjectType.Section);
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "TITLE:", GameFlowObjectType.Section);
 
         Assert.IsNotNull(lineNumber);
         Assert.AreEqual(1, lineNumber!.Value);
@@ -98,7 +98,7 @@ public class GameFlowScriptDocumentServiceTests
     public void FindDocumentLineOfObject_SectionNotFound_ReturnsNull()
     {
         var source = new StringTextSnapshot("TITLE:\nLEVEL: Caves\nEND:\n");
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "OPTIONS:", ObjectType.Section);
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "OPTIONS:", GameFlowObjectType.Section);
 
         Assert.IsNull(lineNumber);
     }
@@ -109,7 +109,7 @@ public class GameFlowScriptDocumentServiceTests
         var source = new StringTextSnapshot("  TITLE:\nLEVEL: Caves\n");
 
         // Legacy behavior: StartsWith is case-sensitive and does not trim.
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "TITLE:", ObjectType.Section);
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "TITLE:", GameFlowObjectType.Section);
 
         Assert.IsNull(lineNumber);
     }
@@ -119,7 +119,7 @@ public class GameFlowScriptDocumentServiceTests
     {
         var source = new StringTextSnapshot("TITLE:\nLEVEL: Caves\n");
 
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "title:", ObjectType.Section);
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "title:", GameFlowObjectType.Section);
 
         Assert.IsNull(lineNumber);
     }
@@ -130,7 +130,7 @@ public class GameFlowScriptDocumentServiceTests
     public void FindDocumentLineOfObject_LevelExactMatch_ReturnsLineNumber()
     {
         var source = new StringTextSnapshot("LEVEL: Caves\n");
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Caves", ObjectType.Level);
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Caves", GameFlowObjectType.Level);
 
         Assert.IsNotNull(lineNumber);
         Assert.AreEqual(1, lineNumber!.Value);
@@ -140,7 +140,7 @@ public class GameFlowScriptDocumentServiceTests
     public void FindDocumentLineOfObject_LevelNotFound_ReturnsNull()
     {
         var source = new StringTextSnapshot("LEVEL: Caves\n");
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Venice", ObjectType.Level);
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Venice", GameFlowObjectType.Level);
 
         Assert.IsNull(lineNumber);
     }
@@ -150,8 +150,8 @@ public class GameFlowScriptDocumentServiceTests
     {
         var source = new StringTextSnapshot("  LEVEL: Caves\n");
 
-        // Patterns.LevelProperty ^ anchor prevents matching leading whitespace.
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Caves", ObjectType.Level);
+        // GameFlowPatterns.LevelProperty ^ anchor prevents matching leading whitespace.
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Caves", GameFlowObjectType.Level);
 
         Assert.IsNull(lineNumber);
     }
@@ -162,7 +162,7 @@ public class GameFlowScriptDocumentServiceTests
         var source = new StringTextSnapshot("LEVEL: CavesMore\n");
 
         // Legacy quirk: StartsWith allows partial prefix match.
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Caves", ObjectType.Level);
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Caves", GameFlowObjectType.Level);
 
         Assert.IsNotNull(lineNumber);
         Assert.AreEqual(1, lineNumber!.Value);
@@ -172,7 +172,7 @@ public class GameFlowScriptDocumentServiceTests
     public void FindDocumentLineOfObject_LevelEmptyDocument_ReturnsNull()
     {
         var source = new StringTextSnapshot(string.Empty);
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Caves", ObjectType.Level);
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Caves", GameFlowObjectType.Level);
 
         Assert.IsNull(lineNumber);
     }
@@ -181,7 +181,7 @@ public class GameFlowScriptDocumentServiceTests
     public void FindDocumentLineOfObject_LevelCRLFNewlines_HandlesCRLF()
     {
         var source = new StringTextSnapshot("LEVEL: First\r\nLEVEL: Second\r\n");
-        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Second", ObjectType.Level);
+        int? lineNumber = _documentService.FindDocumentLineOfObject(source, "Second", GameFlowObjectType.Level);
 
         Assert.IsNotNull(lineNumber);
         Assert.AreEqual(2, lineNumber!.Value);

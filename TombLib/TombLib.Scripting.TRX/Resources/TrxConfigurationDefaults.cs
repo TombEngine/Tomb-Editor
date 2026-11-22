@@ -3,7 +3,7 @@ namespace TombLib.Scripting.TRX.Resources;
 /// <summary>
 /// Defines default values used by TRX editor configuration objects.
 /// </summary>
-public static class ConfigurationDefaults
+public static class TrxConfigurationDefaults
 {
 	/// <summary>
 	/// Gets the default file name used to persist TRX editor configuration.
