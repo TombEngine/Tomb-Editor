@@ -21,6 +21,7 @@
     <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
     <ProjectReference Include="..\..\..\NG_Scripter.NET\TRNGScriptCompiler\TRNGScriptCompiler.csproj" />
+    <ProjectReference Include="..\..\..\NG_Scripter.NET\TRNGScriptCompiler.LanguageService\TRNGScriptCompiler.LanguageService.csproj" />
   </ItemGroup>
 
   <ItemGroup>

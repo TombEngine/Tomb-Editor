@@ -4,7 +4,8 @@ using Nickelony.CodeKit.Text.Identifiers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
+
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.ClassicScript.Commands;
@@ -23,19 +24,25 @@ public sealed class ClassicScriptCompletionProvider : ICompletionProvider
 
 	private readonly IClassicScriptCommandService _commandService;
 	private readonly ClassicScriptMnemonicCatalogService _mnemonicCatalogService;
-	private readonly ClassicScriptCommandCatalogService _commandCatalogService = new();
+	private readonly ClassicScriptCommandCatalogService _commandCatalogService;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ClassicScriptCompletionProvider"/> class.
 	/// </summary>
 	/// <param name="commandService">The command service used to resolve command context.</param>
 	/// <param name="mnemonicCatalogService">The mnemonic catalog service used to source mnemonic items.</param>
+	/// <param name="commandCatalogService">
+	/// The command catalog service used to source command and section items, or <see langword="null"/> for the one over the default
+	/// reference source.
+	/// </param>
 	public ClassicScriptCompletionProvider(
 		IClassicScriptCommandService commandService,
-		ClassicScriptMnemonicCatalogService mnemonicCatalogService)
+		ClassicScriptMnemonicCatalogService mnemonicCatalogService,
+		ClassicScriptCommandCatalogService? commandCatalogService = null)
 	{
 		_commandService = commandService;
 		_mnemonicCatalogService = mnemonicCatalogService;
+		_commandCatalogService = commandCatalogService ?? new();
 	}
 
 	/// <inheritdoc/>

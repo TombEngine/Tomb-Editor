@@ -1,10 +1,9 @@
-using System.Security.Cryptography;
-using System.Text;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Descriptions;
 
 namespace TombLib.Scripting.Tests;
 
+// The help texts are the language service's (the commands and OCBs of its datasets, the constants of scripter_constants.txt); these
+// tests hold how the TombIDE lookups find them.
 [TestClass]
 public class ClassicScriptDescriptionCatalogServiceTests
 {
@@ -17,7 +16,20 @@ public class ClassicScriptDescriptionCatalogServiceTests
 
 		Assert.IsFalse(string.IsNullOrEmpty(description));
 		StringAssert.Contains(description, "Syntax: AddEffect=");
-		Assert.AreEqual("88B2C1BB64FDC612BD69D8C9ADEF4530174018DEEDB46A03E89540DA6EDDD0C5", Sha256(description));
+	}
+
+	[TestMethod]
+	public void GetNewCommandDescription_DirectiveAndNewCommandWithAnEquals_AreFound()
+	{
+		StringAssert.Contains(_service.GetNewCommandDescription("#DEFINE"), "Syntax: #DEFINE");
+		StringAssert.Contains(_service.GetNewCommandDescription("AddEffect="), "Syntax: AddEffect=");
+	}
+
+	[TestMethod]
+	public void GetNewCommandDescription_ClassicCommand_IsNotANewCommand()
+	{
+		Assert.AreEqual(string.Empty, _service.GetNewCommandDescription("Legend"));
+		Assert.AreEqual(string.Empty, _service.GetOldCommandDescription("AddEffect"));
 	}
 
 	[TestMethod]
@@ -30,12 +42,19 @@ public class ClassicScriptDescriptionCatalogServiceTests
 	}
 
 	[TestMethod]
-	public void GetMnemonicConstantDescription_KnownConstant_ReturnsDescription()
+	public void GetOldCommandDescription_SectionAndTopic_AreFound()
+	{
+		StringAssert.Contains(_service.GetOldCommandDescription("[Level]"), "Level section");
+		StringAssert.Contains(_service.GetOldCommandDescription("Unknown"), "list of unknown script commands");
+	}
+
+	[TestMethod]
+	public void GetMnemonicConstantDescription_KnownConstant_ReturnsTheRemarkOfTheConstantsFile()
 	{
 		string description = _service.GetMnemonicConstantDescription("ADD_BLOOD");
 
 		Assert.IsFalse(string.IsNullOrEmpty(description));
-		StringAssert.Contains(description, "Add blood");
+		StringAssert.Contains(description, "blood", StringComparison.OrdinalIgnoreCase);
 	}
 
 	[TestMethod]
@@ -45,6 +64,12 @@ public class ClassicScriptDescriptionCatalogServiceTests
 
 		Assert.IsFalse(string.IsNullOrEmpty(description));
 		StringAssert.Contains(description, "OCB 1 = Add a mist wake");
+	}
+
+	[TestMethod]
+	public void GetOcbDescription_NameOfTheEntry_IsFoundAsWritten()
+	{
+		Assert.AreEqual(_service.GetOcbDescription("NEW_Kayak"), _service.GetOcbDescription("_NEW Kayak"));
 	}
 
 	[TestMethod]
@@ -58,18 +83,14 @@ public class ClassicScriptDescriptionCatalogServiceTests
 	}
 
 	[TestMethod]
-	public void GetDescription_AppliesArchiveKeyNormalization()
+	public void GetDescription_AppliesTheKeyNormalizationOfTheArchive()
 	{
-		// Space to underscore, as the archive reader did when building info_<keyword>.txt.
-		string spaced = _service.GetMnemonicConstantDescription("ADD BLOOD");
+		// Space to underscore, as the archive reader did when building info_<keyword>.txt, and leading underscores trimmed.
 		string underscored = _service.GetMnemonicConstantDescription("ADD_BLOOD");
 
-		// Leading underscores are trimmed.
-		string underscoredLookup = _service.GetMnemonicConstantDescription("_ADD_BLOOD");
-
-		Assert.AreEqual(underscored, spaced);
-		Assert.IsFalse(string.IsNullOrEmpty(spaced));
-		Assert.AreEqual(underscored, underscoredLookup);
+		Assert.IsFalse(string.IsNullOrEmpty(underscored));
+		Assert.AreEqual(underscored, _service.GetMnemonicConstantDescription("ADD BLOOD"));
+		Assert.AreEqual(underscored, _service.GetMnemonicConstantDescription("_ADD_BLOOD"));
 	}
 
 	[TestMethod]
@@ -77,61 +98,16 @@ public class ClassicScriptDescriptionCatalogServiceTests
 	{
 		Assert.AreEqual(string.Empty, _service.GetNewCommandDescription("definitely_not_a_real_command"));
 		Assert.AreEqual(string.Empty, _service.GetMnemonicConstantDescription("NOT_A_REAL_CONSTANT"));
+		Assert.AreEqual(string.Empty, _service.GetOcbDescription("NOT_A_REAL_OCB"));
 	}
 
 	[TestMethod]
-	public void GetMnemonicConstantDescription_HeaderOnlySection_ReturnsEmptyString()
+	public void GetMnemonicConstantDescription_NonAsciiRemark_KeepsItsCharacters()
 	{
-		// These entries are intentionally empty in the archive (consecutive headers).
-		Assert.AreEqual(string.Empty, _service.GetMnemonicConstantDescription("CL_BLINKING_WHITE"));
-		Assert.AreEqual(string.Empty, _service.GetMnemonicConstantDescription("DTF_NONE"));
-	}
-
-	[TestMethod]
-	public void GetMnemonicConstantDescription_NonAsciiEntry_PreservesReplacementCharacters()
-	{
-		// Source bytes are Windows-1252; decoded as UTF-8 they render as U+FFFD today.
-		// Phase 1 preserves this exactly; Phase 4 restores the real characters.
+		// The constants file is Windows-1252 text, which the language service decodes as such; the old Markdown copy showed U+FFFD.
 		string description = _service.GetMnemonicConstantDescription("EDGX_RECORDING_DEMO");
 
 		Assert.IsFalse(string.IsNullOrEmpty(description));
-		Assert.AreEqual(2, CountOccurrences(description, "\uFFFD"));
+		Assert.IsFalse(description.Contains('�'));
 	}
-
-	[TestMethod]
-	public void CatalogFiles_ContainExpectedSectionCountsWithoutDuplicates()
-	{
-		AssertSectionCount("MnemonicConstants.md", 1029);
-		AssertSectionCount("NewCommands.md", 58);
-		AssertSectionCount("OCBs.md", 70);
-		AssertSectionCount("OldCommands.md", 39);
-	}
-
-	private static void AssertSectionCount(string fileName, int expectedCount)
-	{
-		string path = ClassicScriptResourcePaths.GetResourcePath("Descriptions", fileName);
-		string[] lines = File.ReadAllText(path).Replace("\r\n", "\n").Split('\n');
-
-		string[] headers = lines.Where(line => line.StartsWith("## ", StringComparison.Ordinal)).ToArray();
-
-		Assert.AreEqual(expectedCount, headers.Length, $"{fileName} section count.");
-		Assert.AreEqual(headers.Length, headers.Distinct(StringComparer.OrdinalIgnoreCase).Count(), $"{fileName} duplicate headers.");
-	}
-
-	private static int CountOccurrences(string text, string value)
-	{
-		int count = 0;
-		int index = 0;
-
-		while ((index = text.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
-		{
-			count++;
-			index += value.Length;
-		}
-
-		return count;
-	}
-
-	private static string Sha256(string text)
-		=> Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

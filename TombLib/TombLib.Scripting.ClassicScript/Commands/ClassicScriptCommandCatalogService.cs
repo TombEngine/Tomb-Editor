@@ -1,84 +1,63 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
+using TombLib.Scripting.ClassicScript.ReferenceData;
 
 namespace TombLib.Scripting.ClassicScript.Commands;
 
-// TODO(phase 2, "ClassicScript: the existing regex completion, hover and signature help providers", T48 stage A): this catalog reads the current JSON
-// files; it is replaced by the stage A reference data of NG_Scripter.NET.
 /// <summary>
-/// Loads the authoritative command kind and section data from Commands.json
-/// (Resources/ClassicScript/Commands.json) once and serves it as read-only lists.
-/// The command list data is the authoritative command-kind source: a command is old only
-/// when it is listed with kind "old" and not also with kind "new" (an entry in both kinds,
-/// such as FMV, is treated as new). Commands absent from the catalog fall back to new,
-/// matching the pre-catalog behavior where a command without an OLD description was treated
-/// as new.
+/// Serves the section names and the command names of ClassicScript from the reference data of NG_Scripter.NET.
 /// </summary>
+/// <remarks>
+/// A command is old when the reference lists it as a classic command (or as a topic of the classic help) and new otherwise, as a
+/// directive or an NG command; a command that the reference does not know counts as new, as it always did.
+/// </remarks>
 public sealed class ClassicScriptCommandCatalogService
 {
-	private readonly ClassicScriptCommandsLoader _loader;
-	private readonly Lazy<ClassicScriptCommandCatalogSnapshot> _catalog;
+	private readonly ClassicScriptReferenceSource _source;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ClassicScriptCommandCatalogService"/> class over the default reference source.
+	/// </summary>
+	public ClassicScriptCommandCatalogService()
+		: this(ClassicScriptReferenceSource.Default)
+	{ }
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ClassicScriptCommandCatalogService"/> class.
 	/// </summary>
-	public ClassicScriptCommandCatalogService()
-		: this(new ClassicScriptCommandsLoader())
-	{ }
-
-	internal ClassicScriptCommandCatalogService(ClassicScriptCommandsLoader loader)
-	{
-		_loader = loader;
-		_catalog = new Lazy<ClassicScriptCommandCatalogSnapshot>(LoadCatalog);
-	}
+	/// <param name="source">The reference source of the binding.</param>
+	public ClassicScriptCommandCatalogService(ClassicScriptReferenceSource source)
+		=> _source = source;
 
 	/// <summary>
 	/// Gets the known section names.
 	/// </summary>
-	public IReadOnlyList<string> Sections => _catalog.Value.Sections;
+	public IReadOnlyList<string> Sections => Snapshot.Sections;
 
 	/// <summary>
-	/// Gets the names of commands classified as new.
+	/// Gets the names of commands classified as new: the directives, then the NG commands.
 	/// </summary>
-	public IReadOnlyList<string> NewCommands => _catalog.Value.NewCommands;
+	public IReadOnlyList<string> NewCommands => Snapshot.NewCommands;
 
 	/// <summary>
-	/// Gets the names of commands classified as old.
+	/// Gets the names of commands classified as old: the classic commands.
 	/// </summary>
-	public IReadOnlyList<string> OldCommands => _catalog.Value.OldCommands;
+	public IReadOnlyList<string> OldCommands => Snapshot.OldCommands;
+
+	private ClassicScriptCommandSnapshot Snapshot => ClassicScriptCommandSnapshot.For(_source.Reference);
 
 	/// <summary>
-	/// Returns whether the given command is classified as old, which holds only when it is listed
-	/// as old and not also as new.
+	/// Returns whether the given command is classified as old.
 	/// </summary>
+	/// <param name="command">The command name, without the equals sign.</param>
+	/// <returns><see langword="true"/> when the reference lists the command as a classic one.</returns>
 	public bool IsOldCommand(string command)
-	{
-		return _catalog.Value.OldCommands.Contains(command, StringComparer.OrdinalIgnoreCase)
-			&& !_catalog.Value.NewCommands.Contains(command, StringComparer.OrdinalIgnoreCase);
-	}
+		=> Snapshot.OldCommandNames.Contains(command);
 
 	/// <summary>
 	/// Returns whether the given command is classified as new.
 	/// </summary>
+	/// <param name="command">The command name, without the equals sign.</param>
+	/// <returns><see langword="true"/> unless the reference lists the command as a classic one.</returns>
 	public bool IsNewCommand(string command)
 		=> !IsOldCommand(command);
-
-	private ClassicScriptCommandCatalogSnapshot LoadCatalog()
-	{
-		ClassicScriptCommandsCatalog catalog = _loader.Load();
-
-		return new ClassicScriptCommandCatalogSnapshot(
-			catalog.Sections,
-			GetCommandNames(catalog, ClassicScriptCommandKind.New),
-			GetCommandNames(catalog, ClassicScriptCommandKind.Old));
-	}
-
-	private static IReadOnlyList<string> GetCommandNames(ClassicScriptCommandsCatalog catalog, ClassicScriptCommandKind kind)
-		=> catalog.Commands.Where(entry => entry.Kind == kind).Select(entry => entry.Name).ToArray();
 }
-
-internal sealed record class ClassicScriptCommandCatalogSnapshot(
-	IReadOnlyList<string> Sections,
-	IReadOnlyList<string> NewCommands,
-	IReadOnlyList<string> OldCommands);

@@ -2262,8 +2262,8 @@ behaviour work (T23).
       `TIDE/NGC/scripter_constants.txt` is an older copy that stays NG_Center's install file; nothing in the
       studio reads it.
       Done in NG_Scripter.NET at `e7443fc` (`develop`, reviewed and spot-checked; `ReferenceData/*.json` with a schema each, read by
-      `ClassicScriptReference`; the drift items are fixed there and pinned by `ReferenceDatasetConsistencyTests`). Deleting the derived
-      TombIDE files waits for the regex provider item below, which is the last reader of them.
+      `ClassicScriptReference`; the drift items are fixed there and pinned by `ReferenceDatasetConsistencyTests`). The derived TombIDE files
+      are deleted with the regex provider item below.
 - [x] `TRNGScriptCompiler.LanguageService` and its tests (T48 stage A; NG_Scripter.NET repository): a UI-free
       project beside the compiler (`net8.0;net10.0`, no package references, own neutral types with 0-based
       UTF-16 positions), reading the compiler's read-only tables through `InternalsVisibleTo` under an
@@ -2308,15 +2308,32 @@ behaviour work (T23).
       Ctrl+double-click opened the include; parity inventory 3b). Pattern:
       `../LanguageServer/shared/Samples/DocumentLinks/SampleDocumentLinks.cs`. Tests: link ranges and targets
       for plain, quoted and relative `#INCLUDE` paths (in NG_Scripter.NET), and the adapter mapping here.
-- [ ] ClassicScript: the existing regex completion, hover and signature help providers (and the argument hint
+- [x] ClassicScript: the existing regex completion, hover and signature help providers (and the argument hint
       feed) move to `ITextSnapshot` with no new investment, reading the stage A reference data; stage B
       replaces them (T48). Behaviour checked against WinForms (T10, T19).
-      State 2026-11-22 (in part): the snapshot half is done, since phase 1 or earlier: `ClassicScriptCompletionProvider`,
-      `ClassicScriptHoverProvider` and `ClassicScriptSignatureHelpProvider` build an `ITextSnapshot` from the request text, live in the
-      UI-free library and fill the `ClassicScriptLanguage` slots; the argument hint feed is the signature help provider. Their data comes
-      from `ClassicScriptMnemonicCatalogService` and the command and syntax catalogs, which read the current JSON files. Reading the
-      stage A reference data waits for the stage A reference-data items (NG_Scripter.NET), which replace those catalogs; the item stays
-      open until then.
+      Done 2026-11-22: the snapshot half was done in phase 1 (the providers build an `ITextSnapshot` from the request text; the argument
+      hint feed is the signature help provider). The data half: `ClassicScriptReferenceSource` (`ReferenceData`) holds one
+      `ClassicScriptEnvironmentCache` for a binding and gives the environment of NG_Scripter.NET (`Environment`, checked again at most every
+      250 ms, `Refresh()` and `Reload()` force it; the binding creates it from its compiler options and the overlay of its unsaved
+      buffers). The catalog services keep their public API and read `environment.Reference` and `PluginConstants`:
+      `ClassicScriptCommandCatalogService`, `ClassicScriptSyntaxCatalogService` (the syntax lines are written as `[Section] Command=
+      arguments`, `[Any]` for a directive with no section, with the key rule of `Level=`, `Cut=` and `FMV=` kept) and
+      `ClassicScriptMnemonicCatalogService` (the values and the hexadecimal form come from the Script Catalog rows, so the providers and
+      the catalog agree; plugin constants come from the plugin folder of the binding, the environment reads them with the compiler's own
+      reader), plus `ClassicScriptDescriptionCatalogService` and `ClassicScriptReferenceTableService` (the Reference Browser tables are
+      the catalogs; the old column names `flag` and `Name` are kept). A service built without a source uses `ClassicScriptReferenceSource.Default`
+      (the constants file next to the application, the plugin scripts of the internal NG Center folder that the plugin deployment
+      synchronizes, `Reload(dir)` as before), which serves the callers without a binding. TR4 keeps all of it (parity: the mnemonic list is
+      the full list in both dialects; `GetCommands` of the dialect is for the Script Catalog). Removed with their readers: `Commands.json`,
+      `MnemonicConstants.json`, `KeyboardScancodes.json`, `VariablePlaceholders.json`, `EnemyDamageValues.json`, `OCBList.json`,
+      `SoundIndices.json`, `MoveableSlotIndices.json`, `StaticObjectIndices.json` and `Descriptions/*.md` (about 1 MB), the JSON loaders
+      (`ClassicScriptCommandsLoader`, `ClassicScriptReferenceTableLoader`, `MnemonicDefinitionsLoader` and their models) and
+      `ClassicScriptResourcePaths`; only `TRNG Script Reference Manual.pdf` stays in `Resources/ClassicScript` (the studio opens it).
+      Nothing else read the files (code, csproj files and the installer, which copies the whole `Resources` folder, were searched).
+      The deliberate data differences of the stage A report show up here: the 15 added constants, `GTD_IGNORE_HEIGHT` and `MPS_DISABLE` as
+      `$40000000`, `CryptPersonalKey=` (a new command), one classic `FMV=`, no `TRUE` or `FALSE`, the stock slots of the compiler (492 and
+      161) when a project has no `Objects.h`, and 28 constant descriptions that read from `scripter_constants.txt`; the order of the old
+      command list is now the alphabetical order of the dataset. The tests that held the TombIDE data files were replaced by adapter tests.
 - [x] ClassicScript: `IFormattingProvider` over `CodeCleaner` for the WinForms "Reindent Code" command (parity
       inventory 1b; T47e). Tests: golden before and after text for a sample script.
       Done 2026-11-22: `ClassicScriptFormattingProvider` (`Cleaning`; `CodeCleaner` is `ClassicScriptDocumentFormatter` since the
