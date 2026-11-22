@@ -2163,10 +2163,14 @@ behaviour work (T23).
       1-based line to 0-based, column and length rules of 1.5 read against the text of the file, Windows-1252) and lets
       cancellation surface as `OperationCanceledException`. Pushing the results into the problem and output models is the
       studio's job (phase 6). 19 tests with a temp project folder, including a failed build that keeps the previous outputs.
-- [ ] ClassicScript: `NgCenterBuilder : IScriptBuilder`, the old TRNG compiler kept exactly as it works today
+- [x] ClassicScript: `NgCenterBuilder : IScriptBuilder`, the old TRNG compiler kept exactly as it works today
       (T13): `NGCompiler` (NGC.exe via VGE, `UseNewInclude`, `LastCompilerLog.txt` parsing) wrapped without
       behaviour changes. Selected only by the temporary build-only option (phase 8); never used for
       diagnostics. Keep the fake `IProcessRunner` tests.
+      Done 2026-11-22: `NgCenterBuilder` runs `NGCompiler` unchanged (library registration check, copy to the VGE folder,
+      `UseNewInclude` merge, `LastCompilerLog.txt`), then reports the log lines (`ERROR:` and `WARNING:` lines with their severity)
+      and one project-level problem for each of them; a failure to run it is a failed build with one problem, not an exception.
+      The existing fake `IProcessRunner` tests of `NGCompiler` stay; 5 new tests of the builder use the same fake runner.
 - [ ] ClassicScript: `TR4Compiler` behind `IScriptBuilder` for TR4 projects.
 - [ ] ClassicScript: builder selection for TRNG bindings: `NgScripterBuilder` unless the temporary option
       selects `NgCenterBuilder`; build on save is reported as unavailable while `NgCenterBuilder` is
