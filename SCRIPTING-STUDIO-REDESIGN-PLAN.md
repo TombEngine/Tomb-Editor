@@ -1606,6 +1606,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T48, phase 2 | NG_Scripter.NET Core project split (owner agreed): mechanical, after phase 2 and before release 1, see the item before phase 3. The validate/encode separation is rejected (parity risk, no user gain); the public Core API waits for stage B | owner |
 | 2026-11-22 | T48, 0.1, 2.1, phases 2 and 10 | NG_Scripter.NET Core split done and pinned (`6cbffc5`): `TRNGScriptCompiler.Core` holds the layers the service may read, the service references Core only, and the three `ClassicScriptAnalysis.From` overloads over the compiler's result types are removed (callers pass the diagnostics and `ReachedComposition`; agent choice over moving the result records into Core, which would let the service name the compiler's vocabulary again); the pre-release design-audit tests are in (shared comment rule, syntax and project-file oracles over every fixture workspace, NG sections, section headers and directives against the compiler, no disagreement found); the dataset's NG sections stay a help convention (one section per syntax) held to sections the compiler accepts, so the Script Catalog is unchanged; the owner's staged PD-44 test and notes are committed (`65f5139`, citations corrected in `be78275`); Layer A allows `TRNGScriptCompiler.Core` for ClassicScript and `Libs/` will hold three NG DLLs | agent (owner delegated) |
 | 2026-11-22 | 0.1, phase 10 | Working files of the plan (smoke scripts, the T13 benchmark and its generator, the stage A tools, every review and audit report) live in `../tomb-gate4-work` (README.txt inside), not in a session scratchpad; delete it in the phase 10 clean-up item with `../tomb-gate4-sources` | owner |
+| 2026-11-22 | D1, T9, 7 | D1 pass follow-ups, choices: (1) floating windows are observed by `DockFloatingWindows` (creation event plus a class handler on `Loaded`), because AvalonDock 5.0.2 raises `LayoutFloatingWindowControlCreated` only for dragged-out windows, not for restored ones; the keyboard interop, the monitor rescue and any later host duty hang off it. (2) A floating window counts as lost when its 24 px caption strip has less than 48 x 16 px on every work area (not only when it intersects none), since a 5 px sliver cannot be grabbed; it moves to the nearest work area (gap, then centre distance), keeps its size and is reduced only when larger than the area. Pixels in the process coordinate space (`GetWindowRect` + `EnumDisplayMonitors`), so mixed DPI needs no conversion. (3) Tomb Editor hotkeys keep the existing design (the thread filter message, then the text-input check) and only widen the `IsActive` gate to the floating dock windows of both docking managers; dialogs opened from there are owned by the main window. (4) The root cause of the tiny default panes was that `DefaultLayouts` sizes were put on `LayoutAnchorablePane`s that AvalonDock collapses out of their `LayoutAnchorablePaneGroup`; the groups carry them now, a pane listed in two groups appears once, and a settings file without a dock state for the workspace uses the default layout (an empty state opened every pane at its minimum). (5) Flyout size: `AutoHideWidth` / `Height` are only set when zero, so a width the user dragged survives; the minimum is always set (studio: `StudioDockPane.MinimumSize`, default 180 x 120 capped by the default size; Tomb Editor: what the pane asked for while docked, 150 to 480). (6) Side tabs use their own `DarkUIAutoHideTab*` brushes with the palette's own background and text pairs, and a label bound to the tab foreground (the VS2013 header template binds to a `TabItem`, the DarkUI TextBlock style sets Foreground); a host `AnchorableHeaderTemplate` no longer applies to side tabs. (7) Two new host tests need a dispatcher frame and skip when an earlier test of the process left a finished WPF `Application` behind (a process-wide WPF limit); they pass when `StudioAvalonDockHostViewTests` runs alone. | agent (owner re-check pending) |
 
 ## 4. UI proposal
 
@@ -1760,20 +1761,34 @@ design steps, Haiku for mechanical moves and renames.
       layouts save / switch / default / delete, TE-M13, toolbox positions on restart, crisp Tomb Editor across
       monitors. Failed or partial, fixed in the item below: keyboard in floating windows (TombIDE and Tomb
       Editor), a floating window lost on restore, pane and flyout sizes, the auto-hide side tab style.
-- [ ] D1 pass follow-ups (owner pass 2026-11-22; phases 4 and 5 do not wait for them):
-      - TombIDE (current studio): no keystroke reaches a floating pane or document (editor, Find & Replace).
+- [x] D1 pass follow-ups (owner pass 2026-11-22; phases 4 and 5 do not wait for them):
+      - [x] TombIDE (current studio): no keystroke reaches a floating pane or document (editor, Find & Replace).
         Call `ElementHost.EnableModelessKeyboardInterop` for every AvalonDock floating window (mechanical T23
-        fix; the new studio does it in the presenter `AttachWindow` hook, section 7).
-      - Tomb Editor: a focused floating toolbox keeps every key; typing in its fields works but no editor
+        fix; the new studio does it in the presenter `AttachWindow` hook, section 7). Done: `StudioAvalonDockHostView`
+        calls it through `DockFloatingWindows.Observe` (DarkUI.WPF), which also reports windows that a restored layout
+        brings back (AvalonDock 5.0.2 raises `LayoutFloatingWindowControlCreated` only for a window the user drags out).
+        Checked in the real TombIDE: typed text reaches a floating document and the search box of a restored floating pane.
+      - [x] Tomb Editor: a focused floating toolbox keeps every key; typing in its fields works but no editor
         shortcut (Q/A, W/S, Alt+T, Ctrl+Z) reaches the editor. Unhandled key gestures of floating dock windows go
-        to the main window's hotkey dispatch; text input in the toolbox keeps priority.
-      - Floating window lost on restore (TombIDE File Explorer saved at 2926, 363, 265 x 1296 on a three-monitor,
+        to the main window's hotkey dispatch; text input in the toolbox keeps priority. Done: the cause was the
+        `IsActive` gate of `MainWindow.HandleHotkey`; an active floating window of either docking manager now passes
+        it, and the text-input check (`FocusedControlSupportsTextInput`) is unchanged. Checked: Alt+T from a focused
+        floating Lighting toolbox toggles the Texturing panel.
+      - [x] Floating window lost on restore (TombIDE File Explorer saved at 2926, 363, 265 x 1296 on a three-monitor,
         mixed-scale desktop; TombIDE also opened on another monitor): a restored floating window that does not
         intersect a monitor's work area moves onto the nearest one, in Tomb Editor and the studio; showing a pane
-        whose floating window is off-screen brings it back.
-      - Sizes: TombIDE's default layout opens every side and bottom pane at its minimum size (nothing readable);
-        auto-hide flyouts open too narrow and ignore the pane's minimum width (TombIDE and Tomb Editor).
-      - Auto-hide side tabs draw a black label on grey: restyle them in the DarkUI dock theme for every palette.
+        whose floating window is off-screen brings it back. Done: `FloatingWindowRescuer` + pure
+        `FloatingWindowPlacement` (DarkUI.WPF, unit-tested); both apps attach it, and re-run it when a pane is shown.
+        Checked: windows saved at 7000, -3000 (TombIDE) and 9000, -4000 (Tomb Editor) came back on the nearest
+        monitor. The main TombIDE window opening on another monitor is not part of this fix (WinForms form bounds).
+      - [x] Sizes: TombIDE's default layout opens every side and bottom pane at its minimum size (nothing readable);
+        auto-hide flyouts open too narrow and ignore the pane's minimum width (TombIDE and Tomb Editor). Done: the
+        region sizes of `DefaultLayouts` sat on panes that AvalonDock collapses out of their groups, so the groups now
+        carry them (250 wide sides, 200 / 220 high bottom); `StudioDockPane.MinimumSize`, `AutoHideWidth` / `Height`
+        and `AutoHideMin*` per pane (`DockFlyoutSizing`), reapplied after a restore; Tomb Editor sizes flyouts from
+        what each pane asked for while docked (at least 286 x 226).
+      - [x] Auto-hide side tabs draw a black label on grey: restyle them in the DarkUI dock theme for every palette.
+        Done in `Styles/AvalonDock/Theme.xaml` (own `DarkUIAutoHideTab*` brushes, default / hover / active).
       Owner re-checks the five points after the fix.
 - [x] Old-studio project-open smoke test at HEAD (section 5 gate; review B1). Done 2026-11-22 at `a0c3013ae` (Debug
       x64, AvalonDock 5.0.2, preview.54). Setup: one TRNG and one TEN project were built in a scratch folder from the
