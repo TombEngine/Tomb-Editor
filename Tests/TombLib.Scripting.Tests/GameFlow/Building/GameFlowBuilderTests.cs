@@ -196,6 +196,37 @@ public class GameFlowBuilderTests
 	public void UsesVersion2Compiler_FollowsTheProductVersion(string? version, bool expected)
 		=> Assert.AreEqual(expected, GameFlowBuilder.UsesVersion2Compiler(version is null ? null : Version.Parse(version)));
 
+	// The numeric parts decide, so a resource string such as "2, 0, 0, 0" counts like "2.0.0.0".
+	[TestMethod]
+	[DataRow(2, 0, 0, 0, "2, 0, 0, 0", true)]
+	[DataRow(2, 0, 0, 0, "2.0", true)]
+	[DataRow(2, 1, 0, 0, "unusual", true)]
+	[DataRow(1, 9, 9, 9, "1, 9, 9, 9", false)]
+	[DataRow(0, 0, 0, 0, null, false)]
+	[DataRow(0, 0, 0, 0, "  ", false)]
+	[DataRow(0, 0, 0, 0, "2.0.0.0", true)]
+	public void DecideProductVersion_TheNumericPartsDecideThenTheString(int major, int minor, int build, int revision, string? text, bool expectsVersion2)
+		=> Assert.AreEqual(expectsVersion2, GameFlowBuilder.UsesVersion2Compiler(GameFlowBuilder.DecideProductVersion(major, minor, build, revision, text)));
+
+	[TestMethod]
+	public void DecideProductVersion_ProductVersionThatCannotBeRead_Throws()
+		=> Assert.ThrowsException<InvalidOperationException>(() => GameFlowBuilder.DecideProductVersion(0, 0, 0, 0, "not a version"));
+
+	[TestMethod]
+	public async Task GameFlow3_ProductVersionThatCannotBeRead_IsAFailedBuildAndRunsNoProcess()
+	{
+		using var directories = Directories.Create();
+		ScriptWorkspace workspace = directories.Workspace with { EngineExecutable = Path.Combine(directories.EngineFolder, "tomb3.exe") };
+		var runner = new FakeProcessRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
+		var builder = new GameFlowBuilder(workspace, GameFlowIds.GameFlow3Builder, pauseCompiler: false, directories.Paths, runner, _ => GameFlowBuilder.DecideProductVersion(0, 0, 0, 0, "not a version"));
+
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(GameFlowIds.GameFlow3Builder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsFalse(result.Succeeded);
+		StringAssert.Contains(result.Problems.Single().Message, "not a version");
+		Assert.IsFalse(runner.RunCalled);
+	}
+
 	[TestMethod]
 	public void GameFlowIds_AreStable()
 	{

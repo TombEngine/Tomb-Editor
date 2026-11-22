@@ -79,6 +79,33 @@ public sealed class GameFlowBuilder : IScriptBuilder
 		=> productVersion is not null && new Version(productVersion.Major, productVersion.Minor, Math.Max(productVersion.Build, 0), Math.Max(productVersion.Revision, 0)) >= s_gameFlow3Version2;
 
 	/// <summary>
+	/// Decides the product version of an executable from what <see cref="FileVersionInfo"/> reports for it.
+	/// </summary>
+	/// <param name="major">The major part of the product version (<see cref="FileVersionInfo.ProductMajorPart"/>).</param>
+	/// <param name="minor">The minor part (<see cref="FileVersionInfo.ProductMinorPart"/>).</param>
+	/// <param name="build">The build part (<see cref="FileVersionInfo.ProductBuildPart"/>).</param>
+	/// <param name="revision">The private part (<see cref="FileVersionInfo.ProductPrivatePart"/>).</param>
+	/// <param name="productVersion">The product version string (<see cref="FileVersionInfo.ProductVersion"/>), or <see langword="null"/>.</param>
+	/// <returns>
+	/// The numeric parts when they are not all zero, so a format such as <c>2, 0, 0, 0</c> does not matter; <c>0.0</c> when the
+	/// executable has no product version at all, as in the old studio; otherwise the string, when it parses.
+	/// </returns>
+	/// <exception cref="InvalidOperationException">The executable has a product version string that cannot be read.</exception>
+	internal static Version DecideProductVersion(int major, int minor, int build, int revision, string? productVersion)
+	{
+		if (major > 0 || minor > 0 || build > 0 || revision > 0)
+			return new Version(major, minor, build, revision);
+
+		if (string.IsNullOrWhiteSpace(productVersion))
+			return new Version(0, 0);
+
+		if (Version.TryParse(productVersion, out Version? parsed))
+			return parsed;
+
+		throw new InvalidOperationException($"The product version '{productVersion}' of the engine executable could not be read.");
+	}
+
+	/// <summary>
 	/// Compiles the script on a thread-pool thread.
 	/// </summary>
 	/// <param name="request">The request.</param>
@@ -89,7 +116,11 @@ public sealed class GameFlowBuilder : IScriptBuilder
 		=> Task.Run(() => Build(progress, cancellationToken), cancellationToken);
 
 	private static Version? ReadProductVersion(string executablePath)
-		=> Version.TryParse(FileVersionInfo.GetVersionInfo(executablePath).ProductVersion, out Version? version) ? version : null;
+	{
+		FileVersionInfo info = FileVersionInfo.GetVersionInfo(executablePath);
+
+		return DecideProductVersion(info.ProductMajorPart, info.ProductMinorPart, info.ProductBuildPart, info.ProductPrivatePart, info.ProductVersion);
+	}
 
 	private ScriptBuildResult Build(IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
 	{
