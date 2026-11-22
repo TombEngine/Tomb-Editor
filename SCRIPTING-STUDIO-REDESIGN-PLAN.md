@@ -1438,6 +1438,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T48, T13, T18, T44, D14, 0.1, 1.5, 2.1, 2.2, phases 0, 2, 7 and 10, after phase 10, section 7 | NG_Scripter.NET is the source of truth for the ClassicScript language: new UI-free `TRNGScriptCompiler.LanguageService` project (neutral types, no packages, read-only access to compiler tables) beside the unchanged compiler; `tr4` / `trng` dialect flag in the language service only; stage A in phase 2 (reference data as schema-checked JSON with `scripter_constants.txt` as the single source, drift fixed, grammar, tolerant syntax model, symbols, folding, links, semantic tokens); stage B after release 1 (completion, hover, signature help, definition, next free index, rename, TR4 checks, LSP server, VS Code extension); release 1 keeps the existing providers on `ITextSnapshot`; typing features need a cached environment (compiler runs take 80-105 ms); NG_Scripter.NET pinned by tag with DLLs in `Libs/` for a release; D14 opened for the DOS `script.exe` directives | owner |
 | 2026-11-22 | D2, T31, 2.3, phases 0 and 3 | Decided: TextMate for every language, ClassicScript on the generic grammar from NG_Scripter.NET plus semantic tokens for exact colouring, GameFlow and TRX JSON5 on TextMate, `RegexHighlightingRuleSet` not used; the editor stays hidden until the first viewport is tokenized. Spike: typing under 1 ms per key for all; ClassicScript regex 31 ms first paint, generic TextMate 41 ms with a 20 ms flash (about 50 ms deep in the file), full-list TextMate 0.35 s deep restore so not used; theming identical (100% character match) | agent (owner direction) |
 | 2026-11-22 | D14, D9, T48, phase 0, after phase 10 | Owner: the DOS `script.exe` accepts only the old commands; keep TR4 minimal (old-command filter, existing DOSBox build and regex `ErrorDetector`, no TR4 syntax checks), since vanilla TR4 will most likely be removed later; TRNG will be replaced by TRNG-CE, which also supports Lua (expected to be the D9 engine) | owner |
+| 2026-11-22 | T9, phases 0, 4 and 5 | Presenter and theme bridge spikes: `EditorAvalonDockPresenter` works inside the ElementHost with Tomb Editor's look; host needs modeless keyboard interop per floating window, a ghost floating-window cleanup and focus return until CodeKit fixes them upstream; theme bridge maps all Nickelony control keys to DarkUI tokens, with new DarkUI tokens (error, text control background, Classic gaps) and the implicit TextBlock foreground fix in phase 4 | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1582,10 +1583,27 @@ design steps, Haiku for mechanical moves and renames.
       floating panels on a second monitor and at 125 / 150 / 200 % DPI, hotkeys while a floating panel has
       focus, TE-M13 docking, floating toolbox positions on restart, the old studio's dock in a live project,
       WadTool and SoundTool in other themes.
-- [ ] Spike: host `EditorAvalonDockPresenter` with two documents and two `DockedPanel`s in a throwaway WPF
+- [x] Spike: host `EditorAvalonDockPresenter` with two documents and two `DockedPanel`s in a throwaway WPF
       window inside the TombIDE process (ElementHost), with `DarkUIDockTheme`. Confirm it looks the same as
       Tomb Editor's docking (T9; compare screenshots side by side), and that floating windows, keyboard focus
       and layout capture/restore work through the ElementHost boundary.
+      Result (2026-11-22, worktree branch `spike/ui-presenter-theme`, `bc29c51f4`): hosted the same way as
+      `RootShellHost : ElementHost`. Works: Tomb Editor's look (captions, pin and close buttons, bottom tool
+      tabs; document tabs about 4 px taller and the selected tab stays blue without focus), floating windows
+      owned by the ElementHost HWND with re-dock, typing and command keys (Ctrl+Tab, Ctrl+F4, F5, Alt+F) in
+      docked editors, layout capture and restore through `DockingLayoutStore` (groups, floating areas, tabs
+      and hidden panels round-trip; a restore recreates tabs). Needs host code until upstream fixes land:
+      `AttachWindow` must call `ElementHost.EnableModelessKeyboardInterop(window)` or a floating window gets
+      no typed text (a WinForms loop does not pump WPF modeless windows); closing a floating window leaves an
+      empty visible `LayoutDocumentFloatingWindowControl` (also in a plain WPF host; the host closes windows
+      whose model has no documents); after a floating window closes, keyboard focus lands on the ElementHost
+      root, so the host focuses the active editor; on shutdown `Dock.Dispose()` then
+      `Root.DockAllFloatingWindows()`. Upstream (CodeKit, owner owns it): close the emptied floating window,
+      restore focus to the active document, document the ElementHost interop call (or a hooks option), a
+      library `Arrange(state)` that applies a saved `EditorLayoutState` without recreating tabs (today the
+      sample-internal `SampleLayoutArranger`), a public `QuickPickRowModel` constructor. Not verified: real
+      mouse drag and X click (another window covered the form), DPI above 100 % (TombIDE's manifest is
+      DPI-unaware, so docks are bitmap-scaled, unlike Tomb Editor), QuickPick popup inside the ElementHost.
 - [x] NG_Scripter.NET project reference (T13, D7 = b): add a `ProjectReference` from
       `TombLib.Scripting.ClassicScript` to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`
       (and add the project to `Tomb Editor.sln` in a solution folder if the IDE needs it). Confirm it builds
@@ -1682,9 +1700,20 @@ design steps, Haiku for mechanical moves and renames.
       this needs an owner decision); (4) remove the BOM from the TR4 and TRNG `Script.txt` presets, or accept
       the warning (data change in `Presets/TR4.zip` and `TRNG.zip`, owner decision); (5) GameFlow BOM and bare LF
       tolerance should be tested with a real TR2 or TR3 project in phase 6.
-- [ ] Spike: theme bridge proof for QuickPick and TreeList on DarkUI Dark and Light. Evidence: the list of
+- [x] Spike: theme bridge proof for QuickPick and TreeList on DarkUI Dark and Light. Evidence: the list of
       Nickelony resource keys mapped to DarkUI `Brush_*` keys, and side-by-side screenshots (scratch only, not
       committed) of each control next to a DarkUI control on both themes.
+      Result (2026-11-22, same spike branch; `NickelonyThemeBridge.xaml` / `.cs`): every QuickPick, TreeList,
+      MessageBox, FindBar, ChangeReviewPanel and presenter tab key maps to a DarkUI `Color_*` / `Opacity_*`
+      token through `SolidColorBrush Color="{DynamicResource Color_X}"`, checked offscreen on Dark, Light,
+      Black and Classic. Phase 4 findings: the bridge dictionary is reinstalled on every
+      `ThemeManager.ThemeChanged` (a brush merged once is not re-evaluated when palettes swap);
+      `Brush_Background_TextControl` differs per palette, so two keys need a code alias; DarkUI's implicit
+      `TextBlock` style sets `Foreground` and breaks the inherited selected-row foreground (invisible selected
+      text on Classic); Classic lacks `Color_Text_Warning`, `Color_Text_Highlight` and `Opacity_Icon`, and its
+      `Color_HoveredHighlight` is transparent; DarkUI has no error, info, muted-text or link colour tokens
+      (fixed `#E5484D`, `Color_Highlight` and opacity stand in). The 56 editor-surface keys stay with the
+      VS Code theme (T31).
 - [x] Spike: localization of Nickelony controls. List the user-visible texts in FindBar, QuickPick,
       MessageBox and the key-binding controls, and decide how `TombLib.WPF` strings reach them without
       `Toolkit.Localization` (T3). Record the decision.
@@ -1999,6 +2028,14 @@ Exit: a test window hosts `ScriptEditorView` for each of the four languages with
 diagnostics and folding working.
 
 ### Phase 4 - TombLib.Workbench and TombLib.Workbench.Wpf
+
+- [ ] DarkUI palette tokens for the theme bridge (phase 0 spike): add `Color_Text_Error`,
+      `Color_Background_TextControl`, info and muted-text tokens to every palette; add the tokens Classic lacks
+      (`Color_Text_Warning`, `Color_Text_Highlight`, `Opacity_Icon`, a visible `Color_HoveredHighlight`);
+      stop the implicit `TextBlock` style from overriding an inherited selected-row foreground (or scope it), so
+      selected rows stay readable on Classic. Check Tomb Editor, WadTool and SoundTool on all four themes
+      afterwards. Lift the spike's `NickelonyThemeBridge` into `TombLib.Workbench.Wpf`, reinstalled on every
+      `ThemeManager.ThemeChanged`, with no fixed colours left.
 
 - [ ] Create `TombLib/TombLib.Workbench` (`net8.0`, no WPF) and `TombLib/TombLib.Workbench.Wpf`
       (`net8.0-windows`, WPF) (T38; `Nullable` enabled, spaces per the `TombLib/.editorconfig` default).
