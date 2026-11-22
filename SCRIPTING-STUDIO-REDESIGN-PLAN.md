@@ -1439,6 +1439,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | D2, T31, 2.3, phases 0 and 3 | Decided: TextMate for every language, ClassicScript on the generic grammar from NG_Scripter.NET plus semantic tokens for exact colouring, GameFlow and TRX JSON5 on TextMate, `RegexHighlightingRuleSet` not used; the editor stays hidden until the first viewport is tokenized. Spike: typing under 1 ms per key for all; ClassicScript regex 31 ms first paint, generic TextMate 41 ms with a 20 ms flash (about 50 ms deep in the file), full-list TextMate 0.35 s deep restore so not used; theming identical (100% character match) | agent (owner direction) |
 | 2026-11-22 | D14, D9, T48, phase 0, after phase 10 | Owner: the DOS `script.exe` accepts only the old commands; keep TR4 minimal (old-command filter, existing DOSBox build and regex `ErrorDetector`, no TR4 syntax checks), since vanilla TR4 will most likely be removed later; TRNG will be replaced by TRNG-CE, which also supports Lua (expected to be the D9 engine) | owner |
 | 2026-11-22 | T9, phases 0, 4 and 5 | Presenter and theme bridge spikes: `EditorAvalonDockPresenter` works inside the ElementHost with Tomb Editor's look; host needs modeless keyboard interop per floating window, a ghost floating-window cleanup and focus return until CodeKit fixes them upstream; theme bridge maps all Nickelony control keys to DarkUI tokens, with new DarkUI tokens (error, text control background, Classic gaps) and the implicit TextBlock foreground fix in phase 4 | agent (owner delegated) |
+| 2026-11-22 | Phase 5 | Owner: TombIDE becomes per-monitor DPI aware (PerMonitorV2) like Tomb Editor; its WinForms windows are fixed at 100-200 % and across monitors | owner |
 
 ## 4. UI proposal
 
@@ -2061,6 +2062,16 @@ from a non-editor control, the palette lists commands, and `TombLib.Workbench` b
 reference.
 
 ### Phase 5 - New studio skeleton
+
+- [ ] DPI awareness (owner, 2026-11-22): TombIDE becomes per-monitor DPI aware like Tomb Editor. Today
+      `TombIDE/TombIDE/app.manifest` says `dpiAware false` / `dpiAwareness unaware`, so Windows bitmap-scales the
+      whole window (blurry docks and editors above 100 %). Copy Tomb Editor's setup (`TombEditor/app.manifest`:
+      `true/PM`, `PerMonitorV2, PerMonitor, System`; `TombEditor/Program.cs` `SetProcessDpiAwarenessContext`),
+      and check that WinForms forms use `AutoScaleMode.Dpi` or `Font` consistently. Fix every TombIDE WinForms
+      window (start window, ProjectMaster, level manager, dialogs, the plugin and miscellaneous pages) and the
+      ElementHost-hosted studio at 100, 125, 150 and 200 %, and when moved between monitors with different
+      scaling; floating dock windows follow their monitor. Tests: none automated; a manual checklist with
+      screenshots per scale, run by the owner.
 
 Until the last item of this phase, TombIDE picks the old or the new studio through a temporary switch (below);
 from then on only the new studio exists.
