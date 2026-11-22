@@ -4,8 +4,8 @@ using Nickelony.CodeKit.Text;
 using System;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.ClassicScript.Services;
+using TombLib.Scripting.Editing;
 using TombLib.Scripting.UI.Bases;
-using TombLib.Scripting.UI.Editing;
 
 namespace TombLib.Scripting.ClassicScript.Writers;
 
@@ -30,7 +30,7 @@ public sealed class LanguageStringWriter
 	/// <param name="levelName">The level name to write.</param>
 	public void WriteNewLevelNameString(TextEditorBase textEditor, string levelName)
 	{
-		if (!StockLevelNameWriter.TryAssignStockLevelNameStringSlot(textEditor, levelName))
+		if (!textEditor.TryReplaceFirstMatchingLine(lineText => StockLevelNameWriter.GetStringSlotReplacement(lineText, levelName), scrollToLine: false))
 			WriteNewNGString(textEditor, levelName);
 	}
 

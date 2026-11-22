@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using TombLib.Scripting.UI.IO;
+using TombLib.Scripting.IO;
 
-namespace TombLib.Tests.IO;
+namespace TombLib.Scripting.Tests.IO;
 
 /// <summary>
 /// Direct tests for <see cref="ScriptDirectoryCopier"/> path mapping, backup

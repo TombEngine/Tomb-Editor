@@ -1889,11 +1889,18 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       tab-indented projects. References: `Nickelony.CodeKit.LanguageFeatures` (brings `CodeKit.Text`),
       `Toolkit.FileEnumeration`, `Toolkit.LocalPaths` and `Microsoft.Extensions.Logging.Abstractions` (for the logger
       of `LanguageBindingContext`; added to the Layer A list in 2.1).
-- [ ] Move the UI-free helpers from `TombLib.Scripting.UI` into it: `Extensions/StringExtensions`,
+- [x] Move the UI-free helpers from `TombLib.Scripting.UI` into it: `Extensions/StringExtensions`,
       `IO/ScriptDirectoryCopier`, the logic of `Editing/StockLevelNameWriter` (as a snapshot -> edit function),
       and any other type in `Extensions/` or `IO/` that references no WPF or AvalonEdit type (list them in
       the commit message). Fix namespaces in callers (`Tests/*`, and the current WPF studio with mechanical
       fixes, T23).
+      Done 2026-11-22: moved `StringExtensions` (now `TombLib.Scripting.Extensions`) and `ScriptDirectoryCopier` (now
+      `TombLib.Scripting.IO`); they were the only types in `Extensions/` and `IO/`. `StockLevelNameWriter` is now
+      `TombLib.Scripting.Editing.StockLevelNameWriter` with the line rule `GetStringSlotReplacement` and the snapshot ->
+      edit function `CreateStringSlotEdit` (returns a CodeKit `TextEdit`; tests added). The two language writers keep
+      their editor-driven `TryReplaceFirstMatchingLine` call with the line rule, so the editor behaviour is unchanged
+      until phase 2 moves them onto `CreateStringSlotEdit`. `ScriptDirectoryCopierTests` moved to
+      `Tests/TombLib.Scripting.Tests`. `ClassicScript` and `GameFlowScript` reference `TombLib.Scripting`.
 - [ ] Shared state-folder exclusion (T46): a small UI-free type in `TombLib.Scripting` (for example
       `ProjectStateFolder`: the folder name `.tide` and "is this path the state folder or under it", compared
       case-insensitively through the one `LocalPathComparisonPolicy`), used by every scan listed in T46. Tests:

@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Nickelony.CodeKit.Text;
 using TombLib.Scripting.ClassicScript.Mnemonics;
-using TombLib.Scripting.UI.Extensions;
+using TombLib.Scripting.Extensions;
 
 namespace TombLib.Scripting.ClassicScript.Services;
 

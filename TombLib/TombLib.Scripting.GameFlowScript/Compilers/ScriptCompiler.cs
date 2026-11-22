@@ -2,7 +2,7 @@ using Nickelony.Toolkit.Subprocess;
 using NLog;
 using System;
 using System.IO;
-using TombLib.Scripting.UI.IO;
+using TombLib.Scripting.IO;
 
 namespace TombLib.Scripting.GameFlowScript.Compilers;
 

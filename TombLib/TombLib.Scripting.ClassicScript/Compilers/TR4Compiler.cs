@@ -2,7 +2,7 @@ using Nickelony.Toolkit.Subprocess;
 using System;
 using System.IO;
 using System.Text;
-using TombLib.Scripting.UI.IO;
+using TombLib.Scripting.IO;
 
 namespace TombLib.Scripting.ClassicScript.Compilers;
 

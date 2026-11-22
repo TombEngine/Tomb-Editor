@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
-namespace TombLib.Scripting.UI.Extensions;
+namespace TombLib.Scripting.Extensions;
 
 /// <summary>
 /// Provides convenience extension methods for working with strings.

@@ -12,9 +12,9 @@ using System.Threading.Tasks;
 using System.Windows.Documents;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
+using TombLib.Scripting.Extensions;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Completion;
-using TombLib.Scripting.UI.Extensions;
 
 namespace TombLib.Scripting.ClassicScript.Completion;
 

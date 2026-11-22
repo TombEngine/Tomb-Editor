@@ -10,8 +10,8 @@ using System.Threading.Tasks;
 using TombLib.Scripting.ClassicScript.Commands;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
+using TombLib.Scripting.Extensions;
 using TombLib.Scripting.UI.Completion;
-using TombLib.Scripting.UI.Extensions;
 
 namespace TombLib.Scripting.ClassicScript.Completion;
 

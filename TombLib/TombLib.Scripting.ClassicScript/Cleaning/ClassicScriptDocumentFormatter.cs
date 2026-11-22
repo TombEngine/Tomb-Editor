@@ -2,7 +2,7 @@ using System;
 using System.Text;
 using Nickelony.CodeKit.Editor.Formatting;
 using TombLib.Scripting.ClassicScript.Resources;
-using TombLib.Scripting.UI.Extensions;
+using TombLib.Scripting.Extensions;
 
 namespace TombLib.Scripting.ClassicScript.Cleaning;
 

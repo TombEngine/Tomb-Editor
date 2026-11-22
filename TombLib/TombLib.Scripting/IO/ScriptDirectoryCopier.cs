@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 
-namespace TombLib.Scripting.UI.IO;
+namespace TombLib.Scripting.IO;
 
 /// <summary>
 /// Copies script directories between a project and a compiler staging area,

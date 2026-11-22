@@ -1,5 +1,5 @@
+using TombLib.Scripting.Editing;
 using TombLib.Scripting.UI.Bases;
-using TombLib.Scripting.UI.Editing;
 
 namespace TombLib.Scripting.GameFlowScript.Writers;
 
@@ -18,5 +18,5 @@ public sealed class LanguageStringWriter
 	/// <param name="textEditor">The editor to write into.</param>
 	/// <param name="levelName">The level name to write.</param>
 	public void WriteNewLevelNameString(TextEditorBase textEditor, string levelName)
-		=> StockLevelNameWriter.TryAssignStockLevelNameStringSlot(textEditor, levelName);
+		=> textEditor.TryReplaceFirstMatchingLine(lineText => StockLevelNameWriter.GetStringSlotReplacement(lineText, levelName), scrollToLine: false);
 }
