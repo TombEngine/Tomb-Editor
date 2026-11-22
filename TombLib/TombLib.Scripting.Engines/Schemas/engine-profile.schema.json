@@ -1,0 +1,123 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Script engine profile",
+	"description": "What an engine needs from the scripting libraries: which languages it uses and where, how it builds, which files it requires and which reference data it has. One file per engine.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [ "id", "languages" ],
+	"properties": {
+		"$schema": { "type": "string" },
+		"id": {
+			"type": "string",
+			"minLength": 1,
+			"description": "The identifier of the engine profile, for example tr4, trng, tr2, tr3, trx or ten. It is case-sensitive and stays stable."
+		},
+		"languages": {
+			"type": "array",
+			"minItems": 1,
+			"description": "The language bindings. The order is the precedence when a file is matched to a language: the first binding whose include matches and whose exclude does not owns the file.",
+			"items": { "$ref": "#/definitions/languageBinding" }
+		},
+		"builders": {
+			"type": "array",
+			"description": "The builders in build order.",
+			"items": { "$ref": "#/definitions/builderBinding" }
+		},
+		"requiredFiles": {
+			"type": "array",
+			"description": "The files the engine needs, relative to the script folder. Renaming or deleting one asks for confirmation.",
+			"items": { "$ref": "#/definitions/relativePath" }
+		},
+		"catalogs": {
+			"type": "array",
+			"description": "The sources of the Script Catalog data of the engine.",
+			"items": { "$ref": "#/definitions/catalogSource" }
+		},
+		"integration": {
+			"type": "string",
+			"minLength": 1,
+			"description": "The identifier of the engine script integration (level registration), or absent for none."
+		}
+	},
+	"definitions": {
+		"relativePath": {
+			"type": "string",
+			"minLength": 1,
+			"description": "A path below the script folder: not rooted, and without a '..' segment."
+		},
+		"glob": {
+			"type": "string",
+			"minLength": 1
+		},
+		"languageBinding": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [ "language", "include" ],
+			"properties": {
+				"language": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The identifier of the language: classicScript, gameFlow, trx or lua."
+				},
+				"rootFolder": {
+					"type": "string",
+					"default": ".",
+					"description": "The folder of the binding, relative to the script folder, for example . or Scripts. It must stay below the script folder. Together with the language it is the identity of the binding."
+				},
+				"include": {
+					"type": "array",
+					"minItems": 1,
+					"description": "Globs, relative to the root folder, of the files the language owns.",
+					"items": { "$ref": "#/definitions/glob" }
+				},
+				"exclude": {
+					"type": "array",
+					"description": "Globs, relative to the root folder, of files that stay out of the binding.",
+					"items": { "$ref": "#/definitions/glob" }
+				},
+				"options": {
+					"type": "object",
+					"description": "The options of the language, which the language types and validates."
+				}
+			}
+		},
+		"builderBinding": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [ "builder" ],
+			"properties": {
+				"builder": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The identifier of the builder: ngScripter, ngCenter, tr4Script, gameFlow2 or gameFlow3."
+				},
+				"triggers": {
+					"type": "array",
+					"description": "Globs, relative to the script folder, of the files whose save runs the builder when it builds on save. Empty: the builder runs on request only.",
+					"items": { "$ref": "#/definitions/glob" }
+				}
+			}
+		},
+		"catalogSource": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [ "source" ],
+			"properties": {
+				"source": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The identifier of the source reader that turns the data into catalog rows."
+				},
+				"language": {
+					"type": "string",
+					"minLength": 1,
+					"description": "The language the catalog belongs to, which groups it in the catalog list."
+				},
+				"options": {
+					"type": "object",
+					"description": "The options of the source reader, which the reader validates."
+				}
+			}
+		}
+	}
+}

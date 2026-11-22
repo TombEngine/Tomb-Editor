@@ -1,0 +1,16 @@
+{
+	"$schema": "../Schemas/engine-profile.schema.json",
+	"id": "trng",
+	"languages": [
+		{
+			"language": "classicScript",
+			"rootFolder": ".",
+			"include": [ "**/*.txt" ],
+			"options": { "dialect": "trng" }
+		}
+	],
+	"builders": [
+		{ "builder": "ngScripter", "triggers": [ "**/*.txt" ] }
+	],
+	"requiredFiles": [ "Script.txt", "English.txt" ]
+}

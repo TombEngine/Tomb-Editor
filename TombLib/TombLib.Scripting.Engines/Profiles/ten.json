@@ -1,0 +1,13 @@
+{
+	"$schema": "../Schemas/engine-profile.schema.json",
+	"id": "ten",
+	"languages": [
+		{
+			"language": "lua",
+			"rootFolder": ".",
+			"include": [ "**/*.lua" ],
+			"exclude": [ "Engine/**" ]
+		}
+	],
+	"requiredFiles": [ "Gameflow.lua", "Strings.lua" ]
+}

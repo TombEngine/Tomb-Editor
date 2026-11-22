@@ -1,0 +1,16 @@
+{
+	"$schema": "../Schemas/engine-profile.schema.json",
+	"id": "tr4",
+	"languages": [
+		{
+			"language": "classicScript",
+			"rootFolder": ".",
+			"include": [ "**/*.txt" ],
+			"options": { "dialect": "tr4" }
+		}
+	],
+	"builders": [
+		{ "builder": "tr4Script", "triggers": [] }
+	],
+	"requiredFiles": [ "Script.txt", "English.txt" ]
+}

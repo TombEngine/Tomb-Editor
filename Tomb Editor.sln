@@ -83,6 +83,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombLib.Scripting", "TombLi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TombLib.Scripting.Tests", "Tests\TombLib.Scripting.Tests\TombLib.Scripting.Tests.csproj", "{8B16684C-A1B2-40FF-A977-9026E41F4EF7}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombLib.Scripting.Engines", "TombLib\TombLib.Scripting.Engines\TombLib.Scripting.Engines.csproj", "{50623786-3C23-4DDD-8DDB-BB13F8E901CF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -455,11 +457,24 @@ Global
 		{8B16684C-A1B2-40FF-A977-9026E41F4EF7}.Release|x64.Build.0 = Release|x64
 		{8B16684C-A1B2-40FF-A977-9026E41F4EF7}.Release|x86.ActiveCfg = Release|x86
 		{8B16684C-A1B2-40FF-A977-9026E41F4EF7}.Release|x86.Build.0 = Release|x86
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Debug|x64.ActiveCfg = Debug|x64
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Debug|x64.Build.0 = Debug|x64
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Debug|x86.ActiveCfg = Debug|x86
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Debug|x86.Build.0 = Debug|x86
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Release|x64.ActiveCfg = Release|x64
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Release|x64.Build.0 = Release|x64
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Release|x86.ActiveCfg = Release|x86
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF}.Release|x86.Build.0 = Release|x86
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{50623786-3C23-4DDD-8DDB-BB13F8E901CF} = {642147AB-23FD-4715-AE26-90BE6C755FD0}
 		{8B16684C-A1B2-40FF-A977-9026E41F4EF7} = {6F5F6BB9-64D2-4F82-B6AE-162361DF4965}
 		{673F8073-D823-4395-ABA1-8A47BAB6943F} = {642147AB-23FD-4715-AE26-90BE6C755FD0}
 		{2A8E4A8F-D9A1-4F2E-BAB8-01B063ADDC93} = {6F5F6BB9-64D2-4F82-B6AE-162361DF4965}

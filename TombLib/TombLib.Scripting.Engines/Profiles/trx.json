@@ -1,0 +1,16 @@
+{
+	"$schema": "../Schemas/engine-profile.schema.json",
+	"id": "trx",
+	"languages": [
+		{
+			"language": "trx",
+			"rootFolder": ".",
+			"include": [ "**/*.json5" ]
+		},
+		{
+			"language": "lua",
+			"rootFolder": ".",
+			"include": [ "**/*.lua" ]
+		}
+	]
+}

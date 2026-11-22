@@ -1,0 +1,15 @@
+{
+	"$schema": "../Schemas/engine-profile.schema.json",
+	"id": "tr3",
+	"languages": [
+		{
+			"language": "gameFlow",
+			"rootFolder": ".",
+			"include": [ "*.txt" ]
+		}
+	],
+	"builders": [
+		{ "builder": "gameFlow3", "triggers": [] }
+	],
+	"requiredFiles": [ "Script.txt", "English.txt" ]
+}
