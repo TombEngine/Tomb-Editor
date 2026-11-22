@@ -69,11 +69,12 @@ public class ClassicScriptEditorCompletionWindowTests
 		IReadOnlyList<CompletionItem> completionItems = CompletionProvider.GetCompletionItemsAsync(
 			new CompletionRequest(DocumentUri.Untitled("test"), string.Empty, 0, ClassicScriptCompletionTriggers.EmptyLine)).GetAwaiter().GetResult();
 
-		// FMV (one of the four entries absent from the legacy new-command array) is a new command.
+		// FMV is one classic command in the compiler, so it is offered once, as an old command.
+		Assert.AreEqual(1, completionItems.Count(item => item.Label.Equals("FMV", StringComparison.Ordinal)));
 		Assert.IsTrue(completionItems.Any(item => item.Label.Equals("FMV", StringComparison.Ordinal)
-			&& item.Kind.Identifier == "NewCommand"));
+			&& item.Kind.Identifier == "OldCommand"));
 
-		// Legacy array-only old-command names are kept.
+		// A classic command without help text is offered too.
 		Assert.IsTrue(completionItems.Any(item => item.Label.Equals("Cut", StringComparison.Ordinal)
 			&& item.Kind.Identifier == "OldCommand"));
 

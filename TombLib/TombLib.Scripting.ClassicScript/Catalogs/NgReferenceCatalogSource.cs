@@ -15,7 +15,7 @@ namespace TombLib.Scripting.ClassicScript.Catalogs;
 /// </summary>
 /// <remarks>
 /// <para>
-/// It needs no data folder and no options in the engine profile (<see cref="ClassicScriptIds.NgReferenceCatalogSource"/>): the data is
+/// It needs no data folder and no options in the engine profile (<see cref="ClassicScriptIds.NgReferenceCatalogSourceId"/>): the data is
 /// embedded in the language service and in <c>scripter_constants.txt</c>, and the project supplies its plugin constants and its
 /// <c>Objects.h</c>. The categories follow the dialect: the TR4 dialect lists the classic commands, the sound and slot indices and the OCBs;
 /// the TRNG dialect all ten. The plugin constants are part of the mnemonic constants, and the slot lists are those of the project's
