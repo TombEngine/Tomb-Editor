@@ -2228,7 +2228,9 @@ behaviour work (T23).
       `Diagnostic`s with offset ranges read against the overlay or the Windows-1252 file text; diagnostics with no file or no line
       are `ProjectProblems` (a list with a change event, no squiggle). A failed analysis with exactly one located error adds the
       note "Analysis stopped at <file>, line <n>; other problems are hidden." (derived from the public result; the stage A language
-      service state of "analysis stopped here" replaces it). A canceled result keeps the previous diagnostics. 12 tests.
+      service state of "analysis stopped here" replaces it). A canceled result keeps the previous diagnostics. The settle delay is
+      200 ms (`NgScripterDiagnosticsSource.DefaultSourceOptions`; CodeKit's own default is 500 ms, which the first version used; Phase 2
+      review #5). 13 tests.
 - [x] ClassicScript: options builder that maps `ScriptWorkspace` to `TRNGCompilerOptions` (engine folder,
       script folder, plugin folder, constants file, main language). Start from
       `TRNGCompilerOptions.CreateDefaults(engineDirectory, mainLanguage)` (and `ResolvePluginDirectory`) and

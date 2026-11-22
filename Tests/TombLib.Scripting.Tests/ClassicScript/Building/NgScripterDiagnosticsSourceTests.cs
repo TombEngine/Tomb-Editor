@@ -19,6 +19,10 @@ public class NgScripterDiagnosticsSourceTests
 
 	private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
 
+	[TestMethod]
+	public void DefaultSourceOptions_SettleFor200Milliseconds()
+		=> Assert.AreEqual(TimeSpan.FromMilliseconds(200.0), NgScripterDiagnosticsSource.DefaultSourceOptions.SettleDelay);
+
 	// The script of the fixture with an unknown command inside the [Level] section, which makes the compiler stop there.
 	private static string WithUnknownCommand(string script)
 		=> script.Replace("LoadCamera= 0,0,0,0,0,0,0\r\n", "NoSuchCommand= 1\r\nLoadCamera= 0,0,0,0,0,0,0\r\n", StringComparison.Ordinal);

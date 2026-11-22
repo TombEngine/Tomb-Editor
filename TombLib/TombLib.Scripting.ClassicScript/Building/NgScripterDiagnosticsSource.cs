@@ -52,6 +52,12 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 {
 	private static readonly DocumentIdentityPolicy s_identity = new() { FileDefault = LocalPathComparisonPolicy.CaseInsensitive };
 
+	/// <summary>
+	/// Gets the options of the project source when the caller passes none: a settle delay of 200 ms, the value measured for the
+	/// compiler (a warm run takes 5 to 29 ms), where the project source itself defaults to 500 ms.
+	/// </summary>
+	public static ProjectDiagnosticsSourceOptions DefaultSourceOptions { get; } = ProjectDiagnosticsSourceOptions.Default with { SettleDelay = TimeSpan.FromMilliseconds(200.0) };
+
 	private readonly Func<TRNGCompilerOptions> _createOptions;
 	private readonly Func<IReadOnlyDictionary<string, string>> _getOpenBuffers;
 	private readonly NgDiagnosticsProvider _provider;
@@ -74,7 +80,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// </param>
 	/// <param name="dispatcher">The dispatcher of the thread that creates the source.</param>
 	/// <param name="logger">The logger, or <see langword="null"/> to log nothing.</param>
-	/// <param name="sourceOptions">The options of the project source, or <see langword="null"/> for a settle delay of 500 ms.</param>
+	/// <param name="sourceOptions">The options of the project source, or <see langword="null"/> for <see cref="DefaultSourceOptions"/> (a settle delay of 200 ms).</param>
 	public NgScripterDiagnosticsSource(
 		ScriptWorkspace workspace,
 		ClassicScriptOptions? options,
@@ -95,7 +101,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// file may be left out.
 	/// </param>
 	/// <param name="dispatcher">The dispatcher of the thread that creates the source.</param>
-	/// <param name="sourceOptions">The options of the project source, or <see langword="null"/> for a settle delay of 500 ms.</param>
+	/// <param name="sourceOptions">The options of the project source, or <see langword="null"/> for <see cref="DefaultSourceOptions"/> (a settle delay of 200 ms).</param>
 	public NgScripterDiagnosticsSource(
 		LanguageBindingContext binding,
 		ClassicScriptOptions? options,
@@ -123,7 +129,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 			new ProjectDiagnosticsSourceHooks(AnalyzeAsync, ReadTextAsync),
 			s_identity,
 			dispatcher,
-			sourceOptions,
+			sourceOptions ?? DefaultSourceOptions,
 			_logger);
 	}
 
