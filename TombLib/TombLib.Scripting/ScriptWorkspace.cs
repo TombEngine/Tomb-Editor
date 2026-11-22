@@ -1,0 +1,33 @@
+using System.IO;
+using TombLib.Scripting.Profiles;
+using TombLib.Scripting.Resources;
+
+namespace TombLib.Scripting;
+
+/// <summary>
+/// Describes the folders and the engine profile of one open project, as the scripting libraries see it.
+/// </summary>
+/// <remarks>
+/// A workspace carries no game version and no reference to the project model of the host. The host builds it
+/// from its project and picks the engine profile.
+/// </remarks>
+/// <param name="ProjectRoot">The project root folder, which also holds the state folder.</param>
+/// <param name="ScriptFolder">The folder that holds the script files; it can lie outside the project root or equal it.</param>
+/// <param name="EngineFolder">The engine folder that builders write their output to.</param>
+/// <param name="Profile">The engine profile of the project.</param>
+/// <param name="Resources">The locator of the content files that ship with the application.</param>
+public sealed record ScriptWorkspace(
+	string ProjectRoot,
+	string ScriptFolder,
+	string EngineFolder,
+	ScriptEngineProfile Profile,
+	IScriptResourceLocator Resources)
+{
+	/// <summary>
+	/// Gets the full path of the folder that a language binding is rooted at.
+	/// </summary>
+	/// <param name="binding">The language binding.</param>
+	/// <returns>The script folder combined with <see cref="LanguageBinding.RootFolder"/>.</returns>
+	public string GetBindingRoot(LanguageBinding binding)
+		=> Path.GetFullPath(Path.Combine(ScriptFolder, binding.RootFolder));
+}

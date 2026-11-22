@@ -1469,6 +1469,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | Section 0, 0.1, 2.6, phases 0, 7, section 7 | Preview.54 adopted (`Directory.Build.props`, `ExternalResources.md`; 0 errors, all tests pass, no mechanical fixes needed). Upstream fixes landed: ghost floating window (CodeKit `168b9df34`), focus return with `EditorAvalonDockPresenterHooks.FocusTargetOf` (`5df40a22e`), `EditorLayout.Arrange(EditorLayoutState)` (`cb0b2a079`), public `QuickPickRowModel` constructor (`7ca09f425`), ElementHost interop documented (`68f6b499b`, still a host duty), and the localization records of preview.53 (`FindBarLabels`, `ChangeReviewLabels`, `HelpModeName`, `FileOperationMessages`, `DocumentFileOperationMessages`; U1-U4 done). NG_Scripter.NET pin moved from `96dac79` to `412c795` | agent (owner delegated) |
 | 2026-11-22 | Phase 0 | Phase 0 closed: the exit criteria are met (Debug and Release x64 build with 0 errors; tests 1013 / 424 / 7 / 13 pass; the old studio opens a TRNG and a TEN project at HEAD and closes cleanly after a T23 fix for a close-time exception; `AvalonDockVersion` added; stale plan text updated after the checkpoint review). The owner manual docking pass stays open and gates phases 4 and 5, not phase 1 | agent (owner delegated) |
 | 2026-11-22 | 2.1, phase 1 | Layer A may reference `Microsoft.Extensions.Logging.Abstractions` (the logger of `LanguageBindingContext` is the `ILogger` the Nickelony components take; Lsp.Lua brings it anyway) | agent (owner delegated) |
+| 2026-11-22 | T33, T35, T47b, phase 1 | Language contract shapes the plan text left open: `CustomEditorContribution` carries an `EditorId` and a localization key (the editor factory is registered by the application under that id, Layer A has no UI types); `ScriptLanguageAssets` names files through `ScriptResourceFile` (area plus relative path); `ScriptLanguageOptionsResult` is Success(options) or Failure(issues) with invariant-English issues; `CatalogSource` is (source id, data folder, optional language); `ILanguageFeatureSet` uses default interface members so a language fills only its slots, and has 32 slots (the 29 of `SampleLanguageFeatures`, workspace diagnostics, workspace symbols, document synchronization); `ScriptEngineProfileMatcher` holds first-match, trigger and required-file matching; `IScriptResourceLocator` is area based (Resources, Configs, Tools=`TIDE`) | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1911,10 +1912,16 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       Only the type exists in this phase: the scans that must use it (explorer, search, quick open, watcher, builders' copy,
       archive) are built or reworked in later phases (phases 2, 5 and 7). 39 tests cover the cases listed here, the root
       overload, case policies and other drives or sibling folders.
-- [ ] Add `ScriptEngineProfile`, `LanguageBinding`, `BuilderBinding`, `CatalogSource` (T17, T33) next to the
+- [x] Add `ScriptEngineProfile`, `LanguageBinding`, `BuilderBinding`, `CatalogSource` (T17, T33) next to the
       language types below, with unit tests for first-match file resolution over `PathGlobFilter` (T37),
       builder trigger matching, and option validation through a fake language's `ParseOptions`.
-- [ ] Add `IScriptLanguage` (with `ParseOptions`, T35), `ScriptLanguageId`, `ScriptLanguageAssets`,
+      Done 2026-11-22 (namespace `TombLib.Scripting.Profiles`; `ScriptLanguageId` is in `.Languages`). `CatalogSource` is
+      `(SourceId, DataFolder, Language?)`: the source reader id, its data folder below the Resources area and the language
+      that groups the catalog. `ScriptEngineProfileMatcher` adds first-match file resolution over `PathGlobFilter` (T37),
+      builder trigger matching and the required-file check; a file in the `.tide` folder belongs to no binding. 17 matcher
+      tests plus the option-validation tests through a fake language's `ParseOptions` (in `Tests/TombLib.Scripting.Tests/
+      Languages`).
+- [x] Add `IScriptLanguage` (with `ParseOptions`, T35), `ScriptLanguageId`, `ScriptLanguageAssets`,
       `ScriptLanguageOptionsResult`, `CustomEditorContribution`, `LanguageBindingContext` (folders, binding,
       typed options, document snapshot source, locator, logger; no engine profile, T35), `ScriptWorkspace`,
       `ILanguageFeatureSet` (`IAsyncDisposable`, one nullable provider property per slot of
@@ -1923,6 +1930,16 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       result, output line), `IEngineScriptIntegration` (+ `LevelScriptStatus`, `LevelRegistration`),
       `IScriptResourceLocator` (+ default locator over the current content folders). XML docs on all public
       types. No capabilities flags, comment syntax type or document kind enum (T33).
+      Done 2026-11-22. Namespaces: `.Languages` (`IScriptLanguage`, `ScriptLanguageId`, `ScriptLanguageAssets`,
+      `ScriptLanguageOptionsResult` and `ScriptLanguageOptionsIssue`, `CustomEditorContribution`, `LanguageBindingContext`,
+      `IDocumentSnapshotSource`, `ILanguageFeatureSet`), `.Building` (`IScriptBuilder`, request, result, output line,
+      `ScriptProblem`, `ScriptBuildTrigger`), `.Integration` (`IEngineScriptIntegration`, `LevelScriptStatus`,
+      `LevelRegistration`), `.Resources` (`IScriptResourceLocator`, default `ScriptResourceLocator` over `Resources`,
+      `Configs` and `TIDE` below the program folder, `ScriptResourceFile`) and `ScriptWorkspace` at the root. All
+      `ILanguageFeatureSet` slots default to `null` (default interface members): the 29 slots of
+      `SampleLanguageFeatures` plus workspace diagnostics, workspace symbols and the document synchronization target (32);
+      a test checks that one `ILanguageServerFeatureProvider` can serve every slot but request-based diagnostics. See the
+      decision log for the shapes that the plan text left open. 51 tests.
 - [ ] `TombLib.Scripting.UI` keeps its name (never renamed; T23, deleted at the end of phase 5): remove its
       `DarkUI`, `DarkUI.WPF`, `TombLib` references and `UseWindowsForms` if the build confirms they are
       unused. Do not create `TombLib.Scripting.Wpf` yet (phase 3).

@@ -1,0 +1,56 @@
+using System.Collections.Generic;
+using System.Text.Json;
+
+namespace TombLib.Scripting.Languages;
+
+/// <summary>
+/// Editor tooling for one file format. A language knows nothing about engines, game versions or TombIDE.
+/// </summary>
+/// <remarks>
+/// What an engine does with a language (which files, which builders, which catalogs, which level integration) is
+/// described by the engine profile, not by the language. A language therefore has no capabilities flags (a feature
+/// exists when its provider does), no comment syntax type (it comes from the language configuration file), no
+/// document kind, no builder factory and no protected files.
+/// </remarks>
+public interface IScriptLanguage
+{
+	/// <summary>
+	/// Gets the identifier of the language, for example <c>classicScript</c>, <c>gameFlow</c>, <c>trx</c> or <c>lua</c>.
+	/// </summary>
+	ScriptLanguageId Id { get; }
+
+	/// <summary>
+	/// Gets the name of the language as shown to the user; it is a proper name and is not localized.
+	/// </summary>
+	string DisplayName { get; }
+
+	/// <summary>
+	/// Gets the language configuration and the TextMate grammar of the language.
+	/// </summary>
+	ScriptLanguageAssets Assets { get; }
+
+	/// <summary>
+	/// Gets the custom editors the language offers, for example the ClassicScript string table for language files.
+	/// </summary>
+	IReadOnlyList<CustomEditorContribution> CustomEditors { get; }
+
+	/// <summary>
+	/// Turns the options of a language binding into a typed options object, or reports why they are invalid.
+	/// </summary>
+	/// <param name="options">The options of the binding, or <see langword="null"/> when it has none.</param>
+	/// <returns>
+	/// The typed options, or the validation issues; the defaults of the language when <paramref name="options"/>
+	/// is <see langword="null"/>.
+	/// </returns>
+	ScriptLanguageOptionsResult ParseOptions(JsonElement? options);
+
+	/// <summary>
+	/// Creates the feature set of one binding.
+	/// </summary>
+	/// <param name="binding">What the binding sees: folders, options, document snapshots, resources and a logger.</param>
+	/// <returns>The feature set; the caller owns it and disposes it when the workspace closes or the binding is removed.</returns>
+	/// <remarks>
+	/// The call is cheap and never blocks: servers and analysis hosts start lazily on first use.
+	/// </remarks>
+	ILanguageFeatureSet CreateFeatures(LanguageBindingContext binding);
+}
