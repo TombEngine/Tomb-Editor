@@ -1437,7 +1437,13 @@ design steps, Haiku for mechanical moves and renames.
       the defaults of D3, D4, D6 (and the T16 options-shell home) and D8; ask for D9. Record the answers in
       the decision log.
 - [ ] Set up the side-by-side WinForms worktree (section 0.1) and build it once.
-- [ ] Record a baseline: build both configurations, run all test projects, note counts and failures here.
+- [x] Record a baseline: build both configurations, run all test projects, note counts and failures here.
+      Baseline (2026-11-22, commit `7e4ac4fe9`, SDK 10.0.402, `dotnet restore` then `dotnet build "Tomb Editor.sln"
+      -p:Platform=x64 --no-restore`): Debug 0 errors, 584 warnings; Release 0 errors, 584 warnings. Tests (Debug
+      x64, `dotnet test <csproj> -p:Platform=x64 --no-build`): `Tests/TombLib.Tests` 1013 passed, 0 failed, 0
+      skipped; `Tests/TombEditor.Tests` 424 passed, 0 failed, 0 skipped; `WadTool.Tests` 7 passed;
+      `SoundTool.Tests` 13 passed. Total 1457 passed, no failures, no hangs. Not run: `Tests/TombLib.Scripting.Tests`
+      (empty shell, not in the solution).
 - [ ] Versions (T39): replace the per-package `Nickelony*Version` properties in `Directory.Build.props` with
       one `NickelonyVersion` property and update every existing `PackageReference`. Packages this plan adds
       (all with `Version="$(NickelonyVersion)"`): `Toolkit.Commands`, `Commands.Surface`,
