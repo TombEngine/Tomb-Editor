@@ -1361,6 +1361,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T26, T32, phase 6 | Owner correction: only TEN has `.API` and `.luarc.json` and ships them; TRX has neither and its Lua stub layout is not defined yet (it will have its own structure); the studio needs no change if that layout is configuration the Lua language server reads from the project, otherwise the TRX profile or integration is updated then | owner |
 | 2026-11-22 | T36, T46, phase 5 | Owner: drafts of unsaved text restore silently on project open, as VS Code's hot exit (documents open dirty, no prompt, no status bar message) | owner |
 | 2026-11-22 | Phase 0, T23, D3, D4, D6, D8, D9 | Owner: pre-plan working-tree changes committed as they were (`TombEngine.wad2` left uncommitted), `DispatcherTaskWaiter` committed as a T23 mechanical fix; the long-lived branch is `Nickelony/Toolkit-preview.50`; agents commit per logical step, nothing is pushed; D3, D4, D6 (with the T16 options-shell home in `TombLib.Workbench.Wpf`) and D8 keep their defaults; D9 deferred, the test-only ClassicScript + Lua profile stands in | owner |
+| 2026-11-22 | T47a, phase 0 | New ClassicScript (TR4, TRNG) and GameFlow (TR2, TR3) files are Windows-1252, no BOM, CRLF; existing files keep their detected format (strict UTF-8 first, then Windows-1252; BOM kept); saving a character outside Windows-1252 warns and offers UTF-8 with BOM. Basis: NG_Scripter.NET reads unmarked text as Windows-1252 and warns on UTF-8 without a BOM and on any BOM; the WinForms studio corrupts Windows-1252 accents on open (AvalonEdit decodes as UTF-8) and copies files to NG_Center and GameFlow as UTF-8 or raw bytes; details in the phase 0 encodings item (agent recommendation, owner to confirm) | agent |
 
 ## 4. UI proposal
 
@@ -1542,6 +1543,45 @@ design steps, Haiku for mechanical moves and renames.
       page, byte-order mark, line terminators) and record it in the log. The current WPF studio decodes
       everything as UTF-8 and writes new files as UTF-8 without a BOM
       (`EditorDocumentController.Workspace.cs:299-300`); that is not the answer.
+      Finding (2026-11-22, agent; not ticked: the owner confirms the format below).
+      NG_Scripter.NET (`Kernel/Infrastructure/TextFileUtilities.cs`, `Kernel/Text/Vb6Ansi.cs`,
+      `docs/differences/text-and-its-encoding.md`, PD-27, PD-30, PD-43, PD-44): every text input (`script.txt`,
+      includes, language files, constants, plugin scripts, `Objects.h`, `@file` texts) is read as Windows-1252
+      byte by byte, unless it starts with a Unicode byte-order mark (UTF-8, UTF-16, UTF-32), which it honours but
+      reports as a warning on every analysis. A UTF-8 file without a mark that holds non-ASCII characters is read
+      as Windows-1252 (each accented letter becomes two wrong characters) with a warning that names the fix. Output is always Windows-1252
+      (`Script.dat`, language `.dat`), so a character Windows-1252 lacks is an error (PD-30). CRLF, LF and CR all end
+      a line (PD-43, PD-44: robustness; VB6 `Line Input` ends a line at CR only, so a bare LF is a line ending
+      for NG_Scripter.NET but not for NG_Center). The WinForms studio on `origin/develop` (checked with the
+      AvalonEdit 6.1 DLL it ships, run in a scratch program on the same bytes): the editors (`TextEditorBase`) call
+      AvalonEdit `Load`/`Save` with no encoding set, which decodes as UTF-8 (BOM detected), so a Windows-1252
+      file with accented letters opens as U+FFFD and saves back as `EF BF BD`, destroying the letters (`61 0D 0A 43
+      61 66 E9` in, `... 43 61 66 EF BF BD` out); a UTF-8 file round-trips byte-identical and keeps its BOM or lack
+      of one; line endings are preserved. The ClassicScript string editor (`StringEditor.Load/Save`) uses
+      `File.ReadAllLines`/`File.WriteAllText`: the same corruption for Windows-1252, and it strips a BOM. The
+      NG_Center and TR4 compile steps (`NGCompiler.cs`, `TR4Compiler.cs`) copy `.txt` files with
+      `File.ReadAllText` (UTF-8 with BOM detection) and write them as Windows-1252, so WinForms projects with
+      accents work only when the files are UTF-8, and a Windows-1252 file loses its accents (`?`) in that copy.
+      The GameFlow compilers (`gameflow.exe`, `TRGameFlow.exe`) get the files with `File.Copy` (bytes
+      unchanged), so they read whatever is on disk as native ANSI; their sources are not available, so their
+      tolerance for a BOM and for bare LF is not verified. Shipped templates (`TIDE/Templates/Presets/*.zip`):
+      all text files are CRLF and pure ASCII; only `TR4` and `TRNG` `Script.txt` carry a UTF-8 BOM
+      (so NG_Scripter.NET warns on every project made from the template); the others carry none.
+      Recommended format for new ClassicScript (TR4, TRNG) and GameFlow (TR2, TR3) files: Windows-1252, no BOM,
+      CRLF. Reasons: it is the native format of every compiler involved (NG_Center and the GameFlow tools read
+      raw ANSI; NG_Scripter.NET reads it silently and writes Windows-1252 anyway), it is accepted by all of
+      them, and it needs no conversion step. Existing files keep their detected
+      format (T47a): strict UTF-8 first, then Windows-1252; a file with a BOM keeps it; an all-ASCII file is saved
+      as Windows-1252 without a BOM. When a character outside Windows-1252 is typed or pasted into a
+      Windows-1252 file, the save must warn and offer UTF-8 with BOM instead of writing `?`. Consequences to
+      record for later phases: (1) the new studio fixes the WinForms corruption of Windows-1252 files by design
+      (do not preserve it); (2) a UTF-8 file without a BOM (what the WinForms studio saved) is kept as is but
+      NG_Scripter.NET warns about it, so the studio should offer "Save with encoding: Windows-1252" from that
+      warning; (3) the NG_Center and TR4 copy steps must decode with the detected encoding instead of
+      `File.ReadAllText`, or they turn a Windows-1252 file into `?` (T13 keeps NG_Center "as it works today", so
+      this needs an owner decision); (4) remove the BOM from the TR4 and TRNG `Script.txt` presets, or accept
+      the warning (data change in `Presets/TR4.zip` and `TRNG.zip`, owner decision); (5) GameFlow BOM and bare LF
+      tolerance should be tested with a real TR2 or TR3 project in phase 6.
 - [ ] Spike: theme bridge proof for QuickPick and TreeList on DarkUI Dark and Light. Evidence: the list of
       Nickelony resource keys mapped to DarkUI `Brush_*` keys, and side-by-side screenshots (scratch only, not
       committed) of each control next to a DarkUI control on both themes.
