@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
@@ -30,6 +32,24 @@ public class StudioArchitectureTests
 
 		Assert.AreEqual(1, scriptingReferences.Length, "ProjectMaster may reference one scripting project: " + string.Join(" ", scriptingReferences));
 		StringAssert.Contains(scriptingReferences[0], "TombLib.Scripting.ClassicScript.csproj");
+	}
+
+	[TestMethod]
+	public void ProjectMaster_ResolvesNoWpfScriptingAssemblies()
+	{
+		// The restore result lists every project and package ProjectMaster resolves, the transitive ones included.
+		string assets = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE", "TombIDE.ProjectMaster", "obj", "project.assets.json");
+
+		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
+		string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(static library => library.Name[..library.Name.IndexOf('/')])];
+
+		string[] wpfScripting = [.. libraries.Where(static name => name == "TombLib.Scripting.UI"
+			|| name == "AvalonEdit"
+			|| name.StartsWith("TextMateSharp", StringComparison.Ordinal)
+			|| (name.StartsWith("Nickelony.", StringComparison.Ordinal) && name.EndsWith(".Wpf", StringComparison.Ordinal)))];
+
+		Assert.AreEqual(0, wpfScripting.Length, "ProjectMaster resolves WPF scripting assemblies: " + string.Join(", ", wpfScripting));
+		CollectionAssert.Contains(libraries, "TombLib.Scripting.ClassicScript");
 	}
 
 	[TestMethod]

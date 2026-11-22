@@ -2309,8 +2309,12 @@ behaviour work (T23).
       (`ClassicScriptFileClassificationService.GetFileKind(ITextSnapshot)`); `ContentReader` and `ContentBuilder` of the current studio carry a
       "Legacy (T23)" marker and go with the studio at the end of phase 5. The studio still uses them for its own string editor
       (behaviour unchanged).
-- [ ] `TombIDE.ProjectMaster` references only `TombLib.Scripting.ClassicScript`; verify it no longer pulls WPF
+- [x] `TombIDE.ProjectMaster` references only `TombLib.Scripting.ClassicScript`; verify it no longer pulls WPF
       scripting assemblies.
+      Done 2026-11-22: ProjectMaster references `TombLib.Scripting.ClassicScript` and no other scripting project, and ClassicScript is a UI-free
+      `net8.0` library, so its restore result holds no `TombLib.Scripting.UI`, no AvalonEdit, no TextMateSharp and no Nickelony `*.Wpf`
+      package (a new architecture test, `ProjectMaster_ResolvesNoWpfScriptingAssemblies`, reads the restore result). Its one
+      use (`ClassicScriptMnemonicCatalogService` in the TRNG plugin deployment) is unchanged.
 - [ ] TRX split: WPF/AvalonEdit parts out of the language project (as for ClassicScript, per T23); drop
       `UseWPF`, AvalonEdit,
       Editor.Wpf; `net8.0`; schema loaded through the locator; drop `TextAnalysisService` (AvalonEdit-based) in
