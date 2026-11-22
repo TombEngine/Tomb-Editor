@@ -1901,11 +1901,16 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       their editor-driven `TryReplaceFirstMatchingLine` call with the line rule, so the editor behaviour is unchanged
       until phase 2 moves them onto `CreateStringSlotEdit`. `ScriptDirectoryCopierTests` moved to
       `Tests/TombLib.Scripting.Tests`. `ClassicScript` and `GameFlowScript` reference `TombLib.Scripting`.
-- [ ] Shared state-folder exclusion (T46): a small UI-free type in `TombLib.Scripting` (for example
+- [x] Shared state-folder exclusion (T46): a small UI-free type in `TombLib.Scripting` (for example
       `ProjectStateFolder`: the folder name `.tide` and "is this path the state folder or under it", compared
       case-insensitively through the one `LocalPathComparisonPolicy`), used by every scan listed in T46. Tests:
       `.tide`, `.TIDE\state\tabs.json` and `<root>\.tide` match; `.tidex`, `tide` and a file named `.tide.txt`
       do not.
+      Done 2026-11-22: `TombLib.Scripting.State.ProjectStateFolder` (`Name`, `GetPath`, `IsStateFolderName`, and `IsStatePath`
+      with and without a project root; the case rule is a `LocalPathComparisonPolicy`, the current platform's by default).
+      Only the type exists in this phase: the scans that must use it (explorer, search, quick open, watcher, builders' copy,
+      archive) are built or reworked in later phases (phases 2, 5 and 7). 39 tests cover the cases listed here, the root
+      overload, case policies and other drives or sibling folders.
 - [ ] Add `ScriptEngineProfile`, `LanguageBinding`, `BuilderBinding`, `CatalogSource` (T17, T33) next to the
       language types below, with unit tests for first-match file resolution over `PathGlobFilter` (T37),
       builder trigger matching, and option validation through a fake language's `ParseOptions`.
