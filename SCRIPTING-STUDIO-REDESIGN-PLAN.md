@@ -1369,6 +1369,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | Phase 0, T23, D3, D4, D6, D8, D9 | Owner: pre-plan working-tree changes committed as they were (`TombEngine.wad2` left uncommitted), `DispatcherTaskWaiter` committed as a T23 mechanical fix; the long-lived branch is `Nickelony/Toolkit-preview.50`; agents commit per logical step, nothing is pushed; D3, D4, D6 (with the T16 options-shell home in `TombLib.Workbench.Wpf`) and D8 keep their defaults; D9 deferred, the test-only ClassicScript + Lua profile stands in | owner |
 | 2026-11-22 | T47a, phase 0 | New ClassicScript (TR4, TRNG) and GameFlow (TR2, TR3) files are Windows-1252, no BOM, CRLF; existing files keep their detected format (strict UTF-8 first, then Windows-1252; BOM kept); saving a character outside Windows-1252 asks first (Cancel by default; UTF-8 with BOM only keeps the text, the build rejects it); the NG_Center and TR4 copy steps decode the detected encoding and write Windows-1252 strictly; the TR4 and TRNG preset BOM is removed; Windows-1252 is a hard game requirement. Basis: NG_Scripter.NET reads unmarked text as Windows-1252 and warns on UTF-8 without a BOM and on any BOM; the WinForms studio corrupts Windows-1252 accents on open (AvalonEdit decodes as UTF-8) and copies files to NG_Center and GameFlow as UTF-8 or raw bytes; details in the phase 0 encodings item | owner (agent recommendation confirmed with changes) |
 | 2026-11-22 | T47(g), phases 0, 5 and 7 | Owner: upstream prerequisites settled. Fixed upstream now: `ProjectDiagnosticsSource` implements `IWorkspaceDiagnosticsSource`, `WorkspaceStateStore` options for a hidden folder and an ignore file. Trimmed from release 1: rename and replace previews (EDITOR-209), fold state (EDITOR-225). Own grouped results pane instead of EDITOR-220. Accepted: `BookmarkWorkspaceStore` synchronous I/O. Not needed: prefix overrides, state delete and list. The owner owns the libraries and NG_Scripter.NET; gaps are fixed there directly | owner |
+| 2026-11-22 | D1, phase 0 | Decided (a): AvalonDock 5.0.2 across DarkUI.WPF, Tomb Editor and the old studio; no theme port and no layout migration needed; pixel-identical in all four themes; manual docking checks listed for the owner | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1486,11 +1487,11 @@ design steps, Haiku for mechanical moves and renames.
       `../LanguageServer/artifacts/packages`; none is missing. The `Dirkster.AvalonDock*` version properties are
       not added: they depend on D1, which is undecided. Debug and Release x64 build with 0 errors, all tests
       still pass (1457).
-- [ ] Spike D1: branch, upgrade `Dirkster.AvalonDock` to 5.x in DarkUI.WPF, port `DarkUIDockTheme`, run the
+- [x] Spike D1: branch, upgrade `Dirkster.AvalonDock` to 5.x in DarkUI.WPF, port `DarkUIDockTheme`, run the
       Tomb Editor docking rows of `WPF-PARITY-TEST-PLAN.md` (including TE-M14), and a start-up and theme smoke
       test of WadTool and SoundTool (they do not dock but load DarkUI.WPF themes). Test whether 5.x reads 4.x
       layout XML. Record effort and result; decide D1.
-- [ ] Execute D1. If (a): upgrade `Dirkster.AvalonDock` and `.Themes.VS2013` and add `.Serializer.Xml` 5.x in
+- [x] Execute D1. If (a): upgrade `Dirkster.AvalonDock` and `.Themes.VS2013` and add `.Serializer.Xml` 5.x in
       DarkUI.WPF and, while it still exists (T23), the current WPF studio (`TombIDE.ScriptingStudio.csproj`
       has a direct 4.74.1 reference); port
       `DarkUIDockTheme` (`DarkUI/DarkUI.WPF/AvalonDock/DarkUIDockTheme.cs` +
@@ -1499,6 +1500,20 @@ design steps, Haiku for mechanical moves and renames.
       `ScriptingStudio/Shell/StudioAvalonDockHostView.xaml.cs`) to `AvalonDock.Serializer.Xml`; port Tomb
       Editor `NamedLayout` and old-studio layout restore, or migrate / reset 4.x XML; rerun TE-M14 and start
       WadTool and SoundTool in every theme. If (b): record the host-presenter design for phase 5.
+      Result (2026-11-22, D1 = a, commit `514ba9a1d`): `Dirkster.AvalonDock`, `.Themes.VS2013` and
+      `.Serializer.Xml` 5.0.2 (newest stable 5.x; matches the CodeKit adapter's `[5.0.2, 6.0.0)` nuspec range).
+      Small: four files. Only the serializer namespaces moved (`AvalonDock.Core`, `AvalonDock.Serializer.Xml`);
+      `DarkUIDockTheme`, `Theme.xaml` and `ClassicColors.xaml` need no port (the 92 VS2013 resource keys are
+      identical in 5.0.2). 5.x reads 4.x layout XML through its legacy path and 4.x reads 5.x output, so no
+      migration or reset. Debug and Release x64 build, 1457 tests pass; Tomb Editor screenshots are
+      pixel-identical to 4.x in Dark, Black, Light and WinRoomEdit, including float, hide, pin, re-show and
+      persistence across restart; WadTool, SoundTool and TombIDE start cleanly (Dark only).
+- [ ] Owner manual pass after D1 (not automatable): drag-to-dock with the overlay targets, tab reorder and
+      drag between panes, auto-hide flyouts, re-docking a floating window (double-click on its caption did
+      nothing in 4.x either), Window > Layouts save / switch / reset, Window menu check states and Alt+T,
+      floating panels on a second monitor and at 125 / 150 / 200 % DPI, hotkeys while a floating panel has
+      focus, TE-M13 docking, floating toolbox positions on restart, the old studio's dock in a live project,
+      WadTool and SoundTool in other themes.
 - [ ] Spike: host `EditorAvalonDockPresenter` with two documents and two `DockedPanel`s in a throwaway WPF
       window inside the TombIDE process (ElementHost), with `DarkUIDockTheme`. Confirm it looks the same as
       Tomb Editor's docking (T9; compare screenshots side by side), and that floating windows, keyboard focus
