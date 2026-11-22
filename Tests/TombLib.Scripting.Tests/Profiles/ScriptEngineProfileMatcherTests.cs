@@ -186,6 +186,26 @@ public class ScriptEngineProfileMatcherTests
 	public void Constructor_RelativeScriptFolder_Throws()
 		=> Assert.ThrowsException<ArgumentException>(() => new ScriptEngineProfileMatcher(CreateProfile(s_luaBinding), "Scripts"));
 
+	[TestMethod]
+	[DataRow("..")]
+	[DataRow("Strings/../..")]
+	[DataRow(@"C:\Elsewhere")]
+	public void Constructor_BindingRootOutsideTheScriptFolder_Throws(string rootFolder)
+	{
+		var binding = new LanguageBinding(s_lua, rootFolder, ["**/*.lua"], []);
+
+		Assert.ThrowsException<ArgumentException>(() => new ScriptEngineProfileMatcher(CreateProfile(binding), ScriptFolder));
+	}
+
+	[TestMethod]
+	public void FindBinding_BindingRootSpelledWithDotsAndBackslashes_MatchesLikeThePlainSpelling()
+	{
+		var binding = new LanguageBinding(s_classicScript, @".\Strings\", ["*.txt"], []);
+		ScriptEngineProfileMatcher matcher = CreateMatcher(binding);
+
+		Assert.AreSame(binding, matcher.FindBinding(Path.Combine(ScriptFolder, "Strings", "english.txt")));
+	}
+
 	private static ScriptEngineProfileMatcher CreateMatcher(params LanguageBinding[] bindings)
 		=> CreateMatcher(bindings, []);
 

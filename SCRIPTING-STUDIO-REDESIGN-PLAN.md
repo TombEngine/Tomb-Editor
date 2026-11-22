@@ -659,7 +659,12 @@ Rules:
   `duplicate-set-field`). The studio passes no library folders or diagnostic settings and never generates
   stubs; engine install and update write them. No TEN (or TRX) constant appears in the Lua module; an
   architecture test checks it.
-- A binding's identity is its language plus root folder. Two bindings of the same language get separate
+- A binding's identity is its language plus root folder: `BindingKey` (a record struct of the `ScriptLanguageId` and the
+  normalized relative root, compared ignoring case; `LanguageBinding.Key`). Record equality of `LanguageBinding` is not
+  identity (its glob lists compare by reference), so feature sets, servers and settings key on `BindingKey`. The root
+  is relative to the script folder and stays below it (no rooted path, no `..`; `BindingRoot` is the one helper that
+  `ScriptWorkspace` and `ScriptEngineProfileMatcher` use, and the phase 2 profile reader reports a violation as an
+  issue instead of throwing). Two bindings of the same language get separate
   feature sets; for Lua, the default is one language server per binding (one server with several workspace
   folders is allowed if a spike shows it is equivalent).
 - File to language (T37): the first binding in profile order whose `Include` matches and whose `Exclude`
@@ -1531,6 +1536,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | S7, T35, phase 1 | Phase 1 review S7: `ScriptLanguageOptionsResult.Failure([])` throws `ArgumentException` (it read as a success with a null `Options`), `Succeeded` is `Options is not null` and carries `[MemberNotNullWhen(true, nameof(Options))]`, so callers need no null check after testing it. Reason: the doc already said a failure needs at least one issue, and the two states are now mutually exclusive by construction | agent (owner delegated) |
 | 2026-11-22 | Review nit (ids), T33, T34, 2.2, phase 1 | Phase 1 review nit on mixed id types: the profile, builder, integration and catalog-source ids become sealed record classes (`ScriptEngineProfileId`, `ScriptBuilderId`, `ScriptIntegrationId`, `CatalogSourceId`) like `ScriptLanguageId`, instead of bare strings next to one struct. Reason: all five ids flow through registries and profiles, where passing a builder id for an integration id is exactly the mistake a type catches, one shape (validated get-only `Value`, no usable default) is easier to learn than two, and the one JSON converter that phase 2 needs for the profile reader covers all of them; plain strings would have meant dropping the typed language id that S6 just fixed | agent (owner delegated) |
 | 2026-11-22 | S5, T18, T33, T48, 2.2, phase 1 | Phase 1 review S5: `CatalogSource` becomes `(CatalogSourceId SourceId, ScriptLanguageId? Language = null, JsonElement? Options = null)`; the required `DataFolder` is gone. A reader that loads files names its folder in `Options` (a `dataFolder` option below the Resources area, validated by the reader like language options); the TRNG source over the `TRNGScriptCompiler.LanguageService` reference catalog (T48) has no options. Reason: T48 gives the TRNG catalog no data folder, so a required folder would have forced a fake value; reader-owned options follow the pattern that `LanguageBinding.Options` already sets and keep the profile record free of per-reader fields | agent (owner delegated) |
+| 2026-11-22 | S4, T17, T33, 2.2, phase 1 | Phase 1 review S4: binding identity is `BindingKey` (readonly record struct: `ScriptLanguageId` plus the normalized relative root, root compared `OrdinalIgnoreCase`; `LanguageBinding.Key`), because record equality of `LanguageBinding` compares the glob lists by reference. `BindingRoot` is the one helper for the root (relative, slashes, no `.` segments; full path through `LocalPath.Normalize`) used by `ScriptWorkspace.GetBindingRoot` and `ScriptEngineProfileMatcher`, which used `Path.GetFullPath` and `LocalPath.Normalize` separately. A rooted `RootFolder` or one with `..` throws `ArgumentException` there and in `BindingKey.Create`; the phase 2 profile reader reports it as an issue. Reason: phases 5 and 6 key feature sets and language servers per binding, and a root like `..` let a profile or a project override file point a language outside the script folder. A struct was kept as the owner proposed; a default key has no language and is documented as unusable, so keys are only made with `Create` | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -2008,7 +2014,8 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       a test checks that one `ILanguageServerFeatureProvider` can serve every slot but request-based diagnostics. See the
       decision log for the shapes that the plan text left open. `ScriptLanguageId` is a sealed record class: there is no usable
       `default` and a missing id is `null` (phase 1 review S6). `ScriptLanguageOptionsResult.Failure` needs at least one
-      issue and `Succeeded` carries `[MemberNotNullWhen(true, nameof(Options))]` (S7). 23 tests.
+      issue and `Succeeded` carries `[MemberNotNullWhen(true, nameof(Options))]` (S7). `LanguageBinding.Key` is the
+      identity (`BindingKey`) and `BindingRoot` validates and resolves the root (S4). 23 tests.
 - [x] `TombLib.Scripting.UI` keeps its name (never renamed; T23, deleted at the end of phase 5): remove its
       `DarkUI`, `DarkUI.WPF`, `TombLib` references and `UseWindowsForms` if the build confirms they are
       unused. Do not create `TombLib.Scripting.Wpf` yet (phase 3).

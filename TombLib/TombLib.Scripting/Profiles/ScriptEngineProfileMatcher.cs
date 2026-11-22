@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.FileEnumeration;
 using Nickelony.Toolkit.LocalPaths;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -32,7 +33,9 @@ public sealed class ScriptEngineProfileMatcher
 	/// <param name="profile">The engine profile whose bindings, builders and required files are matched.</param>
 	/// <param name="scriptFolder">The absolute path of the script folder, which the binding roots are relative to.</param>
 	/// <param name="comparison">The path comparison policy; defaults to the policy of the current platform.</param>
-	/// <exception cref="System.ArgumentException"><paramref name="scriptFolder"/> is not a fully qualified path.</exception>
+	/// <exception cref="ArgumentException">
+	/// <paramref name="scriptFolder"/> is not a fully qualified path, or the root folder of a binding is rooted or has a <c>..</c> segment.
+	/// </exception>
 	public ScriptEngineProfileMatcher(ScriptEngineProfile profile, string scriptFolder, LocalPathComparisonPolicy? comparison = null)
 	{
 		_comparison = comparison ?? LocalPathComparisonPolicy.ForCurrentPlatform;
@@ -91,7 +94,7 @@ public sealed class ScriptEngineProfileMatcher
 
 	private BindingFilters CreateBindingFilters(LanguageBinding binding)
 	{
-		string root = LocalPath.Normalize(Path.Combine(_scriptFolder, binding.RootFolder));
+		string root = BindingRoot.GetFullPath(_scriptFolder, binding.RootFolder);
 
 		return new(binding, root, new PathGlobFilter(binding.Include, _comparison), new PathGlobFilter(binding.Exclude, _comparison));
 	}

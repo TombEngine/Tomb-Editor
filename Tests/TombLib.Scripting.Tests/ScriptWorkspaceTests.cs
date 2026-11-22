@@ -15,7 +15,29 @@ public class ScriptWorkspaceTests
 		Assert.AreEqual(@"C:\Projects\Level\Scripts", workspace.GetBindingRoot(CreateBinding(".")));
 		Assert.AreEqual(@"C:\Projects\Level\Scripts\Strings", workspace.GetBindingRoot(CreateBinding("Strings")));
 		Assert.AreEqual(@"C:\Projects\Level\Scripts\Game\Core", workspace.GetBindingRoot(CreateBinding("Game/Core")));
-		Assert.AreEqual(@"C:\Projects\Level", workspace.GetBindingRoot(CreateBinding("..")));
+	}
+
+	[TestMethod]
+	[DataRow("..")]
+	[DataRow(@"..\Other")]
+	[DataRow("Game/../../Other")]
+	[DataRow(@"C:\Elsewhere")]
+	[DataRow("/Elsewhere")]
+	public void GetBindingRoot_RootThatEscapesTheScriptFolder_Throws(string rootFolder)
+	{
+		ScriptWorkspace workspace = CreateWorkspace(@"C:\Projects\Level\Scripts");
+
+		Assert.ThrowsException<ArgumentException>(() => workspace.GetBindingRoot(CreateBinding(rootFolder)));
+	}
+
+	[TestMethod]
+	public void GetBindingRoot_UsesTheSharedBindingRootHelper()
+	{
+		LanguageBinding binding = CreateBinding("./Game//Core/");
+		ScriptWorkspace workspace = CreateWorkspace(@"C:\Projects\Level\Scripts");
+
+		Assert.AreEqual(BindingRoot.GetFullPath(@"C:\Projects\Level\Scripts", "./Game//Core/"), workspace.GetBindingRoot(binding));
+		Assert.AreEqual(@"C:\Projects\Level\Scripts\Game\Core", workspace.GetBindingRoot(binding));
 	}
 
 	[TestMethod]
