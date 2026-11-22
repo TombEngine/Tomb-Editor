@@ -1550,8 +1550,9 @@ design steps, Haiku for mechanical moves and renames.
       `Toolkit.Localization` (T3). Record the decision.
 - [ ] Spike D2: open a 5k-line `script.txt` with a TextMate grammar and with regex rules; measure first paint
       and typing latency; decide D2.
-- [ ] Delete leftover `Tests/TombLib.LanguageServer.Core.Tests` and `Tests/TombLib.LanguageServer.Lua.Tests`
-      folders (untracked `bin`/`obj` only; confirm with `git ls-files` first).
+- [x] Delete leftover `Tests/TombLib.LanguageServer.Core.Tests` and `Tests/TombLib.LanguageServer.Lua.Tests`
+      folders (untracked `bin`/`obj` only; confirm with `git ls-files` first). Done 2026-11-22: `git ls-files`
+      listed nothing for either folder, only `bin`/`obj` files existed, nothing referenced them; folders removed.
 - [ ] Upstream prerequisites (T47g, T44): for each entry of that list, check its state in `../LanguageServer`
       (backlog ids, previews), and decide with the owner: fix it upstream before the phase that needs it, or
       trim the release-1 item named there. Record each answer in the decision log.
