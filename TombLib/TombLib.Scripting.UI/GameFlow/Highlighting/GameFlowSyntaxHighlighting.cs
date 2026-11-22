@@ -3,10 +3,11 @@ using Nickelony.CodeKit.Editor.Wpf.Highlighting;
 using Nickelony.Toolkit.ColorSpaces;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Resources;
 using TombLib.Scripting.UI.Highlighting;
 
-namespace TombLib.Scripting.GameFlowScript.Highlighting;
+namespace TombLib.Scripting.UI.GameFlowScript.Highlighting;
 
 /// <summary>
 /// Provides the highlighting definition for the GameFlow editor.

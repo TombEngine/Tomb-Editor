@@ -1,5 +1,5 @@
-using TombLib.Scripting.GameFlowScript.Highlighting;
 using TombLib.Scripting.UI.ClassicScript.Highlighting;
+using TombLib.Scripting.UI.GameFlowScript.Highlighting;
 using TombLib.Scripting.UI.Highlighting;
 using TombLib.Scripting.UI.TRX.Highlighting;
 

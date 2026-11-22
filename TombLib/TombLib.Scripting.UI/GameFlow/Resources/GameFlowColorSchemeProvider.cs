@@ -1,7 +1,7 @@
 using TombLib.Scripting.UI.Providers;
 using TombLib.Scripting.UI.Resources;
 
-namespace TombLib.Scripting.GameFlowScript.Resources;
+namespace TombLib.Scripting.UI.GameFlowScript.Resources;
 
 /// <summary>
 /// Provides the GameFlow color schemes through the shared scripting color provider contract.

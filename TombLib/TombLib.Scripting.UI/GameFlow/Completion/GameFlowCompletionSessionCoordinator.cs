@@ -7,9 +7,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Documents;
 using TombLib.Scripting.Completion;
+using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Services;
 
-namespace TombLib.Scripting.GameFlowScript.Completion;
+namespace TombLib.Scripting.UI.GameFlowScript.Completion;
 
 /// <summary>
 /// Coordinates completion session decisions for the GameFlow editor.

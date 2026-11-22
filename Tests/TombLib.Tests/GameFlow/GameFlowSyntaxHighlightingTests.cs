@@ -1,5 +1,4 @@
-using ICSharpCode.AvalonEdit.Highlighting;
-using TombLib.Scripting.GameFlowScript.Highlighting;
+using TombLib.Scripting.UI.GameFlowScript.Highlighting;
 using TombLib.Scripting.UI.Highlighting;
 
 namespace TombLib.Tests;

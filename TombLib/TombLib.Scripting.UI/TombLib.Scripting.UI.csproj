@@ -30,6 +30,7 @@
     <ProjectReference Include="..\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj" />
     <ProjectReference Include="..\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />
+    <ProjectReference Include="..\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="ClassicScript\Configs\**\*">
@@ -37,6 +38,10 @@
       <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </Content>
     <Content Include="TRX\Configs\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </Content>
+    <Content Include="GameFlow\Configs\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </Content>

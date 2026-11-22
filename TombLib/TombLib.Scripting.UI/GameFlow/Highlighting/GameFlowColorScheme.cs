@@ -2,7 +2,7 @@ using System;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Highlighting;
 
-namespace TombLib.Scripting.GameFlowScript.Highlighting;
+namespace TombLib.Scripting.UI.GameFlowScript.Highlighting;
 
 /// <summary>
 /// The color scheme used by the GameFlow editor highlighting.

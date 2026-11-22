@@ -4,8 +4,9 @@ using TombLib.Scripting.GameFlowScript.Services;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using TombLib.Scripting.UI.GameFlowScript.Completion;
 
-namespace TombLib.Scripting.GameFlowScript;
+namespace TombLib.Scripting.UI.GameFlowScript;
 
 /// <summary>
 /// Aggregates the services used by the GameFlow editor.

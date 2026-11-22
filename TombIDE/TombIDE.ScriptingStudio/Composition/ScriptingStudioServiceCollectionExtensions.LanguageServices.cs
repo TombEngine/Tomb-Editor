@@ -16,7 +16,6 @@ using TombLib.Scripting.ClassicScript.Navigation;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Signatures;
 using TombLib.Scripting.ClassicScript.Syntaxes;
-using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Hover;
 using TombLib.Scripting.GameFlowScript.Navigation;
@@ -32,6 +31,7 @@ using TombLib.Scripting.UI.Editors;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Lsp.Provider;
 using Nickelony.Lsp.Provider.Abstractions;
+using TombLib.Scripting.UI.GameFlowScript;
 using TombLib.Scripting.UI.TRX;
 
 namespace TombIDE.ScriptingStudio.Composition;

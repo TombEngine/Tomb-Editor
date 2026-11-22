@@ -1,4 +1,5 @@
-using NLog;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,7 +12,8 @@ namespace TombLib.Scripting.GameFlowScript;
 /// </summary>
 public static class GameFlowDefinitionCatalog
 {
-	private static readonly Logger Log = LogManager.GetCurrentClassLogger();
+	// The catalog is a process-wide static, so it has no logger of its own; a failure to load degrades to the empty catalog.
+	private static readonly ILogger s_logger = NullLogger.Instance;
 
 	private static readonly Lazy<GameFlowDefinitionSet> s_definitions = new(LoadDefinitions);
 
@@ -41,7 +43,7 @@ public static class GameFlowDefinitionCatalog
 
 		if (!File.Exists(filePath))
 		{
-			Log.Warn("GameFlow definitions resource '{Path}' was not found; using an empty catalog.", filePath);
+			s_logger.LogWarning("GameFlow definitions resource '{Path}' was not found; using an empty catalog.", filePath);
 			return GameFlowDefinitionSet.Empty;
 		}
 
@@ -52,7 +54,7 @@ public static class GameFlowDefinitionCatalog
 		}
 		catch (Exception exception)
 		{
-			Log.Warn(exception, "Failed to load GameFlow definitions from '{Path}'; using an empty catalog.", filePath);
+			s_logger.LogWarning(exception, "Failed to load GameFlow definitions from '{Path}'; using an empty catalog.", filePath);
 			return GameFlowDefinitionSet.Empty;
 		}
 	}

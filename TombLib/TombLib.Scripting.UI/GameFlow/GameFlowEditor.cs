@@ -2,16 +2,15 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using TombLib.Scripting.GameFlowScript.Completion;
-using TombLib.Scripting.GameFlowScript.Highlighting;
-using Nickelony.CodeKit.Editor.Comments;
 using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using TombLib.Scripting.UI.GameFlowScript.Completion;
+using TombLib.Scripting.UI.GameFlowScript.Highlighting;
 	using TombLib.Scripting.UI.Bases;
 	using TombLib.Scripting.UI.Editors;
 	using TombLib.Scripting.UI.Resources;
 
-namespace TombLib.Scripting.GameFlowScript;
+namespace TombLib.Scripting.UI.GameFlowScript;
 
 /// <summary>
 /// The GameFlow script editor.

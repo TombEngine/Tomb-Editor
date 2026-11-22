@@ -1,11 +1,11 @@
 using System.IO;
-using TombLib.Scripting.GameFlowScript.Highlighting;
 using TombLib.Scripting.GameFlowScript.Resources;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.GameFlowScript.Highlighting;
 using TombLib.Scripting.UI.Resources;
 using TombLib.Utils;
 
-namespace TombLib.Scripting.GameFlowScript;
+namespace TombLib.Scripting.UI.GameFlowScript;
 
 /// <summary>
 /// Configuration for the GameFlow editor, including its color scheme.

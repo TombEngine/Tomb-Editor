@@ -2,12 +2,12 @@ using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
 using System.Windows;
 using System.Windows.Threading;
-using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Hover;
 using TombLib.Scripting.GameFlowScript.Navigation;
 using TombLib.Scripting.GameFlowScript.Services;
 using TombLib.Scripting.UI.Completion;
+using TombLib.Scripting.UI.GameFlowScript;
 
 namespace TombLib.Tests;
 

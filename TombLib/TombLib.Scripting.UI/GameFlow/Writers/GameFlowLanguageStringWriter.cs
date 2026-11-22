@@ -1,7 +1,7 @@
 using TombLib.Scripting.Editing;
 using TombLib.Scripting.UI.Bases;
 
-namespace TombLib.Scripting.GameFlowScript.Writers;
+namespace TombLib.Scripting.UI.GameFlowScript.Writers;
 
 /// <summary>
 /// Writes GameFlow language string entries into an open editor.

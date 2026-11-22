@@ -16,8 +16,8 @@ using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombIDE.Shared.Messaging.Scripting;
-using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.UI.ClassicScript;
+using TombLib.Scripting.UI.GameFlowScript;
 using TombLib.Scripting.UI.TRX;
 using TombLib.WPF.Services.Abstract;
 

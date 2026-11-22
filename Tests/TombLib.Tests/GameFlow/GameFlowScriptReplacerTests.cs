@@ -1,10 +1,10 @@
 using System.Windows;
-using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Hover;
 using TombLib.Scripting.GameFlowScript.Navigation;
 using TombLib.Scripting.GameFlowScript.Services;
-using TombLib.Scripting.GameFlowScript.Writers;
+using TombLib.Scripting.UI.GameFlowScript;
+using TombLib.Scripting.UI.GameFlowScript.Writers;
 
 namespace TombLib.Tests;
 

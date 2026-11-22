@@ -1,5 +1,4 @@
-using TombLib.Scripting.GameFlowScript;
-using TombLib.Scripting.GameFlowScript.Highlighting;
+using TombLib.Scripting.UI.GameFlowScript;
 
 namespace TombLib.Scripting.Tests;
 

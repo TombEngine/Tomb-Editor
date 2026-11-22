@@ -2,10 +2,10 @@
 
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using TombLib.Scripting.ClassicScript.ContentNodes;
-using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.ContentNodes;
 using TombLib.Scripting.TRX.ContentNodes;
 using TombLib.Scripting.UI.ClassicScript;
+using TombLib.Scripting.UI.GameFlowScript;
 using TombLib.Scripting.UI.TRX;
 
 namespace TombIDE.ScriptingStudio.DocumentOutline;

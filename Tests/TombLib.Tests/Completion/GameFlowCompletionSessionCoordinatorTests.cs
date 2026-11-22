@@ -1,9 +1,9 @@
 using Nickelony.Toolkit.LocalPaths;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using TombLib.Scripting.GameFlowScript.Completion;
 using TombLib.Scripting.GameFlowScript.Services;
+using TombLib.Scripting.UI.GameFlowScript.Completion;
 
 namespace TombLib.Tests;
 

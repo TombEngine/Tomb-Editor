@@ -1,10 +1,8 @@
 #nullable enable
 
-using CommunityToolkit.Mvvm.Messaging;
 using System;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Shell;
-using TombIDE.ScriptingStudio.UI;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 

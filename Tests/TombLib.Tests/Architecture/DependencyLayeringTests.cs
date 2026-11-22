@@ -3,9 +3,9 @@ using System.Runtime.Versioning;
 using Nickelony.CodeKit.Editor.Indentation;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
-using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
+using TombLib.Scripting.UI.GameFlowScript;
 using TombLib.Scripting.UI.TRX;
 
 namespace TombLib.Tests;

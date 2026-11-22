@@ -1,5 +1,6 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.Subprocess;
-using NLog;
 using System;
 using System.IO;
 using TombLib.Scripting.IO;
@@ -13,8 +14,6 @@ public static class ScriptCompiler
 {
 	private const int ProcessTimeoutMilliseconds = 300000;
 
-	private static readonly Logger Log = LogManager.GetCurrentClassLogger();
-
 	private static readonly IProcessRunner s_processRunner = new ProcessRunner();
 
 	/// <summary>
@@ -24,8 +23,9 @@ public static class ScriptCompiler
 	/// <param name="outputDirectory">The directory that receives the compiled data file.</param>
 	/// <param name="isTR3">Whether the script targets Tomb Raider 3.</param>
 	/// <param name="pause">Whether the compiler batch should pause when it finishes.</param>
+	/// <param name="logger">The logger for a compiler that cannot start, or <see langword="null"/> to log nothing.</param>
 	/// <returns><c>true</c> if the compiled data file was produced and copied; otherwise, <c>false</c>.</returns>
-	public static bool ClassicCompile(string inputDirectory, string outputDirectory, bool isTR3, bool pause = true)
+	public static bool ClassicCompile(string inputDirectory, string outputDirectory, bool isTR3, bool pause = true, ILogger? logger = null)
 	{
 		return RunCompileWorkflow(
 			inputDirectory,
@@ -35,7 +35,8 @@ public static class ScriptCompiler
 			"tombpc.dat",
 			"gameFlow.exe",
 			pause,
-			s_processRunner);
+			s_processRunner,
+			logger);
 	}
 
 	/// <summary>
@@ -44,8 +45,9 @@ public static class ScriptCompiler
 	/// <param name="inputDirectory">The directory that contains the script files.</param>
 	/// <param name="outputDirectory">The directory that receives the compiled data file.</param>
 	/// <param name="pause">Whether the compiler batch should pause when it finishes.</param>
+	/// <param name="logger">The logger for a compiler that cannot start, or <see langword="null"/> to log nothing.</param>
 	/// <returns><c>true</c> if the compiled data file was produced and copied; otherwise, <c>false</c>.</returns>
-	public static bool CompileTR3Version2Plus(string inputDirectory, string outputDirectory, bool pause = true)
+	public static bool CompileTR3Version2Plus(string inputDirectory, string outputDirectory, bool pause = true, ILogger? logger = null)
 	{
 		return RunCompileWorkflow(
 			inputDirectory,
@@ -55,7 +57,8 @@ public static class ScriptCompiler
 			"Script.dat",
 			"TRGameFlow.exe",
 			pause,
-			s_processRunner);
+			s_processRunner,
+			logger);
 	}
 
 	/// <summary>
@@ -106,6 +109,7 @@ public static class ScriptCompiler
 	/// <param name="keptExecutableName">The executable name preserved when the staging directory is cleaned.</param>
 	/// <param name="pause">Whether the compiler batch should pause when it finishes.</param>
 	/// <param name="processRunner">The process runner used to start the compiler batch.</param>
+	/// <param name="logger">The logger for a compiler that cannot start, or <see langword="null"/> to log nothing.</param>
 	/// <returns><c>true</c> when the compiled data file was produced and copied; otherwise, <c>false</c>.</returns>
 	internal static bool RunCompileWorkflow(
 		string inputDirectory,
@@ -115,7 +119,8 @@ public static class ScriptCompiler
 		string compiledScriptFileName,
 		string keptExecutableName,
 		bool pause,
-		IProcessRunner processRunner)
+		IProcessRunner processRunner,
+		ILogger? logger = null)
 	{
 		ScriptDirectoryCopier.CopyScriptDirectory(inputDirectory, gameflowDirectory, clearTarget: false);
 
@@ -140,7 +145,7 @@ public static class ScriptCompiler
 
 			if (result.Outcome == ProcessRunOutcome.StartFailed)
 			{
-				Log.Error(result.Exception, "Failed to start the script compiler '{0}'.", batchFilePath);
+				(logger ?? NullLogger.Instance).LogError(result.Exception, "Failed to start the script compiler '{BatchFile}'.", batchFilePath);
 				return false;
 			}
 

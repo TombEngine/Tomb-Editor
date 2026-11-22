@@ -1,10 +1,9 @@
 using System.Text.RegularExpressions;
 using TombLib.Scripting.GameFlowScript.Resources;
-using Nickelony.CodeKit.Editor.Comments;
 using Nickelony.CodeKit.Editor.Scanning;
 using TombLib.Scripting.UI.Bases;
 
-namespace TombLib.Scripting.GameFlowScript.Writers;
+namespace TombLib.Scripting.UI.GameFlowScript.Writers;
 
 /// <summary>
 /// Performs script-wide renames inside an open GameFlow editor.
