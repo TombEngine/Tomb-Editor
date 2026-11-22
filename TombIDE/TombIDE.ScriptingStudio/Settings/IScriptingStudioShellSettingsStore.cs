@@ -176,6 +176,7 @@ internal sealed class XmlScriptingStudioShellSettingsStore : IScriptingStudioShe
 		}
 
 		ScriptingStudioShellWorkspaceSettings workspaceSettings = document.GetWorkspace(workspaceProfile.Kind).Clone();
+		UseDefaultLayoutWhenUnset(workspaceSettings, workspaceProfile.DefaultLayout);
 		return workspaceSettings;
 	}
 
@@ -196,7 +197,18 @@ internal sealed class XmlScriptingStudioShellSettingsStore : IScriptingStudioShe
 		}
 
 		ScriptingStudioShellWorkspaceSettings workspaceSettings = document.GetWorkspace(workspaceKind).Clone();
+		UseDefaultLayoutWhenUnset(workspaceSettings, defaultLayout);
 		return workspaceSettings;
+	}
+
+	/// <summary>
+	/// A settings file written before a workspace was ever opened has no dock state for it (an empty one, not the
+	/// default). An empty state would open every pane at AvalonDock's minimum size.
+	/// </summary>
+	private static void UseDefaultLayoutWhenUnset(ScriptingStudioShellWorkspaceSettings settings, DockPanelState defaultLayout)
+	{
+		if (settings.DockPanelState.Regions.Count == 0)
+			settings.DockPanelState = DockPanelStateCloneHelper.Clone(defaultLayout);
 	}
 
 	public void Save(ScriptingWorkspaceKind workspaceKind, ScriptingStudioShellWorkspaceSettings settings)

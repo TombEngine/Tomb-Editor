@@ -4,12 +4,14 @@ using AvalonDock;
 using AvalonDock.Core;
 using AvalonDock.Layout;
 using AvalonDock.Serializer.Xml;
+using DarkUI.WPF.AvalonDock;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Forms.Integration;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.Shared.Docking;
 using TombLib.Scripting.UI.Editors;
@@ -27,6 +29,7 @@ public partial class StudioAvalonDockHostView : UserControl
 	private readonly IReadOnlyDictionary<string, StudioDockPane> _panesByKey;
 	private bool _syncingDocumentSelection;
 	private bool _syncingTabSelection;
+	private Action<Window> _enableKeyboardInterop = ElementHost.EnableModelessKeyboardInterop;
 
 	public StudioAvalonDockHostView(IEditorDocumentController documentController, IReadOnlyCollection<StudioDockPane> panes)
 	{
@@ -37,11 +40,24 @@ public partial class StudioAvalonDockHostView : UserControl
 			.ToDictionary(static pane => pane.SerializationKey, StringComparer.Ordinal);
 
 		DockingManager.ActiveContentChanged += DockingManager_ActiveContentChanged;
+		DockFloatingWindows.Observe(DockingManager, window => _enableKeyboardInterop(window));
+		FloatingWindowRescuer.Attach(DockingManager);
 
 		_documentController.FileOpened += DocumentController_FileOpened;
 		_documentController.EditorClosed += DocumentController_EditorClosed;
 		_documentController.EditorTitleChanged += DocumentController_EditorTitleChanged;
 		_documentController.CurrentEditorChanged += DocumentController_CurrentEditorChanged;
+	}
+
+	/// <summary>
+	/// Gets or sets how a floating window gets keyboard input. The studio lives in a WinForms <see cref="ElementHost"/>,
+	/// whose message loop does not pump keys to a WPF window it does not own, so every floating window needs
+	/// <see cref="ElementHost.EnableModelessKeyboardInterop"/>. Tests replace it.
+	/// </summary>
+	internal Action<Window> EnableKeyboardInterop
+	{
+		get => _enableKeyboardInterop;
+		set => _enableKeyboardInterop = value ?? throw new ArgumentNullException(nameof(value));
 	}
 
 	public bool IsPaneVisible(StudioDockPane? pane)
@@ -82,12 +98,24 @@ public partial class StudioAvalonDockHostView : UserControl
 			_ => AnchorableShowStrategy.Bottom
 		});
 
+		// AddToLayout creates the pane at AvalonDock's own minimum size.
+		if (anchorable.Parent is LayoutAnchorablePane parentPane)
+		{
+			if (pane.DefaultLocation == StudioDockPaneLocation.Bottom)
+				parentPane.DockHeight = new GridLength(pane.DefaultSize.Height, GridUnitType.Pixel);
+			else
+				parentPane.DockWidth = new GridLength(pane.DefaultSize.Width, GridUnitType.Pixel);
+
+			ApplyPaneMinimum(parentPane);
+		}
+
 		return true;
 	}
 
 	public void RestoreDefaultLayout(DockPanelState legacyLayout, Action? onLayoutRestored = null)
 	{
 		DockingManager.Layout = CreateLayoutRoot(legacyLayout);
+		ApplyPaneSizing();
 		SynchronizeDocumentsFromController();
 		onLayoutRestored?.Invoke();
 	}
@@ -109,6 +137,7 @@ public partial class StudioAvalonDockHostView : UserControl
 			using var stringReader = new StringReader(layoutXml);
 			serializer.Deserialize(stringReader);
 
+			ApplyPaneSizing();
 			SynchronizeDocumentsFromController();
 			onLayoutRestored?.Invoke();
 		}
@@ -136,6 +165,7 @@ public partial class StudioAvalonDockHostView : UserControl
 
 		anchorable.Show();
 		anchorable.IsActive = true;
+		FloatingWindowRescuer.RescueAll(DockingManager);
 		return anchorable.IsVisible;
 	}
 
@@ -152,6 +182,7 @@ public partial class StudioAvalonDockHostView : UserControl
 		{
 			anchorable.Show();
 			anchorable.IsActive = true;
+			FloatingWindowRescuer.RescueAll(DockingManager);
 		}
 
 		return anchorable.IsVisible;
@@ -174,13 +205,14 @@ public partial class StudioAvalonDockHostView : UserControl
 			Title = pane.Title
 		};
 
-		// Apply minimum sizes from the pane definition to prevent
-		// zero-width or zero-height panes after layout reset or minimize.
+		// A floating window opens at the default size of the pane.
 		if (pane.DefaultSize.Width > 0)
 			anchorable.FloatingWidth = Math.Max(anchorable.FloatingWidth, pane.DefaultSize.Width);
 
 		if (pane.DefaultSize.Height > 0)
 			anchorable.FloatingHeight = Math.Max(anchorable.FloatingHeight, pane.DefaultSize.Height);
+
+		DockFlyoutSizing.Apply(anchorable, pane.MinimumSize, pane.DefaultSize);
 
 		_anchorablesByKey[pane.SerializationKey] = anchorable;
 		return anchorable;
@@ -195,10 +227,16 @@ public partial class StudioAvalonDockHostView : UserControl
 		if (regions.Count == 0)
 			return null;
 
+		bool isBottom = area == DarkDockArea.Bottom;
+
 		var paneGroup = new LayoutAnchorablePaneGroup
 		{
-			Orientation = area == DarkDockArea.Bottom ? Orientation.Horizontal : Orientation.Vertical
+			Orientation = isBottom ? Orientation.Horizontal : Orientation.Vertical
 		};
+
+		// The group has the size across its axis (width of a side column, height of the bottom row); the panes
+		// inside it share the group along its axis, in proportion to the size the layout gives them.
+		double groupExtent = 0.0;
 
 		foreach (DockRegionState region in regions)
 		{
@@ -208,6 +246,10 @@ public partial class StudioAvalonDockHostView : UserControl
 
 				foreach (string contentId in group.Contents ?? [])
 				{
+					// A pane appears once; a default layout that lists it in two groups keeps the first.
+					if (_anchorablesByKey.ContainsKey(contentId))
+						continue;
+
 					LayoutAnchorable? anchorable = CreateAnchorable(contentId, string.Equals(group.VisibleContent, contentId, StringComparison.Ordinal));
 
 					if (anchorable is not null)
@@ -217,21 +259,87 @@ public partial class StudioAvalonDockHostView : UserControl
 				if (pane.Children.Count == 0)
 					continue;
 
-				if (region.Size.Width > 0)
-					pane.DockWidth = new GridLength(region.Size.Width, GridUnitType.Pixel);
+				double weight = isBottom ? region.Size.Width : region.Size.Height;
 
-				if (region.Size.Height > 0)
-					pane.DockHeight = new GridLength(region.Size.Height, GridUnitType.Pixel);
+				if (isBottom)
+					pane.DockWidth = new GridLength(weight > 0.0 ? weight : 1.0, GridUnitType.Star);
+				else
+					pane.DockHeight = new GridLength(weight > 0.0 ? weight : 1.0, GridUnitType.Star);
 
-				// Prevent panes from collapsing to zero size after minimize or layout reset.
-				pane.DockMinWidth = 100;
-				pane.DockMinHeight = 60;
+				groupExtent = Math.Max(groupExtent, GetGroupExtent(region, pane, isBottom));
+				ApplyPaneMinimum(pane);
 
 				paneGroup.Children.Add(pane);
 			}
 		}
 
-		return paneGroup.Children.Count == 0 ? null : paneGroup;
+		if (paneGroup.Children.Count == 0)
+			return null;
+
+		if (isBottom)
+			paneGroup.DockHeight = new GridLength(groupExtent, GridUnitType.Pixel);
+		else
+			paneGroup.DockWidth = new GridLength(groupExtent, GridUnitType.Pixel);
+
+		return paneGroup;
+	}
+
+	private double GetGroupExtent(DockRegionState region, LayoutAnchorablePane pane, bool isBottom)
+	{
+		double requested = isBottom ? region.Size.Height : region.Size.Width;
+
+		if (requested > 0.0)
+			return requested;
+
+		// The layout gives no size: use what the panes in the group ask for.
+		return pane.Children
+			.OfType<LayoutAnchorable>()
+			.Select(anchorable => _panesByKey.TryGetValue(anchorable.ContentId, out StudioDockPane? definition)
+				? (isBottom ? definition.DefaultSize.Height : definition.DefaultSize.Width)
+				: 0.0)
+			.DefaultIfEmpty(0.0)
+			.Max();
+	}
+
+	/// <summary>
+	/// Gives every pane its minimum size and every anchorable its flyout size. AvalonDock does not write them into
+	/// a saved layout, so this runs after every restore, and after a pane is added to the layout.
+	/// </summary>
+	private void ApplyPaneSizing()
+	{
+		if (DockingManager.Layout is null)
+			return;
+
+		foreach (LayoutAnchorable anchorable in DockingManager.Layout.Descendents().OfType<LayoutAnchorable>().ToList())
+		{
+			if (_panesByKey.TryGetValue(anchorable.ContentId, out StudioDockPane? pane))
+				DockFlyoutSizing.Apply(anchorable, pane.MinimumSize, pane.DefaultSize);
+		}
+
+		foreach (LayoutAnchorablePane pane in DockingManager.Layout.Descendents().OfType<LayoutAnchorablePane>().ToList())
+			ApplyPaneMinimum(pane);
+	}
+
+	private void ApplyPaneMinimum(LayoutAnchorablePane pane)
+	{
+		double minWidth = 0.0;
+		double minHeight = 0.0;
+
+		foreach (LayoutAnchorable anchorable in pane.Children.OfType<LayoutAnchorable>())
+		{
+			if (!_panesByKey.TryGetValue(anchorable.ContentId, out StudioDockPane? definition))
+				continue;
+
+			minWidth = Math.Max(minWidth, definition.MinimumSize.Width);
+			minHeight = Math.Max(minHeight, definition.MinimumSize.Height);
+		}
+
+		// Keep the panes from collapsing to nothing after a minimize or a layout reset.
+		if (minWidth > 0.0)
+			pane.DockMinWidth = minWidth;
+
+		if (minHeight > 0.0)
+			pane.DockMinHeight = minHeight;
 	}
 
 	private LayoutRoot CreateLayoutRoot(DockPanelState legacyLayout)
