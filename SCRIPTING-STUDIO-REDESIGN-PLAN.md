@@ -162,6 +162,11 @@ Companion documents:
   (own `global.json`, analyzers and Stanza drift; verify `dotnet build` and the MSBuild command above after every
   pin bump), so the sibling build surface doubles. During the plan the pin is a commit; a release pins a tag
   (phase 10, T44).
+- Primary sources when a ClassicScript question is not settled by NG_Scripter.NET, its parity decisions or the
+  WinForms studio (owner, 2026-11-22): the original TRNG source code (http://www.trlevelmanager.eu/trng_source.htm)
+  and the original TR4 engine sources (https://github.com/Trxyebeep/tomb4-legacy). NG_Scripter.NET's
+  `scripter_constants.txt` is the most up-to-date constants file; the copy in `TIDE/NGC` is older and is never
+  used as a data source.
 
 ## 1. Findings
 
