@@ -1,6 +1,6 @@
-using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Markup;
+using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Models;
 using TombLib.Scripting.TRX.Services;

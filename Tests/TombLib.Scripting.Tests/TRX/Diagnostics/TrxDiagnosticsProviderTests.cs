@@ -1,5 +1,5 @@
-using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using TombLib.Scripting.TRX.Diagnostics;

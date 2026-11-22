@@ -1543,6 +1543,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | Review nit (separators), T34, phase 1 | Phase 1 review nit: profile data accepts both separators on every platform. `ScriptEngineProfileMatcher` normalizes `RequiredFiles` with `Replace(backslash, slash)` instead of the platform separator, and `ScriptResourceFile.Resolve` splits on both separators and drops empty segments. Reason: the profiles are JSON files shared across platforms and hand-written on Windows, so a backslash must mean the same everywhere | agent (owner delegated) |
 | 2026-11-22 | Review nit (build request), T33, D8, 2.2, phase 1 | Phase 1 review nit: `ScriptBuildRequest` drops the `Workspace` (builders are created per workspace, so a second copy could disagree) and gains an optional `SavedFilePath` for build on save (the file whose save triggered the build; `null` for a build the user ran). `ScriptProblem` keeps its optional string path for now: how a project-level problem (no file, no range) reaches CodeKit `ProblemEntry`, which needs a `DocumentUri` and a `Range`, is a phase 7 Problems decision, and the `DocumentUri` form is considered there | agent (owner delegated) |
 | 2026-11-22 | Review nit (resource area), T33, phase 1 | Phase 1 review nit: `ScriptResourceArea.Tools` is renamed `Tide`. Reason: the member maps to the `TIDE` folder, which holds the templates and the TEN install data as well as the compilers and language servers, so "Tools" promised less than the folder has; the other members already carry their folder names (`Resources`, `Configs`) | agent (owner delegated) |
+| 2026-11-22 | S11, 0, phase 1 | Phase 1 review S11: `Tests/TombLib.Scripting.Tests/.editorconfig` (tabs, CRLF, final newline, sorted usings) enforces the tab rule, because `TombLib/.editorconfig` does not cover the Tests folder; the nine moved space-indented files are converted to tabs, missing final newlines are added, the three redundant `#nullable enable` lines (the project enables nullable) and one unused `using` are removed and the usings are sorted. Formatting only, no test changed | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -2057,7 +2058,8 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       must reference the still-`net8.0-windows` language projects), then back to `net8.0`. Move pure-logic
       tests from `Tests/TombLib.Tests/{ClassicScript,TRX,GameFlow,Lua}` that need no WPF.
       Done 2026-11-22: the project is in the solution (under Tests), `net8.0-windows` with `UseWPF=false` (back to
-      `net8.0` at the end of phase 2), tab-indented, namespace `TombLib.Scripting.Tests`; the language projects and
+      `net8.0` at the end of phase 2), tab-indented (enforced by `Tests/TombLib.Scripting.Tests/.editorconfig`, added after the
+      phase 1 review; the nine moved files that were space-indented are converted), namespace `TombLib.Scripting.Tests`; the language projects and
       `TombLib.Scripting.UI` grant it `InternalsVisibleTo`. 43 files with 431 tests moved from
       `Tests/TombLib.Tests/{ClassicScript,TRX,GameFlow,Lua}`: everything there that needs no STA thread, AvalonEdit or
       editor type. The other 21 files stay in `TombLib.Tests` (582 tests; 582 + 431 = 1013). The shared

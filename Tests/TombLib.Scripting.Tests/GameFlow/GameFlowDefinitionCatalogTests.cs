@@ -1,6 +1,6 @@
-using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Hover;
 using TombLib.Scripting.GameFlowScript.Navigation;

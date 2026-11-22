@@ -1,5 +1,5 @@
-using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.ClassicScript.ContentNodes;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Types;

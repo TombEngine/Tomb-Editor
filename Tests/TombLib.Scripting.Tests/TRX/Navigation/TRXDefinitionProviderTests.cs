@@ -1,5 +1,5 @@
-using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
 

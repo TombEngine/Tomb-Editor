@@ -1,6 +1,5 @@
-using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
-using TombLib.Scripting.UI.Completion;
+using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Models;
 using TombLib.Scripting.TRX.Services;

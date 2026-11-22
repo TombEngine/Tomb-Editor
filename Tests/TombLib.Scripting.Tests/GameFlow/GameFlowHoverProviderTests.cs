@@ -1,5 +1,5 @@
-using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Linq;
 using TombLib.Scripting.GameFlowScript;

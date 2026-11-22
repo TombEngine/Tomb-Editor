@@ -1,5 +1,5 @@
-using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.Toolkit.LocalPaths;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Scripting.ClassicScript.Completion;

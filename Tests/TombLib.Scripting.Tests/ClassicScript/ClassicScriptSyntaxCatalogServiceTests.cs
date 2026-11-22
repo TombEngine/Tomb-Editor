@@ -1,8 +1,8 @@
-using TombLib.Scripting.ClassicScript.Syntaxes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Scripting.ClassicScript.Commands;
+using TombLib.Scripting.ClassicScript.Syntaxes;
 
 namespace TombLib.Scripting.Tests;
 
