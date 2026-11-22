@@ -2305,11 +2305,22 @@ behaviour work (T23).
       `HandleProjectChanged` advances, taken on the turn that CodeKit takes its generation), so a superseded run no longer publishes them;
       the one window left is a change that arrives after that post is queued and before CodeKit drops the run, which the newer run
       overwrites in order. 10 new tests.
-- [ ] ClassicScript: catalog sources for the TR4 and TRNG profiles (T33) with typed rows: an
+- [x] ClassicScript: catalog sources for the TR4 and TRNG profiles (T33) with typed rows: an
       `NgReferenceCatalogSource` reads the language service's public `ReferenceCatalog` (typed rows plus the
       column metadata, T18) and needs no data folder (the `CatalogSource` carries no options for it); a source that
       reads files gets its folder from the source options, located through `IScriptResourceLocator` (replaces the
       `DataTable` path); keep the command name display rule.
+      Done 2026-11-22: `TombLib.Scripting.Catalogs` (core) holds the typed model of a Script Catalog (`ScriptCatalog` with its id, English title, copy
+      column and description flag, `ScriptCatalogColumn` with a stable id, header, kind Identity, Number, ShortText or LongText and a hiding
+      priority, `ScriptCatalogRow` with one value for each column and the help text, and `IScriptCatalogSource`).
+      `NgReferenceCatalogSource` (ClassicScript, `ClassicScriptIds.NgReferenceCatalogSourceId` = `ngReference`) maps the catalogs of the language
+      service for the dialect of the binding (TR4: five categories, TRNG: ten) and needs no data folder and no options; `Create(binding, host)`
+      builds it from a language binding, so the plugin constants join the mnemonics and the slot lists are those of the project's `Objects.h`
+      (the stock ones without it), and each call reads the environment again when a file changed. The command name display rule (`[Level]`,
+      `Legend=`, directives and topics without an equals sign) is the language service's. The two ClassicScript profiles (`tr4.json`,
+      `trng.json`) have `"catalogs": [ { "source": "ngReference", "language": "classicScript" } ]`; `ScriptCatalogSourceRegistry.BuiltInIds`
+      lists the built-in sources and `ScriptEngineProfileReader` reports a source it does not know (the TODO of the reader is resolved;
+      its constructor takes the sources). 13 tests. The catalog view, grouping and `%` palette are phase 7.
 - [x] ClassicScript: `IFoldingRangeProvider` (sections and `#INCLUDE` blocks), `IDocumentSymbolProvider` (Outline
       groups, T21) and `ISemanticTokensSource` (legend mapped to the scope table of T31) as adapters over the
       language service (T48 stage A; `using` aliases for the name clashes in 1.5).

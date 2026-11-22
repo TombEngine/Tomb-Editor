@@ -116,6 +116,39 @@ public class BuiltInScriptEngineProfilesTests
 	}
 
 	[TestMethod]
+	public void EveryCatalogSourceOfEveryBundledProfile_IsABuiltInSource()
+	{
+		foreach (ScriptEngineProfileId id in BuiltInScriptEngineProfiles.Ids)
+		{
+			foreach (CatalogSource catalog in Profile(id.Value).Catalogs)
+				CollectionAssert.Contains(ScriptCatalogSourceRegistry.BuiltInIds.ToArray(), catalog.SourceId, id.Value);
+		}
+	}
+
+	[TestMethod]
+	[DataRow("tr4", true)]
+	[DataRow("trng", true)]
+	[DataRow("tr2", false)]
+	[DataRow("tr3", false)]
+	[DataRow("trx", false)]
+	[DataRow("ten", false)]
+	public void OnlyTheClassicScriptEnginesHaveTheNgReferenceCatalog(string id, bool expected)
+	{
+		CatalogSource[] catalogs = [.. Profile(id).Catalogs];
+
+		if (!expected)
+		{
+			Assert.AreEqual(0, catalogs.Length);
+
+			return;
+		}
+
+		Assert.AreEqual(ClassicScriptIds.NgReferenceCatalogSourceId, catalogs.Single().SourceId);
+		Assert.AreEqual(ClassicScriptIds.Language, catalogs.Single().Language);
+		Assert.IsNull(catalogs.Single().Options);
+	}
+
+	[TestMethod]
 	public void Tr4_OwnsTextFilesWithTheTr4DialectAndBuildsWithTheTr4Compiler()
 	{
 		ScriptEngineProfile profile = Profile("tr4");

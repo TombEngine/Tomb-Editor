@@ -44,7 +44,7 @@ internal sealed class ClassicScriptProjectContext
 		_host = host;
 
 		Service = new ClassicScriptLanguageService(dialect);
-		Reference = new ClassicScriptReferenceSource(createOptions, CreateOverlay);
+		Reference = new ClassicScriptReferenceSource(createOptions, () => ClassicScriptOverlays.Create(host));
 	}
 
 	/// <summary>
@@ -56,42 +56,6 @@ internal sealed class ClassicScriptProjectContext
 	/// Gets the reference source, whose environment the semantic tokens and the regex providers read.
 	/// </summary>
 	public ClassicScriptReferenceSource Reference { get; }
-
-	/// <summary>
-	/// Creates the overlay of the unsaved buffers of the application.
-	/// </summary>
-	/// <returns>The overlay, or <see langword="null"/> when the application has none or reports paths that cannot form one.</returns>
-	public VirtualFileSystem? CreateOverlay()
-	{
-		if (_host is null)
-			return null;
-
-		// The buffers are read on the thread of the application, whatever thread asks.
-		IReadOnlyDictionary<string, string> buffers = _host.Dispatcher.CheckAccess() ? _host.GetOpenBuffers() : _host.Dispatcher.Invoke(_host.GetOpenBuffers);
-
-		return CreateOverlay(buffers);
-	}
-
-	/// <summary>
-	/// Creates the overlay of some buffers.
-	/// </summary>
-	/// <param name="buffers">The unsaved text, keyed by full path.</param>
-	/// <returns>The overlay, or <see langword="null"/> when there is no buffer or a path cannot be part of an overlay.</returns>
-	public static VirtualFileSystem? CreateOverlay(IReadOnlyDictionary<string, string> buffers)
-	{
-		if (buffers.Count == 0)
-			return null;
-
-		try
-		{
-			return new VirtualFileSystem(buffers.GroupBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(group => group.Key, group => group.First().Value));
-		}
-		catch (ArgumentException)
-		{
-			// A path no file can have is no part of the project; the files are read from the disk instead.
-			return null;
-		}
-	}
 
 	/// <summary>
 	/// Makes the next request read the files of the project again.
@@ -161,14 +125,14 @@ internal sealed class ClassicScriptProjectContext
 	/// <param name="documentPath">The full path of the file.</param>
 	/// <returns>The links, with their targets resolved against the project and the overlay.</returns>
 	public IReadOnlyList<ClassicScriptDocumentLink> GetLinks(ClassicScriptParsedDocument parsed, string documentPath)
-		=> Service.GetDocumentLinks(parsed.Document, documentPath, _createOptions().ScriptDirectory, CreateOverlay());
+		=> Service.GetDocumentLinks(parsed.Document, documentPath, _createOptions().ScriptDirectory, ClassicScriptOverlays.Create(_host));
 
 	// Runs under the lock.
 	private ClassicScriptProjectFiles GetProjectFiles()
 	{
 		if (_files is null)
 		{
-			_files = ClassicScriptProjectFiles.Read(_createOptions(), CreateOverlay());
+			_files = ClassicScriptProjectFiles.Read(_createOptions(), ClassicScriptOverlays.Create(_host));
 			_filesVersion++;
 		}
 

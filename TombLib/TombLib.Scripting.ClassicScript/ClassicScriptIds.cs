@@ -1,10 +1,11 @@
 using TombLib.Scripting.Building;
 using TombLib.Scripting.Languages;
+using TombLib.Scripting.Profiles;
 
 namespace TombLib.Scripting.ClassicScript;
 
 /// <summary>
-/// The identifiers that engine profiles use to refer to ClassicScript and its builders.
+/// The identifiers that engine profiles use to refer to ClassicScript, its builders and its catalog source.
 /// </summary>
 public static class ClassicScriptIds
 {
@@ -27,4 +28,9 @@ public static class ClassicScriptIds
 	/// The TR4 builder, which runs the DOS script compiler in DOSBox.
 	/// </summary>
 	public static readonly ScriptBuilderId Tr4ScriptBuilder = new("tr4Script");
+
+	/// <summary>
+	/// The Script Catalog source over the reference catalog of the NG_Scripter.NET language service.
+	/// </summary>
+	public static readonly CatalogSourceId NgReferenceCatalogSourceId = new("ngReference");
 }

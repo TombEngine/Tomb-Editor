@@ -17,7 +17,7 @@ public class ScriptEngineProfileReaderTests
 			],
 			"builders": [ { "builder": "tr4Script", "triggers": [ "Script.txt" ] } ],
 			"requiredFiles": [ "Script.txt" ],
-			"catalogs": [ { "source": "jsonTable", "language": "classicScript" } ],
+			"catalogs": [ { "source": "ngReference", "language": "classicScript" } ],
 			"integration": "demo"
 		}
 		""";
@@ -50,7 +50,7 @@ public class ScriptEngineProfileReaderTests
 		Assert.AreEqual(new ScriptBuilderId("tr4Script"), profile.Builders.Single().BuilderId);
 		CollectionAssert.AreEqual(new[] { "Script.txt" }, profile.Builders.Single().Triggers.ToArray());
 		CollectionAssert.AreEqual(new[] { "Script.txt" }, profile.RequiredFiles.ToArray());
-		Assert.AreEqual(new CatalogSourceId("jsonTable"), profile.Catalogs.Single().SourceId);
+		Assert.AreEqual(new CatalogSourceId("ngReference"), profile.Catalogs.Single().SourceId);
 		Assert.AreEqual(new ScriptLanguageId("classicScript"), profile.Catalogs.Single().Language);
 		Assert.AreEqual("demo", profile.IntegrationId?.Value);
 	}
@@ -213,9 +213,18 @@ public class ScriptEngineProfileReaderTests
 	[TestMethod]
 	public void CatalogOfAnUnknownLanguage_IsAnIssue()
 	{
-		ScriptEngineProfileReadResult result = Read("""{ "id": "x", "languages": [ { "language": "lua", "include": [ "*.lua" ] } ], "catalogs": [ { "source": "s", "language": "cobol" } ] }""");
+		ScriptEngineProfileReadResult result = Read("""{ "id": "x", "languages": [ { "language": "lua", "include": [ "*.lua" ] } ], "catalogs": [ { "source": "ngReference", "language": "cobol" } ] }""");
 
 		Assert.AreEqual("catalogs[0].language", result.Issues.Single().Path);
+	}
+
+	[TestMethod]
+	public void CatalogOfAnUnknownSource_IsAnIssue()
+	{
+		ScriptEngineProfileReadResult result = Read("""{ "id": "x", "languages": [ { "language": "lua", "include": [ "*.lua" ] } ], "catalogs": [ { "source": "jsonTable" } ] }""");
+
+		Assert.AreEqual("catalogs[0].source", result.Issues.Single().Path);
+		StringAssert.Contains(result.Issues.Single().Message, "jsonTable");
 	}
 
 	[TestMethod]

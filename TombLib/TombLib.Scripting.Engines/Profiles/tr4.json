@@ -12,5 +12,8 @@
 	"builders": [
 		{ "builder": "tr4Script", "triggers": [] }
 	],
-	"requiredFiles": [ "Script.txt", "English.txt" ]
+	"requiredFiles": [ "Script.txt", "English.txt" ],
+	"catalogs": [
+		{ "source": "ngReference", "language": "classicScript" }
+	]
 }

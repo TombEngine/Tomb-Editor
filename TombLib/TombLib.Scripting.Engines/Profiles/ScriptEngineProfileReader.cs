@@ -23,8 +23,8 @@ namespace TombLib.Scripting.Engines.Profiles;
 /// Every semantic problem of a file is reported together; a syntax or type error ends the read with that one issue.
 /// </para>
 /// <para>
-/// The catalog sources and the integration identifier are not checked against a registry yet: their registries arrive with the
-/// catalog and the engine integrations.
+/// The integration identifier is not checked against a registry yet: its registry arrives with the engine integrations. A catalog source
+/// is checked against the sources the reader was given.
 /// </para>
 /// </remarks>
 public sealed class ScriptEngineProfileReader
@@ -40,24 +40,27 @@ public sealed class ScriptEngineProfileReader
 
 	private readonly Dictionary<ScriptLanguageId, IScriptLanguage> _languages;
 	private readonly HashSet<ScriptBuilderId> _builders;
+	private readonly HashSet<CatalogSourceId> _catalogSources;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ScriptEngineProfileReader"/> class.
 	/// </summary>
 	/// <param name="languages">The languages a profile may bind; they also validate the options of a binding.</param>
 	/// <param name="builders">The builders a profile may name.</param>
-	public ScriptEngineProfileReader(IEnumerable<IScriptLanguage> languages, IEnumerable<ScriptBuilderId> builders)
+	/// <param name="catalogSources">The catalog sources a profile may name, or <see langword="null"/> for none.</param>
+	public ScriptEngineProfileReader(IEnumerable<IScriptLanguage> languages, IEnumerable<ScriptBuilderId> builders, IEnumerable<CatalogSourceId>? catalogSources = null)
 	{
 		_languages = languages.ToDictionary(language => language.Id);
 		_builders = [.. builders];
+		_catalogSources = [.. catalogSources ?? []];
 	}
 
 	/// <summary>
-	/// Creates a reader for the built-in languages and builders.
+	/// Creates a reader for the built-in languages, builders and catalog sources.
 	/// </summary>
 	/// <returns>The reader.</returns>
 	public static ScriptEngineProfileReader CreateDefault()
-		=> new(BuiltInScriptLanguages.Create(), ScriptBuilderRegistry.BuiltInIds);
+		=> new(BuiltInScriptLanguages.Create(), ScriptBuilderRegistry.BuiltInIds, ScriptCatalogSourceRegistry.BuiltInIds);
 
 	/// <summary>
 	/// Reads a profile from JSON text.
@@ -252,8 +255,6 @@ public sealed class ScriptEngineProfileReader
 		return files ?? [];
 	}
 
-	// TODO(phase 2, "ClassicScript: catalog sources for the TR4 and TRNG profiles", T48 stage A): the bundled profiles leave catalogs out, and the
-	// catalog source ids are not checked against a registry until the NG reference catalog source exists.
 	private List<CatalogSource> ValidateCatalogs(List<CatalogFile>? files, List<ScriptEngineProfileIssue> issues)
 	{
 		var catalogs = new List<CatalogSource>();
@@ -268,6 +269,9 @@ public sealed class ScriptEngineProfileReader
 				issues.Add(new($"{path}.source", "The catalog needs a source."));
 				continue;
 			}
+
+			if (!_catalogSources.Contains(file.Source))
+				issues.Add(new($"{path}.source", $"Unknown catalog source '{file.Source}'."));
 
 			if (file.Language is not null && !_languages.ContainsKey(file.Language))
 				issues.Add(new($"{path}.language", $"Unknown language '{file.Language}'."));
