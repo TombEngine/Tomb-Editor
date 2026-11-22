@@ -221,6 +221,21 @@ public class BuiltInScriptEngineProfilesTests
 	}
 
 	[TestMethod]
+	public void Registry_ReadsThePauseSettingOfTheGameFlowCompilerWhenItCreatesABuilder()
+	{
+		bool pause = false;
+		var registry = new ScriptBuilderRegistry(() => new ClassicScriptBuildSettings(), getPauseGameFlowCompiler: () => pause);
+		ScriptWorkspace workspace = CreateWorkspace(Profile("tr2"));
+		System.Reflection.FieldInfo field = typeof(GameFlowBuilder).GetField("_pauseCompiler", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+		Assert.AreEqual(false, field.GetValue(registry.Create(GameFlowIds.GameFlow2Builder, workspace)));
+
+		pause = true;
+
+		Assert.AreEqual(true, field.GetValue(registry.Create(GameFlowIds.GameFlow2Builder, workspace)));
+	}
+
+	[TestMethod]
 	public void Registry_MapsNgScripterToNgCenterWhileTheTemporaryOptionIsSet()
 	{
 		bool useNgCenter = false;

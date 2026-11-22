@@ -24,7 +24,7 @@ public sealed class ScriptBuilderRegistry
 	private readonly ClassicScriptBuilderFactory _classicScript;
 	private readonly ClassicScriptLanguage _classicScriptLanguage = new();
 	private readonly ILoggerFactory? _loggerFactory;
-	private readonly bool _pauseGameFlowCompiler;
+	private readonly Func<bool> _getPauseGameFlowCompiler;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ScriptBuilderRegistry"/> class.
@@ -33,12 +33,15 @@ public sealed class ScriptBuilderRegistry
 	/// Reads the temporary ClassicScript build options each time a builder is chosen, so a change applies at once.
 	/// </param>
 	/// <param name="loggerFactory">The logger factory of the builders, or <see langword="null"/> to log nothing.</param>
-	/// <param name="pauseGameFlowCompiler">Whether the GameFlow compiler window waits for the user when it finishes.</param>
-	public ScriptBuilderRegistry(Func<ClassicScriptBuildSettings> getClassicScriptSettings, ILoggerFactory? loggerFactory = null, bool pauseGameFlowCompiler = false)
+	/// <param name="getPauseGameFlowCompiler">
+	/// Reads each time a GameFlow builder is created whether the compiler window waits for the user when it finishes (the old
+	/// studio tied it to "show compiler logs after build"), so a change applies at once; <see langword="null"/> never pauses.
+	/// </param>
+	public ScriptBuilderRegistry(Func<ClassicScriptBuildSettings> getClassicScriptSettings, ILoggerFactory? loggerFactory = null, Func<bool>? getPauseGameFlowCompiler = null)
 	{
 		_classicScript = new ClassicScriptBuilderFactory(getClassicScriptSettings, loggerFactory);
 		_loggerFactory = loggerFactory;
-		_pauseGameFlowCompiler = pauseGameFlowCompiler;
+		_getPauseGameFlowCompiler = getPauseGameFlowCompiler ?? (() => false);
 	}
 
 	/// <summary>
@@ -78,7 +81,7 @@ public sealed class ScriptBuilderRegistry
 	public IScriptBuilder? Create(ScriptBuilderId builder, ScriptWorkspace workspace)
 	{
 		if (builder == GameFlowIds.GameFlow2Builder || builder == GameFlowIds.GameFlow3Builder)
-			return new GameFlowBuilder(workspace, builder, _pauseGameFlowCompiler, _loggerFactory?.CreateLogger<GameFlowBuilder>());
+			return new GameFlowBuilder(workspace, builder, _getPauseGameFlowCompiler(), _loggerFactory?.CreateLogger<GameFlowBuilder>());
 
 		return _classicScript.Create(builder, workspace, FindClassicScriptOptions(workspace));
 	}
