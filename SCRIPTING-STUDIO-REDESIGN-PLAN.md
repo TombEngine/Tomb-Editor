@@ -13,7 +13,7 @@ Scope:
   `Tests/TombLib.Scripting.Tests` (empty shell).
 - Adoption of the sister libraries `Nickelony.Toolkit.*`, `Nickelony.CodeKit.*` and `Nickelony.Lsp.*`
   (source: `../LanguageServer`, local feed: `../LanguageServer/artifacts/packages`, all at
-  `1.0.0-preview.52`). They are in active development and TombIDE is their proving ground (T44).
+  `1.0.0-preview.54`). They are in active development and TombIDE is their proving ground (T44).
 - A shared command, palette and agent-bridge layer that Tomb Editor can adopt later.
 
 Companion documents:
@@ -153,7 +153,10 @@ Companion documents:
   break the tomb-gate4 build. Record the NG_Scripter.NET commit the branch was verified against (pin by
   commit). It had uncommitted changes on 2026-11-20 (`LanguageParserTests.cs`,
   `docs/differences/language-files.md`); build and verify against a committed state. Verified against
-  `96dac79` (`develop`, 2026-11-22, Stanza analyzer drift fixed upstream); the sibling checkout
+  `412c795` (`develop`, 2026-11-22, "path casing without ancestor listings"; `96dac79` before it fixed the
+  Stanza analyzer drift); tomb-gate4 builds with 0 errors against it (Debug x64, full Rebuild, all tests
+  pass). The two staged files named above were still staged in the checkout on 2026-11-22; they do not touch
+  the library sources. The sibling checkout
   `../NG_Scripter.NET` is required next to `../LanguageServer`, and NG_Scripter.NET adds the `../Stanza`
   analyzers as errors when that checkout exists, so keep the two in step (fix drift in NG_Scripter.NET, never
   switch the analyzers off here).
@@ -828,8 +831,9 @@ Reference group (T18), on the neutral CodeKit `EditorLayout` model:
 Named layouts (T15): `DockingLayoutStore` (neutral, no AvalonDock dependency; `Panels` is opaque text, so
 the current 4.74.1 XML works too). Seed "Default" and "Classic" at startup with `Save(name, editors,
 panels)`, then `TrySwitch(activeName)`; guard built-ins against delete and overwrite in the host; apply a
-switch with an arranger like `shared/Samples/Workbench/SampleLayoutArranger.cs` (moves open tabs into the
-saved groups) followed by `RestorePanels` (D1 option a) or the host's `XmlLayoutSerializer` (D1 option b).
+switch with `EditorLayout.Arrange(EditorLayoutState)` (library API since preview.54, replaces the sample
+arranger `SampleLayoutArranger`; moves open tabs into the saved groups without recreating them) followed by
+`RestorePanels` (D1 option a) or the host's `XmlLayoutSerializer` (D1 option b).
 Reference: `samples/Nickelony.Samples.Wpf/SampleDockState.cs`. The Tomb Editor `NamedLayout` menu in
 `TombEditor/MainWindow.xaml.cs` is the UI model for View > Layout.
 
@@ -1450,9 +1454,10 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T48, T13, T18, T44, D14, 0.1, 1.5, 2.1, 2.2, phases 0, 2, 7 and 10, after phase 10, section 7 | NG_Scripter.NET is the source of truth for the ClassicScript language: new UI-free `TRNGScriptCompiler.LanguageService` project (neutral types, no packages, read-only access to compiler tables) beside the unchanged compiler; `tr4` / `trng` dialect flag in the language service only; stage A in phase 2 (reference data as schema-checked JSON with `scripter_constants.txt` as the single source, drift fixed, grammar, tolerant syntax model, symbols, folding, links, semantic tokens); stage B after release 1 (completion, hover, signature help, definition, next free index, rename, TR4 checks, LSP server, VS Code extension); release 1 keeps the existing providers on `ITextSnapshot`; typing features need a cached environment (compiler runs take 80-105 ms); NG_Scripter.NET pinned by tag with DLLs in `Libs/` for a release; D14 opened for the DOS `script.exe` directives | owner |
 | 2026-11-22 | D2, T31, 2.3, phases 0 and 3 | Decided: TextMate for every language, ClassicScript on the generic grammar from NG_Scripter.NET plus semantic tokens for exact colouring, GameFlow and TRX JSON5 on TextMate, `RegexHighlightingRuleSet` not used; the editor stays hidden until the first viewport is tokenized. Spike: typing under 1 ms per key for all; ClassicScript regex 31 ms first paint, generic TextMate 41 ms with a 20 ms flash (about 50 ms deep in the file), full-list TextMate 0.35 s deep restore so not used; theming identical (100% character match) | agent (owner direction) |
 | 2026-11-22 | D14, D9, T48, phase 0, after phase 10 | Owner: the DOS `script.exe` accepts only the old commands; keep TR4 minimal (old-command filter, existing DOSBox build and regex `ErrorDetector`, no TR4 syntax checks), since vanilla TR4 will most likely be removed later; TRNG will be replaced by TRNG-CE, which also supports Lua (expected to be the D9 engine) | owner |
-| 2026-11-22 | T9, phases 0, 4 and 5 | Presenter and theme bridge spikes: `EditorAvalonDockPresenter` works inside the ElementHost with Tomb Editor's look; host needs modeless keyboard interop per floating window, a ghost floating-window cleanup and focus return until CodeKit fixes them upstream; theme bridge maps all Nickelony control keys to DarkUI tokens, with new DarkUI tokens (error, text control background, Classic gaps) and the implicit TextBlock foreground fix in phase 4 | agent (owner delegated) |
+| 2026-11-22 | T9, phases 0, 4 and 5 | Presenter and theme bridge spikes: `EditorAvalonDockPresenter` works inside the ElementHost with Tomb Editor's look; host needs modeless keyboard interop per floating window (a host duty), while the ghost floating-window cleanup and focus return were fixed upstream in preview.54; theme bridge maps all Nickelony control keys to DarkUI tokens, with new DarkUI tokens (error, text control background, Classic gaps) and the implicit TextBlock foreground fix in phase 4 | agent (owner delegated) |
 | 2026-11-22 | Phase 5 | Owner: TombIDE becomes per-monitor DPI aware (PerMonitorV2) like Tomb Editor; its WinForms windows are fixed at 100-200 % and across monitors | owner |
 | 2026-11-22 | T13, T48, 1.5, phase 0 | T13 spike: NG_Scripter.NET diagnostics 5-29 ms and compile 10-28 ms warm, parity with NG_Center confirmed; the 80-105 ms first measured was ancestor-folder listing in path resolution (fixed upstream), not the constants file; diagnostics debounce 200 ms with a warm-up run; stopping errors hide all other diagnostics, so the language service needs its own tolerant parse | agent (owner delegated) |
+| 2026-11-22 | Section 0, 0.1, 2.6, phases 0, 7, section 7 | Preview.54 adopted (`Directory.Build.props`, `ExternalResources.md`; 0 errors, all tests pass, no mechanical fixes needed). Upstream fixes landed: ghost floating window (CodeKit `168b9df34`), focus return with `EditorAvalonDockPresenterHooks.FocusTargetOf` (`5df40a22e`), `EditorLayout.Arrange(EditorLayoutState)` (`cb0b2a079`), public `QuickPickRowModel` constructor (`7ca09f425`), ElementHost interop documented (`68f6b499b`, still a host duty), and the localization records of preview.53 (`FindBarLabels`, `ChangeReviewLabels`, `HelpModeName`, `FileOperationMessages`, `DocumentFileOperationMessages`; U1-U4 done). NG_Scripter.NET pin moved from `96dac79` to `412c795` | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1559,14 +1564,14 @@ design steps, Haiku for mechanical moves and renames.
       `Dirkster.AvalonDock.Themes.VS2013`. NG_Scripter.NET needs no version property (project reference,
       T13). Bump the Nickelony preview version whenever a package is re-packed (the NuGet cache serves stale
       same-version packages).
-      Done (2026-11-22): `Directory.Build.props` has one `NickelonyVersion` property (`1.0.0-preview.51`; the
-      15 per-package properties are gone) and all 9 projects that referenced Nickelony packages
+      Done (2026-11-22): `Directory.Build.props` has one `NickelonyVersion` property (`1.0.0-preview.51`, now
+      preview.54; the 15 per-package properties are gone) and all 9 projects that referenced Nickelony packages
       (`TombLib.Scripting.ClassicScript`, `.GameFlowScript`, `.Lua`, `.TRX`, `.UI`, `TombIDE.ScriptingStudio`,
       `Tests/TombLib.Tests`, `Tests/TombEditor.Tests`, `Tests/TombLib.Scripting.Tests`) use
       `Version="$(NickelonyVersion)"`. The repo has no central package management (no
       `Directory.Packages.props`), so the packages this plan adds are not declared yet; each phase adds its
       `PackageReference` with `Version="$(NickelonyVersion)"` to the project that first uses it. Every package
-      in the list above (and `KeyBindings(.Wpf)`) exists as `1.0.0-preview.51` in
+      in the list above (and `KeyBindings(.Wpf)`) exists as `1.0.0-preview.51` (now preview.54) in
       `../LanguageServer/artifacts/packages`; none is missing. The `Dirkster.AvalonDock*` version properties are
       not added: they depend on D1, which is undecided. Debug and Release x64 build with 0 errors, all tests
       still pass (1457).
@@ -1618,6 +1623,15 @@ design steps, Haiku for mechanical moves and renames.
       sample-internal `SampleLayoutArranger`), a public `QuickPickRowModel` constructor. Not verified: real
       mouse drag and X click (another window covered the form), DPI above 100 % (TombIDE's manifest is
       DPI-unaware, so docks are bitmap-scaled, unlike Tomb Editor), QuickPick popup inside the ElementHost.
+      Update (2026-11-22, preview.54): the upstream items are fixed. The ghost floating window is gone (CodeKit
+      `168b9df34`), so the host no longer closes emptied floating windows. Focus returns to the active document
+      (`5df40a22e`) through the new hook `EditorAvalonDockPresenterHooks.FocusTargetOf`: TombIDE sets it to the
+      active editor's text area, and the host does not restore focus itself. The ElementHost keyboard interop stays
+      a host duty (documented upstream, `68f6b499b`): `AttachWindow` calls
+      `ElementHost.EnableModelessKeyboardInterop(window)` for each floating window. `EditorLayout.Arrange(
+      EditorLayoutState)` (`cb0b2a079`) applies a saved layout without recreating tabs and replaces the sample
+      arranger; `QuickPickRowModel` has a public constructor (`7ca09f425`). The shutdown order (`Dock.Dispose()`
+      then `Root.DockAllFloatingWindows()`) was not re-checked.
 - [x] NG_Scripter.NET project reference (T13, D7 = b): add a `ProjectReference` from
       `TombLib.Scripting.ClassicScript` to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`
       (and add the project to `Tomb Editor.sln` in a solution folder if the IDE needs it). Confirm it builds
@@ -1647,7 +1661,7 @@ design steps, Haiku for mechanical moves and renames.
       (4) `Tomb Editor.sln` is not changed: the project builds through the reference (Debug and Release x64
       with `dotnet build`, and the 0.1 MSBuild Rebuild command), 0 errors, all tests pass (1457).
       Adding it to the solution would need a Platform mapping and builds it twice; do it only if the IDE needs
-      it. Pinned: NG_Scripter.NET `develop` at `96dac79` (first verified at `cfd92f0`, "Codebase refactor"). Its working tree had two staged, uncommitted changes (`LanguageParserTests.cs`,
+      it. Pinned: NG_Scripter.NET `develop` at `96dac79` (now `412c795`, section 0.1; first verified at `cfd92f0`, "Codebase refactor"). Its working tree had two staged, uncommitted changes (`LanguageParserTests.cs`,
       `docs/differences/language-files.md`) that do not touch the library sources; they were not changed here.
 - [x] Spike T13: run `CompilationHost.GetDiagnosticsAsync` and `TRNGCompiler.Compile` on two real TRNG
       projects (one large); record timings; compare outputs with NGC.exe using NG_Scripter.NET's own parity
@@ -1768,7 +1782,14 @@ design steps, Haiku for mechanical moves and renames.
       counter texts, timeout and too-large messages, template words; key hints appended in code), U2
       `QuickPickControllerOptions.HelpModeName`, U3 `ChangeReviewLabels` + `ChangeReviewPanel.Labels`, U4
       `FileOperationMessages` (about 45 templates for `FileNamePolicy`, `FileOperationPlanner`, runner, undo
-      entries, file systems and `FileTreePolicy`); about 165 strings in total after them. Test: every key the
+      entries, file systems and `FileTreePolicy`); about 165 strings in total after them.
+      Done upstream in preview.53 (U1-U4): `FindBarLabels` / `FindBar.Labels`, `ChangeReviewLabels` /
+      `ChangeReviewPanel.Labels`, `QuickPickControllerOptions.HelpModeName`, `FileOperationMessages` (passed to
+      `LocalWritableFileTreeFileSystem`, `FileOperationService`, `FileOperationPlanner` and `FileNamePolicy`) and
+      `DocumentFileOperationMessages` (passed to `DocumentWritableFileTreeFileSystem` and
+      `DocumentFileOperationParticipant`); the file-operation members gained optional trailing parameters, so
+      method-group conversions of `FileNamePolicy.Validate` / `GetUniqueName` to delegates need a lambda. `ControlStrings`
+      fills all of them. Test: every key the
       adapter reads resolves to something other than its last segment (the `Localizer` miss fallback). Margin
       and popup automation names stay English unless the studio overrides them.
 - [x] Spike D2: open a 5k-line `script.txt` with a TextMate grammar and with regex rules; measure first paint
@@ -2351,7 +2372,8 @@ Exit: in the new studio, every language opens with its editor features and build
       selection; the filter applies in both modes; `.tide` is never listed in either mode, also when the script
       folder is the project root.
 - [ ] Explorer file operations: `FileOperationService` + `DocumentFileOperationParticipant` (awaited, never
-      blocking the UI thread); inline rename and new file/folder; undo. The participant hooks carry bookmarks
+      blocking the UI thread; messages from `ControlStrings` through `FileOperationMessages` and
+      `DocumentFileOperationMessages`, passed to the planner, policy, service, file systems and participant); inline rename and new file/folder; undo. The participant hooks carry bookmarks
       along with renames (`IBookmarkStore.TryRename`) and clear them on delete (pattern:
       `SampleExplorerHooks.cs:145-151`). Test: a renamed file keeps its bookmarks.
 - [ ] Explorer drag and drop and clipboard.
@@ -2361,7 +2383,8 @@ Exit: in the new studio, every language opens with its editor features and build
       groups as WinForms (Sections, Levels, Includes, Defines; auto-expanded; empty groups hidden); click or
       Enter navigates, arrow-key selection does not; follows the caret; keeps expansion and scroll on refresh;
       identity by symbol range, not text; filter; expand/collapse all. Docked as a tab beside File Explorer.
-- [ ] Search, in-file: `FindBar` wiring in `ScriptEditorView` (Ctrl+F, Ctrl+H, F3).
+- [ ] Search, in-file: `FindBar` wiring in `ScriptEditorView` (Ctrl+F, Ctrl+H, F3); texts through
+      `FindBar.Labels` (`FindBarLabels`, from `ControlStrings`).
 - [ ] Search, find in files: Find in Files pane in the bottom group (search and include globs above grouped
       results) through `FileSearch` (include/exclude globs, open buffers); highlighted matches. The exclude
       globs default to `.tide` and `.API` (T46). The grouped results pane is TombIDE's own
@@ -2423,7 +2446,8 @@ Exit: in the new studio, every language opens with its editor features and build
       commands `>`, `@` document symbols, `:` line, `#` workspace symbols (Ctrl+T; CodeKit fixes the prefix;
       Lua through the server, ClassicScript through the outline), open editors (`edt `,
       `OpenEditorsQuickPickProvider`) and the Script Catalog on `%` (not `#`, and not `?`, which the library
-      reserves for the list of modes). Tests: each prefix opens its mode; no two modes share a prefix.
+      reserves for the list of modes; the help mode's name through `QuickPickControllerOptions.HelpModeName`). Tests:
+      each prefix opens its mode; no two modes share a prefix.
 - [ ] Status bar segments: each slice and module registers its segment (problem counts from Problems, build
       state from the builders, server state from the Lua module) through the phase 5 API; replace the
       placeholder segments. Tests: segments appear and disappear with the active document's language.
@@ -2653,7 +2677,9 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   characters and per user; a second TombIDE instance needs its own name.
 - AvalonDock floating windows are top-level WPF windows outside the WinForms tab; give them the key bindings
   through the presenter's `AttachWindow` hook (D1 option a; with option b, attach in the host's own
-  floating-window hook).
+  floating-window hook). The host must call `ElementHost.EnableModelessKeyboardInterop(window)` there for each
+  floating window; the ghost window cleanup and the focus return are library duties since preview.54 (set
+  `EditorAvalonDockPresenterHooks.FocusTargetOf` to the active editor's text area).
 - Never block the UI thread on a task (`.GetAwaiter().GetResult()`, `.Result`, `.Wait()`). The CodeKit
   coordinator reaches views through `InvokeAsync` on their dispatcher, so a blocked UI thread deadlocks
   (section 0 known issue).
