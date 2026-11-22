@@ -334,7 +334,7 @@ parity inventory.
 | Build output to problems | `Toolkit.Tasks`, `CodeKit.Editor.Tasks` | Problem matchers; feed `ProblemTracker`. |
 | Undo for non-text operations | `Toolkit.Undo(.Commands)` | One command run is one undo step. |
 | Message boxes, prompts | `Toolkit.MessageBox.Wpf` | Async, themed, overlay mode. |
-| Per-project UI state | `Toolkit.WorkspaceState`, CodeKit `BookmarkWorkspaceStore` | `<project root>\.tide\state` (the `WorkspaceStateStore` constructor takes the state folder path), bookmarks through `BookmarkWorkspaceStore`; drafts through `CreateInUserData` (T46). |
+| Per-project UI state | `Toolkit.WorkspaceState`, CodeKit `BookmarkWorkspaceStore` | `<project root>\.tide\state` (the `WorkspaceStateStore` constructor takes the state folder path and a `WorkspaceStateStoreOptions`), bookmarks through `BookmarkWorkspaceStore`; drafts through `CreateInUserData` (T46). |
 | Progress | `Toolkit.Operations`, `Windowing.Operations` | Status bar and taskbar progress. |
 | AI agent bridge | `Toolkit.Commands.Mcp` (+ `.Mcp.Lua`), `CodeKit.Editor.Commands` | MCP over a current-user named pipe; explicit allow rule; optional per-run approval; `--mcp-relay` launch mode. |
 
@@ -437,7 +437,8 @@ Allowed references:
 - A -> CodeKit.Text, CodeKit.LanguageFeatures, CodeKit.LanguageFeatures.Controllers (neutral providers such as
   `StructuralFoldingRangeProvider` and `RegexDocumentSymbolProvider`), CodeKit.Editor (the whole package is
   net8.0; its WPF half is CodeKit.Editor.Wpf, which A never references), Toolkit.AsyncCoordination,
-  Toolkit.FileEnumeration (`PathGlobFilter` for binding globs), Lsp.Provider.Abstractions, Lsp.Lua (Lua only;
+  Toolkit.FileEnumeration (`PathGlobFilter` for binding globs), Toolkit.LocalPaths (`LocalPathComparisonPolicy`,
+  net8.0 and dependency-free, for `ProjectStateFolder`), Lsp.Provider.Abstractions, Lsp.Lua (Lua only;
   it brings Lsp.Provider and Lsp.Client), `TRNGScriptCompiler` and `TRNGScriptCompiler.LanguageService`
   (ClassicScript only; the language service has its own neutral types and no package references, T48),
   Toolkit.Subprocess, Toolkit.TextFiles. Never `PresentationFramework`, `WindowsBase`, `ICSharpCode.AvalonEdit`,
@@ -839,7 +840,8 @@ Storage (T46): built-in and user named layouts are global (TombIDE configs folde
 JSON); the active layout name and the per-project arrangement (open tabs with caret and first visible line,
 pinned tabs, sizes, reference group id and side) are per project, in `<project root>\.tide\state\`
 (`layout.json`, `tabs.json`) through `Toolkit.WorkspaceState`. `CreateInWorkspace` takes a single folder name,
-so the nested `.tide\state` path goes through the `WorkspaceStateStore` constructor. The files are versioned
+so the nested `.tide\state` path goes through the `WorkspaceStateStore` constructor with a
+`WorkspaceStateStoreOptions` record (hidden `.tide`, ignore file). The files are versioned
 records, as in `SampleTabsState.cs`. Restored paths are checked to lie under the project root (or the script
 folder when it is outside the root) before they open. Phase 5 builds it.
 
@@ -1260,9 +1262,9 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
   - `.tide\settings.json` is shareable: the T43 project-scope overrides and the T17 binding override file. It
     is hand-editable and travels with a zipped or versioned project.
   - `.tide\state\` is machine-local, through `Toolkit.WorkspaceState` (`CreateInWorkspace`; the nested path goes
-    through the store's public constructor): open tabs with caret and first visible line, pinned tabs, dock
-    arrangement, active layout name, explorer expansion, Problems filters, bookmarks (CodeKit
-    `BookmarkWorkspaceStore`) and, later, fold state.
+    through the store's public constructor and its `WorkspaceStateStoreOptions`): open tabs with caret and
+    first visible line, pinned tabs, dock arrangement, active layout name, explorer expansion, Problems
+    filters, bookmarks (CodeKit `BookmarkWorkspaceStore`) and, later, fold state.
   - `.tide\.gitignore` contains `/state/`, so git users get the right split without editing their own ignore
     file. The folder gets the Windows Hidden attribute at creation (a leading dot hides nothing on Windows).
   - Stays elsewhere: drafts of unsaved text stay in user data (private content that must not travel in a shared
@@ -2241,14 +2243,19 @@ from then on only the new studio exists.
       fire once per changed id; hand edits to the JSON are picked up on reload.
 - [ ] Workbench view: menu row, toolbar row (on by default, View > Toolbar hides it), docking presenter (per
       D1) with `DarkUIDockTheme`, DarkUI status bar. No activity rail or extra sidebar.
-- [ ] Project state folder (T46, T6): one project state service owns `<project root>\.tide`. The first write
-      creates the folder with the Hidden attribute and a `.gitignore` containing `/state/` (written once, never
-      overwritten), plus `settings.json` (shareable) and `state\` through the `WorkspaceStateStore` constructor
-      (the nested path); until upstream offers hide and ignore options (T47g) the service creates the folder
-      itself. A read-only project makes writes fail as results: log once through NLog and carry on. Restored
+- [ ] Project state folder (T46, T6): one project state service owns `<project root>\.tide`. `state\` goes
+      through `new WorkspaceStateStore(root, Path.Combine(root, ".tide", "state"), policy, new
+      WorkspaceStateStoreOptions { HideFolder = true, IgnoreFileContent = "/state/\n", ContainerFolderName =
+      ".tide" })` (the options exist upstream since preview.52, T47g): the library gives `.tide` the Hidden
+      attribute and writes `.tide\.gitignore` containing `/state/` once, never overwriting it. `settings.json`
+      (shareable) sits beside `state\` and the service writes it itself. The marks are applied only by the write
+      that creates `state\`, so the service must never create `state\` itself (an existing `state\` folder is
+      never marked). A read-only project makes writes fail as results: log once through NLog and carry on.
+      Restored
       paths (tabs, bookmarks, explorer) are checked to lie under the project root, or the script folder when it
       is outside the root, before they open or expand; a full-path key to a UNC path is never followed. Tests:
-      the folder is Hidden and `state\` is ignored; a user-edited `.gitignore` survives; a read-only folder logs
+      after the first state write the folder is Hidden and `state\` is ignored; a user-edited `.gitignore`
+      survives; a read-only folder logs
       once and throws nothing; a tabs file naming `..\..\x`, an absolute path outside the root and a UNC path
       opens none of them.
 - [ ] Named layouts and session persistence (T15, T6, 2.6): `DockingLayoutStore` with built-in "Default" and
