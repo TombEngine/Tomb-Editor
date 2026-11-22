@@ -17,6 +17,7 @@ public class ScriptingAssembliesTests
 	[DataRow("NCalc")]
 	[DataRow("CoreCLR-NCalc")]
 	[DataRow("TRNGScriptCompiler")]
+	[DataRow("TRNGScriptCompiler.Core")]
 	[DataRow("TRNGScriptCompiler.LanguageService")]
 	public void ClassicScriptOnlyReferences_AreAllowedForClassicScriptAndNoOtherProject(string reference)
 	{

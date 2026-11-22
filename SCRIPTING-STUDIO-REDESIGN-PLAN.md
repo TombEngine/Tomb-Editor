@@ -5,8 +5,8 @@ the decisions already taken, the open decisions, and a phase-by-phase checklist.
 commit that completes the item. Add a line to the decision log for every decision you take or change.
 
 Resume point (2026-11-22 checkpoint): phases 0, 1 and 2 are closed and reviewed; nothing is pushed. tomb-gate4 is
-on `Nickelony/Toolkit-preview.50`, NG_Scripter.NET `develop` is at `d43d28c` (owner-staged files in that
-checkout stay untouched), ../LanguageServer `overhaul` packs `1.0.0-preview.58`. Next: the NG_Scripter.NET
+on `Nickelony/Toolkit-preview.50`, NG_Scripter.NET `develop` is at `6cbffc5` (Core split and design-audit tests; the
+checkout is clean), ../LanguageServer `overhaul` packs `1.0.0-preview.58`. Next: the NG_Scripter.NET
 Core project split and the remaining pre-release audit tests (the item "NG_Scripter.NET Core project split" just
 before phase 3, and the design-audit row of the decision log), and phase 3, which may run in a sibling worktree in
 parallel with that NG_Scripter.NET work. Phases 4 and 5 still wait for the owner's manual docking pass.
@@ -158,7 +158,11 @@ Companion documents:
   analyzers, `GenerateDocumentationFile`, warnings as errors for XML docs); phase 0 checks that these do not
   break the tomb-gate4 build. Record the NG_Scripter.NET commit the branch was verified against (pin by
   commit). It had uncommitted changes on 2026-11-20 (`LanguageParserTests.cs`,
-  `docs/differences/language-files.md`); build and verify against a committed state. Verified against
+  `docs/differences/language-files.md`); build and verify against a committed state. Verified against `6cbffc5` (`develop`, 2026-11-22: the
+  `TRNGScriptCompiler.Core` split and the pre-release design-audit tests on top of `d43d28c`, reviewed and fixed;
+  the owner's two staged files were committed there as `65f5139` and the checkout is clean, so the note on them
+  below is history; tomb-gate4 Debug x64 rebuild with 0 errors, tests 526 / 1162 (+9 skipped) / 424 / 7 / 13).
+  Before that, verified against
   `d43d28c` (`develop`, 2026-11-22, "Record the spot check of the codes fix wave", T48 compiler-emitted codes and folding kinds, merged from the
   `NG_Scripter.NET-codes` branch; on top of `0936f4e`, "Pin the counts of the Customize and Parameters subcommands", the consistency tests move, and
   `e7443fc`, which is T48 stage A: `TRNGScriptCompiler.LanguageService`, reviewed, fixed and spot-checked; `87587f8`, `412c795` and `96dac79`
@@ -451,7 +455,7 @@ Allowed references:
   net8.0; its WPF half is CodeKit.Editor.Wpf, which A never references), Toolkit.AsyncCoordination,
   Toolkit.FileEnumeration (`PathGlobFilter` for binding globs), Toolkit.LocalPaths (`LocalPath` and `LocalPathComparisonPolicy`,
   net8.0 and dependency-free, for the profile matcher and `ProjectStateFolder`), Lsp.Provider.Abstractions, Lsp.Lua (Lua only;
-  it brings Lsp.Provider and Lsp.Client), `TRNGScriptCompiler` and `TRNGScriptCompiler.LanguageService`
+  it brings Lsp.Provider and Lsp.Client), `TRNGScriptCompiler`, `TRNGScriptCompiler.Core` and `TRNGScriptCompiler.LanguageService`
   (ClassicScript only; the language service has its own neutral types and no package references, T48),
   Toolkit.Subprocess, Toolkit.TextFiles, Microsoft.Extensions.Logging.Abstractions (the `ILogger` of
   `LanguageBindingContext` and the Nickelony components), any other UI-free (net8.0) `Nickelony.*` package that
@@ -1600,6 +1604,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T48 | Owner asked why the language service mapped message text to codes; the compiler now emits them (`CompilerDiagnostic.Code`, public `DiagnosticIds`, codes frozen at `e7443fc`, service-owned TRNG8xxx), reviewed, fixed and spot-checked twice in NG_Scripter.NET (`REVIEW_FINDINGS.md`), in `develop` at `d43d28c`. `ClassicScriptFoldingKind` is Section, Continuation, Comment and Imports (owner: sections deserve their own kind; `Region` means marker regions in LSP) | owner, agent |
 | 2026-11-22 | T48 | Design audit of the language service (`../tomb-gate4-work/reports/design-audit-service.md`) for other places that rebuild what the compiler knows. Done before release 1: service option and constants-file findings come from the compiler's own checks, the stamp resolves paths the compiler's way, one constants loader (`d43d28c`). Still before release 1 (a follow-up NG_Scripter.NET branch, with or after the Core split): the compiler's comment rule shared with the service and a test that the forgiving parser agrees with the compiler over the parity corpus, the file and language-file lists compared with the compiler over every fixture, NG command sections and the section/directive sets compared with the compiler's tables. The rest is stage B (see "Later, after release 1"). Correct as is: the tr4 dialect flags, sounds, default slots, the grammar, and no data flowing from the service to the compiler | agent (owner delegated) |
 | 2026-11-22 | T48, phase 2 | NG_Scripter.NET Core project split (owner agreed): mechanical, after phase 2 and before release 1, see the item before phase 3. The validate/encode separation is rejected (parity risk, no user gain); the public Core API waits for stage B | owner |
+| 2026-11-22 | T48, 0.1, 2.1, phases 2 and 10 | NG_Scripter.NET Core split done and pinned (`6cbffc5`): `TRNGScriptCompiler.Core` holds the layers the service may read, the service references Core only, and the three `ClassicScriptAnalysis.From` overloads over the compiler's result types are removed (callers pass the diagnostics and `ReachedComposition`; agent choice over moving the result records into Core, which would let the service name the compiler's vocabulary again); the pre-release design-audit tests are in (shared comment rule, syntax and project-file oracles over every fixture workspace, NG sections, section headers and directives against the compiler, no disagreement found); the dataset's NG sections stay a help convention (one section per syntax) held to sections the compiler accepts, so the Script Catalog is unchanged; the owner's staged PD-44 test and notes are committed (`65f5139`, citations corrected in `be78275`); Layer A allows `TRNGScriptCompiler.Core` for ClassicScript and `Libs/` will hold three NG DLLs | agent (owner delegated) |
 | 2026-11-22 | 0.1, phase 10 | Working files of the plan (smoke scripts, the T13 benchmark and its generator, the stage A tools, every review and audit report) live in `../tomb-gate4-work` (README.txt inside), not in a session scratchpad; delete it in the phase 10 clean-up item with `../tomb-gate4-sources` | owner |
 
 ## 4. UI proposal
@@ -2599,7 +2604,7 @@ reach the emitter. Measured at `d43d28c`: namespaces equal folders and no namesp
 does; rewriting that risks parity for no user gain) and a deliberate public Core API that would retire the
 `InternalsVisibleTo` grant (stage B, below).
 
-- [ ] In a worktree of NG_Scripter.NET (never commit in the owner's main checkout): create
+- [x] In a worktree of NG_Scripter.NET (never commit in the owner's main checkout): create
       `TRNGScriptCompiler.Core` (`net8.0;net10.0`, the same props) holding `Kernel`, `Model`, `Plugins`,
       `Constants`, `Script`, `Ng` and `Language` with their namespaces unchanged; `TRNGScriptCompiler` keeps
       `Pipeline` and `Hosting` and references Core; the language service references Core, not the compiler;
@@ -2609,6 +2614,11 @@ does; rewriting that risks parity for no user gain) and a deliberate public Core
       then fast-forward `develop`. tomb-gate4: rebuild and test against the new pin (TombIDE keeps referencing the
       compiler and the service; Core comes transitively), update the 0.1 pin row and the phase 10 `Libs/` item
       (three DLLs instead of two).
+      Done 2026-11-22: NG_Scripter.NET `600effc..6cbffc5` (`develop`), with the design-audit tests; parity 51/51,
+      1935 tests (+9 skipped) on net8.0 and net10.0, coverage 97.22% over the compiler and Core; Opus review, 11
+      findings fixed (its `REVIEW_FINDINGS.md`). The service no longer takes the compiler's result types
+      (`ClassicScriptAnalysis.From(diagnostics, reachedComposition)` only; TombIDE `43f2242f4`); Layer A allows
+      `TRNGScriptCompiler.Core` for ClassicScript.
 
 ### Phase 3 - Generic editor host in TombLib.Scripting.Wpf
 
@@ -3241,8 +3251,8 @@ reproduced or covered by a decision in the log (T19); record exceptions in the l
       DLLs committed under `Libs/` (same version for all, T39), so the repository builds without
       `../LanguageServer`; update `ExternalResources.md` (version, inclusion method `*.dll files`, and the
       licence each library's `LICENSE` states). NG_Scripter.NET follows (T48): pin a tag of the sibling
-      repository and commit its compiled DLLs (`TRNGScriptCompiler` and `TRNGScriptCompiler.LanguageService`,
-      `net8.0`) under `Libs/` the same way, with `scripter_constants.txt` and the reference data next to them,
+      repository and commit its compiled DLLs (`TRNGScriptCompiler`, `TRNGScriptCompiler.Core` and
+      `TRNGScriptCompiler.LanguageService`, `net8.0`) under `Libs/` the same way, with `scripter_constants.txt` and the reference data next to them,
       so the repository also builds without `../NG_Scripter.NET`. Exit check: a clean clone without either
       sibling repository restores and builds.
 
