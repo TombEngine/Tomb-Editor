@@ -105,7 +105,11 @@ Companion documents:
 - WinForms baseline side by side: from the end of phase 5 until phase 9 the branch has no usable studio (T23).
   Keep a separate worktree of `origin/develop` (for example `git worktree add ../tomb-gate4-develop
   origin/develop`, outside this repository) built once, so the WinForms studio can be run next to the new one
-  for comparison. Never check `origin/develop` out over this working tree.
+  for comparison. Never check `origin/develop` out over this working tree. Set up on 2026-11-22:
+  `C:\Users\Nicke\source\repos\tomb-gate4-develop` (detached HEAD at `origin/develop` `87657e25d`, 2026-11-12),
+  built Debug x64 with 0 errors; it targets `net6.0-windows`, so run
+  `C:\Users\Nicke\source\repos\tomb-gate4-develop\Build (x64)\net6.0-windows\TombIDE.exe`. To refresh it:
+  `git fetch origin`, then in that folder `git checkout --detach origin/develop` and rebuild.
 - Solution: `Tomb Editor.sln` at the repo root. Target framework default: `net8.0-windows`
   (`Directory.Build.props`).
 - Restore and build (as `.github/workflows/job_build.yml` does):
@@ -1436,7 +1440,7 @@ design steps, Haiku for mechanical moves and renames.
       `Nickelony/Toolkit-preview.50`, or create the branch the owner names, before any phase 1 work. Confirm
       the defaults of D3, D4, D6 (and the T16 options-shell home) and D8; ask for D9. Record the answers in
       the decision log.
-- [ ] Set up the side-by-side WinForms worktree (section 0.1) and build it once.
+- [x] Set up the side-by-side WinForms worktree (section 0.1) and build it once.
 - [x] Record a baseline: build both configurations, run all test projects, note counts and failures here.
       Baseline (2026-11-22, commit `7e4ac4fe9`, SDK 10.0.402, `dotnet restore` then `dotnet build "Tomb Editor.sln"
       -p:Platform=x64 --no-restore`): Debug 0 errors, 584 warnings; Release 0 errors, 584 warnings. Tests (Debug
