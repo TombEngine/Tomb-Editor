@@ -34,6 +34,14 @@ public sealed record LanguageBindingContext(
 	ILogger Logger)
 {
 	/// <summary>
+	/// Gets the folder that holds the plugin scripts and libraries of the engine, or <see langword="null"/> when there is none.
+	/// </summary>
+	/// <remarks>
+	/// It is not a positional member, so the languages and engines without plugins never name it.
+	/// </remarks>
+	public string? PluginsFolder { get; init; }
+
+	/// <summary>
 	/// Creates the context of one binding of a workspace.
 	/// </summary>
 	/// <param name="workspace">The workspace; only its folders and resource locator are copied.</param>
@@ -58,7 +66,10 @@ public sealed record LanguageBindingContext(
 			options,
 			documents,
 			workspace.Resources,
-			logger);
+			logger)
+		{
+			PluginsFolder = workspace.PluginsFolder
+		};
 	}
 
 	/// <summary>

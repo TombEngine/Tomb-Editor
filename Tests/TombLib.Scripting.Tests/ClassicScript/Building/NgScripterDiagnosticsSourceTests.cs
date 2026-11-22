@@ -35,7 +35,7 @@ public class NgScripterDiagnosticsSourceTests
 			Project = project;
 			Source = _dispatcher.Invoke(() => provider is null
 				? new NgScripterDiagnosticsSource(project.CreateWorkspace(), null, getOpenBuffers ?? (() => new Dictionary<string, string>()), _dispatcher, sourceOptions: s_noSettle)
-				: new NgScripterDiagnosticsSource(project.CreateWorkspace(), null, getOpenBuffers ?? (() => new Dictionary<string, string>()), provider, _dispatcher, sourceOptions: s_noSettle));
+				: new NgScripterDiagnosticsSource(() => NgScripterOptionsBuilder.Create(project.CreateWorkspace()), getOpenBuffers ?? (() => new Dictionary<string, string>()), provider, _dispatcher, sourceOptions: s_noSettle));
 
 			Source.DiagnosticsUpdated += (_, e) =>
 			{

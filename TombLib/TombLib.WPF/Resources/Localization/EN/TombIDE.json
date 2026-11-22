@@ -1,4 +1,7 @@
 {
+	"ClassicScriptLanguage": {
+		"StringTableEditor": "String Table"
+	},
 	"DocumentOutlineView": {
 		"EmptyState": "No outline items available.",
 		"SearchLabel": "Search",

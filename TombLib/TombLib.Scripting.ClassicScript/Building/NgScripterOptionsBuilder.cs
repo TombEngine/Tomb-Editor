@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TRNGScriptCompiler;
 
@@ -31,19 +32,39 @@ public static class NgScripterOptionsBuilder
 	/// default), the constants file and the main language.
 	/// </returns>
 	public static TRNGCompilerOptions Create(ScriptWorkspace workspace, ClassicScriptOptions? options = null)
+		=> Create(workspace.EngineFolder, GetScriptFolder(workspace), workspace.PluginsFolder, workspace.Resources.ProgramDirectory, options);
+
+	/// <summary>
+	/// Creates the compiler options for one language binding.
+	/// </summary>
+	/// <param name="binding">What the binding sees: the folders, the binding root and the resource locator.</param>
+	/// <param name="options">The options of the ClassicScript binding, or <see langword="null"/> for the defaults.</param>
+	/// <returns>The options; the script folder is the root of the binding.</returns>
+	public static TRNGCompilerOptions Create(LanguageBindingContext binding, ClassicScriptOptions? options = null)
+		=> Create(binding.EngineFolder, binding.BindingRoot, binding.PluginsFolder, binding.Resources.ProgramDirectory, options);
+
+	/// <summary>
+	/// Creates the compiler options from the folders of a project.
+	/// </summary>
+	/// <param name="engineFolder">The engine folder that the compiler publishes to.</param>
+	/// <param name="scriptFolder">The folder that holds <c>Script.txt</c>.</param>
+	/// <param name="pluginsFolder">The plugin folder, or <see langword="null"/> for the compiler default.</param>
+	/// <param name="programDirectory">The program folder, where the constants file ships.</param>
+	/// <param name="options">The options of the ClassicScript binding, or <see langword="null"/> for the defaults.</param>
+	/// <returns>The compiler options.</returns>
+	public static TRNGCompilerOptions Create(string engineFolder, string scriptFolder, string? pluginsFolder, string programDirectory, ClassicScriptOptions? options = null)
 	{
 		options ??= new ClassicScriptOptions();
 
-		string scriptFolder = GetScriptFolder(workspace);
 		MainLanguageSelector? mainLanguage = MainLanguageSelector.FromText(options.MainLanguage ?? GetDefaultMainLanguage(scriptFolder));
 
-		TRNGCompilerOptions defaults = TRNGCompilerOptions.CreateDefaults(workspace.EngineFolder, mainLanguage);
+		TRNGCompilerOptions defaults = TRNGCompilerOptions.CreateDefaults(engineFolder, mainLanguage);
 
 		return defaults with
 		{
 			ScriptDirectory = scriptFolder,
-			PluginDirectory = workspace.PluginsFolder ?? defaults.PluginDirectory,
-			ConstantsFilePath = GetConstantsFilePath(workspace, options)
+			PluginDirectory = pluginsFolder ?? defaults.PluginDirectory,
+			ConstantsFilePath = GetConstantsFilePath(programDirectory, options)
 		};
 	}
 
@@ -63,10 +84,10 @@ public static class NgScripterOptionsBuilder
 	private static string? GetDefaultMainLanguage(string scriptFolder)
 		=> File.Exists(Path.Combine(scriptFolder, DefaultMainLanguage + ".txt")) ? DefaultMainLanguage : null;
 
-	private static string GetConstantsFilePath(ScriptWorkspace workspace, ClassicScriptOptions options)
+	private static string GetConstantsFilePath(string programDirectory, ClassicScriptOptions options)
 	{
 		string file = string.IsNullOrWhiteSpace(options.ConstantsFile) ? ConstantsFileName : options.ConstantsFile;
 
-		return Path.IsPathRooted(file) ? file : Path.Combine(workspace.Resources.ProgramDirectory, file);
+		return Path.IsPathRooted(file) ? file : Path.Combine(programDirectory, file);
 	}
 }

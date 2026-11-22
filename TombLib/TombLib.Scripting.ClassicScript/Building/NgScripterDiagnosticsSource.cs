@@ -13,6 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.IO;
+using TombLib.Scripting.Languages;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 using NgDiagnosticsProvider = TRNGScriptCompiler.Hosting.IDiagnosticsProvider;
 using TRNGScriptCompiler;
@@ -51,8 +52,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 {
 	private static readonly DocumentIdentityPolicy s_identity = new() { FileDefault = LocalPathComparisonPolicy.CaseInsensitive };
 
-	private readonly ScriptWorkspace _workspace;
-	private readonly ClassicScriptOptions _options;
+	private readonly Func<TRNGCompilerOptions> _createOptions;
 	private readonly Func<IReadOnlyDictionary<string, string>> _getOpenBuffers;
 	private readonly NgDiagnosticsProvider _provider;
 	private readonly IUiDispatcher _dispatcher;
@@ -82,21 +82,40 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		IUiDispatcher dispatcher,
 		ILogger? logger = null,
 		ProjectDiagnosticsSourceOptions? sourceOptions = null)
-		: this(workspace, options, getOpenBuffers, new CompilationHost(), dispatcher, logger, sourceOptions)
+		: this(() => NgScripterOptionsBuilder.Create(workspace, options), getOpenBuffers, new CompilationHost(), dispatcher, logger, sourceOptions)
+	{
+	}
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="NgScripterDiagnosticsSource"/> class for one language binding.
+	/// </summary>
+	/// <param name="binding">What the binding sees: the folders, the binding root, the resource locator and the logger.</param>
+	/// <param name="options">The options of the ClassicScript binding, or <see langword="null"/> for the defaults.</param>
+	/// <param name="getOpenBuffers">
+	/// Gets the unsaved text of the open documents, keyed by full path, on the dispatcher thread; open documents that equal their
+	/// file may be left out.
+	/// </param>
+	/// <param name="dispatcher">The dispatcher of the thread that creates the source.</param>
+	/// <param name="sourceOptions">The options of the project source, or <see langword="null"/> for a settle delay of 500 ms.</param>
+	public NgScripterDiagnosticsSource(
+		LanguageBindingContext binding,
+		ClassicScriptOptions? options,
+		Func<IReadOnlyDictionary<string, string>> getOpenBuffers,
+		IUiDispatcher dispatcher,
+		ProjectDiagnosticsSourceOptions? sourceOptions = null)
+		: this(() => NgScripterOptionsBuilder.Create(binding, options), getOpenBuffers, new CompilationHost(), dispatcher, binding.Logger, sourceOptions)
 	{
 	}
 
 	internal NgScripterDiagnosticsSource(
-		ScriptWorkspace workspace,
-		ClassicScriptOptions? options,
+		Func<TRNGCompilerOptions> createOptions,
 		Func<IReadOnlyDictionary<string, string>> getOpenBuffers,
 		NgDiagnosticsProvider provider,
 		IUiDispatcher dispatcher,
 		ILogger? logger = null,
 		ProjectDiagnosticsSourceOptions? sourceOptions = null)
 	{
-		_workspace = workspace;
-		_options = options ?? new ClassicScriptOptions();
+		_createOptions = createOptions;
 		_getOpenBuffers = getOpenBuffers;
 		_provider = provider;
 		_dispatcher = dispatcher;
@@ -150,7 +169,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		=> _source.HandleProjectChanged();
 
 	/// <summary>
-	/// Cancels the analyses and releases the compiler host.
+	/// Cancels the analyses and releases the compiler host. Call it on the dispatcher thread.
 	/// </summary>
 	public void Dispose()
 	{
@@ -162,9 +181,17 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// Cancels the analyses, waits for the one that was running, and releases the compiler host.
 	/// </summary>
 	/// <returns>A task that completes when no analysis is left.</returns>
+	/// <remarks>
+	/// May be called from any thread: the source is disposed on its dispatcher thread, as the project source requires, so the
+	/// feature set that owns it can dispose it from wherever the application closes the workspace.
+	/// </remarks>
 	public async ValueTask DisposeAsync()
 	{
-		await _source.DisposeAsync().ConfigureAwait(false);
+		ValueTask pending = default;
+
+		await _dispatcher.InvokeAsync(() => pending = _source.DisposeAsync()).ConfigureAwait(false);
+		await pending.ConfigureAwait(false);
+
 		(_provider as IDisposable)?.Dispose();
 	}
 
@@ -195,7 +222,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 		_openPaths = new HashSet<string>(buffers.Keys, StringComparer.OrdinalIgnoreCase);
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(_workspace, _options);
+		TRNGCompilerOptions options = _createOptions();
 		DiagnosticsResult result = await _provider.GetDiagnosticsAsync(options, buffers, cancellationToken).ConfigureAwait(false);
 
 		// A canceled result is not a failed analysis: it carries no diagnostics, so the source drops it and keeps the old ones.

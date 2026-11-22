@@ -1559,6 +1559,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | 2.7, T13, phase 2 | The options builder needs the plugins folder, which `ScriptWorkspace` did not carry although the 2.7 table lists it: `ScriptWorkspace` gets the init property `PluginsFolder` (`null` = the compiler default), set by the host adapter from `PluginsDirectoryPath`. Main language: the compiler warns on every run when none is selected, and the old studio always took `English.dat`, so the builder selects `English` when the script folder holds `English.txt` and leaves it to the compiler otherwise; `ClassicScriptOptions.MainLanguage` overrides it. The shared `ScriptEncodings.Windows1252` (code page provider registered once) joins `TombLib.Scripting.IO` for the encoding items | agent (owner delegated) |
 | 2026-11-22 | D14, T13, phase 2 | `Tr4ScriptBuilder` decides success by a fresh `Script.dat` in the engine folder, because the DOS `script.exe` log has no machine-readable verdict (the old studio only showed the log) and D14 keeps TR4 minimal; the log lines are passed through unparsed | agent (owner delegated) |
 | 2026-11-22 | T13, T47c, T48, phase 2 | `NgScripterDiagnosticsSource` keeps the project-level entries (no file or no line, and the stopped note) in its own `ProjectProblems` list instead of squeezing them into the per-document map: CodeKit `Diagnostic` needs a document and an offset range, so a project entry would have needed a fake document and would have drawn a squiggle. The Problems pane (phase 7) merges the list with the per-document sources. The "analysis stopped" note uses the heuristic "failed with exactly one located error" until the stage A language service reports the state itself (upstream need) | agent (owner delegated) |
+| 2026-11-22 | T35, T48, 2.2, phase 2 | `ClassicScriptLanguage` choices: the language builds its services itself (line, command, syntax, mnemonic catalogs, the providers) from the binding context and logs through the binding logger; the application supplies what only it has through `ClassicScriptLanguageHost(IUiDispatcher, GetOpenBuffers)`, because the project-wide TRNG diagnostics need the dispatcher and the open buffers, which `LanguageBindingContext` has not (the document snapshot source cannot list the open buffers). Without a host the `trng` dialect has no diagnostics slot; the `tr4` dialect gets the regex provider as `Diagnostics`, the TRNG source goes in `DiagnosticsSource` and `WorkspaceDiagnostics`. `LanguageBindingContext` gets the init property `PluginsFolder` like `ScriptWorkspace`. `NgScripterDiagnosticsSource.DisposeAsync` marshals to its dispatcher thread, because the feature set is disposed from wherever the workspace closes. Options: `dialect`, `constantsFile`, `mainLanguage` (unknown names and wrong values are issues). Assets name `Configs/Languages/ClassicScript/{language-configuration.json,classicscript.tmLanguage.json}`, the files the stage A language service delivers; the string table editor id is `classicScript.stringTable` with the localization key `ClassicScriptLanguage.StringTableEditor` (added to `TombIDE.json`) | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -2285,10 +2286,16 @@ behaviour work (T23).
       the line terminators of the document stay and the editor keeps its caret and undo granularity; the old command replaced the
       whole text and normalized the terminators. 7 tests including a golden before and after script. "Trim Ending Whitespace" is
       the line-edit trim of CodeKit (T47e); the formatter trims too, as it always did.
-- [ ] ClassicScript: implement `IScriptLanguage` (`ClassicScriptLanguage`) with typed options (dialect
+- [x] ClassicScript: implement `IScriptLanguage` (`ClassicScriptLanguage`) with typed options (dialect
       `tr4` / `trng`, NG constants file) and the string table as a custom editor for language files. Its
       TRNG feature set owns the `CompilationHost` (T35); the dialect is passed to the language service, whose
       adapters fill the symbol, folding, link and semantic token slots (T48).
+      Done 2026-11-22 except the adapter slots: `ClassicScriptLanguage` (`ParseOptions` for `dialect`, `constantsFile`,
+      `mainLanguage`; the string table as the default custom editor of a `.txt` whose first section is a string section;
+      `CreateFeatures` with completion, hover, signature help, definition, formatting and, by dialect, the regex diagnostics (TR4)
+      or the owned `NgScripterDiagnosticsSource` (TRNG, with a `ClassicScriptLanguageHost`)). The symbol, folding, link and semantic
+      token slots stay empty with a TODO that names the stage A adapter items, as does the dialect hand-over to the language
+      service, and the grammar and language configuration files wait for the stage A deliverable. 29 tests.
 - [ ] ClassicScript: the string-table parser in the language library is the only one; mark the studio copy
       (`ContentReader`/`ContentBuilder`) for deletion.
 - [ ] `TombIDE.ProjectMaster` references only `TombLib.Scripting.ClassicScript`; verify it no longer pulls WPF

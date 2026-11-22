@@ -1,6 +1,8 @@
+using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using TombLib.Scripting.ClassicScript.Services;
 
 namespace TombLib.Scripting.ClassicScript.Documents;
@@ -35,8 +37,19 @@ public sealed class ClassicScriptFileClassificationService
 	/// <param name="filePath">The path of the file to classify.</param>
 	/// <returns>The classified file kind.</returns>
 	public ClassicScriptFileKind GetFileKind(string filePath)
+		=> GetFileKind(File.ReadLines(filePath));
+
+	/// <summary>
+	/// Gets the kind of a file from its text.
+	/// </summary>
+	/// <param name="text">The text of the file.</param>
+	/// <returns>The classified file kind.</returns>
+	public ClassicScriptFileKind GetFileKind(ITextSnapshot text)
+		=> GetFileKind(text.Lines.Select(line => text.GetText(line.Offset, line.Length)));
+
+	private ClassicScriptFileKind GetFileKind(IEnumerable<string> lines)
 	{
-		foreach (string line in File.ReadLines(filePath))
+		foreach (string line in lines)
 		{
 			if (!_lineService.IsSectionHeaderLine(line))
 				continue;
