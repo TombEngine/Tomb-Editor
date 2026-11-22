@@ -1471,6 +1471,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | 2.1, phase 1 | Layer A may reference `Microsoft.Extensions.Logging.Abstractions` (the logger of `LanguageBindingContext` is the `ILogger` the Nickelony components take; Lsp.Lua brings it anyway) | agent (owner delegated) |
 | 2026-11-22 | T33, T35, T47b, phase 1 | Language contract shapes the plan text left open: `CustomEditorContribution` carries an `EditorId` and a localization key (the editor factory is registered by the application under that id, Layer A has no UI types); `ScriptLanguageAssets` names files through `ScriptResourceFile` (area plus relative path); `ScriptLanguageOptionsResult` is Success(options) or Failure(issues) with invariant-English issues; `CatalogSource` is (source id, data folder, optional language); `ILanguageFeatureSet` uses default interface members so a language fills only its slots, and has 32 slots (the 29 of `SampleLanguageFeatures`, workspace diagnostics, workspace symbols, document synchronization); `ScriptEngineProfileMatcher` holds first-match, trigger and required-file matching; `IScriptResourceLocator` is area based (Resources, Configs, Tools=`TIDE`) | agent (owner delegated) |
 | 2026-11-22 | T23, phase 1 | `TombLib.Scripting.UI` keeps its `DarkUI.WPF`, `TombLib` and `TombLib.WPF` references: the plan expected them to be unused, but `TextDiagnosticsView.xaml` uses `SpacedStack`, `ConfigurationBase` uses `XmlUtils` and `TextEditorContextMenuFactory` uses `Localizer`; the project is legacy and deleted in phase 5, so no rewrite. `UseWindowsForms` and the `DarkUI` reference were unused and are removed | agent (owner delegated) |
+| 2026-11-22 | T23, 2.1, phase 1 | Lua TextMate code (`LuaTextMateSyntaxHighlighting`, `LuaBuiltInTextMateThemeDefaults`, `LuaFallbackHighlightingLoader`) stays in `TombLib.Scripting.UI` until that project is deleted: the plan allows it, and moving it into the Lua project would have to be undone in phase 2 when that project loses WPF | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1948,11 +1949,16 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       and both are removed. The other three are used (`SpacedStack` of `DarkUI.WPF` in `TextDiagnosticsView.xaml`,
       `XmlUtils` of `TombLib` in `ConfigurationBase`, `Localizer` of `TombLib.WPF` in `TextEditorContextMenuFactory`), so
       they stay until the project is deleted (T23); see the decision log.
-- [ ] Lua TextMate code: `TombLib.Scripting.UI/Rendering/MarkdownToolTipRenderer.cs` calls
+- [x] Lua TextMate code: `TombLib.Scripting.UI/Rendering/MarkdownToolTipRenderer.cs` calls
       `LuaTextMateSyntaxHighlighting` and `LuaFallbackHighlightingLoader`, so moving them into the Lua project
       (which references UI) would create a cycle. Put Lua code-block highlighting behind an injected
       highlighter factory interface in UI, implemented by the Lua project, or leave the classes in UI until it
       is deleted (T23). Do not create a UI -> Lua reference in this phase.
+      Done 2026-11-22 by the second option: the three Lua TextMate classes (`LuaTextMateSyntaxHighlighting`,
+      `LuaBuiltInTextMateThemeDefaults`, `LuaFallbackHighlightingLoader`) stay in `TombLib.Scripting.UI` until it is
+      deleted (T23); no code changed and there is no UI -> Lua reference. Moving them into the Lua project now would
+      only move them back out in phase 2 (the Lua project loses WPF), and the new editor host highlights Lua through
+      `CodeKit.TextMate` with the Lua grammar (phase 3).
 - [ ] Rename colliding types with language prefixes (`ErrorDetector` -> `ClassicScriptDiagnosticsProvider` /
       `TrxDiagnosticsProvider`, `ColorScheme`, `SyntaxHighlighting`, `ScriptReplacer`, `LanguageStringWriter`,
       `Patterns`, `ConfigurationDefaults`).
