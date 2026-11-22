@@ -9,8 +9,8 @@ Scope:
 - `TombLib/TombLib.Scripting.ClassicScript`, `.GameFlowScript`, `.Lua`, `.TRX`, `.UI`.
 - `TombIDE/TombIDE.ScriptingStudio`, and the parts of `TombIDE/TombIDE`, `TombIDE.Shared` and
   `TombIDE.ProjectMaster` that host or call it.
-- Tests in `Tests/TombLib.Tests` (scripting folders), `Tests/TombEditor.Tests/ScriptingStudio`,
-  `Tests/TombLib.Scripting.Tests` (empty shell).
+- Tests in `Tests/TombLib.Tests` (scripting folders), `Tests/TombEditor.Tests/ScriptingStudio` and
+  `Tests/TombLib.Scripting.Tests` (the non-STA language tests, the contract tests and the architecture tests).
 - Adoption of the sister libraries `Nickelony.Toolkit.*`, `Nickelony.CodeKit.*` and `Nickelony.Lsp.*`
   (source: `../LanguageServer`, local feed: `../LanguageServer/artifacts/packages`, all at
   `1.0.0-preview.54`). They are in active development and TombIDE is their proving ground (T44).
@@ -125,9 +125,10 @@ Companion documents:
   sibling `../NG_Scripter.NET` checkout next to `../LanguageServer`. Both exist only on the owner's machine,
   so the branch builds locally only; CI cannot build it (CI test paths are also stale).
 - Tests: MSTest 2.2.10. `dotnet test Tests/TombLib.Tests/TombLib.Tests.csproj -p:Platform=x64`, then
-  `Tests/TombEditor.Tests`, `WadTool.Tests`, `SoundTool.Tests`. STA helpers:
+  `Tests/TombLib.Scripting.Tests`, `Tests/TombEditor.Tests`, `WadTool.Tests`, `SoundTool.Tests`. STA helpers:
   `Tests/TombLib.Tests/StaTest.cs`, `Tests/TombEditor.Tests/ScriptingStudio/StaTestHelper.cs`.
-  `Tests/TombLib.Scripting.Tests` exists but is empty and not in the solution (phase 1).
+  `Tests/TombLib.Scripting.Tests` is in the solution since phase 1 (non-STA, tab-indented; it reads the legacy UI project as
+  metadata, so build the solution before running it).
 - "All tests pass" in the phase gate and the 53 old-studio test files in
   `Tests/TombEditor.Tests/ScriptingStudio`: they are kept compiling with mechanical fixes during phases 1-4
   (T23; a test may be marked `[Ignore("T23: deleted in phase 5")]` where a fix would need behaviour work)
@@ -485,8 +486,11 @@ Allowed references:
   replaces only Layer B, `TombLib.Workbench.Wpf` and the views (Nickelony ships Avalonia twins of most WPF
   packages).
 
-Architecture tests (rewrite of `Tests/TombLib.Tests/Architecture/Scripting*`) enforce these rules.
-`TombLib.Scripting.UI` and the current WPF `TombIDE.ScriptingStudio` are exempt until they are deleted (T23).
+Architecture tests (`Tests/TombLib.Scripting.Tests/Architecture`, which replaced the `Scripting*` tests of
+`Tests/TombLib.Tests/Architecture` in phase 1) enforce these rules; they also read the project files and the restore
+results, not only the compiled references. `TombLib.Scripting.UI` and the current WPF `TombIDE.ScriptingStudio` are exempt
+until they are deleted (T23). The `TombLib.Scripting.Lua` helpers for TEN (the `Gameflow.lua` and `Strings.lua` writers) are
+language helpers; the engine-agnostic rule of T32 is enforced on the studio's Lua module only.
 
 ### 2.2 Language abstraction (Layer A)
 
@@ -1545,6 +1549,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | Review nit (resource area), T33, phase 1 | Phase 1 review nit: `ScriptResourceArea.Tools` is renamed `Tide`. Reason: the member maps to the `TIDE` folder, which holds the templates and the TEN install data as well as the compilers and language servers, so "Tools" promised less than the folder has; the other members already carry their folder names (`Resources`, `Configs`) | agent (owner delegated) |
 | 2026-11-22 | S11, 0, phase 1 | Phase 1 review S11: `Tests/TombLib.Scripting.Tests/.editorconfig` (tabs, CRLF, final newline, sorted usings) enforces the tab rule, because `TombLib/.editorconfig` does not cover the Tests folder; the nine moved space-indented files are converted to tabs, missing final newlines are added, the three redundant `#nullable enable` lines (the project enables nullable) and one unused `using` are removed and the usings are sorted. Formatting only, no test changed | agent (owner delegated) |
 | 2026-11-22 | S8, 2.1, T32, T1, T23, phases 1, 2, 4, 5 and 6 | Phase 1 review S8: the architecture tests now read the project file and `project.assets.json` of every Layer A project (TargetFramework, UseWPF, UseWindowsForms, package and project references, resolved UI packages and the Windows desktop framework), "framework" is `Microsoft.NETCore.App` only, `LegacyProjects_AreTheOnlyExemptions` (it compared a constant with itself) is replaced by a test that every `TombLib/TombLib.Scripting*` project on disk is classified, per-language allowances replace the global list (NCalc and the TRNG compiler for ClassicScript, the language server client stack for Lua; a language references the core only, the engines project the core and the languages), the studio rules are syntax-aware (Roslyn tokens, with scanner tests) and target `TombIDE.ScriptingStudio.Next` until the rename, `LuaModule_ContainsNoEngineConstants` scans the studio `Languages/Lua` module only, and the test project drops its reference to `TombLib.Scripting.UI` for `MetadataLoadContext` loading through a `ReferenceOutputAssembly="false"` project reference so it can go back to `net8.0` in phase 2. Decision: the TEN helpers and the `Gameflow.lua` and `Strings.lua` writers stay language helpers in `TombLib.Scripting.Lua` (2.1, 2.2) rather than moving to `TombLib.Scripting.Engines`; T32 (no TEN constant in the Lua module) is about the studio module. The Engines and Workbench project references are added to the test project in phases 2 and 4 | agent (owner delegated) |
+| 2026-11-22 | Phase 1 review S10, 0, 0.1, 2.1, phase 1 | Phase 1 review S10: plan text made consistent with the code after phase 1: the scope line and 0.1 no longer call `Tests/TombLib.Scripting.Tests` an empty shell outside the solution and the 0.1 test commands list it, 2.1 points the architecture tests to `Tests/TombLib.Scripting.Tests/Architecture`, the phase 1 exit arithmetic is corrected to 440 moved, 105 new and 8 deleted (1013 - 8 + 105 = 1110), the T46 case wording and the nested `.tide` rule match the code (S3), the stale ignore reason of the language package rule names the three settled dependency outcomes (S8), and the contradiction between the TEN helpers in `TombLib.Scripting.Lua` and the engine-agnostic Lua module test is resolved by scoping the test to the studio module (S8) | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -2100,11 +2105,14 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
 Exit: test counts equal the baseline (moved tests counted once; tests ignored under T23 listed); the current
 WPF studio still opens a project.
 Met on 2026-11-22 (Debug and Release x64 build with 0 errors; the tests pass in both). Baseline 1013 / 424 / 7 / 13
-became TombLib.Tests 565 + TombLib.Scripting.Tests 545 (431 moved, 107 new; 29 more are `[Ignore]`d architecture
-rules, each tagged with its phase) = 1110, TombEditor.Tests 424, WadTool.Tests 7 and SoundTool.Tests 13. The 107 new
-tests: 12 for `StockLevelNameWriter`, 39 for `ProjectStateFolder`, 17 for the profile matcher, 23 for the language,
-resource and workspace contracts and 16 active architecture rules; they replace the 10 architecture tests of the
-legacy layering that were deleted. No test is ignored under T23. Smoke test at the final commit (same recipe as
+became TombLib.Tests 565 + TombLib.Scripting.Tests 545 (440 moved, 105 new; 29 more are `[Ignore]`d architecture
+rules, each tagged with its phase) = 1110 (1013 - 8 deleted + 105 new), TombEditor.Tests 424, WadTool.Tests 7 and
+SoundTool.Tests 13. The 440 moved tests are the 431 of the moved test files, the 7 `ScriptDirectoryCopierTests` and the 2
+surface rules that moved unchanged. The 105 new tests: 12 for `StockLevelNameWriter`, 39 for `ProjectStateFolder`, 17 for
+the profile matcher, 23 for the language, resource and workspace contracts and 14 new architecture rules (16 architecture
+rules are active, 2 of them moved unchanged); the 8 architecture tests of the legacy layering that were deleted on purpose
+are not replaced one for one. No test is ignored under T23. These are the exit counts of phase 1; the review follow-ups
+(decision log rows S1 to S11) changed and added tests afterwards. Smoke test at the final commit (same recipe as
 phase 0, Debug and Release): a TRNG project opens in the old studio, selects the Scripting Studio tab, opens
 `Script.txt` and `English.txt`, and closes with exit code 0; a TEN project does the same, the Lua language server
 starts and no process is left; the log has only the configuration-file warnings of phase 0 and no error.
