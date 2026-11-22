@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TombLib.Scripting.Integration;
 
 namespace TombLib.Scripting.Profiles;
 
@@ -17,9 +18,9 @@ namespace TombLib.Scripting.Profiles;
 /// <param name="Catalogs">The sources of the Script Catalog data of the engine.</param>
 /// <param name="IntegrationId">The identifier of the engine script integration, or <see langword="null"/> for none.</param>
 public sealed record ScriptEngineProfile(
-	string Id,
+	ScriptEngineProfileId Id,
 	IReadOnlyList<LanguageBinding> Languages,
 	IReadOnlyList<BuilderBinding> Builders,
 	IReadOnlyList<string> RequiredFiles,
 	IReadOnlyList<CatalogSource> Catalogs,
-	string? IntegrationId);
+	ScriptIntegrationId? IntegrationId);

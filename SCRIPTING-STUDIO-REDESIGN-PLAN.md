@@ -606,12 +606,12 @@ Shapes the design must support from day one (T17):
 ```csharp
 // An engine: which languages where, how it builds, its data, its required files, its script integration.
 public sealed record ScriptEngineProfile(
-    string Id,                                   // "tr4", "trng", "tr2", "tr3", "trx", "ten", "<new engine>"
+    ScriptEngineProfileId Id,                    // "tr4", "trng", "tr2", "tr3", "trx", "ten", "<new engine>"
     IReadOnlyList<LanguageBinding> Languages,    // one or more; order = default precedence for file matching
     IReadOnlyList<BuilderBinding> Builders,      // zero or more, in build order (below)
     IReadOnlyList<string> RequiredFiles,         // files the engine needs: script.txt, english.txt, Gameflow.lua, ...
     IReadOnlyList<CatalogSource> Catalogs,       // Script Catalog data for this engine (T18)
-    string? IntegrationId);                      // engine script integration (level registration), null = none
+    ScriptIntegrationId? IntegrationId);         // engine script integration (level registration), null = none
 
 public sealed record LanguageBinding(
     ScriptLanguageId Language,
@@ -622,12 +622,16 @@ public sealed record LanguageBinding(
                                                  // (ClassicScript: dialect tr4/trng, NG constants file)
 
 public sealed record BuilderBinding(
-    string BuilderId,                            // "ngScripter", "ngCenter", "tr4Script", "gameFlow2", "gameFlow3"
+    ScriptBuilderId BuilderId,                   // "ngScripter", "ngCenter", "tr4Script", "gameFlow2", "gameFlow3"
     IReadOnlyList<string> Triggers);             // globs whose save runs this builder on build on save
 ```
 
 Rules:
 
+- Identifiers are small sealed record classes, never bare strings: `ScriptLanguageId`, `ScriptEngineProfileId`,
+  `ScriptBuilderId`, `ScriptIntegrationId` and `CatalogSourceId` (a validated, get-only `Value`, ordinal equality, no
+  usable default, so a builder id cannot be passed where a language id is expected). The profile reader of phase 2
+  converts the JSON strings (one shared converter).
 - Engine-specific things live in the engine profile, not in a language: builders (ClassicScript alone has three
   compilers: the TR4 one, NG_Scripter.NET and NG_Center), the Script Catalog data (mnemonics, OCBs, slot and
   sound indices are engine data; plugin mnemonics are TRNG data), the required files and the level automation.
@@ -1516,6 +1520,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | S3, T46, 2.1, phase 1 | Phase 1 review S3: `ProjectStateFolder` has one rule. `IsExcludedRelativePath(relativePath)` takes a path below the project root (rooted input throws `ArgumentException`) and `IsInStateFolder(path, projectRoot)` takes an absolute path and applies the same rule to the part below the root; any `.tide` segment, nested ones included, excludes; names compare `OrdinalIgnoreCase` on every platform (T46 wording kept, no `LocalPathComparisonPolicy` parameter); the ambiguous one-argument absolute overload is dropped and `IsStateFolderName` is now `IsName`. Reason: the two overloads disagreed on `Scripts\.tide`, and the absolute one excluded every file of a project stored under a folder named `.tide` because ancestors above the root were scanned; one rule is what the explorer, search and the watcher all need, and the archive travels between platforms so the platform case policy was the wrong comparison | agent (owner delegated) |
 | 2026-11-22 | S6, T33, phase 1 | Phase 1 review S6: `ScriptLanguageId` becomes a sealed record class (get-only validated `Value`, ordinal equality, `ToString` is the text) instead of a record struct. Reason: `default(ScriptLanguageId)` had a null `Value` and compared equal across uses, and a null-returning `Value` hid the problem from the nullable annotations; a reference type has no such value (a missing id is `null`, which the annotations track), call sites are unchanged (`new("lua")`) and `ScriptLanguageId?` stays a plain nullable reference. The JSON converter comes with the profile reader in phase 2 | agent (owner delegated) |
 | 2026-11-22 | S7, T35, phase 1 | Phase 1 review S7: `ScriptLanguageOptionsResult.Failure([])` throws `ArgumentException` (it read as a success with a null `Options`), `Succeeded` is `Options is not null` and carries `[MemberNotNullWhen(true, nameof(Options))]`, so callers need no null check after testing it. Reason: the doc already said a failure needs at least one issue, and the two states are now mutually exclusive by construction | agent (owner delegated) |
+| 2026-11-22 | Review nit (ids), T33, T34, 2.2, phase 1 | Phase 1 review nit on mixed id types: the profile, builder, integration and catalog-source ids become sealed record classes (`ScriptEngineProfileId`, `ScriptBuilderId`, `ScriptIntegrationId`, `CatalogSourceId`) like `ScriptLanguageId`, instead of bare strings next to one struct. Reason: all five ids flow through registries and profiles, where passing a builder id for an integration id is exactly the mistake a type catches, one shape (validated get-only `Value`, no usable default) is easier to learn than two, and the one JSON converter that phase 2 needs for the profile reader covers all of them; plain strings would have meant dropping the typed language id that S6 just fixed | agent (owner delegated) |
 
 ## 4. UI proposal
 

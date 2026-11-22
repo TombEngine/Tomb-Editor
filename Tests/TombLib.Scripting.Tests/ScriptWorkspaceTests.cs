@@ -28,7 +28,7 @@ public class ScriptWorkspaceTests
 
 	private static ScriptWorkspace CreateWorkspace(string scriptFolder)
 	{
-		var profile = new ScriptEngineProfile("test", [], [], [], [], null);
+		var profile = new ScriptEngineProfile(new("test"), [], [], [], [], null);
 
 		return new(@"C:\Projects\Level", scriptFolder, @"C:\Games\Engine", profile, new ScriptResourceLocator(@"C:\App"));
 	}

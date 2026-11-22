@@ -129,9 +129,9 @@ public class ScriptEngineProfileMatcherTests
 	[TestMethod]
 	public void FindTriggeredBuilders_ReturnsMatchingBuildersInProfileOrder()
 	{
-		var first = new BuilderBinding("ngScripter", ["Script.txt", "Includes/**/*.txt"]);
-		var second = new BuilderBinding("ngCenter", ["*.txt"]);
-		var third = new BuilderBinding("tr4Script", ["*.lua"]);
+		var first = new BuilderBinding(new("ngScripter"), ["Script.txt", "Includes/**/*.txt"]);
+		var second = new BuilderBinding(new("ngCenter"), ["*.txt"]);
+		var third = new BuilderBinding(new("tr4Script"), ["*.lua"]);
 		ScriptEngineProfileMatcher matcher = CreateMatcher([s_gameFlowBinding], [first, second, third]);
 
 		CollectionAssert.AreEqual(new[] { first, second }, matcher.FindTriggeredBuilders(Path.Combine(ScriptFolder, "Script.txt")).ToArray());
@@ -145,7 +145,7 @@ public class ScriptEngineProfileMatcherTests
 	[TestMethod]
 	public void FindTriggeredBuilders_NoMatchOrOutsideTheScriptFolder_ReturnsEmpty()
 	{
-		var builder = new BuilderBinding("ngScripter", ["Script.txt"]);
+		var builder = new BuilderBinding(new("ngScripter"), ["Script.txt"]);
 		ScriptEngineProfileMatcher matcher = CreateMatcher([s_gameFlowBinding], [builder]);
 
 		Assert.AreEqual(0, matcher.FindTriggeredBuilders(Path.Combine(ScriptFolder, "other.json")).Count);
@@ -156,7 +156,7 @@ public class ScriptEngineProfileMatcherTests
 	[TestMethod]
 	public void FindTriggeredBuilders_BuilderWithoutTriggers_NeverTriggers()
 	{
-		var builder = new BuilderBinding("manual", []);
+		var builder = new BuilderBinding(new("manual"), []);
 
 		Assert.AreEqual(0, CreateMatcher([s_gameFlowBinding], [builder]).FindTriggeredBuilders(Path.Combine(ScriptFolder, "Script.txt")).Count);
 	}
@@ -191,11 +191,11 @@ public class ScriptEngineProfileMatcherTests
 
 	private static ScriptEngineProfileMatcher CreateMatcher(LanguageBinding[] bindings, BuilderBinding[] builders, params string[] requiredFiles)
 	{
-		var profile = new ScriptEngineProfile("test", bindings, builders, requiredFiles, [], null);
+		var profile = new ScriptEngineProfile(new("test"), bindings, builders, requiredFiles, [], null);
 
 		return new ScriptEngineProfileMatcher(profile, ScriptFolder, LocalPathComparisonPolicy.CaseInsensitive);
 	}
 
 	private static ScriptEngineProfile CreateProfile(params LanguageBinding[] bindings)
-		=> new("test", bindings, [], [], [], null);
+		=> new(new("test"), bindings, [], [], [], null);
 }

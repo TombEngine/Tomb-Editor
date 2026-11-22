@@ -12,4 +12,4 @@ namespace TombLib.Scripting.Profiles;
 /// <param name="SourceId">The identifier of the source reader that turns the data into catalog rows.</param>
 /// <param name="DataFolder">The folder that holds the data, relative to the <see cref="Resources.ScriptResourceArea.Resources"/> area.</param>
 /// <param name="Language">The language the catalog belongs to, which groups it in the catalog list, or <see langword="null"/> for none.</param>
-public sealed record CatalogSource(string SourceId, string DataFolder, ScriptLanguageId? Language = null);
+public sealed record CatalogSource(CatalogSourceId SourceId, string DataFolder, ScriptLanguageId? Language = null);

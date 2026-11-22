@@ -148,7 +148,7 @@ public class ScriptLanguageContractTests
 
 	private static LanguageBindingContext CreateContext(LanguageBinding binding, object? options)
 	{
-		var profile = new ScriptEngineProfile("test", [binding], [], [], [], null);
+		var profile = new ScriptEngineProfile(new("test"), [binding], [], [], [], null);
 		var workspace = new ScriptWorkspace(ProjectRoot, ScriptFolder, EngineFolder, profile, new ScriptResourceLocator(@"C:\App"));
 
 		return LanguageBindingContext.Create(workspace, binding, options, Mock.Of<IDocumentSnapshotSource>(), NullLogger.Instance);
