@@ -2244,7 +2244,7 @@ behaviour work (T23).
       (`ScriptWorkspace.PluginsFolder`, a new init property for the plugins folder of the 2.7 contract table; the compiler default
       when it is `null`), the constants file (the program folder of the locator) and the main language. Typed options:
       `ClassicScriptOptions(Dialect, ConstantsFile, MainLanguage)`; ids in `ClassicScriptIds`. 11 tests.
-- [ ] NG_Scripter.NET stage A, reference data (T48; in the NG_Scripter.NET repository, its own commits, passing
+- [x] NG_Scripter.NET stage A, reference data (T48; in the NG_Scripter.NET repository, its own commits, passing
       its documentation and style gates): move the datasets to JSON, one file and one JSON Schema per dataset,
       named fields instead of positional rows, wording unchanged (a wording fix is a separate, reviewed data
       change): commands, OCBs, sound indices, default moveable and static slots, Script Catalog column
@@ -2261,7 +2261,10 @@ behaviour work (T23).
       readers (the compiler's reader becomes the only one). Noted, not changed: NG_Center's
       `TIDE/NGC/scripter_constants.txt` is an older copy that stays NG_Center's install file; nothing in the
       studio reads it.
-- [ ] `TRNGScriptCompiler.LanguageService` and its tests (T48 stage A; NG_Scripter.NET repository): a UI-free
+      Done in NG_Scripter.NET at `e7443fc` (`develop`, reviewed and spot-checked; `ReferenceData/*.json` with a schema each, read by
+      `ClassicScriptReference`; the drift items are fixed there and pinned by `ReferenceDatasetConsistencyTests`). Deleting the derived
+      TombIDE files waits for the regex provider item below, which is the last reader of them.
+- [x] `TRNGScriptCompiler.LanguageService` and its tests (T48 stage A; NG_Scripter.NET repository): a UI-free
       project beside the compiler (`net8.0;net10.0`, no package references, own neutral types with 0-based
       UTF-16 positions), reading the compiler's read-only tables through `InternalsVisibleTo` under an
       architecture test, with its own public-surface test. Contents: the ClassicScript TextMate grammar and
@@ -2273,6 +2276,9 @@ behaviour work (T23).
       command catalog, `Objects.h`, plugin scripts, keyed by file stamp, overlay aware). Gate: the compiler's
       tests, parity tests and `Run-Parity.ps1` pass unchanged. If the syntax model is solid at the end of this
       phase, pulling stage B items forward needs an owner decision.
+      Done in NG_Scripter.NET at `e7443fc` (`develop`, reviewed and spot-checked; API guide `docs/LANGUAGE-SERVICE.md`). Its grammar and
+      language configuration are `ClassicScriptGrammar.ReadTextMateGrammar()` and `ReadLanguageConfiguration()`; wiring them into the
+      editor is phase 3 (D2), so the application is the one that copies them to the paths `ClassicScriptLanguage.Assets` names.
 - [ ] NG_Scripter.NET stage A, analysis adapters in the language-service layer (T13 spike needs, T48; the
       compiler's output, stopping behaviour and public members stay as they are, additions only): (a) a
       stopped-analysis state: when the compiler's parse stopped at its first error, the language service
