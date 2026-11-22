@@ -71,6 +71,27 @@ public class Tr4ScriptBuilderTests
 	}
 
 	[TestMethod]
+	public async Task Tr4_ScriptFolderThatIsTheProjectRoot_StagesTheScriptsWithoutTheStateFolder()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		Directory.CreateDirectory(Path.Combine(directories.ScriptFolder, ".tide"));
+		File.WriteAllText(Path.Combine(directories.ScriptFolder, ".tide", "settings.json"), "{}");
+		bool stateFolderStaged = true;
+		var runner = directories.CreateRunner(_ =>
+		{
+			stateFolderStaged = Directory.Exists(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, ".tide"));
+			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "log");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
+			.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsFalse(stateFolderStaged);
+	}
+
+	[TestMethod]
 	public async Task Tr4_MissingLog_IsAFailedBuildNotAnException()
 	{
 		using var directories = ExternalCompilerDirectories.Create();

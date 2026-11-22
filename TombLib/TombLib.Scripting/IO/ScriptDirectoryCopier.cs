@@ -1,19 +1,25 @@
 using System;
 using System.IO;
 using System.Linq;
+using TombLib.Scripting.State;
 
 namespace TombLib.Scripting.IO;
 
 /// <summary>
 /// Copies script directories between a project and a compiler staging area,
-/// skipping backup files and optionally reformatting text files.
+/// skipping backup files and the <c>.tide</c> state folder and optionally reformatting text files.
 /// </summary>
+/// <remarks>
+/// For TR2, TR3, TR4 and TRNG the script folder can be the project root, which holds the machine-local <c>.tide</c> state folder
+/// (decision T46); it must never reach a compiler staging folder. A <c>.tide</c> folder anywhere below the source folder is skipped,
+/// and one above it never counts.
+/// </remarks>
 public static class ScriptDirectoryCopier
 {
 	/// <summary>
 	/// Recursively copies <paramref name="sourcePath"/> into <paramref name="targetPath"/>,
-	/// skipping <c>.backup</c> files. When <paramref name="copyFile"/> is provided it replaces
-	/// the default copy for each file, allowing callers to reformat text files.
+	/// skipping <c>.backup</c> files and everything in or below a <c>.tide</c> folder. When <paramref name="copyFile"/> is provided
+	/// it replaces the default copy for each file, allowing callers to reformat text files.
 	/// </summary>
 	/// <param name="sourcePath">The source script directory.</param>
 	/// <param name="targetPath">The target staging directory.</param>
@@ -26,11 +32,11 @@ public static class ScriptDirectoryCopier
 
 		Directory.CreateDirectory(targetPath);
 
-		foreach (string dirPath in Directory.GetDirectories(sourcePath, "*", SearchOption.AllDirectories))
+		foreach (string dirPath in Directory.GetDirectories(sourcePath, "*", SearchOption.AllDirectories).Where(path => !IsExcluded(sourcePath, path)))
 			Directory.CreateDirectory(GetMappedPath(sourcePath, targetPath, dirPath));
 
 		foreach (string file in Directory.GetFiles(sourcePath, "*.*", SearchOption.AllDirectories)
-			.Where(x => !Path.GetExtension(x).Equals(".backup", StringComparison.OrdinalIgnoreCase)))
+			.Where(x => !Path.GetExtension(x).Equals(".backup", StringComparison.OrdinalIgnoreCase) && !IsExcluded(sourcePath, x)))
 		{
 			string newPath = GetMappedPath(sourcePath, targetPath, file);
 
@@ -43,6 +49,9 @@ public static class ScriptDirectoryCopier
 
 	private static string GetMappedPath(string sourcePath, string targetPath, string path)
 		=> Path.Combine(targetPath, Path.GetRelativePath(sourcePath, path));
+
+	private static bool IsExcluded(string sourcePath, string path)
+		=> ProjectStateFolder.IsExcludedRelativePath(Path.GetRelativePath(sourcePath, path));
 
 	/// <summary>
 	/// Deletes all entries in the directory whose names do not satisfy <paramref name="keep"/>.

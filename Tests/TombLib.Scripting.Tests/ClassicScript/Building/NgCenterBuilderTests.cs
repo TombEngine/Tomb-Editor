@@ -97,6 +97,27 @@ public class NgCenterBuilderTests
 	}
 
 	[TestMethod]
+	public async Task NgCenter_ScriptFolderThatIsTheProjectRoot_StagesTheScriptsWithoutTheStateFolder()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		Directory.CreateDirectory(Path.Combine(directories.ScriptFolder, ".tide", "state"));
+		File.WriteAllText(Path.Combine(directories.ScriptFolder, ".tide", "state", "tabs.json"), "[]");
+		File.WriteAllText(Path.Combine(directories.ScriptFolder, "English.txt"), "[Strings]");
+		string[]? staged = null;
+		var runner = directories.CreateRunner(_ =>
+		{
+			staged = [.. Directory.GetFileSystemEntries(directories.Paths.VGEScriptDirectory, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(directories.Paths.VGEScriptDirectory, path)).Order()];
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		var builder = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, runner);
+		await builder.BuildAsync(CreateRequest(ClassicScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		CollectionAssert.AreEqual(new[] { "English.txt", "Script.txt" }, staged);
+	}
+
+	[TestMethod]
 	public async Task NgCenter_CanceledBeforeItStarts_ThrowsWithoutRunningAProcess()
 	{
 		using var directories = ExternalCompilerDirectories.Create();

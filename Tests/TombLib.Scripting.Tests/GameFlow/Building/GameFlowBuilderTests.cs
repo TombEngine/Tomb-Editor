@@ -147,6 +147,25 @@ public class GameFlowBuilderTests
 	}
 
 	[TestMethod]
+	public async Task GameFlow2_ScriptFolderThatIsTheProjectRoot_StagesTheScriptsWithoutTheStateFolder()
+	{
+		using var directories = Directories.Create();
+		Directory.CreateDirectory(Path.Combine(directories.ScriptFolder, ".tide"));
+		File.WriteAllText(Path.Combine(directories.ScriptFolder, ".tide", "settings.json"), "{}");
+		bool stateFolderStaged = true;
+		var runner = new FakeProcessRunner(_ =>
+		{
+			stateFolderStaged = Directory.Exists(Path.Combine(directories.Paths.GameFlow2Directory, ".tide"));
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		await BuildAsync(directories, GameFlowIds.GameFlow2Builder, runner);
+
+		Assert.IsFalse(stateFolderStaged);
+	}
+
+	[TestMethod]
 	public void Constructor_NotAGameFlowBuilder_Throws()
 	{
 		using var directories = Directories.Create();

@@ -2342,10 +2342,14 @@ behaviour work (T23).
       Done 2026-11-22: `GameFlowBuilder` (`Building`; ids in `GameFlowIds`) runs `ScriptCompiler` (new internal `*Core` overloads take the
       compiler paths and the process runner) from the script folder into `<engine>data`; `gameFlow3` uses the version 2 compiler when the product
       version of `ScriptWorkspace.EngineExecutable` is 2.0.0.0 or later. 17 tests with the fake process runner.
-- [ ] Builders' script folder copy (T46): the `ScriptDirectoryCopier` replacement used by the NG Center, TR4 and
+- [x] Builders' script folder copy (T46): the `ScriptDirectoryCopier` replacement used by the NG Center, TR4 and
       GameFlow builders (it skips `.backup` today) also skips `.tide` through the shared exclusion (phase 1),
       because for TR2, TR3, TR4 and TRNG the script folder can be the project root. Tests: a script folder that
       equals the project root and holds a `.tide` folder is copied without it.
+      Done 2026-11-22: `ScriptDirectoryCopier` (the one copier of the NG Center, TR4 and GameFlow builders) skips every file and folder whose path
+      below the source folder has a `.tide` segment, through `ProjectStateFolder.IsExcludedRelativePath`; a `.tide` above the source never counts.
+      11 tests: 8 on the copier (root with state, three spellings, nested, look-alike names, a source under a `.tide` folder, the callback) and one
+      for each of the three builders.
 - [ ] Compile copy encoding (T47a, owner 2026-11-22): the NG_Center and TR4 copy steps
       (`CompilerFileCopy`, `NGCompiler`, `TR4Compiler`) decode each `.txt` with its detected encoding (strict
       UTF-8, then Windows-1252, BOM honoured) and write Windows-1252 with an exception fallback: a character
