@@ -50,6 +50,9 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	private readonly ScriptEditorPresentation _presentation;
 	private readonly ILogger _logger;
 
+	private readonly BookmarkFeature _bookmarks;
+	private readonly ChangeMarkerFeature _changeMarkers;
+
 	private ScriptEditorSession? _session;
 	private ScriptEditorSettings _settings;
 	private ISemanticTokenStyleResolver? _semanticTokenStyles;
@@ -101,6 +104,10 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		{
 			IsPasteReindentEnabled = _settings.PasteReindent
 		};
+
+		// The margins belong to the editor for its whole life, so the folding margin that a session installs lands after them.
+		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _logger);
+		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
 
 		Grid layout = new();
 
@@ -177,7 +184,20 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		set => _presentation.MarkdownTheme = value;
 	}
 
+	/// <summary>
+	/// Gets the one-based numbers of the bookmarked lines, in ascending order.
+	/// </summary>
+	public IReadOnlyList<int> BookmarkedLines => _bookmarks.Lines;
+
+	/// <summary>
+	/// Gets the one-based numbers of the lines that differ from the text of the file, in ascending order. Every line counts as
+	/// changed until the document view has the saved text of an opened document.
+	/// </summary>
+	public IReadOnlyList<int> ChangedLines => _changeMarkers.Lines;
+
 	internal ScriptEditorSession? Session => _session;
+
+	internal BookmarkFeature Bookmarks => _bookmarks;
 
 	/// <summary>
 	/// Gives the view the document it shows and the providers of its language binding, and creates a controller for every
@@ -219,6 +239,8 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 
 		if (_session.Colors is { } colors)
 			colors.ColorActivated += HandleColorActivated;
+
+		_bookmarks.Bind(documentUri);
 	}
 
 	/// <summary>
@@ -374,6 +396,45 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	public bool ApplyColorPresentation(ColorPresentation presentation)
 		=> _session?.Colors?.TryApply(presentation) ?? false;
 
+	// Bookmarks.
+
+	/// <summary>
+	/// Adds a bookmark to the caret line, or removes the one that is there (Ctrl+B).
+	/// </summary>
+	public void ToggleBookmark()
+		=> _bookmarks.Toggle();
+
+	/// <summary>
+	/// Moves the caret to the next bookmarked line, wrapping to the first one at the end of the document (Ctrl+.).
+	/// </summary>
+	/// <returns><see langword="true"/> when the document has a bookmark and the caret moved to it.</returns>
+	public bool GoToNextBookmark()
+		=> _bookmarks.GoToNext();
+
+	/// <summary>
+	/// Moves the caret to the previous bookmarked line, wrapping to the last one at the start of the document (Ctrl+,).
+	/// </summary>
+	/// <returns><see langword="true"/> when the document has a bookmark and the caret moved to it.</returns>
+	public bool GoToPreviousBookmark()
+		=> _bookmarks.GoToPrevious();
+
+	/// <summary>
+	/// Clears every bookmark of the document after the user agreed, through <see cref="ScriptEditorServices.ConfirmAsync"/>
+	/// (Ctrl+Shift+B). Without that callback nothing is cleared.
+	/// </summary>
+	/// <returns><see langword="true"/> when the bookmarks were cleared.</returns>
+	public Task<bool> ClearBookmarksAsync()
+		=> _bookmarks.ClearAsync();
+
+	/// <summary>
+	/// Reads the stored bookmarks of the document again and puts them on the lines of the text. The view does this when it is
+	/// attached and when the document view reports the text of the file; the studio calls it when it changes the store behind
+	/// the editor's back.
+	/// </summary>
+	/// <returns>A task that completes when the bookmarks were applied or dropped.</returns>
+	public Task RestoreBookmarksAsync()
+		=> _bookmarks.RestoreAsync();
+
 	// Find.
 
 	/// <summary>
@@ -394,6 +455,8 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		_session?.Dispose();
 		_session = null;
 
+		_changeMarkers.Dispose();
+		_bookmarks.Dispose();
 		Behaviors.Dispose();
 		DocumentView.Dispose();
 	}

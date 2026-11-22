@@ -14,4 +14,9 @@ public sealed record ScriptEditorLabels
 	/// Gets the text of the row that a diagnostic popup shows when the diagnostic has quick fixes.
 	/// </summary>
 	public string QuickFix { get; init; } = "Quick Fix...";
+
+	/// <summary>
+	/// Gets the question that asks whether to clear every bookmark of the document.
+	/// </summary>
+	public string ClearBookmarksPrompt { get; init; } = "Are you sure you want to clear all bookmarks from the current document?";
 }

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
@@ -43,6 +44,19 @@ public sealed record ScriptEditorServices
 	/// itself answers (find references, for example). A command it does not answer goes to the provider that offered it.
 	/// </summary>
 	public Func<CodeActionCommand, CancellationToken, Task<bool>>? RunCommandAsync { get; init; }
+
+	/// <summary>
+	/// Gets the store that keeps the bookmarks of the documents, or <see langword="null"/> to keep them in memory only. The studio
+	/// passes a <see cref="BookmarkWorkspaceStore"/> over the state folder of the project (<c>.tide\state</c>); the editor reads
+	/// and writes the bookmarks of its document there and never looks at a sidecar file.
+	/// </summary>
+	public IBookmarkStore? BookmarkStore { get; init; }
+
+	/// <summary>
+	/// Gets the callback that asks the user a yes or no question with the given text and returns the answer. The commands that
+	/// ask first (clear all bookmarks) never open a dialog themselves; without this callback they do nothing.
+	/// </summary>
+	public Func<string, Task<bool>>? ConfirmAsync { get; init; }
 
 	/// <summary>
 	/// Gets the document identity policy of the document store, so the controllers compare document URIs exactly as the store does
