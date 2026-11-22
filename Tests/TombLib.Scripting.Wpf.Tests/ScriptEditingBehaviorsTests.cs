@@ -1,6 +1,6 @@
 using ICSharpCode.AvalonEdit;
-using Nickelony.CodeKit.Editor.LineEditing;
 using Nickelony.CodeKit.Editor.Languages;
+using Nickelony.CodeKit.Editor.LineEditing;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.Resources;
@@ -39,13 +39,7 @@ public class ScriptEditingBehaviorsTests
 	}
 
 	private static TextEditor CreateEditor(string text = "", int caret = 0)
-	{
-		TextEditor editor = new() { Text = text };
-
-		editor.CaretOffset = caret;
-
-		return editor;
-	}
+		=> new() { Text = text, CaretOffset = caret };
 
 	private static void Type(TextEditor editor, string text)
 		=> editor.TextArea.PerformTextInput(text);

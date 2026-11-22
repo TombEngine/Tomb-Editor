@@ -1,0 +1,88 @@
+using ICSharpCode.AvalonEdit;
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Editor.Scanning;
+using Nickelony.CodeKit.LanguageFeatures.CodeActions;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
+using Nickelony.Toolkit.LocalPaths;
+using System;
+using System.Threading.Tasks;
+
+namespace TombLib.Scripting.Wpf.Features;
+
+/// <summary>
+/// The completion popup of one editor: its presenter, its controller and the scope tracker that keeps completion out of
+/// comments and strings.
+/// </summary>
+internal sealed class CompletionFeature : IDisposable
+{
+	private readonly CompletionScopeTracker? _scopes;
+
+	public CompletionFeature(
+		TextEditor editor,
+		ICompletionProvider provider,
+		DocumentUri documentUri,
+		CommentSyntax comments,
+		ScriptEditorPresentation presentation,
+		ILogger? logger)
+	{
+		_scopes = comments == default ? null : new CompletionScopeTracker(editor.Document, comments);
+
+		// A language server provider runs the command its server attached to an item, after the commit applied the edits.
+		CompletionItemAdapterHooks itemHooks = new()
+		{
+			RunCommandAsync = provider is ICodeActionCommandRunner runner ? command => runner.TryRunAsync(command) : null
+		};
+
+		// The documentation of a library function and of a server item is Markdown, so the tooltip renders it as the hover does.
+		CompletionPresenterHooks hooks = new()
+		{
+			BuildMarkdownContent = markdown => presentation.RenderMarkdown(markdown),
+			ItemAdapter = itemHooks
+		};
+
+		Presenter = new CompletionPresenter(
+			editor.TextArea,
+
+			// The kernel keeps the items that hold the typed letters as a subsequence, which the engine's own match would hide.
+			new CompletionPresentationOptions { FiltersList = false, ShowsKind = true },
+			hooks,
+			logger);
+
+		Controller = CompletionControllerFactory.Create(
+			editor.TextArea,
+			documentUri,
+			provider,
+			Presenter,
+			hooks: new CompletionControllerHooks { ScopeAt = _scopes is null ? null : _scopes.ScopeAt },
+			kernel: new CompletionSessionKernel(filter: CompletionFilter.FilterByFuzzyWord),
+			logger: logger);
+	}
+
+	/// <summary>
+	/// Gets the presenter of the popup.
+	/// </summary>
+	public CompletionPresenter Presenter { get; }
+
+	/// <summary>
+	/// Gets the controller that asks the provider.
+	/// </summary>
+	public CompletionController Controller { get; }
+
+	/// <summary>
+	/// Asks the provider for completions at the caret and shows them.
+	/// </summary>
+	/// <returns><see langword="true"/> when a list was shown.</returns>
+	public Task<bool> RequestAsync()
+		=> Controller.RequestAsync();
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		// The presenter goes after the controller, which never disposes it.
+		Controller.Dispose();
+		Presenter.Dispose();
+		_scopes?.Dispose();
+	}
+}
