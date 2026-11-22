@@ -2,7 +2,6 @@ using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using System.Windows;
 using System.Windows.Input;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Diagnostics;
 using TombLib.Scripting.ClassicScript.Hover;
 using TombLib.Scripting.ClassicScript.Mnemonics;

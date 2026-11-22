@@ -1,4 +1,3 @@
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.UI.ClassicScript;
 
 namespace TombLib.Tests;

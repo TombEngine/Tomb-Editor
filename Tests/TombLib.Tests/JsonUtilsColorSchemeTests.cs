@@ -1,4 +1,3 @@
-using System.IO;
 using TombLib.Scripting.UI.ClassicScript.Highlighting;
 using TombLib.Utils;
 

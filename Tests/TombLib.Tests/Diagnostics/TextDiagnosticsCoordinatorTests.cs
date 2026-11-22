@@ -1,15 +1,9 @@
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Diagnostics;
-using Nickelony.Toolkit.AsyncCoordination.Requests;
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
-using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
-using System.Threading.Tasks;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Diagnostics;
 using TombLib.Scripting.ClassicScript.Hover;
 using TombLib.Scripting.ClassicScript.Mnemonics;

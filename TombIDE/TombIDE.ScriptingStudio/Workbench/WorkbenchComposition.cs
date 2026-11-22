@@ -1,19 +1,15 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
-using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Toolkit.KeyBindings;
 using System;
 using TombIDE.ScriptingStudio.Controls;
-using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Shell;
-using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombIDE.Shared.Messaging.Scripting;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.ClassicScript;

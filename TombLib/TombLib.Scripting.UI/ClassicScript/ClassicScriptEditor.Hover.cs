@@ -1,9 +1,5 @@
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
-using Nickelony.CodeKit.LanguageFeatures.Hover;
-using Nickelony.CodeKit.LanguageFeatures.Wpf.Hover;
-	using System.Threading;
-	using System.Threading.Tasks;
 
 namespace TombLib.Scripting.UI.ClassicScript;
 

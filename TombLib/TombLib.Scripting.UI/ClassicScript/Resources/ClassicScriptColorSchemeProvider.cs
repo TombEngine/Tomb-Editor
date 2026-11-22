@@ -1,4 +1,3 @@
-using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Providers;
 using TombLib.Scripting.UI.Resources;
 

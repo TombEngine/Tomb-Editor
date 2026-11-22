@@ -1,5 +1,4 @@
 ﻿using System.Reflection;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Bases;

@@ -3,21 +3,17 @@ using Moq;
 using TombIDE.ScriptingStudio;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
-using TombIDE.ScriptingStudio.Shell;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombIDE.Shared.Docking;
 using TombIDE.Shared.Messaging.Scripting;
 using TombLib.LevelData;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.TRX;
-using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

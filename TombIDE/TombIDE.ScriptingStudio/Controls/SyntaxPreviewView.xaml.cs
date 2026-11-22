@@ -9,7 +9,6 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Commands;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;

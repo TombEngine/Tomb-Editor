@@ -1,4 +1,3 @@
-using Nickelony.CodeKit.Editor.Comments;
 using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.Text;
 

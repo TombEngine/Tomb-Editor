@@ -19,7 +19,6 @@ using TombIDE.Shared.Docking;
 using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.SharedClasses;
 using TombLib.LevelData;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Documents;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;

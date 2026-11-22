@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.KeyBindings;
@@ -20,13 +19,9 @@ using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Shell;
 using TombIDE.ScriptingStudio.TextEditing;
-using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
-using TombIDE.Shared.Messaging;
 using TombIDE.Shared.Messaging.Scripting;
-using TombIDE.Shared.SharedClasses;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua.ContentNodes;
 using TombLib.Scripting.TRX;

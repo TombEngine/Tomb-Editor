@@ -16,8 +16,6 @@ using TombIDE.ScriptingStudio.Diagnostics;
 using TombIDE.ScriptingStudio.Messaging;
 using TombIDE.ScriptingStudio.Shell;
 using TombIDE.ScriptingStudio.UI;
-using TombIDE.ScriptingStudio.Workbench;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Bases;

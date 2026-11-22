@@ -1,9 +1,7 @@
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Rendering;
 using Nickelony.CodeKit.Editor.Wpf.Text;
-using Nickelony.CodeKit.Editor.Comments;
 using Nickelony.CodeKit.Editor.Formatting;
-using Nickelony.Toolkit.AsyncCoordination.Requests;
 using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
@@ -16,7 +14,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombLib.Scripting.ClassicScript.Cleaning;
-using TombLib.Scripting.ClassicScript.Completion;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript.Completion;
 using TombLib.Scripting.UI.ClassicScript.Highlighting;

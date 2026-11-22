@@ -1,6 +1,5 @@
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
-using System.Linq;
 
 namespace TombLib.Scripting.Tests.Editing;
 

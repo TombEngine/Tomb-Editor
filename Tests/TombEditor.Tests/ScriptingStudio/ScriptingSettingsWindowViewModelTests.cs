@@ -1,9 +1,7 @@
 using TombIDE.ScriptingStudio.Settings;
-using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombIDE.Shared.Docking;
 using TombLib.LevelData;
-using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.ClassicScript;
