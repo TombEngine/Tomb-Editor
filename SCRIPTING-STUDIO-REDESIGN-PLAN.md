@@ -2176,9 +2176,14 @@ behaviour work (T23).
       Done 2026-11-22: `Tr4ScriptBuilder` runs `TR4Compiler.CompileCore` (DOSBox) and passes the log through; the compiler reports
       no verdict, so the build succeeds when a fresh `Script.dat` (not older than 5 seconds before the start) reaches the engine
       folder, otherwise it has one error problem. 4 tests with the fake runner.
-- [ ] ClassicScript: builder selection for TRNG bindings: `NgScripterBuilder` unless the temporary option
+- [x] ClassicScript: builder selection for TRNG bindings: `NgScripterBuilder` unless the temporary option
       selects `NgCenterBuilder`; build on save is reported as unavailable while `NgCenterBuilder` is
       selected. Tests: selection follows the option; diagnostics stay on NG_Scripter.NET either way.
+      Done 2026-11-22: `ClassicScriptBuilderFactory(Func<ClassicScriptBuildSettings>)` maps the profile builder `ngScripter` to
+      `ngCenter` while `ClassicScriptBuildSettings.UseNgCenter` is set (read each time, so the option changes at once), creates the
+      three builders, and answers `CanBuildOnSave` (only the in-process builder can). The settings also carry
+      `UseNewIncludeMethod`, which only NG Center reads. The diagnostics source takes no builder setting at all, so diagnostics
+      stay on NG_Scripter.NET either way (a test builds both). 8 tests.
 - [ ] ClassicScript: `NgScripterDiagnosticsSource : IDiagnosticsSource` over `CompilationHost`, built on CodeKit
       `ProjectDiagnosticsSource` (T47c: it settles, cancels on change, runs one analysis with one waiting and
       diffs results per document, which replaces hand-written debounce and generation logic) - project-wide,
