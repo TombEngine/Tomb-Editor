@@ -24,7 +24,6 @@ using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.LanguageFeatures.Synchronization;
 using Nickelony.CodeKit.LanguageFeatures.WorkspaceSymbols;
 using Nickelony.CodeKit.Text;
-using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
 
 namespace TombLib.Scripting.Tests;
@@ -50,7 +49,7 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 
 	public event EventHandler<SemanticTokensUpdatedEventArgs>? SemanticTokensUpdated { add { } remove { } }
 
-	public event EventHandler<WorkspaceDiagnosticsUpdatedEventArgs>? WorkspaceDiagnosticsUpdated { add { } remove { } }
+	public event EventHandler<WorkspaceDiagnosticsUpdatedEventArgs>? WorkspaceDiagnosticsUpdated;
 
 	public event EventHandler<FeatureRefreshRequestedEventArgs>? FeatureRefreshRequested { add { } remove { } }
 
@@ -194,6 +193,12 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 	public virtual void Dispose() { }
 
 	public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+	/// <summary>
+	/// Raises the event that reports the diagnostics of a file that is not open.
+	/// </summary>
+	public void RaiseWorkspaceDiagnosticsUpdated(DocumentUri documentUri, IReadOnlyList<WorkspaceDiagnostic> diagnostics)
+		=> WorkspaceDiagnosticsUpdated?.Invoke(this, new WorkspaceDiagnosticsUpdatedEventArgs(documentUri, diagnostics));
 
 	/// <summary>
 	/// Returns the zero-based line and character of an offset, so a fake can record the position a test asserts on.
