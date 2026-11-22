@@ -1,15 +1,12 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Building;
-using TombLib.Scripting.IO;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 using TRNGScriptCompiler;
 
@@ -71,8 +68,8 @@ public sealed class NgScripterBuilder : IScriptBuilder
 
 		_logger.LogDebug("NG_Scripter.NET build finished: success {Success}, {Count} diagnostics.", result.Success, result.Diagnostics.Count);
 
-		var texts = new Dictionary<string, ITextSnapshot?>(StringComparer.OrdinalIgnoreCase);
-		List<ScriptProblem> problems = [.. result.Diagnostics.Select(diagnostic => NgScripterDiagnosticMapper.ToProblem(diagnostic, ReadText(texts, diagnostic.SourceFile)))];
+		var texts = new NgScripterTextCache();
+		List<ScriptProblem> problems = [.. result.Diagnostics.Select(diagnostic => NgScripterDiagnosticMapper.ToProblem(diagnostic, texts.Get(diagnostic.SourceFile)))];
 
 		return new ScriptBuildResult(result.Success, problems, stopwatch.Elapsed);
 	}
@@ -83,28 +80,4 @@ public sealed class NgScripterBuilder : IScriptBuilder
 		LogSeverity.Warning => CodeKitSeverity.Warning,
 		_ => CodeKitSeverity.Information
 	};
-
-	// A source file the compiler read is a script or language file; those are Windows-1252 text.
-	private static ITextSnapshot? ReadText(Dictionary<string, ITextSnapshot?> cache, string? filePath)
-	{
-		if (filePath is null)
-			return null;
-
-		if (cache.TryGetValue(filePath, out ITextSnapshot? text))
-			return text;
-
-		try
-		{
-			text = new StringTextSnapshot(File.ReadAllText(filePath, ScriptEncodings.Windows1252));
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// A diagnostic keeps its line and column when the file cannot be read for a precise range.
-			text = null;
-		}
-
-		cache[filePath] = text;
-
-		return text;
-	}
 }

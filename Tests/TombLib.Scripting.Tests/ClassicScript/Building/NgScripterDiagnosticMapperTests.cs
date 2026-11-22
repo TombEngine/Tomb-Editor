@@ -51,6 +51,15 @@ public class NgScripterDiagnosticMapperTests
 		=> Assert.IsNull(NgScripterDiagnosticMapper.GetRange(Create(null), new StringTextSnapshot(Text)));
 
 	[TestMethod]
+	public void ToProblemAndToDiagnostic_CarryTheStableCodeOfTheDiagnostic()
+	{
+		var diagnostic = Create(2);
+
+		Assert.AreEqual(TRNGScriptCompiler.LanguageService.ClassicScriptDiagnosticCodes.Unclassified, NgScripterDiagnosticMapper.ToProblem(diagnostic, new StringTextSnapshot(Text)).Code);
+		Assert.AreEqual(TRNGScriptCompiler.LanguageService.ClassicScriptDiagnosticCodes.Unclassified, NgScripterDiagnosticMapper.ToDiagnostic(diagnostic, new StringTextSnapshot(Text))?.Code);
+	}
+
+	[TestMethod]
 	public void ToProblem_WithText_HasTheZeroBasedRangeOfTheMarkedText()
 	{
 		ScriptProblem problem = NgScripterDiagnosticMapper.ToProblem(Create(2, column: 6, length: 5), new StringTextSnapshot(Text));

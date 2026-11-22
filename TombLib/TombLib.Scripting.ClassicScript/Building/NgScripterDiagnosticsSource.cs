@@ -18,6 +18,7 @@ using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 using NgDiagnosticsProvider = TRNGScriptCompiler.Hosting.IDiagnosticsProvider;
 using TRNGScriptCompiler;
 using TRNGScriptCompiler.Hosting;
+using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.Building;
 
@@ -38,9 +39,10 @@ namespace TombLib.Scripting.ClassicScript.Building;
 /// </description></item>
 /// <item><description>
 /// A diagnostic with a file and a line marks that line (the whole line when its column and length are <c>0</c>). A diagnostic
-/// with no file or no line is a project-level problem in <see cref="ProjectProblems"/>, without a squiggle. The compiler stops
-/// at its first parse error and hides every other diagnostic; when an analysis fails with exactly one located error, the project
-/// problems say that the analysis stopped there.
+/// with no file or no line is a project-level problem in <see cref="ProjectProblems"/>, without a squiggle. Each carries the stable code
+/// of the language service. The compiler stops at its first parse error and hides every other diagnostic; when the language service
+/// reports that the analysis stopped, the project problems say where, instead of reading the missing problems as none. They are posted
+/// only for a run that no later change superseded.
 /// </description></item>
 /// <item><description>
 /// Create the source on the dispatcher thread and call <see cref="HandleProjectChanged"/> and <see cref="Dispose"/> from it.
@@ -68,6 +70,10 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	// The open documents of the analysis that is current; it only decides which files the workspace read skips.
 	private volatile HashSet<string> _openPaths = new(StringComparer.OrdinalIgnoreCase);
 	private volatile IReadOnlyList<ScriptProblem> _projectProblems = [];
+
+	// Counts the changes reported to the source, so a run that a later change superseded publishes no project problems (CodeKit drops its
+	// per-document results in that case).
+	private int _changes;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NgScripterDiagnosticsSource"/> class.
@@ -170,7 +176,11 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// Reports a change of any document of the project, or the opening of the project, and so schedules an analysis.
 	/// </summary>
 	public void HandleProjectChanged()
-		=> _source.HandleProjectChanged();
+	{
+		Interlocked.Increment(ref _changes);
+
+		_source.HandleProjectChanged();
+	}
 
 	/// <summary>
 	/// Cancels the analyses and releases the compiler host. Call it on the dispatcher thread.
@@ -199,32 +209,34 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		(_provider as IDisposable)?.Dispose();
 	}
 
-	// TODO(phase 2, "Stage A adapters (a) to (c)", T48 stage A): the compiler reports no stopped state, so this note is a heuristic on
-	// the public result (one located error); replace it with the stopped state of TRNGScriptCompiler.LanguageService.
 	/// <summary>
-	/// Describes an analysis that stopped at its first error, from the public result of the compiler.
+	/// Describes an analysis that stopped at its first error, from the stopped state of the language service.
 	/// </summary>
 	/// <param name="result">The result of the analysis.</param>
-	/// <returns>The note, or <see langword="null"/> when the analysis did not fail with exactly one located error.</returns>
+	/// <returns>The note, or <see langword="null"/> when the analysis ran on to the composition or stopped at no error.</returns>
 	internal static ScriptProblem? CreateStoppedNote(DiagnosticsResult result)
 	{
-		if (result.Success)
+		if (GetStoppedAt(ClassicScriptAnalysis.From(result)) is not { } stop)
 			return null;
 
-		CompilerDiagnostic[] errors = [.. result.Diagnostics.Where(diagnostic => diagnostic.IsError)];
+		string message = stop is { SourceFile: { } sourceFile, LineNumber: { } lineNumber }
+			? $"Analysis stopped at {Path.GetFileName(sourceFile)}, line {lineNumber}; other problems are hidden."
+			: $"Analysis stopped: {stop.Message}; other problems are hidden.";
 
-		if (errors is not [{ LineNumber: { } lineNumber, SourceFile: { } sourceFile }])
-			return null;
-
-		string message = $"Analysis stopped at {Path.GetFileName(sourceFile)}, line {lineNumber}; other problems are hidden.";
-
-		return new ScriptProblem(sourceFile, null, CodeKitSeverity.Information, message, NgScripterDiagnosticMapper.SourceName);
+		return new ScriptProblem(stop.SourceFile, null, CodeKitSeverity.Information, message, NgScripterDiagnosticMapper.SourceName);
 	}
+
+	// TODO(phase 2, "compiler-emitted codes", T48): the stop is a coded diagnostic of the language service today; when the compiler emits
+	// the codes itself, StoppedAt is the diagnostic and this reads analysis.StoppedAt.
+	private static CompilerDiagnostic? GetStoppedAt(ClassicScriptAnalysis analysis)
+		=> analysis.StoppedAt?.Diagnostic;
 
 	private async Task<IReadOnlyDictionary<DocumentUri, IReadOnlyList<Diagnostic>>> AnalyzeAsync(CancellationToken cancellationToken)
 	{
-		// The hook runs on the dispatcher thread: the buffers are read here, before the analysis moves to the thread pool.
+		// The hook runs on the dispatcher thread: the buffers are read here, before the analysis moves to the thread pool, and the count of
+		// changes is taken on the same turn as the generation of the project source, so both agree on what supersedes this run.
 		var buffers = new Dictionary<string, string>(_getOpenBuffers(), StringComparer.OrdinalIgnoreCase);
+		int changes = Volatile.Read(ref _changes);
 
 		_openPaths = new HashSet<string>(buffers.Keys, StringComparer.OrdinalIgnoreCase);
 
@@ -239,7 +251,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 		var perFile = new Dictionary<DocumentUri, List<Diagnostic>>(s_identity.Comparer);
 		var projectProblems = new List<ScriptProblem>();
-		var texts = new Dictionary<string, ITextSnapshot?>(StringComparer.OrdinalIgnoreCase);
+		var texts = new NgScripterTextCache(buffers);
 
 		foreach (CompilerDiagnostic diagnostic in result.Diagnostics)
 		{
@@ -249,7 +261,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 				continue;
 			}
 
-			ITextSnapshot? text = await GetTextAsync(texts, buffers, sourceFile, cancellationToken).ConfigureAwait(false);
+			ITextSnapshot? text = texts.Get(sourceFile);
 
 			if (text is null || NgScripterDiagnosticMapper.ToDiagnostic(diagnostic, text) is not { } editorDiagnostic)
 			{
@@ -268,56 +280,24 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		if (CreateStoppedNote(result) is { } stoppedNote)
 			projectProblems.Add(stoppedNote);
 
-		PublishProjectProblems(projectProblems, cancellationToken);
+		PublishProjectProblems(projectProblems, changes);
 
 		return perFile.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<Diagnostic>)pair.Value, s_identity.Comparer);
 	}
 
-	private void PublishProjectProblems(List<ScriptProblem> problems, CancellationToken cancellationToken)
+	// The problems are posted to the dispatcher with the results of the project source, and posted only for a run that no change superseded;
+	// a change reported after this check but before the project source drops the run is the one case left, and the newer run overwrites the
+	// problems in order (Phase 2 review #15).
+	private void PublishProjectProblems(List<ScriptProblem> problems, int changes)
 	{
-		if (cancellationToken.IsCancellationRequested)
-			return;
-
 		_dispatcher.Post(() =>
 		{
-			if (problems.SequenceEqual(_projectProblems))
+			if (Volatile.Read(ref _changes) != changes || problems.SequenceEqual(_projectProblems))
 				return;
 
 			_projectProblems = problems;
 			ProjectProblemsChanged?.Invoke(this, EventArgs.Empty);
 		});
-	}
-
-	private static async Task<ITextSnapshot?> GetTextAsync(
-		Dictionary<string, ITextSnapshot?> cache,
-		Dictionary<string, string> buffers,
-		string filePath,
-		CancellationToken cancellationToken)
-	{
-		if (cache.TryGetValue(filePath, out ITextSnapshot? cached))
-			return cached;
-
-		ITextSnapshot? text = null;
-
-		if (buffers.TryGetValue(filePath, out string? buffer))
-		{
-			text = new StringTextSnapshot(buffer);
-		}
-		else
-		{
-			try
-			{
-				text = new StringTextSnapshot(await File.ReadAllTextAsync(filePath, ScriptEncodings.Windows1252, cancellationToken).ConfigureAwait(false));
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				// A file that cannot be read has no precise range; its diagnostics become project problems.
-			}
-		}
-
-		cache[filePath] = text;
-
-		return text;
 	}
 
 	private async Task<string?> ReadTextAsync(DocumentUri documentUri, CancellationToken cancellationToken)

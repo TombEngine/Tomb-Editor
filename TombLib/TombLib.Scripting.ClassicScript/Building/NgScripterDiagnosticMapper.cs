@@ -7,6 +7,7 @@ using TombLib.Scripting.Editing;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 using NgSeverity = TRNGScriptCompiler.DiagnosticSeverity;
 using TRNGScriptCompiler;
+using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.Building;
 
@@ -66,7 +67,7 @@ internal static class NgScripterDiagnosticMapper
 	/// </summary>
 	/// <param name="diagnostic">The diagnostic.</param>
 	/// <param name="text">The text of the file the diagnostic points at, or <see langword="null"/> when it cannot be read.</param>
-	/// <returns>The problem; without a text its range is empty at the line and column.</returns>
+	/// <returns>The problem with the stable code of the diagnostic; without a text its range is empty at the line and column.</returns>
 	public static ScriptProblem ToProblem(CompilerDiagnostic diagnostic, ITextSnapshot? text)
 	{
 		TextPositionRange? range = null;
@@ -80,7 +81,7 @@ internal static class NgScripterDiagnosticMapper
 				: new TextPositionRange(new TextPosition(lineNumber - 1, diagnostic.Column), new TextPosition(lineNumber - 1, diagnostic.Column));
 		}
 
-		return new ScriptProblem(diagnostic.SourceFile, range, ToSeverity(diagnostic.Severity), diagnostic.Message, SourceName);
+		return new ScriptProblem(diagnostic.SourceFile, range, ToSeverity(diagnostic.Severity), diagnostic.Message, SourceName, GetCode(diagnostic));
 	}
 
 	/// <summary>
@@ -91,8 +92,13 @@ internal static class NgScripterDiagnosticMapper
 	/// <returns>The editor diagnostic, or <see langword="null"/> when the diagnostic is not tied to a line.</returns>
 	public static Diagnostic? ToDiagnostic(CompilerDiagnostic diagnostic, ITextSnapshot text)
 		=> GetRange(diagnostic, text) is { } range
-			? new Diagnostic(ToSeverity(diagnostic.Severity), diagnostic.Message, range) { Source = SourceName }
+			? new Diagnostic(ToSeverity(diagnostic.Severity), diagnostic.Message, range) { Source = SourceName, Code = GetCode(diagnostic) }
 			: null;
+
+	// TODO(phase 2, "compiler-emitted codes", T48): this is the only place that reads the code of a diagnostic. The language service maps
+	// the message to the code today; when the compiler emits the code itself, this becomes diagnostic.Code.
+	private static string GetCode(CompilerDiagnostic diagnostic)
+		=> ClassicScriptDiagnosticCodes.GetCode(diagnostic);
 
 	private static int GetCodeEnd(ITextSnapshot text, ITextLine line)
 	{

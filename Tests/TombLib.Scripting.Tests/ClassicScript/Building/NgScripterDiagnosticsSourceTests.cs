@@ -95,6 +95,10 @@ public class NgScripterDiagnosticsSourceTests
 		public void ReportChange()
 			=> _dispatcher.Invoke(Source.HandleProjectChanged);
 
+		// Runs an action on the dispatcher thread without waiting for it.
+		public void Dispatch(Action action)
+			=> _dispatcher.Post(action);
+
 		// Lets the posts that follow a finished analysis run on the dispatcher thread.
 		public async Task SettleAsync()
 		{
@@ -256,15 +260,25 @@ public class NgScripterDiagnosticsSourceTests
 		=> Assert.IsNull(NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = true, Diagnostics = [], Log = string.Empty }));
 
 	[TestMethod]
-	public void CreateStoppedNote_SeveralErrors_ReturnsNull()
+	public void CreateStoppedNote_AnalysisThatReachedTheComposition_ReturnsNull()
+	{
+		var diagnostics = new[] { new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" } };
+
+		Assert.IsNull(NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, ReachedComposition = true, Diagnostics = diagnostics, Log = string.Empty }));
+	}
+
+	[TestMethod]
+	public void CreateStoppedNote_SeveralErrors_NamesTheLastOne()
 	{
 		var diagnostics = new[]
 		{
 			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" },
-			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "b", LineNumber = 2, SourceFile = @"C:\s\script.txt" }
+			new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "b", LineNumber = 2, SourceFile = @"C:\s\inc.txt" }
 		};
 
-		Assert.IsNull(NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty }));
+		ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty });
+
+		Assert.AreEqual("Analysis stopped at inc.txt, line 2; other problems are hidden.", note?.Message);
 	}
 
 	[TestMethod]
@@ -284,11 +298,108 @@ public class NgScripterDiagnosticsSourceTests
 	}
 
 	[TestMethod]
-	public void CreateStoppedNote_OneErrorWithoutALocation_ReturnsNull()
+	public void CreateStoppedNote_ErrorWithoutALocation_GivesItsMessage()
 	{
 		var diagnostics = new[] { new CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a" } };
 
-		Assert.IsNull(NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty }));
+		ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty });
+
+		Assert.AreEqual("Analysis stopped: a; other problems are hidden.", note?.Message);
+		Assert.IsNull(note?.FilePath);
+	}
+
+	[TestMethod]
+	public async Task Analysis_Diagnostics_CarryTheirStableCode()
+	{
+		using var project = new NgProjectFixture();
+		project.WriteScript(WithUnknownCommand(NgProjectFixture.ValidScript));
+		using var harness = new Harness(project);
+
+		await harness.AnalyzeAsync();
+
+		Diagnostic error = harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+
+		Assert.IsNotNull(error.Code);
+		Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(error.Code, "^TRNG[0-9]{4}$"), error.Code);
+	}
+
+	[TestMethod]
+	public async Task Analysis_ProjectProblem_CarriesItsCode()
+	{
+		using var project = new NgProjectFixture();
+		Directory.Delete(project.ScriptFolder, recursive: true);
+		using var harness = new Harness(project);
+
+		await harness.AnalyzeUntilQuietAsync();
+
+		ScriptProblem problem = harness.Source.ProjectProblems.First(candidate => candidate.Severity == DiagnosticSeverity.Error);
+
+		Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(problem.Code ?? string.Empty, "^TRNG[0-9]{4}$"), problem.Code);
+	}
+
+	[TestMethod]
+	public async Task Analysis_ARunThatAChangeSupersededAfterItsHook_PublishesNoProjectProblems()
+	{
+		using var project = new NgProjectFixture();
+		var superseded = new TRNGScriptCompiler.CompilerDiagnostic { Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "from the superseded run" };
+		var provider = new ScriptedProvider(
+			new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = [superseded], Log = string.Empty },
+			new DiagnosticsResult { Generation = 2, Success = true, ReachedComposition = true, Diagnostics = [], Log = string.Empty });
+		using var harness = new Harness(project, provider: provider);
+		var seen = new List<string>();
+
+		harness.Source.ProjectProblemsChanged += (_, _) =>
+		{
+			lock (seen)
+				seen.AddRange(harness.Source.ProjectProblems.Select(problem => problem.Message));
+		};
+
+		harness.ReportChange();
+		await provider.WaitForCallAsync(1);
+
+		// The dispatcher is busy while the first run finishes and posts its problems; the change that supersedes the run is reported then,
+		// so the post finds the run superseded.
+		harness.Dispatch(() =>
+		{
+			provider.ReleaseFirstCall();
+			Thread.Sleep(300);
+			harness.Source.HandleProjectChanged();
+		});
+
+		await harness.SettleAsync();
+		await provider.WaitForCallAsync(2);
+		await harness.SettleAsync();
+
+		lock (seen)
+			Assert.IsFalse(seen.Contains("from the superseded run"));
+	}
+
+	// A provider that answers each call with the next result it was given; the first answer waits until it is released.
+	private sealed class ScriptedProvider(params DiagnosticsResult[] results) : NgDiagnosticsProvider
+	{
+		private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private readonly List<TaskCompletionSource> _calls = [.. results.Select(_ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously))];
+		private int _count;
+
+		public Task WaitForCallAsync(int number)
+			=> _calls[number - 1].Task.WaitAsync(s_timeout);
+
+		public void ReleaseFirstCall()
+			=> _gate.TrySetResult();
+
+		public async Task<DiagnosticsResult> GetDiagnosticsAsync(TRNGCompilerOptions options, IReadOnlyDictionary<string, string>? dirtyFiles = null, CancellationToken cancellationToken = default)
+		{
+			int number = Interlocked.Increment(ref _count);
+			DiagnosticsResult result = results[Math.Min(number, results.Length) - 1];
+
+			if (number <= _calls.Count)
+				_calls[number - 1].TrySetResult();
+
+			if (number == 1)
+				await _gate.Task.ConfigureAwait(false);
+
+			return result;
+		}
 	}
 
 	// A provider over the real compiler host that counts its calls and can answer with a canceled result.

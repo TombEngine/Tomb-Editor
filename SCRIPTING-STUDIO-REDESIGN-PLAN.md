@@ -2229,8 +2229,8 @@ behaviour work (T23).
       to text) and reports changes (also once when the project opens, the warm-up run). Per-file results become CodeKit
       `Diagnostic`s with offset ranges read against the overlay or the Windows-1252 file text; diagnostics with no file or no line
       are `ProjectProblems` (a list with a change event, no squiggle). A failed analysis with exactly one located error adds the
-      note "Analysis stopped at <file>, line <n>; other problems are hidden." (derived from the public result; the stage A language
-      service state of "analysis stopped here" replaces it). A canceled result keeps the previous diagnostics. The settle delay is
+      note "Analysis stopped at <file>, line <n>; other problems are hidden." (first derived from the public result, now the stopped state of
+      the language service; see the analysis adapters item). A canceled result keeps the previous diagnostics. The settle delay is
       200 ms (`NgScripterDiagnosticsSource.DefaultSourceOptions`; CodeKit's own default is 500 ms, which the first version used; Phase 2
       review #5). 13 tests.
 - [x] ClassicScript: options builder that maps `ScriptWorkspace` to `TRNGCompilerOptions` (engine folder,
@@ -2279,7 +2279,7 @@ behaviour work (T23).
       Done in NG_Scripter.NET at `e7443fc` (`develop`, reviewed and spot-checked; API guide `docs/LANGUAGE-SERVICE.md`). Its grammar and
       language configuration are `ClassicScriptGrammar.ReadTextMateGrammar()` and `ReadLanguageConfiguration()`; wiring them into the
       editor is phase 3 (D2), so the application is the one that copies them to the paths `ClassicScriptLanguage.Assets` names.
-- [ ] NG_Scripter.NET stage A, analysis adapters in the language-service layer (T13 spike needs, T48; the
+- [x] NG_Scripter.NET stage A, analysis adapters in the language-service layer (T13 spike needs, T48; the
       compiler's output, stopping behaviour and public members stay as they are, additions only): (a) a
       stopped-analysis state: when the compiler's parse stopped at its first error, the language service
       reports "analysis stopped here" with the location, so a stopping error is never read as "no other
@@ -2291,10 +2291,20 @@ behaviour work (T23).
       its own reviewed NG_Scripter.NET commit behind the parity tests and `Run-Parity.ps1`, with an owner
       decision first. Tests: a script with an unknown command reports exactly one stopping diagnostic and
       the stopped state; the same text edited in an include buffer is analysed per buffer.
-      Note (Phase 2 review #15): `NgScripterDiagnosticsSource` posts the project problems (`PublishProjectProblems`) before `ProjectDiagnosticsSource`
-      decides whether the run is stale, so a run canceled just after the cancellation check publishes its project problems while CodeKit drops its
-      per-document results; the newer run overwrites them in order, so the effect is a short inconsistency. When the adapters provide the stopped
-      state, publish the project problems from the same snapshot that CodeKit accepts (for example from a `DiagnosticsUpdated` handler).
+      Done in NG_Scripter.NET at `e7443fc` (`develop`, reviewed and spot-checked: `ClassicScriptAnalysis.From` reads `ReachedComposition`
+      and gives `StoppedAt`, `ClassicScriptDiagnosticCodes.GetCode` gives the frozen `TRNGnnnn` codes, `ClassicScriptProjectFiles.KindOf` and
+      `ClassicScriptDocument.Parse(text, kind)` analyse include and language buffers). The TombIDE side, done 2026-11-22:
+      `NgScripterDiagnosticsSource` skips the canceled results (as before), shows the stop from `ClassicScriptAnalysis` instead of the
+      one-located-error heuristic (`Analysis stopped at <file>, line <n>; other problems are hidden.`, or `Analysis stopped: <message>;
+      ...` for a stop with no place) and gives every diagnostic its code (`Diagnostic.Code`, and the new `ScriptProblem.Code`, also on
+      the build problems of `NgScripterBuilder`), read in the one private helper `NgScripterDiagnosticMapper.GetCode` (marked
+      `TODO(phase 2, "compiler-emitted codes", T48)`: the compiler will emit the codes itself, and `GetStoppedAt` of the source is the other
+      place that touches the language service type); the source and the builder share one `NgScripterTextCache` (the Windows-1252 text
+      of each reported file, read once, the open buffer first), which ends the duplicated snapshot read of Phase 2 review #11. Phase 2
+      review #15 is fixed: the project problems are posted only when no change was reported since the hook of the run (a counter that
+      `HandleProjectChanged` advances, taken on the turn that CodeKit takes its generation), so a superseded run no longer publishes them;
+      the one window left is a change that arrives after that post is queued and before CodeKit drops the run, which the newer run
+      overwrites in order. 10 new tests.
 - [ ] ClassicScript: catalog sources for the TR4 and TRNG profiles (T33) with typed rows: an
       `NgReferenceCatalogSource` reads the language service's public `ReferenceCatalog` (typed rows plus the
       column metadata, T18) and needs no data folder (the `CatalogSource` carries no options for it); a source that
