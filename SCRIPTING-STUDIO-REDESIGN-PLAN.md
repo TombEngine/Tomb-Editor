@@ -1550,6 +1550,8 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | S11, 0, phase 1 | Phase 1 review S11: `Tests/TombLib.Scripting.Tests/.editorconfig` (tabs, CRLF, final newline, sorted usings) enforces the tab rule, because `TombLib/.editorconfig` does not cover the Tests folder; the nine moved space-indented files are converted to tabs, missing final newlines are added, the three redundant `#nullable enable` lines (the project enables nullable) and one unused `using` are removed and the usings are sorted. Formatting only, no test changed | agent (owner delegated) |
 | 2026-11-22 | S8, 2.1, T32, T1, T23, phases 1, 2, 4, 5 and 6 | Phase 1 review S8: the architecture tests now read the project file and `project.assets.json` of every Layer A project (TargetFramework, UseWPF, UseWindowsForms, package and project references, resolved UI packages and the Windows desktop framework), "framework" is `Microsoft.NETCore.App` only, `LegacyProjects_AreTheOnlyExemptions` (it compared a constant with itself) is replaced by a test that every `TombLib/TombLib.Scripting*` project on disk is classified, per-language allowances replace the global list (NCalc and the TRNG compiler for ClassicScript, the language server client stack for Lua; a language references the core only, the engines project the core and the languages), the studio rules are syntax-aware (Roslyn tokens, with scanner tests) and target `TombIDE.ScriptingStudio.Next` until the rename, `LuaModule_ContainsNoEngineConstants` scans the studio `Languages/Lua` module only, and the test project drops its reference to `TombLib.Scripting.UI` for `MetadataLoadContext` loading through a `ReferenceOutputAssembly="false"` project reference so it can go back to `net8.0` in phase 2. Decision: the TEN helpers and the `Gameflow.lua` and `Strings.lua` writers stay language helpers in `TombLib.Scripting.Lua` (2.1, 2.2) rather than moving to `TombLib.Scripting.Engines`; T32 (no TEN constant in the Lua module) is about the studio module. The Engines and Workbench project references are added to the test project in phases 2 and 4 | agent (owner delegated) |
 | 2026-11-22 | Phase 1 review S10, 0, 0.1, 2.1, phase 1 | Phase 1 review S10: plan text made consistent with the code after phase 1: the scope line and 0.1 no longer call `Tests/TombLib.Scripting.Tests` an empty shell outside the solution and the 0.1 test commands list it, 2.1 points the architecture tests to `Tests/TombLib.Scripting.Tests/Architecture`, the phase 1 exit arithmetic is corrected to 440 moved, 105 new and 8 deleted (1013 - 8 + 105 = 1110), the T46 case wording and the nested `.tide` rule match the code (S3), the stale ignore reason of the language package rule names the three settled dependency outcomes (S8), and the contradiction between the TEN helpers in `TombLib.Scripting.Lua` and the engine-agnostic Lua module test is resolved by scoping the test to the studio module (S8) | agent (owner delegated) |
+| 2026-11-22 | S9, 7.1, 0 (build) | Phase 1 review S9 (owner delegated the shared output race): `NLogVersion` 5.5.0 and `MicrosoftExtensionsVersion` 9.0.9 are properties in `Directory.Build.props`, used by every project that references NLog (and `NLog.Extensions.Logging`) or `Microsoft.Extensions.*` (the hard-coded 9.0.9 in three project files is gone), `TombLib.csproj` references `System.IO.Pipelines` 8.0.0 directly (the highest version StreamJsonRpc and Nerdbank need, which lifts every project above TombLib), and the Lua, TRX and UI projects reference `Microsoft.Extensions.Logging.Abstractions` directly because the Lsp packages pulled 8.0.3 into them. Reason: all projects copy into one output folder, so a package resolved to two versions is a race (NLog 5.0.0 against 5.5.0 and Pipelines 6.0.3 against 8.0.0 broke the Tomb IDE after incremental builds); the new `SharedOutputPackageTests` guard found the Logging.Abstractions mismatch that the review had not listed. Verified: a clean Debug rebuild and builds of TombEditor, WadTool, SoundTool, TombLib and TombIDE alone in mixed order (with the DLLs deleted between them) leave NLog 5.5.0 and System.IO.Pipelines 8.0.0 in the output; Tomb Editor, WadTool and SoundTool start; a TRNG and a TEN project open in the old studio and close with exit code 0 | agent (owner delegated) |
+| 2026-11-22 | Review candidate (build), 7.1 | Central Package Management with transitive pinning (`Directory.Packages.props`, `ManagePackageVersionsCentrally`, `CentralPackageTransitivePinningEnabled`) recorded as a later candidate to replace the version properties of S9, not done now; the `SharedOutputPackageTests` guard covers the same drift until then | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -3028,7 +3030,8 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   tolerant tokenizer is preferred. The `tr4` / `trng` dialect flag lives in the language service only. Typing
   features never run a full `CompilationHost` analysis per keystroke; they use the cached project environment.
 - State folder (T46): ask `ProjectStateFolder` (`IsExcludedRelativePath` for a path below the root,
-  `IsInStateFolder` for an absolute path), never a literal string compare or a scan of the whole absolute path; validate every restored path against the project root (or the script folder) before
+  `IsInStateFolder` for an absolute path), never a literal string compare or a scan of the whole absolute path;
+  validate every restored path against the project root (or the script folder) before
   opening it, since a `.tide` can arrive in someone else's ZIP; never put state, drafts or caches in the script
   folder (it ships inside engine releases and is copied into the compiler staging folders).
 - Encodings (T47a): ClassicScript and GameFlow language files are code-page text, often with no byte-order
@@ -3064,14 +3067,21 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   automation twice; only one studio composition may be registered at a time (phase 5, T23).
 - AvalonDock 5.0.2 reads 4.x layout XML and 4.x reads 5.x output (D1 spike), so Tomb Editor's saved
   `NamedLayout`s need no migration. Studio layouts simply start from the built-in defaults (T30).
-- Shared output folder, two versions of one package: `NLog` (5.0.0 for TombLib and most projects, 5.5.0 through
-  `NLog.Extensions.Logging` for TombIDE and the studio) and `System.IO.Pipelines` (6.0 against 8.0) resolve per
-  project, but every project copies into `Build (x64)\net8.0-windows\`, so after several incremental builds the old
-  DLLs can win although `TombIDE.deps.json` names the new ones. Seen on 2026-11-22: opening a TEN project failed with a
+- Shared output folder, two versions of one package (fixed after the phase 1 review, owner delegated): `NLog` (5.0.0 for
+  TombLib and most projects, 5.5.0 through `NLog.Extensions.Logging` for TombIDE and the studio), `System.IO.Pipelines`
+  (6.0.3 through the K4os chain of TombLib against 8.0.0 through StreamJsonRpc and Nerdbank) and
+  `Microsoft.Extensions.Logging.Abstractions` (9.0.9 against 8.0.3 through the Lsp packages) resolved per project, but
+  every project copies into `Build (x64)\net8.0-windows\`, so after incremental builds in a mixed order the old DLLs
+  could win although `TombIDE.deps.json` names the new ones. Seen on 2026-11-22: opening a TEN project failed with a
   `MissingMethodException` in `NLog.SetupExtensionsBuilderExtensions.RegisterLayout` and then a missing
-  `System.IO.Pipelines 8.0.0.0` when LuaLS started; a clean full Rebuild gave the right versions again. When a Debug
-  start fails oddly, check `NLog.dll` (5.5.x) and `System.IO.Pipelines.dll` (8.0.x) in the output. Aligning the
-  versions in `Directory.Build.props` is a build-system task outside this plan.
+  `System.IO.Pipelines 8.0.0.0` when LuaLS started. The fix: `NLogVersion` (5.5.0) and `MicrosoftExtensionsVersion` (9.0.9)
+  in `Directory.Build.props` are used by every project that references those packages, a direct
+  `System.IO.Pipelines` 8.0.0 reference in `TombLib.csproj` lifts every project above it (8.0.0 is the highest version
+  StreamJsonRpc and Nerdbank ask for), and `Microsoft.Extensions.Logging.Abstractions` is referenced directly by the Lua,
+  TRX and UI projects. `SharedOutputPackageTests` reads every restore result and fails when a project drifts. When a
+  Debug start fails oddly, check `NLog.dll` (5.5.x) and `System.IO.Pipelines.dll` (8.0.x) in the output. A later
+  candidate, not done now: Central Package Management (`Directory.Packages.props`, `ManagePackageVersionsCentrally`,
+  `CentralPackageTransitivePinningEnabled`), which would pin every shared package in one file.
 - Output layout after a TFM change: with the shared output path, `net8.0` libraries build to
   `Build (x64)\net8.0\`. Verify that content files (`Resources\ClassicScript\*.json`, `Descriptions`,
   `scripter_constants.txt`) still land next to `TombIDE.exe`.

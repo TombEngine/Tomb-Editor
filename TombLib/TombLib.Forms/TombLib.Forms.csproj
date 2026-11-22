@@ -83,7 +83,7 @@
     <ProjectReference Include="..\TombLib\TombLib.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NLog" Version="5.0.0" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Forms\DarkDataGridViewControls.cs" />

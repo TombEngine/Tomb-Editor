@@ -21,6 +21,11 @@
     <Version>2.1</Version>
     <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.54</NickelonyVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
+    <!-- Every project copies into one shared output folder, so a package that two projects resolve to different versions
+         is a race: the last writer wins. NLog and Microsoft.Extensions.* take one version here; System.IO.Pipelines is
+         pinned by a direct reference in TombLib.csproj (the root of the K4os chain that asks for 6.0.3). -->
+    <NLogVersion Condition="'$(NLogVersion)' == ''">5.5.0</NLogVersion>
+    <MicrosoftExtensionsVersion Condition="'$(MicrosoftExtensionsVersion)' == ''">9.0.9</MicrosoftExtensionsVersion>
     <Company>Tomb Engine Team</Company>
     <Copyright>Copyright © Tomb Engine Team 2017 - 2026</Copyright>
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>

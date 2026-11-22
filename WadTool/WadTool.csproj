@@ -58,7 +58,7 @@
     <Resource Include="Resources\AboutScreen_800.png" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="NLog" Version="5.0.0" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Properties\Settings.settings">
