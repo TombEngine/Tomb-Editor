@@ -1,7 +1,5 @@
 using System.IO;
-using System.Linq;
 using TombLib.Scripting.Languages;
-using TombLib.Scripting.Profiles;
 using TRNGScriptCompiler;
 
 namespace TombLib.Scripting.ClassicScript.Building;
@@ -32,7 +30,7 @@ public static class NgScripterOptionsBuilder
 	/// default), the constants file and the main language.
 	/// </returns>
 	public static TRNGCompilerOptions Create(ScriptWorkspace workspace, ClassicScriptOptions? options = null)
-		=> Create(workspace.EngineFolder, GetScriptFolder(workspace), workspace.PluginsFolder, workspace.Resources.ProgramDirectory, options);
+		=> Create(workspace.EngineFolder, workspace.GetBindingRoot(ClassicScriptIds.Language), workspace.PluginsFolder, workspace.Resources.ProgramDirectory, options);
 
 	/// <summary>
 	/// Creates the compiler options for one language binding.
@@ -66,18 +64,6 @@ public static class NgScripterOptionsBuilder
 			PluginDirectory = pluginsFolder ?? defaults.PluginDirectory,
 			ConstantsFilePath = GetConstantsFilePath(programDirectory, options)
 		};
-	}
-
-	/// <summary>
-	/// Gets the folder of the ClassicScript binding: the script folder combined with the root of the binding.
-	/// </summary>
-	/// <param name="workspace">The workspace.</param>
-	/// <returns>The full path; the script folder when the profile has no ClassicScript binding.</returns>
-	internal static string GetScriptFolder(ScriptWorkspace workspace)
-	{
-		LanguageBinding? binding = workspace.Profile.Languages.FirstOrDefault(candidate => candidate.Language == ClassicScriptIds.Language);
-
-		return binding is null ? workspace.ScriptFolder : workspace.GetBindingRoot(binding);
 	}
 
 	// A standard project lists English first; without a selector the compiler warns on every run that it picked the first language.

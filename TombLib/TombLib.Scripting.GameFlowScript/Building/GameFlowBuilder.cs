@@ -4,12 +4,10 @@ using Nickelony.Toolkit.Subprocess;
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.GameFlowScript.Compilers;
-using TombLib.Scripting.Profiles;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 
 namespace TombLib.Scripting.GameFlowScript.Building;
@@ -48,8 +46,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 	/// <exception cref="ArgumentException"><paramref name="builder"/> is neither GameFlow builder.</exception>
 	public GameFlowBuilder(ScriptWorkspace workspace, ScriptBuilderId builder, bool pauseCompiler = false, ILogger? logger = null)
 		: this(workspace, builder, pauseCompiler, new GameFlowCompilerPaths(workspace.Resources.ProgramDirectory), new ProcessRunner(), ReadProductVersion, logger)
-	{
-	}
+	{ }
 
 	internal GameFlowBuilder(
 		ScriptWorkspace workspace,
@@ -99,7 +96,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 		cancellationToken.ThrowIfCancellationRequested();
 
 		var stopwatch = Stopwatch.StartNew();
-		string scriptFolder = GetScriptFolder();
+		string scriptFolder = _workspace.GetBindingRoot(GameFlowIds.Language);
 		string outputFolder = Path.Combine(_workspace.EngineFolder, "data");
 
 		bool succeeded;
@@ -135,12 +132,5 @@ public sealed class GameFlowBuilder : IScriptBuilder
 			return false;
 
 		return UsesVersion2Compiler(_readProductVersion(_workspace.EngineExecutable));
-	}
-
-	private string GetScriptFolder()
-	{
-		LanguageBinding? binding = _workspace.Profile.Languages.FirstOrDefault(candidate => candidate.Language == GameFlowIds.Language);
-
-		return binding is null ? _workspace.ScriptFolder : _workspace.GetBindingRoot(binding);
 	}
 }

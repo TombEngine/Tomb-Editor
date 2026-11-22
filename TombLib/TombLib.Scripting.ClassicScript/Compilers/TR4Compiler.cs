@@ -43,19 +43,35 @@ public static class TR4Compiler
 		string projectEnginePath,
 		ClassicScriptCompilerPaths compilerPaths,
 		IProcessRunner processRunner)
+		=> Run(projectScriptPath, projectEnginePath, compilerPaths, processRunner).Log;
+
+	/// <summary>
+	/// Compiles the script and reports whether this run produced a <c>Script.dat</c>.
+	/// </summary>
+	/// <returns>
+	/// The compiler log, and whether the compiler wrote a <c>Script.dat</c> during this run, which was then copied to the engine
+	/// directory. The staging <c>Script.dat</c> is deleted before the run, so a file from an earlier build never counts.
+	/// </returns>
+	internal static Tr4CompileResult Run(
+		string projectScriptPath,
+		string projectEnginePath,
+		ClassicScriptCompilerPaths compilerPaths,
+		IProcessRunner processRunner)
 	{
 		ArgumentNullException.ThrowIfNull(compilerPaths);
 		ArgumentNullException.ThrowIfNull(processRunner);
 
 		ThrowIfInvalidCompilerPath(compilerPaths.TR4ScriptCompilerDirectory);
 
-		ScriptDirectoryCopier.CopyScriptDirectory(projectScriptPath, compilerPaths.TR4ScriptCompilerDirectory, clearTarget: false, CompilerFileCopy.CopyTextFormatted);
-		File.Delete(Path.Combine(compilerPaths.TR4ScriptCompilerDirectory, "logs.txt"));
-		File.Delete(Path.Combine(compilerPaths.TR4ScriptCompilerDirectory, "Script.dat"));
-		File.Delete(Path.Combine(compilerPaths.TR4ScriptCompilerDirectory, "English.dat"));
-
+		// The copy is inside the try, so a failed copy (for example a character that Windows-1252 lacks) never leaves a partial
+		// copy in the program-wide compiler folder.
 		try
 		{
+			ScriptDirectoryCopier.CopyScriptDirectory(projectScriptPath, compilerPaths.TR4ScriptCompilerDirectory, clearTarget: false, CompilerFileCopy.CopyTextFormatted);
+			File.Delete(Path.Combine(compilerPaths.TR4ScriptCompilerDirectory, "logs.txt"));
+			File.Delete(Path.Combine(compilerPaths.TR4ScriptCompilerDirectory, "Script.dat"));
+			File.Delete(Path.Combine(compilerPaths.TR4ScriptCompilerDirectory, "English.dat"));
+
 			var request = new ProcessRunRequest
 			{
 				FileName = compilerPaths.DOSBoxExecutable,
@@ -80,13 +96,15 @@ public static class TR4Compiler
 			string compiledScriptFilePath = Path.Combine(compilerPaths.TR4ScriptCompilerDirectory, "Script.dat");
 			string compiledEnglishFilePath = Path.Combine(compilerPaths.TR4ScriptCompilerDirectory, "English.dat");
 
-			if (File.Exists(compiledScriptFilePath))
+			bool scriptDatProduced = File.Exists(compiledScriptFilePath);
+
+			if (scriptDatProduced)
 				File.Copy(compiledScriptFilePath, Path.Combine(projectEnginePath, "Script.dat"), true);
 
 			if (File.Exists(compiledEnglishFilePath))
 				File.Copy(compiledEnglishFilePath, Path.Combine(projectEnginePath, "English.dat"), true);
 
-			return logFileContent;
+			return new Tr4CompileResult(logFileContent, scriptDatProduced);
 		}
 		finally
 		{
@@ -97,3 +115,10 @@ public static class TR4Compiler
 		}
 	}
 }
+
+/// <summary>
+/// The outcome of one TR4 compiler run.
+/// </summary>
+/// <param name="Log">The compiler log.</param>
+/// <param name="ScriptDatProduced">Whether the compiler wrote a <c>Script.dat</c> during this run.</param>
+internal readonly record struct Tr4CompileResult(string Log, bool ScriptDatProduced);

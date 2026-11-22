@@ -41,6 +41,23 @@ public class ScriptWorkspaceTests
 	}
 
 	[TestMethod]
+	public void GetBindingRoot_OfALanguage_UsesTheFirstBindingOfThatLanguage()
+	{
+		var profile = new ScriptEngineProfile(new("test"), [CreateBinding("Strings"), CreateBinding("Other")], [], [], [], null);
+		ScriptWorkspace workspace = CreateWorkspace(@"C:\Projects\Level\Scripts") with { Profile = profile };
+
+		Assert.AreEqual(@"C:\Projects\Level\Scripts\Strings", workspace.GetBindingRoot(new ScriptLanguageId("fake")));
+	}
+
+	[TestMethod]
+	public void GetBindingRoot_OfALanguageWithoutABinding_IsTheScriptFolder()
+	{
+		ScriptWorkspace workspace = CreateWorkspace(@"C:\Projects\Level\Scripts");
+
+		Assert.AreEqual(@"C:\Projects\Level\Scripts", workspace.GetBindingRoot(new ScriptLanguageId("fake")));
+	}
+
+	[TestMethod]
 	public void Workspace_CarriesNoGameVersion()
 	{
 		string[] names = typeof(ScriptWorkspace).GetProperties().Select(property => property.Name).Order().ToArray();

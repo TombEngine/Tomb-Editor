@@ -42,8 +42,7 @@ public sealed class NgCenterBuilder : IScriptBuilder
 	/// <param name="logger">The logger, or <see langword="null"/> to log nothing.</param>
 	public NgCenterBuilder(ScriptWorkspace workspace, bool useNewIncludeMethod, ILogger? logger = null)
 		: this(workspace, useNewIncludeMethod, new ClassicScriptCompilerPaths(workspace.Resources.ProgramDirectory), new ProcessRunner(), logger)
-	{
-	}
+	{ }
 
 	internal NgCenterBuilder(
 		ScriptWorkspace workspace,
@@ -84,7 +83,7 @@ public sealed class NgCenterBuilder : IScriptBuilder
 			NGCompiler.ThrowIfLibrariesNotRegistered(NGCompiler.AreLibrariesRegistered(_paths, _processRunner, _logger));
 
 			succeeded = NGCompiler.CompileCore(
-				NgScripterOptionsBuilder.GetScriptFolder(_workspace),
+				_workspace.GetBindingRoot(ClassicScriptIds.Language),
 				_workspace.EngineFolder,
 				_useNewIncludeMethod,
 				_paths,

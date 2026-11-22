@@ -16,8 +16,8 @@ namespace TombLib.Scripting.ClassicScript.Building;
 /// Builds a TR4 script with the DOS script compiler, which runs in DOSBox.
 /// </summary>
 /// <remarks>
-/// The compiler reports nothing but a text log, so the build succeeds when a fresh <c>Script.dat</c> reaches the engine
-/// folder, and the log lines are passed through as they are.
+/// The compiler reports nothing but a text log, so the build succeeds when this run wrote a <c>Script.dat</c> and copied it to the
+/// engine folder, and the log lines are passed through as they are.
 /// </remarks>
 public sealed class Tr4ScriptBuilder : IScriptBuilder
 {
@@ -35,8 +35,7 @@ public sealed class Tr4ScriptBuilder : IScriptBuilder
 	/// <param name="logger">The logger, or <see langword="null"/> to log nothing.</param>
 	public Tr4ScriptBuilder(ScriptWorkspace workspace, ILogger? logger = null)
 		: this(workspace, new ClassicScriptCompilerPaths(workspace.Resources.ProgramDirectory), new ProcessRunner(), logger)
-	{
-	}
+	{ }
 
 	internal Tr4ScriptBuilder(ScriptWorkspace workspace, ClassicScriptCompilerPaths paths, IProcessRunner processRunner, ILogger? logger = null)
 	{
@@ -63,11 +62,11 @@ public sealed class Tr4ScriptBuilder : IScriptBuilder
 		cancellationToken.ThrowIfCancellationRequested();
 
 		DateTime startedUtc = DateTime.UtcNow;
-		string log;
+		Tr4CompileResult compiled;
 
 		try
 		{
-			log = TR4Compiler.CompileCore(NgScripterOptionsBuilder.GetScriptFolder(_workspace), _workspace.EngineFolder, _paths, _processRunner);
+			compiled = TR4Compiler.Run(_workspace.GetBindingRoot(ClassicScriptIds.Language), _workspace.EngineFolder, _paths, _processRunner);
 		}
 		catch (ScriptEncodingException exception)
 		{
@@ -84,12 +83,11 @@ public sealed class Tr4ScriptBuilder : IScriptBuilder
 
 		TimeSpan elapsed = DateTime.UtcNow - startedUtc;
 
-		foreach (string line in log.Split(["\r\n", "\n"], StringSplitOptions.None))
+		foreach (string line in compiled.Log.Split(["\r\n", "\n"], StringSplitOptions.None))
 			progress.Report(new ScriptBuildOutputLine(line));
 
-		// The compiler copies its Script.dat with its own timestamp, which is a few seconds old at most when it is fresh.
-		string scriptDat = Path.Combine(_workspace.EngineFolder, "Script.dat");
-		bool succeeded = File.Exists(scriptDat) && File.GetLastWriteTimeUtc(scriptDat) >= startedUtc.AddSeconds(-5);
+		// The compiler run itself reports whether it wrote a Script.dat, so an older file in the engine folder never counts.
+		bool succeeded = compiled.ScriptDatProduced;
 
 		ScriptProblem[] problems = succeeded
 			? []

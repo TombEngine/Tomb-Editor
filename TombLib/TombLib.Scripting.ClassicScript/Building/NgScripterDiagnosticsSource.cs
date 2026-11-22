@@ -83,8 +83,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		ILogger? logger = null,
 		ProjectDiagnosticsSourceOptions? sourceOptions = null)
 		: this(() => NgScripterOptionsBuilder.Create(workspace, options), getOpenBuffers, new CompilationHost(), dispatcher, logger, sourceOptions)
-	{
-	}
+	{ }
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NgScripterDiagnosticsSource"/> class for one language binding.
@@ -104,8 +103,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		IUiDispatcher dispatcher,
 		ProjectDiagnosticsSourceOptions? sourceOptions = null)
 		: this(() => NgScripterOptionsBuilder.Create(binding, options), getOpenBuffers, new CompilationHost(), dispatcher, binding.Logger, sourceOptions)
-	{
-	}
+	{ }
 
 	internal NgScripterDiagnosticsSource(
 		Func<TRNGCompilerOptions> createOptions,

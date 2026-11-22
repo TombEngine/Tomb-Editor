@@ -71,6 +71,56 @@ public class Tr4ScriptBuilderTests
 	}
 
 	[TestMethod]
+	public async Task Tr4_FailedRebuildRightAfterAGoodBuild_FailsAndKeepsTheEarlierScriptDat()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		bool produceScriptDat = true;
+		var runner = directories.CreateRunner(_ =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), produceScriptDat ? "Done" : "Error in the script");
+
+			if (produceScriptDat)
+				File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "Script.dat"), "good data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+		var builder = new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner);
+
+		ScriptBuildResult first = await builder.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		produceScriptDat = false;
+
+		ScriptBuildResult second = await builder.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsTrue(first.Succeeded);
+		Assert.IsFalse(second.Succeeded);
+		Assert.AreEqual(DiagnosticSeverity.Error, second.Problems.Single().Severity);
+		Assert.AreEqual("good data", File.ReadAllText(Path.Combine(directories.EngineFolder, "Script.dat")));
+	}
+
+	[TestMethod]
+	public async Task Tr4_CharacterOutsideWindows1252_LeavesOnlyTheExecutablesInTheCompilerFolder()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "SCRIPT.EXE"), "exe");
+		File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "DOS4GW.EXE"), "exe");
+		File.WriteAllText(Path.Combine(directories.ScriptFolder, "A.txt"), "fine");
+		File.WriteAllText(Path.Combine(directories.ScriptFolder, "B.txt"), "fine");
+		string path = Path.Combine(directories.ScriptFolder, "English.txt");
+		File.WriteAllText(path, "[Strings]\r\nabЖ\r\n", new System.Text.UTF8Encoding(false));
+		var runner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
+
+		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
+			.BuildAsync(CreateRequest(ClassicScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		string[] left = Directory.GetFileSystemEntries(directories.Paths.TR4ScriptCompilerDirectory).Select(Path.GetFileName).Order().ToArray()!;
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.AreEqual(path, result.Problems.Single().FilePath);
+		CollectionAssert.AreEqual(new[] { "DOS4GW.EXE", "SCRIPT.EXE" }, left);
+	}
+
+	[TestMethod]
 	public async Task Tr4_ScriptFolderThatIsTheProjectRoot_StagesTheScriptsWithoutTheStateFolder()
 	{
 		using var directories = ExternalCompilerDirectories.Create();

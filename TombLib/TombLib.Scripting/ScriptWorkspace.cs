@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
 
@@ -47,4 +49,17 @@ public sealed record ScriptWorkspace(
 	/// <exception cref="ArgumentException">The root folder of <paramref name="binding"/> is rooted or has a <c>..</c> segment.</exception>
 	public string GetBindingRoot(LanguageBinding binding)
 		=> BindingRoot.GetFullPath(ScriptFolder, binding.RootFolder);
+
+	/// <summary>
+	/// Gets the full path of the folder that the first binding of a language is rooted at.
+	/// </summary>
+	/// <param name="language">The language.</param>
+	/// <returns>The root of the first binding of <paramref name="language"/>; <see cref="ScriptFolder"/> when the profile has none.</returns>
+	/// <exception cref="ArgumentException">The root folder of the binding is rooted or has a <c>..</c> segment.</exception>
+	public string GetBindingRoot(ScriptLanguageId language)
+	{
+		LanguageBinding? binding = Profile.Languages.FirstOrDefault(candidate => candidate.Language == language);
+
+		return binding is null ? ScriptFolder : GetBindingRoot(binding);
+	}
 }
