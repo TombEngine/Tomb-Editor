@@ -3,7 +3,7 @@ using System.Linq;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Providers;
 
-namespace TombLib.Scripting.Lua.Resources;
+namespace TombLib.Scripting.UI.Lua.Resources;
 
 /// <summary>
 /// Provides the Lua editor themes through the shared scripting color provider contract.

@@ -14,7 +14,7 @@ using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Shell;
 using TombIDE.ScriptingStudio.UI;
-using TombIDE.ScriptingStudio.WorkspaceProfile;
+using TombLib.Scripting.UI.Lua;
 using TombLib.Scripting.UI.Presentation;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;

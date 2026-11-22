@@ -1,6 +1,3 @@
-using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
-using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
-using ICSharpCode.AvalonEdit.Document;
 using Moq;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
@@ -16,11 +13,9 @@ using Nickelony.Toolkit.TextFiles;
 using System.IO;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.TextEditing;
-using TombIDE.ScriptingStudio.Workspace;
-using TombLib.Scripting.Lua;
-using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Editing;
+using TombLib.Scripting.UI.Lua;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

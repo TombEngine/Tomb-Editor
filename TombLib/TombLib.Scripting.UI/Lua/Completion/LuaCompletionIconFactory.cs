@@ -2,9 +2,9 @@ using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System;
 using System.Collections.Concurrent;
 using System.Windows.Media;
-using TombLib.Scripting.Lua.Resources;
+using TombLib.Scripting.UI.Lua.Resources;
 
-namespace TombLib.Scripting.Lua.Completion;
+namespace TombLib.Scripting.UI.Lua.Completion;
 
 // Geometry paths below are vendored from microsoft/vscode-codicons under the MIT license.
 /// <summary>

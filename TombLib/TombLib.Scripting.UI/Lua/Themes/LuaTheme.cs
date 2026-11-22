@@ -1,9 +1,8 @@
 using Nickelony.CodeKit.TextMate;
-using Nickelony.CodeKit.TextMate.Wpf;
-using TombLib.Scripting.Lua.Resources;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.Lua.Resources;
 
-namespace TombLib.Scripting.Lua.Themes;
+namespace TombLib.Scripting.UI.Lua.Themes;
 
 /// <summary>
 /// Describes a Lua editor theme, including editor colors, semantic colors, and TextMate token colors.

@@ -7,21 +7,12 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
-using TombIDE.ScriptingStudio.ClassicScript;
-using TombIDE.ScriptingStudio.CommandSurface;
 using TombIDE.ScriptingStudio.Controls;
-using TombIDE.ScriptingStudio.Editors;
-using TombIDE.ScriptingStudio.Editors.ClassicScript.StringEditor;
 using TombIDE.ScriptingStudio.FindAndReplace;
-using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Messaging;
-using TombIDE.ScriptingStudio.Shell;
 using TombIDE.ScriptingStudio.UI;
-using TombIDE.ScriptingStudio.WorkspaceProfile;
-using TombIDE.Shared;
-using TombIDE.Shared.Messaging.Scripting;
 using TombLib.Scripting.UI.Editors;
-using TombLib.WPF.Dialogs;
+using TombLib.Scripting.UI.Lua;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 

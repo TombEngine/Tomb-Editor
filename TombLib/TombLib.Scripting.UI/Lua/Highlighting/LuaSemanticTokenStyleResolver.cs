@@ -4,9 +4,10 @@ using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
 using System;
 using System.Windows;
 using System.Windows.Media;
-using TombLib.Scripting.Lua.Resources;
+using TombLib.Scripting.Lua.Highlighting;
+using TombLib.Scripting.UI.Lua.Resources;
 
-namespace TombLib.Scripting.Lua.Highlighting;
+namespace TombLib.Scripting.UI.Lua.Highlighting;
 
 /// <summary>
 /// Resolves Lua semantic tokens to visual styles from the active Lua theme brush set.

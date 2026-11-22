@@ -7,6 +7,7 @@ using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Signatures;
 using TombLib.Scripting.ClassicScript.Syntaxes;
 using TombLib.Scripting.UI.ClassicScript;
+using TombLib.Scripting.UI.Lua;
 
 namespace TombLib.Tests;
 

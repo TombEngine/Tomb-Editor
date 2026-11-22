@@ -7,7 +7,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace TombLib.Scripting.Lua;
+namespace TombLib.Scripting.UI.Lua;
 
 public sealed partial class LuaEditor
 {

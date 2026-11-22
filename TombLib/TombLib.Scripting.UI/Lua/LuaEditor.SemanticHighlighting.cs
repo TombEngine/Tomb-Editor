@@ -1,13 +1,10 @@
-using ICSharpCode.AvalonEdit.Document;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
-using Nickelony.CodeKit.Text;
-using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using TombLib.Scripting.Lua.Highlighting;
+using TombLib.Scripting.UI.Lua.Highlighting;
 
-namespace TombLib.Scripting.Lua;
+namespace TombLib.Scripting.UI.Lua;
 
 public sealed partial class LuaEditor
 {

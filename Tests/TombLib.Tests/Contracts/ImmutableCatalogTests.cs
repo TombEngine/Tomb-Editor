@@ -1,9 +1,8 @@
 using Nickelony.CodeKit.TextMate;
-using Nickelony.CodeKit.TextMate.Wpf;
 using System.Text.Json;
 using TombLib.Scripting.GameFlowScript;
-using TombLib.Scripting.Lua.Themes;
 using TombLib.Scripting.TRX.Resources;
+using TombLib.Scripting.UI.Lua.Themes;
 
 namespace TombLib.Tests;
 

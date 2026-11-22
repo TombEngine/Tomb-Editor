@@ -2,7 +2,7 @@ using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System.Collections.Generic;
 using System.Windows.Media;
 
-namespace TombLib.Scripting.Lua.Resources;
+namespace TombLib.Scripting.UI.Lua.Resources;
 
 /// <summary>
 /// Bundles the frozen WPF brushes derived from a resolved Lua theme.

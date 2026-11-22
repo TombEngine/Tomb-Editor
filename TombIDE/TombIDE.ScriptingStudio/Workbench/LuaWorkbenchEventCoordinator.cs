@@ -1,7 +1,6 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
-using ICSharpCode.AvalonEdit.Document;
 using Nickelony.CodeKit.Editor;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.Editor.Wpf;
@@ -10,14 +9,12 @@ using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using TombIDE.ScriptingStudio.Controls;
-using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Messaging;
-using TombIDE.ScriptingStudio.Shell;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombLib.Scripting.UI.Bases;
-using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.Lua;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Workbench;

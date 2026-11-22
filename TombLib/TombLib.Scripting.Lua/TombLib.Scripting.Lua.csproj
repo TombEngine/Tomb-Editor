@@ -1,37 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Explicit usings (repository standard; implicit usings are not used). -->
+  <!-- Layer A language library: UI-free, no WPF, AvalonEdit, WinForms or TombLib reference (plan section 2.1).
+       Explicit usings (repository standard; implicit usings are not used). -->
   <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <UseWPF>true</UseWPF>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>CS1591</WarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.Toolkit.Theming" Version="$(NickelonyVersion)" />
-    <ProjectReference Include="..\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" />
-    <ProjectReference Include="..\TombLib.WPF\TombLib.WPF.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="Configs\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
-    </Content>
+    <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
   </ItemGroup>
 
 </Project>

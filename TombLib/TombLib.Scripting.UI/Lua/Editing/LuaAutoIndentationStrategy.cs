@@ -2,8 +2,9 @@ using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Indentation;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
+using TombLib.Scripting.Lua.Editing;
 
-namespace TombLib.Scripting.Lua.Editing;
+namespace TombLib.Scripting.UI.Lua.Editing;
 
 /// <summary>
 /// Adapts the Lua indentation policy to AvalonEdit's indentation strategy contract.

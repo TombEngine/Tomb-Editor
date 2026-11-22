@@ -1,6 +1,5 @@
 using ICSharpCode.AvalonEdit.Document;
-using TombLib.Scripting.Lua;
-using TombLib.Scripting.UI.Completion;
+using TombLib.Scripting.UI.Lua;
 
 namespace TombLib.Tests;
 

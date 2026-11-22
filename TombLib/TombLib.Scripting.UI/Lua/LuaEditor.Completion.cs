@@ -5,11 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using TombLib.Scripting.Lua.Completion;
-using TombLib.Scripting.Lua.Resources;
 using TombLib.Scripting.UI.Completion;
+using TombLib.Scripting.UI.Lua.Completion;
+using TombLib.Scripting.UI.Lua.Resources;
 
-namespace TombLib.Scripting.Lua;
+namespace TombLib.Scripting.UI.Lua;
 
 public sealed partial class LuaEditor
 {

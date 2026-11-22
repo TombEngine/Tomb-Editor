@@ -6,7 +6,7 @@ using System.Windows;
 using System.Windows.Input;
 using TombLib.Scripting.Lua.Parsing;
 
-namespace TombLib.Scripting.Lua;
+namespace TombLib.Scripting.UI.Lua;
 
 public sealed partial class LuaEditor
 {

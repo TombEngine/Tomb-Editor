@@ -1,4 +1,5 @@
-﻿namespace TombLib.Scripting.Lua.Resources;
+
+﻿namespace TombLib.Scripting.UI.Lua.Resources;
 
 /// <summary>
 /// Defines default values used by Lua editor configuration objects.

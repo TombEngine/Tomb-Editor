@@ -1,7 +1,7 @@
-using TombLib.Scripting.Lua.Themes;
 using TombLib.Scripting.UI.Highlighting;
+using TombLib.Scripting.UI.Lua.Themes;
 
-namespace TombLib.Scripting.Lua.Resources;
+namespace TombLib.Scripting.UI.Lua.Resources;
 
 /// <summary>
 /// Defines the built-in Lua theme defaults used when no external theme data is available.

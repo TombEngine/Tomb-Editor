@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.Lua;
 
 namespace TombIDE.ScriptingStudio.Lua;
 

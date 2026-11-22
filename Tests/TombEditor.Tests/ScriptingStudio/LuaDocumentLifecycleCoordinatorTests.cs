@@ -1,17 +1,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using Nickelony.Lsp.Lua;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Lua;
-using TombIDE.ScriptingStudio.Shell;
 using TombLib.Scripting.UI.Editors;
-using TombLib.Scripting.UI.Editing;
-using TombLib.Scripting.Lua;
+using TombLib.Scripting.UI.Lua;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

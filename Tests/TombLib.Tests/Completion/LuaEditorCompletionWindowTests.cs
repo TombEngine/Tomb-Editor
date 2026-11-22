@@ -1,23 +1,12 @@
-using Nickelony.Toolkit.LocalPaths;
-using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
-using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
-using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
-using Nickelony.CodeKit.LanguageFeatures.Editing;
-using Nickelony.CodeKit.LanguageFeatures.Formatting;
-using Nickelony.CodeKit.LanguageFeatures.Hover;
-using Nickelony.CodeKit.LanguageFeatures.Navigation;
-using Nickelony.CodeKit.LanguageFeatures.Rename;
-using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
-using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
 using Nickelony.CodeKit.Text;
-using Nickelony.Lsp.Provider.Abstractions;
 using TombLib.Scripting.Tests;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TombLib.Scripting.UI.Completion;
+using TombLib.Scripting.UI.Lua;
 using static TombLib.Tests.WPFTestHelper;
 
 namespace TombLib.Tests;

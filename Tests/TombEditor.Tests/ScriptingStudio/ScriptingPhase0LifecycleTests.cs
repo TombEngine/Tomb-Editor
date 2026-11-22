@@ -16,10 +16,10 @@ using TombIDE.ScriptingStudio.Diagnostics;
 using TombIDE.ScriptingStudio.Messaging;
 using TombIDE.ScriptingStudio.Shell;
 using TombIDE.ScriptingStudio.UI;
-using TombLib.Scripting.Lua;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.Lua;
 using TombLib.Scripting.UI.Presentation;
 using TombLib.Scripting.UI.TRX;
 

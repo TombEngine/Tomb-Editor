@@ -1,21 +1,13 @@
-using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
-using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.Toolkit.LocalPaths;
-using ICSharpCode.AvalonEdit.Document;
-using Moq;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Text.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Documents.Replacement;
-using Nickelony.Lsp.Provider.Abstractions;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Editing;
-using TombLib.Scripting.Lua;
+using TombLib.Scripting.UI.Lua;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

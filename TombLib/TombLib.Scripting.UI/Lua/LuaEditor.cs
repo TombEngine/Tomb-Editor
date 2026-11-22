@@ -1,16 +1,15 @@
-using Nickelony.CodeKit.Editor.Comments;
 using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.Lsp.Provider.Abstractions;
 using NLog;
 using System;
 using System.Threading;
-using TombLib.Scripting.Lua.Editing;
-using TombLib.Scripting.Lua.Resources;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Highlighting;
+using TombLib.Scripting.UI.Lua.Editing;
+using TombLib.Scripting.UI.Lua.Resources;
 
-namespace TombLib.Scripting.Lua;
+namespace TombLib.Scripting.UI.Lua;
 
 /// <summary>
 /// Provides a Lua-specific text editor with syntax highlighting, semantic coloring, and language-service integration.

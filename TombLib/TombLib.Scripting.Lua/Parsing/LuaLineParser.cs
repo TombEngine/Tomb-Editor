@@ -9,7 +9,7 @@ namespace TombLib.Scripting.Lua.Parsing;
 /// Single and double quoted strings cannot legally span lines, so only the
 /// long-bracket modes are ever persisted in <see cref="LuaLineParserState"/>.
 /// </summary>
-internal enum LuaLineParserStateKind
+public enum LuaLineParserStateKind
 {
 	/// <summary>
 	/// The parser is not inside a multi-line Lua construct.
@@ -40,7 +40,7 @@ internal enum LuaLineParserStateKind
 /// <summary>
 /// Stores the parser continuation state needed to evaluate long strings and long comments across line boundaries.
 /// </summary>
-internal readonly struct LuaLineParserState(LuaLineParserStateKind kind, int longBracketEqualsCount)
+public readonly struct LuaLineParserState(LuaLineParserStateKind kind, int longBracketEqualsCount)
 {
 	/// <summary>
 	/// Gets the long-block parser mode that should continue onto the next line.
@@ -56,7 +56,7 @@ internal readonly struct LuaLineParserState(LuaLineParserStateKind kind, int lon
 /// <summary>
 /// Provides lightweight line-based parsing helpers for Lua identifiers, comments, and long-bracket strings.
 /// </summary>
-internal static class LuaLineParser
+public static class LuaLineParser
 {
 	/// <summary>
 	/// Controls what the shared line walker emits for each scanned character.
@@ -103,7 +103,14 @@ internal static class LuaLineParser
 	public static bool IsInsideCommentOrString(string lineText)
 		=> IsInsideCommentOrString(lineText, default, out _);
 
-	internal static bool IsInsideCommentOrString(string lineText, LuaLineParserState initialState, out LuaLineParserState finalState)
+	/// <summary>
+	/// Determines whether the line ends inside a comment or string, starting from the state the previous line ended in.
+	/// </summary>
+	/// <param name="lineText">The full text of the line.</param>
+	/// <param name="initialState">The state the previous line ended in; <see langword="default"/> for the first line.</param>
+	/// <param name="finalState">The state to start the next line with.</param>
+	/// <returns><see langword="true"/> if the end of the line is inside a comment or string; otherwise, <see langword="false"/>.</returns>
+	public static bool IsInsideCommentOrString(string lineText, LuaLineParserState initialState, out LuaLineParserState finalState)
 	{
 		(LuaLineParserStateKind stateKind, int longBracketEqualsCount, bool lineCommentFound) = ScanLine(lineText, initialState, ScanMode.Detect, null);
 
@@ -161,7 +168,11 @@ internal static class LuaLineParser
 	/// initial state so multi-line <c>[[...]]</c> blocks can not break callers that do brace
 	/// tracking across the whole document.
 	/// </summary>
-	internal static IEnumerable<char> EnumerateStructuralCharacters(string lineText, LuaLineParserState initialState, Action<LuaLineParserState>? captureFinalState)
+	/// <param name="lineText">The line text to inspect.</param>
+	/// <param name="initialState">The state the previous line ended in; <see langword="default"/> for the first line.</param>
+	/// <param name="captureFinalState">Receives the state to start the next line with, once the sequence has been enumerated, or <see langword="null"/>.</param>
+	/// <returns>The structural characters that participate in brace and delimiter analysis.</returns>
+	public static IEnumerable<char> EnumerateStructuralCharacters(string lineText, LuaLineParserState initialState, Action<LuaLineParserState>? captureFinalState)
 	{
 		var builder = new StringBuilder(lineText.Length);
 		(LuaLineParserStateKind stateKind, int longBracketEqualsCount, _) = ScanLine(lineText, initialState, ScanMode.CodeOnly, builder);

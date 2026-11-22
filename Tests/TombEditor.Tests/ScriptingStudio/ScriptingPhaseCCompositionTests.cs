@@ -1,7 +1,5 @@
 #nullable enable
 
-using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
-using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.Toolkit.LocalPaths;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,25 +7,19 @@ using Moq;
 using Nickelony.Lsp.Lua;
 using Nickelony.Lsp.Provider;
 using Nickelony.Lsp.Provider.Abstractions;
-using System;
 using System.IO;
 using System.Reflection;
-using System.Threading;
-using System.Threading.Tasks;
-using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Messaging;
-using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
-using TombLib.Scripting.Lua;
-using TombLib.Scripting.UI.Editors;
 using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.NewStructure;
 using TombLib.LevelData;
+using TombLib.Scripting.UI.Lua;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.ScriptingStudio;

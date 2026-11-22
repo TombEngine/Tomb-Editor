@@ -1,11 +1,11 @@
 using System.IO;
 using System.Xml.Serialization;
-using TombLib.Scripting.Lua.Resources;
-using TombLib.Scripting.Lua.Themes;
 using TombLib.Scripting.UI.Bases;
+using TombLib.Scripting.UI.Lua.Resources;
+using TombLib.Scripting.UI.Lua.Themes;
 using TombLib.Scripting.UI.Resources;
 
-namespace TombLib.Scripting.Lua;
+namespace TombLib.Scripting.UI.Lua;
 
 /// <summary>
 /// Stores user-configurable settings for the Lua editor.

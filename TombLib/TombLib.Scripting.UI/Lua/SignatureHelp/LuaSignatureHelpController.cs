@@ -8,12 +8,11 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using System.Windows.Media;
-using TombLib.Scripting.Lua.Resources;
+using TombLib.Scripting.UI.Lua.Resources;
 using TombLib.Scripting.UI.Rendering;
 using TombLib.Scripting.UI.Signatures;
 
-namespace TombLib.Scripting.Lua;
+namespace TombLib.Scripting.UI.Lua;
 
 public sealed partial class LuaEditor
 {

@@ -6,7 +6,7 @@ using System;
 using System.Runtime.CompilerServices;
 using TombLib.Scripting.Lua.Parsing;
 
-namespace TombLib.Scripting.Lua;
+namespace TombLib.Scripting.UI.Lua;
 
 /// <summary>
 /// Encapsulates Lua-editor interaction rules for hover, completion, and definition navigation.

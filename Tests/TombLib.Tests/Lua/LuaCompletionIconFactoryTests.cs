@@ -1,8 +1,8 @@
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using System.Windows.Media;
-using TombLib.Scripting.Lua.Completion;
-using TombLib.Scripting.Lua.Resources;
-using TombLib.Scripting.Lua.Themes;
+using TombLib.Scripting.UI.Lua.Completion;
+using TombLib.Scripting.UI.Lua.Resources;
+using TombLib.Scripting.UI.Lua.Themes;
 
 namespace TombLib.Tests;
 

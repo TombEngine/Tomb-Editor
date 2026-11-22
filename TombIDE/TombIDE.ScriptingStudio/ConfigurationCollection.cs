@@ -2,6 +2,7 @@
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.GameFlowScript;
+using TombLib.Scripting.UI.Lua;
 using TombLib.Scripting.UI.TRX;
 
 namespace TombIDE.ScriptingStudio;

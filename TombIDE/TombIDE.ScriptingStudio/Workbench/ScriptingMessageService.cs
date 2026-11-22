@@ -33,6 +33,7 @@ using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.GameFlowScript;
+using TombLib.Scripting.UI.Lua;
 using TombLib.Scripting.UI.TRX;
 
 namespace TombIDE.ScriptingStudio.Workbench;
@@ -371,12 +372,15 @@ internal sealed class ScriptingMessageService : IDisposable
 					if (result.LanguageScript.Length > 0
 						&& textEditorHost.OpenTextEditor(PathHelper.GetLanguageFilePath(documentController.ScriptRootDirectoryPath, TRVersion.Game.TombEngine)) is TextEditorBase stringsEditor)
 					{
-						int? insertedLineNumber = languageScriptService.InsertLanguageScript(stringsEditor, result.LanguageScript);
+						LanguageScriptInsertion? insertion = languageScriptService.InsertLanguageScript(
+							EditorWorkspaceEdits.GetDocumentUri(stringsEditor),
+							EditorWorkspaceEdits.CreateSnapshot(stringsEditor),
+							result.LanguageScript);
 
-						if (insertedLineNumber is not null)
+						if (insertion is not null && EditorWorkspaceEdits.Apply(textEditorHost, stringsEditor, insertion.Edit))
 						{
-							stringsEditor.ResetSelectionAt(insertedLineNumber.Value);
-							stringsEditor.ScrollToLine(insertedLineNumber.Value);
+							stringsEditor.ResetSelectionAt(insertion.LineNumber);
+							stringsEditor.ScrollToLine(insertion.LineNumber);
 							languageUpdated = true;
 						}
 					}

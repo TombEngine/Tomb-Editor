@@ -1,6 +1,6 @@
 using TombLib.Scripting.UI.GameFlowScript;
 
-namespace TombLib.Scripting.Tests;
+namespace TombLib.Tests;
 
 // Verify that the bundled GameFlow color schemes load from JSON through the real
 // GameFlowEditorConfiguration path.

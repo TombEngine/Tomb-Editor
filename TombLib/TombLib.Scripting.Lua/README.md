@@ -1,19 +1,16 @@
 # TombLib.Scripting.Lua
 
-Purpose: Lua language provider for Tomb Engine scripts.
+Purpose: the UI-free part of the Lua language support for Tomb Engine scripts (`net8.0`, no WPF, AvalonEdit or TombLib reference).
 
-Unlike the other language packages, Lua is driven by an external language server
-(`Nickelony.Lsp.Lua`) rather than local catalogs. The editor (`LuaEditor`) and
-its configuration (`LuaEditorConfiguration`) compose directly instead of through a
-language-services aggregate. Hover, signature help, and definition navigation controllers
-are private to the editor.
+Lua is driven by an external language server (`Nickelony.Lsp.Lua`) rather than local catalogs. This library holds what needs
+no editor: the line parser (`LuaLineParser`), the newline indentation policy, the outline provider
+(`LuaDocumentSymbolsProvider`) and the Tomb Engine document services (`TombEngineLevelScriptService`,
+`TombEngineLanguageScriptService`), which read a document snapshot and return the edit the host applies.
 
-Provides theme support (`LuaTheme`, `LuaThemeRepository`), semantic highlighting
-(`LuaSemanticTokensColorizer`), parser and indentation services (`LuaLineParser`, the
-auto-indentation strategies), completion presentation (`LuaCompletionIconFactory`), and the
-Tomb Engine document services (`TombEngineLevelScriptService`,
-`TombEngineLanguageScriptService`).
+The editor (`LuaEditor`), its configuration, themes, semantic highlighting and the hover, signature help and definition
+navigation controllers live in `TombLib.Scripting.UI` (namespace `TombLib.Scripting.UI.Lua`) and go away with it at the end of
+phase 5 of the scripting studio plan.
 
-Depends on `TombLib.Scripting.UI`, `TombLib.Scripting`, and `TombLib.WPF`. See the
+Depends on `TombLib.Scripting`. See the
 [provider-library stabilization plan](../../TombLib.Scripting_Provider_Libraries_Stabilization_Plan.md)
 for the current provider standards and extension-point guidance.

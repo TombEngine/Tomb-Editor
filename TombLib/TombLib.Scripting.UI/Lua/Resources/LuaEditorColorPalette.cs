@@ -2,11 +2,11 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.Windows.Media;
-using TombLib.Scripting.Lua.Themes;
+using TombLib.Scripting.UI.Lua.Themes;
 using TombLib.Scripting.UI.Resources;
 using static TombLib.WPF.BrushHelpers;
 
-namespace TombLib.Scripting.Lua.Resources;
+namespace TombLib.Scripting.UI.Lua.Resources;
 
 /// <summary>
 /// Builds the frozen brush palette used by the Lua editor from a resolved theme definition.

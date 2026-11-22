@@ -4,23 +4,16 @@ using Moq;
 using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
-using Nickelony.Lsp.Client;
-using Nickelony.Lsp.Lua;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Windows;
 using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Messaging;
 using TombIDE.ScriptingStudio.Shell;
-using TombLib.Scripting.Lua;
-using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
-using TombLib.Scripting.UI.Editing;
+using TombLib.Scripting.UI.Lua;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

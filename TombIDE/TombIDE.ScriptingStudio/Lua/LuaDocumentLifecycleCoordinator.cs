@@ -9,6 +9,7 @@ using System.Linq;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Messaging;
 using TombIDE.ScriptingStudio.Shell;
+using TombLib.Scripting.UI.Lua;
 
 namespace TombIDE.ScriptingStudio.Lua;
 

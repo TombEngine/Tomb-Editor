@@ -20,10 +20,10 @@ using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombLib.LevelData;
-using TombLib.Scripting.Lua;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.Lua;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 

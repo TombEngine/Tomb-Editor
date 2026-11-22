@@ -5,9 +5,9 @@ using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.Shared;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
-using TombLib.Scripting.Lua;
 using TombLib.LevelData;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.Lua;
 using TombLib.Scripting.UI.TRX;
 
 namespace TombEditor.Tests.ScriptingStudio;

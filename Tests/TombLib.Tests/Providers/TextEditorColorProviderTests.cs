@@ -1,8 +1,9 @@
-using TombLib.Scripting.Lua.Resources;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.ClassicScript.Resources;
 using TombLib.Scripting.UI.GameFlowScript;
 using TombLib.Scripting.UI.GameFlowScript.Resources;
+using TombLib.Scripting.UI.Lua;
+using TombLib.Scripting.UI.Lua.Resources;
 using TombLib.Scripting.UI.TRX.Resources;
 
 namespace TombLib.Tests;

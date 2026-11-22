@@ -1,11 +1,10 @@
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
-using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using TombLib.Scripting.UI.Bases;
 
 namespace TombLib.Scripting.Lua.ContentNodes;
 
@@ -45,7 +44,7 @@ public sealed class LuaDocumentSymbolsProvider : IDocumentSymbolProvider
 		_intelliSenseProvider = intelliSenseProvider ?? throw new ArgumentNullException(nameof(intelliSenseProvider));
 		ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-		_documentUri = TextEditorBase.GetLanguageDocumentUri(filePath);
+		_documentUri = DocumentUri.FromLocalPath(Path.GetFullPath(filePath));
 	}
 
 	/// <inheritdoc/>

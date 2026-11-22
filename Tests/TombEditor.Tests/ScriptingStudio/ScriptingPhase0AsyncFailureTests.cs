@@ -2,19 +2,13 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
-using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.Text;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
-using System;
 using System.Reflection;
-using System.Threading;
-using System.Threading.Tasks;
-using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.Messaging;
 using TombIDE.ScriptingStudio.Navigation;
@@ -22,8 +16,7 @@ using TombIDE.ScriptingStudio.Shell;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.Shared;
-using TombLib.Scripting.Lua;
-using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.Lua;
 using TombLib.Scripting.UI.Presentation;
 using TombLib.WPF.ViewModels;
 

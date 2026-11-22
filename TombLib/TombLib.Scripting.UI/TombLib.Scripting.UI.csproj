@@ -26,11 +26,13 @@
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Markdown.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.TextMate.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Theming" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib\TombLib.csproj" />
     <ProjectReference Include="..\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj" />
     <ProjectReference Include="..\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />
     <ProjectReference Include="..\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
+    <ProjectReference Include="..\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="ClassicScript\Configs\**\*">
@@ -42,6 +44,10 @@
       <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </Content>
     <Content Include="GameFlow\Configs\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </Content>
+    <Content Include="Lua\Configs\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <TargetPath>Configs\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
     </Content>

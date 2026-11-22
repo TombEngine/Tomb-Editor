@@ -3,13 +3,12 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
-using Nickelony.CodeKit.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombLib.Scripting.UI.Hover;
 
-namespace TombLib.Scripting.Lua;
+namespace TombLib.Scripting.UI.Lua;
 
 public sealed partial class LuaEditor
 {

@@ -4,10 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using TombLib.Scripting.Lua.Themes;
+using TombLib.Scripting.UI.Lua.Themes;
 using TombLib.Scripting.UI.Resources;
 
-namespace TombLib.Scripting.Lua.Resources;
+namespace TombLib.Scripting.UI.Lua.Resources;
 
 /// <summary>
 /// Loads and resolves Lua editor themes from disk, falling back to the built-in default theme when needed.

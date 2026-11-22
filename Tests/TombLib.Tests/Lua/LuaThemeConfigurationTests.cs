@@ -1,10 +1,8 @@
 using Nickelony.CodeKit.TextMate;
-using Nickelony.CodeKit.TextMate.Wpf;
-using System;
-using TombLib.Scripting.Lua;
-using TombLib.Scripting.Lua.Resources;
+using TombLib.Scripting.UI.Lua;
+using TombLib.Scripting.UI.Lua.Resources;
 
-namespace TombLib.Scripting.Tests;
+namespace TombLib.Tests;
 
 [TestClass]
 public class LuaThemeConfigurationTests
