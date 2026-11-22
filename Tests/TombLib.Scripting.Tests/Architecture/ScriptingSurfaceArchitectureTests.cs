@@ -56,11 +56,13 @@ public class ScriptingSurfaceArchitectureTests
 
 	private static IEnumerable<string> GetPublicApiIdentifiers(Assembly assembly)
 	{
+		const BindingFlags memberFlags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
 		foreach (Type type in assembly.GetExportedTypes())
 		{
 			yield return type.Name;
 
-			foreach (MemberInfo member in type.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+			foreach (MemberInfo member in type.GetMembers(memberFlags))
 			{
 				yield return member.Name;
 

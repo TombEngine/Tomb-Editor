@@ -37,7 +37,8 @@ public class ScriptLanguageContractTests
 	[TestMethod]
 	public void ParseOptions_InvalidOptions_ReportsEveryIssueAndNoObject()
 	{
-		ScriptLanguageOptionsResult result = new FakeScriptLanguage().ParseOptions(Parse(@"{ ""dialect"": ""tr5"", ""tabSize"": 99, ""extra"": true }"));
+		JsonElement options = Parse(@"{ ""dialect"": ""tr5"", ""tabSize"": 99, ""extra"": true }");
+		ScriptLanguageOptionsResult result = new FakeScriptLanguage().ParseOptions(options);
 
 		Assert.IsFalse(result.Succeeded);
 		Assert.IsNull(result.Options);

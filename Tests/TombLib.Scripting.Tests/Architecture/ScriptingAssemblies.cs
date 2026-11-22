@@ -86,6 +86,23 @@ internal static class ScriptingAssemblies
 		=> Assembly.Load(name);
 
 	/// <summary>
+	/// Determines whether an assembly references another assembly directly.
+	/// </summary>
+	/// <param name="assemblyName">The assembly to inspect.</param>
+	/// <param name="referenced">The name of the referenced assembly.</param>
+	/// <returns><see langword="true"/> when <paramref name="assemblyName"/> references <paramref name="referenced"/>.</returns>
+	public static bool References(string assemblyName, string referenced)
+		=> GetReferencedNames(Load(assemblyName)).Contains(referenced, StringComparer.Ordinal);
+
+	/// <summary>
+	/// Determines whether an assembly is built for Windows, which Layer A must not be.
+	/// </summary>
+	/// <param name="assemblyName">The assembly to inspect.</param>
+	/// <returns><see langword="true"/> when the assembly carries a target platform or supported OS platform attribute.</returns>
+	public static bool IsWindowsTargeted(string assemblyName)
+		=> IsWindowsTargeted(Load(assemblyName));
+
+	/// <summary>
 	/// Gets the names of the assemblies that an assembly references.
 	/// </summary>
 	/// <param name="assembly">The assembly to inspect.</param>

@@ -31,7 +31,7 @@ public class WorkbenchArchitectureTests
 	[TestMethod]
 	[Ignore(Phase4)]
 	public void Workbench_TargetsNet8WithoutWindows()
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(ScriptingAssemblies.Load(Workbench)), "TombLib.Workbench must target net8.0, not net8.0-windows.");
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Workbench), "TombLib.Workbench must target net8.0.");
 
 	[TestMethod]
 	[Ignore(Phase4)]
@@ -40,7 +40,7 @@ public class WorkbenchArchitectureTests
 		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(Workbench))
 			.Where(static name => !IsFramework(name) && !s_allowedWorkbenchPackages.Contains(name, StringComparer.Ordinal))];
 
-		Assert.AreEqual(0, offending.Length, "TombLib.Workbench may reference only the neutral Toolkit packages of plan section 2.1: " + string.Join(", ", offending));
+		Assert.AreEqual(0, offending.Length, "TombLib.Workbench may reference only the neutral Toolkit packages: " + string.Join(", ", offending));
 	}
 
 	[DataTestMethod]
@@ -50,15 +50,15 @@ public class WorkbenchArchitectureTests
 	public void Workbench_ReferencesNoScriptingProject(string assemblyName)
 	{
 		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(assemblyName))
-			.Where(static name => name.StartsWith("TombLib.Scripting", StringComparison.Ordinal) || name.StartsWith("TombIDE", StringComparison.Ordinal))];
+			.Where(static name => IsScriptingOrHost(name))];
 
-		Assert.AreEqual(0, offending.Length, $"{assemblyName} is shared infrastructure and must not reference scripting or the host: {string.Join(", ", offending)}");
+		Assert.AreEqual(0, offending.Length, $"{assemblyName} must not reference scripting or the host: {string.Join(", ", offending)}");
 	}
 
 	[TestMethod]
 	[Ignore(Phase4)]
 	public void WorkbenchWpf_ReferencesTheNeutralWorkbench()
-		=> Assert.IsTrue(ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(WorkbenchWpf)).Contains(Workbench, StringComparer.Ordinal), "TombLib.Workbench.Wpf must build on TombLib.Workbench.");
+		=> Assert.IsTrue(ScriptingAssemblies.References(WorkbenchWpf, Workbench), "TombLib.Workbench.Wpf must build on TombLib.Workbench.");
 
 	[TestMethod]
 	[Ignore(Phase4)]
@@ -69,6 +69,9 @@ public class WorkbenchArchitectureTests
 
 		Assert.AreEqual(0, offending.Length, "TombLib.Workbench must stay UI-free: " + string.Join(", ", offending));
 	}
+
+	private static bool IsScriptingOrHost(string name)
+		=> name.StartsWith("TombLib.Scripting", StringComparison.Ordinal) || name.StartsWith("TombIDE", StringComparison.Ordinal);
 
 	private static bool IsFramework(string name)
 		=> name.StartsWith("System", StringComparison.Ordinal) && !name.StartsWith("System.Windows", StringComparison.Ordinal)

@@ -12,10 +12,14 @@ public class ScriptResourceLocatorTests
 	{
 		var locator = new ScriptResourceLocator(ProgramDirectory);
 
+		string descriptions = locator.GetPath(ScriptResourceArea.Resources, "ClassicScript", "Descriptions");
+		string grammars = locator.GetPath(ScriptResourceArea.Configs, "TextEditors", "Grammars");
+		string server = locator.GetPath(ScriptResourceArea.Tools, "LuaLS", "bin", "lua-language-server.exe");
+
 		Assert.AreEqual(ProgramDirectory, locator.ProgramDirectory);
-		Assert.AreEqual(@"C:\Program\TombIDE\Resources\ClassicScript\Descriptions", locator.GetPath(ScriptResourceArea.Resources, "ClassicScript", "Descriptions"));
-		Assert.AreEqual(@"C:\Program\TombIDE\Configs\TextEditors\Grammars", locator.GetPath(ScriptResourceArea.Configs, "TextEditors", "Grammars"));
-		Assert.AreEqual(@"C:\Program\TombIDE\TIDE\LuaLS\bin\lua-language-server.exe", locator.GetPath(ScriptResourceArea.Tools, "LuaLS", "bin", "lua-language-server.exe"));
+		Assert.AreEqual(@"C:\Program\TombIDE\Resources\ClassicScript\Descriptions", descriptions);
+		Assert.AreEqual(@"C:\Program\TombIDE\Configs\TextEditors\Grammars", grammars);
+		Assert.AreEqual(@"C:\Program\TombIDE\TIDE\LuaLS\bin\lua-language-server.exe", server);
 	}
 
 	[TestMethod]

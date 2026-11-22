@@ -135,7 +135,9 @@ public class ScriptEngineProfileMatcherTests
 		ScriptEngineProfileMatcher matcher = CreateMatcher([s_gameFlowBinding], [first, second, third]);
 
 		CollectionAssert.AreEqual(new[] { first, second }, matcher.FindTriggeredBuilders(Path.Combine(ScriptFolder, "Script.txt")).ToArray());
-		CollectionAssert.AreEqual(new[] { first, second }, matcher.FindTriggeredBuilders(Path.Combine(ScriptFolder, "Includes", "Sub", "a.txt")).ToArray());
+		string nestedInclude = Path.Combine(ScriptFolder, "Includes", "Sub", "a.txt");
+
+		CollectionAssert.AreEqual(new[] { first, second }, matcher.FindTriggeredBuilders(nestedInclude).ToArray());
 		CollectionAssert.AreEqual(new[] { second }, matcher.FindTriggeredBuilders(Path.Combine(ScriptFolder, "english.txt")).ToArray());
 		CollectionAssert.AreEqual(new[] { third }, matcher.FindTriggeredBuilders(Path.Combine(ScriptFolder, "a.lua")).ToArray());
 	}

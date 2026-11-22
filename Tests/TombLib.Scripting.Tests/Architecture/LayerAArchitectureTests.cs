@@ -16,7 +16,7 @@ public class LayerAArchitectureTests
 
 	[TestMethod]
 	public void Core_TargetsNet8WithoutWindows()
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(ScriptingAssemblies.Load(ScriptingAssemblies.Core)), "TombLib.Scripting must target net8.0, not net8.0-windows.");
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(ScriptingAssemblies.Core), "TombLib.Scripting must target net8.0.");
 
 	[TestMethod]
 	public void Core_DoesNotReferenceUiOrHostAssemblies()
@@ -55,7 +55,7 @@ public class LayerAArchitectureTests
 		foreach (string language in ScriptingAssemblies.Languages)
 		{
 			Assert.IsFalse(
-				ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(language)).Contains(ScriptingAssemblies.Engines, StringComparer.Ordinal),
+				ScriptingAssemblies.References(language, ScriptingAssemblies.Engines),
 				$"{language} must not reference TombLib.Scripting.Engines: the direction is core, language, engines.");
 		}
 	}
@@ -94,7 +94,7 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.Lua")]
 	[Ignore(Phase2)]
 	public void Language_TargetsNet8WithoutWindows(string language)
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(ScriptingAssemblies.Load(language)), $"{language} must target net8.0.");
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(language), $"{language} must target net8.0.");
 
 	[DataTestMethod]
 	[DataRow("TombLib.Scripting.ClassicScript")]
@@ -110,7 +110,7 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	[Ignore(Phase2 + " It also decides the packages the languages use today but section 2.1 does not list: NLog, NCalc, Nickelony.Toolkit.ColorSpaces.")]
+	[Ignore(Phase2 + " It also settles NLog, NCalc and Nickelony.Toolkit.ColorSpaces, which section 2.1 does not list.")]
 	public void Language_OnlyReferencesAllowedPackages(string language)
 		=> AssertOnlyAllowedReferences(language);
 
@@ -121,14 +121,14 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.Lua")]
 	[Ignore("Phase 2: each language implements IScriptLanguage from the core.")]
 	public void Language_ReferencesTheCore(string language)
-		=> Assert.IsTrue(ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(language)).Contains(ScriptingAssemblies.Core, StringComparer.Ordinal), $"{language} must reference TombLib.Scripting.");
+		=> Assert.IsTrue(ScriptingAssemblies.References(language, ScriptingAssemblies.Core), $"{language} must reference TombLib.Scripting.");
 
 	// Engines.
 
 	[TestMethod]
 	[Ignore("Phase 2: TombLib.Scripting.Engines is created.")]
 	public void Engines_TargetNet8WithoutWindows()
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(ScriptingAssemblies.Load(ScriptingAssemblies.Engines)), "TombLib.Scripting.Engines must target net8.0.");
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(ScriptingAssemblies.Engines), "TombLib.Scripting.Engines must target net8.0.");
 
 	[TestMethod]
 	[Ignore("Phase 2: TombLib.Scripting.Engines is created.")]
@@ -144,12 +144,14 @@ public class LayerAArchitectureTests
 	[Ignore("Phase 2: TombLib.Scripting.Engines is created and references every language library.")]
 	public void Engines_ReferenceTheCoreAndEveryLanguage()
 	{
-		string[] references = ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(ScriptingAssemblies.Engines));
+		string[] expected = [ScriptingAssemblies.Core, .. ScriptingAssemblies.Languages];
 
-		Assert.IsTrue(references.Contains(ScriptingAssemblies.Core, StringComparer.Ordinal), "TombLib.Scripting.Engines must reference TombLib.Scripting.");
+		foreach (string assembly in expected)
+		{
+			bool referenced = ScriptingAssemblies.References(ScriptingAssemblies.Engines, assembly);
 
-		foreach (string language in ScriptingAssemblies.Languages)
-			Assert.IsTrue(references.Contains(language, StringComparer.Ordinal), $"TombLib.Scripting.Engines must reference {language}.");
+			Assert.IsTrue(referenced, $"TombLib.Scripting.Engines must reference {assembly}.");
+		}
 	}
 
 	private static void AssertNoForbiddenReferences(string assemblyName)
@@ -157,7 +159,7 @@ public class LayerAArchitectureTests
 		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(assemblyName))
 			.Where(static name => ScriptingAssemblies.ForbiddenInLayerA.Contains(name, StringComparer.Ordinal))];
 
-		Assert.AreEqual(0, offending.Length, $"{assemblyName} is Layer A and must not reference UI or host assemblies: {string.Join(", ", offending)}");
+		Assert.AreEqual(0, offending.Length, $"{assemblyName} is Layer A and must not reference UI or host assemblies: {Join(offending)}");
 	}
 
 	private static void AssertOnlyAllowedReferences(string assemblyName)
@@ -165,6 +167,9 @@ public class LayerAArchitectureTests
 		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(assemblyName))
 			.Where(static name => !ScriptingAssemblies.IsAllowedInLayerA(name))];
 
-		Assert.AreEqual(0, offending.Length, $"{assemblyName} references assemblies outside the Layer A list of plan section 2.1: {string.Join(", ", offending)}");
+		Assert.AreEqual(0, offending.Length, $"{assemblyName} references assemblies outside the Layer A list of section 2.1: {Join(offending)}");
 	}
+
+	private static string Join(string[] names)
+		=> string.Join(", ", names);
 }

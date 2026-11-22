@@ -1474,6 +1474,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T23, 2.1, phase 1 | Lua TextMate code (`LuaTextMateSyntaxHighlighting`, `LuaBuiltInTextMateThemeDefaults`, `LuaFallbackHighlightingLoader`) stays in `TombLib.Scripting.UI` until that project is deleted: the plan allows it, and moving it into the Lua project would have to be undone in phase 2 when that project loses WPF | agent (owner delegated) |
 | 2026-11-22 | phase 1 | Type renames use the language prefixes `ClassicScript`, `GameFlow`, `Trx` (the plan's `TrxDiagnosticsProvider` spelling; the older `TRX*` types such as `TRXEditor` keep their names until phase 2 touches them); `ObjectType` collided in ClassicScript and GameFlow too and was renamed with the listed types; `ScriptReplacer` became `ClassicScriptReplacer`, `GameFlowScriptReplacer`, `TrxScriptReplacer` | agent (owner delegated) |
 | 2026-11-22 | 2.1, T23, phase 1 | Architecture tests live in `Tests/TombLib.Scripting.Tests/Architecture` (non-STA); the old `Scripting*` tests that froze the legacy layering (languages reference `TombLib.Scripting.UI`, editor projects reference `CodeKit.Editor`) are removed and the rules that still hold are kept. Finding for phase 2: the language libraries also reference NLog, NCalc and `Nickelony.Toolkit.ColorSpaces`, which section 2.1 does not list; phase 2 either removes them (NLog goes behind the `ILogger` bridge, T42) or adds them to the list | agent (owner delegated) |
+| 2026-11-22 | Phase 1, 7.1 | Phase 1 closed: the exit criteria are met (Debug and Release x64 build with 0 errors; tests 565 + 545 (+29 phase-tagged ignores) / 424 / 7 / 13 pass; the old studio opens a TRNG and a TEN project in Debug and Release and closes cleanly). Found: the shared Debug output can keep old `NLog.dll` and `System.IO.Pipelines.dll` after incremental builds (section 7.1) | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1943,7 +1944,7 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       `ILanguageFeatureSet` slots default to `null` (default interface members): the 29 slots of
       `SampleLanguageFeatures` plus workspace diagnostics, workspace symbols and the document synchronization target (32);
       a test checks that one `ILanguageServerFeatureProvider` can serve every slot but request-based diagnostics. See the
-      decision log for the shapes that the plan text left open. 51 tests.
+      decision log for the shapes that the plan text left open. 23 tests.
 - [x] `TombLib.Scripting.UI` keeps its name (never renamed; T23, deleted at the end of phase 5): remove its
       `DarkUI`, `DarkUI.WPF`, `TombLib` references and `UseWindowsForms` if the build confirms they are
       unused. Do not create `TombLib.Scripting.Wpf` yet (phase 3).
@@ -2002,6 +2003,15 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
 
 Exit: test counts equal the baseline (moved tests counted once; tests ignored under T23 listed); the current
 WPF studio still opens a project.
+Met on 2026-11-22 (Debug and Release x64 build with 0 errors; the tests pass in both). Baseline 1013 / 424 / 7 / 13
+became TombLib.Tests 565 + TombLib.Scripting.Tests 545 (431 moved, 107 new; 29 more are `[Ignore]`d architecture
+rules, each tagged with its phase) = 1110, TombEditor.Tests 424, WadTool.Tests 7 and SoundTool.Tests 13. The 107 new
+tests: 12 for `StockLevelNameWriter`, 39 for `ProjectStateFolder`, 17 for the profile matcher, 23 for the language,
+resource and workspace contracts and 16 active architecture rules; they replace the 10 architecture tests of the
+legacy layering that were deleted. No test is ignored under T23. Smoke test at the final commit (same recipe as
+phase 0, Debug and Release): a TRNG project opens in the old studio, selects the Scripting Studio tab, opens
+`Script.txt` and `English.txt`, and closes with exit code 0; a TEN project does the same, the Lua language server
+starts and no process is left; the log has only the configuration-file warnings of phase 0 and no error.
 
 ### Phase 2 - Split each language into a UI-free library
 
@@ -2937,6 +2947,14 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   automation twice; only one studio composition may be registered at a time (phase 5, T23).
 - AvalonDock 5.0.2 reads 4.x layout XML and 4.x reads 5.x output (D1 spike), so Tomb Editor's saved
   `NamedLayout`s need no migration. Studio layouts simply start from the built-in defaults (T30).
+- Shared output folder, two versions of one package: `NLog` (5.0.0 for TombLib and most projects, 5.5.0 through
+  `NLog.Extensions.Logging` for TombIDE and the studio) and `System.IO.Pipelines` (6.0 against 8.0) resolve per
+  project, but every project copies into `Build (x64)\net8.0-windows\`, so after several incremental builds the old
+  DLLs can win although `TombIDE.deps.json` names the new ones. Seen on 2026-11-22: opening a TEN project failed with a
+  `MissingMethodException` in `NLog.SetupExtensionsBuilderExtensions.RegisterLayout` and then a missing
+  `System.IO.Pipelines 8.0.0.0` when LuaLS started; a clean full Rebuild gave the right versions again. When a Debug
+  start fails oddly, check `NLog.dll` (5.5.x) and `System.IO.Pipelines.dll` (8.0.x) in the output. Aligning the
+  versions in `Directory.Build.props` is a build-system task outside this plan.
 - Output layout after a TFM change: with the shared output path, `net8.0` libraries build to
   `Build (x64)\net8.0\`. Verify that content files (`Resources\ClassicScript\*.json`, `Descriptions`,
   `scripter_constants.txt`) still land next to `TombIDE.exe`.

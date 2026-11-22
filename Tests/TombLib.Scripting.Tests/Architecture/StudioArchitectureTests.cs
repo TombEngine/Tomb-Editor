@@ -16,14 +16,21 @@ public class StudioArchitectureTests
 
 	// Files of the new studio that may read the project model or TombIDE.Shared: the one adapter, the profile catalog and the
 	// hosting boundary (plan section 2.7).
-	private static readonly string[] s_adapterPaths = ["Composition/ScriptWorkspaceFactory.cs", "Composition/ScriptEngineProfileCatalog.cs", "Hosting/"];
+	private static readonly string[] s_adapterPaths =
+	[
+		"Composition/ScriptWorkspaceFactory.cs",
+		"Composition/ScriptEngineProfileCatalog.cs",
+		"Hosting/"
+	];
 
 	[TestMethod]
 	public void ProjectMaster_ReferencesOnlyClassicScriptOfTheScriptingProjects()
 	{
-		string projectFile = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE", "TombIDE.ProjectMaster", "TombIDE.ProjectMaster.csproj");
+		string root = ScriptingAssemblies.FindRepositoryRoot();
+		string projectFile = Path.Combine(root, "TombIDE", "TombIDE.ProjectMaster", "TombIDE.ProjectMaster.csproj");
 		string[] scriptingReferences = [.. File.ReadAllLines(projectFile)
-			.Where(static line => line.Contains("<ProjectReference", StringComparison.Ordinal) && line.Contains("TombLib.Scripting", StringComparison.Ordinal))];
+			.Where(static line => line.Contains("<ProjectReference", StringComparison.Ordinal))
+			.Where(static line => line.Contains("TombLib.Scripting", StringComparison.Ordinal))];
 
 		Assert.AreEqual(1, scriptingReferences.Length, "ProjectMaster may reference one scripting project: " + string.Join(" ", scriptingReferences));
 		StringAssert.Contains(scriptingReferences[0], "TombLib.Scripting.ClassicScript.csproj");
@@ -44,8 +51,16 @@ public class StudioArchitectureTests
 	public void LuaModule_ContainsNoEngineConstants()
 	{
 		string root = ScriptingAssemblies.FindRepositoryRoot();
-		string[] folders = [Path.Combine(root, "TombLib", "TombLib.Scripting.Lua"), Path.Combine(root, "TombIDE", "TombIDE.ScriptingStudio", "Languages", "Lua")];
-		string[] offending = [.. folders.Where(Directory.Exists).SelectMany(EnumerateSources).Where(file => s_engineConstantPattern.IsMatch(File.ReadAllText(file)))];
+		string[] folders =
+		[
+			Path.Combine(root, "TombLib", "TombLib.Scripting.Lua"),
+			Path.Combine(root, "TombIDE", "TombIDE.ScriptingStudio", "Languages", "Lua")
+		];
+
+		string[] offending = [.. folders
+			.Where(Directory.Exists)
+			.SelectMany(EnumerateSources)
+			.Where(file => s_engineConstantPattern.IsMatch(File.ReadAllText(file)))];
 
 		Assert.AreEqual(0, offending.Length, "The Lua module is engine-agnostic (T32): " + string.Join(", ", offending));
 	}
