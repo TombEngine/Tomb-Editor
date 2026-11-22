@@ -12,6 +12,7 @@ using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views;
 using Nickelony.CodeKit.Documents.Views.Coordination;
+using TombIDE.ScriptingStudio.Helpers;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
 
@@ -46,10 +47,8 @@ internal sealed class DocumentControllerTextEditorHost : ITextEditorHost, IEdito
 		if (_documentManager is null)
 			throw new InvalidOperationException("Canonical document snapshots require a workspace manager.");
 
-DocumentViewCoordinatorOpenResult result = _documentManager
-			.OpenAsync(filePath, DefaultWorkspaceOpenOptions)
-			.GetAwaiter()
-			.GetResult();
+DocumentViewCoordinatorOpenResult result = DispatcherTaskWaiter.Wait(_documentManager
+			.OpenAsync(filePath, DefaultWorkspaceOpenOptions));
 
 		return result.Snapshot?.Text;
 	}

@@ -2,12 +2,11 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using MvvmDialogs;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
-using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Lsp.Lua;
 using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -22,13 +21,14 @@ using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.NewStructure;
+using TombLib.LevelData;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
-using TombLib.LevelData;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.ScriptingStudio;

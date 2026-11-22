@@ -1,7 +1,9 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
-using MvvmDialogs;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Toolkit.KeyBindings;
 using System;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
@@ -14,9 +16,7 @@ using TombIDE.Shared.Messaging.Scripting;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX;
-using Nickelony.CodeKit.Documents;
-using Nickelony.CodeKit.Documents.Views.Coordination;
-using Nickelony.Toolkit.KeyBindings;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Workbench;

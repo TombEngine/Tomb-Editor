@@ -1,16 +1,15 @@
 #nullable enable
 
-using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
-using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
-using Nickelony.Toolkit.LocalPaths;
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using MvvmDialogs;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.Lsp.Lua;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,7 +31,6 @@ using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombIDE.Shared.Docking;
 using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.NewStructure;
-using TombLib.Forms.ViewModels;
 using TombLib.LevelData;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.GameFlowScript;
@@ -41,7 +39,9 @@ using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.ViewModels;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

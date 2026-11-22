@@ -14,12 +14,12 @@ using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.TextEditing;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
-using TombLib.Forms.ViewModels;
 using TombLib.Scripting.ClassicScript;
-using TombLib.Scripting.UI.Presentation;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.Presentation;
 using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.ViewModels;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -200,7 +200,7 @@ internal sealed class WorkbenchCodeNavigationCoordinator : IDisposable
 			var inputBox = new InputBoxWindowViewModel(
 				title: "Rename Symbol",
 				label: "New name:",
-				placeholder: currentName);
+				initialValue: currentName);
 
 			bool? dialogResult = _dialogCoordinator.ShowInputBox(inputBox);
 			if (dialogResult is not true || string.IsNullOrWhiteSpace(inputBox.Value))

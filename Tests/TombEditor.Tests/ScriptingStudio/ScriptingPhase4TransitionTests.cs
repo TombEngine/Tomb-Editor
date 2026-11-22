@@ -407,7 +407,7 @@ public sealed class ScriptingPhase4TransitionTests
 					trackedDocumentState,
 					new LuaReferenceSearchService(textEditorHost, ReferencesProvider.Object, @"C:\Scripts"),
 					luaWorkspaceCommandService),
-				new Mock<MvvmDialogs.IDialogService>().Object,
+				new Mock<TombLib.WPF.Dialogs.IDialogService>().Object,
 				() => false,
 				() => false,
 				ScriptingLanguageServicesTestFactory.CreateClassicScript(),

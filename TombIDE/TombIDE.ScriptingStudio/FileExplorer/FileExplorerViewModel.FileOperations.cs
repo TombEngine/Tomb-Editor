@@ -2,7 +2,10 @@
 
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.VisualBasic.FileIO;
-using MvvmDialogs;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
@@ -10,14 +13,12 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows.Forms;
 using System.Windows.Interop;
+using TombIDE.ScriptingStudio.Helpers;
 using TombIDE.ScriptingStudio.Shell;
 using TombIDE.Shared.SharedClasses;
-using TombLib.Forms.ViewModels;
-using TombLib.Forms.Views;
-using Nickelony.CodeKit.Text;
-using Nickelony.CodeKit.Documents;
-using Nickelony.CodeKit.Documents.FileSystem;
-using Nickelony.CodeKit.Documents.Views.Coordination;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.ViewModels;
+using TombLib.WPF.Views;
 
 namespace TombIDE.ScriptingStudio.FileExplorer;
 
@@ -61,33 +62,27 @@ public sealed partial class FileExplorerViewModel
 
 				if (_documentManager is not null)
 				{
-					DocumentViewCoordinatorOpenResult openResult = _documentManager
-						.OpenAsync(filePath, GetWorkspaceOpenOptions())
-						.GetAwaiter()
-						.GetResult();
+					DocumentViewCoordinatorOpenResult openResult = DispatcherTaskWaiter.Wait(_documentManager
+						.OpenAsync(filePath, GetWorkspaceOpenOptions()));
 					if (openResult.Snapshot is not DocumentSnapshot snapshot)
 						throw new IOException(openResult.Failure?.Message ?? "The file could not be opened.");
 
-					DocumentViewCoordinatorDocumentResult<DocumentMutationResult> replacement = _documentManager
+					DocumentViewCoordinatorDocumentResult<DocumentMutationResult> replacement = DispatcherTaskWaiter.Wait(_documentManager
 						.ReplaceAsync(new DocumentReplaceRequest(
 							new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 							content,
 							new TextFileFormat(
 								TextEncoding.Utf8,
 								false,
-								LineTerminatorStyle.Lf)))
-						.GetAwaiter()
-						.GetResult();
+								LineTerminatorStyle.Lf))));
 					if (replacement.StoreResult?.Snapshot is not DocumentSnapshot replacementSnapshot)
 						throw new IOException("The file content could not be prepared.");
 
-					DocumentViewCoordinatorDocumentResult<DocumentCommitResult> commit = _documentManager
+					DocumentViewCoordinatorDocumentResult<DocumentCommitResult> commit = DispatcherTaskWaiter.Wait(_documentManager
 						.CommitAsync(
 							new DocumentCommitRequest(
 								new(replacementSnapshot.DocumentKey, replacementSnapshot.DocumentUri, replacementSnapshot.Version),
-								replacementSnapshot.OnDiskStamp))
-						.GetAwaiter()
-						.GetResult();
+								replacementSnapshot.OnDiskStamp)));
 					if (commit.StoreResult?.Outcome != DocumentCommitOutcome.Committed
 						|| commit.ViewSynchronization.Outcome != DocumentViewSynchronizationOutcome.Synchronized)
 						throw new IOException(commit.StoreResult?.Failure?.Message ?? "The file could not be saved.");
@@ -182,11 +177,9 @@ public sealed partial class FileExplorerViewModel
 				if (!PrepareRetainedDocumentsForDelete(_documentManager.Documents.GetSnapshotsUnderFolder(SelectedItem.FullPath)))
 					return;
 
-				DocumentViewCoordinatorFolderResult<DocumentFolderDeleteResult> result = _documentManager
+				DocumentViewCoordinatorFolderResult<DocumentFolderDeleteResult> result = DispatcherTaskWaiter.Wait(_documentManager
 					.DeleteFolderAsync(new DocumentFolderDeleteRequest(
-						SelectedItem.FullPath))
-					.GetAwaiter()
-					.GetResult();
+						SelectedItem.FullPath)));
 				if (result.StoreResult?.Outcome != DocumentFolderDeleteOutcome.Deleted
 					|| result.ViewSynchronization.Outcome != DocumentViewSynchronizationOutcome.Synchronized)
 					throw new IOException(result.StoreResult?.Failure?.Message ?? "The folder could not be deleted.");
@@ -201,13 +194,11 @@ public sealed partial class FileExplorerViewModel
 
 				snapshot = OpenWorkspaceSnapshot(SelectedItem.FullPath);
 
-				DocumentViewCoordinatorDocumentResult<DocumentDeleteResult> result = _documentManager
+				DocumentViewCoordinatorDocumentResult<DocumentDeleteResult> result = DispatcherTaskWaiter.Wait(_documentManager
 					.DeleteAsync(
 						new DocumentDeleteRequest(
 							new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
-							snapshot.OnDiskStamp))
-					.GetAwaiter()
-					.GetResult();
+							snapshot.OnDiskStamp)));
 				if (result.StoreResult?.Outcome != DocumentDeleteOutcome.Deleted
 					|| result.ViewSynchronization.Outcome != DocumentViewSynchronizationOutcome.Synchronized)
 					throw new IOException(result.StoreResult?.Failure?.Message ?? "The file could not be deleted.");
@@ -294,10 +285,8 @@ public sealed partial class FileExplorerViewModel
 			{
 				if (SelectedItem.IsDirectory && _documentManager is not null)
 				{
-					DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult> result = _documentManager
-						.RenameFolderAsync(new DocumentFolderRenameRequest(SelectedItem.FullPath, newPath))
-						.GetAwaiter()
-						.GetResult();
+					DocumentViewCoordinatorFolderResult<DocumentFolderRenameResult> result = DispatcherTaskWaiter.Wait(_documentManager
+						.RenameFolderAsync(new DocumentFolderRenameRequest(SelectedItem.FullPath, newPath)));
 					if (result.StoreResult?.Outcome != DocumentFolderRenameOutcome.Renamed
 						|| result.ViewSynchronization.Outcome != DocumentViewSynchronizationOutcome.Synchronized)
 						throw new IOException(result.StoreResult?.Failure?.Message ?? "The folder could not be renamed.");
@@ -307,14 +296,12 @@ public sealed partial class FileExplorerViewModel
 				else if (_documentManager is not null)
 				{
 					DocumentSnapshot snapshot = OpenWorkspaceSnapshot(SelectedItem.FullPath);
-					DocumentViewCoordinatorUnblockedResult<DocumentRenameResult> result = _documentManager
+					DocumentViewCoordinatorUnblockedResult<DocumentRenameResult> result = DispatcherTaskWaiter.Wait(_documentManager
 						.RenameAsync(
 							new DocumentRenameRequest(
 								new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 								snapshot.OnDiskStamp,
-								newPath))
-						.GetAwaiter()
-						.GetResult();
+								newPath)));
 					if (result.StoreResult?.Outcome != DocumentRenameOutcome.Renamed
 						|| result.ViewSynchronization.Outcome != DocumentViewSynchronizationOutcome.Synchronized)
 						throw new IOException(result.StoreResult?.Failure?.Message ?? "The file could not be renamed.");
@@ -350,10 +337,8 @@ public sealed partial class FileExplorerViewModel
 
 	private DocumentSnapshot OpenWorkspaceSnapshot(string path)
 	{
-			DocumentViewCoordinatorOpenResult openResult = _documentManager!
-			.OpenAsync(path, GetWorkspaceOpenOptions())
-			.GetAwaiter()
-			.GetResult();
+			DocumentViewCoordinatorOpenResult openResult = DispatcherTaskWaiter.Wait(_documentManager!
+			.OpenAsync(path, GetWorkspaceOpenOptions()));
 		return openResult.Snapshot
 			?? throw new IOException(openResult.Failure?.Message ?? "The file could not be opened.");
 	}
@@ -376,32 +361,26 @@ public sealed partial class FileExplorerViewModel
 				DialogResult.Cancel,
 				DialogResult.Yes);
 
-			DocumentViewCoordinatorOpenResult openResult = _documentManager
-				.OpenAsync(snapshot.DisplayName, GetWorkspaceOpenOptions())
-				.GetAwaiter()
-				.GetResult();
+			DocumentViewCoordinatorOpenResult openResult = DispatcherTaskWaiter.Wait(_documentManager
+				.OpenAsync(snapshot.DisplayName, GetWorkspaceOpenOptions()));
 			if (openResult.Snapshot is not DocumentSnapshot currentSnapshot)
 				return false;
 
 			if (choice == DialogResult.Yes)
 			{
-				DocumentViewCoordinatorDocumentResult<DocumentCommitResult> commit = _documentManager
+				DocumentViewCoordinatorDocumentResult<DocumentCommitResult> commit = DispatcherTaskWaiter.Wait(_documentManager
 					.CommitAsync(new DocumentCommitRequest(
 						new(currentSnapshot.DocumentKey, currentSnapshot.DocumentUri, currentSnapshot.Version),
-						currentSnapshot.OnDiskStamp))
-					.GetAwaiter()
-					.GetResult();
+						currentSnapshot.OnDiskStamp)));
 				if (commit.StoreResult?.Outcome != DocumentCommitOutcome.Committed
 					|| commit.ViewSynchronization.Outcome != DocumentViewSynchronizationOutcome.Synchronized)
 					return false;
 			}
 			else if (choice == DialogResult.No)
 			{
-				DocumentViewCoordinatorUnblockedResult<DocumentMutationResult> discard = _documentManager
+				DocumentViewCoordinatorUnblockedResult<DocumentMutationResult> discard = DispatcherTaskWaiter.Wait(_documentManager
 					.DiscardAsync(new DocumentDiscardRequest(
-						new(currentSnapshot.DocumentKey, currentSnapshot.DocumentUri, currentSnapshot.Version)))
-					.GetAwaiter()
-					.GetResult();
+						new(currentSnapshot.DocumentKey, currentSnapshot.DocumentUri, currentSnapshot.Version))));
 				if (discard.StoreResult.Outcome is not (DocumentMutationOutcome.Changed or DocumentMutationOutcome.NoChange))
 					return false;
 			}
@@ -479,7 +458,7 @@ public sealed partial class FileExplorerViewModel
 			var inputBox = new InputBoxWindowViewModel(
 				title: title,
 				label: label,
-				placeholder: currentValue);
+				initialValue: currentValue);
 
 			bool? dialogResult = ShowInputBoxDialog(inputBox);
 
@@ -498,34 +477,29 @@ public sealed partial class FileExplorerViewModel
 
 	private bool? ShowInputBoxDialog(InputBoxWindowViewModel inputBox)
 	{
+		if (_dialogOwnerProvider.GetOwner() is not { } owner)
+			return _dialogService.ShowDialog(this, inputBox);
+
+		var window = new InputBoxWindow { DataContext = inputBox };
+		PropertyChangedEventHandler? propertyChangedHandler = null;
+
+		propertyChangedHandler = (_, e) =>
+		{
+			if (e.PropertyName == nameof(InputBoxWindowViewModel.DialogResult) && inputBox.DialogResult.HasValue)
+				window.DialogResult = inputBox.DialogResult;
+		};
+
+		inputBox.PropertyChanged += propertyChangedHandler;
+
 		try
 		{
-			return _dialogService.ShowDialog(this, inputBox);
+			new WindowInteropHelper(window).Owner = owner.Handle;
+
+			return window.ShowDialog();
 		}
-		catch (ViewNotRegisteredException)
+		finally
 		{
-			var window = new InputBoxWindow { DataContext = inputBox };
-			PropertyChangedEventHandler? propertyChangedHandler = null;
-
-			propertyChangedHandler = (_, e) =>
-			{
-				if (e.PropertyName == nameof(InputBoxWindowViewModel.DialogResult) && inputBox.DialogResult.HasValue)
-					window.DialogResult = inputBox.DialogResult;
-			};
-
-			inputBox.PropertyChanged += propertyChangedHandler;
-
-			try
-			{
-				if (_dialogOwnerProvider.GetOwner() is { } owner)
-					new WindowInteropHelper(window).Owner = owner.Handle;
-
-				return window.ShowDialog();
-			}
-			finally
-			{
-				inputBox.PropertyChanged -= propertyChangedHandler;
-			}
+			inputBox.PropertyChanged -= propertyChangedHandler;
 		}
 	}
 

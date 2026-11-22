@@ -6,6 +6,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Controls;
+using TombIDE.ScriptingStudio.Helpers;
 using TombIDE.ScriptingStudio.Shell;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Editors;
@@ -128,10 +129,8 @@ internal sealed class StudioSilentActionService
 
 	private void ApplyThroughWorkspace(TextEditorBase editor)
 	{
-			DocumentViewCoordinatorOpenResult openResult = _documentManager!
-			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions)
-			.GetAwaiter()
-			.GetResult();
+			DocumentViewCoordinatorOpenResult openResult = DispatcherTaskWaiter.Wait(_documentManager!
+			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions));
 
 		if (openResult.Snapshot is not DocumentSnapshot snapshot)
 		{
@@ -139,7 +138,7 @@ internal sealed class StudioSilentActionService
 			return;
 		}
 
-		_workspaceEditApplier!.ApplyAsync([
+		DispatcherTaskWaiter.Wait(_workspaceEditApplier!.ApplyAsync([
 			new DocumentReplacementTarget
 			{
 				Identity = new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
@@ -147,9 +146,7 @@ internal sealed class StudioSilentActionService
 				AfterContent = editor.Text,
 				BeforeFileFormat = snapshot.FileFormat,
 				AfterFileFormat = snapshot.FileFormat
-			}])
-			.GetAwaiter()
-			.GetResult();
+			}]));
 
 		_documentController.SaveFile(editor);
 	}
@@ -159,10 +156,8 @@ internal sealed class StudioSilentActionService
 		if (_viewHost is null || _documentManager is null)
 			return null;
 
-DocumentViewCoordinatorOpenResult result = _documentManager
-			.OpenAsync(filePath, DefaultWorkspaceOpenOptions)
-			.GetAwaiter()
-			.GetResult();
+DocumentViewCoordinatorOpenResult result = DispatcherTaskWaiter.Wait(_documentManager
+			.OpenAsync(filePath, DefaultWorkspaceOpenOptions));
 
 		DocumentSnapshot snapshot = result.Snapshot
 			?? throw new InvalidOperationException($"Unable to resolve the canonical document for '{filePath}'.");

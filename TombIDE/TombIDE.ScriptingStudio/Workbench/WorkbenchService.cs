@@ -1,7 +1,6 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
-using MvvmDialogs;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,6 +21,7 @@ using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombIDE.Shared;
 using TombIDE.Shared.Messaging.Scripting;
 using TombLib.Scripting.UI.Editors;
+using TombLib.WPF.Dialogs;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 

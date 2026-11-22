@@ -1,7 +1,12 @@
 #nullable enable
 
-using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.Lsp.Lua;
+using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
@@ -10,12 +15,6 @@ using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
-using Microsoft.Extensions.DependencyInjection;
-using CommunityToolkit.Mvvm.Messaging;
-using Moq;
-using MvvmDialogs;
-using Nickelony.Lsp.Lua;
-using Nickelony.Lsp.Provider.Abstractions;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Settings;
@@ -27,6 +26,7 @@ using TombIDE.Shared.Docking;
 using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.NewStructure;
 using TombLib.LevelData;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 using WpfApplication = System.Windows.Application;
 

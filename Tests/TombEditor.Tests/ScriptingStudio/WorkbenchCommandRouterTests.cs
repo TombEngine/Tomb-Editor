@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using MvvmDialogs;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
 using Nickelony.Lsp.Lua;
@@ -22,6 +21,7 @@ using TombIDE.Shared.Docking;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.ScriptingStudio;

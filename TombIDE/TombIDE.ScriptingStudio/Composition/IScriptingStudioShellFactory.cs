@@ -2,6 +2,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using TombIDE.ScriptingStudio.Helpers;
 using TombIDE.ScriptingStudio.Host;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Shell;
@@ -62,7 +63,7 @@ internal sealed class ScriptingStudioShellFactory : IScriptingStudioShellFactory
 		}
 		catch
 		{
-			shellScope.DisposeAsync().AsTask().GetAwaiter().GetResult();
+			DispatcherTaskWaiter.Wait(shellScope.DisposeAsync().AsTask());
 			throw;
 		}
 	}

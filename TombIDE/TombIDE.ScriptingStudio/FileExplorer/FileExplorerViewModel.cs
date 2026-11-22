@@ -3,7 +3,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.VisualBasic.FileIO;
-using MvvmDialogs;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -14,11 +15,10 @@ using System.Windows.Forms;
 using System.Windows.Interop;
 using TombIDE.ScriptingStudio.Shell;
 using TombIDE.Shared.SharedClasses;
-using TombLib.Forms.ViewModels;
-using TombLib.Forms.Views;
-using Nickelony.CodeKit.Documents;
-using Nickelony.CodeKit.Documents.Views.Coordination;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
+using TombLib.WPF.ViewModels;
+using TombLib.WPF.Views;
 
 namespace TombIDE.ScriptingStudio.FileExplorer;
 

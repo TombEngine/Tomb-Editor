@@ -1,15 +1,15 @@
 #nullable enable
 
-using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
-using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
-using Nickelony.Toolkit.LocalPaths;
 using CommunityToolkit.Mvvm.Messaging;
 using Moq;
-using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.Text;
 using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Reflection;
 using System.Threading;
@@ -22,10 +22,10 @@ using TombIDE.ScriptingStudio.Shell;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.Shared;
-using TombLib.Forms.ViewModels;
 using TombLib.Scripting.Lua;
-using TombLib.Scripting.UI.Presentation;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.Presentation;
+using TombLib.WPF.ViewModels;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

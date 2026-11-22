@@ -3,13 +3,12 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using MvvmDialogs;
-using NLog.Extensions.Logging;
-using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.KeyBindings;
+using NLog.Extensions.Logging;
 using System;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.ClassicScript;
@@ -47,8 +46,9 @@ using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
-using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Editing;
+using TombLib.Scripting.UI.Editors;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Composition;

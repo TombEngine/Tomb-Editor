@@ -3,14 +3,14 @@
 using System;
 using System.ComponentModel;
 using System.Windows.Forms;
-using MvvmDialogs;
 using TombIDE.ScriptingStudio.FindAndReplace;
 using TombIDE.ScriptingStudio.Properties;
 using TombIDE.ScriptingStudio.Shell;
 using TombLib.Forms;
-using TombLib.Forms.ViewModels;
-using TombLib.Forms.Views;
 using TombLib.Scripting.UI.Editors;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.ViewModels;
+using TombLib.WPF.Views;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -48,33 +48,29 @@ internal sealed class WorkbenchDialogCoordinator : IDisposable
 	{
 		ArgumentNullException.ThrowIfNull(inputBox);
 
+		if (_dialogOwnerProvider.GetOwner() is not { } owner)
+			return _dialogService.ShowDialog(inputBox, inputBox);
+
+		var window = new InputBoxWindow { DataContext = inputBox };
+		PropertyChangedEventHandler? propertyChangedHandler = null;
+
+		propertyChangedHandler = (_, e) =>
+		{
+			if (e.PropertyName == nameof(InputBoxWindowViewModel.DialogResult) && inputBox.DialogResult.HasValue)
+				window.DialogResult = inputBox.DialogResult;
+		};
+
+		inputBox.PropertyChanged += propertyChangedHandler;
+
 		try
 		{
-			return _dialogService.ShowDialog(inputBox, inputBox);
+			new System.Windows.Interop.WindowInteropHelper(window).Owner = owner.Handle;
+
+			return window.ShowDialog();
 		}
-		catch (ViewNotRegisteredException)
+		finally
 		{
-			var window = new InputBoxWindow { DataContext = inputBox };
-			PropertyChangedEventHandler? propertyChangedHandler = null;
-			propertyChangedHandler = (_, e) =>
-			{
-				if (e.PropertyName == nameof(InputBoxWindowViewModel.DialogResult) && inputBox.DialogResult.HasValue)
-					window.DialogResult = inputBox.DialogResult;
-			};
-
-			inputBox.PropertyChanged += propertyChangedHandler;
-
-			try
-			{
-				if (_dialogOwnerProvider.GetOwner() is { } owner)
-					new System.Windows.Interop.WindowInteropHelper(window).Owner = owner.Handle;
-
-				return window.ShowDialog();
-			}
-			finally
-			{
-				inputBox.PropertyChanged -= propertyChangedHandler;
-			}
+			inputBox.PropertyChanged -= propertyChangedHandler;
 		}
 	}
 

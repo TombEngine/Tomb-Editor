@@ -72,10 +72,8 @@ internal sealed partial class EditorDocumentController
 			return;
 
 		// The hooks complete synchronously, so the pass runs to its end on this UI thread before the call returns.
-		fileReloads
-			.ProcessQueuedFilesAsync()
-			.GetAwaiter()
-			.GetResult();
+		DispatcherTaskWaiter.Wait(fileReloads
+			.ProcessQueuedFilesAsync());
 		CloseInvalidEditors();
 	}
 
@@ -131,13 +129,11 @@ internal sealed partial class EditorDocumentController
 			if (snapshot.IsDirty)
 				continue;
 
-			DocumentViewCoordinatorDocumentResult<DocumentMutationResult> replacement = _documentManager
+			DocumentViewCoordinatorDocumentResult<DocumentMutationResult> replacement = DispatcherTaskWaiter.Wait(_documentManager
 				.ReplaceAsync(new DocumentReplaceRequest(
 					new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 					backupFileContent,
-					snapshot.FileFormat))
-				.GetAwaiter()
-				.GetResult();
+					snapshot.FileFormat)));
 			if (replacement.StoreResult?.Outcome is not (DocumentMutationOutcome.Changed or DocumentMutationOutcome.NoChange))
 				System.Diagnostics.Debug.WriteLine(
 					$"Unable to restore backup for '{originalFilePath}': {replacement.StoreResult?.Outcome.ToString() ?? "blocked by a view"}.");
@@ -149,10 +145,8 @@ internal sealed partial class EditorDocumentController
 		if (_workspaceFileSystem is null)
 			return File.ReadAllText(filePath);
 
-		FileReadResult result = _workspaceFileSystem
-			.ReadAsync(filePath, CancellationToken.None)
-			.GetAwaiter()
-			.GetResult();
+		FileReadResult result = DispatcherTaskWaiter.Wait(_workspaceFileSystem
+			.ReadAsync(filePath, CancellationToken.None));
 		if (result.RawBytes is ReadOnlyMemory<byte> rawBytes)
 			return TextFileCodec.Decode(rawBytes.Span, [TextEncoding.Utf8], out _, out _);
 
@@ -170,10 +164,8 @@ internal sealed partial class EditorDocumentController
 		var request = new DocumentReloadRequest(
 			new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version));
 
-		DocumentViewCoordinatorDocumentResult<DocumentReloadResult> reload = _documentManager!
-			.ReloadAsync(request)
-			.GetAwaiter()
-			.GetResult();
+		DocumentViewCoordinatorDocumentResult<DocumentReloadResult> reload = DispatcherTaskWaiter.Wait(_documentManager!
+			.ReloadAsync(request));
 
 		// The reload coordinator consumes store-level results. Attached views that blocked the reload
 		// report no store result; mapping that to a non-reloaded status makes the coordinator report
@@ -225,13 +217,11 @@ internal sealed partial class EditorDocumentController
 				return null;
 		}
 
-		DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult> resolved = _documentManager
+		DocumentViewCoordinatorDocumentResult<DocumentConflictResolutionResult> resolved = DispatcherTaskWaiter.Wait(_documentManager
 			.ResolveExternalConflictAsync(new DocumentConflictResolutionRequest(
 				new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 				reloadResult.ObservedOnDiskStamp ?? snapshot.OnDiskStamp,
-				resolutionChoice))
-			.GetAwaiter()
-			.GetResult();
+				resolutionChoice)));
 
 			// The reload coordinator consumes store-level results. A resolution whose attached views
 			// stayed unsynchronized is reported as a failed resolution - the coordinator re-reports the
@@ -249,10 +239,8 @@ internal sealed partial class EditorDocumentController
 		if (_documentManager is null)
 			return false;
 
-		DocumentViewCoordinatorOpenResult result = _documentManager
-				.OpenAsync(filePath, DefaultWorkspaceOpenOptions)
-				.GetAwaiter()
-				.GetResult();
+		DocumentViewCoordinatorOpenResult result = DispatcherTaskWaiter.Wait(_documentManager
+				.OpenAsync(filePath, DefaultWorkspaceOpenOptions));
 		snapshot = result.Snapshot;
 		return snapshot is not null;
 	}
@@ -292,14 +280,12 @@ internal sealed partial class EditorDocumentController
 
 		using IDisposable processingScope = editor.BeginProcessingScope(options.ProcessingMode);
 
-		DocumentViewCoordinatorOpenResult result = _documentManager
-			.OpenWithViewAsync(filePath, DefaultWorkspaceOpenOptions, view)
-			.GetAwaiter()
-			.GetResult();
+		DocumentViewCoordinatorOpenResult result = DispatcherTaskWaiter.Wait(_documentManager
+			.OpenWithViewAsync(filePath, DefaultWorkspaceOpenOptions, view));
 
 		if (result.Outcome != DocumentViewCoordinatorOpenOutcome.Opened)
 		{
-			view.CloseAsync().GetAwaiter().GetResult();
+			DispatcherTaskWaiter.Wait(view.CloseAsync());
 			editor.Dispose();
 			return false;
 		}

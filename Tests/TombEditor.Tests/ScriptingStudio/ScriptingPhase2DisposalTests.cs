@@ -1,14 +1,13 @@
 #nullable enable
 
-using System.IO;
 using CommunityToolkit.Mvvm.Messaging;
-using Moq;
 using Microsoft.Extensions.DependencyInjection;
-using MvvmDialogs;
+using Moq;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
 using Nickelony.Lsp.Lua;
 using Nickelony.Lsp.Provider.Abstractions;
+using System.IO;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.FileExplorer;
@@ -24,6 +23,7 @@ using TombIDE.Shared.Messaging.Scripting;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.ScriptingStudio;

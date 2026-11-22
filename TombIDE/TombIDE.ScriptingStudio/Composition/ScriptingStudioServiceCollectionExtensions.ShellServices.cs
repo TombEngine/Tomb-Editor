@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
-using MvvmDialogs;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Lsp.Provider.Abstractions;
@@ -15,6 +14,7 @@ using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.DocumentOutline;
 using TombIDE.ScriptingStudio.FileExplorer;
 using TombIDE.ScriptingStudio.FindAndReplace;
+using TombIDE.ScriptingStudio.Helpers;
 using TombIDE.ScriptingStudio.Host;
 using TombIDE.ScriptingStudio.Lua;
 using TombIDE.ScriptingStudio.Settings;
@@ -31,6 +31,7 @@ using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua.ContentNodes;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Editors;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -99,7 +100,7 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 			var overridesStore = new ShellOverridesStore(settingsStore, profile);
 
 			// The store reads the settings file synchronously, so its document is read once here and the factory does not block on I/O it does not own.
-			KeyBindingOverrides initialOverrides = overridesStore.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+			KeyBindingOverrides initialOverrides = DispatcherTaskWaiter.Wait(overridesStore.LoadAsync(CancellationToken.None));
 
 			return KeyBindingService.Create(
 				catalog,

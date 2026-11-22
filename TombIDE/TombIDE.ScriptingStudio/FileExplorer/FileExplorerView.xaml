@@ -8,10 +8,8 @@
 	xmlns:fileExplorer="clr-namespace:TombIDE.ScriptingStudio.FileExplorer"
 	xmlns:localControls="clr-namespace:TombIDE.ScriptingStudio.Controls"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-	xmlns:md="https://github.com/fantasticfiasco/mvvm-dialogs"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	d:DataContext="{d:DesignInstance Type=fileExplorer:FileExplorerViewModel}"
-	md:DialogServiceViews.IsRegistered="True"
 	mc:Ignorable="d">
 
 	<UserControl.Resources>

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombIDE.ScriptingStudio.Editors;
+using TombIDE.ScriptingStudio.Helpers;
 using TombIDE.ScriptingStudio.UI;
 using TombLib.Scripting.UI.Editors;
 using Nickelony.CodeKit.Documents;
@@ -134,7 +135,7 @@ internal sealed partial class EditorDocumentController
 		_documentManager?.DetachView(view);
 
 		// Both workspace views complete CloseAsync before it returns, so reading the task does not block the UI thread.
-		view.CloseAsync().GetAwaiter().GetResult();
+		DispatcherTaskWaiter.Wait(view.CloseAsync());
 	}
 
 	private void RaiseEditorTitleChanged(IEditorControl editor)

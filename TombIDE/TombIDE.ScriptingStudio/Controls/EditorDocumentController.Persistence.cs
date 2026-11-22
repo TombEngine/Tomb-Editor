@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows.Forms;
 using TombIDE.ScriptingStudio.Editors;
 using TombIDE.ScriptingStudio.FileExplorer;
+using TombIDE.ScriptingStudio.Helpers;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.Shared;
 using TombIDE.Shared.SharedClasses;
@@ -96,21 +97,17 @@ internal sealed partial class EditorDocumentController
 
 	private FileSavingResult CommitWorkspaceDocument(IEditorControl editor)
 	{
-DocumentViewCoordinatorOpenResult openResult = _documentManager!
-			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions)
-			.GetAwaiter()
-			.GetResult();
+DocumentViewCoordinatorOpenResult openResult = DispatcherTaskWaiter.Wait(_documentManager!
+			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions));
 
 		if (openResult.Snapshot is not DocumentSnapshot snapshot)
 			return FileSavingResult.Failed;
 
-		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> result = _documentManager
+		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> result = DispatcherTaskWaiter.Wait(_documentManager
 			.CommitAsync(
 				new DocumentCommitRequest(
 					new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
-					snapshot.OnDiskStamp))
-			.GetAwaiter()
-			.GetResult();
+					snapshot.OnDiskStamp)));
 
 		return result.StoreResult?.Outcome switch
 		{
@@ -162,21 +159,17 @@ DocumentViewCoordinatorOpenResult openResult = _documentManager!
 
 		if (_documentManager is not null)
 		{
-			DocumentViewCoordinatorOpenResult openResult = _documentManager
-				.OpenAsync(oldFilePath, DefaultWorkspaceOpenOptions)
-				.GetAwaiter()
-				.GetResult();
+			DocumentViewCoordinatorOpenResult openResult = DispatcherTaskWaiter.Wait(_documentManager
+				.OpenAsync(oldFilePath, DefaultWorkspaceOpenOptions));
 			DocumentSnapshot? snapshot = openResult.Snapshot;
 			if (snapshot is not null)
 			{
-				DocumentViewCoordinatorUnblockedResult<DocumentSaveAsResult> saveAsResult = _documentManager
+				DocumentViewCoordinatorUnblockedResult<DocumentSaveAsResult> saveAsResult = DispatcherTaskWaiter.Wait(_documentManager
 					.SaveAsAsync(
 						new DocumentSaveAsRequest(
 							new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version),
 							snapshot.OnDiskStamp,
-							newFilePath))
-					.GetAwaiter()
-					.GetResult();
+							newFilePath)));
 
 				if (saveAsResult.StoreResult.Outcome == DocumentSaveAsOutcome.Canceled)
 					return FileSavingResult.Canceled;
@@ -289,10 +282,8 @@ DocumentViewCoordinatorOpenResult openResult = _documentManager!
 
 		try
 		{
-			DocumentViewCoordinatorOpenResult openResult = _documentManager
-				.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions)
-				.GetAwaiter()
-				.GetResult();
+			DocumentViewCoordinatorOpenResult openResult = DispatcherTaskWaiter.Wait(_documentManager
+				.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions));
 
 			return openResult.Snapshot?.IsDirty ?? editor.IsContentChanged;
 		}
@@ -307,19 +298,15 @@ DocumentViewCoordinatorOpenResult openResult = _documentManager!
 		if (_documentManager is null || !_workspaceViews.ContainsKey(editor))
 			return true;
 
-		DocumentViewCoordinatorOpenResult openResult = _documentManager
-			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions)
-			.GetAwaiter()
-			.GetResult();
+		DocumentViewCoordinatorOpenResult openResult = DispatcherTaskWaiter.Wait(_documentManager
+			.OpenAsync(editor.FilePath, DefaultWorkspaceOpenOptions));
 
 		if (openResult.Snapshot is not DocumentSnapshot snapshot)
 			return false;
 
-		DocumentViewCoordinatorUnblockedResult<DocumentMutationResult> result = _documentManager
+		DocumentViewCoordinatorUnblockedResult<DocumentMutationResult> result = DispatcherTaskWaiter.Wait(_documentManager
 			.DiscardAsync(new DocumentDiscardRequest(
-				new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version)))
-			.GetAwaiter()
-			.GetResult();
+				new(snapshot.DocumentKey, snapshot.DocumentUri, snapshot.Version))));
 
 		return result.StoreResult.Outcome is DocumentMutationOutcome.Changed or DocumentMutationOutcome.NoChange;
 	}
