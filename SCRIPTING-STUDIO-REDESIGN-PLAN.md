@@ -47,21 +47,19 @@ Companion documents:
   file you touch. `TombLib.Workbench` and `TombLib.Workbench.Wpf` use spaces (root `TombLib/.editorconfig`).
   When `TombLib.Scripting` and `TombLib.Scripting.Engines` are added, update the `TombLib/.editorconfig`
   comment that lists the tab-indented `TombLib.Scripting*` projects.
-- Known issue found on 2026-11-20: the current (old) studio deadlocks on project open after the
-  `1.0.0-preview.51` bump. `EditorDocumentController.TryAttachWorkspaceView` calls
-  `OpenWithViewAsync(...).GetAwaiter().GetResult()` on the UI thread, while the CodeKit coordinator now reaches
-  views through `InvokeAsync` on the view's dispatcher (the UI thread). The planning session was patching the
-  old studio's open path to be async when this plan was handed over; check `git log` and `git status` for
-  that fix before starting. The fix in the working tree is the untracked
-  `TombIDE/TombIDE.ScriptingStudio/Helpers/DispatcherTaskWaiter.cs`, a nested-dispatcher-frame stopgap used by
-  the old studio's synchronous call chains. Commit it as a T23 mechanical fix; never use it, or any nested
-  pump, in new code. The new studio must be async end to end
-  (section 2.5 rules); never block the UI thread on a coordinator, store or view task.
-- The working tree had uncommitted changes in `Tests/TombEditor.Tests/ScriptingStudio/*`,
-  `TombIDE.ScriptingStudio/Composition/*`, `FileExplorer/*`, `Workbench/*`, several test csproj files and a
-  staged delete of `TombLib/TombLib.WPF/VisualTreeExtensions.cs` when this plan was written (branch
-  `Nickelony/Toolkit-preview.50`). Run `git status` first and ask the owner what to do with them. Do not
-  revert them.
+- Settled in phase 0: on 2026-11-20 the old studio deadlocked on project open after the `1.0.0-preview.51` bump.
+  `EditorDocumentController.TryAttachWorkspaceView` called `OpenWithViewAsync(...).GetAwaiter().GetResult()` on
+  the UI thread, while the CodeKit coordinator reaches views through `InvokeAsync` on the view's dispatcher
+  (the UI thread). The old studio's synchronous call chains now use the nested-dispatcher-frame stopgap
+  `TombIDE/TombIDE.ScriptingStudio/Helpers/DispatcherTaskWaiter.cs`, committed in `253b30a4f` as a T23
+  mechanical fix. The standing rule: never use it, or any nested pump, in new code. The new studio must be
+  async end to end (section 2.5 rules); never block the UI thread on a coordinator, store or view task.
+- Settled in phase 0: the changes that were uncommitted when this plan was written (`Tests/TombEditor.Tests/
+  ScriptingStudio/*`, `TombIDE.ScriptingStudio/Composition/*`, `FileExplorer/*`, `Workbench/*`, several test
+  csproj files and the staged delete of `TombLib/TombLib.WPF/VisualTreeExtensions.cs`, a duplicate of
+  `FindAncestor<T>`) were committed as they were on the owner's instruction (2026-11-22): `253b30a4f` (the
+  stopgap and the delete), `05104affd` (the work in progress) and `7e4ac4fe9` (this plan, the inventory, the
+  seed and the staged themes). Do not revert them. `TombEngine.wad2` was left uncommitted by the owner.
 - The current WPF ScriptingStudio on the working branch (`TombIDE/TombIDE.ScriptingStudio` and its tests in
   `Tests/TombEditor.Tests/ScriptingStudio`) is broken and is not a reference for behaviour or code (owner,
   2026-11-20). Do not port it, copy its patterns or use its tests as a spec. The only functional baseline is
@@ -96,13 +94,12 @@ Companion documents:
 
 ### 0.1 Build, test and run
 
-- Branch: the long-lived branch of T23 is the current branch `Nickelony/Toolkit-preview.50` unless the owner
-  names another (confirmed in phase 0). This plan, `SCRIPTING-STUDIO-PARITY-INVENTORY.md`,
-  `TOMBIDE-PROJECT-REDESIGN-SEED.md` and the staged themes folder `TombLib/TombLib.Scripting.Wpf/Themes/` are
-  untracked when handed over, and `ExternalResources.md` (theme pins) is modified; commit them first (ask the
-  owner). `git status` also showed modified `TombLib.Icons.csproj`, `SoundTool.Tests` and `WadTool.Tests`
-  csproj files.
-- WinForms baseline side by side: from the end of phase 5 until phase 9 the branch has no usable studio (T23).
+- Branch: the long-lived branch of T23 is the current branch `Nickelony/Toolkit-preview.50` (confirmed by the
+  owner in phase 0, 2026-11-22; nothing is pushed). This plan, `SCRIPTING-STUDIO-PARITY-INVENTORY.md`,
+  `TOMBIDE-PROJECT-REDESIGN-SEED.md`, the staged themes folder `TombLib/TombLib.Scripting.Wpf/Themes/` and the
+  `ExternalResources.md` theme pins were committed in `7e4ac4fe9`.
+- WinForms baseline side by side: from the end of phase 5 until phase 6 (TRNG usable end to end, T45) the
+  branch has no usable studio, and until phase 9 for the other languages (T23).
   Keep a separate worktree of `origin/develop` (for example `git worktree add ../tomb-gate4-develop
   origin/develop`, outside this repository) built once, so the WinForms studio can be run next to the new one
   for comparison. Never check `origin/develop` out over this working tree. Set up on 2026-11-22:
@@ -156,7 +153,10 @@ Companion documents:
   `412c795` (`develop`, 2026-11-22, "path casing without ancestor listings"; `96dac79` before it fixed the
   Stanza analyzer drift); tomb-gate4 builds with 0 errors against it (Debug x64, full Rebuild, all tests
   pass). The two staged files named above were still staged in the checkout on 2026-11-22; they do not touch
-  the library sources. The sibling checkout
+  the library sources, but the staged `TRNGScriptCompiler.Tests/Language/LanguageParserTests.cs` fails the
+  Stanza gate (ZA0013, line 20), so `TRNGScriptCompiler.Tests` does not build, and `dotnet test`, the parity
+  tests and the documentation gates that phase 2 (T48) relies on cannot run there, until the owner fixes or
+  unstages it. The sibling checkout
   `../NG_Scripter.NET` is required next to `../LanguageServer`, and NG_Scripter.NET adds the `../Stanza`
   analyzers as errors when that checkout exists, so keep the two in step (fix drift in NG_Scripter.NET, never
   switch the analyzers off here).
