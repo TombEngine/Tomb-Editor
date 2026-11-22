@@ -14,7 +14,7 @@ public class ScriptResourceLocatorTests
 
 		string descriptions = locator.GetPath(ScriptResourceArea.Resources, "ClassicScript", "Descriptions");
 		string grammars = locator.GetPath(ScriptResourceArea.Configs, "TextEditors", "Grammars");
-		string server = locator.GetPath(ScriptResourceArea.Tools, "LuaLS", "bin", "lua-language-server.exe");
+		string server = locator.GetPath(ScriptResourceArea.Tide, "LuaLS", "bin", "lua-language-server.exe");
 
 		Assert.AreEqual(ProgramDirectory, locator.ProgramDirectory);
 		Assert.AreEqual(@"C:\Program\TombIDE\Resources\ClassicScript\Descriptions", descriptions);

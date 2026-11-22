@@ -36,7 +36,7 @@ public sealed class ScriptResourceLocator : IScriptResourceLocator
 	{
 		ScriptResourceArea.Resources => "Resources",
 		ScriptResourceArea.Configs => "Configs",
-		ScriptResourceArea.Tools => "TIDE",
+		ScriptResourceArea.Tide => "TIDE",
 		_ => throw new ArgumentOutOfRangeException(nameof(area), area, "Unknown content area.")
 	};
 }

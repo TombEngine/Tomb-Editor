@@ -16,7 +16,7 @@ public enum ScriptResourceArea
 	Configs,
 
 	/// <summary>
-	/// The <c>TIDE</c> folder: bundled tools such as compilers and language servers.
+	/// The <c>TIDE</c> folder: bundled tools (compilers, language servers), project templates and engine install data.
 	/// </summary>
-	Tools
+	Tide
 }
