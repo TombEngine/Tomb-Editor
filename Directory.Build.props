@@ -19,7 +19,7 @@
 
   <PropertyGroup>
     <Version>2.1</Version>
-    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.51</NickelonyVersion>
+    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.52</NickelonyVersion>
     <Company>Tomb Engine Team</Company>
     <Copyright>Copyright © Tomb Engine Team 2017 - 2026</Copyright>
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>

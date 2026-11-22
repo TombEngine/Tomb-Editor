@@ -13,7 +13,7 @@ Scope:
   `Tests/TombLib.Scripting.Tests` (empty shell).
 - Adoption of the sister libraries `Nickelony.Toolkit.*`, `Nickelony.CodeKit.*` and `Nickelony.Lsp.*`
   (source: `../LanguageServer`, local feed: `../LanguageServer/artifacts/packages`, all at
-  `1.0.0-preview.51`). They are in active development and TombIDE is their proving ground (T44).
+  `1.0.0-preview.52`). They are in active development and TombIDE is their proving ground (T44).
 - A shared command, palette and agent-bridge layer that Tomb Editor can adopt later.
 
 Companion documents:
