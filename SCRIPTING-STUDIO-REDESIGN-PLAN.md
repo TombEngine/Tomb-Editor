@@ -1470,6 +1470,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | Phase 0 | Phase 0 closed: the exit criteria are met (Debug and Release x64 build with 0 errors; tests 1013 / 424 / 7 / 13 pass; the old studio opens a TRNG and a TEN project at HEAD and closes cleanly after a T23 fix for a close-time exception; `AvalonDockVersion` added; stale plan text updated after the checkpoint review). The owner manual docking pass stays open and gates phases 4 and 5, not phase 1 | agent (owner delegated) |
 | 2026-11-22 | 2.1, phase 1 | Layer A may reference `Microsoft.Extensions.Logging.Abstractions` (the logger of `LanguageBindingContext` is the `ILogger` the Nickelony components take; Lsp.Lua brings it anyway) | agent (owner delegated) |
 | 2026-11-22 | T33, T35, T47b, phase 1 | Language contract shapes the plan text left open: `CustomEditorContribution` carries an `EditorId` and a localization key (the editor factory is registered by the application under that id, Layer A has no UI types); `ScriptLanguageAssets` names files through `ScriptResourceFile` (area plus relative path); `ScriptLanguageOptionsResult` is Success(options) or Failure(issues) with invariant-English issues; `CatalogSource` is (source id, data folder, optional language); `ILanguageFeatureSet` uses default interface members so a language fills only its slots, and has 32 slots (the 29 of `SampleLanguageFeatures`, workspace diagnostics, workspace symbols, document synchronization); `ScriptEngineProfileMatcher` holds first-match, trigger and required-file matching; `IScriptResourceLocator` is area based (Resources, Configs, Tools=`TIDE`) | agent (owner delegated) |
+| 2026-11-22 | T23, phase 1 | `TombLib.Scripting.UI` keeps its `DarkUI.WPF`, `TombLib` and `TombLib.WPF` references: the plan expected them to be unused, but `TextDiagnosticsView.xaml` uses `SpacedStack`, `ConfigurationBase` uses `XmlUtils` and `TextEditorContextMenuFactory` uses `Localizer`; the project is legacy and deleted in phase 5, so no rewrite. `UseWindowsForms` and the `DarkUI` reference were unused and are removed | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1940,9 +1941,13 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       `SampleLanguageFeatures` plus workspace diagnostics, workspace symbols and the document synchronization target (32);
       a test checks that one `ILanguageServerFeatureProvider` can serve every slot but request-based diagnostics. See the
       decision log for the shapes that the plan text left open. 51 tests.
-- [ ] `TombLib.Scripting.UI` keeps its name (never renamed; T23, deleted at the end of phase 5): remove its
+- [x] `TombLib.Scripting.UI` keeps its name (never renamed; T23, deleted at the end of phase 5): remove its
       `DarkUI`, `DarkUI.WPF`, `TombLib` references and `UseWindowsForms` if the build confirms they are
       unused. Do not create `TombLib.Scripting.Wpf` yet (phase 3).
+      Done 2026-11-22 in part: the build confirms that `UseWindowsForms` and the `DarkUI` project reference were unused,
+      and both are removed. The other three are used (`SpacedStack` of `DarkUI.WPF` in `TextDiagnosticsView.xaml`,
+      `XmlUtils` of `TombLib` in `ConfigurationBase`, `Localizer` of `TombLib.WPF` in `TextEditorContextMenuFactory`), so
+      they stay until the project is deleted (T23); see the decision log.
 - [ ] Lua TextMate code: `TombLib.Scripting.UI/Rendering/MarkdownToolTipRenderer.cs` calls
       `LuaTextMateSyntaxHighlighting` and `LuaFallbackHighlightingLoader`, so moving them into the Lua project
       (which references UI) would create a cycle. Put Lua code-block highlighting behind an injected

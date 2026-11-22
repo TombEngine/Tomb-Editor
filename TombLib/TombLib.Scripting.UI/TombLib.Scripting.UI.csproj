@@ -3,7 +3,6 @@
   <PropertyGroup>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>CS1591</WarningsAsErrors>
@@ -20,7 +19,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
-    <ProjectReference Include="..\..\DarkUI\DarkUI\DarkUI.csproj" />
     <PackageReference Include="Nickelony.CodeKit.Documents" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
