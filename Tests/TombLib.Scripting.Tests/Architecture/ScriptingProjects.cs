@@ -49,6 +49,20 @@ internal static class ScriptingProjects
 	/// </summary>
 	/// <param name="project">The project name.</param>
 	/// <returns>The resolved package ids and the framework references of the project.</returns>
+	/// <summary>
+	/// Reads the value of a property that a scripting project sets in its project file.
+	/// </summary>
+	/// <param name="project">The project name.</param>
+	/// <param name="property">The property name, for example <c>Nullable</c>.</param>
+	/// <returns>The trimmed value, or <see langword="null"/> when the project file does not set the property.</returns>
+	public static string? ReadProperty(string project, string property)
+	{
+		return XDocument.Load(GetProjectPath(project))
+			.Descendants()
+			.FirstOrDefault(element => element.Name.LocalName == property)
+			?.Value.Trim();
+	}
+
 	public static ProjectAssets ReadAssets(string project)
 	{
 		string path = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombLib", project, "obj", "project.assets.json");
@@ -60,11 +74,15 @@ internal static class ScriptingProjects
 			.Where(static library => library.Value.GetProperty("type").GetString() == "package")
 			.Select(static library => library.Name[..library.Name.IndexOf('/')])];
 
+		string[] projects = [.. root.GetProperty("libraries").EnumerateObject()
+			.Where(static library => library.Value.GetProperty("type").GetString() == "project")
+			.Select(static library => library.Name[..library.Name.IndexOf('/')])];
+
 		string[] frameworkReferences = [.. root.GetProperty("project").GetProperty("frameworks").EnumerateObject()
 			.Where(static framework => framework.Value.TryGetProperty("frameworkReferences", out _))
 			.SelectMany(static framework => framework.Value.GetProperty("frameworkReferences").EnumerateObject().Select(static reference => reference.Name))];
 
-		return new(packages, frameworkReferences);
+		return new(packages, frameworkReferences) { Projects = projects };
 	}
 
 	private static string GetProjectPath(string project)
@@ -104,4 +122,10 @@ internal sealed record ProjectFile(
 /// </summary>
 /// <param name="Packages">Every resolved package id, direct and transitive.</param>
 /// <param name="FrameworkReferences">The shared frameworks the project references, for example <c>Microsoft.WindowsDesktop.App.WPF</c>.</param>
-internal sealed record ProjectAssets(string[] Packages, string[] FrameworkReferences);
+internal sealed record ProjectAssets(string[] Packages, string[] FrameworkReferences)
+{
+	/// <summary>
+	/// Gets the names of the projects the restore resolved, the transitive ones included.
+	/// </summary>
+	public string[] Projects { get; init; } = [];
+}

@@ -42,6 +42,8 @@
     <!-- Builds the legacy editor framework before the tests, without referencing it: the architecture tests load it as
          metadata (LegacyAssemblies), so this project can be net8.0 once the language libraries are UI-free (phase 2). -->
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <!-- The same for the Layer B editor host: its architecture rules read it as metadata (LegacyAssemblies.LoadEditorHost). -->
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Wpf\TombLib.Scripting.Wpf.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
   <ItemGroup>

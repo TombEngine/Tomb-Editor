@@ -1606,6 +1606,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T48, phase 2 | NG_Scripter.NET Core project split (owner agreed): mechanical, after phase 2 and before release 1, see the item before phase 3. The validate/encode separation is rejected (parity risk, no user gain); the public Core API waits for stage B | owner |
 | 2026-11-22 | T48, 0.1, 2.1, phases 2 and 10 | NG_Scripter.NET Core split done and pinned (`6cbffc5`): `TRNGScriptCompiler.Core` holds the layers the service may read, the service references Core only, and the three `ClassicScriptAnalysis.From` overloads over the compiler's result types are removed (callers pass the diagnostics and `ReachedComposition`; agent choice over moving the result records into Core, which would let the service name the compiler's vocabulary again); the pre-release design-audit tests are in (shared comment rule, syntax and project-file oracles over every fixture workspace, NG sections, section headers and directives against the compiler, no disagreement found); the dataset's NG sections stay a help convention (one section per syntax) held to sections the compiler accepts, so the Script Catalog is unchanged; the owner's staged PD-44 test and notes are committed (`65f5139`, citations corrected in `be78275`); Layer A allows `TRNGScriptCompiler.Core` for ClassicScript and `Libs/` will hold three NG DLLs | agent (owner delegated) |
 | 2026-11-22 | 0.1, phase 10 | Working files of the plan (smoke scripts, the T13 benchmark and its generator, the stage A tools, every review and audit report) live in `../tomb-gate4-work` (README.txt inside), not in a session scratchpad; delete it in the phase 10 clean-up item with `../tomb-gate4-sources` | owner |
+| 2026-11-22 | T1, 2.1, 2.3, phase 3 | `TombLib.Scripting.Wpf` created (phase 3, first item). Choices: (1) the host references the core `TombLib.Scripting` and the CodeKit WPF packages only, and no language: a language reaches it through `IScriptLanguage` and `LanguageFeatures`, so a language project, the engines project, the studio and `TombLib.Scripting.UI` are forbidden by architecture tests on four levels (the project file, the restore result, the compiled references read as metadata through the `MetadataLoadContext` that already loads the legacy UI, and a syntax-aware source scan for the qualified names), and a fifth scan keeps the legacy framework types that CodeKit replaced (`TextEditorBase`, `CompletionData`, ... the "never use in new code" list of this phase) out of the host; (2) `TombLib.WPF` and `DarkUI.WPF` are not referenced yet and join with their first use; (3) the tests of the host are a new project, `Tests/TombLib.Scripting.Wpf.Tests` (`net8.0-windows`, tabs, an STA thread with a dispatcher in `WpfTest`, `InternalsVisibleTo` from the host), not `Tests/TombLib.Tests`, which still references the legacy UI and changes in phase 5; the logic that needs neither WPF nor STA stays in `Tests/TombLib.Scripting.Tests` | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -2622,8 +2623,14 @@ does; rewriting that risks parity for no user gain) and a deliberate public Core
 
 ### Phase 3 - Generic editor host in TombLib.Scripting.Wpf
 
-- [ ] Create `TombLib/TombLib.Scripting.Wpf` (new project, `net8.0-windows`, WPF, `Nullable` enabled, tabs;
+- [x] Create `TombLib/TombLib.Scripting.Wpf` (new project, `net8.0-windows`, WPF, `Nullable` enabled, tabs;
       references Layer A and CodeKit WPF packages, never `TombLib.Scripting.UI`). Add to the solution.
+      Done 2026-11-22: the project references the core `TombLib.Scripting` and the CodeKit WPF packages
+      (`Documents.Views.Wpf`, `Editor.Wpf`, `LanguageFeatures.Wpf`, `Markdown.Wpf`); `TombLib.WPF` and `DarkUI.WPF` are added
+      with their first use. `EditorHostArchitectureTests` (in `Tests/TombLib.Scripting.Tests/Architecture`) read the project
+      file, the restore result, the compiled references (as metadata, like the legacy UI) and the source, and fail on a
+      reference to `TombLib.Scripting.UI`, the studio, a language or the engines project, and on a name of the framework types that CodeKit replaced; the
+      `TombLib/.editorconfig` comments list the project; the staged `Themes/` folder is untouched.
 - [ ] `ScriptEditorView` host: AvalonEdit `TextEditor` + CodeKit `EditorDocumentView` + controller factories
       for every provider of the `ILanguageFeatureSet` + `FindBar`. Driven by `IScriptLanguage`. Every slot of
       the feature set (T47b) that is an editor feature has its controller: document highlights, selection ranges (expand and shrink),

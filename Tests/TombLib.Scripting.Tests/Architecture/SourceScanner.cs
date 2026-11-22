@@ -88,6 +88,50 @@ internal static partial class SourceScanner
 			|| tokens.Any(static token => IsStringLiteral(token) && EngineLiteralPattern().IsMatch(token.ValueText));
 	}
 
+	/// <summary>
+	/// Determines whether a source names a namespace or a type by its qualified name: a using directive (global and static ones too)
+	/// or a fully qualified use, such as <c>TombLib.Scripting.UI</c>.
+	/// </summary>
+	/// <param name="source">The C# source text.</param>
+	/// <param name="qualifiedName">The dotted name, for example <c>TombLib.Scripting.UI</c>.</param>
+	/// <returns><see langword="true"/> when the identifiers of the name appear in a row, joined by dots, outside a comment or literal.</returns>
+	public static bool UsesQualifiedName(string source, string qualifiedName)
+	{
+		string[] segments = qualifiedName.Split('.');
+		SyntaxToken[] tokens = Tokenize(source);
+
+		for (int i = 0; i + (segments.Length * 2) - 2 < tokens.Length; i++)
+		{
+			// A name that continues a longer one (Other.TombLib.Scripting.UI) is another name.
+			if (i > 0 && tokens[i - 1].IsKind(SyntaxKind.DotToken))
+				continue;
+
+			bool matches = true;
+
+			for (int segment = 0; segment < segments.Length && matches; segment++)
+			{
+				SyntaxToken identifier = tokens[i + (segment * 2)];
+
+				matches = identifier.IsKind(SyntaxKind.IdentifierToken) && identifier.ValueText == segments[segment]
+					&& (segment == segments.Length - 1 || tokens[i + (segment * 2) + 1].IsKind(SyntaxKind.DotToken));
+			}
+
+			if (matches)
+				return true;
+		}
+
+		return false;
+	}
+
+	/// <summary>
+	/// Determines whether a source uses one of the given identifiers outside a comment or literal.
+	/// </summary>
+	/// <param name="source">The C# source text.</param>
+	/// <param name="identifiers">The identifiers to look for.</param>
+	/// <returns><see langword="true"/> when an identifier token has one of the names.</returns>
+	public static bool UsesIdentifier(string source, IReadOnlyCollection<string> identifiers)
+		=> Tokenize(source).Any(token => token.IsKind(SyntaxKind.IdentifierToken) && identifiers.Contains(token.ValueText));
+
 	private static SyntaxToken[] Tokenize(string source)
 		=> [.. CSharpSyntaxTree.ParseText(source).GetRoot().DescendantTokens()];
 
