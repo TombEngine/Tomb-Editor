@@ -1777,11 +1777,13 @@ design steps, Haiku for mechanical moves and renames.
       record for later phases: (1) the new studio fixes the WinForms corruption of Windows-1252 files by design
       (do not preserve it); (2) a UTF-8 file without a BOM (what the WinForms studio saved) is kept as is but
       NG_Scripter.NET warns about it, so the studio should offer "Save with encoding: Windows-1252" from that
-      warning; (3) the NG_Center and TR4 copy steps must decode with the detected encoding instead of
-      `File.ReadAllText`, or they turn a Windows-1252 file into `?` (T13 keeps NG_Center "as it works today", so
-      this needs an owner decision); (4) remove the BOM from the TR4 and TRNG `Script.txt` presets, or accept
-      the warning (data change in `Presets/TR4.zip` and `TRNG.zip`, owner decision); (5) GameFlow BOM and bare LF
-      tolerance should be tested with a real TR2 or TR3 project in phase 6.
+      warning; (3) the NG_Center and TR4 copy steps decode with the detected encoding instead of
+      `File.ReadAllText`, or they would turn a Windows-1252 file into `?`: decided above (owner, 2026-11-22),
+      phase 2 item "Compile copy encoding"; (4) the BOM is removed from the TR4 and TRNG `Script.txt` presets:
+      decided above and done in `389b2a5e6` (only `Script/Script.txt` changed in each zip; the zips were
+      recompressed, so they are larger and their entry attributes are dropped, which the wizard's extraction
+      does not use); (5) GameFlow BOM and bare LF tolerance should be tested with a real TR2 or TR3 project in
+      phase 6.
 - [x] Spike: theme bridge proof for QuickPick and TreeList on DarkUI Dark and Light. Evidence: the list of
       Nickelony resource keys mapped to DarkUI `Brush_*` keys, and side-by-side screenshots (scratch only, not
       committed) of each control next to a DarkUI control on both themes.
