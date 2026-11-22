@@ -2278,8 +2278,13 @@ behaviour work (T23).
 - [ ] ClassicScript: the existing regex completion, hover and signature help providers (and the argument hint
       feed) move to `ITextSnapshot` with no new investment, reading the stage A reference data; stage B
       replaces them (T48). Behaviour checked against WinForms (T10, T19).
-- [ ] ClassicScript: `IFormattingProvider` over `CodeCleaner` for the WinForms "Reindent Code" command (parity
+- [x] ClassicScript: `IFormattingProvider` over `CodeCleaner` for the WinForms "Reindent Code" command (parity
       inventory 1b; T47e). Tests: golden before and after text for a sample script.
+      Done 2026-11-22: `ClassicScriptFormattingProvider` (`Cleaning`; `CodeCleaner` is `ClassicScriptDocumentFormatter` since the
+      phase 1 renames) applies the spacing rules of its formatter line by line and returns one edit for each changed line, so
+      the line terminators of the document stay and the editor keeps its caret and undo granularity; the old command replaced the
+      whole text and normalized the terminators. 7 tests including a golden before and after script. "Trim Ending Whitespace" is
+      the line-edit trim of CodeKit (T47e); the formatter trims too, as it always did.
 - [ ] ClassicScript: implement `IScriptLanguage` (`ClassicScriptLanguage`) with typed options (dialect
       `tr4` / `trng`, NG constants file) and the string table as a custom editor for language files. Its
       TRNG feature set owns the `CompilationHost` (T35); the dialect is passed to the language service, whose

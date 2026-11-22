@@ -52,6 +52,14 @@ public sealed class ClassicScriptDocumentFormatter : IDocumentFormatter
 	}
 
 	/// <summary>
+	/// Formats one line: the spacing rules around <c>=</c> and <c>,</c>, collapsed spaces, and no trailing whitespace.
+	/// </summary>
+	/// <param name="line">The text of the line, without its line terminator.</param>
+	/// <returns>The formatted line.</returns>
+	public string FormatSingleLine(string line)
+		=> FormatLine(line).TrimEnd();
+
+	/// <summary>
 	/// Formats compiler output by removing spaces before equals signs.
 	/// </summary>
 	/// <param name="content">The compiler output to format.</param>
