@@ -358,9 +358,11 @@ Public surface that matters to us:
   editor features cannot be built on the compiler's parser as it stands. T48 settles this: NG_Scripter.NET is
   the source of truth for the ClassicScript language, and its language features live in a separate project
   beside the compiler, delivered in two stages (below).
-- Timing finding (2026-11-22, synthetic probe without includes or plugins): a `CompilationHost` run takes about
-  80-105 ms whatever the script size (58 to 4,937 lines; about 5 ms more per 1,000 lines), most likely because
-  every run rereads the 599 KB `scripter_constants.txt`, `Objects.h` and the plugin scripts. Debounced project
+- Timing finding (2026-11-22, corrected by the phase 0 T13 spike): the 80-105 ms of the first probe was path
+  casing resolution (`PathResolver.ResolveFullPath` lists every ancestor folder, and the probe ran under
+  `%TEMP%` with about 257,000 entries), not the constants file. From an ordinary path a warm `CompilationHost`
+  run takes 5 ms (preset project) to 29 ms (8,358 lines), and the constants, `Objects.h` and plugin reads cost
+  only 4-8 ms of that. Debounced project
   diagnostics are fine as planned; typing features (completion, signature help, semantic tokens) need a cached
   project environment plus a per-document parse, not a full analysis. The T13 spike measures this on real
   projects.
@@ -1353,8 +1355,8 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     completion, hover and signature providers, moved to `ITextSnapshot` with no new investment, reading the
     stage A reference data. If the stage A syntax model is solid at the end of phase 2, pulling stage B items
     forward is allowed with an owner decision.
-  - Timing: `CompilationHost` runs take about 80-105 ms regardless of size (likely the constants file re-parsed
-    each run). Typing features therefore need a cached project environment plus a per-document parse. The phase
+  - Timing (T13 spike): warm `CompilationHost` runs take 5-29 ms from an ordinary path; the 80-105 ms first seen
+    was ancestor-folder listing in path resolution, fixed upstream. Typing features therefore need a cached project environment plus a per-document parse. The phase
     0 T13 spike measures a cached environment and the first-stopping-error behaviour of the compiler's parser
     (VB6 behaviour; it must not change).
   - Release coupling: NG_Scripter.NET is pinned by tag for a release; its compiled DLLs go under `Libs/` like the
@@ -1440,6 +1442,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | D14, D9, T48, phase 0, after phase 10 | Owner: the DOS `script.exe` accepts only the old commands; keep TR4 minimal (old-command filter, existing DOSBox build and regex `ErrorDetector`, no TR4 syntax checks), since vanilla TR4 will most likely be removed later; TRNG will be replaced by TRNG-CE, which also supports Lua (expected to be the D9 engine) | owner |
 | 2026-11-22 | T9, phases 0, 4 and 5 | Presenter and theme bridge spikes: `EditorAvalonDockPresenter` works inside the ElementHost with Tomb Editor's look; host needs modeless keyboard interop per floating window, a ghost floating-window cleanup and focus return until CodeKit fixes them upstream; theme bridge maps all Nickelony control keys to DarkUI tokens, with new DarkUI tokens (error, text control background, Classic gaps) and the implicit TextBlock foreground fix in phase 4 | agent (owner delegated) |
 | 2026-11-22 | Phase 5 | Owner: TombIDE becomes per-monitor DPI aware (PerMonitorV2) like Tomb Editor; its WinForms windows are fixed at 100-200 % and across monitors | owner |
+| 2026-11-22 | T13, T48, 1.5, phase 0 | T13 spike: NG_Scripter.NET diagnostics 5-29 ms and compile 10-28 ms warm, parity with NG_Center confirmed; the 80-105 ms first measured was ancestor-folder listing in path resolution (fixed upstream), not the constants file; diagnostics debounce 200 ms with a warm-up run; stopping errors hide all other diagnostics, so the language service needs its own tolerant parse | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1636,7 +1639,7 @@ design steps, Haiku for mechanical moves and renames.
       Adding it to the solution would need a Platform mapping and builds it twice; do it only if the IDE needs
       it. Pinned: NG_Scripter.NET `develop` at `96dac79` (first verified at `cfd92f0`, "Codebase refactor"). Its working tree had two staged, uncommitted changes (`LanguageParserTests.cs`,
       `docs/differences/language-files.md`) that do not touch the library sources; they were not changed here.
-- [ ] Spike T13: run `CompilationHost.GetDiagnosticsAsync` and `TRNGCompiler.Compile` on two real TRNG
+- [x] Spike T13: run `CompilationHost.GetDiagnosticsAsync` and `TRNGCompiler.Compile` on two real TRNG
       projects (one large); record timings; compare outputs with NGC.exe using NG_Scripter.NET's own parity
       method (`Run-Parity.ps1`, `docs/TESTING.md`; set `TRNGCompilerOptions.DeterministicSeed`, because the
       security-block padding is random otherwise), not a raw byte diff; note any divergence against
@@ -1644,6 +1647,26 @@ design steps, Haiku for mechanical moves and renames.
       parse cost on its own, which the compiler repeats on every run: 80-105 ms per run in the synthetic probe,
       about 5 ms more per 1,000 lines) and record the first-stopping-error behaviour of `ScriptParser` (VB6
       behaviour, it must not change for the compiler), so the language service knows what it must tolerate.
+      Result (2026-11-22; NG_Scripter.NET `96dac79`; no real owner projects yet, so the TRNG preset, the
+      seeded `Fixtures/Workspace` corpus and a generated 8,358-line project with 100 levels, includes, three
+      Windows-1252 languages and plugin scripts): warm `GetDiagnosticsAsync` 5 / 6 / 29 ms median (p95 15 / 17
+      / 43), `Compile` 11 / 10 / 28 ms; first call in a process 90-127 ms (JIT). NG_Center takes 2.4-6.4 s and
+      57 s on the large project. One-character re-analysis of an unsaved buffer (`dirtyFiles`) 4 / 32 ms;
+      cancellation returns 1-5 ms after the next request. The earlier 80-105 ms was `PathResolver` listing every
+      ancestor folder (linear in their entry count; 16 listings per run under `%TEMP%`), fixed upstream; a
+      cached environment would save only 4-8 ms. Parity: byte-identical to `NG_Center.exe` outside the random
+      security-block padding on all three projects (language files too, accents included), `Run-Parity.ps1`
+      51/51 on net8.0 and net10.0. Stopping errors (parse stage: unknown command, bad `#INCLUDE`, text before
+      the first section) return exactly one diagnostic and hide every other error, hint and warning in every file;
+      later-stage errors are collected across files. Some diagnostics have column and length 0 (map to the whole
+      line) or no line or file. Consequences: diagnostics debounce 200 ms with the previous run cancelled and
+      one warm-up analysis on project open; build on save with NG_Scripter.NET is instant enough; overlay text
+      is decoded as Windows-1252 (Latin-1 breaks accented lookups); never point `ConstantsFilePath` at the
+      stale copy in `TIDE/NGC` (45 lines older; VB6 reads an embedded resource). Stage A of T48 needs from
+      NG_Scripter.NET: a public tolerant per-document parse that does not stop at the first error (spans,
+      sections, defines, include graph, `Plugin=` lines), the environment as cached public read-only data, an
+      "analysis stopped here" flag with stable diagnostic codes, and per-buffer analysis of language and include
+      files. Compiler output bytes and stopping behaviour stay unchanged.
 - [x] Ask the owner D14 (T48): which directives the DOS `script.exe` (TR4) accepts and its line and argument
       rules, for the TR4 dialect checks of stage B. Record the answer in the log. Answer: old commands only;
       keep TR4 minimal (D14).
@@ -2660,7 +2683,7 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   tolerant and its diagnostics stay the only squiggle source (except TR4 checks); any compiler-internal change
   made to serve the language service goes through the parity tests and `Run-Parity.ps1`, and a small duplicated
   tolerant tokenizer is preferred. The `tr4` / `trng` dialect flag lives in the language service only. Typing
-  features never run a full `CompilationHost` analysis (80-105 ms each); they use the cached project environment.
+  features never run a full `CompilationHost` analysis per keystroke; they use the cached project environment.
 - State folder (T46): compare `.tide` paths case-insensitively through the one shared check, never with a
   literal string compare; validate every restored path against the project root (or the script folder) before
   opening it, since a `.tide` can arrive in someone else's ZIP; never put state, drafts or caches in the script
