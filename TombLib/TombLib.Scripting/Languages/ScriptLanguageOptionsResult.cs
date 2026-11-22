@@ -1,10 +1,16 @@
+using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TombLib.Scripting.Languages;
 
 /// <summary>
 /// The outcome of parsing the options of a language binding: the typed options object, or the issues that stopped it.
 /// </summary>
+/// <remarks>
+/// A result is either a success with an options object and no issues, or a failure with at least one issue and no
+/// options object; <see cref="Succeeded"/> tells which, and the compiler knows that <see cref="Options"/> is set after it.
+/// </remarks>
 public sealed record ScriptLanguageOptionsResult
 {
 	private ScriptLanguageOptionsResult(object? options, IReadOnlyList<ScriptLanguageOptionsIssue> issues)
@@ -26,7 +32,8 @@ public sealed record ScriptLanguageOptionsResult
 	/// <summary>
 	/// Gets a value indicating whether the options are valid and <see cref="Options"/> is set.
 	/// </summary>
-	public bool Succeeded => Issues.Count == 0;
+	[MemberNotNullWhen(true, nameof(Options))]
+	public bool Succeeded => Options is not null;
 
 	/// <summary>
 	/// Creates the result of a successful parse.
@@ -41,6 +48,12 @@ public sealed record ScriptLanguageOptionsResult
 	/// </summary>
 	/// <param name="issues">The issues found; there must be at least one.</param>
 	/// <returns>A failed result.</returns>
+	/// <exception cref="ArgumentException"><paramref name="issues"/> is empty, which would read as a success.</exception>
 	public static ScriptLanguageOptionsResult Failure(IReadOnlyList<ScriptLanguageOptionsIssue> issues)
-		=> new(null, issues);
+	{
+		if (issues.Count == 0)
+			throw new ArgumentException("A failure needs at least one issue.", nameof(issues));
+
+		return new(null, issues);
+	}
 }
