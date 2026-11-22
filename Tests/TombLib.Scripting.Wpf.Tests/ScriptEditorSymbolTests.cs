@@ -8,8 +8,8 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The breadcrumbs of the editor host, over a fake symbol provider and a long script: the path follows the caret and the
-/// settings switch the bar off and on.
+/// The breadcrumbs and the sticky scroll of the editor host, over a fake symbol provider and a long script: the path follows the
+/// caret, the pinned headers follow the scroll position, and the settings switch each one off and on.
 /// </summary>
 [TestClass]
 public class ScriptEditorSymbolTests
@@ -59,6 +59,18 @@ public class ScriptEditorSymbolTests
 		return view;
 	}
 
+	private static async Task ScrollToLineAsync(ScriptEditorView view, int line)
+	{
+		view.UpdateLayout();
+		view.Editor.ScrollToVerticalOffset(view.Editor.TextArea.TextView.GetVisualTopByDocumentLine(line));
+		view.UpdateLayout();
+
+		await Task.Yield();
+	}
+
+	private static string[] HeaderTexts(ScriptEditorView view)
+		=> [.. view.Session!.Symbols!.StickyHeaders.Select(static header => header.Text)];
+
 	private static int LineOf(int section, int line)
 		=> ((section - 1) * SectionLength) + line;
 
@@ -75,6 +87,7 @@ public class ScriptEditorSymbolTests
 
 		Assert.IsNotNull(view.Session!.Symbols);
 		Assert.IsTrue(view.Session.Symbols.HasBreadcrumbs);
+		Assert.IsTrue(view.Session.Symbols.HasStickyScroll);
 		Assert.AreEqual(Visibility.Visible, view.Breadcrumbs.Visibility);
 		Assert.AreEqual("script.txt", view.Breadcrumbs.FileName);
 	});
@@ -115,6 +128,19 @@ public class ScriptEditorSymbolTests
 		Assert.AreEqual(2, layout.RowDefinitions.Count);
 	});
 
+	[TestMethod]
+	public void Dispose_RemovesTheStickyStripFromTheTextView() => WpfTest.Run(() =>
+	{
+		using ScriptEditorFixture fixture = new();
+		ScriptEditorView view = fixture.CreateView(SymbolFeatures(), BuildScript());
+
+		int layers = view.Editor.TextArea.TextView.Layers.Count;
+
+		view.Dispose();
+
+		Assert.AreEqual(layers - 1, view.Editor.TextArea.TextView.Layers.Count);
+	});
+
 	// The breadcrumbs.
 
 	[TestMethod]
@@ -136,13 +162,69 @@ public class ScriptEditorSymbolTests
 		Assert.AreEqual("Section 8", view.Breadcrumbs.Path[0].Symbol.Name);
 	});
 
+	// The sticky scroll.
+
+	[TestMethod]
+	public void StickyScroll_PinsTheHeadersOfTheScopesAroundTheFirstVisibleLine() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = await CreateShownViewAsync(fixture);
+
+		await ScrollToLineAsync(view, LineOf(section: 5, line: 15));
+		await WpfTest.WaitUntilAsync(() => HeaderTexts(view).Length == 2, because: "the headers of a line inside the function");
+
+		CollectionAssert.AreEqual(new[] { "[Section 5]", "fn Fn 5" }, HeaderTexts(view));
+	});
+
+	[TestMethod]
+	public void StickyScroll_FollowsTheScrollPositionOfALongScript() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = await CreateShownViewAsync(fixture);
+
+		await ScrollToLineAsync(view, LineOf(section: 5, line: 15));
+		await WpfTest.WaitUntilAsync(() => HeaderTexts(view).Length == 2, because: "the headers inside the function");
+
+		await ScrollToLineAsync(view, LineOf(section: 7, line: 3));
+		await WpfTest.WaitUntilAsync(() => HeaderTexts(view) is ["[Section 7]"], because: "the header of the next scope");
+
+		await ScrollToLineAsync(view, LineOf(section: 7, line: 12));
+		await WpfTest.WaitUntilAsync(() => HeaderTexts(view).Length == 2, because: "the function of section seven");
+
+		CollectionAssert.AreEqual(new[] { "[Section 7]", "fn Fn 7" }, HeaderTexts(view));
+
+		await ScrollToLineAsync(view, 1);
+		await WpfTest.WaitUntilAsync(() => HeaderTexts(view).Length == 0, because: "no header at the top of the script");
+	});
+
 	// The settings.
 
 	[TestMethod]
-	public void Settings_AreOnByDefaultForTheBreadcrumbs()
+	public void Settings_AreOnByDefaultForTheBreadcrumbsAndTheStickyScroll()
 	{
 		Assert.IsTrue(ScriptEditorSettings.Default.Breadcrumbs);
+		Assert.IsTrue(ScriptEditorSettings.Default.StickyScroll);
 	}
+
+	[TestMethod]
+	public void StickyScrollSetting_ShowsAndHidesThePinnedHeadersLive() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = await CreateShownViewAsync(fixture);
+
+		await ScrollToLineAsync(view, LineOf(section: 5, line: 15));
+		await WpfTest.WaitUntilAsync(() => HeaderTexts(view).Length == 2, because: "the headers while the setting is on");
+
+		view.ApplySettings(new ScriptEditorSettings { StickyScroll = false });
+
+		Assert.IsFalse(view.Session!.Symbols!.HasStickyScroll);
+		Assert.AreEqual(0, HeaderTexts(view).Length, "nothing pinned while it is off");
+		Assert.IsTrue(view.Session.Symbols.HasBreadcrumbs, "the other feature is not affected");
+
+		view.ApplySettings(new ScriptEditorSettings { StickyScroll = true });
+
+		await WpfTest.WaitUntilAsync(() => HeaderTexts(view).Length == 2, because: "the headers after the setting went on again");
+	});
 
 	[TestMethod]
 	public void BreadcrumbsSetting_ShowsAndHidesTheBarLive() => WpfTest.Run(async () =>
@@ -167,14 +249,15 @@ public class ScriptEditorSymbolTests
 	});
 
 	[TestMethod]
-	public void StartSettings_WithBreadcrumbsOff_CreateNoController() => WpfTest.Run(() =>
+	public void StartSettings_WithBothOff_CreateNeitherControl() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
-		ScriptEditorSettings settings = new() { Breadcrumbs = false };
+		ScriptEditorSettings settings = new() { Breadcrumbs = false, StickyScroll = false };
 
 		using ScriptEditorView view = fixture.CreateView(SymbolFeatures(), BuildScript(), settings: settings);
 
 		Assert.IsFalse(view.Session!.Symbols!.HasBreadcrumbs);
+		Assert.IsFalse(view.Session.Symbols.HasStickyScroll);
 		Assert.AreEqual(Visibility.Collapsed, view.Breadcrumbs.Visibility);
 	});
 

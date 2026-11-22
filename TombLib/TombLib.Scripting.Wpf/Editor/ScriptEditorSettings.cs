@@ -7,7 +7,7 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// time through <see cref="ScriptEditorView.ApplySettings"/>.
 /// </summary>
 /// <remarks>
-/// A feature the language does not answer stays off whatever the setting says (the breadcrumbs need the
+/// A feature the language does not answer stays off whatever the setting says (the breadcrumbs and the sticky scroll need the
 /// document symbols of the language). The labels that the inlay hints and the code
 /// lenses draw are off by default (phase 8 of the redesign plan adds their settings page); so are the features that no
 /// current language answers (inline completions, linked editing, inline values).
@@ -59,6 +59,12 @@ public sealed record ScriptEditorSettings
 	/// (file, section, command).
 	/// </summary>
 	public bool Breadcrumbs { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the headers of the scopes around the first visible line (a section, a function) stay pinned
+	/// at the top of the view while the text scrolls under them.
+	/// </summary>
+	public bool StickyScroll { get; init; } = true;
 
 	/// <summary>
 	/// Gets how long the pointer rests over a name before its hover shows, or <see langword="null"/> for the library default.
