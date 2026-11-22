@@ -59,6 +59,23 @@ public class ClassicScriptLanguageFileWriterTests
 		Assert.IsNull(CreateWriter().AddNgString(s_uri, new StringTextSnapshot(text), "NewString"));
 	}
 
+	// Pins the kept quirk of the editor-driven writer (the scan stops one line short of the end); phase 6 fixes it with the integration.
+	[TestMethod]
+	public void AddNgString_StringOnTheLastLine_IsAddedAgain()
+	{
+		const string text = "[ExtraNG]\r\n0: Alpha";
+
+		Assert.AreEqual("[ExtraNG]\r\n0: Alpha\r\n1: Alpha", Apply(text, CreateWriter().AddNgString(s_uri, new StringTextSnapshot(text), "Alpha")));
+	}
+
+	[TestMethod]
+	public void AddNgString_StringOnAnEarlierLine_IsNotAddedAgain()
+	{
+		const string text = "[ExtraNG]\r\n0: Alpha\r\n1: Beta";
+
+		Assert.IsNull(CreateWriter().AddNgString(s_uri, new StringTextSnapshot(text), "Alpha"));
+	}
+
 	[TestMethod]
 	public void AddNgString_StringWithRegexCharacters_IsMatchedLiterally()
 	{
