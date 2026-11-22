@@ -32,3 +32,14 @@ A big thank you to all the authors for making their work publicly available and 
 
   Icons and graphics used under CC-BY ND 3.0 license from http://icons8.com
   A subset of Codicons icon geometry used for Lua completion symbols is vendored from https://github.com/microsoft/vscode-codicons under the MIT license.
+
+### Editor colour themes
+
+  Bundled in `TombLib/TombLib.Scripting.Wpf/Themes` as byte-identical copies, each with its licence file next to it. All are MIT.
+
+| Name | Files | Source (pinned commit) | License | Copyright |
+| ---- | ----- | ---------------------- |:-------:| --------- |
+| VS Code default themes | `VSCode/*.json` (Dark Modern, Dark+, Light Modern, Light+, High Contrast Dark and Light, and their include bases) | https://github.com/microsoft/vscode/tree/bfbf12b35b9978b92b2d341e81ade49f2b18c68c/extensions/theme-defaults/themes | MIT | Copyright (c) 2015 - present Microsoft Corporation |
+| One Dark Pro | `OneDarkPro/OneDark-Pro.json` | https://github.com/Binaryify/OneDark-Pro/tree/c2f18e25bd971c25dbbdb15df153d5fefd62b5cf/themes | MIT | Copyright (c) 2013-2022 Binaryify |
+| Tokyo Night | `TokyoNight/tokyo-night-color-theme.json`, `tokyo-night-light-color-theme.json` | https://github.com/enkia/tokyo-night-vscode-theme/tree/7c0f11eaef322f293621ca7befe462214b7ea468/themes | MIT | Copyright (c) 2018-present Enkia |
+| Ayu | `Ayu/ayu-light.json` | https://github.com/ayu-theme/vscode-ayu/tree/605c9c8504682854d77adc0b630742182a86676b | MIT | Copyright (c) 2016 Ike Kurghinyan |

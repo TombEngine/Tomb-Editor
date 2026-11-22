@@ -1,0 +1,293 @@
+{
+	"$schema": "vscode://schemas/color-theme",
+	"name": "VS15",
+	"type": "dark",
+	"colors": {
+		"editor.background": "#202020",
+		"editor.foreground": "#DCDCDC",
+		"descriptionForeground": "#7A7A7A",
+		"editorHoverWidget.foreground": "#DCDCDC",
+		"editorHoverWidget.highlightForeground": "#569CD6"
+	},
+	"semanticHighlighting": true,
+	"semanticTokenColors": {
+		"function": "#DCDCAA",
+		"method": "#DCDCAA",
+		"variable": "#9CDCFE",
+		"parameter": "#9CDCFE",
+		"property": "#9CDCFE",
+		"type": "#4EC9B0",
+		"class": "#4EC9B0",
+		"keyword": "#569CD6",
+		"variable.readonly": "#B5CEA8",
+		"enumMember": "#B5CEA8"
+	},
+	"tokenColors": [
+		{
+			"name": "ClassicScript Sections",
+			"scope": [
+				"entity.name.tag.section.classicscript"
+			],
+			"settings": {
+				"foreground": "#4682B4",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "ClassicScript StandardCommands",
+			"scope": [
+				"support.function.command.classicscript"
+			],
+			"settings": {
+				"foreground": "#66CDAA"
+			}
+		},
+		{
+			"name": "ClassicScript NewCommands",
+			"scope": [
+				"entity.other.attribute-name.command.classicscript"
+			],
+			"settings": {
+				"foreground": "#00FF7F"
+			}
+		},
+		{
+			"name": "ClassicScript References",
+			"scope": [
+				"constant.language.mnemonic.classicscript",
+				"constant.numeric.hex.classicscript",
+				"keyword.control.directive.classicscript"
+			],
+			"settings": {
+				"foreground": "#DA70D6"
+			}
+		},
+		{
+			"name": "ClassicScript Values",
+			"scope": [
+				"string.unquoted.value.classicscript"
+			],
+			"settings": {
+				"foreground": "#FFA07A"
+			}
+		},
+		{
+			"name": "ClassicScript Comments",
+			"scope": [
+				"comment.line.semicolon.classicscript"
+			],
+			"settings": {
+				"foreground": "#008000"
+			}
+		},
+		{
+			"name": "GameFlowScript Sections",
+			"scope": [
+				"entity.name.tag.section.gameflow"
+			],
+			"settings": {
+				"foreground": "#4682B4",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "GameFlowScript Properties",
+			"scope": [
+				"support.function.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#66CDAA"
+			}
+		},
+		{
+			"name": "GameFlowScript SpecialProperties",
+			"scope": [
+				"entity.other.attribute-name.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#00FF7F"
+			}
+		},
+		{
+			"name": "GameFlowScript Constants",
+			"scope": [
+				"constant.language.gameflow"
+			],
+			"settings": {
+				"foreground": "#DA70D6"
+			}
+		},
+		{
+			"name": "GameFlowScript Values",
+			"scope": [
+				"string.unquoted.value.gameflow"
+			],
+			"settings": {
+				"foreground": "#FFA07A"
+			}
+		},
+		{
+			"name": "GameFlowScript Comments",
+			"scope": [
+				"comment.line.gameflow"
+			],
+			"settings": {
+				"foreground": "#008000"
+			}
+		},
+		{
+			"name": "TRX Collections",
+			"scope": [
+				"entity.other.attribute-name.collection.trx"
+			],
+			"settings": {
+				"foreground": "#00FF7F",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "TRX Properties",
+			"scope": [
+				"support.type.property-name.trx"
+			],
+			"settings": {
+				"foreground": "#66CDAA"
+			}
+		},
+		{
+			"name": "TRX Constants",
+			"scope": [
+				"constant.language.trx"
+			],
+			"settings": {
+				"foreground": "#DA70D6"
+			}
+		},
+		{
+			"name": "TRX Values",
+			"scope": [
+				"constant.numeric.trx"
+			],
+			"settings": {
+				"foreground": "#4682B4"
+			}
+		},
+		{
+			"name": "TRX Strings",
+			"scope": [
+				"string.quoted.trx"
+			],
+			"settings": {
+				"foreground": "#FFA07A"
+			}
+		},
+		{
+			"name": "TRX Comments",
+			"scope": [
+				"comment.trx"
+			],
+			"settings": {
+				"foreground": "#008000"
+			}
+		},
+		{
+			"scope": [
+				"comment"
+			],
+			"settings": {
+				"foreground": "#57A64A"
+			}
+		},
+		{
+			"scope": [
+				"string"
+			],
+			"settings": {
+				"foreground": "#D69D85"
+			}
+		},
+		{
+			"scope": [
+				"constant.numeric"
+			],
+			"settings": {
+				"foreground": "#B5CEA8"
+			}
+		},
+		{
+			"scope": [
+				"constant.character.escape"
+			],
+			"settings": {
+				"foreground": "#D7BA7D"
+			}
+		},
+		{
+			"scope": [
+				"constant.language"
+			],
+			"settings": {
+				"foreground": "#569CD6"
+			}
+		},
+		{
+			"scope": [
+				"keyword",
+				"storage"
+			],
+			"settings": {
+				"foreground": "#569CD6"
+			}
+		},
+		{
+			"scope": [
+				"keyword.operator"
+			],
+			"settings": {
+				"foreground": "#D4D4D4"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.function",
+				"support.function",
+				"support.function.library",
+				"support.function.any-method"
+			],
+			"settings": {
+				"foreground": "#DCDCAA"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.class",
+				"support.class",
+				"support.type",
+				"storage.type.generic"
+			],
+			"settings": {
+				"foreground": "#4EC9B0"
+			}
+		},
+		{
+			"scope": [
+				"variable.parameter",
+				"entity.other.attribute"
+			],
+			"settings": {
+				"foreground": "#9CDCFE"
+			}
+		},
+		{
+			"scope": [
+				"variable.language.self",
+				"entity.name.tag",
+				"string.tag",
+				"storage.type.annotation"
+			],
+			"settings": {
+				"foreground": "#569CD6"
+			}
+		}
+	]
+}

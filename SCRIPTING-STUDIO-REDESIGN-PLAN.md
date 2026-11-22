@@ -1,0 +1,2356 @@
+# Scripting Studio and TombLib.Scripting redesign plan
+
+Handoff document for the agent that implements this work. It holds the findings, the target architecture,
+the decisions already taken, the open decisions, and a phase-by-phase checklist. Tick a box in the same
+commit that completes the item. Add a line to the decision log for every decision you take or change.
+
+Scope:
+
+- `TombLib/TombLib.Scripting.ClassicScript`, `.GameFlowScript`, `.Lua`, `.TRX`, `.UI`.
+- `TombIDE/TombIDE.ScriptingStudio`, and the parts of `TombIDE/TombIDE`, `TombIDE.Shared` and
+  `TombIDE.ProjectMaster` that host or call it.
+- Tests in `Tests/TombLib.Tests` (scripting folders), `Tests/TombEditor.Tests/ScriptingStudio`,
+  `Tests/TombLib.Scripting.Tests` (empty shell).
+- Adoption of the sister libraries `Nickelony.Toolkit.*`, `Nickelony.CodeKit.*` and `Nickelony.Lsp.*`
+  (source: `../LanguageServer`, local feed: `../LanguageServer/artifacts/packages`, all at
+  `1.0.0-preview.51`). They are in active development and TombIDE is their proving ground (T44).
+- A shared command, palette and agent-bridge layer that Tomb Editor can adopt later.
+
+Companion documents:
+
+- Visual proposal, revision 5 (interactive "Default" layout, "Classic" layout, options window v2 and v1, an
+  annotated view of today): <https://claude.ai/artifact/2t6rCCh68d1Ac8CjL2K7JK>. It is private to the owner;
+  ask the owner to share it if you cannot open it. It is a rough sketch of direction, not a specification
+  (T22): the plan text is authoritative where they differ, and good code and a good user workflow win over
+  matching the drawing. Its data (sound file names, damage ranges, problems) is placeholder. The mockup is
+  still revision 5; the revision 6 changes recorded in T18 and 2.6 (category ComboBox, one DataGrid, no
+  description panel in the pane) override it.
+- `SCRIPTING-STUDIO-PARITY-INVENTORY.md` (repo root): every user-visible behaviour of the old WinForms studio
+  on `origin/develop` (menus, toolbar, shortcuts, panes, settings, automation, string table), the baseline
+  for phase 10.
+- The old WinForms studio itself: `origin/develop`, read with `git show origin/develop:<path>`; never check
+  it out over the working tree. It is the user-experience reference (T19), not code to port.
+
+## 0. Read this first
+
+- Follow `AGENTS.md`. In particular: tabs in `TombLib.Scripting*` and every `TombIDE*` project, spaces
+  elsewhere; CRLF; ASCII; file-scoped namespaces; `is null`; no `!`; MVVM for WPF; `ILocalizationService`
+  and `LocalizeExtension` from `TombLib.WPF` for user-visible text; CommunityToolkit where it fits; NLog for
+  user-action warnings.
+- `TombIDE`, `TombIDE.Shared` and `TombIDE.ScriptingStudio` do not enable nullable in their csproj (files
+  carry `#nullable enable`). Every touched C# file in those projects gets exactly one `#nullable enable` at
+  the top if it lacks it. Every new project in this plan sets `<Nullable>enable</Nullable>` in its csproj
+  instead (no per-file directives there).
+- Indentation: `TombLib/.editorconfig` gives tabs to `TombLib.Scripting*`; `TombIDE/` has no `.editorconfig`, so
+  `TombIDE*` tabs come from the `AGENTS.md` rule only (add a `TombIDE/.editorconfig` in phase 5). New
+  DarkUI.WPF files (the `DataGrid` column priority behaviour) use spaces; DarkUI.WPF is mixed today, follow the
+  file you touch. `TombLib.Workbench` and `TombLib.Workbench.Wpf` use spaces (root `TombLib/.editorconfig`).
+  When `TombLib.Scripting` and `TombLib.Scripting.Engines` are added, update the `TombLib/.editorconfig`
+  comment that lists the tab-indented `TombLib.Scripting*` projects.
+- Known issue found on 2026-11-20: the current (old) studio deadlocks on project open after the
+  `1.0.0-preview.51` bump. `EditorDocumentController.TryAttachWorkspaceView` calls
+  `OpenWithViewAsync(...).GetAwaiter().GetResult()` on the UI thread, while the CodeKit coordinator now reaches
+  views through `InvokeAsync` on the view's dispatcher (the UI thread). The planning session was patching the
+  old studio's open path to be async when this plan was handed over; check `git log` and `git status` for
+  that fix before starting. The fix in the working tree is the untracked
+  `TombIDE/TombIDE.ScriptingStudio/Helpers/DispatcherTaskWaiter.cs`, a nested-dispatcher-frame stopgap used by
+  the old studio's synchronous call chains. Commit it as a T23 mechanical fix; never use it, or any nested
+  pump, in new code. The new studio must be async end to end
+  (section 2.5 rules); never block the UI thread on a coordinator, store or view task.
+- The working tree had uncommitted changes in `Tests/TombEditor.Tests/ScriptingStudio/*`,
+  `TombIDE.ScriptingStudio/Composition/*`, `FileExplorer/*`, `Workbench/*`, several test csproj files and a
+  staged delete of `TombLib/TombLib.WPF/VisualTreeExtensions.cs` when this plan was written (branch
+  `Nickelony/Toolkit-preview.50`). Run `git status` first and ask the owner what to do with them. Do not
+  revert them.
+- The current WPF ScriptingStudio on the working branch (`TombIDE/TombIDE.ScriptingStudio` and its tests in
+  `Tests/TombEditor.Tests/ScriptingStudio`) is broken and is not a reference for behaviour or code (owner,
+  2026-11-20). Do not port it, copy its patterns or use its tests as a spec. The only functional baseline is
+  the WinForms studio on `origin/develop` plus `SCRIPTING-STUDIO-PARITY-INVENTORY.md` (T19). Facts about the
+  current WPF studio in this plan are there only to say what to delete, which old files to leave alone
+  (T30), and what to avoid. What happens to it during the rewrite is decided (T23, was D12): it is kept
+  compiling with mechanical fixes only during phases 1-4 and deleted at the end of phase 5, on a long-lived
+  branch.
+- The user experience must stay recognisable (same regions, same features, same file formats, same IDE
+  automation as WinForms), with visual polish and the layout improvements in section 4. When in doubt about
+  how something should behave, check the WinForms version on `origin/develop` and the parity inventory, then
+  the decision log; ask the owner only when those disagree or are silent.
+- Nickelony packages are pre-release. Breaking changes between previews are expected. Pin versions through
+  the properties in `Directory.Build.props` and bump them deliberately.
+- The Nickelony libraries ship no `IServiceCollection` helpers. This repository uses
+  `Microsoft.Extensions.DependencyInjection`; write our own registration extensions around their
+  constructors.
+- The best reference for wiring the Nickelony stack into a WPF IDE is the sample host:
+  `../LanguageServer/shared/Samples/Workbench/SampleWorkbench.cs` (composition root),
+  `SampleCommands.cs`, `SampleTabs*.cs`, `SampleDocuments.cs`, `SampleExplorer.cs`,
+  `SampleFindAndReplace.cs`, `SampleAgentBridge.cs`, and `../LanguageServer/samples/Nickelony.Samples.Wpf/SampleWindow.cs`
+  (shell, docking, panels), `SampleKeyBindingsWindow.cs` (shortcut editor). Package guides live in
+  `../LanguageServer/docs/` (start with `ConsumerIntegrationImportMap.md`, `DockingGuide.md`,
+  `DocumentStoreGuide.md`, `DocumentViewsGuide.md`, `CommandsGuide.md`, `CommandsSurfacesGuide.md`,
+  `CommandsAgentBridgeGuide.md`, `QuickPickPaletteGuide.md`, `TreeListGuide.md`, `FileOperationsGuide.md`,
+  `EditorLanguageFeaturesGuide.md`, `FileWatchingGuide.md`). `SampleDocuments.cs` and
+  `MarkdownPreviewView.cs` are in `../LanguageServer/shared/Samples/Documents/`, not `Workbench/`.
+- The local WPF view reference that `AGENTS.md` names for new views:
+  `TombLib/TombLib.WPF/Views/GeometryIOSettingsWindow.xaml` and its view model
+  (`TombLib/TombLib.WPF/ViewModels/GeometryIOSettingsWindowViewModel.cs`). `AGENTS.md` names a
+  `TombLib.Forms` path that does not exist.
+
+### 0.1 Build, test and run
+
+- Branch: the long-lived branch of T23 is the current branch `Nickelony/Toolkit-preview.50` unless the owner
+  names another (confirmed in phase 0). This plan, `SCRIPTING-STUDIO-PARITY-INVENTORY.md`,
+  `TOMBIDE-PROJECT-REDESIGN-SEED.md` and the staged themes folder `TombLib/TombLib.Scripting.Wpf/Themes/` are
+  untracked when handed over, and `ExternalResources.md` (theme pins) is modified; commit them first (ask the
+  owner). `git status` also showed modified `TombLib.Icons.csproj`, `SoundTool.Tests` and `WadTool.Tests`
+  csproj files.
+- WinForms baseline side by side: from the end of phase 5 until phase 9 the branch has no usable studio (T23).
+  Keep a separate worktree of `origin/develop` (for example `git worktree add ../tomb-gate4-develop
+  origin/develop`, outside this repository) built once, so the WinForms studio can be run next to the new one
+  for comparison. Never check `origin/develop` out over this working tree.
+- Solution: `Tomb Editor.sln` at the repo root. Target framework default: `net8.0-windows`
+  (`Directory.Build.props`).
+- Restore and build (as `.github/workflows/job_build.yml` does):
+  `dotnet restore "Tomb Editor.sln" -p:Platform=x64`, then
+  `dotnet build "Tomb Editor.sln" -c Debug -p:Platform=x64` (or `-c Release`).
+- A full rebuild that is known to work (2026-11-20, about 20 s, 0 errors):
+  `"C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" "Tomb Editor.sln" -t:Rebuild -p:Configuration=Debug -p:Platform=x64 -restore -m`.
+  Use it when the IDE build leaves files missing.
+- Output: shared output path `Build (x64)\net8.0-windows\` (Debug) and `BuildRelease (x64)\net8.0-windows\`
+  (Release). Run `Build (x64)\net8.0-windows\TombIDE.exe`. Content folders `Configs`, `Resources` and `TIDE`
+  must be present next to it. Projects that move to `net8.0` build to `Build (x64)\net8.0\`; verify their
+  content files still land next to `TombIDE.exe` (see 7.1).
+- Feeds and sibling repos: `NuGet.config` (that spelling) adds `LanguageServerLocal` =
+  `../LanguageServer/artifacts/packages`. NG_Scripter.NET is consumed as a `ProjectReference` to
+  `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj` (T13, D7 decided), so building needs a
+  sibling `../NG_Scripter.NET` checkout next to `../LanguageServer`. Both exist only on the owner's machine,
+  so the branch builds locally only; CI cannot build it (CI test paths are also stale).
+- Tests: MSTest 2.2.10. `dotnet test Tests/TombLib.Tests/TombLib.Tests.csproj -p:Platform=x64`, then
+  `Tests/TombEditor.Tests`, `WadTool.Tests`, `SoundTool.Tests`. STA helpers:
+  `Tests/TombLib.Tests/StaTest.cs`, `Tests/TombEditor.Tests/ScriptingStudio/StaTestHelper.cs`.
+  `Tests/TombLib.Scripting.Tests` exists but is empty and not in the solution (phase 1).
+- "All tests pass" in the phase gate and the 53 old-studio test files in
+  `Tests/TombEditor.Tests/ScriptingStudio`: they are kept compiling with mechanical fixes during phases 1-4
+  (T23; a test may be marked `[Ignore("T23: deleted in phase 5")]` where a fix would need behaviour work)
+  and are deleted with the current WPF studio at the end of phase 5. They are never a spec (T19). The new
+  studio's tests go into `Tests/TombIDE.ScriptingStudio.Tests`, created in phase 5.
+- Diagnosing a hang: `dotnet-stack report -p PID` (installed in `~/.dotnet/tools`) prints managed stacks.
+  TombIDE writes no NLog file today (phase 5 adds one, T42); Tomb Editor writes `TombEditorLog.txt` next to
+  its exe.
+- Sample projects: the agent needs one TR4, one TRNG, one TR2 or TR3, one TRX (TR1X/TR2X/TR3X) and one TEN
+  project. Create them with the TombIDE new-project wizard (Start window), or ask the owner for real ones
+  (needed for the NG_Scripter.NET parity spike and the performance pass).
+- Files: settings under `<ProgramDir>\Configs` (`DefaultPaths.ConfigsDirectory`), editor configs in
+  `Configs\TextEditors`, localization in `TombLib/TombLib.WPF/Resources/Localization/EN/*.json`. Per-project
+  state lives in `<project root>\.tide` (T46): `settings.json` (shareable) and `state\` (machine-local, git
+  ignored). Drafts of unsaved text live in user data, not in the project: `%LocalAppData%\TombIDE\drafts`
+  (phase 5 confirms the exact folder).
+- NG_Scripter.NET (`../NG_Scripter.NET`) is referenced as a project (T13). It has its own `global.json`
+  (.NET SDK 10.0.100), `Directory.Build.props`/`.targets` (multi-target `net8.0;net10.0`, `LangVersion` 12,
+  analyzers, `GenerateDocumentationFile`, warnings as errors for XML docs); phase 0 checks that these do not
+  break the tomb-gate4 build. Record the NG_Scripter.NET commit the branch was verified against (pin by
+  commit). It had uncommitted changes on 2026-11-20 (`LanguageParserTests.cs`,
+  `docs/differences/language-files.md`); build and verify against a committed state.
+
+## 1. Findings
+
+### 1.1 TombLib.Scripting.*
+
+- No project is UI-free. All five set `UseWPF=true`; the four language projects reference AvalonEdit and
+  `TombLib.Scripting.UI`. Domain code (catalogs, parsers, compilers) imports `TombLib.Scripting.UI.Extensions`
+  and `.IO` for plain helpers (`StringExtensions`, `ScriptDirectoryCopier`).
+- `TombIDE.ProjectMaster` references the whole ClassicScript WPF stack for one mnemonic lookup in
+  `Services/Plugins/Deployment/TRNGPluginDeploymentService.cs`.
+- `TombLib.Scripting.UI` (8.8k lines) is the editor framework plus unrelated pieces. `TextEditorBase` is about
+  2.4k lines in 7 partial files. It holds Lua-specific TextMate code (`LuaTextMateSyntaxHighlighting`,
+  `LuaBuiltInTextMateThemeDefaults`, `LuaFallbackHighlightingLoader`). Its references to `DarkUI`,
+  `DarkUI.WPF`, `TombLib` and `UseWindowsForms` appear unused.
+- It duplicates CodeKit: `CompletionData`, `TextCompletionWindowStyle`, `PopupShell`, `EditorToolTipPresenter`,
+  `TextSignatureHelpPopupPresenter`, `TextWorkspaceEditApplier` (550), `ContentChangedWorker` (385),
+  `ContentPersistenceCoordinator` (260), `ErrorDetectionWorker` (332), `TextDiagnosticsCoordinator`.
+- There is no language abstraction. Each language subclasses `TextEditorBase` and implements CodeKit
+  `I*Provider` contracts directly (the contract shape the target keeps; their behaviour is verified against
+  WinForms, not trusted as is). Lua goes through `Nickelony.Lsp.Lua`. The only registry is
+  host-side.
+- Feature coverage gaps: no folding provider anywhere; GameFlow has no diagnostics and no signature help.
+- Duplication: three `ColorScheme`, three `SyntaxHighlighting`, three `ScriptReplacer`, two
+  `LanguageStringWriter`, two `ErrorDetector`, four `ConfigurationDefaults`; four themes copied per language;
+  GameFlow and TRX document services and editor configurations are near clones; three compilers with similar
+  `Subprocess` scaffolding and no common interface.
+- Writers (`ScriptReplacer`, `LanguageStringWriter`, `TombEngineLanguageScriptService`) mutate a live
+  `TextEditorBase` or AvalonEdit `TextDocument` instead of producing `TextEdit`s from an `ITextSnapshot`.
+- Reference data is loaded from `AppContext.BaseDirectory` through static paths (`ScriptingPaths.Default`,
+  `ClassicScriptCompilerPaths.Default`, static `GameFlowDefinitionCatalog`).
+- Tests: `Tests/TombLib.Scripting.Tests` is an empty csproj not in the solution.
+  `Tests/TombLib.LanguageServer.*.Tests` are leftover `bin`/`obj` folders only. The real tests (about 14k lines)
+  are in `Tests/TombLib.Tests` (folders `ClassicScript`, `TRX`, `Lua`, `GameFlow`, `Editors`, `Completion`,
+  `Navigation`, `Diagnostics`, `Text`, `ViewModels`, `Architecture`) and need WPF/STA even for pure logic.
+  Architecture tests freeze the current UI-coupled layering (`LanguageProviders_ReferenceTheFrameworkAdapter`).
+- Tomb Editor does not embed a script editor. It has its own regex Lua scanner
+  (`TombLib/TombLib/Utils/ScriptingUtils.cs`, used by
+  `TombEditor/Features/Dialogs/EventSetEditor/LevelScriptViewModel.cs`) that shares nothing with
+  `LuaLineParser`.
+
+### 1.2 TombIDE.ScriptingStudio (22k lines, current WPF version: not a reference)
+
+Recorded only to explain why it is replaced and what to delete or migrate. None of it is a model for the new
+studio.
+
+Hosting: `TombIDE/TombIDE/Forms/FormMain.cs` calls `IScriptingStudioShellFactory.Create(ide)` and
+`Mount(tabPage, form)`. The studio is a WPF `RootShellView` in an `ElementHost` on one WinForms tab. A WinEvent
+hook forwards foreground changes. `IDE.Instance` is still used directly in 8 places.
+
+Structural problems:
+
+- One language per workspace. `ScriptingWorkspaceProfileSelector.cs:40-46` picks a single workspace kind from
+  the game version. TR4/TRNG and TRX can add Lua only through a global "Enable Lua documents" toggle per kind
+  (effective after reopening), which mostly widens the file filter (`"*.txt|*.lua"`). Menus, toolbar,
+  settings pages, the automation provider, the build, the new-file comment prefix and the TEN API stubs all
+  stay tied to the single kind. A real ClassicScript + Lua engine is not supported.
+- No language plug-in model. Per-language behaviour is spread over about five parallel switch tables
+  (`ScriptingWorkspaceProfileSelector` 395 lines, `ScriptingWorkspaceCommandSurfaceFactory`,
+  `TypedDocumentCommandSurfaceProvider`, `ScriptingSettingsWindowViewModel` 737 lines,
+  `ScriptingMessageService` 471 lines) plus `is LuaEditor` / `is ClassicScriptEditor` checks in the workbench
+  coordinators, document controller and diagnostics.
+- Overlapping coordination layers: `WorkbenchService` -> `WorkbenchComponents` -> 9 coordinators, a
+  25-argument `WorkbenchComposition` bag, `ShellWorkbenchSettings` delegate bag, four hops to read the dock
+  layout XML, three dock-layout save paths, pane toggling in four places.
+- Forwarding layers: `*ToolWindow : StudioDockPane` re-raises its VM's events; `AvalonDockHostAdapter`,
+  `MenuService` -> `StudioMenuStrip` -> `StudioMenuStripView` (and the same for toolbar and status bar).
+- A parallel document model: `EditorDocumentController` (4 partial files, 1k lines) keeps `_openEditors`
+  beside the CodeKit `IDocumentStore` / `IDocumentViewCoordinator`.
+- Commands are a 52-value `UICommand` enum routed by `WorkbenchCommandRouter.cs` (371 lines, three switches). Menu shortcut text is typed by hand and
+  can disagree with the real bindings.
+- Naming and placement: `Controls/` holds the document controller; `ClassicScript/` holds the reference
+  browser; `Navigation/` holds pane wrappers; `Lua*` names on generic LSP plumbing; `LuaDiagnostics` pane
+  shows every language's diagnostics; "ToolStrip" names on WPF controls; namespaces that do not match
+  folders.
+- WinForms leftovers in WPF code: `DarkTreeNode` as an outline intermediate, `DarkMessageBox`, `DialogResult`,
+  `Form.ActiveForm` as dialog owner, `CustomTabControl.dll` reference (unused).
+- Dead code (verified by grep): `FileTreeViewHelper`, `ToolStripExtensions`, `UIElementArgs`,
+  `StudioWindowFocusService`, `IStudioWorkspaceAutomationProvider.HandleIDEEvent`, most of `NativeMethods.cs`,
+  `IdeScriptingMessageBridge` and `IdeScriptingLifecycleService` in `TombIDE.Shared`.
+- The string-table editor (`Editors/ClassicScript/StringEditor`) is a `UserControl` that is also the editor
+  model, with its own parser (`ContentReader`/`ContentBuilder`) that duplicates
+  `TombLib.Scripting.ClassicScript.StringTables`, and its own undo stack.
+
+UI and interaction problems:
+
+- Shortcuts are dispatched from `TextEditorBase.KeyDown` only. They do nothing while a tool pane has focus.
+- Default bindings collide with editor behaviour (Ctrl+Left/Right, Delete, Ctrl+Delete, F1).
+- Blocking work on the UI thread: full recursive explorer rescan on every watcher event, about 10
+  `.GetAwaiter().GetResult()` calls in file operations and close paths, synchronous compile and log read.
+- Find and Replace is a floating window (current document or all tabs). No find in files. Results are keyed
+  by display name, so untitled documents cannot be navigated.
+- Outline navigates on selection change (arrow keys move the caret) and matches nodes by text.
+- Reference browser is a `DataTable` with a magic filter column, raw XML headers and fixed column indices;
+  details open a second always-on-top window.
+- Compiler log rebuilds a `FlowDocument` with hard-coded colours on every update; no click-to-line.
+- No icons in the file tree, modal prompts for new/rename, no drag and drop, no virtualization on trees.
+- Settings dialog is modal, fixed size, hard-coded English, "Apply" closes it, no shortcut editor.
+- Hard-coded sizes, colours and English strings across views; two localization systems in use.
+
+Tests: `Tests/TombEditor.Tests/ScriptingStudio` (53 files, about 13k lines) construct internals directly and
+use reflection on private fields in 8 files. They protect the broken architecture and are not a spec; they
+are deleted with the current WPF studio (T23). New tests are written from the WinForms behaviour and the
+parity inventory.
+
+### 1.3 Domain knowledge that must survive the rewrite
+
+- ClassicScript build: `TombLib.Scripting.ClassicScript.Compilers` (`NGCompiler`, `TR4Compiler`,
+  `ClassicScriptCompilerPaths`, `CompilerFileCopy`). NG today: register libraries, run NGC with
+  `"<VGE>\Script.txt" -Log -NoMsgBox -NoWait -Concise`, read `<VGE>\LastCompilerLog.txt`. The
+  `UseNewInclude` flag applies to this NG_Center (NGC.exe) path only; NG_Scripter.NET resolves `#INCLUDE`
+  natively (its PD-16, PD-17, PD-37) and `TRNGCompilerOptions` has no such option (T13). TR4 vs TRNG is
+  chosen by the project's game version (fixed per project; the user never switches engines). For TRNG the
+  first release ships both compilers (T13): NG_Scripter.NET (section 1.5) is the default, and the NG_Center
+  path is kept exactly as it works today, behind a temporary build-only option.
+- GameFlow build: `ScriptCompiler.ClassicCompile` and `CompileTR3Version2Plus`, the TR3 path gated on the
+  engine EXE `ProductVersion >= 2.0.0.0`, output to `<engine>\data`.
+- Reference data: `ClassicScriptReferenceTableService`, `ClassicScriptMnemonicCatalogService`,
+  `ClassicScriptCommandCatalogService.OldCommands/NewCommands`, `ClassicScriptReferenceInfoService`, the
+  plain-text descriptions (`Descriptions/*.md`, see T18; reference tables are JSON), the TRNG manual PDF
+  location (`DefaultPaths.ResourcesDirectory\ClassicScript`),
+  `GameFlowDocumentationPaths.MainManualPath`. Display rule: command names get a trailing `=` except
+  `#directives` and `Unknown` (verify against the WinForms reference browser on `origin/develop`).
+- IDE automation (silent actions) driven by `IDE` events and messenger requests: append level script, add
+  level string, add plugin entry, add NG string, script presence check, string presence check, rename level
+  (parity inventory section 10). As in WinForms, each must work whether the target file is open or closed.
+- Path conventions via `PathHelper.GetScriptFilePath/GetLanguageFilePath` (`script.txt`, `english.txt`,
+  NG language file, `Scripts\Engine` ignored for Lua). WinForms refuses to rename or delete `script.txt` and
+  `english.txt` (ClassicScript only); the new studio asks for confirmation for every required file instead (T33).
+- TRX: `TRXGameFlowSchemaService` (schema-driven completion and hover), `gameflow.schema.json`.
+- Lua: `TENApiService.InjectTENApi(project, engineVersion)` generates the TEN API stubs into
+  `<script folder>/.API` and copies `TIDE/TEN/.luarc.json` (`workspace.library: [".API"]`, `duplicate-set-field`
+  disabled) into the script root; engine install and update call it, and the current WPF studio also calls it
+  before LuaLS starts and repeats the suppression in code (both redundant, T32); bundled
+  `TIDE\LuaLS\bin\lua-language-server.exe`; friendly message when
+  the server is missing; LSP positions are 0-based while the editor is 1-based; reference search staleness
+  checks (request generation plus document version).
+- Persisted data (T30): configuration is not migrated. `<ConfigsDirectory>\TombIDEScriptingStudioAddonSettings.xml`
+  (shell settings, dock layout, shortcut overrides keyed by `UICommandIds`), the per-language `ConfigurationBase`
+  XML editor configs and user colour scheme files are left in place and never read. Only user content is
+  carried over: session backups of unsaved text (the restore prompt in phase 5).
+
+### 1.4 What the sister libraries give us
+
+| Need | Package | Notes |
+| --- | --- | --- |
+| One command catalog for menus, toolbar, context menus, shortcuts, palette, agent | `Toolkit.Commands`, `Commands.Surface(.Wpf)`, `KeyBindings(.Wpf)`, `QuickPick(.Wpf/.Commands)` | Commands bound to menus, keys or palette run with no arguments (use `Preset`). A command must not open a dialog; collect input first. `WithFormerIds` migrates old ids. |
+| Shortcut overrides, palette recents, settings files | `Toolkit.Settings(.KeyBindings/.QuickPick)` | Storage only (`JsonDocumentStore<T>` with upgrades, conflict policy). No settings UI. |
+| Command palette, quick open, go to symbol, go to line | `QuickPick.Wpf`, `QuickPick.Files`, CodeKit `DocumentSymbolQuickPickProvider`, `GoToLineQuickPickProvider` | Prefix modes. |
+| Document store, tabs, dirty state, external changes, autosave, drafts | `CodeKit.Documents`, `Documents.Views`, `Documents.Views.Wpf` | Already partly used. `EditorLayout`, `EditorTabCloser`, `DocumentAutosaver`, `FileReloadCoordinator`, `DocumentDraftStore`. |
+| Docking host with document tabs and tool panels | `CodeKit.Documents.Views.Docking(.AvalonDock.Wpf)` | `EditorAvalonDockPresenter`, `DockedPanel`, `DockingLayoutStore`. Requires AvalonDock `[5.0.2, 6.0.0)`; this repo uses 4.74.1 (see D1). |
+| Editor behaviours | `CodeKit.Editor(.Wpf)` | `FindBar`, `LineEditing`, comments, auto-closing, indentation, bookmarks, navigation history, `OutputLinkScanner`, `ProblemTracker`. |
+| Language feature UI | `CodeKit.LanguageFeatures(.Controllers/.Wpf)` | In-process providers get completion, hover, signature help, squiggles, folding, breadcrumbs, sticky scroll, code actions for free. Outline and Problems views are host-built over `IDocumentSymbolProvider` and `ProblemTracker`. |
+| Highlighting and themes | `CodeKit.TextMate(.Wpf)`, `CodeKit.Themes`, `CodeKit.Editor` `RegexHighlightingRuleSet` | TextMate grammar files per language; VS Code theme JSON; Light/Dark dictionaries per package. |
+| Lua | `Lsp.Lua`, `Lsp.Provider`, `Lsp.Client` | Restart policy, document sync, workspace watching. Host still owns exe path, provider lifetime, event marshalling, restart command, startup failure UI. |
+| File explorer | `Toolkit.TreeList(.Wpf/.Files)`, `Toolkit.FileOperations`, `CodeKit.Documents.Views.FileOperations` | Virtualized tree, inline rename, fuzzy filter, drag and drop, cut/copy/paste, undoable file operations that keep open tabs in step. Rows draw glyph text: real icons need a custom row. Participant steps run on a pool thread. |
+| Find in files | `Toolkit.FileSearch`, `Toolkit.TextSearch` | Streaming, globs, reads unsaved buffers, plans replacements. Results view is host-built. |
+| Build output to problems | `Toolkit.Tasks`, `CodeKit.Editor.Tasks` | Problem matchers; feed `ProblemTracker`. |
+| Undo for non-text operations | `Toolkit.Undo(.Commands)` | One command run is one undo step. |
+| Message boxes, prompts | `Toolkit.MessageBox.Wpf` | Async, themed, overlay mode. |
+| Per-project UI state | `Toolkit.WorkspaceState`, CodeKit `BookmarkWorkspaceStore` | `<project root>\.tide\state` (the `WorkspaceStateStore` constructor takes the state folder path), bookmarks through `BookmarkWorkspaceStore`; drafts through `CreateInUserData` (T46). |
+| Progress | `Toolkit.Operations`, `Windowing.Operations` | Status bar and taskbar progress. |
+| AI agent bridge | `Toolkit.Commands.Mcp` (+ `.Mcp.Lua`), `CodeKit.Editor.Commands` | MCP over a current-user named pipe; explicit allow rule; optional per-run approval; `--mcp-relay` launch mode. |
+
+### 1.5 NG_Scripter.NET as the ClassicScript (TRNG) language backend
+
+`../NG_Scripter.NET` is a byte-faithful C# port of the VB6 TRNG script compiler (library
+`TRNGScriptCompiler`, console host `TRNGScriptCompiler.Cli` = `NG_Scripter.exe`, tests, parity scripts; targets
+`net8.0;net10.0`; MIT; docs in `docs/ARCHITECTURE.md`, `docs/PARITY-DECISIONS.md`,
+`docs/DIFFERENCES-FROM-VB6.md`). It is not packaged as a NuGet and is consumed as a project reference (T13).
+
+Public surface that matters to us:
+
+- `TRNGScriptCompiler.Hosting.CompilationHost : IDiagnosticsProvider, IDisposable` -
+  `GetDiagnosticsAsync(TRNGCompilerOptions options, IReadOnlyDictionary<string, string>? dirtyFiles, CancellationToken)`.
+  Runs a full project analysis (script, `#INCLUDE` files, language files, plugin scripts, constants) on the
+  thread pool. Unsaved buffers are passed as `dirtyFiles` (full path -> text) through a `VirtualFileSystem`
+  overlay. A newer request cancels the older one; results carry a `Generation` so stale ones are dropped.
+- `DiagnosticsResult { Generation, Success, IsCanceled, Diagnostics, Log }`.
+- `CompilerDiagnostic { LineNumber (1-based, null = not tied to a line), Column (0-based UTF-16), Length,
+  Severity (Hint/Warning/Error), Message, SourceFile, Exception }`. `Column = 0` and `Length = 0` means the
+  whole line; `Length = 0` alone means "to end of line"; a line continued with `>` counts in its first
+  physical line; the line ends where its comment starts.
+- Instance methods `TRNGCompiler.Analyze(options, overlay, ct) -> AnalysisResult` and
+  `TRNGCompiler.Compile(options, ct) -> CompileResult { Success, Diagnostics, Log, PublishedFiles }`. Compile
+  writes `Script.dat`, the main language `.dat` and `IF_CRYPTIC` images into the engine folder; a failed
+  compile leaves the previous outputs in place.
+- `TRNGCompilerOptions` holds `EngineDirectory`, `ScriptDirectory`, `PluginDirectory`, `ConstantsFilePath`
+  (the shipped `scripter_constants.txt`), main language selection and `DeterministicSeed` (security-block
+  padding is random unless it is set; needed for byte comparisons). No `#INCLUDE` method flag.
+- Name clashes: NG_Scripter.NET's `IDiagnosticsProvider` and `DiagnosticSeverity` collide with CodeKit types
+  of the same names; use `using` aliases in the adapter files.
+- The parsed script model (`ParsedScript`, `NgScriptModel`, `NgCommandCatalog`, ...) is internal. Outline,
+  completion and hover therefore stay on the TombLib ClassicScript catalogs unless NG_Scripter.NET exposes
+  more later (a candidate upstream change: a public, position-carrying syntax model).
+
+Consequences for the plan:
+
+- ClassicScript on TRNG projects gets an in-process "fake LSP": an `IDiagnosticsSource` over
+  `CompilationHost` that analyses the whole project on a short debounce after each edit, with open buffers
+  from the document store as the overlay, and publishes per-file diagnostics to the squiggles and the
+  Problems list. It replaces the regex `ErrorDetector` for TRNG projects (one answerer per language). TR4
+  projects keep the TombLib provider.
+  The diagnostics always come from NG_Scripter.NET, whichever compiler the build uses.
+- The default TRNG build becomes an in-process `IScriptBuilder` over `TRNGCompiler.Compile`: no external
+  process, no log file to parse, structured diagnostics, cancellation. It is fast enough to offer **build on
+  save**. Its flow is designed from scratch; it does not mirror NG_Center's copy-to-VGE and
+  `LastCompilerLog.txt` flow, which behaves entirely differently.
+- NG_Center (NGC.exe) stays for the first release as the old compiler, unchanged, selected only by a
+  temporary build-only option; build on save is unavailable while it is selected (T13).
+- Consumption: a `ProjectReference` to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`
+  (D7 decided, option b), pinned by commit; no NuGet pack step.
+
+## 2. Target architecture
+
+### 2.1 Layers
+
+```text
+Layer A  domain + language features (net8.0, no WPF, no AvalonEdit, no TombLib)
+         TombLib.Scripting                      core abstractions, shared text helpers
+         TombLib.Scripting.ClassicScript        catalogs, parsers, string tables, writers, build, providers
+         TombLib.Scripting.GameFlowScript
+         TombLib.Scripting.TRX
+         TombLib.Scripting.Lua                  parser, TEN helpers, LSP profile, LSP-backed provider adapters
+         TombLib.Scripting.Engines              engine profile data (JSON) and reader, builder and integration
+                                                registries, engine script integrations (T34); references every
+                                                language library
+Layer B  editor UI (net8.0-windows, WPF + AvalonEdit + CodeKit WPF)
+         TombLib.Scripting.Wpf                  new project (phase 3): generic script editor host driven by a
+                                                language descriptor; no reference to TombLib.Scripting.UI
+Legacy   TombLib.Scripting.UI                   kept unchanged in name, used only by the current WPF studio and its
+                                                tests; deleted with them at the end of phase 5 (T23)
+Layer C  shared workbench infrastructure (no scripting references; T38)
+         TombLib.Workbench                      net8.0: command catalog and ids, runner, key binding service and
+                                                override store, palette providers, agent bridge, DI helpers
+         TombLib.Workbench.Wpf                  net8.0-windows: key dispatch, surface emitters, palette
+                                                presenter, MessageBox service, Nickelony-to-DarkUI theme bridge
+Layer D  application
+         TombIDE.ScriptingStudio                shell, documents, language modules, feature panes
+```
+
+Allowed references:
+
+- A -> CodeKit.Text, CodeKit.LanguageFeatures, CodeKit.LanguageFeatures.Controllers (neutral providers such as
+  `StructuralFoldingRangeProvider` and `RegexDocumentSymbolProvider`), CodeKit.Editor (the whole package is
+  net8.0; its WPF half is CodeKit.Editor.Wpf, which A never references), Toolkit.AsyncCoordination,
+  Toolkit.FileEnumeration (`PathGlobFilter` for binding globs), Lsp.Provider.Abstractions, Lsp.Lua (Lua only;
+  it brings Lsp.Provider and Lsp.Client), `TRNGScriptCompiler` (ClassicScript only), Toolkit.Subprocess,
+  Toolkit.TextFiles. Never `PresentationFramework`, `WindowsBase`, `ICSharpCode.AvalonEdit`,
+  `System.Windows.Forms`, `TombLib.WPF`, `TombLib` (it is net8.0-windows and pulls SharpDX, NAudio and
+  AssimpNet; so no `TRVersion` in Layer A).
+- Inside A: `TombLib.Scripting` <- each language library <- `TombLib.Scripting.Engines`. Languages never
+  reference each other or the engines project.
+- B -> A, CodeKit WPF packages, TombLib.WPF (localization, brushes), DarkUI.WPF. Never `TombLib.Scripting.UI`.
+- Legacy (`TombLib.Scripting.UI`) -> A, its current packages. During phase 2 the reference flips: the language
+  libraries stop referencing UI, and UI references the language libraries; it only has to keep compiling
+  (mechanical fixes) until it is deleted at the end of phase 5 (T23).
+- C -> `TombLib.Workbench`: neutral (net8.0) Toolkit packages only (Commands, Commands.Surface, KeyBindings,
+  Settings, Settings.KeyBindings, QuickPick, QuickPick.Commands, Commands.Mcp). `TombLib.Workbench.Wpf`:
+  `TombLib.Workbench`, Toolkit and CodeKit WPF packages (the theme bridge styles FindBar, the completion
+  popup and the AvalonDock presenter), TombLib.WPF, DarkUI.WPF. Never TombLib.Scripting*.
+- D -> everything above, TombIDE.Shared.
+- Target frameworks: Layer A projects are `net8.0` (set `<TargetFramework>net8.0</TargetFramework>`
+  explicitly; the `Directory.Build.props` default is `net8.0-windows`). The Nickelony neutral packages and
+  NG_Scripter.NET (`net8.0;net10.0`) support `net8.0`. Each language project switches to `net8.0` in phase 2
+  once it is UI-free. `TombLib.Workbench` is `net8.0` too; Layers B, D, `TombLib.Workbench.Wpf` and Legacy
+  stay `net8.0-windows`.
+- Localization: Layer A cannot use `ILocalizationService` (it lives in TombLib.WPF). Layer A returns message
+  ids plus arguments for user-visible text (category names, column headers, missing-description messages,
+  build messages), or invariant English for compiler diagnostics that come from NG_Scripter.NET or the
+  language server; Layers B and D localize through `ILocalizationService`. New strings go to
+  `TombLib/TombLib.WPF/Resources/Localization/EN/TombIDE.json`. How TombLib.WPF strings reach the Nickelony
+  controls (FindBar, QuickPick, MessageBox, key-binding controls) is settled by a phase 0 spike (T3 forbids
+  Toolkit.Localization).
+- `TombIDE.ProjectMaster` -> `TombLib.Scripting.ClassicScript` only (no WPF dependency follows).
+- Tomb Editor -> C (commands, palette, agent bridge) and optionally A/B for Lua.
+- Other hosts (Avalonia later): Layer A and `TombLib.Workbench` are UI-free; studio view models use
+  `IUiDispatcher`, the neutral `EditorLayout` and the command catalog, never WPF types, so a second host
+  replaces only Layer B, `TombLib.Workbench.Wpf` and the views (Nickelony ships Avalonia twins of most WPF
+  packages).
+
+Architecture tests (rewrite of `Tests/TombLib.Tests/Architecture/Scripting*`) enforce these rules.
+`TombLib.Scripting.UI` and the current WPF `TombIDE.ScriptingStudio` are exempt until they are deleted (T23).
+
+### 2.2 Language abstraction (Layer A)
+
+Two separate concepts (T33): a **language** is tooling for one file format and knows nothing about engines or
+TombIDE; an **engine profile** says which languages an engine uses, where, how it builds, which reference data
+it has, which files it needs, and how TombIDE edits its scripts (level registration). TombIDE mixed the two
+(everything keyed on `TRVersion.Game`, builders, catalogs, protected files and level automation inside the
+per-language studios, presence checks returned through `IDE.Instance.ScriptDefined`); the model below does
+not carry that over.
+
+```csharp
+// A language: editor tooling for one file format. No engine, no TombIDE, no game version.
+public interface IScriptLanguage
+{
+    ScriptLanguageId Id { get; }                         // "classicScript", "gameFlow", "trx", "lua"
+    string DisplayName { get; }
+    ScriptLanguageAssets Assets { get; }                 // language-configuration.json (comments, brackets,
+                                                         // indentation, word pattern) and a grammar or regex rule file
+    // Typed options object or validation issues; the defaults when options is null.
+    ScriptLanguageOptionsResult ParseOptions(JsonElement? options);
+    // Cheap and never blocks: servers and analysis hosts start lazily on first use.
+    ILanguageFeatureSet CreateFeatures(LanguageBindingContext binding);
+    IReadOnlyList<CustomEditorContribution> CustomEditors { get; } // e.g. the ClassicScript string table for
+                                                         // language files, offered through "Open With"
+}
+
+// Owned by its binding; disposed when the workspace closes or the binding is removed (T35).
+public interface ILanguageFeatureSet : IAsyncDisposable
+{
+    // Nullable provider properties, modelled on
+    // ../LanguageServer/shared/Samples/Language/SampleLanguageFeatures.cs.
+}
+```
+
+- `ILanguageFeatureSet` exposes optional CodeKit providers (`ICompletionProvider`, `IHoverProvider`,
+  `ISignatureHelpProvider`, `IDiagnosticsProvider`/`IDiagnosticsSource`, `IDocumentSymbolProvider`,
+  `IFoldingRangeProvider`, `IDefinitionProvider`, `IReferenceProvider`, `IRenameProvider`,
+  `IFormattingProvider`, `ISemanticTokensSource`, `ICodeActionProvider`) and an
+  `IDocumentSynchronizationTarget` when the language needs open/change/close (Lua). A feature exists exactly
+  when its provider is present: there is no separate capabilities flag set to keep in sync.
+- The set has one slot for every CodeKit provider that `SampleLanguageFeatures` wires, not only the twelve
+  above (T47b; 29 slots in `../LanguageServer/shared/Samples/Language/SampleLanguageFeatures.cs:84-112`):
+  also document highlights, selection ranges, type definition, declaration and implementation, range and
+  on-type formatting, document links, inlay hints, code lenses, workspace symbols and diagnostic tags. The Lua
+  feature set hands every slot to its `LanguageServerFeatureProvider` (as `SampleLanguageFeatures.FromServer`
+  does, `:208-244`), so those LuaLS features come for free; a language fills only the slots it can answer.
+- Comment syntax, brackets and indentation come from `language-configuration.json` only (no separate
+  `CommentSyntax` type).
+- `LanguageBindingContext` is what one binding sees (T35): the workspace folders (project root, script folder,
+  engine folder, binding root), its own `LanguageBinding`, its typed options (from `ParseOptions`), a document
+  snapshot source (open buffers from the store, closed files from disk), the resource locator and a logger
+  (the `ILogger`-to-NLog bridge of T42). It does not expose the engine profile or its id, so a language cannot
+  branch on the engine (T33). Features are created per binding, never per workspace.
+- Lifetime (T35): the language creates its own backends. `LuaLanguage` creates one
+  `LanguageServerFeatureProvider` per binding (it starts the server lazily; it is created with
+  `ReportWorkspaceDiagnostics`, so Problems has a source for unopened Lua files, T47c);
+  `ClassicScriptLanguage` creates one `CompilationHost` per TRNG binding. The feature set owns them and
+  disposes them in `DisposeAsync`. The
+  studio's Lua module (Layer D) only supplies the server executable path through the resource locator,
+  observes server state, marshals events and offers the restart command (dispose and recreate the feature
+  set). Pattern: `../LanguageServer/shared/Samples/Workbench/SampleServerSet.cs`.
+- Every file opens in the text editor unless the user or a default picks a custom editor; a
+  `CustomEditorContribution` names a file pattern, an optional content check, an editor factory and whether it
+  is the default. As in WinForms, the ClassicScript string table is the default for a `.txt` that contains
+  `[Strings]`, `[PSXStrings]`, `[PCStrings]` or `[ExtraNG]`, and "View Code" is "Open With" > text editor.
+  Unmatched files open as plain text. There is no "document kind" enum.
+
+#### Multi-language workspaces (T17)
+
+A workspace is a composition of languages, never "a ClassicScript workspace" or "a Lua workspace". An engine
+that supports ClassicScript and Lua together (and any later combination) must work with no code change in
+the studio beyond registering the engine.
+
+Shapes the design must support from day one (T17):
+
+| Profile | Bindings |
+| --- | --- |
+| TR4 | ClassicScript (TR4 dialect) |
+| TRNG | ClassicScript (TRNG dialect, NG_Scripter.NET) |
+| TR2 / TR3 | GameFlow |
+| TEN | Lua (TEN API in `.API`, T32) |
+| TR1X / TR2X / TR3X | TRX (JSON5) + Lua, always on, all versions (T26) |
+| Upcoming engine (D9) | ClassicScript + Lua (its own API) |
+| Future | any number of bindings, including the same language more than once (e.g. two Lua bindings with different roots) |
+
+```csharp
+// An engine: which languages where, how it builds, its data, its required files, its script integration.
+public sealed record ScriptEngineProfile(
+    string Id,                                   // "tr4", "trng", "tr2", "tr3", "trx", "ten", "<new engine>"
+    IReadOnlyList<LanguageBinding> Languages,    // one or more; order = default precedence for file matching
+    IReadOnlyList<BuilderBinding> Builders,      // zero or more, in build order (below)
+    IReadOnlyList<string> RequiredFiles,         // files the engine needs: script.txt, english.txt, Gameflow.lua, ...
+    IReadOnlyList<CatalogSource> Catalogs,       // Script Catalog data for this engine (T18)
+    string? IntegrationId);                      // engine script integration (level registration), null = none
+
+public sealed record LanguageBinding(
+    ScriptLanguageId Language,
+    string RootFolder,                           // relative to the script folder, e.g. "." or "Scripts"
+    IReadOnlyList<string> Include,               // globs: "*.txt", "Includes/**/*.txt", "**/*.lua"
+    IReadOnlyList<string> Exclude,               // "Engine/**" for TEN's bundled Lua
+    JsonElement? Options);                       // language-owned, typed and validated by the language
+                                                 // (ClassicScript: dialect tr4/trng, NG constants file)
+
+public sealed record BuilderBinding(
+    string BuilderId,                            // "ngScripter", "ngCenter", "tr4Script", "gameFlow2", "gameFlow3"
+    IReadOnlyList<string> Triggers);             // globs whose save runs this builder on build on save
+```
+
+Rules:
+
+- Engine-specific things live in the engine profile, not in a language: builders (ClassicScript alone has three
+  compilers: the TR4 one, NG_Scripter.NET and NG_Center), the Script Catalog data (mnemonics, OCBs, slot and
+  sound indices are engine data; plugin mnemonics are TRNG data), the required files and the level automation.
+  The same language can therefore serve several engines with different builders and data.
+- The profile records live in `TombLib.Scripting` and know nothing about `TRVersion` (Layer A rule, 2.1).
+  The profiles themselves are JSON data files in `TombLib.Scripting.Engines` (one per engine, read by a
+  small reader with schema validation, T34), so the later engine package manifest
+  (`TOMBIDE-PROJECT-REDESIGN-SEED.md` goal 3) is a file move, not a redesign. `ScriptEngineProfileCatalog`
+  lives in Layer D (the studio, phase 6) and only maps `TRVersion.Game` (later the manifest in the engine
+  folder) to a profile id; it is the only place that reads `TRVersion.Game`. Adding an engine is one profile
+  file (later one manifest), its builder or integration if it needs new code, and, if needed, a
+  `TRVersion.Game` value. A project-level override file (`<project root>\.tide\settings.json`, T46) may add or
+  remove bindings for experimentation; the old global "Enable Lua documents" toggle is not migrated (T30).
+- No module assumes which other languages are present. TRX + Lua and ClassicScript + Lua use the same code
+  paths; only the profile data differs.
+- The Lua module is engine-agnostic (T32). Lua configuration lives in the project, not in profile data: API
+  stubs inside the script folder (TEN: `.API`) and a `.luarc.json` in the script root that the language
+  server reads itself (library folders, runtime version, globals, diagnostic suppressions such as TEN's
+  `duplicate-set-field`). The studio passes no library folders or diagnostic settings and never generates
+  stubs; engine install and update write them. No TEN (or TRX) constant appears in the Lua module; an
+  architecture test checks it.
+- A binding's identity is its language plus root folder. Two bindings of the same language get separate
+  feature sets; for Lua, the default is one language server per binding (one server with several workspace
+  folders is allowed if a spike shows it is equivalent).
+- File to language (T37): the first binding in profile order whose `Include` matches and whose `Exclude`
+  does not owns the file (`PathGlobFilter`, paths relative to the binding root). There is no specificity
+  ranking: every shape in the table above has disjoint globs, and a profile that needs precedence orders its
+  bindings. Unmatched files open as plain text. No `.lua` or `.txt` special cases in host code.
+- The Lua language server starts lazily on the first Lua document or the first workspace-wide Lua request
+  (find references, go to symbol), with the binding's root as workspace folder; the server picks up
+  `.luarc.json` from there. Files under a `.luarc.json` library folder (TEN's `.API`) open read-only and are
+  hidden from the File Explorer unless Show All Files is on (T29); go to definition into them still works.
+- Build: the Build command runs every builder of the profile in order and merges results into one
+  Problems/Output run; build on save runs the builders whose `Triggers` match the saved file, in profile
+  order (so a builder that needs another's output simply comes after it).
+- Required files: rename and delete of a `RequiredFiles` entry ask for confirmation and say that the engine
+  needs the file (T33; WinForms silently refused, and only for ClassicScript's `script.txt` and
+  `english.txt`); file operations are undoable anyway.
+- Level integration (T33): `IEngineScriptIntegration` (one per profile, by `IntegrationId`) answers
+  TombIDE's level requests directly, instead of the IDE event plus `IDE.Instance.ScriptDefined` round trip:
+
+  ```csharp
+  public interface IEngineScriptIntegration
+  {
+      Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken ct); // script entry, string
+      Task<WorkspaceEdit> RegisterLevelAsync(LevelRegistration level, CancellationToken ct);
+      Task<WorkspaceEdit> RenameLevelAsync(string oldName, string newName, CancellationToken ct);
+  }
+  // Engine-specific requests are separate, optional interfaces of the integration, for example
+  // ITrngScriptIntegration { AddPluginEntryAsync, AddNgStringAsync }; ProjectMaster asks for them by type.
+  ```
+
+  It reads and edits documents through the workspace's document snapshots (open or closed files alike) and
+  returns `WorkspaceEdit`s; the host applies them in one undo step. It uses the languages' helpers (for
+  example the ClassicScript `[Level]` writer and string table writer, or the TEN `Gameflow.lua` and
+  `Strings.lua` writers), so an engine with ClassicScript + Lua edits both in one request without any route
+  table. ProjectMaster reaches it through the host contract (T27).
+- Level script generation is part of the integration: `LevelRegistration` carries what ProjectMaster's
+  "Generate script section" option needs (level name, data file name, ambient sound id, horizon) plus
+  engine-specific extras, and `RegisterLevelAsync` produces every change for that engine, including new files
+  (TEN's `Scripts/Levels/<name>.lua`, TRX's level files), so `WorkspaceEdit` must carry create and rename
+  file operations as well as text edits. This absorbs `TombIDE.Shared/SharedClasses/ScriptGenerator` and its
+  `TRVersion.Game` switch; `RenameLevelAsync` likewise renames level-specific files where the engine has them.
+- The integrations are UI-free and live in `TombLib.Scripting.Engines` (T34), next to the profile data,
+  because an engine with ClassicScript + Lua needs the writers of both language libraries and no language
+  library may reference another. The document snapshot source is injected (the studio supplies open
+  documents, closed files are read from disk), so they are tested without WPF and do not depend on which
+  documents are open. The builder registry (by `BuilderId`) and the integration registry (by
+  `IntegrationId`) live there too.
+- Settings: language settings are per language, with optional per-profile overrides (for example different
+  Lua options for TEN and TRX).
+- Cross-language links are an extension point, not a parity requirement: a binding may expose an
+  `ICrossLanguageLinkProvider` (for example a TRX `gameflow.json5` value or a ClassicScript line that names a
+  `.lua` file), which feeds Ctrl+click / go to definition and warns when a linked file is renamed or deleted.
+- Everything per language stays per binding: settings pages (shown for the languages active in the
+  workspace), document-mode menu items (by active document's language), status bar segments (by active
+  document plus a server state segment per running server).
+- Cross-language features work over all bindings: find in files, go to file, go to symbol in workspace,
+  Problems, navigation history, explorer.
+- `ScriptWorkspace` is a plain record: project root, script folder, engine folder, the engine profile and a
+  resource locator. It carries no game version and replaces `IDE.Instance` and the `ScriptingWorkspaceProfile`
+  flags.
+- `IScriptBuilder.BuildAsync(ScriptBuildRequest, IProgress<ScriptBuildOutputLine>, CancellationToken)` returns
+  `ScriptBuildResult { Succeeded, Problems, Duration }`. Problems carry file, range, severity, message.
+  Builders are registered by id in `TombLib.Scripting.Engines` and created for a `ScriptWorkspace`.
+- The Script Catalog reads its categories, columns and rows from the profile's `CatalogSource`s (one generic,
+  data-driven catalog component, T18); no language implements a catalog interface.
+- `IScriptResourceLocator` replaces `AppContext.BaseDirectory` statics; the default implementation keeps the
+  current folder layout so content files do not move.
+
+### 2.3 Editor host (Layer B)
+
+`TombLib.Scripting.Wpf` (a new project created in phase 3, with no reference to the legacy
+`TombLib.Scripting.UI`; T1):
+
+- `ScriptEditorView` = AvalonEdit `TextEditor` + CodeKit `EditorDocumentView` (store sync, undo bridge) +
+  controller factories for every provider the feature set exposes + `FindBar` + line editing, comments,
+  auto-closing and indentation from `language-configuration.json` + `NavigationHistory`. No subclassing per
+  language.
+- Highlighting: TextMate grammar when the descriptor has one, otherwise `RegexHighlightingRuleSet`.
+  Semantic tokens paint over it.
+- Themes (T31): one set of VS Code colour theme files for every language, read by `CodeKit.Themes`
+  (`ColorThemeReader`) and applied with `EditorThemeColorApplier`. Already staged in
+  `TombLib/TombLib.Scripting.Wpf/Themes/` (README there): the old TombIDE schemes converted (VS15, Monokai,
+  Obsidian, NG Center, SharpLua Classic, Tomorrow, Tomorrow Night) plus licence-checked VS Code and community
+  themes, listed in `themes.json`. Every highlighter tags text with standard TextMate scopes plus a language
+  suffix (README scope table), so any VS Code theme colours our languages. Replaces the three
+  `ColorScheme`/`SyntaxHighlighting` triplets and the separate Lua theme system.
+- The diagnostics and references presentation views move to the studio (they are panes, not editor parts).
+
+### 2.4 Shared workbench infrastructure (Layer C)
+
+Two new projects (T38), so the command model can serve a second UI host and Tomb Editor without WPF
+coupling:
+
+- `TombLib.Workbench` (net8.0): `CommandHost` (`MutableCommandCatalog`, `CommandRunner` with UI dispatcher,
+  undo group factory and operation tracker, `KeyBindingService` with `JsonKeyBindingOverrideStore`,
+  `CommandSurface` with `GetShortcutText` from the key binding service), the palette controller side
+  (`QuickPickController`, command provider, pluggable modes), `AgentBridgeHost` (`CommandMcpServer`
+  start/stop, allow rule, approval through an injected prompt, agent config snippet).
+- `TombLib.Workbench.Wpf` (net8.0-windows): the window-level `PreviewKeyDown` dispatcher chain (editor tier,
+  then global tier), `CommandSurfaceEmitter` output styled by DarkUI.WPF, icon factory over `TombLib.Icons`,
+  `QuickPickPresenter`, the approval dialog, `MessageBoxService` over `Toolkit.MessageBox.Wpf` (async, DarkUI
+  themed) and the theme bridge below.
+- Theme bridge: resource dictionaries that map the Light/Dark keys of QuickPick, TreeList, FindBar,
+  completion popup, MessageBox, the AvalonDock presenter and the change review panel (phase 9) onto DarkUI
+  `Brush_*` resources, so every Nickelony control follows the DarkUI theme (Dark, Black, Light, Classic).
+- `IServiceCollection` extensions (`AddWorkbenchCommands`, `AddWorkbenchPalette`, `AddAgentBridge` in the
+  neutral project; `AddWorkbenchWpf` for the WPF half).
+
+Tomb Editor can adopt this later without touching scripting code (phase 11).
+
+### 2.5 Application (Layer D): TombIDE.ScriptingStudio folder layout
+
+Vertical slices. Each slice owns its views, view models, services and command definitions.
+
+```text
+TombIDE.ScriptingStudio/
+  Hosting/          ScriptingStudioHost (Mount/Stop), ElementHost, focus and owner bridge to the WinForms form
+  Composition/      AddScriptingStudio(...) and one Add<Slice>() per slice
+  Workbench/        WorkbenchView(+VM), menu and toolbar rows, docking presenter wiring, layout persistence,
+                    status bar
+  Commands/         command ids, default key bindings, menu and toolbar placement
+  Documents/        DocumentSession (store, coordinator, layout, closer, autosave, drafts, reload, save prompts),
+                    editor factory registry (text editor plus custom editors, "Open With")
+  Languages/
+    ClassicScript/  module: registrations, commands (add level, include), string-table editor, settings page
+    GameFlow/
+    Trx/
+    Lua/            module: LSP provider lifetime, document sync, restart command, server status segment
+  Features/
+    Explorer/
+    Outline/
+    Search/         in-file find wiring, find in files, replace in files with preview
+    Problems/
+    Output/
+    References/     find all references results, rename preview
+    ScriptCatalog/
+    Palette/        quick open modes: files, > commands, @symbol, :line, #workspace symbol, edt open
+                    editors, % Script Catalog
+    Settings/
+    AgentBridge/
+  Automation/       host-contract level requests -> IEngineScriptIntegration (T33)
+  Resources/
+```
+
+Rules:
+
+- One `IStudioLanguageModule` per language (`Register(StudioModuleContext)`): custom editors, commands,
+  optional panes, settings page, build, automation, status segments. No `is LuaEditor` anywhere.
+- Modules are activated per `LanguageBinding` of the project's engine profile (T17). Any number of modules can
+  be active at once; nothing in the host assumes a single "workspace kind". Command availability comes from
+  the active document's language or from the workspace having a binding, never from a global kind enum.
+- One navigation service (`INavigationService.GoToAsync(NavigationTarget)`) used by outline, search results,
+  problems, references, output links and the Script Catalog.
+- Panes are `DockedPanel`s (D1 option a) or host-built anchorables (D1 option b) created from a view and its
+  view model. No wrapper classes that re-raise events.
+- Async all the way. No `.GetAwaiter().GetResult()`, no synchronous IO on the UI thread.
+- WinForms boundaries (T40) are where sync-over-async creeps back in. TombIDE's `FormClosing` (and
+  `IDE.CanClose()`) cancels the close, awaits the studio's async save prompt, then closes again if the user
+  agreed. ProjectMaster callers of level requests (`FormRenameLevel`, `SectionLevelList`, `PluginManager`)
+  become `async` event handlers that await the host-contract request API; none blocks on it.
+- Use `IUiDispatcher` (Nickelony) as the single dispatcher abstraction inside the studio.
+- File encodings (T47a): script and language files are often Windows-1252 text with no byte-order mark. The
+  document store is configured with `NoBomEncodings = [Utf8, Windows1252]` (strict UTF-8 first, then 1252),
+  every file keeps the format it was detected in when it is saved, and the status bar shows an encoding item
+  with "Reopen with encoding" and "Save with encoding" (pattern: `SampleEncodings.cs` in
+  `../LanguageServer/shared/Samples/Documents/`). Phase 5 builds it; phase 0 decides the format of new files.
+- Project state (T46): one project state service owns `<project root>\.tide` (creation, Hidden attribute,
+  `.gitignore`, `settings.json`, `state\`) and the check that restored paths lie under the project root. Slices
+  never build `.tide` paths themselves, and every scan (explorer, search, quick open, file watcher, builders'
+  script folder copy) uses the one shared exclusion.
+- No `IDE.Instance`. The host passes an `IScriptingStudioProjectSource` into the scope (T40). It is defined
+  in the hosting contract project (phase 5), not in `TombIDE.Shared`; TombIDE implements it over `IDE` and
+  `IGameProject`. Only `ScriptWorkspaceFactory` reads it. The old `IScriptingProjectContext`
+  (`TombIDE.Shared/Messaging/Scripting`) is not used by the new studio.
+
+### 2.6 Responsive panes and the reference group
+
+Responsive panes (revision 6): no pane switches between layouts. The Script Catalog keeps one layout and
+only hides low-priority `DataGrid` columns when they do not fit (T18). That is a small generic `DataGrid`
+behaviour in DarkUI.WPF (phase 7), reusable in Tomb Editor:
+
+- Measure on `SizeChanged` of the grid (unsubscribe on `Unloaded`, resubscribe on `Loaded`, because AvalonDock
+  re-parents content on float and dock); ignore zero sizes; debounce about 100 ms; hysteresis of about 40 DIP
+  so columns do not flicker near a threshold; write `Visibility` only on change.
+- Switch on size, not on dock side: a side pane can be dragged wide, a bottom pane narrow, and auto-hide
+  flyouts and floating windows need no special case.
+- An earlier `AdaptiveLayout` (Wide / Tall attached behaviour) is dropped with revision 6; do not build it
+  unless a future pane really needs two arrangements.
+
+Reference group (T18), on the neutral CodeKit `EditorLayout` model:
+
+- First lookup: `var tab = layout.Open(referenceUri, tag: view, group: codeGroup, activate: false,
+  isPreview: true); var group = layout.MoveToNewGroup(tab, codeGroup, EditorSplitKind.Right);` (this keeps
+  the preview state; `EditorLayout.Split` returns a non-preview `EditorTab`, so a split-created tab would
+  never be reused). Store `group.Id` as the reference group; call `layout.Activate(codeTab)` if focus should
+  stay in the code.
+- Later lookups: `layout.Open(referenceUri, tag: view, group: referenceGroup, activate: false,
+  isPreview: true)` then `layout.Select(tab)`; the open preview tab is replaced. Double-click on the
+  reference tab calls `KeepOpen`.
+- Percent-encode the catalog and key in `reference:` URIs (`DocumentUri` keeps non-file schemes as opaque
+  text; spaces, backslashes and control characters are rejected).
+- Keep a `CodeGroup` (the active group unless it is the reference group, else the last non-reference active
+  group, tracked on `Changed`); every "open file" path targets it. Normalise drag-and-drop so code tabs never
+  land in the reference group and the other way round.
+- Remember the reference group id and its side (derived from `referenceGroup.Parent` orientation and index) in
+  workspace state. A group that loses its last tab leaves the layout on its own.
+- Reference tabs have no store entry; `EditorTabCloser` closes them without prompts. With the AvalonDock
+  adapter (D1), `EditorAvalonDockPresenterHooks.ContentOf` returns the description view and `TitleOf` the key.
+- Without the adapter (D1 option b), the model still works but the host must draw it: a second
+  `LayoutDocumentPane` driven from `EditorLayout` on AvalonDock 4.74.1.
+- Reference: `../LanguageServer/shared/Samples/Workbench/SampleTabs.cs` (`OpenPreviewCoreAsync`,
+  `FindSideGroup`), `shared/Samples/Documents/MarkdownPreviewView.cs`.
+
+Named layouts (T15): `DockingLayoutStore` (neutral, no AvalonDock dependency; `Panels` is opaque text, so
+the current 4.74.1 XML works too). Seed "Default" and "Classic" at startup with `Save(name, editors,
+panels)`, then `TrySwitch(activeName)`; guard built-ins against delete and overwrite in the host; apply a
+switch with an arranger like `shared/Samples/Workbench/SampleLayoutArranger.cs` (moves open tabs into the
+saved groups) followed by `RestorePanels` (D1 option a) or the host's `XmlLayoutSerializer` (D1 option b).
+Reference: `samples/Nickelony.Samples.Wpf/SampleDockState.cs`. The Tomb Editor `NamedLayout` menu in
+`TombEditor/MainWindow.xaml.cs` is the UI model for View > Layout.
+
+Storage (T46): built-in and user named layouts are global (TombIDE configs folder, next to the settings
+JSON); the active layout name and the per-project arrangement (open tabs with caret and first visible line,
+pinned tabs, sizes, reference group id and side) are per project, in `<project root>\.tide\state\`
+(`layout.json`, `tabs.json`) through `Toolkit.WorkspaceState`. `CreateInWorkspace` takes a single folder name,
+so the nested `.tide\state` path goes through the `WorkspaceStateStore` constructor. The files are versioned
+records, as in `SampleTabsState.cs`. Restored paths are checked to lie under the project root (or the script
+folder when it is outside the root) before they open. Phase 5 builds it.
+
+### 2.7 Project model boundary (T25)
+
+The TombIDE game and level project model (`TombIDE.Shared/NewStructure`: one class per engine such as
+`TR4GameProject` and `TENGameProject`, the XML `.trproj` 1.0 / `.trlvl` 1.0 files (the 2.0 `TrprojFile` never shipped), and the 317 MB of preset
+ZIPs under `TIDE/Templates` that bundle engine runtimes with project skeletons) will be redesigned later as a
+separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not make that swap harder:
+
+- Exactly one adapter reads the current model: `ScriptWorkspaceFactory` in `Composition/` (Layer D). It turns
+  the current project (the host's `IScriptingStudioProjectSource`, which TombIDE implements over
+  `IGameProject`, T40) into a `ScriptWorkspace` and picks the engine profile id through
+  `ScriptEngineProfileCatalog`. Nothing else in the studio, and nothing in Layers
+  A-C, references `IGameProject`, `ILevelProject`, `TRVersion`, `.trproj` or `.trlvl`. An architecture test
+  enforces it (allow-list: the factory, the catalog, the hosting boundary).
+- What the studio needs from any project model (the contract for the later redesign). Keep this list current
+  when a phase adds a need:
+
+  | Need | Today's source | Used by |
+  | --- | --- | --- |
+  | Project root and display name | `IGameProject` | workspace state (`.tide`, T46), window title |
+  | Script root folder(s) | `IGameProject.MainScriptFilePath` / path helpers | bindings, explorer, find in files |
+  | Engine folder and engine executable | `GetEngineRootDirectoryPath`, `GetEngineExecutableFilePath` | builders (NG_Scripter.NET options, TR4, GameFlow), version gates |
+  | Engine profile id | `GameVersion` mapped by the catalog | language bindings |
+  | Optional per-project binding override | none (old global "Enable Lua documents") | T17 override file (`.tide\settings.json`, T46) |
+  | Main script file (opened when no tab is restored) | `IGameProject.MainScriptFilePath` | session restore (T46) |
+  | Game language names and default language file | `GameLanguageNames`, `GetDefaultGameLanguageFilePath` | ClassicScript strings, TEN `Strings.lua` |
+  | Plugins folder | `PluginsDirectoryPath` | NG_Scripter.NET options, plugin entries |
+  | Level list (name, data file, script entry) | `KnownLevelProjectFilePaths` / `.trlvl` | engine script integration (register, rename, level status) |
+  | Project change notifications (renamed level, new level, plugins changed) | `IDE` events, messenger | automation, explorer refresh, plugin mnemonics |
+
+- The project root also holds the studio's `.tide` folder (T46). A custom script folder (TR2, TR3, TR4 and
+  TRNG) can lie outside the root, or be the root itself, so workspace state keys for files outside the root are
+  full paths, restored paths are validated against the root and the script folder, and the shared `.tide`
+  exclusion applies even when the script folder is the root. The later project model must keep the root as the
+  parent of `.tide` and must not scan or ship it.
+- Engine profiles are JSON data in `TombLib.Scripting.Engines` (T34), shaped so they can later be read from an
+  engine package manifest instead, without changing `LanguageBinding` or any module.
+- The new-project wizard, presets and engine installers (`TombIDE/Forms/FormProjectSetup.cs`,
+  `TombIDE.ProjectMaster/Services/EngineUpdate`) are out of scope for this plan, except D9 (the upcoming
+  engine needs a project type and a `TRVersion` value), which is added to the current model as a small,
+  isolated change that the later sweep redesigns.
+
+## 3. Decisions
+
+### Taken (by this plan; the owner may overturn)
+
+- T1. Build the new studio as a new project (`TombIDE.ScriptingStudio.Next`, renamed to
+  `TombIDE.ScriptingStudio` once the old one is gone). The new editor host `TombLib.Scripting.Wpf` is a new
+  project created in phase 3, with no reference to `TombLib.Scripting.UI`. What happens to the current WPF
+  studio, its tests and `TombLib.Scripting.UI` while this is built is decided by T23 (long-lived branch;
+  kept compiling with mechanical fixes during phases 1-4; deleted at the end of phase 5).
+- T2. Keep Microsoft DI. Write registration extensions for the Nickelony types.
+- T3. Keep `TombLib.WPF` localization (`ILocalizationService`, `LocalizeExtension`) as required by
+  `AGENTS.md`. Do not adopt `Toolkit.Localization` in this work.
+- T4. Command ids are strings in the form `area.action` (`file.save`, `edit.toggleComment`,
+  `build.run`, `view.problems`, `classicScript.addLevel`). Old `UICommandIds` strings are not kept: saved shortcut
+  overrides are not migrated (T30).
+- T5. Settings move to `JsonDocumentStore<T>` files. Old XML files are not read (T30) and are left untouched.
+- T6. Per-project UI state (open tabs, dock arrangement, active named layout, explorer expansion, reference
+  group, Problems filters) goes through `Toolkit.WorkspaceState`. Amended by T46: it lives in the project's
+  `.tide` folder at the project root; this entry first put it in user data, "not into the project folder".
+  Named layouts themselves (built-in and user) are global, stored next to the settings JSON (2.6).
+- T7. The agent bridge is off by default and exposes an explicit allow-list of commands.
+- T8. (Owner) The toolbar stays as its own row under the menu, on by default. The palette is an addition, not
+  a replacement.
+- T9. (Owner) Docking keeps the look already established in Tomb Editor's WPF build: `DarkUIDockTheme`
+  (class `DarkUI/DarkUI.WPF/AvalonDock/DarkUIDockTheme.cs`, resources `DarkUI/DarkUI.WPF/Styles/AvalonDock/Theme.xaml`;
+  both depend on the VS2013 theme resources) - active tool caption `Color_WindowBorder`, inactive
+  `Color_Background_Alternative`, tool tabs at the bottom with the selected tab in `Color_Highlight` text,
+  selected document tab in `Color_Selection`. Whatever presenter is used (D1), it must render with this theme.
+  No VS Code-style activity rail or extra sidebar: TombIDE already has a sidebar. Explorer, outline, find in
+  files and every other pane are ordinary AvalonDock tool windows.
+- T10. (Owner) The status bar keeps the argument hint box (WinForms `Controls/SyntaxPreview.cs` on
+  `origin/develop`). Behaviour users rely on, from WinForms:
+  - The box sits in the centre of the status bar; the text inside is left-aligned, never centred, and does not
+    wrap. Consolas bold, coloured with the editor theme.
+  - The current argument is underlined (the whole box is bold).
+  - When the signature is wider than the box, the text scrolls horizontally so the current argument and the
+    next one stay visible; it scrolls back to the start when the caret is on the first argument.
+  - Nothing is highlighted when the caret is not inside an argument (on the command name, before `=`, past the
+    last argument).
+  New implementation, not a port (T19): the argument index comes from the language's signature-help provider
+  (string and comment aware, `>` continuation lines handled exactly), widths come from real text measurement
+  (`FormattedText` or the `TextBlock` layout), not a hard-coded 7 px per character, and the box is fed by any
+  language that implements signature help (ClassicScript today, Lua through LSP, GameFlow later).
+- T11. (Owner) Stay close to the DarkUI.WPF design that Tomb Editor's WPF build uses: DarkUI controls and
+  styles, `Brush_*` tokens, DarkUI `StatusBar`, `ToolBar`, `Menu`. Nickelony controls are themed to DarkUI, not
+  the other way around.
+- T12. (Owner) No engine or build-target picker. The engine is fixed by the project's game version, and its
+  engine profile (T17) decides which builders run.
+- T13. (Owner) ClassicScript on TRNG: NG_Scripter.NET is the default compiler and always the diagnostics
+  source; NG_Center stays for the first release behind a temporary build-only switch.
+  - Consumption: a `ProjectReference` to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`
+    (not a NuGet package; D7 = option b), pinned by commit.
+  - Diagnostics as you type (the in-process "fake LSP" over `CompilationHost`) always use NG_Scripter.NET,
+    whichever compiler builds.
+  - Build: NG_Scripter.NET by default. Its build flow is designed from scratch; it does not mirror NG_Center's
+    copy-to-VGE and `LastCompilerLog.txt` flow. Results go to the problem and output models; Compiler Output
+    is shown on errors without stealing focus.
+  - The old NG_Center (NGC.exe) compiler is kept exactly as it works today, including the "Use New #INCLUDE
+    Method" flag (`UseNewInclude`) and its log handling. "Use New #INCLUDE Method" applies to NG_Center only
+    and is hidden or disabled while NG_Scripter.NET is the build compiler.
+  - A temporary option on the ClassicScript options page switches the build (and only the build) to
+    NG_Center. While it is selected, build on save is unavailable (disabled, with a short explanation). The
+    option is removed after the NG_Scripter.NET parity sign-off (phase 10), when the owner also decides
+    whether NG_Center stays at all.
+  - Build on save is offered for NG_Scripter.NET builds (setting, default on for TRNG once parity is
+    confirmed).
+- T14. (Owner) Back / forward code navigation like VS Code, built on CodeKit `NavigationHistory`, with
+  toolbar buttons, menu items, Alt+Left / Alt+Right and mouse back/forward buttons. The two buttons are the
+  first items of the toolbar, browser-style, with round arrow icons (filled circle, white chevron; the
+  disabled one greyed).
+- T15. (Owner) Layouts (supersedes the earlier left-column layout):
+  - "Default": no left column, so the editor gets the width. Right column split in half: top = File Explorer
+    and Outline as tabs; bottom = Script Catalog (narrow: low-priority columns hidden). Bottom group = Problems, Compiler
+    Output, Find in Files (search inputs and results in one pane), References. A reference group opens beside
+    the code on demand (T18).
+  - "Classic": the WinForms arrangement users know (`TombIDE.Shared/DefaultLayouts.cs` on `origin/develop`):
+    Outline left, File Explorer right, bottom group = Script Catalog (wide: every column), Compiler Output,
+    Find in Files, Problems, References.
+  - Both ship as built-in named layouts (`DockingLayoutStore`), switchable from View > Layout; built-ins are
+    re-seeded at startup and cannot be deleted or overwritten; Reset Layout restores the selected one.
+- T16. (Owner) One shared, streamlined options shell for TombIDE and Tomb Editor, based on Tomb Editor's
+  current Options window (`TombEditor/Features/Dialogs/Options/OptionsWindow.xaml`), not copied 1:1:
+  - Keep: DarkUI `CustomWindowStyle` without min/max, `SidebarTabControlStyle` page list (grey selection),
+    GroupBox groups, DarkUI CheckBox / NumericUpDown / ComboBox / ColorPickerButton (no toggle switches),
+    "Reset page to defaults", Apply / OK / Cancel.
+  - Streamline: visible search box (the view model already filters), optional section headers in the page
+    list, short inline hints only where needed, resizable window that remembers its size, custom pages next
+    to generated ones (Keyboard shortcuts, language preview, Agent bridge), live preview inside the dialog.
+  - Model (amended by T43): pages are generated from declared settings, not from Tomb Editor's reflection-based
+    `OptionTab` / `OptionGroup` / `OptionItem` / `OptionKind` model; Tomb Editor's look is the styling.
+  - Home: `TombLib.WPF` (or `TombLib.Workbench.Wpf`, T38, if the shortcuts page pulls Toolkit packages; then
+    the shell in `TombLib.WPF` and the shortcuts page in `TombLib.Workbench.Wpf`).
+  - Mockup: "Options v2" artboard; "Options v1" is kept on the canvas for comparison only.
+- T17. (Owner) ClassicScript and Lua must be usable in the same workspace; an upcoming engine supports both,
+  and TRX will use Lua next to its JSON5 gameflow. The design must stay flexible for any combination:
+  workspaces are compositions of `LanguageBinding`s from a `ScriptEngineProfile` (section 2.2, "Multi-language
+  workspaces", with its shape table and flexibility rules). Adding an engine is data plus API stubs, not
+  studio code.
+- T18. (Owner) Script Catalog (was Reference Browser, T28) and descriptions.
+  - Status: this is the component most likely to diverge from the sketch; treat everything below as a
+    hypothesis to validate, not a commitment. Hard-to-predict traps are expected (very large catalogs such as
+    the ~1,000 mnemonic constants, real column widths and text lengths, DataGrid virtualization and wrapping
+    performance, keyboard and copy behaviour, how column hiding feels when docked, floated or
+    auto-hidden). When one appears, do not bend usability or code quality to keep the design: change the
+    design, keep the intent (fast category switching, readable and copyable values, descriptions that never
+    cover the code), and log the change (T22). Phase 7 starts with a prototype on real data to surface the
+    traps before the full build.
+  - One simple component in every dock shape (revision 6, 2026-11-21; replaces the category list and details
+    panel of revision 5): a top row with the category ComboBox and the search box, one DataGrid below, a
+    footer. No shape switching: the only thing that reacts to width is which grid
+    columns are shown.
+  - Categories: a DarkUI `ComboBox` (the owner's choice; one extra click is accepted for a simpler pane). The
+    ten categories and their order follow WinForms: Mnemonic Constants, Enemy Damage Values, Keyboard
+    Scancodes, OCB List, Old Commands List, New Commands List, Sound (SFX) Indices, Moveable Slot Indices,
+    Static Object Indices, Variable Placeholders, each with its item count in the drop-down; names are never
+    abbreviated. Plugin mnemonics are merged into Mnemonic Constants. Other languages can add catalogs; the
+    drop-down groups them by language. Fast switching without the mouse: Ctrl+PageUp / Ctrl+PageDown while the
+    pane has focus, the mouse wheel over the closed ComboBox, and type-ahead on the focused ComboBox.
+  - Grid: a virtualized, read-only DarkUI `DataGrid` with the WinForms headers ("Macro", "Decimal Value",
+    "Hexadecimal Value", ...), sortable by header click, alternating rows, `SelectionUnit="Cell"` with full-row
+    highlight, so the current cell (focus rectangle) is what Ctrl+C copies.
+  - Only short values live in the grid (owner, 2026-11-21): identities, numbers, short text such as the sound
+    file list or a placeholder description. Long text never goes in a grid column: Enemy Damage Values
+    argument ranges and every prose description are shown in the reference split beside the code (see
+    below). Command syntax is not shown at all; the description and the editor's argument hint cover it.
+  - Narrow panes: each column has a priority. When the columns do not fit (measured, with hysteresis so
+    columns do not flicker while resizing), the lowest-priority columns are hidden first (for example
+    Hexadecimal Value, then Sounds); the identity column is never hidden. The selected row lists the hidden
+    short values directly beneath itself (`RowDetailsVisibilityMode="VisibleWhenSelected"`), as label and
+    value, each value a cell that can become the current cell. A wide pane shows every column and therefore
+    no row details.
+  - Long identities wrap inside their cell instead of clipping; unbroken macros get a zero-width break
+    opportunity after each underscore in the display text only (copy uses the raw value).
+  - Copy, without per-value icons (they looked detached from their values): click a cell, then Ctrl+C copies
+    that value; the footer names the column that Ctrl+C will copy. Ctrl+Shift+C copies the row tab-separated.
+    Row context menu: one `Copy <column header>` item per column (including the long fields shown only in the
+    split), "Copy row", "Open description". Copies always use raw values. No Insert at caret (there is no
+    snippet feature).
+  - Search: one box filtering the current category ("Search <category>"), case-insensitive, split on spaces
+    and underscores, over all columns including the long fields. An empty result says so and lists the other
+    categories that have matches as links; searching never switches the category by itself. Up/Down in the box
+    move the selection, Esc clears, Enter opens the description.
+  - Two small icon buttons after the search box: "Description" (toggle; opens the split beside the code and
+    makes it follow the selection while open; disabled for categories with neither descriptions nor long
+    fields) and "Open as table" (the whole category as a read-only, full-width, sortable grid tab in the
+    reference split, `reference:<language>/<catalog>`, for reading big tables comfortably; same copy
+    behaviour). Footer: item count (or matches) on the left, the Ctrl+C and Enter hints on the right.
+  - Data-driven column metadata: each catalog declares its columns (header, kind: identity / number / short
+    text / long text, priority), which column Ctrl+C copies by default when a row is selected from the
+    keyboard, and whether it has descriptions; the view is generic. Measured on the real data (rows; longest
+    value): Mnemonic Constants 1030 (34 chars, descriptions up to 13.8 KB), Enemy Damage Values 61 (argument
+    ranges up to 56 chars: long), Keyboard Scancodes 85, OCB List 70 (descriptions up to 10 KB), Old Commands
+    41 and New Commands 58 (descriptions up to 15 KB), Sound (SFX) Indices 370 (sound lists up to 27 chars),
+    Moveable Slot Indices 521, Static Object Indices 160, Variable Placeholders 164 (descriptions up to 19
+    chars: short).
+  - Never truncate a value without a way to see it in full (wrap, row details, the split or the table tab).
+  - Descriptions open beside the code, never over it: a dedicated reference editor group created on first
+    use with the `MoveToNewGroup` recipe in 2.6, reused (preview tab) for later lookups, its position
+    remembered, closed automatically with its last tab. "Open file" always targets the code group, never the
+    reference group. Triggers: selecting an item while the Description toggle is on (the split follows the
+    selection), Enter or double-click, the "Open description" context item, F12 / hover-card link in the editor (WinForms behaviour, including the hex/decimal value -> flag name
+    mapping through the current argument's flag prefix).
+  - The split shows the long fields first, as labelled lines (for example "Argument 1 Range: -128 to +127
+    (Default: 80)"), then the prose description when the catalog has one, so catalogs without prose (Enemy
+    Damage Values) still have somewhere to show their long text.
+  - Format: descriptions are plain text today (`Descriptions/*.md` are concatenated `## <key>` plain-text
+    entries converted from the old `.rdda` ZIP archives, not Markdown). Render them as wrapped plain text that
+    keeps line breaks and indentation, through an `IReferenceDescriptionRenderer`; a Markdown renderer
+    (CodeKit Markdown WPF) can replace it later per catalog.
+  - A missing description shows the WinForms message text inline in the description area ("No description
+    found for the X flag.", and the hex / decimal variants), never a modal box and never an empty tab.
+  - Reference tabs use a `reference:<language>/<catalog>/<key>` document URI and never enter the document store.
+- T19. (Owner) The old WinForms studio on `origin/develop` is the only functional baseline: the
+  user-experience reference, not code to port. Keep what users are used to (placement, interaction, wording,
+  defaults) so nobody feels lost, but implement it cleanly on the new architecture and fix its bugs.
+  `SCRIPTING-STUDIO-PARITY-INVENTORY.md` lists every old behaviour; deliberate changes are recorded in this
+  decision log. The current WPF studio on the working branch is broken and is not a reference for behaviour
+  or code; do not port it or use its tests as a spec.
+- T20. (Owner) Problems filtering like the Visual Studio Error List: Errors / Warnings / Messages toggle buttons
+  with counts, a scope selector (Current document, Open documents, Entire project), a source selector (All,
+  NG_Scripter.NET, Lua language server, Build, ...), text search, sort by column, group by file; choices
+  persisted per project (`.tide\state\problems.json`, T46); the Entire project scope gets real sources for
+  unopened files (T47c); clicking the status bar error or warning count opens Problems filtered to it.
+- T21. (Owner) Outline (was Content Explorer, T28) is secondary: a tab beside File Explorer in "Default", left column in
+  "Classic". Content baseline is WinForms (ClassicScript: root groups Sections, Levels, Includes, Defines,
+  auto-expanded, empty groups hidden, filter by name); navigation on click or Enter, not on arrow-key
+  selection; selection follows the caret.
+- T22. (Owner) The mockup and the UI details in this plan are a rough sketch of direction, not a hard target.
+  Keep the intent (familiar layout, DarkUI look, the behaviours in T8-T21), but never write worse code or
+  give the user a worse workflow to match a drawing. When the real sources, DarkUI or AvalonDock controls or
+  the Nickelony libraries make a sketched detail awkward, costly or fragile, choose the cleaner solution
+  that keeps the intent, and add a decision log row with a one-line reason. Ask the owner first only when
+  the change alters something an owner decision explicitly asked for.
+- D5 (settled, moved here from the open list). Settings presentation: a dialog in the shared options shell,
+  like Tomb Editor (T16).
+- D7 (settled by the owner, moved here). NG_Scripter.NET is consumed as a project reference by relative path
+  (option b), not as a package; NG_Center stays as the old compiler behind a temporary switch (T13).
+- D10 (settled by the owner, moved here). "Build and Play" is not added: Build only, as WinForms (T24).
+- D11 (settled by the owner, moved here). "Use New #INCLUDE Method" applies to NG_Center only; the
+  NG_Scripter.NET build flow, including how and when its output is shown, is designed from scratch (T13).
+- D12 (settled by the owner, moved here as T23).
+- T23. (Owner) The current WPF studio during the rewrite (was D12; option B, B-keep): work on a long-lived
+  branch; master is not touched until parity. During phases 1-4 the current WPF studio, its tests
+  (`Tests/TombEditor.Tests/ScriptingStudio`) and `TombLib.Scripting.UI` are kept compiling with minimal
+  mechanical fixes only (namespace moves, renamed types, adapter calls), with no behaviour work; a test may
+  be marked `[Ignore("T23: deleted in phase 5")]` where a fix would be more than mechanical. At the end of
+  phase 5, once TombIDE hosts the new studio skeleton, all three are deleted and TombIDE hosts only the new
+  studio. Until the branch merges, the WinForms studio on `origin/develop` stays the product. If keeping the
+  old studio compiling in some phase turns out to need more than mechanical fixes, ask the owner before
+  excluding it from the solution early.
+- T24. (Owner) No "Build and Play". The toolbar and Build menu have Build only, as WinForms.
+- T25. (Owner) The game and level project model is redesigned later, as its own TombIDE sweep, not before
+  the studio work. The studio reaches the current model through one adapter (`ScriptWorkspaceFactory`) and a
+  written contract (section 2.7), so the later swap changes the adapter only. Seed document:
+  `TOMBIDE-PROJECT-REDESIGN-SEED.md`.
+- T26. (Owner, was D13) TRX + Lua is supported from day 1, for every TRX version (TR1X, TR2X, TR3X), with no
+  version gate: Lua editor features on an engine build that cannot run Lua are harmless. The TRX profile always
+  has both bindings; there is no "Enable Lua documents" toggle for TRX. Day-1 defaults:
+  - Lua binding: `**/*.lua` under the script folder (the same root as the TRX binding; the old studio only
+    widened its filter to `*.json5|*.lua`); the profile has no Lua builder.
+  - API stubs: the bundled TRX presets ship no `.lua` files, no Lua API stubs and no `.luarc.json`, so the
+    language server starts with general Lua support only. TRX's Lua stub layout is not defined yet and will
+    have its own structure (only TEN has `.API` and `.luarc.json`). When it exists, the studio needs no change
+    if the layout is configuration the Lua language server reads from the project; otherwise the TRX profile or
+    integration is updated then.
+  - Runtime version: the language server default until a `.luarc.json` sets one.
+  - Cross-language links from `gameflow.json5` to `.lua` files and Lua-specific IDE automation are not needed
+    for day 1; they use the T17 extension points when TRX defines them.
+- T27. (Owner) `TombIDE.Shared` is broken up later, together with the project redesign (T25), not before the
+  studio work. Today it mixes the project model, app-wide shell state (`IDE` singleton and its event bus,
+  `IDEConfiguration`), WinForms UI (`FormLoading`, `ImageHandling`), scripting concerns (`DefaultLayouts`,
+  `Docking/LegacyDockLayoutTypes`, `Messaging/Scripting`, `ScriptGenerator`, `TENApiService`, the
+  `LuaApiBuilder` reference and the LuaLS extraction target) and engine knowledge in helpers
+  (`PathHelper.GetScriptFilePath`, `GetLanguageFilePath`, `GameVersionHelper`). Groundwork during the studio
+  work, so the later breakup does not touch the studio:
+  - add nothing new to `TombIDE.Shared`; the host contract gets its own small project (phase 5);
+  - the new studio uses no `TombIDE.Shared` type outside the adapter files (phase 5 architecture test);
+  - studio-owned pieces leave `TombIDE.Shared` when their slice is built: layouts (phase 5), the LuaLS
+    extraction target and `LuaApiBuilder` reference (phase 6, Lua module), `Messaging/Scripting` (phase 9);
+  - script edits requested by ProjectMaster go through one host-contract request API (phase 5).
+  The breakup itself is described in `TOMBIDE-PROJECT-REDESIGN-SEED.md`.
+- T28. (Owner) Pane names. "Content Explorer" MUST be called "Outline", as in VS Code (View menu "Outline",
+  command `view.outline`, feature folder `Features/Outline`). "Reference Browser" is renamed "Script
+  Catalog" (tab title "Catalog", View menu and tooltips "Script Catalog", command `view.scriptCatalog`,
+  folder `Features/ScriptCatalog`), because it collided with the IDE term "References" (find all
+  references), which keeps its name. Hover cards link "Open in Script Catalog". Old names do not survive anywhere:
+  old layouts and settings are not imported (T30). Use the new names in all new
+  code, resources, localization keys, tests and docs.
+- T29. (Owner) File Explorer toolbar: a compact icon row above the filter box with New File, New Folder,
+  Refresh, Collapse All, Reveal Active File, Show All Files (toggle) and Open Containing Folder, so the pane
+  has a real toolbar instead of a single filter. Show All Files off shows only files a workspace binding
+  owns; on shows everything under the script root with unowned files dimmed (phase 7). `.tide` is never shown,
+  even with Show All Files on (T46); the toggle persists in `.tide\state\explorer.json`.
+- T30. (Owner) No backward compatibility for configuration. The Scripting Studio's settings, key binding
+  overrides, dock layouts, colour schemes, toggles ("Enable Lua documents", "Use New #INCLUDE Method") and
+  other configuration start over with defaults; old configuration files are left in place and never read,
+  and no import or former-id code is written. The settings model and Options UI follow current best practice
+  (searchable, grouped, described, resettable, JSON as the source of truth; section 4 and phase 8) instead of
+  copying the old settings structure, within the DarkUI look and shared options shell of T16. Not
+  configuration, so still carried over: the user's own content, i.e. session backups of unsaved text.
+  Tomb Editor's settings are outside this decision; phase 11 decides their compatibility separately.
+- T31. (Owner) Editor themes are VS Code colour theme files. The old TombIDE schemes are converted (one file
+  per scheme for every language, same colours) and real VS Code and community themes are bundled where their
+  licence allows redistribution outside VS Code: VS Code's default themes (Dark Modern, Dark+, Light Modern,
+  Light+, High Contrast Dark and Light), One Dark Pro, Tokyo Night (dark and light) and Ayu Light, all MIT,
+  pinned to commits in `ExternalResources.md`, kept byte-identical with their licence files. The VS Code
+  themes that come from Colorsublime (Monokai, Monokai Dimmed, Abyss, Kimbie Dark, Quiet Light, Red) are not
+  bundled: their upstream licences could not be verified. Material Theme is not open source. Labels avoid
+  other companies' product names ("VS15", not "Visual Studio 2015"). Defaults: VS15 on dark DarkUI themes
+  (the old ClassicScript default), Light Modern on DarkUI Light. Users can add any VS Code theme. Staged
+  files: `TombLib/TombLib.Scripting.Wpf/Themes/`.
+- T32. (Owner) No `LuaLibraryFolders` in the language binding. Lua configuration is the project's own: API
+  stubs inside the script folder (TEN: `.API`, generated by `TENApiService` on engine install and update) and
+  a `.luarc.json` in the script root, which the Lua language server reads itself. The studio passes no library
+  folders, runtime version or diagnostic settings, and never generates stubs. The same setup works when the
+  project is opened in VS Code. The upcoming ClassicScript + Lua engine (D9) will say where its stubs come
+  from; TRX's Lua stub layout is not defined yet (T26).
+- T33. (Owner) Do not carry TombIDE's language and engine mix-up into the new model. A language is editor
+  tooling for one file format (assets, features, custom editors); an engine profile owns everything
+  engine-specific: language bindings, builders with their triggers, Script Catalog data, required files and the
+  engine script integration for level requests. Removed from the language: capabilities flags (a feature
+  exists when its provider does), `CommentSyntax` (from `language-configuration.json`), document kinds
+  (custom editors instead), `CreateBuilder`, `IReferenceCatalog`, `ProtectedFiles` and
+  `IScriptProjectAutomation`. Removed from the binding: `AnchorFiles`, `BuilderId` and the untyped options
+  dictionary (now language-typed JSON). `ScriptAutomationRoute` is replaced by one `IEngineScriptIntegration`
+  per engine with typed queries and optional engine-specific interfaces, replacing the IDE event plus
+  `IDE.Instance.ScriptDefined` / `StringDefined` round trip. Required files are confirmed before rename or
+  delete instead of being silently locked (WinForms locked only `script.txt` and `english.txt`).
+- T34. (Plan review) A Layer A project `TombLib.Scripting.Engines` (net8.0) references every language library
+  and holds the engine profile data as JSON files with a reader, the builder registry, the integration
+  registry and every `IEngineScriptIntegration`. Reason: a ClassicScript + Lua engine needs both languages'
+  writers, which neither core nor a language library may reference; JSON profiles make the later engine
+  manifest a file move. The Layer D `ScriptEngineProfileCatalog` only maps `TRVersion.Game` to a profile id.
+- T35. (Plan review) Language contract details: `IScriptLanguage.ParseOptions` turns the binding's JSON
+  options into a typed object or validation issues; `CreateFeatures` never blocks; `ILanguageFeatureSet` is
+  `IAsyncDisposable` and owns its backends (one `LanguageServerFeatureProvider` per Lua binding, one
+  `CompilationHost` per TRNG binding); `LanguageBindingContext` exposes folders, binding, options, snapshot
+  source, locator and logger, never the engine profile. The Lua module only supplies the server path,
+  observes state and restarts by recreating the feature set.
+- T36. (Plan review) Saving to disk without the user asking (`DocumentAutosaver`) is off by default, as in
+  WinForms (which only wrote `.backup` sidecars); drafts for crash recovery stay on. When autosave is turned
+  on, its saves never trigger build on save: build on save runs only after an explicit user save (Save,
+  Save All, save from a prompt), never after an autosave or an automation save.
+- T37. (Plan review) File-to-binding resolution is first match in profile order (include matches, exclude
+  does not), with `PathGlobFilter`; no glob specificity ranking.
+- T38. (Plan review) `TombLib.Workbench` is split into `TombLib.Workbench` (net8.0: catalog, runner, key
+  binding service, palette controller and providers, agent bridge) and `TombLib.Workbench.Wpf` (key
+  dispatch, emitters, presenters, dialogs, theme bridge). Reason: Tomb Editor reuse and a later non-WPF host
+  without WPF coupling; the split costs nothing when the projects are created.
+- T39. (Plan review) One MSBuild property `NickelonyVersion` in `Directory.Build.props` versions every
+  Nickelony package, replacing the per-package properties. Reason: every preview nuspec pins its siblings to
+  the exact same version (`[1.0.0-preview.51]`), so mixed versions cannot restore anyway.
+- T40. (Plan review) Host boundary: the hosting contract project defines `IScriptingStudioProjectSource`
+  (what 2.7 needs, implemented by TombIDE over `IDE` and `IGameProject`); WinForms entry points that need an
+  async answer (close prompt, ProjectMaster level requests) cancel or defer and await, never block (2.5).
+- T41. (Plan review) TRX level registration: the old `ScriptGenerator` returns nothing for TRX, so for parity
+  `RegisterLevelAsync` on the TRX integration returns an empty edit and `RenameLevelAsync` renames the
+  `"title":` line only (parity inventory section 10). Real TRX generation is a later feature.
+- T42. (Plan review) TombIDE writes an NLog file next to `TombIDE.exe` through the shared
+  `TombLib.Utils.Logging` helper, as Tomb Editor does (`TombEditorLog.txt`), from phase 5, so user-action
+  warnings required by `AGENTS.md` and async failures are diagnosable. A small `ILogger`-to-NLog bridge is
+  passed to every Nickelony component that takes an `ILogger` (document store, file watcher, language server
+  providers, settings and key binding stores), so library warnings reach the same file (T47f).
+
+- T43. (Owner, delegated) Settings are declared once and everything else is generated from the declaration,
+  as in VS Code, instead of extracting Tomb Editor's reflection-based option model:
+  ```csharp
+  public sealed record SettingDescriptor<T>(
+      string Id,                      // "editor.fontSize", "classicScript.autocomplete", flat JSON key
+      string Category,                // page path in the Options window, e.g. "Editor/Font"
+      T Default,
+      LocalizedText Title,
+      LocalizedText Description,      // shown under the control and searched
+      SettingScopes Scopes,           // User, Project (project values override user values)
+      SettingEditorHint? Editor = null, // range, enum values, font, colour, file or folder path
+      Func<T, string?>? Validate = null);
+  ```
+  Modules and languages contribute descriptors to an `ISettingsRegistry` (language pages appear for the
+  languages bound in the workspace); code reads typed values through `ISettings`; values live in
+  `JsonDocumentStore` files behind an `ISettingsStore`: user values under `<ProgramDir>\Configs`, project-scope
+  values in `<project root>\.tide\settings.json` (T46; hand-editable, shareable). The Options window (pages,
+  controls, search,
+  modified markers, resets, Apply / OK / Cancel) is generated from the registry, with custom pages for
+  shortcuts, themes and the agent bridge. Tomb Editor joins in phase 11 through an `ISettingsStore` adapter
+  over its existing `Configuration`, so its settings file does not change. The schema lives in the neutral
+  `TombLib.Workbench` (T38) and is a candidate to move into `Nickelony.Toolkit.Settings` once proven (T44).
+  Built inside this plan (phases 5 and 8), not as a follow-up, because the Options shell is built once.
+- T44. (Owner) The Nickelony libraries (Toolkit, CodeKit, Lsp) are in active development and TombIDE is their
+  proving ground before they become a locked public API. During this plan they come from the local preview
+  feed; for a release, compiled DLLs are committed under `Libs/` so the repository builds without the
+  sibling checkout; NuGet releases come later, once user feedback settles the API. Gaps found here are fixed
+  upstream, not worked around (section 7). The gaps the sample review found are listed in T47 (g).
+
+- T45. (Owner, delegated) Two schedule and parity safeguards: (1) phase 6 makes TRNG usable end to end
+  (edit, diagnostics, build, Problems, Script Catalog) before the other languages and the rest of phase 7,
+  and the branch merges `origin/develop` at every phase exit, which shortens the time without a usable
+  studio that T23 creates; (2) ProjectMaster generates TEN's `.API` and `.luarc.json` on project open
+  when they are missing (phase 9), so older TEN projects do not lose API completion under T32.
+
+- T46. (Owner, delegated) Per-project state lives in a `.tide` folder at the project root, next to the
+  `.trproj`, not in user data. This reverses the location chosen in T6. The owner proposed the folder; the
+  layout and rules below came from the sample adoption review.
+  - Name: lowercase `.tide`, not `.TIDE`. It matches `.vs`, `.vscode`, `.idea` and `.git`; git ignore patterns
+    are case-sensitive, so one fixed spelling avoids mismatches; `.TIDE` would differ from the shipped `TIDE`
+    program folder only by the dot, which invites confusion in support instructions. TEN's `.API` is the
+    engine's choice (the shipped `.luarc.json` names it), not a convention to follow.
+  - `.tide\settings.json` is shareable: the T43 project-scope overrides and the T17 binding override file. It
+    is hand-editable and travels with a zipped or versioned project.
+  - `.tide\state\` is machine-local, through `Toolkit.WorkspaceState` (`CreateInWorkspace`; the nested path goes
+    through the store's public constructor): open tabs with caret and first visible line, pinned tabs, dock
+    arrangement, active layout name, explorer expansion, Problems filters, bookmarks (CodeKit
+    `BookmarkWorkspaceStore`) and, later, fold state.
+  - `.tide\.gitignore` contains `/state/`, so git users get the right split without editing their own ignore
+    file. The folder gets the Windows Hidden attribute at creation (a leading dot hides nothing on Windows).
+  - Stays elsewhere: drafts of unsaved text stay in user data (private content that must not travel in a shared
+    or zipped project); named layouts and key bindings stay global (2.6, T5).
+  - Safety: a `.tide` can arrive in someone else's ZIP, so every restored path is checked to lie under the
+    project root (or the script folder when it is outside the root) before it opens, and a full-path key is
+    never followed to a UNC path.
+  - One shared `.tide` exclusion (compared case-insensitively through the one `LocalPathComparisonPolicy`) is
+    used by the File Explorer (hidden even with Show All Files on, T29), find in files, quick open, the file
+    watcher, the builders' script folder copy, the script file lookups that replace `PathHelper`, and the
+    archive service (a custom script folder can equal the project root).
+  - Session restore opens the saved tabs. When no tab is restored (first open, no tab file, an empty saved
+    list because the user closed every tab, or every saved path missing or rejected by the check above), the
+    studio opens the project's main script file, as WinForms does at start-up: `Script.txt` for TR4, TRNG, TR2
+    and TR3, `Gameflow.lua` for TEN, `gameflow.json5` for TRX. The path comes from
+    `IGameProject.MainScriptFilePath` through the host contract (2.7), not from the profile's required files.
+    If that file does not exist, nothing opens and a warning is logged.
+  - Old WinForms `.bkmrk` sidecar files are not imported (T30 spirit); they stay visible as ordinary files.
+  - Why the root, not the script folder or user data: a project rename moves the root (`GameProjectBase.cs`),
+    so the state goes with it, while user data is keyed by a hash of the root path and would lose it; the
+    release archive takes only engine subfolders (`GameArchiveServiceBase.cs`), while the script folder ships
+    inside engine releases and is copied into the compiler staging folders on every build.
+
+- T47. (Owner, delegated) Release-1 adoptions from the review of the Nickelony samples
+  (`../LanguageServer/samples/Nickelony.Samples.Wpf` and `../LanguageServer/shared/Samples`). Each is built in
+  the phase the checklist names. The review's later and skipped findings are not release-1 work; the later
+  ones are listed after phase 10.
+  - (a) File encodings. Language files are often code-page text with no byte-order mark, and the compilers
+    here read and write Windows-1252. The document store uses `NoBomEncodings = [Utf8, Windows1252]` (strict
+    UTF-8 first, then 1252), each file keeps its detected format on save, and the status bar gets an encoding
+    item with "Reopen with encoding" and "Save with encoding" (as `SampleEncodings.cs`). Phase 0 checks which
+    encoding NG_Scripter.NET reads and what the WinForms studio saved, to pick the format of new ClassicScript
+    and GameFlow files. Test: a 1252 file with accented letters round-trips byte-identical.
+  - (b) `ILanguageFeatureSet` covers every CodeKit provider slot the sample wires (2.2), so LuaLS features come
+    for free: document highlights, selection ranges, type definition and implementation, range and on-type
+    formatting, diagnostic tags, workspace symbols; inlay hints and code lenses behind settings, off by default.
+  - (c) The "Entire project" Problems scope (T20) gets real sources for unopened files: Lua through workspace
+    diagnostics (`ReportWorkspaceDiagnostics`), TRNG through `NgScripterDiagnosticsSource` built on CodeKit
+    `ProjectDiagnosticsSource`.
+  - (d) Palette: `#` stays workspace symbols (CodeKit fixes the prefix); the Script Catalog moves to `%`
+    (CodeKit uses `>`, `@`, `@:`, `:`, `#` and `edt `, and the library reserves `?` for its list of modes);
+    an open-editors mode is added.
+  - (e) ClassicScript `#INCLUDE` opens through an `IDocumentLinkProvider` (Ctrl+click, F5 "Open link"), as
+    WinForms did; WinForms "Reindent Code" and "Trim Ending Whitespace" map to a formatter over `CodeCleaner`
+    and the line-edit trim.
+  - (f) Library extras: sticky scroll, tab close rules and pinned tabs, Ctrl+Tab in recently used order, go to
+    last edit location, and an `ILogger`-to-NLog bridge for every Nickelony component (extends T42).
+  - (g) Upstream prerequisites (fix upstream, T44; phase 0 settles each, paths relative to
+    `../LanguageServer/`):
+    - Workspace-edit preview, EDITOR-209 (`BACKLOG.md:975`, planned for 1.2): the phase 7 rename and
+      replace-in-files previews depend on it.
+    - Grouped locations results control, EDITOR-220 (`BACKLOG.md:469`): the phase 7 References and Find in
+      Files panes depend on it.
+    - Fold state, EDITOR-225 (`BACKLOG.md:995`): keeping folds across sessions; not release-1 critical.
+    - `WorkspaceStateStore` has no hidden folder, ignore file, list or delete (`IDEAS.md:366-370`): TombIDE
+      creates `.tide` itself until `WorkspaceStateStoreOptions { HideFolder, IgnoreFileContent }`,
+      `DeleteAsync` and `ListAsync` exist.
+    - `BookmarkWorkspaceStore` blocks on async I/O (`BookmarkWorkspaceStore.cs:83-85,143-163`): it needs an
+      async sibling and `TryRenameFolder` (`IDEAS.md:359-378`); accepted for release 1 while the file stays
+      small, although it conflicts with the no-synchronous-IO rule of 2.5.
+    - `ProjectDiagnosticsSource` does not implement `IWorkspaceDiagnosticsSource`
+      (`ProjectDiagnosticsSource.cs:62`): phase 2 verifies that unopened files still reach `ProblemTracker`;
+      if not, implement it upstream.
+    - Quick-pick prefixes are not overridable (`WorkspaceSymbolQuickPickProvider.cs:67`,
+      `OpenEditorsQuickPickProvider.cs:61`): an options `Prefix` would let hosts rearrange them; until then
+      the plan keeps CodeKit's prefixes and moves the catalog.
+    - Theme keys for `ChangeReviewPanel` (phase 4 bridge, used by phase 9).
+
+### Open (resolve in phase 0 and record the outcome in the log)
+
+- D1. AvalonDock 5.x. The CodeKit docking adapter requires `Dirkster.AvalonDock [5.0.2, 6.0.0)` plus
+  `Dirkster.AvalonDock.Serializer.Xml`. DarkUI.WPF (`Dirkster.AvalonDock` and `.Themes.VS2013` 4.74.1) and the
+  old ScriptingStudio (a direct 4.74.1 reference) use 4.74.1; Tomb Editor gets AvalonDock through DarkUI.WPF
+  and is the only other `DockingManager` user (WadTool and SoundTool do not dock, but load DarkUI.WPF and its
+  Classic theme, which merges VS2013 theme resources). Options: (a) upgrade DarkUI.WPF, the old studio and
+  Tomb Editor to 5.x together (preferred, one-time cost, needs a regression pass of every docked window);
+  (b) keep 4.74.1 and write our own presenter over `EditorLayout` +
+  `Documents.Views.Docking` (more code, no ripple). Spike before deciding. Independent of D1: `EditorLayout`,
+  `EditorLayoutState` and `DockingLayoutStore` are neutral and usable on 4.74.1 (named layouts store the
+  existing XML as opaque text); only drawing splits, preview tabs and floating groups needs the adapter or a
+  hand-driven second `LayoutDocumentPane`. 5.x also moves `XmlLayoutSerializer` to
+  `Dirkster.AvalonDock.Serializer.Xml` and themes to separate packages; whether 5.x reads 4.x layout XML
+  (studio and Tomb Editor `NamedLayout.AvalonDockState`) is unverified. Under (b), `DockedPanel`,
+  `EditorAvalonDockPresenter`, `RestorePanels` and `EditorAvalonDockPresenterHooks.AttachWindow` do not exist;
+  every mention of them in this plan means "the host's equivalent".
+- D2. Highlighting: TextMate grammars for ClassicScript, GameFlow and TRX, or keep regex rules through
+  `RegexHighlightingRuleSet`. TextMate gives one pipeline; regex has no async first-paint flash. Decide after
+  measuring a large `script.txt`. Theming does not depend on this choice: both emit the same scopes (T31).
+- D3. Build execution. TRNG: in-process `IScriptBuilder` over NG_Scripter.NET by default, NG_Center kept as
+  the old compiler (settled by T13). TR4 and
+  GameFlow: own `IScriptBuilder` over `Toolkit.Subprocess`, or `Toolkit.Tasks` problem matchers if their
+  console output suits them. Default: own `IScriptBuilder` everywhere, results pushed into `ProblemTracker`.
+- D4. Explorer row rendering: custom `TreeListView` row template with real file and folder icons
+  (`TombLib.Icons` or shell icons) vs. glyphs. Default: custom row with icons.
+- D6. Whether `TombLib.Workbench` and `TombLib.Workbench.Wpf` (T38) are their own projects or folders in
+  `TombLib.WPF`. Default: own projects, so tools that do not want the Toolkit packages do not get them. The
+  T16 options-shell home ("TombLib.WPF, or TombLib.Workbench.Wpf for the shortcuts page") is confirmed
+  together with D6.
+- D8. Build on save scope: TRNG only (in-process, milliseconds), or also TR4 and GameFlow (external
+  processes, slower). Default: TRNG with NG_Scripter.NET only (never with NG_Center, T13).
+- D9. The upcoming ClassicScript + Lua engine (owner to supply): its `TRVersion.Game` value, folder layout
+  (where `script.txt` and the Lua scripts live), how its level registration and strings work (its `IEngineScriptIntegration`),
+  whether its Lua build step depends on the ClassicScript output, and where its Lua API stubs come from. Until
+  then, the test-only profile from phase 6 stands in for it.
+- D13 (settled by the owner, moved to Taken as T26). TRX + Lua from day 1 for all TRX versions, no gate.
+
+### Decision log
+
+| Date | Id | Decision | By |
+| --- | --- | --- | --- |
+| 2026-11-20 | T1-T7 | Proposed in this plan | plan author |
+| 2026-11-20 | T8-T13 | Owner review of mockup revision 1: keep toolbar, keep Tomb Editor docking look, no extra sidebar, keep argument hint box, stay on DarkUI design, no engine picker, use NG_Scripter.NET with build on save | owner |
+| 2026-11-20 | T14-T15 | Owner review of mockup revision 2: add back/forward navigation (CodeKit `NavigationHistory`); argument hint box in the status bar centre; File Explorer over Reference Browser on the right, Content Explorer and Find in Files tabbed on the left (layout part superseded by the revision 3 row) | owner |
+| 2026-11-20 | T16 | Owner: options window follows Tomb Editor's Options look, streamlined, as one shared shell for both tools | owner |
+| 2026-11-20 | T17 | Owner: ClassicScript and Lua must work in the same workspace (upcoming engine supports both); workspaces become compositions of language bindings from an engine profile | owner |
+| 2026-11-20 | T18 | Owner asked for a mockup of the split between browsing and reading references: adaptive Reference Browser (tall or wide) plus full descriptions in a document preview tab; "Classic" named layout with the browser at the bottom (description tab part superseded by the revision 3 row) | owner |
+| 2026-11-20 | T10, T14, T15, T18-T21 | Owner review of mockup revision 3: category list not dropdown; no Insert/Copy buttons; responsive pane; descriptions always split beside the code; plain-text descriptions (Markdown later); no left column by default, Content Explorer as a tab; argument hint text left-aligned and scrolling; Back/Forward first on the toolbar with better icons; WinForms is the UX baseline but not code to port; VS-style Problems filtering | owner |
+| 2026-11-20 | T18 | Owner review of revision 4: every column value copyable; tall shape uses list + details; category tabs with full names (never abbreviated) in an even, left-aligned grid | owner |
+| 2026-11-20 | T22 | Owner: the mockup is a rough sketch; code quality and user workflow win over the drawing; deviations are logged | owner |
+| 2026-11-20 | T18 | Owner: the Reference Browser design is a hypothesis; on traps, usability and code quality win over the sketch; prototype on real data before the full build | owner |
+| 2026-11-20 | T1, T19, D12 | Owner: current WPF studio is broken and not a reference; WinForms is the only functional baseline (T19); D12 opened | owner |
+| 2026-11-20 | T1, T6, T9, T18, 2.1-2.6, phases 0-10 | Applied handoff review: legacy-layer library strategy (recorded as D12 option A per the owner row above, not decided), Layer A free of `TRVersion`, explicit TFMs, D1 execution step, phase reordering, Lua highlighter injection, host contract in `TombIDE.Shared` (later changed by T27), reference-group recipe fixed (`MoveToNewGroup`), and smaller fixes; D5 moved to Taken; D10 and D11 opened for the owner | plan author (review) |
+| 2026-11-20 | T23 (was D12) | Owner: D12 = B-keep. Long-lived branch; the current WPF studio, its tests and `TombLib.Scripting.UI` are kept compiling with mechanical fixes only during phases 1-4 and deleted at the end of phase 5; master untouched until parity | owner |
+| 2026-11-20 | T24 (was D10) | Owner: Build and Play removed; Build only, as WinForms | owner |
+| 2026-11-20 | T13, D7, D11 | Owner: NG_Scripter.NET is the default compiler via ProjectReference (D7 = b); NG_Center kept as-is behind a temporary build-only switch; Use New #INCLUDE applies to NG_Center only; the NG_Scripter.NET flow is designed from scratch; build on save is unavailable with the old compiler; diagnostics always come from NG_Scripter.NET | owner |
+| 2026-11-20 | T17, D13 | Owner: TRX will also use Lua next to JSON5; the mixed-workspace design must be flexible for any combination (shape table, engine-agnostic Lua module, same language bound more than once, cross-language link extension point); D13 opened for TRX Lua details | owner |
+| 2026-11-20 | T25 | Owner: redesign the project model later as a TombIDE sweep; add the project model boundary (one adapter, written contract) now; seed document created | owner |
+| 2026-11-20 | T26 (was D13) | Owner: TRX + Lua exists today and is supported from day 1 for all TRX versions, no version gate; Lua always on for TRX; API stubs optional data | owner |
+| 2026-11-21 | T27, phase 5 | Owner: `TombIDE.Shared` is broken up with the project redesign, after the studio; groundwork now: nothing new in Shared, host contract in its own project (no longer in `TombIDE.Shared`), architecture test, request API for ProjectMaster script edits | owner |
+| 2026-11-21 | T28, T21, T18 | Owner: "Content Explorer" MUST be "Outline" (VS Code); "Reference Browser" renamed "Script Catalog" (tab "Catalog") so it no longer collides with References; old ids mapped only on import (import later dropped by T30) | owner |
+| 2026-11-21 | T29, phase 7 | Owner: File Explorer gets an icon toolbar with Show All Files and other quick actions above the filter | owner |
+| 2026-11-21 | T18, phase 7 | Owner review of revision 4 plus a data study of the real catalogs (revision 5): tall categories become a narrow vertical list with wrapped full names and conditional edge fades (tab grid and `GridTabStripStyle` dropped); icon-only copy button per value; Ctrl+C copies the per-catalog primary value; search with per-category match counts; data-driven column metadata; commands show their syntax; tall pane default 340 DIP | owner |
+| 2026-11-21 | T18, 2.6, phases 4 and 7 | Owner review of revision 5 (revision 6): category ComboBox instead of a list; one component and one DataGrid in every dock shape with column priority hiding and row details; no per-value copy icons (Ctrl+C on the current cell, context menu); no description panel or excerpt in the pane; only short values in the grid, long text in the split, command syntax not shown; `AdaptiveLayout` and the edge-fade behaviour dropped | owner |
+| 2026-11-21 | T30, T4, T5, T28, phase 8 | Owner: no backward compatibility for configuration; settings designed to best practice from scratch; old files ignored, no import code; session backups of unsaved text still restored | owner |
+| 2026-11-21 | T31, 2.3, D2, phase 3 | Owner: VS Code theme format for every language; old schemes converted and staged; licence-checked VS Code, One Dark Pro, Tokyo Night and Ayu themes bundled; Colorsublime-derived and Material themes excluded; scope table makes any theme work; user themes folder | owner |
+| 2026-11-21 | T32, 2.2, T26, phases 2 and 6 | Owner: `LuaLibraryFolders` removed; TEN's `.API` is in the workspace and `.luarc.json` already configures the server; the studio stops calling `TENApiService` and stops repeating `duplicate-set-field` | owner |
+| 2026-11-21 | T33, 2.2, 2.5, 2.7, phases 1, 2, 6, 7 and 9 | Owner asked to re-check the language model against TombIDE's design: engine concerns moved from `IScriptLanguage` and `LanguageBinding` into `ScriptEngineProfile` and `IEngineScriptIntegration`; redundant members removed; required files confirmed instead of locked | owner |
+| 2026-11-21 | T34, T35, T37, 2.1, 2.2, phases 1, 2 and 6 | Independent architecture review: `TombLib.Scripting.Engines` for profile data (JSON), registries and integrations; language options parsing, disposable feature sets that own their backends, no engine profile in the binding context; first-match file resolution; Layer A allowed references completed | plan review |
+| 2026-11-21 | T36, phases 5 and 6 | Autosave to disk off by default (WinForms never saved unasked); build on save only after explicit user saves | plan review |
+| 2026-11-21 | T38, T39, 2.1, 2.4, phases 0 and 4 | `TombLib.Workbench` split into a net8.0 core and `TombLib.Workbench.Wpf`; one `NickelonyVersion` property | plan review |
+| 2026-11-21 | T40, T41, T42, 2.5, 2.7, phases 5, 6 and 9 | Host project source in the hosting contract project; async rules at WinForms boundaries; TRX level registration a no-op for parity; TombIDE NLog file; plugins-changed request and silent-action finishing rules added; stale flag, import and former-id steps removed (T23, T30) | plan review |
+| 2026-11-21 | T43, T16, phases 5, 8 and 11 | Owner delegated: settings declared once (descriptor registry, typed access, JSON store), Options window generated from it; Tomb Editor joins through a store adapter; built inside this plan | owner (delegated) |
+| 2026-11-21 | T44, phase 10, section 7 | Owner: Nickelony libraries are in active development with TombIDE as proving ground; local preview feed during the plan, compiled DLLs in `Libs/` for a release, NuGet later; fix gaps upstream | owner |
+| 2026-11-21 | T45, phases 6 and 9, section 7 | Owner delegated: TRNG usable end to end first, regular merges from `origin/develop`; ProjectMaster generates missing TEN `.API` / `.luarc.json` on project open | owner (delegated) |
+| 2026-11-22 | T46, T6, T20, T29, T43, 0.1, 1.4, 2.2, 2.5-2.7, phases 1-3 and 5-9, section 7, seed | Owner proposed a per-project state folder; lowercase `.tide` at the project root (not the script folder or user data): shareable `settings.json`, git-ignored machine-local `state\`, Hidden attribute, one shared exclusion, restored paths validated; reverses the user-data location of T6; drafts stay in user data, named layouts and key bindings stay global; when no tab is restored, the main script file (`IGameProject.MainScriptFilePath`) opens as in WinForms, a missing one logs a warning | owner (delegated) |
+| 2026-11-22 | T47, T20, T42, T44, 2.2, 2.4, 2.5, phases 0 and 1-10, section 7 | Sample adoption review accepted for release 1: file encodings (`NoBomEncodings` [Utf8, Windows1252], reopen and save with encoding); every CodeKit provider slot in `ILanguageFeatureSet`; real sources for Entire project Problems; `#` stays workspace symbols and the Script Catalog moves to `%`, open-editors mode added; ClassicScript `#INCLUDE` links, Reindent and Trim; sticky scroll, tab rules, pinned tabs, go to last edit, `ILogger`-to-NLog bridge; upstream prerequisites listed | owner (delegated) |
+| 2026-11-22 | T26, T32, phase 6 | Owner correction: only TEN has `.API` and `.luarc.json` and ships them; TRX has neither and its Lua stub layout is not defined yet (it will have its own structure); the studio needs no change if that layout is configuration the Lua language server reads from the project, otherwise the TRX profile or integration is updated then | owner |
+| 2026-11-22 | T36, T46, phase 5 | Owner: drafts of unsaved text restore silently on project open, as VS Code's hot exit (documents open dirty, no prompt, no status bar message) | owner |
+| 2026-11-22 | Phase 0, T23, D3, D4, D6, D8, D9 | Owner: pre-plan working-tree changes committed as they were (`TombEngine.wad2` left uncommitted), `DispatcherTaskWaiter` committed as a T23 mechanical fix; the long-lived branch is `Nickelony/Toolkit-preview.50`; agents commit per logical step, nothing is pushed; D3, D4, D6 (with the T16 options-shell home in `TombLib.Workbench.Wpf`) and D8 keep their defaults; D9 deferred, the test-only ClassicScript + Lua profile stands in | owner |
+
+## 4. UI proposal
+
+Same chrome as today and as Tomb Editor's WPF build (T8-T12, T19): menu, toolbar, DarkUI AvalonDock panes,
+DarkUI status bar. The mockup linked at the top (revision 5) shows the "Default" layout (interactive), the
+"Classic" layout, the options window (v2, with v1 kept for comparison) and an annotated view of today; the
+revision 6 Script Catalog in T18 overrides its catalog pane.
+Visual changes are polish and consistency; the novelty is in behaviour.
+
+- Menu: same structure as WinForms (File, Edit, Document, Options, View, Help; see the parity inventory),
+  plus a Build menu and View > Layout; items, access keys and shortcut text come from the command catalog.
+- Toolbar: stays, on by default (T8). Back / Forward first (T14), then the WinForms groups (file, undo/redo,
+  clipboard, find, comment, bookmarks, reference, build; T24), DarkUI `ToolBar`
+  style, icons from the
+  existing studio resources or `TombLib.Icons`. A compact "Go to file or command" box at the right end opens
+  the palette (Ctrl+P files, Ctrl+Shift+P commands). No engine or target picker (T12).
+- Navigation history (T14): back and forward through caret locations with CodeKit
+  `Nickelony.CodeKit.Editor.Navigation.NavigationHistory`. Entries are recorded on jumps (go to definition,
+  Outline, Problems, search results, references, reference lookups, file open, large caret moves) and
+  span documents (going back reopens or activates the file). Alt+Left / Alt+Right, mouse back/forward buttons,
+  toolbar and Edit menu, all from one pair of commands whose enabled state follows the history.
+- Docking: Tomb Editor's `DarkUIDockTheme` look (T9). Layouts "Default" and "Classic" (T15). No extra sidebar
+  or activity rail. Panes can be moved, floated and auto-hidden; layout is saved per project.
+- File Explorer: icon toolbar (New File, New Folder, Refresh, Collapse All, Reveal Active File, Show All
+  Files, Open Containing Folder; T29) above the filter, file and folder icons, inline rename (F2), drag and
+  drop, cut/copy/paste, undo for file operations, problem count badges on files, required files marked and
+  confirmed before rename or delete (T33).
+- Outline (T21): WinForms content and grouping, filter, click or Enter navigates.
+- Editor: tabs with modified marker, breadcrumbs bar (file > section > command), inline find and replace bar
+  at the top right of the editor (no floating window), folding chevrons, change markers in the gutter, hover
+  cards with argument syntax and an "Open in Script Catalog" link.
+- Reference split (T18): descriptions open in a reference group beside the code (right by default), never
+  over it; plain text with preserved line breaks; reused for each lookup; closes with its last tab.
+- Script Catalog (T18): one component in every dock shape: category ComboBox and search, then one DataGrid
+  with the WinForms headers and short values only; a narrow pane hides low-priority columns and the selected
+  row shows them underneath; long text and descriptions in the reference split beside the code; Ctrl+C copies
+  the current cell, context menu copies any column; "Open as table" for big tables.
+- Problems (T20): severity toggles with counts, scope, source, search, sort and group; Enter or double-click
+  navigates. One list for every language, NG_Scripter.NET, the Lua server and the builders.
+- Compiler Output: build log with clickable locations. Find in Files: search, replace and include globs above
+  the grouped results, in one pane.
+- Status bar (DarkUI `StatusBar`), three zones: left - Row/Column, Selected, error and warning counts (click
+  opens filtered Problems); centre - the argument hint box (T10); right - last build state ("Built on save
+  0.06 s ago"), language server state when relevant, encoding (click: Reopen or Save with encoding, T47a),
+  Zoom with a labelled Reset button.
+- Build on save (T13): when enabled (default on after the phase 10 NG_Scripter.NET parity sign-off), TRNG
+  projects rebuild in-process on every save; the result goes to Problems and Compiler Output without
+  stealing focus. F9 still builds on demand.
+- Options (T16): Tomb Editor's Options look (sidebar page list, GroupBoxes, DarkUI controls, Reset page to
+  defaults, Apply / OK / Cancel), streamlined with a search box, section headers (Editor, Languages,
+  Workbench), live preview per language, a Keyboard shortcuts page (list, Press keys box, Assign / Remove /
+  Reset, scope-aware conflict note) and an Agent bridge page.
+  Designed from scratch to current best practice, with no compatibility with the old settings files (T30):
+  every page, the search, the modified markers and the resets are generated from declared settings (T43).
+- Keyboard: every command reachable from the palette; shortcuts work from any pane; menu shortcut text comes
+  from the binding service; string-table shortcuts are scoped to the string table.
+- Do not invent a new look (T11). Use DarkUI.WPF controls and styles as Tomb Editor does. Where a Nickelony
+  control is used (palette, tree, find bar, completion popup), the theme bridge maps it to DarkUI tokens.
+- Polish rules: DarkUI tokens only (no literal colours, sizes or margins in views), one shared search box
+  style, empty states for every pane, virtualization on every list and tree, `CenterOwner` for dialogs,
+  `InputGestureText` from the binding service, access keys on menus.
+
+## 5. Phases
+
+Each phase ends with: solution builds (Debug and Release x64), all tests pass (the current WPF studio's
+tests only while they still exist and are not ignored, T23), the app starts (and, before the end of phase
+5, still opens a project in the current WPF studio, T23), and the
+checkboxes of that phase are ticked in the same commit. Each phase also lists its own exit criteria
+("Exit:") where the generic gate is not enough. Commit per logical step; do not mix phases in one commit. Model guidance for delegated work: Sonnet for most implementation steps, Opus for phases 3, 5 and 6
+design steps, Haiku for mechanical moves and renames.
+
+### Phase 0 - Groundwork and spikes
+
+- [x] Settle the uncommitted working-tree changes with the owner (see section 0), including the
+      `DispatcherTaskWaiter` stopgap; commit the three planning documents, the staged
+      `TombLib/TombLib.Scripting.Wpf/Themes/` folder and `ExternalResources.md` (section 0.1).
+- [x] D12 decided by the owner (2026-11-20): option B with B-keep, recorded as T23. D7, D10 and D11 decided
+      the same day (T13, T24).
+- [x] Confirm with the owner that the long-lived branch (T23) is the current branch
+      `Nickelony/Toolkit-preview.50`, or create the branch the owner names, before any phase 1 work. Confirm
+      the defaults of D3, D4, D6 (and the T16 options-shell home) and D8; ask for D9. Record the answers in
+      the decision log.
+- [ ] Set up the side-by-side WinForms worktree (section 0.1) and build it once.
+- [ ] Record a baseline: build both configurations, run all test projects, note counts and failures here.
+- [ ] Versions (T39): replace the per-package `Nickelony*Version` properties in `Directory.Build.props` with
+      one `NickelonyVersion` property and update every existing `PackageReference`. Packages this plan adds
+      (all with `Version="$(NickelonyVersion)"`): `Toolkit.Commands`, `Commands.Surface`,
+      `Commands.Surface.Wpf`, `Commands.Mcp`, `QuickPick`, `QuickPick.Wpf`, `QuickPick.Commands`,
+      `QuickPick.Files`, `Settings`, `Settings.KeyBindings`, `Settings.QuickPick`, `TreeList`, `TreeList.Wpf`,
+      `TreeList.Files`, `FileOperations`, `FileSearch`, `TextSearch`, `FileEnumeration`, `FuzzyMatching`,
+      `DragAndDrop`, `DragAndDrop.Wpf`, `Tasks`, `Undo`, `Undo.Commands`, `Operations`, `MessageBox.Wpf`,
+      `WorkspaceState`, `CodeKit.Documents.Views.Wpf`, `Documents.Views.Docking`,
+      `Documents.Views.Docking.AvalonDock.Wpf`, `Documents.Views.FileOperations`, `CodeKit.Editor.Tasks`,
+      `CodeKit.Editor.Commands`, `CodeKit.Themes`, `CodeKit.Text`, `CodeKit.TextMate` (D2),
+      `Toolkit.FileWatching`, `Toolkit.AsyncCoordination`, `Toolkit.Windowing.Operations`, `Commands.Mcp.Lua`
+      (only if used); `KeyBindings` and `KeyBindings.Wpf` are already referenced. Under D1 option a, add
+      version properties for `Dirkster.AvalonDock`, `Dirkster.AvalonDock.Serializer.Xml` and
+      `Dirkster.AvalonDock.Themes.VS2013`. NG_Scripter.NET needs no version property (project reference,
+      T13). Bump the Nickelony preview version whenever a package is re-packed (the NuGet cache serves stale
+      same-version packages).
+- [ ] Spike D1: branch, upgrade `Dirkster.AvalonDock` to 5.x in DarkUI.WPF, port `DarkUIDockTheme`, run the
+      Tomb Editor docking rows of `WPF-PARITY-TEST-PLAN.md` (including TE-M14), and a start-up and theme smoke
+      test of WadTool and SoundTool (they do not dock but load DarkUI.WPF themes). Test whether 5.x reads 4.x
+      layout XML. Record effort and result; decide D1.
+- [ ] Execute D1. If (a): upgrade `Dirkster.AvalonDock` and `.Themes.VS2013` and add `.Serializer.Xml` 5.x in
+      DarkUI.WPF and, while it still exists (T23), the current WPF studio (`TombIDE.ScriptingStudio.csproj`
+      has a direct 4.74.1 reference); port
+      `DarkUIDockTheme` (`DarkUI/DarkUI.WPF/AvalonDock/DarkUIDockTheme.cs` +
+      `Styles/AvalonDock/Theme.xaml`) and `DarkUI/DarkUI.WPF/ClassicRoomEdit/ClassicColors.xaml` (merges VS2013
+      theme resources); move `XmlLayoutSerializer` callers (`TombEditor/MainWindow.xaml.cs`,
+      `ScriptingStudio/Shell/StudioAvalonDockHostView.xaml.cs`) to `AvalonDock.Serializer.Xml`; port Tomb
+      Editor `NamedLayout` and old-studio layout restore, or migrate / reset 4.x XML; rerun TE-M14 and start
+      WadTool and SoundTool in every theme. If (b): record the host-presenter design for phase 5.
+- [ ] Spike: host `EditorAvalonDockPresenter` with two documents and two `DockedPanel`s in a throwaway WPF
+      window inside the TombIDE process (ElementHost), with `DarkUIDockTheme`. Confirm it looks the same as
+      Tomb Editor's docking (T9; compare screenshots side by side), and that floating windows, keyboard focus
+      and layout capture/restore work through the ElementHost boundary.
+- [ ] NG_Scripter.NET project reference (T13, D7 = b): add a `ProjectReference` from
+      `TombLib.Scripting.ClassicScript` to `../NG_Scripter.NET/TRNGScriptCompiler/TRNGScriptCompiler.csproj`
+      (and add the project to `Tomb Editor.sln` in a solution folder if the IDE needs it). Confirm it builds
+      inside `Tomb Editor.sln` with tomb-gate4's SDK, both from `dotnet build` and from the MSBuild command in
+      0.1. Check that NG_Scripter.NET's own `Directory.Build.props` / `.targets`, analyzers (Stanza),
+      `global.json` (SDK 10.0.100), `LangVersion` 12, `net8.0;net10.0` multi-targeting and warnings-as-errors
+      do not break or change the tomb-gate4 build (they apply to its project only when MSBuild imports them
+      from its own folder; verify). Confirm `scripter_constants.txt` is copied next to `TombIDE.exe`. Record
+      the NG_Scripter.NET commit the branch was verified against (pin by commit) and document in 0.1 that a
+      sibling `../NG_Scripter.NET` checkout next to `../LanguageServer` is required. Do not change
+      NG_Scripter.NET behaviour; any API addition goes upstream as its own change.
+- [ ] Spike T13: run `CompilationHost.GetDiagnosticsAsync` and `TRNGCompiler.Compile` on two real TRNG
+      projects (one large); record timings; compare outputs with NGC.exe using NG_Scripter.NET's own parity
+      method (`Run-Parity.ps1`, `docs/TESTING.md`; set `TRNGCompilerOptions.DeterministicSeed`, because the
+      security-block padding is random otherwise), not a raw byte diff; note any divergence against
+      `docs/PARITY-DECISIONS.md`.
+- [ ] Encodings (T47a): check which encoding NG_Scripter.NET reads for `script.txt`, includes and language
+      files, and which one the WinForms studio saved them in (the ClassicScript compilers use Windows-1252:
+      `TombLib.Scripting.ClassicScript/Compilers/CompilerFileCopy.cs:20`, `NGCompiler.cs:151`), on files with
+      accented letters; the same for GameFlow. Decide the format of new ClassicScript and GameFlow files (code
+      page, byte-order mark, line terminators) and record it in the log. The current WPF studio decodes
+      everything as UTF-8 and writes new files as UTF-8 without a BOM
+      (`EditorDocumentController.Workspace.cs:299-300`); that is not the answer.
+- [ ] Spike: theme bridge proof for QuickPick and TreeList on DarkUI Dark and Light. Evidence: the list of
+      Nickelony resource keys mapped to DarkUI `Brush_*` keys, and side-by-side screenshots (scratch only, not
+      committed) of each control next to a DarkUI control on both themes.
+- [ ] Spike: localization of Nickelony controls. List the user-visible texts in FindBar, QuickPick,
+      MessageBox and the key-binding controls, and decide how `TombLib.WPF` strings reach them without
+      `Toolkit.Localization` (T3). Record the decision.
+- [ ] Spike D2: open a 5k-line `script.txt` with a TextMate grammar and with regex rules; measure first paint
+      and typing latency; decide D2.
+- [ ] Delete leftover `Tests/TombLib.LanguageServer.Core.Tests` and `Tests/TombLib.LanguageServer.Lua.Tests`
+      folders (untracked `bin`/`obj` only; confirm with `git ls-files` first).
+- [ ] Upstream prerequisites (T47g, T44): for each entry of that list, check its state in `../LanguageServer`
+      (backlog ids, previews), and decide with the owner: fix it upstream before the phase that needs it, or
+      trim the release-1 item named there. Record each answer in the decision log.
+- [ ] Update the decision log.
+
+Exit: long-lived branch confirmed (T23), D1 decided and executed (or b recorded), D2 decided, D3/D4/D6/D8
+confirmed or explicitly deferred, baseline test counts recorded, NG_Scripter.NET builds as a project
+reference inside `Tomb Editor.sln`.
+
+### Phase 1 - TombLib.Scripting core and clean layering (no behaviour change)
+
+- [ ] Create `TombLib/TombLib.Scripting` (`<TargetFramework>net8.0</TargetFramework>`, no WPF, `Nullable`
+      enabled, `EnforceCodeStyleInBuild` true, `GenerateDocumentationFile` true, tabs). Add to the solution;
+      update the `TombLib/.editorconfig` comment listing the tab-indented `TombLib.Scripting*` projects.
+- [ ] Move the UI-free helpers from `TombLib.Scripting.UI` into it: `Extensions/StringExtensions`,
+      `IO/ScriptDirectoryCopier`, the logic of `Editing/StockLevelNameWriter` (as a snapshot -> edit function),
+      and any other type in `Extensions/` or `IO/` that references no WPF or AvalonEdit type (list them in
+      the commit message). Fix namespaces in callers (`Tests/*`, and the current WPF studio with mechanical
+      fixes, T23).
+- [ ] Shared state-folder exclusion (T46): a small UI-free type in `TombLib.Scripting` (for example
+      `ProjectStateFolder`: the folder name `.tide` and "is this path the state folder or under it", compared
+      case-insensitively through the one `LocalPathComparisonPolicy`), used by every scan listed in T46. Tests:
+      `.tide`, `.TIDE\state\tabs.json` and `<root>\.tide` match; `.tidex`, `tide` and a file named `.tide.txt`
+      do not.
+- [ ] Add `ScriptEngineProfile`, `LanguageBinding`, `BuilderBinding`, `CatalogSource` (T17, T33) next to the
+      language types below, with unit tests for first-match file resolution over `PathGlobFilter` (T37),
+      builder trigger matching, and option validation through a fake language's `ParseOptions`.
+- [ ] Add `IScriptLanguage` (with `ParseOptions`, T35), `ScriptLanguageId`, `ScriptLanguageAssets`,
+      `ScriptLanguageOptionsResult`, `CustomEditorContribution`, `LanguageBindingContext` (folders, binding,
+      typed options, document snapshot source, locator, logger; no engine profile, T35), `ScriptWorkspace`,
+      `ILanguageFeatureSet` (`IAsyncDisposable`, one nullable provider property per slot of
+      `../LanguageServer/shared/Samples/Language/SampleLanguageFeatures.cs`, not only the twelve listed in 2.2;
+      T47b), `IScriptBuilder` (+ request,
+      result, output line), `IEngineScriptIntegration` (+ `LevelScriptStatus`, `LevelRegistration`),
+      `IScriptResourceLocator` (+ default locator over the current content folders). XML docs on all public
+      types. No capabilities flags, comment syntax type or document kind enum (T33).
+- [ ] `TombLib.Scripting.UI` keeps its name (never renamed; T23, deleted at the end of phase 5): remove its
+      `DarkUI`, `DarkUI.WPF`, `TombLib` references and `UseWindowsForms` if the build confirms they are
+      unused. Do not create `TombLib.Scripting.Wpf` yet (phase 3).
+- [ ] Lua TextMate code: `TombLib.Scripting.UI/Rendering/MarkdownToolTipRenderer.cs` calls
+      `LuaTextMateSyntaxHighlighting` and `LuaFallbackHighlightingLoader`, so moving them into the Lua project
+      (which references UI) would create a cycle. Put Lua code-block highlighting behind an injected
+      highlighter factory interface in UI, implemented by the Lua project, or leave the classes in UI until it
+      is deleted (T23). Do not create a UI -> Lua reference in this phase.
+- [ ] Rename colliding types with language prefixes (`ErrorDetector` -> `ClassicScriptDiagnosticsProvider` /
+      `TrxDiagnosticsProvider`, `ColorScheme`, `SyntaxHighlighting`, `ScriptReplacer`, `LanguageStringWriter`,
+      `Patterns`, `ConfigurationDefaults`).
+- [ ] Add the project `Tests/TombLib.Scripting.Tests` to the solution (non-STA, MSTest 2.2.10 like the other
+      projects). It is `net8.0` today; set it to `net8.0-windows` with `UseWPF=false` until phase 2 ends (it
+      must reference the still-`net8.0-windows` language projects), then back to `net8.0`. Move pure-logic
+      tests from `Tests/TombLib.Tests/{ClassicScript,TRX,GameFlow,Lua}` that need no WPF.
+- [ ] Rewrite the scripting architecture tests for the target layering (section 2.1, including the allowed
+      Layer A package list, the core <- language <- `TombLib.Scripting.Engines` direction and the
+      `TombLib.Workbench` net8.0 rule), exempting `TombLib.Scripting.UI` and `TombIDE.ScriptingStudio`. Mark
+      rules that later phases satisfy as `[Ignore("phase N")]` with the reason.
+
+Exit: test counts equal the baseline (moved tests counted once; tests ignored under T23 listed); the current
+WPF studio still opens a project.
+
+### Phase 2 - Split each language into a UI-free library
+
+Do ClassicScript first (ProjectMaster depends on it), then TRX, GameFlow, Lua. For each language, every item
+includes updating `Tests/*` callers, and the current WPF studio's callers with mechanical fixes only, no
+behaviour work (T23).
+
+- [ ] ClassicScript: move editor, highlighting, color schemes, completion session coordinators, old writers and
+      anything touching AvalonEdit or WPF out of the language project into `TombLib.Scripting.UI` (the
+      reference flips to UI -> ClassicScript; these copies only serve the current WPF studio and are deleted
+      with it at the end of phase 5, T23). The language project drops `UseWPF`, AvalonEdit and Editor.Wpf and
+      switches to `<TargetFramework>net8.0</TargetFramework>`.
+- [ ] ClassicScript: writers become `ITextSnapshot -> WorkspaceEdit` helpers (`[Level]` block, level string,
+      plugin entry, NG string) that the TR4 and TRNG engine integrations use (T33).
+      Until it is deleted (T23), the current WPF studio's silent actions apply those edits through its
+      existing `TextWorkspaceEditApplier` (mechanical fix).
+- [ ] ClassicScript: `NgScripterBuilder : IScriptBuilder` over `TRNGCompiler.Compile`, the default TRNG builder
+      (T13). Design its flow from scratch (do not mirror NG_Center's copy-to-VGE and `LastCompilerLog.txt`
+      flow): build straight from the project's script folder into the engine folder, map
+      `CompilerDiagnostic` to script problems (1-based line, 0-based column, `Length = 0` rules from 1.5),
+      report `PublishedFiles`, support cancellation, and push results to the problem and output models.
+      `TRNGCompiler.Compile` is synchronous: run it on the thread pool, and stream its `LogEntryProduced`
+      events into the `IProgress<ScriptBuildOutputLine>`. Tests with a temp project folder.
+- [ ] ClassicScript: `NgCenterBuilder : IScriptBuilder`, the old TRNG compiler kept exactly as it works today
+      (T13): `NGCompiler` (NGC.exe via VGE, `UseNewInclude`, `LastCompilerLog.txt` parsing) wrapped without
+      behaviour changes. Selected only by the temporary build-only option (phase 8); never used for
+      diagnostics. Keep the fake `IProcessRunner` tests.
+- [ ] ClassicScript: `TR4Compiler` behind `IScriptBuilder` for TR4 projects.
+- [ ] ClassicScript: builder selection for TRNG bindings: `NgScripterBuilder` unless the temporary option
+      selects `NgCenterBuilder`; build on save is reported as unavailable while `NgCenterBuilder` is
+      selected. Tests: selection follows the option; diagnostics stay on NG_Scripter.NET either way.
+- [ ] ClassicScript: `NgScripterDiagnosticsSource : IDiagnosticsSource` over `CompilationHost`, built on CodeKit
+      `ProjectDiagnosticsSource` (T47c: it settles, cancels on change, runs one analysis with one waiting and
+      diffs results per document, which replaces hand-written debounce and generation logic) - project-wide,
+      open buffers as `dirtyFiles`, stale generations dropped, results split per file (script, includes,
+      language files), including files that are not open (the "Entire project" scope of T20). Verify that
+      unopened files reach `ProblemTracker` through `DiagnosticsUpdated`: `ProjectDiagnosticsSource` does not
+      implement `IWorkspaceDiagnosticsSource` (T47g). Used for TRNG projects instead of the regex provider; TR4
+      keeps the TombLib provider. Tests with a temp project folder, including an error in an unopened include.
+- [ ] ClassicScript: options builder that maps `ScriptWorkspace` to `TRNGCompilerOptions` (engine folder,
+      script folder, plugin folder, constants file, main language). Start from
+      `TRNGCompilerOptions.CreateDefaults(engineDirectory, mainLanguage)` (and `ResolvePluginDirectory`) and
+      override only what the workspace knows better; do not re-implement the folder rules.
+- [ ] ClassicScript: reference data files exposed as catalog sources for the TR4 and TRNG profiles (T33) with
+      typed rows, read through `IScriptResourceLocator` (replaces the `DataTable` path); keep the command name
+      display rule.
+- [ ] ClassicScript: add `IFoldingRangeProvider` (sections and `#INCLUDE` blocks).
+- [ ] ClassicScript: `IDocumentLinkProvider` for `#INCLUDE` lines (T47e): Ctrl+click with an underline and an
+      "Open link" command, the WinForms behaviour (F5 and Ctrl+double-click opened the include; parity inventory
+      3b). Pattern: `../LanguageServer/shared/Samples/DocumentLinks/SampleDocumentLinks.cs`. Tests: link ranges
+      and targets for plain, quoted and relative `#INCLUDE` paths.
+- [ ] ClassicScript: `IFormattingProvider` over `CodeCleaner` for the WinForms "Reindent Code" command (parity
+      inventory 1b; T47e). Tests: golden before and after text for a sample script.
+- [ ] ClassicScript: implement `IScriptLanguage` (`ClassicScriptLanguage`) with typed options (dialect
+      `tr4` / `trng`, NG constants file) and the string table as a custom editor for language files. Its
+      TRNG feature set owns the `CompilationHost` (T35).
+- [ ] ClassicScript: the string-table parser in the language library is the only one; mark the studio copy
+      (`ContentReader`/`ContentBuilder`) for deletion.
+- [ ] `TombIDE.ProjectMaster` references only `TombLib.Scripting.ClassicScript`; verify it no longer pulls WPF
+      scripting assemblies.
+- [ ] TRX split: WPF/AvalonEdit parts out of the language project (as for ClassicScript, per T23); drop
+      `UseWPF`, AvalonEdit,
+      Editor.Wpf; `net8.0`; schema loaded through the locator; drop `TextAnalysisService` (AvalonEdit-based) in
+      favour of `ITextSnapshot` context.
+- [ ] TRX features: folding provider from the JSON structure; `TrxLanguage`.
+- [ ] GameFlow split: WPF/AvalonEdit parts out of the language project (as for ClassicScript, per T23); drop
+      `UseWPF`, AvalonEdit, Editor.Wpf; `net8.0`. Remove the GameFlow/TRX clone code by sharing helpers in
+      `TombLib.Scripting`.
+- [ ] GameFlow builder: `ScriptCompiler` behind `IScriptBuilder` (keep the TR3 version gate; TR2 vs TR3 comes
+      from the profile's builder id, `gameFlow2` / `gameFlow3`, since Layer A has no `TRVersion`).
+- [ ] Builders' script folder copy (T46): the `ScriptDirectoryCopier` replacement used by the NG Center, TR4 and
+      GameFlow builders (it skips `.backup` today) also skips `.tide` through the shared exclusion (phase 1),
+      because for TR2, TR3, TR4 and TRNG the script folder can be the project root. Tests: a script folder that
+      equals the project root and holds a `.tide` folder is copied without it.
+- [ ] GameFlow features: diagnostics provider (unknown keywords, bad level references); folding provider;
+      `GameFlowLanguage`.
+- [ ] Lua split: move `LuaEditor*`, TextMate and other WPF parts out of the language project (as for
+      ClassicScript, per T23); drop `UseWPF`, AvalonEdit, `TombLib.WPF`, `Toolkit.Theming`; `net8.0`.
+- [ ] Lua model: `LuaLineParser` public; `TombEngineLevelScriptService` and `TombEngineLanguageScriptService`
+      snapshot-based.
+- [ ] Lua features: LSP profile factory with no engine settings (library folders and suppressions come from the
+      project's `.luarc.json`, T32);
+      LSP-backed provider adapters public (replace private nested classes in `LuaEditor*.cs`); `LuaLanguage`,
+      whose feature set creates and owns one `LanguageServerFeatureProvider` per binding (T35), created with
+      `ReportWorkspaceDiagnostics` (T47c) and given every provider slot (T47b). Tests: with a fake provider the
+      feature set exposes each slot the server supports, and workspace diagnostics for an unopened file arrive.
+- [ ] Lua: add a UI-free function-name extractor that can replace `TombLib/TombLib/Utils/ScriptingUtils.cs`
+      `GetAllFunctionNames` (used later in phase 11; do not change Tomb Editor yet).
+- [ ] Create `TombLib/TombLib.Scripting.Engines` (T34; `net8.0`, `Nullable` enabled, tabs, references the
+      four language libraries; update the `TombLib/.editorconfig` comment). Add the profile JSON schema and
+      reader, one JSON profile per engine (TR4, TRNG, TR2, TR3, TRX, TEN), and the builder registry with the
+      builders above. Tests: every bundled profile reads and validates; every `BuilderId` resolves; a profile
+      with an unknown language or builder id reports an issue instead of throwing. Integrations follow in
+      phase 6.
+- [ ] Un-ignore the architecture tests from phase 1; all four languages and `TombLib.Scripting.Engines` pass
+      "no WPF, no AvalonEdit, no TombLib, net8.0"; no language references another language.
+- [ ] Move remaining language tests to `TombLib.Scripting.Tests` (now back to `net8.0`); only editor tests stay
+      STA.
+- [ ] Add a consistency test between NG_Scripter.NET's `scripter_constants.txt` signatures (diagnostics) and
+      the TombLib ClassicScript command catalogs (completion, hover); report mismatches rather than silently
+      preferring one.
+
+Exit: `TombIDE.ProjectMaster` builds without WPF scripting assemblies; the current WPF studio only has to
+build and open a project (T23).
+
+### Phase 3 - Generic editor host in TombLib.Scripting.Wpf
+
+- [ ] Create `TombLib/TombLib.Scripting.Wpf` (new project, `net8.0-windows`, WPF, `Nullable` enabled, tabs;
+      references Layer A and CodeKit WPF packages, never `TombLib.Scripting.UI`). Add to the solution.
+- [ ] `ScriptEditorView` host: AvalonEdit `TextEditor` + CodeKit `EditorDocumentView` + controller factories
+      for every provider of the `ILanguageFeatureSet` + `FindBar`. Driven by `IScriptLanguage`. Every slot of
+      the feature set (T47b) has its controller: document highlights, selection ranges (expand and shrink),
+      go to type definition, declaration and implementation, range and on-type formatting, document links
+      (underline and Ctrl+click), diagnostic tags (unused names faded, deprecated struck through), workspace
+      symbols, and inlay hints and code lenses behind settings (phase 8, off by default).
+- [ ] Language-configuration behaviours from `language-configuration.json`: line editing, comments,
+      auto-closing, indentation.
+- [ ] Margins: bookmarks margin, change markers, folding presenter. Bookmarks persist through
+      `BookmarkWorkspaceStore` in `.tide\state` (T46) and have the WinForms toggle, previous, next and clear-all
+      commands (clear-all keeps its Yes/No prompt; parity inventory 1b). `.bkmrk` sidecars are not read. Tests:
+      toggle, previous and next wrap around, clear-all asks first (persistence across reopen is tested with the
+      phase 5 state folder).
+- [ ] Breadcrumbs and navigation history hooks (the workbench owns the history, phase 5).
+- [ ] Sticky scroll (T47f): `StickyScrollControllerFactory` over the symbol provider (ClassicScript `[Section]`
+      blocks, Lua functions, TRX level objects), behind a setting (phase 8). Tests: the pinned headers follow
+      the scroll position of a long script.
+- [ ] Highlighting per D2; grammar or regex rule files per language checked in next to the language. Either
+      way every rule emits the TextMate scope from the scope table in `Themes/README.md` (T31); a regex rule
+      is a regex plus a scope, never a colour.
+- [ ] Theme catalog (T31): load `Themes/themes.json` (id, label, `uiTheme` passed to `ColorThemeReader` as
+      the kind, path), copy the folder to the output, resolve `include` chains; DarkUI Dark, Black and
+      Classic use `defaults.dark`, DarkUI Light uses `defaults.light`, until the user picks a theme. A
+      theme that fails to read is logged and skipped, never fatal. Tests: every bundled theme reads without an
+      issue; ids are unique; every manifest path exists and every file in the folder is listed or is an
+      include base.
+- [ ] Token resolution (T31): resolve each rule's scope through `TextMateScopeResolver` with the active
+      theme; Lua through its TextMate grammar plus the language server's semantic tokens
+      (`SemanticStyles`). Tests: the converted TombIDE themes reproduce the old colours of every category
+      in every language (golden values from the old scheme files); for every bundled theme, the ClassicScript
+      categories that the old schemes coloured differently (Sections, StandardCommands, NewCommands,
+      References, Values, Comments) resolve to at least four distinct colours, and none falls back to plain
+      foreground except Values.
+- [ ] User themes (T31): a `Themes` folder under the user settings directory; any VS Code colour theme
+      `.json` dropped there (or the theme files inside a `.vsix`, which is a ZIP whose `package.json`
+      lists `contributes.themes` with `label`, `uiTheme` and `path`) appears in the theme list, read on
+      start and on folder change. Invalid files show the reader's issue (file, line, column) in the Options
+      page instead of failing. Tests: a dropped JSON theme and a sample `.vsix` both appear; a broken file
+      reports its line.
+- [ ] Lua editor: semantic tokens colourizer and signature help through the generic host (the old
+      `LuaEditor*.cs` partials are not used by new code; they go with `TombLib.Scripting.UI`, T23).
+- [ ] Never use in new code what CodeKit now covers: `TextEditorBase*`, `CompletionData`,
+      `TextCompletionWindowStyle`, `PopupShell`, `EditorToolTipPresenter`, `TextSignatureHelpPopupPresenter`,
+      `TextWorkspaceEditApplier`, `ContentChangedWorker`, `ContentPersistenceCoordinator`,
+      `ErrorDetectionWorker`, `TextDiagnosticsCoordinator`, the per-language editor classes and color scheme
+      classes. They stay in `TombLib.Scripting.UI` only until it is deleted at the end of phase 5 (T23).
+- [ ] Verify the current WPF studio still builds and opens a project (T23; mechanical fixes only).
+- [ ] Editor tests: typing, completion accept, hover, diagnostics squiggles, folding, find bar, undo across
+      store edits, zoom, sticky scroll, selection expand and shrink, document highlights and diagnostic tags
+      with fake providers.
+
+Exit: a test window hosts `ScriptEditorView` for each of the four languages with completion, hover,
+diagnostics and folding working.
+
+### Phase 4 - TombLib.Workbench and TombLib.Workbench.Wpf
+
+- [ ] Create `TombLib/TombLib.Workbench` (`net8.0`, no WPF) and `TombLib/TombLib.Workbench.Wpf`
+      (`net8.0-windows`, WPF) (T38; `Nullable` enabled, spaces per the `TombLib/.editorconfig` default).
+- [ ] `CommandHost` (catalog, runner, operation tracker, undo groups), DI extension, in `TombLib.Workbench`.
+- [ ] Key dispatch: window-level `PreviewKeyDown` chain with an editor tier and a global tier; positional
+      keys; JSON override store; `BindingsChanged` refreshes surfaces.
+- [ ] Surfaces: menu, toolbar and context-menu emission with the DarkUI `Menu`, `ToolBar` and `ContextMenu`
+      styles and an icon factory (`TombLib.Icons`, plus studio PNG resources); shortcut text from the binding
+      service. The emitted toolbar must look like today's toolbar and Tomb Editor's.
+- [ ] Palette: `PaletteHost` with command mode and extension points for more modes; DarkUI themed. The prefixes
+      are one table (T47d): `>` commands, none for files, `@` document symbols, `:` line, `#` workspace symbols
+      and `edt ` open editors (CodeKit fixes these), `?` reserved by the library for the list of modes, and
+      `%` for the Script Catalog (phase 7). Test: no two modes share a prefix.
+- [ ] `MessageBoxService` over `Toolkit.MessageBox.Wpf`.
+- [ ] Theme bridge dictionaries for QuickPick, TreeList, FindBar, completion popup, MessageBox, AvalonDock
+      presenter and the change review panel (phase 9); verified on Dark, Black, Light and Classic.
+- [ ] `AgentBridgeHost` (start/stop, allow rule, approval prompt, snippet copy), off by default.
+- [ ] Tests: command availability, key dispatch tiers and fall-through, override persistence, surface refresh
+      on rebinding, palette filtering, agent allow-rule enforcement. No former-id or import tests (T30).
+
+Exit: a test window shows the emitted menu and toolbar in DarkUI style, shortcuts work from an editor and
+from a non-editor control, the palette lists commands, and `TombLib.Workbench` builds as `net8.0` with no WPF
+reference.
+
+### Phase 5 - New studio skeleton
+
+Until the last item of this phase, TombIDE picks the old or the new studio through a temporary switch (below);
+from then on only the new studio exists.
+
+- [ ] Create `TombIDE/TombIDE.ScriptingStudio.Next` (tabs, `Nullable` enabled, WPF + WinForms for the host
+      boundary only). Add `TombIDE/.editorconfig` with tab indentation for `TombIDE*` projects.
+- [ ] Create `Tests/TombIDE.ScriptingStudio.Tests` (MSTest 2.2.10 like the other test projects, STA helper
+      as in `Tests/TombLib.Tests/StaTest.cs`) and add it to the solution; every new studio test goes here.
+- [ ] TombIDE NLog file (T42): in `TombIDE/TombIDE/Program.cs`, create `TombLib.Utils.Logging` with
+      `writeToFile: true` as Tomb Editor does (`TombLib/TombLib/Utils/Logging.cs` names the file after the
+      product, plus `Log.txt`, next to the exe). Add the `ILogger`-to-NLog bridge (T47f; the current studio
+      already references `NLog.Extensions.Logging`) and pass it to the document store, file watcher, language
+      server providers and every other Nickelony component that takes an `ILogger`. Test: a library warning
+      reaches the NLog target.
+- [ ] Hosting boundary (T27, T40): move the host contract into its own small project (for example
+      `TombIDE.ScriptingStudio.Hosting`; it references nothing in `TombIDE.Shared`), not into
+      `TombIDE.Shared`, which is broken up later: `IScriptingStudioHost` and its
+      factory (`Mount(Control, Form)`, `StopAsync`, focus and tab notifications; dialog owner from the hosting
+      form handle; no `Form.ActiveForm`), and `IScriptingStudioProjectSource` with every row of the 2.7
+      contract table, which TombIDE implements over `IDE` and `IGameProject` (the factory no longer takes
+      `IDE`). Today `IScriptingStudioShell` (`Host/`) and
+      `IScriptingStudioShellFactory` (`Composition/`) live in the current WPF `TombIDE.ScriptingStudio`, and
+      `FormMain` takes the factory in its constructor. Until the deletion step below (T23), the current WPF
+      studio's shell implements the new contract through a small adapter.
+- [ ] TombIDE switch: `TombIDE/TombIDE/Program.cs` (which calls `services.AddScriptingStudioHostComposition()`
+      today) registers exactly one studio composition. A setting or an environment variable picks the old
+      `AddScriptingStudioHostComposition` or the new `AddScriptingStudioNext` only until the deletion step
+      below (T23); then `AddScriptingStudioNext` is the only registration. Only one set of IDE automation and
+      messenger handlers may subscribe at a time.
+- [ ] `--mcp-relay` check at the top of `TombIDE/TombIDE/Program.cs` `Main`, before WPF initialisation
+      (inactive until phase 9 turns the bridge on).
+- [ ] Composition root with one `Add<Slice>()` per slice; scoped per opened project.
+- [ ] Project model boundary (T25, 2.7): `ScriptWorkspaceFactory` builds `ScriptWorkspace` from the current
+      project; architecture test that only the allow-listed types reference `IGameProject`, `ILevelProject`,
+      `TRVersion`, `.trproj` or `.trlvl`. Tests: a workspace for every game version; the contract table in 2.7
+      matches what the factory fills.
+- [ ] `TombIDE.Shared` boundary (T27): architecture test that the new studio references no `TombIDE.Shared`
+      type outside the allow-listed adapter files (`ScriptWorkspaceFactory`, the host composition). In
+      particular no `IDE.Instance`, `PathHelper`, `GameVersionHelper`, `SharedMethods` or `DefaultLayouts`:
+      script and language file paths come from engine profiles, layouts are studio-owned named layouts.
+- [ ] Script requests from ProjectMaster (T27): one async host-contract request API ("append level script",
+      "add level string", "add plugin entry", "add NG string", "level status", "rename level", "plugins
+      changed", "external change") replaces the `IDE.ScriptEditor_*` events for the new studio; TombIDE's host
+      adapter translates the old events into it until the `TombIDE.Shared` breakup removes them. "Plugins
+      changed" replaces `ScriptEditor_ReloadSyntaxHighlightingEvent` (refresh plugin mnemonics in the
+      catalog, highlighting and NG_Scripter.NET diagnostics). The ProjectMaster callers await it from async
+      handlers (T40). Tests: each request reaches the profile's engine integration or the owning module.
+- [ ] Settings schema and store (T43): `SettingDescriptor`, `ISettingsRegistry` (modules and languages
+      contribute descriptors), typed `ISettings` access with per-setting change notifications, user values
+      in `JsonDocumentStore` files under `<ProgramDir>\Configs` (`DefaultPaths.ConfigsDirectory`) and the
+      optional per-project override layer in `<project root>\.tide\settings.json` (T46; shareable, hand-edited);
+      flat setting ids as JSON keys; normalisation and upgrades of the new
+      format only. Moved here from phase 8 because build on save (phase 6) and layouts need it; phase 8 builds
+      the Options UI over it. Nothing old is imported (T30). Tests: defaults when no file exists; a value of
+      the wrong type falls back to the default and is logged; project override wins over user; change events
+      fire once per changed id; hand edits to the JSON are picked up on reload.
+- [ ] Workbench view: menu row, toolbar row (on by default, View > Toolbar hides it), docking presenter (per
+      D1) with `DarkUIDockTheme`, DarkUI status bar. No activity rail or extra sidebar.
+- [ ] Project state folder (T46, T6): one project state service owns `<project root>\.tide`. The first write
+      creates the folder with the Hidden attribute and a `.gitignore` containing `/state/` (written once, never
+      overwritten), plus `settings.json` (shareable) and `state\` through the `WorkspaceStateStore` constructor
+      (the nested path); until upstream offers hide and ignore options (T47g) the service creates the folder
+      itself. A read-only project makes writes fail as results: log once through NLog and carry on. Restored
+      paths (tabs, bookmarks, explorer) are checked to lie under the project root, or the script folder when it
+      is outside the root, before they open or expand; a full-path key to a UNC path is never followed. Tests:
+      the folder is Hidden and `state\` is ignored; a user-edited `.gitignore` survives; a read-only folder logs
+      once and throws nothing; a tabs file naming `..\..\x`, an absolute path outside the root and a UNC path
+      opens none of them.
+- [ ] Named layouts and session persistence (T15, T6, 2.6): `DockingLayoutStore` with built-in "Default" and
+      "Classic", re-seeded at startup, guarded against delete and overwrite; built-ins seeded with placeholder
+      panels (empty-state views) for every T15 pane, which the phase 7 slices replace; View > Layout menu
+      (modelled on Tomb Editor's); Reset Layout restores the selected one; named layouts stored globally next
+      to the settings JSON; the active name and the per-project arrangement go to `.tide\state\layout.json` and
+      `tabs.json` (T46): open tabs, active and pinned tabs, caret and first visible line per tab (neither the
+      library nor the sample keeps view state), reference group id and side. A file of another version or with
+      damaged text falls back to the default and is replaced; an unreadable file is never overwritten
+      (`../LanguageServer/samples/Nickelony.Samples.Wpf/SampleDockState.cs:47-100`). Fold state follows once
+      upstream EDITOR-225 exists (T47g). When no tab is restored (first open, no tab file, an empty saved list,
+      or every saved path missing or rejected), the studio opens the project's main script file (`Script.txt`,
+      `Gameflow.lua` or `gameflow.json5`) from `IGameProject.MainScriptFilePath` through the host contract, as
+      WinForms does; a missing main file opens nothing and logs a warning. Tests: caret and scroll are restored
+      per tab; a damaged `layout.json` falls back to the default layout; an empty session opens the main file;
+      a non-empty session opens only the saved tabs; a missing main file opens nothing and logs.
+- [ ] Status bar in three zones: left Row/Column, Selected, error and warning counts; centre the argument hint
+      box (T10); right build state, server state, the encoding item (T47a), Zoom and Reset. Segments are
+      contributed by slices and
+      modules through one registration API.
+- [ ] Navigation service and `NavigationTarget` (file, range, optional symbol identity), moved here from phase
+      7 because navigation history needs it.
+- [ ] Navigation history (T14): one `NavigationHistory` per workbench; `navigation.back` / `navigation.forward`
+      commands (Alt+Left / Alt+Right, mouse XButton1/XButton2, the first two toolbar buttons with round arrow
+      icons, Edit menu) with availability from the history; the navigation service records an entry before
+      every jump; entries survive tab switches and reopen closed files. Tests: back/forward across two files,
+      after a file rename, after a close. Also a `navigation.lastEdit` command ("go to last edit location",
+      `NavigationHistory.BeginLastEdit`, T47f); test: it returns to the last edit across tab switches.
+- [ ] Reference group plumbing (T18, 2.6): `CodeGroup` tracking, reference group creation and reuse,
+      position memory, drag-and-drop normalisation. Tests: a lookup never replaces a code tab; opening a file
+      while the reference group is active lands in the code group; the group closes with its last tab.
+- [ ] Documents core: `DocumentStore`, `DocumentViewCoordinator`, `EditorLayout`, `EditorTabCloser` with an
+      async save prompt, one `DocumentHistoryTracker`, and one `WorkspaceEditApplier` whose
+      `WorkspaceEditApplierOptions` set `OpenOptions` (open documents the store does not track),
+      `CommitsUnattachedDocuments` (phase 9 silent-action rule) and `Histories`, so a workspace edit over
+      open and closed files is one undo group (`../LanguageServer/docs/DocumentViewsEditsGuide.md`,
+      "Undoing an edit across files"). Every call is awaited; nothing blocks the UI thread (section 0 known
+      issue).
+- [ ] TombIDE exit (T40): `FormClosing` / `IDE.CanClose()` cancels the first close, awaits the async save
+      prompt, and closes again when the user agreed. Test: a dirty document blocks exit until answered,
+      without a nested message pump.
+- [ ] Documents drafts and autosave (T36): drafts for crash recovery on (`DocumentDraftStore`,
+      `DocumentDraftSynchronizer`); `DocumentAutosaver` behind a setting that is off by default. The
+      studio's save paths record each save's origin (user, autosave, automation) so build on save can ignore
+      the last two. Drafts live in user data, not in `.tide` (T46): `CreateInUserData(projectRoot,
+      <user data>\TombIDE\drafts)`. Restore is silent, as VS Code's hot exit: on project open each draft is
+      applied to its document, which opens dirty with the draft text, with no prompt and no status bar
+      message (owner, 2026-11-22). A draft whose file changed on disk since the draft was taken still opens
+      dirty and the external-change prompt decides. Tests: a draft reopens dirty with its text and no prompt;
+      saving or reverting removes the draft.
+- [ ] Documents reload: `FileReloadCoordinator` with `FileWatchSupervisor` (ignores `.tide`, T46), external
+      change prompt.
+- [ ] File encodings (T47a): configure the document store with `NoBomEncodings = [Utf8, Windows1252]` (strict
+      UTF-8 first, then Windows-1252; the current WPF studio decodes everything as UTF-8 and must not be
+      copied), keep each file's detected format on save (encoding, byte-order mark, line terminators), take the
+      new-file format from the phase 0 decision, and add the status bar encoding item with "Reopen with
+      encoding" and "Save with encoding" (pattern: `SampleEncodings.cs` and `SampleDocumentFormat.cs` under
+      `../LanguageServer/shared/Samples/`). Tests: a Windows-1252 file with accented letters round-trips
+      byte-identical when saved unchanged; a UTF-8 file with a BOM keeps it; Reopen with encoding re-decodes;
+      Save with encoding converts.
+- [ ] Tab behaviour (T47f): close, close others, close to the right and close saved through `EditorTabCloser`;
+      pinned tabs (kept in `tabs.json`); Ctrl+Tab in recently used order through `EditorLayout`; the tab menu
+      keeps the WinForms entries (Save, Close, Open Containing Folder; parity inventory 1d). Tests: each close
+      rule leaves the right tabs and prompts for dirty ones; pinned tabs survive a restart; Ctrl+Tab visits tabs
+      in recently used order.
+- [ ] Documents recycle bin: a recycle-bin `IDocumentFileSystem` (deletes go to the Windows Recycle Bin, as in
+      WinForms; parity inventory section 6), with tests. Written fresh; the current WPF
+      `RecycleBinWorkspaceFileSystem` is not a reference (T19).
+- [ ] Legacy session backups: detect old `*.backup` files under the script root and offer the old restore
+      prompt once (parity inventory section 12); as in WinForms, the main script file opens after that prompt
+      when no tab is restored (session item above).
+- [ ] Core commands: new, open, save, save as, save all, close, close all, undo, redo, cut, copy, paste,
+      select all, find, replace, go to line, zoom, toggle panes, palette, settings, exit; trim ending
+      whitespace (all languages, as WinForms; T47e); go to type definition, go to implementation, expand and
+      shrink selection (T47b).
+- [ ] Plain-text documents open, edit, save; dirty prompt on close and on TombIDE exit.
+- [ ] Tests: open/save/close/dirty prompt, external change, layout restore, shortcut from any pane.
+- [ ] Last item of the phase (T23): once TombIDE hosts the new skeleton, delete the current WPF
+      `TombIDE.ScriptingStudio`, its tests (`Tests/TombEditor.Tests/ScriptingStudio`, plus the
+      `TombEditor.Tests` reference to it) and `TombLib.Scripting.UI`; remove the TombIDE switch and the
+      architecture-test exemptions; rename `.Next` to `TombIDE.ScriptingStudio` (or keep `.Next` until phase
+      10 and rename there, record which; the test project keeps its `TombIDE.ScriptingStudio.Tests` name).
+      Nothing it wrote is imported (T30).
+
+Exit: TombIDE opens a project into the new studio's empty workbench (placeholder panes, plain-text editing
+works). The current WPF studio, its tests and `TombLib.Scripting.UI` are gone from the solution (T23).
+
+### Phase 6 - Language modules
+
+Order (T45): get one engine usable end to end before widening. First the module infrastructure, the TRNG
+profile and the ClassicScript module with NG_Scripter.NET diagnostics and build, then pull forward from
+phase 7 the Explorer tree, Problems list, Output and Script Catalog core, so a TRNG project can be opened,
+edited, checked, built and browsed on the branch (milestone "TRNG usable"; show it to the owner). Then
+the remaining modules and phase 7 items. Merge `origin/develop` into the branch at least at every phase
+exit so the long-lived branch (T23) does not drift.
+
+- [ ] `IStudioLanguageModule` and `StudioModuleContext` (register custom editors, commands, panes, settings
+      page, status segments, build, automation).
+- [ ] `ScriptEngineProfileCatalog` (T17, T34, Layer D) mapping `TRVersion.Game` to the profile ids of the
+      JSON profiles in `TombLib.Scripting.Engines` (TR1/TRX, TR2, TR3, TR4, TRNG, TEN); project-level override
+      file `<project root>\.tide\settings.json` (T46; the old "Enable Lua documents" setting is not migrated,
+      T30). Replaces
+      `ScriptingWorkspaceProfileSelector`. A ClassicScript + Lua profile that stands in for the upcoming
+      engine is loaded from the test project only and never ships.
+- [ ] Module activation per binding; document registry resolves file to language by first match in profile
+      order (T37).
+- [ ] ClassicScript module: text and string table editors; commands (add level, new include, open manual,
+      open link on F5, reindent code; T47e);
+      NG_Scripter.NET diagnostics source for the TRNG dialect whichever builder is selected.
+- [ ] Engine profiles' builders (T33): TR4 `tr4Script`; TRNG `ngScripter` by default and `ngCenter` only when
+      the temporary build-only option selects it (T13); GameFlow `gameFlow2` / `gameFlow3`; no engine picker
+      (T12).
+- [ ] Engine script integrations (T33, T34) in `TombLib.Scripting.Engines`: TR4, TRNG (plus
+      `ITrngScriptIntegration` for plugin entries and NG strings), TR2/TR3 GameFlow, TEN (`Gameflow.lua`,
+      `Strings.lua`), TRX (`gameflow.json5`; registration is an empty edit and rename touches the `"title":`
+      line only, T41), and a test-only ClassicScript + Lua one. Tests: register, rename and level status on
+      open and closed documents; one undo step per request; the ClassicScript + Lua integration edits both
+      languages in one request; for every engine whose old `ScriptGenerator` produced output (all but TRX),
+      `RegisterLevelAsync` produces the same text and new files for the same inputs (golden files).
+- [ ] Build on save (T13, D8, T36): after a successful explicit user save (never an autosave or an automation
+      save) of any script, include or language file, run the
+      builder without stealing focus; coalesce saves (Save All builds once); cancel a running build when a new
+      save arrives; result to `ProblemTracker`, the output log model and the status bar (the panes come in
+      phase 7). Setting per language (settings model from phase 5). Unavailable while the TRNG build uses the
+      old NG_Center compiler (T13): the setting is disabled with a short explanation and saves never trigger a
+      build. A locked `Script.dat` (game running) is one Problems entry, never a modal. Tests: build on save is
+      off and disabled when `NgCenterBuilder` is selected; an autosave or an automation save never builds.
+- [ ] String-table editor rewritten as MVVM over the language library's string-table model; virtualized grid;
+      undo through the document history; scoped shortcuts; no code-behind logic beyond focus handling.
+- [ ] GameFlow module: documents, build with version gate, manual.
+- [ ] TRX module: documents, schema features.
+- [ ] Lua module: the Lua feature set of each binding owns one `LanguageServerFeatureProvider`, started
+      lazily (T35); the module supplies the server path through the resource locator, wires the binding root
+      as workspace folder and `DocumentSynchronizer`, and recreates the feature set for the restart command;
+      configuration from the project's `.luarc.json` only (T32; the studio does not call `TENApiService` and
+      does not repeat `duplicate-set-field`); library files read-only; no TEN or TRX constants in the module;
+      startup failure and missing-server messages; server state status segment per server; events marshalled
+      with `IUiDispatcher`.
+- [ ] TRX + Lua profile (T17, T26): for TR1X, TR2X and TR3X, a TRX binding plus an always-on Lua binding
+      (`**/*.lua` under the script folder, no Lua builder); the TRX engine integration; both settings pages.
+      Tests: a TRX project opens `.json5` and `.lua` files with their own features; the Lua server starts
+      without a `.luarc.json`. TRX's stub layout is not defined yet (T26), so no test assumes TEN's `.API` and
+      `.luarc.json` layout for TRX.
+- [ ] Build (T24) runs every builder of the profile in order into one `ProblemTracker` / output log run;
+      build on save runs the builders whose triggers match the saved file.
+- [ ] Tests per module: registration, required-file confirmation, build result mapping, Lua start/stop/restart
+      with a fake provider, workspace diagnostics for an unopened file (Lua fake provider, TRNG temp project;
+      T47c).
+- [ ] Mixed-workspace tests on the ClassicScript + Lua test profile: both file kinds open with their own
+      features; Lua server starts only on first Lua document; Build runs both builders in order; build on save
+      runs the builders whose triggers match; one level request through the engine integration edits both
+      languages in one undo step; the module registry exposes both settings-page descriptors; the profile's
+      catalogs all appear in the Script Catalog; no code path reads a single workspace kind.
+- [ ] The same suite on the TRX + Lua profile, plus a test-only profile with two Lua bindings (different roots
+      and API stubs): each binding gets its own server and settings; files resolve to the right binding; an
+      architecture test finds no engine-specific constants in the Lua module.
+
+Exit: in the new studio, every language opens with its editor features and builds; Problems data exists
+(panes come in phase 7).
+
+### Phase 7 - Feature slices
+
+- [ ] Script Catalog prototype first (T18 status note): a throwaway pane on the real catalogs (all ten
+      categories, the full mnemonic list, the longest sound rows), docked tall, wide, floating and
+      auto-hidden; try the ComboBox, column hiding with row details, copy, search and keyboard use. Write down the traps
+      found and adjust T18 in the decision log before building the Script Catalog items below. Show the
+      owner if the design changes noticeably.
+- [ ] Explorer tree: `TreeList.Files` with a custom row with icons (D4); filter; required files marked and
+      confirmed before rename or delete (T33); the entry filter hides `.tide` even under Show All Files (T46,
+      shared exclusion) and also feeds the quick-open files mode.
+- [ ] Explorer toolbar (T29): compact icon row at the top of the pane, above the filter box: New File, New
+      Folder, Refresh, Collapse All, Reveal Active File, Show All Files (toggle), Open Containing Folder; every
+      button is a catalog command with a tooltip and a palette entry. Show All Files off: only files a
+      binding of the workspace owns (plus folders that contain them); on: every file under the script root,
+      unowned files dimmed and opened as plain text. The choice and the tree expansion are persisted per project
+      in `.tide\state\explorer.json` (T46). Tests: toggle changes the tree without losing expansion or
+      selection; the filter applies in both modes; `.tide` is never listed in either mode, also when the script
+      folder is the project root.
+- [ ] Explorer file operations: `FileOperationService` + `DocumentFileOperationParticipant` (awaited, never
+      blocking the UI thread); inline rename and new file/folder; undo. The participant hooks carry bookmarks
+      along with renames (`IBookmarkStore.TryRename`) and clear them on delete (pattern:
+      `SampleExplorerHooks.cs:145-151`). Test: a renamed file keeps its bookmarks.
+- [ ] Explorer drag and drop and clipboard.
+- [ ] Explorer extras: problem badges; the open-in-Explorer and reveal-active-file commands behind the T29
+      toolbar buttons.
+- [ ] Outline (T21): tree over `IDocumentSymbolProvider` with `LatestRequestGate`; ClassicScript
+      groups as WinForms (Sections, Levels, Includes, Defines; auto-expanded; empty groups hidden); click or
+      Enter navigates, arrow-key selection does not; follows the caret; keeps expansion and scroll on refresh;
+      identity by symbol range, not text; filter; expand/collapse all. Docked as a tab beside File Explorer.
+- [ ] Search, in-file: `FindBar` wiring in `ScriptEditorView` (Ctrl+F, Ctrl+H, F3).
+- [ ] Search, find in files: Find in Files pane in the bottom group (search and include globs above grouped
+      results) through `FileSearch` (include/exclude globs, open buffers); highlighted matches. The exclude
+      globs default to `.tide` and `.API` (T46). The grouped results control depends on upstream EDITOR-220
+      (T47g); without it the pane is hand-built.
+- [ ] Search, replace in files with a preview and one undo step. The preview depends on upstream EDITOR-209
+      (T47g); without it, release 1 shows the file and match counts and asks for confirmation, as
+      `SampleFindAndReplace.cs:66-72` does, and the preview is logged as trimmed.
+- [ ] Problems list (T20): one `ProblemTracker` fed by every diagnostics provider, the Lua server and builders;
+      columns (severity, description, source, file, row) sortable; group by file; Enter or double-click
+      navigates. Replaces "Lua Diagnostics".
+- [ ] Problems filters: scope selector (Current document / Open documents / Entire project), Errors / Warnings
+      / Messages toggle buttons with counts, source selector, text search. The Entire project scope has sources
+      for unopened files (T47c): Lua through workspace diagnostics, TRNG through `NgScripterDiagnosticsSource`.
+      Tests: every toggle combination, counts under filters, scope switching with the active document; an
+      error in an unopened include shows under Entire project and not under Open documents.
+- [ ] Problems persistence and status bar link: choices persisted per project in `.tide\state\problems.json`
+      (T46); status bar counts open Problems filtered to that severity. Tests: persistence across reopen.
+- [ ] Output: build output as a virtualized list with severity colours from theme resources, clickable
+      locations via `OutputLinkScanner`, copy, clear, word wrap, auto-scroll lock.
+- [ ] References: find all references results; rename symbol with a workspace edit preview (Lua today). The
+      results view depends on upstream EDITOR-220 and the rename preview on EDITOR-209 (T47g); without the
+      preview, the rename asks for confirmation with the file and edit counts (a `PromptAsync` with validation
+      takes the new name) and the preview is logged as trimmed.
+- [ ] Script Catalog core (T18, after the prototype at the top of this phase): catalog loading (all ten
+      categories, plugin mnemonics merged and marked as plugin entries), per-catalog column metadata (header,
+      kind identity / number / short text / long text, priority, default Ctrl+C column, has descriptions);
+      plain records with a precomputed lowercase search key (no `DataView.RowFilter` and no `_RowString` hack:
+      the old filter broke on `[` and `]`); debounced search over every column including long fields; view
+      model with selected category, row, current cell and filter. Tests: every category loads; plugin
+      mnemonics merged; search matches any column, including `[`, `]` and quotes; no long-text column is ever
+      a grid column.
+- [ ] Script Catalog view: category `ComboBox` with item counts (Ctrl+PageUp/PageDown, mouse wheel over the
+      closed box, type-ahead), search box, Description toggle and "Open as table" buttons, read-only
+      virtualized `DataGrid` (WinForms headers, sortable, cell selection with full-row highlight, wrapping
+      identity cells), footer with count and hints. Tests: switching category resets selection and keeps the
+      filter text; mouse wheel and Ctrl+PageUp/PageDown cycle categories; no category name is clipped in the
+      drop-down.
+- [ ] Column priority hiding: measure the shown columns against the pane width (with hysteresis) and hide the
+      lowest priority first, never the identity column; hidden short values shown in the selected row's
+      details (`VisibleWhenSelected`). Generic enough to live in DarkUI.WPF as a `DataGrid` behaviour, so
+      Tomb Editor can use it. Tests: at 300 DIP only identity plus one column; at 900 DIP every column and no
+      row details; resizing back and forth near a threshold does not flicker.
+- [ ] Copy (T18): Ctrl+C copies the current cell (including a row-details value); Ctrl+Shift+C copies the
+      row; per-column `Copy <header>` items (long fields included), "Copy row" and "Open description" in the
+      row context menu; copies use raw values. Tests: each column copies its exact raw value (including macros
+      displayed with break opportunities); "Copy row" is tab-separated; the footer names the column Ctrl+C
+      will copy.
+- [ ] "Open as table": full-width read-only sortable grid tab in the reference split for the current
+      category, same copy behaviour.
+- [ ] Reference descriptions (T18): `IReferenceDescriptionRenderer` with a plain-text implementation (wrap,
+      keep line breaks and indentation, selectable, Ctrl+F inside); the description view lives only in the
+      reference split (the pane shows no descriptions, T18); F12 and hover-card link from the editor (with the
+      hex/decimal ->
+      flag name mapping); inline missing-description messages with the WinForms texts; recorded in the
+      navigation history. Tests: F12 on a command opens the right entry; a second lookup reuses the tab; a
+      hex value maps to its flag.
+- [ ] Palette modes (T47d): files (`QuickPick.Files`, with the explorer's entry filter, so `.tide` is excluded),
+      commands `>`, `@` document symbols, `:` line, `#` workspace symbols (Ctrl+T; CodeKit fixes the prefix;
+      Lua through the server, ClassicScript through the outline), open editors (`edt `,
+      `OpenEditorsQuickPickProvider`) and the Script Catalog on `%` (not `#`, and not `?`, which the library
+      reserves for the list of modes). Tests: each prefix opens its mode; no two modes share a prefix.
+- [ ] Status bar segments: each slice and module registers its segment (problem counts from Problems, build
+      state from the builders, server state from the Lua module) through the phase 5 API; replace the
+      placeholder segments. Tests: segments appear and disappear with the active document's language.
+- [ ] Argument hint box (T10): fed by the active editor's signature-help provider and caret (ClassicScript,
+      Lua via LSP, GameFlow when it gains signature help); left-aligned, no wrap, Consolas bold in editor theme
+      colours; current argument underlined; horizontal scroll keeps the current and next argument visible,
+      returns to the start on the first argument; no highlight outside arguments; widths from real text
+      measurement; empty, not hidden, when there is nothing to show. Tests: index across commas, strings,
+      comments and `>` continuation lines; scroll offsets with a long `GlobalTrigger=` signature at 100% and
+      150% DPI.
+- [ ] Empty states for every pane (replacing the phase 5 placeholders); virtualization verified with 10k rows.
+
+Every slice above carries its own tests through view models and services (no reflection on private members).
+
+Exit: in the new studio, the "Default" and "Classic" layouts show every T15 pane with real content on a TRNG
+and a TEN project.
+
+### Phase 8 - Settings and key bindings
+
+- [ ] Options pages follow the settings model from phase 5. Language pages are shown for every language bound
+      in the current workspace (T17); there is no per-workspace-kind settings section any more.
+- [ ] No import (T30): the new settings start from defaults. Old XML settings, shortcut overrides, layouts,
+      user colour schemes and `.bkmrk` bookmark sidecars are left in place and never read; no import code,
+      no former-id table. Bookmarks now live in `.tide\state` (T46) and the old sidecars are not imported, not
+      even once; they stay visible as ordinary files under Show All Files. Test: a profile folder full of old
+      files starts cleanly with defaults and leaves the old files unchanged.
+- [ ] Settings design (T30): searchable, grouped settings with per-setting descriptions and defaults, a
+      "modified" marker and reset per setting and per page, user scope plus an optional per-project override
+      scope (`.tide\settings.json`, T46) where it makes sense, the JSON files as the single source of truth
+      (Options UI and hand edits stay
+      in sync), versioned with upgrades for the new format only.
+- [ ] Shared options shell (T16, T43): a new window in the shared library (home per D6) with Tomb Editor's
+      look (sidebar page list, GroupBoxes, DarkUI controls, Apply / OK / Cancel), whose pages, groups and
+      controls are generated from the registry's descriptors: control per value type and editor hint, page
+      tree from each descriptor's category, search over title, description and id, modified marker and reset
+      per setting and per page, custom-page slot (Keyboard shortcuts, Theme, Agent bridge), size persistence.
+      Tomb Editor keeps its current window until phase 11, so this step must not change Tomb Editor
+      behaviour. Tests: a descriptor appears on its page with the right control; search finds it by title,
+      description and id; reset restores the default; Cancel discards and Apply writes once.
+- [ ] TombIDE options on the shell: generated pages per area and language, custom preview group per language
+      (live, uses the real editor host), localized strings, Apply / OK / Cancel semantics as Tomb Editor.
+- [ ] Theme picker (T31, moved here from phase 3), page "Editor > Theme": list grouped by origin with a live
+      preview of a short script in each language of the workspace; user-theme read issues shown inline.
+- [ ] Documents page: "Save files automatically" (off by default, T36) with a short note that it never
+      triggers build on save.
+- [ ] Editor settings for the library features (T47b, T47f): sticky scroll, inlay hints and code lenses (the
+      last two off by default; they show only what the language server sends, which the project's
+      `.luarc.json` enables, T32). Test: each setting shows or hides its feature live.
+- [ ] Keyboard shortcuts custom page: list (command, shortcut, scope, changed), search through the shell's
+      box, Press keys box (`KeyChordRecorder`), Assign / Remove / Reset, reset all, scope-aware conflict notes.
+      Default-binding fixes: Ctrl+Left / Ctrl+Right, Delete and Ctrl+Delete bound in string-table scope only
+      (the editor keeps word navigation and delete); F1 (type first free ID) and F5 (open the `#INCLUDE` link,
+      T47e) in ClassicScript editor scope, with the context menu as WinForms. Log any key that changes from WinForms.
+- [ ] ClassicScript page, temporary compiler switch (T13): "Build with the old NG_Center compiler
+      (temporary)", off by default, shown for TRNG projects only, labelled as temporary. It changes the build
+      only; live diagnostics stay on NG_Scripter.NET. While it is on: build on save is disabled with a short
+      explanation, and "Use New #INCLUDE Method" is shown and applies (NG_Center only); while it is off, "Use
+      New #INCLUDE Method" is hidden or disabled. It starts at its default (T30). The option is
+      removed in phase 10 after the NG_Scripter.NET parity sign-off.
+- [ ] Tests: round trip, upgrade from an older version of the new JSON format, old XML files ignored; the temporary
+      switch selects `NgCenterBuilder`, disables build on save and toggles the "Use New #INCLUDE Method"
+      option's availability.
+
+Exit: every setting and shortcut is editable in the Options window, survives a restart through the JSON
+files, and a hand edit of a JSON file shows up in the window.
+
+### Phase 9 - IDE automation and agent bridge
+
+- [ ] TEN API on project open (T45, release-1 requirement): ProjectMaster checks a TEN project for `.API` and
+      `.luarc.json` in the script folder and generates them through `TENApiService` when missing (not
+      silently overwriting an existing `.luarc.json`), so projects created before `TENApiService` existed keep
+      the API completion the current studio gave them by injecting at start-up. The studio itself still never
+      generates stubs (T32). Tests: a TEN project without `.API` gets it on open; an existing `.luarc.json`
+      is left unchanged.
+
+- [ ] Automation slice: every level request listed in 1.3 and the phase 5 request API goes through the host
+      contract (T27) to the profile's `IEngineScriptIntegration` (T33) and `WorkspaceEditApplier`, for open
+      and closed files, one undo step per request. Level status is a direct query with a typed result, never
+      `IDE.Instance.ScriptDefined` / `StringDefined`. Finishing rules as WinForms (parity inventory section
+      10, silent actions): a file that was not open is saved and released (`CommitsUnattachedDocuments`); a
+      file that was open but clean is saved; a dirty open file keeps the change unsaved; the active tab stays
+      active; the sidebar "Scripting Studio" button flashes through the "external change" request. These saves
+      are automation saves and never trigger build on save (T36).
+- [ ] "Plugins changed" request: refresh plugin mnemonics in the Script Catalog, highlighting and the
+      NG_Scripter.NET diagnostics run.
+- [ ] Release archive (T46): `GameArchiveServiceBase` skips any `.tide` path, one line that guards a future
+      change to its folder lists (today it takes only named engine subfolders, so a `.tide` at the project root
+      never ships). TEN's `.API` and `.luarc.json` keep shipping in release ZIPs as they do today
+      (`TombEngineArchiveService.cs:13-33`, owner 2026-11-22); TRX ships neither. Test: an archive of a project with a `.tide` folder
+      does not contain it, also when the script folder is the project root.
+- [ ] Remove the dead `IdeScriptingMessageBridge` / `IdeScriptingLifecycleService` from `TombIDE.Shared` once
+      nothing references them.
+- [ ] Agent bridge: allow-list of commands (open file, read active document, list problems, build, find in
+      files, go to, propose change through `CodeKit.Editor.Commands` with user review); approval prompt;
+      settings page; agent config snippet; `--mcp-relay` relay mode active.
+- [ ] Tests: each automation request against closed, open-clean and open-dirty files (finishing rules
+      above); a silent edit of a closed Windows-1252 file keeps its encoding (T47a); agent rule refuses
+      non-listed commands.
+
+Exit: adding, renaming and checking a level from ProjectMaster and installing a TRNG plugin edit the right
+files on TR4, TRNG, TR2, TR3, TRX and TEN projects with the target files open and closed, and the agent bridge
+runs an allow-listed command from an MCP client.
+
+### Phase 10 - Parity, polish, switch-over
+
+Parity pass against `SCRIPTING-STUDIO-PARITY-INVENTORY.md`, one checkbox per inventory section. Each row is
+reproduced or covered by a decision in the log (T19); record exceptions in the log, not in the inventory.
+
+- [ ] Parity 1: menus.
+- [ ] Parity 2: toolbar.
+- [ ] Parity 3: keyboard shortcuts.
+- [ ] Parity 4: panes and tool windows.
+- [ ] Parity 5: editor features per language.
+- [ ] Parity 6: file explorer.
+- [ ] Parity 7: find and replace.
+- [ ] Parity 8: build and compile per game version.
+- [ ] Parity 9: settings.
+- [ ] Parity 10: IDE automation.
+- [ ] Parity 11: string table editor.
+- [ ] Parity 12: other user-visible behaviour (session restore, prompts, status bar, about).
+- [ ] Mixed-workspace scenario on the real upcoming engine once D9 is answered (or the test profile until
+      then): create a project, edit both languages, build, add and rename a level from TombIDE.
+- [ ] Visual pass against the WinForms studio (placement and behaviour, T19) and Tomb Editor's WPF build
+      (same docking, toolbar, menu and status bar look); the mockup for intent only (T22); DarkUI tokens rule; Light and Black themes; 100%, 150% and
+      200% DPI. Record findings and fixes in a table appended to this phase (screen, issue, fix commit); pass =
+      no open row.
+- [ ] NG_Scripter.NET parity sign-off on real projects; then remove the temporary build-only NG_Center
+      option (T13) and ask the owner whether the NG_Center compiler (`NgCenterBuilder`) stays at all or is
+      deleted; turn build on save on by default for TRNG.
+- [ ] Keyboard and accessibility pass: tab order, access keys, focus visuals, screen reader names on icon
+      buttons. Record results in the same table; pass = every pane and dialog reachable and operable by
+      keyboard alone.
+- [ ] Performance pass: large `script.txt`, large Lua workspace, explorer with many files; no UI freezes over
+      100 ms during build, search or file operations. Record timings in the same table.
+- [ ] Rename `.Next` to `TombIDE.ScriptingStudio` if not done in phase 5 (its tests already live in
+      `Tests/TombIDE.ScriptingStudio.Tests`, phase 5).
+- [ ] Merge the long-lived branch to master only after this phase's parity and sign-off items pass and the
+      owner agrees (T23).
+- [ ] Remove `CustomTabControl.dll` reference, duplicated `NativeMethods`, unused resources.
+- [ ] Update project READMEs (they still mention a removed `TombLib.Scripting` dependency and a missing
+      stabilization plan file).
+
+- [ ] Nickelony binaries for the release (T44): switch from the local preview feed to the compiled Nickelony
+      DLLs committed under `Libs/` (same version for all, T39), so the repository builds without
+      `../LanguageServer`; update `ExternalResources.md` (version, inclusion method `*.dll files`, and the
+      licence each library's `LICENSE` states). Exit check: a clean clone without the sibling repository
+      restores and builds.
+
+Post-release candidates from the sample review (T47; not release-1 work, so no checkboxes): word completion
+from open documents, the quick-fix row in the diagnostic hover, document colors and color presentations, split
+editor, preview tabs from an explorer single click, untitled documents, compare with saved and compare two
+files, inline review of outside writes, re-indent on paste, go to matching bracket, bracket pair colors,
+indentation guides and a status item, character marks, overview ruler and minimap, taskbar progress,
+middle-mouse and double Shift gestures, fuzzy explorer filter, Lua `require` and GameFlow `LEVEL:` link
+providers and a ClassicScript inlay hint provider.
+
+### Phase 11 - Tomb Editor reuse (separate track, optional)
+
+- [ ] Map `TombEditor/Command.cs` (about 2.5k lines) onto `TombLib.Workbench` command descriptors; keep its
+      existing hotkey settings through former ids or an import.
+- [ ] Command palette in Tomb Editor.
+- [ ] Move Tomb Editor's Options window onto the shared options shell (T16, T43): declare a descriptor per
+      option and back them with an `ISettingsStore` adapter over Tomb Editor's existing `Configuration`, so its
+      settings file and values stay as they are; gains search, size persistence and a Keyboard shortcuts page.
+      Verify every option still loads and saves the same `Configuration` values. WadTool has its own copy of the option model
+      (`WadTool/Features/Dialogs/Options/OptionsModels.cs`); move it onto the shell in the same step or record
+      why not.
+- [ ] Agent bridge in Tomb Editor with level-editing queries and actions (selection, rooms, objects) and a
+      viewport capture query returning an image; undo groups per agent run.
+- [ ] Replace `ScriptingUtils.GetAllFunctionNames` with the Lua library extractor.
+- [ ] Optional: embed `ScriptEditorView` with the Lua language in the event set editor for script arguments or
+      a level script pane.
+
+## 6. Old-to-new map (for deletions)
+
+| Old | New |
+| --- | --- |
+| `TombLib.Scripting.UI/Bases/TextEditorBase*` | `TombLib.Scripting.Wpf/ScriptEditorView` + CodeKit |
+| `TombLib.Scripting.UI/Documents/*`, `Diagnostics/*Worker*` | CodeKit Documents, LanguageFeatures controllers |
+| `*/Highlighting/ColorScheme`, `SyntaxHighlighting`, `*ColorSchemeProvider` | theme JSON + `CodeKit.Themes` + grammar/rule files |
+| `*/Configs/TextEditors/ColorSchemes/*`, `TombLib.Scripting.Lua/Configs/TextEditors/Themes/*`, `LuaTheme*` | `TombLib.Scripting.Wpf/Themes/` (already converted, T31) |
+| `*/Writers/*` | language edit helpers used by the engine integrations (snapshot -> edits) |
+| `TombIDE.Shared/SharedClasses/ScriptGenerator`, `ScriptGenerationResult` | `IEngineScriptIntegration.RegisterLevelAsync` per engine in `TombLib.Scripting.Engines` (T33, T34) |
+| `*/Compilers/*` | `IScriptBuilder` implementations |
+| `ScriptingStudio/Controls/EditorDocumentController*` | `Documents/DocumentSession` |
+| `ScriptingStudio/Shell/*`, `Workbench/*`, `Composition/*` | `Hosting/`, `Composition/`, `Workbench/` |
+| `ScriptingStudio/UI/UICommand*`, `ToolStrips/*`, `CommandSurface/*` | `Commands/` + `TombLib.Workbench` |
+| `ScriptingStudio/WorkspaceProfile/*` | `IStudioLanguageModule` + `ScriptEngineProfileCatalog` (T17) |
+| `ScriptingStudio/Workbench/ScriptingMessageService`, `Services/*`, `*AutomationProvider` | `Automation/` |
+| `ScriptingStudio/FileExplorer/*` | `Features/Explorer` |
+| `ScriptingStudio/FindAndReplace/*` | `Features/Search` + `FindBar` |
+| `ScriptingStudio/DocumentOutline/*` | `Features/Outline` |
+| `ScriptingStudio/ClassicScript/Reference*`, `Navigation/*` | `Features/ScriptCatalog`, `Features/References` |
+| `ScriptingStudio/Build/*` | `Features/Output` |
+| `ScriptingStudio/Diagnostics/*`, `TombLib.Scripting.UI/Presentation/TextDiagnostics*` | `Features/Problems` |
+| `ScriptingStudio/Lua/*`, `Messaging/Lua*` | `Languages/Lua` |
+| `ScriptingStudio/Editors/ClassicScript/StringEditor`, `Workspace/StringEditorWorkspaceView` | `Languages/ClassicScript/StringTable` |
+| `ScriptingStudio/Settings/*`, `ConfigurationCollection` | `Features/Settings` + `JsonDocumentStore` |
+
+## 7. Gotchas
+
+- Do not reach into `IGameProject`, `TRVersion` or project files from a feature, module or library "just this
+  once". Add the need to the contract table in 2.7 and read it from `ScriptWorkspace` (T25).
+- Commands bound to menus, keys or the palette must take no arguments. Use `CommandDescriptor.Preset` or
+  collect input in the view model before calling the runner. Commands must not open dialogs.
+- `DocumentFileOperationParticipant` steps run on a pool thread; never call them synchronously from the UI
+  thread.
+- `TreeList.Wpf` rows render glyph text; icons need a custom row template (D4).
+- LSP provider events arrive on background threads; marshal with `IUiDispatcher`.
+- `Lsp.Lua` serves `file` documents only (no untitled Lua documents) and sends `trustByClient: false`.
+- LSP positions are 0-based, AvalonEdit lines and columns are 1-based. CodeKit uses zero-based UTF-16 offsets.
+- One answerer per language: either the LSP provider or in-process providers, never both.
+- `CodeKit.Documents` does not watch files; the host runs `FileWatchSupervisor` and feeds the reload
+  coordinator.
+- `Commands.Mcp` relay mode must be detected in `Main` before WPF types load. The pipe name is at most 24
+  characters and per user; a second TombIDE instance needs its own name.
+- AvalonDock floating windows are top-level WPF windows outside the WinForms tab; give them the key bindings
+  through the presenter's `AttachWindow` hook (D1 option a; with option b, attach in the host's own
+  floating-window hook).
+- Never block the UI thread on a task (`.GetAwaiter().GetResult()`, `.Result`, `.Wait()`). The CodeKit
+  coordinator reaches views through `InvokeAsync` on their dispatcher, so a blocked UI thread deadlocks
+  (section 0 known issue).
+- `ElementHost` keyboard routing: verify Alt, F10 and Tab behave once key dispatch moves to the window level.
+- Never read or write the old studio's settings files (T30).
+- WinForms entry points (`FormClosing`, `IDE.CanClose()`, ProjectMaster forms) are synchronous; never answer
+  them by blocking on a studio task. Cancel or defer, await, then finish (T40).
+- Build on save follows explicit user saves only; autosave and automation saves never build (T36).
+- TEN projects without `.API` or `.luarc.json` (created before `TENApiService` wrote them) get no TEN API
+  completion, because the studio never generates stubs (T32); ProjectMaster generates them on project open
+  (phase 9, T45), not the studio.
+- Never branch on a single workspace kind or game version inside features (T17). Ask the engine profile
+  (which bindings exist) or the active document (which language it is). An architecture test should fail on
+  any reference to `TRVersion.Game` outside `ScriptEngineProfileCatalog`.
+- NG_Scripter.NET diagnostics: `LineNumber` is 1-based and may be null (a project-level diagnostic: show it in
+  Problems without a squiggle); `Column` and `Length` are 0-based UTF-16 within the physical source line;
+  map through `CodeKit.Text` line maps, never by string search.
+- `CompilationHost` analyses the whole project; key `dirtyFiles` by full path exactly as the store does, and
+  drop results whose `Generation` is older than the last applied one or whose `IsCanceled` is set.
+- `TRNGCompiler.Compile` writes into the engine folder and replaces outputs only on success. Build on save must
+  never leave a half-written `Script.dat`; rely on the compiler's publication rules, do not copy files
+  yourself.
+- Nickelony gaps (T44): when CodeKit, Toolkit or Lsp lacks something or behaves wrongly, fix it upstream in
+  `../LanguageServer` (its own change, released as a new preview) instead of wrapping or copying it here;
+  record each such finding in the decision log so the libraries get the feedback TombIDE exists to provide.
+- NG_Scripter.NET is byte-faithful to the VB6 compiler, with recorded exceptions in its
+  `docs/PARITY-DECISIONS.md`. Report divergences upstream instead of patching around them here.
+- Two TRNG compilers in the first release (T13): diagnostics always come from NG_Scripter.NET; only the build
+  can switch to NG_Center through the temporary option. Never feed NG_Center's log into the live diagnostics,
+  never offer build on save with NG_Center, and never reuse NG_Center's copy-to-VGE flow for NG_Scripter.NET.
+  "Use New #INCLUDE Method" only means something to NG_Center.
+- NG_Scripter.NET is a `ProjectReference` into a sibling repository: its `Directory.Build.props` /
+  `.targets`, analyzers and `global.json` stay in its own folder; do not copy them into tomb-gate4, and do not
+  edit NG_Scripter.NET from this work (changes go upstream).
+- State folder (T46): compare `.tide` paths case-insensitively through the one shared check, never with a
+  literal string compare; validate every restored path against the project root (or the script folder) before
+  opening it, since a `.tide` can arrive in someone else's ZIP; never put state, drafts or caches in the script
+  folder (it ships inside engine releases and is copied into the compiler staging folders).
+- Encodings (T47a): ClassicScript and GameFlow language files are code-page text, often with no byte-order
+  mark. The current WPF studio decodes everything as UTF-8 (`NoBomEncodings = [TextEncoding.Utf8]` in
+  `EditorDocumentController.Workspace.cs`) and must not be copied. Never re-encode a file the user did not ask
+  to convert; automation edits keep the target's encoding.
+- Palette prefixes (T47d): `#` belongs to workspace symbols and `?` to the library's list of modes, both fixed
+  by the libraries. Do not give either to a studio mode.
+
+### 7.1 Risks
+
+- Two sources of truth for TRNG command signatures: NG_Scripter.NET's `scripter_constants.txt` drives
+  diagnostics, TombLib's catalogs drive completion and hover. They can disagree (consistency test in
+  phase 2).
+- Build on save while the game runs can hit a locked `Script.dat`; it must surface as one Problems entry, never
+  a modal.
+- Old and new studio in one process would subscribe IDE event and messenger handlers twice and apply
+  automation twice; only one studio composition may be registered at a time (phase 5, T23).
+- AvalonDock 5.x may not read 4.x layout XML. Studio layouts simply start from the built-in defaults (T30);
+  saved Tomb Editor `NamedLayout`s still need a migration or a reset with a notice (D1).
+- Output layout after a TFM change: with the shared output path, `net8.0` libraries build to
+  `Build (x64)\net8.0\`. Verify that content files (`Resources\ClassicScript\*.json`, `Descriptions`,
+  `scripter_constants.txt`) still land next to `TombIDE.exe`.
+- Re-packed previews: the NuGet cache keeps same-version packages; always bump the preview version when
+  re-packing Nickelony packages.
+- CI cannot build this branch: it needs the local Nickelony feed and a sibling `../NG_Scripter.NET` checkout
+  (project reference) next to `../LanguageServer` (section 0.1). Keep it off master until the owner sets up
+  a feed and a way to get NG_Scripter.NET in CI (submodule, package or pinned checkout).
+- NG_Scripter.NET drift: the sibling checkout can move under the branch. Pin the verified commit (phase 0)
+  and re-verify parity when it changes.

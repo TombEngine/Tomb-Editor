@@ -1,0 +1,149 @@
+{
+	"$schema": "vscode://schemas/color-theme",
+	"name": "SharpLua Classic",
+	"type": "dark",
+	"colors": {
+		"editor.background": "#2D2D2D",
+		"editor.foreground": "#CCCCCC",
+		"descriptionForeground": "#999999",
+		"editorHoverWidget.foreground": "#CCCCCC",
+		"editorHoverWidget.highlightForeground": "#FFCC66"
+	},
+	"semanticHighlighting": true,
+	"semanticTokenColors": {
+		"function": "#FFCC66",
+		"method": "#FFCC66",
+		"variable": "#E6C8FF",
+		"parameter": "#E6C8FF",
+		"property": "#D7B8FF",
+		"type": "#66CCCC",
+		"class": "#66CCCC",
+		"keyword": "#6699CC",
+		"variable.readonly": "#99CC99",
+		"enumMember": "#99CC99"
+	},
+	"tokenColors": [
+		{
+			"scope": [
+				"comment"
+			],
+			"settings": {
+				"foreground": "#999999"
+			}
+		},
+		{
+			"scope": [
+				"string"
+			],
+			"settings": {
+				"foreground": "#F99157"
+			}
+		},
+		{
+			"scope": [
+				"constant.numeric"
+			],
+			"settings": {
+				"foreground": "#99CC99"
+			}
+		},
+		{
+			"scope": [
+				"constant.character.escape"
+			],
+			"settings": {
+				"foreground": "#F99157"
+			}
+		},
+		{
+			"scope": [
+				"constant.language"
+			],
+			"settings": {
+				"foreground": "#66CCCC",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"scope": [
+				"keyword",
+				"storage"
+			],
+			"settings": {
+				"foreground": "#6699CC",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"scope": [
+				"keyword.control.goto",
+				"keyword.control.return",
+				"keyword.control.break"
+			],
+			"settings": {
+				"foreground": "#CC99CC"
+			}
+		},
+		{
+			"scope": [
+				"keyword.control.local"
+			],
+			"settings": {
+				"foreground": "#F99157",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.class",
+				"support.class",
+				"support.type",
+				"support.variable",
+				"variable.language.self"
+			],
+			"settings": {
+				"foreground": "#66CCCC",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"scope": [
+				"entity.other.attribute",
+				"support.type.property-name"
+			],
+			"settings": {
+				"foreground": "#D7B8FF"
+			}
+		},
+		{
+			"scope": [
+				"variable.parameter",
+				"variable.other.object"
+			],
+			"settings": {
+				"foreground": "#E6C8FF"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.function",
+				"support.function",
+				"support.function.library",
+				"support.function.any-method"
+			],
+			"settings": {
+				"foreground": "#FFCC66",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"scope": [
+				"keyword.operator",
+				"punctuation"
+			],
+			"settings": {
+				"foreground": "#CCCCCC"
+			}
+		}
+	]
+}

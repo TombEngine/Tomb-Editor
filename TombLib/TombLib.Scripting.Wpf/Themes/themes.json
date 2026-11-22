@@ -1,0 +1,26 @@
+{
+	"$comment": "Bundled editor colour themes (VS Code colour theme format, read by Nickelony.CodeKit.Themes). uiTheme is authoritative for the theme kind, as in a VS Code extension's package.json (vs, vs-dark, hc-black, hc-light); it overrides a file's own 'type'. Upstream files are kept byte-identical; see README.md.",
+	"defaults": {
+		"dark": "tombide.vs15",
+		"light": "vscode.light-modern"
+	},
+	"themes": [
+		{ "id": "tombide.vs15", "label": "VS15", "uiTheme": "vs-dark", "path": "TombIDE/vs15-color-theme.json", "origin": "TombIDE" },
+		{ "id": "tombide.monokai", "label": "Monokai", "uiTheme": "vs-dark", "path": "TombIDE/monokai-color-theme.json", "origin": "TombIDE" },
+		{ "id": "tombide.obsidian", "label": "Obsidian", "uiTheme": "vs-dark", "path": "TombIDE/obsidian-color-theme.json", "origin": "TombIDE" },
+		{ "id": "tombide.ng-center", "label": "NG Center", "uiTheme": "vs", "path": "TombIDE/ng-center-color-theme.json", "origin": "TombIDE" },
+		{ "id": "tombide.sharplua-classic", "label": "SharpLua Classic", "uiTheme": "vs-dark", "path": "TombIDE/sharplua-classic-color-theme.json", "origin": "TombIDE" },
+		{ "id": "tombide.tomorrow-night", "label": "Tomorrow Night", "uiTheme": "vs-dark", "path": "TombIDE/tomorrow-night-color-theme.json", "origin": "TombIDE" },
+		{ "id": "tombide.tomorrow", "label": "Tomorrow", "uiTheme": "vs", "path": "TombIDE/tomorrow-color-theme.json", "origin": "TombIDE" },
+		{ "id": "vscode.dark-modern", "label": "Dark Modern", "uiTheme": "vs-dark", "path": "VSCode/dark_modern.json", "origin": "VS Code" },
+		{ "id": "vscode.dark-plus", "label": "Dark+", "uiTheme": "vs-dark", "path": "VSCode/dark_plus.json", "origin": "VS Code" },
+		{ "id": "vscode.light-modern", "label": "Light Modern", "uiTheme": "vs", "path": "VSCode/light_modern.json", "origin": "VS Code" },
+		{ "id": "vscode.light-plus", "label": "Light+", "uiTheme": "vs", "path": "VSCode/light_plus.json", "origin": "VS Code" },
+		{ "id": "vscode.dark-high-contrast", "label": "Dark High Contrast", "uiTheme": "hc-black", "path": "VSCode/hc_black.json", "origin": "VS Code" },
+		{ "id": "vscode.light-high-contrast", "label": "Light High Contrast", "uiTheme": "hc-light", "path": "VSCode/hc_light.json", "origin": "VS Code" },
+		{ "id": "onedark-pro", "label": "One Dark Pro", "uiTheme": "vs-dark", "path": "OneDarkPro/OneDark-Pro.json", "origin": "One Dark Pro" },
+		{ "id": "tokyo-night", "label": "Tokyo Night", "uiTheme": "vs-dark", "path": "TokyoNight/tokyo-night-color-theme.json", "origin": "Tokyo Night" },
+		{ "id": "tokyo-night-light", "label": "Tokyo Night Light", "uiTheme": "vs", "path": "TokyoNight/tokyo-night-light-color-theme.json", "origin": "Tokyo Night" },
+		{ "id": "ayu-light", "label": "Ayu Light", "uiTheme": "vs", "path": "Ayu/ayu-light.json", "origin": "Ayu" }
+	]
+}

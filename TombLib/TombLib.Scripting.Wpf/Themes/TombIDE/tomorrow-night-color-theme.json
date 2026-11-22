@@ -1,0 +1,133 @@
+{
+	"$schema": "vscode://schemas/color-theme",
+	"name": "Tomorrow Night",
+	"type": "dark",
+	"colors": {
+		"editor.background": "#1D1F21",
+		"editor.foreground": "#C5C8C6",
+		"descriptionForeground": "#969896",
+		"editorHoverWidget.foreground": "#C5C8C6",
+		"editorHoverWidget.highlightForeground": "#81A2BE"
+	},
+	"semanticHighlighting": true,
+	"semanticTokenColors": {
+		"function": "#81A2BE",
+		"method": "#81A2BE",
+		"variable": "#CC6666",
+		"parameter": "#CC6666",
+		"property": "#CC6666",
+		"type": "#F0C674",
+		"class": "#F0C674",
+		"keyword": "#B294BB",
+		"variable.readonly": "#DE935F",
+		"enumMember": "#DE935F"
+	},
+	"tokenColors": [
+		{
+			"scope": [
+				"comment"
+			],
+			"settings": {
+				"foreground": "#969896"
+			}
+		},
+		{
+			"scope": [
+				"string"
+			],
+			"settings": {
+				"foreground": "#B5BD68"
+			}
+		},
+		{
+			"scope": [
+				"constant.numeric"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"scope": [
+				"constant.character.escape"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"scope": [
+				"constant.language"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"scope": [
+				"keyword",
+				"storage"
+			],
+			"settings": {
+				"foreground": "#B294BB"
+			}
+		},
+		{
+			"scope": [
+				"keyword.operator"
+			],
+			"settings": {
+				"foreground": "#8ABEB7"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.function",
+				"support.function",
+				"support.function.library",
+				"support.function.any-method"
+			],
+			"settings": {
+				"foreground": "#81A2BE"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.class",
+				"support.class",
+				"support.type",
+				"storage.type.generic"
+			],
+			"settings": {
+				"foreground": "#F0C674"
+			}
+		},
+		{
+			"scope": [
+				"variable.parameter"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"scope": [
+				"entity.other.attribute"
+			],
+			"settings": {
+				"foreground": "#CC6666"
+			}
+		},
+		{
+			"scope": [
+				"variable.language.self",
+				"entity.name.tag",
+				"string.tag",
+				"storage.type.annotation"
+			],
+			"settings": {
+				"foreground": "#CC6666"
+			}
+		}
+	]
+}
