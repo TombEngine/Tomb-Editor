@@ -7,18 +7,11 @@ namespace TombLib.Scripting.Tests.Architecture;
 /// libraries and <c>TombLib.Scripting.Engines</c> are UI-free <c>net8.0</c> libraries that reference only the allowed
 /// packages, with the direction core, language, engines. The rules look at the compiled references and also at the
 /// project file and the restore result, because the compiled references list only what the code uses. <c>TombLib.Scripting.UI</c>
-/// and the current WPF studio are exempt until they are deleted at the end of phase 5 (T23). Rules that a later phase
-/// satisfies are ignored with the phase and the reason.
+/// and the current WPF studio are exempt until they are deleted at the end of phase 5 (T23).
 /// </summary>
 [TestClass]
 public class LayerAArchitectureTests
 {
-	private const string Phase2 = "Phase 2: the language libraries are split into UI-free libraries and move to net8.0.";
-	private const string Phase2Packages = Phase2
-		+ " Their packages then follow section 2.1: NLog leaves through the ILogger bridge (T42), NCalc is allowed for ClassicScript"
-		+ " only (until T48 stage B) and Nickelony.Toolkit.ColorSpaces leaves with the regex highlighting (D2).";
-	private const string Phase2Engines = "Phase 2: TombLib.Scripting.Engines is created (and referenced by this test project).";
-
 	// Classification.
 
 	[TestMethod]
@@ -46,7 +39,7 @@ public class LayerAArchitectureTests
 	public void LayerAProjectsThatExist_AreDiscoveredFromTheRepository()
 	{
 		string[] discovered = ScriptingProjects.Discover();
-		string[] required = [ScriptingAssemblies.Core, .. ScriptingAssemblies.Languages];
+		string[] required = [ScriptingAssemblies.Core, ScriptingAssemblies.Engines, .. ScriptingAssemblies.Languages];
 
 		foreach (string project in required)
 			CollectionAssert.Contains(discovered, project);
@@ -160,7 +153,6 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	[Ignore(Phase2)]
 	public void Language_TargetsNet8WithoutWindows(string language)
 		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(language)), $"{language} must target net8.0.");
 
@@ -169,7 +161,6 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	[Ignore(Phase2)]
 	public void Language_ProjectFile_TargetsNet8AndSwitchesNoUiFrameworkOn(string language)
 		=> AssertProjectFileIsUiFree(language);
 
@@ -178,7 +169,6 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	[Ignore(Phase2Packages)]
 	public void Language_ProjectFile_ReferencesOnlyAllowedPackagesAndTheCore(string language)
 		=> AssertProjectFileReferencesOnlyAllowed(language);
 
@@ -187,7 +177,6 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	[Ignore(Phase2)]
 	public void Language_ResolvedPackages_IncludeNoUiPackage(string language)
 		=> AssertResolvedPackagesAreUiFree(language);
 
@@ -196,7 +185,6 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	[Ignore(Phase2)]
 	public void Language_DoesNotReferenceUiOrHostAssemblies(string language)
 		=> AssertNoForbiddenReferences(language);
 
@@ -205,7 +193,6 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	[Ignore(Phase2Packages)]
 	public void Language_OnlyReferencesAllowedAssemblies(string language)
 		=> AssertOnlyAllowedReferences(language);
 
@@ -214,44 +201,52 @@ public class LayerAArchitectureTests
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
-	[Ignore("Phase 2: each language implements IScriptLanguage from the core.")]
 	public void Language_ReferencesTheCore(string language)
 		=> Assert.IsTrue(ScriptingAssemblies.References(language, ScriptingAssemblies.Core), $"{language} must reference TombLib.Scripting.");
+
+	[TestMethod]
+	public void LayerAProjects_ResolveAndReferenceNoNLog()
+	{
+		// Logging goes through ILogger (T42); the application bridges it to NLog.
+		string[] projects = [ScriptingAssemblies.Core, ScriptingAssemblies.Engines, .. ScriptingAssemblies.Languages];
+
+		foreach (string project in projects)
+		{
+			string[] resolved = [.. ScriptingProjects.ReadAssets(project).Packages.Where(static name => name.StartsWith("NLog", StringComparison.OrdinalIgnoreCase))];
+			string[] referenced = [.. ScriptingAssemblies.GetReferencedNames(Assembly.Load(project)).Where(static name => name.StartsWith("NLog", StringComparison.OrdinalIgnoreCase))];
+
+			Assert.AreEqual(0, resolved.Length, $"{project} resolves NLog: {Join(resolved)}");
+			Assert.AreEqual(0, referenced.Length, $"{project} references NLog: {Join(referenced)}");
+		}
+	}
 
 	// Engines.
 
 	[TestMethod]
-	[Ignore(Phase2Engines)]
 	public void Engines_TargetNet8WithoutWindows()
 		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(ScriptingAssemblies.Engines)), "TombLib.Scripting.Engines must target net8.0.");
 
 	[TestMethod]
-	[Ignore(Phase2Engines)]
 	public void Engines_ProjectFile_TargetsNet8AndSwitchesNoUiFrameworkOn()
 		=> AssertProjectFileIsUiFree(ScriptingAssemblies.Engines);
 
 	[TestMethod]
-	[Ignore(Phase2Engines)]
 	public void Engines_ProjectFile_ReferencesOnlyAllowedPackagesAndTheScriptingProjects()
 		=> AssertProjectFileReferencesOnlyAllowed(ScriptingAssemblies.Engines);
 
 	[TestMethod]
-	[Ignore(Phase2Engines)]
 	public void Engines_ResolvedPackages_IncludeNoUiPackage()
 		=> AssertResolvedPackagesAreUiFree(ScriptingAssemblies.Engines);
 
 	[TestMethod]
-	[Ignore(Phase2Engines)]
 	public void Engines_DoNotReferenceUiOrHostAssemblies()
 		=> AssertNoForbiddenReferences(ScriptingAssemblies.Engines);
 
 	[TestMethod]
-	[Ignore(Phase2Engines)]
 	public void Engines_OnlyReferenceAllowedAssemblies()
 		=> AssertOnlyAllowedReferences(ScriptingAssemblies.Engines);
 
 	[TestMethod]
-	[Ignore(Phase2Engines)]
 	public void Engines_ReferenceTheCoreAndEveryLanguage()
 	{
 		string[] expected = [ScriptingAssemblies.Core, .. ScriptingAssemblies.Languages];

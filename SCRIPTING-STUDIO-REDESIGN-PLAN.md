@@ -2405,13 +2405,18 @@ behaviour work (T23).
       validates, every builder id of every profile resolves and creates a builder, the profiles match the files of their engine through
       `ScriptEngineProfileMatcher`, unknown language or builder, rooted and `..` roots and the other problems are issues. See the decision log for
       the content of the profiles and the reader rules.
-- [ ] Un-ignore the architecture tests from phase 1 (the `[Ignore]` attributes tagged phase 2: language and engines rules,
+- [x] Un-ignore the architecture tests from phase 1 (the `[Ignore]` attributes tagged phase 2: language and engines rules,
       project file and restore checks included); all four languages and `TombLib.Scripting.Engines` pass "no WPF, no
       AvalonEdit, no TombLib, net8.0"; no language references another language. The per-language allowances (NCalc and
       the TRNG compiler for ClassicScript only, the language server client stack for Lua only) are already in
       `ScriptingAssemblies.LanguageOnlyReferences`; update that table when T48 stage B removes NCalc. The test project
       holds no reference to `TombLib.Scripting.UI` (it is built through a `ReferenceOutputAssembly="false"` reference and read as
       metadata), so the switch of the test project to `net8.0` below is only blocked by the language projects.
+      Done 2026-11-22: all 14 `[Ignore]` attributes of `LayerAArchitectureTests` are gone (the 35 test cases they skipped now run and pass: the four
+      languages and `TombLib.Scripting.Engines` target net8.0 without Windows, switch no UI framework on, reference only allowed packages and
+      assemblies, resolve no UI package, and the languages reference the core); `ScriptingAssemblies.LanguageOnlyReferences` already matched (NCalc and
+      the TRNG compiler for ClassicScript, the language server client stack for Lua). New: `LayerAProjects_ResolveAndReferenceNoNLog`, and the Engines
+      project is a required project of the discovery test.
 - [ ] Move remaining language tests to `TombLib.Scripting.Tests` (now back to `net8.0`); only editor tests stay
       STA.
 - [ ] Consistency tests move to NG_Scripter.NET as dataset tests (T48; replaces the test between
