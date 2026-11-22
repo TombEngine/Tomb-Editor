@@ -10,7 +10,8 @@ namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
 /// Guards the public surface of the scripting libraries: feature implementations are sealed and the public API keeps no
-/// legacy identifiers. The legacy UI project stays covered until it is deleted (T23).
+/// legacy identifiers. The legacy UI project stays covered until it is deleted (T23); it is read as metadata, so this project
+/// needs no reference to it (see <see cref="LegacyAssemblies"/>).
 /// </summary>
 [TestClass]
 public class ScriptingSurfaceArchitectureTests
@@ -85,10 +86,10 @@ public class ScriptingSurfaceArchitectureTests
 
 	private static IEnumerable<Assembly> GetScriptingAssemblies()
 	{
-		yield return ScriptingAssemblies.Load(ScriptingAssemblies.Core);
-		yield return ScriptingAssemblies.Load(ScriptingAssemblies.LegacyUi);
+		yield return Assembly.Load(ScriptingAssemblies.Core);
+		yield return LegacyAssemblies.LoadUi();
 
 		foreach (string language in ScriptingAssemblies.Languages)
-			yield return ScriptingAssemblies.Load(language);
+			yield return Assembly.Load(language);
 	}
 }

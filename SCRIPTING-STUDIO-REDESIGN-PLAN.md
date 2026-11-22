@@ -1544,6 +1544,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | Review nit (build request), T33, D8, 2.2, phase 1 | Phase 1 review nit: `ScriptBuildRequest` drops the `Workspace` (builders are created per workspace, so a second copy could disagree) and gains an optional `SavedFilePath` for build on save (the file whose save triggered the build; `null` for a build the user ran). `ScriptProblem` keeps its optional string path for now: how a project-level problem (no file, no range) reaches CodeKit `ProblemEntry`, which needs a `DocumentUri` and a `Range`, is a phase 7 Problems decision, and the `DocumentUri` form is considered there | agent (owner delegated) |
 | 2026-11-22 | Review nit (resource area), T33, phase 1 | Phase 1 review nit: `ScriptResourceArea.Tools` is renamed `Tide`. Reason: the member maps to the `TIDE` folder, which holds the templates and the TEN install data as well as the compilers and language servers, so "Tools" promised less than the folder has; the other members already carry their folder names (`Resources`, `Configs`) | agent (owner delegated) |
 | 2026-11-22 | S11, 0, phase 1 | Phase 1 review S11: `Tests/TombLib.Scripting.Tests/.editorconfig` (tabs, CRLF, final newline, sorted usings) enforces the tab rule, because `TombLib/.editorconfig` does not cover the Tests folder; the nine moved space-indented files are converted to tabs, missing final newlines are added, the three redundant `#nullable enable` lines (the project enables nullable) and one unused `using` are removed and the usings are sorted. Formatting only, no test changed | agent (owner delegated) |
+| 2026-11-22 | S8, 2.1, T32, T1, T23, phases 1, 2, 4, 5 and 6 | Phase 1 review S8: the architecture tests now read the project file and `project.assets.json` of every Layer A project (TargetFramework, UseWPF, UseWindowsForms, package and project references, resolved UI packages and the Windows desktop framework), "framework" is `Microsoft.NETCore.App` only, `LegacyProjects_AreTheOnlyExemptions` (it compared a constant with itself) is replaced by a test that every `TombLib/TombLib.Scripting*` project on disk is classified, per-language allowances replace the global list (NCalc and the TRNG compiler for ClassicScript, the language server client stack for Lua; a language references the core only, the engines project the core and the languages), the studio rules are syntax-aware (Roslyn tokens, with scanner tests) and target `TombIDE.ScriptingStudio.Next` until the rename, `LuaModule_ContainsNoEngineConstants` scans the studio `Languages/Lua` module only, and the test project drops its reference to `TombLib.Scripting.UI` for `MetadataLoadContext` loading through a `ReferenceOutputAssembly="false"` project reference so it can go back to `net8.0` in phase 2. Decision: the TEN helpers and the `Gameflow.lua` and `Strings.lua` writers stay language helpers in `TombLib.Scripting.Lua` (2.1, 2.2) rather than moving to `TombLib.Scripting.Engines`; T32 (no TEN constant in the Lua module) is about the studio module. The Engines and Workbench project references are added to the test project in phases 2 and 4 | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -2079,6 +2080,22 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       core (phase 2), the four engines rules (phase 2), the `TombLib.Workbench` rules (phase 4), project model and
       `TombIDE.Shared` only in adapter files (phase 5), no engine constants in the Lua module (phase 6). Run un-ignored,
       they fail for the stated reasons only. `TombLib.Scripting.UI` and `TombIDE.ScriptingStudio` are the listed exemptions.
+      Reworked after the phase 1 review (S8): the Layer A rules also read the project file (explicit `net8.0`, no
+      `UseWPF` or `UseWindowsForms`, only allowed `PackageReference` and `ProjectReference` entries) and `obj/project.assets.json`
+      (no UI package among the resolved ones, direct or transitive, and no Windows desktop framework reference), because the
+      compiled references list only what the code uses; "framework" means the assemblies of `Microsoft.NETCore.App` only
+      (read from the trusted platform assemblies), so `System.Drawing.Common` or `System.Windows.*` no longer pass as
+      `System*`; the self-comparing exemption test is replaced by a classification test (every `TombLib/TombLib.Scripting*`
+      project found on disk must be core, language, engines, editor host or exempt, so a new project cannot escape);
+      allowances that belong to one language are per language (NCalc and the TRNG compiler for ClassicScript, the language
+      server client stack for Lua), and a language may reference only the core, the engines project the core and the
+      languages; the legacy UI project is read as metadata (`System.Reflection.MetadataLoadContext`) through a
+      `ProjectReference` with `ReferenceOutputAssembly="false"`, so the test project has no reference to it; the phase 5 studio
+      rules use Roslyn tokens (a name in a comment is no finding, a fully qualified or global use is found; the scanner has its
+      own tests), scan `TombIDE.ScriptingStudio.Next` while it exists and `TombIDE.ScriptingStudio` after the rename (T1), and
+      the engine-constants rule scans the studio's `Languages/Lua` module only; the TEN helpers and the `Gameflow.lua` and
+      `Strings.lua` writers stay language helpers in `TombLib.Scripting.Lua` (2.1, 2.2). 44 rules are ignored, each with its
+      phase.
 
 Exit: test counts equal the baseline (moved tests counted once; tests ignored under T23 listed); the current
 WPF studio still opens a project.
@@ -2248,13 +2265,19 @@ behaviour work (T23).
 - [ ] Lua: add a UI-free function-name extractor that can replace `TombLib/TombLib/Utils/ScriptingUtils.cs`
       `GetAllFunctionNames` (used later in phase 11; do not change Tomb Editor yet).
 - [ ] Create `TombLib/TombLib.Scripting.Engines` (T34; `net8.0`, `Nullable` enabled, tabs, references the
-      four language libraries; update the `TombLib/.editorconfig` comment). Add the profile JSON schema and
+      four language libraries; update the `TombLib/.editorconfig` comment) and add a `ProjectReference` to it in
+      `Tests/TombLib.Scripting.Tests` (the Engines architecture rules load the assembly by name). Add the profile JSON schema and
       reader, one JSON profile per engine (TR4, TRNG, TR2, TR3, TRX, TEN), and the builder registry with the
       builders above. Tests: every bundled profile reads and validates; every `BuilderId` resolves; a profile
       with an unknown language or builder id reports an issue instead of throwing. Integrations follow in
       phase 6.
-- [ ] Un-ignore the architecture tests from phase 1; all four languages and `TombLib.Scripting.Engines` pass
-      "no WPF, no AvalonEdit, no TombLib, net8.0"; no language references another language.
+- [ ] Un-ignore the architecture tests from phase 1 (the `[Ignore]` attributes tagged phase 2: language and engines rules,
+      project file and restore checks included); all four languages and `TombLib.Scripting.Engines` pass "no WPF, no
+      AvalonEdit, no TombLib, net8.0"; no language references another language. The per-language allowances (NCalc and
+      the TRNG compiler for ClassicScript only, the language server client stack for Lua only) are already in
+      `ScriptingAssemblies.LanguageOnlyReferences`; update that table when T48 stage B removes NCalc. The test project
+      holds no reference to `TombLib.Scripting.UI` (it is built through a `ReferenceOutputAssembly="false"` reference and read as
+      metadata), so the switch of the test project to `net8.0` below is only blocked by the language projects.
 - [ ] Move remaining language tests to `TombLib.Scripting.Tests` (now back to `net8.0`); only editor tests stay
       STA.
 - [ ] Consistency tests move to NG_Scripter.NET as dataset tests (T48; replaces the test between
@@ -2350,7 +2373,9 @@ diagnostics and folding working.
       `ThemeManager.ThemeChanged`, with no fixed colours left.
 
 - [ ] Create `TombLib/TombLib.Workbench` (`net8.0`, no WPF) and `TombLib/TombLib.Workbench.Wpf`
-      (`net8.0-windows`, WPF) (T38; `Nullable` enabled, spaces per the `TombLib/.editorconfig` default).
+      (`net8.0-windows`, WPF) (T38; `Nullable` enabled, spaces per the `TombLib/.editorconfig` default). Add project
+      references to both in `Tests/TombLib.Scripting.Tests` and un-ignore the phase 4 Workbench architecture rules (they load
+      the assemblies by name).
 - [ ] `CommandHost` (catalog, runner, operation tracker, undo groups), DI extension, in `TombLib.Workbench`.
 - [ ] Key dispatch: window-level `PreviewKeyDown` chain with an editor tier and a global tier; positional
       keys; JSON override store; `BindingsChanged` refreshes surfaces.
@@ -2417,7 +2442,8 @@ from then on only the new studio exists.
 - [ ] Composition root with one `Add<Slice>()` per slice; scoped per opened project.
 - [ ] Project model boundary (T25, 2.7): `ScriptWorkspaceFactory` builds `ScriptWorkspace` from the current
       project; architecture test that only the allow-listed types reference `IGameProject`, `ILevelProject`,
-      `TRVersion`, `.trproj` or `.trlvl`. Tests: a workspace for every game version; the contract table in 2.7
+      `TRVersion`, `.trproj` or `.trlvl` (un-ignore the phase 5 rule in `StudioArchitectureTests`; it scans
+      `TombIDE.ScriptingStudio.Next`, and after the rename the studio project that holds `ScriptWorkspaceFactory`). Tests: a workspace for every game version; the contract table in 2.7
       matches what the factory fills.
 - [ ] `TombIDE.Shared` boundary (T27): architecture test that the new studio references no `TombIDE.Shared`
       type outside the allow-listed adapter files (`ScriptWorkspaceFactory`, the host composition). In
@@ -2616,7 +2642,8 @@ exit so the long-lived branch (T23) does not drift.
       catalogs all appear in the Script Catalog; no code path reads a single workspace kind.
 - [ ] The same suite on the TRX + Lua profile, plus a test-only profile with two Lua bindings (different roots
       and API stubs): each binding gets its own server and settings; files resolve to the right binding; an
-      architecture test finds no engine-specific constants in the Lua module.
+      architecture test finds no engine-specific constants in the studio's Lua module (`Languages/Lua`; the Lua library
+      keeps the language helpers).
 
 Exit: in the new studio, every language opens with its editor features and builds; Problems data exists
 (panes come in phase 7).

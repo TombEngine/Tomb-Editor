@@ -3,7 +3,7 @@ using System.Reflection;
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// The assemblies and allowed references of the target layering (plan section 2.1), shared by the architecture tests.
+/// The assemblies, projects and allowed references of the target layering (plan section 2.1), shared by the architecture tests.
 /// </summary>
 internal static class ScriptingAssemblies
 {
@@ -12,6 +12,9 @@ internal static class ScriptingAssemblies
 
 	/// <summary>The Layer A project that holds engine profile data, registries and integrations (created in phase 2).</summary>
 	public const string Engines = "TombLib.Scripting.Engines";
+
+	/// <summary>The Layer B editor host (created in phase 3); it is WPF by design and not governed by the Layer A rules.</summary>
+	public const string EditorHost = "TombLib.Scripting.Wpf";
 
 	/// <summary>The legacy editor framework, kept for the current WPF studio and deleted at the end of phase 5 (T23).</summary>
 	public const string LegacyUi = "TombLib.Scripting.UI";
@@ -48,7 +51,30 @@ internal static class ScriptingAssemblies
 		LegacyStudio
 	];
 
-	/// <summary>The packages and projects Layer A may reference besides the framework (plan section 2.1).</summary>
+	/// <summary>Package ids and name fragments that no Layer A project may resolve, directly or through another package.</summary>
+	public static readonly string[] ForbiddenPackageFragments =
+	[
+		".Wpf",
+		".WinForms",
+		"Avalonia",
+		"AvalonEdit",
+		"AvalonDock",
+		"DarkUI",
+		"WindowsBase",
+		"PresentationFramework",
+		"Microsoft.WindowsDesktop",
+		"System.Windows.",
+		"System.Drawing",
+		"SharpDX",
+		"NAudio",
+		"AssimpNet"
+	];
+
+	/// <summary>
+	/// The packages and assemblies every Layer A project may reference besides the framework (plan section 2.1). References
+	/// that only one language may use are in <see cref="LanguageOnlyReferences"/>, and the scripting projects themselves in
+	/// <see cref="GetAllowedScriptingProjects"/>.
+	/// </summary>
 	public static readonly string[] AllowedInLayerA =
 	[
 		"Nickelony.CodeKit.Text",
@@ -61,29 +87,56 @@ internal static class ScriptingAssemblies
 		"Nickelony.Toolkit.Subprocess",
 		"Nickelony.Toolkit.TextFiles",
 		"Nickelony.Lsp.Provider.Abstractions",
-		"Nickelony.Lsp.Provider",
-		"Nickelony.Lsp.Client",
-		"Nickelony.Lsp.Lua",
-		"TRNGScriptCompiler",
-		"TRNGScriptCompiler.LanguageService",
-		"Microsoft.Extensions.Logging.Abstractions",
-		Core,
-		Engines,
-		"TombLib.Scripting.ClassicScript",
-		"TombLib.Scripting.GameFlowScript",
-		"TombLib.Scripting.TRX",
-		"TombLib.Scripting.Lua"
+		"Microsoft.Extensions.Logging.Abstractions"
 	];
 
-	private static readonly string[] s_frameworkPrefixes = ["System", "Microsoft.CSharp", "netstandard", "mscorlib"];
+	/// <summary>
+	/// References that exactly one language may use (plan section 2.1): the TRNG compiler and NCalc for ClassicScript (NCalc
+	/// until T48 stage B), the language server client stack for Lua.
+	/// </summary>
+	public static readonly IReadOnlyDictionary<string, string[]> LanguageOnlyReferences = new Dictionary<string, string[]>
+	{
+		["TombLib.Scripting.ClassicScript"] = ["TRNGScriptCompiler", "TRNGScriptCompiler.LanguageService", "NCalc", "CoreCLR-NCalc"],
+		["TombLib.Scripting.Lua"] = ["Nickelony.Lsp.Lua", "Nickelony.Lsp.Provider", "Nickelony.Lsp.Client"]
+	};
+
+	private static readonly Lazy<HashSet<string>> s_frameworkAssemblies = new(LoadFrameworkAssemblies);
 
 	/// <summary>
-	/// Loads an assembly by name.
+	/// Gets the scripting projects that a Layer A project may reference: the core references none (it is the sink), a language
+	/// references the core only, and the engines project references the core and every language.
+	/// </summary>
+	/// <param name="project">The Layer A project.</param>
+	/// <returns>The names of the allowed scripting projects.</returns>
+	public static string[] GetAllowedScriptingProjects(string project) => project switch
+	{
+		Core => [],
+		Engines => [Core, .. Languages],
+		_ => [Core]
+	};
+
+	/// <summary>
+	/// Determines whether an assembly or package is the shared framework: only <c>Microsoft.NETCore.App</c> counts, so
+	/// <c>System.Drawing.Common</c>, <c>System.Management</c> and the <c>System.Windows.*</c> assemblies are not framework.
 	/// </summary>
 	/// <param name="name">The assembly name.</param>
-	/// <returns>The loaded assembly.</returns>
-	public static Assembly Load(string name)
-		=> Assembly.Load(name);
+	/// <returns><see langword="true"/> when the runtime ships the assembly in <c>Microsoft.NETCore.App</c>.</returns>
+	public static bool IsFramework(string name)
+		=> s_frameworkAssemblies.Value.Contains(name);
+
+	/// <summary>
+	/// Determines whether a Layer A project may reference an assembly, package or project by name.
+	/// </summary>
+	/// <param name="project">The Layer A project that references it.</param>
+	/// <param name="name">The referenced assembly, package or project name.</param>
+	/// <returns><see langword="true"/> when the reference is the framework, on the allowed list, allowed for this language only, or an allowed scripting project.</returns>
+	public static bool IsAllowedInLayerA(string project, string name)
+	{
+		return IsFramework(name)
+			|| AllowedInLayerA.Contains(name, StringComparer.Ordinal)
+			|| GetAllowedScriptingProjects(project).Contains(name, StringComparer.Ordinal)
+			|| (LanguageOnlyReferences.TryGetValue(project, out string[]? own) && own.Contains(name, StringComparer.Ordinal));
+	}
 
 	/// <summary>
 	/// Determines whether an assembly references another assembly directly.
@@ -92,15 +145,7 @@ internal static class ScriptingAssemblies
 	/// <param name="referenced">The name of the referenced assembly.</param>
 	/// <returns><see langword="true"/> when <paramref name="assemblyName"/> references <paramref name="referenced"/>.</returns>
 	public static bool References(string assemblyName, string referenced)
-		=> GetReferencedNames(Load(assemblyName)).Contains(referenced, StringComparer.Ordinal);
-
-	/// <summary>
-	/// Determines whether an assembly is built for Windows, which Layer A must not be.
-	/// </summary>
-	/// <param name="assemblyName">The assembly to inspect.</param>
-	/// <returns><see langword="true"/> when the assembly carries a target platform or supported OS platform attribute.</returns>
-	public static bool IsWindowsTargeted(string assemblyName)
-		=> IsWindowsTargeted(Load(assemblyName));
+		=> GetReferencedNames(Assembly.Load(assemblyName)).Contains(referenced, StringComparer.Ordinal);
 
 	/// <summary>
 	/// Gets the names of the assemblies that an assembly references.
@@ -115,28 +160,15 @@ internal static class ScriptingAssemblies
 	}
 
 	/// <summary>
-	/// Determines whether an assembly is built for Windows, which Layer A must not be.
+	/// Determines whether an assembly is built for Windows, which Layer A must not be. The attributes are read as metadata, so
+	/// the rule works for assemblies loaded into a <see cref="MetadataLoadContext"/> as well.
 	/// </summary>
 	/// <param name="assembly">The assembly to inspect.</param>
 	/// <returns><see langword="true"/> when the assembly carries a target platform or supported OS platform attribute.</returns>
 	public static bool IsWindowsTargeted(Assembly assembly)
 	{
-		return assembly.GetCustomAttributes()
-			.Any(static attribute => attribute.GetType().Name is "TargetPlatformAttribute" or "SupportedOSPlatformAttribute");
-	}
-
-	/// <summary>
-	/// Determines whether a reference is allowed in Layer A: the framework, or a package or project of the allowed list.
-	/// </summary>
-	/// <param name="name">The referenced assembly name.</param>
-	/// <returns><see langword="true"/> when the reference is allowed.</returns>
-	public static bool IsAllowedInLayerA(string name)
-	{
-		if (name.StartsWith("System.Windows", StringComparison.Ordinal))
-			return false;
-
-		return s_frameworkPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal))
-			|| AllowedInLayerA.Contains(name, StringComparer.Ordinal);
+		return assembly.GetCustomAttributesData()
+			.Any(static attribute => attribute.AttributeType.Name is "TargetPlatformAttribute" or "SupportedOSPlatformAttribute");
 	}
 
 	/// <summary>
@@ -151,5 +183,18 @@ internal static class ScriptingAssemblies
 			directory = directory.Parent;
 
 		return directory?.FullName ?? throw new DirectoryNotFoundException("Tomb Editor.sln was not found above " + AppContext.BaseDirectory);
+	}
+
+	private static HashSet<string> LoadFrameworkAssemblies()
+	{
+		// The trusted platform assemblies of the test host; only the ones in the shared Microsoft.NETCore.App folder are framework.
+		string platformAssemblies = AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string ?? string.Empty;
+		string marker = Path.DirectorySeparatorChar + "Microsoft.NETCore.App" + Path.DirectorySeparatorChar;
+
+		return new(
+			platformAssemblies.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+				.Where(path => path.Contains(marker, StringComparison.OrdinalIgnoreCase))
+				.Select(static path => Path.GetFileNameWithoutExtension(path)),
+			StringComparer.Ordinal);
 	}
 }

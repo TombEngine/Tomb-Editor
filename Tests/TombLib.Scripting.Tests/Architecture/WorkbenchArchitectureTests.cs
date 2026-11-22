@@ -1,9 +1,12 @@
+using System.Reflection;
+
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
 /// Enforces the Layer C rules (plan sections 2.1 and 2.4, T38): the shared workbench infrastructure has no scripting
 /// references; <c>TombLib.Workbench</c> is a <c>net8.0</c> library over the neutral Toolkit packages only, and
-/// <c>TombLib.Workbench.Wpf</c> adds the WPF half. Both projects are created in phase 4, so the rules are ignored until then.
+/// <c>TombLib.Workbench.Wpf</c> adds the WPF half. Both projects are created in phase 4 (which also adds project references
+/// to this test project, because the rules load the assemblies by name), so the rules are ignored until then.
 /// </summary>
 [TestClass]
 public class WorkbenchArchitectureTests
@@ -31,14 +34,14 @@ public class WorkbenchArchitectureTests
 	[TestMethod]
 	[Ignore(Phase4)]
 	public void Workbench_TargetsNet8WithoutWindows()
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Workbench), "TombLib.Workbench must target net8.0.");
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(Workbench)), "TombLib.Workbench must target net8.0.");
 
 	[TestMethod]
 	[Ignore(Phase4)]
 	public void Workbench_OnlyReferencesNeutralToolkitPackages()
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(Workbench))
-			.Where(static name => !IsFramework(name) && !s_allowedWorkbenchPackages.Contains(name, StringComparer.Ordinal))];
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(Assembly.Load(Workbench))
+			.Where(static name => !ScriptingAssemblies.IsFramework(name) && !s_allowedWorkbenchPackages.Contains(name, StringComparer.Ordinal))];
 
 		Assert.AreEqual(0, offending.Length, "TombLib.Workbench may reference only the neutral Toolkit packages: " + string.Join(", ", offending));
 	}
@@ -49,7 +52,7 @@ public class WorkbenchArchitectureTests
 	[Ignore(Phase4)]
 	public void Workbench_ReferencesNoScriptingProject(string assemblyName)
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(assemblyName))
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(Assembly.Load(assemblyName))
 			.Where(static name => IsScriptingOrHost(name))];
 
 		Assert.AreEqual(0, offending.Length, $"{assemblyName} must not reference scripting or the host: {string.Join(", ", offending)}");
@@ -64,7 +67,7 @@ public class WorkbenchArchitectureTests
 	[Ignore(Phase4)]
 	public void Workbench_ReferencesNoUiAssembly()
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(ScriptingAssemblies.Load(Workbench))
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(Assembly.Load(Workbench))
 			.Where(static name => ScriptingAssemblies.ForbiddenInLayerA.Contains(name, StringComparer.Ordinal))];
 
 		Assert.AreEqual(0, offending.Length, "TombLib.Workbench must stay UI-free: " + string.Join(", ", offending));
@@ -72,8 +75,4 @@ public class WorkbenchArchitectureTests
 
 	private static bool IsScriptingOrHost(string name)
 		=> name.StartsWith("TombLib.Scripting", StringComparison.Ordinal) || name.StartsWith("TombIDE", StringComparison.Ordinal);
-
-	private static bool IsFramework(string name)
-		=> name.StartsWith("System", StringComparison.Ordinal) && !name.StartsWith("System.Windows", StringComparison.Ordinal)
-			|| name is "netstandard" or "mscorlib";
 }
