@@ -1,8 +1,6 @@
-using System;
-using System.Linq;
 using TombLib.Scripting.ClassicScript.StringTables;
 
-namespace TombLib.Tests;
+namespace TombLib.Scripting.Tests;
 
 [TestClass]
 [TestCategory("TextEditorBaseModernization")]

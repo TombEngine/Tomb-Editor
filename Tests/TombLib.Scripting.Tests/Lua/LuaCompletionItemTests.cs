@@ -1,9 +1,7 @@
 using Nickelony.CodeKit.LanguageFeatures.Completion;
-using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
-using Nickelony.Lsp.Protocol;
 
-namespace TombLib.Tests;
+namespace TombLib.Scripting.Tests;
 
 [TestClass]
 public class LuaCompletionItemTests

@@ -191,10 +191,15 @@ internal static class ScriptingAssemblies
 		string platformAssemblies = AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string ?? string.Empty;
 		string marker = Path.DirectorySeparatorChar + "Microsoft.NETCore.App" + Path.DirectorySeparatorChar;
 
-		return new(
+		HashSet<string> assemblies = new(
 			platformAssemblies.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
 				.Where(path => path.Contains(marker, StringComparison.OrdinalIgnoreCase))
 				.Select(static path => Path.GetFileNameWithoutExtension(path)),
 			StringComparer.Ordinal);
+
+		// The shared runtime ships a WindowsBase facade, but the name belongs to WPF: Layer A never uses it, whichever host runs the tests.
+		assemblies.Remove("WindowsBase");
+
+		return assemblies;
 	}
 }

@@ -1,8 +1,7 @@
-using System;
 using TombLib.Scripting.Lua.Documents;
 using Nickelony.CodeKit.Text;
 
-namespace TombLib.Tests;
+namespace TombLib.Scripting.Tests;
 
 [TestClass]
 [TestCategory("TextEditorBaseModernization")]

@@ -1,6 +1,6 @@
 using Nickelony.CodeKit.Text;
 
-namespace TombLib.Tests.Text;
+namespace TombLib.Scripting.Tests.Text;
 
 /// <summary>
 /// Tests for <see cref="TextRange"/>.

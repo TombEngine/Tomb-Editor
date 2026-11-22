@@ -4,7 +4,7 @@ using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 
-namespace TombLib.Tests.Requests;
+namespace TombLib.Scripting.Tests.Requests;
 
 /// <summary>
 /// Tests that the public request constructors validate offsets and expose the

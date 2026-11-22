@@ -1,13 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Net8.0-windows with UseWPF=false until phase 2 ends: the tests reference the language projects, which are still
-       net8.0-windows. Phase 2 sets this back to net8.0 once they are UI-free. -->
+  <!-- Plain net8.0: the language projects are UI-free. The legacy editor framework is only built before the tests and read as metadata
+       by the architecture tests, never referenced, so editor tests stay in TombLib.Tests. -->
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <UseWPF>false</UseWPF>
-    <UseWindowsForms>false</UseWindowsForms>
 
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -43,7 +41,7 @@
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />
     <!-- Builds the legacy editor framework before the tests, without referencing it: the architecture tests load it as
          metadata (LegacyAssemblies), so this project can be net8.0 once the language libraries are UI-free (phase 2). -->
-    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
   <ItemGroup>

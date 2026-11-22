@@ -1,6 +1,6 @@
 using TombLib.Scripting.Completion;
 
-namespace TombLib.Tests;
+namespace TombLib.Scripting.Tests.Completion;
 
 [TestClass]
 public sealed class EditorCompletionTriggerHelperTests
