@@ -624,6 +624,12 @@ public sealed record LanguageBinding(
 public sealed record BuilderBinding(
     ScriptBuilderId BuilderId,                   // "ngScripter", "ngCenter", "tr4Script", "gameFlow2", "gameFlow3"
     IReadOnlyList<string> Triggers);             // globs whose save runs this builder on build on save
+
+public sealed record CatalogSource(
+    CatalogSourceId SourceId,                    // the source reader: "ngReference", "jsonTable", ...
+    ScriptLanguageId? Language,                  // groups the catalog in the catalog list, null = none
+    JsonElement? Options);                       // reader-owned and validated by the reader; a file-based
+                                                 // reader names its folder here ("dataFolder", below Resources)
 ```
 
 Rules:
@@ -718,7 +724,10 @@ Rules:
   `ScriptBuildResult { Succeeded, Problems, Duration }`. Problems carry file, range, severity, message.
   Builders are registered by id in `TombLib.Scripting.Engines` and created for a `ScriptWorkspace`.
 - The Script Catalog reads its categories, columns and rows from the profile's `CatalogSource`s (one generic,
-  data-driven catalog component, T18); no language implements a catalog interface.
+  data-driven catalog component, T18); no language implements a catalog interface. A source names a reader and
+  carries the reader's own options, so it needs no data folder: the TRNG source reads the public reference catalog of
+  `TRNGScriptCompiler.LanguageService` (T48) and has no options, while a reader of JSON tables names its folder in
+  `Options` (below the Resources area).
 - `IScriptResourceLocator` replaces `AppContext.BaseDirectory` statics; the default implementation keeps the
   current folder layout so content files do not move.
 
@@ -1521,6 +1530,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | S6, T33, phase 1 | Phase 1 review S6: `ScriptLanguageId` becomes a sealed record class (get-only validated `Value`, ordinal equality, `ToString` is the text) instead of a record struct. Reason: `default(ScriptLanguageId)` had a null `Value` and compared equal across uses, and a null-returning `Value` hid the problem from the nullable annotations; a reference type has no such value (a missing id is `null`, which the annotations track), call sites are unchanged (`new("lua")`) and `ScriptLanguageId?` stays a plain nullable reference. The JSON converter comes with the profile reader in phase 2 | agent (owner delegated) |
 | 2026-11-22 | S7, T35, phase 1 | Phase 1 review S7: `ScriptLanguageOptionsResult.Failure([])` throws `ArgumentException` (it read as a success with a null `Options`), `Succeeded` is `Options is not null` and carries `[MemberNotNullWhen(true, nameof(Options))]`, so callers need no null check after testing it. Reason: the doc already said a failure needs at least one issue, and the two states are now mutually exclusive by construction | agent (owner delegated) |
 | 2026-11-22 | Review nit (ids), T33, T34, 2.2, phase 1 | Phase 1 review nit on mixed id types: the profile, builder, integration and catalog-source ids become sealed record classes (`ScriptEngineProfileId`, `ScriptBuilderId`, `ScriptIntegrationId`, `CatalogSourceId`) like `ScriptLanguageId`, instead of bare strings next to one struct. Reason: all five ids flow through registries and profiles, where passing a builder id for an integration id is exactly the mistake a type catches, one shape (validated get-only `Value`, no usable default) is easier to learn than two, and the one JSON converter that phase 2 needs for the profile reader covers all of them; plain strings would have meant dropping the typed language id that S6 just fixed | agent (owner delegated) |
+| 2026-11-22 | S5, T18, T33, T48, 2.2, phase 1 | Phase 1 review S5: `CatalogSource` becomes `(CatalogSourceId SourceId, ScriptLanguageId? Language = null, JsonElement? Options = null)`; the required `DataFolder` is gone. A reader that loads files names its folder in `Options` (a `dataFolder` option below the Resources area, validated by the reader like language options); the TRNG source over the `TRNGScriptCompiler.LanguageService` reference catalog (T48) has no options. Reason: T48 gives the TRNG catalog no data folder, so a required folder would have forced a fake value; reader-owned options follow the pattern that `LanguageBinding.Options` already sets and keep the profile record free of per-reader fields | agent (owner delegated) |
 
 ## 4. UI proposal
 
@@ -1970,8 +1980,8 @@ Met on 2026-11-22. The owner manual docking pass (the unticked item above) stays
       language types below, with unit tests for first-match file resolution over `PathGlobFilter` (T37),
       builder trigger matching, and option validation through a fake language's `ParseOptions`.
       Done 2026-11-22 (namespace `TombLib.Scripting.Profiles`; `ScriptLanguageId` is in `.Languages`). `CatalogSource` is
-      `(SourceId, DataFolder, Language?)`: the source reader id, its data folder below the Resources area and the language
-      that groups the catalog. `ScriptEngineProfileMatcher` adds first-match file resolution over `PathGlobFilter` (T37),
+      `(SourceId, Language?, Options?)` after the phase 1 review (first `(SourceId, DataFolder, Language?)`): the source
+      reader id, the language that groups the catalog and the reader-owned options. `ScriptEngineProfileMatcher` adds first-match file resolution over `PathGlobFilter` (T37),
       builder trigger matching and the required-file check; a file in the `.tide` folder belongs to no binding. 17 matcher
       tests plus the option-validation tests through a fake language's `ParseOptions` (in `Tests/TombLib.Scripting.Tests/
       Languages`).
@@ -2163,7 +2173,8 @@ behaviour work (T23).
       the stopped state; the same text edited in an include buffer is analysed per buffer.
 - [ ] ClassicScript: catalog sources for the TR4 and TRNG profiles (T33) with typed rows: an
       `NgReferenceCatalogSource` reads the language service's public `ReferenceCatalog` (typed rows plus the
-      column metadata, T18), with the data folders located through `IScriptResourceLocator` (replaces the
+      column metadata, T18) and needs no data folder (the `CatalogSource` carries no options for it); a source that
+      reads files gets its folder from the source options, located through `IScriptResourceLocator` (replaces the
       `DataTable` path); keep the command name display rule.
 - [ ] ClassicScript: `IFoldingRangeProvider` (sections and `#INCLUDE` blocks), `IDocumentSymbolProvider` (Outline
       groups, T21) and `ISemanticTokensSource` (legend mapped to the scope table of T31) as adapters over the
