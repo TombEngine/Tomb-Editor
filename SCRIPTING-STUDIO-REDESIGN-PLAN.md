@@ -1748,12 +1748,33 @@ design steps, Haiku for mechanical moves and renames.
       pixel-identical to 4.x in Dark, Black, Light and WinRoomEdit, including float, hide, pin, re-show and
       persistence across restart; WadTool, SoundTool and TombIDE start cleanly (Dark only;
       the other themes are in the owner pass below).
-- [ ] Owner manual pass after D1 (not automatable): drag-to-dock with the overlay targets, tab reorder and
+- [x] Owner manual pass after D1 (not automatable): drag-to-dock with the overlay targets, tab reorder and
       drag between panes, auto-hide flyouts, re-docking a floating window (double-click on its caption did
       nothing in 4.x either), Window > Layouts save / switch / reset, Window menu check states and Alt+T,
       floating panels on a second monitor and at 125 / 150 / 200 % DPI, hotkeys while a floating panel has
       focus, TE-M13 docking, floating toolbox positions on restart, the old studio's dock in a live project,
       WadTool and SoundTool in other themes.
+      Done by the owner on 2026-11-22 (checklist and results: `../tomb-gate4-work/DOCKING-CHECKLIST.md`; WadTool and
+      SoundTool do not dock and have no theme switch, they opened in the default theme). Passed: drag-to-dock, edge
+      and centre targets, tab reorder and moves, auto-hide, floating and re-docking, Window menu ticks and Alt+T,
+      layouts save / switch / default / delete, TE-M13, toolbox positions on restart, crisp Tomb Editor across
+      monitors. Failed or partial, fixed in the item below: keyboard in floating windows (TombIDE and Tomb
+      Editor), a floating window lost on restore, pane and flyout sizes, the auto-hide side tab style.
+- [ ] D1 pass follow-ups (owner pass 2026-11-22; phases 4 and 5 do not wait for them):
+      - TombIDE (current studio): no keystroke reaches a floating pane or document (editor, Find & Replace).
+        Call `ElementHost.EnableModelessKeyboardInterop` for every AvalonDock floating window (mechanical T23
+        fix; the new studio does it in the presenter `AttachWindow` hook, section 7).
+      - Tomb Editor: a focused floating toolbox keeps every key; typing in its fields works but no editor
+        shortcut (Q/A, W/S, Alt+T, Ctrl+Z) reaches the editor. Unhandled key gestures of floating dock windows go
+        to the main window's hotkey dispatch; text input in the toolbox keeps priority.
+      - Floating window lost on restore (TombIDE File Explorer saved at 2926, 363, 265 x 1296 on a three-monitor,
+        mixed-scale desktop; TombIDE also opened on another monitor): a restored floating window that does not
+        intersect a monitor's work area moves onto the nearest one, in Tomb Editor and the studio; showing a pane
+        whose floating window is off-screen brings it back.
+      - Sizes: TombIDE's default layout opens every side and bottom pane at its minimum size (nothing readable);
+        auto-hide flyouts open too narrow and ignore the pane's minimum width (TombIDE and Tomb Editor).
+      - Auto-hide side tabs draw a black label on grey: restyle them in the DarkUI dock theme for every palette.
+      Owner re-checks the five points after the fix.
 - [x] Old-studio project-open smoke test at HEAD (section 5 gate; review B1). Done 2026-11-22 at `a0c3013ae` (Debug
       x64, AvalonDock 5.0.2, preview.54). Setup: one TRNG and one TEN project were built in a scratch folder from the
       presets (`TRNG.zip` plus `TR4-TRNG Shared Files.zip`, `TEN.zip`, the launcher and a legacy `.trproj`, as the
