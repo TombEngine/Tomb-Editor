@@ -1347,7 +1347,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
     model with a token stream, outline symbols, folding, `#INCLUDE` links, semantic tokens and the dialect flag.
     Script Catalog sources (T18) read the language service's public reference catalog.
   - Stage B, after release 1: completion, hover, signature help (the argument hint), go to definition, next free
-    index and rename on the language service; TR4 syntax checks replacing the regex `ErrorDetector`; then a stdio
+    index and rename on the language service (no TR4 syntax checks, D14); then a stdio
     LSP server and a VS Code extension (no Nickelony LSP server package exists; `IDEAS.md` in ../LanguageServer
     proposes `Nickelony.Lsp.Server`). Until stage B, release 1 keeps TombIDE's existing ClassicScript
     completion, hover and signature providers, moved to `ITextSnapshot` with no new investment, reading the
@@ -1363,21 +1363,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 
 ### Open (resolve in phase 0 and record the outcome in the log)
 
-- D1. AvalonDock 5.x. The CodeKit docking adapter requires `Dirkster.AvalonDock [5.0.2, 6.0.0)` plus
-  `Dirkster.AvalonDock.Serializer.Xml`. DarkUI.WPF (`Dirkster.AvalonDock` and `.Themes.VS2013` 4.74.1) and the
-  old ScriptingStudio (a direct 4.74.1 reference) use 4.74.1; Tomb Editor gets AvalonDock through DarkUI.WPF
-  and is the only other `DockingManager` user (WadTool and SoundTool do not dock, but load DarkUI.WPF and its
-  Classic theme, which merges VS2013 theme resources). Options: (a) upgrade DarkUI.WPF, the old studio and
-  Tomb Editor to 5.x together (preferred, one-time cost, needs a regression pass of every docked window);
-  (b) keep 4.74.1 and write our own presenter over `EditorLayout` +
-  `Documents.Views.Docking` (more code, no ripple). Spike before deciding. Independent of D1: `EditorLayout`,
-  `EditorLayoutState` and `DockingLayoutStore` are neutral and usable on 4.74.1 (named layouts store the
-  existing XML as opaque text); only drawing splits, preview tabs and floating groups needs the adapter or a
-  hand-driven second `LayoutDocumentPane`. 5.x also moves `XmlLayoutSerializer` to
-  `Dirkster.AvalonDock.Serializer.Xml` and themes to separate packages; whether 5.x reads 4.x layout XML
-  (studio and Tomb Editor `NamedLayout.AvalonDockState`) is unverified. Under (b), `DockedPanel`,
-  `EditorAvalonDockPresenter`, `RestorePanels` and `EditorAvalonDockPresenterHooks.AttachWindow` do not exist;
-  every mention of them in this plan means "the host's equivalent".
+- D1 (decided 2026-11-22: option a, AvalonDock 5.0.2; result in the phase 0 "Execute D1" item and the log).
 - D2 (decided 2026-11-22, moved to Taken: TextMate for every language).
 - D3. Build execution. TRNG: in-process `IScriptBuilder` over NG_Scripter.NET by default, NG_Center kept as
   the old compiler (settled by T13). TR4 and
@@ -1391,15 +1377,16 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
   together with D6.
 - D8. Build on save scope: TRNG only (in-process, milliseconds), or also TR4 and GameFlow (external
   processes, slower). Default: TRNG with NG_Scripter.NET only (never with NG_Center, T13).
-- D9. The upcoming ClassicScript + Lua engine (owner to supply): its `TRVersion.Game` value, folder layout
+- D9. The upcoming ClassicScript + Lua engine (owner to supply; on 2026-11-22 the owner said TRNG will be replaced
+  by TRNG-CE, which also supports Lua, so this is expected to be TRNG-CE, the successor of the TRNG profile): its `TRVersion.Game` value, folder layout
   (where `script.txt` and the Lua scripts live), how its level registration and strings work (its `IEngineScriptIntegration`),
   whether its Lua build step depends on the ClassicScript output, and where its Lua API stubs come from. Until
   then, the test-only profile from phase 6 stands in for it.
 - D13 (settled by the owner, moved to Taken as T26). TRX + Lua from day 1 for all TRX versions, no gate.
-- D14. Which directives does the DOS `script.exe` (TR4) accept (`#INCLUDE`, `#DEFINE`, others), and what are its
-  line and argument rules? Needed for the TR4 dialect syntax checks of T48 stage B (owner to verify; the study
-  did not test it). Until answered, the TR4 dialect only filters commands and sections and TR4 keeps the regex
-  `ErrorDetector`.
+- D14 (answered by the owner 2026-11-22, see the log): the DOS `script.exe` accepts only the old commands
+  (`Commands.json` "old" set). TR4 support stays minimal: the `tr4` dialect offers only the old commands, the
+  DOSBox build and the regex `ErrorDetector` stay as they are, and no TR4 syntax checks are built. Vanilla TR4
+  will most likely be removed later, and TRNG will be replaced by TRNG-CE, which also supports Lua.
 
 ### Decision log
 
@@ -1450,6 +1437,7 @@ separate TombIDE sweep (`TOMBIDE-PROJECT-REDESIGN-SEED.md`). The studio must not
 | 2026-11-22 | T3, phase 0 | Localization of Nickelony controls: a studio-side `ControlStrings` adapter fills the libraries' options, labels records and hooks from `ILocalizationService`; hard-coded texts fixed upstream with labels records (FindBar, QuickPick help mode name, ChangeReviewPanel, FileOperations messages) | agent (owner delegated) |
 | 2026-11-22 | T48, T13, T18, T44, D14, 0.1, 1.5, 2.1, 2.2, phases 0, 2, 7 and 10, after phase 10, section 7 | NG_Scripter.NET is the source of truth for the ClassicScript language: new UI-free `TRNGScriptCompiler.LanguageService` project (neutral types, no packages, read-only access to compiler tables) beside the unchanged compiler; `tr4` / `trng` dialect flag in the language service only; stage A in phase 2 (reference data as schema-checked JSON with `scripter_constants.txt` as the single source, drift fixed, grammar, tolerant syntax model, symbols, folding, links, semantic tokens); stage B after release 1 (completion, hover, signature help, definition, next free index, rename, TR4 checks, LSP server, VS Code extension); release 1 keeps the existing providers on `ITextSnapshot`; typing features need a cached environment (compiler runs take 80-105 ms); NG_Scripter.NET pinned by tag with DLLs in `Libs/` for a release; D14 opened for the DOS `script.exe` directives | owner |
 | 2026-11-22 | D2, T31, 2.3, phases 0 and 3 | Decided: TextMate for every language, ClassicScript on the generic grammar from NG_Scripter.NET plus semantic tokens for exact colouring, GameFlow and TRX JSON5 on TextMate, `RegexHighlightingRuleSet` not used; the editor stays hidden until the first viewport is tokenized. Spike: typing under 1 ms per key for all; ClassicScript regex 31 ms first paint, generic TextMate 41 ms with a 20 ms flash (about 50 ms deep in the file), full-list TextMate 0.35 s deep restore so not used; theming identical (100% character match) | agent (owner direction) |
+| 2026-11-22 | D14, D9, T48, phase 0, after phase 10 | Owner: the DOS `script.exe` accepts only the old commands; keep TR4 minimal (old-command filter, existing DOSBox build and regex `ErrorDetector`, no TR4 syntax checks), since vanilla TR4 will most likely be removed later; TRNG will be replaced by TRNG-CE, which also supports Lua (expected to be the D9 engine) | owner |
 
 ## 4. UI proposal
 
@@ -1637,8 +1625,9 @@ design steps, Haiku for mechanical moves and renames.
       parse cost on its own, which the compiler repeats on every run: 80-105 ms per run in the synthetic probe,
       about 5 ms more per 1,000 lines) and record the first-stopping-error behaviour of `ScriptParser` (VB6
       behaviour, it must not change for the compiler), so the language service knows what it must tolerate.
-- [ ] Ask the owner D14 (T48): which directives the DOS `script.exe` (TR4) accepts and its line and argument
-      rules, for the TR4 dialect checks of stage B. Record the answer in the log.
+- [x] Ask the owner D14 (T48): which directives the DOS `script.exe` (TR4) accepts and its line and argument
+      rules, for the TR4 dialect checks of stage B. Record the answer in the log. Answer: old commands only;
+      keep TR4 minimal (D14).
 - [x] Encodings (T47a): check which encoding NG_Scripter.NET reads for `script.txt`, includes and language
       files, and which one the WinForms studio saved them in (the ClassicScript compilers use Windows-1252:
       `TombLib.Scripting.ClassicScript/Compilers/CompilerFileCopy.cs:20`, `NGCompiler.cs:151`), on files with
@@ -1826,9 +1815,11 @@ behaviour work (T23).
       `ProjectDiagnosticsSource` (T47c: it settles, cancels on change, runs one analysis with one waiting and
       diffs results per document, which replaces hand-written debounce and generation logic) - project-wide,
       open buffers as `dirtyFiles`, stale generations dropped, results split per file (script, includes,
-      language files), including files that are not open (the "Entire project" scope of T20). Verify that
-      unopened files reach `ProblemTracker` through `DiagnosticsUpdated`: `ProjectDiagnosticsSource` does not
-      implement `IWorkspaceDiagnosticsSource` (T47g). Used for TRNG projects instead of the regex provider; TR4
+      language files), including files that are not open (the "Entire project" scope of T20). Unopened files
+      reach Problems through `IWorkspaceDiagnosticsSource`, which `ProjectDiagnosticsSource` implements since
+      preview.52 (T47g): pass `new ProjectDiagnosticsSourceHooks(AnalyzeAsync, ReadTextAsync)`, where
+      `ReadTextAsync` reads the file (it runs on a pool thread) and returns `null` for documents open in an editor;
+      subscribe to `WorkspaceDiagnosticsUpdated` on the UI thread. Used for TRNG projects instead of the regex provider; TR4
       keeps the TombLib provider. Tests with a temp project folder, including an error in an unopened include.
 - [ ] ClassicScript: options builder that maps `ScriptWorkspace` to `TRNGCompilerOptions` (engine folder,
       script folder, plugin folder, constants file, main language). Start from
@@ -2514,8 +2505,7 @@ providers and a ClassicScript inlay hint provider.
 Later, after release 1 (T48 stage B; not release-1 work, so no checkboxes): ClassicScript completion, hover,
 signature help (and the argument hint feed), go to definition (`#DEFINE`, plugin ids, NG string arguments), next
 free index and rename of a `#DEFINE` on the language service, replacing the moved TombIDE regex providers behind
-the same `ILanguageFeatureSet` slots and verified against WinForms; TR4 syntax checks in the language service
-replacing the regex `ErrorDetector` (needs D14); then a stdio LSP server over the neutral layer
+the same `ILanguageFeatureSet` slots and verified against WinForms (TR4 stays minimal, D14); then a stdio LSP server over the neutral layer
 (`TRNGScriptCompiler.LanguageServer`) and a VS Code extension (grammar, `language-configuration.json`, client).
 Revisit TombIDE talking to that server out of process through `Lsp.Provider` like Lua, and
 `Nickelony.Lsp.Server` (`../LanguageServer/IDEAS.md`).
