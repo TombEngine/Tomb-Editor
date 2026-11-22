@@ -2150,13 +2150,19 @@ behaviour work (T23).
       `ClassicScriptScriptWriter` and `ClassicScriptLanguageFileWriter` (the `[Level]` block is appended by `AppendLevelBlock`;
       generating its text stays with the engine integration, phase 6). 35 tests (`Tests/TombLib.Scripting.Tests`). The old
       studio calls them through `EditorWorkspaceEdits`; see the decision log for the one quirk that is kept.
-- [ ] ClassicScript: `NgScripterBuilder : IScriptBuilder` over `TRNGCompiler.Compile`, the default TRNG builder
+- [x] ClassicScript: `NgScripterBuilder : IScriptBuilder` over `TRNGCompiler.Compile`, the default TRNG builder
       (T13). Design its flow from scratch (do not mirror NG_Center's copy-to-VGE and `LastCompilerLog.txt`
       flow): build straight from the project's script folder into the engine folder, map
       `CompilerDiagnostic` to script problems (1-based line, 0-based column, `Length = 0` rules from 1.5),
       report `PublishedFiles`, support cancellation, and push results to the problem and output models.
       `TRNGCompiler.Compile` is synchronous: run it on the thread pool, and stream its `LogEntryProduced`
       events into the `IProgress<ScriptBuildOutputLine>`. Tests with a temp project folder.
+      Done 2026-11-22: `NgScripterBuilder` (`Building` namespace) builds from the script folder into the engine folder on the
+      thread pool with `ConciseLogging` (as NG Center ran with `-Concise`), reports each log line as an output line and each
+      published file as `Published <path>`, maps every `CompilerDiagnostic` to a `ScriptProblem` (`NgScripterDiagnosticMapper`:
+      1-based line to 0-based, column and length rules of 1.5 read against the text of the file, Windows-1252) and lets
+      cancellation surface as `OperationCanceledException`. Pushing the results into the problem and output models is the
+      studio's job (phase 6). 19 tests with a temp project folder, including a failed build that keeps the previous outputs.
 - [ ] ClassicScript: `NgCenterBuilder : IScriptBuilder`, the old TRNG compiler kept exactly as it works today
       (T13): `NGCompiler` (NGC.exe via VGE, `UseNewInclude`, `LastCompilerLog.txt` parsing) wrapped without
       behaviour changes. Selected only by the temporary build-only option (phase 8); never used for
