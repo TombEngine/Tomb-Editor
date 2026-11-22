@@ -324,7 +324,7 @@ parity inventory.
 | Shortcut overrides, palette recents, settings files | `Toolkit.Settings(.KeyBindings/.QuickPick)` | Storage only (`JsonDocumentStore<T>` with upgrades, conflict policy). No settings UI. |
 | Command palette, quick open, go to symbol, go to line | `QuickPick.Wpf`, `QuickPick.Files`, CodeKit `DocumentSymbolQuickPickProvider`, `GoToLineQuickPickProvider` | Prefix modes. |
 | Document store, tabs, dirty state, external changes, autosave, drafts | `CodeKit.Documents`, `Documents.Views`, `Documents.Views.Wpf` | Already partly used. `EditorLayout`, `EditorTabCloser`, `DocumentAutosaver`, `FileReloadCoordinator`, `DocumentDraftStore`. |
-| Docking host with document tabs and tool panels | `CodeKit.Documents.Views.Docking(.AvalonDock.Wpf)` | `EditorAvalonDockPresenter`, `DockedPanel`, `DockingLayoutStore`. Requires AvalonDock `[5.0.2, 6.0.0)`; this repo uses 4.74.1 (see D1). |
+| Docking host with document tabs and tool panels | `CodeKit.Documents.Views.Docking(.AvalonDock.Wpf)` | `EditorAvalonDockPresenter`, `DockedPanel`, `DockingLayoutStore`. Requires AvalonDock `[5.0.2, 6.0.0)`; this repo uses 5.0.2 (D1). |
 | Editor behaviours | `CodeKit.Editor(.Wpf)` | `FindBar`, `LineEditing`, comments, auto-closing, indentation, bookmarks, navigation history, `OutputLinkScanner`, `ProblemTracker`. |
 | Language feature UI | `CodeKit.LanguageFeatures(.Controllers/.Wpf)` | In-process providers get completion, hover, signature help, squiggles, folding, breadcrumbs, sticky scroll, code actions for free. Outline and Problems views are host-built over `IDocumentSymbolProvider` and `ProblemTracker`. |
 | Highlighting and themes | `CodeKit.TextMate(.Wpf)`, `CodeKit.Themes`, `CodeKit.Editor` `RegexHighlightingRuleSet` | TextMate grammar files per language; VS Code theme JSON; Light/Dark dictionaries per package. |
@@ -768,8 +768,7 @@ Rules:
   the active document's language or from the workspace having a binding, never from a global kind enum.
 - One navigation service (`INavigationService.GoToAsync(NavigationTarget)`) used by outline, search results,
   problems, references, output links and the Script Catalog.
-- Panes are `DockedPanel`s (D1 option a) or host-built anchorables (D1 option b) created from a view and its
-  view model. No wrapper classes that re-raise events.
+- Panes are `DockedPanel`s created from a view and its view model. No wrapper classes that re-raise events.
 - Async all the way. No `.GetAwaiter().GetResult()`, no synchronous IO on the UI thread.
 - WinForms boundaries (T40) are where sync-over-async creeps back in. TombIDE's `FormClosing` (and
   `IDE.CanClose()`) cancels the close, awaits the studio's async save prompt, then closes again if the user
@@ -823,17 +822,15 @@ Reference group (T18), on the neutral CodeKit `EditorLayout` model:
   workspace state. A group that loses its last tab leaves the layout on its own.
 - Reference tabs have no store entry; `EditorTabCloser` closes them without prompts. With the AvalonDock
   adapter (D1), `EditorAvalonDockPresenterHooks.ContentOf` returns the description view and `TitleOf` the key.
-- Without the adapter (D1 option b), the model still works but the host must draw it: a second
-  `LayoutDocumentPane` driven from `EditorLayout` on AvalonDock 4.74.1.
 - Reference: `../LanguageServer/shared/Samples/Workbench/SampleTabs.cs` (`OpenPreviewCoreAsync`,
   `FindSideGroup`), `shared/Samples/Documents/MarkdownPreviewView.cs`.
 
 Named layouts (T15): `DockingLayoutStore` (neutral, no AvalonDock dependency; `Panels` is opaque text, so
-the current 4.74.1 XML works too). Seed "Default" and "Classic" at startup with `Save(name, editors,
+AvalonDock's own layout XML is stored as is). Seed "Default" and "Classic" at startup with `Save(name, editors,
 panels)`, then `TrySwitch(activeName)`; guard built-ins against delete and overwrite in the host; apply a
 switch with `EditorLayout.Arrange(EditorLayoutState)` (library API since preview.54, replaces the sample
 arranger `SampleLayoutArranger`; moves open tabs into the saved groups without recreating them) followed by
-`RestorePanels` (D1 option a) or the host's `XmlLayoutSerializer` (D1 option b).
+`RestorePanels` (the presenter's panel restore, D1).
 Reference: `samples/Nickelony.Samples.Wpf/SampleDockState.cs`. The Tomb Editor `NamedLayout` menu in
 `TombEditor/MainWindow.xaml.cs` is the UI model for View > Layout.
 
@@ -2702,8 +2699,8 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
 - `Commands.Mcp` relay mode must be detected in `Main` before WPF types load. The pipe name is at most 24
   characters and per user; a second TombIDE instance needs its own name.
 - AvalonDock floating windows are top-level WPF windows outside the WinForms tab; give them the key bindings
-  through the presenter's `AttachWindow` hook (D1 option a; with option b, attach in the host's own
-  floating-window hook). The host must call `ElementHost.EnableModelessKeyboardInterop(window)` there for each
+  through the presenter's `AttachWindow` hook (D1). The host must call
+  `ElementHost.EnableModelessKeyboardInterop(window)` there for each
   floating window; the ghost window cleanup and the focus return are library duties since preview.54 (set
   `EditorAvalonDockPresenterHooks.FocusTargetOf` to the active editor's text area).
 - Never block the UI thread on a task (`.GetAwaiter().GetResult()`, `.Result`, `.Wait()`). The CodeKit
@@ -2781,8 +2778,8 @@ Revisit TombIDE talking to that server out of process through `Lsp.Provider` lik
   a modal.
 - Old and new studio in one process would subscribe IDE event and messenger handlers twice and apply
   automation twice; only one studio composition may be registered at a time (phase 5, T23).
-- AvalonDock 5.x may not read 4.x layout XML. Studio layouts simply start from the built-in defaults (T30);
-  saved Tomb Editor `NamedLayout`s still need a migration or a reset with a notice (D1).
+- AvalonDock 5.0.2 reads 4.x layout XML and 4.x reads 5.x output (D1 spike), so Tomb Editor's saved
+  `NamedLayout`s need no migration. Studio layouts simply start from the built-in defaults (T30).
 - Output layout after a TFM change: with the shared output path, `net8.0` libraries build to
   `Build (x64)\net8.0\`. Verify that content files (`Resources\ClassicScript\*.json`, `Descriptions`,
   `scripter_constants.txt`) still land next to `TombIDE.exe`.
