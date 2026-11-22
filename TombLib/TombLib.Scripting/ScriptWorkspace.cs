@@ -32,6 +32,14 @@ public sealed record ScriptWorkspace(
 	public string? PluginsFolder { get; init; }
 
 	/// <summary>
+	/// Gets the full path of the engine executable, or <see langword="null"/> when the project has none.
+	/// </summary>
+	/// <remarks>
+	/// Builders that gate on the engine version read it (the GameFlow builder for TR3). The host reads it from its project model.
+	/// </remarks>
+	public string? EngineExecutable { get; init; }
+
+	/// <summary>
 	/// Gets the full path of the folder that a language binding is rooted at.
 	/// </summary>
 	/// <param name="binding">The language binding.</param>

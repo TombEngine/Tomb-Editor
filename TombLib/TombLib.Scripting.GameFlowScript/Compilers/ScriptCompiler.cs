@@ -27,15 +27,27 @@ public static class ScriptCompiler
 	/// <returns><c>true</c> if the compiled data file was produced and copied; otherwise, <c>false</c>.</returns>
 	public static bool ClassicCompile(string inputDirectory, string outputDirectory, bool isTR3, bool pause = true, ILogger? logger = null)
 	{
+		return ClassicCompileCore(inputDirectory, outputDirectory, isTR3, pause, GameFlowCompilerPaths.Default, s_processRunner, logger);
+	}
+
+	internal static bool ClassicCompileCore(
+		string inputDirectory,
+		string outputDirectory,
+		bool isTR3,
+		bool pause,
+		GameFlowCompilerPaths compilerPaths,
+		IProcessRunner processRunner,
+		ILogger? logger = null)
+	{
 		return RunCompileWorkflow(
 			inputDirectory,
 			outputDirectory,
-			GameFlowCompilerPaths.Default.GameFlow2Directory,
+			compilerPaths.GameFlow2Directory,
 			BuildClassicBatchContent(isTR3, pause),
 			"tombpc.dat",
 			"gameFlow.exe",
 			pause,
-			s_processRunner,
+			processRunner,
 			logger);
 	}
 
@@ -49,15 +61,26 @@ public static class ScriptCompiler
 	/// <returns><c>true</c> if the compiled data file was produced and copied; otherwise, <c>false</c>.</returns>
 	public static bool CompileTR3Version2Plus(string inputDirectory, string outputDirectory, bool pause = true, ILogger? logger = null)
 	{
+		return CompileTR3Version2PlusCore(inputDirectory, outputDirectory, pause, GameFlowCompilerPaths.Default, s_processRunner, logger);
+	}
+
+	internal static bool CompileTR3Version2PlusCore(
+		string inputDirectory,
+		string outputDirectory,
+		bool pause,
+		GameFlowCompilerPaths compilerPaths,
+		IProcessRunner processRunner,
+		ILogger? logger = null)
+	{
 		return RunCompileWorkflow(
 			inputDirectory,
 			outputDirectory,
-			GameFlowCompilerPaths.Default.GameFlow3Directory,
+			compilerPaths.GameFlow3Directory,
 			BuildTR3Version2PlusBatchContent(pause),
 			"Script.dat",
 			"TRGameFlow.exe",
 			pause,
-			s_processRunner,
+			processRunner,
 			logger);
 	}
 
