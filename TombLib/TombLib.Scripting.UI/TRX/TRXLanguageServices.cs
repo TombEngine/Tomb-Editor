@@ -5,8 +5,9 @@ using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Diagnostics;
 using TombLib.Scripting.TRX.Services;
+using TombLib.Scripting.UI.TRX.Completion;
 
-namespace TombLib.Scripting.TRX;
+namespace TombLib.Scripting.UI.TRX;
 
 /// <summary>
 /// Aggregates the services used by the TRX editor.
@@ -90,5 +91,5 @@ public sealed class TRXLanguageServices
 	/// </summary>
 	/// <returns>A completion session coordinator bound to this service set.</returns>
 	public TRXCompletionSessionCoordinator CreateCompletionCoordinator()
-		=> new(CompletionProvider, new TextAnalysisService(), new CompletionManager(LineService));
+		=> new(CompletionProvider, new TrxTextAnalyzer(), new CompletionManager(LineService));
 }

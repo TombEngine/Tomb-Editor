@@ -7,6 +7,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using TombLib.Scripting.Completion;
 using TombLib.Scripting.UI.Completion;
 
 namespace TombLib.Scripting.UI.Bases;

@@ -4,7 +4,8 @@ using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
-using TombLib.Scripting.TRX.Writers;
+using TombLib.Scripting.UI.TRX;
+using TombLib.Scripting.UI.TRX.Writers;
 
 namespace TombLib.Tests;
 

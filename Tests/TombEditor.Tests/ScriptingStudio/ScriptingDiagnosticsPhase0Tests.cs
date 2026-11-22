@@ -19,12 +19,12 @@ using TombIDE.Shared.Docking;
 using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.NewStructure;
 using TombLib.LevelData;
-using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Diagnostics;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Presentation;
+using TombLib.Scripting.UI.TRX;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
 

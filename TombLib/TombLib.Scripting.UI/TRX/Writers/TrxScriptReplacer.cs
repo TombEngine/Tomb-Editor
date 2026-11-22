@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
-using Nickelony.CodeKit.Editor.Comments;
 using Nickelony.CodeKit.Editor.Scanning;
+using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.Bases;
 
-namespace TombLib.Scripting.TRX.Writers;
+namespace TombLib.Scripting.UI.TRX.Writers;
 
 /// <summary>
 /// Applies script-wide renames to TRX documents.

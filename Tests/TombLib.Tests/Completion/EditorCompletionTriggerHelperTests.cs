@@ -1,4 +1,4 @@
-using TombLib.Scripting.UI.Completion;
+using TombLib.Scripting.Completion;
 
 namespace TombLib.Tests;
 

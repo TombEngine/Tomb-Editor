@@ -1,21 +1,14 @@
-using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using Moq;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using TombIDE.ScriptingStudio.Controls;
 using TombIDE.ScriptingStudio.Editors;
-using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.UI;
 using TombIDE.Shared;
 using TombIDE.ScriptingStudio.WorkspaceProfile;
-using TombIDE.Shared.Messaging.Scripting;
 using TombLib.Scripting.Lua;
-using TombLib.Scripting.TRX;
-using TombIDE.Shared.NewStructure;
 using TombLib.LevelData;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.TRX;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

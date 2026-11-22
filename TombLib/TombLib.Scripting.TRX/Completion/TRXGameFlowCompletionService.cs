@@ -1,10 +1,10 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
-using NLog;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.TRX.Models;
 using TombLib.Scripting.TRX.Resources;
 using TombLib.Scripting.TRX.Services;
@@ -16,15 +16,19 @@ namespace TombLib.Scripting.TRX.Completion;
 /// </summary>
 public sealed class TRXGameFlowCompletionService : ICompletionProvider
 {
-	private static readonly Logger s_log = LogManager.GetCurrentClassLogger();
-
 	private readonly ITRXGameFlowSchemaService _schemaService;
+	private readonly ILogger _logger;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TRXGameFlowCompletionService"/> class.
 	/// </summary>
 	/// <param name="schemaService">The schema service used to source the GameFlow schema.</param>
-	public TRXGameFlowCompletionService(ITRXGameFlowSchemaService schemaService) => _schemaService = schemaService;
+	/// <param name="logger">The logger for failures, or <see langword="null"/> to log nothing.</param>
+	public TRXGameFlowCompletionService(ITRXGameFlowSchemaService schemaService, ILogger? logger = null)
+	{
+		_schemaService = schemaService;
+		_logger = logger ?? NullLogger.Instance;
+	}
 
 	/// <inheritdoc/>
 	public Task<IReadOnlyList<CompletionItem>> GetCompletionItemsAsync(CompletionRequest request, CancellationToken cancellationToken = default)
@@ -58,7 +62,7 @@ public sealed class TRXGameFlowCompletionService : ICompletionProvider
 		}
 		catch (Exception exception)
 		{
-			s_log.Warn(exception, "Failed to build GameFlow completion items; returning an empty list.");
+			_logger.LogWarning(exception, "Failed to build GameFlow completion items; returning an empty list.");
 			return [];
 		}
 	}

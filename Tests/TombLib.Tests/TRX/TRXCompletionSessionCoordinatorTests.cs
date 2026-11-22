@@ -2,9 +2,9 @@ using Nickelony.Toolkit.LocalPaths;
 using ICSharpCode.AvalonEdit.Document;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
-using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Services;
+using TombLib.Scripting.UI.TRX.Completion;
 
 namespace TombLib.Tests;
 
@@ -23,7 +23,7 @@ public class TRXCompletionSessionCoordinatorTests
 	{
 		return new(
 			new StubCompletionProvider(items),
-			new TextAnalysisService(),
+			new TrxTextAnalyzer(),
 			new CompletionManager(new TRXLineService()));
 	}
 

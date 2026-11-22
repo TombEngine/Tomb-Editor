@@ -32,6 +32,7 @@ using TombLib.Scripting.UI.Editors;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Lsp.Provider;
 using Nickelony.Lsp.Provider.Abstractions;
+using TombLib.Scripting.UI.TRX;
 
 namespace TombIDE.ScriptingStudio.Composition;
 

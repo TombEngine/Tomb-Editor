@@ -1,4 +1,5 @@
-using NLog;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,8 +17,6 @@ namespace TombLib.Scripting.TRX.Services;
 /// </summary>
 public sealed class TRXGameFlowSchemaService : ITRXGameFlowSchemaService
 {
-	private static readonly Logger s_log = LogManager.GetCurrentClassLogger();
-
 	/// <inheritdoc/>
 	public TRXSchemaLoadState LoadState { get; }
 
@@ -31,8 +30,11 @@ public sealed class TRXGameFlowSchemaService : ITRXGameFlowSchemaService
 	/// Initializes a new instance of the <see cref="TRXGameFlowSchemaService"/> class.
 	/// </summary>
 	/// <param name="schemaFilePath">The path of the schema file to load.</param>
-	public TRXGameFlowSchemaService(string schemaFilePath)
+	/// <param name="logger">The logger for load failures, or <see langword="null"/> to log nothing.</param>
+	public TRXGameFlowSchemaService(string schemaFilePath, ILogger? logger = null)
 	{
+		logger ??= NullLogger.Instance;
+
 		try
 		{
 			using var reader = new StreamReader(schemaFilePath);
@@ -46,19 +48,19 @@ public sealed class TRXGameFlowSchemaService : ITRXGameFlowSchemaService
 			else
 			{
 				LoadState = TRXSchemaLoadState.InvalidSchema;
-				s_log.Warn(result.Failure?.Exception, "Failed to parse the GameFlow schema at '{Path}'; schema-aware features are disabled. {Failure}",
+				logger.LogWarning(result.Failure?.Exception, "Failed to parse the GameFlow schema at '{Path}'; schema-aware features are disabled. {Failure}",
 					schemaFilePath, result.Failure?.Message);
 			}
 		}
 		catch (IOException exception)
 		{
 			LoadState = TRXSchemaLoadState.MissingResource;
-			s_log.Warn(exception, "Failed to read the GameFlow schema at '{Path}'; schema-aware features are disabled.", schemaFilePath);
+			logger.LogWarning(exception, "Failed to read the GameFlow schema at '{Path}'; schema-aware features are disabled.", schemaFilePath);
 		}
 		catch (Exception exception)
 		{
 			LoadState = TRXSchemaLoadState.InvalidSchema;
-			s_log.Warn(exception, "Failed to load the GameFlow schema at '{Path}'; schema-aware features are disabled.", schemaFilePath);
+			logger.LogWarning(exception, "Failed to load the GameFlow schema at '{Path}'; schema-aware features are disabled.", schemaFilePath);
 		}
 	}
 

@@ -3,18 +3,17 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using ICSharpCode.AvalonEdit.CodeCompletion;
-using Nickelony.CodeKit.Editor.Comments;
 using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
-using TombLib.Scripting.TRX.Completion;
-using TombLib.Scripting.TRX.Highlighting;
+using TombLib.Scripting.UI.TRX.Completion;
+using TombLib.Scripting.UI.TRX.Highlighting;
 	using TombLib.Scripting.UI.Bases;
 	using TombLib.Scripting.UI.Completion;
 	using TombLib.Scripting.UI.Editors;
 	using TombLib.Scripting.UI.Resources;
 
-namespace TombLib.Scripting.TRX;
+namespace TombLib.Scripting.UI.TRX;
 
 /// <summary>
 /// The TRX (Tomb Raider X) gameflow script editor.

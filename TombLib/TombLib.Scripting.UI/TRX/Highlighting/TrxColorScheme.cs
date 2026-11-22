@@ -2,7 +2,7 @@ using System;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Highlighting;
 
-namespace TombLib.Scripting.TRX.Highlighting;
+namespace TombLib.Scripting.UI.TRX.Highlighting;
 
 /// <summary>
 /// Defines the highlighting colors used for the TRX language.

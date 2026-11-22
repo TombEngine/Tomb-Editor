@@ -28,11 +28,11 @@ using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.NewStructure;
 using TombLib.LevelData;
 using TombLib.Scripting.Lua;
-using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
 using TombLib.Scripting.UI.Presentation;
+using TombLib.Scripting.UI.TRX;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.ScriptingStudio;

@@ -21,6 +21,7 @@ using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
 using TombLib.Scripting.UI.ClassicScript;
+using TombLib.Scripting.UI.TRX;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

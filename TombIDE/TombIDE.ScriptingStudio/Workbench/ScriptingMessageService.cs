@@ -29,11 +29,11 @@ using TombLib.Scripting.ClassicScript.Writers;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Writers;
 using TombLib.Scripting.Lua.Documents;
-using TombLib.Scripting.TRX;
-using TombLib.Scripting.TRX.Writers;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.TRX;
+using TombLib.Scripting.UI.TRX.Writers;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 

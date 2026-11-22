@@ -13,9 +13,9 @@ using System.Windows.Documents;
 using TombLib.Scripting.ClassicScript.Completion;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.ClassicScript.Services;
+using TombLib.Scripting.Completion;
 using TombLib.Scripting.Extensions;
 using TombLib.Scripting.UI.Bases;
-using TombLib.Scripting.UI.Completion;
 
 namespace TombLib.Scripting.UI.ClassicScript.Completion;
 

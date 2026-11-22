@@ -3,8 +3,8 @@ using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombIDE.Shared.Docking;
 using TombLib.LevelData;
 using TombLib.Scripting.GameFlowScript;
-using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.ClassicScript;
+using TombLib.Scripting.UI.TRX;
 
 namespace TombEditor.Tests.ScriptingStudio;
 

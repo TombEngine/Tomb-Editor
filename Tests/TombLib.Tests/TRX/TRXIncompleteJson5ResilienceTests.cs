@@ -1,15 +1,12 @@
 using Nickelony.Toolkit.LocalPaths;
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
-using System.Collections.Generic;
-using System.Linq;
-using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.TRX.Completion;
 using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Models;
 using TombLib.Scripting.TRX.Services;
+using TombLib.Scripting.UI.TRX.Completion;
 
 namespace TombLib.Tests;
 
@@ -41,7 +38,7 @@ public class TRXIncompleteJson5ResilienceTests
 		var completionService = new TRXGameFlowCompletionService(schemaService);
 		var coordinator = new TRXCompletionSessionCoordinator(
 			completionService,
-			new TextAnalysisService(),
+			new TrxTextAnalyzer(),
 			new CompletionManager(new TRXLineService()));
 		var hoverService = new TRXGameFlowHoverService(schemaService);
 
@@ -77,7 +74,7 @@ public class TRXIncompleteJson5ResilienceTests
 			TRXSchemaKeywords.Empty));
 		var coordinator = new TRXCompletionSessionCoordinator(
 			new TRXGameFlowCompletionService(schemaService),
-			new TextAnalysisService(),
+			new TrxTextAnalyzer(),
 			new CompletionManager(new TRXLineService()));
 		var hoverService = new TRXGameFlowHoverService(schemaService);
 		const string completionFragment = "{\"tit";

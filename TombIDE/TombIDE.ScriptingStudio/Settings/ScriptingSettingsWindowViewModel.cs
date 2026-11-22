@@ -18,13 +18,13 @@ using TombIDE.ScriptingStudio.WorkspaceProfile;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Resources;
 using TombLib.Scripting.Lua.Resources;
-using TombLib.Scripting.TRX;
-using TombLib.Scripting.TRX.Resources;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.ClassicScript.Resources;
 using TombLib.Scripting.UI.Providers;
 using TombLib.Scripting.UI.Resources;
+using TombLib.Scripting.UI.TRX;
+using TombLib.Scripting.UI.TRX.Resources;
 
 namespace TombIDE.ScriptingStudio.Settings;
 

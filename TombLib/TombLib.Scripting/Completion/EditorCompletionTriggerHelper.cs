@@ -1,6 +1,6 @@
 using System;
 
-namespace TombLib.Scripting.UI.Completion;
+namespace TombLib.Scripting.Completion;
 
 /// <summary>
 /// Provides predicates for common editor completion triggers used by the scripting editors.

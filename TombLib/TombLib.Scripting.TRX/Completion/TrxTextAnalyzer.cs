@@ -1,14 +1,12 @@
-using ICSharpCode.AvalonEdit.Document;
-using Nickelony.CodeKit.Editor.Wpf.Text;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Identifiers;
 
 namespace TombLib.Scripting.TRX.Completion;
 
 /// <summary>
-/// Analyzes document text to determine valid completion contexts and words.
+/// Analyzes the text of a TRX document, as a snapshot, to determine valid completion contexts and words.
 /// </summary>
-public sealed class TextAnalysisService
+public sealed class TrxTextAnalyzer
 {
 	// A token is any run of characters that is not whitespace or a JSON structural delimiter;
 	// double quotes belong to the token so a fresh quote can trigger completion.
@@ -18,10 +16,10 @@ public sealed class TextAnalysisService
 	/// <summary>
 	/// Determines whether Ctrl+Space completion is valid at the given caret offset.
 	/// </summary>
-	/// <param name="document">The current document.</param>
+	/// <param name="document">The text of the current document.</param>
 	/// <param name="caretOffset">The caret offset to validate.</param>
 	/// <returns>True if completion is valid at the position; otherwise false.</returns>
-	public bool IsValidPositionForCtrlSpaceCompletion(TextDocument document, int caretOffset)
+	public bool IsValidPositionForCtrlSpaceCompletion(ITextSnapshot document, int caretOffset)
 	{
 		// Don't allow Ctrl+Space in the middle of a word
 		// Only allow it at the end of a word or in whitespace
@@ -33,7 +31,7 @@ public sealed class TextAnalysisService
 			return true; // End of document is valid
 
 		// Get the current line and position within it
-		DocumentLine currentLine = document.GetLineByOffset(caretOffset);
+		ITextLine currentLine = document.GetLineByOffset(caretOffset);
 		int lineStart = currentLine.Offset;
 		int caretPosInLine = caretOffset - lineStart;
 		string lineText = document.GetText(lineStart, currentLine.Length);
@@ -70,16 +68,16 @@ public sealed class TextAnalysisService
 	/// <summary>
 	/// Determines whether completion is valid in the current typing context.
 	/// </summary>
-	/// <param name="document">The current document.</param>
+	/// <param name="document">The text of the current document.</param>
 	/// <param name="caretOffset">The caret offset to validate.</param>
 	/// <returns>True when the caret is not inside a string literal; otherwise false.</returns>
-	public bool IsValidContextForCompletion(TextDocument document, int caretOffset)
+	public bool IsValidContextForCompletion(ITextSnapshot document, int caretOffset)
 	{
 		// Completion is only valid when the caret is not inside a string value.
 		// Count unescaped quotes on the current line before the caret: an odd count means the
 		// caret sits inside a string literal, where schema completion would be meaningless.
 
-		DocumentLine currentLine = document.GetLineByOffset(caretOffset);
+		ITextLine currentLine = document.GetLineByOffset(caretOffset);
 		int lineStart = currentLine.Offset;
 		int caretPosInLine = caretOffset - lineStart;
 		string lineText = document.GetText(lineStart, caretPosInLine);
@@ -103,21 +101,20 @@ public sealed class TextAnalysisService
 	/// <summary>
 	/// Gets the word currently being typed at the given caret offset.
 	/// </summary>
-	/// <param name="document">The current document.</param>
+	/// <param name="document">The text of the current document.</param>
 	/// <param name="caretOffset">The caret offset to inspect.</param>
 	/// <returns>The word being typed, which may include a leading quote.</returns>
-	public string GetCurrentWordBeingTyped(TextDocument document, int caretOffset)
+	public string GetCurrentWordBeingTyped(ITextSnapshot document, int caretOffset)
 	{
 		if (caretOffset == 0)
 			return string.Empty;
 
-		var snapshot = new TextDocumentSnapshot(document);
-		TextRange? range = IdentifierOperations.FindTokenSpan(snapshot, caretOffset, WordPolicy, IdentifierSpanMode.EndingAtOffset);
+		TextRange? range = IdentifierOperations.FindTokenSpan(document, caretOffset, WordPolicy, IdentifierSpanMode.EndingAtOffset);
 
 		if (range is null)
 			return string.Empty;
 
-			return range.Value.GetTextFrom(snapshot);
+		return range.Value.GetTextFrom(document);
 	}
 
 	private static bool IsWhitespaceOrDelimiter(char c)

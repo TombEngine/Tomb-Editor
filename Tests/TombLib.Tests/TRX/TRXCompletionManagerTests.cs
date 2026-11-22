@@ -5,12 +5,10 @@ using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using ICSharpCode.AvalonEdit.Document;
 using System.Diagnostics;
 using System.Globalization;
-using System.Linq;
 using TombLib.Scripting.TRX.Models;
-using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.TRX.Completion;
-using TombLib.Scripting.TRX.Resources;
 using TombLib.Scripting.TRX.Services;
+using TombLib.Scripting.UI.TRX.Completion;
 
 namespace TombLib.Tests;
 
@@ -140,7 +138,7 @@ public class TRXCompletionManagerTests
 		var schemaService = new StubSchemaService(CreateSchemaModel());
 		var coordinator = new TRXCompletionSessionCoordinator(
 			new TRXGameFlowCompletionService(schemaService),
-			new TextAnalysisService(),
+			new TrxTextAnalyzer(),
 			new CompletionManager(new TRXLineService()));
 		var smallDocument = new TextDocument(CreateIncompleteDocument(64));
 		var largeDocument = new TextDocument(CreateIncompleteDocument(1024));

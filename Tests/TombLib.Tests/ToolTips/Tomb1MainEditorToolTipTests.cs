@@ -8,6 +8,7 @@ using TombLib.Scripting.TRX.Hover;
 using TombLib.Scripting.TRX.Navigation;
 using TombLib.Scripting.TRX.Services;
 using TombLib.Scripting.UI.Presentation;
+using TombLib.Scripting.UI.TRX;
 
 namespace TombLib.Tests;
 

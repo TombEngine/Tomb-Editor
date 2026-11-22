@@ -3,8 +3,8 @@ using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.Scripting.Completion;
 using TombLib.Scripting.TRX.Services;
-using TombLib.Scripting.UI.Completion;
 
 namespace TombLib.Scripting.TRX.Completion;
 

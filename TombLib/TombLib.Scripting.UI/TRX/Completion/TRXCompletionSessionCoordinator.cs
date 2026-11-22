@@ -1,12 +1,14 @@
 using ICSharpCode.AvalonEdit.Document;
+using Nickelony.CodeKit.Editor.Wpf.Text;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Scripting.TRX.Completion;
 
-namespace TombLib.Scripting.TRX.Completion;
+namespace TombLib.Scripting.UI.TRX.Completion;
 
 /// <summary>
 /// Coordinates completion session decisions for the TRX editor.
@@ -14,7 +16,7 @@ namespace TombLib.Scripting.TRX.Completion;
 public sealed class TRXCompletionSessionCoordinator
 {
 	private readonly ICompletionProvider _completionProvider;
-	private readonly TextAnalysisService _textAnalysisService;
+	private readonly TrxTextAnalyzer _textAnalysisService;
 	private readonly CompletionManager _completionManager;
 	private readonly CompletionSessionKernel _kernel;
 
@@ -26,7 +28,7 @@ public sealed class TRXCompletionSessionCoordinator
 	/// <param name="completionManager">The completion manager used to filter completion items.</param>
 	public TRXCompletionSessionCoordinator(
 		ICompletionProvider completionProvider,
-		TextAnalysisService textAnalysisService,
+		TrxTextAnalyzer textAnalysisService,
 		CompletionManager completionManager)
 	{
 		_completionProvider = completionProvider;
@@ -51,7 +53,7 @@ public sealed class TRXCompletionSessionCoordinator
 		bool completionWindowIsOpen,
 		CancellationToken cancellationToken = default)
 	{
-		if (completionWindowIsOpen || !_textAnalysisService.IsValidPositionForCtrlSpaceCompletion(document, caretOffset))
+		if (completionWindowIsOpen || !_textAnalysisService.IsValidPositionForCtrlSpaceCompletion(new TextDocumentSnapshot(document), caretOffset))
 			return Task.FromResult(CompletionSessionDirective.None);
 
 		return CreateOpenDirectiveAsync(documentUri, document, caretOffset, cancellationToken);
@@ -88,7 +90,7 @@ public sealed class TRXCompletionSessionCoordinator
 		{
 			int contextOffset = caretOffset > 0 ? caretOffset - 1 : 0;
 
-			if (!_textAnalysisService.IsValidContextForCompletion(document, contextOffset))
+			if (!_textAnalysisService.IsValidContextForCompletion(new TextDocumentSnapshot(document), contextOffset))
 				return CompletionSessionDirective.None;
 
 			return await CreateOpenDirectiveAsync(documentUri, document, caretOffset, cancellationToken).ConfigureAwait(true);
@@ -107,7 +109,7 @@ public sealed class TRXCompletionSessionCoordinator
 
 	private Task<CompletionSessionDirective> CreateOpenDirectiveAsync(DocumentUri documentUri, TextDocument document, int caretOffset, CancellationToken cancellationToken)
 	{
-		string currentWord = _textAnalysisService.GetCurrentWordBeingTyped(document, caretOffset);
+		string currentWord = _textAnalysisService.GetCurrentWordBeingTyped(new TextDocumentSnapshot(document), caretOffset);
 		var source = new StringTextSnapshot(document.Text);
 		(int startOffset, int endOffset) = _completionManager.GetCompletionWindowOffsets(source, caretOffset, currentWord);
 

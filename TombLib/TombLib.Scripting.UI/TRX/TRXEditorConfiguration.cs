@@ -1,11 +1,11 @@
 using System.IO;
-using TombLib.Scripting.TRX.Highlighting;
 using TombLib.Scripting.TRX.Resources;
 using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.Resources;
+using TombLib.Scripting.UI.TRX.Highlighting;
 using TombLib.Utils;
 
-namespace TombLib.Scripting.TRX;
+namespace TombLib.Scripting.UI.TRX;
 
 /// <summary>
 /// Configuration for the TRX editor, including its color scheme.

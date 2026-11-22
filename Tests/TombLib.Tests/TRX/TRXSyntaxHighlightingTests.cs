@@ -1,11 +1,9 @@
-using ICSharpCode.AvalonEdit.Highlighting;
-using System.IO;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.TRX;
-using TombLib.Scripting.TRX.Highlighting;
 using TombLib.Scripting.TRX.Resources;
 using TombLib.Scripting.TRX.Services;
 using TombLib.Scripting.UI.Highlighting;
+using TombLib.Scripting.UI.TRX.Highlighting;
 
 namespace TombLib.Tests;
 

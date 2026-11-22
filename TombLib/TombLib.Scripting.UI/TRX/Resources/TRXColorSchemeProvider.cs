@@ -1,7 +1,7 @@
 using TombLib.Scripting.UI.Providers;
 using TombLib.Scripting.UI.Resources;
 
-namespace TombLib.Scripting.TRX.Resources;
+namespace TombLib.Scripting.UI.TRX.Resources;
 
 /// <summary>
 /// Provides the TRX color schemes through the shared scripting color provider contract.

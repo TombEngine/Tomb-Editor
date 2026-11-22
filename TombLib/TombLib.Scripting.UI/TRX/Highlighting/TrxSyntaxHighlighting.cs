@@ -7,7 +7,7 @@ using TombLib.Scripting.TRX.Resources;
 using TombLib.Scripting.TRX.Services;
 using TombLib.Scripting.UI.Highlighting;
 
-namespace TombLib.Scripting.TRX.Highlighting;
+namespace TombLib.Scripting.UI.TRX.Highlighting;
 
 /// <summary>
 /// Provides the TRX highlighting definition built from the active color scheme and GameFlow schema.

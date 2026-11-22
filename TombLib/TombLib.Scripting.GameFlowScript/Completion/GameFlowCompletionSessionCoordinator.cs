@@ -1,5 +1,4 @@
 using ICSharpCode.AvalonEdit.Document;
-using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Completion;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Identifiers;
@@ -7,8 +6,8 @@ using Nickelony.Toolkit.LocalPaths;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Documents;
+using TombLib.Scripting.Completion;
 using TombLib.Scripting.GameFlowScript.Services;
-using TombLib.Scripting.UI.Completion;
 
 namespace TombLib.Scripting.GameFlowScript.Completion;
 

@@ -1,6 +1,7 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Markup;
-using NLog;
 using System;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -16,17 +17,21 @@ namespace TombLib.Scripting.TRX.Hover;
 /// </summary>
 public sealed class TRXGameFlowHoverService : IHoverProvider
 {
-	private static readonly Logger s_log = LogManager.GetCurrentClassLogger();
-
 	private static readonly Regex s_propertyNamePattern = new(@"""([^""]+)""(?=\s*:)", RegexOptions.Compiled);
 
 	private readonly ITRXGameFlowSchemaService _schemaService;
+	private readonly ILogger _logger;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TRXGameFlowHoverService"/> class.
 	/// </summary>
 	/// <param name="schemaService">The schema service used to resolve hover information.</param>
-	public TRXGameFlowHoverService(ITRXGameFlowSchemaService schemaService) => _schemaService = schemaService;
+	/// <param name="logger">The logger for failures, or <see langword="null"/> to log nothing.</param>
+	public TRXGameFlowHoverService(ITRXGameFlowSchemaService schemaService, ILogger? logger = null)
+	{
+		_schemaService = schemaService;
+		_logger = logger ?? NullLogger.Instance;
+	}
 
 	/// <inheritdoc/>
 	public Task<HoverInformation?> GetHoverAsync(HoverRequest request, CancellationToken cancellationToken = default)
@@ -59,7 +64,7 @@ public sealed class TRXGameFlowHoverService : IHoverProvider
 		}
 		catch (Exception exception)
 		{
-			s_log.Warn(exception, "Failed to resolve GameFlow hover information.");
+			_logger.LogWarning(exception, "Failed to resolve GameFlow hover information.");
 			return null;
 		}
 	}

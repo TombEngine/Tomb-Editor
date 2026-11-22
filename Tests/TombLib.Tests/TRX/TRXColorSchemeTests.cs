@@ -1,7 +1,6 @@
-using TombLib.Scripting.TRX;
-using TombLib.Scripting.TRX.Highlighting;
+using TombLib.Scripting.UI.TRX;
 
-namespace TombLib.Scripting.Tests;
+namespace TombLib.Tests;
 
 // Verify that the bundled TRX color schemes load from JSON through the real
 // TRXEditorConfiguration path.

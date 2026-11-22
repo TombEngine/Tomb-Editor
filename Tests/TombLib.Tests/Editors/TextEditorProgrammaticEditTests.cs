@@ -21,6 +21,7 @@ using TombLib.Scripting.UI.Bases;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editing;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.TRX;
 
 namespace TombLib.Tests;
 

@@ -11,9 +11,9 @@ using TombIDE.Shared.Messaging.Scripting;
 using TombLib.LevelData;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Lua;
-using TombLib.Scripting.TRX;
 using TombLib.Scripting.UI.ClassicScript;
 using TombLib.Scripting.UI.Editors;
+using TombLib.Scripting.UI.TRX;
 
 namespace TombEditor.Tests.ScriptingStudio;
 
