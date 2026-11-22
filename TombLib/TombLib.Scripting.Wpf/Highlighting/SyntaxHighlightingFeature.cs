@@ -78,6 +78,11 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	public bool IsHighlighting => _session is not null;
 
 	/// <summary>
+	/// Gets the TextMate session, or <see langword="null"/> before the first text.
+	/// </summary>
+	public TextMateHighlightingSession? Session => _session;
+
+	/// <summary>
 	/// Gets a value indicating whether the editor is hidden until the lines on show are tokenized.
 	/// </summary>
 	public bool IsHidden => _isHidden;

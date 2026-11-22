@@ -20,11 +20,11 @@ namespace TombLib.Scripting.Wpf.Tests;
 [TestClass]
 public class ScriptHighlightingTests
 {
-	private const string SectionColor = "#4682B4";
-	private const string CommandColor = "#66CDAA";
-	private const string ValueColor = "#CE9178";
-	private const string CommentColor = "#57A64A";
-	private const string MnemonicColor = "#DA70D6";
+	private const string SectionColor = ScriptHighlightingTestsTheme.SectionColor;
+	private const string CommandColor = ScriptHighlightingTestsTheme.CommandColor;
+	private const string ValueColor = ScriptHighlightingTestsTheme.ValueColor;
+	private const string CommentColor = ScriptHighlightingTestsTheme.CommentColor;
+	private const string MnemonicColor = ScriptHighlightingTestsTheme.MnemonicColor;
 
 	private static readonly ScriptResourceLocator s_resources = new(AppContext.BaseDirectory);
 
@@ -369,29 +369,7 @@ public class ScriptHighlightingTests
 		public int FramesAfterReveal => _revealedFrames;
 
 		public static ColorTheme CreateTheme(string sectionColor = SectionColor)
-		{
-			string json = $$"""
-				{
-				  "name": "test", "type": "dark",
-				  "colors": { "editor.background": "#1E1E1E", "editor.foreground": "#D4D4D4" },
-				  "tokenColors": [
-				    { "scope": ["entity.name.tag.section.classicscript"], "settings": { "foreground": "{{sectionColor}}" } },
-				    { "scope": ["support.function.command.classicscript"], "settings": { "foreground": "{{CommandColor}}" } },
-				    { "scope": ["string.unquoted.value.classicscript"], "settings": { "foreground": "{{ValueColor}}" } },
-				    { "scope": ["comment.line.semicolon.classicscript", "comment"], "settings": { "foreground": "{{CommentColor}}" } },
-				    { "scope": ["constant.language.mnemonic.classicscript", "constant.numeric.hex.classicscript", "keyword.operator.assignment.classicscript"], "settings": { "foreground": "{{MnemonicColor}}" } },
-				    { "scope": ["string.quoted"], "settings": { "foreground": "{{ValueColor}}" } },
-				    { "scope": ["constant.language", "keyword.control", "entity.other.attribute-name"], "settings": { "foreground": "{{MnemonicColor}}" } }
-				  ]
-				}
-				""";
-
-			ColorThemeReadResult result = new ColorThemeReader().Read(json);
-
-			Assert.IsTrue(result.Succeeded, result.Issue?.Message);
-
-			return result.Theme!;
-		}
+			=> ScriptHighlightingTestsTheme.Create(sectionColor);
 
 		public Task IdleAsync()
 			=> System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(static () => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle).Task;
