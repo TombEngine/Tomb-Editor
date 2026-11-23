@@ -1,7 +1,7 @@
 namespace TombLib.Scripting.IrisScript.Types;
 
 /// <summary>
-/// Identifies the kind of a IrisScript object.
+/// Identifies the kind of an IrisScript object.
 /// </summary>
 public enum IrisScriptObjectType
 {

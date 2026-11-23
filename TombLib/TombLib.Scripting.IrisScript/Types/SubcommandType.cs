@@ -1,7 +1,7 @@
 namespace TombLib.Scripting.IrisScript.Types;
 
 /// <summary>
-/// Identifies the kind of a IrisScript subcommand.
+/// Identifies the kind of an IrisScript subcommand.
 /// </summary>
 public enum SubcommandType
 {

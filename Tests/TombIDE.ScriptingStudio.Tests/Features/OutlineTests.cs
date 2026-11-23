@@ -12,7 +12,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The Outline (plan T21, phase 7): the groups of a IrisScript file, navigation by click or Enter and never by an arrow key, the selection that follows the
+/// The Outline (plan T21, phase 7): the groups of an IrisScript file, navigation by click or Enter and never by an arrow key, the selection that follows the
 /// caret, a refresh that keeps the expansion, the filter and the empty state.
 /// </summary>
 [TestClass]

@@ -6,7 +6,7 @@ using System.Linq;
 namespace TombLib.Scripting.IrisScript.StringTables;
 
 /// <summary>
-/// The parsed logical sections of a IrisScript string-table source.
+/// The parsed logical sections of an IrisScript string-table source.
 /// </summary>
 public sealed class IrisScriptStringTable
 {
@@ -27,7 +27,7 @@ public sealed class IrisScriptStringTable
 }
 
 /// <summary>
-/// A parsed section in a IrisScript string table.
+/// A parsed section in an IrisScript string table.
 /// </summary>
 public sealed class IrisScriptStringTableSection
 {
@@ -286,7 +286,7 @@ public sealed class IrisScriptStringTableDiagnostic
 }
 
 /// <summary>
-/// Contains the result of parsing a IrisScript string-table source.
+/// Contains the result of parsing an IrisScript string-table source.
 /// </summary>
 public sealed class IrisScriptStringTableParseResult
 {

@@ -27,7 +27,7 @@ namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each command acts on the active editor and is unavailable, with the reason, while the active document is not a IrisScript document. Reindent
+/// Each command acts on the active editor and is unavailable, with the reason, while the active document is not an IrisScript document. Reindent
 /// (<c>document.reindent</c>) and open link (<c>edit.openLink</c>) are not here: they work on any language that has a formatting or a document link
 /// provider, so the Edit slice owns them. The manual is a Help menu entry that needs no document.
 /// </para>

@@ -10,7 +10,7 @@ using TombLib.Scripting.IrisScript.Services;
 namespace TombLib.Scripting.IrisScript.ContentNodes;
 
 /// <summary>
-/// Provides the document symbols (outline entries) for a IrisScript strings file.
+/// Provides the document symbols (outline entries) for an IrisScript strings file.
 /// </summary>
 public sealed class StringFileNodesProvider : IDocumentSymbolProvider
 {

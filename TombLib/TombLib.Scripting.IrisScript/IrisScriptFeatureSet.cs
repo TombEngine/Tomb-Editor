@@ -6,7 +6,7 @@ using TombLib.Scripting.Languages;
 namespace TombLib.Scripting.IrisScript;
 
 /// <summary>
-/// The feature set of a IrisScript binding: the providers of <see cref="LanguageFeatures"/>, and the editing services that a host needs to build a
+/// The feature set of an IrisScript binding: the providers of <see cref="LanguageFeatures"/>, and the editing services that a host needs to build a
 /// command on and that no provider slot covers (the next free index).
 /// </summary>
 public sealed class IrisScriptFeatureSet : ILanguageFeatureSet

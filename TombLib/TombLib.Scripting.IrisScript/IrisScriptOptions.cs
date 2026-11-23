@@ -1,7 +1,7 @@
 namespace TombLib.Scripting.IrisScript;
 
 /// <summary>
-/// The typed options of a IrisScript language binding.
+/// The typed options of an IrisScript language binding.
 /// </summary>
 /// <param name="Dialect">The dialect of the script; the old commands only, or the old and the NG commands.</param>
 /// <param name="ConstantsFile">

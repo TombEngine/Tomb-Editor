@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace TombLib.Scripting.IrisScript;
 
 /// <summary>
-/// What the application tells a IrisScript binding about changes it cannot see through the document synchronization.
+/// What the application tells an IrisScript binding about changes it cannot see through the document synchronization.
 /// </summary>
 /// <remarks>
 /// The document synchronization target of the feature set of a binding (<c>LanguageFeatures.DocumentSynchronization</c> of

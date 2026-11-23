@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace TombLib.Scripting.IrisScript.Features;
 
 /// <summary>
-/// Arranges the document symbols of a IrisScript file into the four root groups of the Outline pane: Sections, Levels, Includes
+/// Arranges the document symbols of an IrisScript file into the four root groups of the Outline pane: Sections, Levels, Includes
 /// and Defines.
 /// </summary>
 public static class IrisScriptOutlineGroups

@@ -22,8 +22,7 @@ namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 /// The module builds the language with the hosts that only the application has (the dispatcher and the open buffers of the project-wide analysis, the
 /// translated labels), registers the commands, the settings page and the section separators once, and for each binding wires the project diagnostics:
 /// the IrisScript source analyses the whole project after each change settles (a change of an editor, a save, a file changed on disk), whichever
-/// compiler builds, and so the squiggles and the Problems list follow what is typed. The TR4 dialect has the regex diagnostics of the language and
-/// nothing to wire.
+/// compiler builds, and so the squiggles and the Problems list follow what is typed.
 /// </para>
 /// <para>
 /// The language files open in the string table editor (the custom editor of the language, <see cref="StringTableEditorFactory"/>), a second view of the
@@ -57,7 +56,7 @@ internal sealed class IrisScriptModule(IrisScriptLabels labels, IUiDispatcher di
 	/// <inheritdoc/>
 	public IDisposable Activate(ActiveBinding binding)
 	{
-		// Only the TRNG dialect has the project analysis; the TR4 dialect answers per document and has no source to feed.
+		// A binding whose feature set has no project analysis (a test language, or a build without the compiler source) has nothing to feed.
 		if (binding.GetFeatures().Features.DiagnosticsSource is not NgScripterDiagnosticsSource source)
 			return new DisposableList();
 

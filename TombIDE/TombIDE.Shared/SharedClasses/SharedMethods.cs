@@ -8,19 +8,25 @@ namespace TombIDE.Shared.SharedClasses
 {
 	public static class SharedMethods
 	{
+		/// <summary>
+		/// Shows a folder, or the folder of a file, in the file explorer. A path that does not exist opens nothing.
+		/// </summary>
 		public static void OpenInExplorer(string fileOrDirectoryPath)
 		{
 			string directoryPath;
 
-			if (File.GetAttributes(fileOrDirectoryPath).HasFlag(FileAttributes.Directory))
+			if (Directory.Exists(fileOrDirectoryPath))
 				directoryPath = fileOrDirectoryPath;
-			else
+			else if (File.Exists(fileOrDirectoryPath))
 				directoryPath = Path.GetDirectoryName(fileOrDirectoryPath);
+			else
+				return;
 
 			var startInfo = new ProcessStartInfo
 			{
 				FileName = "explorer.exe",
-				Arguments = directoryPath,
+				// Quoted: explorer reads a comma in the path as a separator.
+				Arguments = "\"" + directoryPath + "\"",
 				UseShellExecute = true
 			};
 

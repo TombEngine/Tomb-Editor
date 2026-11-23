@@ -1,7 +1,7 @@
 namespace TombLib.Scripting.IrisScript.Navigation;
 
 /// <summary>
-/// Identifies the kind of a IrisScript reference.
+/// Identifies the kind of an IrisScript reference.
 /// </summary>
 public enum ReferenceType
 {

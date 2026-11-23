@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace TombLib.Scripting.IrisScript.Features;
 
 /// <summary>
-/// A root group of the outline of a IrisScript file with its symbols.
+/// A root group of the outline of an IrisScript file with its symbols.
 /// </summary>
 public sealed class IrisScriptOutlineGroup
 {

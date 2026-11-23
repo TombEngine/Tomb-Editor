@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace TombLib.Scripting.IrisScript.Features;
 
 /// <summary>
-/// One parsed version of the text of a IrisScript file, with the line starts that turn the positions of the language service
+/// One parsed version of the text of an IrisScript file, with the line starts that turn the positions of the language service
 /// (line and character) into the offsets of the editor.
 /// </summary>
 internal sealed class IrisScriptParsedDocument

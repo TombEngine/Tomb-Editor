@@ -1,7 +1,7 @@
 namespace TombLib.Scripting.IrisScript.Building;
 
 /// <summary>
-/// The user settings that change how a IrisScript project builds.
+/// The user settings that change how an IrisScript project builds.
 /// </summary>
 /// <param name="UseNgCenter">
 /// Builds TRNG scripts with the old NG Center compiler instead of IrisScript. A temporary option of the first release; the

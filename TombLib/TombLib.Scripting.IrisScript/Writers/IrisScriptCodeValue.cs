@@ -4,7 +4,7 @@ using Nickelony.CodeKit.Text;
 namespace TombLib.Scripting.IrisScript.Writers;
 
 /// <summary>
-/// Replaces a name inside the code part of a IrisScript line and leaves a trailing comment alone.
+/// Replaces a name inside the code part of an IrisScript line and leaves a trailing comment alone.
 /// </summary>
 internal static class IrisScriptCodeValue
 {

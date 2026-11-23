@@ -11,7 +11,7 @@ namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A IrisScript file can pull other files into the result: the script lists its language files and includes, and a plugin changes the constants.
+/// An IrisScript file can pull other files into the result: the script lists its language files and includes, and a plugin changes the constants.
 /// When another program writes one of them, the feature set of each binding that exists reads the project files again, so the tokens of the open
 /// documents follow (<see cref="IIrisScriptProjectNotifications"/>), and the project analysis runs again. A binding whose features were never
 /// created has nothing to update.

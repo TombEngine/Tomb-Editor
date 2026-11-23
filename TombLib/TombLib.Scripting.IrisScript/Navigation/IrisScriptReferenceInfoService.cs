@@ -5,7 +5,7 @@ using TombLib.Scripting.IrisScript.Mnemonics;
 namespace TombLib.Scripting.IrisScript.Navigation;
 
 /// <summary>
-/// Resolves the description and metadata for a IrisScript reference.
+/// Resolves the description and metadata for an IrisScript reference.
 /// </summary>
 public sealed class IrisScriptReferenceInfoService
 {
@@ -65,7 +65,7 @@ public sealed class IrisScriptReferenceInfoService
 }
 
 /// <summary>
-/// Describes the resolved information for a IrisScript reference.
+/// Describes the resolved information for an IrisScript reference.
 /// </summary>
 /// <param name="Keyword">The referenced keyword.</param>
 /// <param name="Description">The resolved description of the keyword.</param>

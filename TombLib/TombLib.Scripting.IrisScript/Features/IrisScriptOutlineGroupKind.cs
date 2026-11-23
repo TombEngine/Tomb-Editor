@@ -1,7 +1,7 @@
 namespace TombLib.Scripting.IrisScript.Features;
 
 /// <summary>
-/// Names a root group of the outline of a IrisScript file.
+/// Names a root group of the outline of an IrisScript file.
 /// </summary>
 public enum IrisScriptOutlineGroupKind
 {

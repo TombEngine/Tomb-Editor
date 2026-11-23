@@ -38,7 +38,7 @@
 	"IrisScript": {
 		"ManualCaption": "Scripting documentation",
 		"ManualMissing": "The script manual is not installed: {0}",
-		"NotAIrisScriptDocument": "The active document is not a IrisScript document.",
+		"NotAIrisScriptDocument": "The active document is not an IrisScript document.",
 		"NotAStringTable": "The active document is not a language file."
 	},
 	"IrisScriptLanguage": {

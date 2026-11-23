@@ -9,7 +9,7 @@ using TombLib.Scripting.Languages;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// The groups of the Outline for a IrisScript file, as WinForms listed them: Sections, Levels, Includes and Defines (empty groups are left out).
+/// The groups of the Outline for an IrisScript file, as WinForms listed them: Sections, Levels, Includes and Defines (empty groups are left out).
 /// </summary>
 internal sealed class IrisScriptOutlineGrouper : IOutlineGrouper
 {

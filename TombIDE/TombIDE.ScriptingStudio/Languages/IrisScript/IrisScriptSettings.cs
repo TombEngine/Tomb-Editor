@@ -6,7 +6,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
 
 /// <summary>
-/// The settings of the IrisScript module (plan T13, T36, T43), declared once; the module registers them while a IrisScript binding is active.
+/// The settings of the IrisScript module (plan T13, T36, T43), declared once; the module registers them while an IrisScript binding is active.
 /// </summary>
 /// <remarks>
 /// The ids follow the convention <c>&lt;language&gt;.&lt;name&gt;</c>. Build on save is <c>&lt;language&gt;.build.onSave</c> for every language that offers it: the build

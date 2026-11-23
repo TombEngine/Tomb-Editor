@@ -1,7 +1,7 @@
 namespace TombLib.Scripting.IrisScript.Types;
 
 /// <summary>
-/// Identifies the kind of a word in a IrisScript document.
+/// Identifies the kind of a word in an IrisScript document.
 /// </summary>
 public enum WordType
 {

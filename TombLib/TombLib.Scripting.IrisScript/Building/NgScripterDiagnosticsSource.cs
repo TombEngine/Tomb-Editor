@@ -23,7 +23,7 @@ using NgDiagnosticsProvider = IrisScript.Hosting.IDiagnosticsProvider;
 namespace TombLib.Scripting.IrisScript.Building;
 
 /// <summary>
-/// Analyzes a whole TRNG project with IrisScript after each edit settles and publishes the result per file, for the
+/// Analyzes a whole TR4 or TRNG project with IrisScript after each edit settles and publishes the result per file, for the
 /// squiggles of open documents and for the Problems list of unopened ones.
 /// </summary>
 /// <remarks>
@@ -48,7 +48,7 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// Create the source on the dispatcher thread and call <see cref="HandleProjectChanged"/> and <see cref="Dispose"/> from it.
 /// </description></item>
 /// </list>
-/// The diagnostics are the compiler's whichever compiler builds the project; the TR4 dialect has its own provider.
+/// The diagnostics are the compiler's whichever compiler builds the project, in both dialects (TR4 builds through IrisScript too, so no line-based provider is left).
 /// </remarks>
 public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspaceDiagnosticsSource, IDisposable, IAsyncDisposable
 {

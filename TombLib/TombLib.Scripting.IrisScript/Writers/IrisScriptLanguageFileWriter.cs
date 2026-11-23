@@ -9,7 +9,7 @@ using TombLib.Scripting.Editing;
 namespace TombLib.Scripting.IrisScript.Writers;
 
 /// <summary>
-/// Produces the edits that level automation makes to a IrisScript language file (<c>English.txt</c> and the NG language
+/// Produces the edits that level automation makes to an IrisScript language file (<c>English.txt</c> and the NG language
 /// file): a new level name, a new NG string and a renamed string. Every method reads a snapshot and returns a workspace edit
 /// that the host applies in one undo step; <see langword="null"/> means there is nothing to change.
 /// </summary>

@@ -166,7 +166,7 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.WithMenuPlacement(EditMenu)
 			.WithAvailability(() => FeatureReason(static features => features.SelectionRanges is not null));
 
-		// F12: the definition when the language has one at the caret, else what a fallback of a slice offers (the Script Catalog entry of a IrisScript command).
+		// F12: the definition when the language has one at the caret, else what a fallback of a slice offers (the Script Catalog entry of an IrisScript command).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditGoToDefinition, CommandKind.Action, (_, _) => RunAsync(GoToDefinitionAsync))
 			.WithMenuPlacement(EditMenu)
@@ -182,7 +182,7 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.WithMenuPlacement(EditMenu)
 			.WithAvailability(() => FeatureReason(static features => features.Implementations is not null));
 
-		// The include of a IrisScript line, the require of a Lua line: whatever the document link provider of the language answers (F5 in WinForms).
+		// The include of an IrisScript line, the require of a Lua line: whatever the document link provider of the language answers (F5 in WinForms).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditOpenLink, CommandKind.Action, (_, _) => RunAsync(static view => view.OpenLinkAtCaretAsync()))
 			.WithMenuPlacement(EditMenu)

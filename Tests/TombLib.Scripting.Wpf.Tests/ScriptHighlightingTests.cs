@@ -376,7 +376,7 @@ public class ScriptHighlightingTests
 	}
 
 	/// <summary>
-	/// A IrisScript editor in a window outside the screen with a theme of known colours, and a count of the frames that showed
+	/// An IrisScript editor in a window outside the screen with a theme of known colours, and a count of the frames that showed
 	/// text before its colours.
 	/// </summary>
 	private sealed class Harness : IDisposable

@@ -9,7 +9,7 @@ using TombLib.Scripting.Editing;
 namespace TombLib.Scripting.IrisScript.Writers;
 
 /// <summary>
-/// Produces the edits that level automation makes to a IrisScript <c>Script.txt</c>: appending a level block, adding a
+/// Produces the edits that level automation makes to an IrisScript <c>Script.txt</c>: appending a level block, adding a
 /// plugin entry and renaming a level. Every method reads a snapshot and returns a workspace edit that the host applies in one
 /// undo step; <see langword="null"/> means there is nothing to change.
 /// </summary>
