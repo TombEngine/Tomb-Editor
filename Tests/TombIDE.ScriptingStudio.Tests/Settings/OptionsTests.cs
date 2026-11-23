@@ -608,7 +608,7 @@ public class OptionsTests
 	public void AProfileFullOfOldConfigurationFiles_StartsWithTheDefaults_AndLeavesThemAsTheyWere() => WpfTestHost.RunAsync(async () =>
 	{
 		string root = Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
-		string[] oldFiles = [Path.Combine(root, "user", "TextEditors", "ClassicScriptConfiguration.xml"), Path.Combine(root, "user", "TombIDEConfiguration.xml"), Path.Combine(root, "Script", "Script.bkmrk"), Path.Combine(root, "user", "TextEditors", "ColorSchemes", "IrisScript", "Mine.cssch")];
+		string[] oldFiles = [Path.Combine(root, "user", "TextEditors", "ClassicScriptConfiguration.xml"), Path.Combine(root, "user", "TombIDEConfiguration.xml"), Path.Combine(root, "Script", "Script.bkmrk"), Path.Combine(root, "user", "TextEditors", "ColorSchemes", "ClassicScript", "Mine.cssch")];
 		var before = new Dictionary<string, string>();
 
 		foreach (string file in oldFiles)
