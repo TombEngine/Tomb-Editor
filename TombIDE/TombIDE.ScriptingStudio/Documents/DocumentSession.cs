@@ -7,6 +7,7 @@ using Nickelony.CodeKit.Documents.Views.History;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Bookmarks;
+using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -20,6 +21,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using TombIDE.ScriptingStudio.Languages;
+using TombIDE.ScriptingStudio.Localization;
 using TombLib.Scripting;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
@@ -51,6 +53,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private readonly StudioEditorRegistry _editors;
 	private readonly ScriptEditorServices _services;
 	private readonly EditorThemeService _theme;
+	private readonly ControlStrings _controlStrings;
 	private readonly ILogger _logger;
 	private readonly DocumentViewCoordinator _coordinator;
 	private readonly DocumentOpenOptions _openOptions;
@@ -80,6 +83,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="recycleBin">Takes the files and folders that are deleted.</param>
 	/// <param name="bookmarks">Keeps the bookmarks of every file of the project.</param>
 	/// <param name="theme">The colour theme of the editors.</param>
+	/// <param name="controlStrings">Fills the texts of the library controls (the find bar).</param>
 	/// <param name="logger">The logger.</param>
 	public DocumentSession(
 		ScriptWorkspace workspace,
@@ -95,6 +99,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		IRecycleBin recycleBin,
 		IBookmarkStore bookmarks,
 		EditorThemeService theme,
+		ControlStrings controlStrings,
 		ILogger<DocumentSession> logger)
 	{
 		_workspace = workspace;
@@ -103,6 +108,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		_prompts = prompts;
 		_formats = formats;
 		_theme = theme;
+		_controlStrings = controlStrings;
 		_logger = logger;
 
 		// The code pages of the Windows-1252 text files need the provider, which the runtime never registers on its own.
@@ -442,6 +448,10 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 				publishDelay: s_publishDelay);
 
 			_theme.Apply(view);
+
+			// The find bar speaks the language of the studio, and the key bindings of the catalog (Ctrl+F, Ctrl+H, F3, Shift+F3) route to it: the user can rebind them.
+			view.FindBar.Labels = _controlStrings.Fill(FindBarLabels.Default);
+			view.FindBar.HandlesEditorKeys = false;
 
 			// The key bindings of the editor tier apply while this view (the find bar included) has the keyboard focus.
 			TombLib.Workbench.Wpf.Input.EditorKeyScope.SetIsEditor(view, true);

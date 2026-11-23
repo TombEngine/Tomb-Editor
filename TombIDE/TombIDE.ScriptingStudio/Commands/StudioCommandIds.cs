@@ -54,6 +54,12 @@ public static class StudioCommandIds
 	/// <summary>Opens the find bar of the active editor with the replace box.</summary>
 	public const string EditReplace = "edit.replace";
 
+	/// <summary>Selects the next match of the find bar of the active editor (opens the bar when it is closed).</summary>
+	public const string EditFindNext = "edit.findNext";
+
+	/// <summary>Selects the previous match of the find bar of the active editor.</summary>
+	public const string EditFindPrevious = "edit.findPrevious";
+
 	/// <summary>Makes the selection of the active editor larger, to the next enclosing construct.</summary>
 	public const string EditExpandSelection = "edit.expandSelection";
 

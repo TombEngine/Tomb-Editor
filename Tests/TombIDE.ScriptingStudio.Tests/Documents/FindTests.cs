@@ -1,0 +1,113 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
+using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Localization;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Keys;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.ScriptingStudio.Tests.Documents;
+
+/// <summary>
+/// The find and replace bar of the editor (plan phase 7, search in the file): its texts come from the string table, its keys (Ctrl+F, Ctrl+H, F3, Shift+F3) are
+/// commands of the catalog that the user can rebind, and F3 steps through the matches.
+/// </summary>
+[TestClass]
+public class FindTests
+{
+	[TestMethod]
+	public void TheFindBar_TakesItsTextsFromTheStringTable_AndLeavesItsKeysToTheCatalog() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: static services =>
+			services.AddSingleton<ILocalizationService>(static _ => new Overriding(new LocalizationService(), new Dictionary<string, string>
+			{
+				[ControlStrings.KeyOf("FindBarLabels", "FindBoxName")] = "Suchen"
+			})));
+
+		var view = studio.Services.GetRequiredService<DocumentSession>().ActiveView!;
+
+		Assert.AreEqual("Suchen", view.FindBar.Labels.FindBoxName, "A text of the table reaches the bar.");
+		Assert.AreEqual("Close", view.FindBar.Labels.CloseName, "A text the table does not override keeps the text of the table (English).");
+		Assert.IsFalse(view.FindBar.HandlesEditorKeys, "The catalog owns Ctrl+F, Ctrl+H and F3, so the user can rebind them.");
+	});
+
+	[TestMethod]
+	public void TheKeysOfTheBar_AreInTheCatalog_AsInVisualStudioCodeAndWinForms() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		StringAssert.Contains(keys.GetDisplayText(StudioCommandIds.EditFind), "F");
+		StringAssert.Contains(keys.GetDisplayText(StudioCommandIds.EditReplace), "H");
+		Assert.AreEqual("F3", keys.GetDisplayText(StudioCommandIds.EditFindNext));
+		StringAssert.Contains(keys.GetDisplayText(StudioCommandIds.EditFindPrevious), "Shift");
+		StringAssert.Contains(keys.GetDisplayText(StudioCommandIds.EditFindPrevious), "F3");
+	});
+
+	[TestMethod]
+	public void F3_WithTheBarClosed_OpensIt_AndWithAQueryStepsThroughTheMatchesBothWays() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "one\r\ntwo needle\r\nthree\r\nneedle again\r\nfour needle\r\n"));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		var view = documents.ActiveView!;
+		string text = view.Editor.Text;
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.EditFindNext))).Outcome);
+		Assert.AreEqual(System.Windows.Visibility.Visible, view.FindBar.Visibility, "There is nothing to repeat yet, so F3 opens the bar.");
+
+		view.FindBar.Query = view.FindBar.Query with { Text = "needle" };
+		view.Editor.CaretOffset = 0;
+
+		await WpfTestHost.WaitUntilAsync(() =>
+		{
+			// The matches of a new query are found in the background, so the step is repeated from the top until it finds them.
+			view.Editor.CaretOffset = 0;
+			_ = view.FindBar.FindNext();
+
+			return view.Editor.SelectedText == "needle";
+		}, "the first match is selected");
+
+		// The three matches, in order; the step stays on them and wraps round.
+		int[] matches = [text.IndexOf("needle", StringComparison.Ordinal), text.IndexOf("needle", text.IndexOf("needle", StringComparison.Ordinal) + 1, StringComparison.Ordinal), text.LastIndexOf("needle", StringComparison.Ordinal)];
+		int at = Array.IndexOf(matches, view.Editor.SelectionStart);
+
+		Assert.IsTrue(at >= 0, "The selection is on a match.");
+
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.EditFindNext));
+
+		Assert.AreEqual(matches[(at + 1) % 3], view.Editor.SelectionStart, "F3 goes to the next match.");
+
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.EditFindPrevious));
+
+		Assert.AreEqual(matches[at], view.Editor.SelectionStart, "Shift+F3 goes back.");
+	});
+
+	private sealed class Overriding(ILocalizationService inner, Dictionary<string, string> texts) : ILocalizationService
+	{
+		public string? NamespaceName => inner.NamespaceName;
+
+		public string? ComponentName => inner.ComponentName;
+
+		public ILocalizationService WithKeysFor(INotifyPropertyChanged viewModel)
+			=> inner.WithKeysFor(viewModel);
+
+		public string this[string key]
+			=> texts.GetValueOrDefault(key) ?? inner[key];
+
+		public bool TryGet(string key, [NotNullWhen(true)] out string? value)
+			=> texts.TryGetValue(key, out value) || inner.TryGet(key, out value);
+
+		public string Format(string key, params object[] args)
+			=> string.Format(this[key], args);
+	}
+}

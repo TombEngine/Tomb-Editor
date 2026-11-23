@@ -1,5 +1,5 @@
-using Nickelony.Toolkit.Undo;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -136,6 +136,17 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.WithMenuPlacement(EditMenu)
 			.WithAvailability(NoEditorReason);
 
+		// F3 with the bar closed opens it (there is no search to repeat yet).
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.EditFindNext, CommandKind.Action, (_, _) => Run(static view => FindStep(view, forward: true)))
+			.WithMenuPlacement(EditMenu)
+			.WithAvailability(NoEditorReason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.EditFindPrevious, CommandKind.Action, (_, _) => Run(static view => FindStep(view, forward: false)))
+			.WithMenuPlacement(EditMenu)
+			.WithAvailability(NoEditorReason);
+
 		yield return Clipboard(StudioCommandIds.EditSelectAll, ApplicationCommands.SelectAll, beginsGroup: true);
 
 		yield return CommandDescriptor
@@ -233,6 +244,18 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 		}
 
 		return Task.CompletedTask;
+	}
+
+	private static void FindStep(ScriptEditorView view, bool forward)
+	{
+		if (view.FindBar.Visibility != Visibility.Visible)
+		{
+			view.OpenFindBar(showReplace: false);
+
+			return;
+		}
+
+		_ = forward ? view.FindBar.FindNext() : view.FindBar.FindPrevious();
 	}
 
 	private Task Run(Action<ScriptEditorView> action)

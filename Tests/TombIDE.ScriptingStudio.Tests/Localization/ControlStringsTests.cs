@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.Documents.Views.FileOperations;
+using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.Toolkit.FileOperations;
 using Nickelony.Toolkit.TreeList;
 using System.Reflection;
@@ -15,11 +16,16 @@ namespace TombIDE.ScriptingStudio.Tests.Localization;
 [TestClass]
 public class ControlStringsTests
 {
+	[TestInitialize]
+	public void LoadTheTable()
+		=> _ = TombLib.WPF.Localizer.Instance.LoadLanguage("en");
+
 	private static readonly (Type Type, object Defaults)[] s_records =
 	[
 		(typeof(FileOperationMessages), FileOperationMessages.Default),
 		(typeof(DocumentFileOperationMessages), DocumentFileOperationMessages.Default),
-		(typeof(TreeListControllerOptions), TreeListControllerOptions.Default)
+		(typeof(TreeListControllerOptions), TreeListControllerOptions.Default),
+		(typeof(FindBarLabels), FindBarLabels.Default)
 	];
 
 	[TestMethod]
