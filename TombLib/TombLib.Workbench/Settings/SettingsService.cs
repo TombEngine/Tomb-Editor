@@ -30,6 +30,7 @@ public sealed class SettingsService : ISettings, IDisposable
     private readonly ISettingsStore _userStore;
     private readonly ISettingsStore? _projectStore;
     private readonly ILogger _logger;
+    private readonly Action<Action>? _post;
 
     private readonly object _gate = new();
     private readonly Dictionary<string, SettingDescriptor> _known = new(StringComparer.Ordinal);
@@ -44,7 +45,12 @@ public sealed class SettingsService : ISettings, IDisposable
     /// <param name="userStore">The user file; load it before the service is used.</param>
     /// <param name="projectStore">The project file, or <see langword="null"/> when there is no project (then only the user scope exists); load it too.</param>
     /// <param name="logger">The logger, or <see langword="null"/> for none.</param>
-    public SettingsService(ISettingsRegistry registry, ISettingsStore userStore, ISettingsStore? projectStore = null, ILogger? logger = null)
+    /// <param name="post">
+    /// Runs a notification on the thread the application wants its handlers on (the UI thread), or <see langword="null"/> to notify on the thread that
+    /// made the change. A write and a reload can complete on a pool thread; with <paramref name="post"/> the handlers of <see cref="SettingChanged"/> and of
+    /// <see cref="Subscribe{T}"/> run where the application says, once at the source, so no subscriber marshals by hand.
+    /// </param>
+    public SettingsService(ISettingsRegistry registry, ISettingsStore userStore, ISettingsStore? projectStore = null, ILogger? logger = null, Action<Action>? post = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(userStore);
@@ -53,6 +59,7 @@ public sealed class SettingsService : ISettings, IDisposable
         _userStore = userStore;
         _projectStore = projectStore;
         _logger = logger ?? NullLogger.Instance;
+        _post = post;
 
         _registry.Changed += OnRegistryChanged;
         _userStore.Changed += OnStoreChanged;
@@ -65,6 +72,9 @@ public sealed class SettingsService : ISettings, IDisposable
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// The handlers run on the thread of the <c>post</c> hook of the constructor, or on the thread that made the change when there is none.
+    /// </remarks>
     public event EventHandler<SettingChangedEventArgs>? SettingChanged;
 
     /// <inheritdoc/>
@@ -296,6 +306,18 @@ public sealed class SettingsService : ISettings, IDisposable
             }
         }
 
+        if (changed.Count == 0)
+            return;
+
+        // One hop to the thread of the application for the whole batch, so the handlers see the changes in order.
+        if (_post is null)
+            RaiseChanged(changed);
+        else
+            _post(() => RaiseChanged(changed));
+    }
+
+    private void RaiseChanged(List<string> changed)
+    {
         foreach (string id in changed)
         {
             SettingChanged?.Invoke(this, new SettingChangedEventArgs(id));

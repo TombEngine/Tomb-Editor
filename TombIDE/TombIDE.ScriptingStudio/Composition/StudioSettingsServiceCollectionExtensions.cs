@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
@@ -51,11 +52,22 @@ public static class StudioSettingsServiceCollectionExtensions
 			provider.GetRequiredService<ISettingsRegistry>(),
 			provider.GetRequiredService<UserSettingsStore>(),
 			provider.GetRequiredService<ProjectSettingsStore>(),
-			provider.GetRequiredService<ILoggerFactory>().CreateLogger<SettingsService>()));
+			provider.GetRequiredService<ILoggerFactory>().CreateLogger<SettingsService>(),
+			post: CreatePost(provider.GetRequiredService<IUiDispatcher>())));
 
 		services.AddScoped<ISettings>(static provider => provider.GetRequiredService<SettingsService>());
 		services.AddScoped<IStudioStartupStep, SettingsLoadStep>();
 
 		return services;
 	}
+
+	// A write or a reload can finish on a pool thread; the notifications reach every handler on the UI thread (phase 5 review #7), without a hop when they already are there.
+	private static Action<Action> CreatePost(IUiDispatcher dispatcher)
+		=> action =>
+		{
+			if (dispatcher.CheckAccess())
+				action();
+			else
+				dispatcher.Post(action);
+		};
 }
