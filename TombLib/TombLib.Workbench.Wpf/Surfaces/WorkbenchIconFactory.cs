@@ -84,7 +84,7 @@ public sealed partial class WorkbenchIconFactory
     {
         var image = new Image { Source = source };
 
-        image.SetResourceReference(System.Windows.FrameworkElement.StyleProperty, "ImageIcon");
+        image.SetResourceReference(System.Windows.FrameworkElement.StyleProperty, "SmallImageIcon");
 
         return image;
     }

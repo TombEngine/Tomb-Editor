@@ -4172,7 +4172,7 @@ The owner's first round of feedback on the new studio, fixed in this order, one 
 `../tomb-gate4-work/feedback1/` (`base-*` before, `after-*` after), the rerunnable harness in `../tomb-gate4-work/feedback1/scripts/` (`run.ps1`). The decision-log rows of this round are at the end of this section so the merge with the main log stays small.
 
 - [x] F1 Breadcrumbs draw their text black until the caret moves (CodeKit preview.70: a segment that is built before the bar has a template keeps the default black; the host answers the segment style key with a style that reads the foreground resource).
-- [ ] F2 Every menu, toolbar and context-menu icon is bounded to 16x16 (the icon style of the workbench is `SmallImageIcon`).
+- [x] F2 Every menu, toolbar and context-menu icon is bounded to 16x16 (the icon style of the workbench is `SmallImageIcon`).
 - [ ] F3 The Back and Forward items come first in the toolbar row (their own toolbar `Navigation`).
 - [ ] F4 The Build button of the main toolbar shows the icon and the text "Build Script", as the WinForms toolbar does.
 - [ ] F5 Script Catalog: name first and number second in every table; no catalog for a language that has none (the Outline takes the slot, a capability of the language); a compact aligned hex and decimal detail.
