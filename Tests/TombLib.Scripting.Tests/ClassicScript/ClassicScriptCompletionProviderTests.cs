@@ -129,6 +129,30 @@ public class ClassicScriptCompletionProviderTests
 		Assert.AreEqual(0, items.Count);
 	}
 
+	[DataTestMethod]
+	[DataRow("#INCLUDE ", 9)]
+	[DataRow("#INCLUDE \"", 10)]
+	[DataRow("#INCLUDE \"Inc", 13)]
+	[DataRow("  #include \"", 12)]
+	public void InvokedRequest_AfterTheIncludeDirective_OffersNothing(string line, int caret)
+	{
+		ICompletionProvider provider = CreateProvider();
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\n" + line, 11 + caret)).GetAwaiter().GetResult();
+
+		Assert.AreEqual(0, items.Count);
+	}
+
+	[TestMethod]
+	public void InvokedRequest_InTheWordOfTheIncludeDirective_StillOffersTheDirective()
+	{
+		ICompletionProvider provider = CreateProvider();
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\n#INC", 15)).GetAwaiter().GetResult();
+
+		Assert.IsTrue(items.Any(item => item.Label == "#INCLUDE "));
+	}
+
 	[TestMethod]
 	public void NullRequest_Throws()
 	{

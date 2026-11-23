@@ -21,6 +21,9 @@ public sealed class ClassicScriptCompletionProvider : ICompletionProvider
 {
 	private static readonly Regex FlagSyntaxRegex = new(@"\(.*_\.*\)");
 
+	// The directive and what follows it: the path that a line of it holds is not something this provider completes.
+	private static readonly Regex IncludeArgumentRegex = new(@"^\s*#INCLUDE\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
 	private readonly IClassicScriptCommandService _commandService;
 	private readonly ClassicScriptMnemonicCatalogService _mnemonicCatalogService;
 	private readonly ClassicScriptCommandCatalogService _commandCatalogService;
@@ -81,6 +84,10 @@ public sealed class ClassicScriptCompletionProvider : ICompletionProvider
 	{
 		ITextLine line = source.GetLineByOffset(request.CaretOffset);
 		string beforeCaret = source.GetText(line.Offset, request.CaretOffset - line.Offset);
+
+		// The path of an #INCLUDE line is no command, section or directive; the file names are offered by the studio (phase 6), not here.
+		if (IncludeArgumentRegex.IsMatch(beforeCaret))
+			return [];
 
 		// Before the first '=' of a line is the command, the section or the directive that the line starts with.
 		if (!beforeCaret.Contains('=', StringComparison.Ordinal))
