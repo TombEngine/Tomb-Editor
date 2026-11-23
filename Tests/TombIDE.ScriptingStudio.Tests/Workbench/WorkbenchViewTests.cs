@@ -113,7 +113,7 @@ public class WorkbenchViewTests
 
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 
-		Assert.IsTrue(await documents.SaveAsync(tab.DocumentUri));
+		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
 		Assert.AreEqual("typed some notes\r\n", File.ReadAllText(path));
 		Assert.IsFalse(documents.IsModified(tab.DocumentUri));
 	});

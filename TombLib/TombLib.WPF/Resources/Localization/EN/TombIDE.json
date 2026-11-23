@@ -33,8 +33,12 @@
 		"Title": "Document Outline"
 	},
 	"Documents": {
+		"ConfirmEditCaption": "Confirm changes",
+		"ConfirmEditPrompt": "A language service asks you to confirm these changes before they are applied:\n\n{0}\n\nApply them?",
 		"SaveChangesCaption": "Unsaved changes",
-		"SaveChangesPrompt": "Do you want to save the changes to {0}?"
+		"SaveChangesPrompt": "Do you want to save the changes to {0}?",
+		"SaveFailedCaption": "Cannot save",
+		"SaveFailedPrompt": "{0} could not be saved.\n\n{1}\n\nTry again?"
 	},
 	"FileExplorerView": {
 		"DeleteItem": "Delete",

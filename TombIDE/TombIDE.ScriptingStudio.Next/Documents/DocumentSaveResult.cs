@@ -1,0 +1,33 @@
+namespace TombIDE.ScriptingStudio.Documents;
+
+/// <summary>
+/// What a save did.
+/// </summary>
+internal enum DocumentSaveOutcome
+{
+	/// <summary>The file was written (a document with no unsaved text counts: there was nothing to write).</summary>
+	Saved,
+
+	/// <summary>The file changed on disk since the document read it, so nothing was written.</summary>
+	Conflict,
+
+	/// <summary>The file could not be written.</summary>
+	Failed,
+
+	/// <summary>An editor holds text that it could not publish, so the document was not written.</summary>
+	HeldBack,
+
+	/// <summary>The session does not track the document.</summary>
+	NotTracked
+}
+
+/// <summary>
+/// The result of saving a document.
+/// </summary>
+/// <param name="Outcome">What the save did.</param>
+/// <param name="Reason">The reason in the words of the store (outcome and failure code), for the log and the retry question; <see langword="null"/> when the file was written.</param>
+internal sealed record DocumentSaveResult(DocumentSaveOutcome Outcome, string? Reason = null)
+{
+	/// <summary>Gets a value indicating whether the file was written.</summary>
+	public bool Succeeded => Outcome == DocumentSaveOutcome.Saved;
+}

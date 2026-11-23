@@ -2,7 +2,10 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.CodeKit.Documents.Views.Editing;
+using Nickelony.CodeKit.Documents.Views.History;
 using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -28,16 +31,17 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// </summary>
 /// <remarks>
 /// <para>
-/// This is the first, small piece of the documents slice (plan 2.5): what the workbench needs to show a file in a tab. The later items of
-/// phase 5 grow it (history tracker, workspace edit applier, drafts, autosave, reload, encodings, recycle bin). Every call is awaited; nothing
-/// blocks the UI thread. A tab carries its <see cref="ScriptEditorView"/> as its <see cref="EditorTab.Tag"/>, and the view is disposed when
-/// the layout reports the tab closed.
+/// The documents slice (plan 2.5). Besides the store and the tabs it owns the one <see cref="DocumentHistoryTracker"/> (an
+/// <see cref="EditorUndoRecorder"/> mirrors the undo stack of every editor into it) and the one <see cref="WorkspaceEditApplier"/> (an edit over
+/// open and closed files is one undo step). Drafts, autosave, reload and the encodings join the session in their own files and services. Every
+/// call is awaited; nothing blocks the UI thread. A tab carries its <see cref="ScriptEditorView"/> as its <see cref="EditorTab.Tag"/>, and the
+/// view is disposed when the layout reports the tab closed.
 /// </para>
 /// <para>
 /// The session belongs to the UI thread.
 /// </para>
 /// </remarks>
-internal sealed class DocumentSession : IAsyncDisposable
+internal sealed partial class DocumentSession : IAsyncDisposable
 {
 	private static readonly TimeSpan s_publishDelay = TimeSpan.FromMilliseconds(300);
 
@@ -47,6 +51,9 @@ internal sealed class DocumentSession : IAsyncDisposable
 	private readonly ILogger _logger;
 	private readonly DocumentViewCoordinator _coordinator;
 	private readonly DocumentOpenOptions _openOptions;
+	private readonly DocumentPrompts _prompts;
+	private readonly WorkspaceEditApplier _applier;
+	private readonly Dictionary<ScriptEditorView, EditorUndoRecorder> _recorders = [];
 	private readonly SemaphoreSlim _openGate = new(1, 1);
 
 	private int _viewCount;
@@ -60,6 +67,7 @@ internal sealed class DocumentSession : IAsyncDisposable
 	/// <param name="dispatcher">The UI dispatcher.</param>
 	/// <param name="history">The navigation history of the workbench, which the editors feed.</param>
 	/// <param name="closeConfirmation">Asks what becomes of the unsaved text of a tab that closes.</param>
+	/// <param name="prompts">The other questions of the documents (an edit that wants confirmation, the editor commands).</param>
 	/// <param name="theme">The colour theme of the editors.</param>
 	/// <param name="logger">The logger.</param>
 	public DocumentSession(
@@ -68,10 +76,12 @@ internal sealed class DocumentSession : IAsyncDisposable
 		IUiDispatcher dispatcher,
 		NavigationHistory history,
 		DocumentCloseConfirmation closeConfirmation,
+		DocumentPrompts prompts,
 		EditorThemeService theme,
 		ILogger<DocumentSession> logger)
 	{
 		_workspace = workspace;
+		_prompts = prompts;
 		_theme = theme;
 		_logger = logger;
 
@@ -89,6 +99,22 @@ internal sealed class DocumentSession : IAsyncDisposable
 		Store = new DocumentStore(new LocalDocumentFileSystem(), new DocumentStoreOptions { DocumentIdentity = Identity });
 		_coordinator = new DocumentViewCoordinator(Store, dispatcher);
 
+		// One history for the project: the recorders of the editors mirror their undo stacks into it, and an edit over several files is one group.
+		Undo = new DocumentHistoryTracker(_coordinator, reportFault: exception => logger.LogWarning(exception, "A fault of the undo history was contained."));
+
+		// An edit that names a missing file is an issue (a save never brings a file into existence). The documents no tab shows are written to their
+		// files by the apply (the silent actions of ProjectMaster have no editor to keep them in); a document a tab shows stays unsaved, because
+		// the user who sees it decides.
+		_applier = new WorkspaceEditApplier(
+			_coordinator,
+			new WorkspaceEditApplierOptions
+			{
+				OpenOptions = _openOptions with { CreateIfMissing = false },
+				CommitsUnattachedDocuments = true,
+				ConfirmAnnotatedEditAsync = prompts.ConfirmAnnotatedEditAsync,
+				Histories = Undo
+			});
+
 		Layout = new EditorLayout(Identity);
 		Closer = new EditorTabCloser(Layout, _coordinator, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
 		History = history;
@@ -99,6 +125,8 @@ internal sealed class DocumentSession : IAsyncDisposable
 		{
 			DocumentIdentity = Identity,
 			NavigationHistory = history,
+			ApplyEditAsync = async edit => (await ApplyEditAsync(edit).ConfigureAwait(true)).Succeeded,
+			ConfirmAsync = prompts.ConfirmAsync,
 			NavigateToLocationAsync = (location, cancellationToken) => Navigation?.NavigateToLocationAsync(location, cancellationToken) ?? Task.FromResult(false),
 			OpenLinkAsync = (target, cancellationToken) => Navigation?.OpenLinkAsync(target, cancellationToken) ?? Task.FromResult(false),
 			Logger = logger
@@ -113,6 +141,16 @@ internal sealed class DocumentSession : IAsyncDisposable
 	/// Occurs when the tab that is shown changed, or its view did.
 	/// </summary>
 	public event EventHandler? ActiveViewChanged;
+
+	/// <summary>
+	/// Occurs when a document was written to its file: by the user, by the autosaver or by an automation.
+	/// </summary>
+	public event EventHandler<DocumentSavedEventArgs>? Saved;
+
+	/// <summary>
+	/// Occurs when the unsaved text of a document was dropped on purpose (the user answered "don't save", or reverted): a draft of that text must not come back.
+	/// </summary>
+	public event EventHandler<DocumentDroppedEventArgs>? TextDropped;
 
 	/// <summary>
 	/// Gets or sets what answers the jumps that leave a document (definition in another file, document link); set by the navigation service.
@@ -153,6 +191,11 @@ internal sealed class DocumentSession : IAsyncDisposable
 	/// Gets the navigation history that the editors report to.
 	/// </summary>
 	public NavigationHistory History { get; }
+
+	/// <summary>
+	/// Gets the undo histories of the documents, one for each document that an editor shows.
+	/// </summary>
+	public DocumentHistoryTracker Undo { get; }
 
 	/// <summary>
 	/// Gets the view of the tab that is shown in the active group, or <see langword="null"/> when no tab is open.
@@ -265,32 +308,15 @@ internal sealed class DocumentSession : IAsyncDisposable
 				return null;
 			}
 
+			// The editor records its undo stack into the history of the document; it is disposed with the view.
+			_recorders[view] = new EditorUndoRecorder(view.Editor, view.DocumentView, Undo);
+
 			return Layout.Open(snapshot.DocumentUri, tag: view, group: group, activate: activate, isPreview: preview);
 		}
 		finally
 		{
 			_ = _openGate.Release();
 		}
-	}
-
-	/// <summary>
-	/// Saves a document: publishes what its editors typed and writes the file.
-	/// </summary>
-	/// <param name="documentUri">The document.</param>
-	/// <param name="cancellationToken">A token that cancels the save.</param>
-	/// <returns><see langword="true"/> when the file was written.</returns>
-	public async Task<bool> SaveAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
-	{
-		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
-
-		if (published.Snapshot is not { } current)
-			return false;
-
-		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> committed = await _coordinator
-			.CommitAsync(new DocumentCommitRequest(current.Identity, current.OnDiskStamp), cancellationToken)
-			.ConfigureAwait(true);
-
-		return committed.StoreResult?.Outcome == DocumentCommitOutcome.Committed;
 	}
 
 	/// <summary>
@@ -342,11 +368,12 @@ internal sealed class DocumentSession : IAsyncDisposable
 		Layout.Changed -= HandleLayoutChanged;
 		_theme.Changed -= HandleThemeChanged;
 
-		// The views leave the coordinator first, then the store stops, so no refresh reaches a view that is gone.
+		// The recorders and the views leave the coordinator first, then the store stops, so no refresh reaches a view that is gone.
 		foreach (ScriptEditorView view in Views)
-			view.Dispose();
+			DisposeView(view);
 
 		Closer.Dispose();
+		Undo.Dispose();
 
 		await _coordinator.DisposeAsync().ConfigureAwait(true);
 		_openGate.Dispose();
@@ -354,7 +381,8 @@ internal sealed class DocumentSession : IAsyncDisposable
 
 	private void HandleTabClosed(object? sender, TabClosedEventArgs e)
 	{
-		ViewOf(e.Tab)?.Dispose();
+		if (ViewOf(e.Tab) is { } view)
+			DisposeView(view);
 
 		// A document that closes with unsaved text was dropped by the user (the close question came first), so its text goes and the next open
 		// reads the file again.
@@ -362,11 +390,21 @@ internal sealed class DocumentSession : IAsyncDisposable
 			_ = ReleaseDroppedAsync(e.Tab.DocumentUri);
 	}
 
+	// The recorder goes before the view: it reads the editor and the document view.
+	private void DisposeView(ScriptEditorView view)
+	{
+		if (_recorders.Remove(view, out EditorUndoRecorder? recorder))
+			recorder.Dispose();
+
+		view.Dispose();
+	}
+
 	private async Task ReleaseDroppedAsync(DocumentUri documentUri)
 	{
 		try
 		{
 			await ReleaseAsync(documentUri).ConfigureAwait(true);
+			TextDropped?.Invoke(this, new DocumentDroppedEventArgs(documentUri));
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{

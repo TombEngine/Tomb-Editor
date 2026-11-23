@@ -1,0 +1,130 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.LocalPaths;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombLib.Scripting.Wpf.Editor;
+
+namespace TombIDE.ScriptingStudio.Documents;
+
+// Saving, discarding and the questions about unsaved text: which documents have any, what to call them, and how a save ends.
+internal sealed partial class DocumentSession
+{
+	/// <summary>
+	/// Gets the name of a document as the user knows it: the file name.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <returns>The file name, or the text of the URI for a document with no file.</returns>
+	public string NameOf(DocumentUri documentUri)
+		=> documentUri.LocalPath is { } path ? Path.GetFileName(path) : documentUri.ToString();
+
+	/// <summary>
+	/// Lists the documents with unsaved text, each once: the documents of the tabs in layout order, then the ones no tab shows (an edit that opened
+	/// a document and left it unsaved).
+	/// </summary>
+	/// <returns>The documents.</returns>
+	public IReadOnlyList<DocumentUri> GetModifiedDocuments()
+	{
+		var documents = new List<DocumentUri>();
+
+		foreach (EditorTab tab in Layout.Groups.SelectMany(static group => group.Tabs))
+		{
+			if (tab.Tag is ScriptEditorView && IsModified(tab.DocumentUri) && !documents.Contains(tab.DocumentUri, Identity.Comparer))
+				documents.Add(tab.DocumentUri);
+		}
+
+		foreach (DocumentSnapshot snapshot in Store.GetSnapshots())
+		{
+			if (snapshot.IsDirty && !documents.Contains(snapshot.DocumentUri, Identity.Comparer))
+				documents.Add(snapshot.DocumentUri);
+		}
+
+		return documents;
+	}
+
+	/// <summary>
+	/// Shows the tab of a document, so the user sees what a question is about.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	public void ShowDocument(DocumentUri documentUri)
+	{
+		if (Layout.FindTab(documentUri) is { } tab)
+			Layout.Activate(tab);
+	}
+
+	/// <summary>
+	/// Saves a document: publishes what its editors typed and writes the file.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="origin">Who asks for the save; <see cref="Saved"/> carries it, so build on save can ignore a save the user did not make.</param>
+	/// <param name="cancellationToken">A token that cancels the save.</param>
+	/// <returns>What the save did; a failure carries its reason and changes nothing on disk.</returns>
+	public async Task<DocumentSaveResult> SaveAsync(DocumentUri documentUri, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	{
+		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+
+		if (published.Snapshot is not { } current)
+		{
+			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
+				? new DocumentSaveResult(DocumentSaveOutcome.NotTracked, "The document is not open.")
+				: new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+		}
+
+		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> committed = await _coordinator
+			.CommitAsync(new DocumentCommitRequest(current.Identity, current.OnDiskStamp), cancellationToken)
+			.ConfigureAwait(true);
+
+		if (committed.StoreResult is not { } result)
+			return new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+
+		switch (result.Outcome)
+		{
+			case DocumentCommitOutcome.Committed:
+				// A document with nothing unsaved writes nothing and announces nothing.
+				if (current.IsDirty)
+					RaiseSaved(current.DocumentUri, origin);
+
+				return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+
+			case DocumentCommitOutcome.ExternalFileConflict:
+				return new DocumentSaveResult(DocumentSaveOutcome.Conflict, Describe(result));
+
+			default:
+				_logger.LogWarning("The document {Document} was not saved: {Outcome}.", documentUri, result.Outcome);
+
+				return new DocumentSaveResult(DocumentSaveOutcome.Failed, Describe(result));
+		}
+	}
+
+	/// <summary>
+	/// Drops the unsaved text of a document: the editors show the file again.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="cancellationToken">A token that cancels the discard.</param>
+	/// <returns><see langword="true"/> when the document holds the text of its file.</returns>
+	public async Task<bool> DiscardAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
+	{
+		if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
+			return false;
+
+		var discarded = await _coordinator.DiscardAsync(new DocumentDiscardRequest(snapshot.Identity), cancellationToken).ConfigureAwait(true);
+
+		if (!discarded.StoreResult.Applied)
+			return false;
+
+		TextDropped?.Invoke(this, new DocumentDroppedEventArgs(documentUri));
+
+		return true;
+	}
+
+	private static string Describe(DocumentCommitResult result)
+		=> result.Failure is { } failure ? $"{result.Outcome} ({failure.Code}): {failure.Message}" : result.Outcome.ToString();
+
+	private void RaiseSaved(DocumentUri documentUri, DocumentSaveOrigin origin)
+		=> Saved?.Invoke(this, new DocumentSavedEventArgs(documentUri, origin));
+}

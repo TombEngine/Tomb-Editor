@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.Toolkit.LocalPaths;
 using System;
+using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -12,14 +14,14 @@ namespace TombIDE.ScriptingStudio.Composition;
 public static class StudioDocumentsServiceCollectionExtensions
 {
 	/// <summary>
-	/// Registers, per project scope, the document identity policy, the navigation history, the editor theme and the
-	/// <c>DocumentSession</c> that owns the store, the coordinator, the layout and the tab closer.
+	/// Registers, per project scope, the document identity policy, the navigation history, the editor theme, the questions about unsaved text and the
+	/// <c>DocumentSession</c> that owns the store, the coordinator, the layout, the tab closer, the undo histories and the workspace edit applier.
 	/// </summary>
 	/// <param name="services">The service collection.</param>
 	/// <returns>The service collection.</returns>
 	/// <remarks>
-	/// Needs the workspace slice (the editors locate their resources through it) and the workbench services (the message box of the close
-	/// question). The session is disposed with the scope, after the window that shows its tabs.
+	/// Needs the workspace slice (the editors locate their resources through it) and the workbench services (the message box of the questions).
+	/// The session is disposed with the scope, after the window that shows its tabs. It also replaces the sink of the automation slice.
 	/// </remarks>
 	public static IServiceCollection AddStudioDocuments(this IServiceCollection services)
 	{
@@ -30,8 +32,12 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddScoped(static provider => new NavigationHistory(new NavigationHistoryOptions { IdentityPolicy = provider.GetRequiredService<DocumentIdentityPolicy>() }));
 
 		services.AddScoped<EditorThemeService>();
+		services.AddScoped<DocumentPrompts>();
 		services.AddScoped<DocumentCloseConfirmation>();
 		services.AddScoped<DocumentSession>();
+
+		// The script requests change files through the applier of the session; the automation slice registered a sink that refuses every edit.
+		services.Replace(ServiceDescriptor.Scoped<IWorkspaceEditSink, DocumentEditSink>());
 
 		return services;
 	}

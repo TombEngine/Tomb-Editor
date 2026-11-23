@@ -1,0 +1,192 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.MessageBox;
+using Nickelony.Toolkit.Undo;
+using System.IO;
+using TombIDE.ScriptingStudio.Automation;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Workbench.Dialogs;
+
+namespace TombIDE.ScriptingStudio.Tests.Documents;
+
+/// <summary>
+/// The documents core (plan 2.5, T36, T40): the undo histories of the editors, the one workspace edit applier, the save origins, and the
+/// questions about unsaved text.
+/// </summary>
+[TestClass]
+public class DocumentsCoreTests
+{
+	private static WorkspaceEdit Replace(params (DocumentUri Document, int Length, string Text)[] edits)
+		=> new([.. edits.Select(static edit => new TextDocumentEdit(edit.Document, [new TextEdit(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, edit.Length)), edit.Text)]))]);
+
+	[TestMethod]
+	public void TheUndoOfAnEditor_GoesThroughTheHistoryOfItsDocument() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
+		var view = DocumentSession.ViewOf(tab)!;
+
+		Assert.IsTrue(documents.Undo.TryGetHistory(tab.DocumentUri, out UndoHistory? history), "Opening a tab gives its document a history.");
+
+		view.Editor.Document.Insert(0, "typed ");
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+
+		// The gesture of the editor (a key, a menu item) reaches the history; the run completes after the call returns.
+		view.Editor.Undo();
+
+		await WpfTestHost.WaitUntilAsync(() => view.Editor.Text == "some notes\r\n", "the typing is undone");
+		Assert.IsNotNull(history);
+	});
+
+	[TestMethod]
+	public void AnEditOverAnOpenAndAClosedFile_IsOneUndoStepAndWritesTheClosedFile() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string scriptPath = Path.Combine(studio.ScriptFolder, "Script.txt");
+		string closedPath = Path.Combine(studio.Root, "Notes.txt");
+		DocumentUri script = DocumentUri.FromLocalPath(scriptPath);
+		DocumentUri closed = DocumentUri.FromLocalPath(closedPath);
+
+		var saved = new List<DocumentSavedEventArgs>();
+		documents.Saved += (_, e) => saved.Add(e);
+
+		var openView = DocumentSession.ViewOf(documents.Layout.FindTab(script))!;
+
+		DocumentEditResult result = await documents.ApplyEditAsync(Replace((script, 1, "<"), (closed, 4, "SOME")), "Rename");
+
+		Assert.IsTrue(result.Succeeded, result.Failure);
+		Assert.AreEqual(2, result.ChangedDocuments);
+
+		// The open document keeps its change unsaved; the closed one was written, and is not kept in the store.
+		Assert.IsTrue(openView.Editor.Text.StartsWith("<Language]", StringComparison.Ordinal));
+		Assert.IsTrue(documents.IsModified(script));
+		Assert.AreEqual("SOME notes\r\n", File.ReadAllText(closedPath));
+		Assert.IsFalse(documents.Store.TryGetSnapshot(closed, out _), "A document nobody shows is released after the apply wrote it.");
+
+		DocumentSavedEventArgs automation = saved.Single();
+
+		Assert.AreEqual(DocumentSaveOrigin.Automation, automation.Origin);
+		Assert.IsTrue(documents.Identity.Comparer.Equals(closed, automation.DocumentUri));
+
+		// One undo step reverts both files.
+		UndoResult undone = await documents.Undo.UndoAsync(documents.Undo.GetHistory(script));
+
+		Assert.AreEqual(UndoOutcome.Applied, undone.Outcome, undone.ToString());
+		await WpfTestHost.WaitUntilAsync(() => openView.Editor.Text.StartsWith("[Language]", StringComparison.Ordinal), "the open document is restored");
+		await WpfTestHost.WaitUntilAsync(() => File.ReadAllText(closedPath) == "some notes\r\n", "the closed file is written back");
+	});
+
+	[TestMethod]
+	public void AnEditThatNamesAMissingFile_ChangesNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		DocumentUri script = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Script.txt"));
+		DocumentUri missing = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Nowhere.txt"));
+
+		DocumentEditResult result = await documents.ApplyEditAsync(Replace((script, 1, "<"), (missing, 0, "x")));
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.IsNotNull(result.Failure);
+		Assert.IsFalse(File.Exists(Path.Combine(studio.Root, "Nowhere.txt")), "A save never brings a file into existence.");
+		Assert.IsFalse(documents.IsModified(script), "An edit with an issue changes no document.");
+	});
+
+	[TestMethod]
+	public void AnEditThatWantsConfirmation_AsksAndAnswerNoChangesNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No, MessageBoxOutcome.Yes);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		DocumentUri script = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Script.txt"));
+
+		var annotated = new WorkspaceEdit(
+		[
+			new TextDocumentEdit(script, [new TextEdit(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 1)), "<") { Annotation = new ChangeAnnotation("Rename") { NeedsConfirmation = true, Description = "Renames a level" } }])
+		]);
+
+		DocumentEditResult declined = await documents.ApplyEditAsync(annotated);
+
+		Assert.IsFalse(declined.Succeeded);
+		Assert.IsFalse(documents.IsModified(script));
+		Assert.AreEqual(1, messages.Questions.Count);
+		StringAssert.Contains(messages.Questions[0].Message, "Rename");
+
+		DocumentEditResult accepted = await documents.ApplyEditAsync(annotated);
+
+		Assert.IsTrue(accepted.Succeeded, accepted.Failure);
+		Assert.IsTrue(documents.IsModified(script));
+	});
+
+	[TestMethod]
+	public void TheRequestSink_AppliesThroughTheSessionAndFailsVisibly() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var sink = studio.Services.GetRequiredService<IWorkspaceEditSink>();
+		string closedPath = Path.Combine(studio.Root, "Notes.txt");
+		DocumentUri closed = DocumentUri.FromLocalPath(closedPath);
+
+		Assert.IsInstanceOfType(sink, typeof(DocumentEditSink));
+
+		await sink.ApplyAsync(Replace((closed, 4, "SOME")), "Rename", CancellationToken.None);
+
+		Assert.AreEqual("SOME notes\r\n", File.ReadAllText(closedPath));
+
+		DocumentUri missing = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Nowhere.txt"));
+
+		await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => sink.ApplyAsync(Replace((missing, 0, "x")), "Rename", CancellationToken.None));
+	});
+
+	[TestMethod]
+	public void ASaveOfTheUser_RaisesSavedWithItsOriginAndACleanDocumentRaisesNone() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
+		var saved = new List<DocumentSavedEventArgs>();
+
+		documents.Saved += (_, e) => saved.Add(e);
+
+		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+
+		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
+		Assert.AreEqual(DocumentSaveOrigin.User, saved.Single().Origin);
+
+		// Nothing is unsaved now: the save writes nothing and says nothing.
+		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri, DocumentSaveOrigin.Autosave)).Succeeded);
+		Assert.AreEqual(1, saved.Count);
+	});
+
+	[TestMethod]
+	public void ASaveOfAFileThatChangedOnDisk_IsAConflictAndWritesNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.Root, "Notes.txt");
+		EditorTab tab = (await documents.OpenAsync(path))!;
+
+		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+
+		await File.WriteAllTextAsync(path, "written by another program\r\n");
+
+		DocumentSaveResult result = await documents.SaveAsync(tab.DocumentUri);
+
+		Assert.AreEqual(DocumentSaveOutcome.Conflict, result.Outcome);
+		Assert.IsFalse(result.Succeeded);
+		Assert.AreEqual("written by another program\r\n", File.ReadAllText(path));
+	});
+}
