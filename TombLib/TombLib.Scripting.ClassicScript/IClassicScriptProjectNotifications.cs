@@ -19,7 +19,5 @@ public interface IClassicScriptProjectNotifications
 	/// The binding reads the files of its project and its environment again on a pool thread, and computes the semantic tokens of the
 	/// open documents again when the set of files or the environment is another. It returns at once and may be called from any thread.
 	/// </remarks>
-	// TODO(phase 5, "file watcher", T47f): FileReloadCoordinator / FileWatchSupervisor of the workbench calls NotifyFilesChanged on the
-	// feature set of every ClassicScript binding when a file changes on disk and the document is not the one that changed.
 	void NotifyFilesChanged(IEnumerable<string> paths);
 }

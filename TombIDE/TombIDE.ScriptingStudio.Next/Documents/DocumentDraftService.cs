@@ -20,8 +20,8 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// <remarks>
 /// <para>
 /// Restore is silent, as in VS Code's hot exit: each draft is applied to its document, which opens in a tab dirty with the draft text, with no
-/// prompt and no message in the status bar (owner, 2026-11-22). A draft whose file changed on disk since it was typed still opens dirty (the
-/// external-change prompt decides what wins); a draft that equals the file on disk is stale and goes; a draft that cannot be restored (the file is
+/// prompt and no message in the status bar (owner, 2026-11-22). A draft whose file changed on disk since it was typed still opens dirty, and the
+/// external-change prompt of <see cref="DocumentReloadService"/> decides what wins; a draft that equals the file on disk is stale and goes; a draft that cannot be restored (the file is
 /// gone, outside the project) is left on disk and logged, never deleted.
 /// </para>
 /// <para>
@@ -39,6 +39,7 @@ internal sealed class DocumentDraftService(
 	IScriptingStudioProjectSource source,
 	ProjectStateService state,
 	StudioDocumentOptions options,
+	DocumentReloadService reload,
 	IUiDispatcher dispatcher,
 	ILogger<DocumentDraftService> logger) : IStudioStartupStep, IStudioStopStep, IDisposable
 {
@@ -96,6 +97,7 @@ internal sealed class DocumentDraftService(
 	/// <inheritdoc/>
 	public void Dispose()
 	{
+		// Idempotent: the scope disposes the instance once for every service that names it.
 		documents.TextDropped -= HandleTextDropped;
 		_synchronizer?.Dispose();
 		_synchronizer = null;
@@ -152,6 +154,9 @@ internal sealed class DocumentDraftService(
 
 					await documents.OpenAsync(path, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
 					logger.LogInformation("The draft of {Path} was restored over a file that changed on disk since it was typed.", path);
+
+					// The user decides which text wins. The question is not awaited: it must not hold up the start of the studio.
+					_ = reload.ResolveRestoredDraftAsync(draft.DocumentUri);
 					break;
 
 				// What was typed was saved already (a crash between the save and the deletion of the draft).

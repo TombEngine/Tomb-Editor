@@ -1,3 +1,4 @@
+using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
@@ -63,6 +64,62 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 	}
 
 	/// <summary>
+	/// Asks what should win when the file of a document with unsaved text was changed by another program.
+	/// </summary>
+	/// <param name="title">The name of the document.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns>
+	/// <see cref="DocumentConflictResolutionMode.ResolveWithDisk"/> to reload the file and drop the unsaved text,
+	/// <see cref="DocumentConflictResolutionMode.ResolveWithLogical"/> to keep the unsaved text and overwrite the file with it, or
+	/// <see langword="null"/> to decide later (nothing changes; the default, and the answer of a closed question).
+	/// </returns>
+	public async Task<DocumentConflictResolutionMode?> AskExternalChangeAsync(string title, CancellationToken cancellationToken)
+	{
+		ExternalChangeChoice choice = await messages
+			.ShowAsync(
+				localization.Format("~TombIDE.Documents.ExternalChangePrompt", title),
+				localization["~TombIDE.Documents.ExternalChangeCaption"],
+				MessageBoxIcon.Warning,
+				[
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.ReloadFromDisk"], ExternalChangeChoice.ReloadFromDisk),
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.KeepMine"], ExternalChangeChoice.KeepMine),
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.DecideLater"], ExternalChangeChoice.DecideLater, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel)
+				],
+				cancellationToken)
+			.ConfigureAwait(true);
+
+		return choice switch
+		{
+			ExternalChangeChoice.ReloadFromDisk => DocumentConflictResolutionMode.ResolveWithDisk,
+			ExternalChangeChoice.KeepMine => DocumentConflictResolutionMode.ResolveWithLogical,
+			_ => null
+		};
+	}
+
+	/// <summary>
+	/// Asks what should win for a document whose unsaved text was restored from a draft over a file that another program changed meanwhile.
+	/// </summary>
+	/// <param name="title">The name of the document.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> to keep the restored text (the default, and the answer of a closed question); <see langword="false"/> to reload the file and drop it.</returns>
+	public async Task<bool> AskRestoredDraftAsync(string title, CancellationToken cancellationToken)
+	{
+		ExternalChangeChoice choice = await messages
+			.ShowAsync(
+				localization.Format("~TombIDE.Documents.RestoredDraftChangedPrompt", title),
+				localization["~TombIDE.Documents.RestoredDraftChangedCaption"],
+				MessageBoxIcon.Warning,
+				[
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.KeepMine"], ExternalChangeChoice.KeepMine, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel),
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.ReloadFromDisk"], ExternalChangeChoice.ReloadFromDisk)
+				],
+				cancellationToken)
+			.ConfigureAwait(true);
+
+		return choice != ExternalChangeChoice.ReloadFromDisk;
+	}
+
+	/// <summary>
 	/// Asks a yes or no question for an editor command (clear all bookmarks).
 	/// </summary>
 	/// <param name="text">The question.</param>
@@ -88,4 +145,19 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 			isRisky: false,
 			cancellationToken);
 	}
+}
+
+/// <summary>
+/// The answers to the question about a file that changed on disk under unsaved text.
+/// </summary>
+internal enum ExternalChangeChoice
+{
+	/// <summary>Nothing changes now (the zero value, so an answer that nothing set loses no text).</summary>
+	DecideLater = 0,
+
+	/// <summary>Reload the file and drop the unsaved text.</summary>
+	ReloadFromDisk,
+
+	/// <summary>Keep the unsaved text and overwrite the file with it.</summary>
+	KeepMine
 }

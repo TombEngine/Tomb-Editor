@@ -12,13 +12,15 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// </param>
 /// <param name="DraftDelay">How long a document must be quiet before its draft is written.</param>
 /// <param name="AutosaveDelay">How long a document must be quiet before the autosaver saves it, when the setting is on.</param>
-public sealed record StudioDocumentOptions(string DraftsFolder, TimeSpan DraftDelay, TimeSpan AutosaveDelay)
+/// <param name="WatchDebounce">How long changes of files on disk are collected before they are reported (a program that saves writes more than once).</param>
+public sealed record StudioDocumentOptions(string DraftsFolder, TimeSpan DraftDelay, TimeSpan AutosaveDelay, TimeSpan WatchDebounce)
 {
 	/// <summary>
-	/// Gets the options of the application: <c>%LocalAppData%\TombIDE\drafts</c>, a draft half a second after the typing paused, an autosave two seconds after.
+	/// Gets the options of the application: <c>%LocalAppData%\TombIDE\drafts</c>, a draft half a second after the typing paused, an autosave two seconds after, file changes collected for a quarter of a second.
 	/// </summary>
 	public static StudioDocumentOptions Default { get; } = new(
 		Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TombIDE", "drafts"),
 		TimeSpan.FromMilliseconds(500),
-		TimeSpan.FromSeconds(2.0));
+		TimeSpan.FromSeconds(2.0),
+		TimeSpan.FromMilliseconds(250));
 }

@@ -22,9 +22,10 @@ internal sealed class StudioHarness : IAsyncDisposable
 	private Window? _window;
 	private bool _isStopped;
 
-	private StudioHarness(string root, ServiceProvider provider, AsyncServiceScope scope)
+	private StudioHarness(string root, string scriptFolder, ServiceProvider provider, AsyncServiceScope scope)
 	{
 		Root = root;
+		ScriptFolder = scriptFolder;
 		Provider = provider;
 		Scope = scope;
 	}
@@ -32,7 +33,8 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <summary>Gets the project folder, which holds <c>Script\Script.txt</c> and <c>Notes.txt</c> unless a test seeded its own files.</summary>
 	public string Root { get; }
 
-	public string ScriptFolder => Path.Combine(Root, "Script");
+	/// <summary>Gets the script folder: <c>Script</c> below the project folder, or the project folder itself when the harness was asked for that.</summary>
+	public string ScriptFolder { get; }
 
 	public string UserFolder => Path.Combine(Root, "user");
 
@@ -49,14 +51,17 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <param name="seed">Writes files into the project folder (the script folder exists), or <see langword="null"/> for the two default files.</param>
 	/// <param name="configure">Changes the service collection after the studio is composed, for fakes.</param>
 	/// <param name="show">Whether the workbench window is shown (off screen) after the steps ran.</param>
+	/// <param name="existingRoot">The project folder of an earlier harness, for a second session of the same project.</param>
+	/// <param name="scriptFolderIsRoot">Whether the script folder is the project folder (the custom script folder of T46), so <c>.tide</c> lies below it.</param>
 	public static async Task<StudioHarness> StartAsync(
 		Action<StudioHarness>? seed = null,
 		Action<IServiceCollection>? configure = null,
 		bool show = true,
-		string? existingRoot = null)
+		string? existingRoot = null,
+		bool scriptFolderIsRoot = false)
 	{
 		string root = existingRoot ?? Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
-		string script = Path.Combine(root, "Script");
+		string script = scriptFolderIsRoot ? root : Path.Combine(root, "Script");
 		string user = Path.Combine(root, "user");
 
 		Directory.CreateDirectory(script);
@@ -67,7 +72,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 		services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json")));
 		services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
 		services.AddSingleton(new StudioDockOptions(static _ => { }));
-		services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300)));
+		services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50)));
 		services.AddScriptingStudioNext();
 		configure?.Invoke(services);
 
@@ -84,7 +89,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 
 		scope.ServiceProvider.GetRequiredService<ProjectScope>().Initialize(source);
 
-		var harness = new StudioHarness(root, provider, scope);
+		var harness = new StudioHarness(root, script, provider, scope);
 
 		if (existingRoot is not null)
 		{

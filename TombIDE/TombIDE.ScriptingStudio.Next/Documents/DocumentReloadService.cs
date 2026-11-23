@@ -1,0 +1,382 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Reloading;
+using Nickelony.CodeKit.Documents.Views.Coordination;
+using Nickelony.Toolkit.AsyncCoordination.Callbacks;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.FileWatching;
+using Nickelony.Toolkit.LocalPaths;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Hosting;
+using TombLib.Scripting.State;
+
+namespace TombIDE.ScriptingStudio.Documents;
+
+/// <summary>
+/// Follows the files of the script folder on disk (plan T47f): a document whose file another program changed is reloaded, and a document that
+/// has unsaved text asks what should win; the files that changed are also reported to the parts of the studio that read project files.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A <see cref="FileWatchSupervisor"/> watches the script folder (the folder WinForms watched; the explorer and the quick open list it too) and
+/// replays what a failed watcher missed. <c>.tide</c> is never reported (T46: the studio writes its own state there, and the folder can lie below
+/// the script folder when that is the project root). The dispatch queues the changed paths on a <see cref="FileReloadCoordinator{TDecision}"/> and
+/// starts a pass without awaiting it, because a prompt would stall the watcher and a failing pass would count as a failed dispatch.
+/// </para>
+/// <para>
+/// A document without unsaved text is reloaded at once (the editors follow through the coordinator) and the status of its undo history is kept by
+/// the library. A document with unsaved text whose file changed is a conflict: the user chooses to reload from disk (the unsaved text is dropped),
+/// to keep their version (the file is overwritten with it), or to decide later (nothing changes; a save then meets the conflict). The question
+/// waits until the main window of TombIDE is in the foreground, as WinForms deferred its reload prompt, so it never opens over another program.
+/// </para>
+/// <para>
+/// A startup step that starts the watcher, and a stop step that ends it and the pass in progress.
+/// </para>
+/// </remarks>
+internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopStep, IDisposable
+{
+	private static readonly FileWatchSpecification[] s_everything = [new FileWatchSpecification("*", IncludeSubdirectories: true)];
+
+	private readonly DocumentSession _documents;
+	private readonly IScriptingStudioProjectSource _source;
+	private readonly ProjectScope _scope;
+	private readonly IReadOnlyList<IProjectFilesListener> _listeners;
+	private readonly DocumentPrompts _prompts;
+	private readonly StudioDocumentOptions _options;
+	private readonly IUiDispatcher _dispatcher;
+	private readonly ILogger _logger;
+	private readonly ILoggerFactory _loggers;
+	private readonly FileReloadCoordinator<DocumentConflictResolutionMode?> _reloads;
+	private readonly CancellationTokenSource _lifetime = new();
+	private readonly List<TaskCompletionSource> _focusWaiters = [];
+
+	private FileWatchSupervisor? _supervisor;
+	private Task _lastPass = Task.CompletedTask;
+	private bool _isMainWindowFocused = true;
+	private volatile bool _isStopped;
+	private bool _isDisposed;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="DocumentReloadService"/> class.
+	/// </summary>
+	/// <param name="documents">The documents whose files are followed.</param>
+	/// <param name="source">The project, which names the script folder.</param>
+	/// <param name="scope">The project scope, which tells whether the main window is in the foreground.</param>
+	/// <param name="listeners">The parts of the studio that read project files and are told what changed.</param>
+	/// <param name="prompts">The questions of the documents.</param>
+	/// <param name="options">The delays of the documents slice.</param>
+	/// <param name="dispatcher">The UI dispatcher.</param>
+	/// <param name="loggers">The logger factory.</param>
+	public DocumentReloadService(
+		DocumentSession documents,
+		IScriptingStudioProjectSource source,
+		ProjectScope scope,
+		IEnumerable<IProjectFilesListener> listeners,
+		DocumentPrompts prompts,
+		StudioDocumentOptions options,
+		IUiDispatcher dispatcher,
+		ILoggerFactory loggers)
+	{
+		_documents = documents;
+		_source = source;
+		_scope = scope;
+		_listeners = [.. listeners];
+		_prompts = prompts;
+		_options = options;
+		_dispatcher = dispatcher;
+		_loggers = loggers;
+		_logger = loggers.CreateLogger<DocumentReloadService>();
+
+		FileReloadHooks<DocumentConflictResolutionMode?> hooks = DocumentViewReloadHooksFactory.Create(
+			documents.Coordinator,
+			dispatcher,
+			DecideConflictAsync,
+			ReportFailureAsync,
+			ReportReloadedAsync);
+
+		_reloads = new FileReloadCoordinator<DocumentConflictResolutionMode?>(documents.Store, ObserveResolutions(hooks));
+
+		scope.MainWindowFocusChanged += HandleMainWindowFocusChanged;
+	}
+
+	/// <summary>
+	/// Gets a value indicating whether the watcher of the script folder is running.
+	/// </summary>
+	public bool IsWatching => _supervisor?.IsWatcherActive == true;
+
+	/// <summary>
+	/// Gets the task of the reload pass that ran last, for the tests and the stop step.
+	/// </summary>
+	public Task LastPass => _lastPass;
+
+	/// <inheritdoc/>
+	public async Task StartAsync(CancellationToken cancellationToken)
+	{
+		string folder = _source.ScriptFolder;
+
+		if (string.IsNullOrWhiteSpace(folder) || !System.IO.Directory.Exists(folder))
+		{
+			_logger.LogWarning("The script folder {Folder} does not exist, so changes of its files on disk are not followed.", folder);
+
+			return;
+		}
+
+		_supervisor = new FileWatchSupervisor(
+			new FileWatchSupervisorRequest(
+				RootFolderPath: LocalPath.Normalize(folder),
+				DisplayName: "Scripting Studio",
+				WatchSpecifications: s_everything,
+				FileWatcherFactory: null,
+				FileSnapshotTrackerFactory: null,
+				RootRetryInterval: null,
+				TimeProvider: null,
+				WatcherOptions: new FileWatcherOptions { DispatchDebounce = _options.WatchDebounce, MaxLockedFileWait = TimeSpan.FromSeconds(2) }),
+			new FileWatchSupervisorHooks
+			{
+				IsEnabled = () => true,
+				IsDisposed = () => _isStopped,
+				ReportFailure = failure => _logger.LogWarning("The script folder {Folder} is not watched ({Code}), so changes of its files on disk are not followed.", failure.RootFolderPath, failure.Code),
+				DispatchAsync = DispatchAsync,
+				ObserveBackgroundTask = (task, description) => _ = TaskFaultObserver.ObserveAsync(task, exception => _logger.LogWarning(exception, "The file watcher task {Description} failed.", description))
+			},
+			_loggers.CreateLogger<FileWatchSupervisor>());
+
+		await _supervisor.EnsureWatcherStartedAsync(_lifetime.Token).ConfigureAwait(true);
+
+		if (!_supervisor.IsWatcherActive)
+			_logger.LogWarning("The script folder {Folder} could not be watched, so changes of its files on disk are not followed.", folder);
+	}
+
+	/// <inheritdoc/>
+	public async Task StopAsync(CancellationToken cancellationToken)
+	{
+		_isStopped = true;
+		_scope.MainWindowFocusChanged -= HandleMainWindowFocusChanged;
+
+		_supervisor?.Dispose();
+		_supervisor = null;
+
+		// The pass in progress (a prompt that waits for the focus, or the box itself) is ended, so a stop never waits for the user.
+		await _lifetime.CancelAsync().ConfigureAwait(true);
+
+		try
+		{
+			await _lastPass.ConfigureAwait(true);
+		}
+		catch (OperationCanceledException)
+		{
+			// The pass stopped with the studio; its queue stays.
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "The last reload pass failed.");
+		}
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		// The scope disposes the instance once for every service that names it.
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+		_isStopped = true;
+		_scope.MainWindowFocusChanged -= HandleMainWindowFocusChanged;
+		_supervisor?.Dispose();
+		_supervisor = null;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
+	}
+
+	/// <summary>
+	/// Asks what should win for a document whose draft was restored over a file that changed on disk while the studio was closed. The restored text is
+	/// kept unless the user chooses the file. Never throws and never holds up the caller's start.
+	/// </summary>
+	/// <param name="documentUri">The document that opened dirty with its draft text.</param>
+	/// <returns>A task that completes when the question was answered (or could not be asked).</returns>
+	/// <remarks>
+	/// The watcher saw no change (it was not running when the file changed), and the store read the changed file when it opened the document, so no
+	/// conflict is recorded: saving the restored text would overwrite the other change without a word. The question says so, and the answer is the
+	/// user's.
+	/// </remarks>
+	public async Task ResolveRestoredDraftAsync(DocumentUri documentUri)
+	{
+		try
+		{
+			await WaitForMainWindowAsync(_lifetime.Token).ConfigureAwait(true);
+
+			if (_isStopped || !_documents.IsModified(documentUri))
+				return;
+
+			if (!await _prompts.AskRestoredDraftAsync(_documents.NameOf(documentUri), _lifetime.Token).ConfigureAwait(true))
+				_ = await _documents.DiscardAsync(documentUri, _lifetime.Token).ConfigureAwait(true);
+		}
+		catch (OperationCanceledException)
+		{
+			// The studio stopped: the text stays, as unsaved text, and its draft stays with it.
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "The question about the restored draft of {Document} failed.", documentUri);
+		}
+	}
+
+	private Task DispatchAsync(FileWatchSupervisor supervisor, FileChangeBatch batch, CancellationToken cancellationToken)
+	{
+		if (_isStopped)
+			return Task.CompletedTask;
+
+		string root = _source.ProjectRoot;
+		FileChange[] relevant = [.. batch.Entries.Where(change => !ProjectStateFolder.IsInStateFolder(change.FilePath, root))];
+
+		if (relevant.Length > 0)
+		{
+			// The paths are queued for the documents (a deleted file has no text to read again), and every path is told to the parts that read project files.
+			_reloads.QueueFileChanges(new FileChangeBatch(relevant));
+			_lastPass = RunPassAsync();
+
+			string[] paths = [.. relevant.Select(static change => change.FilePath)];
+
+			_dispatcher.Post(() => NotifyListeners(paths));
+		}
+
+		// The recovery of a failed watcher replays what this snapshot lacks, which includes the folders the studio ignores.
+		supervisor.ApplyTrackedChanges(batch.Entries);
+
+		return Task.CompletedTask;
+	}
+
+	private void NotifyListeners(IReadOnlyList<string> paths)
+	{
+		if (_isStopped)
+			return;
+
+		foreach (IProjectFilesListener listener in _listeners)
+		{
+			try
+			{
+				listener.OnFilesChanged(paths);
+			}
+			catch (Exception exception) when (exception is not OutOfMemoryException)
+			{
+				_logger.LogWarning(exception, "{Listener} failed to follow {Count} changed file(s).", listener.GetType().Name, paths.Count);
+			}
+		}
+	}
+
+	private async Task RunPassAsync()
+	{
+		try
+		{
+			await _reloads.ProcessQueuedFilesAsync(_lifetime.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException)
+		{
+			// The studio stopped: the pass ends with its queue intact.
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "A reload pass failed.");
+		}
+	}
+
+	// The hooks reload and resolve through the coordinator; this adds what the studio does when the user's choice lands.
+	private FileReloadHooks<DocumentConflictResolutionMode?> ObserveResolutions(FileReloadHooks<DocumentConflictResolutionMode?> hooks)
+	{
+		Func<DocumentReloadResult, DocumentConflictResolutionMode?, CancellationToken, Task<DocumentConflictResolutionResult?>>? resolve = hooks.ResolveConflict;
+
+		return new FileReloadHooks<DocumentConflictResolutionMode?>
+		{
+			ReloadDocument = hooks.ReloadDocument,
+			DecideReload = hooks.DecideReload,
+
+			ResolveConflict = resolve is null
+				? null
+				: async (conflict, mode, cancellationToken) =>
+				{
+					DocumentConflictResolutionResult? resolved = await resolve(conflict, mode, cancellationToken).ConfigureAwait(false);
+
+					if (resolved is not null)
+					{
+						// The user's answer, applied on the UI thread: reload dropped the unsaved text (its draft must not come back), keep wrote the file.
+						DocumentUri documentUri = conflict.RequestedIdentity.DocumentUri;
+
+						switch (resolved.Outcome)
+						{
+							case DocumentConflictResolutionOutcome.ResolvedWithDisk:
+								_dispatcher.Post(() => _documents.NotifyTextDropped(documentUri));
+								break;
+
+							case DocumentConflictResolutionOutcome.ResolvedWithLogical:
+								_dispatcher.Post(() => _documents.NotifySaved(documentUri, DocumentSaveOrigin.User));
+								break;
+						}
+					}
+
+					return resolved;
+				},
+
+			ReportReloadFailure = hooks.ReportReloadFailure
+		};
+	}
+
+	private async Task<DocumentConflictResolutionMode?> DecideConflictAsync(DocumentReloadResult conflict, CancellationToken cancellationToken)
+	{
+		// The question waits for the window the user is looking at.
+		await WaitForMainWindowAsync(cancellationToken).ConfigureAwait(true);
+
+		DocumentUri documentUri = conflict.RequestedIdentity.DocumentUri;
+
+		// The user may have saved or dropped the text while the question waited.
+		if (!_documents.IsModified(documentUri))
+			return null;
+
+		return await _prompts.AskExternalChangeAsync(_documents.NameOf(documentUri), cancellationToken).ConfigureAwait(true);
+	}
+
+	private Task ReportFailureAsync(DocumentReloadResult result, CancellationToken cancellationToken)
+	{
+		_logger.LogWarning("The document {Document} was not reloaded after its file changed on disk: {Outcome}.", result.RequestedIdentity.DocumentUri, result.Outcome);
+
+		return Task.CompletedTask;
+	}
+
+	private Task ReportReloadedAsync(DocumentSnapshot before, DocumentSnapshot after, CancellationToken cancellationToken)
+	{
+		_logger.LogInformation("The document {Document} was reloaded because its file changed on disk.", after.DocumentUri);
+
+		return Task.CompletedTask;
+	}
+
+	private Task WaitForMainWindowAsync(CancellationToken cancellationToken)
+	{
+		if (_isMainWindowFocused)
+			return Task.CompletedTask;
+
+		var waiter = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		_focusWaiters.Add(waiter);
+
+		return waiter.Task.WaitAsync(cancellationToken);
+	}
+
+	private void HandleMainWindowFocusChanged(object? sender, bool isFocused)
+	{
+		_isMainWindowFocused = isFocused;
+
+		if (!isFocused)
+			return;
+
+		TaskCompletionSource[] waiting = [.. _focusWaiters];
+
+		_focusWaiters.Clear();
+
+		foreach (TaskCompletionSource waiter in waiting)
+			_ = waiter.TrySetResult();
+	}
+}

@@ -161,8 +161,10 @@ public class DraftTests
 		Assert.AreEqual(1, second.Services.GetRequiredService<DocumentSession>().GetModifiedDocuments().Count);
 	});
 
-	[TestMethod]
-	public void ADraftOverAFileThatChangedOnDisk_StillOpensDirty() => WpfTestHost.RunAsync(async () =>
+	[DataTestMethod]
+	[DataRow(0, true)]
+	[DataRow(1, false)]
+	public void ADraftOverAFileThatChangedOnDisk_OpensDirty_AndTheUserDecidesWhichTextWins(int button, bool keepsTheDraft) => WpfTestHost.RunAsync(async () =>
 	{
 		StudioHarness first = await StudioHarness.StartAsync();
 
@@ -175,14 +177,38 @@ public class DraftTests
 
 		await File.WriteAllTextAsync(notesPath, "changed by another program\r\n");
 
-		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+		// The file changed while the studio was closed, and the store read the changed file when the draft was applied: no conflict is recorded, so the
+		// restore asks, and saving the restored text can never overwrite the other change without a word.
+		var messages = new ScriptedMessageBox();
+
+		messages.EnqueueChoice(button);
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root, configure: services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var documents = second.Services.GetRequiredService<DocumentSession>();
 		EditorTab notes = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Notes.txt");
+		var view = DocumentSession.ViewOf(notes)!;
 
-		Assert.IsTrue(documents.IsModified(notes.DocumentUri));
-		Assert.AreEqual("mine " + Original, DocumentSession.ViewOf(notes)!.Editor.Text, "The typed text is back; nothing was lost.");
-		Assert.AreEqual("changed by another program\r\n", File.ReadAllText(notesPath));
+		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the question about the restored draft");
+		StringAssert.Contains(messages.Questions[0].Message, "Notes.txt");
+		CollectionAssert.AreEqual(new[] { "Keep my version", "Reload from disk" }, messages.Questions[0].CustomButtons!.ToArray());
+
+		if (keepsTheDraft)
+		{
+			await Task.Delay(300);
+
+			Assert.IsTrue(documents.IsModified(notes.DocumentUri));
+			Assert.AreEqual("mine " + Original, view.Editor.Text, "The typed text is back; nothing was lost.");
+		}
+		else
+		{
+			await WpfTestHost.WaitUntilAsync(() => view.Editor.Text == "changed by another program\r\n", "the file is shown again");
+
+			Assert.IsFalse(documents.IsModified(notes.DocumentUri));
+			await WpfTestHost.WaitUntilAsync(() => DraftFiles(second).Length == 0, "the dropped text has no draft");
+		}
+
+		Assert.AreEqual("changed by another program\r\n", File.ReadAllText(notesPath), "Nothing was written.");
 	});
 
 	[TestMethod]

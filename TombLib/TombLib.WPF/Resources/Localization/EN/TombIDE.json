@@ -35,6 +35,13 @@
 	"Documents": {
 		"ConfirmEditCaption": "Confirm changes",
 		"ConfirmEditPrompt": "A language service asks you to confirm these changes before they are applied:\n\n{0}\n\nApply them?",
+		"DecideLater": "Decide later",
+		"ExternalChangeCaption": "File changed on disk",
+		"ExternalChangePrompt": "The file {0} was changed by another program, and it has unsaved changes here.\n\nReload from disk drops your unsaved changes. Keep my version overwrites the file with your text.",
+		"KeepMine": "Keep my version",
+		"ReloadFromDisk": "Reload from disk",
+		"RestoredDraftChangedCaption": "Unsaved changes restored",
+		"RestoredDraftChangedPrompt": "Your unsaved changes to {0} were restored, but another program changed the file since.\n\nKeep my version keeps your text unsaved; saving it later overwrites the other change. Reload from disk drops your text.",
 		"SaveChangesCaption": "Unsaved changes",
 		"SaveChangesPrompt": "Do you want to save the changes to {0}?",
 		"SaveFailedCaption": "Cannot save",

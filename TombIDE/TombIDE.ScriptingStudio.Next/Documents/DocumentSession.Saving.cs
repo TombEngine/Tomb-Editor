@@ -126,6 +126,14 @@ internal sealed partial class DocumentSession
 		=> result.Failure is { } failure ? $"{result.Outcome} ({failure.Code}): {failure.Message}" : result.Outcome.ToString();
 
 	/// <summary>
+	/// Tells that the unsaved text of a document was dropped on purpose by something other than <see cref="DiscardAsync"/> (the user chose the file on
+	/// disk over their text), so a draft of that text is deleted.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	public void NotifyTextDropped(DocumentUri documentUri)
+		=> TextDropped?.Invoke(this, new DocumentDroppedEventArgs(documentUri));
+
+	/// <summary>
 	/// Tells that a document was written to its file by something other than <see cref="SaveAsync"/> (the autosaver).
 	/// </summary>
 	/// <param name="documentUri">The document.</param>

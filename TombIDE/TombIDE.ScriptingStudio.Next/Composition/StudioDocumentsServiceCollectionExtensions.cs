@@ -40,6 +40,13 @@ public static class StudioDocumentsServiceCollectionExtensions
 		// TombIDE cannot close while a document has unsaved text that the user did not decide about (plan T40).
 		services.AddScoped<IStudioCloseParticipant, DocumentExitParticipant>();
 
+		// The files of the script folder are followed on disk: documents reload, a conflict asks, and the language bindings are told what changed.
+		services.TryAddSingleton(StudioDocumentOptions.Default);
+		services.AddScoped<IProjectFilesListener, LanguageFilesNotifier>();
+		services.AddScoped<DocumentReloadService>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<DocumentReloadService>());
+		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<DocumentReloadService>());
+
 		// The script requests change files through the applier of the session; the automation slice registered a sink that refuses every edit.
 		services.Replace(ServiceDescriptor.Scoped<IWorkspaceEditSink, DocumentEditSink>());
 
