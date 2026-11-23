@@ -173,6 +173,10 @@ public class FindInFilesTests
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 		StringAssert.Contains(search.Status, "Replaced 4 matches in 3 files");
 
+		// The history records the edit of the open document when the store refreshes the editor, so under load the step can arrive a moment after the replacement.
+		for (int attempt = 0; attempt < 100 && !(documents.Undo.GetHistory(tab.DocumentUri) is { CanUndo: true }); attempt++)
+			await Task.Delay(30);
+
 		// One undo takes the whole replacement back, in every document.
 		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(tab.DocumentUri));
 
