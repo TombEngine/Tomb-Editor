@@ -318,7 +318,7 @@
 			"LoadingText": "Loading..."
 		},
 		"WorkspaceSymbolQuickPickOptions": {
-			"ContainerSeparator": " • ",
+			"ContainerSeparator": " \u2022 ",
 			"EmptyText": "No matching workspace symbols",
 			"Name": "Go to symbol in workspace",
 			"Placeholder": "Type the name of a symbol to open"
@@ -747,7 +747,8 @@
 		"OpenAsTableTip": "Open the whole category as a table beside the code",
 		"OpenDescription": "Open Description",
 		"Search": "Search {0}",
-		"NoCatalogForLanguage": "The Script Catalog has no entries for this language."
+		"NoCatalogForLanguage": "The Script Catalog has no entries for this language.",
+		"OpenLink": "Open in Script Catalog"
 	},
 	"Palette": {
 		"Catalog": {

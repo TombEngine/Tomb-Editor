@@ -9,6 +9,7 @@ using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.Editor.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
@@ -162,6 +163,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			ConfirmAsync = prompts.ConfirmAsync,
 			NavigateToLocationAsync = (location, cancellationToken) => Navigation?.NavigateToLocationAsync(location, cancellationToken) ?? Task.FromResult(false),
 			OpenLinkAsync = (target, cancellationToken) => Navigation?.OpenLinkAsync(target, cancellationToken) ?? Task.FromResult(false),
+			CreateHoverLink = (documentUri, information) => HoverLinkFactory?.Invoke(documentUri, information),
+			OpenHoverLinkAsync = (link, cancellationToken) => HoverLinkOpener?.Invoke(link, cancellationToken) ?? Task.FromResult(false),
 			Logger = logger
 		};
 
@@ -206,6 +209,24 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// Gets or sets what answers the jumps that leave a document (definition in another file, document link); set by the navigation service.
 	/// </summary>
 	public IEditorNavigationHandler? Navigation { get; set; }
+
+	/// <summary>
+	/// Gets or sets what adds a link to the hover card of a symbol (the Script Catalog offers "Open in Script Catalog"); the editors ask it each time a hover shows.
+	/// </summary>
+	public Func<DocumentUri, HoverInformation, ScriptHoverLink?>? HoverLinkFactory { get; set; }
+
+	/// <summary>
+	/// Gets or sets what opens a link that <see cref="HoverLinkFactory"/> made.
+	/// </summary>
+	public Func<Uri, CancellationToken, Task<bool>>? HoverLinkOpener { get; set; }
+
+	/// <summary>
+	/// Finds the binding that owns a file.
+	/// </summary>
+	/// <param name="path">The full path of the file.</param>
+	/// <returns>The binding, or <see langword="null"/> when no binding owns the file.</returns>
+	public ActiveBinding? BindingOfPath(string path)
+		=> _languages.FindBinding(path);
 
 	/// <summary>
 	/// Gets or sets what picks the group a file opens in when the caller names none; set by the reference group service.

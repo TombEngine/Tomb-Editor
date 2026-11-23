@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,6 +10,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Languages;
+using TombLib.Scripting;
 using TombLib.Scripting.Catalogs;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.WPF.Services.Abstract;
@@ -33,6 +36,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 	private readonly ReferenceGroupService _group;
 	private readonly IReferenceDescriptionRenderer _renderer;
 	private readonly DocumentSession _documents;
+	private readonly ScriptWorkspace _workspace;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
 
@@ -43,6 +47,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 	/// <param name="group">The reference group of the editor.</param>
 	/// <param name="renderer">Draws a description.</param>
 	/// <param name="documents">The documents, whose navigation history records a lookup.</param>
+	/// <param name="workspace">The workspace, whose profile says which languages a catalog serves.</param>
 	/// <param name="localization">The localization service.</param>
 	/// <param name="logger">The logger.</param>
 	public ReferenceDescriptionService(
@@ -50,6 +55,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 		ReferenceGroupService group,
 		IReferenceDescriptionRenderer renderer,
 		DocumentSession documents,
+		ScriptWorkspace workspace,
 		ILocalizationService localization,
 		ILogger<ReferenceDescriptionService> logger)
 	{
@@ -57,12 +63,22 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 		_group = group;
 		_renderer = renderer;
 		_documents = documents;
+		_workspace = workspace;
 		_localization = localization;
 		_logger = logger;
 
 		catalog.DescriptionRequested += HandleDescriptionRequested;
 		catalog.TableRequested += HandleTableRequested;
+
+		// The hover card of a symbol gets its "Open in Script Catalog" link from here.
+		documents.HoverLinkFactory = CreateHoverLink;
+		documents.HoverLinkOpener = OpenHoverLinkAsync;
 	}
+
+	/// <summary>
+	/// The scheme of the link of the hover card; the host that clicks it is this service.
+	/// </summary>
+	internal const string LinkScheme = "tide-catalog";
 
 	/// <inheritdoc/>
 	public StudioStage Stage => StudioStage.Services;
@@ -76,7 +92,18 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 	{
 		_catalog.DescriptionRequested -= HandleDescriptionRequested;
 		_catalog.TableRequested -= HandleTableRequested;
+
+		_documents.HoverLinkFactory = null;
+		_documents.HoverLinkOpener = null;
 	}
+
+	/// <summary>
+	/// Determines whether a catalog of the engine serves the language of a binding.
+	/// </summary>
+	/// <param name="binding">The binding of a document, or <see langword="null"/> for a file that no binding owns.</param>
+	/// <returns><see langword="true"/> when the lookup in the catalog means something for the language.</returns>
+	public bool HasCatalogFor(ActiveBinding? binding)
+		=> binding is not null && _workspace.Profile.Catalogs.Any(source => source.Language is null || source.Language == binding.Language.Id);
 
 	/// <summary>
 	/// Shows the description of a row in the reference split: the long fields as labelled lines first, then the prose; a row with neither shows the missing-description text.
@@ -132,9 +159,22 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 		if (keyword is null)
 			return false;
 
+		await OpenKeywordAsync(keyword, view).ConfigureAwait(true);
+
+		return true;
+	}
+
+	/// <summary>
+	/// Shows the description of a word in the reference split, or the message that the catalog has none.
+	/// </summary>
+	/// <param name="keyword">The word.</param>
+	/// <param name="origin">The editor that asked, whose place joins the navigation history, or <see langword="null"/>.</param>
+	/// <returns>A task that completes when the reference is shown.</returns>
+	public async Task OpenKeywordAsync(string keyword, ScriptEditorView? origin)
+	{
 		// The place the user stays in joins the navigation history before the reference opens.
-		NavigationLocation? origin = view.NavigationObserver?.CreateLocation();
-		using NavigationStep? step = origin is { } here ? _documents.History.BeginJump(here) : null;
+		NavigationLocation? here = origin?.NavigationObserver?.CreateLocation();
+		using NavigationStep? step = here is { } place ? _documents.History.BeginJump(place) : null;
 
 		if (!_catalog.IsLoaded)
 			await _catalog.LoadAsync().ConfigureAwait(true);
@@ -145,8 +185,6 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 			_ = OpenMessage(keyword, MissingText(keyword));
 
 		step?.Complete();
-
-		return true;
 	}
 
 	/// <summary>
@@ -178,6 +216,25 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 			return word.StartsWith('$') || (word.Length > 0 && word.All(char.IsDigit)) ? word : null;
 
 		return information.DefinitionDiscriminator is not null || string.IsNullOrEmpty(information.SymbolName) ? null : information.SymbolName;
+	}
+
+	// A symbol of a language that a catalog serves gets the link; a header or a directive (it has a definition) and a hover with no symbol get none.
+	private ScriptHoverLink? CreateHoverLink(DocumentUri documentUri, HoverInformation information)
+	{
+		if (information.DefinitionDiscriminator is not null || string.IsNullOrEmpty(information.SymbolName) || documentUri.LocalPath is not { } path || !HasCatalogFor(_documents.BindingOfPath(path)))
+			return null;
+
+		return new ScriptHoverLink(_localization["~TombIDE.ScriptCatalog.OpenLink"], new Uri($"{LinkScheme}://lookup/{Uri.EscapeDataString(information.SymbolName)}"));
+	}
+
+	private async Task<bool> OpenHoverLinkAsync(Uri link, CancellationToken cancellationToken)
+	{
+		if (!string.Equals(link.Scheme, LinkScheme, StringComparison.OrdinalIgnoreCase))
+			return false;
+
+		await OpenKeywordAsync(Uri.UnescapeDataString(link.AbsolutePath.TrimStart('/')), _documents.ActiveView).ConfigureAwait(true);
+
+		return true;
 	}
 
 	private static string WordAt(string text, int offset)

@@ -31,6 +31,8 @@ internal sealed class HoverFeature : IDisposable
 	private readonly ILogger? _logger;
 	private readonly ScriptEditorPresentation _presentation;
 	private readonly Func<DefinitionLocation, CancellationToken, Task<bool>>? _navigateAsync;
+	private readonly Func<DocumentUri, HoverInformation, ScriptHoverLink?>? _createLink;
+	private readonly Func<Uri, CancellationToken, Task<bool>>? _openLinkAsync;
 	private readonly Func<int, Diagnostic?> _findDiagnostic;
 	private readonly HoverPresenter _presenter;
 
@@ -55,6 +57,8 @@ internal sealed class HoverFeature : IDisposable
 		_findDiagnostic = findDiagnostic;
 		_presentation = presentation;
 		_navigateAsync = services.NavigateToLocationAsync;
+		_createLink = services.CreateHoverLink;
+		_openLinkAsync = services.OpenHoverLinkAsync;
 
 		_presenter = new HoverPresenter(
 			editor.TextArea,
@@ -164,10 +168,16 @@ internal sealed class HoverFeature : IDisposable
 		if (information is not null)
 			parts.Add(information.Content.Value);
 
+		// The host's link (Open in Script Catalog) goes under the text of the language, above the diagnostic.
+		ScriptHoverLink? link = information is null ? null : _createLink?.Invoke(_documentUri, information);
+
+		if (link is not null)
+			parts.Add($"[{link.Text}]({link.Target.AbsoluteUri})");
+
 		if (diagnostic is not null)
 			parts.Add(DiagnosticHoverOperations.BuildMarkdown(diagnostic));
 
-		return _presentation.RenderMarkdown(string.Join("\n\n", parts), CreateLinkOptions(diagnostic));
+		return _presentation.RenderMarkdown(string.Join("\n\n", parts), CreateLinkOptions(diagnostic, link));
 	}
 
 	private HoverController CreateController(TimeSpan? restDelay)
@@ -192,21 +202,42 @@ internal sealed class HoverFeature : IDisposable
 
 	// A link of any hover opens in the browser. The related places of a diagnostic are links of their own scheme, which the renderer lists
 	// as openable so that a click reaches the callback.
-	private MarkdownRenderOptions CreateLinkOptions(Diagnostic? diagnostic)
+	private MarkdownRenderOptions CreateLinkOptions(Diagnostic? diagnostic, ScriptHoverLink? hostLink)
 	{
-		if (diagnostic is null)
+		if (diagnostic is null && hostLink is null)
 			return MarkdownRenderOptions.Default with { OpenExternalUri = OpenInBrowser };
+
+		var schemes = new HashSet<string>(MarkdownRenderOptions.Default.SupportedHyperlinkSchemes);
+
+		if (diagnostic is not null)
+			_ = schemes.Add(DiagnosticHoverOperations.RelatedInformationScheme);
+
+		if (hostLink is not null)
+			_ = schemes.Add(hostLink.Target.Scheme);
 
 		return new MarkdownRenderOptions
 		{
-			SupportedHyperlinkSchemes = new HashSet<string>(MarkdownRenderOptions.Default.SupportedHyperlinkSchemes)
-			{
-				DiagnosticHoverOperations.RelatedInformationScheme
-			},
-
-			OpenHyperlink = link => OpenRelatedInformation(diagnostic, link),
+			SupportedHyperlinkSchemes = schemes,
+			OpenHyperlink = link => OpenHyperlink(diagnostic, hostLink, link),
 			OpenExternalUri = OpenInBrowser
 		};
+	}
+
+	private bool OpenHyperlink(Diagnostic? diagnostic, ScriptHoverLink? hostLink, Uri link)
+	{
+		if (hostLink is not null && link == hostLink.Target)
+		{
+			_presenter.Hide();
+
+			if (_openLinkAsync is null)
+				return false;
+
+			_ = _openLinkAsync(link, CancellationToken.None);
+
+			return true;
+		}
+
+		return diagnostic is not null && OpenRelatedInformation(diagnostic, link);
 	}
 
 	private bool OpenRelatedInformation(Diagnostic diagnostic, Uri link)

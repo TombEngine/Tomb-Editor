@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.Toolkit.LocalPaths;
 using System;
@@ -23,6 +24,17 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// </remarks>
 public sealed record ScriptEditorServices
 {
+	/// <summary>
+	/// Gets what adds a link of the host to the hover card of a symbol (the studio offers "Open in Script Catalog"), or <see langword="null"/> for none. It is asked each time a hover shows, on the
+	/// UI thread, and gets the document of the editor and the hover that the language answered.
+	/// </summary>
+	public Func<DocumentUri, HoverInformation, ScriptHoverLink?>? CreateHoverLink { get; init; }
+
+	/// <summary>
+	/// Gets what opens a link that <see cref="CreateHoverLink"/> made, or <see langword="null"/> for none.
+	/// </summary>
+	public Func<Uri, CancellationToken, Task<bool>>? OpenHoverLinkAsync { get; init; }
+
 	/// <summary>
 	/// Gets the callback that applies a workspace edit (a code action, a quick fix) to every document it names, in one undo
 	/// step; the studio supplies the applier of its document store. It returns whether the whole edit was applied, so that a
@@ -87,3 +99,10 @@ public sealed record ScriptEditorServices
 	/// </summary>
 	public ScriptEditorLabels Labels { get; init; } = new();
 }
+
+/// <summary>
+/// A link that the host adds to the hover card of a symbol.
+/// </summary>
+/// <param name="Text">The text of the link.</param>
+/// <param name="Target">The address of the link, which <see cref="ScriptEditorServices.OpenHoverLinkAsync"/> receives when it is clicked (its scheme is the host's own).</param>
+public sealed record ScriptHoverLink(string Text, Uri Target);

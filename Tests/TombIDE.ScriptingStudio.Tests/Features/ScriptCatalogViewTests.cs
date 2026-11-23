@@ -4,6 +4,7 @@ using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.LocalPaths;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -15,6 +16,8 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Catalogs;
+using TombLib.Scripting.ClassicScript.Types;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 
@@ -662,6 +665,33 @@ public class ScriptCatalogViewTests
 		Assert.AreEqual("12", ReferenceDescriptionService.KeywordOf(null, "12"));
 		Assert.IsNull(ReferenceDescriptionService.KeywordOf(null, "Hello"));
 	}
+
+	[TestMethod]
+	public void TheHoverCardOfACommand_OffersOpenInScriptCatalog_AndTheLinkOpensTheDescription() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard(), "[Level]\r\nLegend= Hello\r\n");
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
+		DocumentUri script = documents.Layout.ActiveTab!.DocumentUri;
+
+		Assert.IsNotNull(documents.HoverLinkFactory, "The Script Catalog hooks into the hover cards.");
+
+		var command = new HoverInformation("For more information about the \"Legend\" Command, Press F12.") { SymbolName = "Legend" };
+		ScriptHoverLink link = documents.HoverLinkFactory(script, command)!;
+
+		Assert.AreEqual("Open in Script Catalog", link.Text);
+		Assert.AreEqual("tide-catalog", link.Target.Scheme);
+		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("a section") { SymbolName = "Level", DefinitionDiscriminator = new ClassicScriptObjectDiscriminator(ClassicScriptObjectType.Section) }), "A header has a definition, not an entry.");
+		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("no symbol")), "A hover with no symbol gets no link.");
+
+		Assert.IsTrue(await documents.HoverLinkOpener!(link.Target, CancellationToken.None));
+
+		var content = (ReferenceTabContent)group.ReferenceGroup!.Tabs[0].Tag!;
+
+		Assert.AreEqual("Legend=", content.Title.TrimEnd(), "The description of the command opened beside the code.");
+		Assert.IsFalse(await documents.HoverLinkOpener(new Uri("https://example.com/"), CancellationToken.None), "A link that is not ours is not opened here.");
+	});
 
 	[TestMethod]
 	public void F12OnACommand_OpensItsDescription_AndALaterLookupReusesTheTab() => WpfTestHost.RunAsync(async () =>

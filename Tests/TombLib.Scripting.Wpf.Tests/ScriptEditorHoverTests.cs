@@ -179,6 +179,29 @@ public class ScriptEditorHoverTests
 	});
 
 	[TestMethod]
+	public void Content_AddsTheLinkOfTheHost_ToAHoverThatHasASymbol_AndToNoOther() => WpfTest.Run(() =>
+	{
+		var services = new ScriptEditorServices
+		{
+			DocumentIdentity = new(),
+			CreateHoverLink = static (_, information) => information.SymbolName is { } symbol ? new ScriptHoverLink("Open in Script Catalog", new Uri("tide-catalog://lookup/" + symbol)) : null
+		};
+
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { Hover = CreateProvider("x").Object }, "foo bar baz", services);
+
+		fixture.Show(view);
+
+		HoverFeature hover = view.RequireSession().Hover.Required();
+
+		string withLink = VisualText.Read(hover.BuildContent(new HoverInformation("**Fog** sets the colour.") { SymbolName = "Fog" }, null));
+		string withoutSymbol = VisualText.Read(hover.BuildContent(new HoverInformation("**Fog** sets the colour."), null));
+
+		StringAssert.Contains(withLink, "Open in Script Catalog");
+		Assert.IsFalse(withoutSymbol.Contains("Open in Script Catalog", StringComparison.Ordinal), "A hover with no symbol gets no link.");
+	});
+
+	[TestMethod]
 	public void ShowHover_ForALanguageWithNoHoverAndNoDiagnostics_HasNoPopup() => WpfTest.Run(async () =>
 	{
 		using ScriptEditorFixture fixture = new();
