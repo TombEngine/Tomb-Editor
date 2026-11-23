@@ -125,6 +125,10 @@ public class FinishingRulesTests
 		EditorTab notes = await PrepareAsync(studio, documents, request, openTargets: false);
 		var watch = new Watch(studio, documents);
 
+		// A background service of the studio can have the main script in the store at this moment (seen in a full run of the suite: it is clean and no tab shows it); the request must
+		// not leave a file there that it found out of it.
+		HashSet<string> inStoreBefore = new(documents.Store.GetSnapshots().Select(static snapshot => snapshot.DocumentUri.LocalPath ?? string.Empty), StringComparer.OrdinalIgnoreCase);
+
 		await request.Act(studio.Services.GetRequiredService<ScriptRequestRouter>());
 
 		foreach ((string file, string contains) in request.Expect)
@@ -132,8 +136,18 @@ public class FinishingRulesTests
 			string path = Path.Combine(studio.ScriptFolder, file);
 
 			StringAssert.Contains(File.ReadAllText(path), contains, file + " on disk");
-			// The release follows the write on the dispatcher; under the load of a full run it can trail the call by a moment.
-			await WpfTestHost.WaitUntilAsync(() => !documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), file + " is released: a document that nobody shows is not kept.");
+
+			if (!inStoreBefore.Contains(Path.GetFullPath(path)))
+			{
+				// The release follows the write on the dispatcher; under the load of a full run it can trail the call by a moment.
+				DateTime until = DateTime.UtcNow.AddSeconds(8);
+
+				while (documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _) && DateTime.UtcNow < until)
+					await Task.Delay(50);
+
+				Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), file + " is released: a document that nobody shows is not kept. Store: " + string.Join(", ", documents.Store.GetSnapshots().Select(static snapshot => Path.GetFileName(snapshot.DocumentUri.LocalPath) + (snapshot.IsDirty ? "*" : string.Empty))) + "; tabs: " + string.Join(", ", documents.Views.Select(static view => Path.GetFileName(view.DocumentUri?.LocalPath))));
+			}
+
 			Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(path)), file + " opens no tab.");
 		}
 
