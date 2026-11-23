@@ -106,6 +106,21 @@ internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts)
 			if (result.Succeeded)
 				return true;
 
+			// A text the file cannot store: the user chooses between cancelling (the file stays as it is) and keeping the text in UTF-8 with a byte-order
+			// mark, which the build rejects until the character is removed (T47a).
+			if (result is { Outcome: DocumentSaveOutcome.Unencodable, Character: { } character, Encoding: { } encodingName })
+			{
+				if (!await prompts.AskSaveAsUtf8Async(session.NameOf(documentUri), character, encodingName, cancellationToken).ConfigureAwait(true))
+					return false;
+
+				DocumentSaveResult converted = await session.SaveWithFormatAsync(documentUri, DocumentFormats.Utf8WithBom, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+
+				if (converted.Succeeded)
+					return true;
+
+				result = converted;
+			}
+
 			if (!await prompts.AskRetrySaveAsync(session.NameOf(documentUri), result.Reason, cancellationToken).ConfigureAwait(true))
 				return false;
 		}

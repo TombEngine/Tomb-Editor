@@ -33,6 +33,7 @@
 		"Title": "Document Outline"
 	},
 	"Documents": {
+		"CancelSave": "Cancel",
 		"ConfirmEditCaption": "Confirm changes",
 		"ConfirmEditPrompt": "A language service asks you to confirm these changes before they are applied:\n\n{0}\n\nApply them?",
 		"DecideLater": "Decide later",
@@ -40,12 +41,20 @@
 		"ExternalChangePrompt": "The file {0} was changed by another program, and it has unsaved changes here.\n\nReload from disk drops your unsaved changes. Keep my version overwrites the file with your text.",
 		"KeepMine": "Keep my version",
 		"ReloadFromDisk": "Reload from disk",
+		"ReopenCaption": "Reopen with encoding",
+		"ReopenFailedPrompt": "{0} could not be read with {1}.",
+		"ReopenUnsavedPrompt": "{0} has unsaved changes. Save them before the file is read again with {1}?\n\nYes saves them, No drops them.",
 		"RestoredDraftChangedCaption": "Unsaved changes restored",
 		"RestoredDraftChangedPrompt": "Your unsaved changes to {0} were restored, but another program changed the file since.\n\nKeep my version keeps your text unsaved; saving it later overwrites the other change. Reload from disk drops your text.",
+		"SaveAsUtf8Bom": "Save as UTF-8 with BOM",
 		"SaveChangesCaption": "Unsaved changes",
 		"SaveChangesPrompt": "Do you want to save the changes to {0}?",
 		"SaveFailedCaption": "Cannot save",
-		"SaveFailedPrompt": "{0} could not be saved.\n\n{1}\n\nTry again?"
+		"SaveFailedPrompt": "{0} could not be saved.\n\n{1}\n\nTry again?",
+		"SaveWithEncodingFailedPrompt": "{0} could not be saved as {1}.\n\n{2}",
+		"UnencodableCaption": "Character cannot be saved",
+		"UnencodableGamePrompt": "{0} contains the character {1} (line {2}, column {3}), which Windows-1252 cannot store.\n\nThe game and its compilers read script files as Windows-1252, so the build rejects this character. Cancel keeps the file as it is. Save as UTF-8 with BOM keeps your text, but the build rejects the file until the character is removed.",
+		"UnencodablePrompt": "{0} contains the character {1} (line {2}, column {3}), which {4} cannot store.\n\nCancel keeps the file as it is. Save as UTF-8 with BOM keeps your text."
 	},
 	"FileExplorerView": {
 		"DeleteItem": "Delete",
@@ -96,10 +105,14 @@
 		"View": "View"
 	},
 	"StatusBar": {
+		"Encoding": "Encoding",
+		"EncodingTip": "{0}, {1}: click to reopen the file or to save it with another encoding",
 		"Position": "Row {0}, Column {1}",
+		"ReopenWithEncoding": "Reopen with Encoding",
 		"Problems": "{0} errors, {1} warnings",
 		"ResetZoom": "Reset",
 		"ResetZoomTip": "Reset the zoom of the editor",
+		"SaveWithEncoding": "Save with Encoding",
 		"Selected": "Selected: {0}",
 		"Zoom": "Zoom: {0}%"
 	},

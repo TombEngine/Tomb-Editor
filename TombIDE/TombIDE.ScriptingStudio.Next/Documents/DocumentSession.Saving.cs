@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.TextFiles;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -75,6 +76,17 @@ internal sealed partial class DocumentSession
 				: new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
 		}
 
+		// A character the encoding of the file cannot store is found before anything is written: the file is never changed on the way (the store refuses
+		// the write), and the caller can ask the user what to do instead of reporting a failed write.
+		if (current.IsDirty && DocumentFormats.FindUnencodable(current.Content, current.FileFormat.Encoding) is { } unencodable)
+		{
+			return new DocumentSaveResult(
+				DocumentSaveOutcome.Unencodable,
+				$"The character {unencodable.Text} (line {unencodable.Line}, column {unencodable.Column}) cannot be stored in {current.FileFormat.EncodingDisplayName}.",
+				unencodable,
+				current.FileFormat.EncodingDisplayName);
+		}
+
 		DocumentViewCoordinatorDocumentResult<DocumentCommitResult> committed = await _coordinator
 			.CommitAsync(new DocumentCommitRequest(current.Identity, current.OnDiskStamp), cancellationToken)
 			.ConfigureAwait(true);
@@ -99,6 +111,72 @@ internal sealed partial class DocumentSession
 
 				return new DocumentSaveResult(DocumentSaveOutcome.Failed, Describe(result));
 		}
+	}
+
+	/// <summary>
+	/// Saves a document in another encoding (and with or without a byte-order mark): the document takes the format, then the file is written.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="format">The encoding and the byte-order mark to write with; the line terminator style of the document is kept.</param>
+	/// <param name="origin">Who asks for the save.</param>
+	/// <param name="cancellationToken">A token that cancels the save.</param>
+	/// <returns>What the save did. A write that fails (the text holds a character the encoding cannot store, or the file changed on disk) leaves the document in the format it had and the file as it was.</returns>
+	public async Task<DocumentSaveResult> SaveWithFormatAsync(DocumentUri documentUri, TextFileFormat format, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	{
+		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+
+		if (published.Snapshot is not { } current)
+		{
+			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
+				? new DocumentSaveResult(DocumentSaveOutcome.NotTracked, "The document is not open.")
+				: new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+		}
+
+		if (DocumentFormats.FindUnencodable(current.Content, format.Encoding) is { } unencodable)
+		{
+			return new DocumentSaveResult(
+				DocumentSaveOutcome.Unencodable,
+				$"The character {unencodable.Text} (line {unencodable.Line}, column {unencodable.Column}) cannot be stored in {format.EncodingDisplayName}.",
+				unencodable,
+				format.EncodingDisplayName);
+		}
+
+		TextFileFormat previous = current.FileFormat;
+		TextFileFormat target = previous with { Encoding = format.Encoding, HasBom = format.HasBom };
+
+		// The format reaches the document through a replacement with the same text, so every editor of the document follows.
+		if (target != previous)
+		{
+			var replaced = await _coordinator
+				.ReplaceAsync(new DocumentReplaceRequest(current.Identity, current.Content, target), cancellationToken)
+				.ConfigureAwait(true);
+
+			if (replaced.StoreResult is not { Applied: true, Snapshot: { } changed })
+				return new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "The document could not take the new format.");
+
+			current = changed;
+		}
+
+		var committed = await _coordinator
+			.CommitAsync(new DocumentCommitRequest(current.Identity, current.OnDiskStamp), cancellationToken)
+			.ConfigureAwait(true);
+
+		if (committed.StoreResult is { Outcome: DocumentCommitOutcome.Committed })
+		{
+			RaiseSaved(current.DocumentUri, origin);
+
+			return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+		}
+
+		// The file was not written: the document goes back to the format it had.
+		if (target != previous && (committed.StoreResult?.Snapshot ?? committed.BlockedSnapshot) is { } kept)
+			_ = await _coordinator.ReplaceAsync(new DocumentReplaceRequest(kept.Identity, kept.Content, previous), CancellationToken.None).ConfigureAwait(true);
+
+		DocumentCommitResult? result = committed.StoreResult;
+
+		return result is null
+			? new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.")
+			: new DocumentSaveResult(result.Outcome == DocumentCommitOutcome.ExternalFileConflict ? DocumentSaveOutcome.Conflict : DocumentSaveOutcome.Failed, Describe(result));
 	}
 
 	/// <summary>

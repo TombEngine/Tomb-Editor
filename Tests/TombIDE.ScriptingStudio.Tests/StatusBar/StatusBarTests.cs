@@ -54,7 +54,7 @@ public class StatusBarTests
 
 		CollectionAssert.AreEqual(new[] { "position", "selection", "problems" }, bar.Left.Select(static segment => segment.Id).ToArray());
 		CollectionAssert.AreEqual(new[] { "argumentHint" }, bar.Center.Select(static segment => segment.Id).ToArray());
-		CollectionAssert.AreEqual(new[] { "zoom" }, bar.Right.Select(static segment => segment.Id).ToArray());
+		CollectionAssert.AreEqual(new[] { "encoding", "zoom" }, bar.Right.Select(static segment => segment.Id).ToArray());
 	});
 
 	[TestMethod]
@@ -96,7 +96,7 @@ public class StatusBarTests
 
 		var bar = studio.Services.GetRequiredService<StatusBarService>();
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		var zoomPanel = (StackPanel)bar.Right.Single().Content;
+		var zoomPanel = (StackPanel)bar.Right.Single(static segment => segment.Id == "zoom").Content;
 		TextBlock zoom = zoomPanel.Children.OfType<TextBlock>().Single();
 		Button reset = zoomPanel.Children.OfType<Button>().Single();
 

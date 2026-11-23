@@ -57,6 +57,7 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		services.AddScoped<ProblemCounts>();
 		services.AddScoped<StatusBarService>();
 		services.AddScoped<IStatusBarContributor, EditorStatusContributor>();
+		services.AddScoped<IStatusBarContributor, EncodingStatusContributor>();
 		services.AddScoped<StudioPaneCatalog>();
 		services.AddScoped<StudioLayoutService>();
 		services.AddScoped<WorkbenchFactory>();

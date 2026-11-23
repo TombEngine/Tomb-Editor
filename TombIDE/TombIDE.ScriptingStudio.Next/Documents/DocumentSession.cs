@@ -15,7 +15,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -52,6 +51,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private readonly DocumentViewCoordinator _coordinator;
 	private readonly DocumentOpenOptions _openOptions;
 	private readonly DocumentPrompts _prompts;
+	private readonly NewFileFormatPolicy _formats;
 	private readonly WorkspaceEditApplier _applier;
 	private readonly Dictionary<ScriptEditorView, EditorUndoRecorder> _recorders = [];
 	private readonly SemaphoreSlim _openGate = new(1, 1);
@@ -68,6 +68,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="history">The navigation history of the workbench, which the editors feed.</param>
 	/// <param name="closeConfirmation">Asks what becomes of the unsaved text of a tab that closes.</param>
 	/// <param name="prompts">The other questions of the documents (an edit that wants confirmation, the editor commands).</param>
+	/// <param name="formats">Picks the format of a file that does not exist yet.</param>
 	/// <param name="theme">The colour theme of the editors.</param>
 	/// <param name="logger">The logger.</param>
 	public DocumentSession(
@@ -77,23 +78,27 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		NavigationHistory history,
 		DocumentCloseConfirmation closeConfirmation,
 		DocumentPrompts prompts,
+		NewFileFormatPolicy formats,
 		EditorThemeService theme,
 		ILogger<DocumentSession> logger)
 	{
 		_workspace = workspace;
 		_prompts = prompts;
+		_formats = formats;
 		_theme = theme;
 		_logger = logger;
 
 		// The code pages of the Windows-1252 text files need the provider, which the runtime never registers on its own.
-		Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+		DocumentFormats.RegisterCodePages();
 
 		Identity = identity;
 
+		// Strict UTF-8 first, then Windows-1252 (T47a); each file keeps the format it was detected in (encoding, byte-order mark, line terminators) when it
+		// is saved. The format of a new file depends on the language of the path (OpenOptionsFor).
 		_openOptions = new DocumentOpenOptions
 		{
-			NoBomEncodings = [TextEncoding.Utf8, TextEncoding.Windows1252],
-			NewFileFormat = new TextFileFormat(TextEncoding.Utf8, HasBom: false, LineTerminatorStyle.CrLf)
+			NoBomEncodings = DocumentFormats.Candidates,
+			NewFileFormat = DocumentFormats.NewText
 		};
 
 		Store = new DocumentStore(new LocalDocumentFileSystem(), new DocumentStoreOptions { DocumentIdentity = Identity });
@@ -171,6 +176,15 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// Gets the options that every document of the session is opened with: the encodings to try for a file with no byte-order mark, and the format of a new file.
 	/// </summary>
 	public DocumentOpenOptions OpenOptions => _openOptions;
+
+	/// <summary>
+	/// Gets the options a file is opened with: <see cref="OpenOptions"/>, and the format a new file at this path gets (Windows-1252 for ClassicScript and
+	/// GameFlow files, UTF-8 for the rest; a file that exists keeps its detected format).
+	/// </summary>
+	/// <param name="path">The full path of the file.</param>
+	/// <returns>The options.</returns>
+	public DocumentOpenOptions OpenOptionsFor(string path)
+		=> _openOptions with { NewFileFormat = _formats.For(path) };
 
 	/// <summary>
 	/// Gets the document store.
@@ -285,7 +299,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 				return existing;
 			}
 
-			DocumentViewCoordinatorOpenResult opened = await _coordinator.OpenAsync(documentUri.LocalPath ?? path, _openOptions, cancellationToken).ConfigureAwait(true);
+			DocumentViewCoordinatorOpenResult opened = await _coordinator.OpenAsync(documentUri.LocalPath ?? path, OpenOptionsFor(documentUri.LocalPath ?? path), cancellationToken).ConfigureAwait(true);
 
 			if (opened.Snapshot is not { } snapshot)
 			{

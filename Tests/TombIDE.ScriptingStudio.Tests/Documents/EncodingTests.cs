@@ -1,0 +1,375 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.MessageBox;
+using Nickelony.Toolkit.TextFiles;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using TombIDE.ScriptingStudio.Composition;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.StatusBar;
+using TombIDE.ScriptingStudio.Tests.Hosting;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.LevelData;
+using TombLib.Scripting;
+using TombLib.Scripting.Resources;
+using TombLib.Workbench.Dialogs;
+
+namespace TombIDE.ScriptingStudio.Tests.Documents;
+
+/// <summary>
+/// The file encodings (plan T47a): strict UTF-8 first and then Windows-1252, each file keeps its detected format when it is saved, a new
+/// game script is Windows-1252, a character a file cannot store is asked about first, and the status bar item reopens and saves with an encoding.
+/// </summary>
+[TestClass]
+public class EncodingTests
+{
+	// "cafe", u umlaut, euro sign and a line break, as Windows-1252 bytes: 0xE9, 0xFC, 0x80.
+	private static readonly byte[] s_accented = [0x63, 0x61, 0x66, 0xE9, 0x20, 0xFC, 0x20, 0x80, 0x0D, 0x0A, 0x6F, 0x6B, 0x0D, 0x0A];
+
+	private static string PathIn(StudioHarness studio, string name)
+		=> Path.Combine(studio.Root, name);
+
+	private static async Task<EditorTab> OpenAsync(StudioHarness studio, string path)
+		=> (await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(path))!;
+
+	private static void InsertAtStart(EditorTab tab, string text)
+		=> DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, text);
+
+	private static byte[] Prefixed(byte[] prefix, byte[] original)
+		=> [.. prefix, .. original];
+
+	[TestMethod]
+	public void AWindows1252FileWithAccentedLetters_IsDecodedAndRoundTripsByteIdentical() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		string path = PathIn(studio, "Accents.txt");
+
+		await File.WriteAllBytesAsync(path, s_accented);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = await OpenAsync(studio, path);
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat format));
+		Assert.AreEqual(TextEncoding.Windows1252, format.Encoding);
+		Assert.IsFalse(format.HasBom);
+		Assert.AreEqual(LineTerminatorStyle.CrLf, format.LineTerminatorStyle);
+		Assert.AreEqual("caf\u00E9 \u00FC \u20AC\r\nok\r\n", DocumentSession.ViewOf(tab)!.Editor.Text, "The letters are not destroyed on open, as the old studio did.");
+
+		// Saved unchanged, nothing is written; saved after an edit, only the edit differs: every accented byte is kept as it was.
+		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
+		CollectionAssert.AreEqual(s_accented, File.ReadAllBytes(path));
+
+		InsertAtStart(tab, "x");
+
+		Assert.IsTrue((await documents.SaveAsync(tab.DocumentUri)).Succeeded);
+		CollectionAssert.AreEqual(Prefixed([0x78], s_accented), File.ReadAllBytes(path));
+	});
+
+	[TestMethod]
+	public void AUtf8FileWithABom_KeepsItsBom_AndAFileWithoutOne_KeepsLackingIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		byte[] bomBytes = [0xEF, 0xBB, 0xBF, 0x63, 0x61, 0x66, 0xC3, 0xA9, 0x0D, 0x0A];
+		byte[] plainBytes = [0x63, 0x61, 0x66, 0xC3, 0xA9, 0x0D, 0x0A];
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Bom.txt"), bomBytes);
+		await File.WriteAllBytesAsync(PathIn(studio, "Plain.txt"), plainBytes);
+
+		EditorTab withBom = await OpenAsync(studio, PathIn(studio, "Bom.txt"));
+		EditorTab plain = await OpenAsync(studio, PathIn(studio, "Plain.txt"));
+
+		Assert.AreEqual("caf\u00E9\r\n", DocumentSession.ViewOf(withBom)!.Editor.Text);
+		Assert.AreEqual("caf\u00E9\r\n", DocumentSession.ViewOf(plain)!.Editor.Text);
+
+		InsertAtStart(withBom, "x");
+		InsertAtStart(plain, "x");
+
+		Assert.IsTrue((await documents.SaveAsync(withBom.DocumentUri)).Succeeded);
+		Assert.IsTrue((await documents.SaveAsync(plain.DocumentUri)).Succeeded);
+
+		CollectionAssert.AreEqual(Prefixed([0xEF, 0xBB, 0xBF, 0x78], bomBytes[3..]), File.ReadAllBytes(PathIn(studio, "Bom.txt")), "The byte-order mark is kept.");
+		CollectionAssert.AreEqual(Prefixed([0x78], plainBytes), File.ReadAllBytes(PathIn(studio, "Plain.txt")), "No byte-order mark appears.");
+	});
+
+	[TestMethod]
+	public void TheLineTerminatorsOfAFileAreKept() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Lf.txt"), [0x61, 0x0A, 0x62, 0x0A]);
+		await File.WriteAllBytesAsync(PathIn(studio, "Crlf.txt"), [0x61, 0x0D, 0x0A, 0x62, 0x0D, 0x0A]);
+
+		EditorTab lf = await OpenAsync(studio, PathIn(studio, "Lf.txt"));
+		EditorTab crlf = await OpenAsync(studio, PathIn(studio, "Crlf.txt"));
+
+		InsertAtStart(lf, "x");
+		InsertAtStart(crlf, "x");
+
+		Assert.IsTrue((await documents.SaveAsync(lf.DocumentUri)).Succeeded);
+		Assert.IsTrue((await documents.SaveAsync(crlf.DocumentUri)).Succeeded);
+
+		CollectionAssert.AreEqual(new byte[] { 0x78, 0x61, 0x0A, 0x62, 0x0A }, File.ReadAllBytes(PathIn(studio, "Lf.txt")));
+		CollectionAssert.AreEqual(new byte[] { 0x78, 0x61, 0x0D, 0x0A, 0x62, 0x0D, 0x0A }, File.ReadAllBytes(PathIn(studio, "Crlf.txt")));
+	});
+
+	[DataTestMethod]
+	[DataRow(TRVersion.Game.TR4, "Script.txt", true)]
+	[DataRow(TRVersion.Game.TRNG, "Script.txt", true)]
+	[DataRow(TRVersion.Game.TR2, "Script.txt", true)]
+	[DataRow(TRVersion.Game.TR3, "Script.txt", true)]
+	[DataRow(TRVersion.Game.TombEngine, "Gameflow.lua", false)]
+	[DataRow(TRVersion.Game.TR1X, "gameflow.json5", false)]
+	public void ANewFile_IsWindows1252NoBomCrlfForClassicScriptAndGameFlow_AndUtf8ForTheRest(TRVersion.Game game, string file, bool isGameScript)
+	{
+		var factory = new ScriptWorkspaceFactory(ScriptEngineProfileCatalog.CreateBundled(), new ScriptResourceLocator(AppContext.BaseDirectory));
+		string root = Path.Combine(Path.GetTempPath(), "studio-format", "project");
+		ScriptWorkspace workspace = factory.Create(new FakeProjectSource { GameVersion = game, ProjectRoot = root, ScriptFolder = Path.Combine(root, "Script"), EngineFolder = Path.Combine(root, "Engine") });
+		var policy = new NewFileFormatPolicy(workspace, new DocumentIdentityPolicy());
+
+		TextFileFormat format = policy.For(Path.Combine(root, "Script", file));
+
+		Assert.AreEqual(isGameScript ? TextEncoding.Windows1252 : TextEncoding.Utf8, format.Encoding);
+		Assert.IsFalse(format.HasBom);
+		Assert.AreEqual(LineTerminatorStyle.CrLf, format.LineTerminatorStyle);
+	}
+
+	[TestMethod]
+	public void ANewScriptFileOfTheProject_IsCreatedAsWindows1252() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+
+		// The harness project is a TR4 project: a .txt below the script folder belongs to the ClassicScript language.
+		EditorTab created = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "New.txt")))!;
+
+		Assert.IsTrue(encodings.TryGetFormat(created.DocumentUri, out TextFileFormat format));
+		Assert.AreEqual(TextEncoding.Windows1252, format.Encoding);
+
+		InsertAtStart(created, "caf\u00E9\r\n");
+
+		Assert.IsTrue((await documents.SaveAsync(created.DocumentUri)).Succeeded);
+		CollectionAssert.AreEqual(new byte[] { 0x63, 0x61, 0x66, 0xE9, 0x0D, 0x0A }, File.ReadAllBytes(Path.Combine(studio.ScriptFolder, "New.txt")));
+	});
+
+	[TestMethod]
+	public void TheEncodingItemShowsTheFormatOfTheActiveTab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Accents.txt"), s_accented);
+		await File.WriteAllBytesAsync(PathIn(studio, "Bom.txt"), [0xEF, 0xBB, 0xBF, 0x61, 0x0D, 0x0A]);
+
+		var item = studio.Services.GetServices<IStatusBarContributor>().OfType<EncodingStatusContributor>().Single();
+
+		_ = await OpenAsync(studio, PathIn(studio, "Accents.txt"));
+		WpfTestHost.Flush();
+
+		Assert.AreEqual(Visibility.Visible, item.Button.Visibility);
+		Assert.AreEqual("Windows-1252", item.Button.Content);
+
+		_ = await OpenAsync(studio, PathIn(studio, "Bom.txt"));
+		WpfTestHost.Flush();
+
+		Assert.AreEqual("UTF-8 with BOM", item.Button.Content);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		_ = await documents.Closer.CloseAllAsync();
+		WpfTestHost.Flush();
+
+		Assert.AreEqual(Visibility.Collapsed, item.Button.Visibility, "No tab is open: no encoding to show.");
+	});
+
+	[TestMethod]
+	public void ReopenWithEncoding_ReadsTheFileAgain() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Accents.txt"), s_accented);
+
+		EditorTab tab = await OpenAsync(studio, PathIn(studio, "Accents.txt"));
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+
+		// 0xE9 is an e with an acute accent in Windows-1252 and the Cyrillic letter short i in Windows-1251.
+		Assert.IsTrue(await encodings.ReopenAsync(tab.DocumentUri, TextEncoding.FromCodePage(1251)));
+
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat format));
+		Assert.AreEqual(TextEncoding.FromCodePage(1251), format.Encoding);
+		Assert.IsTrue(DocumentSession.ViewOf(tab)!.Editor.Text.StartsWith("caf\u0439", StringComparison.Ordinal), DocumentSession.ViewOf(tab)!.Editor.Text);
+		CollectionAssert.AreEqual(s_accented, File.ReadAllBytes(PathIn(studio, "Accents.txt")), "Reopening writes nothing.");
+	});
+
+	[DataTestMethod]
+	[DataRow(MessageBoxOutcome.Yes, true, true)]
+	[DataRow(MessageBoxOutcome.No, true, false)]
+	[DataRow(MessageBoxOutcome.Cancel, false, false)]
+	public void ReopenWithUnsavedChanges_AsksWhatToDoWithThem(MessageBoxOutcome answer, bool reopens, bool savesTheChanges) => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(answer);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Accents.txt"), s_accented);
+
+		EditorTab tab = await OpenAsync(studio, PathIn(studio, "Accents.txt"));
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+
+		InsertAtStart(tab, "x");
+
+		bool done = await encodings.ReopenAsync(tab.DocumentUri, TextEncoding.FromCodePage(1251));
+
+		Assert.AreEqual(reopens, done);
+		Assert.AreEqual(1, messages.Questions.Count);
+		Assert.AreEqual(savesTheChanges, File.ReadAllBytes(PathIn(studio, "Accents.txt")).Length == s_accented.Length + 1);
+
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat format));
+		Assert.AreEqual(reopens ? TextEncoding.FromCodePage(1251) : TextEncoding.Windows1252, format.Encoding);
+	});
+
+	[TestMethod]
+	public void SaveWithEncoding_ConvertsTheFile() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Accents.txt"), s_accented);
+
+		EditorTab tab = await OpenAsync(studio, PathIn(studio, "Accents.txt"));
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+
+		Assert.IsTrue(await encodings.SaveWithEncodingAsync(tab.DocumentUri, DocumentFormats.Listed[0]));
+
+		// UTF-8 without a mark: the e with an acute accent is C3 A9, the u umlaut C3 BC, the euro sign E2 82 AC.
+		CollectionAssert.AreEqual(new byte[] { 0x63, 0x61, 0x66, 0xC3, 0xA9, 0x20, 0xC3, 0xBC, 0x20, 0xE2, 0x82, 0xAC, 0x0D, 0x0A, 0x6F, 0x6B, 0x0D, 0x0A }, File.ReadAllBytes(PathIn(studio, "Accents.txt")));
+
+		Assert.IsTrue(await encodings.SaveWithEncodingAsync(tab.DocumentUri, DocumentFormats.Utf8WithBom));
+
+		byte[] bytes = File.ReadAllBytes(PathIn(studio, "Accents.txt"));
+
+		CollectionAssert.AreEqual(new byte[] { 0xEF, 0xBB, 0xBF, 0x63 }, bytes[..4]);
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat format));
+		Assert.IsTrue(format.HasBom);
+		Assert.AreEqual("UTF-8 with BOM", format.EncodingDisplayName);
+	});
+
+	[TestMethod]
+	public void SaveWithAnEncodingThatCannotStoreTheText_IsRefusedAndChangesNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		byte[] original = [0xE6, 0x97, 0xA5, 0x0D, 0x0A];
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Japanese.txt"), original);
+
+		EditorTab tab = await OpenAsync(studio, PathIn(studio, "Japanese.txt"));
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+
+		Assert.IsFalse(await encodings.SaveWithEncodingAsync(tab.DocumentUri, DocumentFormats.Listed[4]));
+
+		CollectionAssert.AreEqual(original, File.ReadAllBytes(PathIn(studio, "Japanese.txt")));
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat format));
+		Assert.AreEqual(TextEncoding.Utf8, format.Encoding, "The document keeps the format it had.");
+		StringAssert.Contains(messages.Questions.Single().Message, "Windows-1252");
+	});
+
+	[TestMethod]
+	public void ACharacterAWindows1252FileCannotStore_IsAskedAboutFirst_CancelKeepsTheFile() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox();
+
+		messages.EnqueueChoice(0);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Accents.txt"), s_accented);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var confirmation = studio.Services.GetRequiredService<DocumentCloseConfirmation>();
+		EditorTab tab = await OpenAsync(studio, PathIn(studio, "Accents.txt"));
+
+		InsertAtStart(tab, "\u65E5");
+
+		DocumentSaveResult refused = await documents.SaveAsync(tab.DocumentUri);
+
+		Assert.AreEqual(DocumentSaveOutcome.Unencodable, refused.Outcome);
+		Assert.AreEqual(1, refused.Character!.Line);
+		Assert.AreEqual(1, refused.Character.Column);
+		Assert.AreEqual("\u65E5", refused.Character.Text);
+
+		// The user's save asks first, naming the game requirement; Cancel is the default and keeps the file as it is.
+		Assert.IsFalse(await confirmation.SaveUntilDoneAsync(documents, tab.DocumentUri, CancellationToken.None));
+
+		StringAssert.Contains(messages.Questions.Single().Message, "Windows-1252");
+		StringAssert.Contains(messages.Questions.Single().Message, "game");
+		CollectionAssert.AreEqual(new[] { "Cancel", "Save as UTF-8 with BOM" }, messages.Questions.Single().CustomButtons!.ToArray());
+		CollectionAssert.AreEqual(s_accented, File.ReadAllBytes(PathIn(studio, "Accents.txt")));
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri), "The text is still there.");
+	});
+
+	[TestMethod]
+	public void ACharacterAWindows1252FileCannotStore_CanBeKeptBySavingAsUtf8WithBom() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox();
+
+		messages.EnqueueChoice(1);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Accents.txt"), s_accented);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var confirmation = studio.Services.GetRequiredService<DocumentCloseConfirmation>();
+		EditorTab tab = await OpenAsync(studio, PathIn(studio, "Accents.txt"));
+
+		InsertAtStart(tab, "\u65E5");
+
+		Assert.IsTrue(await confirmation.SaveUntilDoneAsync(documents, tab.DocumentUri, CancellationToken.None));
+
+		byte[] bytes = File.ReadAllBytes(PathIn(studio, "Accents.txt"));
+
+		CollectionAssert.AreEqual(new byte[] { 0xEF, 0xBB, 0xBF, 0xE6, 0x97, 0xA5 }, bytes[..6], "A byte-order mark and the character as UTF-8.");
+		Assert.IsFalse(documents.IsModified(tab.DocumentUri));
+	});
+
+	[TestMethod]
+	public void TheMenuOfTheItemOffersReopenAndSaveWithEveryEncoding_AndAClickRuns() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		await File.WriteAllBytesAsync(PathIn(studio, "Accents.txt"), s_accented);
+
+		EditorTab tab = await OpenAsync(studio, PathIn(studio, "Accents.txt"));
+		var item = studio.Services.GetServices<IStatusBarContributor>().OfType<EncodingStatusContributor>().Single();
+		ContextMenu menu = item.CreateMenu()!;
+
+		Assert.AreEqual(2, menu.Items.Count);
+
+		var reopen = (MenuItem)menu.Items[0];
+		var save = (MenuItem)menu.Items[1];
+
+		Assert.AreEqual("Reopen with Encoding", reopen.Header);
+		Assert.AreEqual("Save with Encoding", save.Header);
+		Assert.IsTrue(reopen.Items.Cast<MenuItem>().Single(static entry => entry.IsChecked).Header.Equals("Windows-1252"), "The encoding of the file is checked.");
+		Assert.IsTrue(save.Items.Cast<MenuItem>().Any(static entry => entry.Header.Equals("UTF-8 with BOM")));
+
+		// A click on "UTF-8" in the save list converts the file.
+		var utf8 = save.Items.Cast<MenuItem>().First(static entry => entry.Header.Equals("UTF-8"));
+
+		utf8.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+		await WpfTestHost.WaitUntilAsync(() => File.ReadAllBytes(PathIn(studio, "Accents.txt")).Length > s_accented.Length, "the file is saved as UTF-8");
+		Assert.AreEqual("UTF-8", item.Button.Content);
+		_ = tab;
+	});
+}

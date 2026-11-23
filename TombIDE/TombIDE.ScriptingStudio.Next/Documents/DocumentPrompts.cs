@@ -120,6 +120,66 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 	}
 
 	/// <summary>
+	/// Tells the user that a text holds a character that its file cannot store, and asks whether to keep the text by saving the file as UTF-8 with a
+	/// byte-order mark (owner decision, 2026-11-22). A file that the game reads (Windows-1252) names the game requirement.
+	/// </summary>
+	/// <param name="title">The name of the document.</param>
+	/// <param name="character">The character and where it stands.</param>
+	/// <param name="encodingName">The encoding of the file.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> to save the file as UTF-8 with a byte-order mark; <see langword="false"/> to cancel (the default, and the answer of a closed question), which leaves the file as it is.</returns>
+	public async Task<bool> AskSaveAsUtf8Async(string title, UnencodableCharacter character, string encodingName, CancellationToken cancellationToken)
+	{
+		string key = encodingName == "Windows-1252" ? "~TombIDE.Documents.UnencodableGamePrompt" : "~TombIDE.Documents.UnencodablePrompt";
+
+		ExternalChangeChoice choice = await messages
+			.ShowAsync(
+				localization.Format(key, title, character.Text, character.Line, character.Column, encodingName),
+				localization["~TombIDE.Documents.UnencodableCaption"],
+				MessageBoxIcon.Warning,
+				[
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.CancelSave"], ExternalChangeChoice.DecideLater, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel),
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.SaveAsUtf8Bom"], ExternalChangeChoice.KeepMine)
+				],
+				cancellationToken)
+			.ConfigureAwait(true);
+
+		return choice == ExternalChangeChoice.KeepMine;
+	}
+
+	/// <summary>
+	/// Tells the user that a file with unsaved changes cannot be read again with another encoding until they are settled, and asks what to do with them.
+	/// </summary>
+	/// <param name="title">The name of the document.</param>
+	/// <param name="encodingName">The encoding the file is to be read with.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns>Yes to save the changes first, No to drop them, Cancel to keep the file as it is (the answer of a closed question).</returns>
+	public async Task<MessageBoxOutcome> AskReopenUnsavedAsync(string title, string encodingName, CancellationToken cancellationToken)
+	{
+		MessageBoxOutcome answer = await messages
+			.ShowAsync(
+				localization.Format("~TombIDE.Documents.ReopenUnsavedPrompt", title, encodingName),
+				localization["~TombIDE.Documents.ReopenCaption"],
+				MessageBoxButtons.YesNoCancel,
+				MessageBoxIcon.Question,
+				MessageBoxDefaultButton.Button3,
+				cancellationToken)
+			.ConfigureAwait(true);
+
+		return answer is MessageBoxOutcome.Yes or MessageBoxOutcome.No ? answer : MessageBoxOutcome.Cancel;
+	}
+
+	/// <summary>
+	/// Tells the user that something went wrong with a file, with the error icon.
+	/// </summary>
+	/// <param name="text">What went wrong.</param>
+	/// <param name="caption">The title of the box.</param>
+	/// <param name="cancellationToken">A token that closes the box.</param>
+	/// <returns>A task that completes when the user closed the box.</returns>
+	public Task ReportErrorAsync(string text, string caption, CancellationToken cancellationToken = default)
+		=> messages.ShowErrorAsync(text, caption, cancellationToken);
+
+	/// <summary>
 	/// Asks a yes or no question for an editor command (clear all bookmarks).
 	/// </summary>
 	/// <param name="text">The question.</param>

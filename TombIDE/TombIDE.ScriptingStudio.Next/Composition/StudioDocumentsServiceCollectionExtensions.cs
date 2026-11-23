@@ -34,8 +34,10 @@ public static class StudioDocumentsServiceCollectionExtensions
 
 		services.AddScoped<EditorThemeService>();
 		services.AddScoped<DocumentPrompts>();
+		services.AddScoped<NewFileFormatPolicy>();
 		services.AddScoped<DocumentCloseConfirmation>();
 		services.AddScoped<DocumentSession>();
+		services.AddScoped<DocumentEncodingService>();
 
 		// TombIDE cannot close while a document has unsaved text that the user did not decide about (plan T40).
 		services.AddScoped<IStudioCloseParticipant, DocumentExitParticipant>();

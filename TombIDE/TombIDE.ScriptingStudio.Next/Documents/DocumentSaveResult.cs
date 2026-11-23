@@ -18,7 +18,10 @@ internal enum DocumentSaveOutcome
 	HeldBack,
 
 	/// <summary>The session does not track the document.</summary>
-	NotTracked
+	NotTracked,
+
+	/// <summary>The text holds a character that the encoding of the file cannot store, so nothing was written (<see cref="DocumentSaveResult.Character"/> names it).</summary>
+	Unencodable
 }
 
 /// <summary>
@@ -26,7 +29,9 @@ internal enum DocumentSaveOutcome
 /// </summary>
 /// <param name="Outcome">What the save did.</param>
 /// <param name="Reason">The reason in the words of the store (outcome and failure code), for the log and the retry question; <see langword="null"/> when the file was written.</param>
-internal sealed record DocumentSaveResult(DocumentSaveOutcome Outcome, string? Reason = null)
+/// <param name="Character">The character that the encoding cannot store, for <see cref="DocumentSaveOutcome.Unencodable"/>.</param>
+/// <param name="Encoding">The encoding that cannot store it, for <see cref="DocumentSaveOutcome.Unencodable"/>.</param>
+internal sealed record DocumentSaveResult(DocumentSaveOutcome Outcome, string? Reason = null, UnencodableCharacter? Character = null, string? Encoding = null)
 {
 	/// <summary>Gets a value indicating whether the file was written.</summary>
 	public bool Succeeded => Outcome == DocumentSaveOutcome.Saved;
