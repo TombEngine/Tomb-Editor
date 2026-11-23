@@ -56,6 +56,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <param name="mainScriptName">The file name of the main script file of the project (<c>gameflow.json5</c> for a TRX project).</param>
 	/// <param name="hasLanguageFile">Whether the engine has a default language file (a TRX project has none).</param>
 	/// <param name="engineVersion">The version of the engine, or <see langword="null"/> when it is not known.</param>
+	/// <param name="pluginsFolder">The plugins folder of the project (a TRNG project), or <see langword="null"/>.</param>
 	/// <param name="beforeSteps">Runs after the scope exists and the project files are seeded and before the first startup step, for a test that watches the steps.</param>
 	/// <param name="scriptFolderIsRoot">Whether the script folder is the project folder (the custom script folder of T46), so <c>.tide</c> lies below it.</param>
 	public static async Task<StudioHarness> StartAsync(
@@ -68,7 +69,8 @@ internal sealed class StudioHarness : IAsyncDisposable
 		TombLib.LevelData.TRVersion.Game gameVersion = TombLib.LevelData.TRVersion.Game.TR4,
 		string mainScriptName = "Script.txt",
 		bool hasLanguageFile = true,
-		Version? engineVersion = null)
+		Version? engineVersion = null,
+		string? pluginsFolder = null)
 	{
 		string root = existingRoot ?? Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
 		string script = scriptFolderIsRoot ? root : Path.Combine(root, "Script");
@@ -96,6 +98,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 			EngineFolder = Path.Combine(root, "Engine"),
 			GameVersion = gameVersion,
 			EngineVersion = engineVersion,
+			PluginsFolder = pluginsFolder,
 			MainScriptFile = Path.Combine(script, mainScriptName),
 			DefaultLanguageFile = hasLanguageFile ? Path.Combine(script, "English.txt") : null
 		};

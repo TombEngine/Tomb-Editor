@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
+using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
@@ -66,7 +67,9 @@ public static class StudioLanguagesServiceCollectionExtensions
 		services.AddScoped<IStudioLanguageModule, GameFlowModule>();
 		services.AddScoped<IStudioLanguageModule, TrxModule>();
 		services.AddScoped<IStudioLanguageModule, LuaModule>();
-		services.AddScoped<IProjectFilesListener, IrisScriptFilesListener>();
+		services.AddScoped<IrisScriptFilesListener>();
+		services.AddScoped<IProjectFilesListener>(static provider => provider.GetRequiredService<IrisScriptFilesListener>());
+		services.AddScoped<IStudioPluginsListener, IrisScriptPluginsListener>();
 		services.AddKeyBindingContributor<IrisScriptKeyBindings>();
 
 		services.AddScoped<LanguageActivationStep>();
