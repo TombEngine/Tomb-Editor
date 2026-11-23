@@ -39,6 +39,10 @@ public class NickelonyThemeBridgeTests
                     {
                         object? resource = Application.Current.TryFindResource(key);
 
+                        // The accent thickness and the inset of the tab strip are numbers, not colours.
+                        if (resource is double or Thickness)
+                            continue;
+
                         Assert.IsInstanceOfType(resource, typeof(SolidColorBrush), $"{theme}: {key} is not a brush.");
                     }
                 }

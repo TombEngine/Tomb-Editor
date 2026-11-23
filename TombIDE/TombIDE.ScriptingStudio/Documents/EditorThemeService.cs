@@ -177,6 +177,23 @@ internal sealed class EditorThemeService : IDisposable
 
 		// The colours of the editor itself (background, selection, margins) are the application's to write; the grammar colours are the view's.
 		if (Application.Current is { } application)
-			_colors = EditorThemeColorApplier.Apply(application.Resources, _current.Theme.Colors);
+		{
+			IDisposable editorColors = EditorThemeColorApplier.Apply(application.Resources, _current.Theme.Colors);
+			IDisposable popupColors = PalettePopupColors.Apply(application.Resources);
+			IDisposable tabColors = EditorTabSurface.Apply(application.Resources);
+
+			_colors = new CompositeLease(tabColors, popupColors, editorColors);
+		}
+	}
+}
+
+// Disposes its leases in the order given, so the colours that depend on others go first.
+internal sealed class CompositeLease(params IDisposable[] leases) : IDisposable
+{
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		foreach (IDisposable lease in leases)
+			lease.Dispose();
 	}
 }

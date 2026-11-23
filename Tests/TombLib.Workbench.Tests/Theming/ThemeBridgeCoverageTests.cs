@@ -126,6 +126,7 @@ public class ThemeBridgeCoverageTests
         (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForeground, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackground, null, "Dock tab"),
         (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundHover, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover, null, "Dock hovered tab"),
         (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected, null, "Dock selected tab"),
+(EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrush, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground, null, "Document tab accent stripe"),
         (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonForeground, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground, null, "Dock tab list button")
     ];
 

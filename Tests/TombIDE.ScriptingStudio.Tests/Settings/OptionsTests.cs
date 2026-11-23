@@ -243,6 +243,57 @@ public class OptionsTests
 	});
 
 	[TestMethod]
+	public void TheSelectedDocumentTab_TakesTheSurfaceOfTheEditorTheme_AndGivesItBackWhenTheStudioStops() => WpfTestHost.RunAsync(async () =>
+	{
+		// Visual pass 8, the owner's choice D: the active tab joins the editor surface, whatever theme is on.
+		object? before;
+
+		await using (StudioHarness studio = await StudioHarness.StartAsync())
+		{
+			before = System.Windows.Application.Current.Resources[Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected];
+
+			Assert.IsNotNull(before, "The studio writes the colour of the selected tab.");
+			Assert.AreSame(
+				System.Windows.Application.Current.Resources[Nickelony.CodeKit.Editor.Wpf.EditorResourceKeys.EditorSurfaceBackground],
+				before,
+				"The selected tab has the background of the editor.");
+			Assert.AreSame(
+				System.Windows.Application.Current.Resources[Nickelony.CodeKit.Editor.Wpf.EditorResourceKeys.EditorSurfaceForeground],
+				System.Windows.Application.Current.Resources[Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected]);
+		}
+
+		Assert.IsFalse(System.Windows.Application.Current.Resources.Keys.Cast<object>().Contains(Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected), "The colour goes when the studio stops (the bridge keeps its own, merged below).");
+	});
+
+	[TestMethod]
+	public void ALightEditorTheme_OnTheDarkPalette_LeavesThePopupsAndTheMarkdownInThePaletteColours() => WpfTestHost.RunAsync(async () =>
+	{
+		// Preview.67 writes the package default for every popup key that the theme file does not name, which turned the hover light on a dark palette; the palette wins.
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var themes = studio.Services.GetRequiredService<EditorThemeService>();
+		ScriptTheme light = themes.Catalog.GetDefault(false)!;
+
+		_ = await studio.Services.GetRequiredService<ISettings>().SetAsync(StudioSettings.EditorTheme, light.Id);
+		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, light.Id, StringComparison.OrdinalIgnoreCase), "the light theme is on");
+
+		var resources = System.Windows.Application.Current.Resources;
+		var text = (System.Windows.Media.Color)resources["Color_Text"];
+
+		Assert.AreEqual(text, ((System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground]).Color, "The documentation of a hover keeps the text colour of the palette.");
+		Assert.AreEqual(
+			(System.Windows.Media.Color)resources["Color_Background"],
+			((System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground]).Color,
+			"The popup keeps the surface of the palette.");
+		Assert.AreNotEqual(
+			(System.Windows.Media.Color)resources["Color_Background"],
+			((System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.Editor.Wpf.EditorResourceKeys.EditorSurfaceBackground]).Color,
+			"The editor itself is light.");
+	});
+
+	[TestMethod]
 	public void ATheme_ThatTheUserDropsInTheFolder_AppearsInTheList_AndABrokenOneShowsItsProblem() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>

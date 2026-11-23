@@ -1,6 +1,7 @@
 <ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:sys="clr-namespace:System;assembly=System.Runtime"
 	xmlns:darkui="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:dock="clr-namespace:Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;assembly=Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf"
 	xmlns:docviews="clr-namespace:Nickelony.CodeKit.Documents.Views.Wpf;assembly=Nickelony.CodeKit.Documents.Views.Wpf"
@@ -37,6 +38,8 @@
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditBorderBrushWarning}" Color="{DynamicResource Color_Text_Warning}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditSelectionBrush}" Color="{DynamicResource Color_Selection}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditMessageForegroundWarning}" Color="{DynamicResource Color_Text_Warning}" />
+	<!-- The chevron of a row follows the 11 point row font of DarkUI instead of the 14 that preview.67 gives it by default (the review of preview.67, K3). -->
+	<sys:Double x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementExpanderFontSize}">11</sys:Double>
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementMutedForeground}" Color="{DynamicResource Color_Text_Muted}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForegroundDimmed}" Color="{DynamicResource Color_Text}" Opacity="{DynamicResource Opacity_DisabledContent}" />
@@ -75,6 +78,9 @@
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBackground}" Color="{DynamicResource Color_Background_TextControl}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBorderBrush}" Color="Transparent" />
+	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBorderBrushFocused}" Color="{DynamicResource Color_Highlight}" />
+	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarToggleBorderBrushChecked}" Color="{DynamicResource Color_Highlight}" />
+	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarButtonBorderBrushFocused}" Color="{DynamicResource Color_Highlight}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarButtonBackgroundHover}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarButtonForegroundHover}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarButtonBackgroundPressed}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
@@ -137,13 +143,23 @@
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground}" Color="{DynamicResource Color_Background_Low}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackground}" Color="{DynamicResource Color_Background_Low}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover}" Color="{DynamicResource Color_Background_Control}" />
-	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected}" Color="{DynamicResource Color_Selection}" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected}" Color="{DynamicResource Color_Background_TextControl}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundHover}" Color="{DynamicResource Color_Text}" />
-	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected}" Color="{DynamicResource Color_Text_OnHighlight}" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBorderBrush}" Color="Transparent" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBorderBrushHover}" Color="Transparent" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBorderBrushSelected}" Color="Transparent" />
+
+	<!--
+		The document tab of the owner (choice D of the visual pass): the selected tab takes the surface of the editor it shows (the studio writes the two Selected colours of the tab from the
+		editor theme; the values above are the fallback while no theme is chosen), with a 2 pixel accent stripe on top that dims while the document is not the active one. The accent is
+		the information colour of the palette, because it has the 3:1 contrast on every strip (the highlight colour of Black does not).
+	-->
+	<sys:Double x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentThickness}">2</sys:Double>
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrush}" Color="{DynamicResource Color_Text_Info}" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabAccentBrushInactive}" Color="{DynamicResource Color_Selection_LostFocus}" />
+	<Thickness x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripPadding}">6,0,0,0</Thickness>
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonBackground}" Color="Transparent" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterForegroundDisabled}" Color="{DynamicResource Color_Text}" Opacity="{DynamicResource Opacity_DisabledContent}" />

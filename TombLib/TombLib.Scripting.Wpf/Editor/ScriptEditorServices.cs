@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
@@ -61,6 +62,11 @@ public sealed record ScriptEditorServices
 	/// itself answers (find references, for example). A command it does not answer goes to the provider that offered it.
 	/// </summary>
 	public Func<CodeActionCommand, CancellationToken, Task<bool>>? RunCommandAsync { get; init; }
+
+	/// <summary>
+	/// Gets what gives a segment of the breadcrumb bar, and an entry of its list, the icon of its symbol (an image of 16 by 16 or a new element for each call), or <see langword="null"/> for none.
+	/// </summary>
+	public Func<DocumentSymbol, object?>? BreadcrumbIconFor { get; init; }
 
 	/// <summary>
 	/// Gets what gives a row of the completion popup its icon by the kind of the item, or <see langword="null"/> for rows without one. The popup asks on each read, on the UI thread, so

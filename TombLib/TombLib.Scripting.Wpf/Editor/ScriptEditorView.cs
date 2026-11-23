@@ -161,7 +161,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
 
 		// The bar stays out of the way until a session with symbols shows it.
-		Breadcrumbs = new BreadcrumbBar { FontSize = 12.0, Visibility = Visibility.Collapsed };
+		Breadcrumbs = new BreadcrumbBar { FontSize = 12.0, Visibility = Visibility.Collapsed, IconFactory = _services.BreadcrumbIconFor };
 
 		Grid layout = new();
 

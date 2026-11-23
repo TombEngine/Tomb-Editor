@@ -172,6 +172,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			NavigateToLocationAsync = (location, cancellationToken) => Navigation?.NavigateToLocationAsync(location, cancellationToken) ?? Task.FromResult(false),
 			OpenLinkAsync = (target, cancellationToken) => Navigation?.OpenLinkAsync(target, cancellationToken) ?? Task.FromResult(false),
 			CompletionImageFor = static item => StudioIcons.Get(SymbolIcons.For(item.Kind)),
+			BreadcrumbIconFor = static symbol => StudioIcons.Get(SymbolIcons.For(symbol.Kind)),
 			CreateHoverLink = (documentUri, information) => HoverLinkFactory?.Invoke(documentUri, information),
 			OpenHoverLinkAsync = (link, cancellationToken) => HoverLinkOpener?.Invoke(link, cancellationToken) ?? Task.FromResult(false),
 			Logger = logger
