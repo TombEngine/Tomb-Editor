@@ -24,7 +24,9 @@ namespace TombLib.Scripting.Wpf.Tests;
 /// <remarks>
 /// The measurement is slow (about a minute) and depends on the load of the machine, so it runs only when the environment variable
 /// <c>TOMBLIB_SCRIPTING_PERF</c> is set to <c>1</c>; <c>TOMBLIB_SCRIPTING_PERF_OUT</c> names a file that gets the figures. The pass
-/// criterion is the one of the plan: no keystroke above 250 ms to the final colours.
+/// criterion is the one of the plan: no keystroke above 250 ms to the final colours. A short variant always runs (20 keystrokes, a
+/// limit of one second), which is too generous to flake on a loaded machine and still catches a whole-document re-tokenize of a 5k-line
+/// script, an order of magnitude over the figures of the plan.
 /// </remarks>
 [TestClass]
 public class ScriptTypingLatencyTests
@@ -33,9 +35,40 @@ public class ScriptTypingLatencyTests
 	private const int WarmUpKeystrokes = 20;
 	private const int Keystrokes = 200;
 	private const double LimitMilliseconds = 250.0;
+	private const int SmokeWarmUpKeystrokes = 5;
+	private const int SmokeKeystrokes = 20;
+	private const double SmokeLimitMilliseconds = 1000.0;
 
 	private const string Payload =
 		"Customize= CUST_KEEP_LARA_HP, 4, 248, 2195\nAddEffect= 12, ADD_SMOKE, FADD_NONE, 7, -59, 235\n; a comment about the effect\n";
+
+	[TestMethod]
+	public void Typing_InTheMiddleOfA5kLineScript_NeverTakesAWholeSecondToTheFinalColours_Smoke()
+	{
+		Series? series = null;
+		Exception? failure = null;
+
+		WpfTest.Run(
+			async () =>
+			{
+				try
+				{
+					series = await MeasureAsync(SmokeWarmUpKeystrokes, SmokeKeystrokes);
+				}
+				catch (Exception exception)
+				{
+					failure = exception;
+				}
+			},
+			TimeSpan.FromMinutes(2));
+
+		if (failure is not null)
+			throw failure;
+
+		double worst = series.Required().FinalColours.Max();
+
+		Assert.IsTrue(worst <= SmokeLimitMilliseconds, $"A keystroke took {worst:F1} ms to the final colours (smoke limit {SmokeLimitMilliseconds} ms); the figures of the plan are an order of magnitude lower, so the editor re-tokenizes more than the edited line.");
+	}
 
 	[TestMethod]
 	public void Typing_InTheMiddleOfA5kLineScript_NeverTakesMoreThan250MillisecondsToTheFinalColours()
@@ -68,7 +101,7 @@ public class ScriptTypingLatencyTests
 			if (failure is not null)
 				throw failure;
 
-			runs.Add(series!);
+			runs.Add(series.Required());
 		}
 
 		string report = Report(runs);
@@ -83,7 +116,7 @@ public class ScriptTypingLatencyTests
 		Assert.IsTrue(worst <= LimitMilliseconds, $"A keystroke took {worst:F1} ms to the final colours (limit {LimitMilliseconds} ms).{Environment.NewLine}{report}");
 	}
 
-	private static async Task<Series> MeasureAsync()
+	private static async Task<Series> MeasureAsync(int warmUpKeystrokes = WarmUpKeystrokes, int keystrokes = Keystrokes)
 	{
 		string root = Path.Combine(Path.GetTempPath(), "TombLibScriptingWpfTests", Guid.NewGuid().ToString("N"));
 		string engine = Path.Combine(root, "Engine");
@@ -168,7 +201,7 @@ public class ScriptTypingLatencyTests
 			int expectedLine = -1;
 			long keyTicks = 0;
 
-			view.Highlighting.Session!.LineColorsChanged += (_, e) =>
+			view.Highlighting.RequireSession().LineColorsChanged += (_, e) =>
 			{
 				if (Volatile.Read(ref keyTicks) != 0 && e.FirstLineIndex <= Volatile.Read(ref expectedLine) && Volatile.Read(ref expectedLine) <= e.LastLineIndex)
 					Interlocked.CompareExchange(ref tokenizedTimestamp, Stopwatch.GetTimestamp(), 0);
@@ -180,7 +213,7 @@ public class ScriptTypingLatencyTests
 			List<double> semantic = [];
 			List<double> final = [];
 
-			for (int i = 0; i < WarmUpKeystrokes + Keystrokes; i++)
+			for (int i = 0; i < warmUpKeystrokes + keystrokes; i++)
 			{
 				string typed = Payload[i % Payload.Length].ToString();
 
@@ -213,7 +246,7 @@ public class ScriptTypingLatencyTests
 				long lastEvent = Math.Max(Math.Max(tokenizedAt, publishedAt), frameTimestamp);
 				long finalFrame = await frames.FrameAfterAsync(lastEvent);
 
-				if (i >= WarmUpKeystrokes)
+				if (i >= warmUpKeystrokes)
 				{
 					layout.Add(Milliseconds(start, layoutEnd));
 					frame.Add(Milliseconds(start, frameTimestamp));

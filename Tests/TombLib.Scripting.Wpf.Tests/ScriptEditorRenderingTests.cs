@@ -45,7 +45,7 @@ public class ScriptEditorRenderingTests
 	}
 
 	private static async Task LetItRenderAsync()
-		=> await Task.Delay(150);
+		=> await WpfTest.IdleAsync();
 
 	private static void AssertInside(Rect difference, Rect span, string what)
 	{
@@ -81,7 +81,7 @@ public class ScriptEditorRenderingTests
 
 		Publish(source, fixture.Uri, new Diagnostic(DiagnosticSeverity.Error, "Unknown command", new TextRange(4, 3)));
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Diagnostics!.FindAt(5) is not null, because: "the diagnostic");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().FindAt(5) is not null, because: "the diagnostic");
 		await LetItRenderAsync();
 
 		Rect difference = EditorRendering.Capture(view.Editor).GetDifference(plain);
@@ -105,14 +105,14 @@ public class ScriptEditorRenderingTests
 
 		Publish(source, fixture.Uri, new Diagnostic(DiagnosticSeverity.Warning, "Careful", new TextRange(0, 3)));
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Diagnostics!.FindAt(1) is not null, because: "the diagnostic");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().FindAt(1) is not null, because: "the diagnostic");
 		await LetItRenderAsync();
 
 		Assert.IsFalse(EditorRendering.Capture(view.Editor).GetDifference(plain).IsEmpty, "the warning is drawn");
 
 		Publish(source, fixture.Uri);
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Diagnostics!.FindAt(1) is null, because: "the diagnostic to go");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().FindAt(1) is null, because: "the diagnostic to go");
 		await LetItRenderAsync();
 
 		Assert.IsTrue(EditorRendering.Capture(view.Editor).GetDifference(plain).IsEmpty, "the text view is as it was");
@@ -136,7 +136,7 @@ public class ScriptEditorRenderingTests
 			Publish(source, fixture.Uri);
 			Publish(source, fixture.Uri, new Diagnostic(severity, "Message", new TextRange(4, 3)));
 
-			await WpfTest.WaitUntilAsync(() => view.Session!.Diagnostics!.FindAt(5)?.Severity == severity, because: $"the {severity} diagnostic");
+			await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().FindAt(5)?.Severity == severity, because: $"the {severity} diagnostic");
 			await LetItRenderAsync();
 
 			EditorRendering rendering = EditorRendering.Capture(view.Editor);
@@ -163,7 +163,7 @@ public class ScriptEditorRenderingTests
 
 		Publish(source, fixture.Uri, new Diagnostic(DiagnosticSeverity.Hint, "Unused name", new TextRange(4, 3)) { Tags = DiagnosticTags.Unnecessary });
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Diagnostics!.FindAt(5) is not null, because: "the unnecessary diagnostic");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().FindAt(5) is not null, because: "the unnecessary diagnostic");
 		await LetItRenderAsync();
 
 		// A pixel beside the range may differ too, because the text before and after it is laid out in runs of its own, so the test
@@ -177,7 +177,7 @@ public class ScriptEditorRenderingTests
 
 		Publish(source, fixture.Uri, new Diagnostic(DiagnosticSeverity.Hint, "Deprecated", new TextRange(8, 3)) { Tags = DiagnosticTags.Deprecated });
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Diagnostics!.FindAt(9)?.Tags == DiagnosticTags.Deprecated, because: "the deprecated diagnostic");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().FindAt(9)?.Tags == DiagnosticTags.Deprecated, because: "the deprecated diagnostic");
 		await LetItRenderAsync();
 
 		Rect struckSpan = TextBand(EditorRendering.GetSpan(view.Editor, 8, 3));

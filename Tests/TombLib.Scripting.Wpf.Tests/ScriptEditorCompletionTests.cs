@@ -27,7 +27,7 @@ public class ScriptEditorCompletionTests
 		=> provider.Invocations.Count(static call => call.Method.Name == nameof(ICompletionProvider.GetCompletionItemsAsync));
 
 	private static bool IsListOpen(ScriptEditorView view)
-		=> view.Session!.Completion!.Presenter.PopupPresenter.IsPopupOpen;
+		=> view.RequireSession().Completion.Required().Presenter.PopupPresenter.IsPopupOpen;
 
 	private static ScriptEditorView CreateShownView(ScriptEditorFixture fixture, LanguageFeatures features, string text = "")
 	{
@@ -44,7 +44,7 @@ public class ScriptEditorCompletionTests
 	// selection or, when there is none yet, only closes the list, so the test lets the dispatcher run before it presses the key.
 	private static async Task AcceptAsync(ScriptEditorView view)
 	{
-		await WpfTest.SettleAsync(TimeSpan.FromMilliseconds(300));
+		await WpfTest.IdleAsync(5);
 
 		Assert.IsTrue(EditorInput.Press(view.Editor, Key.Tab), "the list takes the key");
 		Assert.IsFalse(IsListOpen(view));
@@ -77,17 +77,20 @@ public class ScriptEditorCompletionTests
 		// The fake language comments with a semicolon, so the scope of the caret is a comment.
 		EditorInput.Type(view.Editor, "Sou");
 
-		await WpfTest.SettleAsync();
-
-		Assert.AreEqual(0, CountRequests(provider), "a comment is not completed");
-
 		view.Editor.Text = string.Empty;
 		EditorInput.Type(view.Editor, "12");
 
-		await WpfTest.SettleAsync();
+		// The requests are debounced, in the order they were asked for, so a request that is not made for the comment and the number
+		// is shown by one that is made after them: a word that is completed is the control that comes last.
+		view.Editor.Text = string.Empty;
+		EditorInput.Type(view.Editor, "Fo");
 
-		Assert.AreEqual(0, CountRequests(provider), "a number is not completed");
-		Assert.IsFalse(IsListOpen(view));
+		await WpfTest.WaitUntilAsync(() => CountRequests(provider) > 0, because: "the control word to be asked");
+		await WpfTest.IdleAsync(5);
+
+		Assert.IsTrue(
+			provider.Invocations.Where(static call => call.Method.Name == nameof(ICompletionProvider.GetCompletionItemsAsync)).All(static call => ((CompletionRequest)call.Arguments[0]).DocumentText.StartsWith("Fo", StringComparison.Ordinal)),
+			"a comment and a number are not completed: only the word of the control was asked");
 	});
 
 	[TestMethod]

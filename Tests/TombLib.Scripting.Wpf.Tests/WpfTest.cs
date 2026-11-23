@@ -106,6 +106,20 @@ internal static class WpfTest
 	/// something did not happen.
 	/// </summary>
 	/// <param name="duration">How long to let it run.</param>
+	/// <summary>
+	/// Lets the dispatcher of the test run until nothing is queued at a priority above idle, several times in a row. What the editor
+	/// schedules for later (the render and layout passes, the background and idle operations of the controls) has run when it returns,
+	/// so a test that typed or published something calls it instead of waiting a fixed time. A timer that has not elapsed is not an
+	/// operation: wait for its effect with <see cref="WaitUntilAsync"/>.
+	/// </summary>
+	/// <param name="rounds">How many idle turns to wait for.</param>
+	/// <returns>A task that completes after the last idle turn.</returns>
+	public static async Task IdleAsync(int rounds = 3)
+	{
+		for (int round = 0; round < rounds; round++)
+			await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+	}
+
 	public static Task SettleAsync(TimeSpan? duration = null)
 		=> Task.Delay(duration ?? TimeSpan.FromMilliseconds(600));
 }

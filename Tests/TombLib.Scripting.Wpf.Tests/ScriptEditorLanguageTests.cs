@@ -56,7 +56,7 @@ public class ScriptEditorLanguageTests
 
 	private static ScriptEditorView CreateView(ScriptEditorFixture fixture, IScriptLanguage language, DocumentUri uri, LanguageFeatures features, string text)
 	{
-		ScriptEditorView view = new($"{language.DisplayName} test", language, s_resources);
+		ScriptEditorView view = new($"{language.DisplayName} test", language, s_resources, settings: ScriptEditorFixture.Settings);
 
 		view.Editor.Text = text;
 		view.Attach(uri, features);
@@ -90,7 +90,7 @@ public class ScriptEditorLanguageTests
 	// Folding: the folds of the view start at the end of their first line and end at the end of their last one (the lines are 0-based, as the language gives them).
 	private static async Task AssertFoldsAsync(ScriptEditorView view, params (int StartLine, int EndLine)[] expected)
 	{
-		FoldingManager manager = (FoldingManager)view.Editor.TextArea.GetService(typeof(FoldingManager))!;
+		FoldingManager manager = (FoldingManager)view.Editor.TextArea.GetService(typeof(FoldingManager)).Required();
 
 		await WpfTest.WaitUntilAsync(() => manager.AllFoldings.Count() >= expected.Length, s_slow, "the folds of the language");
 
@@ -121,22 +121,22 @@ public class ScriptEditorLanguageTests
 		Activate(view);
 		view.Editor.CaretOffset = offset;
 
-		HoverInformation? answer = await features.Hover!.GetHoverAsync(new HoverRequest(view.DocumentUri!, view.Editor.Text, offset));
+		HoverInformation? answer = await features.Hover.Required().GetHoverAsync(new HoverRequest(view.DocumentUri.Required(), view.Editor.Text, offset));
 
 		Assert.IsNotNull(answer, "the language answers a hover for the word");
 		Assert.IsTrue(await view.ShowHoverAsync(), "the popup opens");
-		Assert.IsTrue(view.Session!.Hover!.IsOpen);
-		StringAssert.Contains(VisualText.Read(view.Session.Hover.BuildContent(answer, null)), expectedText);
+		Assert.IsTrue(view.RequireSession().Hover.Required().IsOpen);
+		StringAssert.Contains(VisualText.Read(view.RequireSession().Hover.Required().BuildContent(answer, null)), expectedText);
 	}
 
 	// The list selects its best match a moment after it opens (the engine does it when the dispatcher is idle), and Tab accepts the
 	// selection or, when there is none yet, only closes the list, so the test lets the dispatcher run before it presses the key.
 	private static async Task AcceptAsync(ScriptEditorView view)
 	{
-		await WpfTest.SettleAsync(TimeSpan.FromMilliseconds(300));
+		await WpfTest.IdleAsync(5);
 
 		Assert.IsTrue(EditorInput.Press(view.Editor, Key.Tab), "the list takes the key");
-		Assert.IsFalse(view.Session!.Completion!.Presenter.PopupPresenter.IsPopupOpen);
+		Assert.IsFalse(view.RequireSession().Completion.Required().Presenter.PopupPresenter.IsPopupOpen);
 	}
 	// Completion: Ctrl+Space at the caret opens the list, and accepting its first item writes the language's text.
 	private static async Task AssertCompletionAsync(ScriptEditorView view, int offset, Action<string> assertText)
@@ -145,7 +145,7 @@ public class ScriptEditorLanguageTests
 		view.Editor.CaretOffset = offset;
 
 		Assert.IsTrue(await view.RequestCompletionAsync(), "the list opens");
-		Assert.IsTrue(view.Session!.Completion!.Presenter.PopupPresenter.IsPopupOpen);
+		Assert.IsTrue(view.RequireSession().Completion.Required().Presenter.PopupPresenter.IsPopupOpen);
 
 		await AcceptAsync(view);
 
@@ -158,7 +158,7 @@ public class ScriptEditorLanguageTests
 		using ScriptEditorView reference = CreateView(fixture, language, uri, features with { Diagnostics = null, DiagnosticsSource = null }, text);
 
 		await WpfTest.WaitUntilAsync(() => !reference.Highlighting.IsHidden, s_slow, "the reference view to be shown");
-		await Task.Delay(300);
+		await WpfTest.IdleAsync(5);
 
 		return EditorRendering.Capture(reference.Editor);
 	}
@@ -170,15 +170,15 @@ public class ScriptEditorLanguageTests
 		string text = view.Editor.Text;
 
 		await WpfTest.WaitUntilAsync(
-			() => view.Session!.Diagnostics!.Current.Any(diagnostic => diagnostic.Severity == severity && text.Substring(diagnostic.Range.Offset, diagnostic.Range.Length).Contains(rangeText, StringComparison.Ordinal)),
+			() => view.RequireSession().Diagnostics.Required().Current.Any(diagnostic => diagnostic.Severity == severity && text.Substring(diagnostic.Range.Offset, diagnostic.Range.Length).Contains(rangeText, StringComparison.Ordinal)),
 			s_slow,
 			$"the {severity} diagnostic on '{rangeText}'");
 
-		Diagnostic found = view.Session!.Diagnostics!.Current.First(diagnostic => diagnostic.Severity == severity && text.Substring(diagnostic.Range.Offset, diagnostic.Range.Length).Contains(rangeText, StringComparison.Ordinal));
+		Diagnostic found = view.RequireSession().Diagnostics.Required().Current.First(diagnostic => diagnostic.Severity == severity && text.Substring(diagnostic.Range.Offset, diagnostic.Range.Length).Contains(rangeText, StringComparison.Ordinal));
 
 		StringAssert.Contains(found.Message, messagePart);
 
-		await Task.Delay(200);
+		await WpfTest.IdleAsync(5);
 
 		Rect span = EditorRendering.GetSpan(view.Editor, found.Range.Offset, found.Range.Length);
 		Rect underText = new(span.Left, span.Top + (span.Height * 0.7), span.Width, span.Height * 0.3);
@@ -215,12 +215,13 @@ public class ScriptEditorLanguageTests
 
 		viewForBuffers = view;
 
-		Assert.IsNotNull(view.Session!.Completion);
-		Assert.IsNotNull(view.Session.Hover);
-		Assert.IsNotNull(view.Session.Diagnostics);
-		Assert.IsNotNull(view.Session.Folding);
+		Assert.IsNotNull(view.RequireSession().Completion);
+		Assert.IsNotNull(view.RequireSession().Hover);
+		Assert.IsNotNull(view.RequireSession().Diagnostics);
+		Assert.IsNotNull(view.RequireSession().Folding);
 
-		await Task.Delay(300);
+		await WpfTest.WaitUntilAsync(() => !view.Highlighting.IsHidden, s_slow, "the view to be shown");
+		await WpfTest.IdleAsync(5);
 
 		EditorRendering reference = await CaptureWithoutDiagnosticsAsync(fixture, language, uri, set.Features, text);
 
@@ -228,7 +229,7 @@ public class ScriptEditorLanguageTests
 		await AssertFoldsAsync(view, (3, 5), (7, 12));
 
 		// Diagnostics: the compiler stops at the unknown command.
-		((NgScripterDiagnosticsSource)set.Features.DiagnosticsSource!).HandleProjectChanged();
+		((NgScripterDiagnosticsSource)set.Features.DiagnosticsSource.Required()).HandleProjectChanged();
 
 		await AssertDiagnosticAsync(view, "NoSuchCommand", DiagnosticSeverity.Error, "NoSuchCommand", reference);
 
@@ -257,7 +258,7 @@ public class ScriptEditorLanguageTests
 		view.Editor.CaretOffset = view.Editor.Text.Length;
 		EditorInput.Type(view.Editor, "Hori");
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Completion!.Presenter.PopupPresenter.IsPopupOpen, s_slow, "the list of the typed word");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Completion.Required().Presenter.PopupPresenter.IsPopupOpen, s_slow, "the list of the typed word");
 
 		await AcceptAsync(view);
 
@@ -280,12 +281,13 @@ public class ScriptEditorLanguageTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateView(fixture, language, uri, set.Features, text);
 
-		Assert.IsNotNull(view.Session!.Completion);
-		Assert.IsNotNull(view.Session.Hover);
-		Assert.IsNotNull(view.Session.Diagnostics);
-		Assert.IsNotNull(view.Session.Folding);
+		Assert.IsNotNull(view.RequireSession().Completion);
+		Assert.IsNotNull(view.RequireSession().Hover);
+		Assert.IsNotNull(view.RequireSession().Diagnostics);
+		Assert.IsNotNull(view.RequireSession().Folding);
 
-		await Task.Delay(300);
+		await WpfTest.WaitUntilAsync(() => !view.Highlighting.IsHidden, s_slow, "the view to be shown");
+		await WpfTest.IdleAsync(5);
 
 		EditorRendering reference = await CaptureWithoutDiagnosticsAsync(fixture, language, uri, set.Features, text);
 
@@ -311,12 +313,13 @@ public class ScriptEditorLanguageTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateView(fixture, language, uri, set.Features, text);
 
-		Assert.IsNotNull(view.Session!.Completion);
-		Assert.IsNotNull(view.Session.Hover);
-		Assert.IsNotNull(view.Session.Diagnostics);
-		Assert.IsNotNull(view.Session.Folding);
+		Assert.IsNotNull(view.RequireSession().Completion);
+		Assert.IsNotNull(view.RequireSession().Hover);
+		Assert.IsNotNull(view.RequireSession().Diagnostics);
+		Assert.IsNotNull(view.RequireSession().Folding);
 
-		await Task.Delay(300);
+		await WpfTest.WaitUntilAsync(() => !view.Highlighting.IsHidden, s_slow, "the view to be shown");
+		await WpfTest.IdleAsync(5);
 
 		EditorRendering reference = await CaptureWithoutDiagnosticsAsync(fixture, language, uri, set.Features, text);
 
@@ -343,12 +346,13 @@ public class ScriptEditorLanguageTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateView(fixture, language, uri, set.Features, text);
 
-		Assert.IsNotNull(view.Session!.Completion);
-		Assert.IsNotNull(view.Session.Hover);
-		Assert.IsNotNull(view.Session.Diagnostics);
-		Assert.IsNotNull(view.Session.Folding);
+		Assert.IsNotNull(view.RequireSession().Completion);
+		Assert.IsNotNull(view.RequireSession().Hover);
+		Assert.IsNotNull(view.RequireSession().Diagnostics);
+		Assert.IsNotNull(view.RequireSession().Folding);
 
-		await Task.Delay(300);
+		await WpfTest.WaitUntilAsync(() => !view.Highlighting.IsHidden, s_slow, "the view to be shown");
+		await WpfTest.IdleAsync(5);
 
 		EditorRendering reference = await CaptureWithoutDiagnosticsAsync(fixture, language, uri, set.Features, text);
 
