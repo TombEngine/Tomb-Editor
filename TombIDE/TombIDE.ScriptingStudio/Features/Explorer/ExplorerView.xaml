@@ -23,5 +23,28 @@
 			TextChanged="HandleFilterChanged" />
 
 		<ContentPresenter Grid.Row="2" x:Name="Tree" />
+
+		<!-- The empty state: the folder has no files, or the filter hides them all. -->
+		<TextBlock
+			Grid.Row="2"
+			Text="{Binding EmptyText}"
+			HorizontalAlignment="Center"
+			VerticalAlignment="Center"
+			TextWrapping="Wrap"
+			TextAlignment="Center"
+			Margin="12"
+			Opacity="0.7"
+			IsHitTestVisible="False">
+			<TextBlock.Style>
+				<Style TargetType="TextBlock">
+					<Setter Property="Visibility" Value="Collapsed" />
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding IsEmpty}" Value="True">
+							<Setter Property="Visibility" Value="Visible" />
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</TextBlock.Style>
+		</TextBlock>
 	</Grid>
 </UserControl>

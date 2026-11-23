@@ -52,5 +52,28 @@
 				</DataTemplate>
 			</ListBox.ItemTemplate>
 		</ListBox>
+
+		<!-- The empty state: nothing was built yet, or the output was cleared. -->
+		<TextBlock
+			Grid.Row="1"
+			Text="{tombLib:Localize ~TombIDE.Output.Empty}"
+			HorizontalAlignment="Center"
+			VerticalAlignment="Center"
+			TextWrapping="Wrap"
+			TextAlignment="Center"
+			Margin="12"
+			Opacity="0.7"
+			IsHitTestVisible="False">
+			<TextBlock.Style>
+				<Style TargetType="TextBlock">
+					<Setter Property="Visibility" Value="Collapsed" />
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding Output.Lines.Count}" Value="0">
+							<Setter Property="Visibility" Value="Visible" />
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</TextBlock.Style>
+		</TextBlock>
 	</Grid>
 </UserControl>

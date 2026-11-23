@@ -42,6 +42,8 @@ internal sealed partial class ExplorerView : UserControl
 
 	private void HandleFilterChanged(object sender, TextChangedEventArgs e)
 	{
+		_viewModel.FilterText = Filter.Text;
+
 		if (string.IsNullOrEmpty(Filter.Text))
 			_viewModel.Controller.ClearFilter();
 		else

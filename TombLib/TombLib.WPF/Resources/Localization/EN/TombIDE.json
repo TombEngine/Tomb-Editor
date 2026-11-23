@@ -422,12 +422,14 @@
 		"DeleteCaption": "Delete",
 		"DeletePermanentlyPrompt": "{0} is on a drive that has no recycle bin, so it would be deleted permanently and cannot be brought back.\n\nDelete it permanently?",
 		"DeletePrompt": "Move {0} to the recycle bin?",
+		"Empty": "The script folder has no files to list.",
 		"ErrorCaption": "File Explorer",
 		"FilterTip": "Type to filter the files",
 		"ItemCount": "{0} items",
 		"KeepBoth": "Keep both",
 		"MoveRequiredPrompt": "The engine needs {0} in this place. The script cannot be built while it is somewhere else.\n\nMove it anyway?",
 		"NoActiveFile": "No file is open.",
+		"NoMatch": "No file matches the filter.",
 		"NothingSelected": "Nothing is selected.",
 		"Refresh": "Refresh",
 		"RenameRequiredPrompt": "The engine needs {0}. The script cannot be built until it has this name again.\n\nRename it anyway?",
@@ -512,6 +514,7 @@
 		"AutoScroll": "Follow the end",
 		"Clear": "Clear",
 		"Copy": "Copy",
+		"Empty": "The output of a build appears here.",
 		"WordWrap": "Word wrap"
 	},
 	"Problems": {

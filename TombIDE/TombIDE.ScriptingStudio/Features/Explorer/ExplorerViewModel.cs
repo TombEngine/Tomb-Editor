@@ -58,10 +58,19 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	private FileClipboardService? _clipboard;
 	private IDisposable? _saveTimer;
 	private bool _isRestoring = true;
+	private bool _isLoaded;
 	private bool _isDisposed;
 
 	[ObservableProperty]
 	private bool _showAllFiles;
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(EmptyText))]
+	private bool _isEmpty;
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(EmptyText))]
+	private string _filterText = string.Empty;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ExplorerViewModel"/> class.
@@ -142,6 +151,11 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	/// Occurs when the tree should be shown (a command that acts on it was run while its pane is hidden).
 	/// </summary>
 	public event EventHandler? ShowRequested;
+
+	/// <summary>
+	/// Gets the text of the empty state: the folder has nothing to list, or the filter hides everything.
+	/// </summary>
+	public string EmptyText => _localization[FilterText.Length > 0 ? "~TombIDE.Explorer.NoMatch" : "~TombIDE.Explorer.Empty"];
 
 	/// <summary>
 	/// Gets the entry filter of the tree, which the file mode of the palette uses too, so a file that the explorer never lists (the state folder of the project) is not
@@ -496,7 +510,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
 	// The expansion of the tree is part of its state: a change of the rows is saved after a pause.
 	private void HandleControllerStateChanged(object? sender, EventArgs e)
-		=> ScheduleSave();
+	{
+		UpdateEmpty();
+		ScheduleSave();
+	}
+
+	// The empty state shows only after the first read of the folder, so it does not flash while the tree loads.
+	private void UpdateEmpty()
+		=> IsEmpty = _isLoaded && Controller.RowCount == 0;
 
 	private void ScheduleSave()
 	{
@@ -546,6 +567,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		finally
 		{
 			_isRestoring = false;
+			_isLoaded = true;
+
+			UpdateEmpty();
 		}
 	}
 }

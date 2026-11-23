@@ -81,6 +81,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	private bool _showReplace;
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsEmpty))]
 	private string _status = string.Empty;
 
 	[ObservableProperty]
@@ -88,6 +89,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	private bool _isSearching;
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsEmpty))]
 	private bool _hasResults;
 
 	/// <summary>
@@ -137,6 +139,11 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// Gets a value indicating whether Replace All can run: the replace row is shown and no search runs.
 	/// </summary>
 	public bool CanReplace => ShowReplace && !IsSearching;
+
+	/// <summary>
+	/// Gets a value indicating whether nothing was searched yet, so the pane says what it is for (a search with no result says so in the status line).
+	/// </summary>
+	public bool IsEmpty => !HasResults && Status.Length == 0;
 
 	/// <summary>
 	/// Gets the text of the empty state.
