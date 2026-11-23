@@ -96,6 +96,10 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		// The startup steps use services of the scope: they are told to stop and awaited before the scope goes.
 		await _startupCancellation.CancelAsync().ConfigureAwait(true);
 		await Startup.ConfigureAwait(true);
+
+		// What the studio remembers is saved while the window and the services are alive.
+		await RunStopStepsAsync().ConfigureAwait(true);
+
 		_projectScope.ExternalContentChanged -= OnExternalContentChanged;
 
 		// The workbench window owns the docking and the key hooks, so it goes before the scope that holds its services.
@@ -148,6 +152,24 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 			{
 				// One failing step must not leave the studio half started; the next steps run.
 				logger.LogError(exception, "The startup step {Step} failed.", step.GetType().Name);
+			}
+		}
+	}
+
+	private async Task RunStopStepsAsync()
+	{
+		ILogger logger = _scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger<ScriptingStudioHost>() ?? (ILogger)NullLogger.Instance;
+
+		foreach (IStudioStopStep step in _scope.ServiceProvider.GetServices<IStudioStopStep>())
+		{
+			try
+			{
+				await step.StopAsync(CancellationToken.None).ConfigureAwait(true);
+			}
+			catch (Exception exception) when (exception is not OutOfMemoryException)
+			{
+				// A failing save must not keep the application from closing; the next steps still run.
+				logger.LogError(exception, "The stop step {Step} failed.", step.GetType().Name);
 			}
 		}
 	}

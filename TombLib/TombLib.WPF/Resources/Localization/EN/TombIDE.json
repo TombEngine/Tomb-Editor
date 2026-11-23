@@ -8,6 +8,11 @@
 	},
 	"Commands": {
 		"view": {
+			"layout": {
+				"delete": "Delete Layout",
+				"reset": "Reset Layout",
+				"save": "Save Layout As..."
+			},
 			"toolbar": "Toolbar"
 		}
 	},
@@ -58,8 +63,50 @@
 		"UnsavedChangesTitle": "Unsaved changes",
 		"Title": "File Explorer"
 	},
+	"Layouts": {
+		"BuiltInName": "'{0}' is the name of a built-in layout, which cannot be replaced. Choose another name.",
+		"BuiltInUndeletable": "A built-in layout cannot be deleted.",
+		"Classic": "Classic",
+		"Default": "Default",
+		"DeleteCaption": "Delete layout",
+		"DeletePrompt": "Do you want to delete the layout '{0}'?",
+		"NotReady": "The workbench is not ready.",
+		"SaveAsCaption": "Save layout",
+		"SaveAsPrompt": "Name of the layout:"
+	},
 	"Menus": {
+		"Layout": "Layout",
 		"View": "View"
+	},
+	"Panes": {
+		"explorer": {
+			"Empty": "The file explorer is not available yet.",
+			"Title": "File Explorer"
+		},
+		"findInFiles": {
+			"Empty": "Find in Files is not available yet.",
+			"Title": "Find in Files"
+		},
+		"output": {
+			"Empty": "The compiler output is not available yet.",
+			"Title": "Compiler Output"
+		},
+		"outline": {
+			"Empty": "The outline is not available yet.",
+			"Title": "Outline"
+		},
+		"problems": {
+			"Empty": "The problems are not available yet.",
+			"Title": "Problems"
+		},
+		"references": {
+			"Empty": "The references are not available yet.",
+			"Title": "References"
+		},
+		"scriptCatalog": {
+			"Empty": "The Script Catalog is not available yet.",
+			"Title": "Script Catalog"
+		}
 	},
 	"ReferenceBrowserView": {
 		"CopyLabel": "Copy",

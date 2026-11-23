@@ -19,6 +19,7 @@ namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 internal sealed class StudioHarness : IAsyncDisposable
 {
 	private Window? _window;
+	private bool _isStopped;
 
 	private StudioHarness(string root, ServiceProvider provider, AsyncServiceScope scope)
 	{
@@ -47,9 +48,13 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <param name="seed">Writes files into the project folder (the script folder exists), or <see langword="null"/> for the two default files.</param>
 	/// <param name="configure">Changes the service collection after the studio is composed, for fakes.</param>
 	/// <param name="show">Whether the workbench window is shown (off screen) after the steps ran.</param>
-	public static async Task<StudioHarness> StartAsync(Action<StudioHarness>? seed = null, Action<IServiceCollection>? configure = null, bool show = true)
+	public static async Task<StudioHarness> StartAsync(
+		Action<StudioHarness>? seed = null,
+		Action<IServiceCollection>? configure = null,
+		bool show = true,
+		string? existingRoot = null)
 	{
-		string root = Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
+		string root = existingRoot ?? Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
 		string script = Path.Combine(root, "Script");
 		string user = Path.Combine(root, "user");
 
@@ -79,7 +84,11 @@ internal sealed class StudioHarness : IAsyncDisposable
 
 		var harness = new StudioHarness(root, provider, scope);
 
-		if (seed is null)
+		if (existingRoot is not null)
+		{
+			// A second session of the same project: the files are the ones the first session left.
+		}
+		else if (seed is null)
 		{
 			File.WriteAllText(Path.Combine(script, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
 			File.WriteAllText(Path.Combine(root, "Notes.txt"), "some notes\r\n");
@@ -96,6 +105,23 @@ internal sealed class StudioHarness : IAsyncDisposable
 			harness.Show();
 
 		return harness;
+	}
+
+	/// <summary>
+	/// Stops the studio the way the host does (the stop steps save the session, then the window and the scope go) and keeps the project folder,
+	/// so a second harness can start on it.
+	/// </summary>
+	/// <returns>The project folder.</returns>
+	public async Task<string> StopAsync()
+	{
+		foreach (IStudioStopStep step in Services.GetServices<IStudioStopStep>())
+			await step.StopAsync(CancellationToken.None);
+
+		await ReleaseAsync();
+
+		_isStopped = true;
+
+		return Root;
 	}
 
 	/// <summary>Shows the workbench window where the screen cannot see it.</summary>
@@ -124,6 +150,18 @@ internal sealed class StudioHarness : IAsyncDisposable
 
 	public async ValueTask DisposeAsync()
 	{
+		// A stopped harness handed its folder to the next session, which deletes it.
+		if (_isStopped)
+			return;
+
+		await ReleaseAsync();
+
+		if (Directory.Exists(Root))
+			Directory.Delete(Root, recursive: true);
+	}
+
+	private async Task ReleaseAsync()
+	{
 		if (_window is not null)
 		{
 			_window.Content = null;
@@ -134,8 +172,5 @@ internal sealed class StudioHarness : IAsyncDisposable
 
 		await Scope.DisposeAsync();
 		await Provider.DisposeAsync();
-
-		if (Directory.Exists(Root))
-			Directory.Delete(Root, recursive: true);
 	}
 }

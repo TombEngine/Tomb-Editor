@@ -1,0 +1,293 @@
+using AvalonDock.Layout;
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.MessageBox;
+using System.IO;
+using System.Windows.Controls;
+using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Dialogs;
+
+namespace TombIDE.ScriptingStudio.Tests.Workbench;
+
+/// <summary>
+/// The named layouts (plan T15): the built-in "Default" and "Classic", the guard around them, the View > Layout menu, Reset Layout, and the
+/// layouts of the user.
+/// </summary>
+[TestClass]
+public class LayoutTests
+{
+	[TestMethod]
+	public void TheBuiltInLayoutsAreSeededAndNeverDeletedOrOverwritten() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		NamedLayoutStore layouts = studio.Provider.GetRequiredService<NamedLayoutStore>();
+
+		CollectionAssert.AreEqual(new[] { "Default", "Classic" }, layouts.Names.ToArray());
+		Assert.AreEqual("Default", layouts.ActiveName);
+		Assert.IsNotNull(layouts.Find("Default"));
+		Assert.IsNotNull(layouts.Find("classic"));
+
+		Assert.IsFalse(layouts.Save("Default", new EditorLayoutState(), "<x/>"), "A built-in layout is never overwritten.");
+		Assert.IsFalse(layouts.Save(" classic ", new EditorLayoutState(), "<x/>"));
+		Assert.IsFalse(layouts.Delete("Default"), "A built-in layout is never deleted.");
+		Assert.IsFalse(layouts.Delete("Classic"));
+		Assert.IsFalse(layouts.Delete("not there"));
+		Assert.AreEqual(2, layouts.Names.Count);
+	});
+
+	[TestMethod]
+	public void TheDefaultLayoutHasNoLeftColumnAndSplitsTheRightColumn() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		StudioLayoutService layouts = studio.Services.GetRequiredService<StudioLayoutService>();
+
+		Assert.IsTrue(layouts.Switch("Default"));
+		WpfTestHost.Flush();
+
+		LayoutAnchorablePane explorer = PaneOf(studio, StudioPaneIds.Explorer);
+		LayoutAnchorablePane catalog = PaneOf(studio, StudioPaneIds.ScriptCatalog);
+		LayoutAnchorablePane bottom = PaneOf(studio, StudioPaneIds.Problems);
+
+		// The file explorer and the outline are tabs of one pane; the Script Catalog is the other half of the right column.
+		Assert.AreSame(explorer, PaneOf(studio, StudioPaneIds.Outline));
+		Assert.AreNotSame(explorer, catalog);
+		Assert.AreSame(explorer.Parent, catalog.Parent);
+		Assert.AreEqual(Orientation.Vertical, ((LayoutAnchorablePaneGroup)explorer.Parent).Orientation);
+
+		// The bottom group holds problems, output, find in files and references, and is not part of the right column.
+		CollectionAssert.AreEquivalent(
+			new[] { StudioPaneIds.Problems, StudioPaneIds.Output, StudioPaneIds.FindInFiles, StudioPaneIds.References },
+			bottom.Children.Select(static child => child.ContentId).ToArray());
+
+		// No pane stands left of the editor area: the first child of the root is not an anchorable pane or group.
+		var root = studio.View.Dock.Manager.Layout.RootPanel;
+
+		Assert.IsInstanceOfType(root.Children[0], typeof(LayoutPanel));
+		Assert.IsInstanceOfType(root.Children[^1], typeof(LayoutAnchorablePaneGroup));
+	});
+
+	[TestMethod]
+	public void TheClassicLayoutPutsTheOutlineLeftTheExplorerRightAndOneBottomGroup() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		StudioLayoutService layouts = studio.Services.GetRequiredService<StudioLayoutService>();
+
+		Assert.IsTrue(layouts.Switch("Classic"));
+		WpfTestHost.Flush();
+
+		var root = studio.View.Dock.Manager.Layout.RootPanel;
+
+		Assert.AreSame(PaneOf(studio, StudioPaneIds.Outline), root.Children[0]);
+		Assert.AreSame(PaneOf(studio, StudioPaneIds.Explorer), root.Children[^1]);
+
+		CollectionAssert.AreEqual(
+			new[] { StudioPaneIds.ScriptCatalog, StudioPaneIds.Output, StudioPaneIds.FindInFiles, StudioPaneIds.Problems, StudioPaneIds.References },
+			PaneOf(studio, StudioPaneIds.ScriptCatalog).Children.Select(static child => child.ContentId).ToArray());
+		Assert.AreEqual("Classic", layouts.ActiveName);
+	});
+
+	[TestMethod]
+	public void TheLayoutMenuListsTheLayoutsWithTheOneInForceChecked() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		MenuItem layout = LayoutMenu(studio);
+		string[] headers = layout.Items.OfType<MenuItem>().Select(static item => (string)item.Header).ToArray();
+
+		CollectionAssert.AreEqual(new[] { "Default", "Classic", "Reset Layout", "Save Layout As...", "Delete Layout" }, headers);
+		Assert.IsTrue(layout.Items.OfType<MenuItem>().First().IsChecked, "The default layout is in force at the first start.");
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutClassic))).Outcome);
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(LayoutMenu(studio).Items.OfType<MenuItem>().Skip(1).First().IsChecked);
+		Assert.AreEqual(CommandRunOutcome.Unavailable, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutDelete))).Outcome, "A built-in layout cannot be deleted.");
+	});
+
+	[TestMethod]
+	public void ResetLayout_BringsBackAPanelThatWasHidden() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var dock = studio.View.Dock;
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.IsTrue(dock.Presenter.IsPanelVisible(StudioPaneIds.Explorer));
+
+		dock.Presenter.HidePanel(StudioPaneIds.Explorer);
+
+		Assert.IsFalse(dock.Presenter.IsPanelVisible(StudioPaneIds.Explorer));
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutReset))).Outcome);
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(dock.Presenter.IsPanelVisible(StudioPaneIds.Explorer), "Reset Layout restores the layout in force.");
+	});
+
+	[TestMethod]
+	public void ALayoutOfTheUserIsSavedSwitchedToKeptAndDeleted() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessages { Text = "My layout" };
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		var dock = studio.View.Dock;
+		NamedLayoutStore store = studio.Provider.GetRequiredService<NamedLayoutStore>();
+
+		// Hide a panel, then save what stands under a name.
+		dock.Presenter.HidePanel(StudioPaneIds.Outline);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutSave))).Outcome);
+		WpfTestHost.Flush();
+
+		CollectionAssert.AreEqual(new[] { "My layout" }, store.UserNames.ToArray());
+		Assert.AreEqual("My layout", store.ActiveName);
+		CollectionAssert.AreEqual(new[] { "Default", "Classic", "My layout", "Reset Layout", "Save Layout As...", "Delete Layout" }, LayoutMenu(studio).Items.OfType<MenuItem>().Select(static item => (string)item.Header).ToArray());
+
+		// A built-in name is refused with a message and saves nothing.
+		messages.Text = "classic";
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutSave));
+
+		Assert.AreEqual(1, messages.Warnings);
+		Assert.AreEqual(1, store.UserNames.Count);
+
+		// What the user arranges in a layout of their own is kept when they leave it, and comes back when they return.
+		dock.Presenter.ShowPanel(StudioPaneIds.Outline);
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutClassic))).Outcome);
+		WpfTestHost.Flush();
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutUserPrefix + "1"))).Outcome);
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(dock.Presenter.IsPanelVisible(StudioPaneIds.Outline), "The panel the user showed again was kept in the layout they left.");
+
+		// The layout is written next to the settings of the user, and delete asks first.
+		await WpfTestHost.WaitUntilAsync(() => File.Exists(Path.Combine(studio.UserFolder, "layouts.json")), "the layouts file is written");
+
+		messages.Confirm = false;
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutDelete));
+
+		Assert.AreEqual(1, store.UserNames.Count, "Declining the question keeps the layout.");
+
+		messages.Confirm = true;
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutDelete))).Outcome);
+		WpfTestHost.Flush();
+
+		Assert.AreEqual(0, store.UserNames.Count);
+		Assert.AreEqual("Default", store.ActiveName, "The default layout takes the place of the deleted one.");
+	});
+
+	[TestMethod]
+	public void TheLayoutsOfTheUserSurviveARestartAndTheBuiltInOnesAreSeededAgain() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessages { Text = "Wide" };
+		StudioHarness first = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var commands = first.Provider.GetRequiredService<CommandHost>();
+
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutSave));
+
+		var written = first.Provider.GetRequiredService<NamedLayoutStore>();
+
+		Assert.AreEqual("Wide", written.ActiveName);
+		string text = string.Empty;
+
+		// The file is replaced atomically in the background, so it is read until it holds the layout.
+		await WpfTestHost.WaitUntilAsync(() => TryRead(Path.Combine(first.UserFolder, "layouts.json"), out text) && text.Contains("Wide", StringComparison.Ordinal), "the layouts file is written");
+
+		// The file keeps the layout of the user only: the built-in layouts are made again at every start.
+
+		StringAssert.Contains(text, "Wide");
+		Assert.IsFalse(text.Contains("\"Classic\"", StringComparison.Ordinal), "The built-in layouts are not stored.");
+
+		string root = await first.StopAsync();
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+
+		NamedLayoutStore store = second.Provider.GetRequiredService<NamedLayoutStore>();
+
+		CollectionAssert.AreEqual(new[] { "Default", "Classic", "Wide" }, store.Names.ToArray());
+	});
+
+	[TestMethod]
+	public void EveryPaneOfTheLayoutsIsOfferedWithATitleAndAnEmptyState() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		foreach (string id in StudioPaneIds.All)
+		{
+			var anchorable = studio.View.Dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(candidate => candidate.ContentId == id);
+
+			Assert.IsFalse(string.IsNullOrWhiteSpace(anchorable.Title) || anchorable.Title == "Title", $"The pane {id} has no title in TombIDE.json.");
+			Assert.IsInstanceOfType(anchorable.Content, typeof(PlaceholderPaneView), $"The pane {id} shows its empty state until its slice supplies the content.");
+		}
+	});
+
+	private static bool TryRead(string path, out string text)
+	{
+		try
+		{
+			text = File.ReadAllText(path);
+
+			return true;
+		}
+		catch (IOException)
+		{
+			text = string.Empty;
+
+			return false;
+		}
+	}
+
+	private static LayoutAnchorablePane PaneOf(StudioHarness studio, string id)
+		=> (LayoutAnchorablePane)studio.View.Dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(anchorable => anchorable.ContentId == id).Parent;
+
+	private static MenuItem LayoutMenu(StudioHarness studio)
+	{
+		MenuItem view = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "View");
+
+		return view.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "Layout");
+	}
+
+	private sealed class ScriptedMessages : IMessageBoxService
+	{
+		public string Text { get; set; } = string.Empty;
+
+		public bool Confirm { get; set; } = true;
+
+		public int Warnings { get; private set; }
+
+		public Task<MessageBoxOutcome> ShowAsync(
+			string message,
+			string? caption = null,
+			MessageBoxButtons buttons = MessageBoxButtons.OK,
+			MessageBoxIcon icon = MessageBoxIcon.None,
+			MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.None,
+			CancellationToken cancellationToken = default)
+		{
+			if (icon == MessageBoxIcon.Warning && buttons == MessageBoxButtons.OK)
+				Warnings++;
+
+			return Task.FromResult(buttons == MessageBoxButtons.YesNo ? (Confirm ? MessageBoxOutcome.Yes : MessageBoxOutcome.No) : MessageBoxOutcome.OK);
+		}
+
+		public Task<TOutcome> ShowAsync<TOutcome>(string message, string? caption, MessageBoxIcon icon, IReadOnlyList<MessageBoxButton<TOutcome>> buttons, CancellationToken cancellationToken = default)
+			where TOutcome : struct
+			=> throw new NotSupportedException();
+
+		public Task<MessageBoxPromptResult> PromptAsync(string message, string? caption = null, MessageBoxPromptOptions? prompt = null, MessageBoxIcon icon = MessageBoxIcon.Question, CancellationToken cancellationToken = default)
+			=> Task.FromResult(new MessageBoxPromptResult(MessageBoxOutcome.OK, Text));
+	}
+}

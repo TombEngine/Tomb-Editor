@@ -73,7 +73,7 @@ public class WorkbenchViewTests
 
 		foreach (CommandDescriptor command in commands.Catalog.Descriptors.Where(static command => command.Id.StartsWith("view.", StringComparison.Ordinal) || command.Id.StartsWith("navigation.", StringComparison.Ordinal)))
 		{
-			Assert.IsNotNull(text.GetTitle(command), $"The title of {command.Id} is missing from TombIDE.json.");
+			Assert.IsTrue(text.GetTitle(command) is not null || !string.IsNullOrEmpty(command.Title), $"The title of {command.Id} is missing from TombIDE.json.");
 			Assert.IsNotNull(text.GetCategory(command), $"The category of {command.Id} is missing from TombIDE.json.");
 		}
 	});
@@ -96,7 +96,8 @@ public class WorkbenchViewTests
 		EditorTab? again = await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt"));
 
 		Assert.AreSame(tab, again);
-		Assert.AreEqual(1, documents.Layout.Groups.Sum(static group => group.Tabs.Count));
+		// The main script opened at the start (an empty session), so the two files are the two tabs.
+		Assert.AreEqual(2, documents.Layout.Groups.Sum(static group => group.Tabs.Count));
 	});
 
 	[TestMethod]

@@ -8,6 +8,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Palette;
@@ -38,6 +40,8 @@ internal sealed class WorkbenchFactory(
 	WorkbenchIconFactory icons,
 	PaletteHost palette,
 	DocumentSession documents,
+	StudioPaneCatalog panes,
+	StudioLayoutService layouts,
 	ISettings settings,
 	IUiDispatcher dispatcher,
 	ILoggerFactory loggers,
@@ -63,7 +67,10 @@ internal sealed class WorkbenchFactory(
 		var router = new WorkbenchKeyRouter(keys);
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
 		var emitter = new WorkbenchSurfaceEmitter(surface, icons);
-		var dock = new StudioDock(documents, router, dispatcher, loggers.CreateLogger<StudioDock>(), dockOptions?.EnableKeyboardInterop);
+		var dock = new StudioDock(documents, panes, router, dispatcher, loggers.CreateLogger<StudioDock>(), dockOptions?.EnableKeyboardInterop);
+
+		// The layouts apply to this dock from now on.
+		layouts.Attach(dock);
 
 		Menu menu = emitter.CreateMenu();
 		ToolBarTray toolbars = emitter.CreateToolbarTray([.. ToolbarNames]);

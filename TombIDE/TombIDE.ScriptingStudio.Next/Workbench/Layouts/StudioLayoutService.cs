@@ -1,0 +1,224 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents.Views.Docking;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.MessageBox;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using TombLib.Workbench.Dialogs;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.ScriptingStudio.Workbench.Layouts;
+
+/// <summary>
+/// Applies the named layouts to the dock of one project: switch, reset, save under a name, delete (plan T15). The window attaches its dock
+/// once it is built; before that, nothing applies.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A switch keeps what the user arranged in the layout it leaves when that is a layout of the user, and applies the other as a restore does
+/// (the open tabs move into the saved groups, the panels stand where the text puts them). A built-in layout keeps what the studio made, so
+/// choosing it again, or Reset Layout, brings back a panel the user hid or moved. Reset applies the layout in force again, and a saved layout
+/// comes back as it was last kept.
+/// </para>
+/// <para>
+/// A saved text that the dock cannot read is logged and the dock stays as it was; the call answers <see langword="false"/>. The service belongs to
+/// the UI thread.
+/// </para>
+/// </remarks>
+internal sealed class StudioLayoutService(
+	NamedLayoutStore layouts,
+	IMessageBoxService messages,
+	ILocalizationService localization,
+	ILogger<StudioLayoutService> logger)
+{
+	private StudioDock? _dock;
+
+	/// <summary>
+	/// Occurs when the layout in force changed or a layout was saved or deleted.
+	/// </summary>
+	public event EventHandler? Changed;
+
+	/// <summary>
+	/// Gets the names of the layouts that the View menu lists.
+	/// </summary>
+	public NamedLayoutStore Layouts => layouts;
+
+	/// <summary>
+	/// Gets a value indicating whether the window attached its dock, so a layout can be applied.
+	/// </summary>
+	public bool IsAttached => _dock is not null;
+
+	/// <summary>
+	/// Gets the dock the layouts are applied to, or <see langword="null"/> before the window is built.
+	/// </summary>
+	public StudioDock? Dock => _dock;
+
+	/// <summary>
+	/// Gets the name of the layout in force.
+	/// </summary>
+	public string ActiveName => layouts.ActiveName;
+
+	/// <summary>
+	/// Gives the service the dock of the window.
+	/// </summary>
+	/// <param name="dock">The dock.</param>
+	public void Attach(StudioDock dock)
+		=> _dock = dock;
+
+	/// <summary>
+	/// Switches to another layout.
+	/// </summary>
+	/// <param name="name">The name of the layout.</param>
+	/// <returns><see langword="true"/> when the layout is in force now.</returns>
+	public bool Switch(string name)
+	{
+		if (_dock is null)
+			return false;
+
+		// Choosing the layout in force again restores it, so what stands now is not saved over it.
+		if (!string.Equals(name, layouts.ActiveName, StringComparison.OrdinalIgnoreCase))
+			KeepActive();
+
+		if (layouts.Switch(name) is not { } layout)
+			return false;
+
+		bool applied = Apply(layout);
+
+		Changed?.Invoke(this, EventArgs.Empty);
+
+		return applied;
+	}
+
+	/// <summary>
+	/// Applies the layout in force again: a built-in layout as the studio makes it, a saved one as it was last kept.
+	/// </summary>
+	/// <returns><see langword="true"/> when the layout was applied.</returns>
+	public bool Reset()
+	{
+		if (_dock is null || layouts.Find(layouts.ActiveName) is not { } layout)
+			return false;
+
+		bool applied = Apply(layout);
+
+		Changed?.Invoke(this, EventArgs.Empty);
+
+		return applied;
+	}
+
+	/// <summary>
+	/// Asks for a name and saves the arrangement that stands now under it.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> when the layout was saved.</returns>
+	public async Task<bool> SaveAsAsync(CancellationToken cancellationToken = default)
+	{
+		if (_dock is null)
+			return false;
+
+		MessageBoxPromptResult answer = await messages
+			.PromptAsync(
+				localization["~TombIDE.Layouts.SaveAsPrompt"],
+				localization["~TombIDE.Layouts.SaveAsCaption"],
+				new MessageBoxPromptOptions { InitialValue = layouts.ActiveName },
+				MessageBoxIcon.Question,
+				cancellationToken)
+			.ConfigureAwait(true);
+
+		if (answer.Outcome != MessageBoxOutcome.OK || string.IsNullOrWhiteSpace(answer.Text))
+			return false;
+
+		string name = answer.Text.Trim();
+
+		if (StudioLayoutPresets.IsBuiltIn(name))
+		{
+			await messages.ShowWarningAsync(localization.Format("~TombIDE.Layouts.BuiltInName", name), localization["~TombIDE.Layouts.SaveAsCaption"], cancellationToken).ConfigureAwait(true);
+
+			return false;
+		}
+
+		(EditorLayoutState editors, string panels) = _dock.Capture();
+
+		// Saving makes the new layout the one in force, and the layout that was in force keeps what the user arranged until now.
+		KeepActive();
+
+		if (!layouts.Save(name, editors, panels))
+			return false;
+
+		Changed?.Invoke(this, EventArgs.Empty);
+
+		return true;
+	}
+
+	/// <summary>
+	/// Deletes the layout in force after the user confirmed; the default layout takes its place.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> when the layout was deleted.</returns>
+	public async Task<bool> DeleteActiveAsync(CancellationToken cancellationToken = default)
+	{
+		string name = layouts.ActiveName;
+
+		if (_dock is null || StudioLayoutPresets.IsBuiltIn(name))
+			return false;
+
+		bool confirmed = await messages
+			.ConfirmAsync(localization.Format("~TombIDE.Layouts.DeletePrompt", name), localization["~TombIDE.Layouts.DeleteCaption"], isRisky: true, cancellationToken: cancellationToken)
+			.ConfigureAwait(true);
+
+		if (!confirmed || !layouts.Delete(name))
+			return false;
+
+		if (layouts.Find(layouts.ActiveName) is { } fallback)
+			_ = Apply(fallback);
+
+		Changed?.Invoke(this, EventArgs.Empty);
+
+		return true;
+	}
+
+	/// <summary>
+	/// Applies a layout to the dock, or leaves the dock as it is when the text cannot be read.
+	/// </summary>
+	/// <param name="layout">The layout.</param>
+	/// <returns><see langword="true"/> when it was applied.</returns>
+	public bool Apply(DockingNamedLayout layout)
+		=> Apply(layout.Editors, layout.Panels, layout.Name);
+
+	/// <summary>
+	/// Applies a saved arrangement to the dock, or leaves the dock as it is when the text cannot be read.
+	/// </summary>
+	/// <param name="editors">The editor arrangement.</param>
+	/// <param name="panels">The text of the panels.</param>
+	/// <param name="description">What the arrangement is, for the log.</param>
+	/// <returns><see langword="true"/> when it was applied.</returns>
+	public bool Apply(EditorLayoutState editors, string panels, string description)
+	{
+		if (_dock is null)
+			return false;
+
+		try
+		{
+			_dock.Apply(editors, panels);
+
+			return true;
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			logger.LogWarning(exception, "The layout '{Layout}' could not be applied; the dock stays as it is.", description);
+
+			return false;
+		}
+	}
+
+	// A layout of the user in force takes what the user arranged since it was applied; a built-in layout takes nothing.
+	private void KeepActive()
+	{
+		if (_dock is null || StudioLayoutPresets.IsBuiltIn(layouts.ActiveName))
+			return;
+
+		(EditorLayoutState editors, string panels) = _dock.Capture();
+
+		layouts.KeepActive(editors, panels);
+	}
+}

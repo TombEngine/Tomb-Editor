@@ -1,13 +1,18 @@
 using AvalonDock;
+using AvalonDock.Layout;
 using DarkUI.WPF;
 using DarkUI.WPF.AvalonDock;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
+using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Forms.Integration;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Workbench.Wpf.Input;
 
 namespace TombIDE.ScriptingStudio.Workbench;
@@ -28,11 +33,13 @@ internal sealed class StudioDock : IDisposable
 {
 	private readonly IDisposable _floatingWindows;
 	private readonly IDisposable _rescue;
+	private readonly IReadOnlyDictionary<string, string> _titles;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="StudioDock"/> class.
 	/// </summary>
 	/// <param name="documents">The documents whose layout the dock shows.</param>
+	/// <param name="panes">The panes that the dock docks around the editor area.</param>
 	/// <param name="router">The key router that serves the floating windows.</param>
 	/// <param name="dispatcher">The UI dispatcher.</param>
 	/// <param name="logger">The logger the presenter reports its faults to.</param>
@@ -41,6 +48,7 @@ internal sealed class StudioDock : IDisposable
 	/// </param>
 	public StudioDock(
 		DocumentSession documents,
+		StudioPaneCatalog panes,
 		WorkbenchKeyRouter router,
 		IUiDispatcher dispatcher,
 		ILogger<StudioDock> logger,
@@ -70,10 +78,21 @@ internal sealed class StudioDock : IDisposable
 		TextBlockForeground.SetInherit(Manager, true);
 
 		_floatingWindows = router.AttachFloatingWindows(Manager, enableKeyboardInterop ?? (window => ElementHost.EnableModelessKeyboardInterop(window)));
+		IReadOnlyList<DockedPanel> panels = panes.CreatePanels();
+
+		foreach (DockedPanel panel in panels)
+			Presenter.AddPanel(panel);
+
+		_titles = panels.ToDictionary(static panel => panel.Id, static panel => panel.Title);
+
 		_rescue = FloatingWindowRescuer.Attach(Manager);
 
 		// The header shows the unsaved marker of a tab, so a change of the document refreshes the tabs.
 		documents.Coordinator.AttachedDocumentChanged += HandleDocumentChanged;
+
+		// A tab that moved and a panel that was docked or resized are one thing to the session: the arrangement changed.
+		Manager.LayoutChanged += HandleArrangementChanged;
+		documents.Layout.Changed += HandleArrangementChanged;
 	}
 
 	/// <summary>
@@ -91,10 +110,45 @@ internal sealed class StudioDock : IDisposable
 	/// </summary>
 	public DockingManager Manager => Presenter.Root;
 
+	/// <summary>
+	/// Occurs when the arrangement changed: a tab or group moved, or a panel was docked, resized, hidden or floated.
+	/// </summary>
+	public event EventHandler? ArrangementChanged;
+
+	/// <summary>
+	/// Captures the arrangement: the editor groups, tabs and windows, and the text of the panels.
+	/// </summary>
+	/// <returns>The arrangement.</returns>
+	public (EditorLayoutState Editors, string Panels) Capture()
+		=> (Documents.Layout.Capture(), Presenter.CapturePanels());
+
+	/// <summary>
+	/// Applies a saved arrangement: the open tabs move into the saved groups and windows, and the panels stand where the text puts them.
+	/// </summary>
+	/// <param name="editors">The saved arrangement of the editors; one with no group leaves the tabs where they are.</param>
+	/// <param name="panels">The saved text of the panels.</param>
+	/// <exception cref="Exception">The text of the panels cannot be read; the dock stays as it was.</exception>
+	public void Apply(EditorLayoutState editors, string panels)
+	{
+		if (editors.Groups.Count > 0)
+			Documents.Layout.Arrange(editors);
+
+		Presenter.RestorePanels(panels);
+
+		// The titles are the string table's, so a saved text of another language does not keep its words.
+		foreach (LayoutAnchorable anchorable in Manager.Layout.Descendents().OfType<LayoutAnchorable>())
+		{
+			if (_titles.TryGetValue(anchorable.ContentId ?? string.Empty, out string? title))
+				anchorable.Title = title;
+		}
+	}
+
 	/// <inheritdoc/>
 	public void Dispose()
 	{
 		Documents.Coordinator.AttachedDocumentChanged -= HandleDocumentChanged;
+		Manager.LayoutChanged -= HandleArrangementChanged;
+		Documents.Layout.Changed -= HandleArrangementChanged;
 
 		_floatingWindows.Dispose();
 		_rescue.Dispose();
@@ -103,4 +157,7 @@ internal sealed class StudioDock : IDisposable
 
 	private void HandleDocumentChanged(object? sender, EventArgs e)
 		=> Presenter.Refresh();
+
+	private void HandleArrangementChanged(object? sender, EventArgs e)
+		=> ArrangementChanged?.Invoke(this, EventArgs.Empty);
 }

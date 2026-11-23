@@ -51,6 +51,9 @@ internal sealed class ProjectStateService
 	private static readonly JsonSerializerOptions s_options = new()
 	{
 		WriteIndented = true,
+		// Hand-edited and shareable files read best in camel case, and a hand edit may spell a name either way.
+		PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+		PropertyNameCaseInsensitive = true,
 		TypeInfoResolver = new DefaultJsonTypeInfoResolver()
 	};
 
@@ -122,6 +125,39 @@ internal sealed class ProjectStateService
 			_logger.LogWarning(result.Exception, "The state file {File} in {Folder} cannot be read; it is ignored and the next write replaces it.", fileName, StateFolderPath);
 
 		return null;
+	}
+
+	/// <summary>
+	/// Reads a state document and says why there is none: no file, a file whose text does not decode (damaged or of a form this version does not
+	/// know, which the next write may replace), or a file that could not be read at all (which is never written over).
+	/// </summary>
+	/// <typeparam name="T">The type of the document.</typeparam>
+	/// <param name="fileName">The name of the file in <c>state\</c>, such as <c>layout.json</c>.</param>
+	/// <param name="cancellationToken">A token that cancels the read.</param>
+	/// <returns>The outcome and, for <see cref="ProjectStateReadOutcome.Read"/>, the document.</returns>
+	public async Task<ProjectStateRead<T>> ReadStateAsync<T>(string fileName, CancellationToken cancellationToken = default)
+		where T : class
+	{
+		WorkspaceStateReadResult<T> result = await _store.ReadAsync(fileName, GetTypeInfo<T>(), cancellationToken).ConfigureAwait(false);
+
+		switch (result.Outcome)
+		{
+			case WorkspaceStateReadOutcome.Read when result.Value is not null:
+				return new ProjectStateRead<T>(ProjectStateReadOutcome.Read, result.Value);
+
+			case WorkspaceStateReadOutcome.Missing:
+				return new ProjectStateRead<T>(ProjectStateReadOutcome.Missing, null);
+
+			case WorkspaceStateReadOutcome.Failed when result.Exception is JsonException:
+				_logger.LogWarning(result.Exception, "The state file {File} in {Folder} is damaged or of another form; it is ignored and the next write replaces it.", fileName, StateFolderPath);
+
+				return new ProjectStateRead<T>(ProjectStateReadOutcome.Damaged, null);
+
+			default:
+				_logger.LogWarning(result.Exception, "The state file {File} in {Folder} cannot be read ({Outcome}); it is left as it is.", fileName, StateFolderPath, result.Outcome);
+
+				return new ProjectStateRead<T>(ProjectStateReadOutcome.Unreadable, null);
+		}
 	}
 
 	/// <summary>

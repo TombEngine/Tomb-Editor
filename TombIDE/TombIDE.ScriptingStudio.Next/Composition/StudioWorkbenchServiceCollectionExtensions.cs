@@ -5,6 +5,9 @@ using System.Linq;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Workbench;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombIDE.ScriptingStudio.Workbench.Session;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Surfaces;
 using TombLib.Workbench.Wpf.DependencyInjection;
@@ -48,11 +51,26 @@ public static class StudioWorkbenchServiceCollectionExtensions
 
 		services.TryAddSingleton<ICommandTextProvider, StudioCommandText>();
 
+		services.AddSingleton<NamedLayoutStore>();
+		services.AddScoped<StudioPaneCatalog>();
+		services.AddScoped<StudioLayoutService>();
 		services.AddScoped<WorkbenchFactory>();
+
+		// The steps run in this order: the named layouts are read, the commands of the scope are registered, the window is built, and last the
+		// session of the project is restored (it needs the window) and, when the studio stops, saved.
+		services.AddScoped<IStudioStartupStep, NamedLayoutLoadStep>();
 
 		services.AddScoped<ViewCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ViewCommands>());
+
+		services.AddScoped<LayoutCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<LayoutCommands>());
+
 		services.AddScoped<IStudioStartupStep, WorkbenchStartup>();
+
+		services.AddScoped<SessionPersistence>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<SessionPersistence>());
+		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<SessionPersistence>());
 
 		return services;
 	}
