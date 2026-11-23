@@ -170,6 +170,15 @@
 			"UnsavedFormat": "\"{0}\" has unsaved changes.",
 			"UnsavedManyFormat": "\"{0}\" and {1} more documents have unsaved changes."
 		},
+		"DocumentSymbolQuickPickOptions": {
+			"EmptyText": "No matching editor symbols",
+			"GroupedName": "Go to symbol in editor by category",
+			"Name": "Go to symbol in editor",
+			"NoDocumentText": "Open a file with symbols to go to a symbol in it.",
+			"NoSymbolsText": "The editor has no symbols.",
+			"Placeholder": "Type the name of a symbol to go to",
+			"SymbolsLabel": "symbols"
+		},
 		"FileOperationMessages": {
 			"AlreadyExistsFormat": "\"{0}\" already exists.",
 			"AlreadyExistsInFolderFormat": "\"{0}\" already exists in this folder.",
@@ -288,11 +297,31 @@
 			"UseRegexName": "Use regular expression",
 			"UseRegexTooltip": "Use regular expression"
 		},
+		"GoToLineQuickPickOptions": {
+			"HintText": "Current line: {0}, column: {1}. Type a line number between 1 and {2} to go to it.",
+			"LineColumnText": "Go to line {0}, column {1}",
+			"LineText": "Go to line {0}",
+			"Name": "Go to line",
+			"NoEditorText": "Open a file to go to a line in it.",
+			"Placeholder": "Type a line number, or line:column, to go to"
+		},
+		"OpenEditorsQuickPickOptions": {
+			"EmptyText": "No matching open editors",
+			"Name": "Open editors",
+			"Placeholder": "Select an open editor to switch to",
+			"UnsavedText": "unsaved"
+		},
 		"TreeListControllerOptions": {
 			"AccessibleName": "Tree list",
 			"ErrorText": "Failed to load",
 			"FilterAccessibleName": "Filter",
 			"LoadingText": "Loading..."
+		},
+		"WorkspaceSymbolQuickPickOptions": {
+			"ContainerSeparator": " • ",
+			"EmptyText": "No matching workspace symbols",
+			"Name": "Go to symbol in workspace",
+			"Placeholder": "Type the name of a symbol to open"
 		}
 	},
 	"DocumentOutlineView": {
@@ -422,6 +451,90 @@
 				"Title": "Save files automatically"
 			}
 		},
+		"editor": {
+			"autoClose": {
+				"braces": {
+					"Description": "Types the closing } when you type {.",
+					"Title": "Close braces"
+				},
+				"brackets": {
+					"Description": "Types the closing ] when you type [.",
+					"Title": "Close brackets"
+				},
+				"parentheses": {
+					"Description": "Types the closing ) when you type (.",
+					"Title": "Close parentheses"
+				},
+				"quotes": {
+					"Description": "Types the closing quote when you type one.",
+					"Title": "Close quotes"
+				}
+			},
+			"autocomplete": {
+				"Description": "Offers a list of completions while you type.",
+				"Title": "Completion"
+			},
+			"codeLenses": {
+				"Description": "Shows the lines above a definition that the language server of the language sends (the count of references). Only a language that has a server shows any.",
+				"Title": "Code lenses"
+			},
+			"fontFamily": {
+				"Description": "The font of the script editors. A fixed-width font keeps the columns of a script aligned.",
+				"Title": "Font family"
+			},
+			"fontSize": {
+				"Description": "The size of the editor text in points (8 to 36). Ctrl and the mouse wheel change it for a moment, and Ctrl+0 resets that.",
+				"Title": "Font size"
+			},
+			"highlightCurrentLine": {
+				"Description": "Gives the line of the caret a background.",
+				"Title": "Highlight the current line"
+			},
+			"hoverDelay": {
+				"Description": "How long the mouse rests on a word before its information shows. 0 uses the delay of the editor.",
+				"Title": "Hover delay (milliseconds)"
+			},
+			"inlayHints": {
+				"Description": "Shows the hints that the language server of the language sends (the names of parameters, the types). Only a language that has a server shows any.",
+				"Title": "Inlay hints"
+			},
+			"lineNumbers": {
+				"Description": "Shows the line numbers beside the text.",
+				"Title": "Line numbers"
+			},
+			"liveErrors": {
+				"Description": "Underlines the errors and warnings of the language in the text as the language service reports them.",
+				"Title": "Underline errors while typing"
+			},
+			"pasteReindent": {
+				"Description": "Indents pasted lines to the level of the line they land on.",
+				"Title": "Reindent pasted text"
+			},
+			"stickyScroll": {
+				"Description": "Keeps the lines that open the block you are in at the top of the editor while you scroll.",
+				"Title": "Sticky scroll"
+			},
+			"undoStackSize": {
+				"Description": "How many steps of one editor Undo can take back (16 to 1,024).",
+				"Title": "Undo steps"
+			},
+			"visualSpaces": {
+				"Description": "Draws a dot for each space.",
+				"Title": "Show spaces"
+			},
+			"visualTabs": {
+				"Description": "Draws an arrow for each tab.",
+				"Title": "Show tabs"
+			},
+			"wheelZoom": {
+				"Description": "Ctrl and the mouse wheel change the size of the text of an editor.",
+				"Title": "Zoom with Ctrl and the mouse wheel"
+			},
+			"wordWrap": {
+				"Description": "Continues a long line on the next row of the editor, instead of scrolling sideways.",
+				"Title": "Word wrap"
+			}
+		},
 		"gameFlow": {
 			"build": {
 				"pauseCompiler": {
@@ -531,7 +644,8 @@
 		"Results": "{0} matches in {1} files.",
 		"ResultsTruncated": "{0} matches in {1} files; the search stopped at its limit.",
 		"Searching": "Searching for '{0}'...",
-		"UseRegex": "Use regular expression"
+		"UseRegex": "Use regular expression",
+		"ReplaceChanged": "The files changed since the search ({0} matches were confirmed, {1} are there now), so nothing was replaced. Search again."
 	},
 	"Files": {
 		"InvalidName": "Invalid file name.",
@@ -632,7 +746,8 @@
 		"NoMatch": "No entry of this category matches. Other categories with matches:",
 		"OpenAsTableTip": "Open the whole category as a table beside the code",
 		"OpenDescription": "Open Description",
-		"Search": "Search {0}"
+		"Search": "Search {0}",
+		"NoCatalogForLanguage": "The Script Catalog has no entries for this language."
 	},
 	"Palette": {
 		"Catalog": {

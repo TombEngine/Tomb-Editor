@@ -85,6 +85,22 @@ public class DocumentsCoreTests
 	});
 
 	[TestMethod]
+	public void AClosedAsciiGameScript_ThatGetsAnAccent_IsWrittenAsWindows1252_NotAsUtf8() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio => File.WriteAllBytes(Path.Combine(studio.ScriptFolder, "English.txt"), "[Strings]\r\nCafe\r\n"u8.ToArray()));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.ScriptFolder, "English.txt");
+		var edit = new WorkspaceEdit([new TextDocumentEdit(DocumentUri.FromLocalPath(path), [new TextEdit(new TextPositionRange(new TextPosition(1, 0), new TextPosition(1, 4)), "Caf\u00E9")])]);
+
+		DocumentEditResult result = await documents.ApplyEditAsync(edit);
+
+		Assert.IsTrue(result.Succeeded, result.Failure);
+		CollectionAssert.AreEqual(new byte[] { 0x43, 0x61, 0x66, 0xE9, 0x0D, 0x0A }, File.ReadAllBytes(path)[11..], "The accent is the single byte of the game, not the two bytes of UTF-8.");
+		Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), "The file that was opened for the edit is released again.");
+	});
+
+	[TestMethod]
 	public void AnEditThatNamesAMissingFile_ChangesNothing() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

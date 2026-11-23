@@ -63,6 +63,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private readonly Dictionary<ScriptEditorView, EditorUndoRecorder> _recorders = [];
 	private readonly Dictionary<ScriptEditorView, ActiveBinding?> _viewBindings = [];
 	private readonly SemaphoreSlim _openGate = new(1, 1);
+	private readonly IUiDispatcher _dispatcher;
 	private readonly List<Func<string, bool>> _readOnlyPolicies = [];
 
 	private int _viewCount;
@@ -104,6 +105,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		ILogger<DocumentSession> logger)
 	{
 		_workspace = workspace;
+		_dispatcher = dispatcher;
 		_languages = languages;
 		_editors = editors;
 		_prompts = prompts;

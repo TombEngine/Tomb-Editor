@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Replacement;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.Undo;
 using System;
@@ -59,7 +61,16 @@ internal sealed partial class DocumentSession
 		// The apply joins the group of the caller, so a named step wraps the group of the applier.
 		using UndoGroup? group = description is null ? null : Undo.Tracker.BeginGroup(description);
 
+		// The applier opens the closed files with one set of options. A game script that holds nothing but ASCII is Windows-1252 (T47a, OpenOptionsFor): opened with the
+		// usual detection it would be taken for UTF-8 and the first accented letter of a replacement would be saved as two bytes. Those files are opened here first, with
+		// their own options, and released again when the apply is done.
+		List<DocumentUri> preOpened = await OpenClosedGameScriptsAsync(edit, cancellationToken).ConfigureAwait(true);
+
 		WorkspaceEditApplyResult applied = await _applier.ApplyAsync(edit, cancellationToken).ConfigureAwait(true);
+
+		// The views that show a changed document catch up on the dispatcher, and the one that holds the recording of a document puts its undo entry into the step then:
+		// the call ends, and the saves below start, only after that, so a Ctrl+Z at once takes the whole edit back and a save never meets a view that is behind.
+		await SettleViewsAsync().ConfigureAwait(true);
 
 		// Whatever the apply wrote or opened is settled first, so a failure below does not leave a clean document tracked or a save unannounced.
 		foreach (DocumentSnapshot committed in applied.CommittedDocuments)
@@ -70,6 +81,12 @@ internal sealed partial class DocumentSession
 				await ReleaseAsync(committed.DocumentUri, CancellationToken.None).ConfigureAwait(true);
 		}
 
+		foreach (DocumentUri opened in preOpened)
+		{
+			if (_coordinator.GetAttachedViews(opened).Count == 0 && !IsModified(opened))
+				await ReleaseAsync(opened, CancellationToken.None).ConfigureAwait(true);
+		}
+
 		// The open documents that were clean are written as automation saves, after a completed replacement only (a file never holds half of an edit).
 		List<string> unsaved = [];
 
@@ -78,6 +95,13 @@ internal sealed partial class DocumentSession
 			foreach (DocumentUri cleanDocument in replacement.ChangedDocumentUris.Where(openClean.Contains))
 			{
 				DocumentSaveResult saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Automation, CancellationToken.None).ConfigureAwait(true);
+
+				// An editor that was still publishing the change answers "held back": once more after it settled.
+				if (saved.Outcome == DocumentSaveOutcome.HeldBack)
+				{
+					await SettleViewsAsync().ConfigureAwait(true);
+					saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Automation, CancellationToken.None).ConfigureAwait(true);
+				}
 
 				if (!saved.Succeeded)
 				{
@@ -126,6 +150,44 @@ internal sealed partial class DocumentSession
 		}
 
 		return new DocumentEditResult(Succeeded: true, ChangedDocuments: changed);
+	}
+
+	// The documents of an edit that are in no tab and not in the store, and that are game scripts: opened with the options of their path.
+	private async Task<List<DocumentUri>> OpenClosedGameScriptsAsync(WorkspaceEdit edit, CancellationToken cancellationToken)
+	{
+		List<DocumentUri> opened = [];
+
+		foreach (DocumentUri uri in edit.DocumentEdits.Select(static change => change.DocumentUri).Distinct(Identity.Comparer))
+		{
+			if (uri.LocalPath is not { } path || Store.TryGetSnapshot(uri, out _) || !_formats.IsGameScript(path) || !File.Exists(path))
+				continue;
+
+			DocumentViewCoordinatorOpenResult result = await _coordinator.OpenAsync(path, OpenOptionsFor(path), cancellationToken).ConfigureAwait(true);
+
+			if (result.Snapshot is not null)
+				opened.Add(uri);
+		}
+
+		return opened;
+	}
+
+	/// <summary>
+	/// Completes when everything that was posted to the UI thread before the call has run, so the refresh of the open views after a change of the store is done.
+	/// </summary>
+	/// <returns>A task that completes on the UI thread after the pending work.</returns>
+	/// <remarks>
+	/// The refresh is posted at normal priority and can post again, so two rounds at background priority, which run after every normal one, cover it.
+	/// </remarks>
+	public async Task SettleViewsAsync()
+	{
+		for (int round = 0; round < 2; round++)
+		{
+			var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			_dispatcher.Post(() => done.SetResult(), UiDispatcherPriority.Background);
+
+			await done.Task.ConfigureAwait(true);
+		}
 	}
 
 	/// <summary>

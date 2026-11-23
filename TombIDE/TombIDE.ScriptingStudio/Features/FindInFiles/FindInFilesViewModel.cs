@@ -249,16 +249,55 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// Replaces every match of the last search, after the user confirmed the counts.
 	/// </summary>
 	/// <returns>A task that completes when the files were changed or the user declined.</returns>
+	/// <remarks>
+	/// A search that runs is canceled first (it would overwrite the list after the replacement). The text of the closed files is read first, and the edits are planned in
+	/// one step on the UI thread right after, from the editor text of the open documents, so no typing, reload or server edit can change a text between its reading and
+	/// its planning; when the planned count differs from the confirmed one the replacement is not applied.
+	/// </remarks>
 	[RelayCommand]
 	public async Task ReplaceAllAsync()
 	{
 		if (!TryCreateQuery(out FileSearchQuery? query) || query is null)
 			return;
 
-		FileSearchHandle handle = FileSearchOperations.StartSearch(_workspace.ScriptFolder, query, CreateOptions());
+		_search?.Cancel();
+
+		using var cancellation = new CancellationTokenSource();
+
+		_search = cancellation;
+
+		IsSearching = true;
+
+		try
+		{
+			await ReplaceCoreAsync(query, cancellation.Token).ConfigureAwait(true);
+		}
+		catch (OperationCanceledException)
+		{
+			// The replacement was canceled before it changed anything.
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "The replacement of {Text} failed.", FindText);
+
+			Status = _localization.Format("~TombIDE.FindInFiles.ReplaceFailed", exception.Message);
+		}
+		finally
+		{
+			if (ReferenceEquals(_search, cancellation))
+			{
+				_search = null;
+				IsSearching = false;
+			}
+		}
+	}
+
+	private async Task ReplaceCoreAsync(FileSearchQuery query, CancellationToken cancellationToken)
+	{
+		FileSearchHandle handle = FileSearchOperations.StartSearch(_workspace.ScriptFolder, query, CreateOptions(), cancellationToken);
 		List<FileSearchFileResult> found = [];
 
-		await foreach (FileSearchFileResult file in handle.Files)
+		await foreach (FileSearchFileResult file in handle.Files.WithCancellation(cancellationToken))
 			found.Add(file);
 
 		FileSearchResult result = await handle.Completion.ConfigureAwait(true);
@@ -293,15 +332,29 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		if (answer != MessageBoxOutcome.Yes)
 			return;
 
+		// The files no tab shows are read now (the awaits are here), the open documents in the planning step below.
+		var closedTexts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+		foreach (FileSearchFileResult file in files)
+		{
+			if (_access.TryGetOpenText(DocumentUri.FromLocalPath(file.FilePath)) is not null)
+				continue;
+
+			if (await _access.GetSnapshotAsync(file.FilePath, cancellationToken).ConfigureAwait(true) is { } snapshot)
+				closedTexts[file.FilePath] = snapshot.GetText(0, snapshot.TextLength);
+		}
+
+		// One step with no await: the texts are the ones the edits are planned on, and the apply starts from them at once.
 		var documentEdits = new List<TextDocumentEdit>();
 
 		foreach (FileSearchFileResult file in files)
 		{
-			// The text the search read: the editor text of an open document, else the file.
-			if (await _access.GetSnapshotAsync(file.FilePath).ConfigureAwait(true) is not { } snapshot)
+			string? text = _access.TryGetOpenText(DocumentUri.FromLocalPath(file.FilePath)) ?? closedTexts.GetValueOrDefault(file.FilePath);
+
+			if (text is null)
 				continue;
 
-			IReadOnlyList<FileSearchEdit> edits = FileSearchOperations.PlanReplacement(snapshot.GetText(0, snapshot.TextLength), query, ReplaceText);
+			IReadOnlyList<FileSearchEdit> edits = FileSearchOperations.PlanReplacement(text, query, ReplaceText);
 
 			if (edits.Count > 0)
 			{
@@ -313,7 +366,15 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 		int replacements = documentEdits.Sum(static edit => edit.TextEdits.Count);
 
-		DocumentEditResult applied = await _documents.ApplyEditAsync(new WorkspaceEdit(documentEdits), _localization.Format("~TombIDE.FindInFiles.ReplaceDescription", FindText, ReplaceText)).ConfigureAwait(true);
+		// What the user confirmed is what is replaced: a text that changed since the search gives another count, and nothing is touched.
+		if (replacements != matches)
+		{
+			Status = _localization.Format("~TombIDE.FindInFiles.ReplaceChanged", matches, replacements);
+
+			return;
+		}
+
+		DocumentEditResult applied = await _documents.ApplyEditAsync(new WorkspaceEdit(documentEdits), _localization.Format("~TombIDE.FindInFiles.ReplaceDescription", FindText, ReplaceText), cancellationToken: CancellationToken.None).ConfigureAwait(true);
 
 		string report = applied.Succeeded
 			? _localization.Format("~TombIDE.FindInFiles.Replaced", replacements, applied.ChangedDocuments)
@@ -321,7 +382,12 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 		// The matches are gone (or changed): the list is read again, and what the replacement did stays in the status line.
 		if (applied.Succeeded)
+		{
+			_search = null;
+			IsSearching = false;
+
 			await FindAsync().ConfigureAwait(true);
+		}
 
 		Status = report;
 	}
