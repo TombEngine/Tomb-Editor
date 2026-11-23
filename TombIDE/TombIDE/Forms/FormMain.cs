@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using TombIDE.ProjectMaster;
+using TombIDE.ProjectMaster.Services.TenApi;
 using TombIDE.Hosting;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Shared;
@@ -79,6 +80,10 @@ namespace TombIDE
 				tabPage_Plugins.Controls.Add(pluginManager);
 			}
 
+			// A Tomb Engine project that was created before the API stubs were generated at install has none, and the studio never generates them (plan T32, T45); the language
+			// server reads them when it starts, so they exist before the studio mounts.
+			EnsureTenApi(project);
+
 			_scriptingStudioHost.Mount(tabPage_ScriptingStudio, this);
 
 			sideBar.Layout += (_, _) => BeginInvoke(FitSideBarWidth);
@@ -91,6 +96,22 @@ namespace TombIDE
 				IntPtr.Zero, eventDelegate, 0, 0, NativeMethods.WINEVENT_OUTOFCONTEXT);
 
 			panel_CoverLoading.BringToFront();
+		}
+
+		private static void EnsureTenApi(IGameProject project)
+		{
+			try
+			{
+				TenApiProvisioningResult written = TenApiProvisioningService.EnsureApi(project);
+
+				if (written != TenApiProvisioningResult.None)
+					s_logger.Info("Generated the missing TEN API files of the project ({0}).", written);
+			}
+			catch (Exception ex)
+			{
+				// The project opens without the API completion; nothing else depends on the files.
+				s_logger.Warn(ex, "The TEN API files of the project could not be generated.");
+			}
 		}
 
 		public void WinEventProc(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
