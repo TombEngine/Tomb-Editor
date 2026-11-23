@@ -190,6 +190,47 @@ public class EncodingTests
 	});
 
 	[TestMethod]
+	public void AnAsciiLuaFile_KeepsTheDefaultEncoding_NotWindows1252() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+		string path = Path.Combine(studio.ScriptFolder, "plain.lua");
+
+		await File.WriteAllBytesAsync(path, [0x78, 0x0D, 0x0A]);
+
+		EditorTab tab = await OpenAsync(studio, path);
+
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat format));
+		Assert.AreEqual(TextEncoding.Utf8, format.Encoding, "The selector answers only for the script files of the game.");
+	});
+
+	[TestMethod]
+	public void AnAsciiGameScript_RewrittenAsUtf8OnDisk_ReloadsAsUtf8_BecauseTheSelectorRunsAgain() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(new ScriptedMessageBox()));
+
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+		string path = Path.Combine(studio.ScriptFolder, "Rewritten.txt");
+
+		await File.WriteAllBytesAsync(path, [0x61, 0x0D, 0x0A]);
+
+		EditorTab tab = await OpenAsync(studio, path);
+		var view = DocumentSession.ViewOf(tab)!;
+
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat before));
+		Assert.AreEqual(TextEncoding.Windows1252, before.Encoding);
+
+		// Another program saves the file as UTF-8 with an accent: the bytes are no longer ASCII, so the default detection reads them.
+		await File.WriteAllBytesAsync(path, [0x63, 0x61, 0x66, 0xC3, 0xA9, 0x0D, 0x0A]);
+
+		await WpfTestHost.WaitUntilAsync(() => view.Editor.Text == "caf\u00E9\r\n", "the editor follows the file and reads it as UTF-8");
+
+		Assert.IsTrue(encodings.TryGetFormat(tab.DocumentUri, out TextFileFormat after));
+		Assert.AreEqual(TextEncoding.Utf8, after.Encoding);
+	});
+
+	[TestMethod]
 	public void AUtf8FileWithAccentsInTheScriptFolder_StaysUtf8() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

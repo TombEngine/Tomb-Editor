@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -125,11 +126,13 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		Identity = identity;
 
 		// Strict UTF-8 first, then Windows-1252 (T47a); each file keeps the format it was detected in (encoding, byte-order mark, line terminators) when it
-		// is saved. The format of a new file depends on the language of the path (OpenOptionsFor).
+		// is saved. The format of a new file depends on the language of the path (OpenOptionsFor). The selector is part of the options that every part of the
+		// session opens with (the tabs, the applier, the draft restorer, the history), and the document runs it again when it reloads or adopts the disk text.
 		_openOptions = new DocumentOpenOptions
 		{
 			NoBomEncodings = DocumentFormats.Candidates,
-			NewFileFormat = DocumentFormats.NewText
+			NewFileFormat = DocumentFormats.NewText,
+			SelectNoBomEncodings = SelectNoBomEncodings
 		};
 
 		// A delete goes to the recycle bin, as in WinForms: the user can bring the file back.
@@ -137,7 +140,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		_coordinator = new DocumentViewCoordinator(Store, dispatcher);
 
 		// One history for the project: the recorders of the editors mirror their undo stacks into it, and an edit over several files is one group.
-		Undo = new DocumentHistoryTracker(_coordinator, reportFault: exception => logger.LogWarning(exception, "A fault of the undo history was contained."));
+		Undo = new DocumentHistoryTracker(_coordinator, reportFault: exception => logger.LogWarning(exception, "A fault of the undo history was contained."), openOptions: _openOptions);
 
 		// An edit that names a missing file is an issue (a save never brings a file into existence). The documents no tab shows are written to their
 		// files by the apply (the silent actions of ProjectMaster have no editor to keep them in); a document a tab shows stays unsaved, because
@@ -255,38 +258,13 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="path">The full path of the file.</param>
 	/// <returns>The options.</returns>
 	public DocumentOpenOptions OpenOptionsFor(string path)
-	{
-		DocumentOpenOptions options = _openOptions with { NewFileFormat = _formats.For(path) };
+		=> _openOptions with { NewFileFormat = _formats.For(path) };
 
-		// A script file of the game that holds nothing but ASCII is Windows-1252 (owner decision, T47a): the first accented letter the user types must be saved
-		// as the game reads it, and strict UTF-8 first would have taken the file for UTF-8 and saved that letter as two bytes. A file with a byte-order mark or
-		// with other bytes goes through the usual detection.
-		return _formats.IsGameScript(path) && IsAsciiFile(path) ? options with { NoBomEncodings = [TextEncoding.Windows1252] } : options;
-	}
-
-	private static bool IsAsciiFile(string path)
-	{
-		try
-		{
-			using FileStream stream = File.OpenRead(path);
-
-			Span<byte> buffer = stackalloc byte[4096];
-			int read;
-
-			while ((read = stream.Read(buffer)) > 0)
-			{
-				if (!System.Text.Ascii.IsValid(buffer[..read]))
-					return false;
-			}
-
-			return true;
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// A file that cannot be read now fails to open with the reason; the usual detection decides.
-			return false;
-		}
-	}
+	// A script file of the game that holds nothing but ASCII is Windows-1252 (owner decision, T47a): the first accented letter the user types must be saved
+	// as the game reads it, and strict UTF-8 first would have taken the file for UTF-8 and saved that letter as two bytes. Everything else (a file with a
+	// byte-order mark never gets here, a file with other bytes, a Lua file) keeps the default detection.
+	private IReadOnlyList<TextEncoding>? SelectNoBomEncodings(DocumentEncodingContext context)
+		=> context.DocumentUri.LocalPath is { } path && _formats.IsGameScript(path) && Ascii.IsValid(context.Bytes.Span) ? [TextEncoding.Windows1252] : null;
 
 	/// <summary>
 	/// Gets the document store.
