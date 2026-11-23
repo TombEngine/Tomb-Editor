@@ -158,14 +158,13 @@ namespace TombIDE
 		{
 			base.OnKeyDown(e);
 
-			if (ModifierKeys == Keys.None)
-			{
-				if (e.KeyCode == Keys.F3)
-					SharedMethods.OpenInExplorer(_ide.Project.DirectoryPath);
+			// F3 is Find Next in every editor (owner rule of 2026-11-23: the standard key wins), so the project folder is revealed with Shift+Alt+R, the key of VS Code for "reveal in
+			// the file explorer".
+			if (ModifierKeys == (Keys.Shift | Keys.Alt) && e.KeyCode == Keys.R)
+				SharedMethods.OpenInExplorer(_ide.Project.DirectoryPath);
 
-				if (e.KeyCode == Keys.F4)
-					sideBar.LaunchGame();
-			}
+			if (ModifierKeys == Keys.None && e.KeyCode == Keys.F4)
+				sideBar.LaunchGame();
 		}
 
 		protected override void OnClosing(CancelEventArgs e)

@@ -301,7 +301,7 @@ internal sealed partial class KeyboardPageViewModel : ObservableObject
 		=> _staged.TryGetValue(commandId, out IReadOnlyList<KeyChord>? staged) ? staged : _keys.Service.GetBindings(commandId);
 
 	private string DisplayOf(IReadOnlyList<KeyChord> chords)
-		=> string.Join(", ", chords.Select(chord => string.Join(" ", chord.Strokes.ToArray().Select(stroke => _keys.GetDisplayText(stroke)))));
+		=> string.Join(" / ", chords.Select(chord => string.Join(", ", chord.Strokes.ToArray().Select(stroke => _keys.GetDisplayText(stroke)))));
 
 	private void Stage(string commandId, IReadOnlyList<KeyChord> chords)
 	{

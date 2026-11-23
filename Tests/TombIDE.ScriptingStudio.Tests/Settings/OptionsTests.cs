@@ -250,6 +250,66 @@ public class OptionsTests
 	});
 
 	[TestMethod]
+	public void TheDefaultKeys_FollowTheStandardOfVsCodeAndVisualStudio_AndTheOnesThatMovedAreListed() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		(string CommandId, string Expected)[] standard =
+		[
+			("edit.find", "Ctrl+F"), ("edit.replace", "Ctrl+H"), ("edit.findNext", "F3"), ("edit.findPrevious", "Shift+F3"),
+			("search.findInFiles", "Ctrl+Shift+F"), ("edit.goToDefinition", "F12"), ("edit.findReferences", "Shift+F12"), ("edit.goToImplementation", "Ctrl+F12"),
+			("edit.rename", "F2"), ("build.run", "Ctrl+Shift+B / F7"), ("edit.toggleBookmark", "Ctrl+K, Ctrl+K"), ("file.closeAll", "Ctrl+K, Ctrl+W"),
+			("document.commentLines", "Ctrl+K, Ctrl+C"), ("document.uncommentLines", "Ctrl+K, Ctrl+U"), ("document.reindent", "Shift+Alt+F"),
+			("document.trimTrailingWhitespace", "Ctrl+K, Ctrl+X"), ("options.open", "Ctrl+,"), ("view.pane.explorer", "Ctrl+Shift+E"),
+			("view.pane.problems", "Ctrl+Shift+M"), ("view.pane.output", "Ctrl+Shift+U"), ("edit.lookUpInCatalog", "Ctrl+K, Ctrl+I")
+		];
+
+		var kept = new List<string>();
+
+		foreach ((string commandId, string expected) in standard)
+		{
+			string actual = string.Join(" / ", keys.Service.GetBindings(commandId).Select(chord => string.Join(", ", chord.Strokes.ToArray().Select(stroke => keys.GetDisplayText(stroke)))));
+
+			if (actual != expected)
+				kept.Add($"{commandId}: {actual} (expected {expected})");
+		}
+
+		Assert.AreEqual(0, kept.Count, string.Join("; ", kept));
+	});
+
+	[TestMethod]
+	public void TheClassicPreset_GivesTheOldKeysBack_ForTheCommandsThatMoved_AndResetAllGoesBackToTheStandard() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+		OptionsViewModel model = await CreateModelAsync(studio);
+		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+
+		string Show(string commandId)
+			=> page.AllRows.Single(row => row.CommandId == commandId).Shortcut;
+
+		page.UseClassicPreset();
+
+		Assert.AreEqual("F9", Show("build.run"));
+		Assert.AreEqual("Ctrl+B", Show("edit.toggleBookmark"));
+		Assert.AreEqual("F12", Show("edit.lookUpInCatalog"));
+		Assert.AreEqual(string.Empty, Show("edit.goToDefinition"), "F12 went to the lookup, as in the classic TombIDE.");
+		Assert.AreEqual("Ctrl+Shift+W", Show("file.closeAll"));
+
+		Assert.IsTrue(await model.ApplyAsync());
+		Assert.AreEqual("F9", keys.GetDisplayText("build.run"));
+
+		page.ResetAll();
+
+		Assert.IsTrue(await model.ApplyAsync());
+		Assert.AreEqual("Ctrl+Shift+B / F7", Show("build.run"));
+		Assert.IsFalse(page.AllRows.Any(static row => row.IsChanged));
+	});
+
+	[TestMethod]
 	public void TheKeyboardPage_CancelDropsTheStagedKeys_AndTheSearchFindsACommandByTitleAndByKey() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

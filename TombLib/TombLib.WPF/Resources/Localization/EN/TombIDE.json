@@ -79,7 +79,8 @@
 			"selectAll": "Select All",
 			"shrinkSelection": "Shrink Selection",
 			"toggleBookmark": "Toggle Bookmark",
-			"undo": "Undo"
+			"undo": "Undo",
+			"goToDefinition": "Go to Definition"
 		},
 		"explorer": {
 			"collapseAll": "Collapse All Folders",

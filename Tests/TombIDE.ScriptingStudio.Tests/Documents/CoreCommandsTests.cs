@@ -348,11 +348,15 @@ public class CoreCommandsTests
 	});
 
 	[TestMethod]
-	public void TheOptionsCommandExistsAndSaysWhyItIsNotAvailable() => WpfTestHost.RunAsync(async () =>
+	public void TheOptionsCommandExists_IsAvailableWithoutADocument_AndHasCtrlCommaAsItsKey() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		Assert.IsFalse(Commands(studio).CanRun(StudioCommandIds.OptionsOpen));
+		Assert.IsTrue(Commands(studio).CanRun(StudioCommandIds.OptionsOpen));
+
+		var keys = await studio.Provider.GetRequiredService<TombLib.Workbench.Keys.WorkbenchKeyBindingsFactory>().GetAsync();
+
+		Assert.AreEqual("Ctrl+,", keys.GetDisplayText(StudioCommandIds.OptionsOpen));
 	});
 
 	private sealed class FakeDialogs : IFileDialogs

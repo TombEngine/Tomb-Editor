@@ -732,21 +732,34 @@ public class ScriptCatalogViewTests
 	});
 
 	[TestMethod]
-	public void TheLookupCommand_NeedsAnEditor_AndF12IsItsKey() => WpfTestHost.RunAsync(async () =>
+	public void F12IsGoToDefinition_WhichFallsBackToTheCatalog_AndTheLookupHasAChordOfItsOwn() => WpfTestHost.RunAsync(async () =>
 	{
 		var clipboard = new FakeClipboard();
 
-		await using StudioHarness studio = await StartAsync(clipboard);
+		await using StudioHarness studio = await StartAsync(clipboard, "[Level]\r\nLegend= Hello\r\n");
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
 		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 
-		Assert.AreEqual("F12", keys.GetDisplayText(StudioCommandIds.EditLookUpInCatalog));
+		Assert.AreEqual("F12", keys.GetDisplayText(StudioCommandIds.EditGoToDefinition));
+		Assert.AreEqual("Ctrl+K, Ctrl+I", keys.GetDisplayText(StudioCommandIds.EditLookUpInCatalog));
 		Assert.AreNotEqual("F12", keys.GetDisplayText(StudioCommandIds.EditGoToImplementation), "The go to commands keep their own keys.");
+
+		// F12 on a command: it is no definition, so the description of the catalog opens, as in WinForms.
+		ScriptEditorView view = documents.ActiveView!;
+
+		view.Editor.CaretOffset = view.Editor.Text.IndexOf("Legend", StringComparison.Ordinal) + 2;
+
+		Assert.IsTrue(commands.CanRun(StudioCommandIds.EditGoToDefinition));
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.EditGoToDefinition));
+
+		Assert.IsNotNull(group.ReferenceGroup, "F12 on a command with no definition falls back to the Script Catalog.");
 
 		_ = await documents.Closer.CloseAllAsync();
 
-		Assert.IsFalse(commands.CanRun(StudioCommandIds.EditLookUpInCatalog), "With no editor open, there is no word to look up.");
+		Assert.IsFalse(commands.CanRun(StudioCommandIds.EditGoToDefinition), "With no editor open, there is no word.");
+		Assert.IsFalse(commands.CanRun(StudioCommandIds.EditLookUpInCatalog));
 	});
 }

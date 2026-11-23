@@ -25,6 +25,7 @@ internal static class KeyboardClassicPreset
 			[StudioCommandIds.BuildRun] = [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.None))],
 			[StudioCommandIds.EditToggleBookmark] = [new KeyChord(new KeyStroke(KeyCode.B, KeyModifiers.Control))],
 			[StudioCommandIds.EditLookUpInCatalog] = [new KeyChord(new KeyStroke(KeyCode.F12, KeyModifiers.None))],
+			[StudioCommandIds.EditGoToDefinition] = [],
 			[StudioCommandIds.FileCloseAll] = [new KeyChord(new KeyStroke(KeyCode.W, KeyModifiers.Control | KeyModifiers.Shift))]
 		};
 	}

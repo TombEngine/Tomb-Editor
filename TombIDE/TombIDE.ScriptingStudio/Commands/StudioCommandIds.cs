@@ -66,6 +66,9 @@ public static class StudioCommandIds
 	/// <summary>Makes the selection of the active editor smaller again.</summary>
 	public const string EditShrinkSelection = "edit.shrinkSelection";
 
+	/// <summary>Goes to the definition of the symbol at the caret; where the language has no definition there and a catalog serves it, shows the catalog entry (F12).</summary>
+	public const string EditGoToDefinition = "edit.goToDefinition";
+
 	/// <summary>Goes to the definition of the type of the symbol at the caret.</summary>
 	public const string EditGoToTypeDefinition = "edit.goToTypeDefinition";
 

@@ -34,7 +34,9 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		yield return new WorkbenchKeyBinding(StudioCommandIds.FileSaveAs, KeyScope.Global, []);
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.FileSaveAll, KeyScope.Global, primary.Stroke(KeyCode.S, KeyModifiers.Shift));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.FileClose, KeyScope.Global, primary.Stroke(KeyCode.W));
-		yield return WorkbenchKeyBinding.Create(StudioCommandIds.FileCloseAll, KeyScope.Global, primary.Stroke(KeyCode.W, KeyModifiers.Shift));
+
+		// Close all editors is the chord of VS Code (Ctrl+K Ctrl+W); Ctrl+Shift+W of the classic TombIDE is "close window" in VS Code and Visual Studio (key audit, phase 8).
+		yield return Chord(StudioCommandIds.FileCloseAll, KeyScope.Global, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.W));
 
 		// Exit is Alt+F4, which Windows handles; it is declared without a key so the user can bind one.
 		yield return new WorkbenchKeyBinding(StudioCommandIds.FileExit, KeyScope.Global, []);
@@ -56,25 +58,45 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditGoToTypeDefinition, KeyScope.Editor, primary.Stroke(KeyCode.F12, KeyModifiers.Shift));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditGoToImplementation, KeyScope.Editor, primary.Stroke(KeyCode.F12));
 
-		// No default key: WinForms had none, and the command is also in the Document menu.
-		yield return new WorkbenchKeyBinding(StudioCommandIds.DocumentTrimTrailingWhitespace, KeyScope.Editor, []);
-		yield return new WorkbenchKeyBinding(StudioCommandIds.DocumentReindent, KeyScope.Editor, []);
+		// The keys of VS Code for the document commands that WinForms gave no key: format document is Shift+Alt+F, trim trailing whitespace Ctrl+K Ctrl+X, comment and uncomment the
+		// lines Ctrl+K Ctrl+C and Ctrl+K Ctrl+U (Visual Studio too).
+		yield return Chord(StudioCommandIds.DocumentTrimTrailingWhitespace, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.X));
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.DocumentReindent, KeyScope.Editor, new KeyStroke(KeyCode.F, KeyModifiers.Shift | KeyModifiers.Alt));
+		yield return Chord(StudioCommandIds.DocumentCommentLines, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.C));
+		yield return Chord(StudioCommandIds.DocumentUncommentLines, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.U));
 
-		// Ctrl+B sets a bookmark, as in WinForms; commenting out has no default key there either.
-		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditToggleBookmark, KeyScope.Editor, primary.Stroke(KeyCode.B));
-		yield return new WorkbenchKeyBinding(StudioCommandIds.DocumentCommentLines, KeyScope.Editor, []);
-		yield return new WorkbenchKeyBinding(StudioCommandIds.DocumentUncommentLines, KeyScope.Editor, []);
+		// A bookmark is Ctrl+K Ctrl+K in Visual Studio; Ctrl+B of the classic TombIDE is "toggle the side bar" in VS Code (key audit, phase 8).
+		yield return Chord(StudioCommandIds.EditToggleBookmark, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.K));
 
 		// F5 opens the include on the caret line, as in WinForms.
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditOpenLink, KeyScope.Editor, new KeyStroke(KeyCode.F5, KeyModifiers.None));
-		yield return new WorkbenchKeyBinding(StudioCommandIds.OptionsOpen, KeyScope.Global, []);
+
+		// Settings are Ctrl+Comma in VS Code and Visual Studio.
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.OptionsOpen, KeyScope.Global, primary.Stroke(KeyCode.Comma));
 
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.ViewZoomIn, KeyScope.Editor, primary.Stroke(KeyCode.Equals));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.ViewZoomOut, KeyScope.Editor, primary.Stroke(KeyCode.Minus));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.ViewZoomReset, KeyScope.Editor, primary.Stroke(KeyCode.D0));
 
-		// The commands that show and hide the panes have no key, and are declared so the user can bind one.
+		// The commands that show and hide the panes: the keys of VS Code for the Explorer, the Problems and the Output; the other panes have none, and are declared so the
+		// user can bind one.
 		foreach (string pane in StudioPaneIds.All)
-			yield return new WorkbenchKeyBinding(StudioCommandIds.ViewPanePrefix + pane, KeyScope.Global, []);
+		{
+			KeyStroke? stroke = pane switch
+			{
+				StudioPaneIds.Explorer => primary.Stroke(KeyCode.E, KeyModifiers.Shift),
+				StudioPaneIds.Problems => primary.Stroke(KeyCode.M, KeyModifiers.Shift),
+				StudioPaneIds.Output => primary.Stroke(KeyCode.U, KeyModifiers.Shift),
+				_ => null
+			};
+
+			yield return stroke is { } key
+				? WorkbenchKeyBinding.Create(StudioCommandIds.ViewPanePrefix + pane, KeyScope.Global, key)
+				: new WorkbenchKeyBinding(StudioCommandIds.ViewPanePrefix + pane, KeyScope.Global, []);
+		}
 	}
+
+	// A chord of two strokes (Ctrl+K, then another).
+	private static WorkbenchKeyBinding Chord(string commandId, KeyScope scope, params KeyStroke[] strokes)
+		=> new(commandId, scope, [new KeyChord(strokes)]);
 }
