@@ -48,7 +48,7 @@
 							x:Name="hoverRect"
 							Margin="{TemplateBinding BorderThickness}"
 							Fill="{DynamicResource Brush_HoverHighlight}"
-							Opacity="{DynamicResource Opacity_HoveredHighlight}"
+							Opacity="0"
 							Visibility="Hidden" />
 						<Rectangle
 							x:Name="checkedRect"

@@ -10,6 +10,16 @@
 		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
 		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
 
+		<!--
+			The style value beats an inherited foreground, so a row that recolors its text (selected row) cannot reach its TextBlocks.
+			A template that wants the foreground of its row sets TextBlockForeground.Inherit, which takes the foreground of the nearest Control.
+		-->
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+
+		<Style.Triggers>
+			<Trigger Property="local:TextBlockForeground.Inherit" Value="True">
+				<Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Control}}}" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 </ResourceDictionary>

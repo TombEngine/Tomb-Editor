@@ -8,10 +8,14 @@
 	<Color x:Key="Color_Text_Highlight">#0050C0</Color>
 	<Color x:Key="Color_Text_Warning">#C06800</Color>
 	<Color x:Key="Color_Text_OnHighlight">Black</Color>
+	<Color x:Key="Color_Text_Error">#C42B31</Color>
+	<Color x:Key="Color_Text_Info">#0B5CAD</Color>
+	<Color x:Key="Color_Text_Muted">#5F5F5F</Color>
 
 	<Color x:Key="Color_Background">White</Color>
 	<Color x:Key="Color_Background_Alternative">#F8F8F8</Color>
 	<Color x:Key="Color_Background_Control">#DDDDDD</Color>
+	<Color x:Key="Color_Background_TextControl">White</Color>
 	<Color x:Key="Color_Background_Defaulted">#bcd4e6</Color>
 	<Color x:Key="Color_Background_Disabled">#F1EDED</Color>
 	<Color x:Key="Color_Background_High">#A0A0A0</Color>
@@ -45,10 +49,13 @@
 	<SolidColorBrush x:Key="Brush_Text_Highlight" Color="{DynamicResource Color_Text_Highlight}" />
 	<SolidColorBrush x:Key="Brush_Text_Warning" Color="{DynamicResource Color_Text_Warning}" />
 	<SolidColorBrush x:Key="Brush_Text_OnHighlight" Color="{DynamicResource Color_Text_OnHighlight}" />
+	<SolidColorBrush x:Key="Brush_Text_Error" Color="{DynamicResource Color_Text_Error}" />
+	<SolidColorBrush x:Key="Brush_Text_Info" Color="{DynamicResource Color_Text_Info}" />
+	<SolidColorBrush x:Key="Brush_Text_Muted" Color="{DynamicResource Color_Text_Muted}" />
 
 	<SolidColorBrush x:Key="Brush_Background" Color="{DynamicResource Color_Background}" />
 	<SolidColorBrush x:Key="Brush_Background_Alternative" Color="{DynamicResource Color_Background_Alternative}" />
-	<SolidColorBrush x:Key="Brush_Background_TextControl" Color="{DynamicResource Color_Background}" />
+	<SolidColorBrush x:Key="Brush_Background_TextControl" Color="{DynamicResource Color_Background_TextControl}" />
 	<SolidColorBrush x:Key="Brush_Background_ClickableControl" Color="{DynamicResource Color_Background_Control}" />
 	<SolidColorBrush x:Key="Brush_Background_Defaulted" Color="{DynamicResource Color_Background_Defaulted}" />
 	<SolidColorBrush x:Key="Brush_Background_Disabled" Color="{DynamicResource Color_Background_Disabled}" />

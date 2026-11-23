@@ -12,10 +12,16 @@
 	<!--  Base Colors  -->
 	<Color x:Key="Color_Text">Black</Color>
 	<Color x:Key="Color_Text_OnHighlight">White</Color>
+	<Color x:Key="Color_Text_Highlight">#000080</Color>
+	<Color x:Key="Color_Text_Warning">#5A3000</Color>
+	<Color x:Key="Color_Text_Error">#700000</Color>
+	<Color x:Key="Color_Text_Info">#000080</Color>
+	<Color x:Key="Color_Text_Muted">#303030</Color>
 
 	<Color x:Key="Color_Background">#989898</Color>
 	<Color x:Key="Color_Background_Alternative">#989898</Color>
 	<Color x:Key="Color_Background_Control">White</Color>
+	<Color x:Key="Color_Background_TextControl">White</Color>
 	<Color x:Key="Color_Background_Defaulted">#646464</Color>
 	<Color x:Key="Color_Background_Disabled">#888888</Color>
 	<Color x:Key="Color_Background_High">White</Color>
@@ -29,7 +35,7 @@
 	<Color x:Key="Color_Selection">Black</Color>
 	<Color x:Key="Color_Selection_LostFocus">#888888</Color>
 
-	<Color x:Key="Color_HoveredHighlight">Transparent</Color>
+	<Color x:Key="Color_HoveredHighlight">White</Color>
 	<Color x:Key="Color_PressedHighlight">Black</Color>
 
 	<Color x:Key="Color_WindowBorder">White</Color>
@@ -40,10 +46,12 @@
 	<Color x:Key="Color_TitleBar_Text">White</Color>
 
 	<!--  Opacities  -->
-	<sys:Double x:Key="Opacity_HoveredHighlight">0.0</sys:Double>
+	<!-- Visible, so the menus, toolbars and docking buttons show a hover. The classic Button and ToggleButton templates draw no hover (Win95 look). -->
+	<sys:Double x:Key="Opacity_HoveredHighlight">0.3</sys:Double>
 	<sys:Double x:Key="Opacity_PressedHighlight">1.0</sys:Double>
 	<sys:Double x:Key="Opacity_CheckedHighlight">1.0</sys:Double>
 	<sys:Double x:Key="Opacity_DisabledContent">0.5</sys:Double>
+	<sys:Double x:Key="Opacity_Icon">1.0</sys:Double>
 
 	<sys:Double x:Key="DropShadow_Opacity">0.3</sys:Double>
 	<sys:Double x:Key="DropShadow_Depth">3</sys:Double>
@@ -51,10 +59,15 @@
 	<!--  Brushes  -->
 	<SolidColorBrush x:Key="Brush_Text" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="Brush_Text_OnHighlight" Color="{DynamicResource Color_Text_OnHighlight}" />
+	<SolidColorBrush x:Key="Brush_Text_Highlight" Color="{DynamicResource Color_Text_Highlight}" />
+	<SolidColorBrush x:Key="Brush_Text_Warning" Color="{DynamicResource Color_Text_Warning}" />
+	<SolidColorBrush x:Key="Brush_Text_Error" Color="{DynamicResource Color_Text_Error}" />
+	<SolidColorBrush x:Key="Brush_Text_Info" Color="{DynamicResource Color_Text_Info}" />
+	<SolidColorBrush x:Key="Brush_Text_Muted" Color="{DynamicResource Color_Text_Muted}" />
 
 	<SolidColorBrush x:Key="Brush_Background" Color="{DynamicResource Color_Background}" />
 	<SolidColorBrush x:Key="Brush_Background_Alternative" Color="{DynamicResource Color_Background_Alternative}" />
-	<SolidColorBrush x:Key="Brush_Background_TextControl" Color="{DynamicResource Color_Background_Control}" />
+	<SolidColorBrush x:Key="Brush_Background_TextControl" Color="{DynamicResource Color_Background_TextControl}" />
 	<SolidColorBrush x:Key="Brush_Background_ClickableControl" Color="{DynamicResource Color_Background}" />
 	<SolidColorBrush x:Key="Brush_Background_Defaulted" Color="{DynamicResource Color_Background_Defaulted}" />
 	<SolidColorBrush x:Key="Brush_Background_Disabled" Color="{DynamicResource Color_Background_Disabled}" />
