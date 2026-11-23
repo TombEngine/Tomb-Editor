@@ -45,6 +45,23 @@ public class HostKeyRoutingTests
 	}
 
 	[TestMethod]
+	public void TheDecisionOfTheMainForm_ServesAHostOnly_AWinFormsControlAndNoTargetKeepTheOldPath() => WpfTestHost.Run(() =>
+	{
+		var calls = new List<string>();
+		var map = new HostKeyMap(() => calls.Add("folder"), () => calls.Add("game"));
+
+		using var host = new ElementHost();
+		using var box = new System.Windows.Forms.TextBox();
+
+		// This is the decision that FormMain.ProcessCmdKey makes, called by the form itself.
+		Assert.IsTrue(map.TryRunFromHost(host, Keys.F4), "A key for a WPF host is handled.");
+		Assert.IsFalse(map.TryRunFromHost(box, Keys.F4), "A WinForms control gets its key through OnKeyDown, so ProcessCmdKey leaves it alone.");
+		Assert.IsFalse(map.TryRunFromHost(null, Keys.F4), "A message that belongs to no control is left alone.");
+		Assert.IsFalse(map.TryRunFromHost(host, Keys.Alt | Keys.F4), "Alt+F4 stays the close key.");
+		CollectionAssert.AreEqual(new[] { "game" }, calls);
+	});
+
+	[TestMethod]
 	public void AKeyTypedInTheWpfTreeOfAHost_ReachesTheFormThroughProcessCmdKey_AndRaisesNoKeyDownThere() => WpfTestHost.Run(() =>
 	{
 		using var form = new KeyForm();
@@ -170,7 +187,7 @@ public class HostKeyRoutingTests
 		{
 			Trace.Add("ProcessCmdKey:" + keyData);
 
-			if (_routeProcessCmdKey && Control.FromChildHandle(msg.HWnd) is ElementHost && _keys.TryRun(keyData))
+			if (_routeProcessCmdKey && _keys.TryRunFromHost(Control.FromChildHandle(msg.HWnd), keyData))
 				return true;
 
 			return base.ProcessCmdKey(ref msg, keyData);

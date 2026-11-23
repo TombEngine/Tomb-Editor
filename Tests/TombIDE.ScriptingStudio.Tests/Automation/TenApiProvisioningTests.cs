@@ -112,6 +112,113 @@ public class TenApiProvisioningTests
 	}
 
 	[TestMethod]
+	public void TheStubs_AreGeneratedIntoATemporaryFolderAndSwappedIn_WithTheStampAndTheMainFile_AndNothingIsLeftBehind()
+	{
+		TENGameProject project = NewProject();
+
+		_ = TenApiProvisioningService.EnsureApi(project, s_engine);
+
+		Assert.IsTrue(File.Exists(Path.Combine(ApiFolder, TENApiService.MainFileName)), "The main file is there.");
+		Assert.IsTrue(TENApiService.TryReadStamp(ApiFolder, out Version? stamped));
+		Assert.AreEqual(s_engine, stamped);
+		Assert.AreEqual(0, Directory.GetDirectories(ScriptRoot).Count(static folder => Path.GetFileName(folder).StartsWith(".API.", StringComparison.Ordinal)), "No temporary or old folder is left.");
+	}
+
+	[TestMethod]
+	public void AGenerationThatFails_LeavesNoPartialFolder_AndNoTemporaryOne()
+	{
+		TENGameProject project = NewProject();
+		string source = Path.Combine(_root, "Broken");
+
+		Directory.CreateDirectory(source);
+		File.WriteAllText(Path.Combine(source, "API.xml"), "<not valid xml");
+
+		Assert.ThrowsException<System.Xml.XmlException>(() => TenApiProvisioningService.EnsureApi(project, s_engine, source));
+
+		Assert.IsFalse(Directory.Exists(ApiFolder), "A failed generation does not leave a partial .API folder.");
+		Assert.AreEqual(0, Directory.GetDirectories(ScriptRoot).Count(static folder => Path.GetFileName(folder).StartsWith(".API", StringComparison.Ordinal)), "The temporary folder is removed.");
+	}
+
+	[TestMethod]
+	public void APartialFolderOfOurs_StampButNoMainFile_IsGeneratedAgainOnTheNextOpen()
+	{
+		TENGameProject project = NewProject();
+
+		Directory.CreateDirectory(ApiFolder);
+		File.WriteAllText(Path.Combine(ApiFolder, TENApiService.StampFileName), "{ \"engineVersion\": \"1.8.0\" }");
+		File.WriteAllText(Path.Combine(ApiFolder, "Half.lua"), "-- half");
+
+		TenApiProvisioningResult result = TenApiProvisioningService.EnsureApi(project, s_engine);
+
+		Assert.IsTrue(result.HasFlag(TenApiProvisioningResult.ApiGenerated));
+		Assert.IsTrue(File.Exists(Path.Combine(ApiFolder, TENApiService.MainFileName)));
+		Assert.IsFalse(File.Exists(Path.Combine(ApiFolder, "Half.lua")), "The partial folder was replaced by a complete one.");
+	}
+
+	[TestMethod]
+	public void AFolderWithoutOurStamp_EvenWithoutTheMainFile_IsTheAuthorsAndStays()
+	{
+		TENGameProject project = NewProject();
+
+		Directory.CreateDirectory(ApiFolder);
+		File.WriteAllText(Path.Combine(ApiFolder, "Mine.lua"), "-- mine");
+
+		Assert.AreEqual(TenApiProvisioningResult.LuarcCopied, TenApiProvisioningService.EnsureApi(project, s_engine));
+		Assert.AreEqual("-- mine", File.ReadAllText(Path.Combine(ApiFolder, "Mine.lua")));
+	}
+
+	[TestMethod]
+	public void AMissingEngine_WritesNoVersionInTheStamp_SoTheStubsAreMadeAgainOnceTheEngineIsThere()
+	{
+		TENGameProject project = NewProject();
+
+		// The engine files are missing: the version is 0.0.
+		_ = TenApiProvisioningService.EnsureApi(project, new Version(0, 0));
+
+		Assert.IsTrue(TENApiService.TryReadStamp(ApiFolder, out Version? stamped));
+		Assert.IsNull(stamped, "No version is recorded for an engine that is not there.");
+		Assert.AreEqual(TenApiProvisioningResult.None, TenApiProvisioningService.EnsureApi(project, new Version(0, 0)), "While the engine is missing nothing is tried again.");
+
+		TenApiProvisioningResult later = TenApiProvisioningService.EnsureApi(project, s_engine);
+
+		Assert.IsTrue(later.HasFlag(TenApiProvisioningResult.ApiGenerated));
+		Assert.IsTrue(TENApiService.TryReadStamp(ApiFolder, out stamped));
+		Assert.AreEqual(s_engine, stamped);
+		StringAssert.Contains(File.ReadAllText(Directory.EnumerateFiles(ApiFolder, "*.lua").First()), "TEN 1.8.0 API");
+	}
+
+	[TestMethod]
+	public async Task TheAsyncEntry_RunsOffTheCallingThread_AndWritesTheSameFiles()
+	{
+		TENGameProject project = NewProject();
+
+		Assert.IsTrue(TenApiProvisioningService.IsApiMissing(project), "A cheap check says that stubs are needed.");
+
+		// The version comes from the engine files, which this project does not have: the stubs record none.
+		_ = await TenApiProvisioningService.EnsureApiAsync(project);
+
+		Assert.IsTrue(File.Exists(Path.Combine(ApiFolder, TENApiService.MainFileName)));
+		Assert.IsFalse(TenApiProvisioningService.IsApiMissing(project));
+	}
+
+	[TestMethod]
+	public void AStaleTemporaryFolder_IsRemovedOnTheNextOpen_AndAYoungOneIsKept()
+	{
+		TENGameProject project = NewProject();
+		string stale = Path.Combine(ScriptRoot, ".API.tmp-old");
+		string young = Path.Combine(ScriptRoot, ".API.tmp-young");
+
+		Directory.CreateDirectory(stale);
+		Directory.CreateDirectory(young);
+		Directory.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-3));
+
+		_ = TenApiProvisioningService.EnsureApi(project, s_engine);
+
+		Assert.IsFalse(Directory.Exists(stale));
+		Assert.IsTrue(Directory.Exists(young), "A generation that may still be running keeps its folder.");
+	}
+
+	[TestMethod]
 	public void AProjectOfAnotherGame_IsLeftAlone()
 	{
 		string levels = Path.Combine(_root, "Levels");

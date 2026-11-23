@@ -7,7 +7,6 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Windows.Forms.Integration;
 using TombIDE.ProjectMaster;
 using TombIDE.ProjectMaster.Services.TenApi;
 using TombIDE.Hosting;
@@ -33,6 +32,8 @@ namespace TombIDE
 		private readonly StudioRequestRelay? _requestRelay;
 		private readonly AsyncCloseGate _closeGate;
 		private readonly HostKeyMap _hostKeys;
+
+		private bool _tenApiPending;
 
 		private LevelManager levelManager;
 		private PluginManager? pluginManager;
@@ -81,10 +82,15 @@ namespace TombIDE
 			}
 
 			// A Tomb Engine project that was created before the API stubs were generated at install has none, and the studio never generates them (plan T32, T45); the language
-			// server reads them when it starts, so they exist before the studio mounts.
-			EnsureTenApi(project);
+			// server reads them when it starts, so they exist before the studio mounts. Generating them takes a moment (an XML parse and about 30 file writes), so it runs on a pool
+			// thread behind the loading cover and the studio mounts after it; a project that has its stubs mounts at once (only the cheap copy of the .luarc can be left to do).
+			_tenApiPending = TenApiProvisioningService.IsApiMissing(project);
 
-			_scriptingStudioHost.Mount(tabPage_ScriptingStudio, this);
+			if (!_tenApiPending)
+			{
+				EnsureTenApi(project);
+				MountScriptingStudio();
+			}
 
 			sideBar.Layout += (_, _) => BeginInvoke(FitSideBarWidth);
 
@@ -110,6 +116,25 @@ namespace TombIDE
 			s_logger.Info("Showing the project folder in the file explorer: {0}", _ide.Project.DirectoryPath);
 
 			SharedMethods.OpenInExplorer(_ide.Project.DirectoryPath);
+		}
+
+		private void MountScriptingStudio()
+			=> _scriptingStudioHost.Mount(tabPage_ScriptingStudio, this);
+
+		private static async Task EnsureTenApiAsync(IGameProject project)
+		{
+			try
+			{
+				TenApiProvisioningResult written = await TenApiProvisioningService.EnsureApiAsync(project);
+
+				if (written != TenApiProvisioningResult.None)
+					s_logger.Info("Generated the missing TEN API files of the project ({0}).", written);
+			}
+			catch (Exception ex)
+			{
+				// The project opens without the API completion; nothing else depends on the files.
+				s_logger.Warn(ex, "The TEN API files of the project could not be generated.");
+			}
 		}
 
 		private static void EnsureTenApi(IGameProject project)
@@ -168,9 +193,21 @@ namespace TombIDE
 			base.OnLoad(e);
 		}
 
-		protected override void OnShown(EventArgs e)
+		protected override async void OnShown(EventArgs e)
 		{
 			base.OnShown(e);
+
+			if (_tenApiPending)
+			{
+				await EnsureTenApiAsync(_ide.Project);
+
+				_tenApiPending = false;
+
+				if (IsDisposed)
+					return;
+
+				MountScriptingStudio();
+			}
 
 			using var form = new FormLoading(_ide);
 
@@ -201,10 +238,11 @@ namespace TombIDE
 			_ = _hostKeys.TryRun(e.KeyData);
 		}
 
-		// Keys typed in the WPF tree of a host (the Scripting Studio): WinForms raises no KeyDown on the form for them, but the key reaches here when WPF leaves it unhandled.
+		// Keys typed in the WPF tree of a host (the Scripting Studio): WinForms raises no KeyDown on the form for them, but the key reaches here when WPF leaves it unhandled. Only F4 is
+		// proven to arrive this way in the real executable; a key with Alt does not, which is why the studio binds Shift+Alt+R itself (HostKeyMap).
 		protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
 		{
-			if (Control.FromChildHandle(msg.HWnd) is ElementHost && _hostKeys.TryRun(keyData))
+			if (_hostKeys.TryRunFromHost(Control.FromChildHandle(msg.HWnd), keyData))
 				return true;
 
 			return base.ProcessCmdKey(ref msg, keyData);

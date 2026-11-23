@@ -1,4 +1,6 @@
-﻿using System;
+﻿#nullable enable
+
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -17,20 +19,36 @@ namespace TombIDE.Shared.SharedClasses
 
 			if (Directory.Exists(fileOrDirectoryPath))
 				directoryPath = fileOrDirectoryPath;
-			else if (File.Exists(fileOrDirectoryPath))
-				directoryPath = Path.GetDirectoryName(fileOrDirectoryPath);
+			else if (File.Exists(fileOrDirectoryPath) && Path.GetDirectoryName(fileOrDirectoryPath) is { } parent)
+				directoryPath = parent;
 			else
 				return;
 
 			var startInfo = new ProcessStartInfo
 			{
 				FileName = "explorer.exe",
-				// Quoted: explorer reads a comma in the path as a separator.
-				Arguments = "\"" + directoryPath + "\"",
+				Arguments = FormatExplorerArguments(directoryPath),
 				UseShellExecute = true
 			};
 
 			Process.Start(startInfo);
+		}
+
+		/// <summary>
+		/// Writes the command line that shows a folder in the file explorer. The path is quoted (explorer reads a comma in it as a separator), and a backslash at its end is
+		/// trimmed (the root of a drive keeps it, doubled), because a backslash before the closing quote would read as an escaped quote.
+		/// </summary>
+		/// <param name="directoryPath">The folder.</param>
+		/// <returns>The arguments of <c>explorer.exe</c>.</returns>
+		public static string FormatExplorerArguments(string directoryPath)
+		{
+			string path = Path.TrimEndingDirectorySeparator(directoryPath);
+
+			// The root of a drive keeps its backslash, which is doubled before the quote.
+			if (path.EndsWith('\\'))
+				path += '\\';
+
+			return "\"" + path + "\"";
 		}
 
 		public static void CopyFilesRecursively(string sourcePath, string targetPath)
