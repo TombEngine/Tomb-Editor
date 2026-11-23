@@ -107,6 +107,9 @@ public class IndentationTests
 			new[] { "Indent Using Spaces", "Indent Using Tabs", "Change Tab Size", "Detect Indentation from Content", "Convert Indentation to Spaces", "Convert Indentation to Tabs" },
 			Headers(menu));
 
+		// The theme draws a check mark only for an item that can be checked.
+		Assert.IsTrue(items[0].IsCheckable && items[1].IsCheckable && items[2].Items.OfType<MenuItem>().All(static size => size.IsCheckable));
+		Assert.IsFalse(items[4].IsCheckable, "A command has no check mark.");
 		Assert.IsTrue(items[0].IsChecked);
 		Assert.IsFalse(items[1].IsChecked);
 		CollectionAssert.AreEqual(new[] { "1", "2", "3", "4", "5", "6", "7", "8" }, Headers(items[2]));

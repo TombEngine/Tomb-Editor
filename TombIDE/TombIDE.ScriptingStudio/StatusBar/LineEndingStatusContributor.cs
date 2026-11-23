@@ -86,7 +86,7 @@ internal sealed class LineEndingStatusContributor : IStatusBarContributor, IDisp
 		foreach (LineTerminatorStyle style in LineEndingService.Styles)
 		{
 			LineTerminatorStyle chosen = style;
-			var item = new MenuItem { Header = style.GetDisplayName(), IsChecked = format.LineTerminatorStyle == style };
+			var item = new MenuItem { Header = style.GetDisplayName(), IsCheckable = true, IsChecked = format.LineTerminatorStyle == style };
 
 			item.Click += (_, _) => _ = RunAsync(view, chosen);
 			_ = menu.Items.Add(item);

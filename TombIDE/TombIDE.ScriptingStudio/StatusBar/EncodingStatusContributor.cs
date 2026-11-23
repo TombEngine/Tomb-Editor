@@ -119,7 +119,7 @@ internal sealed class EncodingStatusContributor : IStatusBarContributor, IDispos
 
 	private MenuItem CreateItem(string header, bool isChecked, Func<Task<bool>> action)
 	{
-		var item = new MenuItem { Header = header, IsChecked = isChecked };
+		var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = isChecked };
 
 		item.Click += (_, _) => _ = RunAsync(action);
 

@@ -36,9 +36,9 @@ internal sealed class IndentationMenu(IndentationService indentation, ILocalizat
 		_ = menu.Items.Add(Item("~TombIDE.StatusBar.IndentUsingTabs", !spaces, () => indentation.Use(view, insertSpaces: false, view.Indentation.Size)));
 		_ = menu.Items.Add(CreateSizes(view));
 		_ = menu.Items.Add(new Separator());
-		_ = menu.Items.Add(Item("~TombIDE.StatusBar.DetectIndentation", isChecked: false, () => indentation.Detect(view)));
-		_ = menu.Items.Add(Item("~TombIDE.StatusBar.ConvertIndentationToSpaces", isChecked: false, () => _ = indentation.ConvertToSpaces(view)));
-		_ = menu.Items.Add(Item("~TombIDE.StatusBar.ConvertIndentationToTabs", isChecked: false, () => _ = indentation.ConvertToTabs(view)));
+		_ = menu.Items.Add(Item("~TombIDE.StatusBar.DetectIndentation", isChecked: null, () => indentation.Detect(view)));
+		_ = menu.Items.Add(Item("~TombIDE.StatusBar.ConvertIndentationToSpaces", isChecked: null, () => _ = indentation.ConvertToSpaces(view)));
+		_ = menu.Items.Add(Item("~TombIDE.StatusBar.ConvertIndentationToTabs", isChecked: null, () => _ = indentation.ConvertToTabs(view)));
 
 		return menu;
 	}
@@ -72,9 +72,10 @@ internal sealed class IndentationMenu(IndentationService indentation, ILocalizat
 	private MenuItem CreateSize(ScriptEditorView view, int size)
 		=> Item(size.ToString(CultureInfo.CurrentCulture), view.Indentation.Size == size, () => indentation.Use(view, view.Indentation.InsertSpaces, size), isKey: false);
 
-	private MenuItem Item(string text, bool isChecked, Action action, bool isKey = true)
+	// The theme draws a check mark only for an item that can be checked, so an item with a state is checkable; an item that is only a command has no mark.
+	private MenuItem Item(string text, bool? isChecked, Action action, bool isKey = true)
 	{
-		var item = new MenuItem { Header = isKey ? localization[text] : text, IsChecked = isChecked };
+		var item = new MenuItem { Header = isKey ? localization[text] : text, IsCheckable = isChecked is not null, IsChecked = isChecked == true };
 
 		item.Click += (_, _) => action();
 
