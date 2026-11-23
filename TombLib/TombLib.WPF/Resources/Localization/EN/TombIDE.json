@@ -2,6 +2,9 @@
 	"ClassicScriptLanguage": {
 		"StringTableEditor": "String Table"
 	},
+	"Controls": {
+		"ClassicScriptFileNotFoundTooltip": "{0} (file not found)"
+	},
 	"DocumentOutlineView": {
 		"EmptyState": "No outline items available.",
 		"SearchLabel": "Search",
