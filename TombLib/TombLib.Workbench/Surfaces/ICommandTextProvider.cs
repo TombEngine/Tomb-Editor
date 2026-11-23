@@ -26,4 +26,10 @@ public interface ICommandTextProvider
     /// <param name="menuPath">The path of the menu.</param>
     /// <returns>The access key.</returns>
     char? GetMenuAccessKey(string menuPath);
+
+    /// <summary>Gets the category a command shows in the palette, or <see langword="null"/> for the category of the descriptor.</summary>
+    /// <param name="command">The command.</param>
+    /// <returns>The translated category.</returns>
+    string? GetCategory(CommandDescriptor command)
+        => null;
 }

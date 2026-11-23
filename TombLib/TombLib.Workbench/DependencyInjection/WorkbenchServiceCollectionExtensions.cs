@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -7,6 +8,7 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Operations;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Palette;
 
 namespace TombLib.Workbench.DependencyInjection;
 
@@ -94,6 +96,55 @@ public static class WorkbenchServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<IKeyBindingContributor, TContributor>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the <see cref="PaletteHost"/> with the commands and default keys that open each palette mode.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">
+    /// Creates the options of the palette, or <see langword="null"/> to take a registered <see cref="Surfaces.ICommandTextProvider"/>, if any.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// The palette is created on first use, on the UI thread. A slice offers a mode with <see cref="AddPaletteModeContributor{TContributor}"/>
+    /// or, for a module that activates per project, <see cref="PaletteHost.AddMode"/>.
+    /// </remarks>
+    public static IServiceCollection AddWorkbenchPalette(this IServiceCollection services, Func<IServiceProvider, PaletteHostOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddSingleton(provider => new PaletteHost(
+            provider.GetRequiredService<CommandHost>(),
+            configure?.Invoke(provider) ?? new PaletteHostOptions { Text = provider.GetService<Surfaces.ICommandTextProvider>() },
+            provider.GetServices<IPaletteModeContributor>(),
+            provider.GetService<ILogger<PaletteHost>>()));
+
+        // One instance contributes both the commands and the keys, so the three registrations are made together, once.
+        if (!services.Any(static descriptor => descriptor.ServiceType == typeof(PaletteCommands)))
+        {
+            services.AddSingleton(provider => new PaletteCommands(() => provider.GetRequiredService<PaletteHost>()));
+            services.AddSingleton<ICommandContributor>(provider => provider.GetRequiredService<PaletteCommands>());
+            services.AddSingleton<IKeyBindingContributor>(provider => provider.GetRequiredService<PaletteCommands>());
+        }
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers a slice that supplies palette modes when the <see cref="PaletteHost"/> is created.
+    /// </summary>
+    /// <typeparam name="TContributor">The contributor type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddPaletteModeContributor<TContributor>(this IServiceCollection services)
+        where TContributor : class, IPaletteModeContributor
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<IPaletteModeContributor, TContributor>();
 
         return services;
     }

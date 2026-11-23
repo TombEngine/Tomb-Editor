@@ -61,6 +61,27 @@ internal static class WpfTestHost
         Dispatcher.PushFrame(frame);
     }
 
+    /// <summary>Pumps the dispatcher until a condition holds, for state that arrives after an asynchronous step such as a palette query.</summary>
+    /// <param name="condition">The condition to wait for.</param>
+    /// <param name="because">What the test waited for, for the failure message.</param>
+    /// <param name="timeoutMilliseconds">How long to wait before the test fails.</param>
+    public static void WaitUntil(Func<bool> condition, string because, int timeoutMilliseconds = 10000)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        while (!condition())
+        {
+            if (watch.ElapsedMilliseconds > timeoutMilliseconds)
+                Assert.Fail("Timed out waiting for: " + because);
+
+            var frame = new DispatcherFrame();
+
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+            Dispatcher.PushFrame(frame);
+            Thread.Sleep(5);
+        }
+    }
+
     /// <summary>Waits for a task from a test body without blocking the dispatcher, because a continuation may need it.</summary>
     public static T Await<T>(Task<T> task)
     {
