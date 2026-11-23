@@ -85,6 +85,30 @@ public class ScriptHighlightingTests
 	});
 
 	[TestMethod]
+	public void TheColoursOfAHint_UseOneResolverForATheme_AndANewThemeGetsANewOne() => WpfTest.Run(async () =>
+	{
+		using Harness harness = new("[Level]\nName= Caves");
+
+		await harness.WaitForColoursAsync();
+
+		Highlighting.SyntaxHighlightingFeature highlighting = harness.View.Highlighting;
+
+		for (int i = 0; i < 5; i++)
+			Assert.IsTrue(harness.View.GetSyntaxColors("[Level]").Count > 0, "The hint is coloured.");
+
+		Assert.AreEqual(1, highlighting.HintResolverCount, "The resolver and its cache serve every call of one theme.");
+		Assert.AreEqual(SectionColor, ColorOfFirstPart(harness.View.GetSyntaxColors("[Level]")));
+
+		harness.View.Theme = Harness.CreateTheme(sectionColor: "#112233");
+
+		Assert.AreEqual("#112233", ColorOfFirstPart(harness.View.GetSyntaxColors("[Level]")), "A new theme recolours the hint at once.");
+		Assert.AreEqual(2, highlighting.HintResolverCount, "One resolver for the new theme.");
+
+		static string ColorOfFirstPart(IReadOnlyList<TombLib.Scripting.Wpf.Highlighting.ScriptTextColor> colors)
+			=> "#" + colors[0].Color.R.ToString("X2", System.Globalization.CultureInfo.InvariantCulture) + colors[0].Color.G.ToString("X2", System.Globalization.CultureInfo.InvariantCulture) + colors[0].Color.B.ToString("X2", System.Globalization.CultureInfo.InvariantCulture);
+	});
+
+	[TestMethod]
 	public void Theme_Null_LeavesTheTextInTheColourOfTheEditor() => WpfTest.Run(async () =>
 	{
 		using Harness harness = new("[Level]\nName= Caves");

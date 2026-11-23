@@ -185,14 +185,3 @@ internal sealed class EditorThemeService : IDisposable
 		}
 	}
 }
-
-// Disposes its leases in the order given, so the colours that depend on others go first.
-internal sealed class CompositeLease(params IDisposable[] leases) : IDisposable
-{
-	/// <inheritdoc/>
-	public void Dispose()
-	{
-		foreach (IDisposable lease in leases)
-			lease.Dispose();
-	}
-}

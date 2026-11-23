@@ -54,6 +54,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 
 	private string? _grammarPath;
 	private TextMateTokenTheme _tokenTheme = new();
+	private TextMateScopeResolver? _hintResolver;
 	private TextMateHighlightingSession? _session;
 	private TextDocument? _document;
 	private bool _isHidden;
@@ -113,6 +114,9 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 		{
 			_tokenTheme = value;
 
+			// The resolver of the hint colours caches the styles of one theme.
+			_hintResolver = null;
+
 			if (_session is not null)
 				_session.Theme = value;
 		}
@@ -141,7 +145,8 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 		if (_grammarPath is null || ScriptGrammarCache.TryGet(_grammarPath, _logger) is not { } grammar)
 			return [];
 
-		var resolver = new TextMateScopeResolver(_tokenTheme, _logger);
+		// The caret moves often and the status bar asks again each time, so the resolver (which caches the style of every scope sequence) lives as long as the token theme.
+		TextMateScopeResolver resolver = _hintResolver ??= CreateHintResolver();
 		var colors = new List<ScriptTextColor>();
 
 		foreach (IToken token in grammar.TokenizeLine(text).Tokens)
@@ -153,6 +158,18 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 		}
 
 		return colors;
+	}
+
+	/// <summary>
+	/// Gets how many resolvers the colouring of hints has made, which a test uses to see that one serves every call of a theme.
+	/// </summary>
+	internal int HintResolverCount { get; private set; }
+
+	private TextMateScopeResolver CreateHintResolver()
+	{
+		HintResolverCount++;
+
+		return new TextMateScopeResolver(_tokenTheme, _logger);
 	}
 
 	/// <inheritdoc/>

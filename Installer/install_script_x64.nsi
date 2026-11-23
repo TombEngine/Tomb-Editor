@@ -65,6 +65,13 @@ Section "Tomb Editor" Section1
   
   ; Delete TEN node catalogs to avoid renaming clashes
   Delete "$INSTDIR\Catalogs\TEN Node Catalogs\*.*"
+
+  ; Delete what earlier versions installed and this one no longer ships. TR4 builds in process now (no DOSBox, no SCRIPT.EXE), the reference data of
+  ; IrisScript comes from its compiler (no ClassicScript tables), and the ClassicScript and old editor libraries are replaced by the scripting libraries.
+  RMDir /r "$INSTDIR\TIDE\DOS"
+  RMDir /r "$INSTDIR\Resources\ClassicScript"
+  Delete "$INSTDIR\TombLib.Scripting.ClassicScript.*"
+  Delete "$INSTDIR\TombLib.Scripting.UI.*"
   
   SetOutPath $INSTDIR
   

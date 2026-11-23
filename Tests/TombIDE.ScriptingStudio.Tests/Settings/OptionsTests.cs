@@ -389,7 +389,7 @@ public class OptionsTests
 	private static bool PopupsAreReadable(System.Windows.ResourceDictionary resources)
 		=> resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground] is System.Windows.Media.SolidColorBrush surface
 			&& resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground] is System.Windows.Media.SolidColorBrush text
-			&& GetContrast(surface.Color, text.Color) >= 4.5;
+			&& TombLib.WPF.Theming.ColorContrast.GetRatio(surface.Color, text.Color) >= 4.5;
 
 	private static bool PopupsFollowThePalette(System.Windows.ResourceDictionary resources)
 		=> resources["Color_Background"] is System.Windows.Media.Color background
@@ -401,29 +401,9 @@ public class OptionsTests
 		var surface = (System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground];
 		var text = (System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground];
 
-		double contrast = GetContrast(surface.Color, text.Color);
+		double contrast = TombLib.WPF.Theming.ColorContrast.GetRatio(surface.Color, text.Color);
 
 		Assert.IsTrue(contrast >= 4.5, $"The text of a hover ({text.Color}) on its surface ({surface.Color}) has a contrast of {contrast:F1}; the two must come from one source.");
-	}
-
-	private static double GetContrast(System.Windows.Media.Color first, System.Windows.Media.Color second)
-	{
-		double a = GetLuminance(first);
-		double b = GetLuminance(second);
-
-		return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
-	}
-
-	private static double GetLuminance(System.Windows.Media.Color color)
-	{
-		static double Channel(byte value)
-		{
-			double c = value / 255.0;
-
-			return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
-		}
-
-		return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
 	}
 
 	private static void AssertPopupsFollowThePalette(System.Windows.ResourceDictionary resources)

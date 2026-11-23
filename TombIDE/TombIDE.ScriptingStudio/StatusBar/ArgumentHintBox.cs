@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using TombLib.Scripting.Wpf.Highlighting;
+using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.StatusBar;
 
@@ -157,50 +158,24 @@ internal sealed class ArgumentHintBox : Border
 	/// <returns>The colour itself when it reads, otherwise the nearest step towards white or black that does.</returns>
 	internal static Color EnsureContrast(Color color, Color background)
 	{
-		if (GetContrast(color, background) >= MinimumContrast)
+		if (ColorContrast.GetRatio(color, background) >= MinimumContrast)
 			return color;
 
-		Color target = GetContrast(Colors.White, background) >= GetContrast(Colors.Black, background) ? Colors.White : Colors.Black;
+		Color target = ColorContrast.GetRatio(Colors.White, background) >= ColorContrast.GetRatio(Colors.Black, background) ? Colors.White : Colors.Black;
 
 		for (int step = 1; step <= 10; step++)
 		{
 			Color mixed = Color.FromRgb(Mix(color.R, target.R, step), Mix(color.G, target.G, step), Mix(color.B, target.B, step));
 
-			if (GetContrast(mixed, background) >= MinimumContrast)
+			if (ColorContrast.GetRatio(mixed, background) >= MinimumContrast)
 				return mixed;
 		}
 
 		return target;
 	}
 
-	/// <summary>
-	/// Gets the WCAG contrast ratio of two colours.
-	/// </summary>
-	/// <param name="first">One colour.</param>
-	/// <param name="second">The other colour.</param>
-	/// <returns>The ratio, from 1 to 21.</returns>
-	internal static double GetContrast(Color first, Color second)
-	{
-		double a = GetLuminance(first);
-		double b = GetLuminance(second);
-
-		return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
-	}
-
 	private static byte Mix(byte from, byte to, int step)
 		=> (byte)Math.Round(from + ((to - from) * step / 10.0));
-
-	private static double GetLuminance(Color color)
-	{
-		static double Channel(byte value)
-		{
-			double c = value / 255.0;
-
-			return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
-		}
-
-		return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
-	}
 
 	/// <summary>
 	/// Works out how far the text slides: nowhere while the caret is on the first argument or in none, otherwise far enough that the end of the

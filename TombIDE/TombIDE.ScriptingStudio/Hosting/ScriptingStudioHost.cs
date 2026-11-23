@@ -195,6 +195,10 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		// No window is above the content, so the palette and the colours of the editors reach it through the registration only.
 		if (content is FrameworkElement root)
 		{
+			// A new content replaces the old one, which no longer follows the theme (a registered root that is still alive would be refreshed for as long as it lives).
+			if (_themedRoot is not null && !ReferenceEquals(_themedRoot, root))
+				HostedThemeRoots.Unregister(_themedRoot);
+
 			HostedThemeRoots.Register(root);
 			HostedThemeRoots.Refresh(root);
 			_themedRoot = root;

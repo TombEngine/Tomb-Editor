@@ -335,7 +335,7 @@ public class StatusBarTests
 
 				foreach (Run run in coloured)
 				{
-					double contrast = ArgumentHintBox.GetContrast(((SolidColorBrush)run.Foreground).Color, background);
+					double contrast = TombLib.WPF.Theming.ColorContrast.GetRatio(((SolidColorBrush)run.Foreground).Color, background);
 
 					Assert.IsTrue(contrast >= 4.5, $"{palette}: '{run.Text}' is {contrast:0.0}:1 on the bar.");
 				}

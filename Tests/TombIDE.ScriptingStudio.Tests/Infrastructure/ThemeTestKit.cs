@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
@@ -21,10 +22,7 @@ internal static class ThemeTestKit
 
 	public static double ContrastRatio(Color foreground, Color background)
 	{
-		double first = Luminance(foreground);
-		double second = Luminance(background);
-
-		return (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);
+		return ColorContrast.GetRatio(foreground, background);
 	}
 
 	/// <summary>Renders an element in the current theme to a bitmap and, when a name is given, to a PNG for a person to look at.</summary>
@@ -71,15 +69,5 @@ internal static class ThemeTestKit
 		using FileStream stream = File.Create(Path.Combine(RenderFolder, name + ".png"));
 
 		encoder.Save(stream);
-	}
-
-	private static double Luminance(Color color)
-		=> (0.2126 * Linear(color.R)) + (0.7152 * Linear(color.G)) + (0.0722 * Linear(color.B));
-
-	private static double Linear(byte channel)
-	{
-		double value = channel / 255.0;
-
-		return value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
 	}
 }
