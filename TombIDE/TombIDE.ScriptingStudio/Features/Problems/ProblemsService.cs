@@ -36,7 +36,7 @@ internal sealed class ProblemsService : IDisposable
 	private readonly DocumentIdentityPolicy _identity;
 	private readonly ILogger _logger;
 	private readonly IUiDispatcher _dispatcher;
-	private readonly List<IDisposable> _feeds = [];
+	private readonly Dictionary<ActiveBinding, BindingFeed> _feeds = [];
 
 	private bool _isDisposed;
 
@@ -102,7 +102,7 @@ internal sealed class ProblemsService : IDisposable
 			binding.FeaturesDisposing -= HandleFeaturesDisposing;
 		}
 
-		foreach (IDisposable feed in _feeds)
+		foreach (BindingFeed feed in _feeds.Values)
 			feed.Dispose();
 
 		_feeds.Clear();
@@ -116,23 +116,41 @@ internal sealed class ProblemsService : IDisposable
 	}
 
 	private void HandleFeaturesCreated(object? sender, EventArgs e)
-		=> Attach((ActiveBinding)sender!);
+	{
+		if (sender is ActiveBinding binding)
+			Attach(binding);
+	}
 
+	// The feature set of a binding is going away (a restart of its server): its feed ends with it, so the old provider is no longer listened to, a late event of it
+	// changes nothing, and the new set starts a feed of its own.
 	private void HandleFeaturesDisposing(object? sender, EventArgs e)
-		=> Tracker.SetSourceProblems(SourceOf((ActiveBinding)sender!), []);
+	{
+		if (sender is not ActiveBinding binding)
+			return;
+
+		if (_feeds.Remove(binding, out BindingFeed? feed))
+			feed.Dispose();
+
+		Tracker.SetSourceProblems(SourceOf(binding), []);
+	}
 
 	private void Attach(ActiveBinding binding)
 	{
+		if (_feeds.Remove(binding, out BindingFeed? old))
+			old.Dispose();
+
 		TombLib.Scripting.Languages.LanguageFeatures features = binding.GetFeatures().Features;
 
 		if (features.DiagnosticsSource is null && features.WorkspaceDiagnostics is null)
 			return;
 
-		_feeds.Add(new BindingFeed(this, binding, SourceOf(binding)));
+		_feeds[binding] = new BindingFeed(this, binding, SourceOf(binding));
 	}
 
-	private static string SourceOf(ActiveBinding binding)
-		=> binding.Language.DisplayName;
+	// Each binding has its own list in the tracker: two bindings of one language (two Lua roots) would otherwise replace each other's problems. The name is the
+	// display name of the language, and with more than one binding of the language it carries the key of the binding too.
+	private string SourceOf(ActiveBinding binding)
+		=> _bindings.GetBindings(binding.Language.Id).Count > 1 ? binding.Language.DisplayName + " (" + binding.Key + ")" : binding.Language.DisplayName;
 
 	private ProblemEntry ToEntry(ScriptProblem problem)
 	{
@@ -175,7 +193,7 @@ internal sealed class ProblemsService : IDisposable
 				_workspace.WorkspaceDiagnosticsUpdated += HandleWorkspaceDiagnostics;
 
 				foreach ((DocumentUri uri, IReadOnlyList<WorkspaceDiagnostic> list) in _workspace.GetWorkspaceDiagnostics())
-					_byDocument[uri] = [.. list.Select(diagnostic => ToEntry(uri, diagnostic))];
+					_byDocument[uri] = [.. list.Select(diagnostic => ToEntry(uri, diagnostic, _source))];
 
 				Publish();
 			}
@@ -208,7 +226,7 @@ internal sealed class ProblemsService : IDisposable
 				if (_owner._documents.TryGetOpenText(e.DocumentUri) is not null)
 					return;
 
-				_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic))];
+				_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic, _source))];
 				Publish();
 			});
 
@@ -233,16 +251,16 @@ internal sealed class ProblemsService : IDisposable
 		private void Publish()
 			=> _owner.Tracker.SetSourceProblems(_source, [.. _byDocument.Values.SelectMany(static list => list)]);
 
-		private static ProblemEntry ToEntry(DocumentUri uri, Diagnostic diagnostic, string? text)
+		private ProblemEntry ToEntry(DocumentUri uri, Diagnostic diagnostic, string? text)
 		{
 			TextPositionRange range = text is not null && diagnostic.Range.FitsWithin(text.Length)
 				? TextLineMap.GetPositionRange(text.AsSpan(), diagnostic.Range)
 				: new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 0));
 
-			return new ProblemEntry(uri, diagnostic.Severity, diagnostic.Message, range) { Code = diagnostic.Code };
+			return new ProblemEntry(uri, diagnostic.Severity, diagnostic.Message, range) { Code = diagnostic.Code, Source = _source };
 		}
 
-		private static ProblemEntry ToEntry(DocumentUri uri, WorkspaceDiagnostic diagnostic)
-			=> new(uri, diagnostic.Severity, diagnostic.Message, diagnostic.Range) { Code = diagnostic.Code };
+		private static ProblemEntry ToEntry(DocumentUri uri, WorkspaceDiagnostic diagnostic, string source)
+			=> new(uri, diagnostic.Severity, diagnostic.Message, diagnostic.Range) { Code = diagnostic.Code, Source = source };
 	}
 }

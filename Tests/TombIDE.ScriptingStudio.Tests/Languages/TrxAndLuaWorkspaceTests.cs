@@ -2,7 +2,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using System.IO;
 using System.Windows.Controls;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Diagnostics;
+using Nickelony.Toolkit.LocalPaths;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.Languages.Trx;
@@ -126,6 +131,61 @@ public class TrxAndLuaWorkspaceTests
 
 		Assert.AreEqual(2, segments.Length, "One status segment for each server.");
 		Assert.IsTrue(segments.Any(static text => text.Contains("Scripts", StringComparison.Ordinal)) && segments.Any(static text => text.Contains("Extras", StringComparison.Ordinal)), "The folder of a binding tells its segment apart.");
+	});
+
+	[TestMethod]
+	public void TwoLuaBindings_KeepTheirProblemsApart_AndARestartOfOneKeepsTheOther() => WpfTestHost.RunAsync(async () =>
+	{
+		var servers = new List<LuaModuleTests.ProbeProvider>();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static studio =>
+			{
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Scripts"));
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Extras"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Scripts", "a.lua"), "a = 1\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Scripts", "closedA.lua"), "a = 1\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Extras", "b.lua"), "b = 2\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Extras", "closedB.lua"), "b = 2\r\n");
+			},
+			configure: services =>
+			{
+				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.TwoLuaBindings));
+				services.AddSingleton(new LuaServerOverride(binding =>
+				{
+					var provider = new LuaModuleTests.ProbeProvider(binding.BindingRoot);
+
+					servers.Add(provider);
+
+					return provider;
+				}));
+			},
+			mainScriptName: "missing.lua");
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Scripts", "a.lua"));
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Extras", "b.lua"));
+
+		WorkspaceDiagnostic Report(string message)
+			=> new(DiagnosticSeverity.Error, message, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 1)));
+
+		string[] Messages()
+			=> [.. problems.Tracker.Groups.SelectMany(static group => group.Entries.Concat(group.Children.SelectMany(static child => child.Entries))).Select(static entry => entry.Message).Order(StringComparer.Ordinal)];
+
+		await Task.Run(() => servers[0].RaiseWorkspaceDiagnosticsUpdated(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Scripts", "closedA.lua")), [Report("problem of A")]));
+		await Task.Run(() => servers[1].RaiseWorkspaceDiagnosticsUpdated(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Extras", "closedB.lua")), [Report("problem of B")]));
+
+		await WpfTestHost.WaitUntilAsync(() => Messages().Length == 2, "both bindings report");
+		CollectionAssert.AreEqual(new[] { "problem of A", "problem of B" }, Messages(), "Each binding has its own list: the second report did not replace the first.");
+
+		// A restart of the first binding removes its problems only.
+		var binding = studio.Services.GetRequiredService<LanguageBindingRegistry>().FindBinding(Path.Combine(studio.ScriptFolder, "Scripts", "a.lua"))!;
+
+		await binding.RecreateFeaturesAsync();
+
+		CollectionAssert.AreEqual(new[] { "problem of B" }, Messages());
 	});
 
 	[TestMethod]

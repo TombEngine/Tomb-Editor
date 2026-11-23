@@ -151,6 +151,47 @@ public class LuaModuleTests
 	});
 
 	[TestMethod]
+	public void ARestart_EndsTheFeedOfTheOldProvider_SoALateEventOfItChangesNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+		DocumentUri unopened = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Strings.lua"));
+
+		_ = await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		WorkspaceDiagnostic Report(string message)
+			=> new(DiagnosticSeverity.Error, message, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)));
+
+		string[] Messages()
+			=> [.. problems.Tracker.Groups.SelectMany(static group => group.Entries.Concat(group.Children.SelectMany(static child => child.Entries))).Select(static entry => entry.Message)];
+
+		await Task.Run(() => created[0].RaiseWorkspaceDiagnosticsUpdated(unopened, [Report("from the old server")]));
+		await WpfTestHost.WaitUntilAsync(() => Messages().Contains("from the old server"), "the old server reports");
+
+		_ = await commands.RunAsync(new CommandRunRequest(LuaCommandIds.RestartServer));
+
+		CollectionAssert.DoesNotContain(Messages(), "from the old server", "The problems of the stopped server go with it.");
+
+		// A late event of the old provider (work it posted before it was stopped) must not come back, and must not wipe what the new server reports.
+		await Task.Run(() => created[1].RaiseWorkspaceDiagnosticsUpdated(unopened, [Report("from the new server")]));
+		await WpfTestHost.WaitUntilAsync(() => Messages().Contains("from the new server"), "the new server reports");
+
+		await Task.Run(() => created[0].RaiseWorkspaceDiagnosticsUpdated(unopened, [Report("stale")]));
+		await WpfTestHost.WaitUntilAsync(() => true, "the dispatcher ran");
+		await Task.Delay(100);
+		await Dispatch(studio);
+
+		CollectionAssert.AreEqual(new[] { "from the new server" }, Messages());
+	});
+
+	private static Task Dispatch(StudioHarness studio)
+		=> studio.Services.GetRequiredService<Nickelony.Toolkit.AsyncCoordination.Threading.IUiDispatcher>().InvokeAsync(static () => { });
+
+	[TestMethod]
 	public void TheSetting_TurnsTheServerOff_ForTheFeaturesThatAreCreatedAfterIt() => WpfTestHost.RunAsync(async () =>
 	{
 		var created = new List<ProbeProvider>();
