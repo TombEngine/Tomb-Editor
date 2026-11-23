@@ -31,7 +31,7 @@ internal sealed class ScriptWorkspaceFactory(ScriptEngineProfileCatalog catalog,
 			source.ProjectRoot,
 			source.ScriptFolder,
 			source.EngineFolder,
-			catalog.GetProfile(source.GameVersion),
+			catalog.GetProfile(source.GameVersion, source.ProjectRoot),
 			resources)
 		{
 			PluginsFolder = source.PluginsFolder,
