@@ -337,6 +337,13 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		=> _session?.Completion?.RequestAsync() ?? Task.FromResult(false);
 
 	/// <summary>
+	/// Shows the hover at the caret with the diagnostic there, the keyboard way to what the pointer shows after a rest (Ctrl+K Ctrl+I).
+	/// </summary>
+	/// <returns><see langword="true"/> when a hover or a diagnostic was shown.</returns>
+	public Task<bool> ShowHoverAsync()
+		=> _session?.Hover?.ShowAtCaretAsync() ?? Task.FromResult(false);
+
+	/// <summary>
 	/// Asks the language for the signature of the call at the caret and shows it (Ctrl+Shift+Space).
 	/// </summary>
 	/// <returns><see langword="true"/> when a signature was shown.</returns>

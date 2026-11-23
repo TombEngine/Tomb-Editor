@@ -1,4 +1,5 @@
 using ICSharpCode.AvalonEdit;
+using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Hover;
@@ -26,11 +27,15 @@ internal sealed class HoverFeature : IDisposable
 {
 	private readonly TextEditor _editor;
 	private readonly DocumentUri _documentUri;
+	private readonly IHoverProvider? _provider;
+	private readonly ILogger? _logger;
 	private readonly ScriptEditorPresentation _presentation;
 	private readonly Func<DefinitionLocation, CancellationToken, Task<bool>>? _navigateAsync;
 	private readonly Func<int, Diagnostic?> _findDiagnostic;
 	private readonly HoverPresenter _presenter;
 	private readonly HoverController _controller;
+
+	private CancellationTokenSource? _caretRequest;
 
 	public HoverFeature(
 		TextEditor editor,
@@ -44,6 +49,8 @@ internal sealed class HoverFeature : IDisposable
 	{
 		_editor = editor;
 		_documentUri = documentUri;
+		_provider = provider;
+		_logger = services.Logger;
 		_findDiagnostic = findDiagnostic;
 		_presentation = presentation;
 		_navigateAsync = services.NavigateToLocationAsync;
@@ -72,15 +79,72 @@ internal sealed class HoverFeature : IDisposable
 			services.Logger);
 	}
 
+	/// <summary>
+	/// Gets a value indicating whether the popup is open.
+	/// </summary>
+	public bool IsOpen => _presenter.IsOpen;
+
+	/// <summary>
+	/// Asks the provider for the hover at the caret and shows it with the diagnostic there, so the hover is reachable from the
+	/// keyboard as well as from the pointer.
+	/// </summary>
+	/// <returns><see langword="true"/> when a hover or a diagnostic was shown.</returns>
+	public async Task<bool> ShowAtCaretAsync()
+	{
+		_caretRequest?.Cancel();
+		_caretRequest?.Dispose();
+
+		CancellationTokenSource request = new();
+
+		_caretRequest = request;
+
+		int offset = _editor.CaretOffset;
+		Diagnostic? diagnostic = _findDiagnostic(offset);
+		HoverInformation? information = null;
+
+		if (_provider is not null)
+		{
+			try
+			{
+				information = await _provider.GetHoverAsync(new HoverRequest(_documentUri, _editor.Text, offset), request.Token).ConfigureAwait(true);
+			}
+			catch (OperationCanceledException)
+			{
+				return false;
+			}
+			catch (Exception exception)
+			{
+				_logger?.LogWarning(exception, "The hover request of {Document} failed.", _documentUri);
+			}
+		}
+
+		// A newer request, a disposal or a caret that moved on while the provider answered makes this answer stale.
+		if (request.IsCancellationRequested || offset != _editor.CaretOffset)
+			return false;
+
+		if (information is null && diagnostic is null)
+		{
+			_presenter.Hide();
+
+			return false;
+		}
+
+		_presenter.Show(information, diagnostic, offset);
+
+		return _presenter.IsOpen;
+	}
+
 	/// <inheritdoc/>
 	public void Dispose()
 	{
+		_caretRequest?.Cancel();
+		_caretRequest?.Dispose();
 		_controller.Dispose();
 		_presenter.Dispose();
 	}
 
 	// The hover and the diagnostic under the pointer render as one document, the diagnostic last, as editors commonly show them.
-	private UIElement BuildContent(HoverInformation? information, Diagnostic? diagnostic)
+	internal UIElement BuildContent(HoverInformation? information, Diagnostic? diagnostic)
 	{
 		List<string> parts = [];
 
