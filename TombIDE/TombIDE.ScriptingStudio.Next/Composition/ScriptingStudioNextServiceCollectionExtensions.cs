@@ -47,6 +47,7 @@ public static class ScriptingStudioNextServiceCollectionExtensions
 			.AddStudioLanguages()
 			.AddStudioWorkspace()
 			.AddStudioAutomation()
+			.AddStudioProjectState()
 			.AddStudioSettings();
 	}
 }

@@ -12,11 +12,6 @@ public sealed record StudioSettingsOptions(string UserSettingsFile)
 	public const string UserFileName = "ScriptingStudioSettings.json";
 
 	/// <summary>
-	/// The name of the project file inside the state folder (<c>.tide</c>, plan T46).
-	/// </summary>
-	public const string ProjectFileName = "settings.json";
-
-	/// <summary>
 	/// Gets the options for the configuration folder of the application.
 	/// </summary>
 	public static StudioSettingsOptions Default { get; } = new(System.IO.Path.Combine(DefaultPaths.ConfigsDirectory, UserFileName));

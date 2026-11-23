@@ -2,10 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using System;
-using System.IO;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
-using TombLib.Scripting.State;
+using TombIDE.ScriptingStudio.State;
 using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -22,7 +21,7 @@ public static class StudioSettingsServiceCollectionExtensions
 	/// <param name="services">The service collection.</param>
 	/// <returns>The service collection.</returns>
 	/// <remarks>
-	/// Needs the hosting slice. The user file is <c>&lt;ProgramDir&gt;\Configs\ScriptingStudioSettings.json</c> unless a <see cref="StudioSettingsOptions"/> is
+	/// Needs the hosting and project state slices. The user file is <c>&lt;ProgramDir&gt;\Configs\ScriptingStudioSettings.json</c> unless a <see cref="StudioSettingsOptions"/> is
 	/// registered first. Modules register their descriptors with <see cref="ISettingsRegistry"/> while they are bound.
 	/// </remarks>
 	public static IServiceCollection AddStudioSettings(this IServiceCollection services)
@@ -44,7 +43,7 @@ public static class StudioSettingsServiceCollectionExtensions
 			provider.GetRequiredService<ILoggerFactory>().CreateLogger<UserSettingsStore>()));
 
 		services.AddScoped(static provider => new ProjectSettingsStore(
-			Path.Combine(ProjectStateFolder.GetPath(provider.GetRequiredService<ProjectScope>().Source.ProjectRoot), StudioSettingsOptions.ProjectFileName),
+			provider.GetRequiredService<ProjectStateService>().SettingsFilePath,
 			prepareWrite: null,
 			provider.GetRequiredService<ILoggerFactory>().CreateLogger<ProjectSettingsStore>()));
 

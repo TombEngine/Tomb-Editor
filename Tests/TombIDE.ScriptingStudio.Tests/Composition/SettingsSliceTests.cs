@@ -110,7 +110,7 @@ public class SettingsSliceTests
 		services.AddLogging();
 		services.AddSingleton<TombLib.WPF.Services.Abstract.ILocalizationService, StubLocalization>();
 		services.AddSingleton(new StudioSettingsOptions(userFile ?? Path.Combine(_folder, "Configs", StudioSettingsOptions.UserFileName)));
-		services.AddStudioHosting().AddStudioSettings();
+		services.AddStudioHosting().AddStudioProjectState().AddStudioSettings();
 
 		return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 	}
