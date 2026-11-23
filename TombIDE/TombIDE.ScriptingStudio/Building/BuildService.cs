@@ -161,7 +161,7 @@ internal sealed class BuildService : IDisposable
 				DocumentSaveResult saved = await _documents.SaveAsync(document, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
 
 				if (saved.Outcome is not DocumentSaveOutcome.Saved and not DocumentSaveOutcome.NotTracked)
-					_output.Append(_localization.Format("~TombIDE.Build.Output.NotSaved", _documents.NameOf(document), saved.Reason), DiagnosticSeverity.Warning);
+					_output.Append(_localization.Format("~TombIDE.Build.Output.NotSaved", _documents.NameOf(document), saved.Reason ?? string.Empty), DiagnosticSeverity.Warning);
 			}
 		}
 		finally
@@ -227,7 +227,7 @@ internal sealed class BuildService : IDisposable
 
 		SetState(BuildState.Running);
 		_output.Clear();
-		_output.Append(trigger == ScriptBuildTrigger.Save ? _localization.Format("~TombIDE.Build.Output.BuildingAfterSave", Path.GetFileName(savedFilePath)) : _localization["~TombIDE.Build.Output.Building"]);
+		_output.Append(trigger == ScriptBuildTrigger.Save ? _localization.Format("~TombIDE.Build.Output.BuildingAfterSave", Path.GetFileName(savedFilePath) ?? string.Empty) : _localization["~TombIDE.Build.Output.Building"]);
 
 		// Progress reports reach the output on the UI thread, where this run started.
 		var progress = new Progress<ScriptBuildOutputLine>(line => _output.Append(line.Text, line.Severity));

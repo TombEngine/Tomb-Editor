@@ -114,7 +114,20 @@ public class BuildTests
 
 		// An autosave of the same document collects nothing, so no build follows (no waiting for a build that must not come).
 		view.Editor.Document.Insert(0, "; again\r\n");
-		Assert.IsTrue((await documents.SaveAsync(uri, DocumentSaveOrigin.Autosave)).Succeeded);
+		// The editor of the document may still be publishing the user save when the typing starts again, and an autosave of text that an editor holds back answers "held back"
+		// (review of phase 8, finding 27; the failure showed under load only and was not reproduced with the reason in the message): settle the views, and ask once more as
+		// ApplyEditAsync does, which is also what the autosave timer does on its next tick.
+		await documents.SettleViewsAsync();
+
+		DocumentSaveResult autosave = await documents.SaveAsync(uri, DocumentSaveOrigin.Autosave);
+
+		if (autosave.Outcome == DocumentSaveOutcome.HeldBack)
+		{
+			await documents.SettleViewsAsync();
+			autosave = await documents.SaveAsync(uri, DocumentSaveOrigin.Autosave);
+		}
+
+		Assert.IsTrue(autosave.Succeeded, $"{autosave.Outcome}: {autosave.Reason}");
 		Assert.IsFalse(onSave.HasPending, "An autosave never builds.");
 		Assert.AreEqual(1, runs);
 	});
