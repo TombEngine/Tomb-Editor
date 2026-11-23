@@ -29,6 +29,9 @@ internal sealed partial class ExplorerView : UserControl
 
 		var tree = new TreeListView(viewModel.Controller, viewModel.Coordinator)
 		{
+			IconFactory = ExplorerIcons.Create,
+
+			// The glyph is the fallback of a row that the factory gives no image.
 			IconGlyphs = static key => key is null ? null : key == "folder" ? "\U0001F4C1" : "\U0001F4C4"
 		};
 
