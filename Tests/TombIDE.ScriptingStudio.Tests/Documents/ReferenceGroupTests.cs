@@ -91,7 +91,7 @@ public class ReferenceGroupTests
 		_ = references.Open(Uri("A"), Content("A"));
 
 		Assert.IsTrue(notes.IsOpen, "The preview tab of the code is still there.");
-		Assert.IsFalse(notes.IsPreview, "It was kept before the reference took a group of its own.");
+		Assert.IsTrue(notes.IsPreview, "It stays a preview tab: the reference took a group of its own.");
 		Assert.AreSame(references.CodeGroup, notes.Group);
 	});
 

@@ -22,7 +22,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// (<see cref="IEditorGroupPolicy"/>).</description></item>
 /// <item><description><b>Lookups.</b> The first lookup puts the reference in a new group beside the code group, on the remembered side (right by
 /// default), and leaves the focus in the code; later lookups use the same group, and a preview reference tab is replaced by the next one. A lookup
-/// never replaces a code tab: a preview tab of the code group is kept before the group is split off. The tab of a reference that the user
+/// never replaces a code tab: the reference opens into a new group (<c>EditorLayout.OpenBeside</c>), so the preview tab of the code group stays. The tab of a reference that the user
 /// kept (a double click) stays and the next lookup opens beside it.</description></item>
 /// <item><description><b>Normalisation.</b> A code tab that was dragged into the reference group goes back to the code group, and a reference tab
 /// that was dragged into a code group goes to the reference group, so the two never mix.</description></item>
@@ -109,29 +109,19 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 		}
 		else
 		{
-			EditorGroup code = CodeGroup;
-			EditorTab? codeTab = code.ActiveTab;
-
-			// A preview tab of the code would be replaced by the reference, so it is kept first: a lookup never replaces a code tab.
-			foreach (EditorTab preview in code.Tabs.Where(static candidate => candidate.IsPreview).ToArray())
-				layout.KeepOpen(preview);
-
-			tab = layout.Open(uri, tag: content, group: code, activate: false, isPreview: true);
-
+			// The reference opens in a group of its own beside the code, so the preview tab of the code group stays (a lookup never replaces a
+			// code tab) and the active group stays the code group.
 			_isNormalizing = true;
 
 			try
 			{
-				_referenceGroup = layout.MoveToNewGroup(tab, code, Side);
+				tab = layout.OpenBeside(uri, CodeGroup, Side, tag: content, activate: false, isPreview: true);
+				_referenceGroup = tab.Group;
 			}
 			finally
 			{
 				_isNormalizing = false;
 			}
-
-			// The new group may have taken the focus, so the code gets it back.
-			if (codeTab is { IsOpen: true })
-				layout.Activate(codeTab);
 		}
 
 		if (activate)

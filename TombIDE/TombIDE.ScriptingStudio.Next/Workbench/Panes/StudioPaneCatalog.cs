@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Workbench.Panes;
@@ -12,44 +13,31 @@ namespace TombIDE.ScriptingStudio.Workbench.Panes;
 /// until the slice that owns it supplies the real content.
 /// </summary>
 /// <remarks>
-/// The first placement is the arrangement of the default layout, so a dock that starts with no saved state looks like it; the layouts
-/// (<see cref="Layouts.StudioLayoutPresets"/>) rearrange the same panes by their ids. The title is the string-table key
+/// The first placement is the arrangement of the default layout (<see cref="StudioLayoutPresets.PlacementsOf"/>), so a dock that starts with no
+/// saved state looks like it; the layouts rearrange the same panes by their ids. The title is the string-table key
 /// <c>~TombIDE.Panes.&lt;id&gt;.Title</c> and the empty text <c>~TombIDE.Panes.&lt;id&gt;.Empty</c>.
 /// </remarks>
 internal sealed class StudioPaneCatalog(ILocalizationService localization, IEnumerable<IStudioPaneContributor> contributors)
 {
+	private const double MinWidth = 160.0;
+	private const double MinHeight = 100.0;
+
 	private readonly IReadOnlyList<IStudioPaneContributor> _contributors = [.. contributors];
 
 	/// <summary>
 	/// Creates a panel for every pane, with the content of its contributor or the empty-state placeholder.
 	/// </summary>
-	/// <returns>The panels, in the order of <see cref="StudioPaneIds.All"/>.</returns>
+	/// <returns>The panels, in the order that a pane comes after the pane it stands beside.</returns>
 	public IReadOnlyList<DockedPanel> CreatePanels()
-		=> [.. StudioPaneIds.All.Select(CreatePanel)];
+		=> [.. StudioLayoutPresets.PlacementsOf(StudioLayoutPresets.DefaultName).Select(CreatePanel)];
 
-	private static (DockedPanelSide Side, double Size, double MinWidth, double MinHeight) PlacementOf(string id)
-		=> id switch
-		{
-			StudioPaneIds.Explorer or StudioPaneIds.Outline or StudioPaneIds.ScriptCatalog => (DockedPanelSide.Right, 320.0, 160.0, 100.0),
-			_ => (DockedPanelSide.Bottom, 220.0, 160.0, 100.0)
-		};
-
-	private DockedPanel CreatePanel(string id)
+	private DockedPanel CreatePanel(PanePlacement placement)
 	{
-		(DockedPanelSide side, double size, double minWidth, double minHeight) = PlacementOf(id);
+		string id = placement.Id;
 
 		UIElement content = _contributors.FirstOrDefault(contributor => contributor.PaneId == id)?.CreateContent()
 			?? new PlaceholderPaneView(localization["~TombIDE.Panes." + id + ".Empty"]);
 
-		return new DockedPanel
-		{
-			Id = id,
-			Title = localization["~TombIDE.Panes." + id + ".Title"],
-			Content = content,
-			Side = side,
-			Size = size,
-			MinWidth = minWidth,
-			MinHeight = minHeight
-		};
+		return placement.ToPanel(localization["~TombIDE.Panes." + id + ".Title"], content) with { MinWidth = MinWidth, MinHeight = MinHeight };
 	}
 }

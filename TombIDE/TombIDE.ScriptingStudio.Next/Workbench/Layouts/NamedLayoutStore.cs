@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.Views.Docking;
 using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Settings;
 using System;
 using System.Collections.Generic;
@@ -35,6 +36,7 @@ internal sealed class NamedLayoutStore
 	private static readonly JsonSerializerOptions s_options = new() { WriteIndented = true, TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
 	private readonly JsonDocumentStore<LayoutsDocument> _file;
+	private readonly IUiDispatcher _dispatcher;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
 	private readonly SemaphoreSlim _writeGate = new(1, 1);
@@ -47,10 +49,12 @@ internal sealed class NamedLayoutStore
 	/// Initializes a new instance of the <see cref="NamedLayoutStore"/> class.
 	/// </summary>
 	/// <param name="options">Names the file.</param>
+	/// <param name="dispatcher">The UI dispatcher, which the dock that makes the built-in layouts needs.</param>
 	/// <param name="localization">The titles of the panes that a built-in layout carries.</param>
 	/// <param name="logger">The logger.</param>
-	public NamedLayoutStore(StudioWorkbenchOptions options, ILocalizationService localization, ILogger<NamedLayoutStore> logger)
+	public NamedLayoutStore(StudioWorkbenchOptions options, IUiDispatcher dispatcher, ILocalizationService localization, ILogger<NamedLayoutStore> logger)
 	{
+		_dispatcher = dispatcher;
 		_localization = localization;
 		_logger = logger;
 
@@ -112,7 +116,7 @@ internal sealed class NamedLayoutStore
 			IReadOnlyDictionary<string, string> titles = CreateTitles();
 
 			foreach (string name in StudioLayoutPresets.BuiltInNames)
-				_ = _store.Save(name, new EditorLayoutState(), StudioLayoutPresets.CreatePanels(name, titles));
+				_ = _store.Save(name, new EditorLayoutState(), await StudioLayoutPresets.CreatePanelsAsync(name, titles, _dispatcher).ConfigureAwait(true));
 
 			if (!_store.TrySwitch(wanted, out _))
 				_ = _store.TrySwitch(StudioLayoutPresets.DefaultName, out _);

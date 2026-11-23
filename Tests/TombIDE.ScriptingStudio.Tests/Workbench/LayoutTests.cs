@@ -1,5 +1,6 @@
 using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.MessageBox;
@@ -60,7 +61,7 @@ public class LayoutTests
 		Assert.AreSame(explorer, PaneOf(studio, StudioPaneIds.Outline));
 		Assert.AreNotSame(explorer, catalog);
 		Assert.AreSame(explorer.Parent, catalog.Parent);
-		Assert.AreEqual(Orientation.Vertical, ((LayoutAnchorablePaneGroup)explorer.Parent).Orientation);
+		Assert.AreEqual(Orientation.Vertical, ((ILayoutOrientableGroup)explorer.Parent).Orientation);
 
 		// The bottom group holds problems, output, find in files and references, and is not part of the right column.
 		CollectionAssert.AreEquivalent(
@@ -71,7 +72,7 @@ public class LayoutTests
 		var root = studio.View.Dock.Manager.Layout.RootPanel;
 
 		Assert.IsInstanceOfType(root.Children[0], typeof(LayoutPanel));
-		Assert.IsInstanceOfType(root.Children[^1], typeof(LayoutAnchorablePaneGroup));
+		Assert.IsInstanceOfType(root.Children[^1], typeof(ILayoutOrientableGroup));
 	});
 
 	[TestMethod]
@@ -233,6 +234,41 @@ public class LayoutTests
 			Assert.IsFalse(string.IsNullOrWhiteSpace(anchorable.Title) || anchorable.Title == "Title", $"The pane {id} has no title in TombIDE.json.");
 			Assert.IsInstanceOfType(anchorable.Content, typeof(PlaceholderPaneView), $"The pane {id} shows its empty state until its slice supplies the content.");
 		}
+	});
+
+	[TestMethod]
+	public void TheBuiltInLayoutsPlaceEveryPaneOnceAfterItsAnchor()
+	{
+		foreach (string name in StudioLayoutPresets.BuiltInNames)
+		{
+			var seen = new List<string>();
+
+			foreach (PanePlacement placement in StudioLayoutPresets.PlacementsOf(name))
+			{
+				Assert.IsTrue(placement.AnchorId is null || seen.Contains(placement.AnchorId), $"{name}: {placement.Id} stands beside a pane that is not added yet.");
+				CollectionAssert.DoesNotContain(seen, placement.Id);
+
+				seen.Add(placement.Id);
+			}
+
+			CollectionAssert.AreEquivalent(StudioPaneIds.All.ToArray(), seen);
+		}
+	}
+
+	[TestMethod]
+	public void TheDockStartsInTheDefaultArrangementBeforeAnyLayoutIsApplied() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		// The first placement is the Default layout's relations: the same panes and groups as the seeded text gives.
+		var panes = studio.Services.GetRequiredService<StudioPaneCatalog>().CreatePanels();
+		var catalog = panes.Single(static panel => panel.Id == StudioPaneIds.ScriptCatalog);
+		var references = panes.Single(static panel => panel.Id == StudioPaneIds.References);
+
+		Assert.AreEqual(StudioPaneIds.Explorer, catalog.AnchorId);
+		Assert.AreEqual(DockedPanelRelationKind.Below, catalog.Relation);
+		Assert.AreEqual(StudioPaneIds.Problems, references.AnchorId);
+		Assert.AreEqual(DockedPanelRelationKind.TabbedWith, references.Relation);
 	});
 
 	private static bool TryRead(string path, out string text)
