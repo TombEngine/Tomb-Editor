@@ -1,5 +1,6 @@
 {
 	"Categories": {
+		"build": "Build",
 		"classicScript": "ClassicScript",
 		"document": "Document",
 		"edit": "Edit",
@@ -8,6 +9,15 @@
 		"options": "Options",
 		"tab": "Tab",
 		"view": "View"
+	},
+	"Build": {
+		"NoBuilder": "The engine of this project has no script to build.",
+		"State": {
+			"Failed": "Build failed",
+			"Idle": "",
+			"Running": "Building...",
+			"Succeeded": "Build succeeded"
+		}
 	},
 	"ClassicScript": {
 		"ManualCaption": "Scripting documentation",
@@ -18,6 +28,9 @@
 		"StringTableEditor": "String Table"
 	},
 	"Commands": {
+		"build": {
+			"run": "Build Script"
+		},
 		"classicScript": {
 			"newInclude": "New File at Caret Position...",
 			"openManual": "Scripting Documentation...",
@@ -169,6 +182,7 @@
 		"SaveAsPrompt": "Name of the layout:"
 	},
 	"Menus": {
+		"Build": "Build",
 		"Edit": "Edit",
 		"Help": "Help",
 		"Layout": "Layout",
@@ -212,6 +226,29 @@
 		"NoBack": "There is no place to go back to.",
 		"NoForward": "There is no place to go forward to.",
 		"NoLastEdit": "There is no earlier edit place."
+	},
+	"Output": {
+		"AutoScroll": "Follow the end",
+		"Clear": "Clear",
+		"Copy": "Copy",
+		"WordWrap": "Word wrap"
+	},
+	"Problems": {
+		"Columns": {
+			"Description": "Description",
+			"File": "File",
+			"Row": "Row",
+			"Severity": "Severity",
+			"Source": "Source"
+		},
+		"Empty": "No problems.",
+		"Severity": {
+			"Error": "Error",
+			"Hint": "Hint",
+			"Information": "Message",
+			"Warning": "Warning"
+		},
+		"Summary": "{0} errors, {1} warnings, {2} messages"
 	},
 	"Panes": {
 		"explorer": {

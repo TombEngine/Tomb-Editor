@@ -4,6 +4,7 @@ using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Problems;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Building;
 using TombLib.Scripting.Languages;
@@ -55,7 +56,7 @@ internal sealed class ClassicScriptModule(ClassicScriptLabels labels, IUiDispatc
 		if (binding.GetFeatures().Features.DiagnosticsSource is not NgScripterDiagnosticsSource source)
 			return new DisposableList();
 
-		return new ProjectDiagnosticsWiring(source, services.GetRequiredService<DocumentSession>());
+		return new ProjectDiagnosticsWiring(source, services.GetRequiredService<DocumentSession>(), services.GetRequiredService<ProblemsService>());
 	}
 
 	/// <summary>
@@ -63,13 +64,19 @@ internal sealed class ClassicScriptModule(ClassicScriptLabels labels, IUiDispatc
 	/// </summary>
 	private sealed class ProjectDiagnosticsWiring : IDisposable
 	{
+		private const string ProjectProblemSource = "ClassicScript (project)";
+
 		private readonly NgScripterDiagnosticsSource _source;
 		private readonly DocumentSession _documents;
+		private readonly ProblemsService _problems;
 
-		public ProjectDiagnosticsWiring(NgScripterDiagnosticsSource source, DocumentSession documents)
+		public ProjectDiagnosticsWiring(NgScripterDiagnosticsSource source, DocumentSession documents, ProblemsService problems)
 		{
 			_source = source;
 			_documents = documents;
+			_problems = problems;
+
+			source.ProjectProblemsChanged += HandleProjectProblemsChanged;
 
 			documents.Coordinator.AttachedDocumentChanged += HandleDocumentChanged;
 			documents.Saved += HandleSaved;
@@ -82,7 +89,13 @@ internal sealed class ClassicScriptModule(ClassicScriptLabels labels, IUiDispatc
 		{
 			_documents.Coordinator.AttachedDocumentChanged -= HandleDocumentChanged;
 			_documents.Saved -= HandleSaved;
+			_source.ProjectProblemsChanged -= HandleProjectProblemsChanged;
+			_problems.SetProblems(ProjectProblemSource, []);
 		}
+
+		// The problems that belong to no line (the engine folder is missing, the analysis stopped at the first error) have their own list.
+		private void HandleProjectProblemsChanged(object? sender, EventArgs e)
+			=> _problems.SetProblems(ProjectProblemSource, _source.ProjectProblems);
 
 		private void HandleDocumentChanged(object? sender, AttachedDocumentChangedEventArgs e)
 			=> _source.HandleProjectChanged();

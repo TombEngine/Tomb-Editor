@@ -62,6 +62,22 @@ internal sealed class DocumentAccess : IDocumentSnapshotSource
 		return buffers;
 	}
 
+	/// <summary>
+	/// Gets the text of a document that is open: the editor text when an editor shows it (it can lead the store by the publish delay), else the store.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <returns>The text, or <see langword="null"/> when the document is not open. It belongs to the UI thread.</returns>
+	public string? TryGetOpenText(DocumentUri documentUri)
+	{
+		if (_session is not { } session)
+			return null;
+
+		if (documentUri.LocalPath is { } path && GetOpenBuffers().TryGetValue(path, out string? buffer))
+			return buffer;
+
+		return session.Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) ? snapshot.Content : null;
+	}
+
 	/// <inheritdoc/>
 	public async Task<ITextSnapshot?> GetSnapshotAsync(string filePath, CancellationToken cancellationToken = default)
 	{

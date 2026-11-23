@@ -128,6 +128,11 @@ public static class StudioCommandIds
 	public const string TabOpenContainingFolder = "tab.openContainingFolder";
 
 	/// <summary>Shows or hides the toolbar row.</summary>
+	/// <summary>
+	/// Builds the script with every builder of the engine profile.
+	/// </summary>
+	public const string BuildRun = "build.run";
+
 	public const string ViewToolbar = "view.toolbar";
 
 	/// <summary>Switches to the built-in default layout.</summary>

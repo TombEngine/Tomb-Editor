@@ -40,7 +40,7 @@ public class CoreCommandsTests
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		CollectionAssert.AreEqual(new[] { "File", "Edit", "Document", "Options", "View", "Help" }, Headers(studio.View.Menu));
+		CollectionAssert.AreEqual(new[] { "File", "Edit", "Document", "Options", "Build", "View", "Help" }, Headers(studio.View.Menu));
 
 		CollectionAssert.AreEqual(
 			new[] { "New File...", "Open File...", "Save", "Save As...", "Save All", "Close", "Close All", "Exit" },

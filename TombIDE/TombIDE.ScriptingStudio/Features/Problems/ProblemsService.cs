@@ -1,0 +1,220 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Editor.Problems;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Languages;
+using StudioProblemCounts = TombIDE.ScriptingStudio.StatusBar.ProblemCounts;
+using TombLib.Scripting;
+using TombLib.Scripting.Building;
+
+namespace TombIDE.ScriptingStudio.Features.Problems;
+
+/// <summary>
+/// The problems of the project (plan T20, T47c): one <see cref="ProblemTracker"/> that every source of problems feeds, and the counts of the status bar.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The sources are the diagnostics of the languages (any binding whose feature set has a diagnostics source or a workspace diagnostics source feeds the
+/// tracker, whatever the language: open and unopened files alike), the project problems of a language (a problem that belongs to no line), and the
+/// builders. Each source owns one list of the tracker, named by the source, so a new analysis of a source replaces its own list and nothing else. The
+/// service belongs to the UI thread: the sources raise on it.
+/// </para>
+/// </remarks>
+internal sealed class ProblemsService : IDisposable
+{
+	private readonly ScriptWorkspace _workspace;
+	private readonly LanguageBindingRegistry _bindings;
+	private readonly DocumentAccess _documents;
+	private readonly StudioProblemCounts _counts;
+	private readonly DocumentIdentityPolicy _identity;
+	private readonly ILogger _logger;
+	private readonly List<IDisposable> _feeds = [];
+
+	private bool _isDisposed;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ProblemsService"/> class and attaches to the bindings of the project.
+	/// </summary>
+	/// <param name="workspace">The workspace of the project.</param>
+	/// <param name="bindings">The language bindings, whose feature sets feed the tracker as they are created.</param>
+	/// <param name="documents">The access to the text of the open documents, which gives a diagnostic its line.</param>
+	/// <param name="counts">The counts of the status bar.</param>
+	/// <param name="identity">The identity policy of the documents, so the tracker compares files as the store does.</param>
+	/// <param name="logger">The logger.</param>
+	public ProblemsService(ScriptWorkspace workspace, LanguageBindingRegistry bindings, DocumentAccess documents, StudioProblemCounts counts, DocumentIdentityPolicy identity, ILogger<ProblemsService> logger)
+	{
+		_workspace = workspace;
+		_bindings = bindings;
+		_documents = documents;
+		_counts = counts;
+		_identity = identity;
+		_logger = logger;
+
+		Tracker = new ProblemTracker(new ProblemTrackerOptions { Identity = identity });
+		Tracker.Changed += HandleTrackerChanged;
+
+		foreach (ActiveBinding binding in bindings.Bindings)
+		{
+			binding.FeaturesCreated += HandleFeaturesCreated;
+			binding.FeaturesDisposing += HandleFeaturesDisposing;
+
+			if (binding.HasFeatures)
+				Attach(binding);
+		}
+	}
+
+	/// <summary>
+	/// Gets the tracker that holds the problems.
+	/// </summary>
+	public ProblemTracker Tracker { get; }
+
+	/// <summary>
+	/// Replaces the problems of a source, such as a build or the project problems of a language.
+	/// </summary>
+	/// <param name="source">The name of the source; it is the source column of the list.</param>
+	/// <param name="problems">The problems; an empty list removes the source.</param>
+	public void SetProblems(string source, IReadOnlyList<ScriptProblem> problems)
+		=> Tracker.SetSourceProblems(source, [.. problems.Select(ToEntry)]);
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+
+		Tracker.Changed -= HandleTrackerChanged;
+
+		foreach (ActiveBinding binding in _bindings.Bindings)
+		{
+			binding.FeaturesCreated -= HandleFeaturesCreated;
+			binding.FeaturesDisposing -= HandleFeaturesDisposing;
+		}
+
+		foreach (IDisposable feed in _feeds)
+			feed.Dispose();
+
+		_feeds.Clear();
+	}
+
+	private void HandleTrackerChanged(object? sender, EventArgs e)
+	{
+		Nickelony.CodeKit.Editor.Problems.ProblemCounts counts = Tracker.TotalCounts;
+
+		_counts.Set(counts.Errors, counts.Warnings);
+	}
+
+	private void HandleFeaturesCreated(object? sender, EventArgs e)
+		=> Attach((ActiveBinding)sender!);
+
+	private void HandleFeaturesDisposing(object? sender, EventArgs e)
+		=> Tracker.SetSourceProblems(SourceOf((ActiveBinding)sender!), []);
+
+	private void Attach(ActiveBinding binding)
+	{
+		TombLib.Scripting.Languages.LanguageFeatures features = binding.GetFeatures().Features;
+
+		if (features.DiagnosticsSource is null && features.WorkspaceDiagnostics is null)
+			return;
+
+		_feeds.Add(new BindingFeed(this, binding, SourceOf(binding)));
+	}
+
+	private static string SourceOf(ActiveBinding binding)
+		=> binding.Language.DisplayName;
+
+	private ProblemEntry ToEntry(ScriptProblem problem)
+	{
+		// A problem that belongs to no file is shown against the script folder, so the list can still group it.
+		DocumentUri uri = DocumentUri.FromLocalPath(Path.GetFullPath(problem.FilePath ?? _workspace.ScriptFolder));
+		TextPositionRange range = problem.Range ?? new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 0));
+
+		return new ProblemEntry(uri, problem.Severity, problem.Message, range) { Source = problem.Source, Code = problem.Code };
+	}
+
+	/// <summary>
+	/// Keeps the problems of one source of one binding: the per-document diagnostics of the source and its workspace diagnostics.
+	/// </summary>
+	private sealed class BindingFeed : IDisposable
+	{
+		private readonly ProblemsService _owner;
+		private readonly string _source;
+		private readonly IDiagnosticsSource? _diagnostics;
+		private readonly IWorkspaceDiagnosticsSource? _workspace;
+		private readonly Dictionary<DocumentUri, IReadOnlyList<ProblemEntry>> _byDocument;
+
+		public BindingFeed(ProblemsService owner, ActiveBinding binding, string source)
+		{
+			_owner = owner;
+			_source = source;
+			_byDocument = new Dictionary<DocumentUri, IReadOnlyList<ProblemEntry>>(owner._identity.Comparer);
+
+			TombLib.Scripting.Languages.LanguageFeatures features = binding.GetFeatures().Features;
+
+			_diagnostics = features.DiagnosticsSource;
+			_workspace = features.WorkspaceDiagnostics;
+
+			if (_diagnostics is not null)
+				_diagnostics.DiagnosticsUpdated += HandleDiagnostics;
+
+			if (_workspace is not null)
+			{
+				_workspace.WorkspaceDiagnosticsUpdated += HandleWorkspaceDiagnostics;
+
+				foreach ((DocumentUri uri, IReadOnlyList<WorkspaceDiagnostic> list) in _workspace.GetWorkspaceDiagnostics())
+					_byDocument[uri] = [.. list.Select(diagnostic => ToEntry(uri, diagnostic))];
+
+				Publish();
+			}
+		}
+
+		public void Dispose()
+		{
+			if (_diagnostics is not null)
+				_diagnostics.DiagnosticsUpdated -= HandleDiagnostics;
+
+			if (_workspace is not null)
+				_workspace.WorkspaceDiagnosticsUpdated -= HandleWorkspaceDiagnostics;
+		}
+
+		private void HandleDiagnostics(object? sender, DiagnosticsUpdatedEventArgs e)
+		{
+			string? text = _owner._documents.TryGetOpenText(e.DocumentUri);
+
+			_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic, text))];
+			Publish();
+		}
+
+		private void HandleWorkspaceDiagnostics(object? sender, WorkspaceDiagnosticsUpdatedEventArgs e)
+		{
+			// An open document is reported by the per-document path; the workspace list covers the files that are closed.
+			if (_owner._documents.TryGetOpenText(e.DocumentUri) is not null)
+				return;
+
+			_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic))];
+			Publish();
+		}
+
+		private void Publish()
+			=> _owner.Tracker.SetSourceProblems(_source, [.. _byDocument.Values.SelectMany(static list => list)]);
+
+		private static ProblemEntry ToEntry(DocumentUri uri, Diagnostic diagnostic, string? text)
+		{
+			TextPositionRange range = text is not null && diagnostic.Range.FitsWithin(text.Length)
+				? TextLineMap.GetPositionRange(text.AsSpan(), diagnostic.Range)
+				: new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 0));
+
+			return new ProblemEntry(uri, diagnostic.Severity, diagnostic.Message, range) { Code = diagnostic.Code };
+		}
+
+		private static ProblemEntry ToEntry(DocumentUri uri, WorkspaceDiagnostic diagnostic)
+			=> new(uri, diagnostic.Severity, diagnostic.Message, diagnostic.Range) { Code = diagnostic.Code };
+	}
+}

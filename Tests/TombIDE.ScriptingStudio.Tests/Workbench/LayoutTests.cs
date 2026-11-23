@@ -232,7 +232,13 @@ public class LayoutTests
 			var anchorable = studio.View.Dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(candidate => candidate.ContentId == id);
 
 			Assert.IsFalse(string.IsNullOrWhiteSpace(anchorable.Title) || anchorable.Title == "Title", $"The pane {id} has no title in TombIDE.json.");
-			Assert.IsInstanceOfType(anchorable.Content, typeof(PlaceholderPaneView), $"The pane {id} shows its empty state until its slice supplies the content.");
+			// The panes whose slice exists show its view; the others show their empty state until it does.
+			string[] built = [StudioPaneIds.Problems, StudioPaneIds.Output];
+
+			if (!built.Contains(id))
+				Assert.IsInstanceOfType(anchorable.Content, typeof(PlaceholderPaneView), $"The pane {id} shows its empty state until its slice supplies the content.");
+			else
+				Assert.IsNotInstanceOfType(anchorable.Content, typeof(PlaceholderPaneView), $"The pane {id} shows the view of its slice.");
 		}
 	});
 

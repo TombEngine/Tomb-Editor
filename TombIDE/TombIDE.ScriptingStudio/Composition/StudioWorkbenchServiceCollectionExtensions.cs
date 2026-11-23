@@ -54,7 +54,6 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		services.TryAddSingleton<ICommandTextProvider, StudioCommandText>();
 
 		services.AddSingleton<NamedLayoutStore>();
-		services.AddScoped<ProblemCounts>();
 		services.AddScoped<StatusBarService>();
 		services.AddScoped<IStatusBarContributor, EditorStatusContributor>();
 		services.AddScoped<IStatusBarContributor, EncodingStatusContributor>();

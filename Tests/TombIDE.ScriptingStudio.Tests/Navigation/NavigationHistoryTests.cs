@@ -191,7 +191,8 @@ public class NavigationHistoryTests
 		ToolBar main = studio.View.Toolbars.ToolBars[0];
 		Button[] buttons = main.Items.OfType<Button>().ToArray();
 
-		Assert.AreEqual(2, buttons.Length);
+		// The two navigation buttons come first; the Build button of the TR4 project follows them.
+		Assert.AreEqual(3, buttons.Length);
 		Assert.IsFalse(buttons[0].IsEnabled && buttons[1].IsEnabled, "Back and forward are grey while the history is empty.");
 		Assert.IsNotNull(buttons[0].Content, "The button has its round arrow icon.");
 		Assert.IsNotNull(buttons[1].Content);

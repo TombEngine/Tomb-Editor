@@ -1,0 +1,67 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using System;
+using TombIDE.ScriptingStudio.Building;
+using TombIDE.ScriptingStudio.Features.Output;
+using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.StatusBar;
+using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.Scripting.ClassicScript.Building;
+using TombLib.Scripting.Engines.Building;
+using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Settings;
+
+namespace TombIDE.ScriptingStudio.Composition;
+
+/// <summary>
+/// The build slice of the composition root, with the problems and the output that a build writes to.
+/// </summary>
+public static class StudioBuildServiceCollectionExtensions
+{
+	/// <summary>
+	/// Registers the builders, the build service and its commands, build on save, the problems and the output of a project.
+	/// </summary>
+	/// <param name="services">The service collection.</param>
+	/// <returns>The service collection.</returns>
+	/// <remarks>
+	/// Call it after the documents slice: the Build menu comes after Options, because the menu order is the order of the first registration, and the Build
+	/// startup step registers in the same stage as the other commands.
+	/// </remarks>
+	public static IServiceCollection AddStudioBuilding(this IServiceCollection services)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		// The builder of a profile is created on demand; the compiler of the ClassicScript builder follows the settings at the moment it is asked for.
+		services.AddScoped(static provider =>
+		{
+			ISettings settings = provider.GetRequiredService<ISettings>();
+
+			return new ScriptBuilderRegistry(
+				() => new ClassicScriptBuildSettings(settings.Get(ClassicScriptSettings.UseNgCenter), settings.Get(ClassicScriptSettings.UseNewIncludeMethod)),
+				provider.GetRequiredService<ILoggerFactory>());
+		});
+
+		services.AddScoped<ProblemCounts>();
+		services.AddScoped<ProblemsService>();
+		services.AddScoped<ProblemsViewModel>();
+		services.AddScoped<IStudioPaneContributor, ProblemsPaneContributor>();
+
+		services.AddScoped<OutputService>();
+		services.AddScoped<OutputViewModel>();
+		services.AddScoped<IStudioPaneContributor, OutputPaneContributor>();
+
+		services.AddScoped<BuildService>();
+		services.AddScoped<BuildCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<BuildCommands>());
+		services.AddKeyBindingContributor<BuildKeyBindings>();
+
+		services.AddScoped<IStatusBarContributor, BuildStatusContributor>();
+
+		services.AddScoped<BuildOnSaveService>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<BuildOnSaveService>());
+
+		return services;
+	}
+}
