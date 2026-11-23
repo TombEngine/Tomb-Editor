@@ -61,7 +61,12 @@ internal sealed class SignatureHelpFeature : IDisposable
 		_presenter.Dispose();
 	}
 
-	private UIElement BuildContent(SignatureHelpInformation information)
+	/// <summary>
+	/// Builds what the popup shows for an answer: the signature, the active parameter first, and the documentation.
+	/// </summary>
+	/// <param name="information">The answer of the provider.</param>
+	/// <returns>The content.</returns>
+	internal UIElement BuildContent(SignatureHelpInformation information)
 	{
 		SignatureInformation signature = information.ActiveSignature;
 		List<string> parts = [$"{Fence}\n{signature.Label}\n{Fence}"];

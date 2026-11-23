@@ -2852,8 +2852,19 @@ does; rewriting that risks parity for no user gain) and a deliberate public Core
       broken `.vsix`, a path-traversal entry refused with nothing written outside, files that are no themes and subfolders ignored, the
       service reading both on start, a theme dropped, broken, repaired and removed while watching (event on the caller's thread), and
       dispose stopping the watcher.
-- [ ] Lua editor: semantic tokens colourizer and signature help through the generic host (the old
+- [x] Lua editor: semantic tokens colourizer and signature help through the generic host (the old
       `LuaEditor*.cs` partials are not used by new code; they go with `TombLib.Scripting.UI`, T23).
+      Done 2026-11-23: nothing Lua-specific was needed in the host, which is the point: the generic host builds the semantic token coloring
+      (`SemanticTokenFeature`, painted over the grammar with the styles of the theme, see the token resolution item) and the signature
+      help (`SignatureHelpFeature`: the popup opens on the trigger characters of the provider, refreshes on its retrigger characters
+      and leads with the active parameter) for any language whose feature set has the providers, and `LuaLanguage` fills both slots with
+      the language server provider. `ScriptEditorLuaTests` (4, a window with the real `LuaLanguage` over a fake server): the tokens
+      of the server are painted with the colours of the converted theme (a function declaration in the Method colour and bold, a
+      parameter as Variable, a variable of the default library as Type) and recoloured by the next theme, a theme with token rules
+      only leaves the grammar colours (the tokens have no style), typing `greet(` opens the signature help with the trigger kind
+      "trigger character", `,` refreshes it with the second parameter active, and the command asks the server at the caret. The old
+      `LuaSemanticTokenStyleResolver` and `LuaEditor*.cs` partials are not referenced by the host or its tests (the architecture
+      rules from the "never use" item still pass). `SignatureHelpFeature.BuildContent` is internal for the test.
 - [x] Never use in new code what CodeKit now covers: `TextEditorBase*`, `CompletionData`,
       `TextCompletionWindowStyle`, `PopupShell`, `EditorToolTipPresenter`, `TextSignatureHelpPopupPresenter`,
       `TextWorkspaceEditApplier`, `ContentChangedWorker`, `ContentPersistenceCoordinator`,
