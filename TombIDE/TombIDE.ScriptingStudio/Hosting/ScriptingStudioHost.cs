@@ -5,9 +5,11 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using TombIDE.ScriptingStudio.Automation;
+using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
@@ -28,6 +30,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	private ElementHost? _elementHost;
 	private Control? _container;
 	private bool _stopped;
+	private FrameworkElement? _themedRoot;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ScriptingStudioHost"/> class.
@@ -112,6 +115,9 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 		if (_elementHost is not null)
 		{
+			if (_themedRoot is not null)
+				HostedThemeRoots.Unregister(_themedRoot);
+
 			_container?.Controls.Remove(_elementHost);
 			_elementHost.Child = null;
 			_elementHost.Dispose();
@@ -181,8 +187,18 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 	private void OnContentChanged(object? sender, EventArgs e)
 	{
-		if (_elementHost is not null && _projectScope.Content is { } content)
-			_elementHost.Child = content;
+		if (_elementHost is null || _projectScope.Content is not { } content)
+			return;
+
+		_elementHost.Child = content;
+
+		// No window is above the content, so the palette and the colours of the editors reach it through the registration only.
+		if (content is FrameworkElement root)
+		{
+			HostedThemeRoots.Register(root);
+			HostedThemeRoots.Refresh(root);
+			_themedRoot = root;
+		}
 	}
 
 	private void OnExitRequested(object? sender, EventArgs e)

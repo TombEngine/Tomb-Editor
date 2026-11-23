@@ -8,6 +8,7 @@ using TombIDE.ScriptingStudio.Settings;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Theming;
 using TombLib.Workbench.Settings;
+using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
@@ -100,6 +101,10 @@ internal sealed class EditorThemeService : IDisposable
 	private void HandlePaletteChanged(Theme palette)
 	{
 		Select(palette);
+
+		// The colours of the editors are in the application resources now; the content of the host reads them again after the palette swap that raised this.
+		HostedThemeRoots.RequestRefresh();
+
 		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
@@ -126,6 +131,9 @@ internal sealed class EditorThemeService : IDisposable
 			return;
 
 		Select(Defaults.CurrentTheme);
+
+		HostedThemeRoots.RequestRefresh();
+
 		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
