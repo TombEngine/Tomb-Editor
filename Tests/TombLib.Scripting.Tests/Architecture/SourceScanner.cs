@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using System.Text.RegularExpressions;
 
 namespace TombLib.Scripting.Tests.Architecture;
@@ -131,6 +132,18 @@ internal static partial class SourceScanner
 	/// <returns><see langword="true"/> when an identifier token has one of the names.</returns>
 	public static bool UsesIdentifier(string source, IReadOnlyCollection<string> identifiers)
 		=> Tokenize(source).Any(token => token.IsKind(SyntaxKind.IdentifierToken) && identifiers.Contains(token.ValueText));
+
+	/// <summary>
+	/// Gets the names of the types a source declares (classes, structs, records, interfaces and enums).
+	/// </summary>
+	/// <param name="source">The C# source text.</param>
+	/// <returns>The simple names of the declared types.</returns>
+	public static string[] GetDeclaredTypeNames(string source)
+	{
+		return [.. CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()
+			.OfType<BaseTypeDeclarationSyntax>()
+			.Select(static declaration => declaration.Identifier.ValueText)];
+	}
 
 	private static SyntaxToken[] Tokenize(string source)
 		=> [.. CSharpSyntaxTree.ParseText(source).GetRoot().DescendantTokens()];
