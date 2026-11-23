@@ -4173,8 +4173,8 @@ The owner's first round of feedback on the new studio, fixed in this order, one 
 
 - [x] F1 Breadcrumbs draw their text black until the caret moves (CodeKit preview.70: a segment that is built before the bar has a template keeps the default black; the host answers the segment style key with a style that reads the foreground resource).
 - [x] F2 Every menu, toolbar and context-menu icon is bounded to 16x16 (the icon style of the workbench is `SmallImageIcon`).
-- [ ] F3 The Back and Forward items come first in the toolbar row (their own toolbar `Navigation`).
-- [ ] F4 The Build button of the main toolbar shows the icon and the text "Build Script", as the WinForms toolbar does.
+- [x] F3 The Back and Forward items come first in the toolbar row (their own toolbar `Navigation`).
+- [x] F4 The Build button of the main toolbar shows the icon and the text "Build Script", as the WinForms toolbar does.
 - [ ] F5 Script Catalog: name first and number second in every table; no catalog for a language that has none (the Outline takes the slot, a capability of the language); a compact aligned hex and decimal detail.
 - [ ] F6 Problems to the Strings Editor selects the row and column of the diagnostic; the Strings Editor marks rows with diagnostics.
 - [ ] F7 Strings Editor redesign (design note `../tomb-gate4-work/feedback1/STRINGS-EDITOR-DESIGN.md`): sections list, grid, search, ExtraNG toolbar, editor font and theme, keyboard.
@@ -4192,3 +4192,5 @@ The owner's first round of feedback on the new studio, fixed in this order, one 
 | Date | Decision | Why |
 |---|---|---|
 | 2026-11-23 | F1 cause: CodeKit preview.70 styles a breadcrumb segment with a binding to the foreground of its `BreadcrumbBar` ancestor; a segment that is created before the bar has a template (the first path of a document) never resolves the binding and keeps the default black until the next rebuild (the caret moves). Host fix in `ScriptEditorView`: the bar answers the segment style key with a style based on the library one that reads `BreadcrumbBarForeground` through a dynamic resource, so it follows the theme as well. Library item for preview.71: resolve the foreground without an ancestor binding. | The label of the file name was fine because it inherits; only the buttons were black. Pinned by `ScriptEditorSymbolTests.Breadcrumbs_SegmentsBuiltBeforeTheBarShows_TakeTheForegroundOfTheBar`. |
+| 2026-11-23 | F3: Back and Forward are a toolbar of their own (`Navigation`), laid out before `Main` and `Document` (`WorkbenchFactory.ToolbarNames`). The toolbars of a catalog follow the registration order of the commands and the navigation commands register last; moving their registration would also reorder the menu bar (the menus take the order in which the catalog first names them) and the Edit menu. Library item: a placement order for a toolbar item. | Smallest change that puts them first without reordering the menus. |
+| 2026-11-23 | F4: the build button shows its icon and the text "Build Script" like the WinForms toolbar (`ToolStripDropDownButton`, `ImageAndText`, image before text, last item after a separator, `Play_16`). `WorkbenchSurfaceEmitter` takes an optional icon key to label map for toolbar buttons; menu items with the same icon stay icon only. | The library surface gives a toolbar button the icon as its content only. |

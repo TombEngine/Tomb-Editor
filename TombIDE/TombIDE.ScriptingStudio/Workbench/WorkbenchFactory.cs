@@ -20,6 +20,7 @@ using TombLib.Workbench.Wpf.Input;
 using TombLib.Workbench.Wpf.Palette;
 using TombLib.Workbench.Wpf.Surfaces;
 using TombLib.Workbench.Wpf.Theming;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -39,6 +40,7 @@ internal sealed class WorkbenchFactory(
 	CommandHost commands,
 	ICommandTextProvider text,
 	WorkbenchIconFactory icons,
+	ILocalizationService localization,
 	PaletteHost palette,
 	DocumentSession documents,
 	EditorContextMenus editorMenus,
@@ -52,9 +54,9 @@ internal sealed class WorkbenchFactory(
 	StudioDockOptions? dockOptions = null)
 {
 	/// <summary>
-	/// The names of the toolbars, in the order they are laid out: the studio's own and the one of the active document's language.
+	/// The names of the toolbars, in the order they are laid out: back and forward, the studio's own and the one of the active document's language.
 	/// </summary>
-	public static IReadOnlyList<string> ToolbarNames { get; } = ["Main", "Document"];
+	public static IReadOnlyList<string> ToolbarNames { get; } = ["Navigation", "Main", "Document"];
 
 	/// <summary>
 	/// Builds the window.
@@ -70,7 +72,8 @@ internal sealed class WorkbenchFactory(
 
 		var router = new WorkbenchKeyRouter(keys);
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
-		var emitter = new WorkbenchSurfaceEmitter(surface, icons);
+		// The build button of the main toolbar shows its text beside the icon, as the WinForms toolbar does.
+		var emitter = new WorkbenchSurfaceEmitter(surface, icons, new Dictionary<string, Func<string>> { ["Actions/play"] = () => localization["~TombIDE.Commands.build.run"] });
 
 		// The panes that are created from now on take their toolbars and menus of catalog commands from the surface of this window.
 		surfaces.Attach(emitter);

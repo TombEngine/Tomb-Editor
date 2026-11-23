@@ -32,16 +32,22 @@ public sealed class WorkbenchSurfaceEmitter
 {
     private readonly WorkbenchSurface _surface;
     private readonly WorkbenchIconFactory _icons;
+    private readonly IReadOnlyDictionary<string, Func<string>> _toolbarLabels;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorkbenchSurfaceEmitter"/> class.
     /// </summary>
     /// <param name="surface">The surface whose entries the controls list.</param>
     /// <param name="icons">Creates the icon of each command.</param>
-    public WorkbenchSurfaceEmitter(WorkbenchSurface surface, WorkbenchIconFactory icons)
+    /// <param name="toolbarLabels">
+    /// The text that a toolbar button shows beside its icon, by icon key, for a command that deserves a labelled button (the text is read when the toolbar is built);
+    /// may be <see langword="null"/>. A menu item with the same icon shows the icon only.
+    /// </param>
+    public WorkbenchSurfaceEmitter(WorkbenchSurface surface, WorkbenchIconFactory icons, IReadOnlyDictionary<string, Func<string>>? toolbarLabels = null)
     {
         _surface = surface;
         _icons = icons;
+        _toolbarLabels = toolbarLabels ?? new Dictionary<string, Func<string>>();
     }
 
     /// <summary>Writes the menu bar.</summary>
@@ -54,7 +60,7 @@ public sealed class WorkbenchSurfaceEmitter
     /// <returns>The toolbar, which collapses while it has no command and has no gripper.</returns>
     public ToolBar CreateToolbar(string name)
     {
-        ToolBar toolbar = CommandSurfaceEmitter.CreateToolbar(_surface.Surface, name, _icons.Create);
+        ToolBar toolbar = CommandSurfaceEmitter.CreateToolbar(_surface.Surface, name, CreateToolbarContent);
 
         // The commands of a toolbar are fixed by the surface, so the toolbar has no gripper to drag (the DarkUI template collapses the thumb of a locked toolbar).
         ToolBarTray.SetIsLocked(toolbar, true);
@@ -82,4 +88,21 @@ public sealed class WorkbenchSurfaceEmitter
     /// <returns>The context menu, which a host assigns to the <c>ContextMenu</c> of a control.</returns>
     public ContextMenu CreateContextMenu(Func<IReadOnlyList<ContextMenuEntry>> getEntries)
         => CommandSurfaceEmitter.CreateContextMenu(_surface.Surface, getEntries, _icons.Create);
+
+    // A command with a label shows its icon and the text side by side, as the build button of the WinForms toolbar does; the others show the icon only.
+    private object? CreateToolbarContent(string key)
+    {
+        object? icon = _icons.Create(key);
+
+        if (icon is null || !_toolbarLabels.TryGetValue(key, out Func<string>? getLabel))
+            return icon;
+
+        var label = new TextBlock { Text = getLabel(), Margin = new Thickness(6, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+        var content = new StackPanel { Orientation = Orientation.Horizontal };
+
+        content.Children.Add((UIElement)icon);
+        content.Children.Add(label);
+
+        return content;
+    }
 }

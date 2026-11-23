@@ -36,6 +36,8 @@ namespace TombIDE.ScriptingStudio.Navigation;
 /// </remarks>
 internal sealed class NavigationCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, ILogger<NavigationCommands> logger) : IStudioStartupStep, IDisposable
 {
+	// Its own toolbar, laid out before the main one, because the toolbars of a catalog follow the registration order of the commands and the navigation commands register last.
+	private const string Toolbar = "Navigation";
 	// Chevrons of the icon library: white glyphs that the icon source turns dark on the light palettes, so they follow the palette.
 	private const string BackIcon = "General/angle_left";
 	private const string ForwardIcon = "General/angle_right";
@@ -71,14 +73,14 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.NavigationBack, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginBack, cancellationToken))
 			.WithMenuPlacement("Edit")
-			.WithToolbarPlacement("Main")
+			.WithToolbarPlacement(Toolbar)
 			.WithIcon(BackIcon)
 			.WithAvailability(() => history.CanGoBack ? null : localization["~TombIDE.Navigation.NoBack"]);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.NavigationForward, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginForward, cancellationToken))
 			.WithMenuPlacement("Edit")
-			.WithToolbarPlacement("Main")
+			.WithToolbarPlacement(Toolbar)
 			.WithIcon(ForwardIcon)
 			.WithAvailability(() => history.CanGoForward ? null : localization["~TombIDE.Navigation.NoForward"]);
 

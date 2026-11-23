@@ -18,8 +18,10 @@ public class MainToolbarTests
 	private static readonly string[] s_mainCommands =
 	[
 		StudioCommandIds.FileNew, StudioCommandIds.FileSave, StudioCommandIds.FileSaveAll, StudioCommandIds.EditUndo, StudioCommandIds.EditRedo, StudioCommandIds.EditCut,
-		StudioCommandIds.EditCopy, StudioCommandIds.EditPaste, StudioCommandIds.BuildRun, StudioCommandIds.NavigationBack, StudioCommandIds.NavigationForward
+		StudioCommandIds.EditCopy, StudioCommandIds.EditPaste, StudioCommandIds.BuildRun
 	];
+
+	private static readonly string[] s_navigationCommands = [StudioCommandIds.NavigationBack, StudioCommandIds.NavigationForward];
 
 	private static readonly string[] s_documentCommands =
 	[
@@ -35,13 +37,16 @@ public class MainToolbarTests
 		var host = studio.Services.GetRequiredService<CommandHost>();
 		var surfaces = studio.Services.GetRequiredService<StudioSurfaceHost>();
 
+		ToolBar navigation = surfaces.CreateToolbar("Navigation")!;
 		ToolBar main = surfaces.CreateToolbar("Main")!;
 		ToolBar document = surfaces.CreateToolbar("Document")!;
 
-		Assert.AreEqual(s_mainCommands.Length, CountItems(main), "New, Save, Save All, Undo, Redo, Cut, Copy, Paste, Build and the two navigation items.");
+		Assert.AreEqual(s_mainCommands.Length, CountItems(main), "New, Save, Save All, Undo, Redo, Cut, Copy, Paste and Build.");
+		Assert.AreEqual(s_navigationCommands.Length, CountItems(navigation), "Back and forward, which the toolbar row lays out before the main toolbar.");
+		CollectionAssert.AreEqual(new[] { "Navigation", "Main", "Document" }, WorkbenchFactory.ToolbarNames.ToArray());
 		Assert.AreEqual(s_documentCommands.Length, CountItems(document), "Comment, Uncomment and the four bookmark commands.");
 
-		foreach (string id in s_mainCommands.Concat(s_documentCommands))
+		foreach (string id in s_navigationCommands.Concat(s_mainCommands).Concat(s_documentCommands))
 			Assert.IsTrue(host.Catalog.Descriptors.Any(descriptor => descriptor.Id == id), id + " is in the catalog (so the palette and the key table list it).");
 
 		await Task.CompletedTask;
