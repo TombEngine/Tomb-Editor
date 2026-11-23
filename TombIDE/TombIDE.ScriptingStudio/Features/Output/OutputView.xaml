@@ -3,9 +3,10 @@
 	x:ClassModifier="internal"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
 
-	<!-- The compiler output: a virtualized list with the severity colours; a line that names a file opens it on a double-click. -->
+	<!-- The compiler output: a virtualized list whose error and warning colours are the ones of the editor theme (the squiggle colours); a line that names a file opens it on a double-click. -->
 	<Grid>
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
@@ -39,10 +40,10 @@
 										<Setter Property="TextWrapping" Value="Wrap" />
 									</DataTrigger>
 									<DataTrigger Binding="{Binding Severity}" Value="Error">
-										<Setter Property="Foreground" Value="#FFE5534B" />
+										<Setter Property="Foreground" Value="{DynamicResource {x:Static editor:EditorResourceKeys.DiagnosticsRendererErrorBrush}}" />
 									</DataTrigger>
 									<DataTrigger Binding="{Binding Severity}" Value="Warning">
-										<Setter Property="Foreground" Value="#FFD9A441" />
+										<Setter Property="Foreground" Value="{DynamicResource {x:Static editor:EditorResourceKeys.DiagnosticsRendererWarningBrush}}" />
 									</DataTrigger>
 								</Style.Triggers>
 							</Style>
