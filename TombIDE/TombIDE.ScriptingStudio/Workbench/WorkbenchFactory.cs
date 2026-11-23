@@ -103,13 +103,23 @@ internal sealed class WorkbenchFactory(
 		ToolBarTray toolbars = emitter.CreateToolbarTray([.. ToolbarNames]);
 		var statusBarView = new StatusBarView(statusBar);
 
+		// The command center of the toolbar row opens the files palette through its command, as Ctrl+P does, and shows the keys that are bound now.
+		var commandCenter = new CommandCenterBox(
+			localization["~TombIDE.CommandCenter.Placeholder"],
+			() => commands.Start(PaletteModes.Files.CommandId),
+			() => keys.GetDisplayText(PaletteModes.Files.CommandId),
+			() => localization.Format("~TombIDE.CommandCenter.Tooltip", keys.GetDisplayText(PaletteModes.Files.CommandId), keys.GetDisplayText(PaletteModes.Commands.CommandId)));
+
+		keys.BindingsChanged += (_, _) => commandCenter.Refresh();
+
 		var view = new WorkbenchView(
 			new WorkbenchViewModel(settings, dispatcher),
 			menu,
 			toolbars,
 			dock,
 			statusBarView,
-			[surface, router, dock]);
+			[surface, router, dock],
+			commandCenter);
 
 		// The router serves the whole window; the floating windows are served by the dock. The palette hangs from the window.
 		_ = router.Attach(view);

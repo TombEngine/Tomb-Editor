@@ -933,6 +933,10 @@
 			"Starting": "Lua ({0}): starting..."
 		}
 	},
+	"CommandCenter": {
+		"Placeholder": "Go to file or command",
+		"Tooltip": "Go to File ({0}), Show All Commands ({1})"
+	},
 	"StringTable": {
 		"AddDescription": "Add string",
 		"AddString": "Add String",
