@@ -15,6 +15,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands.Mcp" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands.Surface" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.MessageBox" Version="$(NickelonyVersion)" />

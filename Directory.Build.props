@@ -26,10 +26,12 @@
          through a direct reference in TombLib.csproj (the root of the K4os chain that asks for 6.0.3), TombLib.Scripting.Lua,
          TombLib.Scripting.Engines and TombLib.Workbench (the projects that do not reach TombLib). It is the version that
          System.Text.Json 10.0.13 asks for, which Nickelony.Toolkit.Commands depends on; the StreamJsonRpc and Nerdbank chains ask for
-         8.0.0 or more. -->
+         8.0.0 or more. Microsoft.Extensions.* is 10.0.13 for the same reason: ModelContextProtocol.Core 2.3.0, under
+         Nickelony.Toolkit.Commands.Mcp (the agent bridge of TombLib.Workbench), asks for Microsoft.Extensions.Logging.Abstractions 10.0.13, and
+         every project of the shared output folder takes the one version. -->
     <NLogVersion Condition="'$(NLogVersion)' == ''">5.5.0</NLogVersion>
     <SystemIoPipelinesVersion Condition="'$(SystemIoPipelinesVersion)' == ''">10.0.13</SystemIoPipelinesVersion>
-    <MicrosoftExtensionsVersion Condition="'$(MicrosoftExtensionsVersion)' == ''">9.0.9</MicrosoftExtensionsVersion>
+    <MicrosoftExtensionsVersion Condition="'$(MicrosoftExtensionsVersion)' == ''">10.0.13</MicrosoftExtensionsVersion>
     <Company>Tomb Engine Team</Company>
     <Copyright>Copyright © Tomb Engine Team 2017 - 2026</Copyright>
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Operations;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Palette;
@@ -145,6 +146,37 @@ public static class WorkbenchServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<IPaletteModeContributor, TContributor>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the <see cref="AgentBridgeHost"/>, which stays off until something calls <see cref="AgentBridgeHost.Start"/>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="allowRule">
+    /// Creates the rule that lists the commands an agent may reach. There is no default: the bridge reaches nothing the host did not list.
+    /// </param>
+    /// <param name="configure">Creates the options of the bridge, or <see langword="null"/> for the defaults.</param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// The host needs an <see cref="IAgentApprovalPrompt"/> to start (the WPF half registers one); without it <see cref="AgentBridgeHost.Start"/>
+    /// refuses. Registering the host starts nothing: the bridge is off by default (T7).
+    /// </remarks>
+    public static IServiceCollection AddAgentBridge(
+        this IServiceCollection services,
+        Func<IServiceProvider, AgentAllowRule> allowRule,
+        Func<IServiceProvider, AgentBridgeOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(allowRule);
+
+        services.TryAddSingleton(provider => new AgentBridgeHost(
+            provider.GetRequiredService<CommandHost>(),
+            allowRule(provider),
+            provider.GetService<IAgentApprovalPrompt>(),
+            configure?.Invoke(provider),
+            provider.GetService<ILogger<AgentBridgeHost>>()));
 
         return services;
     }

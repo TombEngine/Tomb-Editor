@@ -1,0 +1,383 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Commands.Mcp;
+using TombLib.Workbench.Commands;
+
+namespace TombLib.Workbench.AgentBridge;
+
+/// <summary>
+/// The agent bridge of the workbench (T7): an MCP server that serves an explicit list of commands to a local AI agent, off until the
+/// user turns it on and asking the user before an agent runs a command.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The security rules, which are the plan's and the library's together:
+/// </para>
+/// <list type="bullet">
+/// <item><description>It is off by default. Nothing starts it but <see cref="Start"/>, which the settings page and the commands of the
+/// user call; registering the host in the service collection starts nothing.</description></item>
+/// <item><description>It listens on a named pipe of the current user (the library derives the pipe name from <see cref="AgentBridgeOptions.Name"/>
+/// and the user, allows that user alone and refuses network logons). It opens no TCP port and no HTTP listener, so a web page or another machine
+/// cannot reach it; the architecture tests keep the networking assemblies out of the workbench.</description></item>
+/// <item><description>The reach is the <see cref="AgentAllowRule"/>, an explicit list of command ids with no default, which the host
+/// reads on every call, so a change of the list applies at once. A command that is not listed is neither shown nor runnable, and the
+/// commands that control the bridge can never be listed. Interactive commands and presets are refused by the library.</description></item>
+/// <item><description>The user is asked before the first run of each listed command in a session (<see cref="IAgentApprovalPrompt"/>).
+/// There is no unattended mode: the bridge does not start without a prompt. A missing answer, an exception and a refusal all end the call as
+/// refused.</description></item>
+/// <item><description>The agent runs through a runner of its own, so <see cref="AgentRan"/> is the trail of what the agent did, apart from
+/// the keys and the menus. Each run is logged.</description></item>
+/// </list>
+/// <para>
+/// The events are raised on the calling thread or on thread-pool threads, so a handler that shows anything marshals to the UI thread. The approval prompt is
+/// called on the thread that runs command handlers (the UI thread when the command host has a dispatcher).
+/// </para>
+/// </remarks>
+public sealed partial class AgentBridgeHost : IAsyncDisposable
+{
+    private const int MaxArgumentsTextLength = 800;
+
+    private readonly CommandHost _commands;
+    private readonly AgentBridgeOptions _options;
+    private readonly IAgentApprovalPrompt? _prompt;
+    private readonly ILogger _logger;
+    private readonly object _gate = new();
+
+    private AgentAllowRule _allowRule;
+    private CommandMcpServer? _server;
+    private CommandRunner? _runner;
+    private int _connectedAgents;
+    private bool _isDisposed;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AgentBridgeHost"/> class. The bridge is not started.
+    /// </summary>
+    /// <param name="commands">The command host whose catalog the agent reaches, narrowed by the rule.</param>
+    /// <param name="allowRule">The commands an agent may reach. There is no default: <see cref="AgentAllowRule.None"/> is a choice.</param>
+    /// <param name="prompt">Asks the user before an agent runs a command, or <see langword="null"/>, in which case <see cref="Start"/> refuses.</param>
+    /// <param name="options">The name, instructions and time limits, or <see langword="null"/> for the defaults.</param>
+    /// <param name="logger">Receives the agent runs and the failures of the bridge, or <see langword="null"/> to log nowhere.</param>
+    public AgentBridgeHost(
+        CommandHost commands,
+        AgentAllowRule allowRule,
+        IAgentApprovalPrompt? prompt,
+        AgentBridgeOptions? options = null,
+        ILogger<AgentBridgeHost>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(commands);
+        ArgumentNullException.ThrowIfNull(allowRule);
+
+        _commands = commands;
+        _allowRule = allowRule;
+        _prompt = prompt;
+        _options = options ?? new AgentBridgeOptions();
+        _logger = logger ?? NullLogger<AgentBridgeHost>.Instance;
+    }
+
+    /// <summary>Gets a value indicating whether the bridge serves its pipe now.</summary>
+    public bool IsRunning
+    {
+        get
+        {
+            lock (_gate)
+                return _server is not null;
+        }
+    }
+
+    /// <summary>Gets the name the running bridge was started with, or <see langword="null"/> while it is off.</summary>
+    public string? Name
+    {
+        get
+        {
+            lock (_gate)
+                return _server?.Name;
+        }
+    }
+
+    /// <summary>Gets the number of agents that are connected now.</summary>
+    public int ConnectedAgents => Volatile.Read(ref _connectedAgents);
+
+    /// <summary>
+    /// Gets or sets the commands an agent may reach. A change applies to the next call of a running bridge.
+    /// </summary>
+    public AgentAllowRule AllowRule
+    {
+        get => Volatile.Read(ref _allowRule);
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            Volatile.Write(ref _allowRule, value);
+        }
+    }
+
+    /// <summary>Raised when the bridge starts or stops or an agent connects or leaves, on the thread that changed it or a thread-pool thread.</summary>
+    public event EventHandler? StateChanged;
+
+    /// <summary>Raised once for every run an agent started, whatever the outcome, on the thread the runner raises it on.</summary>
+    public event EventHandler<RanEventArgs>? AgentRan;
+
+    /// <summary>
+    /// Raised when the bridge stopped serving after an unexpected error, which it also logs. The host stops the bridge itself; the user
+    /// starts it again.
+    /// </summary>
+    public event EventHandler<ErrorEventArgs>? Faulted;
+
+    /// <summary>
+    /// Starts the bridge. Nothing is served unless this returns a running outcome.
+    /// </summary>
+    /// <returns>How the attempt ended, with a sentence for the user when the bridge did not start.</returns>
+    public AgentBridgeStartResult Start()
+    {
+        AgentBridgeStartResult result = StartCore();
+
+        if (result.Outcome is AgentBridgeStartOutcome.Started)
+            StateChanged?.Invoke(this, EventArgs.Empty);
+
+        return result;
+    }
+
+    /// <summary>
+    /// Stops the bridge: no new agent connects, the sessions end and the commands an agent started are canceled.
+    /// </summary>
+    /// <returns>A task that completes when the bridge has stopped, or at once when it was off.</returns>
+    public async Task StopAsync()
+    {
+        CommandMcpServer? server;
+        CommandRunner? runner;
+
+        lock (_gate)
+        {
+            server = _server;
+            runner = _runner;
+            _server = null;
+            _runner = null;
+        }
+
+        if (server is null)
+            return;
+
+        await server.DisposeAsync().ConfigureAwait(false);
+
+        if (runner is not null)
+            runner.Ran -= HandleRan;
+
+        Volatile.Write(ref _connectedAgents, 0);
+        LogStopped(_logger);
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Writes the setup text of every common agent for the running bridge: a command line or a configuration entry each, naming this
+    /// executable and the relay argument.
+    /// </summary>
+    /// <returns>The snippets, or an empty list while the bridge is off, because the text names the bridge that serves.</returns>
+    public IReadOnlyList<CommandMcpAgentSnippet> GetSnippets()
+    {
+        CommandMcpServer? server;
+
+        lock (_gate)
+            server = _server;
+
+        if (server is null)
+            return [];
+
+        return CommandMcpAgentSnippetFactory.Create(server, new CommandMcpAgentSnippetOptions { RelayArguments = [.. _options.RelayArguments] });
+    }
+
+    /// <summary>
+    /// Puts the setup text of one agent on the clipboard.
+    /// </summary>
+    /// <param name="agent">The name of the agent as <see cref="GetSnippets"/> lists it.</param>
+    /// <returns><see langword="true"/> when the text was copied; <see langword="false"/> while the bridge is off, for an agent the library does not know, or when the host has no clipboard.</returns>
+    public bool CopySnippet(string agent)
+    {
+        ArgumentNullException.ThrowIfNull(agent);
+
+        if (_options.CopyText is not { } copy)
+            return false;
+
+        CommandMcpAgentSnippet? snippet = GetSnippets().FirstOrDefault(candidate => string.Equals(candidate.Agent, agent, StringComparison.OrdinalIgnoreCase));
+
+        if (snippet is null)
+            return false;
+
+        try
+        {
+            copy(snippet.Text);
+
+            return true;
+        }
+        catch (Exception exception)
+        {
+            LogCopyFailed(_logger, exception, agent);
+
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        lock (_gate)
+        {
+            if (_isDisposed)
+                return;
+
+            _isDisposed = true;
+        }
+
+        await StopAsync().ConfigureAwait(false);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The agent bridge started on the name {Name}.")]
+    private static partial void LogStarted(ILogger logger, string name);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The agent bridge stopped.")]
+    private static partial void LogStopped(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "An agent ran {Request}: {Outcome}.")]
+    private static partial void LogAgentRan(ILogger logger, string request, CommandRunOutcome outcome);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The agent bridge could not start.")]
+    private static partial void LogStartFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The agent bridge stopped serving after an unexpected error.")]
+    private static partial void LogFaulted(ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The setup text for {Agent} could not be copied.")]
+    private static partial void LogCopyFailed(ILogger logger, Exception exception, string agent);
+
+    private static string? FormatArguments(JsonElement? arguments)
+    {
+        if (arguments is not { ValueKind: not (JsonValueKind.Undefined or JsonValueKind.Null) } value)
+            return null;
+
+        string text = value.GetRawText();
+
+        return text.Length > MaxArgumentsTextLength ? text[..MaxArgumentsTextLength] + "..." : text;
+    }
+
+    private AgentBridgeStartResult StartCore()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+            if (_server is not null)
+                return new AgentBridgeStartResult(AgentBridgeStartOutcome.AlreadyRunning);
+
+            if (_prompt is null)
+            {
+                return new AgentBridgeStartResult(
+                    AgentBridgeStartOutcome.NoApprovalPrompt,
+                    "The agent bridge needs a way to ask you before an agent runs a command, and none is available.");
+            }
+
+            CommandRunner runner = _commands.CreateRunner();
+
+            try
+            {
+                var serverOptions = new CommandMcpServerOptions
+                {
+                    Instructions = _options.Instructions,
+                    ApprovalTimeout = _options.ApprovalTimeout,
+                    RefusalCooldown = _options.RefusalCooldown,
+                    ApproveAsync = AskAsync
+                };
+
+                CommandMcpServer server = CommandMcpServer.Start(_options.Name, runner, IsExposed, serverOptions, _logger);
+
+                server.AgentConnected += HandleAgentConnected;
+                server.AgentDisconnected += HandleAgentDisconnected;
+                server.AcceptLoopStopped += HandleAcceptLoopStopped;
+                runner.Ran += HandleRan;
+
+                _runner = runner;
+                _server = server;
+
+                LogStarted(_logger, server.Name);
+
+                return new AgentBridgeStartResult(AgentBridgeStartOutcome.Started);
+            }
+            catch (ArgumentException exception)
+            {
+                return new AgentBridgeStartResult(AgentBridgeStartOutcome.InvalidName, exception.Message);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                return new AgentBridgeStartResult(
+                    AgentBridgeStartOutcome.NameInUse,
+                    $"Another program already serves the agent bridge name '{_options.Name}'. A second instance of the application needs its own name.");
+            }
+            catch (Exception exception)
+            {
+                LogStartFailed(_logger, exception);
+
+                return new AgentBridgeStartResult(AgentBridgeStartOutcome.Failed, exception.Message);
+            }
+        }
+    }
+
+    // Runs on a bridge thread, once for each listed command and each call, so it reads no UI state.
+    private bool IsExposed(CommandDescriptor command)
+        => AllowRule.Allows(command);
+
+    private async Task<CommandMcpApprovalDecision> AskAsync(CommandMcpApprovalRequest request, CancellationToken cancellationToken)
+    {
+        if (_prompt is null)
+            return CommandMcpApprovalDecision.Refuse;
+
+        var question = new AgentApprovalRequest(
+            request.Command.Id,
+            request.Command.Title ?? request.Command.Id,
+            request.Command.Description,
+            request.ClientName,
+            FormatArguments(request.Arguments));
+
+        AgentApprovalDecision decision = await _prompt.AskAsync(question, cancellationToken).ConfigureAwait(false);
+
+        // A value this version does not know is a refusal, so a prompt can never allow by accident.
+        return decision switch
+        {
+            AgentApprovalDecision.AllowOnce => CommandMcpApprovalDecision.AllowOnce,
+            AgentApprovalDecision.AllowForSession => CommandMcpApprovalDecision.AllowForSession,
+            _ => CommandMcpApprovalDecision.Refuse
+        };
+    }
+
+    private void HandleRan(object? sender, RanEventArgs e)
+    {
+        LogAgentRan(_logger, e.Request.ToString(), e.Result.Outcome);
+        AgentRan?.Invoke(this, e);
+    }
+
+    private void HandleAgentConnected(object? sender, AgentConnectedEventArgs e)
+    {
+        Interlocked.Increment(ref _connectedAgents);
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void HandleAgentDisconnected(object? sender, AgentDisconnectedEventArgs e)
+    {
+        Interlocked.Decrement(ref _connectedAgents);
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void HandleAcceptLoopStopped(object? sender, AcceptLoopStoppedEventArgs e)
+    {
+        LogFaulted(_logger, e.Exception);
+        Faulted?.Invoke(this, new ErrorEventArgs(e.Exception));
+
+        // The server object still looks running but admits no agent. Stopping from inside its own accept loop would wait for itself.
+        _ = Task.Run(StopAsync);
+    }
+}

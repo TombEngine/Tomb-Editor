@@ -1,0 +1,66 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Nickelony.Toolkit.MessageBox;
+using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Dialogs;
+
+namespace TombLib.Workbench.Wpf.AgentBridge;
+
+/// <summary>
+/// The approval question of the agent bridge as a message box: allow once, allow for the session, or refuse.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Refuse is the button Enter and Escape answer and the answer of a closed box, so the safe choice is the default. The box closes
+/// itself when the bridge stops waiting (the token is canceled), which counts as a refusal.
+/// </para>
+/// <para>
+/// The command, its description and its arguments are shown as the agent sent them, and the name of the client as a claim, so the
+/// user decides on what will run and not on who says it asks.
+/// </para>
+/// </remarks>
+public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
+{
+    private readonly IMessageBoxService _messages;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AgentApprovalPrompt"/> class.
+    /// </summary>
+    /// <param name="messages">Shows the question.</param>
+    /// <param name="texts">The texts of the question, or <see langword="null"/> for English.</param>
+    public AgentApprovalPrompt(IMessageBoxService messages, AgentApprovalTexts? texts = null)
+    {
+        ArgumentNullException.ThrowIfNull(messages);
+
+        _messages = messages;
+        Texts = texts ?? new AgentApprovalTexts();
+    }
+
+    /// <summary>Gets or sets the texts of the question, which the studio assigns again after a language switch.</summary>
+    public AgentApprovalTexts Texts { get; set; }
+
+    /// <inheritdoc />
+    public async Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        AgentApprovalTexts texts = Texts;
+
+        MessageBoxButton<AgentApprovalDecision>[] buttons =
+        [
+            new(texts.AllowOnce, AgentApprovalDecision.AllowOnce),
+            new(texts.AllowForSession, AgentApprovalDecision.AllowForSession),
+            new(texts.Refuse, AgentApprovalDecision.Refuse, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel)
+        ];
+
+        try
+        {
+            return await _messages.ShowAsync(texts.FormatMessage(request), texts.Caption, MessageBoxIcon.Warning, buttons, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return AgentApprovalDecision.Refuse;
+        }
+    }
+}

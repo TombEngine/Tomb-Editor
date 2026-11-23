@@ -27,6 +27,7 @@ namespace TombLib.Workbench.Commands;
 public sealed partial class CommandHost : IDisposable
 {
     private readonly ILogger _logger;
+    private readonly CommandHostOptions _options;
     private readonly object _undoGate = new();
     private readonly List<Func<CommandDescriptor, IDisposable?>> _undoSources = [];
 
@@ -40,20 +41,13 @@ public sealed partial class CommandHost : IDisposable
     public CommandHost(CommandHostOptions? options = null, ILogger<CommandHost>? logger = null)
     {
         options ??= new CommandHostOptions();
+        _options = options;
         _logger = logger ?? NullLogger<CommandHost>.Instance;
 
         Catalog = new MutableCommandCatalog(options.ReportFault);
         Operations = new OperationTracker(options.Dispatcher, options.ReportFault);
 
-        Runner = new CommandRunner(
-            Catalog,
-            new CommandRunnerOptions
-            {
-                Dispatcher = options.Dispatcher,
-                UndoGroupFactory = OpenUndoGroups,
-                Operations = Operations,
-                ReportFault = options.ReportFault
-            });
+        Runner = CreateRunner();
 
         Runner.Ran += HandleRan;
     }
@@ -88,6 +82,25 @@ public sealed partial class CommandHost : IDisposable
 
         return Catalog.Register(commands, contributor);
     }
+
+    /// <summary>
+    /// Creates another runner over the same catalog, with the dispatcher, the undo groups and the operation tracker of the host.
+    /// </summary>
+    /// <returns>The runner, which raises its own <c>Ran</c> for the runs it starts.</returns>
+    /// <remarks>
+    /// A surface that wants a trail of its own, such as the agent bridge, runs through a runner of its own, so its runs are not mixed
+    /// with the keys and the menus. The host does not log the failed runs of such a runner; its owner does.
+    /// </remarks>
+    public CommandRunner CreateRunner()
+        => new(
+            Catalog,
+            new CommandRunnerOptions
+            {
+                Dispatcher = _options.Dispatcher,
+                UndoGroupFactory = OpenUndoGroups,
+                Operations = Operations,
+                ReportFault = _options.ReportFault
+            });
 
     /// <summary>
     /// Registers the commands of a contributor.

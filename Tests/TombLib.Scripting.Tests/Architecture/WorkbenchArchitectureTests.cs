@@ -73,6 +73,21 @@ public class WorkbenchArchitectureTests
 		Assert.AreEqual(0, offending.Length, "TombLib.Workbench must stay UI-free: " + string.Join(", ", offending));
 	}
 
+	// The agent bridge speaks over a named pipe of the current user and opens no port (T7): the workbench must not reference an assembly
+	// that listens on the network, so a web page or another machine cannot reach it.
+	[DataTestMethod]
+	[DataRow(Workbench)]
+	[DataRow(WorkbenchWpf)]
+	public void Workbench_ReferencesNoNetworkingAssembly(string assemblyName)
+	{
+		string[] networking = ["System.Net.Sockets", "System.Net.HttpListener", "System.Net.WebSockets", "System.Net.WebSockets.Client", "System.Net.Http", "System.Net.Security", "System.Net.Quic", "System.Net.ServerSentEvents"];
+
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(assemblyName))
+			.Where(name => networking.Contains(name, StringComparer.Ordinal) || name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal))];
+
+		Assert.AreEqual(0, offending.Length, $"{assemblyName} must open no network listener: {string.Join(", ", offending)}");
+	}
+
 	private static bool IsScriptingOrHost(string name)
 		=> name.StartsWith("TombLib.Scripting", StringComparison.Ordinal) || name.StartsWith("TombIDE", StringComparison.Ordinal);
 }
