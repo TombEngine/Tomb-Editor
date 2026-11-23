@@ -1,0 +1,199 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Hosting;
+using TombLib.Scripting;
+using TombLib.Scripting.Integration;
+
+namespace TombIDE.ScriptingStudio.Automation;
+
+/// <summary>
+/// Answers the requests of ProjectMaster: each goes to the script integration of the engine profile of the project or, for the plugin
+/// change, to the parts of the studio that follow the plugins (plan T27, T33).
+/// </summary>
+/// <remarks>
+/// <para>
+/// The router knows no engine: the profile of the workspace names its integration, and an engine-specific request is an optional interface of that
+/// integration, asked by type. An engine without an integration, or without the optional interface, makes the request a logged no-op, as the old events
+/// were when nobody listened. The edits go to the <see cref="IWorkspaceEditSink"/> of the documents core.
+/// </para>
+/// <para>
+/// A scoped service: one router per opened project.
+/// </para>
+/// </remarks>
+internal sealed class ScriptRequestRouter : IScriptingStudioRequests
+{
+	private readonly ScriptWorkspace _workspace;
+	private readonly IReadOnlyList<IScriptIntegrationFactory> _factories;
+	private readonly IWorkspaceEditSink _sink;
+	private readonly IReadOnlyList<IStudioPluginsListener> _pluginsListeners;
+	private readonly ProjectScope _projectScope;
+	private readonly ILogger<ScriptRequestRouter> _logger;
+
+	private IEngineScriptIntegration? _integration;
+	private bool _integrationResolved;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ScriptRequestRouter"/> class.
+	/// </summary>
+	/// <param name="workspace">The workspace of the opened project.</param>
+	/// <param name="factories">The integration factories that modules registered.</param>
+	/// <param name="sink">The sink that applies edits.</param>
+	/// <param name="pluginsListeners">The parts of the studio that follow the plugins.</param>
+	/// <param name="projectScope">The scope of the project, which carries the way back to the host.</param>
+	/// <param name="logger">The logger.</param>
+	public ScriptRequestRouter(
+		ScriptWorkspace workspace,
+		IEnumerable<IScriptIntegrationFactory> factories,
+		IWorkspaceEditSink sink,
+		IEnumerable<IStudioPluginsListener> pluginsListeners,
+		ProjectScope projectScope,
+		ILogger<ScriptRequestRouter> logger)
+	{
+		_workspace = workspace;
+		_factories = [.. factories];
+		_sink = sink;
+		_pluginsListeners = [.. pluginsListeners];
+		_projectScope = projectScope;
+		_logger = logger;
+	}
+
+	/// <inheritdoc/>
+	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(levelName);
+
+		IEngineScriptIntegration? integration = GetIntegration();
+
+		if (integration is null)
+		{
+			_logger.LogDebug("Level status of '{Level}': the engine profile '{Profile}' has no script integration.", levelName, _workspace.Profile.Id);
+
+			return new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false);
+		}
+
+		return await integration.GetLevelStatusAsync(levelName, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public async Task RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(level);
+
+		IEngineScriptIntegration? integration = GetIntegrationOrWarn("register the level '" + level.LevelName + "'");
+
+		if (integration is null)
+			return;
+
+		WorkspaceEdit edit = await integration.RegisterLevelAsync(level, cancellationToken).ConfigureAwait(true);
+
+		await ApplyAsync(edit, "Register level " + level.LevelName, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public async Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(oldName);
+		ArgumentNullException.ThrowIfNull(newName);
+
+		IEngineScriptIntegration? integration = GetIntegrationOrWarn($"rename the level '{oldName}'");
+
+		if (integration is null)
+			return;
+
+		WorkspaceEdit edit = await integration.RenameLevelAsync(oldName, newName, cancellationToken).ConfigureAwait(true);
+
+		await ApplyAsync(edit, $"Rename level {oldName} to {newName}", cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public async Task AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(pluginName);
+
+		ITrngScriptIntegration? trng = GetOptionalInterface<ITrngScriptIntegration>("add the plugin entry '" + pluginName + "'");
+
+		if (trng is null)
+			return;
+
+		WorkspaceEdit edit = await trng.AddPluginEntryAsync(pluginName, cancellationToken).ConfigureAwait(true);
+
+		await ApplyAsync(edit, "Add plugin entry " + pluginName, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public async Task AddNgStringAsync(string text, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+
+		ITrngScriptIntegration? trng = GetOptionalInterface<ITrngScriptIntegration>("add the string '" + text + "'");
+
+		if (trng is null)
+			return;
+
+		WorkspaceEdit edit = await trng.AddNgStringAsync(text, cancellationToken).ConfigureAwait(true);
+
+		await ApplyAsync(edit, "Add string " + text, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public async Task PluginsChangedAsync(CancellationToken cancellationToken = default)
+	{
+		foreach (IStudioPluginsListener listener in _pluginsListeners)
+			await listener.OnPluginsChangedAsync(cancellationToken).ConfigureAwait(true);
+	}
+
+	private async Task ApplyAsync(WorkspaceEdit edit, string description, CancellationToken cancellationToken)
+	{
+		if (!edit.HasChanges)
+			return;
+
+		await _sink.ApplyAsync(edit, description, cancellationToken).ConfigureAwait(true);
+
+		// The user did not work in these files: the host draws attention to the studio's tab, as the old studio did for a silent action.
+		_projectScope.IndicateExternalChange();
+	}
+
+	private IEngineScriptIntegration? GetIntegrationOrWarn(string action)
+	{
+		IEngineScriptIntegration? integration = GetIntegration();
+
+		if (integration is null)
+			_logger.LogWarning("Cannot {Action}: the engine profile '{Profile}' has no script integration.", action, _workspace.Profile.Id);
+
+		return integration;
+	}
+
+	private T? GetOptionalInterface<T>(string action)
+		where T : class
+	{
+		IEngineScriptIntegration? integration = GetIntegrationOrWarn(action);
+
+		if (integration is null)
+			return null;
+
+		if (integration is T optional)
+			return optional;
+
+		_logger.LogWarning("Cannot {Action}: the script integration of the engine profile '{Profile}' does not support {Interface}.", action, _workspace.Profile.Id, typeof(T).Name);
+
+		return null;
+	}
+
+	private IEngineScriptIntegration? GetIntegration()
+	{
+		if (_integrationResolved)
+			return _integration;
+
+		_integrationResolved = true;
+
+		if (_workspace.Profile.IntegrationId is { } id)
+			_integration = _factories.FirstOrDefault(factory => factory.Id == id)?.Create(_workspace);
+
+		return _integration;
+	}
+}

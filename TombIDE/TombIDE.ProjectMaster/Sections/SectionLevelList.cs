@@ -4,15 +4,19 @@ using Microsoft.VisualBasic.FileIO;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using TombIDE.ProjectMaster.Services.Level.Compile;
 using TombIDE.ProjectMaster.Services.Level.Import;
 using TombIDE.ProjectMaster.Services.Level.Rename;
 using TombIDE.ProjectMaster.Services.Level.Setup;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Shared;
 using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.SharedClasses;
 using TombIDE.Shared.SharedForms;
+using TombLib.Scripting.Integration;
+using TombLib.WPF.Services;
 
 namespace TombIDE.ProjectMaster
 {
@@ -177,15 +181,15 @@ namespace TombIDE.ProjectMaster
 
 		private void menuItem_OpenLevel_Click(object sender, EventArgs e) => OpenSelectedLevel();
 
-		private void ShowLevelSetupForm()
+		private async void ShowLevelSetupForm()
 		{
 			using var form = new FormLevelSetup(_ide.Project, _levelSetupService);
 
 			if (form.ShowDialog(this) == DialogResult.OK && form.CreatedLevel is not null)
-				OnLevelAdded(form.CreatedLevel, form.GeneratedScript);
+				await OnLevelAddedAsync(form.CreatedLevel, form.Registration);
 		}
 
-		private void ImportLevel()
+		private async void ImportLevel()
 		{
 			using var dialog = new OpenFileDialog();
 			dialog.Title = "Choose the .prj2 file you want to import";
@@ -204,7 +208,7 @@ namespace TombIDE.ProjectMaster
 					using var form = new FormImportLevel(_ide.Project, dialog.FileName, _levelImportService);
 
 					if (form.ShowDialog(this) == DialogResult.OK && form.ImportedLevel is not null)
-						OnLevelAdded(form.ImportedLevel, form.GeneratedScript);
+						await OnLevelAddedAsync(form.ImportedLevel, form.Registration);
 				}
 				catch (Exception ex)
 				{
@@ -213,12 +217,25 @@ namespace TombIDE.ProjectMaster
 			}
 		}
 
-		private void ShowRenameLevelForm()
+		private async void ShowRenameLevelForm()
 		{
 			if (!IsValidLevel(_ide.SelectedLevel))
 				return;
 
-			using var form = new FormRenameLevel(_ide, _levelRenameService);
+			LevelScriptStatus scriptStatus;
+
+			try
+			{
+				// The studio answers asynchronously (plan T40); the form is built from the answer, so it never waits for it.
+				scriptStatus = await ServiceLocator.ResolveService<IScriptingStudioRequests>().GetLevelStatusAsync(_ide.SelectedLevel.Name);
+			}
+			catch (Exception ex)
+			{
+				DarkMessageBox.Show(this, "The Scripting Studio could not check the scripts of the level:\n" + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+				return;
+			}
+
+			using var form = new FormRenameLevel(_ide, _levelRenameService, scriptStatus);
 			form.ShowDialog(this); // After the form is done, it will trigger IDE.SelectedLevelSettingsChangedEvent
 		}
 
@@ -360,7 +377,7 @@ namespace TombIDE.ProjectMaster
 
 		#region Methods
 
-		private void OnLevelAdded(ILevelProject addedLevel, ScriptGenerationResult? generatedScript)
+		private async Task OnLevelAddedAsync(ILevelProject addedLevel, LevelRegistration? registration)
 		{
 			AddLevelToList(addedLevel, true);
 
@@ -376,12 +393,16 @@ namespace TombIDE.ProjectMaster
 				}
 			}
 
-			if (generatedScript is not null && generatedScript.HasOutput)
-			{
-				_ide.ScriptEditor_AppendScript(generatedScript);
+			if (registration is null)
+				return;
 
-				if (generatedScript.HasContent)
-					_ide.ScriptEditor_AddNewLevelString(addedLevel.Name);
+			try
+			{
+				await ServiceLocator.ResolveService<IScriptingStudioRequests>().RegisterLevelAsync(registration);
+			}
+			catch (Exception ex)
+			{
+				DarkMessageBox.Show(this, "The level was added, but the Scripting Studio could not register it in the scripts:\n" + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 			}
 		}
 

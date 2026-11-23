@@ -6,13 +6,14 @@ using TombIDE.ProjectMaster.Services.Level.Setup;
 using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.SharedClasses;
 using TombLib.LevelData;
+using TombLib.Scripting.Integration;
 
 namespace TombIDE.ProjectMaster
 {
 	public partial class FormLevelSetup : DarkForm
 	{
 		public ILevelProject? CreatedLevel { get; private set; }
-		public ScriptGenerationResult? GeneratedScript { get; private set; }
+		public LevelRegistration? Registration { get; private set; }
 
 		private readonly IGameProject _targetProject;
 		private readonly ILevelSetupService _levelSetupService;
@@ -111,7 +112,7 @@ namespace TombIDE.ProjectMaster
 				LevelSetupResult result = _levelSetupService.CreateLevel(_targetProject, options);
 
 				CreatedLevel = result.CreatedLevel;
-				GeneratedScript = result.GeneratedScript;
+				Registration = result.Registration;
 			}
 			catch (Exception ex)
 			{

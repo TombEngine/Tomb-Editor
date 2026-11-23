@@ -1,5 +1,5 @@
 using TombIDE.Shared.NewStructure;
-using TombIDE.Shared.SharedClasses;
+using TombLib.Scripting.Integration;
 
 namespace TombIDE.ProjectMaster.Services.Level.Setup;
 
@@ -14,9 +14,9 @@ public sealed record LevelSetupResult
 	public ILevelProject? CreatedLevel { get; init; }
 
 	/// <summary>
-	/// Script generation result for the level, if requested.
+	/// How to register the level in the scripts, if requested. The studio generates the script entry and the language string from it.
 	/// </summary>
-	public ScriptGenerationResult? GeneratedScript { get; init; }
+	public LevelRegistration? Registration { get; init; }
 
 	/// <summary>
 	/// Indicates whether the operation was successful.

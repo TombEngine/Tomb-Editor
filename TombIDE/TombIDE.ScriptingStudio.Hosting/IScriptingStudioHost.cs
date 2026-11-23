@@ -26,6 +26,11 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	event EventHandler? ExternalContentChanged;
 
 	/// <summary>
+	/// Gets the requests that ProjectMaster makes of the studio (level registration, rename, plugin entries, plugin changes).
+	/// </summary>
+	IScriptingStudioRequests Requests { get; }
+
+	/// <summary>
 	/// Mounts the studio into a container of the host form.
 	/// </summary>
 	/// <param name="hostContainer">The container that shows the studio; the studio fills it.</param>

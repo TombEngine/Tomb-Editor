@@ -39,11 +39,14 @@ internal sealed class LegacyScriptingStudioHostFactory(IScriptingStudioShellFact
 			_shell = shell;
 			_source = source;
 			_messenger = messenger;
+			Requests = new LegacyScriptingRequests(source.Ide);
 
 			_messenger.Register<LegacyHost, ScriptingRequestCloseMessage>(this, static (recipient, _) => recipient.ExitRequested?.Invoke(recipient, EventArgs.Empty));
 		}
 
 		public event EventHandler? ExitRequested;
+
+		public IScriptingStudioRequests Requests { get; }
 
 		// The old studio signals background changes through the IDE itself (the side bar listens), so nothing is raised here.
 		public event EventHandler? ExternalContentChanged

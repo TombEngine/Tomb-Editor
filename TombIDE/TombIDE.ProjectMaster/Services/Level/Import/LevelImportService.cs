@@ -6,6 +6,7 @@ using TombIDE.Shared;
 using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.NewStructure.Implementations;
 using TombIDE.Shared.SharedClasses;
+using TombLib.Scripting.Integration;
 
 namespace TombIDE.ProjectMaster.Services.Level.Import;
 
@@ -147,15 +148,15 @@ public sealed class LevelImportService : ILevelImportService
 		string? targetFileName)
 	{
 		var importedLevel = new LevelProject(levelName, levelFolderPath, targetFileName);
-		ScriptGenerationResult? generatedScript = null;
+		LevelRegistration? registration = null;
 
 		if (options.GenerateScript)
-			generatedScript = ScriptGenerator.GenerateScripts(levelName, dataFileName, targetProject.GameVersion, options.AmbientSoundId, options.EnableHorizon);
+			registration = new LevelRegistration(levelName, dataFileName, options.AmbientSoundId, options.EnableHorizon);
 
 		var result = new LevelImportResult
 		{
 			ImportedLevel = importedLevel,
-			GeneratedScript = generatedScript
+			Registration = registration
 		};
 
 		importedLevel.Save();

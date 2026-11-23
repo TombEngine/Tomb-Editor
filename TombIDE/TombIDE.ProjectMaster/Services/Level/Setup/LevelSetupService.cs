@@ -8,6 +8,7 @@ using TombIDE.Shared.SharedClasses;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.Scripting.Integration;
 using TombLib.Utils;
 
 namespace TombIDE.ProjectMaster.Services.Level.Setup;
@@ -41,18 +42,18 @@ public sealed class LevelSetupService : ILevelSetupService
 		}
 
 		ILevelProject createdLevel = new LevelProject(levelName, levelFolderPath);
-		ScriptGenerationResult? generatedScript = null;
+		LevelRegistration? registration = null;
 
 		// Create the .prj2 file
 		CreatePrj2File(targetProject, createdLevel, dataFileName);
 
 		if (options.GenerateScript)
-			generatedScript = ScriptGenerator.GenerateScripts(levelName, dataFileName, targetProject.GameVersion, options.AmbientSoundId, options.EnableHorizon);
+			registration = new LevelRegistration(levelName, dataFileName, options.AmbientSoundId, options.EnableHorizon);
 
 		var result = new LevelSetupResult
 		{
 			CreatedLevel = createdLevel,
-			GeneratedScript = generatedScript
+			Registration = registration
 		};
 
 		createdLevel.Save();

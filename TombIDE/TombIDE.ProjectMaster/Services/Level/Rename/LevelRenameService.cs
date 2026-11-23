@@ -3,6 +3,7 @@ using System.IO;
 using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.SharedClasses;
 using TombLib.LevelData;
+using TombLib.Scripting.Integration;
 
 namespace TombIDE.ProjectMaster.Services.Level.Rename;
 
@@ -76,8 +77,7 @@ public sealed class LevelRenameService : ILevelRenameService
 	public LevelRenameState GetInitialRenameState(
 		ILevelProject level,
 		IGameProject project,
-		Func<string, bool> isScriptDefined,
-		Func<string, bool> isStringDefined)
+		LevelScriptStatus scriptStatus)
 	{
 		bool isExternal = level.IsExternal(project.LevelsDirectoryPath);
 		string directoryRenameText = isExternal
@@ -101,7 +101,7 @@ public sealed class LevelRenameService : ILevelRenameService
 		{
 			state.ScriptRenameText = "Rename language entry as well (Recommended)";
 
-			if (!isStringDefined(level.Name))
+			if (!scriptStatus.StringDefined)
 			{
 				state.CanRenameScript = false;
 				state.ShouldRenameScript = false;
@@ -114,7 +114,7 @@ public sealed class LevelRenameService : ILevelRenameService
 		// Handle TR1, TR2X, TR2, TR3X, TR3 - only script entries
 		if (project.GameVersion is TRVersion.Game.TR1 or TRVersion.Game.TR2X or TRVersion.Game.TR2 or TRVersion.Game.TR3 or TRVersion.Game.TR3X)
 		{
-			if (!isScriptDefined(level.Name))
+			if (!scriptStatus.ScriptEntryDefined)
 			{
 				state.CanRenameScript = false;
 				state.ShouldRenameScript = false;
@@ -125,8 +125,8 @@ public sealed class LevelRenameService : ILevelRenameService
 		}
 
 		// Handle TR4/TRNG - both script and language entries
-		bool scriptDefined = isScriptDefined(level.Name);
-		bool stringDefined = isStringDefined(level.Name);
+		bool scriptDefined = scriptStatus.ScriptEntryDefined;
+		bool stringDefined = scriptStatus.StringDefined;
 
 		if (!scriptDefined || !stringDefined)
 		{

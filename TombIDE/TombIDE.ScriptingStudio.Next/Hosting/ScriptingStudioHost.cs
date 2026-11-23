@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
+using TombIDE.ScriptingStudio.Automation;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
@@ -40,6 +41,9 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 	/// <inheritdoc/>
 	public event EventHandler? ExternalContentChanged;
+
+	/// <inheritdoc/>
+	public IScriptingStudioRequests Requests => _scope.ServiceProvider.GetRequiredService<ScriptRequestRouter>();
 
 	/// <inheritdoc/>
 	public void Mount(Control hostContainer, Form ownerForm)

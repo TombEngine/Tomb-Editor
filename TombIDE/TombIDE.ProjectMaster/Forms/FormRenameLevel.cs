@@ -2,7 +2,10 @@
 using System;
 using System.Windows.Forms;
 using TombIDE.ProjectMaster.Services.Level.Rename;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Shared;
+using TombLib.Scripting.Integration;
+using TombLib.WPF.Services;
 
 namespace TombIDE.ProjectMaster
 {
@@ -14,7 +17,13 @@ namespace TombIDE.ProjectMaster
 
 		#region Initialization
 
-		public FormRenameLevel(IDE ide, ILevelRenameService levelRenameService)
+		/// <summary>
+		/// Initializes the form. The caller asks the studio for the level status first (an asynchronous request, plan T40), so the form never waits for it.
+		/// </summary>
+		/// <param name="ide">The TombIDE instance.</param>
+		/// <param name="levelRenameService">The rename service.</param>
+		/// <param name="scriptStatus">What the scripts already contain about the selected level.</param>
+		public FormRenameLevel(IDE ide, ILevelRenameService levelRenameService, LevelScriptStatus scriptStatus)
 		{
 			_ide = ide;
 			_levelRenameService = levelRenameService;
@@ -24,8 +33,7 @@ namespace TombIDE.ProjectMaster
 			_initialState = _levelRenameService.GetInitialRenameState(
 				_ide.SelectedLevel,
 				_ide.Project,
-				_ide.ScriptEditor_IsScriptDefined,
-				_ide.ScriptEditor_IsStringDefined);
+				scriptStatus);
 
 			ApplyInitialState();
 		}
@@ -75,8 +83,11 @@ namespace TombIDE.ProjectMaster
 
 		#region Events
 
-		private void button_Apply_Click(object sender, EventArgs e)
+		private async void button_Apply_Click(object sender, EventArgs e)
 		{
+			// The button has no dialog result of its own: the rename request is awaited, so the form closes only when it is done.
+			button_Apply.Enabled = false;
+
 			try
 			{
 				var options = new LevelRenameOptions
@@ -98,14 +109,15 @@ namespace TombIDE.ProjectMaster
 				}
 
 				if (result.ScriptRenameNeeded && result.OldName is not null && result.NewName is not null)
-					_ide.ScriptEditor_RenameLevel(result.OldName, result.NewName);
+					await ServiceLocator.ResolveService<IScriptingStudioRequests>().RenameLevelAsync(result.OldName, result.NewName);
 
 				_ide.RaiseEvent(new IDE.SelectedLevelSettingsChangedEvent());
+				DialogResult = DialogResult.OK;
 			}
 			catch (Exception ex)
 			{
 				DarkMessageBox.Show(this, ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-				DialogResult = DialogResult.None;
+				button_Apply.Enabled = true;
 			}
 		}
 

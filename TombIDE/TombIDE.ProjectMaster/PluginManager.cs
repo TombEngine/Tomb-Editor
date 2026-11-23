@@ -12,8 +12,10 @@ using TombIDE.ProjectMaster.Services.Plugins.Discovery;
 using TombIDE.ProjectMaster.Services.Plugins.Initialization;
 using TombIDE.ProjectMaster.Services.Plugins.Installation;
 using TombIDE.ProjectMaster.Services.Plugins.Models;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Shared;
 using TombIDE.Shared.SharedClasses;
+using TombLib.WPF.Services;
 
 namespace TombIDE.ProjectMaster;
 
@@ -194,13 +196,13 @@ public partial class PluginManager : UserControl
 		_deploymentService?.DeployPlugins(_ide.Project);
 		_deploymentService?.SynchronizeScriptReferences(_ide.Project);
 
-		_ide.ScriptEditor_ReloadSyntaxHighlighting();
+		NotifyStudioOfPluginChange();
 
 		UpdatePluginInfoOverview();
 		treeView.Invalidate();
 	}
 
-	private void InstallPlugin(PluginInstallationSource source)
+	private async void InstallPlugin(PluginInstallationSource source)
 	{
 		try
 		{
@@ -210,8 +212,11 @@ public partial class PluginManager : UserControl
 			{
 				string pluginString = Path.GetFileNameWithoutExtension(installedPlugin.DllFileName);
 
-				_ide.ScriptEditor_AddNewPluginEntry(pluginString);
-				_ide.ScriptEditor_AddNewNGString(pluginString);
+				// The studio answers asynchronously (plan T40): the entries are awaited here, one after the other.
+				IScriptingStudioRequests studio = ServiceLocator.ResolveService<IScriptingStudioRequests>();
+
+				await studio.AddPluginEntryAsync(pluginString);
+				await studio.AddNgStringAsync(pluginString);
 			}
 
 			UpdatePlugins();
@@ -219,6 +224,21 @@ public partial class PluginManager : UserControl
 		catch (Exception ex)
 		{
 			DarkMessageBox.Show(this, ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+		}
+	}
+
+	/// <summary>
+	/// Tells the studio that the plugins changed, so it reads the plugin mnemonics again. The list does not wait for the studio.
+	/// </summary>
+	private async void NotifyStudioOfPluginChange()
+	{
+		try
+		{
+			await ServiceLocator.ResolveService<IScriptingStudioRequests>().PluginsChangedAsync();
+		}
+		catch (Exception ex)
+		{
+			DarkMessageBox.Show(this, "The Scripting Studio could not follow the change of the plugins:\n" + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
 		}
 	}
 

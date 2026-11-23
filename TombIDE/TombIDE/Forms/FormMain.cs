@@ -18,6 +18,7 @@ using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.SharedClasses;
 using TombIDE.Shared.SharedForms;
 using TombLib.LevelData;
+using TombLib.WPF.Services;
 
 namespace TombIDE
 {
@@ -30,6 +31,7 @@ namespace TombIDE
 
 		private IDE _ide;
 		private readonly IScriptingStudioHost _scriptingStudioHost;
+		private readonly StudioRequestRelay? _requestRelay;
 		private bool _scriptingStudioShutdownStarted;
 		private bool _scriptingStudioShutdownCompleted;
 
@@ -50,6 +52,10 @@ namespace TombIDE
 			_ide = ide;
 			_ide.Project = project;
 			_scriptingStudioHost = scriptingStudioHostFactory.Create(new GameProjectScriptingSource(ide));
+
+			// ProjectMaster makes its script requests through the relay (plan T27); it reaches this studio from now until the studio stops.
+			_requestRelay = ServiceLocator.GetService<StudioRequestRelay>();
+			_requestRelay?.Attach(_scriptingStudioHost.Requests);
 
 			_ide.IDEEventRaised += OnIDEEventRaised;
 			_scriptingStudioHost.ExitRequested += (_, _) => Close();
@@ -199,6 +205,8 @@ namespace TombIDE
 		{
 			if (!await TryRequestCloseAsync())
 				return false;
+
+			_requestRelay?.Attach(null);
 
 			try
 			{

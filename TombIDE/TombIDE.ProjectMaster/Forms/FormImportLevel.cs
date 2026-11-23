@@ -10,13 +10,14 @@ using TombIDE.ProjectMaster.Services.Level.Import;
 using TombIDE.Shared;
 using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.SharedClasses;
+using TombLib.Scripting.Integration;
 
 namespace TombIDE.ProjectMaster
 {
 	public partial class FormImportLevel : DarkForm, IProgressReportingForm
 	{
 		public ILevelProject? ImportedLevel { get; private set; }
-		public ScriptGenerationResult? GeneratedScript { get; private set; }
+		public LevelRegistration? Registration { get; private set; }
 
 		private readonly IGameProject _targetProject;
 		private readonly ILevelImportService _importService;
@@ -118,7 +119,7 @@ namespace TombIDE.ProjectMaster
 				LevelImportResult result = _importService.ImportLevel(_targetProject, options, this);
 
 				ImportedLevel = result.ImportedLevel;
-				GeneratedScript = result.GeneratedScript;
+				Registration = result.Registration;
 			}
 			catch (Exception ex)
 			{

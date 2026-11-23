@@ -1,5 +1,6 @@
 using System;
 using TombIDE.Shared.NewStructure;
+using TombLib.Scripting.Integration;
 
 namespace TombIDE.ProjectMaster.Services.Level.Rename;
 
@@ -29,14 +30,12 @@ public interface ILevelRenameService
 	/// </summary>
 	/// <param name="level">The level to get the state for.</param>
 	/// <param name="project">The project containing the level.</param>
-	/// <param name="isScriptDefined">Function to check if script is defined for the level name.</param>
-	/// <param name="isStringDefined">Function to check if string is defined for the level name.</param>
+	/// <param name="scriptStatus">What the scripts already contain about the level, as the studio reports it.</param>
 	/// <returns>The initial rename state.</returns>
 	LevelRenameState GetInitialRenameState(
 		ILevelProject level,
 		IGameProject project,
-		Func<string, bool> isScriptDefined,
-		Func<string, bool> isStringDefined);
+		LevelScriptStatus scriptStatus);
 
 	/// <summary>
 	/// Gets the rename state based on the current text input.

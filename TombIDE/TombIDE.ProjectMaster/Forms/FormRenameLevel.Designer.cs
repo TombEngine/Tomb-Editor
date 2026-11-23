@@ -35,7 +35,7 @@
             // 
             this.button_Apply.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.button_Apply.Checked = false;
-            this.button_Apply.DialogResult = System.Windows.Forms.DialogResult.OK;
+            this.button_Apply.DialogResult = System.Windows.Forms.DialogResult.None;
             this.button_Apply.Location = new System.Drawing.Point(300, 11);
             this.button_Apply.Margin = new System.Windows.Forms.Padding(3, 9, 0, 0);
             this.button_Apply.Name = "button_Apply";

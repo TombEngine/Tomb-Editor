@@ -59,6 +59,9 @@ namespace TombIDE
 				services.AddLegacyScriptingStudioHost();
 			}
 
+			// ProjectMaster reaches the studio of the opened project through this relay (plan T27).
+			services.AddStudioRequestRelay();
+
 			ServiceLocator.Configure(services.BuildServiceProvider());
 
 			Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

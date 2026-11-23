@@ -36,12 +36,16 @@ public static class ScriptingStudioNextServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
+		// ILogger<T> for the slices; the application adds the NLog provider (AddStudioLogging).
+		services.AddLogging();
+
 		services.TryAddSingleton<IUiDispatcher>(uiDispatcher ?? UiDispatcher.FromCurrent());
 
 		return services
 			.AddStudioCommands()
 			.AddStudioHosting()
 			.AddStudioLanguages()
-			.AddStudioWorkspace();
+			.AddStudioWorkspace()
+			.AddStudioAutomation();
 	}
 }
