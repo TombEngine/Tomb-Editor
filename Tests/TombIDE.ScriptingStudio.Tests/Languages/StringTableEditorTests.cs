@@ -660,4 +660,36 @@ public class StringTableEditorTests
 		Assert.AreEqual(before, extra.RowCount);
 		CollectionAssert.Contains(changed, nameof(StringTableSectionViewModel.RowCount));
 	});
+
+	[TestMethod]
+	public void TheAddAndRemoveButtons_HaveTheIconsOfTheIconLibrary_BesideTheirText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		table.ViewModel.SelectedSection = table.ViewModel.Sections.Single(static section => section.Name == "ExtraNG");
+
+		var view = (System.Windows.FrameworkElement)table.Element;
+		var window = new System.Windows.Window { Content = view, Width = 700, Height = 400 };
+
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+
+			System.Windows.Controls.Button[] buttons = [.. FindDescendants<System.Windows.Controls.Button>(view).Where(static button => button.Content is System.Windows.Controls.StackPanel)];
+			TombIDE.ScriptingStudio.Icons.SvgIconImage[] icons = [.. buttons.SelectMany(static button => ((System.Windows.Controls.StackPanel)button.Content).Children.OfType<TombIDE.ScriptingStudio.Icons.SvgIconImage>())];
+
+			CollectionAssert.AreEquivalent(new[] { "General/plus_math", "Misc/minus_math" }, icons.Select(static icon => icon.Icon).ToArray(), "Add and Remove each show an icon of TombLib.Icons.");
+			Assert.IsTrue(icons.All(static icon => icon.Source is not null), "The icons were loaded.");
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+
+		await Task.CompletedTask;
+	});
 }
