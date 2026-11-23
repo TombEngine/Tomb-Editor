@@ -125,6 +125,14 @@ internal sealed partial class DocumentSession
 	private static string Describe(DocumentCommitResult result)
 		=> result.Failure is { } failure ? $"{result.Outcome} ({failure.Code}): {failure.Message}" : result.Outcome.ToString();
 
+	/// <summary>
+	/// Tells that a document was written to its file by something other than <see cref="SaveAsync"/> (the autosaver).
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="origin">Who saved it.</param>
+	public void NotifySaved(DocumentUri documentUri, DocumentSaveOrigin origin)
+		=> RaiseSaved(documentUri, origin);
+
 	private void RaiseSaved(DocumentUri documentUri, DocumentSaveOrigin origin)
 		=> Saved?.Invoke(this, new DocumentSavedEventArgs(documentUri, origin));
 }

@@ -1,0 +1,286 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.MessageBox;
+using System.IO;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Settings;
+
+namespace TombIDE.ScriptingStudio.Tests.Documents;
+
+/// <summary>
+/// The drafts and the autosave (plan T36, T46): unsaved text survives a crash and comes back silently as unsaved text; saving or dropping it removes
+/// the draft; the autosaver is off by default, saves as Autosave when on, and never writes over a file that changed.
+/// </summary>
+[TestClass]
+public class DraftTests
+{
+	private const string Original = "some notes\r\n";
+
+	private static string[] DraftFiles(StudioHarness studio)
+		=> Directory.Exists(studio.DraftsFolder) ? Directory.GetFiles(studio.DraftsFolder, "*", SearchOption.AllDirectories) : [];
+
+	private static string[] DraftFiles(string draftsFolder)
+		=> Directory.Exists(draftsFolder) ? Directory.GetFiles(draftsFolder, "*", SearchOption.AllDirectories) : [];
+
+	private static async Task<EditorTab> TypeInNotesAsync(StudioHarness studio, string text = "typed ")
+	{
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
+
+		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, text);
+
+		return tab;
+	}
+
+	[TestMethod]
+	public void AnUnsavedDocument_GetsADraftInTheUserDataOnceTheTypingPaused() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		Assert.AreEqual(0, DraftFiles(studio).Length, "A clean document has no draft.");
+
+		_ = await TypeInNotesAsync(studio);
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(studio).Length == 1, "the draft is written");
+
+		// The draft is private text: it never lives in the project (the .tide folder travels in an archive).
+		Assert.IsFalse(Directory.Exists(Path.Combine(studio.Root, ".tide", "drafts")));
+		Assert.IsFalse(DraftFiles(Path.Combine(studio.Root, ".tide")).Any());
+		StringAssert.Contains(File.ReadAllText(DraftFiles(studio)[0]), "typed ");
+	});
+
+	[TestMethod]
+	public void ACrash_LeavesTheDraft_AndTheNextStartRestoresItDirtyWithNoPrompt() => WpfTestHost.RunAsync(async () =>
+	{
+		StudioHarness first = await StudioHarness.StartAsync();
+
+		_ = await TypeInNotesAsync(first, "typed before the crash ");
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(first).Length == 1, "the draft is written");
+
+		string root = await first.CrashAsync();
+
+		Assert.AreEqual(Original, File.ReadAllText(Path.Combine(root, "Notes.txt")), "The crash saved nothing.");
+
+		// A question would fail the test: the restore is silent.
+		var messages = new ScriptedMessageBox();
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root, configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var documents = second.Services.GetRequiredService<DocumentSession>();
+		EditorTab notes = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Notes.txt");
+
+		Assert.IsTrue(documents.IsModified(notes.DocumentUri), "The draft opens as unsaved text.");
+		Assert.AreEqual("typed before the crash " + Original, DocumentSession.ViewOf(notes)!.Editor.Text);
+		Assert.AreEqual(Original, File.ReadAllText(Path.Combine(root, "Notes.txt")), "Restoring writes no file.");
+		Assert.AreEqual(0, messages.Questions.Count);
+	});
+
+	[TestMethod]
+	public void ARestoreOpensTheTabEvenWhenTheSessionDidNotKeepIt() => WpfTestHost.RunAsync(async () =>
+	{
+		StudioHarness first = await StudioHarness.StartAsync();
+
+		_ = await TypeInNotesAsync(first);
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(first).Length == 1, "the draft is written");
+
+		// The session file was never written (the crash came before its first debounced save), so only the draft knows the file.
+		string root = await first.CrashAsync();
+		string tabsFile = Path.Combine(root, ".tide", "state", "tabs.json");
+
+		if (File.Exists(tabsFile))
+			File.Delete(tabsFile);
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+
+		var documents = second.Services.GetRequiredService<DocumentSession>();
+
+		Assert.IsTrue(documents.Layout.Groups.SelectMany(static group => group.Tabs).Any(static tab => DocumentSession.TitleOf(tab) == "Notes.txt"));
+		Assert.AreEqual(1, documents.GetModifiedDocuments().Count);
+	});
+
+	[TestMethod]
+	public void SavingTheDocument_RemovesTheDraft() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		EditorTab tab = await TypeInNotesAsync(studio);
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(studio).Length == 1, "the draft is written");
+
+		Assert.IsTrue((await studio.Services.GetRequiredService<DocumentSession>().SaveAsync(tab.DocumentUri)).Succeeded);
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(studio).Length == 0, "the draft is removed after the save");
+	});
+
+	[TestMethod]
+	public void DroppingTheText_RemovesTheDraftSoItDoesNotComeBack() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		EditorTab tab = await TypeInNotesAsync(studio);
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(studio).Length == 1, "the draft is written");
+
+		Assert.IsTrue(await documents.DiscardAsync(tab.DocumentUri));
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(studio).Length == 0, "the draft is removed after the revert");
+	});
+
+	[TestMethod]
+	public void AnswerNoAtTheExit_DropsTheDraftToo_AndANormalStopKeepsTheDraftOfUndecidedText() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No);
+
+		StudioHarness first = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		_ = await TypeInNotesAsync(first);
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(first).Length == 1, "the draft is written");
+
+		Assert.IsTrue(await first.Services.GetRequiredService<StudioCloseCoordinator>().CanCloseAsync(CancellationToken.None));
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(first).Length == 0, "the draft of the dropped text is removed");
+
+		// Text the user did not decide about (a stop that came without the question) keeps its draft.
+		var documents = first.Services.GetRequiredService<DocumentSession>();
+
+		DocumentSession.ViewOf(documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Notes.txt"))!.Editor.Document.Insert(0, "undecided ");
+
+		string root = await first.StopAsync();
+
+		Assert.AreEqual(1, DraftFiles(Path.Combine(root, "user", "drafts")).Length, "The stop wrote the pending draft and kept it.");
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+
+		Assert.AreEqual(1, second.Services.GetRequiredService<DocumentSession>().GetModifiedDocuments().Count);
+	});
+
+	[TestMethod]
+	public void ADraftOverAFileThatChangedOnDisk_StillOpensDirty() => WpfTestHost.RunAsync(async () =>
+	{
+		StudioHarness first = await StudioHarness.StartAsync();
+
+		_ = await TypeInNotesAsync(first, "mine ");
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(first).Length == 1, "the draft is written");
+
+		string root = await first.CrashAsync();
+		string notesPath = Path.Combine(root, "Notes.txt");
+
+		await File.WriteAllTextAsync(notesPath, "changed by another program\r\n");
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+
+		var documents = second.Services.GetRequiredService<DocumentSession>();
+		EditorTab notes = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Notes.txt");
+
+		Assert.IsTrue(documents.IsModified(notes.DocumentUri));
+		Assert.AreEqual("mine " + Original, DocumentSession.ViewOf(notes)!.Editor.Text, "The typed text is back; nothing was lost.");
+		Assert.AreEqual("changed by another program\r\n", File.ReadAllText(notesPath));
+	});
+
+	[TestMethod]
+	public void ADraftThatEqualsTheFile_IsStaleAndGoes() => WpfTestHost.RunAsync(async () =>
+	{
+		StudioHarness first = await StudioHarness.StartAsync();
+
+		_ = await TypeInNotesAsync(first, "saved elsewhere ");
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(first).Length == 1, "the draft is written");
+
+		string root = await first.CrashAsync();
+
+		// A crash between a save and the deletion of its draft leaves a draft that the file already holds.
+		await File.WriteAllTextAsync(Path.Combine(root, "Notes.txt"), "saved elsewhere " + Original);
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(second).Length == 0, "the stale draft is deleted");
+		Assert.AreEqual(0, second.Services.GetRequiredService<DocumentSession>().GetModifiedDocuments().Count);
+	});
+
+	[TestMethod]
+	public void TheDraftsOfTwoProjectsLiveInTwoFolders() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness one = await StudioHarness.StartAsync();
+		await using StudioHarness two = await StudioHarness.StartAsync();
+
+		string folderOne = one.Services.GetRequiredService<DocumentDraftService>().Folder!;
+		string folderTwo = two.Services.GetRequiredService<DocumentDraftService>().Folder!;
+
+		Assert.AreNotEqual(folderOne, folderTwo);
+		StringAssert.StartsWith(folderOne, one.DraftsFolder, StringComparison.OrdinalIgnoreCase);
+	});
+
+	[TestMethod]
+	public void AutosaveIsOffByDefault_AndSavesAsAutosaveWhenTurnedOn() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		var autosave = studio.Services.GetRequiredService<DocumentAutosaveService>();
+		string notesPath = Path.Combine(studio.Root, "Notes.txt");
+
+		Assert.IsFalse(settings.Get(StudioSettings.DocumentsAutoSave));
+		Assert.IsFalse(autosave.IsRunning);
+
+		EditorTab tab = await TypeInNotesAsync(studio, "first ");
+
+		await Task.Delay(1000);
+		WpfTestHost.Flush();
+
+		Assert.AreEqual(Original, File.ReadAllText(notesPath), "Autosave is off: the file is not written unasked.");
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+
+		var saved = new List<DocumentSavedEventArgs>();
+		documents.Saved += (_, e) => saved.Add(e);
+
+		_ = await settings.SetAsync(StudioSettings.DocumentsAutoSave, true);
+
+		await WpfTestHost.WaitUntilAsync(() => autosave.IsRunning, "the autosaver starts when the setting turns on");
+
+		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "second ");
+
+		await WpfTestHost.WaitUntilAsync(() => File.ReadAllText(notesPath).StartsWith("second first ", StringComparison.Ordinal), "the autosaver writes the file");
+		await WpfTestHost.WaitUntilAsync(() => saved.Count > 0, "the save is announced");
+
+		Assert.IsTrue(saved.All(static save => save.Origin == DocumentSaveOrigin.Autosave), "An autosave is never announced as a save of the user.");
+		Assert.IsFalse(documents.IsModified(tab.DocumentUri));
+
+		_ = await settings.SetAsync(StudioSettings.DocumentsAutoSave, false);
+
+		await WpfTestHost.WaitUntilAsync(() => !autosave.IsRunning, "the autosaver stops when the setting turns off");
+	});
+
+	[TestMethod]
+	public void TheAutosaverLeavesAFileThatChangedOnDiskAlone() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		string notesPath = Path.Combine(studio.Root, "Notes.txt");
+
+		_ = await settings.SetAsync(StudioSettings.DocumentsAutoSave, true);
+		await WpfTestHost.WaitUntilAsync(() => studio.Services.GetRequiredService<DocumentAutosaveService>().IsRunning, "the autosaver starts");
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = (await documents.OpenAsync(notesPath))!;
+
+		await File.WriteAllTextAsync(notesPath, "another program wrote this\r\n");
+
+		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "mine ");
+
+		await Task.Delay(1500);
+		WpfTestHost.Flush();
+
+		Assert.AreEqual("another program wrote this\r\n", File.ReadAllText(notesPath), "The file wins a conflict: the autosaver never writes over it.");
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+	});
+}

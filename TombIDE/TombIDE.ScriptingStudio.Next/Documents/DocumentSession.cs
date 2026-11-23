@@ -168,6 +168,11 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	public DocumentIdentityPolicy Identity { get; }
 
 	/// <summary>
+	/// Gets the options that every document of the session is opened with: the encodings to try for a file with no byte-order mark, and the format of a new file.
+	/// </summary>
+	public DocumentOpenOptions OpenOptions => _openOptions;
+
+	/// <summary>
 	/// Gets the document store.
 	/// </summary>
 	public DocumentStore Store { get; }

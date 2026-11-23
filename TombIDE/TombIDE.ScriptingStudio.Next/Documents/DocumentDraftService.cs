@@ -1,0 +1,202 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Drafts;
+using Nickelony.CodeKit.Documents.Views.Drafts;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.WorkspaceState;
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.State;
+
+namespace TombIDE.ScriptingStudio.Documents;
+
+/// <summary>
+/// Keeps the unsaved text of the open documents as drafts, so a crash loses nothing, and puts them back when the project opens again (plan T36).
+/// </summary>
+/// <remarks>
+/// <para>
+/// Restore is silent, as in VS Code's hot exit: each draft is applied to its document, which opens in a tab dirty with the draft text, with no
+/// prompt and no message in the status bar (owner, 2026-11-22). A draft whose file changed on disk since it was typed still opens dirty (the
+/// external-change prompt decides what wins); a draft that equals the file on disk is stale and goes; a draft that cannot be restored (the file is
+/// gone, outside the project) is left on disk and logged, never deleted.
+/// </para>
+/// <para>
+/// The drafts live in the user data of the application, one folder for each project (<c>CreateInUserData</c> of the workspace state store names it by
+/// a hash of the project root), never in <c>.tide</c>. A draft is deleted when the document is saved or returns to its saved text (the
+/// synchronizer), and when the user drops the text on purpose (the answer "don't save", a revert): <see cref="DocumentSession.TextDropped"/>. A normal
+/// stop writes what is pending and keeps the drafts of documents that are still unsaved, so the next start restores them.
+/// </para>
+/// <para>
+/// A startup step that runs after the session restore (the saved tabs are open and arranged), and a stop step.
+/// </para>
+/// </remarks>
+internal sealed class DocumentDraftService(
+	DocumentSession documents,
+	IScriptingStudioProjectSource source,
+	ProjectStateService state,
+	StudioDocumentOptions options,
+	IUiDispatcher dispatcher,
+	ILogger<DocumentDraftService> logger) : IStudioStartupStep, IStudioStopStep, IDisposable
+{
+	private DocumentDraftStore? _store;
+	private DocumentDraftSynchronizer? _synchronizer;
+
+	/// <summary>
+	/// Gets the folder of the drafts of this project, or <see langword="null"/> before the studio started.
+	/// </summary>
+	public string? Folder => _store is null ? null : GetFolder();
+
+	/// <inheritdoc/>
+	public async Task StartAsync(CancellationToken cancellationToken)
+	{
+		_store = new DocumentDraftStore(GetFolder());
+
+		// The synchronizer runs from here on, so the documents the restore opens are written again (and their old files replaced) before the old
+		// drafts are deleted.
+		_synchronizer = new DocumentDraftSynchronizer(
+			documents.Coordinator,
+			_store,
+			dispatcher,
+			new DocumentDraftSynchronizerOptions { WriteDelay = options.DraftDelay });
+
+		_synchronizer.DraftFailed += HandleDraftFailed;
+		documents.TextDropped += HandleTextDropped;
+
+		await RestoreAsync(_store, _synchronizer, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public async Task StopAsync(CancellationToken cancellationToken)
+	{
+		documents.TextDropped -= HandleTextDropped;
+
+		if (_synchronizer is null)
+			return;
+
+		_synchronizer.DraftFailed -= HandleDraftFailed;
+
+		try
+		{
+			// The pending drafts are written now; the drafts of the documents that are still unsaved stay for the next start.
+			await _synchronizer.FlushAsync(CancellationToken.None).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			logger.LogWarning(exception, "The drafts could not be written when the studio stopped.");
+		}
+
+		_synchronizer.Dispose();
+		_synchronizer = null;
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		documents.TextDropped -= HandleTextDropped;
+		_synchronizer?.Dispose();
+		_synchronizer = null;
+	}
+
+	private string GetFolder()
+		=> WorkspaceStateStore.CreateInUserData(source.ProjectRoot, options.DraftsFolder, documents.Identity.FileDefault).StateFolderPath;
+
+	private async Task RestoreAsync(DocumentDraftStore store, DocumentDraftSynchronizer synchronizer, CancellationToken cancellationToken)
+	{
+		DocumentDraftReadResult found = await store.ReadAllAsync(cancellationToken).ConfigureAwait(true);
+
+		foreach (string unreadable in found.UnreadableFilePaths)
+			logger.LogWarning("The draft file {Path} could not be read; it is left where it is.", unreadable);
+
+		var restorer = new DocumentDraftRestorer(documents.Coordinator, documents.OpenOptions);
+		var obsolete = new List<DocumentUri>();
+		int restored = 0;
+
+		foreach (DocumentDraft draft in found.Drafts)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+
+			if (draft.DocumentUri.LocalPath is not { } path)
+			{
+				logger.LogWarning("The draft of {Document} belongs to a document with no file, so it cannot be restored; it is left where it is.", draft.DocumentUri);
+
+				continue;
+			}
+
+			// The drafts folder is private to this project, but the script folder may have moved since the draft was typed.
+			if (!state.IsAllowed(path))
+			{
+				logger.LogWarning("The draft of {Path} is outside the project, so it is not restored; it is left where it is.", path);
+
+				continue;
+			}
+
+			DocumentDraftRestoreResult result = await restorer.RestoreAsync(draft, cancellationToken).ConfigureAwait(true);
+
+			switch (result.Outcome)
+			{
+				case DocumentDraftRestoreOutcome.Restored:
+					restored++;
+
+					await documents.OpenAsync(path, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
+					break;
+
+				// The file changed on disk since the draft was typed. The text the user typed still comes back as unsaved text; saving it later meets the
+				// changed file as a conflict, and the external-change prompt decides.
+				case DocumentDraftRestoreOutcome.FileChanged when result.Snapshot is { } current:
+					await documents.Coordinator.ReplaceAsync(new DocumentReplaceRequest(current.Identity, draft.Content, draft.FileFormat), cancellationToken).ConfigureAwait(true);
+					restored++;
+
+					await documents.OpenAsync(path, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
+					logger.LogInformation("The draft of {Path} was restored over a file that changed on disk since it was typed.", path);
+					break;
+
+				// What was typed was saved already (a crash between the save and the deletion of the draft).
+				case DocumentDraftRestoreOutcome.AlreadySaved:
+					obsolete.Add(draft.DocumentUri);
+					break;
+
+				default:
+					logger.LogWarning("The draft of {Path} could not be restored ({Outcome}); it is left where it is.", path, result.Outcome);
+					break;
+			}
+		}
+
+		// The drafts of the restored documents are written again before the old ones go, so a crash in between loses nothing.
+		await synchronizer.FlushAsync(cancellationToken).ConfigureAwait(true);
+
+		foreach (DocumentUri documentUri in obsolete)
+			_ = await store.DeleteAsync(documentUri, cancellationToken).ConfigureAwait(true);
+
+		if (restored > 0)
+			logger.LogInformation("{Count} unsaved document(s) were restored from drafts.", restored);
+	}
+
+	private void HandleDraftFailed(object? sender, DraftFailedEventArgs e)
+		=> logger.LogWarning("A draft of {Document} could not be kept: {Code} {Message}", e.DocumentUri, e.Failure.Code, e.Failure.Message);
+
+	private void HandleTextDropped(object? sender, DocumentDroppedEventArgs e)
+		=> _ = DeleteDraftAsync(e.DocumentUri);
+
+	// The user decided that the text is gone: a draft of it must not come back at the next start.
+	private async Task DeleteDraftAsync(DocumentUri documentUri)
+	{
+		if (_store is not { } store)
+			return;
+
+		try
+		{
+			DocumentDraftResult deleted = await store.DeleteAsync(documentUri).ConfigureAwait(true);
+
+			if (deleted.Failure is { } failure)
+				logger.LogWarning("The draft of {Document} could not be deleted: {Code} {Message}", documentUri, failure.Code, failure.Message);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			logger.LogWarning(exception, "The draft of {Document} could not be deleted.", documentUri);
+		}
+	}
+}

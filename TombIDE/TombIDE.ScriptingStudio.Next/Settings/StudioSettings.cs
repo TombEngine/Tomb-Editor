@@ -20,7 +20,7 @@ public static class StudioSettings
 		"Documents",
 		defaultValue: false,
 		new LocalizedText("~TombIDE.Settings.documents.autoSave.Title", "Save files automatically"),
-		new LocalizedText("~TombIDE.Settings.documents.autoSave.Description", "Saves a changed file shortly after you stop typing. It never starts a build on save."));
+		new LocalizedText("~TombIDE.Settings.documents.autoSave.Description", "Saves a changed file shortly after you stop typing and when the window loses the focus. It never starts a build on save."));
 
 	/// <summary>
 	/// Whether the toolbar row is shown under the menu (plan T8). On by default.

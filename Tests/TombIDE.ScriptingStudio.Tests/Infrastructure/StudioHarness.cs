@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Windows;
 using TombIDE.ScriptingStudio.Composition;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Hosting;
@@ -66,6 +67,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 		services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json")));
 		services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
 		services.AddSingleton(new StudioDockOptions(static _ => { }));
+		services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300)));
 		services.AddScriptingStudioNext();
 		configure?.Invoke(services);
 
@@ -123,6 +125,23 @@ internal sealed class StudioHarness : IAsyncDisposable
 
 		return Root;
 	}
+
+	/// <summary>
+	/// Ends the studio the way a crash does: no stop step runs (nothing is flushed or saved), the window and the services go, and the project folder is kept
+	/// for a second harness.
+	/// </summary>
+	/// <returns>The project folder.</returns>
+	public async Task<string> CrashAsync()
+	{
+		await ReleaseAsync();
+
+		_isStopped = true;
+
+		return Root;
+	}
+
+	/// <summary>Gets the folder that holds the drafts of every project of this harness (the user data of the test).</summary>
+	public string DraftsFolder => Path.Combine(UserFolder, "drafts");
 
 	/// <summary>Shows the workbench window where the screen cannot see it.</summary>
 	public void Show()
