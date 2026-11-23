@@ -1,98 +1,41 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Nickelony.Toolkit.Subprocess;
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Building;
-using TombLib.Scripting.IrisScript.Compilers;
-using TombLib.Scripting.IO;
-using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 
 namespace TombLib.Scripting.IrisScript.Building;
 
 /// <summary>
-/// Builds a TR4 script with the DOS script compiler, which runs in DOSBox.
+/// Builds a TR4 script in process with the TR4 dialect of IrisScript, from the script folder of the project straight into the
+/// engine folder.
 /// </summary>
 /// <remarks>
-/// The compiler reports nothing but a text log, so the build succeeds when this run wrote a <c>Script.dat</c> and copied it to the
-/// engine folder, and the log lines are passed through as they are.
+/// It is <see cref="NgScripterBuilder"/> with the TR4 dialect: the compiler publishes <c>Script.dat</c> and the <c>.dat</c> file
+/// of every language itself, replaces the outputs only when the build succeeds, and reports structured problems. The old DOS
+/// compiler of TR4 (<c>SCRIPT.EXE</c> in DOSBox) is gone.
 /// </remarks>
 public sealed class Tr4ScriptBuilder : IScriptBuilder
 {
-	private const string Source = "TR4 script compiler";
-
-	private readonly ScriptWorkspace _workspace;
-	private readonly ILogger _logger;
-	private readonly IrisScriptCompilerPaths _paths;
-	private readonly IProcessRunner _processRunner;
+	private readonly NgScripterBuilder _builder;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Tr4ScriptBuilder"/> class.
 	/// </summary>
 	/// <param name="workspace">The workspace to build.</param>
+	/// <param name="options">The options of the IrisScript binding, or <see langword="null"/> for the defaults; the dialect is TR4 whatever they say.</param>
 	/// <param name="logger">The logger, or <see langword="null"/> to log nothing.</param>
-	public Tr4ScriptBuilder(ScriptWorkspace workspace, ILogger? logger = null)
-		: this(workspace, new IrisScriptCompilerPaths(workspace.Resources.ProgramDirectory), new ProcessRunner(), logger)
-	{ }
-
-	internal Tr4ScriptBuilder(ScriptWorkspace workspace, IrisScriptCompilerPaths paths, IProcessRunner processRunner, ILogger? logger = null)
-	{
-		_workspace = workspace;
-		_paths = paths;
-		_processRunner = processRunner;
-		_logger = logger ?? NullLogger.Instance;
-	}
+	public Tr4ScriptBuilder(ScriptWorkspace workspace, IrisScriptOptions? options = null, ILogger? logger = null)
+		=> _builder = new NgScripterBuilder(workspace, (options ?? new IrisScriptOptions()) with { Dialect = IrisScriptDialect.Tr4 }, logger);
 
 	/// <summary>
 	/// Compiles the script on a thread-pool thread.
 	/// </summary>
-	/// <param name="request">The request.</param>
-	/// <param name="progress">Receives the lines of the compiler log once the compiler has finished.</param>
-	/// <param name="cancellationToken">A token that cancels the build before it starts.</param>
-	/// <returns>
-	/// The outcome of the build. A build that produced no <c>Script.dat</c>, or that could not run, has one error problem.
-	/// </returns>
+	/// <param name="request">The request; the builder runs the whole project whatever triggered it.</param>
+	/// <param name="progress">Receives the log lines of the compiler as it produces them.</param>
+	/// <param name="cancellationToken">A token that cancels the build before the outputs are published.</param>
+	/// <returns>The outcome of the build with one problem for each diagnostic of the compiler.</returns>
+	/// <exception cref="OperationCanceledException">The build was canceled.</exception>
 	public Task<ScriptBuildResult> BuildAsync(ScriptBuildRequest request, IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
-		=> Task.Run(() => Build(progress, cancellationToken), cancellationToken);
-
-	private ScriptBuildResult Build(IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
-	{
-		cancellationToken.ThrowIfCancellationRequested();
-
-		DateTime startedUtc = DateTime.UtcNow;
-		Tr4CompileResult compiled;
-
-		try
-		{
-			compiled = TR4Compiler.Run(_workspace.GetBindingRoot(IrisScriptIds.Language), _workspace.EngineFolder, _paths, _processRunner);
-		}
-		catch (ScriptEncodingException exception)
-		{
-			_logger.LogWarning(exception, "A script file holds a character that Windows-1252 lacks.");
-
-			return new ScriptBuildResult(false, [ScriptEncodingProblem.Create(exception, Source)], DateTime.UtcNow - startedUtc);
-		}
-		catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
-		{
-			_logger.LogWarning(exception, "The TR4 script build could not run.");
-
-			return new ScriptBuildResult(false, [new ScriptProblem(null, null, CodeKitSeverity.Error, exception.Message, Source)], DateTime.UtcNow - startedUtc);
-		}
-
-		TimeSpan elapsed = DateTime.UtcNow - startedUtc;
-
-		foreach (string line in compiled.Log.Split(["\r\n", "\n"], StringSplitOptions.None))
-			progress.Report(new ScriptBuildOutputLine(line));
-
-		// The compiler run itself reports whether it wrote a Script.dat, so an older file in the engine folder never counts.
-		bool succeeded = compiled.ScriptDatProduced;
-
-		ScriptProblem[] problems = succeeded
-			? []
-			: [new ScriptProblem(null, null, CodeKitSeverity.Error, "The TR4 script compiler produced no Script.dat. See the compiler output.", Source)];
-
-		return new ScriptBuildResult(succeeded, problems, elapsed);
-	}
+		=> _builder.BuildAsync(request, progress, cancellationToken);
 }

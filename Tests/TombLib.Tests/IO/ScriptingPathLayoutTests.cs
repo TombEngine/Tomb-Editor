@@ -30,9 +30,6 @@ public class ScriptingPathLayoutTests
 		var paths = new IrisScriptCompilerPaths(_tempRoot);
 
 		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE"), paths.TIDEDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "DOS"), paths.DOSDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "DOS", "TR4"), paths.TR4ScriptCompilerDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "DOS", "DOSBox.exe"), paths.DOSBoxExecutable);
 		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "NGC"), paths.InternalNGCDirectory);
 		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "NGC", "NG_Center.exe"), paths.NGCExecutable);
 		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "NGC", "VGE"), paths.VGEDirectory);

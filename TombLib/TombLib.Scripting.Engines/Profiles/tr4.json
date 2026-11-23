@@ -10,7 +10,7 @@
 		}
 	],
 	"builders": [
-		{ "builder": "tr4Script", "triggers": [] }
+		{ "builder": "tr4Script", "triggers": [ "**/*.txt" ] }
 	],
 	"requiredFiles": [ "Script.txt", "English.txt" ],
 	"integration": "tr4",

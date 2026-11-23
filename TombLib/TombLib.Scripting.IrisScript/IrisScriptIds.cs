@@ -25,7 +25,7 @@ public static class IrisScriptIds
 	public static readonly ScriptBuilderId NgCenterBuilder = new("ngCenter");
 
 	/// <summary>
-	/// The TR4 builder, which runs the DOS script compiler in DOSBox.
+	/// The TR4 builder, which compiles in process with the TR4 dialect of IrisScript.
 	/// </summary>
 	public static readonly ScriptBuilderId Tr4ScriptBuilder = new("tr4Script");
 

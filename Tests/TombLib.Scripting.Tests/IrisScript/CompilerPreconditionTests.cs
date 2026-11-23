@@ -22,22 +22,4 @@ public class CompilerPreconditionTests
 	{
 		NGCompiler.ThrowIfLibrariesNotRegistered(librariesRegistered: true);
 	}
-
-	[TestMethod]
-	public void TR4Compiler_ThrowIfInvalidCompilerPath_PathWithApostrophe_ThrowsArgumentException()
-	{
-		const string invalidPath = @"C:\Compiler's Directory\TR4";
-
-		ArgumentException exception = Assert.ThrowsException<ArgumentException>(
-			() => TR4Compiler.ThrowIfInvalidCompilerPath(invalidPath));
-
-		Assert.IsTrue(exception.Message.Contains(invalidPath, StringComparison.Ordinal));
-		Assert.IsTrue(exception.Message.Contains("invalid path character", StringComparison.OrdinalIgnoreCase));
-	}
-
-	[TestMethod]
-	public void TR4Compiler_ThrowIfInvalidCompilerPath_ValidPathDoesNotThrow()
-	{
-		TR4Compiler.ThrowIfInvalidCompilerPath(@"C:\CompilerDirectory\TR4");
-	}
 }

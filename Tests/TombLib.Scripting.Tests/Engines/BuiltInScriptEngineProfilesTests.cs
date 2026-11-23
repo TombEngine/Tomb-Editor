@@ -149,7 +149,7 @@ public class BuiltInScriptEngineProfilesTests
 	}
 
 	[TestMethod]
-	public void Tr4_OwnsTextFilesWithTheTr4DialectAndBuildsWithTheTr4Compiler()
+	public void Tr4_OwnsTextFilesWithTheTr4DialectAndBuildsWithTheInProcessTr4Builder()
 	{
 		ScriptEngineProfile profile = Profile("tr4");
 		ScriptEngineProfileMatcher matcher = Matcher("tr4");

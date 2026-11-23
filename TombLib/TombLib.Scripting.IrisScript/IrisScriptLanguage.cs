@@ -6,7 +6,6 @@ using TombLib.Scripting.IrisScript.Building;
 using TombLib.Scripting.IrisScript.Cleaning;
 using TombLib.Scripting.IrisScript.Commands;
 using TombLib.Scripting.IrisScript.Completion;
-using TombLib.Scripting.IrisScript.Diagnostics;
 using TombLib.Scripting.IrisScript.Documents;
 using TombLib.Scripting.IrisScript.Features;
 using TombLib.Scripting.IrisScript.Hover;
@@ -31,9 +30,8 @@ namespace TombLib.Scripting.IrisScript;
 /// binding offers the completion, hover, signature help, definition and formatting providers, which read the reference data of
 /// IrisScript, and the folding, outline, link and semantic token adapters over its language service (the semantic token source is
 /// also the document synchronization target the editor host reports to, and the <see cref="IIrisScriptProjectNotifications"/> that a
-/// file watcher reports changes on disk to). Diagnostics depend on the
-/// dialect: the <c>tr4</c> dialect uses the regex <see cref="IrisScriptDiagnosticsProvider"/>; the <c>trng</c> dialect uses
-/// <see cref="NgScripterDiagnosticsSource"/>, which the feature set owns together with its compiler host, and which needs a
+/// file watcher reports changes on disk to). The diagnostics of both dialects (<c>tr4</c> and <c>trng</c>) come from the compiler
+/// through <see cref="NgScripterDiagnosticsSource"/>, which the feature set owns together with its compiler host, and which needs a
 /// <see cref="IrisScriptLanguageHost"/> (the dispatcher and the open buffers of the application).
 /// </para>
 /// <para>
@@ -65,7 +63,7 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 	/// </summary>
 	/// <param name="host">
 	/// What the application supplies for the project-wide TRNG diagnostics, or <see langword="null"/> for a language without them
-	/// (the <c>trng</c> dialect then has no diagnostics source).
+	/// (a binding then has no diagnostics source).
 	/// </param>
 	/// <param name="labels">The texts the language shows, or <see langword="null"/> for the English defaults.</param>
 	public IrisScriptLanguage(IrisScriptLanguageHost? host = null, IrisScriptLabels? labels = null)
@@ -145,7 +143,7 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// With a host, the <c>trng</c> dialect creates its diagnostics source here, so the call must be made on the dispatcher thread
+	/// With a host, a binding creates its diagnostics source here, so the call must be made on the dispatcher thread
 	/// of the host. Nothing runs until the application reports a change of the project.
 	/// </remarks>
 	public ILanguageFeatureSet CreateFeatures(LanguageBindingContext binding)
@@ -181,9 +179,6 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 			SemanticTokens = semanticTokens,
 			DocumentSynchronization = semanticTokens
 		};
-
-		if (options.Dialect == IrisScriptDialect.Tr4)
-			return new IrisScriptFeatureSet(features with { Diagnostics = new IrisScriptDiagnosticsProvider(lineService, commandService, syntaxCatalogService) }, indexService, semanticTokens);
 
 		if (_host is null)
 			return new IrisScriptFeatureSet(features, indexService, semanticTokens);

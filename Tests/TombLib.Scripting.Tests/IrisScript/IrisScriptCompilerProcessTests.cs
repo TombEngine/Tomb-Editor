@@ -166,128 +166,6 @@ public class IrisScriptCompilerProcessTests
 		Assert.AreEqual("Compilation caf\u00E9", File.ReadAllText(Path.Combine(directories.Paths.VGEDirectory, "LastCompilerLog.txt")));
 	}
 
-	[TestMethod]
-	public void TR4Compiler_StartFailure_PropagatesWithoutLaunchingARealProcess()
-	{
-		using var directories = CompilerDirectories.Create();
-		File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "stale-output.tmp"), "stale output");
-
-		InvalidOperationException exception = Assert.ThrowsException<InvalidOperationException>(
-			() => TR4Compiler.CompileCore(
-				directories.InputDirectory,
-				directories.OutputDirectory,
-				directories.Paths,
-				new FakeProcessRunner(_ => throw new InvalidOperationException("process start failed"))));
-
-		StringAssert.Contains(exception.Message, "process start failed");
-		Assert.IsFalse(File.Exists(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "stale-output.tmp")));
-	}
-
-	[TestMethod]
-	public void TR4Compiler_StartFailedResult_ThrowsWithTheStartFailureAsInnerException()
-	{
-		using var directories = CompilerDirectories.Create();
-		var startFailure = new System.ComponentModel.Win32Exception("The system cannot find the file specified.");
-
-		InvalidOperationException exception = Assert.ThrowsException<InvalidOperationException>(
-			() => TR4Compiler.CompileCore(
-				directories.InputDirectory,
-				directories.OutputDirectory,
-				directories.Paths,
-				new FakeProcessRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.StartFailed, Exception = startFailure })));
-
-		Assert.AreSame(startFailure, exception.InnerException);
-		StringAssert.Contains(exception.Message, startFailure.Message);
-	}
-
-	[TestMethod]
-	public void TR4Compiler_SuccessfulProcess_CopiesCompiledFilesAndPreservesArguments()
-	{
-		using var directories = CompilerDirectories.Create();
-		var runner = new FakeProcessRunner(_ =>
-		{
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "Compilation complete");
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "Script.dat"), "script data");
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "English.dat"), "english data");
-			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
-		});
-
-		string result = TR4Compiler.CompileCore(
-			directories.InputDirectory,
-			directories.OutputDirectory,
-			directories.Paths,
-			runner);
-
-		Assert.AreEqual("Compilation complete", result);
-		Assert.IsTrue(runner.RunCalled);
-		Assert.IsNotNull(runner.LastRequest);
-		Assert.AreEqual(directories.Paths.DOSBoxExecutable, runner.LastRequest.FileName);
-		Assert.AreEqual(directories.Paths.DOSDirectory, runner.LastRequest.WorkingDirectory);
-		StringAssert.Contains(runner.LastRequest.RawArguments, directories.Paths.TR4ScriptCompilerDirectory);
-		Assert.AreEqual("script data", File.ReadAllText(Path.Combine(directories.OutputDirectory, "Script.dat")));
-		Assert.AreEqual("english data", File.ReadAllText(Path.Combine(directories.OutputDirectory, "English.dat")));
-	}
-
-	[TestMethod]
-	public void TR4Compiler_MissingOutput_ReturnsLogWithoutCopyingFiles()
-	{
-		using var directories = CompilerDirectories.Create();
-		File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "Script.dat"), "stale script data");
-		File.WriteAllText(Path.Combine(directories.OutputDirectory, "Script.dat"), "existing project data");
-		var runner = new FakeProcessRunner(_ =>
-		{
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "Compilation complete");
-			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
-		});
-
-		string result = TR4Compiler.CompileCore(
-			directories.InputDirectory,
-			directories.OutputDirectory,
-			directories.Paths,
-			runner);
-
-		Assert.AreEqual("Compilation complete", result);
-		Assert.AreEqual("existing project data", File.ReadAllText(Path.Combine(directories.OutputDirectory, "Script.dat")));
-		Assert.IsFalse(File.Exists(Path.Combine(directories.OutputDirectory, "English.dat")));
-		Assert.IsFalse(File.Exists(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "Script.dat")));
-	}
-
-	[TestMethod]
-	public void TR4Compiler_MissingLog_CleansStagingDirectoryBeforePropagatingFailure()
-	{
-		using var directories = CompilerDirectories.Create();
-		File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "stale-output.tmp"), "stale output");
-
-		Assert.ThrowsException<FileNotFoundException>(() => TR4Compiler.CompileCore(
-			directories.InputDirectory,
-			directories.OutputDirectory,
-			directories.Paths,
-			new FakeProcessRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited })));
-
-		Assert.IsFalse(File.Exists(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "stale-output.tmp")));
-	}
-
-	[TestMethod]
-	public void TR4Compiler_NonAsciiLog_UsesWindows1252()
-	{
-		using var directories = CompilerDirectories.Create();
-		var runner = new FakeProcessRunner(_ =>
-		{
-			File.WriteAllBytes(
-				Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"),
-				Encoding.GetEncoding(1252).GetBytes("Compilation caf\u00E9"));
-			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
-		});
-
-		string result = TR4Compiler.CompileCore(
-			directories.InputDirectory,
-			directories.OutputDirectory,
-			directories.Paths,
-			runner);
-
-		Assert.AreEqual("Compilation caf\u00E9", result);
-	}
-
 	private sealed class CompilerDirectories : IDisposable
 	{
 		private CompilerDirectories(string baseDirectory)
@@ -299,7 +177,6 @@ public class IrisScriptCompilerProcessTests
 			File.WriteAllText(Path.Combine(InputDirectory, "Script.txt"), "script content");
 			Directory.CreateDirectory(Paths.VGEScriptDirectory);
 			Directory.CreateDirectory(Paths.VGEDirectory);
-			Directory.CreateDirectory(Paths.TR4ScriptCompilerDirectory);
 		}
 
 		public string BaseDirectory { get; }

@@ -52,8 +52,8 @@ public class IrisScriptModuleTests
 		Assert.AreEqual("irisScript", script.ScriptLanguage.Id.Value);
 		Assert.IsNotNull(script.Features!.Completion);
 		Assert.IsNotNull(script.Features.DocumentSymbols);
-		Assert.IsNotNull(script.Features.Diagnostics, "The TR4 dialect has the diagnostics of the language itself.");
-		Assert.IsNull(script.Features.DiagnosticsSource, "Only the TRNG dialect has the project analysis.");
+		Assert.IsNull(script.Features.Diagnostics, "The regex detector of TR4 is gone.");
+		Assert.IsNotNull(script.Features.DiagnosticsSource, "The TR4 dialect has the project analysis of the compiler.");
 	});
 
 	[TestMethod]

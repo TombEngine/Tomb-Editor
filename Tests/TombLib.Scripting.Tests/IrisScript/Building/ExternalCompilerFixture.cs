@@ -34,7 +34,6 @@ internal sealed class ExternalCompilerDirectories : IDisposable
 		Directory.CreateDirectory(ScriptFolder);
 		Directory.CreateDirectory(Paths.VGEScriptDirectory);
 		Directory.CreateDirectory(Paths.VGEDirectory);
-		Directory.CreateDirectory(Paths.TR4ScriptCompilerDirectory);
 		File.WriteAllText(Path.Combine(ScriptFolder, "Script.txt"), "script content");
 
 		var profile = new ScriptEngineProfile(new("test"), [new LanguageBinding(IrisScriptIds.Language, ".", ["*.txt"], [])], [], [], [], null);

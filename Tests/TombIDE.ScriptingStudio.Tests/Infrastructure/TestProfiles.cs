@@ -30,6 +30,19 @@ internal static class TestProfiles
 		}
 		""";
 
+	private const string Tr4Json = """
+		{
+		  "id": "testTr4",
+		  "languages": [
+		    { "language": "irisScript", "rootFolder": ".", "include": [ "**/*.txt" ], "options": { "dialect": "tr4" } }
+		  ],
+		  "builders": [
+		    { "builder": "tr4Script", "triggers": [ "**/*.txt" ] }
+		  ],
+		  "requiredFiles": [ "Script.txt", "English.txt" ]
+		}
+		""";
+
 	private const string TwoLuaBindingsJson = """
 		{
 		  "id": "testTwoLua",
@@ -63,6 +76,8 @@ internal static class TestProfiles
 	public static ScriptEngineProfile IrisScriptAndLua => Read(IrisScriptAndLuaJson);
 
 	public static ScriptEngineProfile TwoLuaBindings => Read(TwoLuaBindingsJson);
+
+	public static ScriptEngineProfile Tr4 => Read(Tr4Json);
 
 	/// <summary>Gets a catalog that maps every engine to a test profile, so a harness project of any game version gets it.</summary>
 	/// <param name="profile">The profile.</param>

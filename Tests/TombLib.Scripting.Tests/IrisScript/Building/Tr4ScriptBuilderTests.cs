@@ -1,4 +1,3 @@
-using Nickelony.Toolkit.Subprocess;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.IrisScript.Building;
@@ -10,184 +9,70 @@ namespace TombLib.Scripting.Tests.IrisScript.Building;
 [TestClass]
 public class Tr4ScriptBuilderTests
 {
-	private static ScriptBuildRequest CreateRequest(ScriptBuilderId id)
-		=> new(new BuilderBinding(id, []));
+	private sealed class CollectingProgress : IProgress<ScriptBuildOutputLine>
+	{
+		private readonly List<ScriptBuildOutputLine> _lines = [];
+
+		public IReadOnlyList<ScriptBuildOutputLine> Lines
+		{
+			get
+			{
+				lock (_lines)
+					return [.. _lines];
+			}
+		}
+
+		public void Report(ScriptBuildOutputLine value)
+		{
+			lock (_lines)
+				_lines.Add(value);
+		}
+	}
+
+	private static ScriptBuildRequest CreateRequest()
+		=> new(new BuilderBinding(IrisScriptIds.Tr4ScriptBuilder, []));
 
 	[TestMethod]
-	public async Task Tr4_FreshScriptDat_SucceedsAndReportsTheLogLines()
+	public async Task Tr4_ValidProject_CompilesInProcessAndPublishesTheScriptAndEveryLanguageFile()
 	{
-		using var directories = ExternalCompilerDirectories.Create();
-		var runner = directories.CreateRunner(_ =>
-		{
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "Compiling\r\nDone");
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "Script.dat"), "tr4 data");
-			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
-		});
-		var lines = new List<ScriptBuildOutputLine>();
+		using var project = new NgProjectFixture();
+		var progress = new CollectingProgress();
 
-		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
-			.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress(lines), CancellationToken.None);
+		ScriptBuildResult result = await new Tr4ScriptBuilder(project.CreateWorkspace()).BuildAsync(CreateRequest(), progress, CancellationToken.None);
 
-		Assert.IsTrue(result.Succeeded);
-		Assert.AreEqual(0, result.Problems.Count);
-		CollectionAssert.AreEqual(new[] { "Compiling", "Done" }, lines.Select(line => line.Text).ToArray());
-		Assert.AreEqual("tr4 data", File.ReadAllText(Path.Combine(directories.EngineFolder, "Script.dat")));
+		Assert.IsTrue(result.Succeeded, string.Join(Environment.NewLine, result.Problems.Select(problem => problem.Message)));
+		Assert.IsTrue(File.Exists(Path.Combine(project.EngineFolder, "Script.dat")));
+		Assert.IsTrue(File.Exists(Path.Combine(project.EngineFolder, "English.dat")));
+		Assert.IsTrue(progress.Lines.Any(line => line.Text.StartsWith("Published ", StringComparison.Ordinal)));
 	}
 
 	[TestMethod]
-	public async Task Tr4_NoScriptDat_FailsWithOneProblem()
+	public async Task Tr4_ANgCommand_IsRefusedByTheDialect_AndThePreviousOutputsStay()
 	{
-		using var directories = ExternalCompilerDirectories.Create();
-		var runner = directories.CreateRunner(_ =>
-		{
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "Error in the script");
-			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
-		});
+		using var project = new NgProjectFixture();
+		var builder = new Tr4ScriptBuilder(project.CreateWorkspace());
 
-		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
-			.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+		Assert.IsTrue((await builder.BuildAsync(CreateRequest(), new CollectingProgress(), CancellationToken.None)).Succeeded);
+
+		byte[] previous = File.ReadAllBytes(Path.Combine(project.EngineFolder, "Script.dat"));
+
+		project.WriteScript(NgProjectFixture.ValidScript.Replace("LoadCamera= 0,0,0,0,0,0,0\r\n", "NoSuchCommand= 1\r\nLoadCamera= 0,0,0,0,0,0,0\r\n", StringComparison.Ordinal));
+
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(), new CollectingProgress(), CancellationToken.None);
 
 		Assert.IsFalse(result.Succeeded);
-		Assert.AreEqual(DiagnosticSeverity.Error, result.Problems.Single().Severity);
+		Assert.AreEqual(DiagnosticSeverity.Error, result.Problems.First(problem => problem.Severity == DiagnosticSeverity.Error).Severity);
+		CollectionAssert.AreEqual(previous, File.ReadAllBytes(Path.Combine(project.EngineFolder, "Script.dat")), "A failed build leaves the previous outputs.");
 	}
 
 	[TestMethod]
-	public async Task Tr4_StaleScriptDatInTheEngineFolder_DoesNotCountAsSuccess()
+	public async Task Tr4_AMainLanguageOption_IsIgnored_BecauseTheDialectPublishesEveryLanguage()
 	{
-		using var directories = ExternalCompilerDirectories.Create();
-		string stale = Path.Combine(directories.EngineFolder, "Script.dat");
-		File.WriteAllText(stale, "old data");
-		File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-1));
-		var runner = directories.CreateRunner(_ =>
-		{
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "Error in the script");
-			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
-		});
+		using var project = new NgProjectFixture();
+		var builder = new Tr4ScriptBuilder(project.CreateWorkspace(), new IrisScriptOptions(MainLanguage: "French"));
 
-		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
-			.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(), new CollectingProgress(), CancellationToken.None);
 
-		Assert.IsFalse(result.Succeeded);
-	}
-
-	[TestMethod]
-	public async Task Tr4_FailedRebuildRightAfterAGoodBuild_FailsAndKeepsTheEarlierScriptDat()
-	{
-		using var directories = ExternalCompilerDirectories.Create();
-		bool produceScriptDat = true;
-		var runner = directories.CreateRunner(_ =>
-		{
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), produceScriptDat ? "Done" : "Error in the script");
-
-			if (produceScriptDat)
-				File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "Script.dat"), "good data");
-
-			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
-		});
-		var builder = new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner);
-
-		ScriptBuildResult first = await builder.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
-
-		produceScriptDat = false;
-
-		ScriptBuildResult second = await builder.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
-
-		Assert.IsTrue(first.Succeeded);
-		Assert.IsFalse(second.Succeeded);
-		Assert.AreEqual(DiagnosticSeverity.Error, second.Problems.Single().Severity);
-		Assert.AreEqual("good data", File.ReadAllText(Path.Combine(directories.EngineFolder, "Script.dat")));
-	}
-
-	[TestMethod]
-	public async Task Tr4_CharacterOutsideWindows1252_LeavesOnlyTheExecutablesInTheCompilerFolder()
-	{
-		using var directories = ExternalCompilerDirectories.Create();
-		File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "SCRIPT.EXE"), "exe");
-		File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "DOS4GW.EXE"), "exe");
-		File.WriteAllText(Path.Combine(directories.ScriptFolder, "A.txt"), "fine");
-		File.WriteAllText(Path.Combine(directories.ScriptFolder, "B.txt"), "fine");
-		string path = Path.Combine(directories.ScriptFolder, "English.txt");
-		File.WriteAllText(path, "[Strings]\r\nabЖ\r\n", new System.Text.UTF8Encoding(false));
-		var runner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
-
-		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
-			.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
-
-		string[] left = Directory.GetFileSystemEntries(directories.Paths.TR4ScriptCompilerDirectory).Select(Path.GetFileName).Order().ToArray()!;
-
-		Assert.IsFalse(result.Succeeded);
-		Assert.AreEqual(path, result.Problems.Single().FilePath);
-		CollectionAssert.AreEqual(new[] { "DOS4GW.EXE", "SCRIPT.EXE" }, left);
-	}
-
-	[TestMethod]
-	public async Task Tr4_ScriptFolderThatIsTheProjectRoot_StagesTheScriptsWithoutTheStateFolder()
-	{
-		using var directories = ExternalCompilerDirectories.Create();
-		Directory.CreateDirectory(Path.Combine(directories.ScriptFolder, ".tide"));
-		File.WriteAllText(Path.Combine(directories.ScriptFolder, ".tide", "settings.json"), "{}");
-		bool stateFolderStaged = true;
-		var runner = directories.CreateRunner(_ =>
-		{
-			stateFolderStaged = Directory.Exists(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, ".tide"));
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "log");
-
-			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
-		});
-
-		await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
-			.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
-
-		Assert.IsFalse(stateFolderStaged);
-	}
-
-	[TestMethod]
-	public async Task Tr4_Windows1252File_ReachesTheStagingFolderWithItsAccents()
-	{
-		using var directories = ExternalCompilerDirectories.Create();
-		File.WriteAllBytes(Path.Combine(directories.ScriptFolder, "English.txt"), TombLib.Scripting.IO.ScriptEncodings.Windows1252.GetBytes("[Strings]\r\ncafé\r\n"));
-		byte[]? staged = null;
-		var runner = directories.CreateRunner(_ =>
-		{
-			staged = File.ReadAllBytes(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "English.txt"));
-			File.WriteAllText(Path.Combine(directories.Paths.TR4ScriptCompilerDirectory, "logs.txt"), "log");
-
-			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
-		});
-
-		await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
-			.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
-
-		CollectionAssert.AreEqual(TombLib.Scripting.IO.ScriptEncodings.Windows1252.GetBytes("[Strings]\r\ncafé"), staged!.Take(staged!.Length - 2).ToArray());
-	}
-
-	[TestMethod]
-	public async Task Tr4_CharacterOutsideWindows1252_FailsTheBuildAtThatCharacter()
-	{
-		using var directories = ExternalCompilerDirectories.Create();
-		string path = Path.Combine(directories.ScriptFolder, "English.txt");
-		File.WriteAllText(path, "[Strings]\r\nabЖ\r\n", new System.Text.UTF8Encoding(false));
-		var runner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
-
-		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
-			.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
-
-		Assert.IsFalse(result.Succeeded);
-		Assert.IsFalse(runner.RunCalled);
-		Assert.AreEqual(path, result.Problems.Single().FilePath);
-		Assert.AreEqual(new Nickelony.CodeKit.Text.TextPosition(1, 2), result.Problems.Single().Range!.Value.Start);
-	}
-
-	[TestMethod]
-	public async Task Tr4_MissingLog_IsAFailedBuildNotAnException()
-	{
-		using var directories = ExternalCompilerDirectories.Create();
-		var runner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
-
-		ScriptBuildResult result = await new Tr4ScriptBuilder(directories.Workspace, directories.Paths, runner)
-			.BuildAsync(CreateRequest(IrisScriptIds.Tr4ScriptBuilder), new SynchronousProgress([]), CancellationToken.None);
-
-		Assert.IsFalse(result.Succeeded);
-		Assert.AreEqual(1, result.Problems.Count);
+		Assert.IsTrue(result.Succeeded, string.Join(Environment.NewLine, result.Problems.Select(problem => problem.Message)));
 	}
 }

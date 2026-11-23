@@ -8,9 +8,10 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// Creates the builders of IrisScript and decides which TRNG compiler builds.
 /// </summary>
 /// <remarks>
-/// A TRNG engine profile names the <c>ngScripter</c> builder. The build-only option of the first release can swap it for the
-/// old <c>ngCenter</c> builder, which cannot build on save. Diagnostics are not part of the choice: they come from IrisScript
-/// whichever compiler builds.
+/// A TRNG engine profile names the <c>ngScripter</c> builder and a TR4 profile the <c>tr4Script</c> builder; both compile in
+/// process with IrisScript. The build-only option of the first release can swap the TRNG builder for the old <c>ngCenter</c>
+/// builder, which cannot build on save. Diagnostics are not part of the choice: they come from IrisScript whichever compiler
+/// builds.
 /// </remarks>
 public sealed class IrisScriptBuilderFactory
 {
@@ -43,11 +44,11 @@ public sealed class IrisScriptBuilderFactory
 	/// </summary>
 	/// <param name="builder">The builder that runs.</param>
 	/// <returns>
-	/// <see langword="true"/> for the in-process IrisScript builder; <see langword="false"/> for NG Center, which copies files
-	/// and runs an external program, and for every other builder.
+	/// <see langword="true"/> for the in-process IrisScript builders (TRNG and TR4); <see langword="false"/> for NG Center, which
+	/// copies files and runs an external program, and for every other builder.
 	/// </returns>
 	public static bool SupportsBuildOnSave(ScriptBuilderId builder)
-		=> builder == IrisScriptIds.NgScripterBuilder;
+		=> builder == IrisScriptIds.NgScripterBuilder || builder == IrisScriptIds.Tr4ScriptBuilder;
 
 	/// <summary>
 	/// Determines whether a builder of the engine profile can build on save with the current settings.
@@ -75,7 +76,7 @@ public sealed class IrisScriptBuilderFactory
 			return new NgCenterBuilder(workspace, _getSettings().UseNewIncludeMethod, _loggerFactory?.CreateLogger<NgCenterBuilder>());
 
 		if (effective == IrisScriptIds.Tr4ScriptBuilder)
-			return new Tr4ScriptBuilder(workspace, _loggerFactory?.CreateLogger<Tr4ScriptBuilder>());
+			return new Tr4ScriptBuilder(workspace, options, _loggerFactory?.CreateLogger<Tr4ScriptBuilder>());
 
 		return null;
 	}

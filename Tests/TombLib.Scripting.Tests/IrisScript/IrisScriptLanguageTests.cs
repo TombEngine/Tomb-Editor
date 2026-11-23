@@ -130,7 +130,7 @@ public class IrisScriptLanguageTests
 		=> Assert.IsFalse(new IrisScriptLanguage().CustomEditors.Single().Matches("English.txt"));
 
 	[TestMethod]
-	public async Task CreateFeatures_Tr4_HasTheTombLibProvidersAndNoNgSource()
+	public async Task CreateFeatures_Tr4WithoutHost_HasTheTombLibProvidersAndNoDiagnostics()
 	{
 		using var project = new NgProjectFixture();
 		var options = new IrisScriptOptions(IrisScriptDialect.Tr4);
@@ -144,9 +144,24 @@ public class IrisScriptLanguageTests
 		Assert.IsNotNull(features.SignatureHelp);
 		Assert.IsNotNull(features.Definitions);
 		Assert.IsNotNull(features.Formatting);
-		Assert.IsNotNull(features.Diagnostics);
+		Assert.IsNull(features.Diagnostics, "The regex detector of TR4 is gone; the diagnostics come from the compiler.");
 		Assert.IsNull(features.DiagnosticsSource);
-		Assert.IsNull(features.WorkspaceDiagnostics);
+	}
+
+	[TestMethod]
+	public async Task CreateFeatures_Tr4WithHost_OwnsTheCompilerDiagnosticsSource_OfTheTr4Dialect()
+	{
+		using var project = new NgProjectFixture();
+		using var dispatcher = new DedicatedThreadDispatcher("IrisScriptLanguageTests");
+		var language = new IrisScriptLanguage(new IrisScriptLanguageHost(dispatcher, () => new Dictionary<string, string>()));
+
+		ILanguageFeatureSet set = dispatcher.Invoke(() => language.CreateFeatures(CreateContext(project, new IrisScriptOptions(IrisScriptDialect.Tr4))));
+
+		Assert.IsInstanceOfType(set.Features.DiagnosticsSource, typeof(NgScripterDiagnosticsSource));
+		Assert.AreSame(set.Features.DiagnosticsSource, set.Features.WorkspaceDiagnostics);
+		Assert.IsNull(set.Features.Diagnostics);
+
+		await set.DisposeAsync();
 	}
 
 	[TestMethod]

@@ -115,9 +115,9 @@ public static class ScriptGenerator
 		return $$"""
 			[Level]
 			Name= {{levelName}}
-			Level= DATA\{{dataFileName.ToUpperInvariant()}}, {{ambientSoundId}}
 			LoadCamera= 0, 0, 0, 0, 0, 0, 0
 			Horizon= {{horizonValue}}
+			Level= DATA\{{dataFileName.ToUpperInvariant()}}, {{ambientSoundId}}
 			""";
 	}
 

@@ -4,6 +4,10 @@ Version 2.0.3
 Tomb Editor:
  * Fixed slowdowns when copypasting lights.
 
+TombIDE:
+ * TR4 scripts are now compiled by IrisScript instead of SCRIPT.EXE in DOSBox, and DOSBox is no longer shipped.
+ * The horizon of a TR4 level now follows its Horizon= setting. SCRIPT.EXE ignored a Horizon= line below Level=, so the horizon of the levels it built never followed the checkbox. The level registration writes Level= last now, as TRNG scripts do.
+
 Version 2.0.2
 =============
 

@@ -61,11 +61,11 @@ public class IrisScriptIntegrationTests
 	}
 
 	[TestMethod]
-	public void TheLevelBlock_IsWhatTheOldGeneratorWrote()
+	public void TheLevelBlock_WritesLevelLast_LikeATrngScript()
 	{
 		string block = IrisScriptIntegration.CreateLevelBlock(new LevelRegistration("Temple of Doom", "temple", 123, Horizon: true));
 
-		Assert.AreEqual("[Level]\r\nName= Temple of Doom\r\nLevel= DATA\\TEMPLE, 123\r\nLoadCamera= 0, 0, 0, 0, 0, 0, 0\r\nHorizon= ENABLED", block);
+		Assert.AreEqual("[Level]\r\nName= Temple of Doom\r\nLoadCamera= 0, 0, 0, 0, 0, 0, 0\r\nHorizon= ENABLED\r\nLevel= DATA\\TEMPLE, 123", block);
 		StringAssert.Contains(IrisScriptIntegration.CreateLevelBlock(new LevelRegistration("A", "a", 1, Horizon: false)), "Horizon= DISABLED");
 	}
 
@@ -82,7 +82,7 @@ public class IrisScriptIntegrationTests
 		string script = ApplyTo(Script, edit, ScriptPath);
 		string language = ApplyTo(Language, edit, LanguagePath);
 
-		Assert.AreEqual(Script + "\r\n[Level]\r\nName= Temple\r\nLevel= DATA\\TEMPLE, 123\r\nLoadCamera= 0, 0, 0, 0, 0, 0, 0\r\nHorizon= DISABLED\r\n", script);
+		Assert.AreEqual(Script + "\r\n[Level]\r\nName= Temple\r\nLoadCamera= 0, 0, 0, 0, 0, 0, 0\r\nHorizon= DISABLED\r\nLevel= DATA\\TEMPLE, 123\r\n", script);
 		StringAssert.Contains(language, "Temple");
 		Assert.IsTrue(language.StartsWith("[Strings]\r\nCaves\r\nOther", StringComparison.Ordinal));
 	}

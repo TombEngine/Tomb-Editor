@@ -149,6 +149,29 @@ public class BuildTests
 	});
 
 	[TestMethod]
+	public void ATr4Project_BuildsInProcess_AndBuildsOnSaveLikeATrngProject() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static studio => ZipFile.ExtractToDirectory(Path.Combine(AppContext.BaseDirectory, "TIDE", "Templates", "Presets", "TR4.zip"), studio.Root),
+			configure: static services => services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.Tr4)));
+
+		var build = studio.Services.GetRequiredService<BuildService>();
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		var onSave = studio.Services.GetRequiredService<BuildOnSaveService>();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+
+		Assert.IsFalse(File.Exists(ScriptDat(studio)));
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, "build.run"));
+		await build.WaitAsync();
+
+		Assert.AreEqual(BuildState.Succeeded, build.State, "The TR4 build runs in process, with no DOSBox.");
+		Assert.IsTrue(File.Exists(ScriptDat(studio)));
+
+		_ = await settings.SetAsync(IrisScriptSettings.BuildOnSave, true);
+		await WpfTestHost.WaitUntilAsync(() => onSave.BuildsOnSave(script, DocumentSaveOrigin.User), "build on save is on for TR4");
+	});
+
+	[TestMethod]
 	public void AProfileWithoutABuilder_HasNoBuildCommand() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: static services => services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.TwoLuaBindings)));

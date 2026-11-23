@@ -6,8 +6,8 @@ using System.Text;
 namespace TombLib.Scripting.IrisScript.Compilers;
 
 /// <summary>
-/// Resolves the IrisScript compiler installation paths: the NGC/VGE toolchain, the TR4
-/// DOSBox compiler, and the Windows system-library files required for registration. Paths are
+/// Resolves the IrisScript compiler installation paths: the NGC/VGE toolchain and the
+/// Windows system-library files required for registration. Paths are
 /// computed relative to the supplied application root, which defaults to the application base
 /// directory. Windows-specific registration behavior intentionally lives here rather than in
 /// the shared scripting path helper.
@@ -34,24 +34,9 @@ internal sealed class IrisScriptCompilerPaths
 	public string ProgramDirectory => _programDirectory;
 
 	/// <summary>
-	/// Gets the TIDE subdirectory that hosts the DOSBox and NGC toolchains.
+	/// Gets the TIDE subdirectory that hosts the NGC toolchain.
 	/// </summary>
 	public string TIDEDirectory => Path.Combine(_programDirectory, "TIDE");
-
-	/// <summary>
-	/// Gets the DOSBox directory.
-	/// </summary>
-	public string DOSDirectory => Path.Combine(TIDEDirectory, "DOS");
-
-	/// <summary>
-	/// Gets the TR4 script compiler directory.
-	/// </summary>
-	public string TR4ScriptCompilerDirectory => Path.Combine(DOSDirectory, "TR4");
-
-	/// <summary>
-	/// Gets the DOSBox executable path.
-	/// </summary>
-	public string DOSBoxExecutable => Path.Combine(DOSDirectory, "DOSBox.exe");
 
 	/// <summary>
 	/// Gets the internal NGC toolchain directory.

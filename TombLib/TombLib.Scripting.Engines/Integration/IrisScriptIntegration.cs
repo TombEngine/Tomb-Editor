@@ -147,9 +147,9 @@ public class IrisScriptIntegration : IEngineScriptIntegration
 			"\r\n",
 			"[Level]",
 			$"Name= {level.LevelName}",
-			$"Level= DATA\\{level.DataFileName.ToUpperInvariant()}, {level.AmbientSoundId}",
 			"LoadCamera= 0, 0, 0, 0, 0, 0, 0",
-			$"Horizon= {horizon}");
+			$"Horizon= {horizon}",
+			$"Level= DATA\\{level.DataFileName.ToUpperInvariant()}, {level.AmbientSoundId}");
 	}
 
 	/// <summary>

@@ -87,10 +87,10 @@ public class IrisScriptBuilderFactoryTests
 	}
 
 	[TestMethod]
-	public void SupportsBuildOnSave_OnlyTheInProcessBuilderDoes()
+	public void SupportsBuildOnSave_OnlyTheInProcessBuildersDo()
 	{
 		Assert.IsTrue(IrisScriptBuilderFactory.SupportsBuildOnSave(IrisScriptIds.NgScripterBuilder));
 		Assert.IsFalse(IrisScriptBuilderFactory.SupportsBuildOnSave(IrisScriptIds.NgCenterBuilder));
-		Assert.IsFalse(IrisScriptBuilderFactory.SupportsBuildOnSave(IrisScriptIds.Tr4ScriptBuilder));
+		Assert.IsTrue(IrisScriptBuilderFactory.SupportsBuildOnSave(IrisScriptIds.Tr4ScriptBuilder));
 	}
 }
