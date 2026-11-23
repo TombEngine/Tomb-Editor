@@ -114,6 +114,7 @@ public class DocumentsCoreTests
 		DocumentEditResult result = await documents.ApplyEditAsync(edit);
 
 		Assert.IsFalse(result.Succeeded, "A character that the file cannot store is a failed edit.");
+		StringAssert.Contains(result.Failure, "English.txt (", "The failure names the reason of the commit, not only the file (visual/iris review 15): " + result.Failure);
 		CollectionAssert.AreEqual(before, File.ReadAllBytes(path), "The file is never changed on the way.");
 		Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), "No invisible document with unsaved text is left behind.");
 	});

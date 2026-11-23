@@ -101,12 +101,48 @@ internal sealed partial class DocumentSession
 			}
 		}
 
+		// A file that this edit created and whose first commit failed on a stamp that changed (a watcher or an indexer touched the empty file between its creation and the commit)
+		// is committed once more against the stamp that the store observed, the way a save as does it: the file is ours, and it is still empty, so no text of anybody is overwritten
+		// (visual/iris review 15). The reason of every failed commit is logged.
+		HashSet<DocumentUri> created = new(edit.Changes.OfType<CreateFile>().Select(static change => change.DocumentUri), Identity.Comparer);
+		Dictionary<DocumentUri, DocumentCommitResult> failedCommits = new(applied.FailedCommits, Identity.Comparer);
+
+		foreach ((DocumentUri uri, DocumentCommitResult commit) in applied.FailedCommits)
+		{
+			_logger.LogWarning("The commit of {Document} failed: {Reason}", uri, DescribeCommit(commit));
+
+			if (!created.Contains(uri) || commit.Outcome != DocumentCommitOutcome.ExternalFileConflict || commit.ObservedOnDiskStamp is not { } observed
+				|| !Store.TryGetSnapshot(uri, out DocumentSnapshot? current) || !IsEmptyFile(uri.LocalPath))
+			{
+				continue;
+			}
+
+			DocumentViewCoordinatorDocumentResult<DocumentCommitResult> again = await _coordinator.CommitAsync(new DocumentCommitRequest(current.Identity, observed), CancellationToken.None).ConfigureAwait(true);
+
+			if (again.StoreResult is not { Outcome: DocumentCommitOutcome.Committed })
+			{
+				_logger.LogWarning("The second commit of the created file {Document} failed too: {Reason}", uri, again.StoreResult is { } second ? DescribeCommit(second) : "held back");
+
+				continue;
+			}
+
+			_ = failedCommits.Remove(uri);
+			RaiseSaved(uri, DocumentSaveOrigin.Automation);
+
+			if (applied.OpenedDocuments.Contains(uri, Identity.Comparer))
+				await ReleaseAsync(uri, CancellationToken.None).ConfigureAwait(true);
+		}
+
 		// A closed file that the apply opened and could not write (a character that its encoding cannot store: Windows-1252 for an ASCII game script) must not stay behind as a
-		// tracked document with unsaved text and no tab: it is released again, so the file and the store are as they were (review of phase 8, finding 13).
-		foreach (DocumentUri failed in applied.FailedCommits.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, Identity.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
+		// tracked document with unsaved text and no tab: it is released again, so the file and the store are as they were (review of phase 8, finding 13). A file that this edit
+		// created is deleted again when it is still empty, so the next attempt creates it with its content instead of finding an empty file and leaving it as it is.
+		foreach (DocumentUri failed in failedCommits.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, Identity.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
 		{
 			_ = await DiscardAsync(failed, CancellationToken.None).ConfigureAwait(true);
 			await ReleaseAsync(failed, CancellationToken.None).ConfigureAwait(true);
+
+			if (created.Contains(failed))
+				DeleteIfEmpty(failed.LocalPath);
 		}
 
 		if (applied.Confirmation is WorkspaceEditConfirmationOutcome.Declined or WorkspaceEditConfirmationOutcome.NoHook or WorkspaceEditConfirmationOutcome.Canceled)
@@ -138,9 +174,9 @@ internal sealed partial class DocumentSession
 			return new DocumentEditResult(Succeeded: false, ChangedDocuments: changed, Failure: $"The edit was applied to {changed} document(s) only: {replaced.Failure?.Message}");
 		}
 
-		if (applied.FailedCommits.Count > 0 || unsaved.Count > 0)
+		if (failedCommits.Count > 0 || unsaved.Count > 0)
 		{
-			string names = string.Join(", ", applied.FailedCommits.Keys.Select(NameOf).Concat(unsaved));
+			string names = string.Join(", ", failedCommits.Select(pair => $"{NameOf(pair.Key)} ({DescribeCommit(pair.Value)})").Concat(unsaved));
 
 			_logger.LogWarning("A workspace edit changed documents that could not be written: {Documents}.", names);
 
@@ -191,6 +227,26 @@ internal sealed partial class DocumentSession
 	/// <returns><see langword="true"/> when a policy names the file.</returns>
 	public bool IsReadOnlyPath(string path)
 		=> _readOnlyPolicies.Any(policy => policy(path));
+
+	// The outcome and the message of a failed commit, so a failure names its reason and not only its file.
+	private static string DescribeCommit(DocumentCommitResult commit)
+		=> commit.Failure is { } failure ? $"{commit.Outcome}: {failure.Message}" : commit.ObservedOnDiskStamp is { } stamp ? $"{commit.Outcome}, the file on disk changed ({stamp})" : commit.Outcome.ToString();
+
+	private static bool IsEmptyFile(string? path)
+		=> path is not null && File.Exists(path) && new FileInfo(path).Length == 0;
+
+	private void DeleteIfEmpty(string? path)
+	{
+		try
+		{
+			if (path is not null && IsEmptyFile(path))
+				File.Delete(path);
+		}
+		catch (IOException exception)
+		{
+			_logger.LogWarning(exception, "The empty file {Path} that a failed edit created could not be deleted.", path);
+		}
+	}
 
 	private string? FindReadOnlyPath(WorkspaceEdit edit)
 	{
