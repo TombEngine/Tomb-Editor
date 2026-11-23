@@ -148,17 +148,11 @@
   <data name="ide_vscode_30" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\ide-vscode-30.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </data>
-  <data name="ide_back_30" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\resources\ide-back-30.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
   <data name="ide_folder_30" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\resources\ide-folder-30.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
   <data name="ide_master_30" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\resources\ide-master-30.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="ide_play_30" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\resources\ide-play-30.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
   <data name="ide_plugin_30" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\resources\ide-plugin-30.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
@@ -171,9 +165,6 @@
   </data>
   <data name="ide_script_30" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\resources\ide-script-30.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="ide_tools_30" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\resources\ide-tools-30.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
   <data name="import_48" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\resources\import-48.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>

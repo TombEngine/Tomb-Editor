@@ -18,12 +18,6 @@
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="CustomTabControl, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\Libs\CustomTabControl.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-  <ItemGroup>
     <Compile Include="..\..\GlobalPaths.cs">
       <Link>GlobalPaths.cs</Link>
     </Compile>
@@ -47,14 +41,11 @@
     <Content Include="Resources\general_Open-16.png" />
     <Content Include="Resources\general_plus_math-16.png" />
     <Content Include="Resources\general_trash-16.png" />
-    <Content Include="Resources\ide-back-30.png" />
     <Content Include="Resources\ide-folder-30.png" />
     <Content Include="Resources\ide-master-30.png" />
-    <Content Include="Resources\ide-play-30.png" />
     <Content Include="Resources\ide-plugin-30.png" />
     <Content Include="Resources\ide-plugin-30_disabled.png" />
     <Content Include="Resources\ide-script-30.png" />
-    <Content Include="Resources\ide-tools-30.png" />
     <Content Include="Resources\ide_projectmanager.png" />
     <Content Include="Resources\import-48.png" />
     <Content Include="Resources\open-48.png" />

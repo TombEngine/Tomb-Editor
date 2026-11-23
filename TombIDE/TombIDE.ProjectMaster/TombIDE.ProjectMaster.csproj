@@ -65,7 +65,6 @@
     <Content Include="Resources\actions_compile-16.png" />
     <Content Include="Resources\actions_refresh-16.png" />
     <Content Include="Resources\add-48.png" />
-    <Content Include="Resources\asterisk-filled-16.png" />
     <Content Include="Resources\forward-arrow-16.png" />
     <Content Include="Resources\general_ArrowDown-16.png" />
     <Content Include="Resources\general_ArrowUp-16.png" />

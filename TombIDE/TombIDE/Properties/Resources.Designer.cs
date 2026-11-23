@@ -153,16 +153,6 @@ namespace TombIDE.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
-        internal static System.Drawing.Bitmap ide_back_30 {
-            get {
-                object obj = ResourceManager.GetObject("ide_back_30", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
         internal static System.Drawing.Bitmap ide_folder_30 {
             get {
                 object obj = ResourceManager.GetObject("ide_folder_30", resourceCulture);
@@ -176,16 +166,6 @@ namespace TombIDE.Properties {
         internal static System.Drawing.Bitmap ide_master_30 {
             get {
                 object obj = ResourceManager.GetObject("ide_master_30", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap ide_play_30 {
-            get {
-                object obj = ResourceManager.GetObject("ide_play_30", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
@@ -230,16 +210,6 @@ namespace TombIDE.Properties {
             }
         }
         
-        /// <summary>
-        ///   Looks up a localized resource of type System.Drawing.Bitmap.
-        /// </summary>
-        internal static System.Drawing.Bitmap ide_tools_30 {
-            get {
-                object obj = ResourceManager.GetObject("ide_tools_30", resourceCulture);
-                return ((System.Drawing.Bitmap)(obj));
-            }
-        }
-
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
