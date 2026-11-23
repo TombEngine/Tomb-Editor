@@ -25,7 +25,7 @@ public class StepOrderTests
 			// Services: what the commands lean on.
 			"DocumentReloadService", "NavigationService", "ReferenceGroupService",
 			// Commands: the menus in the order of the first registration.
-			"FileCommands", "TabCommands", "EditCommands", "OptionsCommands", "BuildCommands", "ExplorerCommands", "NavigationCommands", "ViewCommands", "LayoutCommands",
+			"FileCommands", "TabCommands", "EditCommands", "OptionsCommands", "BuildCommands", "ExplorerCommands", "OutlineCommands", "NavigationCommands", "ViewCommands", "LayoutCommands",
 			// Window, then the modules (their menus come after the core menus), then the restore, then the drafts.
 			"WorkbenchStartup", "PaneCommands",
 			"BuildOnSaveService",

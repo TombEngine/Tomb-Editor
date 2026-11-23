@@ -10,6 +10,7 @@
 		"lua": "Lua",
 		"navigation": "Navigation",
 		"options": "Options",
+		"outline": "Outline",
 		"tab": "Tab",
 		"view": "View"
 	},
@@ -104,6 +105,10 @@
 		},
 		"options": {
 			"open": "Text Editor Settings..."
+		},
+		"outline": {
+			"collapseAll": "Collapse All Outline Items",
+			"expandAll": "Expand All Outline Items"
 		},
 		"tab": {
 			"closeOthers": "Close Others",
@@ -375,6 +380,16 @@
 		"NoBack": "There is no place to go back to.",
 		"NoForward": "There is no place to go forward to.",
 		"NoLastEdit": "There is no earlier edit place."
+	},
+	"Outline": {
+		"Empty": "The active document has no outline.",
+		"FilterTip": "Type to filter the outline",
+		"Groups": {
+			"Defines": "Defines",
+			"Includes": "Includes",
+			"Levels": "Levels",
+			"Sections": "Sections"
+		}
 	},
 	"Output": {
 		"AutoScroll": "Follow the end",

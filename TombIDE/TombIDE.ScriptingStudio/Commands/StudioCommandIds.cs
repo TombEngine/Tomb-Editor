@@ -203,4 +203,10 @@ public static class StudioCommandIds
 
 	/// <summary>Does the last undone file operation of the File Explorer again.</summary>
 	public const string ExplorerRedo = "explorer.redo";
+
+	/// <summary>Opens every row of the Outline.</summary>
+	public const string OutlineExpandAll = "outline.expandAll";
+
+	/// <summary>Closes every row of the Outline.</summary>
+	public const string OutlineCollapseAll = "outline.collapseAll";
 }
