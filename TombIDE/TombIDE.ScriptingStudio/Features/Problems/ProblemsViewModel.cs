@@ -350,12 +350,14 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 			.. _all.Select(static row => row.Source).Where(static source => source.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).Select(static source => new ProblemSourceOption(source, source))
 		];
 
+		// A saved filter whose source is gone (a renamed source, another builder) would hide every problem and say nothing, so a source that no list has filters nothing.
+		string sourceFilter = Sources.Any(option => string.Equals(option.Value, SourceFilter, StringComparison.OrdinalIgnoreCase)) ? SourceFilter : string.Empty;
 		string text = SearchText.Trim();
 
 		Rows =
 		[
 			.. inScope.Where(row => (row.Entry.Severity == DiagnosticSeverity.Error ? ShowErrors : row.Entry.Severity == DiagnosticSeverity.Warning ? ShowWarnings : ShowMessages)
-				&& (SourceFilter.Length == 0 || string.Equals(row.Source, SourceFilter, StringComparison.OrdinalIgnoreCase))
+				&& (sourceFilter.Length == 0 || string.Equals(row.Source, sourceFilter, StringComparison.OrdinalIgnoreCase))
 				&& (text.Length == 0 || row.Message.Contains(text, StringComparison.OrdinalIgnoreCase) || row.Code.Contains(text, StringComparison.OrdinalIgnoreCase) || row.Source.Contains(text, StringComparison.OrdinalIgnoreCase) || row.File.Contains(text, StringComparison.OrdinalIgnoreCase)))
 		];
 

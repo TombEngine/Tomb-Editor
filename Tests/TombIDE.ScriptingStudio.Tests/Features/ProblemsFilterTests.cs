@@ -180,6 +180,25 @@ public class ProblemsFilterTests
 	});
 
 	[TestMethod]
+	public void ASourceFilterThatNoListHasAnyMore_FiltersNothing_InsteadOfHidingEveryProblem() => WpfTestHost.RunAsync(async () =>
+	{
+		// A saved filter of "NG_Scripter.NET" after the source became "IrisScript" (visual/iris review 2).
+		await using StudioHarness studio = await StartAsync();
+
+		ProblemsViewModel viewModel = await FillAsync(studio);
+		int all = viewModel.Rows.Count;
+
+		viewModel.SourceFilter = "NG_Scripter.NET";
+
+		Assert.AreEqual(all, viewModel.Rows.Count, "An absent source hides nothing.");
+		Assert.IsFalse(viewModel.IsEmpty);
+
+		viewModel.SourceFilter = "IrisScript";
+
+		Assert.AreEqual(3, viewModel.Rows.Count, "A source that exists still filters.");
+	});
+
+	[TestMethod]
 	public void TheChoices_ArePersistedPerProject_AndComeBackAfterAReopen() => WpfTestHost.RunAsync(async () =>
 	{
 		string root;
