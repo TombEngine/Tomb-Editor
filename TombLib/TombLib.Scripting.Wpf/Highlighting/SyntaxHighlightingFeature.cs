@@ -73,12 +73,12 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	}
 
 	/// <summary>
-	/// Gets a value indicating whether the tokens of the grammar colour the text: the grammar was read and the document has text.
+	/// Gets a value indicating whether the tokens of the grammar colour the text: the grammar was read and a session runs.
 	/// </summary>
 	public bool IsHighlighting => _session is not null;
 
 	/// <summary>
-	/// Gets the TextMate session, or <see langword="null"/> before the first text.
+	/// Gets the TextMate session, or <see langword="null"/> while the language has no readable grammar.
 	/// </summary>
 	public TextMateHighlightingSession? Session => _session;
 
@@ -136,19 +136,9 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 		StopSession();
 		Reveal();
 
-		if (_grammarPath is null || _editor.Document is not { } document)
-			return false;
-
-		// The session starts when there is text to tokenize (see StartSession).
-		if (document.TextLength == 0)
-			return ScriptGrammarCache.TryGet(_grammarPath, _logger) is not null;
-
 		return StartSession();
 	}
 
-	// A session that starts on an empty document and sees its text replaced within the first milliseconds can keep the first line as it
-	// was tokenized empty (CodeKit preview.58: 30 of 50 loads in the test), so the colours of the first line would never come. The
-	// session therefore starts with the first text, which the document view delivers right after it created the editor.
 	private bool StartSession()
 	{
 		if (_grammarPath is null || _editor.Document is not { } document || ScriptGrammarCache.TryGet(_grammarPath, _logger) is not { } grammar)
@@ -204,15 +194,8 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	// all insertion. A paste of that size hides the editor for the same few milliseconds, which is no worse than the flash it hides.
 	private void HandleDocumentTextChanged(object? sender, DocumentChangeEventArgs e)
 	{
-		if (_document is null || _isHidden)
+		if (_document is null || _session is null || _isHidden)
 			return;
-
-		if (_session is null)
-		{
-			// The first text of a document with a grammar: tokenize it now (the document is already changed, and the session reads it whole).
-			if (_grammarPath is null || _document.TextLength == 0 || !StartSession())
-				return;
-		}
 
 		if (e.InsertionLength >= LoadThreshold && e.InsertionLength * 2 >= _document.TextLength)
 			Hide();

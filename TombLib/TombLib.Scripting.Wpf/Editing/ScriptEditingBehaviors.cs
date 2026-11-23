@@ -94,6 +94,16 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	}
 
 	/// <summary>
+	/// Gets or sets a value indicating whether Ctrl and the mouse wheel change the font size; when it is off the wheel scrolls
+	/// and <see cref="ZoomIn"/> and <see cref="ZoomOut"/> still zoom.
+	/// </summary>
+	public bool IsWheelZoomEnabled
+	{
+		get => _zoom.IsEnabled;
+		set => _zoom.IsEnabled = value;
+	}
+
+	/// <summary>
 	/// Replaces the language configuration: the comment syntax, the auto-closing pairs, the indentation rules and the
 	/// on-enter rules.
 	/// </summary>

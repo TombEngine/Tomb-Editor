@@ -67,6 +67,11 @@ public sealed record ScriptEditorSettings
 	public bool StickyScroll { get; init; } = true;
 
 	/// <summary>
+	/// Gets a value indicating whether Ctrl and the mouse wheel change the font size of the editor; when it is off the wheel scrolls.
+	/// </summary>
+	public bool WheelZoom { get; init; } = true;
+
+	/// <summary>
 	/// Gets how long the pointer rests over a name before its hover shows, or <see langword="null"/> for the library default.
 	/// </summary>
 	public TimeSpan? HoverDelay { get; init; }

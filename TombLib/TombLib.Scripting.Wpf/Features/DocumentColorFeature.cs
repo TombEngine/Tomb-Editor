@@ -31,23 +31,18 @@ internal sealed class DocumentColorFeature : IDisposable
 	{
 		_editor = editor;
 
-		// The controller asks the document color provider itself for presentations, so a language that answers them with
-		// another object gets the two joined.
-		IDocumentColorProvider joined = presentations is null || provider is IColorPresentationProvider
-			? provider
-			: new JoinedColorProvider(provider, presentations);
-
 		DocumentColorGenerator? generator = null;
 
 		_controller = DocumentColorControllerFactory.Create(
 			editor,
 			documentUri,
-			joined,
+			provider,
 			configureGenerator: created =>
 			{
 				generator = created;
 				created.ColorActivated += (_, e) => ColorActivated?.Invoke(this, e.Color);
 			},
+			options: new DocumentColorControllerOptions { PresentationProvider = presentations },
 			logger: logger);
 
 		_generator = generator ?? throw new InvalidOperationException("The factory did not configure the generator.");
@@ -108,16 +103,4 @@ internal sealed class DocumentColorFeature : IDisposable
 	/// <inheritdoc/>
 	public void Dispose()
 		=> _controller.Dispose();
-
-	private sealed class JoinedColorProvider(IDocumentColorProvider colors, IColorPresentationProvider presentations)
-		: IDocumentColorProvider, IColorPresentationProvider
-	{
-		public Task<IReadOnlyList<DocumentColor>?> GetDocumentColorsAsync(DocumentColorRequest request, CancellationToken cancellationToken = default)
-			=> colors.GetDocumentColorsAsync(request, cancellationToken);
-
-		public Task<IReadOnlyList<ColorPresentation>> GetColorPresentationsAsync(
-			ColorPresentationRequest request,
-			CancellationToken cancellationToken = default)
-			=> presentations.GetColorPresentationsAsync(request, cancellationToken);
-	}
 }

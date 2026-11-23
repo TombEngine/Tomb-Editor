@@ -2,6 +2,7 @@ using Moq;
 using Nickelony.CodeKit.LanguageFeatures.CodeActions;
 using Nickelony.CodeKit.LanguageFeatures.CodeLenses;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.CodeLenses;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.DocumentColors;
 using Nickelony.CodeKit.LanguageFeatures.DocumentHighlights;
@@ -228,20 +229,37 @@ public class ScriptEditorSessionTests
 	});
 
 	[TestMethod]
-	public void CodeLenses_ExistOnlyWhileTheSettingIsOn() => WpfTest.Run(() =>
+	public void CodeLenses_AreNotAskedForUntilTheSettingIsOn() => WpfTest.Run(async () =>
 	{
-		using ScriptEditorFixture fixture = new();
-		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { CodeLenses = Mock.Of<ICodeLensProvider>() });
+		Mock<ICodeLensProvider> provider = new();
 
-		Assert.IsNull(view.Session!.CodeLenses, "off by default");
+		provider.Setup(static lenses => lenses.GetCodeLensesAsync(It.IsAny<CodeLensRequest>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync((IReadOnlyList<CodeLens>?)[]);
+
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { CodeLenses = provider.Object }, "local x = 1");
+		fixture.Show(view);
+
+		await WpfTest.SettleAsync();
+
+		CodeLensController controller = view.Session!.CodeLenses!;
+
+		provider.Verify(static lenses => lenses.GetCodeLensesAsync(It.IsAny<CodeLensRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+		Assert.IsFalse(controller.IsEnabled, "off by default");
 
 		view.ApplySettings(new ScriptEditorSettings { CodeLenses = true });
 
-		Assert.IsNotNull(view.Session.CodeLenses);
+		Assert.IsTrue(controller.IsEnabled);
+		Assert.AreSame(controller, view.Session.CodeLenses, "the controller is kept, not created again");
+
+		await WpfTest.WaitUntilAsync(
+			() => provider.Invocations.Any(static call => call.Method.Name == nameof(ICodeLensProvider.GetCodeLensesAsync)),
+			because: "the code lens request after the setting is switched on");
 
 		view.ApplySettings(new ScriptEditorSettings { CodeLenses = false });
 
-		Assert.IsNull(view.Session.CodeLenses);
+		Assert.IsFalse(controller.IsEnabled);
+		Assert.AreSame(controller, view.Session.CodeLenses);
 	});
 
 	[TestMethod]
@@ -252,7 +270,7 @@ public class ScriptEditorSessionTests
 			new LanguageFeatures { CodeLenses = Mock.Of<ICodeLensProvider>() },
 			settings: new() { CodeLenses = true });
 
-		Assert.IsNotNull(view.Session!.CodeLenses);
+		Assert.IsTrue(view.Session!.CodeLenses!.IsEnabled);
 	});
 
 	[TestMethod]
@@ -305,6 +323,31 @@ public class ScriptEditorSessionTests
 		view.ApplySettings(new ScriptEditorSettings { DocumentColors = false });
 
 		Assert.IsFalse(view.Session.Colors.IsEnabled);
+	});
+
+	[TestMethod]
+	public void ApplySettings_FollowsTheWheelZoomSetting() => WpfTest.Run(() =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures(), "x");
+
+		Assert.IsTrue(view.Behaviors.IsWheelZoomEnabled, "on by default");
+
+		view.ApplySettings(new ScriptEditorSettings { WheelZoom = false });
+
+		Assert.IsFalse(view.Behaviors.IsWheelZoomEnabled);
+		Assert.IsFalse(view.Settings.WheelZoom);
+
+		// The commands zoom whatever the wheel does.
+		double size = view.Editor.FontSize;
+
+		view.Behaviors.ZoomIn();
+
+		Assert.IsTrue(view.Editor.FontSize > size);
+
+		view.ApplySettings(new ScriptEditorSettings());
+
+		Assert.IsTrue(view.Behaviors.IsWheelZoomEnabled);
 	});
 
 	[TestMethod]

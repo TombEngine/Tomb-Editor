@@ -116,7 +116,8 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 
 		Behaviors = new ScriptEditingBehaviors(Editor, configuration.Configuration)
 		{
-			IsPasteReindentEnabled = _settings.PasteReindent
+			IsPasteReindentEnabled = _settings.PasteReindent,
+			IsWheelZoomEnabled = _settings.WheelZoom
 		};
 
 		// The grammar colours the bottom layer of the text view; a theme gives it its colours (Theme), the semantic tokens paint over it.
@@ -324,6 +325,7 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	{
 		_settings = settings;
 		Behaviors.IsPasteReindentEnabled = settings.PasteReindent;
+		Behaviors.IsWheelZoomEnabled = settings.WheelZoom;
 		_session?.ApplySettings(settings);
 	}
 

@@ -62,7 +62,6 @@ internal sealed class ScriptEditorSession : IDisposable
 
 	private ScriptEditorSettings _settings;
 	private SemanticTokenFeature? _semanticTokens;
-	private CodeLensController? _codeLenses;
 	private bool _isDisposed;
 
 	public ScriptEditorSession(
@@ -159,6 +158,16 @@ internal sealed class ScriptEditorSession : IDisposable
 		if (features.DocumentColors is { } colors)
 			Colors = new DocumentColorFeature(editor, colors, features.ColorPresentations, documentUri, logger);
 
+		if (features.CodeLenses is { } lenses)
+		{
+			CodeLenses = CodeLensControllerFactory.Create(
+				editor.TextArea,
+				documentUri,
+				lenses,
+				tryRunAsync: (command, cancellationToken) => RunLensCommandAsync(lenses, command, cancellationToken),
+				logger: logger);
+		}
+
 		if (features.InlayHints is { } hints)
 			InlayHints = InlayHintControllerFactory.Create(editor.TextArea, documentUri, hints, logger: logger);
 
@@ -229,8 +238,8 @@ internal sealed class ScriptEditorSession : IDisposable
 	/// <summary>Gets the inlay hints, or <see langword="null"/> when the language has none.</summary>
 	public InlayHintController? InlayHints { get; }
 
-	/// <summary>Gets the code lenses, or <see langword="null"/> when the language has none or the setting is off.</summary>
-	public CodeLensController? CodeLenses => _codeLenses;
+	/// <summary>Gets the code lenses, or <see langword="null"/> when the language has none; they are idle while the setting is off.</summary>
+	public CodeLensController? CodeLenses { get; }
 
 	/// <summary>Gets the inline completions, or <see langword="null"/> when the language has none.</summary>
 	public InlineCompletionController? InlineCompletions { get; }
@@ -268,7 +277,8 @@ internal sealed class ScriptEditorSession : IDisposable
 
 		UpdateInlineValueContext();
 
-		SetCodeLensesEnabled(settings.CodeLenses);
+		if (CodeLenses is { } lenses)
+			lenses.IsEnabled = settings.CodeLenses;
 	}
 
 	/// <summary>
@@ -294,7 +304,7 @@ internal sealed class ScriptEditorSession : IDisposable
 
 		_editor.TextArea.Caret.PositionChanged -= HandleCaretMoved;
 
-		_codeLenses?.Dispose();
+		CodeLenses?.Dispose();
 		InlineValues?.Dispose();
 		LinkedEditing?.Dispose();
 		InlineCompletions?.Dispose();
@@ -336,27 +346,6 @@ internal sealed class ScriptEditorSession : IDisposable
 		int lineStart = document.GetLineByNumber(_editor.TextArea.Caret.Line).Offset;
 
 		values.Context = new InlineValueContext(StoppedFrameId, new TextRange(lineStart, 0));
-	}
-
-	private void SetCodeLensesEnabled(bool enabled)
-	{
-		if (!enabled)
-		{
-			_codeLenses?.Dispose();
-			_codeLenses = null;
-
-			return;
-		}
-
-		if (_codeLenses is not null || _features.CodeLenses is not { } provider)
-			return;
-
-		_codeLenses = CodeLensControllerFactory.Create(
-			_editor.TextArea,
-			_documentUri,
-			provider,
-			tryRunAsync: (command, cancellationToken) => RunLensCommandAsync(provider, command, cancellationToken),
-			logger: _services.Logger);
 	}
 
 	// The commands that the application answers run there, and any other command runs on the provider that offered it.
