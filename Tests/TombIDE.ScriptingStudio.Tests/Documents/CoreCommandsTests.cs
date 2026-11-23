@@ -53,7 +53,7 @@ public class CoreCommandsTests
 			edit[..16]);
 
 		// A project of the default harness is a TR4 project: its IrisScript module adds its commands to the Document menu, and the manual to a Help menu.
-		CollectionAssert.AreEqual(new[] { "Reindent Code", "Trim Ending Whitespace", "Comment out Selected Lines", "Uncomment Selected Lines", "Toggle Bookmark", "Type First Available ID", "New File at Caret Position...", "View Code", "View as String Table" }, Headers(MenuNamed(studio, "Document")));
+		CollectionAssert.AreEqual(new[] { "Reindent Code", "Trim Ending Whitespace", "Comment out Selected Lines", "Uncomment Selected Lines", "Toggle Bookmark", "Previous Bookmark", "Next Bookmark", "Clear Bookmarks", "Type First Available ID", "New File at Caret Position...", "View Code", "View as String Table" }, Headers(MenuNamed(studio, "Document")));
 		CollectionAssert.AreEqual(new[] { "Text Editor Settings..." }, Headers(MenuNamed(studio, "Options")));
 
 		string[] view = Headers(MenuNamed(studio, "View"));
