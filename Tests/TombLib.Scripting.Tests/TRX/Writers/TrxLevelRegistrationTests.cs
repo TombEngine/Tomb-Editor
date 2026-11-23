@@ -62,25 +62,59 @@ public class TrxLevelRegistrationTests
 	}
 
 	[TestMethod]
-	public void TheTemplate_GetsACopyOfItsLastLevel_WithTheNewPathAndComment_AndNothingElseChanges()
+	public void TheTemplate_GetsTheEntryOfTheEngineTemplate_WithTheFormOfItsNeighbour_AndNothingElseChanges()
 	{
 		TrxRegistrationResult result = Register(Template);
 
 		string inserted = AssertSingleInsert(Template, result);
 
+		// The path of the level with the extension of the neighbour, the music track of the level (the ambient sound id of the user), the outfit, the three steps of
+		// the template for a regular level, and no injections: the neighbour gave the indentation, the line endings and the spelling of the path key.
 		Assert.AreEqual(
 			"\n        // Level 2: Temple\n"
 			+ "        {\n"
 			+ "            \"path\": \"temple.tr2\",\n"
-			+ "            \"music_track\": 29,\n"
+			+ "            \"music_track\": 123,\n"
 			+ "            \"lara_outfit\": \"tr2_classic\",\n"
 			+ "            \"sequence\": [\n"
 			+ "                {\"type\": \"loop_game\"},\n"
+			+ "                {\"type\": \"level_stats\"},\n"
 			+ "                {\"type\": \"level_complete\"},\n"
 			+ "            ],\n"
 			+ "            \"injections\": [],\n"
 			+ "        },",
 			inserted);
+	}
+
+	[TestMethod]
+	public void AFinalLevel_WithAnEndingAndInjections_GivesNoneOfThemToTheNewLevel()
+	{
+		string text = Template
+			.Replace("            \"music_track\": 29,\n", "            \"music_track\": 99,\n            \"type\": \"bonus\",\n            \"item_drops\": [{\"object_id\": 5}],\n            \"unobtainable_secrets\": 1,\n", StringComparison.Ordinal)
+			.Replace("                {\"type\": \"loop_game\"},\n", "                {\"type\": \"play_fmv\", \"fmv_id\": 3},\n                {\"type\": \"loop_game\"},\n                {\"type\": \"total_stats\", \"background_path\": \"end.webp\"},\n                {\"type\": \"exit_to_title\"},\n", StringComparison.Ordinal)
+			.Replace("\"injections\": [],", "\"injections\": [\"data/injections/last_fd.bin\"],", StringComparison.Ordinal);
+
+		string inserted = AssertSingleInsert(text, Register(text));
+
+		foreach (string levelSpecific in new[] { "99", "bonus", "item_drops", "unobtainable", "play_fmv", "total_stats", "exit_to_title", "last_fd.bin", "end.webp" })
+			Assert.IsFalse(inserted.Contains(levelSpecific, StringComparison.Ordinal), levelSpecific + " belongs to the last level and must not reach the new one.");
+
+		StringAssert.Contains(inserted, "\"music_track\": 123");
+		StringAssert.Contains(inserted, "\"injections\": [],");
+	}
+
+	[TestMethod]
+	public void ANeighbourThatSpellsThePathAsFile_GetsAFileKey_AndOneWithoutAPathChangesNothing()
+	{
+		string legacy = Template.Replace("\"path\": \"level1.tr2\"", "\"file\": \"data/level1.tr2\"", StringComparison.Ordinal);
+
+		StringAssert.Contains(AssertSingleInsert(legacy, Register(legacy)), "\"file\": \"data/temple.tr2\"");
+
+		string none = Template.Replace("            \"path\": \"level1.tr2\",\n", string.Empty, StringComparison.Ordinal);
+		TrxRegistrationResult result = Register(none);
+
+		Assert.IsNull(result.Edit, "The form cannot be learnt, so nothing is guessed.");
+		StringAssert.Contains(result.Failure, "no \"path\"");
 	}
 
 	[TestMethod]
@@ -149,30 +183,46 @@ public class TrxLevelRegistrationTests
 		string changed = WorkspaceEditText.Apply(text, Register(text).Edit);
 
 		Assert.IsTrue(changed.StartsWith("{ \"engine\": 1, \"levels\": [ { \"path\": \"a.phd\" },", StringComparison.Ordinal));
-		Assert.IsTrue(changed.EndsWith(" ] }", StringComparison.Ordinal), changed);
+		Assert.IsTrue(changed.EndsWith("\n ] }", StringComparison.Ordinal), changed);
 		StringAssert.Contains(changed, "\"path\": \"temple.phd\"");
 	}
 
 	[TestMethod]
-	public void ATitleProperty_IsReplacedToo_AndAnObjectWithoutCommentGetsNone()
+	public void ATitleOfTheNeighbour_IsNotCopied_AndTheFolderOfItsPathIs()
 	{
 		string text = "{\n  \"engine\": 1,\n  \"levels\": [\n    { \"title\": \"Caves\", \"path\": \"data/caves.phd\" }\n  ]\n}\n";
 
 		string inserted = AssertSingleInsert(text, Register(text));
 
-		Assert.AreEqual(",\n    { \"title\": \"Temple\", \"path\": \"temple.phd\" }", inserted);
+		Assert.IsFalse(inserted.Contains("title", StringComparison.Ordinal), "A level of the schema has no title.");
+		StringAssert.Contains(inserted, "\"path\": \"data/temple.phd\"");
+		Assert.IsTrue(inserted.StartsWith(",\n    {\n", StringComparison.Ordinal));
 	}
 
 	[TestMethod]
-	public void AnEmptyLevelsArray_GetsTheShapeOfTheEngineTemplate()
+	public void AnEmptyLevelsArray_GetsTheShapeOfTheEngineTemplate_WithAClosingBracketOnItsOwnLine()
 	{
 		const string Text = "{\n    \"engine\": 3,\n    \"levels\": [],\n}\n";
 
 		string inserted = AssertSingleInsert(Text, Register(Text));
 
-		StringAssert.Contains(inserted, "\"path\": \"temple\"");
+		StringAssert.Contains(inserted, "\"path\": \"temple.tr2\"", "The engine loads a file with its extension.");
+		StringAssert.Contains(inserted, "\"music_track\": 123");
 		StringAssert.Contains(inserted, "\"lara_outfit\": \"tr3_classic\"");
 		StringAssert.Contains(inserted, "{\"type\": \"loop_game\"}");
+
+		// The bracket does not stick to the new entry: it is on its own line at the indentation of the key, still with one insert.
+		string changed = WorkspaceEditText.Apply(Text, Register(Text).Edit);
+
+		StringAssert.Contains(changed, "        },\n    ],\n}");
+	}
+
+	[TestMethod]
+	public void TheEmptyArrayOfTheTr1Template_GetsAPhdPath()
+	{
+		const string Text = "{\n    \"engine\": 1,\n    \"levels\": [],\n}\n";
+
+		StringAssert.Contains(AssertSingleInsert(Text, Register(Text)), "\"path\": \"temple.phd\"");
 	}
 
 	[TestMethod]

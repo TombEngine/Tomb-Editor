@@ -21,9 +21,10 @@ namespace TombLib.Scripting.TRX.Writers;
 /// <remarks>
 /// <para>
 /// A TRX file is never reserialized: comments, spacing and indentation of every byte that is not an insert stay. Registration finds the <c>levels</c> array with the
-/// tolerant scanner, and the new entry is a copy of the last level object of the array with the value of <c>path</c> (and of <c>title</c>, when the object has one)
-/// replaced, so it has exactly the fields, the order, the spacing and the indentation of its neighbour, which is the form the game flow of the engine accepts. When
-/// the array cannot be found unambiguously nothing changes and the result says why; nothing is guessed.
+/// tolerant scanner and inserts one new level entry: the entry of the engine template for a regular level (<c>path</c>, <c>music_track</c> from the ambient sound of
+/// the level, <c>lara_outfit</c>, a three-step <c>sequence</c> and empty <c>injections</c>). The last level of the array teaches the form only (the indentation, the line
+/// endings, the key that holds the path, its folder and extension, the outfit); nothing level-specific is copied from it (no music, injections, FMV or statistics of
+/// another level). When the array or the form cannot be found unambiguously nothing changes and the result says why; nothing is guessed.
 /// </para>
 /// </remarks>
 public sealed class TrxScriptWriter
@@ -50,12 +51,13 @@ public sealed class TrxScriptWriter
 			return new TrxRegistrationResult(null, failure);
 
 		string newLine = FindNewLine(text);
-		(int offset, string insert)? planned = info.Elements.Count == 0 ? PlanFirst(text, info, level, newLine) : PlanNext(text, info, level, newLine);
+		string? failureReason = null;
+		(int Offset, string Insert)? planned = info.Elements.Count == 0 ? PlanFirst(text, info, level, newLine) : PlanNext(text, info, level, newLine, out failureReason);
 
 		if (planned is not { } plan)
-			return new TrxRegistrationResult(null, "The game flow file has no level to copy and no engine number to start one from.");
+			return new TrxRegistrationResult(null, failureReason ?? "The game flow file has no level to learn the form from and no engine number to start one from.");
 
-		TextEdit edit = SnapshotEdits.Insert(script, plan.offset, plan.insert);
+		TextEdit edit = SnapshotEdits.Insert(script, plan.Offset, plan.Insert);
 
 		return new TrxRegistrationResult(SnapshotEdits.ToWorkspaceEdit(documentUri, edit), null);
 	}
@@ -81,57 +83,97 @@ public sealed class TrxScriptWriter
 	}
 
 	// The entry goes after the last level object: after its comma and the rest of its line when it has a comma (the new entry then ends with a comma, the style of the
-	// file), else right after the object with the comma that the previous entry needs in the same insert.
-	private static (int Offset, string Insert)? PlanNext(string text, TrxLevelsInfo info, LevelRegistration level, string newLine)
+	// file), else right after the object with the comma that the previous entry needs in the same insert. The neighbour teaches the form only: the indentation, the
+	// spelling of the path key, the folder and the extension of the path, and the outfit. What the entry holds is the entry of the engine template for a regular level.
+	private static (int Offset, string Insert)? PlanNext(string text, TrxLevelsInfo info, LevelRegistration level, string newLine, out string? failure)
 	{
+		failure = null;
+
 		TrxLevelElement last = info.Elements[^1];
 
 		int lineStart = LineStart(text, last.Start);
 		string indent = LeadingWhitespace(text, lineStart);
-		string copy = ReplaceValues(text[last.Start..last.End], level);
+		string keyIndent = LeadingWhitespace(text, LineStart(text, info.ArrayStart));
+		string unit = indent.Length > keyIndent.Length && indent.StartsWith(keyIndent, StringComparison.Ordinal) ? indent[keyIndent.Length..] : DefaultUnit(keyIndent);
+
+		if (!TryReadNeighbour(text[last.Start..last.End], out Neighbour neighbour))
+		{
+			failure = "The last level of the game flow has no \"path\" to learn the form of a level from, so the new level was not added.";
+
+			return null;
+		}
+
 		string comment = NextLevelComment(text, lineStart, info.Elements.Count, level);
-		string entry = (comment.Length > 0 ? comment + newLine : string.Empty) + indent + copy;
+		string? outfit = neighbour.Outfit ?? (info.Engine is { } engine ? OutfitOf(engine) : null);
+		string path = neighbour.PathFolder + level.DataFileName + (neighbour.PathExtension.Length > 0 ? neighbour.PathExtension : ExtensionOf(info.Engine));
+		string entry = (comment.Length > 0 ? comment + newLine : string.Empty) + BuildEntry(indent, unit, neighbour.PathKey, path, level.AmbientSoundId, outfit, newLine);
 
 		if (last.CommaEnd is { } commaEnd)
 		{
-			// The array closes on the same line as the last comma: the insert follows the comma, so the bracket stays behind the new entry.
 			int rest = text.AsSpan(commaEnd).IndexOfAny('\r', '\n');
-			bool closesOnLine = info.ArrayEnd < (rest < 0 ? text.Length : commaEnd + rest);
-			int position = closesOnLine ? commaEnd : (rest < 0 ? text.Length : commaEnd + rest);
+			int position = ClosesOnLine(text, info, commaEnd) ? commaEnd : (rest < 0 ? text.Length : commaEnd + rest);
 
-			return (position, newLine + entry + ",");
+			return (position, newLine + entry + ClosingBracket(text, info, position, keyIndent, newLine));
 		}
 
-		return (last.End, "," + newLine + entry);
+		// The old last entry has no comma: the comma goes in front, and the new entry follows the style of the file (no trailing comma).
+		return (last.End, "," + newLine + entry.TrimEnd(',') + ClosingBracket(text, info, last.End, keyIndent, newLine));
 	}
 
-	// An empty array: the entry is the shape of the template of the engine, from the engine number of the file.
+	// An empty array: the entry is the entry of the template of the engine, from the engine number of the file.
 	private static (int Offset, string Insert)? PlanFirst(string text, TrxLevelsInfo info, LevelRegistration level, string newLine)
 	{
 		if (info.Engine is not { } engine)
 			return null;
 
-		int lineStart = LineStart(text, info.ArrayStart);
-		string key = LeadingWhitespace(text, lineStart);
-		string unit = key.Length > 0 ? key : "    ";
-		string indent = key + unit;
-		string inner = indent + unit;
-		string path = Quote(level.DataFileName);
+		string keyIndent = LeadingWhitespace(text, LineStart(text, info.ArrayStart));
+		string unit = DefaultUnit(keyIndent);
+		string entry = BuildEntry(keyIndent + unit, unit, "path", level.DataFileName + ExtensionOf(engine), level.AmbientSoundId, OutfitOf(engine), newLine);
 
+		return (info.ArrayStart + 1, newLine + entry + ClosingBracket(text, info, info.ArrayStart + 1, keyIndent, newLine));
+	}
+
+	// The entry of a regular level of the engine template: the path, the music track, the outfit, a loop that ends with the statistics, and no injections of its own.
+	// The comma after the closing brace is the style of the templates; the caller removes it for an array without trailing commas.
+	private static string BuildEntry(string indent, string unit, string pathKey, string path, int musicTrack, string? outfit, string newLine)
+	{
+		string inner = indent + unit;
 		var entry = new StringBuilder();
 
 		_ = entry.Append(indent).Append('{').Append(newLine)
-			.Append(inner).Append("\"path\": ").Append(path).Append(',').Append(newLine)
-			.Append(inner).Append("\"lara_outfit\": \"tr").Append(engine.ToString(CultureInfo.InvariantCulture)).Append("_classic\",").Append(newLine)
-			.Append(inner).Append("\"sequence\": [").Append(newLine)
+			.Append(inner).Append('"').Append(pathKey).Append("\": ").Append(Quote(path)).Append(',').Append(newLine)
+			.Append(inner).Append("\"music_track\": ").Append(musicTrack.ToString(CultureInfo.InvariantCulture)).Append(',').Append(newLine);
+
+		if (outfit is not null)
+			_ = entry.Append(inner).Append("\"lara_outfit\": ").Append(Quote(outfit)).Append(',').Append(newLine);
+
+		_ = entry.Append(inner).Append("\"sequence\": [").Append(newLine)
 			.Append(inner).Append(unit).Append("{\"type\": \"loop_game\"},").Append(newLine)
 			.Append(inner).Append(unit).Append("{\"type\": \"level_stats\"},").Append(newLine)
 			.Append(inner).Append(unit).Append("{\"type\": \"level_complete\"},").Append(newLine)
 			.Append(inner).Append("],").Append(newLine)
+			.Append(inner).Append("\"injections\": [],").Append(newLine)
 			.Append(indent).Append("},");
 
-		return (info.ArrayStart + 1, newLine + entry);
+		return entry.ToString();
 	}
+
+	// The bracket that closes the array sits on its own line at the indentation of the key when the file had it on the line of the insert.
+	private static string ClosingBracket(string text, TrxLevelsInfo info, int position, string keyIndent, string newLine)
+		=> ClosesOnLine(text, info, position) ? newLine + keyIndent : string.Empty;
+
+	// The array closes before the next line break after the position, so the insert would glue the bracket to the new entry.
+	private static bool ClosesOnLine(string text, TrxLevelsInfo info, int position)
+		=> info.ArrayEnd >= position && text.AsSpan(position, info.ArrayEnd - position).IndexOfAny('\r', '\n') < 0;
+
+	private static string DefaultUnit(string keyIndent)
+		=> keyIndent.Contains('\t', StringComparison.Ordinal) ? "\t" : "    ";
+
+	private static string ExtensionOf(int? engine)
+		=> engine == 1 ? ".phd" : ".tr2";
+
+	private static string? OutfitOf(int engine)
+		=> engine is 1 or 2 or 3 ? "tr" + engine.ToString(CultureInfo.InvariantCulture) + "_classic" : null;
 
 	// The comment line above the last level object that names it ("// Level 3: Caves") gives the comment of the new one, numbered after it.
 	private static string NextLevelComment(string text, int elementLineStart, int count, LevelRegistration level)
@@ -150,11 +192,14 @@ public sealed class TrxScriptWriter
 		return $"{match.Groups["indent"].Value}// Level {number.ToString(CultureInfo.InvariantCulture)}: {level.LevelName}";
 	}
 
-	// The copy of the last level object with the file name of the level in its path (with the extension the neighbour uses) and its name in its title, when it has one.
-	private static string ReplaceValues(string objectText, LevelRegistration level)
+	// What the last level object tells about the form of the file: the key that holds its path ("path", or the old "file"), the folder and the extension of the path, and
+	// its outfit. A level without such a key (a computed or missing path) is not a form to learn from.
+	private static bool TryReadNeighbour(string objectText, out Neighbour neighbour)
 	{
 		List<TrxToken> tokens = TrxTokenizer.Tokenize(objectText);
-		var replacements = new List<(int Start, int Length, string Text)>();
+		string? key = null;
+		string? path = null;
+		string? outfit = null;
 		int depth = 0;
 
 		for (int i = 0; i < tokens.Count; i++)
@@ -176,27 +221,32 @@ public sealed class TrxScriptWriter
 			if (token.IsComment || depth != 1 || i + 2 >= tokens.Count || tokens[i + 1].Kind != TrxTokenKind.Punctuation || objectText[tokens[i + 1].Start] != ':' || tokens[i + 2].Kind != TrxTokenKind.String)
 				continue;
 
-			string key = TrxLevelsLocator.Unquote(objectText.Substring(token.Start, token.Length));
-			TrxToken value = tokens[i + 2];
+			string name = TrxLevelsLocator.Unquote(objectText.Substring(token.Start, token.Length));
+			string value = TrxLevelsLocator.Unquote(objectText.Substring(tokens[i + 2].Start, tokens[i + 2].Length));
 
-			if (key == "path")
+			if (name is "path" or "file" && path is null)
 			{
-				string old = TrxLevelsLocator.Unquote(objectText.Substring(value.Start, value.Length));
-
-				replacements.Add((value.Start, value.Length, Quote(level.DataFileName + Path.GetExtension(old))));
+				key = name;
+				path = value;
 			}
-			else if (key == "title")
+			else if (name == "lara_outfit")
 			{
-				replacements.Add((value.Start, value.Length, Quote(level.LevelName)));
+				outfit = value;
 			}
 		}
 
-		var copy = new StringBuilder(objectText);
+		if (key is null || path is null)
+		{
+			neighbour = default;
 
-		for (int i = replacements.Count - 1; i >= 0; i--)
-			_ = copy.Remove(replacements[i].Start, replacements[i].Length).Insert(replacements[i].Start, replacements[i].Text);
+			return false;
+		}
 
-		return copy.ToString();
+		int slash = path.LastIndexOfAny(['/', '\\']);
+
+		neighbour = new Neighbour(key, slash < 0 ? string.Empty : path[..(slash + 1)], Path.GetExtension(path), outfit);
+
+		return true;
 	}
 
 	private static string Quote(string value)
@@ -238,6 +288,8 @@ public sealed class TrxScriptWriter
 
 		return text[lineStart..i];
 	}
+
+	private readonly record struct Neighbour(string PathKey, string PathFolder, string PathExtension, string? Outfit);
 }
 
 /// <summary>
