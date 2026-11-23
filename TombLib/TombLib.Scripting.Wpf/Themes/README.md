@@ -21,7 +21,7 @@ upstream, and Ayu Light has no `name`).
 | `Ayu/` | Ayu Light | MIT, Ike Kurghinyan (`Ayu/LICENSE.txt`) |
 
 Upstream files are byte-identical copies of the pinned commits listed in `ExternalResources.md`; do not edit
-them. To update one, download it again from a newer commit, keep its licence file next to it and update the
+them. One local change is recorded: `TokyoNight/tokyo-night-light-color-theme.json` has `"type": "light"` (upstream says `"dark"` over a light background, which the editor chrome reads as a dark theme; the file is otherwise identical to the pinned commit, and `uiTheme` in `themes.json` already says `vs`). To update one, download it again from a newer commit, keep its licence file next to it and update the
 commit in `ExternalResources.md`. Before adding a theme, read its licence file: only themes whose licence allows
 redistribution outside VS Code may be added. Themes that VS Code ships from Colorsublime (Monokai, Monokai
 Dimmed, Abyss, Kimbie Dark, Quiet Light, Red) are deliberately not bundled because their upstream licences

@@ -2,7 +2,7 @@
     "name": "Tokyo Night Light",
     "author": "Enkia",
     "maintainers": ["Enkia <enki77@gmail.com>"],
-    "type": "dark",
+    "type": "light",
     "semanticTokenColors": {
         "parameter.declaration": {
             "foreground": "#8f5e15"

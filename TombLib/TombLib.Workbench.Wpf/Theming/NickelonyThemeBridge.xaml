@@ -98,6 +98,10 @@
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground}" Color="{DynamicResource Color_Background}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipBorderBrush}" Color="{DynamicResource Color_Border}" />
+	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipLinkForeground}" Color="{DynamicResource Color_Text_Info}" />
+	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipMutedForeground}" Color="{DynamicResource Color_Text_Muted}" />
+	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipDividerBrush}" Color="{DynamicResource Color_Border}" />
+	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CompletionPresenterTooltipCodeBackground}" Color="{DynamicResource Color_Background_Alternative}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CodeActionPresenterMenuBackground}" Color="{DynamicResource Color_Background}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CodeActionPresenterMenuForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.CodeActionPresenterMenuBorderBrush}" Color="{DynamicResource Color_Border}" />
