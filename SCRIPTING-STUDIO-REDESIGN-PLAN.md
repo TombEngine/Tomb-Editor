@@ -2837,7 +2837,16 @@ does; rewriting that risks parity for no user gain) and a deliberate public Core
       UI or the studio in either, and on a reference to them in the tests project file (the host's own project file, restore result
       and compiled references were covered by the first step). A guard test keeps the list honest (every name is a type the legacy UI
       declares; no duplicates), and scanner rows prove the new names are found in code and not in comments or strings. See the decision log.
-- [ ] Verify the current WPF studio still builds and opens a project (T23; mechanical fixes only).
+- [x] Verify the current WPF studio still builds and opens a project (T23; mechanical fixes only).
+      Done 2026-11-23 at `a5511253d` (the phase 3 branch, `phase3/editor-host`; no fix was needed): `Tomb Editor.sln` Debug x64
+      builds with 0 errors, and the smoke scripts of the working folder, copied with their paths pointed at this worktree and a
+      `PrintWindow` capture added, open the two projects. TRNG (`SmokeTRNG`, the TRNG preset): the main window, the six tabs, the
+      Scripting Studio tab selected, `Script.txt` and `English.txt` opened, the close request handled and the process exited with code 0.
+      TEN (`SmokeTEN`, the TEN preset): the same, with `Gameflow.lua` open, the `.API` and `.luarc.json` generated, exit code 0 and no
+      `lua-language-server` left behind. The log holds only the first-run warnings that a configuration file is missing and the defaults
+      are used. The captures show the old studio's documents without syntax colours in both projects (the TRNG regex scheme as well as
+      the Lua grammar, which this phase moved to `Configs/Languages/Lua` and the old highlighter reads there; the file is in the output),
+      which was not compared with a build before the phase and is not in the scope of a mechanical fix.
 - [ ] Editor tests: typing, completion accept, hover, diagnostics squiggles, folding, find bar, undo across
       store edits, zoom, sticky scroll, selection expand and shrink, document highlights and diagnostic tags
       with fake providers.
