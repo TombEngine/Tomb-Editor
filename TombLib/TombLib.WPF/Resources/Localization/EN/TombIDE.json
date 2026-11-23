@@ -486,7 +486,7 @@
 					"Title": "Agent: find in files"
 				},
 				"goTo": {
-					"Description": "Lets an agent move the caret to a line and character, select a range and scroll a line into view.",
+					"Description": "Lets an agent move the caret to a line and character, select a range and scroll a line into view. Going to a place in a file opens the file and makes it the active document, so together with reading the active document it reaches every file of the script folder.",
 					"Title": "Agent: go to a place in a document"
 				},
 				"listProblems": {

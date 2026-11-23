@@ -18,6 +18,12 @@ public static class AgentCommandIds
 	/// <summary>Moves the caret.</summary>
 	public const string GoTo = "editor.goTo";
 
+	/// <summary>Selects a range of the active document.</summary>
+	public const string Select = "editor.select";
+
+	/// <summary>Scrolls a line of the active document into view.</summary>
+	public const string RevealLine = "editor.revealLine";
+
 	/// <summary>Reads the problems of one document.</summary>
 	public const string GetDiagnostics = "editor.getDiagnostics";
 

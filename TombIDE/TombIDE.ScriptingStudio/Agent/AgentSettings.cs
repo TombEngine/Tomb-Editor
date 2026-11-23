@@ -28,9 +28,17 @@ public static class AgentSettings
 		["agent.allow.listProblems"] = "Lets an agent read the problems of the open documents and of the whole project.",
 		["agent.allow.build"] = "Lets an agent run the build of the script. A build saves every modified file first, as the Build command does. The errors come back through the problems list.",
 		["agent.allow.findInFiles"] = "Lets an agent search the files of the script folder for a text or a regular expression (unsaved text included).",
-		["agent.allow.goTo"] = "Lets an agent move the caret to a line and character, select a range and scroll a line into view.",
+		["agent.allow.goTo"] = "Lets an agent move the caret to a line and character, select a range and scroll a line into view. Going to a place in a file opens the file and makes it the active document, so together with reading the active document it reaches every file of the script folder.",
 		["agent.allow.proposeChange"] = "Lets an agent propose a change to documents. You review the change in a window and accept or reject it; an accepted change stays unsaved and is one undo step."
 	}.ToFrozenDictionary();
+
+	/// <summary>
+	/// Tells whether a setting id belongs to the agent bridge. Those settings are kept in the file of the Windows account, never in the configuration folder of the installation.
+	/// </summary>
+	/// <param name="id">The id of a setting.</param>
+	/// <returns><see langword="true"/> for the settings of this class.</returns>
+	public static bool IsAgentSetting(string id)
+		=> id.StartsWith("agent.", StringComparison.Ordinal);
 
 	/// <summary>Gets the switch that starts the agent bridge.</summary>
 	public static SettingDescriptor<bool> Enabled { get; } = Create("agent.enabled", "~TombIDE.Settings.agent.enabled", "Allow AI agents to connect (agent bridge)");
@@ -66,7 +74,7 @@ public static class AgentSettings
 		(AllowListProblems, [AgentCommandIds.GetDiagnostics, AgentCommandIds.GetWorkspaceDiagnostics]),
 		(AllowBuild, [AgentCommandIds.Build]),
 		(AllowFindInFiles, [AgentCommandIds.FindInFiles]),
-		(AllowGoTo, [AgentCommandIds.GoTo]),
+		(AllowGoTo, [AgentCommandIds.GoTo, AgentCommandIds.Select, AgentCommandIds.RevealLine]),
 		(AllowProposeChange, [AgentCommandIds.ProposeChange])
 	];
 

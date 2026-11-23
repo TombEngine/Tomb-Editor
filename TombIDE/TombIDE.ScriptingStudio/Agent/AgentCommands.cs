@@ -1,9 +1,13 @@
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Editor;
 using Nickelony.CodeKit.Editor.Commands;
 using Nickelony.CodeKit.Editor.Context;
 using Nickelony.CodeKit.Editor.Problems;
 using Nickelony.CodeKit.Editor.Wpf;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.FileSearch;
@@ -180,11 +184,11 @@ internal sealed class AgentCommands(
 
 	private async Task<CodeEditor?> OpenDocumentAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
-		// A path that names no file would open as a new empty document, which an agent that mistyped a name does not mean.
-		if (uri.LocalPath is not { } path || !File.Exists(path))
+		// A path that names no file would open as a new empty document, which an agent that mistyped a name does not mean; a link that leads out of the script folder is no file of it.
+		if (uri.LocalPath is not { } path || !File.Exists(path) || !IsInsideScriptFolder(path))
 			return null;
 
-		Nickelony.CodeKit.Documents.Views.Layout.EditorTab? tab = await documents.OpenAsync(path, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
+		EditorTab? tab = await documents.OpenAsync(path, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
 
 		if (DocumentSession.ViewOf(tab) is not { } view)
 			return null;
@@ -203,6 +207,11 @@ internal sealed class AgentCommands(
 		if (uri.LocalPath is not { } path)
 			return null;
 
+		// The library compares the text of a path with the script folder; a junction or a symbolic link inside the folder can lead out of it, and what is read or reviewed is the file it
+		// leads to, so that is refused here (phase 9 review 8).
+		if (!IsInsideScriptFolder(path))
+			throw new CommandUnavailableException("The path leads outside the script folder through a link.");
+
 		if (documents.Layout.FindTab(uri) is not null)
 		{
 			_ = await documents.Coordinator.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
@@ -213,24 +222,24 @@ internal sealed class AgentCommands(
 		if (!File.Exists(path))
 			return null;
 
-		Nickelony.CodeKit.Text.ITextSnapshot? snapshot = await access.GetSnapshotAsync(path, cancellationToken).ConfigureAwait(true);
+		ITextSnapshot? snapshot = await access.GetSnapshotAsync(path, cancellationToken).ConfigureAwait(true);
 
 		return snapshot?.GetText(0, snapshot.TextLength);
 	}
 
 	private async Task<long?> GetDocumentVersionAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
-		if (documents.Layout.FindTab(uri) is null)
+		if (documents.Layout.FindTab(uri) is null || uri.LocalPath is not { } path || !IsInsideScriptFolder(path))
 			return null;
 
 		_ = await documents.Coordinator.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
 
-		return documents.Store.TryGetSnapshot(uri, out Nickelony.CodeKit.Documents.DocumentSnapshot? snapshot) ? snapshot.Version : null;
+		return documents.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot) ? snapshot.Version : null;
 	}
 
 	private async Task<DocumentDiagnostics?> ReadDiagnosticsAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
-		if (uri.LocalPath is not { } path || !File.Exists(path))
+		if (uri.LocalPath is not { } path || !File.Exists(path) || !IsInsideScriptFolder(path))
 			return null;
 
 		long? version = await GetDocumentVersionAsync(uri, cancellationToken).ConfigureAwait(true);
@@ -249,6 +258,9 @@ internal sealed class AgentCommands(
 
 		return Task.FromResult(all);
 	}
+
+	private bool IsInsideScriptFolder(string path)
+		=> LinkGuard.IsInside(workspace.ScriptFolder, path);
 
 	private DocumentDiagnostics Describe(DocumentUri uri, long? version, IEnumerable<ProblemEntry> entries)
 		=> new(uri, documents.Layout.FindTab(uri) is not null, version, [.. entries.Select(static entry => new DiagnosticContext(entry.Severity, entry.Message, entry.Code, entry.Source, entry.Range))]);
@@ -284,7 +296,7 @@ internal sealed class AgentCommands(
 				if (outcome is null)
 					throw new CommandUnavailableException("The build did not run.");
 
-				int errors = outcome.Problems.Count(static problem => problem.Severity == Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Error);
+				int errors = outcome.Problems.Count(static problem => problem.Severity == DiagnosticSeverity.Error);
 
 				return outcome.Succeeded
 					? $"Build succeeded in {outcome.Duration.TotalSeconds:0.0} s with {outcome.Problems.Count} problem(s). Read them with editor.getWorkspaceDiagnostics."
@@ -325,24 +337,42 @@ internal sealed class AgentCommands(
 		var matches = new List<FindInFilesMatch>();
 		bool more = false;
 
-		FileSearchHandle handle = FileSearchOperations.StartSearch(root, query, new FileSearchOptions { UnsavedText = path => buffers.GetValueOrDefault(path), NoBomEncodings = DocumentFormats.Candidates }, cancellationToken);
+		// The search stops at the cap: the token that the operation reads is cancelled once there is one match more than the list holds, and that cancellation is the end of the search, not an
+		// error (phase 9 review 15). A cancellation by the caller still propagates.
+		using var capped = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-		await foreach (FileSearchFileResult file in handle.Files.WithCancellation(cancellationToken).ConfigureAwait(true))
+		FileSearchHandle handle = FileSearchOperations.StartSearch(root, query, new FileSearchOptions { UnsavedText = path => buffers.GetValueOrDefault(path), NoBomEncodings = DocumentFormats.Candidates }, capped.Token);
+
+		try
 		{
-			foreach (FileSearchMatch match in file.Matches)
+			await foreach (FileSearchFileResult file in handle.Files.WithCancellation(capped.Token).ConfigureAwait(true))
 			{
-				if (matches.Count >= MaxSearchResults)
+				foreach (FileSearchMatch match in file.Matches)
 				{
-					more = true;
+					if (matches.Count >= MaxSearchResults)
+					{
+						more = true;
+
+						break;
+					}
+
+					matches.Add(new FindInFilesMatch(Path.GetRelativePath(root, file.FilePath), match.Line, match.Character, match.Preview.Trim()));
+				}
+
+				if (more)
+				{
+					await capped.CancelAsync().ConfigureAwait(true);
 
 					break;
 				}
-
-				matches.Add(new FindInFilesMatch(Path.GetRelativePath(root, file.FilePath), match.Line, match.Character, match.Preview.Trim()));
 			}
-		}
 
-		_ = await handle.Completion.ConfigureAwait(true);
+			_ = await handle.Completion.ConfigureAwait(true);
+		}
+		catch (OperationCanceledException) when (more && !cancellationToken.IsCancellationRequested)
+		{
+			// The search that this call cancelled itself at the cap.
+		}
 
 		logger.LogDebug("An agent searched for {Text}: {Count} match(es).", arguments.Text, matches.Count);
 

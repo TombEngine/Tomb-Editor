@@ -301,6 +301,97 @@ public class AgentBridgeTests
 	});
 
 	[TestMethod]
+	public void TheGoToPermission_AllowsSelectAndRevealToo_SoItsTextIsTrue() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Kit kit = await StartAsync();
+
+		await kit.SetAsync(AgentSettings.AllowGoTo, true);
+		await kit.SetAsync(AgentSettings.Enabled, true);
+		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
+
+		McpClient agent = await kit.ConnectAsync();
+		string listed = TextOf(await CallAsync(agent, "list_commands"));
+
+		foreach (string id in new[] { "editor.goTo", "editor.select", "editor.revealLine" })
+			StringAssert.Contains(listed, id, "The permission names " + id + ".");
+
+		Assert.IsFalse(listed.Contains("editor.runCommand", StringComparison.Ordinal), "A permission never reaches runCommand.");
+	});
+
+	[TestMethod]
+	public void APathThatLeadsOutsideTheScriptFolder_ByAJunctionOrByDots_IsRefused_AndNoFileOpens() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Kit kit = await StartAsync();
+
+		await kit.SetAsync(AgentSettings.AllowOpenFile, true);
+		await kit.SetAsync(AgentSettings.AllowReadDocument, true);
+		await kit.SetAsync(AgentSettings.Enabled, true);
+		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
+
+		string outside = Path.Combine(kit.Studio.Root, "Outside");
+		string junction = Path.Combine(kit.Studio.ScriptFolder, "Link");
+		string inside = Path.Combine(kit.Studio.ScriptFolder, "Inside.txt");
+
+		_ = Directory.CreateDirectory(outside);
+		File.WriteAllText(Path.Combine(outside, "secret.txt"), "secret\r\n");
+		File.WriteAllText(inside, "inside\r\n");
+
+		JunctionHelper.Create(junction, outside);
+
+		try
+		{
+			var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
+			McpClient agent = await kit.ConnectAsync();
+
+			static string Json(string path)
+				=> $$"""{ "path": "{{path.Replace("\\", "\\\\", StringComparison.Ordinal)}}" }""";
+
+			CallToolResult ok = await RunAsync(agent, "editor.openDocument", Json(inside));
+
+			Assert.IsTrue(ok.IsError != true, TextOf(ok));
+			Assert.IsNotNull(documents.Layout.FindTab(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(inside)), "An ordinary file of the folder opens.");
+
+			foreach (string refused in new[] { Path.Combine(junction, "secret.txt"), Path.Combine(kit.Studio.ScriptFolder, "..", "Outside", "secret.txt"), @"C:\Windows\win.ini" })
+			{
+				CallToolResult result = await RunAsync(agent, "editor.openDocument", Json(refused));
+
+				Assert.IsTrue(result.IsError == true || !TextOf(result).Contains("secret", StringComparison.Ordinal), refused + ": " + TextOf(result));
+				Assert.IsNull(documents.Layout.FindTab(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(Path.Combine(outside, "secret.txt"))), refused + " opened the file outside.");
+				Assert.IsNull(documents.Layout.FindTab(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(Path.Combine(junction, "secret.txt"))), refused + " opened the file behind the link.");
+			}
+		}
+		finally
+		{
+			JunctionHelper.Delete(junction);
+		}
+	});
+
+	[TestMethod]
+	public void FindInFiles_StopsAtItsCap_AndSaysThereIsMore() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Kit kit = await StartAsync(static studio =>
+		{
+			for (int file = 0; file < 6; file++)
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, $"Many{file}.txt"), string.Concat(Enumerable.Repeat("needle\r\n", 100)));
+		});
+
+		await kit.SetAsync(AgentSettings.AllowFindInFiles, true);
+		await kit.SetAsync(AgentSettings.Enabled, true);
+		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
+
+		McpClient agent = await kit.ConnectAsync();
+		CallToolResult found = await RunAsync(agent, "search.query", """{ "text": "needle", "matchCase": true }""");
+
+		Assert.IsTrue(found.IsError != true, TextOf(found));
+
+		using var answer = JsonDocument.Parse(TextOf(found));
+		JsonElement root = answer.RootElement;
+
+		Assert.AreEqual(200, root.GetProperty("matches").GetArrayLength());
+		Assert.IsTrue(root.GetProperty("hasMore").GetBoolean());
+	});
+
+	[TestMethod]
 	public void TurningTheBridgeOff_StopsIt_AndAnAgentIsGone() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Kit kit = await StartAsync();
