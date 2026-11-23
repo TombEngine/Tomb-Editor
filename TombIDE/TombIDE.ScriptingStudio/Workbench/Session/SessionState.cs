@@ -27,7 +27,7 @@ internal sealed record TabsState(int Version, IReadOnlyList<TabState> Tabs, stri
 /// <param name="CaretColumn">The column of the caret, 1-based.</param>
 /// <param name="FirstVisibleLine">The first line the tab showed, 1-based.</param>
 /// <param name="Pinned">Whether the tab was pinned.</param>
-internal sealed record TabState(string Key, int CaretLine, int CaretColumn, int FirstVisibleLine, bool Pinned);
+internal sealed record TabState(string Key, int CaretLine, int CaretColumn, int FirstVisibleLine, bool Pinned, string? EditorId = null);
 
 /// <summary>
 /// The arrangement of a project in <c>.tide\state\layout.json</c>: the name of the layout in force, the groups of the editors, and the panels.

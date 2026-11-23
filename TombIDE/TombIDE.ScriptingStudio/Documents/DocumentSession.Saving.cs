@@ -35,7 +35,7 @@ internal sealed partial class DocumentSession
 
 		foreach (EditorTab tab in Layout.Groups.SelectMany(static group => group.Tabs))
 		{
-			if (tab.Tag is ScriptEditorView && IsModified(tab.DocumentUri) && !documents.Contains(tab.DocumentUri, Identity.Comparer))
+			if (tab.Tag is IStudioEditor && IsModified(tab.DocumentUri) && !documents.Contains(tab.DocumentUri, Identity.Comparer))
 				documents.Add(tab.DocumentUri);
 		}
 

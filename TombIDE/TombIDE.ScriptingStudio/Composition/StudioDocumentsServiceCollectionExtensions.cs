@@ -41,6 +41,7 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddScoped<NewFileFormatPolicy>();
 		services.AddScoped<DocumentCloseConfirmation>();
 		services.AddScoped<DocumentSession>();
+		services.AddScoped<StudioEditorRegistry>();
 		services.AddScoped<DocumentEncodingService>();
 
 		// The commands that save, close and arrange the tabs, and the keys they declare up front (the key catalog is fixed when the key bindings are

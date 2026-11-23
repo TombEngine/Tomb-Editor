@@ -66,7 +66,7 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 		NavigationLocation? origin = _documents.ActiveView?.NavigationObserver?.CreateLocation();
 		using NavigationStep? step = origin is { } here ? _documents.History.BeginJump(here) : null;
 
-		EditorTab? tab = await _documents.OpenAsync(path, options.Group, options.Activate, options.Preview, cancellationToken).ConfigureAwait(true);
+		EditorTab? tab = await _documents.OpenAsync(path, options.Group, options.Activate, options.Preview, cancellationToken: cancellationToken).ConfigureAwait(true);
 
 		if (DocumentSession.ViewOf(tab) is not { } view)
 			return false;

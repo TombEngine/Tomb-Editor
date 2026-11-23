@@ -144,7 +144,7 @@ internal sealed class SessionPersistence(
 			if (!state.TryResolveKey(saved.Key, out string path) || !seen.Add(path) || !File.Exists(path))
 				continue;
 
-			EditorTab? tab = await documents.OpenAsync(path, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
+			EditorTab? tab = await documents.OpenAsync(path, activate: false, editorId: saved.EditorId, cancellationToken: cancellationToken).ConfigureAwait(true);
 
 			if (tab is null)
 				continue;
@@ -285,13 +285,21 @@ internal sealed class SessionPersistence(
 
 		foreach (EditorTab tab in documents.Layout.Groups.SelectMany(static group => group.Tabs))
 		{
-			if (tab.DocumentUri.LocalPath is not { } path || !state.TryGetKey(path, out string key) || !seen.Add(key) || DocumentSession.ViewOf(tab) is not { } view)
+			if (tab.DocumentUri.LocalPath is not { } path || !state.TryGetKey(path, out string key) || DocumentSession.EditorOf(tab) is not { } editor || !seen.Add(key))
 				continue;
+
+			// An editor that is no text editor has no caret to keep: its tab is listed with its kind, so it comes back as the same editor (phase 5 review #5).
+			if (editor.TextView is not { } view)
+			{
+				tabs.Add(new TabState(key, 1, 1, 1, tab.IsPinned, editor.EditorId));
+
+				continue;
+			}
 
 			TextLocation caret = view.Editor.TextArea.Caret.Location;
 			int first = _pendingFirstLines.TryGetValue(view, out int pending) ? pending : FirstVisibleLine(view);
 
-			tabs.Add(new TabState(key, caret.Line, caret.Column, first, tab.IsPinned));
+			tabs.Add(new TabState(key, caret.Line, caret.Column, first, tab.IsPinned, editor.EditorId));
 		}
 
 		string? active = documents.Layout.ActiveTab is { } activeTab && activeTab.DocumentUri.LocalPath is { } activePath && state.TryGetKey(activePath, out string activeKey)

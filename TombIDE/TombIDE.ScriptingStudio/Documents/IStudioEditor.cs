@@ -1,0 +1,80 @@
+using Nickelony.Toolkit.LocalPaths;
+using System;
+using System.Windows;
+using TombLib.Scripting.Wpf.Editor;
+
+namespace TombIDE.ScriptingStudio.Documents;
+
+/// <summary>
+/// What the documents core needs of the editor in a tab, whatever kind it is (phase 5 review #5): the text editor of a script file or a custom editor
+/// of a file format (the ClassicScript string table).
+/// </summary>
+/// <remarks>
+/// <para>
+/// The tab carries an <see cref="IStudioEditor"/> as its tag. Everything that is about a document and not about text (the list of modified documents, the
+/// saved tabs, the close and exit prompts) goes through this interface, so a tab of another editor kind is listed, saved and restored like any other. What
+/// is about text (the Edit commands, the status bar position, navigation to a range) asks for <see cref="TextView"/> and is unavailable when it is
+/// <see langword="null"/>.
+/// </para>
+/// </remarks>
+internal interface IStudioEditor : IDisposable
+{
+	/// <summary>
+	/// Gets the id of the editor kind: <see cref="TextStudioEditor.Id"/> for the text editor, the <c>EditorId</c> of a custom editor contribution otherwise. It is
+	/// saved with the tab, so the tab comes back with the same editor.
+	/// </summary>
+	string EditorId { get; }
+
+	/// <summary>
+	/// Gets the element the tab shows.
+	/// </summary>
+	UIElement Element { get; }
+
+	/// <summary>
+	/// Gets the document the editor shows.
+	/// </summary>
+	DocumentUri? DocumentUri { get; }
+
+	/// <summary>
+	/// Gets the text editor behind this editor, or <see langword="null"/> when it is not a text editor.
+	/// </summary>
+	ScriptEditorView? TextView { get; }
+
+	/// <summary>
+	/// Gets a value indicating whether the editor holds a change that it did not publish to the document yet.
+	/// </summary>
+	bool HasPendingEdits { get; }
+}
+
+/// <summary>
+/// The text editor of a file: a <see cref="ScriptEditorView"/> as an <see cref="IStudioEditor"/>.
+/// </summary>
+/// <param name="view">The view; the editor does not own it, the session disposes it together with its undo recorder.</param>
+internal sealed class TextStudioEditor(ScriptEditorView view) : IStudioEditor
+{
+	/// <summary>
+	/// The id of the text editor.
+	/// </summary>
+	public const string Id = "text";
+
+	/// <inheritdoc/>
+	public string EditorId => Id;
+
+	/// <inheritdoc/>
+	public UIElement Element => view;
+
+	/// <inheritdoc/>
+	public DocumentUri? DocumentUri => view.DocumentUri;
+
+	/// <inheritdoc/>
+	public ScriptEditorView? TextView => view;
+
+	/// <inheritdoc/>
+	public bool HasPendingEdits => view.DocumentView.HasPendingEdits;
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		// The session disposes the view after its undo recorder, which reads it.
+	}
+}

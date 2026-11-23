@@ -47,6 +47,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 	private readonly ScriptWorkspace _workspace;
 	private readonly LanguageBindingRegistry _languages;
+	private readonly StudioEditorRegistry _editors;
 	private readonly ScriptEditorServices _services;
 	private readonly EditorThemeService _theme;
 	private readonly ILogger _logger;
@@ -67,6 +68,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// </summary>
 	/// <param name="workspace">The workspace of the project, which locates the resources of the editors.</param>
 	/// <param name="languages">The language bindings of the project: which language and which features a file opens with.</param>
+	/// <param name="editors">The custom editors of the language modules.</param>
 	/// <param name="access">What the language features read of the documents; this session attaches itself to it.</param>
 	/// <param name="identity">The identity policy that the store, the layout, the history and the editors compare documents with.</param>
 	/// <param name="dispatcher">The UI dispatcher.</param>
@@ -80,6 +82,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	public DocumentSession(
 		ScriptWorkspace workspace,
 		LanguageBindingRegistry languages,
+		StudioEditorRegistry editors,
 		DocumentAccess access,
 		DocumentIdentityPolicy identity,
 		IUiDispatcher dispatcher,
@@ -93,6 +96,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	{
 		_workspace = workspace;
 		_languages = languages;
+		_editors = editors;
 		_prompts = prompts;
 		_formats = formats;
 		_theme = theme;
@@ -291,7 +295,15 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="tab">The tab, or <see langword="null"/>.</param>
 	/// <returns>The view, or <see langword="null"/> when the tab is <see langword="null"/> or has none.</returns>
 	public static ScriptEditorView? ViewOf(EditorTab? tab)
-		=> tab?.Tag as ScriptEditorView;
+		=> (tab?.Tag as IStudioEditor)?.TextView;
+
+	/// <summary>
+	/// Gets the editor of a tab, whatever its kind.
+	/// </summary>
+	/// <param name="tab">The tab, or <see langword="null"/>.</param>
+	/// <returns>The editor, or <see langword="null"/> when the tab is <see langword="null"/> or shows a reference.</returns>
+	public static IStudioEditor? EditorOf(EditorTab? tab)
+		=> tab?.Tag as IStudioEditor;
 
 	/// <summary>
 	/// Gets the language binding that serves the file of a view.
@@ -315,7 +327,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="tab">The tab.</param>
 	/// <returns>The editor view of the tab, or the description view of a reference.</returns>
 	public static UIElement ContentOf(EditorTab tab)
-		=> tab.Tag is ReferenceTabContent reference ? reference.View : ViewOf(tab) ?? throw new InvalidOperationException("The tab has no editor view.");
+		=> tab.Tag is ReferenceTabContent reference ? reference.View : EditorOf(tab)?.Element ?? throw new InvalidOperationException("The tab has no editor.");
 
 	/// <summary>
 	/// Tells whether a document has unsaved text, in the store or in an editor that did not publish it yet.
@@ -333,6 +345,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="group">The group that gets the tab, or <see langword="null"/> for the active group.</param>
 	/// <param name="activate">Whether the tab becomes the active one.</param>
 	/// <param name="preview">Whether the tab is a preview tab that the next preview replaces.</param>
+	/// <param name="editorId">The id of the editor kind to open the file with (the "Open With" choice, or a restored tab), or <see langword="null"/> for the default of the file: a custom editor of its language, else the text editor.</param>
 	/// <param name="cancellationToken">A token that cancels the open.</param>
 	/// <returns>The tab, or <see langword="null"/> when the file could not be opened (the reason is logged).</returns>
 	public async Task<EditorTab?> OpenAsync(
@@ -340,6 +353,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		EditorGroup? group = null,
 		bool activate = true,
 		bool preview = false,
+		string? editorId = null,
 		CancellationToken cancellationToken = default)
 	{
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -377,6 +391,14 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 			// The first binding of the profile that owns the file gives the language and its features; a file no active binding owns is plain text.
 			ActiveBinding? binding = _languages.FindBinding(snapshot.DocumentUri.LocalPath ?? path);
+
+			// A custom editor: the one that was asked for (Open With, a restored tab), else the default of the file. One that cannot show the file leaves it to the text editor.
+			string fileName = Path.GetFileName(path);
+			IStudioEditorFactory? factory = editorId is null ? _editors.FindDefault(binding, fileName, snapshot.Text) : _editors.Find(editorId);
+
+			if (factory is not null && await factory.CreateAsync(new EditorCreationContext(this, snapshot, binding), cancellationToken).ConfigureAwait(true) is { } custom)
+				return Layout.Open(snapshot.DocumentUri, tag: custom, group: group, activate: activate, isPreview: preview);
+
 			IScriptLanguage language = binding?.Language ?? PlainTextLanguage.Instance;
 			LanguageFeatures features = binding?.GetFeatures().Features ?? LanguageFeatures.None;
 
@@ -408,7 +430,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 			ViewOpened?.Invoke(this, new DocumentViewEventArgs(view, binding));
 
-			return Layout.Open(snapshot.DocumentUri, tag: view, group: group, activate: activate, isPreview: preview);
+			return Layout.Open(snapshot.DocumentUri, tag: new TextStudioEditor(view), group: group, activate: activate, isPreview: preview);
 		}
 		finally
 		{
@@ -467,8 +489,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		_theme.Changed -= HandleThemeChanged;
 
 		// The recorders and the views leave the coordinator first, then the store stops, so no refresh reaches a view that is gone.
-		foreach (ScriptEditorView view in Views)
-			DisposeView(view);
+		foreach (EditorTab tab in Layout.Groups.SelectMany(static group => group.Tabs).ToList())
+			DisposeEditor(EditorOf(tab));
 
 		Closer.Dispose();
 		Undo.Dispose();
@@ -479,13 +501,21 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 	private void HandleTabClosed(object? sender, TabClosedEventArgs e)
 	{
-		if (ViewOf(e.Tab) is { } view)
-			DisposeView(view);
+		DisposeEditor(EditorOf(e.Tab));
 
 		// A document that closes with unsaved text was dropped by the user (the close question came first), so its text goes and the next open
 		// reads the file again.
 		if (e.IsLastTabOfDocument && Store.TryGetSnapshot(e.Tab.DocumentUri, out DocumentSnapshot? snapshot) && snapshot.IsDirty)
 			_ = ReleaseDroppedAsync(e.Tab.DocumentUri);
+	}
+
+	// A text editor goes through the recorder and the view; any other editor disposes itself.
+	private void DisposeEditor(IStudioEditor? editor)
+	{
+		if (editor?.TextView is { } view)
+			DisposeView(view);
+		else
+			editor?.Dispose();
 	}
 
 	// The recorder goes before the view: it reads the editor and the document view.

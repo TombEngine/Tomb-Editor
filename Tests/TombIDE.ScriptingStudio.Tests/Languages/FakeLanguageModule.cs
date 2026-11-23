@@ -11,10 +11,10 @@ internal sealed class FakeLanguageModule : IStudioLanguageModule
 {
 	private readonly FakeLanguage _language;
 
-	public FakeLanguageModule(string id, List<string>? log = null, Func<LanguageFeatures>? features = null)
+	public FakeLanguageModule(string id, List<string>? log = null, Func<LanguageFeatures>? features = null, IReadOnlyList<CustomEditorContribution>? customEditors = null)
 	{
 		LanguageId = new ScriptLanguageId(id);
-		_language = new FakeLanguage(LanguageId, features);
+		_language = new FakeLanguage(LanguageId, features, customEditors ?? []);
 		Log = log ?? [];
 	}
 
@@ -60,7 +60,7 @@ internal sealed class FakeLanguageModule : IStudioLanguageModule
 			=> log.Add(message);
 	}
 
-	private sealed class FakeLanguage(ScriptLanguageId id, Func<LanguageFeatures>? features) : IScriptLanguage
+	private sealed class FakeLanguage(ScriptLanguageId id, Func<LanguageFeatures>? features, IReadOnlyList<CustomEditorContribution> customEditors) : IScriptLanguage
 	{
 		public int FeaturesCreated { get; private set; }
 
@@ -70,7 +70,7 @@ internal sealed class FakeLanguageModule : IStudioLanguageModule
 
 		public ScriptLanguageAssets Assets => ScriptLanguageAssets.None;
 
-		public IReadOnlyList<CustomEditorContribution> CustomEditors => [];
+		public IReadOnlyList<CustomEditorContribution> CustomEditors => customEditors;
 
 		public ScriptLanguageOptionsResult ParseOptions(JsonElement? options)
 			=> options is { ValueKind: JsonValueKind.Object } && options.Value.EnumerateObject().Any()

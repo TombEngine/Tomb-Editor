@@ -53,7 +53,7 @@ public static class StudioSettingsServiceCollectionExtensions
 			provider.GetRequiredService<UserSettingsStore>(),
 			provider.GetRequiredService<ProjectSettingsStore>(),
 			provider.GetRequiredService<ILoggerFactory>().CreateLogger<SettingsService>(),
-			post: CreatePost(provider.GetRequiredService<IUiDispatcher>())));
+			post: provider.GetService<IUiDispatcher>() is { } dispatcher ? CreatePost(dispatcher) : null));
 
 		services.AddScoped<ISettings>(static provider => provider.GetRequiredService<SettingsService>());
 		services.AddScoped<IStudioStartupStep, SettingsLoadStep>();
