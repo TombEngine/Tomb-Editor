@@ -22,8 +22,12 @@
     <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.62</NickelonyVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
     <!-- Every project copies into one shared output folder, so a package that two projects resolve to different versions
-         is a race: the last writer wins. NLog and Microsoft.Extensions.* take one version here; System.IO.Pipelines takes one
-         through a direct reference in TombLib.csproj (the root of the K4os chain that asks for 6.0.3), TombLib.Scripting.Lua,
+         is a race: the last writer wins. The rule is one version for each package, not one version for a whole family. NLog and the
+         Microsoft.Extensions.* packages that the projects reference themselves (DependencyInjection, Logging and their
+         Abstractions) take one version here; a transitive package that only one resolution chain reaches keeps the version of that chain
+         (TombIDE resolves Microsoft.Extensions.Configuration.Abstractions 8.0.0 through NLog.Extensions.Logging, beside the
+         10.0.13 packages, and the guard passes because no project resolves that package twice). System.IO.Pipelines takes one
+         version through a direct reference in TombLib.csproj (the root of the K4os chain that asks for 6.0.3), TombLib.Scripting.Lua,
          TombLib.Scripting.Engines and TombLib.Workbench (the projects that do not reach TombLib). It is the version that
          System.Text.Json 10.0.13 asks for, which Nickelony.Toolkit.Commands depends on; the StreamJsonRpc and Nerdbank chains ask for
          8.0.0 or more. Microsoft.Extensions.* is 10.0.13 for the same reason: ModelContextProtocol.Core 2.3.0, under
