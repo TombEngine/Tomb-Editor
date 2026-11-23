@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TombLib.Workbench.Settings;
@@ -38,6 +39,7 @@ public enum OptionKind
 public sealed partial class OptionItemViewModel : ObservableObject
 {
     private readonly OptionsViewModel _owner;
+    private IReadOnlyList<string>? _fontChoices;
 
     [ObservableProperty]
     private bool _isVisible = true;
@@ -117,6 +119,25 @@ public sealed partial class OptionItemViewModel : ObservableObject
     /// Gets the values of a setting with a list.
     /// </summary>
     public IReadOnlyList<string> Choices { get; }
+
+    /// <summary>
+    /// Gets the fonts of a font setting: the installed ones, and the current value when it names a font that is not installed (a hand edit of the file), so the list always shows it.
+    /// </summary>
+    public IReadOnlyList<string> FontChoices
+    {
+        get
+        {
+            if (_fontChoices is not null)
+                return _fontChoices;
+
+            string current = TextValue;
+            IReadOnlyList<string> installed = _owner.InstalledFonts;
+
+            _fontChoices = current.Length == 0 || installed.Contains(current, StringComparer.CurrentCultureIgnoreCase) ? installed : [current, .. installed];
+
+            return _fontChoices;
+        }
+    }
 
     /// <summary>
     /// Gets the command that puts the default (or, for the project scope, the value of the user) back.

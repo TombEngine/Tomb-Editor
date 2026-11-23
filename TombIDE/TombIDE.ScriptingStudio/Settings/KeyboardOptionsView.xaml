@@ -74,46 +74,42 @@
             </WrapPanel>
         </Grid>
 
-        <ListView
+        <DataGrid
             x:Name="Commands"
+            AutoGenerateColumns="False"
+            CanUserAddRows="False"
+            EnableRowVirtualization="True"
+            GridLinesVisibility="None"
+            HeadersVisibility="Column"
+            IsReadOnly="True"
             ItemsSource="{Binding Rows}"
-            SelectedItem="{Binding SelectedRow, Mode=TwoWay}">
-            <ListView.View>
-                <GridView>
-                    <GridViewColumn Width="230" Header="{tombLib:Localize ~TombIDE.Settings.Keys.Command}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn Width="150" Header="{tombLib:Localize ~TombIDE.Settings.Keys.Shortcut}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Shortcut}" TextTrimming="CharacterEllipsis" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn Width="90" Header="{tombLib:Localize ~TombIDE.Settings.Keys.Scope}">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Scope}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                    <GridViewColumn Width="30" Header="*">
-                        <GridViewColumn.CellTemplate>
-                            <DataTemplate>
-                                <Ellipse
-                                    Width="6"
-                                    Height="6"
-                                    Fill="{DynamicResource Brush_Accent}"
-                                    Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibility}}" />
-                            </DataTemplate>
-                        </GridViewColumn.CellTemplate>
-                    </GridViewColumn>
-                </GridView>
-            </ListView.View>
-        </ListView>
+            SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+            SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn
+                    Width="230"
+                    Binding="{Binding Title}"
+                    Header="{tombLib:Localize ~TombIDE.Settings.Keys.Command}" />
+                <DataGridTextColumn
+                    Width="150"
+                    Binding="{Binding Shortcut}"
+                    Header="{tombLib:Localize ~TombIDE.Settings.Keys.Shortcut}" />
+                <DataGridTextColumn
+                    Width="90"
+                    Binding="{Binding Scope}"
+                    Header="{tombLib:Localize ~TombIDE.Settings.Keys.Scope}" />
+                <DataGridTemplateColumn Width="30" Header="*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Ellipse
+                                Width="6"
+                                Height="6"
+                                Fill="{DynamicResource Brush_Accent}"
+                                Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibility}}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
     </DockPanel>
 </UserControl>

@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
 
@@ -291,8 +292,17 @@ internal sealed partial class KeyboardPageViewModel : ObservableObject
 	partial void OnSelectedRowChanged(KeyboardRow? value)
 		=> Record(default);
 
+	// The commands that show a pane carry the title of the pane (the same text as the View menu).
 	private string TitleOf(string commandId)
-		=> _localization.TryGet("~TombIDE.Commands." + commandId, out string? title) ? title : commandId;
+	{
+		if (_localization.TryGet("~TombIDE.Commands." + commandId, out string? title))
+			return title;
+
+		if (commandId.StartsWith(StudioCommandIds.ViewPanePrefix, StringComparison.Ordinal) && _localization.TryGet("~TombIDE.Panes." + commandId[StudioCommandIds.ViewPanePrefix.Length..] + ".Title", out string? paneTitle))
+			return paneTitle;
+
+		return commandId;
+	}
 
 	private string CategoryOf(string commandId)
 		=> commandId.IndexOf('.', StringComparison.Ordinal) is > 0 and int dot && _localization.TryGet("~TombIDE.Categories." + commandId[..dot], out string? category) ? category : string.Empty;

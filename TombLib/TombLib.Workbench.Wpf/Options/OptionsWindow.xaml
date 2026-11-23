@@ -86,10 +86,7 @@
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Title}" />
-                <ComboBox
-                    IsEditable="True"
-                    ItemsSource="{Binding DataContext.InstalledFonts, RelativeSource={RelativeSource AncestorType=Window}}"
-                    Text="{Binding TextValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                <ComboBox ItemsSource="{Binding FontChoices}" SelectedItem="{Binding TextValue, Mode=TwoWay}" />
             </DockPanel>
         </DataTemplate>
 

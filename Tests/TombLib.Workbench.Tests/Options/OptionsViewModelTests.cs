@@ -66,6 +66,21 @@ public class OptionsViewModelTests
     });
 
     [TestMethod]
+    public void TheFontList_ShowsTheStoredFont_EvenWhenItIsNotInstalled() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.fontFamily": "Not An Installed Font 123" }""");
+
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel font = model.FindItem("editor.fontFamily")!;
+
+        Assert.AreEqual("Not An Installed Font 123", font.TextValue);
+        Assert.AreEqual("Not An Installed Font 123", font.FontChoices[0], "The control selects the item that equals the value, so the value must be in the list.");
+        Assert.AreEqual(model.InstalledFonts.Count + 1, font.FontChoices.Count);
+    });
+
+    [TestMethod]
     public void TheSearch_FindsASettingByTitle_Description_AndId_AndKeepsOnlyTheirPages() => WpfTestHost.Run(() =>
     {
         using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));

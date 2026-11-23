@@ -280,6 +280,19 @@ public class OptionsTests
 	});
 
 	[TestMethod]
+	public void EveryRowOfTheKeyboardPage_HasATitle_NotTheIdOfTheCommand() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+
+		string[] untitled = [.. page.AllRows.Where(static row => row.Title == row.CommandId).Select(static row => row.CommandId)];
+
+		Assert.AreEqual(0, untitled.Length, "These commands have no text in the string table: " + string.Join(", ", untitled));
+	});
+
+	[TestMethod]
 	public void TheClassicPreset_GivesTheOldKeysBack_ForTheCommandsThatMoved_AndResetAllGoesBackToTheStandard() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

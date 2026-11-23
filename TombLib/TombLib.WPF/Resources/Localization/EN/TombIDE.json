@@ -11,6 +11,7 @@
 		"navigation": "Navigation",
 		"options": "Options",
 		"outline": "Outline",
+		"palette": "Palette",
 		"problems": "Problems",
 		"search": "Search",
 		"tab": "Tab",
@@ -126,6 +127,17 @@
 		"outline": {
 			"collapseAll": "Collapse All Outline Items",
 			"expandAll": "Expand All Outline Items"
+		},
+		"palette": {
+			"commands": "Show All Commands",
+			"documentSymbols": "Symbols in Editor...",
+			"documentSymbolsByKind": "Symbols in Editor by Kind...",
+			"files": "Go to File...",
+			"line": "Go to Line...",
+			"modes": "Show Palette Modes",
+			"openEditors": "Open Editors...",
+			"scriptCatalog": "Script Catalog...",
+			"workspaceSymbols": "Symbols in Workspace..."
 		},
 		"problems": {
 			"showErrors": "Show Errors",
