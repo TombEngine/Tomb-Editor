@@ -131,8 +131,8 @@
 			// FormFindMusic
 			// 
 			this.AcceptButton = this.button_Continue;
-			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			this.CancelButton = this.button_SkipMusic;
 			this.ClientSize = new System.Drawing.Size(484, 293);
 			this.Controls.Add(this.darkLabel4);

@@ -37,6 +37,7 @@ public partial class PluginManager : UserControl
 	public PluginManager(IPluginServiceFactory pluginServiceFactory, IUIResourceService uiResourceService)
 	{
 		InitializeComponent();
+		splitContainer_Main.ScaleSplitterOnDpiChange(360, 360);
 
 		_pluginServiceFactory = pluginServiceFactory;
 		_uiResourceService = uiResourceService;

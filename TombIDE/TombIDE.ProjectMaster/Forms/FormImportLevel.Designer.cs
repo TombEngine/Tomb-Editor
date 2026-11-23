@@ -330,8 +330,8 @@
 			// FormImportLevel
 			// 
 			this.AcceptButton = this.button_Import;
-			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			this.ClientSize = new System.Drawing.Size(464, 584);
 			this.Controls.Add(this.panel_04);
 			this.Controls.Add(this.button_Import);

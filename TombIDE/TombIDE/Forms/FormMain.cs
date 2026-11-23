@@ -24,6 +24,9 @@ namespace TombIDE
 {
 	public partial class FormMain : DarkForm
 	{
+		// The width of the side bar buttons (48) plus its two border pixels, in pixels at 100 percent.
+		private const int SideBarContentWidth = 50;
+
 		private IDE _ide;
 		private readonly IMessenger? _messenger;
 		private readonly IScriptingStudioShell _scriptingStudioShell;
@@ -66,6 +69,8 @@ namespace TombIDE
 
 			_scriptingStudioShell.Mount(tabPage_ScriptingStudio, this);
 
+			sideBar.Layout += (_, _) => BeginInvoke(FitSideBarWidth);
+
 			Text = "TombIDE - " + _ide.Project.Name;
 
 			eventDelegate = new WinEventDelegate(WinEventProc);
@@ -86,6 +91,27 @@ namespace TombIDE
 
 			if (IsDisposed)
 				NativeMethods.UnhookWinEvent(eventHook);
+		}
+
+		/// <summary>
+		/// Keeps the side bar as wide as its buttons, plus the scroll bar while the window is too short for all of them.
+		/// </summary>
+		/// <remarks>
+		/// The side bar scrolls when the window is shorter than its buttons, which happens sooner on a monitor with a larger
+		/// scaling factor. The scroll bar takes its width from the client area, so without this the buttons are cut off.
+		/// </remarks>
+		private void FitSideBarWidth()
+		{
+			if (IsDisposed || !sideBar.IsHandleCreated)
+				return;
+
+			int width = LogicalToDeviceUnits(SideBarContentWidth);
+
+			if (sideBar.VerticalScroll.Visible)
+				width += SystemInformation.GetVerticalScrollBarWidthForDpi(DeviceDpi);
+
+			if (sideBar.Width != width)
+				sideBar.Width = width;
 		}
 
 		protected override void OnLoad(EventArgs e)

@@ -293,15 +293,12 @@
 			// 
 			this.splitContainer_Main.Panel1.Controls.Add(this.tableLayoutPanel_List);
 			this.splitContainer_Main.Panel1.Padding = new System.Windows.Forms.Padding(30, 0, 6, 30);
-			this.splitContainer_Main.Panel1MinSize = 360;
 			// 
 			// splitContainer_Main.Panel2
 			// 
 			this.splitContainer_Main.Panel2.Controls.Add(this.splitContainer_PluginInfo);
 			this.splitContainer_Main.Panel2.Padding = new System.Windows.Forms.Padding(6, 0, 30, 30);
-			this.splitContainer_Main.Panel2MinSize = 360;
 			this.splitContainer_Main.Size = new System.Drawing.Size(1024, 560);
-			this.splitContainer_Main.SplitterDistance = 512;
 			this.splitContainer_Main.TabIndex = 1;
 			// 
 			// tableLayoutPanel_List
@@ -534,8 +531,8 @@
 			// 
 			// PluginManager
 			// 
-			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(60)))), ((int)(((byte)(63)))), ((int)(((byte)(65)))));
 			this.Controls.Add(this.tableLayoutPanel_Main);
 			this.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));

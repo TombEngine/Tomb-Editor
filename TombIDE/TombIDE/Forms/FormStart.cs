@@ -1,3 +1,5 @@
+#nullable enable
+
 using DarkUI.Config;
 using DarkUI.Controls;
 using DarkUI.Forms;
@@ -23,7 +25,7 @@ namespace TombIDE
 	public partial class FormStart : DarkForm
 	{
 		private IDE _ide;
-		private IGameProject _selectedProject;
+		private IGameProject? _selectedProject;
 
 		#region Initialization
 
@@ -37,6 +39,10 @@ namespace TombIDE
 			ApplySavedSettings();
 
 			FillProjectList();
+
+			// The project list lays its nodes out in pixels, so it measures them again after the form scales to its monitor.
+			treeView.FontChanged += (_, _) => RepositionProjectNodeIcons();
+			treeView.DpiChangedAfterParent += (_, _) => RepositionProjectNodeIcons();
 		}
 
 		public void OpenTrprojWithTombIDE(string trprojFilePath)
@@ -126,9 +132,15 @@ namespace TombIDE
 		private void button_Open_Child_MouseEnter(object sender, EventArgs e) => panelButton_Open.Capture = true;
 		private void button_Import_Child_MouseEnter(object sender, EventArgs e) => panelButton_Import.Capture = true;
 
-		private void panelButton_MouseEnter(object sender, EventArgs e) => (sender as Control).BackColor = Colors.LighterBackground;
-		private void panelButton_MouseDown(object sender, MouseEventArgs e) => (sender as Control).BackColor = Colors.DarkBackground;
-		private void panelButton_MouseLeave(object sender, EventArgs e) => (sender as Control).BackColor = Colors.LightBackground;
+		private void panelButton_MouseEnter(object? sender, EventArgs e) => SetBackColor(sender, Colors.LighterBackground);
+		private void panelButton_MouseDown(object? sender, MouseEventArgs e) => SetBackColor(sender, Colors.DarkBackground);
+		private void panelButton_MouseLeave(object? sender, EventArgs e) => SetBackColor(sender, Colors.LightBackground);
+
+		private static void SetBackColor(object? sender, Color color)
+		{
+			if (sender is Control control)
+				control.BackColor = color;
+		}
 
 		private void panelButton_New_MouseUp(object sender, MouseEventArgs e) => CreateNewProject();
 		private void panelButton_Open_MouseUp(object sender, MouseEventArgs e) => OpenTrproj();
@@ -251,7 +263,7 @@ namespace TombIDE
 			{
 				try
 				{
-					string fileDirectory = Path.GetDirectoryName(dialog.FileName);
+					string fileDirectory = Path.GetDirectoryName(dialog.FileName) ?? string.Empty;
 					GameProjectDTO projectDTO = GameProjectIdentifier.GetProjectFromDirectory(fileDirectory);
 
 					// Check if a project that's using the same DirectoryPath exists on the list
@@ -283,12 +295,13 @@ namespace TombIDE
 
 		private void RenameProject()
 		{
+			if (_selectedProject is null)
+				return;
+
 			using var form = new FormRenameProject(_selectedProject);
 
-			if (form.ShowDialog(this) == DialogResult.OK)
+			if (form.ShowDialog(this) == DialogResult.OK && treeView.SelectedNodes[0] is DarkTreeNodeEx node)
 			{
-				var node = treeView.SelectedNodes[0] as DarkTreeNodeEx;
-
 				node.Text = _selectedProject.Name;
 				node.SubText = _selectedProject.DirectoryPath;
 				node.Tag = _selectedProject;
@@ -299,6 +312,9 @@ namespace TombIDE
 
 		private void DeleteProject()
 		{
+			if (_selectedProject is null)
+				return;
+
 			DialogResult result = DarkMessageBox.Show(this,
 				"Are you sure you want to delete the \"" + _selectedProject.Name + "\" project from the list?\n" +
 				"This process will NOT affect the project folder nor its files.", "Are you sure?",
@@ -331,7 +347,7 @@ namespace TombIDE
 			button_OpenProject.Enabled = treeView.SelectedNodes.Count > 0;
 
 			// // // // // // // //
-			_selectedProject = treeView.SelectedNodes.Count > 0 ? (IGameProject)treeView.SelectedNodes[0].Tag : null;
+			_selectedProject = treeView.SelectedNodes.Count > 0 ? (IGameProject?)treeView.SelectedNodes[0].Tag : null;
 			// // // // // // // //
 		}
 
@@ -398,7 +414,7 @@ namespace TombIDE
 			}
 
 			string launcherFile = project.GetLauncherFilePath();
-			node.Icon = Icon.ExtractAssociatedIcon(launcherFile).ToBitmap();
+			node.Icon = Icon.ExtractAssociatedIcon(launcherFile)?.ToBitmap();
 
 			treeView.Nodes.Add(node);
 
@@ -420,18 +436,20 @@ namespace TombIDE
 
 		private void RepositionProjectNodeIcons() // DarkUI sucks
 		{
-			const int LEFT_ICON_MARGIN = 8;
-			const int LEFT_TEXT_MARGIN = 45;
-			const int UNIFORM_ICON_SIZE = 32;
+			int leftIconMargin = LogicalToDeviceUnits(8);
+			int leftTextMargin = LogicalToDeviceUnits(45);
+			int uniformIconSize = LogicalToDeviceUnits(32);
+			int extraIconShift = LogicalToDeviceUnits(6);
+			int itemHeight = treeView.ScaledItemHeight;
 
 			foreach (DarkTreeNodeEx node in treeView.Nodes)
 			{
-				int iconYPos = (treeView.ItemHeight * node.VisibleIndex) + ((treeView.ItemHeight - UNIFORM_ICON_SIZE) / 2);
+				int iconYPos = (itemHeight * node.VisibleIndex) + ((itemHeight - uniformIconSize) / 2);
 
-				node.IconArea = new Rectangle(new Point(LEFT_ICON_MARGIN, iconYPos), new Size(UNIFORM_ICON_SIZE, UNIFORM_ICON_SIZE));
-				node.TextArea = new Rectangle(new Point(LEFT_TEXT_MARGIN, node.TextArea.Y), node.TextArea.Size);
-				node.SubTextArea = new Rectangle(new Point(LEFT_TEXT_MARGIN + 1, node.SubTextArea.Y), node.SubTextArea.Size);
-				node.ExtraIconArea = new Rectangle(new Point(node.ExtraIconArea.X + 6, node.ExtraIconArea.Y), node.ExtraIconArea.Size);
+				node.IconArea = new Rectangle(new Point(leftIconMargin, iconYPos), new Size(uniformIconSize, uniformIconSize));
+				node.TextArea = new Rectangle(new Point(leftTextMargin, node.TextArea.Y), node.TextArea.Size);
+				node.SubTextArea = new Rectangle(new Point(leftTextMargin + 1, node.SubTextArea.Y), node.SubTextArea.Size);
+				node.ExtraIconArea = new Rectangle(new Point(node.ExtraIconArea.X + extraIconShift, node.ExtraIconArea.Y), node.ExtraIconArea.Size);
 			}
 
 			treeView.Invalidate();
@@ -439,7 +457,7 @@ namespace TombIDE
 
 		private void SelectProjectOnList(string projectPath)
 		{
-			DarkTreeNode targetNode = treeView.Nodes
+			DarkTreeNode? targetNode = treeView.Nodes
 				.FirstOrDefault(node => node.Tag is IGameProject p
 					&& p.DirectoryPath.Equals(projectPath, StringComparison.OrdinalIgnoreCase));
 
@@ -459,6 +477,9 @@ namespace TombIDE
 
 		private void TryUpdateGameLauncher()
 		{
+			if (_selectedProject is null)
+				return;
+
 			string launcherFile = _selectedProject.GetLauncherFilePath();
 			var projectLauncherVersionInfo = FileVersionInfo.GetVersionInfo(launcherFile);
 
@@ -473,7 +494,8 @@ namespace TombIDE
 				string sharedLauncherFilePath = Path.Combine(DefaultPaths.TemplatesDirectory, "Shared", "PLAY.exe");
 				var recentLauncherVersionInfo = FileVersionInfo.GetVersionInfo(sharedLauncherFilePath);
 
-				if (new Version(projectLauncherVersionInfo.ProductVersion) < new Version(recentLauncherVersionInfo.ProductVersion))
+				if (projectLauncherVersionInfo.ProductVersion is not null && recentLauncherVersionInfo.ProductVersion is not null
+					&& new Version(projectLauncherVersionInfo.ProductVersion) < new Version(recentLauncherVersionInfo.ProductVersion))
 				{
 					string tempIconFilePath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".ico");
 

@@ -466,8 +466,8 @@
 			// 
 			// SideBar
 			// 
-			AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			AutoScroll = true;
 			BackColor = System.Drawing.Color.FromArgb(48, 48, 48);
 			BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;

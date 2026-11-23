@@ -299,8 +299,8 @@
 			// FormLevelSetup
 			// 
 			this.AcceptButton = this.button_Create;
-			this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+			this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			this.CancelButton = this.button_Cancel;
 			this.ClientSize = new System.Drawing.Size(784, 511);
 			this.Controls.Add(this.tableLayoutPanel_Main);

@@ -591,8 +591,8 @@
 			// FormProjectSetup
 			// 
 			AcceptButton = button_Create;
-			AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			BackColor = System.Drawing.Color.FromArgb(60, 63, 65);
 			ClientSize = new System.Drawing.Size(784, 511);
 			Controls.Add(tablessTabControl);

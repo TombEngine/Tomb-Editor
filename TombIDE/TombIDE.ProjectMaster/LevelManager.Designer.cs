@@ -27,7 +27,7 @@
 			label_EngineVersion = new DarkUI.Controls.DarkLabel();
 			panel_GameLabel = new System.Windows.Forms.Panel();
 			panel_Icon = new System.Windows.Forms.Panel();
-			splitContainer = new System.Windows.Forms.SplitContainer();
+			tableLayout_Content = new System.Windows.Forms.TableLayoutPanel();
 			tableLayoutPanel_List = new System.Windows.Forms.TableLayoutPanel();
 			button_RebuildAll = new DarkUI.Controls.DarkButton();
 			section_LevelList = new SectionLevelList();
@@ -37,10 +37,7 @@
 			button_Publish = new DarkUI.Controls.DarkButton();
 			toolTip = new System.Windows.Forms.ToolTip(components);
 			tableLayout_Main.SuspendLayout();
-			((System.ComponentModel.ISupportInitialize)splitContainer).BeginInit();
-			splitContainer.Panel1.SuspendLayout();
-			splitContainer.Panel2.SuspendLayout();
-			splitContainer.SuspendLayout();
+			tableLayout_Content.SuspendLayout();
 			tableLayoutPanel_List.SuspendLayout();
 			SuspendLayout();
 			// 
@@ -58,7 +55,7 @@
 			tableLayout_Main.Controls.Add(label_EngineVersion, 3, 0);
 			tableLayout_Main.Controls.Add(panel_GameLabel, 2, 0);
 			tableLayout_Main.Controls.Add(panel_Icon, 0, 0);
-			tableLayout_Main.Controls.Add(splitContainer, 0, 1);
+			tableLayout_Main.Controls.Add(tableLayout_Content, 0, 1);
 			tableLayout_Main.Controls.Add(label_Title, 1, 0);
 			tableLayout_Main.Controls.Add(button_Update, 5, 0);
 			tableLayout_Main.Controls.Add(button_Publish, 6, 0);
@@ -122,29 +119,22 @@
 			panel_Icon.Size = new System.Drawing.Size(40, 45);
 			panel_Icon.TabIndex = 5;
 			// 
-			// splitContainer
+			// tableLayout_Content
 			// 
-			tableLayout_Main.SetColumnSpan(splitContainer, 7);
-			splitContainer.Dock = System.Windows.Forms.DockStyle.Fill;
-			splitContainer.Location = new System.Drawing.Point(0, 80);
-			splitContainer.Margin = new System.Windows.Forms.Padding(0);
-			splitContainer.Name = "splitContainer";
-			// 
-			// splitContainer.Panel1
-			// 
-			splitContainer.Panel1.Controls.Add(tableLayoutPanel_List);
-			splitContainer.Panel1.Padding = new System.Windows.Forms.Padding(30, 0, 6, 30);
-			splitContainer.Panel1MinSize = 360;
-			// 
-			// splitContainer.Panel2
-			// 
-			splitContainer.Panel2.Controls.Add(section_LevelProperties);
-			splitContainer.Panel2.Padding = new System.Windows.Forms.Padding(6, 0, 30, 30);
-			splitContainer.Panel2MinSize = 360;
-			splitContainer.Size = new System.Drawing.Size(1024, 560);
-			splitContainer.SplitterDistance = 512;
-			splitContainer.SplitterWidth = 3;
-			splitContainer.TabIndex = 0;
+			tableLayout_Main.SetColumnSpan(tableLayout_Content, 7);
+			tableLayout_Content.Dock = System.Windows.Forms.DockStyle.Fill;
+			tableLayout_Content.Location = new System.Drawing.Point(0, 80);
+			tableLayout_Content.Margin = new System.Windows.Forms.Padding(0);
+			tableLayout_Content.Name = "tableLayout_Content";
+			tableLayout_Content.ColumnCount = 2;
+			tableLayout_Content.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+			tableLayout_Content.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+			tableLayout_Content.Controls.Add(tableLayoutPanel_List, 0, 0);
+			tableLayout_Content.RowCount = 1;
+			tableLayout_Content.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+			tableLayout_Content.Controls.Add(section_LevelProperties, 1, 0);
+			tableLayout_Content.Size = new System.Drawing.Size(1024, 560);
+			tableLayout_Content.TabIndex = 0;
 			// 
 			// tableLayoutPanel_List
 			// 
@@ -154,6 +144,7 @@
 			tableLayoutPanel_List.Controls.Add(section_LevelList, 0, 0);
 			tableLayoutPanel_List.Dock = System.Windows.Forms.DockStyle.Fill;
 			tableLayoutPanel_List.Location = new System.Drawing.Point(30, 0);
+			tableLayoutPanel_List.Margin = new System.Windows.Forms.Padding(30, 0, 6, 30);
 			tableLayoutPanel_List.Name = "tableLayoutPanel_List";
 			tableLayoutPanel_List.RowCount = 2;
 			tableLayoutPanel_List.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
@@ -192,7 +183,7 @@
 			section_LevelProperties.Dock = System.Windows.Forms.DockStyle.Fill;
 			section_LevelProperties.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
 			section_LevelProperties.Location = new System.Drawing.Point(6, 0);
-			section_LevelProperties.Margin = new System.Windows.Forms.Padding(0);
+			section_LevelProperties.Margin = new System.Windows.Forms.Padding(6, 0, 30, 30);
 			section_LevelProperties.Name = "section_LevelProperties";
 			section_LevelProperties.Size = new System.Drawing.Size(473, 530);
 			section_LevelProperties.TabIndex = 3;
@@ -240,8 +231,8 @@
 			// 
 			// LevelManager
 			// 
-			AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			BackColor = System.Drawing.Color.FromArgb(60, 63, 65);
 			Controls.Add(tableLayout_Main);
 			Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
@@ -249,10 +240,7 @@
 			Size = new System.Drawing.Size(1024, 640);
 			tableLayout_Main.ResumeLayout(false);
 			tableLayout_Main.PerformLayout();
-			splitContainer.Panel1.ResumeLayout(false);
-			splitContainer.Panel2.ResumeLayout(false);
-			((System.ComponentModel.ISupportInitialize)splitContainer).EndInit();
-			splitContainer.ResumeLayout(false);
+			tableLayout_Content.ResumeLayout(false);
 			tableLayoutPanel_List.ResumeLayout(false);
 			ResumeLayout(false);
 		}
@@ -262,7 +250,7 @@
 		private DarkUI.Controls.DarkLabel label_Title;
 		private SectionLevelList section_LevelList;
 		private SectionLevelProperties section_LevelProperties;
-		private System.Windows.Forms.SplitContainer splitContainer;
+		private System.Windows.Forms.TableLayoutPanel tableLayout_Content;
 		private System.Windows.Forms.TableLayoutPanel tableLayout_Main;
 		private System.Windows.Forms.Panel panel_Icon;
 		private DarkUI.Controls.DarkButton button_RebuildAll;

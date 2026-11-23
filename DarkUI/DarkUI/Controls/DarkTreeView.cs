@@ -168,6 +168,39 @@ namespace DarkUI.Controls
 
         #endregion
 
+
+        #region DPI Region
+
+        /// <summary>
+        /// The item height in device pixels of the monitor the control is on. <see cref="ItemHeight"/> is given at 100 percent.
+        /// </summary>
+        public int ScaledItemHeight => Scale(_itemHeight);
+
+        private int ScaledIndent => Scale(_indent);
+        private int ScaledExpandAreaSize => Scale(ExpandAreaSize);
+        private int ScaledIconSize => Scale(IconSize);
+
+        private int Scale(int value)
+            => (int)Math.Round(value * DeviceDpi / 96.0f);
+
+        protected override void OnDpiChangedAfterParent(EventArgs e)
+        {
+            // The cached node areas are in pixels of the old monitor. Update them before the event, so a handler can adjust them.
+            UpdateNodes();
+
+            base.OnDpiChangedAfterParent(e);
+        }
+
+        protected override void OnFontChanged(EventArgs e)
+        {
+            // Scaling a form to its monitor changes the font; the node areas are measured with it.
+            UpdateNodes();
+
+            base.OnFontChanged(e);
+        }
+
+        #endregion
+
         #region Constructor Region
 
         public DarkTreeView()
@@ -542,7 +575,7 @@ namespace DarkUI.Controls
         {
             UpdateNodeBounds(node, yOffset, indent);
 
-            yOffset += ItemHeight;
+            yOffset += ScaledItemHeight;
 
             node.Odd = isOdd;
             isOdd = !isOdd;
@@ -560,19 +593,19 @@ namespace DarkUI.Controls
             if (node.Expanded)
             {
                 foreach (var childNode in node.Nodes)
-                    UpdateNode(childNode, ref prevNode, indent + Indent, ref yOffset, ref isOdd, ref index);
+                    UpdateNode(childNode, ref prevNode, indent + ScaledIndent, ref yOffset, ref isOdd, ref index);
             }
         }
 
         private void UpdateNodeBounds(DarkTreeNode node, int yOffset, int indent)
         {
-            var expandTop = yOffset + ItemHeight / 2 - ExpandAreaSize / 2;
-            node.ExpandArea = new Rectangle(indent + 3, expandTop, ExpandAreaSize, ExpandAreaSize);
+            var expandTop = yOffset + ScaledItemHeight / 2 - ScaledExpandAreaSize / 2;
+            node.ExpandArea = new Rectangle(indent + 3, expandTop, ScaledExpandAreaSize, ScaledExpandAreaSize);
 
-            var iconTop = yOffset + ItemHeight / 2 - IconSize / 2;
+            var iconTop = yOffset + ScaledItemHeight / 2 - ScaledIconSize / 2;
 
             if (ShowIcons)
-                node.IconArea = new Rectangle(node.ExpandArea.Right + 2, iconTop, IconSize, IconSize);
+                node.IconArea = new Rectangle(node.ExpandArea.Right + 2, iconTop, ScaledIconSize, ScaledIconSize);
             else if (node.Nodes.Count > 0)
                 node.IconArea = new Rectangle(node.ExpandArea.Right, iconTop, 0, 0);
             else
@@ -588,22 +621,22 @@ namespace DarkUI.Controls
                     var textSize = (int)g.MeasureString(nodeEx.Text, Font).Width;
                     var subTextSize = (int)g.MeasureString(nodeEx.SubText, subTextFont).Width;
 
-                    nodeEx.TextArea = new Rectangle(nodeEx.IconArea.Right + 2, yOffset - (Font.Height / 2) + 2, textSize + 1, ItemHeight);
-                    nodeEx.SubTextArea = new Rectangle(nodeEx.IconArea.Right + 4, yOffset + (Font.Height / 2) - 1, subTextSize + 1, ItemHeight);
+                    nodeEx.TextArea = new Rectangle(nodeEx.IconArea.Right + 2, yOffset - (Font.Height / 2) + 2, textSize + 1, ScaledItemHeight);
+                    nodeEx.SubTextArea = new Rectangle(nodeEx.IconArea.Right + 4, yOffset + (Font.Height / 2) - 1, subTextSize + 1, ScaledItemHeight);
 
                     if (ShowIcons && nodeEx.ExtraIcon != null)
-                        nodeEx.ExtraIconArea = new Rectangle(nodeEx.TextArea.Right + 4, nodeEx.TextArea.Y + Font.Height + 1, nodeEx.ExtraIcon.Width, ItemHeight);
+                        nodeEx.ExtraIconArea = new Rectangle(nodeEx.TextArea.Right + 4, nodeEx.TextArea.Y + Font.Height + 1, (int)Math.Round(nodeEx.ExtraIcon.Width * DeviceDpi / nodeEx.ExtraIcon.HorizontalResolution), ScaledItemHeight);
 
                     nodeEx.TextArea = new Rectangle(nodeEx.TextArea.X, nodeEx.TextArea.Y,
-                        Math.Max(Math.Max(nodeEx.TextArea.Right, nodeEx.SubTextArea.Right), nodeEx.ExtraIconArea.Right) + 1 - indent, ItemHeight);
+                        Math.Max(Math.Max(nodeEx.TextArea.Right, nodeEx.SubTextArea.Right), nodeEx.ExtraIconArea.Right) + 1 - indent, ScaledItemHeight);
 
-                    nodeEx.FullArea = new Rectangle(indent, yOffset, nodeEx.TextArea.Right - indent, ItemHeight);
+                    nodeEx.FullArea = new Rectangle(indent, yOffset, nodeEx.TextArea.Right - indent, ScaledItemHeight);
                 }
                 else
                 {
                     var textSize = (int)g.MeasureString(node.Text, Font).Width;
-                    node.TextArea = new Rectangle(node.IconArea.Right + 2, yOffset, textSize + 1, ItemHeight);
-                    node.FullArea = new Rectangle(indent, yOffset, node.TextArea.Right - indent, ItemHeight);
+                    node.TextArea = new Rectangle(node.IconArea.Right + 2, yOffset, textSize + 1, ScaledItemHeight);
+                    node.FullArea = new Rectangle(indent, yOffset, node.TextArea.Right - indent, ScaledItemHeight);
                 }
             }
 
@@ -910,7 +943,7 @@ namespace DarkUI.Controls
                 return new Rectangle(-1, -1, -1, -1);
 
             var width = Math.Max(ContentSize.Width, Viewport.Width);
-            var rect = new Rectangle(0, node.FullArea.Top, width, ItemHeight);
+            var rect = new Rectangle(0, node.FullArea.Top, width, ScaledItemHeight);
             return rect;
         }
 
@@ -928,7 +961,7 @@ namespace DarkUI.Controls
             else
                 itemTop = SelectedNodes.Last().FullArea.Top;
 
-            var itemBottom = itemTop + ItemHeight;
+            var itemBottom = itemTop + ScaledItemHeight;
 
             if (itemTop < Viewport.Top)
                 VScrollTo(itemTop);
@@ -1429,9 +1462,9 @@ namespace DarkUI.Controls
             if (ShowIcons && node.Icon != null)
             {
                 if (node.Expanded && node.ExpandedIcon != null)
-                    g.DrawImage(node.ExpandedIcon, node.IconArea.Location);
+                    g.DrawImage(node.ExpandedIcon, node.IconArea);
                 else
-                    g.DrawImage(node.Icon, node.IconArea.Location);
+                    g.DrawImage(node.Icon, node.IconArea);
             }
 
             // 4. Draw text

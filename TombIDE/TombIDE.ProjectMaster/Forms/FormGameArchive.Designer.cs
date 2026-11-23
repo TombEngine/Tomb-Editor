@@ -114,8 +114,8 @@
 			// 
 			// FormGameArchive
 			// 
-			AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			ClientSize = new System.Drawing.Size(784, 561);
 			Controls.Add(tableLayoutPanel);
 			MinimumSize = new System.Drawing.Size(740, 480);

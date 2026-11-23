@@ -14,6 +14,8 @@
   <PropertyGroup>
     <ApplicationIcon>TIDE.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The manifest sets Per-Monitor V2 (as Tomb Editor does); the SDK would rather have Application.SetHighDpiMode, which must run before any window exists, and WPFInitializer creates the WPF application first. -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="CustomTabControl, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">

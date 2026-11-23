@@ -39,7 +39,7 @@
 			// 
 			// panel_Main
 			// 
-			panel_Main.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+			panel_Main.Dock = System.Windows.Forms.DockStyle.Fill;
 			panel_Main.BackColor = System.Drawing.Color.FromArgb(60, 63, 65);
 			panel_Main.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
 			panel_Main.Controls.Add(tablessTabControl);
@@ -103,17 +103,17 @@
 			sideBar.AutoScroll = true;
 			sideBar.BackColor = System.Drawing.Color.FromArgb(48, 48, 48);
 			sideBar.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-			sideBar.Dock = System.Windows.Forms.DockStyle.Fill;
+			sideBar.Dock = System.Windows.Forms.DockStyle.Left;
 			sideBar.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
 			sideBar.Location = new System.Drawing.Point(0, 0);
 			sideBar.Name = "sideBar";
-			sideBar.Size = new System.Drawing.Size(984, 601);
+			sideBar.Size = new System.Drawing.Size(50, 601);
 			sideBar.TabIndex = 1;
 			// 
 			// FormMain
 			// 
-			AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+			AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+			AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
 			ClientSize = new System.Drawing.Size(984, 601);
 			Controls.Add(panel_Main);
 			Controls.Add(sideBar);
