@@ -12,14 +12,14 @@
 	<DockPanel Background="{DynamicResource Brush_Background}">
 		<ContentPresenter x:Name="MenuHost" DockPanel.Dock="Top" />
 
-		<Grid DockPanel.Dock="Top" Visibility="{Binding IsToolbarVisible, Converter={StaticResource VisibleIfTrue}}">
+		<Grid DockPanel.Dock="Top">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="Auto" />
 			</Grid.ColumnDefinitions>
 
-			<ContentPresenter x:Name="ToolbarHost" />
-			<ContentPresenter x:Name="CommandCenterHost" Grid.Column="1" VerticalAlignment="Center" />
+			<ContentPresenter x:Name="ToolbarHost" Visibility="{Binding IsToolbarVisible, Converter={StaticResource VisibleIfTrue}}" />
+			<ContentPresenter x:Name="CommandCenterHost" Grid.Column="1" VerticalAlignment="Center" Visibility="{Binding IsToolbarVisible, Converter={StaticResource VisibleIfTrue}}" />
 		</Grid>
 
 		<ContentPresenter x:Name="StatusBarHost" DockPanel.Dock="Bottom" />
