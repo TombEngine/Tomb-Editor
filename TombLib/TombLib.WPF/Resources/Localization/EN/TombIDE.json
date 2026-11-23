@@ -4,6 +4,7 @@
 		"classicScript": "ClassicScript",
 		"document": "Document",
 		"edit": "Edit",
+		"explorer": "Explorer",
 		"file": "File",
 		"gameFlow": "GameFlow",
 		"lua": "Lua",
@@ -31,10 +32,6 @@
 		"StringTableEditor": "String Table"
 	},
 	"Commands": {
-		"gameFlow": {
-			"openExtraCommandsManual": "tomb3 Extra Commands...",
-			"openManual": "Scripting Documentation..."
-		},
 		"build": {
 			"run": "Build Script"
 		},
@@ -67,6 +64,22 @@
 			"toggleBookmark": "Toggle Bookmark",
 			"undo": "Undo"
 		},
+		"explorer": {
+			"collapseAll": "Collapse All Folders",
+			"copy": "Copy",
+			"cut": "Cut",
+			"delete": "Delete",
+			"newFile": "New File",
+			"newFolder": "New Folder",
+			"openContainingFolder": "Open Containing Folder",
+			"paste": "Paste",
+			"redo": "Redo File Operation",
+			"refresh": "Refresh Explorer",
+			"rename": "Rename",
+			"revealActiveFile": "Reveal Active File in Explorer",
+			"showAllFiles": "Show All Files",
+			"undo": "Undo File Operation"
+		},
 		"file": {
 			"close": "Close",
 			"closeAll": "Close All",
@@ -76,6 +89,10 @@
 			"save": "Save",
 			"saveAll": "Save All",
 			"saveAs": "Save As..."
+		},
+		"gameFlow": {
+			"openExtraCommandsManual": "tomb3 Extra Commands...",
+			"openManual": "Scripting Documentation..."
 		},
 		"lua": {
 			"restartServer": "Restart Lua Language Server"
@@ -111,7 +128,90 @@
 		}
 	},
 	"Controls": {
-		"ClassicScriptFileNotFoundTooltip": "{0} (file not found)"
+		"ClassicScriptFileNotFoundTooltip": "{0} (file not found)",
+		"DocumentFileOperationMessages": {
+			"DeleteFailedFormat": "\"{0}\" was not deleted: {1}.",
+			"DeleteFolderUnpublishedFormat": "\"{0}\" was not deleted: a view below it holds edits that it has not published.",
+			"DeleteUnpublishedFormat": "\"{0}\" was not deleted: a view of it holds edits that it has not published.",
+			"FileNotEmptyFormat": "The file \"{0}\" is not empty.",
+			"MoveFailedFormat": "\"{0}\" was not moved: {1}.",
+			"MoveLeaseFormat": "\"{0}\" was not moved: a view below it could not enter its lease for the move.",
+			"MoveReplacesDocumentFormat": "\"{0}\" was not moved: a document shows \"{1}\" or an item below it, which the move would replace.",
+			"NoReasonFormat": "The operation did not complete ({0})",
+			"UnsavedFormat": "\"{0}\" has unsaved changes.",
+			"UnsavedManyFormat": "\"{0}\" and {1} more documents have unsaved changes."
+		},
+		"FileOperationMessages": {
+			"AlreadyExistsFormat": "\"{0}\" already exists.",
+			"AlreadyExistsInFolderFormat": "\"{0}\" already exists in this folder.",
+			"BlankName": "A name must contain a character other than a space.",
+			"CannotReplaceOtherKindFormat": "\"{0}\" cannot replace an item of another kind.",
+			"ColonWarning": "The colon of this name shows as a slash in Finder.",
+			"ControlCharacter": "A name cannot contain a control character.",
+			"ControlCharacterWarning": "This name contains a control character.",
+			"CopyChangedFormat": "\"{0}\" changed after it was copied.",
+			"CopyHintFormat": "Copy {0} to {1}",
+			"CopyIntoItselfFormat": "The folder \"{0}\" cannot be copied into itself.",
+			"CopyItemLabelFormat": "Copy {0}",
+			"CopyItemsLabelFormat": "Copy {0} items",
+			"CopyLabel": "Copy",
+			"CopyNameFormat": "{0} copy{1}",
+			"CopyNumberedNameFormat": "{0} copy {1}{2}",
+			"CopyUnverifiableFormat": "\"{0}\" cannot be checked for changes since it was copied.",
+			"CreateItemLabelFormat": "Create {0}",
+			"CreateLabel": "Create",
+			"DeleteItemLabelFormat": "Delete {0}",
+			"DeleteItemsLabelFormat": "Delete {0} items",
+			"DropIntoItself": "A folder cannot be dropped into itself.",
+			"DropIntoSameFolder": "The items are in this folder already.",
+			"FileCannotHoldFormat": "\"{0}\" is a file, so it cannot hold \"{1}\".",
+			"FileNotEmptyFormat": "The file \"{0}\" is not empty.",
+			"FolderGoneFormat": "The folder \"{0}\" is gone.",
+			"FolderHoldsLinkFormat": "The folder \"{0}\" holds the link \"{1}\", which does not move to another volume.",
+			"FolderMissingFormat": "The folder \"{0}\" does not exist.",
+			"FolderNotEmptyFormat": "The folder \"{0}\" is not empty.",
+			"FolderNotPutBackFormat": "The folder \"{0}\" could not be put back; its content is in \"{1}\".",
+			"ForbiddenCharacterFormat": "A name cannot contain \"{0}\".",
+			"GoneFromTrashFormat": "\"{0}\" is gone from the trash.",
+			"InvalidNameFormat": "\"{0}\" is not a valid name.",
+			"ItemCountFormat": "{0} items",
+			"ItemGoneFormat": "\"{0}\" is gone.",
+			"KeepsNameInvalidFormat": "\"{0}\" keeps its name: {1}",
+			"KeepsNameTakenFormat": "\"{0}\" keeps its name, because \"{1}\" exists.",
+			"LeadingDotWarning": "A name that starts with a dot hides the item.",
+			"LeadingSlash": "A name cannot start with a slash; type a path relative to the folder.",
+			"MoveHintFormat": "Move {0} to {1}",
+			"MoveIntoItselfFormat": "The folder \"{0}\" cannot be moved into itself.",
+			"MoveItemLabelFormat": "Move {0}",
+			"MoveItemsLabelFormat": "Move {0} items",
+			"MoveLabel": "Move",
+			"NameEndsWithDotOrSpace": "A name cannot end with a dot or a space.",
+			"NameRequired": "Type a name.",
+			"NameStartsWithSpace": "A name cannot start with a space.",
+			"NameTooLongFormat": "A name is limited to {0} characters.",
+			"NameTooLongInBytesFormat": "A name is limited to {0} bytes in UTF-8.",
+			"NulCharacter": "A name cannot contain a NUL character.",
+			"OperationCanceled": "The operation was canceled.",
+			"OperationFailedFormat": "{0} failed.",
+			"OperationIncomplete": "The operation did not complete.",
+			"RenameItemLabelFormat": "Rename {0}",
+			"RenameLabel": "Rename",
+			"RenameToLabelFormat": "Rename {0} to {1}",
+			"ReservedDeviceNameFormat": "\"{0}\" is a reserved device name.",
+			"RootCannotBeRenamed": "A root cannot be renamed.",
+			"SlashInName": "A name cannot contain a slash.",
+			"SlashInRename": "A name cannot contain a slash. Move the item to put it in another folder.",
+			"SourceNotRemovedFormat": "The folder \"{0}\" was copied to \"{1}\", but the original could not be removed: {2}",
+			"TransferPartial": "Some items were not transferred.",
+			"UndoLabelFormat": "Undo {0}",
+			"UnpairedSurrogate": "A name cannot contain an unpaired surrogate."
+		},
+		"TreeListControllerOptions": {
+			"AccessibleName": "Tree list",
+			"ErrorText": "Failed to load",
+			"FilterAccessibleName": "Filter",
+			"LoadingText": "Loading..."
+		}
 	},
 	"DocumentOutlineView": {
 		"EmptyState": "No outline items available.",
@@ -237,8 +337,27 @@
 		"Zoom": "Zoom: {0}%"
 	},
 	"Explorer": {
+		"CancelButton": "Cancel",
 		"CollapseAll": "Collapse",
+		"ConflictCaption": "Name conflict",
+		"ConflictManyPrompt": "{0} and {1} more already exist in the target folder.",
+		"ConflictPrompt": "{0} already exists in the target folder.",
+		"DeleteCaption": "Delete",
+		"DeletePermanentlyPrompt": "{0} is on a drive that has no recycle bin, so it would be deleted permanently and cannot be brought back.\n\nDelete it permanently?",
+		"DeletePrompt": "Move {0} to the recycle bin?",
+		"ErrorCaption": "File Explorer",
+		"FilterTip": "Type to filter the files",
+		"ItemCount": "{0} items",
+		"KeepBoth": "Keep both",
+		"MoveRequiredPrompt": "The engine needs {0} in this place. The script cannot be built while it is somewhere else.\n\nMove it anyway?",
+		"NoActiveFile": "No file is open.",
+		"NothingSelected": "Nothing is selected.",
 		"Refresh": "Refresh",
+		"RenameRequiredPrompt": "The engine needs {0}. The script cannot be built until it has this name again.\n\nRename it anyway?",
+		"Replace": "Replace",
+		"RequiredCaption": "The engine needs this file",
+		"RequiredPrompt": "The engine needs {0}. The script cannot be built without it.",
+		"RequiredTip": "The engine needs this file.",
 		"ShowAllFiles": "Show all files"
 	},
 	"Files": {
@@ -264,6 +383,7 @@
 		"WordWrap": "Word wrap"
 	},
 	"Problems": {
+		"Badge": "{0} errors, {1} warnings",
 		"Columns": {
 			"Description": "Description",
 			"File": "File",

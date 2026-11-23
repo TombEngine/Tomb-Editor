@@ -56,10 +56,6 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddScoped<OutputViewModel>();
 		services.AddScoped<IStudioPaneContributor, OutputPaneContributor>();
 
-		// The File Explorer of the script folder.
-		services.AddScoped<ExplorerViewModel>();
-		services.AddScoped<IStudioPaneContributor, ExplorerPaneContributor>();
-
 		// The Script Catalog: the reference data of the engine profile.
 		services.AddScoped<ScriptCatalogViewModel>();
 		services.AddScoped<IStudioPaneContributor, ScriptCatalogPaneContributor>();

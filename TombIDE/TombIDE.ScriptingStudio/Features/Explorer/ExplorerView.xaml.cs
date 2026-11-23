@@ -1,10 +1,13 @@
 using Nickelony.Toolkit.TreeList.Wpf;
 using System.Windows.Controls;
+using System.Windows.Input;
+using TombIDE.ScriptingStudio.Workbench;
 
 namespace TombIDE.ScriptingStudio.Features.Explorer;
 
 /// <summary>
-/// The File Explorer pane. The view model owns the tree; the view hosts the tree list control over its controller and forwards the filter text.
+/// The File Explorer pane. The view model owns the tree and the operations; the view hosts the toolbar of catalog commands, the tree list control over the
+/// controller (with its clipboard, drag and drop and context menu) and forwards the filter text.
 /// </summary>
 internal sealed partial class ExplorerView : UserControl
 {
@@ -14,17 +17,27 @@ internal sealed partial class ExplorerView : UserControl
 	/// Initializes a new instance of the <see cref="ExplorerView"/> class.
 	/// </summary>
 	/// <param name="viewModel">The view model.</param>
-	public ExplorerView(ExplorerViewModel viewModel)
+	/// <param name="surfaces">The command surface of the window, which makes the toolbar and the context menu.</param>
+	public ExplorerView(ExplorerViewModel viewModel, StudioSurfaceHost surfaces)
 	{
 		InitializeComponent();
 
 		_viewModel = viewModel;
 		DataContext = viewModel;
 
-		Tree.Content = new TreeListView(viewModel.Controller)
+		Toolbar.Content = surfaces.CreateToolbar(ExplorerCommands.ToolbarName);
+
+		var tree = new TreeListView(viewModel.Controller, viewModel.Coordinator)
 		{
-			IconGlyphs = static key => key is null ? null : key == "folder" ? "📁" : "📄"
+			IconGlyphs = static key => key is null ? null : key == "folder" ? "\U0001F4C1" : "\U0001F4C4"
 		};
+
+		tree.ContextMenu = surfaces.CreateContextMenu(static () => ExplorerCommands.ContextMenu);
+		tree.PreviewKeyDown += HandleTreeKeyDown;
+
+		viewModel.UseClipboard(new TreeListFileClipboard(tree));
+
+		Tree.Content = tree;
 	}
 
 	private void HandleFilterChanged(object sender, TextChangedEventArgs e)
@@ -33,5 +46,23 @@ internal sealed partial class ExplorerView : UserControl
 			_viewModel.Controller.ClearFilter();
 		else
 			_viewModel.Controller.SetFilterText(Filter.Text);
+	}
+
+	// Ctrl+Z and Ctrl+Y undo and redo the file operations while the tree has the focus (the text in a box that is being edited keeps its own undo).
+	private void HandleTreeKeyDown(object sender, KeyEventArgs e)
+	{
+		if (_viewModel.Controller.Edit is not null || (Keyboard.Modifiers & ModifierKeys.Control) == 0)
+			return;
+
+		if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+		{
+			_ = _viewModel.UndoAsync();
+			e.Handled = true;
+		}
+		else if (e.Key == Key.Y || (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Shift) != 0))
+		{
+			_ = _viewModel.RedoAsync();
+			e.Handled = true;
+		}
 	}
 }

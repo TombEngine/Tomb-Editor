@@ -108,6 +108,11 @@ internal sealed class ProjectStateService
 	public string SettingsFilePath { get; }
 
 	/// <summary>
+	/// Gets the state store of the project, for the library services that keep their own state file in <c>state\</c> (the bookmarks).
+	/// </summary>
+	public WorkspaceStateStore Store => _store;
+
+	/// <summary>
 	/// Reads a state document.
 	/// </summary>
 	/// <typeparam name="T">The type of the document.</typeparam>

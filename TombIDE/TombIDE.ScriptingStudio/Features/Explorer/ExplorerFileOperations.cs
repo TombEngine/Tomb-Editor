@@ -1,0 +1,326 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents.Views.FileOperations;
+using Nickelony.CodeKit.Editor.Bookmarks;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.FileOperations;
+using Nickelony.Toolkit.LocalPaths;
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Languages;
+using TombIDE.ScriptingStudio.Localization;
+
+namespace TombIDE.ScriptingStudio.Features.Explorer;
+
+/// <summary>
+/// The file operations of the File Explorer (plan T29, T33, T46, phase 7): create, rename, move, copy and delete of files and folders, undone through the
+/// history of the service, with the open documents following every step.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The service runs on the <see cref="DocumentWritableFileTreeFileSystem"/> of the session, so a file that a tab shows is renamed, moved or deleted through
+/// the document store: its views and its places in the history follow, and a document with unsaved text cannot be deleted
+/// (<see cref="DocumentFileOperationParticipant"/>). Under it lies the disk of the explorer, whose delete goes to the recycle bin
+/// (<see cref="RecycleBinFileTreeFileSystem"/>). The hooks carry the bookmarks of a renamed file along and clear them for a deleted one, close the tabs of a
+/// deleted file, and open a file the user just created. Everything the service reports comes back on a pool thread and is posted to the UI thread here.
+/// </para>
+/// <para>
+/// A language switch rebuilds the service and loses its undo history (the library takes its texts at construction); the studio ships English only today.
+/// </para>
+/// </remarks>
+internal sealed class ExplorerFileOperations
+{
+	private readonly DocumentSession _documents;
+	private readonly IBookmarkStore _bookmarks;
+	private readonly IUiDispatcher _dispatcher;
+	private readonly ExplorerPrompts _prompts;
+	private readonly IRecycleBin _recycleBin;
+	private readonly ILogger _logger;
+	private readonly string[] _requiredFiles;
+
+	// The files of a folder are listed before the delete moves them away, because their bookmark entries go with them.
+	private readonly ConcurrentDictionary<string, string[]> _removing = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ExplorerFileOperations"/> class.
+	/// </summary>
+	/// <param name="documents">The documents that follow every operation.</param>
+	/// <param name="bookmarks">The bookmarks that follow a rename.</param>
+	/// <param name="strings">The texts of the library records.</param>
+	/// <param name="prompts">The questions.</param>
+	/// <param name="recycleBin">Takes the deleted items.</param>
+	/// <param name="bindings">The language bindings, which know the required files.</param>
+	/// <param name="dispatcher">The UI dispatcher.</param>
+	/// <param name="logger">The logger.</param>
+	public ExplorerFileOperations(
+		DocumentSession documents,
+		IBookmarkStore bookmarks,
+		ControlStrings strings,
+		ExplorerPrompts prompts,
+		IRecycleBin recycleBin,
+		LanguageBindingRegistry bindings,
+		IUiDispatcher dispatcher,
+		ILogger<ExplorerFileOperations> logger)
+	{
+		_documents = documents;
+		_bookmarks = bookmarks;
+		_dispatcher = dispatcher;
+		_prompts = prompts;
+		_recycleBin = recycleBin;
+		_logger = logger;
+
+		string scriptFolder = Path.GetFullPath(bindings.Workspace.ScriptFolder);
+
+		_requiredFiles = [.. bindings.Workspace.Profile.RequiredFiles.Select(file => Path.GetFullPath(Path.Combine(scriptFolder, file)))];
+
+		FileOperationMessages messages = strings.Fill(FileOperationMessages.Default);
+		DocumentFileOperationMessages documentMessages = strings.Fill(DocumentFileOperationMessages.Default);
+
+		var disk = new DocumentWritableFileTreeFileSystem(
+			documents.Coordinator,
+			new RecycleBinFileTreeFileSystem(new LocalWritableFileTreeFileSystem(messages), recycleBin),
+			documentMessages);
+
+		var participant = new DocumentFileOperationParticipant(
+			documents.Coordinator,
+			new DocumentFileOperationHooks
+			{
+				Created = (step, _) => new ValueTask(HandleCreatedAsync(step)),
+				Moved = (step, _) => new ValueTask(HandleMovedAsync(step)),
+				Deleting = (step, _) => ListFilesBeforeDelete(step.FilePath),
+				DeleteFailed = (step, _, _) => Forget(step.FilePath),
+				Deleted = (step, _) => new ValueTask(HandleDeletedAsync(step))
+			},
+			documentMessages);
+
+		FileSystem = disk;
+		Messages = messages;
+
+		Service = new FileOperationService(
+			disk,
+			FileNamePolicy.Windows,
+			[participant],
+			new ExplorerConflictResolver(prompts),
+			messages: messages);
+	}
+
+	/// <summary>
+	/// Gets the service that creates, renames, moves, copies and deletes the items, and holds their undo history.
+	/// </summary>
+	public FileOperationService Service { get; }
+
+	/// <summary>
+	/// Gets the disk the service works on, which the tree reads too.
+	/// </summary>
+	public IWritableFileTreeFileSystem FileSystem { get; }
+
+	/// <summary>
+	/// Gets the texts of the file operations.
+	/// </summary>
+	public FileOperationMessages Messages { get; }
+
+	/// <summary>
+	/// Lists the files the engine needs that lie at or below the given paths.
+	/// </summary>
+	/// <param name="paths">The files and folders.</param>
+	/// <returns>The names of the required files, without duplicates.</returns>
+	public IReadOnlyList<string> FindRequiredFiles(IEnumerable<string> paths)
+	{
+		List<string> found = [];
+
+		foreach (string path in paths)
+		{
+			string full = Path.GetFullPath(path);
+
+			foreach (string required in _requiredFiles)
+			{
+				if (IsSameOrBelow(required, full) && !found.Contains(Path.GetFileName(required), StringComparer.OrdinalIgnoreCase))
+					found.Add(Path.GetFileName(required));
+			}
+		}
+
+		return found;
+	}
+
+	/// <summary>
+	/// Deletes files and folders after the user agreed: to the recycle bin, or for good on a drive that has none (asked first), and with a warning for a file the
+	/// engine needs.
+	/// </summary>
+	/// <param name="paths">The items to delete.</param>
+	/// <param name="cancellationToken">A token that cancels the delete.</param>
+	/// <returns><see langword="true"/> when the items were deleted; <see langword="false"/> when the user declined or it failed (the failure was shown).</returns>
+	public async Task<bool> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
+	{
+		IReadOnlyList<string> roots = RootsOf(paths);
+
+		if (roots.Count == 0)
+			return false;
+
+		IReadOnlyList<string> withoutBin = [.. roots.Where(path => !_recycleBin.CanRecycle(path))];
+
+		if (!await _prompts.ConfirmDeleteAsync(roots, FindRequiredFiles(roots), withoutBin, cancellationToken).ConfigureAwait(true))
+			return false;
+
+		FileOperationResult result = await Service.DeleteAsync(roots, cancellationToken).ConfigureAwait(true);
+
+		return await ReportAsync(result, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Asks before a file the engine needs is renamed.
+	/// </summary>
+	/// <param name="path">The item.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> when the rename may go ahead.</returns>
+	public async Task<bool> ConfirmRenameAsync(string path, CancellationToken cancellationToken)
+	{
+		IReadOnlyList<string> required = FindRequiredFiles([path]);
+
+		return required.Count == 0 || await _prompts.ConfirmRequiredChangeAsync(required, isMove: false, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Asks before files the engine needs are moved out of their place.
+	/// </summary>
+	/// <param name="paths">The items that are moved.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> when the move may go ahead.</returns>
+	public async Task<bool> ConfirmMoveAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
+	{
+		IReadOnlyList<string> required = FindRequiredFiles(paths);
+
+		return required.Count == 0 || await _prompts.ConfirmRequiredChangeAsync(required, isMove: true, cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Shows the reason of an operation that did not complete.
+	/// </summary>
+	/// <param name="result">The result of the operation.</param>
+	/// <param name="cancellationToken">A token that cancels the message.</param>
+	/// <returns><see langword="true"/> when the operation completed.</returns>
+	public async Task<bool> ReportAsync(FileOperationResult result, CancellationToken cancellationToken = default)
+	{
+		if (result.Outcome == FileOperationOutcome.Completed)
+			return true;
+
+		// A user who cancelled a question knows it.
+		if (result.Outcome != FileOperationOutcome.Canceled)
+			await _prompts.ShowFailureAsync(result.Message ?? Messages.OperationIncomplete, cancellationToken).ConfigureAwait(true);
+
+		return false;
+	}
+
+	/// <summary>
+	/// Shows a message about an operation that could not be done (an undo that was refused).
+	/// </summary>
+	/// <param name="message">The text.</param>
+	/// <returns>A task that completes when the message was closed.</returns>
+	public Task ShowMessageAsync(string message)
+		=> _prompts.ShowFailureAsync(message, CancellationToken.None);
+
+	private static IReadOnlyList<string> RootsOf(IReadOnlyList<string> paths)
+	{
+		string[] full = [.. paths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+		return [.. full.Where(path => !full.Any(other => !string.Equals(other, path, StringComparison.OrdinalIgnoreCase) && IsSameOrBelow(path, other)))];
+	}
+
+	private static bool IsSameOrBelow(string path, string folderOrFile)
+		=> string.Equals(path, folderOrFile, StringComparison.OrdinalIgnoreCase)
+			|| path.StartsWith(folderOrFile.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+	// A new file opens in a tab, a new folder does not (VS Code does the same).
+	private async Task HandleCreatedAsync(FileOperationStep step)
+	{
+		if (step.Kind != FileOperationKind.CreateFile)
+			return;
+
+		await _dispatcher.InvokeAsync(() => _ = OpenQuietlyAsync(step.FilePath)).ConfigureAwait(false);
+	}
+
+	private async Task OpenQuietlyAsync(string path)
+	{
+		try
+		{
+			_ = await _documents.OpenAsync(path).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "The new file {Path} could not be opened after it was created.", path);
+		}
+	}
+
+	// The bookmarks of a renamed or moved file follow it; a folder carries the bookmarks of the files it holds now.
+	private Task HandleMovedAsync(FileOperationStep step)
+	{
+		if (step is not { Overwrite: false, SourcePath: { } source })
+			return Task.CompletedTask;
+
+		string destination = step.FilePath;
+
+		if (!Directory.Exists(destination))
+		{
+			_ = _bookmarks.TryRename(DocumentUri.FromLocalPath(source), DocumentUri.FromLocalPath(destination));
+
+			return Task.CompletedTask;
+		}
+
+		foreach (string file in Directory.EnumerateFiles(destination, "*", SearchOption.AllDirectories))
+		{
+			string old = Path.Combine(source, Path.GetRelativePath(destination, file));
+
+			_ = _bookmarks.TryRename(DocumentUri.FromLocalPath(old), DocumentUri.FromLocalPath(file));
+		}
+
+		return Task.CompletedTask;
+	}
+
+	// A deleted file takes its tabs and its bookmarks with it (a file that later takes its name must not inherit them).
+	private async Task HandleDeletedAsync(FileOperationStep step)
+	{
+		string path = step.FilePath;
+
+		await _dispatcher.InvokeAsync(() => CloseTabsOf(path)).ConfigureAwait(false);
+
+		if (_removing.TryRemove(path, out string[]? files))
+		{
+			foreach (string file in files)
+				_ = _bookmarks.TrySave(DocumentUri.FromLocalPath(file), []);
+		}
+	}
+
+	private ValueTask ListFilesBeforeDelete(string path)
+	{
+		_removing[path] = Directory.Exists(path) ? [.. Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)] : [path];
+
+		return ValueTask.CompletedTask;
+	}
+
+	private ValueTask Forget(string path)
+	{
+		_ = _removing.TryRemove(path, out _);
+
+		return ValueTask.CompletedTask;
+	}
+
+	private void CloseTabsOf(string path)
+	{
+		string folder = path.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+		foreach (var tab in _documents.Layout.Groups.SelectMany(static group => group.Tabs).ToList())
+		{
+			if (tab.DocumentUri.LocalPath is not { } local)
+				continue;
+
+			if (string.Equals(local, path, StringComparison.OrdinalIgnoreCase) || local.StartsWith(folder, StringComparison.OrdinalIgnoreCase))
+			{
+				_documents.Layout.Remove(tab);
+			}
+		}
+	}
+}

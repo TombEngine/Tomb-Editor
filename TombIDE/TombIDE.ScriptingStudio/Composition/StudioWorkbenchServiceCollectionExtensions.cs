@@ -58,6 +58,7 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		services.AddScoped<StatusBarService>();
 		services.AddScoped<IStatusBarContributor, EditorStatusContributor>();
 		services.AddScoped<IStatusBarContributor, EncodingStatusContributor>();
+		services.AddScoped<StudioSurfaceHost>();
 		services.AddScoped<StudioPaneCatalog>();
 		services.AddScoped<StudioPaneHost>();
 		services.AddScoped<IStudioPaneRegistry>(static provider => provider.GetRequiredService<StudioPaneHost>());

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.Toolkit.LocalPaths;
 using System;
@@ -9,6 +10,7 @@ using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.State;
 using TombLib.Workbench.DependencyInjection;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -34,6 +36,9 @@ public static class StudioDocumentsServiceCollectionExtensions
 
 		// One policy serves the store, the layout, the history and the editors, so the comparison of paths cannot drift between them.
 		services.AddScoped<DocumentIdentityPolicy>();
+
+		// The bookmarks of every file of the project live in one state file (a renamed file takes its bookmarks along, the Explorer sees to that).
+		services.AddScoped<IBookmarkStore>(static provider => new BookmarkWorkspaceStore(provider.GetRequiredService<ProjectStateService>().Store));
 		services.AddScoped(static provider => new NavigationHistory(new NavigationHistoryOptions { IdentityPolicy = provider.GetRequiredService<DocumentIdentityPolicy>() }));
 
 		services.AddScoped<EditorThemeService>();

@@ -161,4 +161,46 @@ public static class StudioCommandIds
 
 	/// <summary>Deletes the layout of the user that is in force.</summary>
 	public const string ViewLayoutDelete = "view.layout.delete";
+
+	/// <summary>Starts a new file in the folder of the selected item of the File Explorer.</summary>
+	public const string ExplorerNewFile = "explorer.newFile";
+
+	/// <summary>Starts a new folder in the folder of the selected item of the File Explorer.</summary>
+	public const string ExplorerNewFolder = "explorer.newFolder";
+
+	/// <summary>Reads the folders of the File Explorer again.</summary>
+	public const string ExplorerRefresh = "explorer.refresh";
+
+	/// <summary>Collapses every folder of the File Explorer.</summary>
+	public const string ExplorerCollapseAll = "explorer.collapseAll";
+
+	/// <summary>Shows the file of the active tab in the File Explorer.</summary>
+	public const string ExplorerRevealActiveFile = "explorer.revealActiveFile";
+
+	/// <summary>Switches the File Explorer between the files the engine owns and every file.</summary>
+	public const string ExplorerShowAllFiles = "explorer.showAllFiles";
+
+	/// <summary>Shows the selected item of the File Explorer in Explorer of Windows.</summary>
+	public const string ExplorerOpenContainingFolder = "explorer.openContainingFolder";
+
+	/// <summary>Renames the selected item of the File Explorer.</summary>
+	public const string ExplorerRename = "explorer.rename";
+
+	/// <summary>Deletes the selected items of the File Explorer (to the recycle bin).</summary>
+	public const string ExplorerDelete = "explorer.delete";
+
+	/// <summary>Cuts the selected items of the File Explorer.</summary>
+	public const string ExplorerCut = "explorer.cut";
+
+	/// <summary>Copies the selected items of the File Explorer.</summary>
+	public const string ExplorerCopy = "explorer.copy";
+
+	/// <summary>Pastes the items of the clipboard into the File Explorer.</summary>
+	public const string ExplorerPaste = "explorer.paste";
+
+	/// <summary>Undoes the last file operation of the File Explorer.</summary>
+	public const string ExplorerUndo = "explorer.undo";
+
+	/// <summary>Does the last undone file operation of the File Explorer again.</summary>
+	public const string ExplorerRedo = "explorer.redo";
 }

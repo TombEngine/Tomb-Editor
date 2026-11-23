@@ -6,6 +6,7 @@ using Nickelony.CodeKit.Documents.Views.Editing;
 using Nickelony.CodeKit.Documents.Views.History;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Documents.Views.Wpf;
+using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -77,6 +78,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="prompts">The other questions of the documents (an edit that wants confirmation, the editor commands).</param>
 	/// <param name="formats">Picks the format of a file that does not exist yet.</param>
 	/// <param name="recycleBin">Takes the files and folders that are deleted.</param>
+	/// <param name="bookmarks">Keeps the bookmarks of every file of the project.</param>
 	/// <param name="theme">The colour theme of the editors.</param>
 	/// <param name="logger">The logger.</param>
 	public DocumentSession(
@@ -91,6 +93,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		DocumentPrompts prompts,
 		NewFileFormatPolicy formats,
 		IRecycleBin recycleBin,
+		IBookmarkStore bookmarks,
 		EditorThemeService theme,
 		ILogger<DocumentSession> logger)
 	{
@@ -145,6 +148,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		{
 			DocumentIdentity = Identity,
 			NavigationHistory = history,
+			BookmarkStore = bookmarks,
 			ApplyEditAsync = async edit => (await ApplyEditAsync(edit).ConfigureAwait(true)).Succeeded,
 			ConfirmAsync = prompts.ConfirmAsync,
 			NavigateToLocationAsync = (location, cancellationToken) => Navigation?.NavigateToLocationAsync(location, cancellationToken) ?? Task.FromResult(false),

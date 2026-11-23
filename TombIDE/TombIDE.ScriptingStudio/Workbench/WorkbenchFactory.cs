@@ -43,6 +43,7 @@ internal sealed class WorkbenchFactory(
 	DocumentSession documents,
 	EditorContextMenus editorMenus,
 	StudioPaneCatalog panes,
+	StudioSurfaceHost surfaces,
 	StudioLayoutService layouts,
 	StatusBarService statusBar,
 	ISettings settings,
@@ -70,6 +71,9 @@ internal sealed class WorkbenchFactory(
 		var router = new WorkbenchKeyRouter(keys);
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
 		var emitter = new WorkbenchSurfaceEmitter(surface, icons);
+
+		// The panes that are created from now on take their toolbars and menus of catalog commands from the surface of this window.
+		surfaces.Attach(emitter);
 
 		// The text editors show the context menu of the surface: the entries are commands, so the menu and the palette cannot differ.
 		editorMenus.Attach(emitter.CreateContextMenu);

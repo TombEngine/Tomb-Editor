@@ -51,6 +51,7 @@ public static class ScriptingStudioServiceCollectionExtensions
 			.AddStudioSettings()
 			.AddStudioDocuments()
 			.AddStudioBuilding()
+			.AddStudioExplorer()
 			.AddStudioLanguageModules()
 			.AddStudioNavigation()
 			.AddStudioWorkbench()

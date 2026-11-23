@@ -1,0 +1,175 @@
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Commands.Surface;
+using Nickelony.Toolkit.TreeList;
+using Nickelony.Toolkit.Undo;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.Workbench.Commands;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.ScriptingStudio.Features.Explorer;
+
+/// <summary>
+/// The commands of the File Explorer (plan T29): the buttons of its toolbar and the entries of its context menu, all in the catalog, so the palette lists them
+/// and the keys can be rebound.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The toolbar is the one named <see cref="ToolbarName"/>: New File, New Folder, Refresh, Collapse All, Reveal Active File, Show All Files (a toggle) and Open
+/// Containing Folder, in that order. The context menu adds rename, delete, cut, copy, paste and the undo of the explorer. The keys inside the tree (F2,
+/// Delete, Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+Z and Ctrl+Y) belong to the tree itself and need no chord of the catalog.
+/// </para>
+/// <para>
+/// A project-scoped slice: a startup step that registers its commands and disposes the handle with the scope.
+/// </para>
+/// </remarks>
+internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explorer, StudioLayoutService layouts, ILocalizationService localization) : IStudioStartupStep, IDisposable
+{
+	/// <summary>
+	/// The name of the toolbar of the pane.
+	/// </summary>
+	public const string ToolbarName = "Explorer";
+
+	private static readonly string?[] s_menu =
+	[
+		StudioCommandIds.ExplorerNewFile,
+		StudioCommandIds.ExplorerNewFolder,
+		null,
+		StudioCommandIds.ExplorerRename,
+		StudioCommandIds.ExplorerDelete,
+		null,
+		StudioCommandIds.ExplorerCut,
+		StudioCommandIds.ExplorerCopy,
+		StudioCommandIds.ExplorerPaste,
+		null,
+		StudioCommandIds.ExplorerUndo,
+		StudioCommandIds.ExplorerRedo,
+		null,
+		StudioCommandIds.ExplorerRefresh,
+		StudioCommandIds.ExplorerCollapseAll,
+		StudioCommandIds.ExplorerShowAllFiles,
+		null,
+		StudioCommandIds.ExplorerRevealActiveFile,
+		StudioCommandIds.ExplorerOpenContainingFolder
+	];
+
+	/// <summary>
+	/// Gets the entries of the context menu of the tree.
+	/// </summary>
+	public static IReadOnlyList<ContextMenuEntry> ContextMenu { get; } = [.. s_menu.Select(static id => id is null ? ContextMenuEntry.Separator : ContextMenuEntry.ForCommand(id))];
+
+	/// <summary>
+	/// Gets the ids of the commands of the pane.
+	/// </summary>
+	public static IReadOnlyList<string> CommandIds { get; } = [.. s_menu.OfType<string>()];
+
+	private IDisposable? _registration;
+	private bool _isDisposed;
+
+	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
+	public Task StartAsync(CancellationToken cancellationToken)
+	{
+		_registration = host.Register("studio.explorer", CreateCommands());
+
+		explorer.Controller.StateChanged += HandleStateChanged;
+		explorer.PropertyChanged += HandleExplorerChanged;
+		explorer.ShowRequested += HandleShowRequested;
+
+		return Task.CompletedTask;
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+
+		explorer.Controller.StateChanged -= HandleStateChanged;
+		explorer.PropertyChanged -= HandleExplorerChanged;
+		explorer.ShowRequested -= HandleShowRequested;
+
+		_registration?.Dispose();
+	}
+
+	private void HandleStateChanged(object? sender, EventArgs e)
+		=> host.RaiseStateChanged();
+
+	private void HandleExplorerChanged(object? sender, PropertyChangedEventArgs e)
+		=> host.RaiseStateChanged(StudioCommandIds.ExplorerShowAllFiles);
+
+	private void HandleShowRequested(object? sender, EventArgs e)
+	{
+		if (layouts.Dock is { } dock && !dock.Presenter.IsPanelVisible(StudioPaneIds.Explorer))
+			dock.Presenter.ShowPanel(StudioPaneIds.Explorer);
+	}
+
+	private IEnumerable<CommandDescriptor> CreateCommands()
+	{
+		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFile, () => explorer.BeginCreateAsync(isFolder: false)), "Misc/NewFile_6276", beginsGroup: false);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFolder, () => explorer.BeginCreateAsync(isFolder: true)), "Misc/folder_Closed_16xLG", beginsGroup: false);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerRefresh, () => Run(explorer.Refresh)), "Actions/refresh", beginsGroup: true);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerCollapseAll, () => Run(explorer.CollapseAll)), "Misc/minus_math", beginsGroup: false);
+
+		yield return Toolbar(
+			Create(StudioCommandIds.ExplorerRevealActiveFile, () => explorer.RevealActiveFileAsync())
+				.WithAvailability(() => explorer.ActiveFilePath is null ? localization["~TombIDE.Explorer.NoActiveFile"] : null),
+			"General/target",
+			beginsGroup: true);
+
+		yield return Toolbar(
+			Create(StudioCommandIds.ExplorerShowAllFiles, () => Run(() => explorer.ShowAllFiles = !explorer.ShowAllFiles)).WithChecked(() => explorer.ShowAllFiles),
+			"General/Invisible",
+			beginsGroup: false);
+
+		yield return Toolbar(
+			Create(StudioCommandIds.ExplorerOpenContainingFolder, () => Run(() => explorer.OpenContainingFolder()))
+				.WithAvailability(() => explorer.SelectedPath is null && explorer.ActiveFilePath is null ? localization["~TombIDE.Explorer.NothingSelected"] : null),
+			"General/Open",
+			beginsGroup: false);
+
+		yield return Create(StudioCommandIds.ExplorerRename, () => Run(() => explorer.BeginRename())).WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerDelete, () => explorer.DeleteSelectedAsync(), CommandKind.Interactive).WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerCut, () => explorer.RunClipboardAsync(TreeListClipboardKind.Cut)).WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerCopy, () => explorer.RunClipboardAsync(TreeListClipboardKind.Copy)).WithAvailability(NeedsSelection);
+		yield return Create(StudioCommandIds.ExplorerPaste, () => explorer.RunClipboardAsync(TreeListClipboardKind.Paste), CommandKind.Interactive);
+		yield return Create(StudioCommandIds.ExplorerUndo, () => UndoAsync(redo: false), CommandKind.Interactive);
+		yield return Create(StudioCommandIds.ExplorerRedo, () => UndoAsync(redo: true), CommandKind.Interactive);
+	}
+
+	private static CommandDescriptor Toolbar(CommandDescriptor descriptor, string icon, bool beginsGroup)
+		=> descriptor.WithToolbarPlacement(ToolbarName, beginsGroup).WithIcon(icon);
+
+	private static CommandDescriptor Create(string id, Func<Task> run, CommandKind kind = CommandKind.Action)
+		=> CommandDescriptor.CreateWithoutResult(id, kind, (_, _) => run());
+
+	private static Task Run(Action action)
+	{
+		action();
+
+		return Task.CompletedTask;
+	}
+
+	private string? NeedsSelection()
+		=> explorer.SelectedPath is null ? localization["~TombIDE.Explorer.NothingSelected"] : null;
+
+	private async Task UndoAsync(bool redo)
+	{
+		UndoResult result = await (redo ? explorer.RedoAsync() : explorer.UndoAsync()).ConfigureAwait(true);
+
+		if (result.Outcome is UndoOutcome.Refused or UndoOutcome.Failed && result.Message is { } message)
+			await explorer.Operations.ShowMessageAsync(message).ConfigureAwait(true);
+	}
+}
