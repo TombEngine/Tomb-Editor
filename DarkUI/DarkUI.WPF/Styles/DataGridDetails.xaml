@@ -1,0 +1,56 @@
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:ext="clr-namespace:DarkUI.WPF.Extensions">
+
+	<!--
+		The details of a row of a grid whose narrow width hid some columns: one subtle line under the row, aligned with the text of the first column, that lists
+		each hidden column as a short label and its value in a monospace font (Hex $FFFF   Dec -1). The value is a read-only box, so it can be selected and copied.
+	-->
+	<ControlTemplate x:Key="DetailValueBoxTemplate" TargetType="{x:Type TextBox}">
+		<ScrollViewer x:Name="PART_ContentHost" Focusable="False" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+	</ControlTemplate>
+
+	<DataTemplate x:Key="HiddenColumnsDetailsTemplate">
+		<ItemsControl Margin="4,0,6,5" Focusable="False" IsTabStop="False">
+			<ItemsControl.ItemsSource>
+				<MultiBinding Converter="{x:Static ext:DataGridColumnPriority.HiddenValuesConverter}">
+					<Binding RelativeSource="{RelativeSource AncestorType={x:Type DataGrid}}" />
+					<Binding />
+					<Binding Path="(ext:DataGridColumnPriority.HiddenColumns)" RelativeSource="{RelativeSource AncestorType={x:Type DataGrid}}" />
+				</MultiBinding>
+			</ItemsControl.ItemsSource>
+
+			<ItemsControl.ItemsPanel>
+				<ItemsPanelTemplate>
+					<WrapPanel Orientation="Horizontal" />
+				</ItemsPanelTemplate>
+			</ItemsControl.ItemsPanel>
+
+			<ItemsControl.ItemTemplate>
+				<DataTemplate>
+					<StackPanel Margin="0,0,16,0" Orientation="Horizontal" ToolTip="{Binding Header}">
+						<TextBlock
+							Margin="0,0,6,0"
+							VerticalAlignment="Center"
+							FontFamily="Consolas"
+							FontSize="11"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding ShortHeader}" />
+						<TextBox
+							Padding="0"
+							VerticalAlignment="Center"
+							Background="Transparent"
+							BorderThickness="0"
+							FontFamily="Consolas"
+							FontSize="12"
+							Foreground="{DynamicResource Brush_Text}"
+							IsReadOnly="True"
+							Template="{StaticResource DetailValueBoxTemplate}"
+							Text="{Binding Value, Mode=OneWay}" />
+					</StackPanel>
+				</DataTemplate>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
+	</DataTemplate>
+</ResourceDictionary>

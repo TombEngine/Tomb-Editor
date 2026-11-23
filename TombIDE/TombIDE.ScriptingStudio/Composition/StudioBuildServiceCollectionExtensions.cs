@@ -62,6 +62,7 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddScoped<IStudioPaneContributor, OutputPaneContributor>();
 
 		// The Script Catalog: the reference data of the engine profile.
+		services.AddScoped<ScriptCatalogCapability>();
 		services.AddScoped<ScriptCatalogViewModel>();
 		services.AddScoped<IStudioPaneContributor, ScriptCatalogPaneContributor>();
 		services.AddSingleton<ITextClipboard, WindowsTextClipboard>();

@@ -5,6 +5,7 @@ using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
@@ -28,6 +29,7 @@ namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 /// </remarks>
 internal sealed class StudioLayoutService(
 	NamedLayoutStore layouts,
+	ScriptCatalogCapability catalogs,
 	IMessageBoxService messages,
 	ILocalizationService localization,
 	ILogger<StudioLayoutService> logger)
@@ -199,7 +201,8 @@ internal sealed class StudioLayoutService(
 
 		try
 		{
-			_dock.Apply(editors, panels);
+			// A language with no catalog has no pane for it: the Outline takes its place in the layout.
+			_dock.Apply(editors, catalogs.IsAvailable ? panels : CatalogSlotLayout.ReplaceCatalogWithOutline(panels, localization["~TombIDE.Panes.outline.Title"]));
 
 			return true;
 		}

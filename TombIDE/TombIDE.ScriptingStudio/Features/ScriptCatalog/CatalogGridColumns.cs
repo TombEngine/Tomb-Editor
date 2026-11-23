@@ -1,5 +1,6 @@
 using DarkUI.WPF.Extensions;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -35,7 +36,9 @@ internal static class CatalogGridColumns
 	{
 		var columns = new List<CatalogGridColumn>();
 
-		for (int i = 0; i < category.Catalog.Columns.Count; i++)
+		// The name leads and the number follows it, whatever order the catalog lists them in; the rest keeps its order. A value is read at its place in the row, so
+		// the order of the columns of the grid is free.
+		foreach (int i in Enumerable.Range(0, category.Catalog.Columns.Count).OrderBy(index => ShowOrder(category.Catalog.Columns[index].Kind)))
 		{
 			ScriptCatalogColumn column = category.Catalog.Columns[i];
 
@@ -56,6 +59,7 @@ internal static class CatalogGridColumns
 			};
 
 			DataGridColumnPriority.SetPriority(gridColumn, isIdentity ? 0 : System.Math.Max(1, column.Priority));
+			DataGridColumnPriority.SetShortHeader(gridColumn, ShortHeaderOf(column.Id));
 			DataGridColumnPriority.SetPreferredWidth(gridColumn, column.Kind switch
 			{
 				ScriptCatalogColumnKind.Identity => IdentityWidth,
@@ -68,6 +72,22 @@ internal static class CatalogGridColumns
 
 		return columns;
 	}
+
+	// The name first, then the numbers, then the texts.
+	private static int ShowOrder(ScriptCatalogColumnKind kind) => kind switch
+	{
+		ScriptCatalogColumnKind.Identity => 0,
+		ScriptCatalogColumnKind.Number => 1,
+		_ => 2
+	};
+
+	// The short label that the details of a row give a hidden column; every other column is labelled with its header.
+	private static string? ShortHeaderOf(string columnId) => columnId switch
+	{
+		"hex" => "Hex",
+		"decimal" => "Dec",
+		_ => null
+	};
 
 	private static double WidthWeight(ScriptCatalogColumnKind kind) => kind switch
 	{
