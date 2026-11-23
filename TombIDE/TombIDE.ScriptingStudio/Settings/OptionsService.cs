@@ -170,6 +170,7 @@ internal sealed class OptionsService(
 			ScopeTip = localization["~TombIDE.Options.ScopeTip"],
 			DefaultFormat = localization["~TombIDE.Options.DefaultFormat"],
 			InheritedFormat = localization["~TombIDE.Options.InheritedFormat"],
+			OverriddenFormat = localization["~TombIDE.Options.OverriddenFormat"],
 			ModifiedTip = localization["~TombIDE.Options.ModifiedTip"],
 			ResetTip = localization["~TombIDE.Options.ResetTip"],
 			ResetPage = localization["~TombIDE.Options.ResetPage"],

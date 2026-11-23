@@ -37,7 +37,6 @@ internal sealed class SettingsPreview : TabControl, IDisposable
 		}
 
 		owner.DraftChanged += HandleDraftChanged;
-		Unloaded += (_, _) => Dispose();
 	}
 
 	/// <inheritdoc/>

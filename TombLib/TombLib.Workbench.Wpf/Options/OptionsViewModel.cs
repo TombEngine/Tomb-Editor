@@ -71,6 +71,10 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
     private readonly OptionsViewModelOptions _options;
     private readonly ILogger _logger;
     private readonly Dictionary<(string Id, SettingScopes Scope), object?> _drafts = [];
+
+    // The drafts that a reset staged: Apply removes their entries. Any other draft of the project scope is written, even when it equals the value of the user, because a project file
+    // that holds the value is what shares it with the team.
+    private readonly HashSet<(string Id, SettingScopes Scope)> _removals = [];
     private readonly List<OptionsPageViewModel> _allPages = [];
 
     [ObservableProperty]
@@ -249,7 +253,9 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
                 continue;
             }
 
-            SettingsWriteResult result = Equals(value, Baseline(descriptor, scope))
+            bool isRemoval = _removals.Contains((id, scope)) || (scope != SettingScopes.Project && Equals(value, Baseline(descriptor, scope)));
+
+            SettingsWriteResult result = isRemoval
                 ? await _settings.ResetAsync(descriptor, scope, cancellationToken).ConfigureAwait(true)
                 : await _settings.SetValueAsync(descriptor, value, scope, cancellationToken).ConfigureAwait(true);
 
@@ -263,6 +269,7 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
             }
 
             _ = _drafts.Remove((id, scope));
+            _ = _removals.Remove((id, scope));
         }
 
         foreach (IOptionsCustomPage custom in _allPages.Select(static page => page.Custom).OfType<IOptionsCustomPage>())
@@ -305,6 +312,7 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
     public void DiscardDrafts()
     {
         _drafts.Clear();
+        _removals.Clear();
 
         foreach (OptionsPageViewModel page in _allPages)
             page.Custom?.Cancel();
@@ -326,7 +334,12 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
 
     /// <inheritdoc/>
     public void Dispose()
-        => _settings.SettingChanged -= HandleSettingChanged;
+    {
+        _settings.SettingChanged -= HandleSettingChanged;
+
+        foreach (OptionsPageViewModel page in _allPages)
+            page.Dispose();
+    }
 
     internal object? GetDraftOrStored(OptionItemViewModel item)
     {
@@ -341,6 +354,7 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
         SettingScopes scope = EditScope(descriptor);
 
         _drafts[(descriptor.Id, scope)] = value;
+        _ = _removals.Remove((descriptor.Id, scope));
 
         item.Refresh();
         UpdateAvailability();
@@ -353,7 +367,10 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
         SettingDescriptor descriptor = item.Descriptor;
         SettingScopes scope = EditScope(descriptor);
 
-        return _drafts.TryGetValue((descriptor.Id, scope), out object? draft) ? !Equals(draft, Baseline(descriptor, scope)) : _settings.IsSet(descriptor, scope);
+        if (!_drafts.TryGetValue((descriptor.Id, scope), out object? draft))
+            return _settings.IsSet(descriptor, scope);
+
+        return scope == SettingScopes.Project ? !_removals.Contains((descriptor.Id, scope)) : !Equals(draft, Baseline(descriptor, scope));
     }
 
     internal void ResetItem(OptionItemViewModel item)
@@ -366,6 +383,7 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
             return;
 
         _drafts[(descriptor.Id, scope)] = Baseline(descriptor, scope);
+        _ = _removals.Add((descriptor.Id, scope));
 
         item.Refresh();
         UpdateAvailability();
@@ -379,7 +397,13 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
         SettingScopes scope = EditScope(descriptor);
         string text = FormatValue(Baseline(descriptor, scope));
 
-        return string.Format(CultureInfo.CurrentCulture, scope == SettingScopes.Project ? Labels.InheritedFormat : Labels.DefaultFormat, text);
+        string line = string.Format(CultureInfo.CurrentCulture, scope == SettingScopes.Project ? Labels.InheritedFormat : Labels.DefaultFormat, text);
+
+        // A value in the project file beats the user file, so the person who edits their own value is told that it is not the one in force here.
+        if (scope == SettingScopes.User && descriptor.Scopes.HasFlag(SettingScopes.Project) && _settings.IsSet(descriptor, SettingScopes.Project))
+            line += Environment.NewLine + string.Format(CultureInfo.CurrentCulture, Labels.OverriddenFormat, FormatValue(_settings.GetStoredValue(descriptor, SettingScopes.Project)));
+
+        return line;
     }
 
     internal string GetError(OptionItemViewModel item)

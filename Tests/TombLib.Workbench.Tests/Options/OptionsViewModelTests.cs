@@ -81,6 +81,28 @@ public class OptionsViewModelTests
     });
 
     [TestMethod]
+    public void TheFontList_FollowsASwitchOfTheScope_AndAStoredNameThatDiffersInCase() => WpfTestHost.Run(() =>
+    {
+        // Review of phase 8, finding 5: the list is built again when the value that the control shows changes.
+        string project = Path.Combine(_folder, "project", ".tide", "settings.json");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(project)!);
+        File.WriteAllText(project, """{ "editor.fontFamily": "Fira Code Not Installed 1" }""");
+        Fixture.WriteUser(_folder, """{ "editor.fontFamily": "consolas" }""");
+
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel font = model.FindItem("editor.fontFamily")!;
+
+        CollectionAssert.Contains(font.FontChoices.ToArray(), "consolas", "A name that differs in case is listed, because the selection matches exactly.");
+
+        model.IsProjectScope = true;
+
+        CollectionAssert.Contains(font.FontChoices.ToArray(), "Fira Code Not Installed 1", "The value of the project is listed after the switch.");
+    });
+
+    [TestMethod]
     public void TheSearch_FindsASettingByTitle_Description_AndId_AndKeepsOnlyTheirPages() => WpfTestHost.Run(() =>
     {
         using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
@@ -273,6 +295,51 @@ public class OptionsViewModelTests
 
         Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
         Assert.IsTrue(fixture.Settings.Get(s_wrap), "Resetting the project value gives the user's back.");
+    });
+
+    [TestMethod]
+    public void TheProjectScope_CanStoreAValueThatEqualsTheValueOfTheUser() => WpfTestHost.Run(() =>
+    {
+        // Review of phase 8, finding 3: a project file that holds the value is what shares it with the team, so it is written whatever the user has.
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true }""");
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+
+        model.IsProjectScope = true;
+
+        OptionItemViewModel wrap = model.FindItem("editor.wordWrap")!;
+
+        wrap.ToggleValue = false;
+        wrap.ToggleValue = true;
+
+        Assert.IsTrue(wrap.IsModified, "The value is staged for the project file.");
+        Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
+        StringAssert.Contains(File.ReadAllText(fixture.ProjectFile), "\"editor.wordWrap\": true");
+
+        wrap.ResetCommand.Execute(null);
+
+        Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
+        Assert.IsFalse(File.ReadAllText(fixture.ProjectFile).Contains("editor.wordWrap", StringComparison.Ordinal), "A reset removes the entry.");
+    });
+
+    [TestMethod]
+    public void TheUserScope_SaysThatTheProjectFileOverridesTheSetting() => WpfTestHost.Run(() =>
+    {
+        // Review of phase 8, finding 4: the project file beats the user file, so the user is told which value is in force.
+        string project = Path.Combine(_folder, "project", ".tide", "settings.json");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(project)!);
+        File.WriteAllText(project, """{ "editor.wordWrap": true }""");
+
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel wrap = model.FindItem("editor.wordWrap")!;
+        OptionItemViewModel undo = model.FindItem("editor.undoStackSize")!;
+
+        StringAssert.Contains(wrap.DefaultText, "This project sets on", "The user scope names the value of the project.");
+        Assert.IsFalse(undo.DefaultText.Contains("This project", StringComparison.Ordinal), "A setting that the project does not set says nothing.");
     });
 
     [TestMethod]

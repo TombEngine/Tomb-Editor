@@ -32,7 +32,6 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 		}
 
 		model.SelectionChanged += HandleSelectionChanged;
-		Unloaded += (_, _) => Dispose();
 	}
 
 	/// <inheritdoc/>

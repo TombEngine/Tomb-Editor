@@ -133,7 +133,7 @@ public sealed partial class OptionItemViewModel : ObservableObject
             string current = TextValue;
             IReadOnlyList<string> installed = _owner.InstalledFonts;
 
-            _fontChoices = current.Length == 0 || installed.Contains(current, StringComparer.CurrentCultureIgnoreCase) ? installed : [current, .. installed];
+            _fontChoices = current.Length == 0 || installed.Contains(current, StringComparer.Ordinal) ? installed : [current, .. installed];
 
             return _fontChoices;
         }
@@ -212,6 +212,9 @@ public sealed partial class OptionItemViewModel : ObservableObject
         OnPropertyChanged(nameof(ToggleValue));
         OnPropertyChanged(nameof(NumberValue));
         OnPropertyChanged(nameof(TextValue));
+        // The list holds the stored value, which a switch of the scope or a hand edit can change; a name that differs from an installed one in case is listed too, because the selection matches exactly.
+        _fontChoices = null;
+        OnPropertyChanged(nameof(FontChoices));
         OnPropertyChanged(nameof(IsModified));
         OnPropertyChanged(nameof(DefaultText));
         OnPropertyChanged(nameof(Error));

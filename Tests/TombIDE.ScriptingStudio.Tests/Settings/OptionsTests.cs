@@ -191,6 +191,58 @@ public class OptionsTests
 	});
 
 	[TestMethod]
+	public void AStoredThemeThatIsNotThere_IsNotAChange_AndApplyKeepsTheChoice() => WpfTestHost.RunAsync(async () =>
+	{
+		// Review of phase 8, finding 2: a theme whose file is gone or does not read must not be erased by the first OK of the window.
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
+		{
+			_ = Directory.CreateDirectory(studio.UserFolder);
+			File.WriteAllText(Path.Combine(studio.UserFolder, "settings.json"), """{ "editor.theme": "My Missing Theme" }""");
+		});
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+		ThemePageViewModel pageModel = model.AllPages.Select(static page => page.Custom).OfType<ThemeOptionsPage>().Single().Model;
+
+		Assert.AreEqual("My Missing Theme", pageModel.SelectedId, "The stored line stays chosen, as a line of its own.");
+		Assert.IsFalse(pageModel.HasChanges);
+		StringAssert.Contains(pageModel.SelectedEntry!.Label, "not available");
+
+		Assert.IsTrue(await model.ApplyAsync());
+		StringAssert.Contains(File.ReadAllText(Path.Combine(studio.UserFolder, "settings.json")), "My Missing Theme");
+
+		// The same id in another case is the same choice.
+		pageModel.Rebase("my missing theme");
+
+		Assert.IsFalse(pageModel.HasChanges);
+	});
+
+	[TestMethod]
+	public void ThePreview_StillFollowsTheDraftsAfterTheUserLeavesThePageAndComesBack() => WpfTestHost.RunAsync(async () =>
+	{
+		// Review of phase 8, finding 1: the preview was disposed when its page was taken out of the window, and the same, disposed instance came back.
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+		OptionsPageViewModel editor = model.AllPages.First(static page => page.Id == "Editor");
+		var preview = (System.Windows.Controls.TabControl)editor.PreviewContent!;
+		var view = (ScriptEditorView)((System.Windows.Controls.TabItem)preview.Items[0]!).Content;
+
+		// The window shows another page: the content is unloaded, and shown again when the page is selected again.
+		preview.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.FrameworkElement.UnloadedEvent));
+
+		Assert.AreSame(preview, editor.PreviewContent, "The page keeps its preview.");
+
+		bool wrap = view.Editor.WordWrap;
+
+		model.FindItem("editor.wordWrap")!.ToggleValue = !wrap;
+
+		Assert.AreEqual(!wrap, view.Editor.WordWrap, "The preview follows the draft after the page came back.");
+
+		model.Dispose();
+
+	});
+
+	[TestMethod]
 	public void ATheme_ThatTheUserDropsInTheFolder_AppearsInTheList_AndABrokenOneShowsItsProblem() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
@@ -206,6 +258,15 @@ public class OptionsTests
 
 		Assert.IsTrue(pageModel.HasIssues, "A theme file that cannot be read says so on the page.");
 		StringAssert.Contains(pageModel.Issues[0], "broken.json");
+
+		// A valid theme that is dropped while the window is open appears in the list at once (review of phase 8, finding 7).
+		int before = pageModel.Entries.Count;
+
+		File.WriteAllText(Path.Combine(studio.UserFolder, "Themes", "dropped.json"), """{ "name": "Dropped In", "type": "dark", "colors": { "editor.background": "#101010", "editor.foreground": "#EEEEEE" }, "tokenColors": [] }""");
+
+		await WpfTestHost.WaitUntilAsync(() => pageModel.Entries.Count > before, "the dropped theme is listed", 20000);
+
+		Assert.IsTrue(pageModel.Entries.Any(static entry => entry.Label.Contains("Dropped In", StringComparison.OrdinalIgnoreCase)));
 	});
 
 	[TestMethod]

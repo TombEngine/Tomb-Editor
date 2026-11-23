@@ -16,7 +16,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 /// The page "Colour theme" of the Options window (plan T31, phase 8): the themes grouped by where they come from, with a live preview of the chosen one in a short script of
 /// each language of the workspace, and the problems that the theme files of the user have.
 /// </summary>
-internal sealed class ThemeOptionsPage : IOptionsCustomPage
+internal sealed class ThemeOptionsPage : IOptionsCustomPage, IDisposable
 {
 	private readonly EditorThemeService _themes;
 	private readonly ISettings _settings;
@@ -102,6 +102,20 @@ internal sealed class ThemeOptionsPage : IOptionsCustomPage
 	public void Cancel()
 		=> _model?.Rebase(_settings.Get(StudioSettings.EditorTheme));
 
+	/// <inheritdoc/>
+	public void Dispose()
+		=> _themes.Changed -= HandleThemesChanged;
+
+	// A theme file that is dropped in the folder, or removed, while the window is open shows in the list at once (the service raises this on the UI thread).
+	private void HandleThemesChanged(object? sender, EventArgs e)
+		=> _model?.Reload();
+
 	private ThemePageViewModel CreateModel()
-		=> new(() => _themes.Catalog, _themes.DefaultTheme, _settings.Get(StudioSettings.EditorTheme), _localization);
+	{
+		var model = new ThemePageViewModel(() => _themes.Catalog, _themes.DefaultTheme, _settings.Get(StudioSettings.EditorTheme), _localization);
+
+		_themes.Changed += HandleThemesChanged;
+
+		return model;
+	}
 }

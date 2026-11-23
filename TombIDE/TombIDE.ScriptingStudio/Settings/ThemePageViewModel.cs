@@ -89,7 +89,7 @@ internal sealed partial class ThemePageViewModel : ObservableObject
 	/// <summary>
 	/// Gets a value indicating whether the chosen line differs from what the setting holds.
 	/// </summary>
-	public bool HasChanges => !string.Equals(SelectedId, StoredId, StringComparison.Ordinal);
+	public bool HasChanges => !string.Equals(SelectedId, StoredId, StringComparison.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// Reads the list again (a theme file was added or removed), and keeps the chosen line when it is still there.
@@ -104,6 +104,8 @@ internal sealed partial class ThemePageViewModel : ObservableObject
 
 		foreach (ScriptTheme theme in catalog.Themes.OrderBy(static theme => theme.IsBundled ? 0 : 1).ThenBy(static theme => theme.Origin, StringComparer.CurrentCultureIgnoreCase).ThenBy(static theme => theme.Label, StringComparer.CurrentCultureIgnoreCase))
 			Entries.Add(new ThemeEntry(theme.Id, theme.Label, theme.IsBundled ? theme.Origin : Localization["~TombIDE.Settings.Theme.YourThemes"], theme));
+
+		KeepMissing(keep);
 
 		Issues.Clear();
 
@@ -122,9 +124,20 @@ internal sealed partial class ThemePageViewModel : ObservableObject
 	public void Rebase(string storedId)
 	{
 		StoredId = storedId;
+		KeepMissing(storedId);
 		SelectedEntry = Entries.FirstOrDefault(entry => string.Equals(entry.Id, storedId, StringComparison.OrdinalIgnoreCase)) ?? Entries[0];
 
 		OnPropertyChanged(nameof(HasChanges));
+	}
+
+	// A stored theme that the catalog has not (its file is gone or does not read) stays a line of its own, so the page does not read it as a change to the automatic theme and Apply does not
+	// erase the choice of the user.
+	private void KeepMissing(string id)
+	{
+		if (id.Length == 0 || Entries.Any(entry => string.Equals(entry.Id, id, StringComparison.OrdinalIgnoreCase)))
+			return;
+
+		Entries.Add(new ThemeEntry(id, Localization.Format("~TombIDE.Settings.Theme.Missing", id), Localization["~TombIDE.Settings.Theme.AutomaticGroup"], _automatic));
 	}
 
 	partial void OnSelectedEntryChanged(ThemeEntry? value)

@@ -38,6 +38,9 @@ public sealed record OptionsLabels
     /// <summary>Gets the format of the line under a control of the project scope that names what it inherits; <c>{0}</c> is the value.</summary>
     public string InheritedFormat { get; init; } = "Your value: {0}";
 
+    /// <summary>Gets the format of the second line under a control of the user scope that the project file overrides; <c>{0}</c> is the value of the project.</summary>
+    public string OverriddenFormat { get; init; } = "This project sets {0}, which applies here.";
+
     /// <summary>Gets the tooltip of the marker of a changed setting.</summary>
     public string ModifiedTip { get; init; } = "This setting is not at its default.";
 
@@ -168,7 +171,7 @@ public sealed partial class OptionGroupViewModel : ObservableObject
 /// <summary>
 /// A page of the Options window: the generated groups of one category, or a custom page.
 /// </summary>
-public sealed partial class OptionsPageViewModel : ObservableObject
+public sealed partial class OptionsPageViewModel : ObservableObject, IDisposable
 {
     private readonly Lazy<FrameworkElement?>? _content;
 
@@ -230,6 +233,22 @@ public sealed partial class OptionsPageViewModel : ObservableObject
     /// Gets the live preview under the settings of a generated page, made when the page is first shown, or <see langword="null"/> for a page with none.
     /// </summary>
     public FrameworkElement? PreviewContent => _preview?.Value;
+
+    /// <summary>
+    /// Disposes the content and the preview that were made, which hold editors and subscriptions. The window does it when it closes: a page that the user leaves and comes back to keeps
+    /// its content, so the content must not end its life when it is only taken out of the window.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_content is { IsValueCreated: true, Value: IDisposable content })
+            content.Dispose();
+
+        if (_preview is { IsValueCreated: true, Value: IDisposable preview })
+            preview.Dispose();
+
+        if (Custom is IDisposable custom)
+            custom.Dispose();
+    }
 
     /// <summary>
     /// Gets every setting of the page.
