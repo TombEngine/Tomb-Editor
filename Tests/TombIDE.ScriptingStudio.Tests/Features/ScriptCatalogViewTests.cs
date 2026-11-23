@@ -2,12 +2,14 @@ using DarkUI.WPF.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
@@ -25,7 +27,7 @@ namespace TombIDE.ScriptingStudio.Tests.Features;
 [TestClass]
 public class ScriptCatalogViewTests
 {
-	private const char BreakOpportunity = '​';
+	private const char BreakOpportunity = '\u200B';
 
 	private sealed class FakeClipboard : ITextClipboard
 	{
@@ -334,6 +336,15 @@ public class ScriptCatalogViewTests
 		Assert.AreEqual($"No description found for the {row.Identity.ToUpperInvariant()} flag.", ((TextBlock)content.View).Text);
 	});
 
+	private static async Task IdleAsync(StudioHarness studio)
+	{
+		var done = new TaskCompletionSource();
+
+		studio.Services.GetRequiredService<IUiDispatcher>().Post(() => done.SetResult(), UiDispatcherPriority.ContextIdle);
+
+		await done.Task;
+	}
+
 	[TestMethod]
 	public void OpenAsTable_ShowsTheWholeCategoryWithItsLongTexts_AndCopiesLikeThePane() => WpfTestHost.RunAsync(async () =>
 	{
@@ -349,12 +360,18 @@ public class ScriptCatalogViewTests
 
 		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
 		EditorTab code = documents.Layout.ActiveTab!;
+		var activations = new List<EditorTab?>();
+
+		documents.Layout.Changed += (_, _) => activations.Add(documents.Layout.ActiveTab);
 
 		catalog.OpenAsTable();
 
-		// The dock builds the pane after the layout changed and the studio gives the focus back to the code once it has settled; under load that takes a moment.
-		for (int attempt = 0; attempt < 100 && !ReferenceEquals(documents.Layout.ActiveTab, code); attempt++)
-			await Task.Delay(50);
+		// The dock builds the pane after the layout changed and takes the activation for it; the studio gives it back to the code once the dock has settled. Everything
+		// that is idle has run after two rounds of the lowest priority, whatever the load, so no assertion looks at the moment before the dock acted.
+		await IdleAsync(studio);
+		await IdleAsync(studio);
+
+		Assert.IsTrue(activations.Any(tab => tab is not null && !ReferenceEquals(tab, code)), "The reference tab was active at some point: the correction below was needed, not skipped because nothing happened.");
 
 		Assert.AreSame(code, documents.Layout.ActiveTab, "The table opens beside the code and the focus stays in the code: " + (documents.Layout.ActiveTab is { } t ? DocumentSession.TitleOf(t) : "none") + " vs " + DocumentSession.TitleOf(code));
 		Assert.IsNotNull(documents.ActiveView, "The status bar and the Edit menu still have an editor.");
@@ -411,6 +428,92 @@ public class ScriptCatalogViewTests
 		CollectionAssert.AreEqual(numeric.OrderBy(static value => value).ToArray(), numeric, "A number sorts as a number, not as text: " + string.Join("|", values.Take(12)));
 
 		window.Close();
+	});
+
+	[TestMethod]
+	public void MoveCategory_WrapsAround_AndKeepsTheFilterText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+
+		Assert.IsTrue(catalog.Categories.Count > 2);
+
+		catalog.SelectedCategory = catalog.Categories[0];
+		catalog.SearchText = "a";
+
+		catalog.MoveCategory(-1);
+
+		Assert.AreSame(catalog.Categories[^1], catalog.SelectedCategory, "Ctrl+PageUp on the first category goes to the last.");
+		Assert.AreEqual("a", catalog.SearchText, "Switching the category keeps the search text.");
+
+		catalog.MoveCategory(1);
+
+		Assert.AreSame(catalog.Categories[0], catalog.SelectedCategory, "Ctrl+PageDown on the last category goes to the first.");
+	});
+
+	[TestMethod]
+	public void TheWheelOverTheClosedBox_ChangesTheCategory_AndTheOpenListScrollsByItself() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var view = new ScriptCatalogView(catalog);
+		var window = new Window { Content = view, Width = 600, Height = 400 };
+
+		window.Show();
+		window.UpdateLayout();
+
+		catalog.SelectedCategory = catalog.Categories[0];
+
+		static void Wheel(ComboBox box, int delta)
+			=> box.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, delta) { RoutedEvent = UIElement.PreviewMouseWheelEvent, Source = box });
+
+		Wheel(view.Categories, -120);
+
+		Assert.AreSame(catalog.Categories[1], catalog.SelectedCategory, "A wheel turn down goes to the next category.");
+
+		Wheel(view.Categories, 120);
+
+		Assert.AreSame(catalog.Categories[0], catalog.SelectedCategory, "A wheel turn up goes back.");
+
+		view.Categories.IsDropDownOpen = true;
+		Wheel(view.Categories, -120);
+
+		Assert.AreSame(catalog.Categories[0], catalog.SelectedCategory, "The open list scrolls and does not change the category.");
+
+		window.Close();
+	});
+
+	[TestMethod]
+	public void NoCategoryName_IsClipped_InTheClosedBoxOfANarrowPane() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(new FakeClipboard());
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var view = new ScriptCatalogView(catalog);
+		var window = new Window { Content = view, Width = 300, Height = 400 };
+
+		window.Show();
+
+		var clipped = new List<string>();
+
+		foreach (CatalogCategory category in catalog.Categories)
+		{
+			catalog.SelectedCategory = category;
+			window.UpdateLayout();
+
+			// The text of the closed box must fit the room the box gives it (the arrow takes about 30 DIP).
+			double room = view.Categories.ActualWidth - 30.0;
+			var formatted = new FormattedText(category.Display, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(view.Categories.FontFamily, view.Categories.FontStyle, view.Categories.FontWeight, view.Categories.FontStretch), view.Categories.FontSize, Brushes.Black, 1.0);
+
+			if (formatted.Width > room)
+				clipped.Add($"{category.Display} needs {formatted.Width:0} of {room:0}");
+		}
+
+		window.Close();
+
+		Assert.AreEqual(0, clipped.Count, string.Join("; ", clipped));
 	});
 
 	private static long? TryNumber(string text)
@@ -545,8 +648,8 @@ public class ScriptCatalogViewTests
 	[TestMethod]
 	public void TheKeywordOfAHover_IsTheFlagOfAValue_TheSymbolOfAWord_AndAMissingHoverMeansAValueTheLanguageCouldNotPlace()
 	{
-		// A hexadecimal value that the language placed in a flag: the first line of the hover is the flag.
-		var placed = new HoverInformation("FLAG_NAME\n$0004\n4\n\nFor more information about the \"FLAG_NAME\" Constant, Press F12.") { SymbolName = "$0004" };
+		// A hexadecimal value that the language placed in a flag: the symbol of the hover is the flag, whatever the text says.
+		var placed = new HoverInformation("Anything, in any language") { SymbolName = "FLAG_NAME" };
 
 		Assert.AreEqual("FLAG_NAME", ReferenceDescriptionService.KeywordOf(placed, "$0004"));
 

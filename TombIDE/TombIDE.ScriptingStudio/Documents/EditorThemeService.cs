@@ -1,6 +1,7 @@
 using DarkUI.WPF;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Windows;
 using TombLib.Scripting.Resources;
@@ -20,6 +21,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 internal sealed class EditorThemeService : IDisposable
 {
 	private readonly ScriptThemeCatalog _catalog;
+	private readonly IUiDispatcher _dispatcher;
 	private readonly ILogger _logger;
 
 	private IDisposable? _colors;
@@ -30,9 +32,11 @@ internal sealed class EditorThemeService : IDisposable
 	/// Initializes a new instance of the <see cref="EditorThemeService"/> class.
 	/// </summary>
 	/// <param name="resources">Locates the bundled themes.</param>
+	/// <param name="dispatcher">The UI dispatcher: the resources of the application are written on its thread only.</param>
 	/// <param name="logger">The logger.</param>
-	public EditorThemeService(IScriptResourceLocator resources, ILogger<EditorThemeService> logger)
+	public EditorThemeService(IScriptResourceLocator resources, IUiDispatcher dispatcher, ILogger<EditorThemeService> logger)
 	{
+		_dispatcher = dispatcher;
 		_logger = logger;
 		_catalog = ScriptThemeCatalog.LoadBundled(resources, logger);
 
@@ -67,8 +71,7 @@ internal sealed class EditorThemeService : IDisposable
 		_isDisposed = true;
 
 		ThemeManager.ThemeChanged -= HandlePaletteChanged;
-		_colors?.Dispose();
-		_colors = null;
+		ReleaseColors();
 	}
 
 	private void HandlePaletteChanged(Theme palette)
@@ -77,12 +80,28 @@ internal sealed class EditorThemeService : IDisposable
 		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
+	// The applier puts the previous values of the application resources back, and a resource that a brush of the UI thread owns can only be written there: a studio that is
+	// disposed from another thread hands the restore to the UI thread.
+	private void ReleaseColors()
+	{
+		IDisposable? colors = _colors;
+
+		_colors = null;
+
+		if (colors is null)
+			return;
+
+		if (_dispatcher.CheckAccess())
+			colors.Dispose();
+		else
+			_dispatcher.Post(colors.Dispose);
+	}
+
 	private void Select(Theme palette)
 	{
 		bool isDark = palette is Theme.Dark or Theme.Black;
 
-		_colors?.Dispose();
-		_colors = null;
+		ReleaseColors();
 		_current = _catalog.GetDefault(isDark);
 
 		if (_current is null)

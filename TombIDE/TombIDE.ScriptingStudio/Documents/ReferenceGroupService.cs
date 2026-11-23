@@ -1,13 +1,12 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Hosting;
 
 namespace TombIDE.ScriptingStudio.Documents;
@@ -35,6 +34,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartupStep, IDisposable
 {
 	private readonly DocumentSession _documents;
+	private readonly IUiDispatcher _dispatcher;
 	private readonly ILogger _logger;
 
 	private EditorGroup _codeGroup;
@@ -46,10 +46,12 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 	/// Initializes a new instance of the <see cref="ReferenceGroupService"/> class and sets itself as the group policy of the session.
 	/// </summary>
 	/// <param name="documents">The documents whose layout the service watches.</param>
+	/// <param name="dispatcher">The UI dispatcher, which runs the correction of the focus after the dock settled.</param>
 	/// <param name="logger">The logger.</param>
-	public ReferenceGroupService(DocumentSession documents, ILogger<ReferenceGroupService> logger)
+	public ReferenceGroupService(DocumentSession documents, IUiDispatcher dispatcher, ILogger<ReferenceGroupService> logger)
 	{
 		_documents = documents;
+		_dispatcher = dispatcher;
 		_logger = logger;
 		_codeGroup = documents.Layout.ActiveGroup;
 
@@ -182,12 +184,13 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 	// has settled; a tab that the user chose meanwhile is left alone.
 	private void KeepFocusIn(EditorTab? previous)
 	{
-		if (previous is null || Application.Current?.Dispatcher is not { } dispatcher)
+		if (previous is null)
 			return;
 
 		EditorLayout layout = _documents.Layout;
 
-		_ = dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+		// Context idle is below every input, render and layout work, so the dock has built the pane and taken the activation by then.
+		_dispatcher.Post(() =>
 		{
 			if (_isDisposed || !previous.IsOpen || layout.ActiveTab is not { } now || ReferenceEquals(now, previous))
 				return;
@@ -195,7 +198,7 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 			// Only the reference tab that the lookup opened is moved away from; any other change is the user's.
 			if (IsReference(now))
 				layout.Activate(previous);
-		});
+		}, UiDispatcherPriority.ContextIdle);
 	}
 
 	private static bool IsReference(EditorTab tab)
