@@ -9,7 +9,7 @@ using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
-using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
 using Nickelony.Toolkit.LocalPaths;
 
 namespace TombIDE.ScriptingStudio.Tests.Building;
@@ -28,7 +28,7 @@ public class BuildTests
 			seed: static studio => ZipFile.ExtractToDirectory(PresetPath, studio.Root),
 			configure: services =>
 			{
-				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.ClassicScriptAndLua));
+				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua));
 				configure?.Invoke(services);
 			});
 
@@ -88,7 +88,7 @@ public class BuildTests
 		// Off by default: the IrisScript parity is not signed off.
 		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.User));
 
-		_ = await settings.SetAsync(ClassicScriptSettings.BuildOnSave, true);
+		_ = await settings.SetAsync(IrisScriptSettings.BuildOnSave, true);
 		await WpfTestHost.WaitUntilAsync(() => onSave.BuildsOnSave(script, DocumentSaveOrigin.User), "the setting is on");
 
 		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.Autosave), "An autosave never builds (T36).");
@@ -141,10 +141,10 @@ public class BuildTests
 		var onSave = studio.Services.GetRequiredService<BuildOnSaveService>();
 		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
 
-		_ = await settings.SetAsync(ClassicScriptSettings.BuildOnSave, true);
+		_ = await settings.SetAsync(IrisScriptSettings.BuildOnSave, true);
 		await WpfTestHost.WaitUntilAsync(() => onSave.BuildsOnSave(script, DocumentSaveOrigin.User), "build on save is on");
 
-		_ = await settings.SetAsync(ClassicScriptSettings.UseNgCenter, true);
+		_ = await settings.SetAsync(IrisScriptSettings.UseNgCenter, true);
 		await WpfTestHost.WaitUntilAsync(() => !onSave.BuildsOnSave(script, DocumentSaveOrigin.User), "NG_Center is selected");
 	});
 

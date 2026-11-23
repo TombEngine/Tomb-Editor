@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Lua;
@@ -15,12 +15,12 @@ public static class BuiltInScriptLanguages
 	/// <summary>
 	/// Creates one instance of every built-in language.
 	/// </summary>
-	/// <param name="classicScriptHost">
-	/// The host of the ClassicScript language (the dispatcher and the open buffers of the application), or <see langword="null"/> for a
+	/// <param name="irisScriptHost">
+	/// The host of the IrisScript language (the dispatcher and the open buffers of the application), or <see langword="null"/> for a
 	/// language that only reads options and writes scripts, which is all that reading an engine profile needs.
 	/// </param>
-	/// <param name="classicScriptLabels">The texts of the ClassicScript language, or <see langword="null"/> for the English defaults.</param>
-	/// <returns>The languages, in a fixed order: ClassicScript, GameFlow, TRX, Lua.</returns>
-	public static IReadOnlyList<IScriptLanguage> Create(ClassicScriptLanguageHost? classicScriptHost = null, ClassicScriptLabels? classicScriptLabels = null)
-		=> [new ClassicScriptLanguage(classicScriptHost, classicScriptLabels), new GameFlowLanguage(), new TrxLanguage(), new LuaLanguage()];
+	/// <param name="irisScriptLabels">The texts of the IrisScript language, or <see langword="null"/> for the English defaults.</param>
+	/// <returns>The languages, in a fixed order: IrisScript, GameFlow, TRX, Lua.</returns>
+	public static IReadOnlyList<IScriptLanguage> Create(IrisScriptLanguageHost? irisScriptHost = null, IrisScriptLabels? irisScriptLabels = null)
+		=> [new IrisScriptLanguage(irisScriptHost, irisScriptLabels), new GameFlowLanguage(), new TrxLanguage(), new LuaLanguage()];
 }

@@ -7,7 +7,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
 /// What the documents core needs of the editor in a tab, whatever kind it is (phase 5 review #5): the text editor of a script file or a custom editor
-/// of a file format (the ClassicScript string table).
+/// of a file format (the IrisScript string table).
 /// </summary>
 /// <remarks>
 /// <para>

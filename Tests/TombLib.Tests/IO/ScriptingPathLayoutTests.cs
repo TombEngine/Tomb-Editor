@@ -1,5 +1,5 @@
 using System.IO;
-using TombLib.Scripting.ClassicScript.Compilers;
+using TombLib.Scripting.IrisScript.Compilers;
 using TombLib.Scripting.GameFlowScript.Compilers;
 
 namespace TombLib.Tests;
@@ -25,9 +25,9 @@ public class ScriptingPathLayoutTests
 	}
 
 	[TestMethod]
-	public void ClassicScriptCompilerPaths_ComposesCompilerLayout()
+	public void IrisScriptCompilerPaths_ComposesCompilerLayout()
 	{
-		var paths = new ClassicScriptCompilerPaths(_tempRoot);
+		var paths = new IrisScriptCompilerPaths(_tempRoot);
 
 		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE"), paths.TIDEDirectory);
 		Assert.AreEqual(Path.Combine(_tempRoot, "TIDE", "DOS"), paths.DOSDirectory);

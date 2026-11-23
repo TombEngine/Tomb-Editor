@@ -11,7 +11,7 @@ using System.Windows;
 using System.Windows.Interop;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
-using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Scripting;
 using TombLib.Scripting.Wpf.Editor;
@@ -115,7 +115,7 @@ internal sealed class OptionsService(
 			"Editor" => 10,
 			"Documents" => 30,
 			"Workbench" => 40,
-			"ClassicScript" => 60,
+			"IrisScript" => 60,
 			"GameFlow" => 61,
 			"Lua" => 62,
 			"TRX" => 63,
@@ -128,15 +128,15 @@ internal sealed class OptionsService(
 		if (string.Equals(descriptor.Id, StudioSettings.EditorTheme.Id, StringComparison.Ordinal))
 			return new OptionAvailability { IsApplicable = false };
 
-		if (string.Equals(descriptor.Id, ClassicScriptSettings.UseNgCenter.Id, StringComparison.Ordinal))
+		if (string.Equals(descriptor.Id, IrisScriptSettings.UseNgCenter.Id, StringComparison.Ordinal))
 			return new OptionAvailability { IsApplicable = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) };
 
-		bool oldCompiler = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) && read(ClassicScriptSettings.UseNgCenter) is true;
+		bool oldCompiler = string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal) && read(IrisScriptSettings.UseNgCenter) is true;
 
-		if (string.Equals(descriptor.Id, ClassicScriptSettings.BuildOnSave.Id, StringComparison.Ordinal))
+		if (string.Equals(descriptor.Id, IrisScriptSettings.BuildOnSave.Id, StringComparison.Ordinal))
 			return oldCompiler ? new OptionAvailability { IsEnabled = false, Note = localization["~TombIDE.Settings.Note.NotWithOldCompiler"] } : OptionAvailability.Available;
 
-		if (string.Equals(descriptor.Id, ClassicScriptSettings.UseNewIncludeMethod.Id, StringComparison.Ordinal))
+		if (string.Equals(descriptor.Id, IrisScriptSettings.UseNewIncludeMethod.Id, StringComparison.Ordinal))
 		{
 			return !string.Equals(workspace.Profile.Id.Value, TrngProfile, StringComparison.Ordinal)
 				? new OptionAvailability { IsApplicable = false }

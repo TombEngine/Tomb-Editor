@@ -142,7 +142,7 @@ public class LayerAArchitectureTests
 	}
 
 	[DataTestMethod]
-	[DataRow("TombLib.Scripting.ClassicScript")]
+	[DataRow("TombLib.Scripting.IrisScript")]
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
@@ -150,7 +150,7 @@ public class LayerAArchitectureTests
 		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(language)), $"{language} must target net8.0.");
 
 	[DataTestMethod]
-	[DataRow("TombLib.Scripting.ClassicScript")]
+	[DataRow("TombLib.Scripting.IrisScript")]
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
@@ -158,7 +158,7 @@ public class LayerAArchitectureTests
 		=> AssertProjectFileIsUiFree(language);
 
 	[DataTestMethod]
-	[DataRow("TombLib.Scripting.ClassicScript")]
+	[DataRow("TombLib.Scripting.IrisScript")]
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
@@ -166,7 +166,7 @@ public class LayerAArchitectureTests
 		=> AssertProjectFileReferencesOnlyAllowed(language);
 
 	[DataTestMethod]
-	[DataRow("TombLib.Scripting.ClassicScript")]
+	[DataRow("TombLib.Scripting.IrisScript")]
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
@@ -174,7 +174,7 @@ public class LayerAArchitectureTests
 		=> AssertResolvedPackagesAreUiFree(language);
 
 	[DataTestMethod]
-	[DataRow("TombLib.Scripting.ClassicScript")]
+	[DataRow("TombLib.Scripting.IrisScript")]
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
@@ -182,7 +182,7 @@ public class LayerAArchitectureTests
 		=> AssertNoForbiddenReferences(language);
 
 	[DataTestMethod]
-	[DataRow("TombLib.Scripting.ClassicScript")]
+	[DataRow("TombLib.Scripting.IrisScript")]
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]
@@ -190,7 +190,7 @@ public class LayerAArchitectureTests
 		=> AssertOnlyAllowedReferences(language);
 
 	[DataTestMethod]
-	[DataRow("TombLib.Scripting.ClassicScript")]
+	[DataRow("TombLib.Scripting.IrisScript")]
 	[DataRow("TombLib.Scripting.GameFlowScript")]
 	[DataRow("TombLib.Scripting.TRX")]
 	[DataRow("TombLib.Scripting.Lua")]

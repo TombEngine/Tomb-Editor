@@ -43,10 +43,10 @@ public class ProfileCatalogTests
 	[TestMethod]
 	public void ACatalogOfATestProfile_MapsEveryEngineToIt()
 	{
-		ScriptEngineProfileCatalog catalog = TestProfiles.CatalogOf(TestProfiles.ClassicScriptAndLua);
+		ScriptEngineProfileCatalog catalog = TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua);
 
 		Assert.AreEqual(2, catalog.GetProfile(TRVersion.Game.TR4).Languages.Count);
-		Assert.AreEqual(TestProfiles.ClassicScriptAndLuaId, catalog.GetProfile(TRVersion.Game.TombEngine).Id);
+		Assert.AreEqual(TestProfiles.IrisScriptAndLuaId, catalog.GetProfile(TRVersion.Game.TombEngine).Id);
 	}
 
 	[TestMethod]
@@ -80,7 +80,7 @@ public class ProfileCatalogTests
 				  "documents.autoSave": true,
 				  "engine.bindings": {
 				    "remove": [ "lua" ],
-				    "add": [ { "language": "classicScript", "rootFolder": "Notes", "include": [ "**/*.txt" ], "options": { "dialect": "tr4" } }, ],
+				    "add": [ { "language": "irisScript", "rootFolder": "Notes", "include": [ "**/*.txt" ], "options": { "dialect": "tr4" } }, ],
 				  }
 				}
 				""");
@@ -89,7 +89,7 @@ public class ProfileCatalogTests
 
 			LanguageBinding binding = profile.Languages.Single();
 
-			Assert.AreEqual("classicScript", binding.Language.Value);
+			Assert.AreEqual("irisScript", binding.Language.Value);
 			Assert.AreEqual("Notes", binding.RootFolder);
 		}
 		finally
@@ -105,7 +105,7 @@ public class ProfileCatalogTests
 
 		try
 		{
-			WriteSettings(root, """{ "engine.bindings": { "add": [ { "language": "classicScript", "rootFolder": ".", "include": [ "**/*.lua" ] } ] } }""");
+			WriteSettings(root, """{ "engine.bindings": { "add": [ { "language": "irisScript", "rootFolder": ".", "include": [ "**/*.lua" ] } ] } }""");
 
 			ScriptEngineProfile profile = ScriptEngineProfileCatalog.CreateBundled().GetProfile(TRVersion.Game.TombEngine, root);
 			var matcher = new ScriptEngineProfileMatcher(profile, Path.Combine(root, "Script"));

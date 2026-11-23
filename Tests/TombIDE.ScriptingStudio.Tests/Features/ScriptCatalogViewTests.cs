@@ -16,7 +16,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Catalogs;
-using TombLib.Scripting.ClassicScript.Types;
+using TombLib.Scripting.IrisScript.Types;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
@@ -55,7 +55,7 @@ public class ScriptCatalogViewTests
 			},
 			configure: services =>
 			{
-				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.ClassicScriptAndLua));
+				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua));
 				services.AddSingleton<ITextClipboard>(clipboard);
 				services.AddSingleton<IReferenceDescriptionRenderer>(new TextBlockRenderer());
 			});
@@ -682,7 +682,7 @@ public class ScriptCatalogViewTests
 
 		Assert.AreEqual("Open in Script Catalog", link.Text);
 		Assert.AreEqual("tide-catalog", link.Target.Scheme);
-		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("a section") { SymbolName = "Level", DefinitionDiscriminator = new ClassicScriptObjectDiscriminator(ClassicScriptObjectType.Section) }), "A header has a definition, not an entry.");
+		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("a section") { SymbolName = "Level", DefinitionDiscriminator = new IrisScriptObjectDiscriminator(IrisScriptObjectType.Section) }), "A header has a definition, not an entry.");
 		Assert.IsNull(documents.HoverLinkFactory(script, new HoverInformation("no symbol")), "A hover with no symbol gets no link.");
 
 		Assert.IsTrue(await documents.HoverLinkOpener!(link.Target, CancellationToken.None));

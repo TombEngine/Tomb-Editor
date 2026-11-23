@@ -65,7 +65,7 @@ public class GameFlowModuleTests
 
 		Assert.IsNotNull(registry.Find("gameFlow.build.pauseCompiler"));
 		Assert.IsNull(registry.Find("gameFlow.build.onSave"), "The compilers are external programs: a save never starts them.");
-		Assert.IsNull(registry.Find("classicScript.build.onSave"), "No ClassicScript binding, no ClassicScript page.");
+		Assert.IsNull(registry.Find("irisScript.build.onSave"), "No IrisScript binding, no IrisScript page.");
 		Assert.IsTrue(commands.CanRun(GameFlowCommandIds.OpenManual));
 		Assert.IsTrue(commands.CanRun(GameFlowCommandIds.OpenExtraCommandsManual));
 	});

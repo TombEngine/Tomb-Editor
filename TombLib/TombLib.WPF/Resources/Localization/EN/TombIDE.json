@@ -1,7 +1,7 @@
 {
 	"Categories": {
 		"build": "Build",
-		"classicScript": "ClassicScript",
+		"irisScript": "IrisScript",
 		"document": "Document",
 		"edit": "Edit",
 		"explorer": "Explorer",
@@ -35,20 +35,20 @@
 			"Succeeded": "Build succeeded in {0} ms."
 		}
 	},
-	"ClassicScript": {
+	"IrisScript": {
 		"ManualCaption": "Scripting documentation",
 		"ManualMissing": "The script manual is not installed: {0}",
-		"NotAClassicScriptDocument": "The active document is not a ClassicScript document.",
+		"NotAIrisScriptDocument": "The active document is not a IrisScript document.",
 		"NotAStringTable": "The active document is not a language file."
 	},
-	"ClassicScriptLanguage": {
+	"IrisScriptLanguage": {
 		"StringTableEditor": "String Table"
 	},
 	"Commands": {
 		"build": {
 			"run": "Build Script"
 		},
-		"classicScript": {
+		"irisScript": {
 			"newInclude": "New File at Caret Position...",
 			"openManual": "Scripting Documentation...",
 			"openStringTable": "View as String Table",
@@ -170,7 +170,7 @@
 		}
 	},
 	"Controls": {
-		"ClassicScriptFileNotFoundTooltip": "{0} (file not found)",
+		"IrisScriptFileNotFoundTooltip": "{0} (file not found)",
 		"DocumentFileOperationMessages": {
 			"DeleteFailedFormat": "\"{0}\" was not deleted: {1}.",
 			"DeleteFolderUnpublishedFormat": "\"{0}\" was not deleted: a view below it holds edits that it has not published.",
@@ -435,7 +435,7 @@
 		"View": "View"
 	},
 	"Settings": {
-		"classicScript": {
+		"irisScript": {
 			"build": {
 				"onSave": {
 					"Description": "Builds the script after you save a script, include or language file, without taking the focus. Not available while the build uses NG_Center.",
@@ -587,7 +587,7 @@
 				"Typing": "Typing",
 				"View": "View"
 			},
-			"ClassicScript": {
+			"IrisScript": {
 				"Formatting": "Reindent"
 			}
 		},
@@ -626,7 +626,7 @@
 			"OnlyWithOldCompiler": "Used only while the old NG_Center compiler is selected."
 		},
 		"Page": {
-			"ClassicScript": "ClassicScript",
+			"IrisScript": "IrisScript",
 			"Documents": "Documents",
 			"Editor": "Editor",
 			"GameFlow": "GameFlow",

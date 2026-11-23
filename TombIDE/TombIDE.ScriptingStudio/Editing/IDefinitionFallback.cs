@@ -4,7 +4,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombIDE.ScriptingStudio.Editing;
 
 /// <summary>
-/// What Go to Definition falls back to where the language has no definition at the caret: the Script Catalog gives the entry of a ClassicScript command, which is
+/// What Go to Definition falls back to where the language has no definition at the caret: the Script Catalog gives the entry of a IrisScript command, which is
 /// no definition in a file but has a description (F12 on a command opened its description in WinForms).
 /// </summary>
 /// <remarks>

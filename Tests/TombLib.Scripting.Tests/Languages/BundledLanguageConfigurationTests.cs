@@ -4,7 +4,7 @@ using Nickelony.CodeKit.Editor.Indentation;
 using Nickelony.CodeKit.Editor.Languages;
 using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.Text;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Resources;
@@ -52,7 +52,7 @@ public class BundledLanguageConfigurationTests
 
 	public static IEnumerable<object[]> Languages =>
 	[
-		[new ClassicScriptLanguage()],
+		[new IrisScriptLanguage()],
 		[new GameFlowLanguage()],
 		[new TrxLanguage()],
 		[new LuaLanguage()]
@@ -69,7 +69,7 @@ public class BundledLanguageConfigurationTests
 	}
 
 	[DataTestMethod]
-	[DataRow("classicScript", ";")]
+	[DataRow("irisScript", ";")]
 	[DataRow("gameFlow", "//")]
 	[DataRow("trx", "//")]
 	[DataRow("lua", "--")]
@@ -81,18 +81,18 @@ public class BundledLanguageConfigurationTests
 	}
 
 	[TestMethod]
-	public void ClassicScript_TogglesTheLineCommentWithSemicolonsAndBracketsASectionName()
+	public void IrisScript_TogglesTheLineCommentWithSemicolonsAndBracketsASectionName()
 	{
-		LanguageConfiguration configuration = Load(new ClassicScriptLanguage());
+		LanguageConfiguration configuration = Load(new IrisScriptLanguage());
 
 		Assert.AreEqual("; [Level]\n; Name=Home", ToggleLineComment(configuration, "[Level]\nName=Home", new TextRange(0, 17)));
 		Assert.IsTrue(configuration.Brackets.Any(static pair => pair.Open == '[' && pair.Close == ']'));
 	}
 
 	[TestMethod]
-	public void ClassicScript_ClosesASquareBracketAndAQuoteThatIsNotInAComment()
+	public void IrisScript_ClosesASquareBracketAndAQuoteThatIsNotInAComment()
 	{
-		LanguageConfiguration configuration = Load(new ClassicScriptLanguage());
+		LanguageConfiguration configuration = Load(new IrisScriptLanguage());
 
 		Assert.IsTrue(configuration.AutoClosingPairs.Any(static pair => pair.Open == "[" && pair.Close == "]"));
 		Assert.IsTrue(configuration.AutoClosingPairs.Any(static pair => pair.Open == "\"" && pair.Close == "\"" && pair.NotIn.HasFlag(AutoClosingScopeKinds.Comment)));

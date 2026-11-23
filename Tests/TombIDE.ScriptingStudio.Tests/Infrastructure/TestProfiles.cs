@@ -5,28 +5,28 @@ using TombLib.Scripting.Profiles;
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
 /// <summary>
-/// The engine profiles that only the tests know (plan phase 6): the ClassicScript and Lua stand-in for the upcoming engine, and a profile with two
+/// The engine profiles that only the tests know (plan phase 6): the IrisScript and Lua stand-in for the upcoming engine, and a profile with two
 /// Lua bindings. They are never shipped; a test hands them to a catalog that maps every engine to them.
 /// </summary>
 internal static class TestProfiles
 {
-	public static readonly ScriptEngineProfileId ClassicScriptAndLuaId = new("testClassicScriptLua");
+	public static readonly ScriptEngineProfileId IrisScriptAndLuaId = new("testIrisScriptLua");
 
 	public static readonly ScriptEngineProfileId TwoLuaBindingsId = new("testTwoLua");
 
-	private const string ClassicScriptAndLuaJson = """
+	private const string IrisScriptAndLuaJson = """
 		{
-		  "id": "testClassicScriptLua",
+		  "id": "testIrisScriptLua",
 		  "languages": [
-		    { "language": "classicScript", "rootFolder": ".", "include": [ "**/*.txt" ], "options": { "dialect": "trng" } },
+		    { "language": "irisScript", "rootFolder": ".", "include": [ "**/*.txt" ], "options": { "dialect": "trng" } },
 		    { "language": "lua", "rootFolder": ".", "include": [ "**/*.lua" ] }
 		  ],
 		  "builders": [
 		    { "builder": "ngScripter", "triggers": [ "**/*.txt" ] }
 		  ],
-		  "integration": "testClassicScriptLua",
+		  "integration": "testIrisScriptLua",
 		  "requiredFiles": [ "Script.txt", "English.txt" ],
-		  "catalogs": [ { "source": "ngReference", "language": "classicScript" } ]
+		  "catalogs": [ { "source": "ngReference", "language": "irisScript" } ]
 		}
 		""";
 
@@ -40,13 +40,13 @@ internal static class TestProfiles
 		}
 		""";
 
-	// Two builders, in order: the ClassicScript compiler for the .txt files and the GameFlow compiler for the .lua files (it fails in a test project that has no GameFlow
+	// Two builders, in order: the IrisScript compiler for the .txt files and the GameFlow compiler for the .lua files (it fails in a test project that has no GameFlow
 	// compiler, which is what shows that it ran after the first). The profile is only for the order and the triggers of the builds, and names a GameFlow binding for the builder's root.
 	private const string TwoBuildersJson = """
 		{
 		  "id": "testTwoBuilders",
 		  "languages": [
-		    { "language": "classicScript", "rootFolder": ".", "include": [ "**/*.txt" ], "options": { "dialect": "trng" } },
+		    { "language": "irisScript", "rootFolder": ".", "include": [ "**/*.txt" ], "options": { "dialect": "trng" } },
 		    { "language": "lua", "rootFolder": ".", "include": [ "**/*.lua" ] },
 		    { "language": "gameFlow", "rootFolder": ".", "include": [ "**/*.gameflow" ] }
 		  ],
@@ -60,7 +60,7 @@ internal static class TestProfiles
 
 	public static ScriptEngineProfile TwoBuilders => Read(TwoBuildersJson);
 
-	public static ScriptEngineProfile ClassicScriptAndLua => Read(ClassicScriptAndLuaJson);
+	public static ScriptEngineProfile IrisScriptAndLua => Read(IrisScriptAndLuaJson);
 
 	public static ScriptEngineProfile TwoLuaBindings => Read(TwoLuaBindingsJson);
 
@@ -77,7 +77,7 @@ internal static class TestProfiles
 			TombLib.Scripting.Engines.Languages.BuiltInScriptLanguages.Create(),
 			TombLib.Scripting.Engines.Building.ScriptBuilderRegistry.BuiltInIds,
 			ScriptCatalogSourceRegistry.BuiltInIds,
-			[.. TombLib.Scripting.Engines.Integration.ScriptIntegrationRegistry.BuiltInIds, ClassicScriptLuaIntegration.Id]);
+			[.. TombLib.Scripting.Engines.Integration.ScriptIntegrationRegistry.BuiltInIds, IrisScriptLuaIntegration.Id]);
 
 		ScriptEngineProfileReadResult result = reader.Read(json);
 

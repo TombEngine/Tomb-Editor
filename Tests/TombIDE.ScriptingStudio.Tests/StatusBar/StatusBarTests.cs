@@ -10,10 +10,10 @@ using System.Windows.Media;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
-using TombLib.Scripting.ClassicScript.Mnemonics;
-using TombLib.Scripting.ClassicScript.Services;
-using TombLib.Scripting.ClassicScript.Signatures;
-using TombLib.Scripting.ClassicScript.Syntaxes;
+using TombLib.Scripting.IrisScript.Mnemonics;
+using TombLib.Scripting.IrisScript.Services;
+using TombLib.Scripting.IrisScript.Signatures;
+using TombLib.Scripting.IrisScript.Syntaxes;
 
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;
 
@@ -238,8 +238,8 @@ public class StatusBarTests
 	[TestMethod]
 	public void TheHintOfALongGlobalTriggerSignature_KeepsTheCurrentAndTheNextArgumentInView_At100And150Percent() => WpfTestHost.Run(() =>
 	{
-		var lines = new ClassicScriptLineService();
-		var provider = new ClassicScriptSignatureHelpProvider(new ClassicScriptCommandService(lines, new ClassicScriptMnemonicCatalogService(), new ClassicScriptSyntaxCatalogService()));
+		var lines = new IrisScriptLineService();
+		var provider = new IrisScriptSignatureHelpProvider(new IrisScriptCommandService(lines, new IrisScriptMnemonicCatalogService(), new IrisScriptSyntaxCatalogService()));
 		const string text = "[Level]\nGlobalTrigger= 1, IGNORE, GT_SCREEN_TIMER_REACHED, 240, 1, 2, 3";
 		int[] carets = [.. new[] { "1,", "IGNORE", "GT_SCREEN", "240", ", 1,", ", 2,", "3" }.Select(marker => text.IndexOf(marker, StringComparison.Ordinal) + 1)];
 		const double width = 420.0;

@@ -25,7 +25,7 @@
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Controllers" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\..\TombIDE\TombIDE.Shared\TombIDE.Shared.csproj" />
-    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.IrisScript\TombLib.Scripting.IrisScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />

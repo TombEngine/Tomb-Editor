@@ -23,7 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting\TombLib.Scripting.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Wpf\TombLib.Scripting.Wpf.csproj" />
-    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.IrisScript\TombLib.Scripting.IrisScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />
@@ -31,7 +31,7 @@
 
   <ItemGroup>
     <!-- Fixtures of the language tests, linked instead of copied: a project of scripts for the TRNG language and a language-server provider that answers nothing. -->
-    <Compile Include="..\TombLib.Scripting.Tests\ClassicScript\Building\NgProjectFixture.cs" Link="Shared\NgProjectFixture.cs" />
+    <Compile Include="..\TombLib.Scripting.Tests\IrisScript\Building\NgProjectFixture.cs" Link="Shared\NgProjectFixture.cs" />
     <Compile Include="..\TombLib.Scripting.Tests\Lua\FakeLanguageServerFeatureProvider.cs" Link="Shared\FakeLanguageServerFeatureProvider.cs" />
   </ItemGroup>
 

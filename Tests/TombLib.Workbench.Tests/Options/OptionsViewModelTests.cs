@@ -26,9 +26,9 @@ public class OptionsViewModelTests
 
     private static readonly SettingDescriptor<bool> s_autoSave = new("documents.autoSave", "Documents", false, new("~T.save.Title", "Save files automatically"), new("~T.save.Description", "Saves a changed file shortly after you stop typing."));
 
-    private static readonly SettingDescriptor<bool> s_oldCompiler = new("classicScript.build.useNgCenter", "ClassicScript", false, new("~T.old.Title", "Build with the old compiler"), new("~T.old.Description", "Temporary."), SettingScopes.UserAndProject);
+    private static readonly SettingDescriptor<bool> s_oldCompiler = new("irisScript.build.useNgCenter", "IrisScript", false, new("~T.old.Title", "Build with the old compiler"), new("~T.old.Description", "Temporary."), SettingScopes.UserAndProject);
 
-    private static readonly SettingDescriptor<bool> s_include = new("classicScript.build.useNewIncludeMethod", "ClassicScript", false, new("~T.inc.Title", "New include method"), new("~T.inc.Description", "Only with the old compiler."), SettingScopes.UserAndProject);
+    private static readonly SettingDescriptor<bool> s_include = new("irisScript.build.useNewIncludeMethod", "IrisScript", false, new("~T.inc.Title", "New include method"), new("~T.inc.Description", "Only with the old compiler."), SettingScopes.UserAndProject);
 
     private static readonly SettingDescriptor<bool> s_lua = new("lua.server.enabled", "Lua", true, new("~T.lua.Title", "Lua server"), new("~T.lua.Description", "Use the language server."));
 
@@ -52,7 +52,7 @@ public class OptionsViewModelTests
 
         OptionsViewModel model = fixture.CreateModel();
 
-        CollectionAssert.AreEqual(new[] { "ClassicScript", "Documents", "Editor", "Lua" }, model.Pages.Select(static page => page.Id).ToArray(), string.Join("|", model.Pages.Select(static page => page.Id)));
+        CollectionAssert.AreEqual(new[] { "Documents", "Editor", "IrisScript", "Lua" }, model.Pages.Select(static page => page.Id).ToArray(), string.Join("|", model.Pages.Select(static page => page.Id)));
 
         OptionsPageViewModel editor = model.Pages.Single(static page => page.Id == "Editor");
 
@@ -118,7 +118,7 @@ public class OptionsViewModelTests
         CollectionAssert.AreEqual(new[] { "Documents" }, model.Pages.Select(static page => page.Id).ToArray(), "By description.");
 
         model.SearchText = "useNgCenter";
-        CollectionAssert.AreEqual(new[] { "ClassicScript" }, model.Pages.Select(static page => page.Id).ToArray(), "By id.");
+        CollectionAssert.AreEqual(new[] { "IrisScript" }, model.Pages.Select(static page => page.Id).ToArray(), "By id.");
 
         model.SearchText = "nothing like this";
         Assert.IsTrue(model.HasNoResults);
@@ -362,20 +362,20 @@ public class OptionsViewModelTests
         {
             GetAvailability = static (descriptor, read) => descriptor.Id switch
             {
-                "classicScript.build.useNewIncludeMethod" => read(s_oldCompiler) is true ? OptionAvailability.Available : new OptionAvailability { IsEnabled = false, Note = "Only with the old compiler." },
+                "irisScript.build.useNewIncludeMethod" => read(s_oldCompiler) is true ? OptionAvailability.Available : new OptionAvailability { IsEnabled = false, Note = "Only with the old compiler." },
                 "lua.server.enabled" => new OptionAvailability { IsApplicable = false },
                 _ => OptionAvailability.Available
             }
         });
 
-        OptionItemViewModel include = model.FindItem("classicScript.build.useNewIncludeMethod")!;
+        OptionItemViewModel include = model.FindItem("irisScript.build.useNewIncludeMethod")!;
 
         Assert.IsFalse(include.IsEnabled);
         Assert.AreEqual("Only with the old compiler.", include.Note);
         Assert.IsFalse(model.FindItem("lua.server.enabled")!.IsVisible);
         CollectionAssert.DoesNotContain(model.Pages.Select(static page => page.Id).ToArray(), "Lua", "A page with no applicable setting is not listed.");
 
-        model.FindItem("classicScript.build.useNgCenter")!.ToggleValue = true;
+        model.FindItem("irisScript.build.useNgCenter")!.ToggleValue = true;
 
         Assert.IsTrue(include.IsEnabled, "The draft of the compiler switch enables it at once.");
         Assert.AreEqual(string.Empty, include.Note);

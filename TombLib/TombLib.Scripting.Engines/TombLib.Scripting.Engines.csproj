@@ -19,7 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
-    <ProjectReference Include="..\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj" />
+    <ProjectReference Include="..\TombLib.Scripting.IrisScript\TombLib.Scripting.IrisScript.csproj" />
     <ProjectReference Include="..\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
     <ProjectReference Include="..\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />
     <ProjectReference Include="..\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />

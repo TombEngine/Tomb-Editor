@@ -8,7 +8,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The language item of the status bar (plan phase 7): the name of the language of the active editor ("ClassicScript", "Lua", "Plain Text"), which collapses when no
+/// The language item of the status bar (plan phase 7): the name of the language of the active editor ("IrisScript", "Lua", "Plain Text"), which collapses when no
 /// editor is active, so it follows the document the way the build and server items follow their module.
 /// </summary>
 internal sealed class LanguageStatusContributor : IStatusBarContributor, IDisposable

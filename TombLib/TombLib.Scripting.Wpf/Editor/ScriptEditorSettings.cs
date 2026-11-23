@@ -17,8 +17,8 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// </para>
 /// <para>
 /// The defaults are those of the editors of the old studio. Not in this record, because the studio owns them (phase 8): the colour
-/// theme (a <see cref="ScriptEditorView.Theme"/> assignment) and the ClassicScript formatting options of the old <c>Tidy_*</c>
-/// settings (options of the language). The ClassicScript section separators and the Tomb1Main <c>AutoAddCommas</c> are behaviours of
+/// theme (a <see cref="ScriptEditorView.Theme"/> assignment) and the IrisScript formatting options of the old <c>Tidy_*</c>
+/// settings (options of the language). The IrisScript section separators and the Tomb1Main <c>AutoAddCommas</c> are behaviours of
 /// one language and belong to its module (phase 6).
 /// </para>
 /// </remarks>

@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using TombIDE.ScriptingStudio.Features.Outline;
 using TombIDE.ScriptingStudio.Hosting;
-using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -21,7 +21,7 @@ public static class StudioOutlineServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		services.AddScoped<IOutlineGrouper, ClassicScriptOutlineGrouper>();
+		services.AddScoped<IOutlineGrouper, IrisScriptOutlineGrouper>();
 		services.AddScoped<OutlineViewModel>();
 		services.AddScoped<IStudioPaneContributor, OutlinePaneContributor>();
 

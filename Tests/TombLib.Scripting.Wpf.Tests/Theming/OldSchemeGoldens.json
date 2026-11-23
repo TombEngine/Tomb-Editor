@@ -1,8 +1,8 @@
 {
- "source": "Extracted from the color scheme files of the legacy editors (ClassicScript, GameFlowScript and TRX ColorSchemes/*.json, Lua Themes/*.json in TombLib.Scripting.UI at commit 4511db533), HTML color names resolved to hex. The ClassicScript, GameFlowScript and TRX values are those of the WinForms studio (checked against its .cssch, .gflsch and .t1msch files). The seven Lua schemes are the Lua themes of the WPF branch, not of the WinForms studio, whose Lua editor had no schemes (a fixed XSHD): T31 adopted them as the reference for the colours of Lua. The golden values of ScriptThemeGoldenTests.",
+ "source": "Extracted from the color scheme files of the legacy editors (IrisScript, GameFlowScript and TRX ColorSchemes/*.json, Lua Themes/*.json in TombLib.Scripting.UI at commit 4511db533), HTML color names resolved to hex. The IrisScript, GameFlowScript and TRX values are those of the WinForms studio (checked against its .cssch, .gflsch and .t1msch files). The seven Lua schemes are the Lua themes of the WPF branch, not of the WinForms studio, whose Lua editor had no schemes (a fixed XSHD): T31 adopted them as the reference for the colours of Lua. The golden values of ScriptThemeGoldenTests.",
  "schemes": {
   "monokai": {
-   "classicscript": {
+   "irisscript": {
     "background": "#2C2C2A",
     "foreground": "#DCDCDC",
     "categories": {
@@ -177,7 +177,7 @@
    }
   },
   "ng-center": {
-   "classicscript": {
+   "irisscript": {
     "background": "#FFFFFF",
     "foreground": "#000000",
     "categories": {
@@ -359,7 +359,7 @@
    }
   },
   "obsidian": {
-   "classicscript": {
+   "irisscript": {
     "background": "#283032",
     "foreground": "#DCDCDC",
     "categories": {
@@ -534,7 +534,7 @@
    }
   },
   "vs15": {
-   "classicscript": {
+   "irisscript": {
     "background": "#202020",
     "foreground": "#DCDCDC",
     "categories": {

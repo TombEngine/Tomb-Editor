@@ -12,15 +12,15 @@ using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.LocalPaths;
 using System.Windows;
 using System.Windows.Input;
-using TombLib.Scripting.ClassicScript;
-using TombLib.Scripting.ClassicScript.Building;
+using TombLib.Scripting.IrisScript;
+using TombLib.Scripting.IrisScript.Building;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
 using TombLib.Scripting.Tests;
-using TombLib.Scripting.Tests.ClassicScript.Building;
+using TombLib.Scripting.Tests.IrisScript.Building;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Features;
@@ -30,7 +30,7 @@ namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
 /// The exit test of the editor host: a window hosts <see cref="ScriptEditorView"/> for each of the four languages, and the
-/// language's completion, hover, diagnostics and folding all work through it. ClassicScript, GameFlow and TRX run their real
+/// language's completion, hover, diagnostics and folding all work through it. IrisScript, GameFlow and TRX run their real
 /// language objects, which work headless (the TRNG compiler runs in the process); Lua answers through a language server, so the
 /// test gives its language a fake provider in place of the server.
 /// </summary>
@@ -188,10 +188,10 @@ public class ScriptEditorLanguageTests
 			$"the squiggle is drawn under '{rangeText}'");
 	}
 
-	// ClassicScript (TRNG).
+	// IrisScript (TRNG).
 
 	[TestMethod]
-	public void ClassicScript_Trng_CompletesHoversDiagnosesAndFolds() => WpfTest.Run(async () =>
+	public void IrisScript_Trng_CompletesHoversDiagnosesAndFolds() => WpfTest.Run(async () =>
 	{
 		const string text = "[Language]\r\nFile= 0,English.txt\r\n\r\n[Title]\r\nLevel= data\\title,0\r\nLoadCamera= 0,0,0,0,0,0,0\r\n\r\n"
 			+ "[Level]\r\nName= First Level\r\nLevel= data\\first,1\r\nNoSuchCommand= 1\r\nLoadCamera= 0,0,0,0,0,0,0\r\nHorizon= ";
@@ -206,8 +206,8 @@ public class ScriptEditorLanguageTests
 		ScriptEditorView? viewForBuffers = null;
 
 		// The compiler reads the script from the open buffers first, as the studio gives it, so the unsaved text is what is checked.
-		ClassicScriptLanguage language = new(new ClassicScriptLanguageHost(UiDispatcher.FromCurrent(), () => new Dictionary<string, string> { [path] = viewForBuffers?.Editor.Text ?? text }));
-		LanguageBindingContext context = CreateContext(project.CreateWorkspace(), new LanguageBinding(language.Id, ".", ["*.txt"], []), new ClassicScriptOptions());
+		IrisScriptLanguage language = new(new IrisScriptLanguageHost(UiDispatcher.FromCurrent(), () => new Dictionary<string, string> { [path] = viewForBuffers?.Editor.Text ?? text }));
+		LanguageBindingContext context = CreateContext(project.CreateWorkspace(), new LanguageBinding(language.Id, ".", ["*.txt"], []), new IrisScriptOptions());
 
 		await using ILanguageFeatureSet set = language.CreateFeatures(context);
 
@@ -242,13 +242,13 @@ public class ScriptEditorLanguageTests
 	}, s_testTimeout);
 
 	[TestMethod]
-	public void ClassicScript_TypingACommandAtTheStartOfALine_CompletesItWithTheEqualsSign() => WpfTest.Run(async () =>
+	public void IrisScript_TypingACommandAtTheStartOfALine_CompletesItWithTheEqualsSign() => WpfTest.Run(async () =>
 	{
 		using NgProjectFixture project = new();
 		using ScriptEditorFixture fixture = new();
 
-		ClassicScriptLanguage language = new();
-		LanguageBindingContext context = CreateContext(project.CreateWorkspace(), new LanguageBinding(language.Id, ".", ["*.txt"], []), new ClassicScriptOptions());
+		IrisScriptLanguage language = new();
+		LanguageBindingContext context = CreateContext(project.CreateWorkspace(), new LanguageBinding(language.Id, ".", ["*.txt"], []), new IrisScriptOptions());
 
 		await using ILanguageFeatureSet set = language.CreateFeatures(context);
 

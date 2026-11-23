@@ -3,8 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Scripting.Building;
-using TombLib.Scripting.ClassicScript;
-using TombLib.Scripting.ClassicScript.Building;
+using TombLib.Scripting.IrisScript;
+using TombLib.Scripting.IrisScript.Building;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Building;
 using TombLib.Scripting.Profiles;
@@ -15,31 +15,31 @@ namespace TombLib.Scripting.Engines.Building;
 /// Creates the builder that an engine profile names by identifier.
 /// </summary>
 /// <remarks>
-/// The registry holds the built-in builders: <c>ngScripter</c>, <c>ngCenter</c> and <c>tr4Script</c> of ClassicScript (through its builder
+/// The registry holds the built-in builders: <c>ngScripter</c>, <c>ngCenter</c> and <c>tr4Script</c> of IrisScript (through its builder
 /// factory, which maps <c>ngScripter</c> to <c>ngCenter</c> while the temporary build option is set) and <c>gameFlow2</c> and <c>gameFlow3</c> of
 /// GameFlow. A builder is created for a workspace, so the profile of the workspace decides nothing here but the identifier.
 /// </remarks>
 public sealed class ScriptBuilderRegistry
 {
-	private readonly ClassicScriptBuilderFactory _classicScript;
-	private readonly ClassicScriptLanguage _classicScriptLanguage = new();
+	private readonly IrisScriptBuilderFactory _irisScript;
+	private readonly IrisScriptLanguage _irisScriptLanguage = new();
 	private readonly ILoggerFactory? _loggerFactory;
 	private readonly Func<bool> _getPauseGameFlowCompiler;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ScriptBuilderRegistry"/> class.
 	/// </summary>
-	/// <param name="getClassicScriptSettings">
-	/// Reads the temporary ClassicScript build options each time a builder is chosen, so a change applies at once.
+	/// <param name="getIrisScriptSettings">
+	/// Reads the temporary IrisScript build options each time a builder is chosen, so a change applies at once.
 	/// </param>
 	/// <param name="loggerFactory">The logger factory of the builders, or <see langword="null"/> to log nothing.</param>
 	/// <param name="getPauseGameFlowCompiler">
 	/// Reads each time a GameFlow builder is created whether the compiler window waits for the user when it finishes (the old
 	/// studio tied it to "show compiler logs after build"), so a change applies at once; <see langword="null"/> never pauses.
 	/// </param>
-	public ScriptBuilderRegistry(Func<ClassicScriptBuildSettings> getClassicScriptSettings, ILoggerFactory? loggerFactory = null, Func<bool>? getPauseGameFlowCompiler = null)
+	public ScriptBuilderRegistry(Func<IrisScriptBuildSettings> getIrisScriptSettings, ILoggerFactory? loggerFactory = null, Func<bool>? getPauseGameFlowCompiler = null)
 	{
-		_classicScript = new ClassicScriptBuilderFactory(getClassicScriptSettings, loggerFactory);
+		_irisScript = new IrisScriptBuilderFactory(getIrisScriptSettings, loggerFactory);
 		_loggerFactory = loggerFactory;
 		_getPauseGameFlowCompiler = getPauseGameFlowCompiler ?? (() => false);
 	}
@@ -49,9 +49,9 @@ public sealed class ScriptBuilderRegistry
 	/// </summary>
 	public static IReadOnlyList<ScriptBuilderId> BuiltInIds { get; } =
 	[
-		ClassicScriptIds.NgScripterBuilder,
-		ClassicScriptIds.NgCenterBuilder,
-		ClassicScriptIds.Tr4ScriptBuilder,
+		IrisScriptIds.NgScripterBuilder,
+		IrisScriptIds.NgCenterBuilder,
+		IrisScriptIds.Tr4ScriptBuilder,
 		GameFlowIds.GameFlow2Builder,
 		GameFlowIds.GameFlow3Builder
 	];
@@ -70,7 +70,7 @@ public sealed class ScriptBuilderRegistry
 	/// <param name="builder">The identifier of the builder as the profile names it.</param>
 	/// <returns><see langword="true"/> when the builder may run on save.</returns>
 	public bool CanBuildOnSave(ScriptBuilderId builder)
-		=> _classicScript.CanBuildOnSave(builder);
+		=> _irisScript.CanBuildOnSave(builder);
 
 	/// <summary>
 	/// Creates the builder of an identifier for a workspace.
@@ -83,18 +83,18 @@ public sealed class ScriptBuilderRegistry
 		if (builder == GameFlowIds.GameFlow2Builder || builder == GameFlowIds.GameFlow3Builder)
 			return new GameFlowBuilder(workspace, builder, _getPauseGameFlowCompiler(), _loggerFactory?.CreateLogger<GameFlowBuilder>());
 
-		return _classicScript.Create(builder, workspace, FindClassicScriptOptions(workspace));
+		return _irisScript.Create(builder, workspace, FindIrisScriptOptions(workspace));
 	}
 
-	// The TRNG builder needs the dialect, constants file and main language of the ClassicScript binding of the profile.
-	private ClassicScriptOptions? FindClassicScriptOptions(ScriptWorkspace workspace)
+	// The TRNG builder needs the dialect, constants file and main language of the IrisScript binding of the profile.
+	private IrisScriptOptions? FindIrisScriptOptions(ScriptWorkspace workspace)
 	{
 		foreach (LanguageBinding binding in workspace.Profile.Languages)
 		{
-			if (binding.Language != ClassicScriptIds.Language)
+			if (binding.Language != IrisScriptIds.Language)
 				continue;
 
-			return _classicScriptLanguage.ParseOptions(binding.Options).Options as ClassicScriptOptions;
+			return _irisScriptLanguage.ParseOptions(binding.Options).Options as IrisScriptOptions;
 		}
 
 		return null;

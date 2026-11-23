@@ -114,7 +114,7 @@ public class ProblemsAndOutputTests
 				File.WriteAllText(Path.Combine(studio.ScriptFolder, "English.txt"), "[Strings]\r\nA\r\n");
 				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Inc.txt"), "[Options]\r\nNotACommand=1\r\n");
 			},
-			configure: static services => services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.ClassicScriptAndLua)));
+			configure: static services => services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua)));
 
 		var problems = studio.Services.GetRequiredService<ProblemsService>();
 

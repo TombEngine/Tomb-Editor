@@ -9,7 +9,7 @@ using System.IO;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
@@ -220,13 +220,13 @@ public class ReloadTests
 	});
 
 	[TestMethod]
-	public void AChangedFileIsReportedToTheClassicScriptBindingsOfTheOpenEditors() => WpfTestHost.RunAsync(async () =>
+	public void AChangedFileIsReportedToTheIrisScriptBindingsOfTheOpenEditors() => WpfTestHost.RunAsync(async () =>
 	{
 		// The binding of the project serves its open editor; it is told once, whatever the number of its editors.
 		var binding = new RecordingBinding();
-		var module = new Languages.FakeLanguageModule("classicScript", features: () => new LanguageFeatures { DocumentSynchronization = binding });
+		var module = new Languages.FakeLanguageModule("irisScript", features: () => new LanguageFeatures { DocumentSynchronization = binding });
 
-		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => Languages.LanguageModuleTests.ServeModules(services, Infrastructure.TestProfiles.ClassicScriptAndLua, module));
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => Languages.LanguageModuleTests.ServeModules(services, Infrastructure.TestProfiles.IrisScriptAndLua, module));
 
 		string plugin = Path.Combine(studio.ScriptFolder, "Plugin_Demo.script");
 
@@ -249,7 +249,7 @@ public class ReloadTests
 
 		await File.WriteAllTextAsync(frenchPath, frenchText);
 
-		// The real ClassicScript module of the project serves the editor of the file.
+		// The real IrisScript module of the project serves the editor of the file.
 		EditorTab tab = (await documents.OpenAsync(frenchPath))!;
 		DocumentUri uri = tab.DocumentUri;
 		LanguageFeatures features = DocumentSession.ViewOf(tab)!.Features!;
@@ -289,7 +289,7 @@ public class ReloadTests
 			=> Paths.AddRange(paths);
 	}
 
-	private sealed class RecordingBinding : IDocumentSynchronizationTarget, IClassicScriptProjectNotifications
+	private sealed class RecordingBinding : IDocumentSynchronizationTarget, IIrisScriptProjectNotifications
 	{
 		public List<string> Paths { get; } = [];
 

@@ -127,7 +127,7 @@ public class EncodingTests
 	[DataRow(TRVersion.Game.TR3, "Script.txt", true)]
 	[DataRow(TRVersion.Game.TombEngine, "Gameflow.lua", false)]
 	[DataRow(TRVersion.Game.TR1X, "gameflow.json5", false)]
-	public void ANewFile_IsWindows1252NoBomCrlfForClassicScriptAndGameFlow_AndUtf8ForTheRest(TRVersion.Game game, string file, bool isGameScript)
+	public void ANewFile_IsWindows1252NoBomCrlfForIrisScriptAndGameFlow_AndUtf8ForTheRest(TRVersion.Game game, string file, bool isGameScript)
 	{
 		var factory = new ScriptWorkspaceFactory(ScriptEngineProfileCatalog.CreateBundled(), new ScriptResourceLocator(AppContext.BaseDirectory));
 		string root = Path.Combine(Path.GetTempPath(), "studio-format", "project");
@@ -149,7 +149,7 @@ public class EncodingTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
 
-		// The harness project is a TR4 project: a .txt below the script folder belongs to the ClassicScript language.
+		// The harness project is a TR4 project: a .txt below the script folder belongs to the IrisScript language.
 		EditorTab created = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "New.txt")))!;
 
 		Assert.IsTrue(encodings.TryGetFormat(created.DocumentUri, out TextFileFormat format));

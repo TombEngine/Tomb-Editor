@@ -8,7 +8,7 @@ namespace TombLib.Scripting.Languages;
 /// </summary>
 /// <remarks>
 /// A language whose semantic tokens are the standard types of the language server protocol (Lua) needs no map: the
-/// <c>semanticTokenColors</c> of the theme style them. A language with its own token types (ClassicScript) names the scope that each
+/// <c>semanticTokenColors</c> of the theme style them. A language with its own token types (IrisScript) names the scope that each
 /// type takes, and the editor resolves that scope through the token rules of the theme, which every theme has.
 /// </remarks>
 public interface ISemanticTokenScopeMap

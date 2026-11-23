@@ -3,7 +3,7 @@ using System;
 namespace TombLib.Scripting.Languages;
 
 /// <summary>
-/// Identifies a script language, for example <c>classicScript</c>, <c>gameFlow</c>, <c>trx</c> or <c>lua</c>.
+/// Identifies a script language, for example <c>irisScript</c>, <c>gameFlow</c>, <c>trx</c> or <c>lua</c>.
 /// </summary>
 /// <remarks>
 /// <para>

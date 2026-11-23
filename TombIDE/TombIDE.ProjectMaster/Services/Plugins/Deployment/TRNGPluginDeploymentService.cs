@@ -1,6 +1,6 @@
 using System.IO;
 using TombIDE.Shared.NewStructure;
-using TombLib.Scripting.ClassicScript.Mnemonics;
+using TombLib.Scripting.IrisScript.Mnemonics;
 
 namespace TombIDE.ProjectMaster.Services.Plugins.Deployment;
 
@@ -8,7 +8,7 @@ public sealed class TRNGPluginDeploymentService : IPluginDeploymentService
 {
 	private const string PluginDllPattern = "plugin_*.dll";
 	private const string PluginScriptPattern = "plugin_*.script";
-	private readonly ClassicScriptMnemonicCatalogService _mnemonicCatalogService = new();
+	private readonly IrisScriptMnemonicCatalogService _mnemonicCatalogService = new();
 
 	public void DeployPlugins(IGameProject project)
 	{
@@ -45,7 +45,7 @@ public sealed class TRNGPluginDeploymentService : IPluginDeploymentService
 			scriptFile.CopyTo(destinationPath, true);
 		}
 
-		// Refresh ClassicScript mnemonic cache after plugin script sync.
+		// Refresh IrisScript mnemonic cache after plugin script sync.
 		_mnemonicCatalogService.Reload(DefaultPaths.InternalNGCDirectory);
 	}
 }

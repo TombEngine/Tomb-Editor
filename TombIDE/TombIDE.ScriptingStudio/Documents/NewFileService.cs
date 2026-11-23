@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.Profiles;
 using TombLib.Workbench.Dialogs;
@@ -175,7 +175,7 @@ internal sealed class NewFileService(
 	{
 		LanguageBinding? binding = new ScriptEngineProfileMatcher(workspace.Profile, workspace.ScriptFolder).FindBinding(path);
 
-		if (binding?.Language == ClassicScriptIds.Language)
+		if (binding?.Language == IrisScriptIds.Language)
 			return ";";
 
 		// GameFlow and TRX use C style line comments; Lua has its own.

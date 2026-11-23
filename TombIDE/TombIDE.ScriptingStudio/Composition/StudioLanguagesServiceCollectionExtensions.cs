@@ -4,12 +4,12 @@ using System.Collections.Generic;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
-using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Languages.GameFlow;
 using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.Languages.Trx;
 using TombLib.Workbench.DependencyInjection;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Engines.Languages;
 using TombLib.Scripting.Languages;
 using TombLib.WPF.Services.Abstract;
@@ -37,10 +37,10 @@ public static class StudioLanguagesServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		services.AddSingleton(static provider => StudioLanguageLabels.CreateClassicScript(provider.GetRequiredService<ILocalizationService>()));
+		services.AddSingleton(static provider => StudioLanguageLabels.CreateIrisScript(provider.GetRequiredService<ILocalizationService>()));
 
 		services.AddSingleton<IReadOnlyList<IScriptLanguage>>(static provider =>
-			BuiltInScriptLanguages.Create(classicScriptHost: null, provider.GetRequiredService<ClassicScriptLabels>()));
+			BuiltInScriptLanguages.Create(irisScriptHost: null, provider.GetRequiredService<IrisScriptLabels>()));
 
 		services.AddScoped<DocumentAccess>();
 		services.AddScoped<IDocumentSnapshotSource>(static provider => provider.GetRequiredService<DocumentAccess>());
@@ -62,12 +62,12 @@ public static class StudioLanguagesServiceCollectionExtensions
 		services.AddScoped<LanguageBindingRegistry>();
 
 		// The built-in modules; a module is a scoped service, and the registry serves the bindings of every one that it finds.
-		services.AddScoped<IStudioLanguageModule, ClassicScriptModule>();
+		services.AddScoped<IStudioLanguageModule, IrisScriptModule>();
 		services.AddScoped<IStudioLanguageModule, GameFlowModule>();
 		services.AddScoped<IStudioLanguageModule, TrxModule>();
 		services.AddScoped<IStudioLanguageModule, LuaModule>();
-		services.AddScoped<IProjectFilesListener, ClassicScriptFilesListener>();
-		services.AddKeyBindingContributor<ClassicScriptKeyBindings>();
+		services.AddScoped<IProjectFilesListener, IrisScriptFilesListener>();
+		services.AddKeyBindingContributor<IrisScriptKeyBindings>();
 
 		services.AddScoped<LanguageActivationStep>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<LanguageActivationStep>());

@@ -28,7 +28,7 @@ namespace TombLib.Scripting.Wpf.Features;
 /// leaves its control out (the bar collapsed, no strip over the text) and the symbols keep being kept for the one that is on.
 /// </para>
 /// <para>
-/// What counts as a scope is the language's: the ranges of the symbols its provider answers (the sections of a ClassicScript file,
+/// What counts as a scope is the language's: the ranges of the symbols its provider answers (the sections of a IrisScript file,
 /// the functions of a Lua file, the objects of a TRX level file).
 /// </para>
 /// </remarks>

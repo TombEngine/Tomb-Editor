@@ -17,7 +17,7 @@ namespace TombIDE.ScriptingStudio.Features.Palette;
 
 /// <summary>
 /// The workspace symbols of a language that has document symbols but no server (plan T47d): the symbols of every file of the binding, read through the outline of the
-/// language (ClassicScript, GameFlow, TRX). A file that is open is read from its editor; the others from the disk.
+/// language (IrisScript, GameFlow, TRX). A file that is open is read from its editor; the others from the disk.
 /// </summary>
 /// <remarks>
 /// The files are the ones that the binding owns below its root; a symbol is listed when its name contains the query (the palette ranks what is listed). The text of a

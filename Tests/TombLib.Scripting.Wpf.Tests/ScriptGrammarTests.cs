@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using TextMateSharp.Grammars;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Lua;
@@ -20,7 +20,7 @@ public class ScriptGrammarTests
 {
 	private static readonly Dictionary<string, string> s_suffixes = new()
 	{
-		["classicscript"] = ".irisscript",
+		["irisscript"] = ".irisscript",
 		["gameflow"] = ".gameflow",
 		["trx"] = ".trx"
 	};
@@ -47,7 +47,7 @@ public class ScriptGrammarTests
 
 	public static IEnumerable<object[]> Languages =>
 	[
-		[new ClassicScriptLanguage()],
+		[new IrisScriptLanguage()],
 		[new GameFlowLanguage()],
 		[new TrxLanguage()],
 		[new LuaLanguage()]
@@ -77,14 +77,14 @@ public class ScriptGrammarTests
 	}
 
 	[DataTestMethod]
-	[DataRow("classicscript")]
+	[DataRow("irisscript")]
 	[DataRow("gameflow")]
 	[DataRow("trx")]
 	public void Grammar_OfTheTombIdeLanguages_EmitsOnlyScopesOfTheTokenTable(string suffixKey)
 	{
 		IScriptLanguage language = suffixKey switch
 		{
-			"classicscript" => new ClassicScriptLanguage(),
+			"irisscript" => new IrisScriptLanguage(),
 			"gameflow" => new GameFlowLanguage(),
 			_ => new TrxLanguage()
 		};
@@ -110,12 +110,12 @@ public class ScriptGrammarTests
 		}
 	}
 
-	// ClassicScript (the generic grammar of the language service).
+	// IrisScript (the generic grammar of the language service).
 
 	[TestMethod]
-	public void ClassicScript_TagsSectionsCommandsMnemonicsHexValuesDirectivesAndComments()
+	public void IrisScript_TagsSectionsCommandsMnemonicsHexValuesDirectivesAndComments()
 	{
-		IGrammar grammar = GrammarTokens.Read(new ClassicScriptLanguage());
+		IGrammar grammar = GrammarTokens.Read(new IrisScriptLanguage());
 		var lines = GrammarTokens.Tokenize(grammar, "[Level]\nCustomize= CUST_KEEP_LARA_HP, $2A, 4 ; note\n#DEFINE FOO 1\n> NEXT_LINE_VALUE");
 
 		Assert.AreEqual("entity.name.tag.section.irisscript", lines[0].InnermostAt("[Level]"));
@@ -129,9 +129,9 @@ public class ScriptGrammarTests
 	}
 
 	[TestMethod]
-	public void ClassicScript_ColoursAnyUpperSnakeNameAsAMnemonic_SoANewConstantNeedsNoGrammarChange()
+	public void IrisScript_ColoursAnyUpperSnakeNameAsAMnemonic_SoANewConstantNeedsNoGrammarChange()
 	{
-		IGrammar grammar = GrammarTokens.Read(new ClassicScriptLanguage());
+		IGrammar grammar = GrammarTokens.Read(new IrisScriptLanguage());
 		var lines = GrammarTokens.Tokenize(grammar, "AddEffect= 12, ADD_BRAND_NEW_FLAG, plain");
 
 		Assert.AreEqual("constant.language.mnemonic.irisscript", lines[0].InnermostAt("ADD_BRAND_NEW_FLAG"));
@@ -257,7 +257,7 @@ public class ScriptGrammarTests
 	[TestMethod]
 	public void Grammars_ShipNextToTheirLanguage_AndNoLegacyLocationHoldsOne()
 	{
-		foreach (IScriptLanguage language in new IScriptLanguage[] { new ClassicScriptLanguage(), new GameFlowLanguage(), new TrxLanguage(), new LuaLanguage() })
+		foreach (IScriptLanguage language in new IScriptLanguage[] { new IrisScriptLanguage(), new GameFlowLanguage(), new TrxLanguage(), new LuaLanguage() })
 		{
 			string path = GrammarTokens.GetPath(language);
 

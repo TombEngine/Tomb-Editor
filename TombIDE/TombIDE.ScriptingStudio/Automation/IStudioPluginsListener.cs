@@ -5,7 +5,7 @@ namespace TombIDE.ScriptingStudio.Automation;
 
 /// <summary>
 /// A part of the studio that follows the plugins of the project: the plugin mnemonics of the Script Catalog, the highlighting and the
-/// compiler diagnostics (the ClassicScript module).
+/// compiler diagnostics (the IrisScript module).
 /// </summary>
 /// <remarks>
 /// Register it as a scoped service. The request router tells every listener, in registration order, when ProjectMaster reports that the plugins changed.

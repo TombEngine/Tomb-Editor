@@ -28,7 +28,7 @@ namespace TombIDE.ScriptingStudio.Features.Outline;
 /// <remarks>
 /// <para>
 /// The symbols come from the <see cref="IDocumentSymbolProvider"/> of the language features of the active editor; a language that has a grouping
-/// (<see cref="IOutlineGrouper"/>, ClassicScript: Sections, Levels, Includes, Defines) shows the roots of its groups, which open by themselves and are hidden
+/// (<see cref="IOutlineGrouper"/>, IrisScript: Sections, Levels, Includes, Defines) shows the roots of its groups, which open by themselves and are hidden
 /// when empty. The tree refreshes after the text rested (a stale answer is dropped by a <see cref="LatestRequestGate"/>) and keeps its expansion, selection
 /// and scroll, because a row is identified by its place in the tree (the kind, the name and the number among its equals) and never by its offsets, which
 /// change with every typed character. A click or Enter on a row goes to its place (the navigation history records the jump); an arrow key only selects, and

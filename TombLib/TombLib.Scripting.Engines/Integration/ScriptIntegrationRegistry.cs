@@ -11,7 +11,7 @@ namespace TombLib.Scripting.Engines.Integration;
 public static class ScriptIntegrationRegistry
 {
 	/// <summary>
-	/// The integration of TR4: ClassicScript level requests.
+	/// The integration of TR4: IrisScript level requests.
 	/// </summary>
 	public static readonly ScriptIntegrationId Tr4 = new("tr4");
 
@@ -31,7 +31,7 @@ public static class ScriptIntegrationRegistry
 	public static readonly ScriptIntegrationId Ten = new("ten");
 
 	/// <summary>
-	/// The integration of TRNG: ClassicScript level requests plus the plugin entry and the NG string.
+	/// The integration of TRNG: IrisScript level requests plus the plugin entry and the NG string.
 	/// </summary>
 	public static readonly ScriptIntegrationId Trng = new("trng");
 
@@ -56,7 +56,7 @@ public static class ScriptIntegrationRegistry
 	public static IEngineScriptIntegration? Create(ScriptIntegrationId id, ScriptWorkspace workspace, IDocumentSnapshotSource snapshots, ILoggerFactory? loggers = null)
 	{
 		if (id == Tr4)
-			return new ClassicScriptIntegration(workspace, snapshots);
+			return new IrisScriptIntegration(workspace, snapshots);
 
 		if (id == Tr2)
 			return new GameFlowScriptIntegration(workspace, snapshots, @"pix\mansion.pcx");

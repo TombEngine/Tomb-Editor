@@ -46,13 +46,13 @@ public class LanguageModuleTests
 	[TestMethod]
 	public async Task TheRegistry_ServesOnlyTheBindingsWhoseLanguageHasAModule()
 	{
-		var classic = new FakeLanguageModule("classicScript");
+		var classic = new FakeLanguageModule("irisScript");
 
-		await using LanguageBindingRegistry registry = RegistryOf(TestProfiles.ClassicScriptAndLua, classic);
+		await using LanguageBindingRegistry registry = RegistryOf(TestProfiles.IrisScriptAndLua, classic);
 
 		ActiveBinding binding = registry.Bindings.Single();
 
-		Assert.AreEqual("classicScript", binding.Key.Language.Value);
+		Assert.AreEqual("irisScript", binding.Key.Language.Value);
 		Assert.AreSame(classic, binding.Module);
 		Assert.IsNull(registry.FindBinding(Path.Combine(Script, "Gameflow.lua")), "A file of a language without a module opens as plain text.");
 		Assert.AreSame(binding, registry.FindBinding(Path.Combine(Script, "Script.txt")));
@@ -71,7 +71,7 @@ public class LanguageModuleTests
 	public async Task AFile_BelongsToTheFirstMatchingBindingInProfileOrder()
 	{
 		// Both bindings match every .txt file; the profile order decides (T37), and the exclude of the first one hands a file to the second.
-		ScriptEngineProfile profile = TestProfiles.ClassicScriptAndLua with
+		ScriptEngineProfile profile = TestProfiles.IrisScriptAndLua with
 		{
 			Languages =
 			[
@@ -93,7 +93,7 @@ public class LanguageModuleTests
 	public async Task AnInactiveBindingThatMatchesFirst_StillShadowsTheLaterOnes()
 	{
 		// The first match owns the file even when no module serves its language: the file is plain text, not the file of a later binding.
-		ScriptEngineProfile profile = TestProfiles.ClassicScriptAndLua with
+		ScriptEngineProfile profile = TestProfiles.IrisScriptAndLua with
 		{
 			Languages =
 			[
@@ -112,7 +112,7 @@ public class LanguageModuleTests
 	{
 		using JsonDocument document = JsonDocument.Parse("{ \"flavour\": \"mint\" }");
 
-		ScriptEngineProfile profile = TestProfiles.ClassicScriptAndLua with
+		ScriptEngineProfile profile = TestProfiles.IrisScriptAndLua with
 		{
 			Languages = [new LanguageBinding(new("alpha"), ".", ["**/*.txt"], [], document.RootElement.Clone())]
 		};
@@ -170,13 +170,13 @@ public class LanguageModuleTests
 	[TestMethod]
 	public void AModuleThatFailsToRegister_IsLeftOut_AndTheOthersStillActivate() => WpfTestHost.RunAsync(async () =>
 	{
-		var broken = new FakeLanguageModule("classicScript") { ThrowOnRegister = true };
+		var broken = new FakeLanguageModule("irisScript") { ThrowOnRegister = true };
 		var good = new FakeLanguageModule("lua");
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(
 			configure: services =>
 			{
-				ServeModules(services, TestProfiles.ClassicScriptAndLua, broken, good);
+				ServeModules(services, TestProfiles.IrisScriptAndLua, broken, good);
 			});
 
 		Assert.AreEqual(1, broken.RegisterCount);
@@ -188,14 +188,14 @@ public class LanguageModuleTests
 	public void AModuleThatFailsToActivate_TakesWhatItRegisteredWithIt() => WpfTestHost.RunAsync(async () =>
 	{
 		var log = new List<string>();
-		var broken = new FakeLanguageModule("classicScript", log) { ThrowOnActivate = true };
+		var broken = new FakeLanguageModule("irisScript", log) { ThrowOnActivate = true };
 		var good = new FakeLanguageModule("lua");
 
-		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => ServeModules(services, TestProfiles.ClassicScriptAndLua, broken, good));
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => ServeModules(services, TestProfiles.IrisScriptAndLua, broken, good));
 
-		CollectionAssert.Contains(log, "register classicScript");
-		CollectionAssert.Contains(log, "unregister classicScript", "A module that failed leaves no registration behind.");
-		CollectionAssert.Contains(log, "unregister classicScript");
+		CollectionAssert.Contains(log, "register irisScript");
+		CollectionAssert.Contains(log, "unregister irisScript", "A module that failed leaves no registration behind.");
+		CollectionAssert.Contains(log, "unregister irisScript");
 		Assert.AreEqual(1, good.ActivatedBindings.Count, "The other modules activate.");
 	});
 
@@ -245,11 +245,11 @@ public class LanguageModuleTests
 	[TestMethod]
 	public void ATab_OpensWithTheLanguageOfItsBinding_AndAFileNoBindingOwnsIsPlainText() => WpfTestHost.RunAsync(async () =>
 	{
-		var classic = new FakeLanguageModule("classicScript");
+		var classic = new FakeLanguageModule("irisScript");
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services =>
 		{
-			ServeModules(services, TestProfiles.ClassicScriptAndLua, classic);
+			ServeModules(services, TestProfiles.IrisScriptAndLua, classic);
 		});
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
@@ -259,7 +259,7 @@ public class LanguageModuleTests
 		ScriptEditorView script = DocumentSession.ViewOf(documents.Layout.FindTab(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Script.txt"))))!;
 		ScriptEditorView data = DocumentSession.ViewOf(await documents.OpenAsync(dataPath))!;
 
-		Assert.AreEqual("classicScript", script.ScriptLanguage.Id.Value);
+		Assert.AreEqual("irisScript", script.ScriptLanguage.Id.Value);
 		Assert.AreEqual(PlainTextLanguage.LanguageId, data.ScriptLanguage.Id);
 		Assert.AreEqual(1, classic.FeaturesCreated, "One feature set serves the binding, however many tabs it has.");
 	});
@@ -267,12 +267,12 @@ public class LanguageModuleTests
 	[TestMethod]
 	public void ARenameToAnotherBinding_GivesTheViewTheNewLanguage() => WpfTestHost.RunAsync(async () =>
 	{
-		var classic = new FakeLanguageModule("classicScript");
+		var classic = new FakeLanguageModule("irisScript");
 		var lua = new FakeLanguageModule("lua");
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services =>
 		{
-			ServeModules(services, TestProfiles.ClassicScriptAndLua, classic, lua);
+			ServeModules(services, TestProfiles.IrisScriptAndLua, classic, lua);
 		});
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
@@ -282,7 +282,7 @@ public class LanguageModuleTests
 		var tab = (await documents.OpenAsync(notes))!;
 		ScriptEditorView view = DocumentSession.ViewOf(tab)!;
 
-		Assert.AreEqual("classicScript", view.ScriptLanguage.Id.Value);
+		Assert.AreEqual("irisScript", view.ScriptLanguage.Id.Value);
 
 		Assert.IsTrue(await documents.RenameAsync(tab.DocumentUri, Path.Combine(studio.ScriptFolder, "Notes.lua")));
 

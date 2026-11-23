@@ -1,7 +1,7 @@
 root = true
 
 # Shared code-style and analyzer settings for the TombLib library projects,
-# including the TombLib.Scripting* libraries (TombLib.Scripting, .ClassicScript,
+# including the TombLib.Scripting* libraries (TombLib.Scripting, .IrisScript,
 # .GameFlowScript, .Lua, .TRX, .Engines and .Wpf; the projects the redesign plan adds later join this list).
 # Formatting conventions mirror AGENTS.md. Analyzer severities are set to
 # "suggestion" so rules run consistently in the IDE without breaking builds;
@@ -19,7 +19,7 @@ indent_style = space
 indent_size = 4
 tab_width = 4
 
-# The TombLib.Scripting* libraries (TombLib.Scripting, .ClassicScript, .GameFlowScript,
+# The TombLib.Scripting* libraries (TombLib.Scripting, .IrisScript, .GameFlowScript,
 # .Lua, .TRX, .Engines and .Wpf, the Layer B editor host) are tab-indented (user rule 2026-08-08). The same rule covers every
 # TombIDE* project.
 # This overrides the 4-space default for those projects; do not convert their tabs to spaces.

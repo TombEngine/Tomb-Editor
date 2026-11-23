@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using TombLib.Scripting.Catalogs;
-using TombLib.Scripting.ClassicScript;
-using TombLib.Scripting.ClassicScript.Catalogs;
+using TombLib.Scripting.IrisScript;
+using TombLib.Scripting.IrisScript.Catalogs;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 
@@ -15,7 +15,7 @@ public static class ScriptCatalogSourceRegistry
 	/// <summary>
 	/// Gets the ids of the built-in catalog sources.
 	/// </summary>
-	public static IReadOnlyList<CatalogSourceId> BuiltInIds { get; } = [ClassicScriptIds.NgReferenceCatalogSourceId];
+	public static IReadOnlyList<CatalogSourceId> BuiltInIds { get; } = [IrisScriptIds.NgReferenceCatalogSourceId];
 
 	/// <summary>
 	/// Creates the reader of a catalog source of a profile.
@@ -25,7 +25,7 @@ public static class ScriptCatalogSourceRegistry
 	/// <returns>The reader, or <see langword="null"/> when the source is not a built-in one or needs a binding that is missing.</returns>
 	public static IScriptCatalogSource? Create(CatalogSource source, LanguageBindingContext? binding)
 	{
-		if (source.SourceId == ClassicScriptIds.NgReferenceCatalogSourceId && binding is not null)
+		if (source.SourceId == IrisScriptIds.NgReferenceCatalogSourceId && binding is not null)
 			return NgReferenceCatalogSource.Create(binding);
 
 		return null;

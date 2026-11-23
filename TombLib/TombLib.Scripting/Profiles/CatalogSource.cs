@@ -15,7 +15,7 @@ namespace TombLib.Scripting.Profiles;
 /// The source reader owns and validates its <paramref name="Options"/>, as a language owns the options of a binding. A
 /// reader that loads files names the folder there (for example a <c>dataFolder</c> option, relative to the
 /// <see cref="Resources.ScriptResourceArea.Resources"/> area); a reader that needs no files, such as the one over the
-/// public reference catalog of the ClassicScript language service, has no options at all.
+/// public reference catalog of the IrisScript language service, has no options at all.
 /// </para>
 /// </remarks>
 /// <param name="SourceId">The identifier of the source reader that turns the data into catalog rows.</param>

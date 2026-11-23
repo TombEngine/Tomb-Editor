@@ -17,7 +17,7 @@ namespace TombLib.Scripting.Wpf.Theming;
 /// <para>
 /// A token that the semantic rules of the theme style (Lua: <c>function</c>, <c>variable.readonly</c>, ...) takes that style, through
 /// the CodeKit <see cref="ThemeSemanticTokenStyleResolver"/> for the language. Any other token of a language with an
-/// <see cref="ISemanticTokenScopeMap"/> (ClassicScript: <c>ngCommand</c>, <c>constant</c>, ...) takes the colour that the token rules of
+/// <see cref="ISemanticTokenScopeMap"/> (IrisScript: <c>ngCommand</c>, <c>constant</c>, ...) takes the colour that the token rules of
 /// the theme give the scope of its type below the root scope of the grammar, which is how a theme written for VS Code colours it
 /// (the scope table of <c>Themes/README.md</c>). A token with neither has no style, so the colours of the grammar show through.
 /// </para>

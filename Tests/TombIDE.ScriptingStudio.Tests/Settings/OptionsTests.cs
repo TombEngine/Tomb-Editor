@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.KeyBindings;
 using System.IO;
 using TombIDE.ScriptingStudio.Documents;
-using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
@@ -35,7 +35,7 @@ public class OptionsTests
 
 		OptionsViewModel model = await CreateModelAsync(studio);
 
-		CollectionAssert.IsSubsetOf(new[] { "Editor", "Theme", "Documents", "Workbench", "ClassicScript", "Keyboard" }, model.Pages.Select(static page => page.Id).ToArray());
+		CollectionAssert.IsSubsetOf(new[] { "Editor", "Theme", "Documents", "Workbench", "IrisScript", "Keyboard" }, model.Pages.Select(static page => page.Id).ToArray());
 		Assert.IsFalse(model.Pages.Any(static page => page.Id == "Lua"), "A language that the workspace does not use has no page.");
 		Assert.IsFalse(model.FindItem("editor.theme")!.IsVisible, "The theme is chosen on its own page, not as a text box.");
 		Assert.IsTrue(model.FindItem("editor.fontSize")!.Kind == OptionKind.Number && model.FindItem("editor.fontFamily")!.Kind == OptionKind.Font);
@@ -101,9 +101,9 @@ public class OptionsTests
 		await using StudioHarness trng = await StudioHarness.StartAsync(gameVersion: TRVersion.Game.TRNG);
 
 		OptionsViewModel model = await CreateModelAsync(trng);
-		OptionItemViewModel old = model.FindItem(ClassicScriptSettings.UseNgCenter.Id)!;
-		OptionItemViewModel include = model.FindItem(ClassicScriptSettings.UseNewIncludeMethod.Id)!;
-		OptionItemViewModel onSave = model.FindItem(ClassicScriptSettings.BuildOnSave.Id)!;
+		OptionItemViewModel old = model.FindItem(IrisScriptSettings.UseNgCenter.Id)!;
+		OptionItemViewModel include = model.FindItem(IrisScriptSettings.UseNewIncludeMethod.Id)!;
+		OptionItemViewModel onSave = model.FindItem(IrisScriptSettings.BuildOnSave.Id)!;
 
 		Assert.IsTrue(old.IsVisible, "A TRNG project has the switch.");
 		Assert.IsFalse(old.ToggleValue, "It starts at its default (T30).");
@@ -122,7 +122,7 @@ public class OptionsTests
 
 		var settings = trng.Services.GetRequiredService<ISettings>();
 
-		Assert.IsTrue(settings.Get(ClassicScriptSettings.UseNgCenter));
+		Assert.IsTrue(settings.Get(IrisScriptSettings.UseNgCenter));
 	});
 
 	[TestMethod]
@@ -132,12 +132,12 @@ public class OptionsTests
 
 		var settings = studio.Services.GetRequiredService<ISettings>();
 
-		Assert.AreEqual(new TombLib.Scripting.ClassicScript.Cleaning.ClassicScriptFormatOptions(), ClassicScriptSettings.ReadFormatOptions(settings), "The defaults are the ones of the old studio.");
+		Assert.AreEqual(new TombLib.Scripting.IrisScript.Cleaning.IrisScriptFormatOptions(), IrisScriptSettings.ReadFormatOptions(settings), "The defaults are the ones of the old studio.");
 
-		_ = await settings.SetValueAsync(ClassicScriptSettings.SpaceBeforeEquals, true);
-		_ = await settings.SetValueAsync(ClassicScriptSettings.SpaceAfterComma, false);
+		_ = await settings.SetValueAsync(IrisScriptSettings.SpaceBeforeEquals, true);
+		_ = await settings.SetValueAsync(IrisScriptSettings.SpaceAfterComma, false);
 
-		TombLib.Scripting.ClassicScript.Cleaning.ClassicScriptFormatOptions changed = ClassicScriptSettings.ReadFormatOptions(settings);
+		TombLib.Scripting.IrisScript.Cleaning.IrisScriptFormatOptions changed = IrisScriptSettings.ReadFormatOptions(settings);
 
 		Assert.IsTrue(changed.SpaceBeforeEquals);
 		Assert.IsFalse(changed.SpaceAfterComma);
@@ -151,9 +151,9 @@ public class OptionsTests
 
 		OptionsViewModel model = await CreateModelAsync(studio);
 
-		Assert.IsFalse(model.FindItem(ClassicScriptSettings.UseNgCenter.Id)!.IsVisible);
-		Assert.IsFalse(model.FindItem(ClassicScriptSettings.UseNewIncludeMethod.Id)!.IsVisible);
-		Assert.IsTrue(model.FindItem(ClassicScriptSettings.BuildOnSave.Id)!.IsVisible);
+		Assert.IsFalse(model.FindItem(IrisScriptSettings.UseNgCenter.Id)!.IsVisible);
+		Assert.IsFalse(model.FindItem(IrisScriptSettings.UseNewIncludeMethod.Id)!.IsVisible);
+		Assert.IsTrue(model.FindItem(IrisScriptSettings.BuildOnSave.Id)!.IsVisible);
 	});
 
 	[TestMethod]
@@ -463,7 +463,7 @@ public class OptionsTests
 	public void AProfileFullOfOldConfigurationFiles_StartsWithTheDefaults_AndLeavesThemAsTheyWere() => WpfTestHost.RunAsync(async () =>
 	{
 		string root = Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
-		string[] oldFiles = [Path.Combine(root, "user", "TextEditors", "ClassicScriptConfiguration.xml"), Path.Combine(root, "user", "TombIDEConfiguration.xml"), Path.Combine(root, "Script", "Script.bkmrk"), Path.Combine(root, "user", "TextEditors", "ColorSchemes", "ClassicScript", "Mine.cssch")];
+		string[] oldFiles = [Path.Combine(root, "user", "TextEditors", "ClassicScriptConfiguration.xml"), Path.Combine(root, "user", "TombIDEConfiguration.xml"), Path.Combine(root, "Script", "Script.bkmrk"), Path.Combine(root, "user", "TextEditors", "ColorSchemes", "IrisScript", "Mine.cssch")];
 		var before = new Dictionary<string, string>();
 
 		foreach (string file in oldFiles)

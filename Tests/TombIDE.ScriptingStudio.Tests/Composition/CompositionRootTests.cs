@@ -10,7 +10,7 @@ using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Hosting;
 using TombLib.Scripting;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
@@ -32,7 +32,7 @@ public class CompositionRootTests
 			Assert.IsNotNull(provider.GetRequiredService<IUiDispatcher>());
 			Assert.IsNotNull(provider.GetRequiredService<CommandHost>());
 			Assert.IsNotNull(provider.GetRequiredService<IScriptingStudioHostFactory>());
-			Assert.IsNotNull(provider.GetRequiredService<ClassicScriptLabels>());
+			Assert.IsNotNull(provider.GetRequiredService<IrisScriptLabels>());
 			Assert.IsTrue(provider.GetRequiredService<IReadOnlyList<IScriptLanguage>>().Count > 0);
 		});
 	}
@@ -79,7 +79,7 @@ public class CompositionRootTests
 			services.AddStudioLanguages();
 		});
 
-		Assert.AreEqual("Datei fehlt: {0}", provider.GetRequiredService<ClassicScriptLabels>().FileNotFoundTooltipFormat);
+		Assert.AreEqual("Datei fehlt: {0}", provider.GetRequiredService<IrisScriptLabels>().FileNotFoundTooltipFormat);
 	}
 
 	[TestMethod]
@@ -92,7 +92,7 @@ public class CompositionRootTests
 		});
 
 		// The stub answers the key itself, as the localizer answers the last segment of a missing key: no placeholder, no translation.
-		Assert.AreEqual("{0} (file not found)", provider.GetRequiredService<ClassicScriptLabels>().FileNotFoundTooltipFormat);
+		Assert.AreEqual("{0} (file not found)", provider.GetRequiredService<IrisScriptLabels>().FileNotFoundTooltipFormat);
 	}
 
 	[TestMethod]
@@ -111,11 +111,11 @@ public class CompositionRootTests
 
 		try
 		{
-			IScriptLanguage language = provider.GetRequiredService<IReadOnlyList<IScriptLanguage>>().Single(static language => language.Id == ClassicScriptIds.Language);
-			var binding = new LanguageBinding(ClassicScriptIds.Language, ".", ["*.txt"], []);
+			IScriptLanguage language = provider.GetRequiredService<IReadOnlyList<IScriptLanguage>>().Single(static language => language.Id == IrisScriptIds.Language);
+			var binding = new LanguageBinding(IrisScriptIds.Language, ".", ["*.txt"], []);
 			var profile = new ScriptEngineProfile(new("trng"), [binding], [], [], [], null);
 			var workspace = new ScriptWorkspace(root, scriptFolder, Path.Combine(root, "Engine"), profile, new ScriptResourceLocator(AppContext.BaseDirectory));
-			LanguageBindingContext context = LanguageBindingContext.Create(workspace, binding, new ClassicScriptOptions(), new NoDocuments(), NullLogger.Instance);
+			LanguageBindingContext context = LanguageBindingContext.Create(workspace, binding, new IrisScriptOptions(), new NoDocuments(), NullLogger.Instance);
 
 			await using ILanguageFeatureSet features = language.CreateFeatures(context);
 
@@ -166,7 +166,7 @@ public class CompositionRootTests
 			=> this;
 
 		public string this[string key]
-			=> key == "~TombIDE.Controls.ClassicScriptFileNotFoundTooltip" ? "Datei fehlt: {0}" : key;
+			=> key == "~TombIDE.Controls.IrisScriptFileNotFoundTooltip" ? "Datei fehlt: {0}" : key;
 
 		public bool TryGet(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? value)
 		{

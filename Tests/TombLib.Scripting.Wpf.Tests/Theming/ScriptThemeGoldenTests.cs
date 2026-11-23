@@ -1,7 +1,7 @@
 using Nickelony.CodeKit.TextMate;
 using Nickelony.CodeKit.Themes;
 using System.Text.Json;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Lua;
@@ -14,14 +14,14 @@ namespace TombLib.Scripting.Wpf.Tests;
 /// italic) that the old scheme gave it, read through the real grammar of the language and the token resolution of the host.
 /// </summary>
 /// <remarks>
-/// The golden values are in <c>OldSchemeGoldens.json</c>, extracted from the old scheme files of the legacy editors (ClassicScript,
+/// The golden values are in <c>OldSchemeGoldens.json</c>, extracted from the old scheme files of the legacy editors (IrisScript,
 /// GameFlowScript and TRX <c>ColorSchemes/*.json</c>, Lua <c>Themes/*.json</c>) with the HTML color names resolved, so the test outlives
 /// the legacy project. Three of the seven converted themes (SharpLua Classic, Tomorrow, Tomorrow Night) had only a Lua scheme.
 /// </remarks>
 [TestClass]
 public class ScriptThemeGoldenTests
 {
-	private const string ClassicScriptSample = """
+	private const string IrisScriptSample = """
 		[Level]
 		Name= Caves ; note
 		Level= "Data\\Caves", 105 // other note
@@ -82,12 +82,12 @@ public class ScriptThemeGoldenTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(FamilySchemes))]
-	public void ClassicScript_EveryCategoryKeepsTheColoursOfTheOldScheme(string id)
+	public void IrisScript_EveryCategoryKeepsTheColoursOfTheOldScheme(string id)
 	{
-		JsonElement golden = Golden.Get(id, "classicscript");
+		JsonElement golden = Golden.Get(id, "irisscript");
 		ColorTheme theme = ThemeProbe.GetTheme("tombide." + id);
-		IScriptLanguage language = new ClassicScriptLanguage();
-		var lines = GrammarTokens.Tokenize(GrammarTokens.Read(language), ClassicScriptSample);
+		IScriptLanguage language = new IrisScriptLanguage();
+		var lines = GrammarTokens.Tokenize(GrammarTokens.Read(language), IrisScriptSample);
 		List<string> failures = [];
 
 		void Check(string category, string how, ThemeProbe.Look actual)
@@ -301,7 +301,7 @@ public class ScriptThemeGoldenTests
 
 		// The converted theme has one background for the four languages; the Visual Studio 2015 scheme of Lua differed from the other three
 		// by two shades (#1E1E1E instead of #202020), and the conversion kept the background of the other three.
-		string expectedBackground = id == "vs15" ? Golden.Background(Golden.Get(id, "classicscript")) : Golden.Background(golden);
+		string expectedBackground = id == "vs15" ? Golden.Background(Golden.Get(id, "irisscript")) : Golden.Background(golden);
 
 		Assert.AreEqual(expectedBackground, ThemeProbe.GetBackground(theme), "background");
 		Assert.AreEqual(Golden.Foreground(golden), ThemeProbe.Plain(theme, new LuaLanguage()).Color ?? ThemeProbe.GetForeground(theme), "the text of Lua that no rule styles");

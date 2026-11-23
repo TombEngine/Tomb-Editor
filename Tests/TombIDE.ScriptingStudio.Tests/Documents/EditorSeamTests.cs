@@ -29,10 +29,10 @@ public class EditorSeamTests
 
 	private static void Serve(IServiceCollection services, FakeFactory factory)
 	{
-		var module = new FakeLanguageModule("classicScript", customEditors: [s_table]);
-		ScriptEngineProfile profile = TestProfiles.ClassicScriptAndLua with
+		var module = new FakeLanguageModule("irisScript", customEditors: [s_table]);
+		ScriptEngineProfile profile = TestProfiles.IrisScriptAndLua with
 		{
-			Languages = [new LanguageBinding(new("classicScript"), ".", ["**/*.txt", "**/*.table"], [])]
+			Languages = [new LanguageBinding(new("irisScript"), ".", ["**/*.txt", "**/*.table"], [])]
 		};
 
 		LanguageModuleTests.ServeModules(services, profile, new WithEditors(module, factory));

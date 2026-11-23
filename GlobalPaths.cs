@@ -36,7 +36,7 @@ internal static class DefaultPaths
     #region Resources
 
     public static string ResourcesDirectory => Path.Combine(ProgramDirectory, "Resources");
-    public static string ReferencesDirectory => Path.Combine(ResourcesDirectory, "ClassicScript");
+    public static string ReferencesDirectory => Path.Combine(ResourcesDirectory, "IrisScript");
     public static string ReferenceDescriptionsDirectory => Path.Combine(ReferencesDirectory, "Descriptions");
 
     #endregion Resources

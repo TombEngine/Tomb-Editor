@@ -15,7 +15,7 @@ namespace TombLib.Scripting.Languages;
 public interface IScriptLanguage
 {
 	/// <summary>
-	/// Gets the identifier of the language, for example <c>classicScript</c>, <c>gameFlow</c>, <c>trx</c> or <c>lua</c>.
+	/// Gets the identifier of the language, for example <c>irisScript</c>, <c>gameFlow</c>, <c>trx</c> or <c>lua</c>.
 	/// </summary>
 	ScriptLanguageId Id { get; }
 
@@ -36,7 +36,7 @@ public interface IScriptLanguage
 	ISemanticTokenScopeMap? SemanticTokenScopes => null;
 
 	/// <summary>
-	/// Gets the custom editors the language offers, for example the ClassicScript string table for language files.
+	/// Gets the custom editors the language offers, for example the IrisScript string table for language files.
 	/// </summary>
 	IReadOnlyList<CustomEditorContribution> CustomEditors { get; }
 

@@ -231,7 +231,7 @@ public class PaneStateTests
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(
 			seed: static studio => Directory.CreateDirectory(Path.Combine(studio.Root, "Engine")),
-			configure: static services => services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.ClassicScriptAndLua)));
+			configure: static services => services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua)));
 
 		var catalog = studio.Services.GetRequiredService<ScriptCatalogViewModel>();
 

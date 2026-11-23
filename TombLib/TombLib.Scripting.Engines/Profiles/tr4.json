@@ -3,7 +3,7 @@
 	"id": "tr4",
 	"languages": [
 		{
-			"language": "classicScript",
+			"language": "irisScript",
 			"rootFolder": ".",
 			"include": [ "**/*.txt" ],
 			"options": { "dialect": "tr4" }
@@ -15,6 +15,6 @@
 	"requiredFiles": [ "Script.txt", "English.txt" ],
 	"integration": "tr4",
 	"catalogs": [
-		{ "source": "ngReference", "language": "classicScript" }
+		{ "source": "ngReference", "language": "irisScript" }
 	]
 }

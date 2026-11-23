@@ -11,11 +11,11 @@ public class ScriptEngineProfileMatcherTests
 
 	private static readonly ScriptLanguageId s_gameFlow = new("gameFlow");
 	private static readonly ScriptLanguageId s_lua = new("lua");
-	private static readonly ScriptLanguageId s_classicScript = new("classicScript");
+	private static readonly ScriptLanguageId s_irisScript = new("irisScript");
 
 	private static readonly LanguageBinding s_gameFlowBinding = new(s_gameFlow, ".", ["*.json5"], []);
 	private static readonly LanguageBinding s_luaBinding = new(s_lua, ".", ["**/*.lua"], ["Engine/**"]);
-	private static readonly LanguageBinding s_stringsBinding = new(s_classicScript, "Strings", ["*.txt"], []);
+	private static readonly LanguageBinding s_stringsBinding = new(s_irisScript, "Strings", ["*.txt"], []);
 
 	[TestMethod]
 	public void FindBinding_FileMatchingIncludeGlob_ReturnsItsBinding()
@@ -209,7 +209,7 @@ public class ScriptEngineProfileMatcherTests
 	[TestMethod]
 	public void FindBinding_BindingRootSpelledWithDotsAndBackslashes_MatchesLikeThePlainSpelling()
 	{
-		var binding = new LanguageBinding(s_classicScript, @".\Strings\", ["*.txt"], []);
+		var binding = new LanguageBinding(s_irisScript, @".\Strings\", ["*.txt"], []);
 		ScriptEngineProfileMatcher matcher = CreateMatcher(binding);
 
 		Assert.AreSame(binding, matcher.FindBinding(Path.Combine(ScriptFolder, "Strings", "english.txt")));

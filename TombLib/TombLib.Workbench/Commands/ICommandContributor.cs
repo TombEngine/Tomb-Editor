@@ -29,7 +29,7 @@ namespace TombLib.Workbench.Commands;
 /// </remarks>
 public interface ICommandContributor
 {
-    /// <summary>Gets the id of the slice that owns the commands, such as <c>file</c> or <c>classicScript</c>.</summary>
+    /// <summary>Gets the id of the slice that owns the commands, such as <c>file</c> or <c>irisScript</c>.</summary>
     string Contributor { get; }
 
     /// <summary>Creates the commands of the slice.</summary>

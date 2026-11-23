@@ -5,10 +5,10 @@ using Nickelony.Toolkit.LocalPaths;
 using System.IO;
 using System.Text.Json;
 using TombIDE.ScriptingStudio.Documents;
-using TombIDE.ScriptingStudio.Languages.ClassicScript.StringTable;
+using TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 using TombIDE.ScriptingStudio.Workbench.Session;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 
@@ -55,7 +55,7 @@ public class StringTableEditorTests
 
 		(StringTableEditor table, EditorTab tab) = await OpenTableAsync(studio);
 
-		Assert.AreEqual(ClassicScriptLanguage.StringTableEditorId, DocumentSession.EditorOf(tab)!.EditorId);
+		Assert.AreEqual(IrisScriptLanguage.StringTableEditorId, DocumentSession.EditorOf(tab)!.EditorId);
 		Assert.IsNull(DocumentSession.ViewOf(tab), "The table has no text view.");
 		CollectionAssert.AreEqual(new[] { "Strings", "PSXStrings", "ExtraNG" }, table.ViewModel.Sections.Select(static section => section.Name).ToArray());
 		Assert.AreEqual("Two", table.ViewModel.Sections[0].Rows[1].Text);
@@ -233,7 +233,7 @@ public class StringTableEditorTests
 
 		// The code view opens first, so its editor holds the recording and the table only follows.
 		ScriptEditorView code = await OpenCodeAsync(studio);
-		var table = (StringTableEditor)DocumentSession.EditorOf((await documents.OpenAsync(EnglishPath(studio), editorId: ClassicScriptLanguage.StringTableEditorId))!)!;
+		var table = (StringTableEditor)DocumentSession.EditorOf((await documents.OpenAsync(EnglishPath(studio), editorId: IrisScriptLanguage.StringTableEditorId))!)!;
 
 		table.ViewModel.Sections[0].Rows[0].Text = "Uno";
 		table.ViewModel.Sections[0].Rows[1].Text = "Dos";
@@ -343,8 +343,8 @@ public class StringTableEditorTests
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
 		(_, EditorTab tabOfTable) = await OpenTableAsync(studio);
 
-		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.ViewCode));
-		_ = await commands.RunAsync(new CommandRunRequest(ClassicScriptCommandIdsForTests.ViewCode));
+		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.ViewCode));
+		_ = await commands.RunAsync(new CommandRunRequest(IrisScriptCommandIdsForTests.ViewCode));
 
 		IReadOnlyList<EditorTab> tabs = documents.Layout.FindTabs(tabOfTable.DocumentUri);
 
@@ -353,7 +353,7 @@ public class StringTableEditorTests
 
 		// Asking again finds them: no third tab, no failure.
 		EditorTab? again = await documents.OpenAsync(EnglishPath(studio), editorId: TextStudioEditor.Id);
-		EditorTab? tableAgain = await documents.OpenAsync(EnglishPath(studio), editorId: ClassicScriptLanguage.StringTableEditorId);
+		EditorTab? tableAgain = await documents.OpenAsync(EnglishPath(studio), editorId: IrisScriptLanguage.StringTableEditorId);
 
 		Assert.IsNotNull(again);
 		Assert.IsNotNull(tableAgain);
@@ -362,7 +362,7 @@ public class StringTableEditorTests
 		// The file can be shown as a table again from the text tab.
 		documents.Layout.Activate(tabs.Single(static tab => DocumentSession.ViewOf(tab) is not null));
 
-		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable));
+		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable));
 	});
 
 	[TestMethod]
@@ -373,17 +373,17 @@ public class StringTableEditorTests
 		var commands = studio.Provider.GetRequiredService<CommandHost>();
 		ScriptEditorView code = await OpenCodeAsync(studio);
 
-		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable));
-		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable), "The same text asks the same question twice.");
+		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable));
+		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable), "The same text asks the same question twice.");
 
 		// The text of a script is no string table: the answer is not kept across a change.
 		code.Editor.Text = "[Level]\r\nName=Temple\r\n";
 
-		Assert.IsFalse(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable));
+		Assert.IsFalse(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable));
 
 		code.Editor.Text = English;
 
-		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable));
+		Assert.IsTrue(commands.CanRun(IrisScriptCommandIdsForTests.OpenStringTable));
 	});
 
 	[TestMethod]
@@ -403,14 +403,14 @@ public class StringTableEditorTests
 		string?[] ids = [.. saved.RootElement.EnumerateObject().First(static property => property.Name.Equals("tabs", StringComparison.OrdinalIgnoreCase)).Value.EnumerateArray()
 			.Select(static tab => tab.EnumerateObject().FirstOrDefault(static property => property.Name.Equals("editorId", StringComparison.OrdinalIgnoreCase)).Value.GetString())];
 
-		CollectionAssert.IsSubsetOf(new[] { ClassicScriptLanguage.StringTableEditorId, TextStudioEditor.Id }, ids.Where(static id => id is not null).ToArray(), "Both tabs of the file are listed.");
+		CollectionAssert.IsSubsetOf(new[] { IrisScriptLanguage.StringTableEditorId, TextStudioEditor.Id }, ids.Where(static id => id is not null).ToArray(), "Both tabs of the file are listed.");
 
 		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
 
 		var documents = second.Services.GetRequiredService<DocumentSession>();
 		string[] restored = [.. documents.Layout.FindTabs(DocumentUri.FromLocalPath(EnglishPath(second))).Select(static tab => DocumentSession.EditorOf(tab)!.EditorId)];
 
-		CollectionAssert.AreEquivalent(new[] { ClassicScriptLanguage.StringTableEditorId, TextStudioEditor.Id }, restored);
+		CollectionAssert.AreEquivalent(new[] { IrisScriptLanguage.StringTableEditorId, TextStudioEditor.Id }, restored);
 
 		// The code view was the active tab of the file when the project closed, and it is the one that comes back active, not the first tab of the file.
 		Assert.AreEqual(TextStudioEditor.Id, DocumentSession.EditorOf(documents.Layout.ActiveTab!)!.EditorId);
@@ -487,9 +487,9 @@ public class StringTableEditorTests
 	}
 
 	// The ids of the commands, spelled out here so the test fails when the id changes unnoticed.
-	private static class ClassicScriptCommandIdsForTests
+	private static class IrisScriptCommandIdsForTests
 	{
-		public const string ViewCode = "classicScript.viewCode";
-		public const string OpenStringTable = "classicScript.openStringTable";
+		public const string ViewCode = "irisScript.viewCode";
+		public const string OpenStringTable = "irisScript.openStringTable";
 	}
 }

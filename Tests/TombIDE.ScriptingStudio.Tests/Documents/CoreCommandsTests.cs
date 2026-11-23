@@ -52,7 +52,7 @@ public class CoreCommandsTests
 			new[] { "Undo", "Redo", "Cut", "Copy", "Paste", "Find", "Replace", "Find Next", "Find Previous", "Select All", "Expand Selection", "Shrink Selection", "Go to Definition", "Go to Type Definition", "Go to Implementation", "Open Link" },
 			edit[..16]);
 
-		// A project of the default harness is a TR4 project: its ClassicScript module adds its commands to the Document menu, and the manual to a Help menu.
+		// A project of the default harness is a TR4 project: its IrisScript module adds its commands to the Document menu, and the manual to a Help menu.
 		CollectionAssert.AreEqual(new[] { "Reindent Code", "Trim Ending Whitespace", "Comment out Selected Lines", "Uncomment Selected Lines", "Toggle Bookmark", "Type First Available ID", "New File at Caret Position...", "View Code", "View as String Table" }, Headers(MenuNamed(studio, "Document")));
 		CollectionAssert.AreEqual(new[] { "Text Editor Settings..." }, Headers(MenuNamed(studio, "Options")));
 
@@ -79,7 +79,7 @@ public class CoreCommandsTests
 
 		Assert.AreEqual("untitled.txt", messages.Questions.Single().InitialValue, "The name starts with the extension of the first language of the profile.");
 		Assert.IsTrue(File.Exists(path));
-		CollectionAssert.AreEqual(System.Text.Encoding.ASCII.GetBytes("; FILE: Script\\Intro.txt\r\n"), File.ReadAllBytes(path), "The header comment in the comment style of ClassicScript; Windows-1252 has no byte-order mark.");
+		CollectionAssert.AreEqual(System.Text.Encoding.ASCII.GetBytes("; FILE: Script\\Intro.txt\r\n"), File.ReadAllBytes(path), "The header comment in the comment style of IrisScript; Windows-1252 has no byte-order mark.");
 		Assert.AreEqual("Intro.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
 
 		// The prompt validates the name as it is typed: the empty name, an illegal character and an existing file are refused.

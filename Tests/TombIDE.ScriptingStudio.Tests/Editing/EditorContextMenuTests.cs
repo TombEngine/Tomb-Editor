@@ -28,7 +28,7 @@ public class EditorContextMenuTests
 		=> [.. ids.Select(static id => id ?? "-")];
 
 	[TestMethod]
-	public void AClassicScriptEditor_ShowsTheEntriesOfWinForms_AsCommands() => WpfTestHost.RunAsync(async () =>
+	public void AIrisScriptEditor_ShowsTheEntriesOfWinForms_AsCommands() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 
@@ -37,7 +37,7 @@ public class EditorContextMenuTests
 		ScriptEditorView script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
 
 		CollectionAssert.AreEqual(
-			new[] { "edit.cut", "edit.copy", "edit.paste", "-", "document.commentLines", "document.uncommentLines", "-", "edit.toggleBookmark", "-", "classicScript.typeFirstAvailableId", "classicScript.newInclude" },
+			new[] { "edit.cut", "edit.copy", "edit.paste", "-", "document.commentLines", "document.uncommentLines", "-", "edit.toggleBookmark", "-", "irisScript.typeFirstAvailableId", "irisScript.newInclude" },
 			Ids(menus.CommandIdsOf(script)));
 		Assert.IsInstanceOfType(script.Editor.ContextMenu, typeof(ContextMenu), "The editor shows the menu of the surface.");
 	});

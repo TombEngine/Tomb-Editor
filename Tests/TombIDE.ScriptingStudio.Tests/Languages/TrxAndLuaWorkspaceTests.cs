@@ -81,7 +81,7 @@ public class TrxAndLuaWorkspaceTests
 
 		Assert.IsNotNull(registry.Find(TrxSettings.AutoAddCommas.Id));
 		Assert.IsNotNull(registry.Find(LuaSettings.UseServer.Id));
-		Assert.IsNull(registry.Find("classicScript.build.onSave"), "A TRX project has no ClassicScript binding, so no ClassicScript page.");
+		Assert.IsNull(registry.Find("irisScript.build.onSave"), "A TRX project has no IrisScript binding, so no IrisScript page.");
 	});
 
 	[TestMethod]

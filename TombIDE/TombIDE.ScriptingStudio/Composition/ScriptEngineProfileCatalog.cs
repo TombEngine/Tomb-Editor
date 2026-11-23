@@ -25,7 +25,7 @@ namespace TombIDE.ScriptingStudio.Composition;
 /// (<see cref="ProjectBindingOverride"/>).
 /// </para>
 /// <para>
-/// The catalog takes the profiles it serves, so a test can add a profile that ships nowhere (the ClassicScript and Lua stand-in for the upcoming
+/// The catalog takes the profiles it serves, so a test can add a profile that ships nowhere (the IrisScript and Lua stand-in for the upcoming
 /// engine, plan phase 6) and choose which engine maps to it; the application builds it from the bundled profiles only
 /// (<see cref="CreateBundled"/>).
 /// </para>

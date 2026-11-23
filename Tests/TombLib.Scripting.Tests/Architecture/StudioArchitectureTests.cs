@@ -4,7 +4,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
 /// Enforces the host-facing rules of plan sections 2.5, 2.7 and 7: only one adapter reads the project model, no module
-/// branches on the game version, and ProjectMaster reaches scripting through ClassicScript alone. The rules that concern the studio
+/// branches on the game version, and ProjectMaster reaches scripting through IrisScript alone. The rules that concern the studio
 /// scan its folder, <c>TombIDE/TombIDE.ScriptingStudio</c>. The scans are syntax-aware (<see cref="SourceScanner"/>).
 /// </summary>
 [TestClass]
@@ -21,7 +21,7 @@ public class StudioArchitectureTests
 	];
 
 	[TestMethod]
-	public void ProjectMaster_ReferencesOnlyClassicScriptOfTheScriptingProjects()
+	public void ProjectMaster_ReferencesOnlyIrisScriptOfTheScriptingProjects()
 	{
 		string root = ScriptingAssemblies.FindRepositoryRoot();
 		string projectFile = Path.Combine(root, "TombIDE", "TombIDE.ProjectMaster", "TombIDE.ProjectMaster.csproj");
@@ -30,7 +30,7 @@ public class StudioArchitectureTests
 			.Where(static line => line.Contains("TombLib.Scripting", StringComparison.Ordinal))];
 
 		Assert.AreEqual(1, scriptingReferences.Length, "ProjectMaster may reference one scripting project: " + string.Join(" ", scriptingReferences));
-		StringAssert.Contains(scriptingReferences[0], "TombLib.Scripting.ClassicScript.csproj");
+		StringAssert.Contains(scriptingReferences[0], "TombLib.Scripting.IrisScript.csproj");
 	}
 
 	[TestMethod]
@@ -47,7 +47,7 @@ public class StudioArchitectureTests
 			|| (name.StartsWith("Nickelony.", StringComparison.Ordinal) && name.EndsWith(".Wpf", StringComparison.Ordinal)))];
 
 		Assert.AreEqual(0, wpfScripting.Length, "ProjectMaster resolves WPF scripting assemblies: " + string.Join(", ", wpfScripting));
-		CollectionAssert.Contains(libraries, "TombLib.Scripting.ClassicScript");
+		CollectionAssert.Contains(libraries, "TombLib.Scripting.IrisScript");
 	}
 
 	[TestMethod]

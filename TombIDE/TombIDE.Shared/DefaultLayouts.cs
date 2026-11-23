@@ -61,7 +61,7 @@ namespace TombIDE.Shared
 			}
 		};
 
-		public static readonly DockPanelState ClassicScriptLayout = new DockPanelState
+		public static readonly DockPanelState IrisScriptLayout = new DockPanelState
 		{
 			Regions = new List<DockRegionState>
 			{

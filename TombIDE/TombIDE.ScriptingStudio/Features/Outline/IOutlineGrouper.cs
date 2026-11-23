@@ -5,7 +5,7 @@ using TombLib.Scripting.Languages;
 namespace TombIDE.ScriptingStudio.Features.Outline;
 
 /// <summary>
-/// Arranges the symbols of a language into root groups for the Outline (plan T21), where the language has a form of its own (ClassicScript: Sections, Levels,
+/// Arranges the symbols of a language into root groups for the Outline (plan T21), where the language has a form of its own (IrisScript: Sections, Levels,
 /// Includes, Defines). A language with no grouper shows its symbols as the provider gives them, as a tree.
 /// </summary>
 internal interface IOutlineGrouper

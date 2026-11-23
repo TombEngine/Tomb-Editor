@@ -7,10 +7,10 @@ using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Hosting;
-using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
-using TombLib.Scripting.ClassicScript.Building;
+using TombLib.Scripting.IrisScript.Building;
 using TombLib.Scripting.Integration;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
@@ -21,7 +21,7 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Languages;
 
 /// <summary>
-/// The mixed-workspace suite (plan phase 6): a project whose profile binds two languages, ClassicScript and Lua, the way the upcoming engine will. Both kinds of file open
+/// The mixed-workspace suite (plan phase 6): a project whose profile binds two languages, IrisScript and Lua, the way the upcoming engine will. Both kinds of file open
 /// with their own features, the Lua server starts with the first Lua document, the builders run in the order of the profile and by their triggers, one request edits both
 /// languages as one undo step, both settings pages exist and the catalogs of the profile are in the Script Catalog. No test reads a single kind of workspace.
 /// </summary>
@@ -61,7 +61,7 @@ public class MixedWorkspaceTests
 
 					return provider;
 				}));
-				services.AddScoped<IScriptIntegrationFactory>(static provider => new ClassicScriptLuaIntegration.Factory(provider.GetRequiredService<IDocumentSnapshotSource>()));
+				services.AddScoped<IScriptIntegrationFactory>(static provider => new IrisScriptLuaIntegration.Factory(provider.GetRequiredService<IDocumentSnapshotSource>()));
 
 				configure?.Invoke(services);
 			});
@@ -80,31 +80,31 @@ public class MixedWorkspaceTests
 	{
 		var servers = new List<LuaModuleTests.ProbeProvider>();
 
-		await using StudioHarness studio = await StartAsync(TestProfiles.ClassicScriptAndLua, servers);
+		await using StudioHarness studio = await StartAsync(TestProfiles.IrisScriptAndLua, servers);
 
 		(ScriptEditorView script, ScriptEditorView lua) = await OpenBothAsync(studio);
 
-		Assert.AreEqual("classicScript", script.ScriptLanguage.Id.Value);
+		Assert.AreEqual("irisScript", script.ScriptLanguage.Id.Value);
 		Assert.IsNotNull(script.Features!.DocumentSymbols);
 		Assert.IsNotNull(script.Features.DiagnosticsSource, "The TRNG dialect has the project analysis.");
 
 		Assert.AreEqual("lua", lua.ScriptLanguage.Id.Value);
-		Assert.AreSame(servers.Single(), lua.Features!.DocumentSynchronization, "A Lua file is served by the Lua provider, not by ClassicScript.");
+		Assert.AreSame(servers.Single(), lua.Features!.DocumentSynchronization, "A Lua file is served by the Lua provider, not by IrisScript.");
 		Assert.AreNotSame(script.Features.Completion, lua.Features.Completion);
 	});
 
 	[TestMethod]
-	public void TheLuaServer_StartsOnTheFirstLuaDocument_NotWithTheClassicScriptOnes() => WpfTestHost.RunAsync(async () =>
+	public void TheLuaServer_StartsOnTheFirstLuaDocument_NotWithTheIrisScriptOnes() => WpfTestHost.RunAsync(async () =>
 	{
 		var servers = new List<LuaModuleTests.ProbeProvider>();
 
-		await using StudioHarness studio = await StartAsync(TestProfiles.ClassicScriptAndLua, servers);
+		await using StudioHarness studio = await StartAsync(TestProfiles.IrisScriptAndLua, servers);
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 
 		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "English.txt"));
 
-		Assert.AreEqual(0, servers.Count, "Script.txt and English.txt are ClassicScript files: no Lua server.");
+		Assert.AreEqual(0, servers.Count, "Script.txt and English.txt are IrisScript files: no Lua server.");
 
 		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Levels.lua"));
 
@@ -129,8 +129,8 @@ public class MixedWorkspaceTests
 		Assert.IsFalse(outcome.Succeeded);
 		Assert.IsTrue(outcome.Problems.Any(static problem => problem.Source == "GameFlow compiler"), "The second builder ran after the first succeeded: its failure is the problem of the build.");
 
-		// By triggers: a save of a .txt file triggers the ClassicScript builder, which can build on save; a .lua file triggers the GameFlow compiler, an external program that a save never starts.
-		_ = await settings.SetAsync(ClassicScriptSettings.BuildOnSave, true);
+		// By triggers: a save of a .txt file triggers the IrisScript builder, which can build on save; a .lua file triggers the GameFlow compiler, an external program that a save never starts.
+		_ = await settings.SetAsync(IrisScriptSettings.BuildOnSave, true);
 		await WpfTestHost.WaitUntilAsync(() => onSave.BuildsOnSave(Path.Combine(studio.ScriptFolder, "Script.txt"), DocumentSaveOrigin.User), "build on save is on for the script");
 
 		Assert.IsFalse(onSave.BuildsOnSave(Path.Combine(studio.ScriptFolder, "Levels.lua"), DocumentSaveOrigin.User), "The builder of the .lua files cannot build on save, so that save builds nothing.");
@@ -141,7 +141,7 @@ public class MixedWorkspaceTests
 	{
 		var servers = new List<LuaModuleTests.ProbeProvider>();
 
-		await using StudioHarness studio = await StartAsync(TestProfiles.ClassicScriptAndLua, servers);
+		await using StudioHarness studio = await StartAsync(TestProfiles.IrisScriptAndLua, servers);
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		IScriptingStudioRequests requests = studio.Services.GetRequiredService<ScriptRequestRouter>();
@@ -165,12 +165,12 @@ public class MixedWorkspaceTests
 	{
 		var servers = new List<LuaModuleTests.ProbeProvider>();
 
-		await using StudioHarness studio = await StartAsync(TestProfiles.ClassicScriptAndLua, servers);
+		await using StudioHarness studio = await StartAsync(TestProfiles.IrisScriptAndLua, servers);
 
 		var registry = studio.Services.GetRequiredService<ISettingsRegistry>();
 
-		Assert.IsNotNull(registry.Find("classicScript.build.onSave"));
-		Assert.IsNotNull(registry.Find("classicScript.sectionSeparators"));
+		Assert.IsNotNull(registry.Find("irisScript.build.onSave"));
+		Assert.IsNotNull(registry.Find("irisScript.sectionSeparators"));
 		Assert.IsNotNull(registry.Find(LuaSettings.UseServer.Id));
 	});
 
@@ -179,7 +179,7 @@ public class MixedWorkspaceTests
 	{
 		var servers = new List<LuaModuleTests.ProbeProvider>();
 
-		await using StudioHarness studio = await StartAsync(TestProfiles.ClassicScriptAndLua, servers);
+		await using StudioHarness studio = await StartAsync(TestProfiles.IrisScriptAndLua, servers);
 
 		var catalog = studio.Services.GetRequiredService<ScriptCatalogViewModel>();
 

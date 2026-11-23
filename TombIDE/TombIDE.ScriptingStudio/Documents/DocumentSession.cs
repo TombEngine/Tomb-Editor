@@ -255,7 +255,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	public DocumentOpenOptions OpenOptions => _openOptions;
 
 	/// <summary>
-	/// Gets the options a file is opened with: <see cref="OpenOptions"/>, and the format a new file at this path gets (Windows-1252 for ClassicScript and
+	/// Gets the options a file is opened with: <see cref="OpenOptions"/>, and the format a new file at this path gets (Windows-1252 for IrisScript and
 	/// GameFlow files, UTF-8 for the rest; a file that exists keeps its detected format).
 	/// </summary>
 	/// <param name="path">The full path of the file.</param>

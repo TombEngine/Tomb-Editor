@@ -1,0 +1,63 @@
+using IrisScript.LanguageService;
+using Nickelony.CodeKit.LanguageFeatures.Folding;
+using Nickelony.Toolkit.LocalPaths;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace TombLib.Scripting.IrisScript.Features;
+
+/// <summary>
+/// Folds the sections, the runs of comment lines, the runs of <c>#INCLUDE</c> lines and the commands that <c>&gt;</c> continues, as the
+/// language service finds them.
+/// </summary>
+internal sealed class IrisScriptFoldingProvider : IFoldingRangeProvider
+{
+	private static readonly FoldingRangeKind s_sectionKind = FoldingRangeKind.CreateCustom("Section");
+
+	private readonly IrisScriptProjectContext _context;
+
+	public IrisScriptFoldingProvider(IrisScriptProjectContext context)
+		=> _context = context;
+
+	/// <inheritdoc/>
+	public Task<IReadOnlyList<FoldingRange>?> GetFoldingRangesAsync(FoldingRangeRequest request, CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return Task.FromResult(GetFoldingRanges(request.DocumentUri, request.DocumentText));
+	}
+
+	/// <summary>
+	/// Gets the folding ranges of a document.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="text">The text of the document.</param>
+	/// <returns>The ranges, or <see langword="null"/> when the document is not a file of the project.</returns>
+	public IReadOnlyList<FoldingRange>? GetFoldingRanges(DocumentUri documentUri, string text)
+	{
+		if (_context.GetDocument(documentUri, text) is not { } parsed)
+			return null;
+
+		IReadOnlyList<IrisScriptFoldingRange> ranges = _context.Service.GetFoldingRanges(parsed.Document);
+		var result = new List<FoldingRange>(ranges.Count);
+
+		foreach (IrisScriptFoldingRange range in ranges)
+		{
+			if (range.StartLine >= 0 && range.EndLine > range.StartLine)
+				result.Add(new FoldingRange(range.StartLine, range.EndLine) { Kind = ToKind(range.Kind) });
+		}
+
+		return result;
+	}
+
+	// This switch is the only place that knows the enum.
+	private static FoldingRangeKind ToKind(IrisScriptFoldingKind kind) => kind switch
+	{
+		IrisScriptFoldingKind.Section => s_sectionKind,
+		IrisScriptFoldingKind.Continuation => FoldingRangeKind.None,
+		IrisScriptFoldingKind.Comment => FoldingRangeKind.Comment,
+		IrisScriptFoldingKind.Imports => FoldingRangeKind.Imports,
+		_ => FoldingRangeKind.None
+	};
+}

@@ -47,9 +47,9 @@ public class ProblemsFilterTests
 				new ScriptProblem(include, new(new(4, 0), new(4, 3)), DiagnosticSeverity.Hint, "hint in the include", "Build")
 			],
 			[
-				new ScriptProblem(script, new(new(2, 0), new(2, 3)), DiagnosticSeverity.Warning, "warning in the script", "ClassicScript"),
-				new ScriptProblem(include, new(new(1, 0), new(1, 3)), DiagnosticSeverity.Error, "error in the include", "ClassicScript"),
-				new ScriptProblem(include, new(new(3, 0), new(3, 3)), DiagnosticSeverity.Information, "message in the include", "ClassicScript")
+				new ScriptProblem(script, new(new(2, 0), new(2, 3)), DiagnosticSeverity.Warning, "warning in the script", "IrisScript"),
+				new ScriptProblem(include, new(new(1, 0), new(1, 3)), DiagnosticSeverity.Error, "error in the include", "IrisScript"),
+				new ScriptProblem(include, new(new(3, 0), new(3, 3)), DiagnosticSeverity.Information, "message in the include", "IrisScript")
 			]);
 	}
 
@@ -60,7 +60,7 @@ public class ProblemsFilterTests
 		(ScriptProblem[] build, ScriptProblem[] language) = Problems(studio);
 
 		service.SetProblems("Build", build);
-		service.SetProblems("ClassicScript", language);
+		service.SetProblems("IrisScript", language);
 
 		await WpfTestHost.WaitUntilAsync(() => viewModel.ErrorCount > 1, "the rows are refreshed");
 
@@ -159,9 +159,9 @@ public class ProblemsFilterTests
 		ProblemsViewModel viewModel = await FillAsync(studio);
 
 		// One source list for the whole call in this test: the problems of both sources came in through the build list, and each entry names its own source.
-		CollectionAssert.IsSubsetOf(new[] { string.Empty, "Build", "ClassicScript" }, viewModel.Sources.Select(static source => source.Value).ToArray(), string.Join("|", viewModel.Sources.Select(static source => source.Value)));
+		CollectionAssert.IsSubsetOf(new[] { string.Empty, "Build", "IrisScript" }, viewModel.Sources.Select(static source => source.Value).ToArray(), string.Join("|", viewModel.Sources.Select(static source => source.Value)));
 
-		viewModel.SourceFilter = "ClassicScript";
+		viewModel.SourceFilter = "IrisScript";
 
 		Assert.AreEqual(3, viewModel.Rows.Count);
 

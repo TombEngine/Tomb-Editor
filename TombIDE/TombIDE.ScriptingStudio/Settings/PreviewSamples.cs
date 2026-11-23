@@ -14,7 +14,7 @@ internal static class PreviewSamples
 	public static string For(string languageId)
 		=> languageId.ToLowerInvariant() switch
 		{
-			"classicscript" => "; The first level\r\n[Level]\r\nName= The Temple of Karnak\r\nLevel= DATA\\KARNAK, 105\r\nLegend= Welcome, Lara\r\nLoadCamera= $0001, 12345, 2048, 5, 1, 0, 0\r\nFlags= FLAG_FOG | FLAG_RAIN\r\n",
+			"irisscript" => "; The first level\r\n[Level]\r\nName= The Temple of Karnak\r\nLevel= DATA\\KARNAK, 105\r\nLegend= Welcome, Lara\r\nLoadCamera= $0001, 12345, 2048, 5, 1, 0, 0\r\nFlags= FLAG_FOG | FLAG_RAIN\r\n",
 			"gameflow" => "; The first level\r\nTITLE:\r\n  FILE: DATA\\TITLE\r\n  LEVEL: Caves, DATA\\CAVES, 2\r\n  LOAD_PIC: \"PIX\\CAVES.BMP\"\r\n",
 			"lua" => "-- The first level\r\nlocal function OnStart()\r\n\tlocal health = 1000\r\n\tTEN.Util.PrintLog(\"Welcome, Lara\", TEN.Util.LogLevel.INFO)\r\nend\r\n\r\nLevelFuncs.OnStart = OnStart\r\n",
 			"trx" => "{\r\n\t// The first level\r\n\t\"levels\": [\r\n\t\t{\r\n\t\t\t\"path\": \"data/level1.phd\",\r\n\t\t\t\"music_track\": 57,\r\n\t\t\t\"sequence\": [{\"type\": \"loop_game\"}]\r\n\t\t}\r\n\t]\r\n}\r\n",

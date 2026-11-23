@@ -15,7 +15,7 @@ namespace TombLib.Scripting.GameFlowScript.Writers;
 /// </summary>
 /// <remarks>
 /// GameFlow has no NG-string mechanism, so a level name goes into the shared stock string slot of the language file, as for
-/// ClassicScript, and is never appended as a new numbered string.
+/// IrisScript, and is never appended as a new numbered string.
 /// </remarks>
 public sealed class GameFlowScriptWriter
 {

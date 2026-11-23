@@ -16,7 +16,7 @@ public class ScriptCatalogTests
 	private static Task<StudioHarness> StartTrngAsync()
 		=> StudioHarness.StartAsync(
 			seed: static studio => _ = Directory.CreateDirectory(Path.Combine(studio.Root, "Engine")),
-			configure: static services => services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.ClassicScriptAndLua)));
+			configure: static services => services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua)));
 
 	[TestMethod]
 	public void EveryCategoryOfTheTrngReference_LoadsWithRowsAndAHeader() => WpfTestHost.RunAsync(async () =>

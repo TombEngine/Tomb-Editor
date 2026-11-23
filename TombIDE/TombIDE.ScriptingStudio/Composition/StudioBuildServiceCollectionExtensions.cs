@@ -9,11 +9,11 @@ using TombIDE.ScriptingStudio.Features.Palette;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Hosting;
-using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Languages.GameFlow;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench.Panes;
-using TombLib.Scripting.ClassicScript.Building;
+using TombLib.Scripting.IrisScript.Building;
 using TombLib.Scripting.Engines.Building;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
@@ -38,13 +38,13 @@ public static class StudioBuildServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		// The builder of a profile is created on demand; the compiler of the ClassicScript builder follows the settings at the moment it is asked for.
+		// The builder of a profile is created on demand; the compiler of the IrisScript builder follows the settings at the moment it is asked for.
 		services.AddScoped(static provider =>
 		{
 			ISettings settings = provider.GetRequiredService<ISettings>();
 
 			return new ScriptBuilderRegistry(
-				() => new ClassicScriptBuildSettings(settings.Get(ClassicScriptSettings.UseNgCenter), settings.Get(ClassicScriptSettings.UseNewIncludeMethod)),
+				() => new IrisScriptBuildSettings(settings.Get(IrisScriptSettings.UseNgCenter), settings.Get(IrisScriptSettings.UseNewIncludeMethod)),
 				provider.GetRequiredService<ILoggerFactory>(),
 				() => settings.Get(GameFlowSettings.PauseCompiler));
 		});

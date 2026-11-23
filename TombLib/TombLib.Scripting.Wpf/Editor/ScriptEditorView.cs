@@ -226,7 +226,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// <summary>
 	/// Gets the providers of the language binding that the view was attached with, or <see langword="null"/> before <see cref="OpenAsync"/> or
 	/// <see cref="Attach"/>. The binding owns them; the application reads them to tell a binding about what the view cannot see (a file that
-	/// changed on disk, <c>IClassicScriptProjectNotifications</c> on the document synchronization target).
+	/// changed on disk, <c>IIrisScriptProjectNotifications</c> on the document synchronization target).
 	/// </summary>
 	public LanguageFeatures? Features => _features;
 

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using TombLib.Scripting.Building;
-using TombLib.Scripting.ClassicScript;
-using TombLib.Scripting.ClassicScript.Building;
+using TombLib.Scripting.IrisScript;
+using TombLib.Scripting.IrisScript.Building;
 using TombLib.Scripting.Engines.Building;
 using TombLib.Scripting.Engines.Languages;
 using TombLib.Scripting.Engines.Profiles;
@@ -65,7 +65,7 @@ public class BuiltInScriptEngineProfilesTests
 	[TestMethod]
 	public void EveryBuilderIdOfEveryBundledProfile_Resolves()
 	{
-		var registry = new ScriptBuilderRegistry(() => new ClassicScriptBuildSettings());
+		var registry = new ScriptBuilderRegistry(() => new IrisScriptBuildSettings());
 		string root = Path.GetTempPath();
 
 		foreach (ScriptEngineProfileId id in BuiltInScriptEngineProfiles.Ids)
@@ -132,7 +132,7 @@ public class BuiltInScriptEngineProfilesTests
 	[DataRow("tr3", false)]
 	[DataRow("trx", false)]
 	[DataRow("ten", false)]
-	public void OnlyTheClassicScriptEnginesHaveTheNgReferenceCatalog(string id, bool expected)
+	public void OnlyTheIrisScriptEnginesHaveTheNgReferenceCatalog(string id, bool expected)
 	{
 		CatalogSource[] catalogs = [.. Profile(id).Catalogs];
 
@@ -143,8 +143,8 @@ public class BuiltInScriptEngineProfilesTests
 			return;
 		}
 
-		Assert.AreEqual(ClassicScriptIds.NgReferenceCatalogSourceId, catalogs.Single().SourceId);
-		Assert.AreEqual(ClassicScriptIds.Language, catalogs.Single().Language);
+		Assert.AreEqual(IrisScriptIds.NgReferenceCatalogSourceId, catalogs.Single().SourceId);
+		Assert.AreEqual(IrisScriptIds.Language, catalogs.Single().Language);
 		Assert.IsNull(catalogs.Single().Options);
 	}
 
@@ -153,13 +153,13 @@ public class BuiltInScriptEngineProfilesTests
 	{
 		ScriptEngineProfile profile = Profile("tr4");
 		ScriptEngineProfileMatcher matcher = Matcher("tr4");
-		var options = (ClassicScriptOptions)new ClassicScriptLanguage().ParseOptions(profile.Languages.Single().Options).Options!;
+		var options = (IrisScriptOptions)new IrisScriptLanguage().ParseOptions(profile.Languages.Single().Options).Options!;
 
-		Assert.AreEqual(ClassicScriptDialect.Tr4, options.Dialect);
-		Assert.AreEqual(ClassicScriptIds.Language, matcher.FindBinding(File("Script.txt"))?.Language);
-		Assert.AreEqual(ClassicScriptIds.Language, matcher.FindBinding(File(@"Includes\More.txt"))?.Language);
+		Assert.AreEqual(IrisScriptDialect.Tr4, options.Dialect);
+		Assert.AreEqual(IrisScriptIds.Language, matcher.FindBinding(File("Script.txt"))?.Language);
+		Assert.AreEqual(IrisScriptIds.Language, matcher.FindBinding(File(@"Includes\More.txt"))?.Language);
 		Assert.IsNull(matcher.FindBinding(File("notes.md")));
-		Assert.AreEqual(ClassicScriptIds.Tr4ScriptBuilder, profile.Builders.Single().BuilderId);
+		Assert.AreEqual(IrisScriptIds.Tr4ScriptBuilder, profile.Builders.Single().BuilderId);
 		Assert.IsTrue(matcher.IsRequiredFile(File("English.txt")));
 	}
 
@@ -168,12 +168,12 @@ public class BuiltInScriptEngineProfilesTests
 	{
 		ScriptEngineProfile profile = Profile("trng");
 		ScriptEngineProfileMatcher matcher = Matcher("trng");
-		var options = (ClassicScriptOptions)new ClassicScriptLanguage().ParseOptions(profile.Languages.Single().Options).Options!;
+		var options = (IrisScriptOptions)new IrisScriptLanguage().ParseOptions(profile.Languages.Single().Options).Options!;
 
-		Assert.AreEqual(ClassicScriptDialect.Trng, options.Dialect);
-		Assert.AreEqual(ClassicScriptIds.NgScripterBuilder, profile.Builders.Single().BuilderId);
-		Assert.AreEqual(ClassicScriptIds.NgScripterBuilder, matcher.FindTriggeredBuilders(File("Script.txt")).Single().BuilderId);
-		Assert.AreEqual(ClassicScriptIds.NgScripterBuilder, matcher.FindTriggeredBuilders(File(@"Includes\More.txt")).Single().BuilderId);
+		Assert.AreEqual(IrisScriptDialect.Trng, options.Dialect);
+		Assert.AreEqual(IrisScriptIds.NgScripterBuilder, profile.Builders.Single().BuilderId);
+		Assert.AreEqual(IrisScriptIds.NgScripterBuilder, matcher.FindTriggeredBuilders(File("Script.txt")).Single().BuilderId);
+		Assert.AreEqual(IrisScriptIds.NgScripterBuilder, matcher.FindTriggeredBuilders(File(@"Includes\More.txt")).Single().BuilderId);
 		Assert.IsTrue(matcher.IsRequiredFile(File("Script.txt")));
 	}
 
@@ -223,7 +223,7 @@ public class BuiltInScriptEngineProfilesTests
 	{
 		foreach (ScriptEngineProfileId id in BuiltInScriptEngineProfiles.Ids)
 		{
-			foreach (LanguageBinding binding in Profile(id.Value).Languages.Where(binding => binding.Language != ClassicScriptIds.Language))
+			foreach (LanguageBinding binding in Profile(id.Value).Languages.Where(binding => binding.Language != IrisScriptIds.Language))
 				Assert.IsNull(binding.Options, $"{id}: {binding.Language}");
 		}
 	}
@@ -231,7 +231,7 @@ public class BuiltInScriptEngineProfilesTests
 	[TestMethod]
 	public void Registry_KnowsTheFiveBuiltInBuilders()
 	{
-		var registry = new ScriptBuilderRegistry(() => new ClassicScriptBuildSettings());
+		var registry = new ScriptBuilderRegistry(() => new IrisScriptBuildSettings());
 
 		CollectionAssert.AreEquivalent(
 			new[] { "ngScripter", "ngCenter", "tr4Script", "gameFlow2", "gameFlow3" },
@@ -243,12 +243,12 @@ public class BuiltInScriptEngineProfilesTests
 	[TestMethod]
 	public void Registry_CreatesTheBuilderOfEachIdentifier()
 	{
-		var registry = new ScriptBuilderRegistry(() => new ClassicScriptBuildSettings());
+		var registry = new ScriptBuilderRegistry(() => new IrisScriptBuildSettings());
 		ScriptWorkspace workspace = CreateWorkspace(Profile("trng"));
 
-		Assert.IsInstanceOfType(registry.Create(ClassicScriptIds.NgScripterBuilder, workspace), typeof(NgScripterBuilder));
-		Assert.IsInstanceOfType(registry.Create(ClassicScriptIds.NgCenterBuilder, workspace), typeof(NgCenterBuilder));
-		Assert.IsInstanceOfType(registry.Create(ClassicScriptIds.Tr4ScriptBuilder, workspace), typeof(Tr4ScriptBuilder));
+		Assert.IsInstanceOfType(registry.Create(IrisScriptIds.NgScripterBuilder, workspace), typeof(NgScripterBuilder));
+		Assert.IsInstanceOfType(registry.Create(IrisScriptIds.NgCenterBuilder, workspace), typeof(NgCenterBuilder));
+		Assert.IsInstanceOfType(registry.Create(IrisScriptIds.Tr4ScriptBuilder, workspace), typeof(Tr4ScriptBuilder));
 		Assert.IsInstanceOfType(registry.Create(GameFlowIds.GameFlow2Builder, workspace), typeof(GameFlowBuilder));
 		Assert.IsInstanceOfType(registry.Create(GameFlowIds.GameFlow3Builder, workspace), typeof(GameFlowBuilder));
 	}
@@ -257,7 +257,7 @@ public class BuiltInScriptEngineProfilesTests
 	public void Registry_ReadsThePauseSettingOfTheGameFlowCompilerWhenItCreatesABuilder()
 	{
 		bool pause = false;
-		var registry = new ScriptBuilderRegistry(() => new ClassicScriptBuildSettings(), getPauseGameFlowCompiler: () => pause);
+		var registry = new ScriptBuilderRegistry(() => new IrisScriptBuildSettings(), getPauseGameFlowCompiler: () => pause);
 		ScriptWorkspace workspace = CreateWorkspace(Profile("tr2"));
 		System.Reflection.FieldInfo field = typeof(GameFlowBuilder).GetField("_pauseCompiler", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
 
@@ -272,16 +272,16 @@ public class BuiltInScriptEngineProfilesTests
 	public void Registry_MapsNgScripterToNgCenterWhileTheTemporaryOptionIsSet()
 	{
 		bool useNgCenter = false;
-		var registry = new ScriptBuilderRegistry(() => new ClassicScriptBuildSettings(UseNgCenter: useNgCenter));
+		var registry = new ScriptBuilderRegistry(() => new IrisScriptBuildSettings(UseNgCenter: useNgCenter));
 		ScriptWorkspace workspace = CreateWorkspace(Profile("trng"));
 
-		Assert.IsTrue(registry.CanBuildOnSave(ClassicScriptIds.NgScripterBuilder));
-		Assert.IsInstanceOfType(registry.Create(ClassicScriptIds.NgScripterBuilder, workspace), typeof(NgScripterBuilder));
+		Assert.IsTrue(registry.CanBuildOnSave(IrisScriptIds.NgScripterBuilder));
+		Assert.IsInstanceOfType(registry.Create(IrisScriptIds.NgScripterBuilder, workspace), typeof(NgScripterBuilder));
 
 		useNgCenter = true;
 
-		Assert.IsFalse(registry.CanBuildOnSave(ClassicScriptIds.NgScripterBuilder));
-		Assert.IsInstanceOfType(registry.Create(ClassicScriptIds.NgScripterBuilder, workspace), typeof(NgCenterBuilder));
+		Assert.IsFalse(registry.CanBuildOnSave(IrisScriptIds.NgScripterBuilder));
+		Assert.IsInstanceOfType(registry.Create(IrisScriptIds.NgScripterBuilder, workspace), typeof(NgCenterBuilder));
 	}
 
 	[TestMethod]
@@ -290,7 +290,7 @@ public class BuiltInScriptEngineProfilesTests
 		IReadOnlyList<IScriptLanguage> languages = BuiltInScriptLanguages.Create();
 
 		CollectionAssert.AreEqual(
-			new[] { "classicScript", "gameFlow", "trx", "lua" },
+			new[] { "irisScript", "gameFlow", "trx", "lua" },
 			languages.Select(language => language.Id.Value).ToArray());
 	}
 

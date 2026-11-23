@@ -1,5 +1,5 @@
 using System;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Languages;
@@ -13,14 +13,14 @@ internal static class StudioLanguageLabels
 	/// <summary>
 	/// The key of the tooltip of a link to a missing <c>#INCLUDE</c> file.
 	/// </summary>
-	public const string FileNotFoundTooltipKey = "~TombIDE.Controls.ClassicScriptFileNotFoundTooltip";
+	public const string FileNotFoundTooltipKey = "~TombIDE.Controls.IrisScriptFileNotFoundTooltip";
 
 	/// <summary>
-	/// Creates the labels of the ClassicScript language.
+	/// Creates the labels of the IrisScript language.
 	/// </summary>
 	/// <param name="localization">The localization service.</param>
 	/// <returns>The labels; a text that the string table lacks, or that is not usable as a format, keeps its English default.</returns>
-	public static ClassicScriptLabels CreateClassicScript(ILocalizationService localization)
+	public static IrisScriptLabels CreateIrisScript(ILocalizationService localization)
 	{
 		ArgumentNullException.ThrowIfNull(localization);
 
@@ -28,7 +28,7 @@ internal static class StudioLanguageLabels
 		string tooltip = localization[FileNotFoundTooltipKey];
 
 		return tooltip.Contains("{0}", StringComparison.Ordinal)
-			? new ClassicScriptLabels { FileNotFoundTooltipFormat = tooltip }
-			: new ClassicScriptLabels();
+			? new IrisScriptLabels { FileNotFoundTooltipFormat = tooltip }
+			: new IrisScriptLabels();
 	}
 }

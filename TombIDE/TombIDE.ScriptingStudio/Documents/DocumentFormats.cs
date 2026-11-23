@@ -23,7 +23,7 @@ internal static class DocumentFormats
 	public static IReadOnlyList<TextEncoding> Candidates { get; } = [TextEncoding.Utf8, TextEncoding.Windows1252];
 
 	/// <summary>
-	/// Gets the format of a new ClassicScript (TR4, TRNG) or GameFlow (TR2, TR3) file: Windows-1252, no byte-order mark, CRLF. It is the native format of
+	/// Gets the format of a new IrisScript (TR4, TRNG) or GameFlow (TR2, TR3) file: Windows-1252, no byte-order mark, CRLF. It is the native format of
 	/// every compiler involved, and the game reads nothing else (owner decision, 2026-11-22).
 	/// </summary>
 	public static TextFileFormat NewGameScript { get; } = new(TextEncoding.Windows1252, HasBom: false, LineTerminatorStyle.CrLf);

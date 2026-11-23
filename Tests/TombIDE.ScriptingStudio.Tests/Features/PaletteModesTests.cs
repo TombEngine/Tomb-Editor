@@ -41,7 +41,7 @@ public class PaletteModesTests
 			},
 			configure: static services =>
 			{
-				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.ClassicScriptAndLua));
+				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua));
 				services.AddSingleton<IReferenceDescriptionRenderer>(new TextRenderer());
 			});
 
@@ -157,7 +157,7 @@ public class PaletteModesTests
 	});
 
 	[TestMethod]
-	public void AClassicScriptWorkspace_GetsItsSymbolsFromTheOutline_WithPositions_AndAnOpenEditorWinsOverTheDisk() => WpfTestHost.RunAsync(async () =>
+	public void AIrisScriptWorkspace_GetsItsSymbolsFromTheOutline_WithPositions_AndAnOpenEditorWinsOverTheDisk() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 

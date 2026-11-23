@@ -45,7 +45,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombIDE.REGSVR", "TombIDE\T
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "TombLib", "TombLib", "{642147AB-23FD-4715-AE26-90BE6C755FD0}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombLib.Scripting.ClassicScript", "TombLib\TombLib.Scripting.ClassicScript\TombLib.Scripting.ClassicScript.csproj", "{5D9A72E7-4B33-4177-AD7C-1B46591005FD}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombLib.Scripting.IrisScript", "TombLib\TombLib.Scripting.IrisScript\TombLib.Scripting.IrisScript.csproj", "{5D9A72E7-4B33-4177-AD7C-1B46591005FD}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TombLib.Scripting.Lua", "TombLib\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj", "{87D4149C-E716-49F6-848F-ACA345D11B30}"
 EndProject

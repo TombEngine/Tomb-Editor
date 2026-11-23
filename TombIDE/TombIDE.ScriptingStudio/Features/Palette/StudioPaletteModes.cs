@@ -37,7 +37,7 @@ namespace TombIDE.ScriptingStudio.Features.Palette;
 /// <para>
 /// The palette host lives as long as the application, the studio as long as a project, so the modes are added when the studio starts and taken away with their handles
 /// when it stops. The providers are the ones of the libraries; the studio supplies what they ask for: the active editor, the open tabs, the files below the script folder and
-/// the jump. A language with document symbols and no server of its own (ClassicScript, GameFlow, TRX) gets its workspace symbols from its outline
+/// the jump. A language with document symbols and no server of its own (IrisScript, GameFlow, TRX) gets its workspace symbols from its outline
 /// (<see cref="OutlineWorkspaceSymbolProvider"/>); a language with a server (Lua) answers by the server.
 /// </para>
 /// </remarks>

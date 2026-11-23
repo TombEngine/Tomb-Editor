@@ -9,7 +9,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 [TestClass]
 public class ScriptingAssembliesTests
 {
-	private const string ClassicScript = "TombLib.Scripting.ClassicScript";
+	private const string IrisScript = "TombLib.Scripting.IrisScript";
 	private const string Lua = "TombLib.Scripting.Lua";
 	private const string Trx = "TombLib.Scripting.TRX";
 
@@ -19,12 +19,12 @@ public class ScriptingAssembliesTests
 	[DataRow("IrisScript.Compiler")]
 	[DataRow("IrisScript.Core")]
 	[DataRow("IrisScript.LanguageService")]
-	public void ClassicScriptOnlyReferences_AreAllowedForClassicScriptAndNoOtherProject(string reference)
+	public void IrisScriptOnlyReferences_AreAllowedForIrisScriptAndNoOtherProject(string reference)
 	{
-		Assert.IsTrue(ScriptingAssemblies.IsAllowedInLayerA(ClassicScript, reference));
+		Assert.IsTrue(ScriptingAssemblies.IsAllowedInLayerA(IrisScript, reference));
 
 		foreach (string other in new[] { ScriptingAssemblies.Core, ScriptingAssemblies.Engines, Lua, Trx, "TombLib.Scripting.GameFlowScript" })
-			Assert.IsFalse(ScriptingAssemblies.IsAllowedInLayerA(other, reference), $"{reference} is allowed for ClassicScript only, not for {other}.");
+			Assert.IsFalse(ScriptingAssemblies.IsAllowedInLayerA(other, reference), $"{reference} is allowed for IrisScript only, not for {other}.");
 	}
 
 	[DataTestMethod]
@@ -34,7 +34,7 @@ public class ScriptingAssembliesTests
 	public void LuaOnlyReferences_AreAllowedForLuaAndNoOtherProject(string reference)
 	{
 		Assert.IsTrue(ScriptingAssemblies.IsAllowedInLayerA(Lua, reference));
-		Assert.IsFalse(ScriptingAssemblies.IsAllowedInLayerA(ClassicScript, reference));
+		Assert.IsFalse(ScriptingAssemblies.IsAllowedInLayerA(IrisScript, reference));
 		Assert.IsFalse(ScriptingAssemblies.IsAllowedInLayerA(ScriptingAssemblies.Core, reference));
 	}
 

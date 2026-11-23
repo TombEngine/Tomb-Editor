@@ -16,12 +16,12 @@ public class ScriptEngineProfileReaderTests
 		{
 			"id": "demo",
 			"languages": [
-				{ "language": "classicScript", "rootFolder": "Script", "include": [ "*.txt" ], "exclude": [ "Old/**" ], "options": { "dialect": "tr4" } },
+				{ "language": "irisScript", "rootFolder": "Script", "include": [ "*.txt" ], "exclude": [ "Old/**" ], "options": { "dialect": "tr4" } },
 				{ "language": "lua", "include": [ "**/*.lua" ] }
 			],
 			"builders": [ { "builder": "tr4Script", "triggers": [ "Script.txt" ] } ],
 			"requiredFiles": [ "Script.txt" ],
-			"catalogs": [ { "source": "ngReference", "language": "classicScript" } ],
+			"catalogs": [ { "source": "ngReference", "language": "irisScript" } ],
 			"integration": "demo"
 		}
 		""";
@@ -50,7 +50,7 @@ public class ScriptEngineProfileReaderTests
 
 		Assert.AreEqual(new ScriptEngineProfileId("demo"), profile.Id);
 		Assert.AreEqual(2, profile.Languages.Count);
-		Assert.AreEqual(new ScriptLanguageId("classicScript"), profile.Languages[0].Language);
+		Assert.AreEqual(new ScriptLanguageId("irisScript"), profile.Languages[0].Language);
 		Assert.AreEqual("Script", profile.Languages[0].RootFolder);
 		CollectionAssert.AreEqual(new[] { "*.txt" }, profile.Languages[0].Include.ToArray());
 		CollectionAssert.AreEqual(new[] { "Old/**" }, profile.Languages[0].Exclude.ToArray());
@@ -60,7 +60,7 @@ public class ScriptEngineProfileReaderTests
 		CollectionAssert.AreEqual(new[] { "Script.txt" }, profile.Builders.Single().Triggers.ToArray());
 		CollectionAssert.AreEqual(new[] { "Script.txt" }, profile.RequiredFiles.ToArray());
 		Assert.AreEqual(new CatalogSourceId("ngReference"), profile.Catalogs.Single().SourceId);
-		Assert.AreEqual(new ScriptLanguageId("classicScript"), profile.Catalogs.Single().Language);
+		Assert.AreEqual(new ScriptLanguageId("irisScript"), profile.Catalogs.Single().Language);
 		Assert.AreEqual("demo", profile.IntegrationId?.Value);
 	}
 
@@ -100,7 +100,7 @@ public class ScriptEngineProfileReaderTests
 		Assert.IsNull(result.Profile);
 		Assert.AreEqual("languages[0].language", result.Issues.Single().Path);
 		StringAssert.Contains(result.Issues.Single().Message, "Unknown language 'cobol'");
-		StringAssert.Contains(result.Issues.Single().Message, "classicScript");
+		StringAssert.Contains(result.Issues.Single().Message, "irisScript");
 	}
 
 	[TestMethod]
@@ -147,7 +147,7 @@ public class ScriptEngineProfileReaderTests
 	[TestMethod]
 	public void LanguageOptionsThatTheLanguageRejects_AreReportedWithTheirPath()
 	{
-		ScriptEngineProfileReadResult result = Read("""{ "id": "x", "languages": [ { "language": "classicScript", "include": [ "*.txt" ], "options": { "dialect": "tr9", "colour": "red" } } ] }""");
+		ScriptEngineProfileReadResult result = Read("""{ "id": "x", "languages": [ { "language": "irisScript", "include": [ "*.txt" ], "options": { "dialect": "tr9", "colour": "red" } } ] }""");
 
 		CollectionAssert.AreEquivalent(new[] { "languages[0].options.dialect", "languages[0].options.colour" }, Paths(result));
 	}

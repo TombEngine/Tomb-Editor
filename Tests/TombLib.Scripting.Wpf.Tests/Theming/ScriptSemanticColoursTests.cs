@@ -7,7 +7,7 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System.Windows;
 using System.Windows.Media;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Resources;
 using TombLib.Scripting.Wpf.Editor;
@@ -101,7 +101,7 @@ public class ScriptSemanticColoursTests
 
 		public Harness()
 		{
-			View = new ScriptEditorView("script.txt #1", new ClassicScriptLanguage(), s_resources);
+			View = new ScriptEditorView("script.txt #1", new IrisScriptLanguage(), s_resources);
 			View.Editor.Text = Text;
 
 			// The tokens that the language service would publish for the text: the exact kind of three words.

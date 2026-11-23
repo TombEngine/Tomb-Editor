@@ -57,7 +57,7 @@
 				"language": {
 					"type": "string",
 					"minLength": 1,
-					"description": "The identifier of the language: classicScript, gameFlow, trx or lua."
+					"description": "The identifier of the language: irisScript, gameFlow, trx or lua."
 				},
 				"rootFolder": {
 					"type": "string",

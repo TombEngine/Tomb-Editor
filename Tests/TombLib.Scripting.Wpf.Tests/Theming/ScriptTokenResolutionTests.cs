@@ -3,8 +3,8 @@ using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Themes;
 using System.Windows;
 using System.Windows.Media;
-using TombLib.Scripting.ClassicScript;
-using TombLib.Scripting.ClassicScript.Features;
+using TombLib.Scripting.IrisScript;
+using TombLib.Scripting.IrisScript.Features;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.TRX;
@@ -13,7 +13,7 @@ using TombLib.Scripting.Wpf.Theming;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// How a theme colours the tokens of the languages: the six ClassicScript categories in every bundled theme, and the rules that the
+/// How a theme colours the tokens of the languages: the six IrisScript categories in every bundled theme, and the rules that the
 /// host resolver follows (the semantic rules of the theme first, then the scope of the token type through the token rules).
 /// </summary>
 [TestClass]
@@ -36,13 +36,13 @@ public class ScriptTokenResolutionTests
 
 	[DataTestMethod]
 	[DynamicData(nameof(BundledThemes))]
-	public void ClassicScript_EveryBundledTheme_GivesTheCategoriesAtLeastFourDistinctColours(string id)
+	public void IrisScript_EveryBundledTheme_GivesTheCategoriesAtLeastFourDistinctColours(string id)
 	{
 		if (id == MonochromeThemeId)
 			return;
 
 		ColorTheme theme = ThemeProbe.GetTheme(id);
-		IScriptLanguage language = new ClassicScriptLanguage();
+		IScriptLanguage language = new IrisScriptLanguage();
 		var lines = GrammarTokens.Tokenize(GrammarTokens.Read(language), Sample);
 
 		// The categories that the old schemes coloured differently, the way the editor reaches them: the grammar for sections, values,
@@ -131,10 +131,10 @@ public class ScriptTokenResolutionTests
 	}
 
 	[TestMethod]
-	public void ClassicScript_TheMonochromeTheme_TellsTheCategoriesApartByBoldItalicAndTheComments()
+	public void IrisScript_TheMonochromeTheme_TellsTheCategoriesApartByBoldItalicAndTheComments()
 	{
 		ColorTheme theme = ThemeProbe.GetTheme(MonochromeThemeId);
-		IScriptLanguage language = new ClassicScriptLanguage();
+		IScriptLanguage language = new IrisScriptLanguage();
 
 		ThemeProbe.Look section = ThemeProbe.Semantic(language, theme, "section");
 		ThemeProbe.Look reference = ThemeProbe.Semantic(language, theme, "constant");
@@ -153,7 +153,7 @@ public class ScriptTokenResolutionTests
 	[TestMethod]
 	public void Resolver_WithoutATheme_StylesNothing()
 	{
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance);
+		ScriptSemanticTokenStyleResolver resolver = new("irisScript", "source.irisscript", IrisScriptSemanticTokenScopeMap.Instance);
 
 		Assert.IsFalse(resolver.Resolve(Token("ngCommand")).HasFormatting);
 
@@ -169,7 +169,7 @@ public class ScriptTokenResolutionTests
 	[TestMethod]
 	public void Resolver_ANewTheme_RestylesTheNextToken()
 	{
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance)
+		ScriptSemanticTokenStyleResolver resolver = new("irisScript", "source.irisscript", IrisScriptSemanticTokenScopeMap.Instance)
 		{
 			Theme = ThemeProbe.GetTheme("tombide.vs15")
 		};
@@ -184,12 +184,12 @@ public class ScriptTokenResolutionTests
 	[TestMethod]
 	public void Resolver_ATokenTheGrammarColours_GetsNoStyle()
 	{
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance)
+		ScriptSemanticTokenStyleResolver resolver = new("irisScript", "source.irisscript", IrisScriptSemanticTokenScopeMap.Instance)
 		{
 			Theme = ThemeProbe.GetTheme("tombide.vs15")
 		};
 
-		// Number and text tokens have no scope (ClassicScriptSemanticTokenScopes), so they keep the colours of the grammar.
+		// Number and text tokens have no scope (IrisScriptSemanticTokenScopes), so they keep the colours of the grammar.
 		Assert.IsFalse(resolver.Resolve(Token("number")).HasFormatting);
 		Assert.IsFalse(resolver.Resolve(Token("text")).HasFormatting);
 	}
@@ -198,9 +198,9 @@ public class ScriptTokenResolutionTests
 	public void Resolver_ATokenOfADialectThatLacksIt_TakesTheErrorScopeOfTheTheme()
 	{
 		ColorTheme theme = ThemeProbe.GetTheme("vscode.dark-modern");
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
+		ScriptSemanticTokenStyleResolver resolver = new("irisScript", "source.irisscript", IrisScriptSemanticTokenScopeMap.Instance) { Theme = theme };
 
-		string? deprecated = Hex(resolver.Resolve(Token("ngCommand", ClassicScriptSemanticTokenScopes.NotInDialectModifier)));
+		string? deprecated = Hex(resolver.Resolve(Token("ngCommand", IrisScriptSemanticTokenScopes.NotInDialectModifier)));
 		string? ordinary = Hex(resolver.Resolve(Token("ngCommand")));
 
 		Assert.IsNotNull(deprecated);
@@ -212,7 +212,7 @@ public class ScriptTokenResolutionTests
 	public void Resolver_AnUnknownCommand_TakesTheInvalidScopeOfTheTheme()
 	{
 		ColorTheme theme = ThemeProbe.GetTheme("vscode.dark-modern");
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
+		ScriptSemanticTokenStyleResolver resolver = new("irisScript", "source.irisscript", IrisScriptSemanticTokenScopeMap.Instance) { Theme = theme };
 
 		Assert.AreEqual(
 			ThemeProbe.Scopes(theme, ["source.irisscript", "invalid.illegal.command.irisscript"]).Color,
@@ -233,7 +233,7 @@ public class ScriptTokenResolutionTests
 			  ]
 			}
 			""");
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
+		ScriptSemanticTokenStyleResolver resolver = new("irisScript", "source.irisscript", IrisScriptSemanticTokenScopeMap.Instance) { Theme = theme };
 
 		Assert.AreEqual("#112233", Hex(resolver.Resolve(Token("ngCommand"))), "the semantic rule of the theme");
 		Assert.AreEqual("#00AA00", Hex(resolver.Resolve(Token("classicCommand"))), "a rule for another language does not apply, so the token rule does");
@@ -265,7 +265,7 @@ public class ScriptTokenResolutionTests
 			  ]
 			}
 			""");
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
+		ScriptSemanticTokenStyleResolver resolver = new("irisScript", "source.irisscript", IrisScriptSemanticTokenScopeMap.Instance) { Theme = theme };
 
 		// A rule that styles the scope still wins ...
 		Assert.AreEqual("#00AA00", Hex(resolver.Resolve(Token("classicCommand"))));
@@ -314,11 +314,11 @@ public class ScriptTokenResolutionTests
 	}
 
 	[TestMethod]
-	public void ClassicScript_EveryTokenTypeOfTheLegendWithAScope_TakesTheColourOfAThemeThatOnlyHasTokenRules()
+	public void IrisScript_EveryTokenTypeOfTheLegendWithAScope_TakesTheColourOfAThemeThatOnlyHasTokenRules()
 	{
-		// A VS Code theme knows nothing of the token types of ClassicScript; the scope table is what makes its colours reach them.
+		// A VS Code theme knows nothing of the token types of IrisScript; the scope table is what makes its colours reach them.
 		ColorTheme theme = ThemeProbe.GetTheme("vscode.dark-modern");
-		IScriptLanguage language = new ClassicScriptLanguage();
+		IScriptLanguage language = new IrisScriptLanguage();
 
 		foreach (string type in new[] { "section", "directive", "classicCommand", "ngCommand", "constant", "pluginConstant", "slot", "staticObject", "define" })
 		{

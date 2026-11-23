@@ -21,7 +21,7 @@ namespace TombIDE.ScriptingStudio.Composition;
 /// </para>
 /// <code>
 /// { "engine.bindings": {
-///     "remove": [ "lua", "classicScript:Scripts" ],
+///     "remove": [ "lua", "irisScript:Scripts" ],
 ///     "add": [ { "language": "lua", "rootFolder": "Lua", "include": [ "**/*.lua" ], "exclude": [ ".API/**" ] } ] } }
 /// </code>
 /// <para>

@@ -25,7 +25,7 @@ internal static class ScriptingAssemblies
 	/// <summary>The language libraries of Layer A.</summary>
 	public static readonly string[] Languages =
 	[
-		"TombLib.Scripting.ClassicScript",
+		"TombLib.Scripting.IrisScript",
 		"TombLib.Scripting.GameFlowScript",
 		"TombLib.Scripting.TRX",
 		"TombLib.Scripting.Lua"
@@ -94,12 +94,12 @@ internal static class ScriptingAssemblies
 	];
 
 	/// <summary>
-	/// References that exactly one language may use (plan section 2.1): the TRNG compiler and NCalc for ClassicScript (NCalc
+	/// References that exactly one language may use (plan section 2.1): the TRNG compiler and NCalc for IrisScript (NCalc
 	/// until T48 stage B), the language server client stack for Lua.
 	/// </summary>
 	public static readonly IReadOnlyDictionary<string, string[]> LanguageOnlyReferences = new Dictionary<string, string[]>
 	{
-		["TombLib.Scripting.ClassicScript"] = ["IrisScript.Compiler", "IrisScript.Core", "IrisScript.LanguageService", "NCalc", "CoreCLR-NCalc"],
+		["TombLib.Scripting.IrisScript"] = ["IrisScript.Compiler", "IrisScript.Core", "IrisScript.LanguageService", "NCalc", "CoreCLR-NCalc"],
 		["TombLib.Scripting.Lua"] = ["Nickelony.Lsp.Lua", "Nickelony.Lsp.Provider", "Nickelony.Lsp.Client"]
 	};
 

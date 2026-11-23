@@ -10,7 +10,7 @@ using TombLib.Scripting.Integration;
 namespace TombIDE.ScriptingStudio.Tests.Automation;
 
 /// <summary>
-/// A level request of ProjectMaster reaches the ClassicScript integration of the profile, over the open and the closed files of the project (plan T33,
+/// A level request of ProjectMaster reaches the IrisScript integration of the profile, over the open and the closed files of the project (plan T33,
 /// T34, phase 6): the open script is edited in its tab, the closed language file is written, and the request is one undo step.
 /// </summary>
 [TestClass]

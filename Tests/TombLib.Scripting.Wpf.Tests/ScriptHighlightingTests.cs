@@ -7,7 +7,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Media;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Resources;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Highlighting;
@@ -15,7 +15,7 @@ using TombLib.Scripting.Wpf.Highlighting;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The syntax highlighting of the editor host, on the grammar that the ClassicScript language ships: the colours of the theme reach
+/// The syntax highlighting of the editor host, on the grammar that the IrisScript language ships: the colours of the theme reach
 /// the text, a loaded document is never on show as plain text, and typing is coloured in the first frame.
 /// </summary>
 [TestClass]
@@ -376,7 +376,7 @@ public class ScriptHighlightingTests
 	}
 
 	/// <summary>
-	/// A ClassicScript editor in a window outside the screen with a theme of known colours, and a count of the frames that showed
+	/// A IrisScript editor in a window outside the screen with a theme of known colours, and a count of the frames that showed
 	/// text before its colours.
 	/// </summary>
 	private sealed class Harness : IDisposable
@@ -387,7 +387,7 @@ public class ScriptHighlightingTests
 
 		public Harness(string text)
 		{
-			View = new ScriptEditorView("script.txt #1", new ClassicScriptLanguage(), s_resources);
+			View = new ScriptEditorView("script.txt #1", new IrisScriptLanguage(), s_resources);
 			View.Theme = CreateTheme();
 			View.Editor.Text = text;
 			View.Attach(ScriptEditorFixtureUri, TombLib.Scripting.Languages.LanguageFeatures.None);

@@ -9,7 +9,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Media;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
@@ -18,7 +18,7 @@ using TombLib.Scripting.Wpf.Editor;
 namespace TombLib.Scripting.Wpf.Tests;
 
 /// <summary>
-/// The typing latency check for decision D2: keystrokes in the middle of a 5k-line ClassicScript on the real host, with the generic
+/// The typing latency check for decision D2: keystrokes in the middle of a 5k-line IrisScript on the real host, with the generic
 /// grammar and the semantic tokens of the language service on top, measured from the keystroke to the final colours.
 /// </summary>
 /// <remarks>
@@ -133,17 +133,17 @@ public class ScriptTypingLatencyTests
 		try
 		{
 			ScriptResourceLocator resources = new(AppContext.BaseDirectory);
-			LanguageBinding binding = new(ClassicScriptIds.Language, ".", ["*.txt"], []);
+			LanguageBinding binding = new(IrisScriptIds.Language, ".", ["*.txt"], []);
 			ScriptEngineProfile profile = new(new("trng"), [binding], [], [], [], null);
 			ScriptWorkspace workspace = new(root, scripts, engine, profile, resources);
-			LanguageBindingContext context = LanguageBindingContext.Create(workspace, binding, new ClassicScriptOptions(), Mock.Of<IDocumentSnapshotSource>(), NullLogger.Instance);
+			LanguageBindingContext context = LanguageBindingContext.Create(workspace, binding, new IrisScriptOptions(), Mock.Of<IDocumentSnapshotSource>(), NullLogger.Instance);
 
-			ClassicScriptLanguage language = new();
+			IrisScriptLanguage language = new();
 
 			await using ILanguageFeatureSet set = language.CreateFeatures(context);
 
 			LanguageFeatures features = set.Features;
-			ISemanticTokensSource tokens = features.SemanticTokens ?? throw new AssertFailedException("ClassicScript publishes semantic tokens.");
+			ISemanticTokensSource tokens = features.SemanticTokens ?? throw new AssertFailedException("IrisScript publishes semantic tokens.");
 			IDocumentSynchronizationTargetAccess sync = new(features);
 			DocumentUri uri = DocumentUri.FromLocalPath(scriptPath);
 
@@ -297,7 +297,7 @@ public class ScriptTypingLatencyTests
 	{
 		StringBuilder report = new();
 
-		report.AppendLine(CultureInfo.InvariantCulture, $"Typing latency, {Runs} runs of {Keystrokes} keystrokes in a 5k-line ClassicScript (generic grammar and semantic tokens), milliseconds.");
+		report.AppendLine(CultureInfo.InvariantCulture, $"Typing latency, {Runs} runs of {Keystrokes} keystrokes in a 5k-line IrisScript (generic grammar and semantic tokens), milliseconds.");
 
 		foreach ((string name, Func<Series, List<double>> select) in new (string, Func<Series, List<double>>)[]
 		{
@@ -380,7 +380,7 @@ public class ScriptTypingLatencyTests
 		private readonly Nickelony.CodeKit.LanguageFeatures.Synchronization.IDocumentSynchronizationTarget _target;
 
 		public IDocumentSynchronizationTargetAccess(LanguageFeatures features)
-			=> _target = features.DocumentSynchronization ?? throw new AssertFailedException("ClassicScript takes the texts through its synchronization target.");
+			=> _target = features.DocumentSynchronization ?? throw new AssertFailedException("IrisScript takes the texts through its synchronization target.");
 
 		public void Open(DocumentUri uri, string text, long version)
 			=> _target.OpenDocument(uri, text, version);

@@ -7,7 +7,7 @@ namespace TombLib.Workbench.Settings;
 /// </summary>
 /// <remarks>
 /// A setting is declared once, as a <see cref="SettingDescriptor{T}"/>; the Options page, the control, the search text, the default and the
-/// validation all come from the declaration. The id is the flat key in the JSON files (<c>editor.fontSize</c>, <c>classicScript.autocomplete</c>).
+/// validation all come from the declaration. The id is the flat key in the JSON files (<c>editor.fontSize</c>, <c>irisScript.autocomplete</c>).
 /// </remarks>
 public abstract record SettingDescriptor
 {

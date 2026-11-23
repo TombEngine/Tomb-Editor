@@ -39,7 +39,7 @@
 	},
 	"tokenColors": [
 		{
-			"name": "ClassicScript Sections",
+			"name": "IrisScript Sections",
 			"scope": [
 				"entity.name.tag.section.irisscript"
 			],
@@ -49,7 +49,7 @@
 			}
 		},
 		{
-			"name": "ClassicScript StandardCommands",
+			"name": "IrisScript StandardCommands",
 			"scope": [
 				"support.function.command.irisscript"
 			],
@@ -58,7 +58,7 @@
 			}
 		},
 		{
-			"name": "ClassicScript NewCommands",
+			"name": "IrisScript NewCommands",
 			"scope": [
 				"entity.other.attribute-name.command.irisscript"
 			],
@@ -67,7 +67,7 @@
 			}
 		},
 		{
-			"name": "ClassicScript References",
+			"name": "IrisScript References",
 			"scope": [
 				"constant.language.mnemonic.irisscript",
 				"constant.numeric.hex.irisscript",
@@ -79,7 +79,7 @@
 			}
 		},
 		{
-			"name": "ClassicScript Values",
+			"name": "IrisScript Values",
 			"scope": [
 				"string.unquoted.value.irisscript",
 				"string.quoted.double.irisscript"
@@ -89,7 +89,7 @@
 			}
 		},
 		{
-			"name": "ClassicScript Comments",
+			"name": "IrisScript Comments",
 			"scope": [
 				"comment.line.semicolon.irisscript",
 				"comment.line.double-slash.irisscript"
@@ -99,7 +99,7 @@
 			}
 		},
 		{
-			"name": "ClassicScript Assignment",
+			"name": "IrisScript Assignment",
 			"scope": [
 				"keyword.operator.assignment.irisscript"
 			],

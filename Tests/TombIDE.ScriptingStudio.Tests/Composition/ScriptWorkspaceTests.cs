@@ -5,7 +5,7 @@ using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Hosting;
 using TombLib.LevelData;
 using TombLib.Scripting;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
 
@@ -24,12 +24,12 @@ public class ScriptWorkspaceTests
 		(TRVersion.Game.TR1, "trx", ["trx", "lua"]),
 		(TRVersion.Game.TR2, "tr2", ["gameFlow"]),
 		(TRVersion.Game.TR3, "tr3", ["gameFlow"]),
-		(TRVersion.Game.TR4, "tr4", ["classicScript"]),
+		(TRVersion.Game.TR4, "tr4", ["irisScript"]),
 		(TRVersion.Game.TR5, "plain", []),
 		(TRVersion.Game.TR1X, "trx", ["trx", "lua"]),
 		(TRVersion.Game.TR2X, "trx", ["trx", "lua"]),
 		(TRVersion.Game.TR3X, "trx", ["trx", "lua"]),
-		(TRVersion.Game.TRNG, "trng", ["classicScript"]),
+		(TRVersion.Game.TRNG, "trng", ["irisScript"]),
 		(TRVersion.Game.TombEngine, "ten", ["lua"])
 	];
 
@@ -161,13 +161,13 @@ public class ScriptWorkspaceTests
 	}
 
 	[TestMethod]
-	public void TheTrngAndTr4Profiles_BindClassicScriptWithTheirDialect()
+	public void TheTrngAndTr4Profiles_BindIrisScriptWithTheirDialect()
 	{
 		LanguageBinding trng = s_catalog.GetProfile(TRVersion.Game.TRNG).Languages.Single();
 		LanguageBinding tr4 = s_catalog.GetProfile(TRVersion.Game.TR4).Languages.Single();
 
-		Assert.AreEqual(ClassicScriptIds.Language, trng.Language);
-		Assert.AreEqual(ClassicScriptIds.Language, tr4.Language);
+		Assert.AreEqual(IrisScriptIds.Language, trng.Language);
+		Assert.AreEqual(IrisScriptIds.Language, tr4.Language);
 		Assert.AreEqual("tr4", tr4.Options?.GetProperty("dialect").GetString());
 		Assert.AreEqual("trng", trng.Options?.GetProperty("dialect").GetString());
 	}

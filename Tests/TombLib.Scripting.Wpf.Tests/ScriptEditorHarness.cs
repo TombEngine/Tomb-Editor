@@ -4,14 +4,14 @@ using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.LocalPaths;
 using System.Windows;
 using System.Windows.Controls;
-using TombLib.Scripting.ClassicScript;
-using TombLib.Scripting.ClassicScript.Building;
+using TombLib.Scripting.IrisScript;
+using TombLib.Scripting.IrisScript.Building;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Lua;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
-using TombLib.Scripting.Tests.ClassicScript.Building;
+using TombLib.Scripting.Tests.IrisScript.Building;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.Wpf.Editor;
 
@@ -38,21 +38,21 @@ public class ScriptEditorHarness
 
 		using NgProjectFixture project = new();
 
-		project.WriteScript(ClassicScriptSample);
+		project.WriteScript(IrisScriptSample);
 
-		ClassicScriptLanguage classicScript = new(new ClassicScriptLanguageHost(UiDispatcher.FromCurrent(), () => new Dictionary<string, string>()));
+		IrisScriptLanguage irisScript = new(new IrisScriptLanguageHost(UiDispatcher.FromCurrent(), () => new Dictionary<string, string>()));
 		GameFlowLanguage gameFlow = new();
 		TrxLanguage trx = new();
 		LuaLanguage lua = new();
 
-		await using ILanguageFeatureSet classicScriptFeatures = classicScript.CreateFeatures(CreateContext(classicScript, project.CreateWorkspace(), new ClassicScriptOptions(), "*.txt"));
+		await using ILanguageFeatureSet irisScriptFeatures = irisScript.CreateFeatures(CreateContext(irisScript, project.CreateWorkspace(), new IrisScriptOptions(), "*.txt"));
 		await using ILanguageFeatureSet gameFlowFeatures = gameFlow.CreateFeatures(CreateContext(gameFlow, CreateWorkspace(gameFlow, @"C:\Project\Script", "*.txt"), new GameFlowOptions(), "*.txt"));
 		await using ILanguageFeatureSet trxFeatures = trx.CreateFeatures(CreateContext(trx, CreateWorkspace(trx, @"C:\Project\data", "*.json5"), new TrxOptions(new Version(4, 8)), "*.json5"));
 		await using ILanguageFeatureSet luaFeatures = lua.CreateFeatures(CreateContext(lua, CreateWorkspace(lua, @"C:\Project\Scripts", "**/*.lua"), new LuaOptions(), "**/*.lua"));
 
 		TabControl tabs = new();
 
-		tabs.Items.Add(CreateTab("ClassicScript (TRNG)", classicScript, DocumentUri.FromLocalPath(project.ScriptPath), classicScriptFeatures.Features, ClassicScriptSample));
+		tabs.Items.Add(CreateTab("IrisScript (TRNG)", irisScript, DocumentUri.FromLocalPath(project.ScriptPath), irisScriptFeatures.Features, IrisScriptSample));
 		tabs.Items.Add(CreateTab("GameFlow", gameFlow, DocumentUri.FromLocalPath(@"C:\Project\Script\Script.txt"), gameFlowFeatures.Features, GameFlowSample));
 		tabs.Items.Add(CreateTab("TRX", trx, DocumentUri.FromLocalPath(@"C:\Project\data\gameflow.json5"), trxFeatures.Features, TrxSample));
 		tabs.Items.Add(CreateTab("Lua", lua, DocumentUri.FromLocalPath(@"C:\Project\Scripts\Levels\test.lua"), luaFeatures.Features, LuaSample));
@@ -90,7 +90,7 @@ public class ScriptEditorHarness
 	private static LanguageBindingContext CreateContext(IScriptLanguage language, ScriptWorkspace workspace, object options, string glob)
 		=> LanguageBindingContext.Create(workspace, new LanguageBinding(language.Id, ".", [glob], []), options, Mock.Of<IDocumentSnapshotSource>(), NullLogger.Instance);
 
-	private const string ClassicScriptSample = "[Language]\r\nFile= 0,English.txt\r\n\r\n[Title]\r\nLevel= data\\title,0\r\nLoadCamera= 0,0,0,0,0,0,0\r\n\r\n"
+	private const string IrisScriptSample = "[Language]\r\nFile= 0,English.txt\r\n\r\n[Title]\r\nLevel= data\\title,0\r\nLoadCamera= 0,0,0,0,0,0,0\r\n\r\n"
 		+ "[Level]\r\nName= First Level\r\nLevel= data\\first,1\r\nHorizon= ENABLED\r\nLoadCamera= 0,0,0,0,0,0,0\r\n";
 
 	private const string GameFlowSample = "OPTIONS:\r\n\tCYPHER_CODE: 5\r\n\tNO_SUCH_THING: 5\r\nEND:\r\n\r\nLEVEL: Caves\r\n\tGAME: data/caves.tr2\r\n\tTRACK: 4\r\nEND:\r\n";

@@ -42,7 +42,7 @@ namespace TombIDE.Shared
 		public bool InfoBox_AlwaysOnTop { get; set; } = true;
 		public bool InfoBox_CloseTabsOnClose { get; set; } = false;
 
-		public DockPanelState CS_DockPanelState { get; set; } = DefaultLayouts.ClassicScriptLayout;
+		public DockPanelState CS_DockPanelState { get; set; } = DefaultLayouts.IrisScriptLayout;
 		public DockPanelState GFL_DockPanelState { get; set; } = DefaultLayouts.GameFlowScriptLayout;
 		public DockPanelState TRX_DockPanelState { get; set; } = DefaultLayouts.TRXLayout;
 		public DockPanelState Lua_DockPanelState { get; set; } = DefaultLayouts.LuaLayout;

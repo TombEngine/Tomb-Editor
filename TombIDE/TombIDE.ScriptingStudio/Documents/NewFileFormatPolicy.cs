@@ -1,14 +1,14 @@
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TextFiles;
 using TombLib.Scripting;
-using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.Profiles;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Picks the format of a new file (plan T47a, owner decision 2026-11-22): a file that the engine profile gives to the ClassicScript or the GameFlow
+/// Picks the format of a new file (plan T47a, owner decision 2026-11-22): a file that the engine profile gives to the IrisScript or the GameFlow
 /// language (TR4, TRNG, TR2, TR3) is Windows-1252, no byte-order mark, CRLF, because the compilers and the games read nothing else; any other file is
 /// UTF-8, no byte-order mark, CRLF.
 /// </summary>
@@ -28,12 +28,12 @@ internal sealed class NewFileFormatPolicy
 		=> _matcher = new ScriptEngineProfileMatcher(workspace.Profile, workspace.ScriptFolder, identity.FileDefault);
 
 	/// <summary>
-	/// Tells whether the engine profile gives a file to the ClassicScript or the GameFlow language, which the games and their compilers read as Windows-1252.
+	/// Tells whether the engine profile gives a file to the IrisScript or the GameFlow language, which the games and their compilers read as Windows-1252.
 	/// </summary>
 	/// <param name="path">The full path of the file.</param>
 	/// <returns><see langword="true"/> for a script file of the game.</returns>
 	public bool IsGameScript(string path)
-		=> _matcher.FindBinding(path) is { } binding && (binding.Language == ClassicScriptIds.Language || binding.Language == GameFlowIds.Language);
+		=> _matcher.FindBinding(path) is { } binding && (binding.Language == IrisScriptIds.Language || binding.Language == GameFlowIds.Language);
 
 	/// <summary>
 	/// Gets the format of a new file.

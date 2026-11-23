@@ -3,7 +3,7 @@
 	"id": "trng",
 	"languages": [
 		{
-			"language": "classicScript",
+			"language": "irisScript",
 			"rootFolder": ".",
 			"include": [ "**/*.txt" ],
 			"options": { "dialect": "trng" }
@@ -15,6 +15,6 @@
 	"requiredFiles": [ "Script.txt", "English.txt" ],
 	"integration": "trng",
 	"catalogs": [
-		{ "source": "ngReference", "language": "classicScript" }
+		{ "source": "ngReference", "language": "irisScript" }
 	]
 }
