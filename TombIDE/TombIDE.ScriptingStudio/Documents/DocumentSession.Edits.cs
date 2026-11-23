@@ -22,8 +22,8 @@ internal sealed partial class DocumentSession
 	/// </summary>
 	/// <param name="edit">The edit; it can touch several files and create, rename or delete files.</param>
 	/// <param name="description">The text of the undo step, or <see langword="null"/> for the default.</param>
-	/// <param name="cancellationToken">A token that cancels the apply.</param>
 	/// <param name="saveOpenCleanDocuments">Whether a document that a tab shows and that had no unsaved text before the edit is written to its file too (the finishing rule of the silent actions of ProjectMaster, as WinForms saved them).</param>
+	/// <param name="cancellationToken">A token that cancels the apply.</param>
 	/// <returns>What the edit did. A plan with an issue changes nothing; a replacement that fails keeps the documents replaced before it.</returns>
 	/// <remarks>
 	/// A document that a tab shows keeps its edited text unsaved (the user decides), unless <paramref name="saveOpenCleanDocuments"/> asks for the
@@ -31,7 +31,7 @@ internal sealed partial class DocumentSession
 	/// written to its file by the apply (an <see cref="DocumentSaveOrigin.Automation"/> save), and released again, so the store keeps no clean
 	/// document that nobody sees.
 	/// </remarks>
-	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, CancellationToken cancellationToken = default, bool saveOpenCleanDocuments = false)
+	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, bool saveOpenCleanDocuments = false, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(edit);
 		ObjectDisposedException.ThrowIf(_isDisposed, this);

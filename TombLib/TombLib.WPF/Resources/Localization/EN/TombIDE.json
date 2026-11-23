@@ -23,6 +23,15 @@
 			"Idle": "",
 			"Running": "Building...",
 			"Succeeded": "Build succeeded"
+		},
+		"Output": {
+			"Building": "Building...",
+			"BuildingAfterSave": "Building after saving {0}...",
+			"Failed": "The build failed: {0}",
+			"FailedIn": "Build failed in {0} ms.",
+			"NoBuilder": "No builder '{0}' is available.",
+			"NotSaved": "Not saved: {0} ({1}).",
+			"Succeeded": "Build succeeded in {0} ms."
 		}
 	},
 	"ClassicScript": {
@@ -387,7 +396,63 @@
 		"View": "View"
 	},
 	"Settings": {
-		"NotAvailableYet": "The options window comes with the settings."
+		"classicScript": {
+			"build": {
+				"onSave": {
+					"Description": "Builds the script after you save a script, include or language file, without taking the focus. Not available while the build uses NG_Center.",
+					"Title": "Build when a script file is saved"
+				},
+				"useNewIncludeMethod": {
+					"Description": "Expands the #INCLUDE lines of Script.txt before NG_Center compiles. It has no effect with NG_Scripter.NET.",
+					"Title": "Use the new #INCLUDE method (NG_Center only)"
+				},
+				"useNgCenter": {
+					"Description": "Builds with the old NG_Center compiler instead of NG_Scripter.NET. The errors shown while you type still come from NG_Scripter.NET. Build on save is off while this is selected.",
+					"Title": "Build with NG_Center (old compiler)"
+				}
+			},
+			"sectionSeparators": {
+				"Description": "Draws a thin line above each [Section] header.",
+				"Title": "Show section separators"
+			}
+		},
+		"documents": {
+			"autoSave": {
+				"Description": "Saves a changed file shortly after you stop typing and when the window loses the focus. It never starts a build on save.",
+				"Title": "Save files automatically"
+			}
+		},
+		"gameFlow": {
+			"build": {
+				"pauseCompiler": {
+					"Description": "The window of the GameFlow compiler waits for a key when it finishes, so its messages can be read.",
+					"Title": "Keep the compiler window open after the build"
+				}
+			}
+		},
+		"lua": {
+			"server": {
+				"enabled": {
+					"Description": "Completion, diagnostics, navigation and the other language features of Lua files come from the Lua language server. A change applies when the server restarts.",
+					"Title": "Use the Lua language server"
+				}
+			}
+		},
+		"NotAvailableYet": "The options window comes with the settings.",
+		"trx": {
+			"autoAddCommas": {
+				"Description": "Typing { or [ in a game flow file inserts the closing bracket followed by a comma, so the entries of a list need no comma typed.",
+				"Title": "Add a comma after a closed bracket"
+			}
+		},
+		"workbench": {
+			"toolbar": {
+				"visible": {
+					"Description": "Shows the toolbar row under the menu. View > Toolbar changes it too.",
+					"Title": "Show the toolbar"
+				}
+			}
+		}
 	},
 	"Tabs": {
 		"AlreadyPinned": "The tab is pinned already.",
@@ -546,7 +611,12 @@
 			"Warning": "Warning"
 		},
 		"SourceTip": "Only the problems of one source",
-		"WarningsToggle": "Warnings: {0}"
+		"WarningsToggle": "Warnings: {0}",
+		"Source": {
+			"Build": "Build",
+			"Project": "{0} (project)",
+			"Server": "{0} server ({1})"
+		}
 	},
 	"ScriptCatalog": {
 		"CopyColumn": "Copy {0}",

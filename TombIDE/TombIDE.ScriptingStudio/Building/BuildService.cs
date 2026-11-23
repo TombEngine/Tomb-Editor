@@ -15,6 +15,7 @@ using TombLib.Scripting;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.Engines.Building;
 using TombLib.Scripting.Profiles;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Building;
 
@@ -64,6 +65,7 @@ internal sealed class BuildService : IDisposable
 	private readonly DocumentSession _documents;
 	private readonly ProblemsService _problems;
 	private readonly OutputService _output;
+	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
 
 	private CancellationTokenSource? _current;
@@ -79,6 +81,7 @@ internal sealed class BuildService : IDisposable
 	/// <param name="documents">The documents, which the Build command saves first.</param>
 	/// <param name="problems">The problems of the project.</param>
 	/// <param name="output">The output of the project.</param>
+	/// <param name="localization">The texts of the output and of the Problems source.</param>
 	/// <param name="logger">The logger.</param>
 	public BuildService(
 		ScriptWorkspace workspace,
@@ -87,6 +90,7 @@ internal sealed class BuildService : IDisposable
 		DocumentSession documents,
 		ProblemsService problems,
 		OutputService output,
+		ILocalizationService localization,
 		ILogger<BuildService> logger)
 	{
 		_workspace = workspace;
@@ -95,6 +99,7 @@ internal sealed class BuildService : IDisposable
 		_documents = documents;
 		_problems = problems;
 		_output = output;
+		_localization = localization;
 		_logger = logger;
 	}
 
@@ -156,7 +161,7 @@ internal sealed class BuildService : IDisposable
 				DocumentSaveResult saved = await _documents.SaveAsync(document, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
 
 				if (saved.Outcome is not DocumentSaveOutcome.Saved and not DocumentSaveOutcome.NotTracked)
-					_output.Append($"Not saved: {_documents.NameOf(document)} ({saved.Reason}).", DiagnosticSeverity.Warning);
+					_output.Append(_localization.Format("~TombIDE.Build.Output.NotSaved", _documents.NameOf(document), saved.Reason), DiagnosticSeverity.Warning);
 			}
 		}
 		finally
@@ -222,7 +227,7 @@ internal sealed class BuildService : IDisposable
 
 		SetState(BuildState.Running);
 		_output.Clear();
-		_output.Append(trigger == ScriptBuildTrigger.Save ? $"Building after saving {Path.GetFileName(savedFilePath)}..." : "Building...");
+		_output.Append(trigger == ScriptBuildTrigger.Save ? _localization.Format("~TombIDE.Build.Output.BuildingAfterSave", Path.GetFileName(savedFilePath)) : _localization["~TombIDE.Build.Output.Building"]);
 
 		// Progress reports reach the output on the UI thread, where this run started.
 		var progress = new Progress<ScriptBuildOutputLine>(line => _output.Append(line.Text, line.Severity));
@@ -237,7 +242,7 @@ internal sealed class BuildService : IDisposable
 
 				if (builder is null)
 				{
-					_output.Append($"No builder '{binding.BuilderId}' is available.", DiagnosticSeverity.Error);
+					_output.Append(_localization.Format("~TombIDE.Build.Output.NoBuilder", binding.BuilderId), DiagnosticSeverity.Error);
 					succeeded = false;
 
 					break;
@@ -266,7 +271,7 @@ internal sealed class BuildService : IDisposable
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
 			_logger.LogError(exception, "A builder failed with an exception.");
-			_output.Append("The build failed: " + exception.Message, DiagnosticSeverity.Error);
+			_output.Append(_localization.Format("~TombIDE.Build.Output.Failed", exception.Message), DiagnosticSeverity.Error);
 			succeeded = false;
 		}
 
@@ -274,8 +279,8 @@ internal sealed class BuildService : IDisposable
 			return null;
 
 		started.Stop();
-		_problems.SetProblems("Build", problems);
-		_output.Append(succeeded ? $"Build succeeded in {started.ElapsedMilliseconds} ms." : $"Build failed in {started.ElapsedMilliseconds} ms.", succeeded ? DiagnosticSeverity.Information : DiagnosticSeverity.Error);
+		_problems.SetProblems(_localization["~TombIDE.Problems.Source.Build"], problems);
+		_output.Append(_localization.Format(succeeded ? "~TombIDE.Build.Output.Succeeded" : "~TombIDE.Build.Output.FailedIn", started.ElapsedMilliseconds), succeeded ? DiagnosticSeverity.Information : DiagnosticSeverity.Error);
 
 		SetState(succeeded ? BuildState.Succeeded : BuildState.Failed);
 

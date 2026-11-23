@@ -279,25 +279,43 @@ public class MainFormCloseTests
 
 		Assert.AreEqual(@"C:\Tools\TombIDE\TombIDE.exe", info.FileName);
 		Assert.AreEqual(@"C:\Tools\TombIDE", info.WorkingDirectory);
-		Assert.AreEqual("--wait-for-exit 4242 \"C:\\My Projects\\Game\\game.trproj\"", info.Arguments);
-		Assert.AreEqual("--wait-for-exit 4242", ApplicationRelaunch.CreateStartInfo(@"C:\Tools\TombIDE\TombIDE.exe", null, 4242).Arguments);
+		CollectionAssert.AreEqual(new[] { "--wait-for-exit", "4242", @"C:\My Projects\Game\game.trproj" }, info.ArgumentList.ToArray(), "Arguments are a list: the system quotes them.");
+		CollectionAssert.AreEqual(new[] { "--wait-for-exit", "4242" }, ApplicationRelaunch.CreateStartInfo(@"C:\Tools\TombIDE\TombIDE.exe", null, 4242).ArgumentList.ToArray());
+
+		// A folder that ends in a backslash would swallow the closing quote of a hand-quoted argument.
+		Assert.AreEqual(@"C:\Games\", ApplicationRelaunch.CreateStartInfo(@"C:\Tools\TombIDE\TombIDE.exe", @"C:\Games\", 4242).ArgumentList[2]);
 
 		// The new process removes the switch and its id before it reads its arguments, after the old process exited.
-		var waited = new List<(int ProcessId, TimeSpan Timeout)>();
+		var waited = new List<(int ProcessId, DateTime? Start, TimeSpan Timeout)>();
 
-		string[] rest = ApplicationRelaunch.WaitForPredecessor(["--wait-for-exit", "4242", @"C:\My Projects\Game\game.trproj"], TimeSpan.FromSeconds(7), (id, timeout) =>
+		string[] rest = ApplicationRelaunch.WaitForPredecessor(["--wait-for-exit", "4242", @"C:\My Projects\Game\game.trproj"], TimeSpan.FromSeconds(7), (id, start, timeout) =>
 		{
-			waited.Add((id, timeout));
+			waited.Add((id, start, timeout));
 
 			return true;
 		});
 
 		CollectionAssert.AreEqual(new[] { @"C:\My Projects\Game\game.trproj" }, rest);
-		CollectionAssert.AreEqual(new[] { (4242, TimeSpan.FromSeconds(7)) }, waited);
+		CollectionAssert.AreEqual(new (int, DateTime?, TimeSpan)[] { (4242, null, TimeSpan.FromSeconds(7)) }, waited);
+
+		// The switch of a new process carries the start time of the old one, so an id that was reused is told apart.
+		var started = new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc);
+		string[] relaunch = [.. ApplicationRelaunch.CreateStartInfo(@"C:\Tools\TombIDE\TombIDE.exe", @"C:\g.trproj", 4242, started).ArgumentList];
+
+		waited.Clear();
+		rest = ApplicationRelaunch.WaitForPredecessor(relaunch, TimeSpan.FromSeconds(7), (id, start, timeout) =>
+		{
+			waited.Add((id, start, timeout));
+
+			return true;
+		});
+
+		CollectionAssert.AreEqual(new[] { @"C:\g.trproj" }, rest);
+		Assert.AreEqual((4242, (DateTime?)started), (waited[0].ProcessId, waited[0].Start));
 
 		string[] untouched = ["C:\\x.trproj"];
 
-		Assert.AreSame(untouched, ApplicationRelaunch.WaitForPredecessor(untouched, TimeSpan.FromSeconds(7), (_, _) => throw new AssertFailedException("A normal start waits for nobody.")));
+		Assert.AreSame(untouched, ApplicationRelaunch.WaitForPredecessor(untouched, TimeSpan.FromSeconds(7), (_, _, _) => throw new AssertFailedException("A normal start waits for nobody.")));
 	}
 
 	[TestMethod]
@@ -305,10 +323,24 @@ public class MainFormCloseTests
 	{
 		using Process old = Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 > nul") { CreateNoWindow = true, UseShellExecute = false })!;
 
-		string[] rest = ApplicationRelaunch.WaitForPredecessor(["--wait-for-exit", old.Id.ToString()], TimeSpan.FromSeconds(30));
+		string[] rest = ApplicationRelaunch.WaitForPredecessor(["--wait-for-exit", old.Id + "@" + old.StartTime.ToUniversalTime().Ticks], TimeSpan.FromSeconds(30));
 
 		Assert.IsTrue(old.HasExited, "The new process must not go on while the old one still runs.");
 		Assert.AreEqual(0, rest.Length);
+
+		// An id that a different process holds (another start time) is not waited for.
+		using Process other = Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 6 127.0.0.1 > nul") { CreateNoWindow = true, UseShellExecute = false })!;
+
+		try
+		{
+			_ = ApplicationRelaunch.WaitForPredecessor(["--wait-for-exit", other.Id + "@" + other.StartTime.AddHours(-1).ToUniversalTime().Ticks], TimeSpan.FromSeconds(30));
+
+			Assert.IsFalse(other.HasExited, "A reused id is not the old process: nothing waits for it.");
+		}
+		finally
+		{
+			other.Kill(entireProcessTree: true);
+		}
 
 		// A process that is gone counts as exited, and an unknown id does not hold the start up.
 		_ = ApplicationRelaunch.WaitForPredecessor(["--wait-for-exit", old.Id.ToString()], TimeSpan.FromSeconds(1));

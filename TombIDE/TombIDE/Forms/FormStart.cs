@@ -389,12 +389,12 @@ namespace TombIDE
 				_ide.IDEConfiguration.Save();
 
 				// Restart the application (without any arguments) and reset the working directory
-				PendingRelaunch = ApplicationRelaunch.CreateStartInfo(Application.ExecutablePath, null, Environment.ProcessId);
+				PendingRelaunch = ApplicationRelaunch.CreateStartInfo(Application.ExecutablePath, null, Environment.ProcessId, ApplicationRelaunch.GetCurrentProcessStartUtc());
 			}
 			else if (result == DialogResult.Retry && form.RelaunchProjectFilePath is { } projectFilePath)
 			{
 				// The paths of the project changed: restart with the current project selected.
-				PendingRelaunch = ApplicationRelaunch.CreateStartInfo(Application.ExecutablePath, projectFilePath, Environment.ProcessId);
+				PendingRelaunch = ApplicationRelaunch.CreateStartInfo(Application.ExecutablePath, projectFilePath, Environment.ProcessId, ApplicationRelaunch.GetCurrentProcessStartUtc());
 			}
 
 			Application.Exit();

@@ -64,7 +64,7 @@ internal sealed class LuaServerWatcher : IDisposable
 
 		// A project with two Lua bindings has two servers: the folder of the binding tells them apart.
 		_label = Path.GetFileName(Path.TrimEndingDirectorySeparator(binding.Root));
-		_source = "Lua server (" + _label + ")";
+		_source = localization.Format("~TombIDE.Problems.Source.Server", binding.Language.DisplayName, _label);
 
 		_segment = bar.Register(new StatusBarSegment("lua.server." + binding.Key, StatusBarZone.Right, 20, _text));
 

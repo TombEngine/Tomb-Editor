@@ -21,7 +21,7 @@ internal sealed class DocumentEditSink(DocumentSession documents) : IWorkspaceEd
 	/// <inheritdoc/>
 	public async Task ApplyAsync(WorkspaceEdit edit, string description, CancellationToken cancellationToken)
 	{
-		DocumentEditResult result = await documents.ApplyEditAsync(edit, description, cancellationToken, saveOpenCleanDocuments: true).ConfigureAwait(true);
+		DocumentEditResult result = await documents.ApplyEditAsync(edit, description, saveOpenCleanDocuments: true, cancellationToken).ConfigureAwait(true);
 
 		if (!result.Succeeded)
 			throw new InvalidOperationException(result.Failure ?? "The edit could not be applied.");
