@@ -4165,3 +4165,30 @@ Its design, decided so far:
   a feed and a way to get NG_Scripter.NET in CI (submodule, package or pinned checkout).
 - NG_Scripter.NET drift: the sibling checkout can move under the branch. Pin the verified commit (phase 0)
   and re-verify parity when it changes.
+
+## Owner feedback 1 (branch `Nickelony/owner-feedback-1`, worktree `tomb-gate4-fb`, from `a0c1ea5f9`)
+
+The owner's first round of feedback on the new studio, fixed in this order, one commit per item with its tick. Captures are in
+`../tomb-gate4-work/feedback1/` (`base-*` before, `after-*` after), the rerunnable harness in `../tomb-gate4-work/feedback1/scripts/` (`run.ps1`). The decision-log rows of this round are at the end of this section so the merge with the main log stays small.
+
+- [x] F1 Breadcrumbs draw their text black until the caret moves (CodeKit preview.70: a segment that is built before the bar has a template keeps the default black; the host answers the segment style key with a style that reads the foreground resource).
+- [ ] F2 Every menu, toolbar and context-menu icon is bounded to 16x16 (the icon style of the workbench is `SmallImageIcon`).
+- [ ] F3 The Back and Forward items come first in the toolbar row (their own toolbar `Navigation`).
+- [ ] F4 The Build button of the main toolbar shows the icon and the text "Build Script", as the WinForms toolbar does.
+- [ ] F5 Script Catalog: name first and number second in every table; no catalog for a language that has none (the Outline takes the slot, a capability of the language); a compact aligned hex and decimal detail.
+- [ ] F6 Problems to the Strings Editor selects the row and column of the diagnostic; the Strings Editor marks rows with diagnostics.
+- [ ] F7 Strings Editor redesign (design note `../tomb-gate4-work/feedback1/STRINGS-EDITOR-DESIGN.md`): sections list, grid, search, ExtraNG toolbar, editor font and theme, keyboard.
+- [ ] F8 Minimize and restore keep every dock size.
+- [ ] F9 The search box placeholder is one element and does not draw over itself (every placeholder of the studio).
+- [ ] F10 The Classic layout preset has the bottom dock across the full window width, as the WinForms TombIDE.
+- [ ] F11 The input box follows the DarkUI theme (text box) and uses the Tomb Editor SVG icons instead of the system icons, as every dialog of the studio.
+- [ ] F12 A modal WPF dialog is owned by the host form, so it stays above TombIDE after Alt+Tab or a click on the taskbar button.
+- [ ] F13 (detail of F9) The File Explorer filter placeholder is drawn once.
+- [ ] F14 The preview editor of the Options window has no thick white border (UI audit row 50).
+- [ ] F15 Unpinning a right or bottom pane puts its auto-hide tab on its own edge, and pinning restores place and size.
+
+### Decision log of owner feedback 1
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-23 | F1 cause: CodeKit preview.70 styles a breadcrumb segment with a binding to the foreground of its `BreadcrumbBar` ancestor; a segment that is created before the bar has a template (the first path of a document) never resolves the binding and keeps the default black until the next rebuild (the caret moves). Host fix in `ScriptEditorView`: the bar answers the segment style key with a style based on the library one that reads `BreadcrumbBarForeground` through a dynamic resource, so it follows the theme as well. Library item for preview.71: resolve the foreground without an ancestor binding. | The label of the file name was fine because it inherits; only the buttons were black. Pinned by `ScriptEditorSymbolTests.Breadcrumbs_SegmentsBuiltBeforeTheBarShows_TakeTheForegroundOfTheBar`. |

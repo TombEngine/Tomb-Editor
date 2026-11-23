@@ -2,6 +2,7 @@ using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 
@@ -161,6 +162,48 @@ public class ScriptEditorSymbolTests
 
 		Assert.AreEqual("Section 8", view.Breadcrumbs.Path[0].Symbol.Name);
 	});
+
+	[TestMethod]
+	public void Breadcrumbs_SegmentsBuiltBeforeTheBarShows_TakeTheForegroundOfTheBar() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		ScriptEditorView view = fixture.CreateDetachedView();
+
+		view.Editor.Text = BuildScript();
+
+		view.Attach(fixture.Uri, SymbolFeatures());
+
+		await WpfTest.WaitUntilAsync(() => view.Breadcrumbs.Path.Count > 0, because: "the path of the caret");
+
+		fixture.Show(view);
+
+		await WpfTest.IdleAsync();
+
+		Button[] segments = [.. FindVisualChildren<Button>(view.Breadcrumbs)];
+
+		Assert.IsTrue(segments.Length > 0, "the path has segments");
+		Color barColor = ((SolidColorBrush)view.Breadcrumbs.Foreground).Color;
+
+		Assert.AreNotEqual(Colors.Black, barColor);
+		Assert.IsTrue(segments.All(segment => ((SolidColorBrush)segment.Foreground).Color == barColor), "a segment draws in the colour of the bar");
+
+		view.Dispose();
+	});
+
+	private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T inner in FindVisualChildren<T>(child))
+				yield return inner;
+		}
+	}
 
 	// The sticky scroll.
 
