@@ -35,7 +35,7 @@ public sealed class LuaLanguage : IScriptLanguage
 	/// Initializes a new instance of the <see cref="LuaLanguage"/> class with the factory that creates the provider of a binding.
 	/// </summary>
 	/// <param name="providerFactory">Creates the provider that the feature set of a binding owns.</param>
-	internal LuaLanguage(Func<LanguageBindingContext, ILanguageServerFeatureProvider> providerFactory)
+	public LuaLanguage(Func<LanguageBindingContext, ILanguageServerFeatureProvider> providerFactory)
 		=> _providerFactory = providerFactory;
 
 	/// <inheritdoc/>

@@ -109,6 +109,36 @@ internal sealed class ActiveBinding : IAsyncDisposable
 	}
 
 	/// <summary>
+	/// Ends the feature set that exists and creates a new one: the restart of a language server (the setting that serves the language is read again).
+	/// </summary>
+	/// <returns>A task that completes when the old backends are released and the new feature set exists; it does nothing when the features were never created.</returns>
+	/// <remarks>
+	/// The views that show a file of the binding still hold the old providers, so the caller rebinds them (<c>DocumentSession.RebindViews</c>).
+	/// </remarks>
+	public async ValueTask RecreateFeaturesAsync()
+	{
+		ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+		if (_features is not { } old)
+			return;
+
+		FeaturesDisposing?.Invoke(this, EventArgs.Empty);
+
+		_features = null;
+
+		try
+		{
+			await old.DisposeAsync().ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_context.Logger.LogWarning(exception, "The features of the binding {Binding} did not dispose cleanly.", Key);
+		}
+
+		_ = GetFeatures();
+	}
+
+	/// <summary>
 	/// Disposes the feature set when it was created.
 	/// </summary>
 	/// <returns>A task that completes when the backends of the feature set are released.</returns>

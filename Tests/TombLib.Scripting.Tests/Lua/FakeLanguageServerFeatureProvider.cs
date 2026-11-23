@@ -39,9 +39,9 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 
 	public virtual bool IsLoading => false;
 
-	public event EventHandler? CapabilitiesChanged { add { } remove { } }
+	public event EventHandler? CapabilitiesChanged;
 
-	public event EventHandler<StartupFailedEventArgs>? StartupFailed { add { } remove { } }
+	public event EventHandler<StartupFailedEventArgs>? StartupFailed;
 
 	public event EventHandler<WorkspaceFileWatchFailedEventArgs>? WorkspaceFileWatchFailed { add { } remove { } }
 
@@ -193,6 +193,18 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 	public virtual void Dispose() { }
 
 	public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+	/// <summary>
+	/// Raises the event that reports the capabilities that the server negotiated.
+	/// </summary>
+	public void RaiseCapabilitiesChanged()
+		=> CapabilitiesChanged?.Invoke(this, EventArgs.Empty);
+
+	/// <summary>
+	/// Raises the event that reports a failed start of the server.
+	/// </summary>
+	public void RaiseStartupFailed(StartupFailure failure)
+		=> StartupFailed?.Invoke(this, new StartupFailedEventArgs(failure));
 
 	/// <summary>
 	/// Raises the event that reports the diagnostics of a file that is not open.

@@ -6,6 +6,7 @@
 		"edit": "Edit",
 		"file": "File",
 		"gameFlow": "GameFlow",
+		"lua": "Lua",
 		"navigation": "Navigation",
 		"options": "Options",
 		"tab": "Tab",
@@ -75,6 +76,9 @@
 			"save": "Save",
 			"saveAll": "Save All",
 			"saveAs": "Save As..."
+		},
+		"lua": {
+			"restartServer": "Restart Lua Language Server"
 		},
 		"navigation": {
 			"back": "Navigate Back",
@@ -338,6 +342,19 @@
 	},
 	"StudioPlaceholder": {
 		"Message": "The new Scripting Studio opens here. Its workbench is not built yet."
+	},
+	"Lua": {
+		"NoServerRunning": "No Lua language server is running.",
+		"ServerMissing": "The Lua language server ({0}) is not installed, so the Lua language features are unavailable.",
+		"StartupFailed": "The Lua language server ({0}) did not start: {1}",
+		"State": {
+			"Failed": "Lua ({0}): server failed",
+			"Missing": "Lua ({0}): server not found",
+			"NotStarted": "Lua ({0}): not started",
+			"Off": "Lua ({0}): server off",
+			"Ready": "Lua ({0}): ready",
+			"Starting": "Lua ({0}): starting..."
+		}
 	},
 	"StringTable": {
 		"AddDescription": "Add string",

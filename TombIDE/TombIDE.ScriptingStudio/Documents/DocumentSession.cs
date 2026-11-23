@@ -472,6 +472,21 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	}
 
 	/// <summary>
+	/// Gives the views that show a file of a binding the feature set that the binding has now, after the binding recreated it (the restart of its server).
+	/// </summary>
+	/// <param name="binding">The binding.</param>
+	public void RebindViews(ActiveBinding binding)
+	{
+		ArgumentNullException.ThrowIfNull(binding);
+
+		foreach (ScriptEditorView view in Views)
+		{
+			if (_viewBindings.TryGetValue(view, out ActiveBinding? current) && ReferenceEquals(current, binding) && view.DocumentUri is { } documentUri)
+				view.Attach(documentUri, binding.GetFeatures().Features, binding.Language);
+		}
+	}
+
+	/// <summary>
 	/// Renames the file of a document; the tabs, the editors and the navigation history follow it.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>

@@ -1,0 +1,228 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Diagnostics;
+using Nickelony.Lsp.Provider.Abstractions;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.LocalPaths;
+using System.IO;
+using System.Windows.Controls;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Languages.Lua;
+using TombIDE.ScriptingStudio.StatusBar;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.LevelData;
+using TombLib.Scripting.Languages;
+using TombLib.Scripting.Tests;
+using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Settings;
+
+namespace TombIDE.ScriptingStudio.Tests.Languages;
+
+/// <summary>
+/// The Lua module (plan phase 6): one language server provider for each binding, started on the first Lua document, with a state in the status bar, a problem when it
+/// cannot start, a restart command, a setting that turns it off, and read-only library files. The tests serve the module with a fake provider, so no server process starts.
+/// </summary>
+[TestClass]
+public class LuaModuleTests
+{
+	private static Task<StudioHarness> StartAsync(List<ProbeProvider> created, Action<StudioHarness>? seed = null, Action<IServiceCollection>? configure = null)
+		=> StudioHarness.StartAsync(
+			seed: studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Strings.lua"), "local strings = {}\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Level.lua"), "function OnStart() end\r\n");
+				seed?.Invoke(studio);
+			},
+			configure: services =>
+			{
+				services.AddSingleton(new LuaServerOverride(binding =>
+				{
+					var provider = new ProbeProvider(binding.BindingRoot);
+
+					created.Add(provider);
+
+					return provider;
+				}));
+
+				configure?.Invoke(services);
+			},
+			gameVersion: TRVersion.Game.TombEngine,
+			mainScriptName: "NotThere.lua",
+			hasLanguageFile: false);
+
+	private static string ServerText(StudioHarness studio)
+		=> ((TextBlock)studio.Services.GetRequiredService<StatusBarService>().Segments.Single(static segment => segment.Id.StartsWith("lua.server.", StringComparison.Ordinal)).Content).Text;
+
+	[TestMethod]
+	public void TheServer_StartsOnTheFirstLuaDocument_NotBefore() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		Assert.AreEqual(0, created.Count, "Nothing asked for the features of the binding, so no server exists.");
+		StringAssert.Contains(ServerText(studio), "not started");
+
+		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+		ScriptEditorView script = DocumentSession.ViewOf(tab)!;
+
+		Assert.AreEqual(1, created.Count);
+		Assert.AreEqual("lua", script.ScriptLanguage.Id.Value);
+		Assert.AreSame(created[0], script.Features!.DocumentSynchronization, "The provider serves the slots of the view.");
+		Assert.AreEqual(Path.GetFullPath(studio.ScriptFolder), Path.GetFullPath(created[0].Root), "The root of the binding is the workspace folder of the server.");
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Strings.lua"));
+
+		Assert.AreEqual(1, created.Count, "The second Lua file shares the server of its binding.");
+	});
+
+	[TestMethod]
+	public void TheStatusSegment_FollowsTheServer_FromStartingToReady() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		_ = await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		created[0].IsAvailable = false;
+		created[0].RaiseCapabilitiesChanged();
+		await WpfTestHost.WaitUntilAsync(() => ServerText(studio).Contains("starting", StringComparison.Ordinal), "the server is starting");
+
+		created[0].IsAvailable = true;
+		created[0].RaiseCapabilitiesChanged();
+		await WpfTestHost.WaitUntilAsync(() => ServerText(studio).Contains("ready", StringComparison.Ordinal), "the server is ready");
+	});
+
+	[TestMethod]
+	public void AFailedStart_IsOneProblemWithTheReason_NotADialog_AndItGoesWhenTheServerIsReady() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		_ = await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+
+		created[0].IsAvailable = false;
+		created[0].RaiseStartupFailed(new StartupFailure("startFailed", "the server crashed on start", isPersistent: true));
+
+		await WpfTestHost.WaitUntilAsync(() => ServerText(studio).Contains("failed", StringComparison.Ordinal), "the failure is shown");
+
+		var entries = problems.Tracker.Groups.SelectMany(static group => group.Entries.Concat(group.Children.SelectMany(static child => child.Entries))).ToList();
+
+		Assert.AreEqual(1, entries.Count(static entry => entry.Message.Contains("the server crashed on start", StringComparison.Ordinal)), "One problem names the reason.");
+
+		created[0].IsAvailable = true;
+		created[0].RaiseCapabilitiesChanged();
+
+		await WpfTestHost.WaitUntilAsync(() => !problems.Tracker.Groups.SelectMany(static group => group.Entries).Any(static entry => entry.Message.Contains("crashed", StringComparison.Ordinal)), "the problem goes with the failure");
+	});
+
+	[TestMethod]
+	public void Restart_RecreatesTheFeatureSet_AndGivesTheOpenFilesTheNewProvider() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		Assert.IsFalse(commands.CanRun(LuaCommandIds.RestartServer), "No server runs yet, so there is nothing to restart.");
+
+		ScriptEditorView script = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+
+		Assert.IsTrue(commands.CanRun(LuaCommandIds.RestartServer));
+
+		_ = await commands.RunAsync(new CommandRunRequest(LuaCommandIds.RestartServer));
+
+		Assert.AreEqual(2, created.Count);
+		Assert.IsTrue(created[0].IsDisposed, "The old server was stopped.");
+		Assert.IsFalse(created[1].IsDisposed);
+		Assert.AreSame(created[1], script.Features!.DocumentSynchronization, "The open file got the new provider.");
+	});
+
+	[TestMethod]
+	public void TheSetting_TurnsTheServerOff_ForTheFeaturesThatAreCreatedAfterIt() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		_ = await studio.Services.GetRequiredService<ISettings>().SetAsync(LuaSettings.UseServer, false);
+
+		ScriptEditorView script = DocumentSession.ViewOf(await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+
+		Assert.AreEqual(0, created.Count, "No server was created.");
+		Assert.IsNull(script.Features!.Completion);
+		StringAssert.Contains(ServerText(studio), "server off");
+	});
+
+	[TestMethod]
+	public void TheLibraryFilesOfTheProjectConfiguration_OpenReadOnly_AndOtherFilesDoNot() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(
+			created,
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, ".luarc.json"), "{ // the stubs\n  \"workspace.library\": [ \".API\", ], }\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, ".API"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, ".API", "stub.lua"), "---@meta\r\n");
+			});
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		ScriptEditorView stub = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, ".API", "stub.lua")))!;
+		ScriptEditorView level = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+
+		Assert.IsTrue(stub.Editor.IsReadOnly, "A library file is read, never edited.");
+		Assert.IsFalse(level.Editor.IsReadOnly);
+	});
+
+	[TestMethod]
+	public void TheWorkspaceDiagnostics_OfAnUnopenedFile_ReachTheProblemsList() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		_ = await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+		DocumentUri unopened = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Strings.lua"));
+
+		created[0].RaiseWorkspaceDiagnosticsUpdated(unopened, [new WorkspaceDiagnostic(DiagnosticSeverity.Error, "undefined global 'strings'", new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)))]);
+
+		await WpfTestHost.WaitUntilAsync(
+			() => problems.Tracker.Groups.SelectMany(static group => group.Entries.Concat(group.Children.SelectMany(static child => child.Entries))).Any(static entry => entry.Message.Contains("undefined global", StringComparison.Ordinal)),
+			"the diagnostic of the closed file is listed");
+	});
+
+	/// <summary>A provider that records what the module does to it.</summary>
+	internal sealed class ProbeProvider(string root) : FakeLanguageServerFeatureProvider
+	{
+		public string Root { get; } = root;
+
+		public bool IsDisposed { get; private set; }
+
+		public override void Dispose()
+			=> IsDisposed = true;
+
+		public override ValueTask DisposeAsync()
+		{
+			IsDisposed = true;
+
+			return ValueTask.CompletedTask;
+		}
+	}
+}

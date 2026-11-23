@@ -6,6 +6,7 @@ using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Languages.ClassicScript;
 using TombIDE.ScriptingStudio.Languages.GameFlow;
+using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.Languages.Trx;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Scripting.ClassicScript;
@@ -64,6 +65,7 @@ public static class StudioLanguagesServiceCollectionExtensions
 		services.AddScoped<IStudioLanguageModule, ClassicScriptModule>();
 		services.AddScoped<IStudioLanguageModule, GameFlowModule>();
 		services.AddScoped<IStudioLanguageModule, TrxModule>();
+		services.AddScoped<IStudioLanguageModule, LuaModule>();
 		services.AddScoped<IProjectFilesListener, ClassicScriptFilesListener>();
 		services.AddKeyBindingContributor<ClassicScriptKeyBindings>();
 
