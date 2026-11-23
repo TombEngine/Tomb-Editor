@@ -46,10 +46,9 @@ public sealed class ClassicScriptIncludeCompletionProvider : ICompletionProvider
 	{
 		ArgumentNullException.ThrowIfNull(request);
 
-		if (!TryGetTypedPath(request, out int pathOffset) || GetDocumentFolder(request.DocumentUri) is not { } folder)
+		if (!TryGetTypedPath(request, out int pathOffset) || request.DocumentUri.LocalPath is not { } documentPath || GetDocumentFolder(documentPath) is not { } folder)
 			return await _inner.GetCompletionItemsAsync(request, cancellationToken).ConfigureAwait(false);
 
-		string documentPath = request.DocumentUri.LocalPath!;
 		var replaced = TextRange.FromBounds(pathOffset, request.CaretOffset);
 
 		return await Task.Run(() => ListFiles(folder, documentPath, replaced), cancellationToken).ConfigureAwait(false);
@@ -72,8 +71,8 @@ public sealed class ClassicScriptIncludeCompletionProvider : ICompletionProvider
 		return true;
 	}
 
-	private static string? GetDocumentFolder(DocumentUri documentUri)
-		=> documentUri.LocalPath is { } path && Path.GetDirectoryName(path) is { Length: > 0 } folder && Directory.Exists(folder) ? folder : null;
+	private static string? GetDocumentFolder(string documentPath)
+		=> Path.GetDirectoryName(documentPath) is { Length: > 0 } folder && Directory.Exists(folder) ? folder : null;
 
 	private static IReadOnlyList<CompletionItem> ListFiles(string folder, string documentPath, TextRange replaced)
 	{

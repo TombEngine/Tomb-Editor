@@ -182,6 +182,13 @@ public class StringTableEditorTests
 
 		Assert.IsFalse(documents.IsModified(tab.DocumentUri), "No edit reached the document.");
 
+		// A command that is run directly (RelayCommand.Execute does not look at CanExecute) must do nothing on a table that is read-only, not throw or write.
+		table.ViewModel.AddStringCommand.Execute(null);
+		table.ViewModel.RemoveLastStringCommand.Execute(null);
+		table.ViewModel.ClearStringCommand.Execute(null);
+
+		Assert.IsFalse(documents.IsModified(tab.DocumentUri), "A read-only table writes nothing, whatever calls it.");
+
 		// The code view fixes it, and the grid follows.
 		ScriptEditorView code = await OpenCodeAsync(studio);
 

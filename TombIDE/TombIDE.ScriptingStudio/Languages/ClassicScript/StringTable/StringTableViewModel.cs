@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using TombLib.Scripting.ClassicScript.StringTables;
@@ -130,7 +131,8 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 	[RelayCommand(CanExecute = nameof(CanAddString))]
 	private void AddString()
 	{
-		if (SelectedSection is not { } section)
+		// A direct call of the command does not check CanExecute, so a read-only table is guarded here too (the text must not be written).
+		if (!CanAddString() || SelectedSection is not { } section)
 			return;
 
 		Apply(_table.AddRow(Sections.IndexOf(section)), _localization["~TombIDE.StringTable.AddDescription"]);
@@ -145,7 +147,7 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 	[RelayCommand(CanExecute = nameof(CanRemoveLastString))]
 	private void RemoveLastString()
 	{
-		if (SelectedSection is { } section)
+		if (CanRemoveLastString() && SelectedSection is { } section)
 			Apply(_table.RemoveLastRow(Sections.IndexOf(section)), _localization["~TombIDE.StringTable.RemoveDescription"]);
 	}
 
@@ -213,7 +215,7 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 		ClearStringCommand.NotifyCanExecuteChanged();
 	}
 
-	private void HandleSectionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+	private void HandleSectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
 		if (e.PropertyName == nameof(StringTableSectionViewModel.SelectedRow))
 			ClearStringCommand.NotifyCanExecuteChanged();

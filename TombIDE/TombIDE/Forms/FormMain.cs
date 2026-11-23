@@ -310,7 +310,9 @@ namespace TombIDE
 		private void ApplyChangedPaths(IIDEEvent obj)
 		{
 			if (obj is IDE.ProjectScriptPathChangedEvent spce)
+			{
 				_ide.Project.SetScriptRootDirectory(spce.NewPath);
+			}
 			else if (obj is IDE.ProjectLevelsPathChangedEvent lpce)
 			{
 				_ide.Project.KnownLevelProjectFilePaths.Clear();

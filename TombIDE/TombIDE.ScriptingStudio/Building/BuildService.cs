@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -151,10 +153,10 @@ internal sealed class BuildService : IDisposable
 		{
 			foreach (var document in _documents.GetModifiedDocuments())
 			{
-			DocumentSaveResult saved = await _documents.SaveAsync(document, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+				DocumentSaveResult saved = await _documents.SaveAsync(document, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
 
-			if (saved.Outcome is not DocumentSaveOutcome.Saved and not DocumentSaveOutcome.NotTracked)
-				_output.Append($"Not saved: {_documents.NameOf(document)} ({saved.Reason}).", DiagnosticSeverity.Warning);
+				if (saved.Outcome is not DocumentSaveOutcome.Saved and not DocumentSaveOutcome.NotTracked)
+					_output.Append($"Not saved: {_documents.NameOf(document)} ({saved.Reason}).", DiagnosticSeverity.Warning);
 			}
 		}
 		finally
@@ -215,12 +217,12 @@ internal sealed class BuildService : IDisposable
 	{
 		CancellationToken token = source.Token;
 		var problems = new List<ScriptProblem>();
-		var started = System.Diagnostics.Stopwatch.StartNew();
+		var started = Stopwatch.StartNew();
 		bool succeeded = true;
 
 		SetState(BuildState.Running);
 		_output.Clear();
-		_output.Append(trigger == ScriptBuildTrigger.Save ? $"Building after saving {System.IO.Path.GetFileName(savedFilePath)}..." : "Building...");
+		_output.Append(trigger == ScriptBuildTrigger.Save ? $"Building after saving {Path.GetFileName(savedFilePath)}..." : "Building...");
 
 		// Progress reports reach the output on the UI thread, where this run started.
 		var progress = new Progress<ScriptBuildOutputLine>(line => _output.Append(line.Text, line.Severity));

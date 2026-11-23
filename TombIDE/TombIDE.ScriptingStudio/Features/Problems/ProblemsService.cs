@@ -10,9 +10,9 @@ using System.IO;
 using System.Linq;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages;
-using StudioProblemCounts = TombIDE.ScriptingStudio.StatusBar.ProblemCounts;
 using TombLib.Scripting;
 using TombLib.Scripting.Building;
+using StudioProblemCounts = TombIDE.ScriptingStudio.StatusBar.ProblemCounts;
 
 namespace TombIDE.ScriptingStudio.Features.Problems;
 

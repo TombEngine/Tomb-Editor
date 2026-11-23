@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -16,7 +18,6 @@ using TombLib.Scripting.Resources;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
-using Nickelony.CodeKit.Documents.Views.Layout;
 
 namespace TombIDE.ScriptingStudio.Languages.ClassicScript;
 
@@ -90,7 +91,7 @@ internal sealed class ClassicScriptCommands(
 
 		// -1: the line is no command that counts indices, or the command has no free one; the old studio typed nothing then.
 		if (index != -1)
-			view.Editor.TextArea.PerformTextInput(index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			view.Editor.TextArea.PerformTextInput(index.ToString(CultureInfo.InvariantCulture));
 
 		return Task.CompletedTask;
 	}

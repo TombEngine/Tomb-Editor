@@ -7,7 +7,9 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Mnemonics;
+using TombLib.Scripting.ClassicScript.ReferenceData;
 using TombLib.Scripting.ClassicScript.Services;
 using TombLib.Scripting.ClassicScript.Syntaxes;
 using TombLib.Scripting.ClassicScript.Writers;
@@ -41,12 +43,22 @@ public class ClassicScriptIntegration : IEngineScriptIntegration
 	/// <param name="workspace">The workspace of the project.</param>
 	/// <param name="snapshots">The current text of the project files, open or not.</param>
 	public ClassicScriptIntegration(ScriptWorkspace workspace, IDocumentSnapshotSource snapshots)
+		: this(workspace, snapshots, ClassicScriptDialect.Tr4)
+	{ }
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ClassicScriptIntegration"/> class for a dialect.
+	/// </summary>
+	/// <param name="workspace">The workspace of the project.</param>
+	/// <param name="snapshots">The current text of the project files, open or not.</param>
+	/// <param name="dialect">The dialect, which decides the mnemonic constants the writers know: plain TR4 script has the constants of its own language service, not the TRNG ones.</param>
+	protected ClassicScriptIntegration(ScriptWorkspace workspace, IDocumentSnapshotSource snapshots, ClassicScriptDialect dialect)
 	{
 		_workspace = workspace;
 		_snapshots = snapshots;
 
 		var lineService = new ClassicScriptLineService();
-		var mnemonics = new ClassicScriptMnemonicCatalogService();
+		var mnemonics = new ClassicScriptMnemonicCatalogService(ClassicScriptReferenceSource.Default, dialect);
 
 		_commands = new ClassicScriptCommandService(lineService, mnemonics, new ClassicScriptSyntaxCatalogService());
 
@@ -160,7 +172,7 @@ public sealed class TrngScriptIntegration : ClassicScriptIntegration, ITrngScrip
 	/// <param name="workspace">The workspace of the project.</param>
 	/// <param name="snapshots">The current text of the project files, open or not.</param>
 	public TrngScriptIntegration(ScriptWorkspace workspace, IDocumentSnapshotSource snapshots)
-		: base(workspace, snapshots)
+		: base(workspace, snapshots, ClassicScriptDialect.Trng)
 	{
 		_snapshotSource = snapshots;
 	}

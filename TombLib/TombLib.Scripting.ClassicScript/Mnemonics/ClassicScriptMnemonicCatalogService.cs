@@ -64,8 +64,17 @@ public sealed class ClassicScriptMnemonicCatalogService
 		}
 	}
 
+	// A static callback for each dialect: the snapshot is read on completion and highlighting paths, where a closure would allocate on every access.
 	private ClassicScriptMnemonicCatalogSnapshot Snapshot
-		=> (_dialect == NgDialect.Tr4 ? s_tr4Snapshots : s_trngSnapshots).GetValue(_source.Environment, environment => CreateSnapshot(environment, _dialect));
+	{
+		get
+		{
+			if (_dialect == NgDialect.Tr4)
+				return s_tr4Snapshots.GetValue(_source.Environment, static environment => CreateSnapshot(environment, NgDialect.Tr4));
+
+			return s_trngSnapshots.GetValue(_source.Environment, static environment => CreateSnapshot(environment, NgDialect.Trng));
+		}
+	}
 
 	/// <summary>
 	/// Gets all known mnemonic flags.

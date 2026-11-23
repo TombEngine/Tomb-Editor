@@ -3,6 +3,7 @@ using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombLib.Workbench.Commands;
@@ -43,8 +44,8 @@ internal sealed class StudioPaneHost(CommandHost commands) : IStudioPaneRegistry
 		_entries[pane.Id] = entry;
 		entry.Command = commands.Register("studio.pane." + pane.Id, [CreateCommand(pane, entry)]);
 
-		if (_dock is not null)
-			Add(entry);
+		if (_dock is { } dock)
+			Add(entry, dock);
 
 		return new Handle(this, entry);
 	}
@@ -58,14 +59,14 @@ internal sealed class StudioPaneHost(CommandHost commands) : IStudioPaneRegistry
 		_dock = dock;
 
 		foreach (Entry entry in _entries.Values.Where(static entry => !entry.IsAdded))
-			Add(entry);
+			Add(entry, dock);
 	}
 
-	private void Add(Entry entry)
+	private void Add(Entry entry, StudioDock dock)
 	{
 		StudioPaneDefinition pane = entry.Definition;
 
-		_dock!.Presenter.AddPanel(new DockedPanel
+		dock.Presenter.AddPanel(new DockedPanel
 		{
 			Id = pane.Id,
 			Title = pane.Title,
@@ -95,7 +96,7 @@ internal sealed class StudioPaneHost(CommandHost commands) : IStudioPaneRegistry
 					commands.RaiseStateChanged();
 				}
 
-				return System.Threading.Tasks.Task.CompletedTask;
+				return Task.CompletedTask;
 			})
 			.WithTitle(pane.Title)
 			.WithMenuPlacement("View")

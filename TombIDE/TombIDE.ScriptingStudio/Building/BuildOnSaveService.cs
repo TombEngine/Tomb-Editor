@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.LocalPaths;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
@@ -37,8 +39,8 @@ internal sealed class BuildOnSaveService(
 	/// </summary>
 	public static readonly TimeSpan CoalesceDelay = TimeSpan.FromMilliseconds(150.0);
 
+	private readonly HashSet<string> _pendingPaths = new(StringComparer.OrdinalIgnoreCase);
 	private DispatcherTimer? _timer;
-	private string? _pendingPath;
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
@@ -99,7 +101,7 @@ internal sealed class BuildOnSaveService(
 		if (e.DocumentUri.LocalPath is not { } path || !BuildsOnSave(path, e.Origin))
 			return;
 
-		_pendingPath = path;
+		_pendingPaths.Add(path);
 
 		// Each save restarts the wait, so a burst of saves builds once, after the last.
 		_timer?.Stop();
@@ -110,20 +112,23 @@ internal sealed class BuildOnSaveService(
 	{
 		_timer?.Stop();
 
-		if (_pendingPath is not { } path)
+		if (_pendingPaths.Count == 0)
 			return;
 
-		_pendingPath = null;
+		string[] paths = [.. _pendingPaths];
 
-		var builders = build.GetBuildOnSaveBuilders(path);
+		_pendingPaths.Clear();
+
+		// Save All over files with different triggers builds the builders of every saved file once, in the order they were first named.
+		IReadOnlyList<BuilderBinding> builders = [.. paths.SelectMany(build.GetBuildOnSaveBuilders).Distinct()];
 
 		if (builders.Count == 0)
 			return;
 
-		_ = RunAsync(builders, path);
+		_ = RunAsync(builders, paths[^1]);
 	}
 
-	private async Task RunAsync(System.Collections.Generic.IReadOnlyList<BuilderBinding> builders, string path)
+	private async Task RunAsync(IReadOnlyList<BuilderBinding> builders, string path)
 	{
 		try
 		{

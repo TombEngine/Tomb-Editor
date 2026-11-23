@@ -221,7 +221,9 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 	private Task RunClipboard(RoutedUICommand command)
 	{
 		if (documents.ActiveView is { } view)
+		{
 			Execute(view, command);
+		}
 		else if (documents.ActiveEditor is { } editor)
 		{
 			IInputElement target = Keyboard.FocusedElement is DependencyObject focused && IsInside(focused, editor.Element) ? (IInputElement)focused : editor.Element;

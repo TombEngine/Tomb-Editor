@@ -4,6 +4,7 @@ using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.StatusBar;
@@ -32,7 +33,7 @@ internal sealed class LuaServerWatcher : IDisposable
 	private readonly IUiDispatcher _dispatcher;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
-	private readonly TextBlock _text = new() { Padding = new System.Windows.Thickness(8, 0, 8, 0), VerticalAlignment = System.Windows.VerticalAlignment.Center };
+	private readonly TextBlock _text = new() { Padding = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
 	private readonly IDisposable _segment;
 	private readonly string _label;
 	private readonly string _source;
@@ -143,10 +144,11 @@ internal sealed class LuaServerWatcher : IDisposable
 		_provider = null;
 	}
 
+	// A callback that the dispatcher runs after a restart belongs to a provider that is gone: it is dropped, so a stale failure never marks the new server failed.
 	private void HandleStartupFailed(object? sender, StartupFailedEventArgs e)
 		=> _dispatcher.Post(() =>
 		{
-			if (_isDisposed)
+			if (_isDisposed || !ReferenceEquals(sender, _provider))
 				return;
 
 			_logger.LogWarning(e.Failure.Exception, "The Lua language server of {Binding} did not start: {Message}", _binding.Key, e.Failure.Message);
@@ -158,7 +160,7 @@ internal sealed class LuaServerWatcher : IDisposable
 	private void HandleCapabilitiesChanged(object? sender, EventArgs e)
 		=> _dispatcher.Post(() =>
 		{
-			if (!_isDisposed)
+			if (!_isDisposed && ReferenceEquals(sender, _provider))
 				Refresh();
 		});
 

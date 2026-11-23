@@ -79,6 +79,10 @@ public sealed class ClassicScriptStringTableText
 	/// <summary>
 	/// Makes the edit that gives a row another string.
 	/// </summary>
+	/// <remarks>
+	/// The edit replaces the content of the row only. The spacing of the row is the parser's: the white space in front of a row is part of its value (and is replaced with it),
+	/// and so is trailing white space that no comment follows; the white space between the value and a comment, the comment, the other rows and the line endings stay.
+	/// </remarks>
 	/// <param name="sectionIndex">The index of the section.</param>
 	/// <param name="rowIndex">The index of the row in the section.</param>
 	/// <param name="value">The new string; an empty or blank one, or one that starts with <c>[</c> (after any white space), becomes <see cref="NullValue"/>.</param>

@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Replacement;
-using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.Documents.Views.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
