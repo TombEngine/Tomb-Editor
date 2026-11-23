@@ -30,6 +30,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The process-wide WPF application of the tests (see WpfTest), linked from the tests of the studio instead of copied. -->
+    <Compile Include="..\TombEditor.Tests\ScriptingStudio\WpfTestApplication.cs" Link="Shared\WpfTestApplication.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 

@@ -223,7 +223,7 @@ public sealed class ScriptingPhase0CompositionTests
 
 	private static ResourceDictionary[] EnsureDarkUiResources(out WpfApplication application)
 	{
-		application = WpfApplication.Current ?? new WpfApplication();
+		application = WpfTestApplication.Ensure();
 		var addedResources = new List<ResourceDictionary>();
 		string[] resourceUris =
 		[

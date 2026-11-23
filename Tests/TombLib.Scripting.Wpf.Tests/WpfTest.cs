@@ -1,4 +1,5 @@
 using System.Runtime.ExceptionServices;
+using System.Windows;
 using System.Windows.Threading;
 
 namespace TombLib.Scripting.Wpf.Tests;
@@ -8,6 +9,13 @@ namespace TombLib.Scripting.Wpf.Tests;
 /// work as in the application. The body is asynchronous: an <c>await</c> resumes on the dispatcher thread, and
 /// <see cref="WaitUntilAsync"/> lets the dispatcher run (timers, posted work) while the test waits.
 /// </summary>
+/// <remarks>
+/// A test must never create a WPF <see cref="Application"/> on the thread of its body: the application outlives the thread, stays the
+/// <see cref="Application.Current"/> of the process with no dispatcher to run, and the later tests that find it cannot use it (the
+/// same hazard made two dock tests of <c>TombEditor.Tests</c> skip in a full run). <see cref="Run(Func{Task}, TimeSpan?)"/> fails a
+/// body that leaves one behind; a test that needs application resources takes the process-wide application of
+/// <c>WpfTestApplication.Ensure()</c>, which a thread of its own owns for the life of the process.
+/// </remarks>
 internal static class WpfTest
 {
 	private static readonly TimeSpan s_defaultTimeout = TimeSpan.FromSeconds(30);
@@ -30,6 +38,9 @@ internal static class WpfTest
 				try
 				{
 					await body();
+
+					if (IsStranded(dispatcher))
+						throw new InvalidOperationException("The test created a WPF Application on its own thread, which stays behind when the thread ends and breaks the later tests of the process. Take the application from WpfTestApplication.Ensure().");
 				}
 				catch (Exception exception)
 				{
@@ -54,6 +65,10 @@ internal static class WpfTest
 
 		failure?.Throw();
 	}
+
+	// The application of the process belongs to the dispatcher of this thread only when the test created it here.
+	private static bool IsStranded(Dispatcher dispatcher)
+		=> Application.Current is { } application && application.Dispatcher == dispatcher;
 
 	/// <summary>
 	/// Runs a synchronous <paramref name="body"/> on an STA thread with a dispatcher.
