@@ -1,7 +1,7 @@
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// Checks the source rules themselves, so the studio architecture tests can be trusted when they are un-ignored.
+/// Checks the source rules themselves, so the studio architecture tests can be trusted.
 /// </summary>
 [TestClass]
 public class SourceScannerTests
@@ -27,6 +27,26 @@ public class SourceScannerTests
 	[DataRow("class SharedTombIDE { }")]
 	public void UsesTombIdeShared_CommentLiteralOrOtherName_IsNotAFinding(string source)
 		=> Assert.IsFalse(SourceScanner.UsesTombIdeShared(source));
+
+	[TestMethod]
+	[DataRow("class A { void M() { var p = PathHelper.GetScriptFilePath(\"x\"); } }")]
+	[DataRow("class A { GameVersionHelper Helper; }")]
+	[DataRow("using static TombIDE.Shared.SharedClasses.SharedMethods;")]
+	[DataRow("class A { object L = DefaultLayouts.Classic; }")]
+	[DataRow("class A { void M() { var p = IDE.Instance.Project; } }")]
+	[DataRow("class A { void M() { var p = TombIDE.Shared.IDE.Instance; } }")]
+	public void UsesLegacyHelpers_RealUse_IsFound(string source)
+		=> Assert.IsTrue(SourceScanner.UsesLegacyHelpers(source));
+
+	[TestMethod]
+	[DataRow("// PathHelper and IDE.Instance are legacy\nclass A { }")]
+	[DataRow("class A { string s = \"IDE.Instance\"; }")]
+	[DataRow("class A { void M(IScriptingStudioHost host) { } }")]
+	[DataRow("class A { int PathHelperCount; }")]
+	[DataRow("class A { object IDEInstance; }")]
+	[DataRow("class A { void M(IDE ide) { var p = ide.Instance; } }")]
+	public void UsesLegacyHelpers_CommentLiteralOrOtherName_IsNotAFinding(string source)
+		=> Assert.IsFalse(SourceScanner.UsesLegacyHelpers(source));
 
 	[TestMethod]
 	[DataRow("class A { TRVersion.Game game; }")]

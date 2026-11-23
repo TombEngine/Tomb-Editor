@@ -32,6 +32,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\GlobalPaths.cs">
+      <Link>GlobalPaths.cs</Link>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="TombIDE.ScriptingStudio.Tests" />
   </ItemGroup>
 

@@ -5,15 +5,16 @@ namespace TombLib.Scripting.Tests.Architecture;
 /// <summary>
 /// Enforces the host-facing rules of plan sections 2.5, 2.7 and 7: only one adapter reads the project model, no module
 /// branches on the game version, and ProjectMaster reaches scripting through ClassicScript alone. The current WPF studio
-/// is exempt until it is deleted (T23); the rules that concern the new studio are ignored until it exists. The scans are
+/// is exempt until it is deleted (T23); the rules that concern the new studio scan its folder. The scans are
 /// syntax-aware (<see cref="SourceScanner"/>), and they target <c>TombIDE.ScriptingStudio.Next</c> while the new studio is
 /// built beside the old one (T1), then <c>TombIDE.ScriptingStudio</c> after the rename.
 /// </summary>
 [TestClass]
 public class StudioArchitectureTests
 {
-	// Files of the new studio that may read the project model or TombIDE.Shared: the one adapter, the profile catalog and the
-	// hosting boundary (plan section 2.7).
+	// Files of the new studio that may name the engine of a project (TRVersion) or read the project model: the workspace factory and the
+	// profile catalog, plus the host folder (plan section 2.7). The adapter over the project model itself (IGameProject) is in TombIDE, on the
+	// host side of the hosting contract, so no file of the studio reads it and the studio does not reference TombIDE.Shared at all.
 	private static readonly string[] s_adapterPaths =
 	[
 		"Composition/ScriptWorkspaceFactory.cs",
@@ -53,14 +54,42 @@ public class StudioArchitectureTests
 	}
 
 	[TestMethod]
-	[Ignore("Phase 5: the new studio replaces the current WPF studio (T23), which reads the project model everywhere.")]
 	public void ProjectModelTypes_AreOnlyReadByTheWorkspaceFactoryCatalogAndHostingBoundary()
 		=> AssertStudioFilesDoNotMatch(SourceScanner.UsesProjectModel, "the project model (TRVersion, IGameProject, .trproj, .trlvl)");
 
 	[TestMethod]
-	[Ignore("Phase 5: the new studio replaces the current WPF studio (T23), which uses TombIDE.Shared everywhere.")]
 	public void TombIdeShared_IsOnlyUsedByTheAdapterFiles()
 		=> AssertStudioFilesDoNotMatch(SourceScanner.UsesTombIdeShared, "TombIDE.Shared");
+
+	[TestMethod]
+	public void LegacyHelpers_AreUsedByNoFileOfTheNewStudio()
+	{
+		// Script and language file paths come from engine profiles and layouts are studio-owned (plan T27): no IDE.Instance, PathHelper, GameVersionHelper, SharedMethods or
+		// DefaultLayouts, not even in an adapter file.
+		string studio = FindNewStudio();
+		string[] offending = [.. SourceScanner.EnumerateSources(studio).Where(file => SourceScanner.UsesLegacyHelpers(File.ReadAllText(file))).Select(file => Path.GetRelativePath(studio, file))];
+
+		Assert.AreEqual(0, offending.Length, "The new studio uses a legacy TombIDE.Shared helper: " + string.Join(", ", offending));
+	}
+
+	[TestMethod]
+	public void NewStudio_ResolvesNothingOfTombIdeShared()
+	{
+		// The restore result lists every project and package the studio resolves, the transitive ones included. The studio and the hosting contract it
+		// builds on never reach TombIDE.Shared, ProjectMaster or the old studio (T27).
+		string tombIde = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE");
+
+		foreach (string project in new[] { Path.GetFileName(FindNewStudio()), "TombIDE.ScriptingStudio.Hosting" })
+		{
+			string assets = Path.Combine(tombIde, project, "obj", "project.assets.json");
+
+			using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
+			string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(static library => library.Name[..library.Name.IndexOf('/')])];
+			string[] legacy = [.. libraries.Where(static name => name is "TombIDE.Shared" or "TombIDE.ProjectMaster" or "TombIDE.ScriptingStudio" or "TombLib.Scripting.UI")];
+
+			Assert.AreEqual(0, legacy.Length, project + " resolves legacy projects: " + string.Join(", ", legacy));
+		}
+	}
 
 	[TestMethod]
 	[Ignore("Phase 6: the Lua module of the new studio is built; it is engine-agnostic (T32).")]
