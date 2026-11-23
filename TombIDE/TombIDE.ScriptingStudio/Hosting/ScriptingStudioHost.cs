@@ -71,7 +71,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 		_projectScope.SetOwner(ownerForm.Handle);
 
-		_elementHost = new ElementHost
+		_elementHost = new StableElementHost
 		{
 			Dock = DockStyle.Fill,
 			Child = _scope.ServiceProvider.GetRequiredService<StudioPlaceholderView>()
