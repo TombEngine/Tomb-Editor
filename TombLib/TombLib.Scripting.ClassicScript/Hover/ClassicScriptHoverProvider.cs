@@ -108,7 +108,8 @@ public sealed class ClassicScriptHoverProvider : IHoverProvider
 
 		string content = $"{flagName}\n{hexValue}\n{decimalValue}\n\nFor more information about the \"{flagName}\" Constant, Press F12.";
 
-		return new HoverInformation(content) { SymbolName = hoveredWord };
+		// The symbol is the flag the value stands for, so the Script Catalog finds its entry without reading the text.
+		return new HoverInformation(content) { SymbolName = flagName };
 	}
 
 	private bool TryGetMnemonicInfo(string hoveredWord, WordType type, string currentFlagPrefix, out string flagName, out string hexValue, out string decimalValue)

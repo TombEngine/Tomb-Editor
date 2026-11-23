@@ -266,6 +266,26 @@ public class ClassicScriptCommandServiceTests
 	}
 
 	[TestMethod]
+	[DataRow("Legend= Hello, Lara", 19)]
+	[DataRow("Legend= Hello, Lara", 12)]
+	[DataRow("Name= The Temple, Part 2", 24)]
+	[DataRow("name=a,b,c", 9)]
+	public void GetArgumentIndexAtOffset_NameAndLegend_TakeTheWholeRestOfTheLineAsOneArgument(string line, int offset)
+	{
+		var source = new StringTextSnapshot(line);
+
+		Assert.AreEqual(0, _commandService.GetArgumentIndexAtOffset(source, offset), "The compiler does not split the text of this command at its commas.");
+	}
+
+	[TestMethod]
+	public void GetArgumentIndexAtOffset_OtherCommandsStillSplitAtEveryComma()
+	{
+		var source = new StringTextSnapshot("Fog= 1, 2, 3");
+
+		Assert.AreEqual(2, _commandService.GetArgumentIndexAtOffset(source, 12));
+	}
+
+	[TestMethod]
 	public void GetArgumentIndexAtOffset_SecondArgument_ReturnsOne()
 	{
 		var source = new StringTextSnapshot("Customize= CUST_BAR, 5");
@@ -292,9 +312,9 @@ public class ClassicScriptCommandServiceTests
 	[TestMethod]
 	public void GetArgumentIndexAtOffset_ThirdArgument_ReturnsTwo()
 	{
-		var source = new StringTextSnapshot("Legend= 42, 43, 44");
+		var source = new StringTextSnapshot("Fog= 42, 43, 44");
 
-		Assert.AreEqual(2, _commandService.GetArgumentIndexAtOffset(source, 16));
+		Assert.AreEqual(2, _commandService.GetArgumentIndexAtOffset(source, 13));
 	}
 
 	[TestMethod]

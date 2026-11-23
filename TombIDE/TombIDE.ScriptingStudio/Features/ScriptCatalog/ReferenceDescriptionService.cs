@@ -169,22 +169,15 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 		return null;
 	}
 
-	// A value that the language placed in a flag shows the flag first (its hover starts with the flag); a command, a constant or an OCB shows "For more information..." and
-	// names the word; a header or a directive has no entry. With no hover, a hexadecimal or decimal value that the language could not place says so, as WinForms did.
+	// The entry of the catalog is the symbol of the hover (the hover of a value that the language placed in a flag names the flag; a command or a constant names itself): the
+	// text of the hover is never read, so another wording or language of it changes nothing. A header or a directive has no entry. With no hover, a hexadecimal or decimal value
+	// that the language could not place says so, as WinForms did.
 	internal static string? KeywordOf(HoverInformation? information, string word)
 	{
 		if (information is null)
 			return word.StartsWith('$') || (word.Length > 0 && word.All(char.IsDigit)) ? word : null;
 
-		if (information.DefinitionDiscriminator is not null)
-			return null;
-
-		string content = information.Content.Value;
-		string keyword = content.StartsWith("For more information", StringComparison.Ordinal)
-			? information.SymbolName ?? string.Empty
-			: content.Split('\n')[0].Trim();
-
-		return keyword.Length == 0 ? null : keyword;
+		return information.DefinitionDiscriminator is not null || string.IsNullOrEmpty(information.SymbolName) ? null : information.SymbolName;
 	}
 
 	private static string WordAt(string text, int offset)

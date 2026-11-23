@@ -25,6 +25,7 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 
 	// Regex patterns for the ClassicScript continuation, directive, and command syntax.
 	private static readonly Regex NextLineKeyRegex = new(@">\s*(;.*)?$", RegexOptions.Compiled);
+	private static readonly Regex TextCommandRegex = new(@"^\s*(?:Name|Legend)\s*=", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 	private static readonly Regex CustomizeCommandRegex = new(@"^\s*\bCustomize\s*=\s*\b.*\b\s*,", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 	private static readonly Regex ParametersCommandRegex = new(@"^\s*\bParameters\s*=\s*\b.*\b\s*,", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 	private static readonly Regex NameCommandRegex = new(@"^\s*\bName\s*=\s*", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -158,6 +159,10 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 
 		if (string.IsNullOrWhiteSpace(wholeLineText) || !wholeLineText.Contains('='))
 			return -1;
+
+		// The compiler takes the whole rest of the line of these two commands as one text, commas included (NG_Scripter.NET reads it raw), so they have one argument.
+		if (TextCommandRegex.IsMatch(wholeLineText))
+			return 0;
 
 		int totalArgumentCount = wholeLineText.Split(',').Length;
 

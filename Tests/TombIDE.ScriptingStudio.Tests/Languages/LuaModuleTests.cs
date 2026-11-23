@@ -9,6 +9,7 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
 using System.Windows.Controls;
+using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Languages;
@@ -182,9 +183,8 @@ public class LuaModuleTests
 		await Task.Run(() => created[1].RaiseWorkspaceDiagnosticsUpdated(unopened, [Report("from the new server")]));
 		await WpfTestHost.WaitUntilAsync(() => Messages().Contains("from the new server"), "the new server reports");
 
+		// The feed of the old provider is unsubscribed, so the raise reaches nobody; the flush shows that nothing was posted.
 		await Task.Run(() => created[0].RaiseWorkspaceDiagnosticsUpdated(unopened, [Report("stale")]));
-		await WpfTestHost.WaitUntilAsync(() => true, "the dispatcher ran");
-		await Task.Delay(100);
 		await Dispatch(studio);
 
 		CollectionAssert.AreEqual(new[] { "from the new server" }, Messages());
@@ -341,6 +341,20 @@ public class LuaModuleTests
 
 		Assert.IsTrue(ordinary.Succeeded, ordinary.Failure);
 		Assert.IsTrue(File.ReadAllText(level).StartsWith("XXXX", StringComparison.Ordinal));
+	});
+
+	[TestMethod]
+	public void LookUpInTheCatalog_IsUnavailableInALuaFile_EvenThoughTheServerHasAHover() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		ScriptEditorView script = DocumentSession.ViewOf(await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua")))!;
+
+		Assert.IsNotNull(script.Features?.Hover, "The server answers hovers, so the old rule offered the lookup.");
+		Assert.IsFalse(commands.CanRun(StudioCommandIds.EditLookUpInCatalog), "The TEN profile has no catalog.");
 	});
 
 	[TestMethod]
