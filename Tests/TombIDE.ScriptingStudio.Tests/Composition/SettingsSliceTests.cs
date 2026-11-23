@@ -32,7 +32,7 @@ public class SettingsSliceTests
 		using ServiceProvider provider = BuildProvider();
 		ISettingsRegistry registry = provider.GetRequiredService<ISettingsRegistry>();
 
-		CollectionAssert.AreEqual(StudioSettings.All.Concat(EditorSettings.All).Select(static descriptor => descriptor.Id).ToArray(), registry.Descriptors.Select(static descriptor => descriptor.Id).ToArray());
+		CollectionAssert.AreEqual(StudioSettings.All.Concat(EditorSettings.All).Concat(TombIDE.ScriptingStudio.Agent.AgentSettings.All).Select(static descriptor => descriptor.Id).ToArray(), registry.Descriptors.Select(static descriptor => descriptor.Id).ToArray());
 		Assert.IsTrue(registry.Descriptors.Any(static descriptor => descriptor.Id == "documents.autoSave") && registry.Descriptors.Any(static descriptor => descriptor.Id == "editor.fontSize"));
 		Assert.IsFalse(StudioSettings.DocumentsAutoSave.Default, "Saving without being asked is off by default (plan T36).");
 		Assert.IsTrue(StudioSettings.WorkbenchToolbarVisible.Default);

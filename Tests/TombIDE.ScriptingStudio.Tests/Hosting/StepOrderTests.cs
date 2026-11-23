@@ -25,11 +25,11 @@ public class StepOrderTests
 			// Services: what the commands lean on.
 			"DocumentReloadService", "ReferenceDescriptionService", "NavigationService", "ReferenceGroupService",
 			// Commands: the menus in the order of the first registration.
-			"FileCommands", "TabCommands", "EditCommands", "OptionsCommands", "ProblemsCommands", "ScriptCatalogCommands", "StudioPaletteModes", "BuildCommands", "ExplorerCommands", "OutlineCommands", "SearchCommands", "ReferencesCommands", "NavigationCommands", "ViewCommands", "LayoutCommands",
+			"FileCommands", "TabCommands", "EditCommands", "OptionsCommands", "ProblemsCommands", "ScriptCatalogCommands", "StudioPaletteModes", "BuildCommands", "ExplorerCommands", "OutlineCommands", "SearchCommands", "ReferencesCommands", "NavigationCommands", "ViewCommands", "LayoutCommands", "AgentCommands",
 			// Window, then the modules (their menus come after the core menus), then the restore, then the drafts.
 			"WorkbenchStartup", "PaneCommands",
 			"BuildOnSaveService",
-			"LanguageActivationStep",
+			"LanguageActivationStep", "AgentBridgeController",
 			"SessionPersistence",
 			"DocumentDraftService", "DocumentAutosaveService"
 		];
@@ -44,7 +44,7 @@ public class StepOrderTests
 
 		string[] order = [.. StudioSteps.Order(studio.Services.GetServices<IStudioStopStep>()).Select(static step => step.GetType().Name)];
 
-		CollectionAssert.AreEqual(new[] { "DocumentReloadService", "ProblemsCommands", "ExplorerStopStep", "SessionPersistence", "DocumentDraftService" }, order);
+		CollectionAssert.AreEqual(new[] { "DocumentReloadService", "ProblemsCommands", "AgentBridgeController", "ExplorerStopStep", "SessionPersistence", "DocumentDraftService" }, order);
 	});
 
 	[TestMethod]

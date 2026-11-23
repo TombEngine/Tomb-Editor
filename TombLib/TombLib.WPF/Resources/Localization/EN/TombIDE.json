@@ -437,7 +437,71 @@
 		"Layout": "Layout",
 		"View": "View"
 	},
+	"Agent": {
+		"Approval": {
+			"AllowForSession": "Allow for this session",
+			"AllowOnce": "Allow once",
+			"Arguments": "Arguments: {0}",
+			"Caption": "Agent request",
+			"Claim": "The client calls itself \"{0}\". That name is its own claim and no proof of who is asking.",
+			"Command": "Command: {0} ({1})",
+			"Intro": "An AI agent wants to run a command in this application.",
+			"Refuse": "Refuse",
+			"WhatItDoes": "What it does: {0}"
+		},
+		"NameInUse": "Another TombIDE already serves the agent bridge of this Windows account, so this one did not start it. Close the other TombIDE, or turn the agent bridge off there.",
+		"NotReady": "The agent bridge cannot start yet: the window is not ready.",
+		"StartFailed": "The agent bridge did not start: {0}",
+		"StartFailedCaption": "Agent bridge",
+		"CopySetup": "Copy Agent Setup",
+		"CopySetupFailed": "The setup text could not be copied.",
+		"NotRunning": "The agent bridge is off. Turn it on in Options > Agent bridge.",
+		"SetupCopied": "The setup of the agent bridge is on the clipboard.",
+		"Review": {
+			"Accept": "Apply the change",
+			"Caption": "Review the change of an agent",
+			"ChangedDocument": "{0}: {1} line(s) changed",
+			"Reject": "Reject",
+			"Intro": "An agent proposes this change. If you apply it, the documents keep the new text unsaved, and one undo step takes it back."
+		}
+	},
 	"Settings": {
+		"agent": {
+			"allow": {
+				"build": {
+					"Description": "Lets an agent run the build of the script. A build saves every modified file first, as the Build command does. The errors come back through the problems list.",
+					"Title": "Agent: build the script"
+				},
+				"findInFiles": {
+					"Description": "Lets an agent search the files of the script folder for a text or a regular expression (unsaved text included).",
+					"Title": "Agent: find in files"
+				},
+				"goTo": {
+					"Description": "Lets an agent move the caret to a line and character, select a range and scroll a line into view.",
+					"Title": "Agent: go to a place in a document"
+				},
+				"listProblems": {
+					"Description": "Lets an agent read the problems of the open documents and of the whole project.",
+					"Title": "Agent: list the problems"
+				},
+				"openFile": {
+					"Description": "Lets an agent open a file of the project in a tab. It cannot open a file outside the script folder.",
+					"Title": "Agent: open a file"
+				},
+				"proposeChange": {
+					"Description": "Lets an agent propose a change to documents. You review the change in a window and accept or reject it; an accepted change stays unsaved and is one undo step.",
+					"Title": "Agent: propose a change (you review it)"
+				},
+				"readDocument": {
+					"Description": "Lets an agent read the active document, its selection, the visible lines and the list of open documents.",
+					"Title": "Agent: read the active document"
+				}
+			},
+			"enabled": {
+				"Description": "Starts the agent bridge: a local AI agent (an MCP client) can then ask TombIDE to run the commands that you allow below. It is off until you turn it on, it listens on a pipe of your Windows account only (no network), and TombIDE asks you before an agent runs each command for the first time in a session. Use the command Copy Agent Setup for the entry that goes into the configuration of the agent.",
+				"Title": "Allow AI agents to connect (agent bridge)"
+			}
+		},
 		"irisScript": {
 			"build": {
 				"onSave": {
@@ -629,6 +693,7 @@
 			"OnlyWithOldCompiler": "Used only while the old NG_Center compiler is selected."
 		},
 		"Page": {
+			"Agent": "Agent bridge",
 			"IrisScript": "IrisScript",
 			"Documents": "Documents",
 			"Editor": "Editor",

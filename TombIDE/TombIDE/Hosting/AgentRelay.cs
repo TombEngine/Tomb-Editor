@@ -16,7 +16,7 @@ namespace TombIDE.Hosting;
 /// the method, so anything WPF or WinForms here would load the UI libraries before the relay connects.
 /// </para>
 /// <para>
-/// The bridge itself is off until phase 9 turns it on (it is off by default, T7), so a relay started today finds nobody listening, exits with
+/// The bridge itself is off by default (T7): the user turns it on in Options > Agent bridge. A relay started while it is off finds nobody listening, exits with
 /// code 1 after a few seconds and says so on standard error.
 /// </para>
 /// </remarks>
