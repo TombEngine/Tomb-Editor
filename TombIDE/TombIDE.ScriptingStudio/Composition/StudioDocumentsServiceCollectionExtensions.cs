@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.Toolkit.LocalPaths;
@@ -11,6 +12,8 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.State;
+using TombLib.Scripting.Resources;
+using TombLib.Scripting.Wpf.Theming;
 using TombLib.Workbench.DependencyInjection;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -41,7 +44,15 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddScoped<IBookmarkStore>(static provider => new BookmarkWorkspaceStore(provider.GetRequiredService<ProjectStateService>().Store));
 		services.AddScoped(static provider => new NavigationHistory(new NavigationHistoryOptions { IdentityPolicy = provider.GetRequiredService<DocumentIdentityPolicy>() }));
 
+		services.AddScoped(static provider => new ScriptThemeService(
+			provider.GetRequiredService<IScriptResourceLocator>(),
+			provider.GetRequiredService<StudioSettingsOptions>().ThemesFolder,
+			logger: provider.GetRequiredService<ILoggerFactory>().CreateLogger<ScriptThemeService>()));
+
 		services.AddScoped<EditorThemeService>();
+		services.AddScoped<EditorSettingsService>();
+		services.AddScoped<EditorPreviewFactory>();
+		services.AddScoped<OptionsService>();
 		services.AddScoped<DocumentPrompts>();
 		services.AddScoped<NewFileFormatPolicy>();
 		services.AddScoped<DocumentCloseConfirmation>();

@@ -279,12 +279,26 @@
                 <TabControl.ContentTemplate>
                     <DataTemplate>
                         <Grid>
-                            <ScrollViewer
-                                Margin="{x:Static darkUI:Defaults.SmallThickness}"
-                                VerticalScrollBarVisibility="Auto"
-                                Visibility="{Binding IsGenerated, Converter={StaticResource BoolToVis}}">
-                                <ItemsControl ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
-                            </ScrollViewer>
+                            <DockPanel Margin="{x:Static darkUI:Defaults.SmallThickness}" Visibility="{Binding IsGenerated, Converter={StaticResource BoolToVis}}">
+                                <ContentPresenter
+                                    Margin="0,6,0,0"
+                                    Content="{Binding PreviewContent}"
+                                    DockPanel.Dock="Bottom">
+                                    <ContentPresenter.Style>
+                                        <Style TargetType="ContentPresenter">
+                                            <Setter Property="Height" Value="180" />
+                                            <Style.Triggers>
+                                                <Trigger Property="Content" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentPresenter.Style>
+                                </ContentPresenter>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
+                                </ScrollViewer>
+                            </DockPanel>
                             <ContentPresenter Margin="{x:Static darkUI:Defaults.SmallThickness}" Content="{Binding CustomContent}" />
                         </Grid>
                     </DataTemplate>

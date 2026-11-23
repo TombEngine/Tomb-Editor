@@ -1,0 +1,141 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using TombLib.Scripting.Wpf.Theming;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.ScriptingStudio.Settings;
+
+/// <summary>
+/// One line of the list of colour themes: a theme, or the "automatic" line that follows the palette of the window.
+/// </summary>
+/// <param name="Id">The id that the setting holds; empty for the automatic line.</param>
+/// <param name="Label">The text of the line.</param>
+/// <param name="Origin">The group of the line: where the theme comes from.</param>
+/// <param name="Theme">The theme, or the theme that the automatic line takes now.</param>
+internal sealed record ThemeEntry(string Id, string Label, string Origin, ScriptTheme? Theme);
+
+/// <summary>
+/// The model of the page of colour themes (plan T31, phase 8): the list of the themes grouped by where they come from, the one that is chosen but not applied, and the
+/// problems of the theme files of the user.
+/// </summary>
+internal sealed partial class ThemePageViewModel : ObservableObject
+{
+	private readonly Func<ScriptThemeCatalog> _catalog;
+	private readonly ScriptTheme? _automatic;
+
+	[ObservableProperty]
+	private ThemeEntry? _selectedEntry;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ThemePageViewModel"/> class.
+	/// </summary>
+	/// <param name="catalog">Gives the themes.</param>
+	/// <param name="automatic">The theme that the palette of the window takes when nothing is chosen.</param>
+	/// <param name="storedId">The id that the setting holds.</param>
+	/// <param name="localization">The texts.</param>
+	public ThemePageViewModel(Func<ScriptThemeCatalog> catalog, ScriptTheme? automatic, string storedId, ILocalizationService localization)
+	{
+		_catalog = catalog;
+		_automatic = automatic;
+		StoredId = storedId;
+		Localization = localization;
+
+		Reload();
+	}
+
+	/// <summary>
+	/// Occurs when the chosen entry changed, so the previews take its colours.
+	/// </summary>
+	public event EventHandler? SelectionChanged;
+
+	/// <summary>
+	/// Gets the id of the theme that the setting holds now (empty for the automatic line).
+	/// </summary>
+	public string StoredId { get; private set; }
+
+	/// <summary>
+	/// Gets the texts.
+	/// </summary>
+	public ILocalizationService Localization { get; }
+
+	/// <summary>
+	/// Gets the sentence above the list.
+	/// </summary>
+	public string Description => Localization["~TombIDE.Settings.Theme.Description"];
+
+	/// <summary>
+	/// Gets the lines of the list, the automatic one first, then the themes by origin.
+	/// </summary>
+	public ObservableCollection<ThemeEntry> Entries { get; } = [];
+
+	/// <summary>
+	/// Gets the problems of the theme files, one text for each.
+	/// </summary>
+	public ObservableCollection<string> Issues { get; } = [];
+
+	/// <summary>
+	/// Gets a value indicating whether a theme file has a problem.
+	/// </summary>
+	public bool HasIssues => Issues.Count > 0;
+
+	/// <summary>
+	/// Gets the id of the chosen line (empty for the automatic line).
+	/// </summary>
+	public string SelectedId => SelectedEntry?.Id ?? string.Empty;
+
+	/// <summary>
+	/// Gets a value indicating whether the chosen line differs from what the setting holds.
+	/// </summary>
+	public bool HasChanges => !string.Equals(SelectedId, StoredId, StringComparison.Ordinal);
+
+	/// <summary>
+	/// Reads the list again (a theme file was added or removed), and keeps the chosen line when it is still there.
+	/// </summary>
+	public void Reload()
+	{
+		string keep = SelectedEntry?.Id ?? StoredId;
+		ScriptThemeCatalog catalog = _catalog();
+
+		Entries.Clear();
+		Entries.Add(new ThemeEntry(string.Empty, Localization["~TombIDE.Settings.Theme.Automatic"], Localization["~TombIDE.Settings.Theme.AutomaticGroup"], _automatic));
+
+		foreach (ScriptTheme theme in catalog.Themes.OrderBy(static theme => theme.IsBundled ? 0 : 1).ThenBy(static theme => theme.Origin, StringComparer.CurrentCultureIgnoreCase).ThenBy(static theme => theme.Label, StringComparer.CurrentCultureIgnoreCase))
+			Entries.Add(new ThemeEntry(theme.Id, theme.Label, theme.IsBundled ? theme.Origin : Localization["~TombIDE.Settings.Theme.YourThemes"], theme));
+
+		Issues.Clear();
+
+		foreach (ScriptThemeIssue issue in catalog.Issues)
+			Issues.Add(issue.ToString() ?? string.Empty);
+
+		SelectedEntry = Entries.FirstOrDefault(entry => string.Equals(entry.Id, keep, StringComparison.OrdinalIgnoreCase)) ?? Entries[0];
+
+		OnPropertyChanged(nameof(HasIssues));
+	}
+
+	/// <summary>
+	/// Makes the stored id the chosen line again (Cancel, or a write).
+	/// </summary>
+	/// <param name="storedId">The id that the setting holds now.</param>
+	public void Rebase(string storedId)
+	{
+		StoredId = storedId;
+		SelectedEntry = Entries.FirstOrDefault(entry => string.Equals(entry.Id, storedId, StringComparison.OrdinalIgnoreCase)) ?? Entries[0];
+
+		OnPropertyChanged(nameof(HasChanges));
+	}
+
+	partial void OnSelectedEntryChanged(ThemeEntry? value)
+	{
+		OnPropertyChanged(nameof(SelectedId));
+		OnPropertyChanged(nameof(HasChanges));
+		SelectionChanged?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// Gets the theme that the previews show: the chosen one, or the one that the palette takes.
+	/// </summary>
+	public ScriptTheme? PreviewTheme => SelectedEntry?.Theme;
+}

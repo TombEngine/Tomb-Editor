@@ -35,6 +35,7 @@ public static class StudioSettingsServiceCollectionExtensions
 		{
 			var registry = new SettingsRegistry();
 			registry.Register(StudioSettings.All);
+			registry.Register(EditorSettings.All);
 
 			return registry;
 		});

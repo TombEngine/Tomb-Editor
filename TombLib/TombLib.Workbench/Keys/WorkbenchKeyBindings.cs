@@ -48,6 +48,7 @@ public sealed partial class WorkbenchKeyBindings
     private readonly DesktopKeyDisplayTextFormatter _formatter;
     private readonly DeferredKeyLayoutSource _layout;
     private readonly JsonKeyBindingOverrideStore? _jsonStore;
+    private readonly IReadOnlyDictionary<string, KeyScope> _scopes;
 
     private WorkbenchKeyBindings(
         KeyBindingCatalog catalog,
@@ -55,8 +56,10 @@ public sealed partial class WorkbenchKeyBindings
         DesktopKeyDisplayTextFormatter formatter,
         DeferredKeyLayoutSource layout,
         KeyBindingDispatcherChain chain,
-        JsonKeyBindingOverrideStore? jsonStore)
+        JsonKeyBindingOverrideStore? jsonStore,
+        IReadOnlyDictionary<string, KeyScope> scopes)
     {
+        _scopes = scopes;
         _catalog = catalog;
         _service = service;
         _formatter = formatter;
@@ -78,6 +81,14 @@ public sealed partial class WorkbenchKeyBindings
 
     /// <summary>Gets the default bindings of every declared command.</summary>
     public IReadOnlyList<KeyBindingDescriptor> Descriptors => _catalog.Descriptors;
+
+    /// <summary>
+    /// Gets where the keys of a command work: everywhere, or only while an editor has the keyboard focus.
+    /// </summary>
+    /// <param name="commandId">The command.</param>
+    /// <returns>The scope the command was declared with, or <see cref="KeyScope.Global"/> for a command that is not declared.</returns>
+    public KeyScope GetScope(string commandId)
+        => _scopes.TryGetValue(commandId, out KeyScope scope) ? scope : KeyScope.Global;
 
     /// <summary>Gets a value that tells whether a chord is waiting for its next stroke.</summary>
     public bool HasPendingChord => _chain.HasPendingChord;
@@ -233,7 +244,7 @@ public sealed partial class WorkbenchKeyBindings
             new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => globalCommands.Contains(commandId) && host.CanRun(commandId), host.Start))
         ]);
 
-        return new WorkbenchKeyBindings(catalog, service, formatter, layout, chain, jsonStore);
+        return new WorkbenchKeyBindings(catalog, service, formatter, layout, chain, jsonStore, bindings.ToDictionary(static binding => binding.CommandId, static binding => binding.Scope, StringComparer.Ordinal));
     }
 
     // A file the store cannot read or the service rejects, such as one of another schema version or with two commands on one chord,

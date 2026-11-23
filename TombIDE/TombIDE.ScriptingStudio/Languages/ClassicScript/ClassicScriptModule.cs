@@ -37,7 +37,7 @@ internal sealed class ClassicScriptModule(ClassicScriptLabels labels, IUiDispatc
 	public ScriptLanguageId LanguageId => ClassicScriptIds.Language;
 
 	/// <inheritdoc/>
-	public IScriptLanguage Language { get; } = new ClassicScriptLanguage(new ClassicScriptLanguageHost(dispatcher, access.GetOpenBuffers), labels);
+	public IScriptLanguage Language { get; } = new ClassicScriptLanguage(new ClassicScriptLanguageHost(dispatcher, access.GetOpenBuffers, () => ClassicScriptSettings.ReadFormatOptions(services.GetRequiredService<ISettings>())), labels);
 
 	/// <inheritdoc/>
 	public IDisposable Register(StudioModuleContext context)

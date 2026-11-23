@@ -40,6 +40,19 @@ public class ClassicScriptFormattingProviderTests
 		=> Assert.AreEqual(Golden, await FormatAsync(CreateProvider(), Sample));
 
 	[TestMethod]
+	public async Task TheSpacing_IsReadFromTheOptionsEachTimeScriptIsFormatted_SoAChangeOfASettingNeedsNoNewFormatter()
+	{
+		var options = new ClassicScriptFormatOptions();
+		var provider = new ClassicScriptFormattingProvider(new ClassicScriptDocumentFormatter(() => options));
+
+		Assert.AreEqual("Legend= A, B\r\n", await FormatAsync(provider, "Legend=A,B\r\n"));
+
+		options = new ClassicScriptFormatOptions(SpaceBeforeEquals: true, SpaceAfterEquals: false, SpaceBeforeComma: true, SpaceAfterComma: false);
+
+		Assert.AreEqual("Legend =A ,B\r\n", await FormatAsync(provider, "Legend= A, B\r\n"));
+	}
+
+	[TestMethod]
 	public async Task GetFormattingEditsAsync_FormattedText_HasNoEdits()
 		=> Assert.IsNull(await CreateProvider().GetFormattingEditsAsync(new FormattingRequest(s_uri, Golden, FormattingOptions.Default)));
 

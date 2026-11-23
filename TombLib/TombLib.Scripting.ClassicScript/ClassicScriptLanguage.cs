@@ -174,7 +174,7 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 			Hover = new ClassicScriptHoverProvider(lineService, commandService, mnemonicCatalogService),
 			SignatureHelp = new ClassicScriptSignatureHelpProvider(commandService),
 			Definitions = new ClassicScriptDefinitionProvider(commandService),
-			Formatting = new ClassicScriptFormattingProvider(new ClassicScriptDocumentFormatter()),
+			Formatting = new ClassicScriptFormattingProvider(new ClassicScriptDocumentFormatter(_host?.GetFormatOptions)),
 			Folding = new ClassicScriptFoldingProvider(context),
 			DocumentSymbols = new ClassicScriptSymbolProvider(context),
 			DocumentLinks = new ClassicScriptLinkProvider(context, _labels),

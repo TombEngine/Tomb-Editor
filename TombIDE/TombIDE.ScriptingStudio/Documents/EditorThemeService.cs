@@ -4,23 +4,25 @@ using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Windows;
-using TombLib.Scripting.Resources;
+using TombIDE.ScriptingStudio.Settings;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Theming;
+using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Gives the editors the colour theme that goes with the DarkUI palette: the bundled default theme of the palette's kind, written to the
-/// application resources and set on every view (plan T31).
+/// Gives the editors their colour theme (plan T31): the theme that the user chose (<see cref="StudioSettings.EditorTheme"/>), or the bundled default that goes with the
+/// DarkUI palette, written to the application resources and set on every view.
 /// </summary>
 /// <remarks>
-/// A first, small piece: the choice of a theme by the user, user themes and the options page are phase 8. A palette change (the user switches
-/// between Dark, Black, Light and Classic) picks the default of its kind again.
+/// The themes are the bundled ones and the VS Code theme files in the folder of the user (<see cref="ScriptThemeService"/>); a theme that is added or removed there, a change
+/// of the setting and a palette change (Dark, Black, Light, Classic) all select again. A chosen theme that is gone falls back to the default of the palette.
 /// </remarks>
 internal sealed class EditorThemeService : IDisposable
 {
-	private readonly ScriptThemeCatalog _catalog;
+	private readonly ScriptThemeService _themes;
+	private readonly ISettings _settings;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly ILogger _logger;
 
@@ -31,16 +33,22 @@ internal sealed class EditorThemeService : IDisposable
 	/// <summary>
 	/// Initializes a new instance of the <see cref="EditorThemeService"/> class.
 	/// </summary>
-	/// <param name="resources">Locates the bundled themes.</param>
+	/// <param name="themes">The bundled themes and the themes of the user.</param>
+	/// <param name="settings">The settings, which hold the chosen theme.</param>
 	/// <param name="dispatcher">The UI dispatcher: the resources of the application are written on its thread only.</param>
 	/// <param name="logger">The logger.</param>
-	public EditorThemeService(IScriptResourceLocator resources, IUiDispatcher dispatcher, ILogger<EditorThemeService> logger)
+	public EditorThemeService(ScriptThemeService themes, ISettings settings, IUiDispatcher dispatcher, ILogger<EditorThemeService> logger)
 	{
+		_themes = themes;
+		_settings = settings;
 		_dispatcher = dispatcher;
 		_logger = logger;
-		_catalog = ScriptThemeCatalog.LoadBundled(resources, logger);
 
 		ThemeManager.ThemeChanged += HandlePaletteChanged;
+		_settings.SettingChanged += HandleSettingChanged;
+		_themes.CatalogChanged += HandleCatalogChanged;
+
+		_themes.StartWatching();
 
 		Select(Defaults.CurrentTheme);
 	}
@@ -54,6 +62,16 @@ internal sealed class EditorThemeService : IDisposable
 	/// Gets the theme of the editors, or <see langword="null"/> when the catalog has none.
 	/// </summary>
 	public ScriptTheme? Current => _current;
+
+	/// <summary>
+	/// Gets the themes that the user can choose from.
+	/// </summary>
+	public ScriptThemeCatalog Catalog => _themes.Catalog;
+
+	/// <summary>
+	/// Gets the theme that the editors take when nothing was chosen, for the palette of the window.
+	/// </summary>
+	public ScriptTheme? DefaultTheme => _themes.Catalog.GetDefault(IsDark(Defaults.CurrentTheme));
 
 	/// <summary>
 	/// Gives a view the current theme.
@@ -71,12 +89,43 @@ internal sealed class EditorThemeService : IDisposable
 		_isDisposed = true;
 
 		ThemeManager.ThemeChanged -= HandlePaletteChanged;
+		_settings.SettingChanged -= HandleSettingChanged;
+		_themes.CatalogChanged -= HandleCatalogChanged;
 		ReleaseColors();
 	}
+
+	private static bool IsDark(Theme palette)
+		=> palette is Theme.Dark or Theme.Black;
 
 	private void HandlePaletteChanged(Theme palette)
 	{
 		Select(palette);
+		Changed?.Invoke(this, EventArgs.Empty);
+	}
+
+	private void HandleSettingChanged(object? sender, SettingChangedEventArgs e)
+	{
+		if (!string.Equals(e.Id, StudioSettings.EditorTheme.Id, StringComparison.Ordinal))
+			return;
+
+		Reselect();
+	}
+
+	// The watcher of the themes folder raises on a thread of its own.
+	private void HandleCatalogChanged(object? sender, EventArgs e)
+	{
+		if (_dispatcher.CheckAccess())
+			Reselect();
+		else
+			_dispatcher.Post(Reselect);
+	}
+
+	private void Reselect()
+	{
+		if (_isDisposed)
+			return;
+
+		Select(Defaults.CurrentTheme);
 		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
@@ -99,10 +148,17 @@ internal sealed class EditorThemeService : IDisposable
 
 	private void Select(Theme palette)
 	{
-		bool isDark = palette is Theme.Dark or Theme.Black;
+		bool isDark = IsDark(palette);
 
 		ReleaseColors();
-		_current = _catalog.GetDefault(isDark);
+
+		string chosen = _settings.Get(StudioSettings.EditorTheme);
+		ScriptTheme? named = chosen.Length > 0 ? _themes.Catalog.Find(chosen) : null;
+
+		if (chosen.Length > 0 && named is null)
+			_logger.LogWarning("The chosen colour theme {Theme} is not there, so the default of the palette is used.", chosen);
+
+		_current = named ?? _themes.Catalog.GetDefault(isDark);
 
 		if (_current is null)
 		{

@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
+using TombLib.Scripting.ClassicScript.Cleaning;
 
 namespace TombLib.Scripting.ClassicScript;
 
@@ -16,4 +17,4 @@ namespace TombLib.Scripting.ClassicScript;
 /// Gets the unsaved text of the open documents, keyed by full path, on the dispatcher thread; the compiler analyzes these instead of
 /// the files on disk.
 /// </param>
-public sealed record ClassicScriptLanguageHost(IUiDispatcher Dispatcher, Func<IReadOnlyDictionary<string, string>> GetOpenBuffers);
+public sealed record ClassicScriptLanguageHost(IUiDispatcher Dispatcher, Func<IReadOnlyDictionary<string, string>> GetOpenBuffers, Func<ClassicScriptFormatOptions>? GetFormatOptions = null);

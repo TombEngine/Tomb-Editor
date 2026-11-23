@@ -443,6 +443,28 @@
 			"sectionSeparators": {
 				"Description": "Draws a thin line above each [Section] header.",
 				"Title": "Show section separators"
+			},
+			"format": {
+				"spaceBeforeEquals": {
+					"Description": "Puts a space before the equals sign when a script is reindented.",
+					"Title": "Space before ="
+				},
+				"spaceAfterEquals": {
+					"Description": "Puts a space after the equals sign when a script is reindented.",
+					"Title": "Space after ="
+				},
+				"spaceBeforeComma": {
+					"Description": "Puts a space before each comma when a script is reindented.",
+					"Title": "Space before commas"
+				},
+				"spaceAfterComma": {
+					"Description": "Puts a space after each comma when a script is reindented.",
+					"Title": "Space after commas"
+				},
+				"collapseSpaces": {
+					"Description": "Turns several spaces in a row into one when a script is reindented.",
+					"Title": "Reduce the amount of spaces"
+				}
 			}
 		},
 		"documents": {
@@ -514,6 +536,10 @@
 				"Description": "Keeps the lines that open the block you are in at the top of the editor while you scroll.",
 				"Title": "Sticky scroll"
 			},
+			"theme": {
+				"Description": "The colours of the text of the script editors. Empty takes the theme that goes with the palette of the window.",
+				"Title": "Colour theme"
+			},
 			"undoStackSize": {
 				"Description": "How many steps of one editor Undo can take back (16 to 1,024).",
 				"Title": "Undo steps"
@@ -543,6 +569,40 @@
 				}
 			}
 		},
+		"Group": {
+			"Editor": {
+				"Features": "Language features",
+				"Font": "Font",
+				"Theme": "Theme",
+				"Typing": "Typing",
+				"View": "View"
+			},
+			"ClassicScript": {
+				"Formatting": "Reindent"
+			}
+		},
+		"Keys": {
+			"Assign": "Assign",
+			"Classic": "Classic TombIDE keys",
+			"ClassicTip": "Gives the commands whose shortcut changed in this version the keys of the classic TombIDE.",
+			"Command": "Command",
+			"InUse": "These keys are used by \"{0}\" ({1}). Take over removes them from it.",
+			"Keywords": "keyboard shortcut key binding hotkey chord",
+			"NotApplied": "The shortcut of \"{0}\" was not saved ({1}).",
+			"Prefix": "These keys start a chord of \"{0}\".",
+			"PressKeys": "Press the keys:",
+			"PressKeysTip": "Click here and press the shortcut, then choose Assign. Escape clears the box.",
+			"Refused": "These keys cannot be used ({0}).",
+			"Remove": "Remove",
+			"Reserved": "The window keeps these keys.",
+			"Reset": "Reset",
+			"ResetAll": "Reset all",
+			"Scope": "Works",
+			"ScopeEditor": "Editor",
+			"ScopeGlobal": "Everywhere",
+			"Shortcut": "Shortcut",
+			"TakeOver": "Take over"
+		},
 		"lua": {
 			"server": {
 				"enabled": {
@@ -551,7 +611,28 @@
 				}
 			}
 		},
-		"NotAvailableYet": "The options window comes with the settings.",
+		"Note": {
+			"NotWithOldCompiler": "Not available while the old compiler is selected: it builds only when you ask.",
+			"OnlyWithOldCompiler": "Used only while the old NG_Center compiler is selected."
+		},
+		"Page": {
+			"ClassicScript": "ClassicScript",
+			"Documents": "Documents",
+			"Editor": "Editor",
+			"GameFlow": "GameFlow",
+			"Keyboard": "Keyboard shortcuts",
+			"Lua": "Lua",
+			"Theme": "Colour theme",
+			"TRX": "TRX",
+			"Workbench": "Window"
+		},
+		"Theme": {
+			"Automatic": "Automatic",
+			"AutomaticGroup": "Follows the window",
+			"Description": "The colours of the text of the script editors. Drop a VS Code colour theme file in the themes folder to add one.",
+			"Keywords": "colour color theme scheme syntax highlighting dark light",
+			"YourThemes": "Your themes"
+		},
 		"trx": {
 			"autoAddCommas": {
 				"Description": "Typing { or [ in a game flow file inserts the closing bracket followed by a comma, so the entries of a list need no comma typed.",
@@ -848,5 +929,21 @@
 		"RemoveDescription": "Remove last string",
 		"RemoveLastString": "Remove Last String",
 		"ViewCode": "View Code"
+	},
+	"Options": {
+		"Title": "Options",
+		"SearchHint": "Search the settings",
+		"NoResults": "No setting matches the search.",
+		"UserScope": "User",
+		"ProjectScope": "This project",
+		"ScopeTip": "Where the changes are saved: for you, or in the file of the project, which its team shares.",
+		"DefaultFormat": "Default: {0}",
+		"InheritedFormat": "Your value: {0}",
+		"ModifiedTip": "This setting is not at its default.",
+		"ResetTip": "Reset this setting",
+		"ResetPage": "Reset page",
+		"On": "on",
+		"Off": "off",
+		"SaveFailedFormat": "The settings were not saved: {0}"
 	}
 }

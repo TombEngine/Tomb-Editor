@@ -1,0 +1,119 @@
+<UserControl
+    x:Class="TombIDE.ScriptingStudio.Settings.KeyboardOptionsView"
+    x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!--  The recording box and the buttons  -->
+        <Grid Margin="0,8,0,0" DockPanel.Dock="Bottom">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <DockPanel>
+                <TextBlock
+                    Margin="0,0,8,0"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Text="{tombLib:Localize ~TombIDE.Settings.Keys.PressKeys}" />
+                <TextBox
+                    x:Name="Recorder"
+                    IsReadOnly="True"
+                    IsReadOnlyCaretVisible="False"
+                    Text="{Binding RecordedText, Mode=OneWay}"
+                    ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.PressKeysTip}" />
+            </DockPanel>
+
+            <TextBlock
+                Grid.Row="1"
+                Margin="0,4,0,0"
+                Foreground="{DynamicResource Brush_Accent}"
+                Text="{Binding Note}"
+                TextWrapping="Wrap"
+                Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+
+            <WrapPanel Grid.Row="2" Margin="0,6,0,0">
+                <Button
+                    Margin="0,0,6,0"
+                    Padding="10,2"
+                    Click="HandleAssign"
+                    Content="{tombLib:Localize ~TombIDE.Settings.Keys.Assign}" />
+                <Button
+                    Margin="0,0,6,0"
+                    Padding="10,2"
+                    Click="HandleTakeOver"
+                    Content="{tombLib:Localize ~TombIDE.Settings.Keys.TakeOver}" />
+                <Button
+                    Margin="0,0,6,0"
+                    Padding="10,2"
+                    Click="HandleRemove"
+                    Content="{tombLib:Localize ~TombIDE.Settings.Keys.Remove}" />
+                <Button
+                    Margin="0,0,6,0"
+                    Padding="10,2"
+                    Click="HandleReset"
+                    Content="{tombLib:Localize ~TombIDE.Settings.Keys.Reset}" />
+                <Button
+                    Margin="0,0,6,0"
+                    Padding="10,2"
+                    Click="HandleResetAll"
+                    Content="{tombLib:Localize ~TombIDE.Settings.Keys.ResetAll}" />
+                <Button
+                    Padding="10,2"
+                    Click="HandleClassic"
+                    Content="{tombLib:Localize ~TombIDE.Settings.Keys.Classic}"
+                    ToolTip="{tombLib:Localize ~TombIDE.Settings.Keys.ClassicTip}" />
+            </WrapPanel>
+        </Grid>
+
+        <ListView
+            x:Name="Commands"
+            ItemsSource="{Binding Rows}"
+            SelectedItem="{Binding SelectedRow, Mode=TwoWay}">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Width="230" Header="{tombLib:Localize ~TombIDE.Settings.Keys.Command}">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="150" Header="{tombLib:Localize ~TombIDE.Settings.Keys.Shortcut}">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Shortcut}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="90" Header="{tombLib:Localize ~TombIDE.Settings.Keys.Scope}">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Scope}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Width="30" Header="*">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <Ellipse
+                                    Width="6"
+                                    Height="6"
+                                    Fill="{DynamicResource Brush_Accent}"
+                                    Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibility}}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+            </ListView.View>
+        </ListView>
+    </DockPanel>
+</UserControl>

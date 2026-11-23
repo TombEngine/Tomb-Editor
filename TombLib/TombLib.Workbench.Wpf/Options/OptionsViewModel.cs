@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,12 @@ public sealed record OptionsViewModelOptions
 
     /// <summary>Gets the custom pages.</summary>
     public IReadOnlyList<IOptionsCustomPage> CustomPages { get; init; } = [];
+
+    /// <summary>
+    /// Gets what makes the preview of a generated page (a live editor under the settings of the editor), or <see langword="null"/> for a page with none. It gets the id of the page and
+    /// the model, whose <see cref="OptionsViewModel.GetEffectiveValue"/> and <see cref="OptionsViewModel.DraftChanged"/> the preview follows.
+    /// </summary>
+    public Func<string, OptionsViewModel, FrameworkElement?> CreatePagePreview { get; init; } = static (_, _) => null;
 
     /// <summary>
     /// Gets what tells whether a setting applies now. It gets the declaration and a reader of the values as the window would apply them (drafts included), and is asked again
@@ -445,7 +452,9 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
                 groups.Add(new OptionGroupViewModel(header, [.. group.Select(descriptor => new OptionItemViewModel(this, descriptor, Resolve(descriptor.Title), Resolve(descriptor.Description)))]));
             }
 
-            pages.Add(new OptionsPageViewModel(page.Key, ResolveKey(_options.KeyPrefix + "Page." + page.Key, page.Key), groups, _options.PageOrder(page.Key)));
+            string pageId = page.Key;
+
+            pages.Add(new OptionsPageViewModel(pageId, ResolveKey(_options.KeyPrefix + "Page." + pageId, pageId), groups, _options.PageOrder(pageId), () => _options.CreatePagePreview(pageId, this)));
         }
 
         pages.AddRange(_options.CustomPages.Select(custom => new OptionsPageViewModel(custom, this)));
@@ -487,7 +496,7 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
                 group.ApplySearch(item => item.IsApplicable && (!project || item.Descriptor.Scopes.HasFlag(SettingScopes.Project)) && (pageMatches || Matches(item, words)), everything && !project, static item => item.IsApplicable);
             }
 
-            bool shown = page.Custom is not null ? (everything || pageMatches) && !project : page.Groups.Any(static group => group.IsVisible);
+            bool shown = page.Custom is { } custom ? (custom.Search(SearchText) || everything || pageMatches) && !project : page.Groups.Any(static group => group.IsVisible);
 
             // The keyboard shortcuts and the themes are the user's: the project file has no part in them.
             page.IsVisible = shown;

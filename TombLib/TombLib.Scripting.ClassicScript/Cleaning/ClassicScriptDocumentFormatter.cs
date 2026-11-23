@@ -11,6 +11,15 @@ namespace TombLib.Scripting.ClassicScript.Cleaning;
 /// </summary>
 public sealed class ClassicScriptDocumentFormatter : IDocumentFormatter
 {
+	private readonly Func<ClassicScriptFormatOptions>? _options;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ClassicScriptDocumentFormatter"/> class.
+	/// </summary>
+	/// <param name="options">Gives the spacing each time a script is formatted, so a change of a setting applies to the next format without a new formatter; <see langword="null"/> keeps the properties as they are set.</param>
+	public ClassicScriptDocumentFormatter(Func<ClassicScriptFormatOptions>? options = null)
+		=> _options = options;
+
 	/// <summary>
 	/// Gets or sets whether a space is inserted before the equals sign.
 	/// </summary>
@@ -43,6 +52,8 @@ public sealed class ClassicScriptDocumentFormatter : IDocumentFormatter
 	/// <returns>The formatted content.</returns>
 	public string FormatDocument(string editorContent)
 	{
+		Refresh();
+
 		string[] lines = editorContent.Replace("\r", string.Empty).Split('\n');
 
 		for (int i = 0; i < lines.Length; i++)
@@ -57,7 +68,23 @@ public sealed class ClassicScriptDocumentFormatter : IDocumentFormatter
 	/// <param name="line">The text of the line, without its line terminator.</param>
 	/// <returns>The formatted line.</returns>
 	public string FormatSingleLine(string line)
-		=> FormatLine(line).TrimEnd();
+	{
+		Refresh();
+
+		return FormatLine(line).TrimEnd();
+	}
+
+	private void Refresh()
+	{
+		if (_options?.Invoke() is not { } options)
+			return;
+
+		SpaceBeforeEquals = options.SpaceBeforeEquals;
+		SpaceAfterEquals = options.SpaceAfterEquals;
+		SpaceBeforeComma = options.SpaceBeforeComma;
+		SpaceAfterComma = options.SpaceAfterComma;
+		CollapseMultipleSpaces = options.CollapseMultipleSpaces;
+	}
 
 	/// <summary>
 	/// Formats compiler output by removing spaces before equals signs.

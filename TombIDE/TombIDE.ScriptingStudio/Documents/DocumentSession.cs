@@ -22,6 +22,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using TombIDE.ScriptingStudio.Languages;
+using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Localization;
 using TombLib.Scripting;
 using TombLib.Scripting.Languages;
@@ -54,6 +55,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private readonly StudioEditorRegistry _editors;
 	private readonly ScriptEditorServices _services;
 	private readonly EditorThemeService _theme;
+	private readonly EditorSettingsService _editorSettings;
 	private readonly ControlStrings _controlStrings;
 	private readonly ILogger _logger;
 	private readonly DocumentViewCoordinator _coordinator;
@@ -102,6 +104,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		IRecycleBin recycleBin,
 		IBookmarkStore bookmarks,
 		EditorThemeService theme,
+		EditorSettingsService editorSettings,
 		ControlStrings controlStrings,
 		ILogger<DocumentSession> logger)
 	{
@@ -112,6 +115,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		_prompts = prompts;
 		_formats = formats;
 		_theme = theme;
+		_editorSettings = editorSettings;
 		_controlStrings = controlStrings;
 		_logger = logger;
 
@@ -174,6 +178,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		// A rename or a save as gives a document another file: its tabs and its places in the history follow it, whoever asked for it.
 		_coordinator.AttachedDocumentChanged += HandleAttachedDocumentChanged;
 		_theme.Changed += HandleThemeChanged;
+		_editorSettings.Changed += HandleEditorSettingsChanged;
 
 		// The language features read the open buffers and the text of the project files through the session.
 		access.Attach(this);
@@ -469,6 +474,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 				language,
 				_workspace.Resources,
 				_services,
+				_editorSettings.Current,
 				publishDelay: s_publishDelay);
 
 			_theme.Apply(view);
@@ -573,6 +579,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		Layout.Changed -= HandleLayoutChanged;
 		_coordinator.AttachedDocumentChanged -= HandleAttachedDocumentChanged;
 		_theme.Changed -= HandleThemeChanged;
+		_editorSettings.Changed -= HandleEditorSettingsChanged;
 
 		// The recorders and the views leave the coordinator first, then the store stops, so no refresh reaches a view that is gone.
 		foreach (EditorTab tab in Layout.Groups.SelectMany(static group => group.Tabs).ToList())
@@ -664,6 +671,13 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 	private void HandleLayoutChanged(object? sender, EventArgs e)
 		=> ActiveViewChanged?.Invoke(this, EventArgs.Empty);
+
+	// A change of an editor setting (the Options window, a hand edit of a file) reaches the open editors at once.
+	private void HandleEditorSettingsChanged(object? sender, EventArgs e)
+	{
+		foreach (ScriptEditorView view in Views)
+			_editorSettings.Apply(view);
+	}
 
 	private void HandleThemeChanged(object? sender, EventArgs e)
 	{

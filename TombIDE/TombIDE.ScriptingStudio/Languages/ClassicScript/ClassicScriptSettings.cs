@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using TombLib.Scripting.ClassicScript.Cleaning;
+using TombLib.Scripting.ClassicScript.Resources;
 using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Languages.ClassicScript;
@@ -57,5 +59,26 @@ public static class ClassicScriptSettings
 	/// <summary>
 	/// Gets every setting of the module, in the order of its page.
 	/// </summary>
-	public static IReadOnlyList<SettingDescriptor> All { get; } = [SectionSeparators, BuildOnSave, UseNgCenter, UseNewIncludeMethod];
+	public static SettingDescriptor<bool> SpaceBeforeEquals { get; } = Format("spaceBeforeEquals", ClassicScriptConfigurationDefaults.SpaceBeforeEquals, "Space before =", "Puts a space before the equals sign when a script is reindented.");
+
+	public static SettingDescriptor<bool> SpaceAfterEquals { get; } = Format("spaceAfterEquals", ClassicScriptConfigurationDefaults.SpaceAfterEquals, "Space after =", "Puts a space after the equals sign when a script is reindented.");
+
+	public static SettingDescriptor<bool> SpaceBeforeComma { get; } = Format("spaceBeforeComma", ClassicScriptConfigurationDefaults.SpaceBeforeComma, "Space before commas", "Puts a space before each comma when a script is reindented.");
+
+	public static SettingDescriptor<bool> SpaceAfterComma { get; } = Format("spaceAfterComma", ClassicScriptConfigurationDefaults.SpaceAfterComma, "Space after commas", "Puts a space after each comma when a script is reindented.");
+
+	public static SettingDescriptor<bool> CollapseSpaces { get; } = Format("collapseSpaces", ClassicScriptConfigurationDefaults.CollapseMultipleSpaces, "Reduce the amount of spaces", "Turns several spaces in a row into one when a script is reindented.");
+
+	public static IReadOnlyList<SettingDescriptor> All { get; } = [SectionSeparators, BuildOnSave, UseNgCenter, UseNewIncludeMethod, SpaceBeforeEquals, SpaceAfterEquals, SpaceBeforeComma, SpaceAfterComma, CollapseSpaces];
+
+	/// <summary>
+	/// Reads the spacing that the formatter gives a script from the settings.
+	/// </summary>
+	/// <param name="settings">The settings.</param>
+	/// <returns>The options of the formatter.</returns>
+	public static ClassicScriptFormatOptions ReadFormatOptions(ISettings settings)
+		=> new(settings.Get(SpaceBeforeEquals), settings.Get(SpaceAfterEquals), settings.Get(SpaceBeforeComma), settings.Get(SpaceAfterComma), settings.Get(CollapseSpaces));
+
+	private static SettingDescriptor<bool> Format(string name, bool defaultValue, string title, string description)
+		=> new("classicScript.format." + name, "ClassicScript/Formatting", defaultValue, new LocalizedText("~TombIDE.Settings.classicScript.format." + name + ".Title", title), new LocalizedText("~TombIDE.Settings.classicScript.format." + name + ".Description", description), SettingScopes.UserAndProject);
 }

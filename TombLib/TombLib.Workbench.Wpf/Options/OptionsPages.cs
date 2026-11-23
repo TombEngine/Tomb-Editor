@@ -113,6 +113,13 @@ public interface IOptionsCustomPage
     FrameworkElement CreateContent(OptionsViewModel owner);
 
     /// <summary>
+    /// Narrows the content of the page to what the search box of the window holds (the keyboard page lists the commands that match).
+    /// </summary>
+    /// <param name="text">The text of the search box, or an empty text.</param>
+    /// <returns><see langword="true"/> when the page holds something that matches, so the search keeps the page in the list.</returns>
+    bool Search(string text);
+
+    /// <summary>
     /// Writes the changes of the page.
     /// </summary>
     /// <param name="cancellationToken">A token that cancels the write.</param>
@@ -168,8 +175,11 @@ public sealed partial class OptionsPageViewModel : ObservableObject
     [ObservableProperty]
     private bool _isVisible = true;
 
-    internal OptionsPageViewModel(string id, string title, IReadOnlyList<OptionGroupViewModel> groups, int order)
+    private readonly Lazy<FrameworkElement?>? _preview;
+
+    internal OptionsPageViewModel(string id, string title, IReadOnlyList<OptionGroupViewModel> groups, int order, Func<FrameworkElement?>? createPreview = null)
     {
+        _preview = createPreview is null ? null : new Lazy<FrameworkElement?>(createPreview);
         Id = id;
         Title = title;
         Groups = groups;
@@ -215,6 +225,11 @@ public sealed partial class OptionsPageViewModel : ObservableObject
     /// Gets the content of a custom page, made when the page is first shown.
     /// </summary>
     public FrameworkElement? CustomContent => _content?.Value;
+
+    /// <summary>
+    /// Gets the live preview under the settings of a generated page, made when the page is first shown, or <see langword="null"/> for a page with none.
+    /// </summary>
+    public FrameworkElement? PreviewContent => _preview?.Value;
 
     /// <summary>
     /// Gets every setting of the page.

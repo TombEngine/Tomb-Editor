@@ -1,0 +1,343 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.KeyBindings;
+using System.IO;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.LevelData;
+using TombLib.Scripting.Wpf.Editor;
+using TombLib.Scripting.Wpf.Theming;
+using TombLib.Workbench.Keys;
+using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.Options;
+
+namespace TombIDE.ScriptingStudio.Tests.Settings;
+
+/// <summary>
+/// The Options window of the studio on the shell (plan phase 8): the generated pages of the declared settings, the editor settings that reach the open editors at once, the
+/// page of the colour themes, the page of the keyboard shortcuts, the rules of the temporary compiler switch, and the start with old configuration files in the profile.
+/// </summary>
+[TestClass]
+public class OptionsTests
+{
+	private static async Task<OptionsViewModel> CreateModelAsync(StudioHarness studio)
+	{
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		return studio.Services.GetRequiredService<OptionsService>().CreateModel(keys);
+	}
+
+	[TestMethod]
+	public void ThePages_ListTheEditorTheDocumentsTheWindowAndTheLanguagesOfTheWorkspace_AndTheThemePageIsOwnedByItsOwnPage() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(gameVersion: TRVersion.Game.TRNG);
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+
+		CollectionAssert.IsSubsetOf(new[] { "Editor", "Theme", "Documents", "Workbench", "ClassicScript", "Keyboard" }, model.Pages.Select(static page => page.Id).ToArray());
+		Assert.IsFalse(model.Pages.Any(static page => page.Id == "Lua"), "A language that the workspace does not use has no page.");
+		Assert.IsFalse(model.FindItem("editor.theme")!.IsVisible, "The theme is chosen on its own page, not as a text box.");
+		Assert.IsTrue(model.FindItem("editor.fontSize")!.Kind == OptionKind.Number && model.FindItem("editor.fontFamily")!.Kind == OptionKind.Font);
+		Assert.AreEqual("Font family", model.FindItem("editor.fontFamily")!.Title);
+	});
+
+	[TestMethod]
+	public void EachEditorSetting_ReachesTheOpenEditorsAtOnce_AndANewEditorStartsWithIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		ScriptEditorView view = documents.ActiveView!;
+
+		(SettingDescriptor Descriptor, object Value, Func<ScriptEditorSettings, object> Read)[] cases =
+		[
+			(EditorSettings.FontFamily, "Courier New", static s => s.FontFamily),
+			(EditorSettings.FontSize, 22.0, static s => s.FontSize),
+			(EditorSettings.UndoStackSize, 512, static s => s.UndoStackSize),
+			(EditorSettings.WordWrap, true, static s => s.WordWrap),
+			(EditorSettings.LineNumbers, false, static s => s.ShowLineNumbers),
+			(EditorSettings.HighlightCurrentLine, false, static s => s.HighlightCurrentLine),
+			(EditorSettings.VisualSpaces, true, static s => s.ShowVisualSpaces),
+			(EditorSettings.VisualTabs, true, static s => s.ShowVisualTabs),
+			(EditorSettings.WheelZoom, false, static s => s.WheelZoom),
+			(EditorSettings.Autocomplete, false, static s => s.AutocompleteEnabled),
+			(EditorSettings.LiveErrors, false, static s => s.LiveErrorUnderlining),
+			(EditorSettings.AutoCloseParentheses, false, static s => s.AutoCloseParentheses),
+			(EditorSettings.AutoCloseBraces, false, static s => s.AutoCloseBraces),
+			(EditorSettings.AutoCloseBrackets, false, static s => s.AutoCloseBrackets),
+			(EditorSettings.AutoCloseQuotes, false, static s => s.AutoCloseQuotes),
+			(EditorSettings.PasteReindent, false, static s => s.PasteReindent),
+			(EditorSettings.StickyScroll, false, static s => s.StickyScroll),
+			(EditorSettings.InlayHints, true, static s => s.InlayHints),
+			(EditorSettings.CodeLenses, true, static s => s.CodeLenses)
+		];
+
+		foreach ((SettingDescriptor descriptor, object value, Func<ScriptEditorSettings, object> read) in cases)
+		{
+			SettingsWriteResult result = await settings.SetValueAsync(descriptor, value);
+
+			Assert.IsTrue(result.Succeeded, descriptor.Id + ": " + result.Reason);
+			await WpfTestHost.WaitUntilAsync(() => Equals(read(view.Settings), value), descriptor.Id + " reaches the open editor");
+		}
+
+		_ = await settings.SetValueAsync(EditorSettings.HoverDelay, 700);
+		await WpfTestHost.WaitUntilAsync(() => view.Settings.HoverDelay == TimeSpan.FromMilliseconds(700), "the hover delay reaches the editor");
+
+		string other = Path.Combine(studio.ScriptFolder, "Another.txt");
+
+		File.WriteAllText(other, "[Level]\r\n");
+
+		ScriptEditorView fresh = DocumentSession.ViewOf(await documents.OpenAsync(other))!;
+
+		Assert.AreEqual(22.0, fresh.Settings.FontSize, "An editor that opens later takes the settings too.");
+		Assert.IsTrue(fresh.Settings.WordWrap);
+	});
+
+	[TestMethod]
+	public void TheTemporaryCompilerSwitch_IsShownForTrngOnly_DisablesBuildOnSave_AndEnablesTheIncludeMethod() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness trng = await StudioHarness.StartAsync(gameVersion: TRVersion.Game.TRNG);
+
+		OptionsViewModel model = await CreateModelAsync(trng);
+		OptionItemViewModel old = model.FindItem(ClassicScriptSettings.UseNgCenter.Id)!;
+		OptionItemViewModel include = model.FindItem(ClassicScriptSettings.UseNewIncludeMethod.Id)!;
+		OptionItemViewModel onSave = model.FindItem(ClassicScriptSettings.BuildOnSave.Id)!;
+
+		Assert.IsTrue(old.IsVisible, "A TRNG project has the switch.");
+		Assert.IsFalse(old.ToggleValue, "It starts at its default (T30).");
+		Assert.IsTrue(onSave.IsEnabled);
+		Assert.IsFalse(include.IsEnabled, "The include method is for the old compiler only.");
+		StringAssert.Contains(include.Note, "NG_Center");
+
+		old.ToggleValue = true;
+
+		Assert.IsFalse(onSave.IsEnabled, "Build on save is off while the old compiler is selected.");
+		StringAssert.Contains(onSave.Note, "old compiler");
+		Assert.IsTrue(include.IsEnabled);
+		Assert.AreEqual(string.Empty, include.Note);
+
+		Assert.IsTrue(await model.ApplyAsync());
+
+		var settings = trng.Services.GetRequiredService<ISettings>();
+
+		Assert.IsTrue(settings.Get(ClassicScriptSettings.UseNgCenter));
+	});
+
+	[TestMethod]
+	public void TheReindentSpacing_IsReadFromTheSettings_EachTimeTheLanguageFormats() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		Assert.AreEqual(new TombLib.Scripting.ClassicScript.Cleaning.ClassicScriptFormatOptions(), ClassicScriptSettings.ReadFormatOptions(settings), "The defaults are the ones of the old studio.");
+
+		_ = await settings.SetValueAsync(ClassicScriptSettings.SpaceBeforeEquals, true);
+		_ = await settings.SetValueAsync(ClassicScriptSettings.SpaceAfterComma, false);
+
+		TombLib.Scripting.ClassicScript.Cleaning.ClassicScriptFormatOptions changed = ClassicScriptSettings.ReadFormatOptions(settings);
+
+		Assert.IsTrue(changed.SpaceBeforeEquals);
+		Assert.IsFalse(changed.SpaceAfterComma);
+		Assert.IsTrue(changed.SpaceAfterEquals);
+	});
+
+	[TestMethod]
+	public void ATr4Project_HasNoCompilerSwitch_AndNoIncludeMethod() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(gameVersion: TRVersion.Game.TR4);
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+
+		Assert.IsFalse(model.FindItem(ClassicScriptSettings.UseNgCenter.Id)!.IsVisible);
+		Assert.IsFalse(model.FindItem(ClassicScriptSettings.UseNewIncludeMethod.Id)!.IsVisible);
+		Assert.IsTrue(model.FindItem(ClassicScriptSettings.BuildOnSave.Id)!.IsVisible);
+	});
+
+	[TestMethod]
+	public void TheThemePage_ListsTheBundledThemesByOrigin_ChoosingOneIsADraft_AndApplyWritesItAndChangesTheEditors() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+		var themes = studio.Services.GetRequiredService<EditorThemeService>();
+		ThemeOptionsPage page = model.AllPages.Select(static page => page.Custom).OfType<ThemeOptionsPage>().Single();
+		ThemePageViewModel pageModel = page.Model;
+
+		Assert.AreEqual(string.Empty, pageModel.Entries[0].Id, "The automatic line comes first.");
+		Assert.IsTrue(pageModel.Entries.Count > 4, "The bundled themes are listed.");
+		Assert.IsTrue(pageModel.Entries.Skip(1).Select(static entry => entry.Origin).Distinct().Count() > 1, "They are grouped by origin.");
+
+		ThemeEntry chosen = pageModel.Entries.First(entry => entry.Id.Length > 0 && !string.Equals(entry.Id, themes.Current?.Id, StringComparison.OrdinalIgnoreCase));
+
+		pageModel.SelectedEntry = chosen;
+
+		Assert.IsTrue(page.HasChanges);
+		Assert.AreEqual(chosen.Theme, pageModel.PreviewTheme);
+		Assert.AreNotEqual(chosen.Id, themes.Current?.Id, "Nothing is applied before Apply.");
+
+		Assert.IsTrue(await model.ApplyAsync());
+
+		Assert.AreEqual(chosen.Id, studio.Services.GetRequiredService<ISettings>().Get(StudioSettings.EditorTheme));
+		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, chosen.Id, StringComparison.OrdinalIgnoreCase), "the editors take the chosen theme");
+
+		pageModel.SelectedEntry = pageModel.Entries[0];
+
+		Assert.IsTrue(await model.ApplyAsync());
+		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, themes.DefaultTheme?.Id, StringComparison.OrdinalIgnoreCase), "the automatic line goes back to the theme of the palette");
+		Assert.IsFalse(File.ReadAllText(Path.Combine(studio.UserFolder, "settings.json")).Contains("editor.theme", StringComparison.Ordinal), "The automatic choice leaves no entry in the file.");
+	});
+
+	[TestMethod]
+	public void ATheme_ThatTheUserDropsInTheFolder_AppearsInTheList_AndABrokenOneShowsItsProblem() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
+		{
+			string folder = Path.Combine(studio.UserFolder, "Themes");
+
+			_ = Directory.CreateDirectory(folder);
+			File.WriteAllText(Path.Combine(folder, "broken.json"), "{ this is not json");
+		});
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+		ThemePageViewModel pageModel = model.AllPages.Select(static page => page.Custom).OfType<ThemeOptionsPage>().Single().Model;
+
+		Assert.IsTrue(pageModel.HasIssues, "A theme file that cannot be read says so on the page.");
+		StringAssert.Contains(pageModel.Issues[0], "broken.json");
+	});
+
+	[TestMethod]
+	public void TheKeyboardPage_RefusesAKeyThatAnotherCommandHas_TakesItOver_AndApplyWritesTheFile() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+		OptionsViewModel model = await CreateModelAsync(studio);
+		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+
+		KeyboardRow save = page.AllRows.Single(static row => row.CommandId == "file.save");
+		KeyboardRow saveAll = page.AllRows.Single(static row => row.CommandId == "file.saveAll");
+		KeyChord saveChord = keys.Service.GetBindings("file.save")[0];
+
+		Assert.IsFalse(string.IsNullOrEmpty(save.Shortcut));
+
+		page.SelectedRow = saveAll;
+		page.Record(saveChord);
+
+		Assert.IsFalse(page.Assign(takeOver: false), "The keys of Save are not given away without asking.");
+		StringAssert.Contains(page.Note, "Save");
+		Assert.IsFalse(page.HasChanges);
+
+		Assert.IsTrue(page.Assign(takeOver: true));
+		Assert.AreEqual(string.Empty, save.Shortcut, "Save lost its keys.");
+		Assert.IsTrue(save.IsChanged && saveAll.IsChanged);
+		Assert.IsTrue(page.HasChanges && model.HasChanges);
+		Assert.AreEqual(0, keys.Service.GetBindings("file.saveAll").Count(chord => chord == saveChord), "Nothing is written before Apply.");
+
+		Assert.IsTrue(await model.ApplyAsync());
+		CollectionAssert.AreEqual(new[] { saveChord }, keys.Service.GetBindings("file.saveAll").ToArray());
+		Assert.AreEqual(0, keys.Service.GetBindings("file.save").Count);
+		Assert.IsTrue(File.Exists(Path.Combine(studio.UserFolder, "keys.json")));
+
+		// Reset puts the default back, and the file keeps only what differs.
+		page.ResetAll();
+
+		Assert.IsTrue(await model.ApplyAsync());
+		Assert.AreEqual(1, keys.Service.GetBindings("file.save").Count);
+		Assert.IsFalse(page.AllRows.Any(static row => row.IsChanged));
+	});
+
+	[TestMethod]
+	public void TheKeyboardPage_CancelDropsTheStagedKeys_AndTheSearchFindsACommandByTitleAndByKey() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+		KeyboardPageViewModel page = model.AllPages.Select(static page => page.Custom).OfType<KeyboardOptionsPage>().Single().Model;
+
+		page.SelectedRow = page.AllRows.Single(static row => row.CommandId == "file.save");
+		page.Remove();
+
+		Assert.IsTrue(page.HasChanges);
+
+		model.Cancel();
+
+		Assert.IsFalse(page.HasChanges);
+		Assert.IsFalse(string.IsNullOrEmpty(page.AllRows.Single(static row => row.CommandId == "file.save").Shortcut));
+
+		model.SearchText = "save all";
+
+		Assert.IsTrue(model.Pages.Any(static page => page.Id == "Keyboard"), "The search finds the page by a command that it holds.");
+		Assert.IsTrue(page.Rows.Any(static row => row.CommandId == "file.saveAll"));
+		Assert.IsFalse(page.Rows.Any(static row => row.CommandId == "file.open"));
+	});
+
+	[TestMethod]
+	public void AProfileFullOfOldConfigurationFiles_StartsWithTheDefaults_AndLeavesThemAsTheyWere() => WpfTestHost.RunAsync(async () =>
+	{
+		string root = Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
+		string[] oldFiles = [Path.Combine(root, "user", "TextEditors", "ClassicScriptConfiguration.xml"), Path.Combine(root, "user", "TombIDEConfiguration.xml"), Path.Combine(root, "Script", "Script.bkmrk"), Path.Combine(root, "user", "TextEditors", "ColorSchemes", "ClassicScript", "Mine.cssch")];
+		var before = new Dictionary<string, string>();
+
+		foreach (string file in oldFiles)
+		{
+			_ = Directory.CreateDirectory(Path.GetDirectoryName(file) ?? string.Empty);
+			File.WriteAllText(file, "<Configuration><FontSize>30</FontSize><UndoStackSize>16</UndoStackSize></Configuration>");
+		}
+
+		await using (StudioHarness studio = await StudioHarness.StartAsync(existingRoot: root))
+		{
+			var settings = studio.Services.GetRequiredService<ISettings>();
+
+			Assert.AreEqual(EditorSettings.FontSize.Default, settings.Get(EditorSettings.FontSize), "The old configuration is never read.");
+			Assert.AreEqual(EditorSettings.UndoStackSize.Default, settings.Get(EditorSettings.UndoStackSize));
+			Assert.AreEqual(EditorSettings.FontSize.Default, DocumentSession.ViewOf((await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Script.txt")))!)!.Settings.FontSize);
+
+			foreach (string file in oldFiles)
+				before[file] = File.ReadAllText(file);
+
+			_ = await studio.Services.GetRequiredService<ISettings>().SetValueAsync(EditorSettings.WordWrap, true);
+
+			_ = await studio.StopAsync();
+
+			foreach (string file in oldFiles)
+				Assert.AreEqual(before[file], File.ReadAllText(file), file + " stayed as it was.");
+		}
+	});
+
+	[TestMethod]
+	public void TheSettingsFile_RoundTrips_AFileOfAnOlderForm_IsRead_AndAHandEditShowsInTheModel() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
+		{
+			_ = Directory.CreateDirectory(studio.UserFolder);
+
+			// A file with no version (the form before the first upgrade) and a key that this build does not know.
+			File.WriteAllText(Path.Combine(studio.UserFolder, "settings.json"), "{ \"editor.fontSize\": 20, \"someFutureSetting\": 1 }");
+		});
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		OptionsViewModel model = await CreateModelAsync(studio);
+
+		Assert.AreEqual(20.0, settings.Get(EditorSettings.FontSize));
+		Assert.AreEqual(20.0, model.FindItem("editor.fontSize")!.NumberValue);
+
+		model.FindItem("editor.wordWrap")!.ToggleValue = true;
+
+		Assert.IsTrue(await model.ApplyAsync());
+
+		string json = File.ReadAllText(Path.Combine(studio.UserFolder, "settings.json"));
+
+		StringAssert.Contains(json, "\"editor.fontSize\": 20");
+		StringAssert.Contains(json, "\"editor.wordWrap\": true");
+		StringAssert.Contains(json, "someFutureSetting", "A key that this build does not know is kept, not dropped.");
+		StringAssert.Contains(json, "\"version\"", "The file carries its version once the studio wrote it.");
+
+		// A hand edit while the window is open shows in the settings that have no draft.
+		File.WriteAllText(Path.Combine(studio.UserFolder, "settings.json"), "{ \"version\": 1, \"editor.fontSize\": 26 }");
+		await settings.ReloadAsync();
+		await WpfTestHost.WaitUntilAsync(() => model.FindItem("editor.fontSize")!.NumberValue == 26.0, "the hand edit shows in the window");
+	});
+}
