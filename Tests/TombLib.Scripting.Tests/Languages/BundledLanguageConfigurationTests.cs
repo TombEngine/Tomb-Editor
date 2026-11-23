@@ -109,15 +109,27 @@ public class BundledLanguageConfigurationTests
 	}
 
 	[TestMethod]
-	public void Lua_ClosesTheBracketsAndBothKindsOfQuoteOutsideStringsAndComments()
+	public void Lua_ClosesTheBracketsAndTheDoubleQuoteOutsideStringsAndComments()
 	{
 		LanguageConfiguration configuration = Load(new LuaLanguage());
 		string[] opens = [.. configuration.AutoClosingPairs.Select(static pair => pair.Open)];
 
-		CollectionAssert.IsSubsetOf(new[] { "(", "[", "{", "\"", "'" }, opens);
+		// The old Lua editor closed ( { [ and " and nothing else.
+		CollectionAssert.AreEquivalent(new[] { "(", "[", "{", "\"" }, opens);
 
-		foreach (AutoClosingPair quote in configuration.AutoClosingPairs.Where(static pair => pair.Open is "\"" or "'"))
+		foreach (AutoClosingPair quote in configuration.AutoClosingPairs.Where(static pair => pair.Open is "\""))
 			Assert.IsTrue(quote.NotIn.HasFlag(AutoClosingScopeKinds.StringLiteral | AutoClosingScopeKinds.Comment), $"{quote.Open} must not close inside a string or comment.");
+	}
+
+	[DataTestMethod]
+	[DynamicData(nameof(Languages))]
+	public void EveryLanguage_ClosesOnlyThePairsOfTheOldEditors_NeverTheSingleQuote(IScriptLanguage language)
+	{
+		// TextEditorBase.HandleAutoClosing of the old studio closed ( { [ and the double quote in every language, and never the single
+		// quote; each language keeps the subset its old editor had (the per-language tests).
+		string[] opens = [.. Load(language).AutoClosingPairs.Select(static pair => pair.Open)];
+
+		CollectionAssert.IsSubsetOf(opens, new[] { "(", "[", "{", "\"" }, language.DisplayName);
 	}
 
 	[DataTestMethod]
@@ -168,12 +180,12 @@ public class BundledLanguageConfigurationTests
 	}
 
 	[TestMethod]
-	public void Trx_ClosesBracesBracketsAndQuotesButNotParenthesesAsTheOldEditorDoes()
+	public void Trx_ClosesBracesBracketsAndTheDoubleQuoteButNotParenthesesAsTheOldEditorDoes()
 	{
 		LanguageConfiguration configuration = Load(new TrxLanguage());
 		string[] opens = [.. configuration.AutoClosingPairs.Select(static pair => pair.Open)];
 
-		CollectionAssert.AreEquivalent(new[] { "{", "[", "\"", "'" }, opens);
+		CollectionAssert.AreEquivalent(new[] { "{", "[", "\"" }, opens);
 	}
 
 	[TestMethod]
