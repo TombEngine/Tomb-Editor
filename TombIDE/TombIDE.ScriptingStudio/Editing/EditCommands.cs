@@ -2,6 +2,7 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -36,7 +37,7 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// <see cref="CoreKeyBindings"/>. The Edit menu holds these commands before the navigation commands of the history, because this slice registers first.
 /// </para>
 /// </remarks>
-internal sealed class EditCommands(CommandHost host, DocumentSession documents, ILocalizationService localization) : IStudioStartupStep, IDisposable
+internal sealed class EditCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, IEnumerable<IDefinitionFallback> fallbacks) : IStudioStartupStep, IDisposable
 {
 	private const string EditMenu = "Edit";
 	private const string DocumentMenu = "Document";
@@ -159,6 +160,12 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.WithMenuPlacement(EditMenu)
 			.WithAvailability(() => FeatureReason(static features => features.SelectionRanges is not null));
 
+		// F12: the definition when the language has one at the caret, else what a fallback of a slice offers (the Script Catalog entry of a ClassicScript command).
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.EditGoToDefinition, CommandKind.Action, (_, _) => RunAsync(GoToDefinitionAsync))
+			.WithMenuPlacement(EditMenu)
+			.WithAvailability(GoToDefinitionReason);
+
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.EditGoToTypeDefinition, CommandKind.Action, (_, _) => RunAsync(static view => view.GoToTypeDefinitionAsync()))
 			.WithMenuPlacement(EditMenu)
@@ -265,6 +272,21 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 
 		return Task.CompletedTask;
 	}
+
+	private async Task GoToDefinitionAsync(ScriptEditorView view)
+	{
+		if (view.Features?.Definitions is not null && await view.GoToDefinitionAsync().ConfigureAwait(true))
+			return;
+
+		foreach (IDefinitionFallback fallback in fallbacks)
+		{
+			if (fallback.CanServe(view) && await fallback.GoToAsync(view).ConfigureAwait(true))
+				return;
+		}
+	}
+
+	private string? GoToDefinitionReason()
+		=> NoEditorReason() ?? (documents.ActiveView is { } view && (view.Features?.Definitions is not null || fallbacks.Any(fallback => fallback.CanServe(view))) ? null : localization["~TombIDE.Edit.NoLanguageFeature"]);
 
 	private async Task RunAsync(Func<ScriptEditorView, Task> action)
 	{

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System;
 using TombIDE.ScriptingStudio.Building;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Features.Output;
 using TombIDE.ScriptingStudio.Features.Palette;
@@ -67,6 +68,7 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddSingleton<IReferenceDescriptionRenderer, PlainTextReferenceDescriptionRenderer>();
 		services.AddScoped<ReferenceDescriptionService>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ReferenceDescriptionService>());
+		services.AddScoped<IDefinitionFallback>(static provider => provider.GetRequiredService<ReferenceDescriptionService>());
 		services.AddScoped<ScriptCatalogCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ScriptCatalogCommands>());
 		services.AddKeyBindingContributor<ScriptCatalogKeyBindings>();

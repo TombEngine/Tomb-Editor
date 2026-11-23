@@ -55,6 +55,7 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		// The language commands (T47b): the keys of Visual Studio Code, which the sample uses too.
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditExpandSelection, KeyScope.Editor, new KeyStroke(KeyCode.Right, KeyModifiers.Shift | KeyModifiers.Alt));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditShrinkSelection, KeyScope.Editor, new KeyStroke(KeyCode.Left, KeyModifiers.Shift | KeyModifiers.Alt));
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditGoToDefinition, KeyScope.Editor, new KeyStroke(KeyCode.F12, KeyModifiers.None));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditGoToTypeDefinition, KeyScope.Editor, primary.Stroke(KeyCode.F12, KeyModifiers.Shift));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditGoToImplementation, KeyScope.Editor, primary.Stroke(KeyCode.F12));
 

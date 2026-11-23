@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
@@ -30,7 +31,7 @@ namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
 /// opens the description of that flag; a value it cannot place says so, as WinForms did. The place of the caret joins the navigation history.
 /// </para>
 /// </remarks>
-internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposable
+internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinitionFallback, IDisposable
 {
 	private readonly ScriptCatalogViewModel _catalog;
 	private readonly ReferenceGroupService _group;
@@ -138,6 +139,14 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDisposa
 
 		return _group.Open(ReferenceUri.Create(category.Catalog.Id, "table"), new ReferenceTabContent(table, category.Catalog.Title));
 	}
+
+	/// <inheritdoc/>
+	public bool CanServe(ScriptEditorView view)
+		=> HasCatalogFor(_documents.BindingOf(view));
+
+	/// <inheritdoc/>
+	public Task<bool> GoToAsync(ScriptEditorView view)
+		=> LookupAsync(view);
 
 	/// <summary>
 	/// Looks up the word at the caret of an editor in the Script Catalog and shows its description beside the code.
