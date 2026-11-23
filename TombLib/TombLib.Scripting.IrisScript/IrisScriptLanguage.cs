@@ -102,6 +102,10 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 	public ISemanticTokenScopeMap? SemanticTokenScopes => IrisScriptSemanticTokenScopeMap.Instance;
 
 	/// <inheritdoc/>
+	/// <remarks>The commands, the variables and the values of a script ignore the case.</remarks>
+	public bool IsCaseSensitive => false;
+
+	/// <inheritdoc/>
 	public IReadOnlyList<CustomEditorContribution> CustomEditors { get; }
 
 	/// <inheritdoc/>

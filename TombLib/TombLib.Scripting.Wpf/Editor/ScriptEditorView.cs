@@ -81,6 +81,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	private readonly BookmarkFeature _bookmarks;
 	private readonly ChangeMarkerFeature _changeMarkers;
 	private readonly OverviewFeature _overview;
+	private readonly AdornmentsFeature _adornments;
 	private readonly SyntaxHighlightingFeature _highlighting;
 
 	private IDocumentViewCoordinator? _coordinator;
@@ -157,6 +158,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		// The grammar colours the bottom layer of the text view; a theme gives it its colours (Theme), the semantic tokens paint over it.
 		_highlighting = new SyntaxHighlightingFeature(Editor, _logger);
 		_highlighting.SetGrammar(language.Assets.ResolveGrammar(resources));
+
+		// What the editor draws over the text for the reader of code: guides, bracket colours, boxes for invisible characters.
+		_adornments = new AdornmentsFeature(Editor, configuration.Configuration, _settings);
 
 		// The lines inside a multi-line string keep their whitespace when the indentation is converted; the grammar knows which they are.
 		Indentation = new ScriptIndentation(Editor, () => _highlighting.Session?.GetLinesInsideStrings());
@@ -339,6 +343,8 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 	internal SyntaxHighlightingFeature Highlighting => _highlighting;
 
+	internal AdornmentsFeature Adornments => _adornments;
+
 	/// <summary>
 	/// Colours a text with the syntax highlighting of this editor, so a hint outside the editor (the argument hint of the status bar) reads like the code.
 	/// </summary>
@@ -440,7 +446,11 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 			_settings,
 			_presentation,
 			_appliedTokenStyles,
-			Breadcrumbs);
+			Breadcrumbs,
+			Behaviors.Configuration.WordPattern,
+			ScriptLanguage.IsCaseSensitive);
+
+		_adornments.MoveBracketsToEnd();
 
 		if (_session.Colors is { } colors)
 			colors.ColorActivated += HandleColorActivated;
@@ -489,6 +499,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		// The settings can build the diagnostics controller again (live underlining), so the ruler follows the one that is there now.
 		_overview.Apply(settings.OverviewRuler, settings.Minimap);
 		_overview.FollowDiagnostics(_session?.Diagnostics);
+
+		_adornments.Apply(settings);
+		_adornments.MoveBracketsToEnd();
 	}
 
 	// Completion, signature help and quick fixes.
@@ -697,6 +710,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		LeaveCoordinator();
 
 		_overview.Dispose();
+		_adornments.Dispose();
 
 		_session?.Dispose();
 		_session = null;
@@ -727,7 +741,10 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	private void ApplyLanguage(IScriptLanguage language)
 	{
 		ScriptLanguage = language;
-		Behaviors.Apply(ReadConfiguration(language).Configuration);
+		ScriptLanguageConfigurationResult configuration = ReadConfiguration(language);
+
+		Behaviors.Apply(configuration.Configuration);
+		_adornments.ApplyConfiguration(configuration.Configuration);
 
 		// The session is built again by the Attach that calls this, so the new resolver only has to replace the old one.
 		ScriptSemanticTokenStyleResolver previousTokenStyles = _themedTokenStyles;
@@ -848,7 +865,12 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	}
 
 	private void HandleHighlightingSessionChanged(object? sender, EventArgs e)
-		=> _overview.FollowColors(_highlighting.Session);
+	{
+		_overview.FollowColors(_highlighting.Session);
+
+		// The session adds its own colorizer to the text view, which would run after the brackets.
+		_adornments.MoveBracketsToEnd();
+	}
 
 	private void HandleZoomChanged(object? sender, EventArgs e)
 		=> ZoomChanged?.Invoke(this, EventArgs.Empty);

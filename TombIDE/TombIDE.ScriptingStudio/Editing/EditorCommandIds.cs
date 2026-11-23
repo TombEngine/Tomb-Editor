@@ -23,4 +23,7 @@ public static class EditorCommandIds
 
 	/// <summary>Converts the leading spaces of the active document to tabs.</summary>
 	public const string DocumentConvertIndentationToTabs = "document.convertIndentationToTabs";
+
+	/// <summary>Moves the caret to the bracket that matches the one it touches.</summary>
+	public const string EditGoToBracket = "edit.goToBracket";
 }

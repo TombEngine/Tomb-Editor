@@ -69,6 +69,16 @@ public static class EditorSettings
 
 	public static SettingDescriptor<bool> Minimap { get; } = Flag("editor.minimap", View, ScriptEditorSettings.Default.Minimap, "Minimap", "Draws a small picture of the code, in the colours of the syntax, in front of the scroll map. It needs the scroll map.");
 
+	public static SettingDescriptor<bool> IndentationGuides { get; } = Flag("editor.indentationGuides", View, ScriptEditorSettings.Default.IndentationGuides, "Indentation guides", "Draws a vertical line at each level of the indentation, and marks the line of the block that the caret is in.");
+
+	public static SettingDescriptor<bool> BracketPairColorization { get; } = Flag("editor.bracketPairColorization", View, ScriptEditorSettings.Default.BracketPairColorization, "Colour the brackets by depth", "Gives each level of nested brackets its own colour, and an unmatched bracket the colour of an error.");
+
+	public static SettingDescriptor<bool> BracketPairHighlight { get; } = Flag("editor.bracketPairHighlight", View, ScriptEditorSettings.Default.BracketPairHighlight, "Highlight the matching bracket", "Marks the bracket next to the caret and its partner.");
+
+	public static SettingDescriptor<bool> CharacterMarks { get; } = Flag("editor.characterMarks", View, ScriptEditorSettings.Default.CharacterMarks, "Show invisible characters", "Draws a box with a short name for a character that cannot be seen (a zero-width space, a no-break space, a text direction control), so it is not mistaken for nothing.");
+
+	public static SettingDescriptor<bool> WordHighlight { get; } = Flag("editor.wordHighlight", View, ScriptEditorSettings.Default.WordHighlight, "Highlight the word at the caret", "Marks the other places of the word that the caret is in. A language that has a language server marks the symbol instead.");
+
 	public static SettingDescriptor<bool> Autocomplete { get; } = Flag("editor.autocomplete", Typing, ScriptEditorSettings.Default.AutocompleteEnabled, "Completion", "Offers a list of completions while you type.");
 
 	public static SettingDescriptor<bool> LiveErrors { get; } = Flag("editor.liveErrors", Typing, ScriptEditorSettings.Default.LiveErrorUnderlining, "Underline errors while typing", "Underlines the errors and warnings of the language in the text as the language service reports them.");
@@ -120,6 +130,7 @@ public static class EditorSettings
 	[
 		FontFamily, FontSize,
 		WordWrap, LineNumbers, HighlightCurrentLine, VisualSpaces, VisualTabs, WheelZoom, OverviewRuler, Minimap,
+		IndentationGuides, BracketPairColorization, BracketPairHighlight, CharacterMarks, WordHighlight,
 		Autocomplete, LiveErrors, AutoCloseParentheses, AutoCloseBraces, AutoCloseBrackets, AutoCloseQuotes, PasteReindent, UndoStackSize,
 		InsertSpaces, TabSize, DetectIndentation,
 		HoverDelay, StickyScroll, InlayHints, CodeLenses
@@ -150,6 +161,11 @@ public static class EditorSettings
 			WheelZoom = (bool)(read(WheelZoom) ?? true),
 			OverviewRuler = (bool)(read(OverviewRuler) ?? true),
 			Minimap = (bool)(read(Minimap) ?? false),
+			IndentationGuides = (bool)(read(IndentationGuides) ?? true),
+			BracketPairColorization = (bool)(read(BracketPairColorization) ?? true),
+			BracketPairHighlight = (bool)(read(BracketPairHighlight) ?? true),
+			CharacterMarks = (bool)(read(CharacterMarks) ?? true),
+			WordHighlight = (bool)(read(WordHighlight) ?? true),
 			AutocompleteEnabled = (bool)(read(Autocomplete) ?? true),
 			LiveErrorUnderlining = (bool)(read(LiveErrors) ?? true),
 			AutoCloseParentheses = (bool)(read(AutoCloseParentheses) ?? true),

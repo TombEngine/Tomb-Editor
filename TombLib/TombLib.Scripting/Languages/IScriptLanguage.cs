@@ -36,6 +36,12 @@ public interface IScriptLanguage
 	ISemanticTokenScopeMap? SemanticTokenScopes => null;
 
 	/// <summary>
+	/// Gets a value indicating whether a name differs by its letter case (<c>Foo</c> and <c>foo</c> are two names), which decides what the marks of the word at the
+	/// caret count as the same word. <see langword="true"/> by default; a language whose commands and variables ignore the case (IrisScript) says <see langword="false"/>.
+	/// </summary>
+	bool IsCaseSensitive => true;
+
+	/// <summary>
 	/// Gets the custom editors the language offers, for example the IrisScript string table for language files.
 	/// </summary>
 	IReadOnlyList<CustomEditorContribution> CustomEditors { get; }

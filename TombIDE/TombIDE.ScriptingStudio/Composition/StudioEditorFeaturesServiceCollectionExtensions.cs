@@ -3,6 +3,7 @@ using System;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.StatusBar;
+using TombLib.Workbench.DependencyInjection;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -31,6 +32,10 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 		services.AddScoped<IStatusBarContributor>(static provider => provider.GetRequiredService<IndentationStatusContributor>());
 		services.AddScoped<IndentationCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<IndentationCommands>());
+
+		services.AddScoped<EditorFeatureCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<EditorFeatureCommands>());
+		services.AddKeyBindingContributor<EditorKeyBindings>();
 
 		return services;
 	}
