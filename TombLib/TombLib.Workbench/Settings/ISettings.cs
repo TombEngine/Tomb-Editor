@@ -33,6 +33,36 @@ public interface ISettings
     T Get<T>(SettingDescriptor<T> descriptor);
 
     /// <summary>
+    /// Gets a value indicating whether a project file takes part, so a setting can be written to <see cref="SettingScopes.Project"/>.
+    /// </summary>
+    bool HasProjectScope { get; }
+
+    /// <summary>
+    /// Gets the effective value of a setting without its type, for a window that edits every setting alike.
+    /// </summary>
+    /// <param name="descriptor">The declaration of the setting.</param>
+    /// <returns>The project value, the user value or the default.</returns>
+    object? GetValue(SettingDescriptor descriptor);
+
+    /// <summary>
+    /// Gets what the file of one scope holds for a setting, without the other scope and the default.
+    /// </summary>
+    /// <param name="descriptor">The declaration of the setting.</param>
+    /// <param name="scope"><see cref="SettingScopes.User"/> or <see cref="SettingScopes.Project"/>.</param>
+    /// <returns>The stored value, or <see langword="null"/> when the file has no usable value (<see cref="IsSet"/> tells a stored <see langword="null"/> apart).</returns>
+    object? GetStoredValue(SettingDescriptor descriptor, SettingScopes scope);
+
+    /// <summary>
+    /// Writes a value of a setting without its type (the value is validated against the declaration, as <see cref="SetAsync{T}"/> does).
+    /// </summary>
+    /// <param name="descriptor">The declaration of the setting.</param>
+    /// <param name="value">The new value, of the type of the setting.</param>
+    /// <param name="scope"><see cref="SettingScopes.User"/> or <see cref="SettingScopes.Project"/>; the setting has to allow it.</param>
+    /// <param name="cancellationToken">A token that cancels the write.</param>
+    /// <returns>How the write ended.</returns>
+    Task<SettingsWriteResult> SetValueAsync(SettingDescriptor descriptor, object? value, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Determines whether a store holds a valid value of a setting.
     /// </summary>
     /// <param name="descriptor">The declaration of the setting.</param>

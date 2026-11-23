@@ -89,6 +89,47 @@ public sealed class SettingsService : ISettings, IDisposable
     }
 
     /// <inheritdoc/>
+    public bool HasProjectScope => _projectStore is not null;
+
+    public object? GetValue(SettingDescriptor descriptor)
+    {
+        ArgumentNullException.ThrowIfNull(descriptor);
+
+        Track(descriptor);
+
+        return Resolve(descriptor);
+    }
+
+    public object? GetStoredValue(SettingDescriptor descriptor, SettingScopes scope)
+    {
+        ArgumentNullException.ThrowIfNull(descriptor);
+
+        ISettingsStore? store = GetStore(scope);
+
+        return store is not null && descriptor.Scopes.HasFlag(scope) && TryRead(descriptor, store, out object? value) ? value : null;
+    }
+
+    public Task<SettingsWriteResult> SetValueAsync(SettingDescriptor descriptor, object? value, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(descriptor);
+
+        if (descriptor.ValidateValue(value) is { } reason)
+            return Task.FromResult(new SettingsWriteResult(SettingsWriteOutcome.Invalid, reason));
+
+        JsonElement element;
+
+        try
+        {
+            element = JsonSerializer.SerializeToElement(value, descriptor.ValueType, s_valueOptions);
+        }
+        catch (Exception exception) when (exception is NotSupportedException or JsonException)
+        {
+            return Task.FromResult(new SettingsWriteResult(SettingsWriteOutcome.Invalid, exception.Message));
+        }
+
+        return WriteAsync(descriptor, scope, element, cancellationToken);
+    }
+
     public bool IsSet(SettingDescriptor descriptor, SettingScopes scope)
     {
         ArgumentNullException.ThrowIfNull(descriptor);

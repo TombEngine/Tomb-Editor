@@ -1,0 +1,295 @@
+<Window
+    x:Class="TombLib.Workbench.Wpf.Options.OptionsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:TombLib.Workbench.Wpf.Options"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="{Binding Labels.Title}"
+    Width="780"
+    Height="660"
+    MinWidth="560"
+    MinHeight="420"
+    d:DataContext="{d:DesignInstance Type=local:OptionsViewModel}"
+    darkUI:WindowOptions.ShowMinMaxButtons="False"
+    Background="{DynamicResource Brush_Background}"
+    ShowInTaskbar="False"
+    Style="{DynamicResource CustomWindowStyle}"
+    WindowStartupLocation="CenterOwner"
+    mc:Ignorable="d">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!--  The page list highlights its selection in grey, as the options window of Tomb Editor does  -->
+        <SolidColorBrush x:Key="Brush_Selection" Color="#5C5C5C" />
+
+        <!--  The row of a setting: the marker of a changed value, the control, the description, the default and the reset button  -->
+        <Style x:Key="DimText" TargetType="TextBlock">
+            <Setter Property="Opacity" Value="0.65" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <DataTemplate x:Key="ToggleTemplate">
+            <CheckBox
+                VerticalAlignment="Center"
+                Content="{Binding Title}"
+                IsChecked="{Binding ToggleValue, Mode=TwoWay}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="NumberTemplate">
+            <DockPanel>
+                <TextBlock
+                    Width="250"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Text="{Binding Title}" />
+                <controls:NumericUpDown
+                    Width="72"
+                    HorizontalAlignment="Left"
+                    DecimalPlaces="{Binding DecimalPlaces}"
+                    Increment="{Binding Step}"
+                    Maximum="{Binding Maximum}"
+                    Minimum="{Binding Minimum}"
+                    Value="{Binding NumberValue, Mode=TwoWay}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TextTemplate">
+            <DockPanel>
+                <TextBlock
+                    Width="250"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Text="{Binding Title}" />
+                <TextBox Text="{Binding TextValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ChoiceTemplate">
+            <DockPanel>
+                <TextBlock
+                    Width="250"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Text="{Binding Title}" />
+                <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding TextValue, Mode=TwoWay}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FontTemplate">
+            <DockPanel>
+                <TextBlock
+                    Width="250"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Text="{Binding Title}" />
+                <ComboBox
+                    IsEditable="True"
+                    ItemsSource="{Binding DataContext.InstalledFonts, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Text="{Binding TextValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <local:OptionControlSelector
+            x:Key="ControlSelector"
+            ChoiceTemplate="{StaticResource ChoiceTemplate}"
+            FontTemplate="{StaticResource FontTemplate}"
+            NumberTemplate="{StaticResource NumberTemplate}"
+            TextTemplate="{StaticResource TextTemplate}"
+            ToggleTemplate="{StaticResource ToggleTemplate}" />
+
+        <DataTemplate x:Key="ItemTemplate">
+            <Grid
+                Margin="0,4"
+                IsEnabled="{Binding IsEnabled}"
+                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Ellipse
+                    Width="6"
+                    Height="6"
+                    Margin="0,6,0,0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Fill="{DynamicResource Brush_Accent}"
+                    ToolTip="{Binding DataContext.Labels.ModifiedTip, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Visibility="{Binding IsModified, Converter={StaticResource BoolToVis}}" />
+
+                <StackPanel Grid.Column="1">
+                    <ContentControl Content="{Binding}" ContentTemplateSelector="{StaticResource ControlSelector}" />
+                    <TextBlock
+                        Margin="0,2,0,0"
+                        Style="{StaticResource DimText}"
+                        Text="{Binding Description}" />
+                    <TextBlock
+                        Margin="0,2,0,0"
+                        Style="{StaticResource DimText}"
+                        Text="{Binding DefaultText}" />
+                    <TextBlock
+                        Margin="0,2,0,0"
+                        Foreground="{DynamicResource Brush_Accent}"
+                        Text="{Binding Note}"
+                        TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Note}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock
+                        Margin="0,2,0,0"
+                        Foreground="{DynamicResource Brush_Error}"
+                        Text="{Binding Error}"
+                        TextWrapping="Wrap"
+                        Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+
+                <Button
+                    Grid.Column="2"
+                    Width="22"
+                    Height="22"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Top"
+                    Command="{Binding ResetCommand}"
+                    Content="&#x21BA;"
+                    ToolTip="{Binding DataContext.Labels.ResetTip, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Visibility="{Binding IsModified, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="GroupTemplate">
+            <ContentControl Content="{Binding}" Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Setter Property="ContentTemplate">
+                            <Setter.Value>
+                                <DataTemplate>
+                                    <GroupBox Margin="0,0,0,8" Header="{Binding Header}">
+                                        <ItemsControl ItemTemplate="{StaticResource ItemTemplate}" ItemsSource="{Binding Items}" />
+                                    </GroupBox>
+                                </DataTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Header}" Value="">
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate>
+                                            <ItemsControl Margin="6,3,6,8" ItemTemplate="{StaticResource ItemTemplate}" ItemsSource="{Binding Items}" />
+                                        </DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
+
+        <!--  Buttons  -->
+        <Grid Margin="0,6,0,0" DockPanel.Dock="Bottom">
+            <Button
+                Width="110"
+                HorizontalAlignment="Left"
+                Command="{Binding ResetPageCommand}"
+                Content="{Binding Labels.ResetPage}" />
+            <TextBlock
+                Margin="124,0,260,0"
+                VerticalAlignment="Center"
+                Foreground="{DynamicResource Brush_Error}"
+                Text="{Binding Status}"
+                TextTrimming="CharacterEllipsis"
+                ToolTip="{Binding Status}" />
+            <controls:SpacedStack
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
+                <Button Width="80" Command="{Binding ApplyCommand}" Content="{Binding Labels.Apply}" />
+                <Button
+                    Width="80"
+                    Command="{Binding OkCommand}"
+                    Content="{Binding Labels.Ok}"
+                    IsDefault="True" />
+                <Button
+                    Width="80"
+                    Command="{Binding CancelCommand}"
+                    Content="{Binding Labels.Cancel}"
+                    IsCancel="True" />
+            </controls:SpacedStack>
+        </Grid>
+
+        <!--  The search box and the scope  -->
+        <DockPanel Margin="0,0,0,6" DockPanel.Dock="Top">
+            <StackPanel
+                Margin="10,0,0,0"
+                DockPanel.Dock="Right"
+                Orientation="Horizontal"
+                ToolTip="{Binding Labels.ScopeTip}"
+                Visibility="{Binding HasProjectScope, Converter={StaticResource BoolToVis}}">
+                <RadioButton
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    Content="{Binding Labels.UserScope}"
+                    IsChecked="{Binding IsUserScope, Mode=TwoWay}" />
+                <RadioButton
+                    VerticalAlignment="Center"
+                    Content="{Binding Labels.ProjectScope}"
+                    IsChecked="{Binding IsProjectScope, Mode=TwoWay}" />
+            </StackPanel>
+            <TextBox
+                x:Name="SearchBox"
+                ToolTip="{Binding Labels.SearchHint}"
+                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+        </DockPanel>
+
+        <!--  The pages  -->
+        <Grid>
+            <TextBlock
+                Margin="20"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Style="{StaticResource DimText}"
+                Text="{Binding Labels.NoResults}"
+                Visibility="{Binding HasNoResults, Converter={StaticResource BoolToVis}}" />
+
+            <TabControl
+                ItemsSource="{Binding Pages}"
+                SelectedItem="{Binding SelectedPage, Mode=TwoWay}"
+                Style="{DynamicResource SidebarTabControlStyle}">
+                <TabControl.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource SidebarTabItemStyle}" TargetType="TabItem">
+                        <Setter Property="Header" Value="{Binding Title}" />
+                    </Style>
+                </TabControl.ItemContainerStyle>
+                <TabControl.ContentTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <ScrollViewer
+                                Margin="{x:Static darkUI:Defaults.SmallThickness}"
+                                VerticalScrollBarVisibility="Auto"
+                                Visibility="{Binding IsGenerated, Converter={StaticResource BoolToVis}}">
+                                <ItemsControl ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
+                            </ScrollViewer>
+                            <ContentPresenter Margin="{x:Static darkUI:Defaults.SmallThickness}" Content="{Binding CustomContent}" />
+                        </Grid>
+                    </DataTemplate>
+                </TabControl.ContentTemplate>
+            </TabControl>
+        </Grid>
+    </DockPanel>
+</Window>

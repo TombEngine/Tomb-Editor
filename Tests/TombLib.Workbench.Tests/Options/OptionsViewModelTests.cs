@@ -1,0 +1,397 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using TombLib.Workbench.Settings;
+using TombLib.Workbench.Tests.Infrastructure;
+using TombLib.Workbench.Wpf.Options;
+using TombLib.WPF.Services;
+
+namespace TombLib.Workbench.Tests.Options;
+
+/// <summary>
+/// The model of the Options window (plan phase 8, T16, T43): what is generated from a descriptor, the search, the modified marker, the reset, Apply and Cancel, the two scopes and
+/// the pages that follow the values.
+/// </summary>
+[TestClass]
+public class OptionsViewModelTests
+{
+    private static readonly SettingDescriptor<bool> s_wrap = new("editor.wordWrap", "Editor/View", false, new("~T.wrap.Title", "Word wrap"), new("~T.wrap.Description", "Continues a long line on the next row."), SettingScopes.UserAndProject);
+
+    private static readonly SettingDescriptor<int> s_undo = new(
+        "editor.undoStackSize", "Editor/Typing", 256, new("~T.undo.Title", "Undo steps"), new("~T.undo.Description", "How many steps."), SettingScopes.User,
+        new SettingEditorHint.Range(16, 1024, 16), static value => value is < 16 or > 1024 ? "Between 16 and 1,024." : null);
+
+    private static readonly SettingDescriptor<string> s_family = new("editor.fontFamily", "Editor/Font", "Consolas", new("~T.font.Title", "Font family"), new("~T.font.Description", "The font."), SettingScopes.UserAndProject, new SettingEditorHint.Font());
+
+    private static readonly SettingDescriptor<bool> s_autoSave = new("documents.autoSave", "Documents", false, new("~T.save.Title", "Save files automatically"), new("~T.save.Description", "Saves a changed file shortly after you stop typing."));
+
+    private static readonly SettingDescriptor<bool> s_oldCompiler = new("classicScript.build.useNgCenter", "ClassicScript", false, new("~T.old.Title", "Build with the old compiler"), new("~T.old.Description", "Temporary."), SettingScopes.UserAndProject);
+
+    private static readonly SettingDescriptor<bool> s_include = new("classicScript.build.useNewIncludeMethod", "ClassicScript", false, new("~T.inc.Title", "New include method"), new("~T.inc.Description", "Only with the old compiler."), SettingScopes.UserAndProject);
+
+    private static readonly SettingDescriptor<bool> s_lua = new("lua.server.enabled", "Lua", true, new("~T.lua.Title", "Lua server"), new("~T.lua.Description", "Use the language server."));
+
+    private string _folder = string.Empty;
+
+    [TestInitialize]
+    public void SetUp()
+        => _folder = Path.Combine(Path.GetTempPath(), "TombLibWorkbenchOptions", Path.GetRandomFileName());
+
+    [TestCleanup]
+    public void TearDown()
+    {
+        if (Directory.Exists(_folder))
+            Directory.Delete(_folder, recursive: true);
+    }
+
+    [TestMethod]
+    public void EveryDescriptor_AppearsOnItsPage_InItsGroup_WithTheRightControl() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+
+        CollectionAssert.AreEqual(new[] { "ClassicScript", "Documents", "Editor", "Lua" }, model.Pages.Select(static page => page.Id).ToArray(), string.Join("|", model.Pages.Select(static page => page.Id)));
+
+        OptionsPageViewModel editor = model.Pages.Single(static page => page.Id == "Editor");
+
+        CollectionAssert.AreEqual(new[] { "Font", "Typing", "View" }, editor.Groups.Select(static group => group.Header).Order().ToArray(), "The rest of the category is the group: " + string.Join("|", editor.Groups.Select(static group => group.Header)));
+        Assert.AreEqual(OptionKind.Toggle, model.FindItem("editor.wordWrap")!.Kind);
+        Assert.AreEqual(OptionKind.Number, model.FindItem("editor.undoStackSize")!.Kind);
+        Assert.AreEqual(OptionKind.Font, model.FindItem("editor.fontFamily")!.Kind);
+        Assert.AreEqual(16.0, model.FindItem("editor.undoStackSize")!.Minimum);
+        Assert.AreEqual(1024.0, model.FindItem("editor.undoStackSize")!.Maximum);
+        Assert.AreEqual(string.Empty, model.Pages.Single(static page => page.Id == "Documents").Groups[0].Header, "A category without a slash has no box.");
+    });
+
+    [TestMethod]
+    public void TheSearch_FindsASettingByTitle_Description_AndId_AndKeepsOnlyTheirPages() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+
+        model.SearchText = "wrap";
+        CollectionAssert.AreEqual(new[] { "Editor" }, model.Pages.Select(static page => page.Id).ToArray(), "By title: " + string.Join("|", model.Pages.Select(static page => page.Id)) + " / " + string.Join("|", model.AllPages.SelectMany(static page => page.Items).Select(static item => item.Title + "=" + item.IsVisible)));
+        Assert.IsTrue(model.FindItem("editor.wordWrap")!.IsVisible);
+        Assert.IsFalse(model.FindItem("editor.undoStackSize")!.IsVisible);
+
+        model.SearchText = "stop typing";
+        CollectionAssert.AreEqual(new[] { "Documents" }, model.Pages.Select(static page => page.Id).ToArray(), "By description.");
+
+        model.SearchText = "useNgCenter";
+        CollectionAssert.AreEqual(new[] { "ClassicScript" }, model.Pages.Select(static page => page.Id).ToArray(), "By id.");
+
+        model.SearchText = "nothing like this";
+        Assert.IsTrue(model.HasNoResults);
+
+        model.SearchText = string.Empty;
+        Assert.AreEqual(4, model.Pages.Count);
+    });
+
+    [TestMethod]
+    public void AChange_IsADraft_UntilApply_AndMarksTheSetting() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel wrap = model.FindItem("editor.wordWrap")!;
+
+        Assert.IsFalse(wrap.IsModified);
+        Assert.IsFalse(model.HasChanges);
+
+        wrap.ToggleValue = true;
+
+        Assert.IsTrue(wrap.IsModified);
+        Assert.IsTrue(model.HasChanges);
+        Assert.IsFalse(fixture.Settings.Get(s_wrap), "Nothing reaches the settings before Apply.");
+        Assert.AreEqual(true, model.GetEffectiveValue(s_wrap), "The preview reads the draft.");
+        StringAssert.Contains(wrap.DefaultText, "Default: off");
+
+        Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
+
+        Assert.IsTrue(fixture.Settings.Get(s_wrap));
+        Assert.IsFalse(model.HasChanges);
+        StringAssert.Contains(File.ReadAllText(fixture.UserFile), "\"editor.wordWrap\": true");
+    });
+
+    [TestMethod]
+    public void Apply_WritesEachChangeOnce_AndAValueThatWentBackToTheDefaultLeavesTheFile() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        var raised = new List<string>();
+
+        fixture.Settings.SettingChanged += (_, e) => raised.Add(e.Id);
+
+        model.FindItem("editor.wordWrap")!.ToggleValue = true;
+        model.FindItem("editor.wordWrap")!.ToggleValue = false;
+        model.FindItem("editor.undoStackSize")!.NumberValue = 128;
+        model.FindItem("editor.undoStackSize")!.NumberValue = 512;
+
+        Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
+
+        string json = File.ReadAllText(fixture.UserFile);
+
+        Assert.IsFalse(json.Contains("wordWrap", StringComparison.Ordinal), "A setting at its default is not written: the file keeps only what the user chose.");
+        StringAssert.Contains(json, "\"editor.undoStackSize\": 512");
+        Assert.AreEqual(1, raised.Count(static id => id == "editor.undoStackSize"), "One write for the setting, whatever the drafts were on the way.");
+    });
+
+    [TestMethod]
+    public void Cancel_DropsTheDrafts_AndWritesNothing() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        var closed = 0;
+
+        model.CloseRequested += (_, _) => closed++;
+        model.FindItem("editor.wordWrap")!.ToggleValue = true;
+
+        model.Cancel();
+
+        Assert.AreEqual(1, closed);
+        Assert.IsFalse(model.HasChanges);
+        Assert.IsFalse(model.FindItem("editor.wordWrap")!.ToggleValue);
+        Assert.IsFalse(File.Exists(fixture.UserFile), "Cancel leaves the files alone.");
+    });
+
+    [TestMethod]
+    public void ResetASetting_AndAPage_PutTheDefaultBack_AndApplyRemovesTheEntries() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true, "editor.undoStackSize": 64, "documents.autoSave": true }""");
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel wrap = model.FindItem("editor.wordWrap")!;
+
+        Assert.IsTrue(wrap.IsModified, "A value in the file marks the setting.");
+        Assert.IsTrue(wrap.ToggleValue);
+
+        wrap.ResetCommand.Execute(null);
+
+        Assert.IsFalse(wrap.ToggleValue);
+        Assert.IsFalse(wrap.IsModified);
+
+        model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+        model.ResetPage();
+
+        Assert.AreEqual(256, (int)model.FindItem("editor.undoStackSize")!.NumberValue);
+        Assert.IsTrue(model.FindItem("documents.autoSave")!.ToggleValue, "Another page keeps its values.");
+
+        Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
+
+        string json = File.ReadAllText(fixture.UserFile);
+
+        Assert.IsFalse(json.Contains("wordWrap", StringComparison.Ordinal) || json.Contains("undoStackSize", StringComparison.Ordinal));
+        StringAssert.Contains(json, "documents.autoSave");
+    });
+
+    [TestMethod]
+    public void ARefusedValue_ShowsItsReason_AndApplyKeepsTheDraftAndSaysWhy() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel undo = model.FindItem("editor.undoStackSize")!;
+
+        undo.NumberValue = 5000;
+
+        Assert.IsTrue(undo.HasError);
+        StringAssert.Contains(undo.Error, "1,024");
+
+        Assert.IsFalse(WpfTestHost.Await(model.ApplyAsync()));
+        StringAssert.Contains(model.Status, "1,024");
+        Assert.IsTrue(model.HasChanges, "The draft stays so the user can fix it.");
+        Assert.IsFalse(File.Exists(fixture.UserFile));
+    });
+
+    [TestMethod]
+    public void AHandEditOfTheFile_ShowsInTheWindow_ForSettingsWithoutADraft() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+        OptionItemViewModel wrap = model.FindItem("editor.wordWrap")!;
+        OptionItemViewModel undo = model.FindItem("editor.undoStackSize")!;
+
+        undo.NumberValue = 100;
+
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true, "editor.undoStackSize": 999 }""");
+        WpfTestHost.Await(fixture.Settings.ReloadAsync());
+        WpfTestHost.WaitUntil(() => wrap.ToggleValue, "the hand edit shows in the window");
+
+        Assert.IsTrue(wrap.IsModified);
+        Assert.AreEqual(100, (int)undo.NumberValue, "A setting with a draft keeps what the user typed.");
+    });
+
+    [TestMethod]
+    public void TheProjectScope_ListsOnlySettingsThatAllowIt_WritesTheProjectFile_AndInheritsTheUserValue() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true }""");
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+
+        Assert.IsTrue(model.HasProjectScope);
+
+        model.IsProjectScope = true;
+
+        Assert.IsFalse(model.FindItem("editor.undoStackSize")!.IsVisible, "The undo size is the user's only.");
+        Assert.IsTrue(model.FindItem("editor.wordWrap")!.IsVisible);
+        Assert.IsTrue(model.FindItem("editor.wordWrap")!.ToggleValue, "The project inherits the value of the user.");
+        Assert.IsFalse(model.FindItem("editor.wordWrap")!.IsModified, "Inherited is not modified.");
+        StringAssert.Contains(model.FindItem("editor.wordWrap")!.DefaultText, "Your value: on");
+
+        model.FindItem("editor.wordWrap")!.ToggleValue = false;
+
+        Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
+
+        StringAssert.Contains(File.ReadAllText(fixture.ProjectFile), "\"editor.wordWrap\": false");
+        StringAssert.Contains(File.ReadAllText(fixture.UserFile), "\"editor.wordWrap\": true");
+        Assert.IsFalse(fixture.Settings.Get(s_wrap), "The project overrides the user.");
+
+        model.FindItem("editor.wordWrap")!.ResetCommand.Execute(null);
+
+        Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
+        Assert.IsTrue(fixture.Settings.Get(s_wrap), "Resetting the project value gives the user's back.");
+    });
+
+    [TestMethod]
+    public void APageOfALanguageThatTheWorkspaceDoesNotUse_IsNotListed() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel(new OptionsViewModelOptions { IsPageAvailable = static page => page != "Lua" });
+
+        CollectionAssert.DoesNotContain(model.Pages.Select(static page => page.Id).ToArray(), "Lua");
+        Assert.IsNull(model.FindItem("lua.server.enabled"));
+    });
+
+    [TestMethod]
+    public void ASwitchThatDependsOnAnother_FollowsItsDraft_AndAnUnrelatedOneIsHidden() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel(new OptionsViewModelOptions
+        {
+            GetAvailability = static (descriptor, read) => descriptor.Id switch
+            {
+                "classicScript.build.useNewIncludeMethod" => read(s_oldCompiler) is true ? OptionAvailability.Available : new OptionAvailability { IsEnabled = false, Note = "Only with the old compiler." },
+                "lua.server.enabled" => new OptionAvailability { IsApplicable = false },
+                _ => OptionAvailability.Available
+            }
+        });
+
+        OptionItemViewModel include = model.FindItem("classicScript.build.useNewIncludeMethod")!;
+
+        Assert.IsFalse(include.IsEnabled);
+        Assert.AreEqual("Only with the old compiler.", include.Note);
+        Assert.IsFalse(model.FindItem("lua.server.enabled")!.IsVisible);
+        CollectionAssert.DoesNotContain(model.Pages.Select(static page => page.Id).ToArray(), "Lua", "A page with no applicable setting is not listed.");
+
+        model.FindItem("classicScript.build.useNgCenter")!.ToggleValue = true;
+
+        Assert.IsTrue(include.IsEnabled, "The draft of the compiler switch enables it at once.");
+        Assert.AreEqual(string.Empty, include.Note);
+    });
+
+    [TestMethod]
+    public void TheWindow_ShowsThePagesAndTheControlsOfTheModel_AndRemembersItsSize()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+            OptionsViewModel model = fixture.CreateModel();
+            Size? saved = null;
+            var window = new OptionsWindow(model, new Size(900, 640), size => saved = size) { ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -3000, Top = 0 };
+
+            window.Show();
+            window.UpdateLayout();
+            WpfTestHost.Flush();
+
+            Assert.AreEqual("Options", window.Title);
+            Assert.AreEqual(900.0, window.Width);
+
+            model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+            window.UpdateLayout();
+            WpfTestHost.Flush();
+
+            string[] boxes = [.. Descendants<CheckBox>(window).Select(static box => box.Content?.ToString() ?? string.Empty)];
+
+            CollectionAssert.Contains(boxes, "Word wrap", "The toggle of the page is a check box with its title.");
+            Assert.IsTrue(Descendants<GroupBox>(window).Any(static box => (box.Header as string) == "View"), "The group is a box.");
+
+            window.Close();
+
+            Assert.IsNotNull(saved, "The size is handed to the host when the window closes.");
+        });
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+            if (child is T match)
+                yield return match;
+
+            foreach (T inner in Descendants<T>(child))
+                yield return inner;
+        }
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        private readonly SettingsRegistry _registry;
+
+        private Fixture(string folder, SettingsRegistry registry, SettingsService settings)
+        {
+            _registry = registry;
+            Settings = settings;
+            UserFile = Path.Combine(folder, "user", "settings.json");
+            ProjectFile = Path.Combine(folder, "project", ".tide", "settings.json");
+        }
+
+        public SettingsService Settings { get; }
+
+        public string UserFile { get; }
+
+        public string ProjectFile { get; }
+
+        public static void WriteUser(string folder, string json)
+        {
+            string path = Path.Combine(folder, "user", "settings.json");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path) ?? string.Empty);
+            File.WriteAllText(path, json);
+        }
+
+        public static async Task<Fixture> CreateAsync(string folder)
+        {
+            var registry = new SettingsRegistry();
+
+            _ = registry.Register([s_wrap, s_undo, s_family, s_autoSave, s_oldCompiler, s_include, s_lua]);
+
+            var user = new JsonSettingsStore(Path.Combine(folder, "user", "settings.json"));
+            var project = new JsonSettingsStore(Path.Combine(folder, "project", ".tide", "settings.json"));
+
+            await user.LoadAsync();
+            await project.LoadAsync();
+
+            return new Fixture(folder, registry, new SettingsService(registry, user, project));
+        }
+
+        public OptionsViewModel CreateModel(OptionsViewModelOptions? options = null)
+            => new(_registry, Settings, new LocalizationService(), options);
+
+        public void Dispose()
+            => Settings.Dispose();
+    }
+}

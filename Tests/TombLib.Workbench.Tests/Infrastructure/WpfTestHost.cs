@@ -96,6 +96,20 @@ internal static class WpfTestHost
         return task.GetAwaiter().GetResult();
     }
 
+    /// <summary>Waits for a task without a result from a test body, without blocking the dispatcher.</summary>
+    public static void Await(Task task)
+    {
+        if (!task.IsCompleted)
+        {
+            var frame = new DispatcherFrame();
+
+            task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+            Dispatcher.PushFrame(frame);
+        }
+
+        task.GetAwaiter().GetResult();
+    }
+
     private static Dispatcher Start()
     {
         Dispatcher? dispatcher = null;
