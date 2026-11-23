@@ -1,5 +1,6 @@
 using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Docking;
 using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.Commands;
@@ -8,6 +9,7 @@ using System.IO;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -195,6 +197,47 @@ public class LayoutTests
 
 		Assert.AreEqual(0, store.UserNames.Count);
 		Assert.AreEqual("Default", store.ActiveName, "The default layout takes the place of the deleted one.");
+	});
+
+	[TestMethod]
+	public void ANamedLayoutThatWasInForceInAProjectWithoutACatalog_StillHasTheCatalogForTheNextProject() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessages { Text = "My layout" };
+
+		// A TEN project: its language has no Script Catalog, so the layouts that are applied to it have none.
+		StudioHarness ten = await StudioHarness.StartAsync(
+			configure: services => services.AddSingleton<IMessageBoxService>(messages),
+			gameVersion: TombLib.LevelData.TRVersion.Game.TombEngine,
+			mainScriptName: "NotThere.lua",
+			hasLanguageFile: false);
+
+		Assert.IsFalse(ten.Services.GetRequiredService<ScriptCatalogCapability>().IsAvailable, "The language of the project has no catalog.");
+
+		var commands = ten.Provider.GetRequiredService<CommandHost>();
+		NamedLayoutStore store = ten.Provider.GetRequiredService<NamedLayoutStore>();
+
+		// Save the arrangement that stands now, which is the default one without the catalog; then switch away, which keeps the layout of the user as it stands.
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutSave));
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutClassic));
+		WpfTestHost.Flush();
+
+		DockingNamedLayout stored = store.Find("My layout")!;
+
+		StringAssert.Contains(stored.Panels, StudioPaneIds.ScriptCatalog, "What is stored for a layout is its canonical shape: the catalog is in it.");
+
+		string root = await ten.StopAsync();
+
+		// The next project is a TRNG one, whose language has a catalog: the layout of the user applies with it.
+		await using StudioHarness trng = await StudioHarness.StartAsync(existingRoot: root);
+
+		Assert.IsTrue(trng.Services.GetRequiredService<ScriptCatalogCapability>().IsAvailable);
+
+		var trngCommands = trng.Provider.GetRequiredService<CommandHost>();
+
+		_ = await trngCommands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutUserPrefix + "1"));
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(trng.View.Dock.Presenter.IsPanelVisible(StudioPaneIds.ScriptCatalog), "The catalog is where the layout of the user put it.");
 	});
 
 	[TestMethod]

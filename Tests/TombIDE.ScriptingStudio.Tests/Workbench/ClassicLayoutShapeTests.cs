@@ -47,4 +47,30 @@ public class ClassicLayoutShapeTests
 
 		Assert.AreEqual("Horizontal", (string?)root.Attribute("Orientation"));
 	});
+
+	[TestMethod]
+	public void TheFullWidthBottom_LosesNoPaneOfTheColumn_WhateverTheShapeThePresenterWrites()
+	{
+		const string panels = """
+			<LayoutRoot>
+			  <RootPanel Orientation="Horizontal">
+			    <LayoutAnchorablePane><LayoutAnchorable Title="Outline" ContentId="outline" /></LayoutAnchorablePane>
+			    <LayoutPanel Orientation="Vertical">
+			      <LayoutDocumentPaneGroup><LayoutDocumentPane /></LayoutDocumentPaneGroup>
+			      <LayoutAnchorablePane><LayoutAnchorable Title="Problems" ContentId="problems" /></LayoutAnchorablePane>
+			      <LayoutAnchorablePane><LayoutAnchorable Title="Output" ContentId="output" /></LayoutAnchorablePane>
+			    </LayoutPanel>
+			    <LayoutAnchorablePane><LayoutAnchorable Title="Explorer" ContentId="explorer" /></LayoutAnchorablePane>
+			    <LayoutDocumentPaneGroup />
+			  </RootPanel>
+			</LayoutRoot>
+			""";
+
+		string changed = FullWidthBottom.Apply(panels);
+		string[] before = [.. XDocument.Parse(panels).Descendants("LayoutAnchorable").Select(static element => (string)element.Attribute("ContentId")!).Order()];
+		string[] after = [.. XDocument.Parse(changed).Descendants("LayoutAnchorable").Select(static element => (string)element.Attribute("ContentId")!).Order()];
+
+		Assert.AreNotEqual(panels, changed, "The shape was transformed.");
+		CollectionAssert.AreEqual(before, after, "Every pane that the column held is still in the layout.");
+	}
 }

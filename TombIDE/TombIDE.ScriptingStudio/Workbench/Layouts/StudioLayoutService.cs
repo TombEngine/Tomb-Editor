@@ -35,6 +35,7 @@ internal sealed class StudioLayoutService(
 	ILogger<StudioLayoutService> logger)
 {
 	private StudioDock? _dock;
+	private CatalogSlotUndo? _slotUndo;
 
 	/// <summary>
 	/// Occurs when the layout in force changed or a layout was saved or deleted.
@@ -139,7 +140,7 @@ internal sealed class StudioLayoutService(
 			return false;
 		}
 
-		(EditorLayoutState editors, string panels) = _dock.Capture();
+		(EditorLayoutState editors, string panels) = Capture(_dock);
 
 		// Saving makes the new layout the one in force, and the layout that was in force keeps what the user arranged until now.
 		KeepActive();
@@ -201,8 +202,20 @@ internal sealed class StudioLayoutService(
 
 		try
 		{
-			// A language with no catalog has no pane for it: the Outline takes its place in the layout.
-			_dock.Apply(editors, catalogs.IsAvailable ? panels : CatalogSlotLayout.ReplaceCatalogWithOutline(panels, localization["~TombIDE.Panes.outline.Title"]));
+			// A language with no catalog has no pane for it: the catalog leaves the layout (the Outline takes its slot when it is not shown elsewhere).
+			_slotUndo = null;
+
+			if (catalogs.IsAvailable)
+			{
+				_dock.Apply(editors, panels);
+			}
+			else
+			{
+				CatalogSlotRewrite rewrite = CatalogSlotLayout.ReplaceCatalogWithOutline(panels, localization["~TombIDE.Panes.outline.Title"]);
+
+				_dock.Apply(editors, rewrite.Panels);
+				_slotUndo = rewrite.Undo;
+			}
 
 			return true;
 		}
@@ -220,8 +233,16 @@ internal sealed class StudioLayoutService(
 		if (_dock is null || StudioLayoutPresets.IsBuiltIn(layouts.ActiveName))
 			return;
 
-		(EditorLayoutState editors, string panels) = _dock.Capture();
+		(EditorLayoutState editors, string panels) = Capture(_dock);
 
 		layouts.KeepActive(editors, panels);
+	}
+
+	// A layout of the user is kept for every project, so what is saved has the shape it has for a language with a catalog: the change made for this project is undone first.
+	private (EditorLayoutState Editors, string Panels) Capture(StudioDock dock)
+	{
+		(EditorLayoutState editors, string panels) = dock.Capture();
+
+		return (editors, _slotUndo is { } undo ? CatalogSlotLayout.Restore(panels, undo) : panels);
 	}
 }

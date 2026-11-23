@@ -1,30 +1,101 @@
+using System.Collections.Generic;
 using System.Linq;
+using System.Xml;
 using System.Xml.Linq;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 
 /// <summary>
-/// Gives the Outline the place of the Script Catalog in a layout, for a project whose language has no catalog.
+/// What a layout got for a language with no Script Catalog: its text, and what it takes to put the catalog back, so a layout that is saved from it keeps the shape it has for a
+/// language that has a catalog.
+/// </summary>
+/// <param name="Panels">The text of the layout that the dock applies.</param>
+/// <param name="Undo">What <see cref="CatalogSlotLayout.Restore"/> needs, or <see langword="null"/> when the layout was not changed.</param>
+internal sealed record CatalogSlotRewrite(string Panels, CatalogSlotUndo? Undo);
+
+/// <summary>
+/// The place that the Script Catalog had in a layout before it was taken out, and what stood in it.
+/// </summary>
+internal sealed class CatalogSlotUndo
+{
+	/// <summary>
+	/// Gets the way the layout was changed.
+	/// </summary>
+	public required CatalogSlotChange Change { get; init; }
+
+	/// <summary>
+	/// Gets the anchorable of the catalog as the layout had it.
+	/// </summary>
+	public required XElement Catalog { get; init; }
+
+	/// <summary>
+	/// Gets the anchorable of the Outline that the change removed (a hidden one), or <see langword="null"/>.
+	/// </summary>
+	public XElement? RemovedOutline { get; init; }
+
+	/// <summary>
+	/// Gets the content ids of the other anchorables of the pane that held the catalog.
+	/// </summary>
+	public IReadOnlyList<string> PaneSiblings { get; init; } = [];
+
+	/// <summary>
+	/// Gets the position of the catalog in its pane, or of the pane in its panel when the catalog was alone in it.
+	/// </summary>
+	public int Index { get; init; }
+
+	/// <summary>
+	/// Gets the pane that held only the catalog, as the layout had it, or <see langword="null"/>.
+	/// </summary>
+	public XElement? SolePane { get; init; }
+
+	/// <summary>
+	/// Gets the content ids of the other anchorables of the panel that held the pane of the catalog, which tell the panel again.
+	/// </summary>
+	public IReadOnlyList<string> PanelSignature { get; init; } = [];
+}
+
+/// <summary>
+/// The way <see cref="CatalogSlotLayout"/> changed a layout.
+/// </summary>
+internal enum CatalogSlotChange
+{
+	/// <summary>The catalog was taken out; the Outline stood elsewhere and stays there.</summary>
+	CatalogRemoved,
+
+	/// <summary>The Outline was not shown in the layout, so it took the slot of the catalog.</summary>
+	OutlineInSlot
+}
+
+/// <summary>
+/// Takes the Script Catalog out of a layout for a project whose language has no catalog.
 /// </summary>
 /// <remarks>
-/// A language declares its catalogs in its engine profile; a profile without any has nothing for the pane to show, so the pane is never shown for it.
-/// The change is made on the text of the layout when it is applied, so the built-in layouts, which are made once for every project, and the layouts that the
-/// user saved follow the language of the project in the same way: the Outline anchorable that stood elsewhere goes, and the anchorable of the catalog becomes
-/// the Outline, in the same group, at the same index and with the same size.
+/// <para>
+/// A language declares its catalogs in its engine profile; a profile without any has nothing for the pane to show, so the pane is never shown for it. The change is made on
+/// the text of the layout when it is applied, so the built-in layouts, which are made once for every project, and the layouts that the user saved follow the language of the
+/// project in the same way.
+/// </para>
+/// <para>
+/// An Outline that is shown stays where it is: only the catalog goes, and a pane that held nothing else goes with it, so no empty column is left. An Outline that is not shown
+/// (hidden, or not in the layout) takes the slot of the catalog: the anchorable of the catalog becomes the Outline, in the same group, at the same index and with the same size.
+/// A user layout is kept for every project, so the layout that is saved from a dock that was changed here goes back to its shape with <see cref="Restore"/> first.
+/// </para>
 /// </remarks>
 internal static class CatalogSlotLayout
 {
 	private const string ContentIdAttribute = "ContentId";
 	private const string TitleAttribute = "Title";
+	private const string AnchorableName = "LayoutAnchorable";
+	private const string HiddenName = "Hidden";
 
 	/// <summary>
-	/// Replaces the Script Catalog in the text of a layout with the Outline.
+	/// Takes the Script Catalog out of the text of a layout.
 	/// </summary>
 	/// <param name="panels">The text of the layout that the docking presenter wrote.</param>
 	/// <param name="outlineTitle">The title of the Outline pane.</param>
-	/// <returns>The changed text, or <paramref name="panels"/> itself when the layout has no catalog or cannot be read.</returns>
-	public static string ReplaceCatalogWithOutline(string panels, string outlineTitle)
+	/// <returns>The changed text with what it takes to undo the change; the same text and no undo when the layout has no catalog or cannot be read.</returns>
+	public static CatalogSlotRewrite ReplaceCatalogWithOutline(string panels, string outlineTitle)
 	{
 		XDocument document;
 
@@ -32,25 +103,184 @@ internal static class CatalogSlotLayout
 		{
 			document = XDocument.Parse(panels);
 		}
-		catch (System.Xml.XmlException)
+		catch (XmlException)
+		{
+			return new CatalogSlotRewrite(panels, null);
+		}
+
+		if (FindPane(document, StudioPaneIds.ScriptCatalog) is not { Parent: { } pane } catalog)
+			return new CatalogSlotRewrite(panels, null);
+
+		XElement? outline = FindPane(document, StudioPaneIds.Outline);
+		bool outlineIsShown = outline is not null && !IsHidden(outline);
+
+		CatalogSlotUndo undo;
+
+		if (outlineIsShown || IsHidden(catalog))
+		{
+			// A visible Outline stays where it is, and a catalog that was hidden is simply gone.
+			undo = CreateRemovalUndo(catalog, pane);
+
+			Remove(catalog);
+		}
+		else
+		{
+			undo = new CatalogSlotUndo { Change = CatalogSlotChange.OutlineInSlot, Catalog = new XElement(catalog), RemovedOutline = outline is null ? null : new XElement(outline) };
+
+			outline?.Remove();
+			catalog.SetAttributeValue(ContentIdAttribute, StudioPaneIds.Outline);
+			catalog.SetAttributeValue(TitleAttribute, outlineTitle);
+		}
+
+		return new CatalogSlotRewrite(Write(document), undo);
+	}
+
+	/// <summary>
+	/// Puts the Script Catalog back into the text of a layout that was captured from a dock that <see cref="ReplaceCatalogWithOutline"/> changed.
+	/// </summary>
+	/// <param name="panels">The text that the dock captured.</param>
+	/// <param name="undo">What the change returned.</param>
+	/// <returns>The text with the catalog in the place it had; the catalog is hidden when its place is gone.</returns>
+	public static string Restore(string panels, CatalogSlotUndo undo)
+	{
+		XDocument document;
+
+		try
+		{
+			document = XDocument.Parse(panels);
+		}
+		catch (XmlException)
 		{
 			return panels;
 		}
 
-		XElement? catalog = FindPane(document, StudioPaneIds.ScriptCatalog);
-
-		if (catalog is null)
+		if (FindPane(document, StudioPaneIds.ScriptCatalog) is not null)
 			return panels;
 
-		// The Outline goes from where it stood, so it is in the layout once: in the slot of the catalog.
-		FindPane(document, StudioPaneIds.Outline)?.Remove();
+		if (undo.Change == CatalogSlotChange.OutlineInSlot)
+		{
+			if (FindPane(document, StudioPaneIds.Outline) is { } outline)
+			{
+				// The Outline of this dock is the catalog of the layout, wherever the user moved it.
+				outline.SetAttributeValue(ContentIdAttribute, StudioPaneIds.ScriptCatalog);
+				outline.SetAttributeValue(TitleAttribute, (string?)undo.Catalog.Attribute(TitleAttribute));
+			}
+			else
+			{
+				AddHidden(document, new XElement(undo.Catalog));
+			}
 
-		catalog.SetAttributeValue(ContentIdAttribute, StudioPaneIds.Outline);
-		catalog.SetAttributeValue(TitleAttribute, outlineTitle);
+			if (undo.RemovedOutline is not null && FindPane(document, StudioPaneIds.Outline) is null)
+				AddHidden(document, new XElement(undo.RemovedOutline));
 
-		return document.Declaration is null ? document.ToString() : document.Declaration + "\r\n" + document;
+			return Write(document);
+		}
+
+		if (!TryPutBack(document, undo))
+			AddHidden(document, new XElement(undo.Catalog));
+
+		return Write(document);
 	}
 
+	private static CatalogSlotUndo CreateRemovalUndo(XElement catalog, XElement pane)
+	{
+		string[] siblings = [.. ContentIds(pane).Where(static id => id != StudioPaneIds.ScriptCatalog)];
+
+		if (siblings.Length > 0)
+			return new CatalogSlotUndo { Change = CatalogSlotChange.CatalogRemoved, Catalog = new XElement(catalog), PaneSiblings = siblings, Index = pane.Elements().ToList().IndexOf(catalog) };
+
+		// The catalog is alone in its pane: the pane goes with it, and comes back into the panel that held it.
+		XElement? panel = pane.Parent;
+
+		return new CatalogSlotUndo
+		{
+			Change = CatalogSlotChange.CatalogRemoved,
+			Catalog = new XElement(catalog),
+			SolePane = new XElement(pane),
+			Index = panel is null ? 0 : panel.Elements().ToList().IndexOf(pane),
+			PanelSignature = panel is null ? [] : [.. panel.Elements().Where(child => !ReferenceEquals(child, pane)).SelectMany(ContentIds).Order()]
+		};
+	}
+
+	private static bool TryPutBack(XDocument document, CatalogSlotUndo undo)
+	{
+		if (undo.PaneSiblings.Count > 0)
+		{
+			XElement? pane = document.Descendants(AnchorableName).FirstOrDefault(anchorable => undo.PaneSiblings.Contains((string?)anchorable.Attribute(ContentIdAttribute) ?? string.Empty) && !IsHidden(anchorable))?.Parent;
+
+			if (pane is null)
+				return false;
+
+			InsertAt(pane, undo.Index, new XElement(undo.Catalog));
+
+			return true;
+		}
+
+		if (undo.SolePane is null || undo.PanelSignature.Count == 0)
+			return false;
+
+		// The panel is the one whose other anchorables are the ones it had.
+		XElement? panel = document.Descendants()
+			.Where(candidate => candidate.Name.LocalName is "LayoutPanel" or "LayoutAnchorablePaneGroup" && !IsHidden(candidate))
+			.LastOrDefault(candidate => candidate.Elements().SelectMany(ContentIds).Order().SequenceEqual(undo.PanelSignature));
+
+		if (panel is null)
+			return false;
+
+		InsertAt(panel, undo.Index, new XElement(undo.SolePane));
+
+		return true;
+	}
+
+	private static void InsertAt(XElement parent, int index, XElement element)
+	{
+		List<XElement> children = [.. parent.Elements()];
+
+		if (index >= children.Count)
+			parent.Add(element);
+		else
+			children[index].AddBeforeSelf(element);
+	}
+
+	private static void AddHidden(XDocument document, XElement anchorable)
+	{
+		XElement root = document.Root!;
+		XElement? hidden = root.Element(HiddenName);
+
+		if (hidden is null)
+		{
+			hidden = new XElement(HiddenName);
+			root.Add(hidden);
+		}
+
+		hidden.Add(anchorable);
+	}
+
+	// The catalog goes; a pane or a panel that it leaves with nothing in it goes too.
+	private static void Remove(XElement anchorable)
+	{
+		XElement? parent = anchorable.Parent;
+
+		anchorable.Remove();
+
+		while (parent is not null && !parent.HasElements && parent.Name.LocalName is not "LayoutRoot" and not HiddenName and not "RootPanel")
+		{
+			XElement? next = parent.Parent;
+
+			parent.Remove();
+			parent = next;
+		}
+	}
+
+	private static IEnumerable<string> ContentIds(XElement element)
+		=> element.DescendantsAndSelf(AnchorableName).Select(static anchorable => (string?)anchorable.Attribute(ContentIdAttribute)).OfType<string>();
+
+	private static bool IsHidden(XElement element)
+		=> element.Ancestors().Any(static ancestor => ancestor.Name.LocalName == HiddenName);
+
+	private static string Write(XDocument document)
+		=> document.Declaration is null ? document.ToString() : document.Declaration + "\r\n" + document;
+
 	private static XElement? FindPane(XDocument document, string paneId)
-		=> document.Descendants().FirstOrDefault(element => element.Name.LocalName == "LayoutAnchorable" && (string?)element.Attribute(ContentIdAttribute) == paneId);
+		=> document.Descendants().FirstOrDefault(element => element.Name.LocalName == AnchorableName && (string?)element.Attribute(ContentIdAttribute) == paneId);
 }

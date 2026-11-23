@@ -42,7 +42,7 @@ public class CatalogPaneDesignTests
 			new ScriptCatalogColumn("hex", "Hexadecimal Value", ScriptCatalogColumnKind.Number, 2),
 			new ScriptCatalogColumn("sounds", "Sounds", ScriptCatalogColumnKind.ShortText, 3));
 
-		DataGridColumn[] columns = [.. CatalogGridColumns.Create(category, includeLongText: false).Select(static column => column.Column)];
+		DataGridColumn[] columns = [.. CatalogGridColumns.Create(category, includeLongText: false, static id => id switch { "hex" => "Hex", "decimal" => "Dec", _ => null }).Select(static column => column.Column)];
 
 		var hex = new HiddenColumnValue("Hexadecimal Value", "$FFFF", columns[2]);
 		var decimalValue = new HiddenColumnValue("Decimal Value", "-1", columns[1]);
@@ -54,7 +54,7 @@ public class CatalogPaneDesignTests
 		Assert.AreEqual("Sounds", new HiddenColumnValue("Sounds", "x").ShortHeader);
 	}
 
-	private const string TwoGroupsLayout = """
+	internal const string TwoGroupsLayout = """
 		<LayoutRoot>
 		  <RootPanel Orientation="Horizontal">
 		    <LayoutAnchorablePane DockWidth="320">
@@ -68,23 +68,4 @@ public class CatalogPaneDesignTests
 		  </RootPanel>
 		</LayoutRoot>
 		""";
-
-	[TestMethod]
-	public void ALayoutWithoutACatalog_ShowsTheOutlineInTheSlotOfTheCatalog_AndOnceOnly()
-	{
-		string changed = CatalogSlotLayout.ReplaceCatalogWithOutline(TwoGroupsLayout, "Outline");
-		string[] ids = [.. System.Xml.Linq.XDocument.Parse(changed).Descendants("LayoutAnchorable").Select(static element => (string)element.Attribute("ContentId")!)];
-
-		CollectionAssert.AreEqual(new[] { "explorer", StudioPaneIds.Outline, "problems" }, ids, "The Outline stands where the catalog stood and is nowhere else.");
-		Assert.IsFalse(changed.Contains(StudioPaneIds.ScriptCatalog, System.StringComparison.Ordinal));
-	}
-
-	[TestMethod]
-	public void ALayoutThatHasNoCatalogOrIsNotReadable_IsLeftAlone()
-	{
-		const string withoutCatalog = "<LayoutRoot><LayoutAnchorable ContentId=\"outline\" Title=\"Outline\" /></LayoutRoot>";
-
-		Assert.AreSame(withoutCatalog, CatalogSlotLayout.ReplaceCatalogWithOutline(withoutCatalog, "Outline"));
-		Assert.AreEqual("not xml", CatalogSlotLayout.ReplaceCatalogWithOutline("not xml", "Outline"));
-	}
 }

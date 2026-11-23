@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
@@ -27,7 +28,7 @@ internal static class FullWidthBottom
 		{
 			document = XDocument.Parse(panels);
 		}
-		catch (System.Xml.XmlException)
+		catch (XmlException)
 		{
 			return panels;
 		}
@@ -38,8 +39,12 @@ internal static class FullWidthBottom
 		if (root is null || column is null)
 			return panels;
 
-		XElement documents = column.Element("LayoutDocumentPaneGroup")!;
-		XElement bottom = column.Elements("LayoutAnchorablePane").Last();
+		if (column.Element("LayoutDocumentPaneGroup") is not { } documents)
+			return panels;
+
+		// Every pane of the column that is not the documents goes to the bottom dock; two or more panes stand side by side, so none is lost.
+		XElement[] below = [.. column.Elements().Where(child => !ReferenceEquals(child, documents))];
+		XElement bottom = below.Length == 1 ? below[0] : new XElement("LayoutPanel", new XAttribute("Orientation", "Horizontal"), below);
 
 		// The presenter adds an empty documents group at the end of the root; the one of the column is the real one.
 		root.Elements("LayoutDocumentPaneGroup").Remove();
@@ -54,7 +59,6 @@ internal static class FullWidthBottom
 				row.Add(child);
 		}
 
-		bottom.Remove();
 		root.RemoveNodes();
 		root.SetAttributeValue("Orientation", "Vertical");
 		root.Add(row, bottom);
