@@ -1,0 +1,68 @@
+using System;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Operations;
+using TombLib.Workbench.Commands;
+
+namespace TombLib.Workbench.DependencyInjection;
+
+/// <summary>
+/// Registers the neutral workbench services (T2, T38). The Nickelony libraries ship no registration helpers, so these are ours.
+/// </summary>
+public static class WorkbenchServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the <see cref="CommandHost"/> and the services that it owns: the catalog, the runner and the operation tracker.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">
+    /// Creates the options of the host, or <see langword="null"/> to take the registered <see cref="IUiDispatcher"/>, if any.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// The host registers the commands of every <see cref="ICommandContributor"/> when it is first resolved, so a slice adds its
+    /// commands with <see cref="AddCommandContributor{TContributor}"/> and never touches the host.
+    /// </remarks>
+    public static IServiceCollection AddWorkbenchCommands(this IServiceCollection services, Func<IServiceProvider, CommandHostOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddSingleton(provider => CreateHost(provider, configure));
+        services.TryAddSingleton<ICommandCatalog>(provider => provider.GetRequiredService<CommandHost>().Catalog);
+        services.TryAddSingleton(provider => provider.GetRequiredService<CommandHost>().Catalog);
+        services.TryAddSingleton(provider => provider.GetRequiredService<CommandHost>().Runner);
+        services.TryAddSingleton(provider => provider.GetRequiredService<CommandHost>().Operations);
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers a slice or module that contributes commands to the <see cref="CommandHost"/>.
+    /// </summary>
+    /// <typeparam name="TContributor">The contributor type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddCommandContributor<TContributor>(this IServiceCollection services)
+        where TContributor : class, ICommandContributor
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<ICommandContributor, TContributor>();
+
+        return services;
+    }
+
+    private static CommandHost CreateHost(IServiceProvider provider, Func<IServiceProvider, CommandHostOptions>? configure)
+    {
+        CommandHostOptions options = configure?.Invoke(provider) ?? new CommandHostOptions { Dispatcher = provider.GetService<IUiDispatcher>() };
+        var host = new CommandHost(options, provider.GetService<ILogger<CommandHost>>());
+
+        foreach (ICommandContributor contributor in provider.GetServices<ICommandContributor>())
+            host.Register(contributor);
+
+        return host;
+    }
+}
