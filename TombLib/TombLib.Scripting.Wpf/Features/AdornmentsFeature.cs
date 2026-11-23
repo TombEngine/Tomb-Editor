@@ -34,6 +34,8 @@ internal sealed class AdornmentsFeature : IDisposable
 	private IndentationGuideRenderer? _guides;
 	private CharacterMarkRenderer? _marks;
 	private LanguageConfiguration _configuration;
+	private ScriptEditorSettings _settings;
+	private bool _hasNestedBrackets;
 	private bool _isDisposed;
 
 	/// <summary>
@@ -42,13 +44,16 @@ internal sealed class AdornmentsFeature : IDisposable
 	/// <param name="editor">The editor to draw over.</param>
 	/// <param name="configuration">The language configuration whose brackets and comments the adornments follow.</param>
 	/// <param name="settings">The settings that say which adornments are drawn.</param>
-	public AdornmentsFeature(TextEditor editor, LanguageConfiguration configuration, ScriptEditorSettings settings)
+	/// <param name="hasNestedBrackets">Whether the brackets of the language nest in its code, so colouring them by depth helps (<see cref="TombLib.Scripting.Languages.IScriptLanguage.HasNestedBrackets"/>).</param>
+	public AdornmentsFeature(TextEditor editor, LanguageConfiguration configuration, ScriptEditorSettings settings, bool hasNestedBrackets)
 	{
 		_editor = editor;
 		_configuration = configuration;
+		_settings = settings;
+		_hasNestedBrackets = hasNestedBrackets;
 		_brackets = new BracketPairColorizer(editor.TextArea);
 
-		ApplyConfiguration(configuration);
+		ApplyConfiguration(configuration, hasNestedBrackets);
 		Apply(settings);
 	}
 
@@ -73,7 +78,9 @@ internal sealed class AdornmentsFeature : IDisposable
 	/// <param name="settings">The settings.</param>
 	public void Apply(ScriptEditorSettings settings)
 	{
-		_brackets.IsPairColoringEnabled = settings.BracketPairColorization;
+		_settings = settings;
+
+		_brackets.IsPairColoringEnabled = settings.BracketPairColorization && _hasNestedBrackets;
 		_brackets.IsMatchHighlightEnabled = settings.BracketPairHighlight;
 
 		if (settings.IndentationGuides && _guides is null)
@@ -97,9 +104,12 @@ internal sealed class AdornmentsFeature : IDisposable
 	/// Follows another language: its brackets, and the strings and comments that hold brackets of their own.
 	/// </summary>
 	/// <param name="configuration">The language configuration of the new language.</param>
-	public void ApplyConfiguration(LanguageConfiguration configuration)
+	/// <param name="hasNestedBrackets">Whether the brackets of the new language nest in its code.</param>
+	public void ApplyConfiguration(LanguageConfiguration configuration, bool hasNestedBrackets)
 	{
 		_configuration = configuration;
+		_hasNestedBrackets = hasNestedBrackets;
+		_brackets.IsPairColoringEnabled = _settings.BracketPairColorization && hasNestedBrackets;
 
 		// A language that lists no brackets still has the round, square and curly ones.
 		_brackets.Comments = configuration.Comments;

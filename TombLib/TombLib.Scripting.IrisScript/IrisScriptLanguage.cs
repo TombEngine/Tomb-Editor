@@ -106,6 +106,10 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 	public bool IsCaseSensitive => false;
 
 	/// <inheritdoc/>
+	/// <remarks>The only brackets of a script delimit the name of a section, and the grammar colours that.</remarks>
+	public bool HasNestedBrackets => false;
+
+	/// <inheritdoc/>
 	public IReadOnlyList<CustomEditorContribution> CustomEditors { get; }
 
 	/// <inheritdoc/>

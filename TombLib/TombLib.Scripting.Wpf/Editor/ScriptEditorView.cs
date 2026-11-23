@@ -161,7 +161,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_highlighting.SetGrammar(language.Assets.ResolveGrammar(resources));
 
 		// What the editor draws over the text for the reader of code: guides, bracket colours, boxes for invisible characters.
-		_adornments = new AdornmentsFeature(Editor, configuration.Configuration, _settings);
+		_adornments = new AdornmentsFeature(Editor, configuration.Configuration, _settings, language.HasNestedBrackets);
 
 		// The lines inside a multi-line string keep their whitespace when the indentation is converted; the grammar knows which they are.
 		Indentation = new ScriptIndentation(Editor, () => _highlighting.Session?.GetLinesInsideStrings());
@@ -753,7 +753,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		ScriptLanguageConfigurationResult configuration = ReadConfiguration(language);
 
 		Behaviors.Apply(configuration.Configuration);
-		_adornments.ApplyConfiguration(configuration.Configuration);
+		_adornments.ApplyConfiguration(configuration.Configuration, language.HasNestedBrackets);
 
 		// The session is built again by the Attach that calls this, so the new resolver only has to replace the old one.
 		ScriptSemanticTokenStyleResolver previousTokenStyles = _themedTokenStyles;

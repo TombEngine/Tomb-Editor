@@ -51,8 +51,9 @@ internal sealed class ScriptEditorFixture : IDisposable
 	/// <param name="configuration">The JSON of the language configuration file.</param>
 	/// <param name="withGrammar">Whether the folder gets a grammar file, an empty one that tags nothing.</param>
 	/// <param name="isCaseSensitive">Whether the names of the language differ by their letter case.</param>
+	/// <param name="hasNestedBrackets">Whether the brackets of the language nest in its code.</param>
 	/// <returns>The language.</returns>
-	public FakeLanguage CreateLanguage(string name, string configuration, bool withGrammar = true, bool isCaseSensitive = true)
+	public FakeLanguage CreateLanguage(string name, string configuration, bool withGrammar = true, bool isCaseSensitive = true, bool hasNestedBrackets = true)
 	{
 		string folder = Path.Combine(_programDirectory, "Configs", name);
 
@@ -62,7 +63,7 @@ internal sealed class ScriptEditorFixture : IDisposable
 		if (withGrammar)
 			File.WriteAllText(Path.Combine(folder, $"{name}.tmLanguage.json"), $$"""{ "scopeName": "source.{{name}}", "patterns": [] }""");
 
-		return new FakeLanguage(name, isCaseSensitive);
+		return new FakeLanguage(name, isCaseSensitive, hasNestedBrackets);
 	}
 
 	/// <summary>
@@ -135,9 +136,11 @@ internal sealed class ScriptEditorFixture : IDisposable
 	/// <summary>
 	/// A language that only names its assets; the editor host reads nothing else from it.
 	/// </summary>
-	internal sealed class FakeLanguage(string name, bool isCaseSensitive = true) : IScriptLanguage
+	internal sealed class FakeLanguage(string name, bool isCaseSensitive = true, bool hasNestedBrackets = true) : IScriptLanguage
 	{
 		public bool IsCaseSensitive { get; } = isCaseSensitive;
+
+		public bool HasNestedBrackets { get; } = hasNestedBrackets;
 
 		public ScriptLanguageId Id { get; } = new(name);
 

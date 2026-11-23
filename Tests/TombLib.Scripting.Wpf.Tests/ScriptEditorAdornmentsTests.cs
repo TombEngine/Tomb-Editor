@@ -237,4 +237,23 @@ public class ScriptEditorAdornmentsTests
 
 		Assert.IsTrue(difference.Right >= EditorRendering.GetSpan(view.Editor, 12, 5).Right - 3.0, $"The third spelling is marked too: {difference}");
 	});
+	[TestMethod]
+	public void ALanguageWhoseBracketsDoNotNest_IsNotColouredByDepth_ButStillHighlightsThePair() => WpfTest.Run(() =>
+	{
+		using ScriptEditorFixture fixture = new();
+		ScriptEditorFixture.FakeLanguage sections = fixture.CreateLanguage("sections", ScriptEditorFixture.DefaultConfiguration, hasNestedBrackets: false);
+		using ScriptEditorView view = new("sections #1", sections, fixture.Resources, settings: ScriptEditorFixture.Settings);
+
+		Assert.IsFalse(view.Adornments.Brackets.IsPairColoringEnabled, "The section headers of such a language have the colours of its grammar.");
+		Assert.IsTrue(view.Adornments.Brackets.IsMatchHighlightEnabled);
+
+		view.Attach(fixture.Uri, new LanguageFeatures(), fixture.CreateLanguage("code", ScriptEditorFixture.DefaultConfiguration));
+
+		Assert.IsTrue(view.Adornments.Brackets.IsPairColoringEnabled, "A rename to a language that nests its brackets colours them.");
+
+		view.ApplySettings(ScriptEditorFixture.Settings with { BracketPairColorization = false });
+
+		Assert.IsFalse(view.Adornments.Brackets.IsPairColoringEnabled);
+	});
+
 }

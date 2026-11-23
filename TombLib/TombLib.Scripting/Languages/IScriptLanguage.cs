@@ -42,6 +42,12 @@ public interface IScriptLanguage
 	bool IsCaseSensitive => true;
 
 	/// <summary>
+	/// Gets a value indicating whether the brackets of the language nest in the code, so colouring them by depth helps the reader. <see langword="true"/> by default; a language
+	/// whose only brackets are the delimiters of a section header (IrisScript: <c>[Level]</c>) says <see langword="false"/>, because its grammar colours those already.
+	/// </summary>
+	bool HasNestedBrackets => true;
+
+	/// <summary>
 	/// Gets the custom editors the language offers, for example the IrisScript string table for language files.
 	/// </summary>
 	IReadOnlyList<CustomEditorContribution> CustomEditors { get; }
