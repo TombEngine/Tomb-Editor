@@ -30,6 +30,10 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 		services.AddScoped<IndentationMenu>();
 		services.AddScoped<IndentationStatusContributor>();
 		services.AddScoped<IStatusBarContributor>(static provider => provider.GetRequiredService<IndentationStatusContributor>());
+		services.AddScoped<LineEndingService>();
+		services.AddScoped<LineEndingStatusContributor>();
+		services.AddScoped<IStatusBarContributor>(static provider => provider.GetRequiredService<LineEndingStatusContributor>());
+
 		services.AddScoped<IndentationCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<IndentationCommands>());
 

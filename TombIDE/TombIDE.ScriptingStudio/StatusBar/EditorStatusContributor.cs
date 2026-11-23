@@ -13,6 +13,8 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Icons;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Palette;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.StatusBar;
@@ -41,7 +43,8 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 	private readonly ProblemCounts _problems;
 	private readonly ProblemsViewModel _problemList;
 
-	private readonly TextBlock _position = StatusBarItems.CreateText();
+	private readonly CommandHost _commands;
+	private readonly Button _position = StatusBarItems.CreateButton();
 	private readonly TextBlock _selection = StatusBarItems.CreateText();
 	private readonly StackPanel _problemPanel = new() { Orientation = Orientation.Horizontal };
 	private readonly Button _errorsButton;
@@ -62,12 +65,18 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 	/// <param name="localization">The texts of the segments.</param>
 	/// <param name="problems">The error and warning counts.</param>
 	/// <param name="problemList">The Problems list, which a click on a count limits to that kind.</param>
-	public EditorStatusContributor(DocumentSession documents, ILocalizationService localization, ProblemCounts problems, ProblemsViewModel problemList)
+	/// <param name="commands">The commands, which the position item runs: a click on it is Go to Line.</param>
+	public EditorStatusContributor(DocumentSession documents, ILocalizationService localization, ProblemCounts problems, ProblemsViewModel problemList, CommandHost commands)
 	{
 		_documents = documents;
 		_localization = localization;
 		_problems = problems;
 		_problemList = problemList;
+		_commands = commands;
+
+		// A click on the row and column asks for a line, as in VS Code.
+		_position.ToolTip = localization["~TombIDE.StatusBar.GoToLineTip"];
+		_position.Click += (_, _) => _commands.Start(PaletteModes.Line.CommandId);
 
 		// A click on a count opens the Problems list limited to that kind (T20). The icons carry the severity, so the buttons show the number only.
 		_errorsButton = StatusBarItems.CreateCounter(StudioIcon.Error, out _errorsCount);
@@ -180,7 +189,7 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 
 		ICSharpCode.AvalonEdit.Document.TextLocation location = _view.Editor.TextArea.Caret.Location;
 
-		_position.Text = _localization.Format("~TombIDE.StatusBar.Position", location.Line, location.Column);
+		_position.Content = _localization.Format("~TombIDE.StatusBar.Position", location.Line, location.Column);
 		_position.Visibility = Visibility.Visible;
 	}
 

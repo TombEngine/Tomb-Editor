@@ -1,0 +1,55 @@
+using Nickelony.CodeKit.Editor;
+using Nickelony.CodeKit.Editor.Editing;
+using Nickelony.CodeKit.Editor.Wpf;
+using Nickelony.Toolkit.TextFiles;
+using System;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Documents;
+using TombLib.Scripting.Wpf.Editor;
+
+namespace TombIDE.ScriptingStudio.Editing;
+
+/// <summary>
+/// The line endings of a document as the user sets them from the status bar (owner feedback 2): every line ending of the text becomes one style, in one undo step, and the
+/// document records the style, so the file is written with it.
+/// </summary>
+/// <remarks>
+/// A text that has no line ending yet has nothing to convert; the choice then sets the ending that the editor inserts for the first new line. The ending of a file is never changed
+/// except by this choice (a save keeps the endings of the text as they are).
+/// </remarks>
+/// <param name="documents">The documents whose editors are converted.</param>
+internal sealed class LineEndingService(DocumentSession documents)
+{
+	/// <summary>
+	/// The styles that the menu offers; <see cref="LineTerminatorStyle.Cr"/> is a classic Mac style that no script of this editor uses.
+	/// </summary>
+	public static readonly LineTerminatorStyle[] Styles = [LineTerminatorStyle.Lf, LineTerminatorStyle.CrLf];
+
+	/// <summary>
+	/// Makes every line ending of the document of a view the given style.
+	/// </summary>
+	/// <param name="view">The editor whose text is converted.</param>
+	/// <param name="style">The style every line ending takes.</param>
+	/// <returns><see langword="true"/> when the text changed; <see langword="false"/> when every ending had the style already, or the text has none yet.</returns>
+	public async Task<bool> ConvertAsync(ScriptEditorView view, LineTerminatorStyle style)
+	{
+		ArgumentNullException.ThrowIfNull(view);
+
+		CodeEditor editor = view.Editor.GetCodeEditor();
+
+		if (editor.ConvertLineTerminators(style))
+		{
+			// The view publishes once typing pauses, so the document records the style at once only when asked.
+			if (view.DocumentUri is { } documentUri)
+				_ = await documents.Coordinator.PublishPendingEditsAsync(documentUri).ConfigureAwait(true);
+
+			return true;
+		}
+
+		// The choice lasts as long as the editor, so the handle needs no owner.
+		if (view.Editor.Document.LineCount == 1)
+			_ = editor.UseLineTerminator(style);
+
+		return false;
+	}
+}
