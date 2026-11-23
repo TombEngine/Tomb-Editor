@@ -7,6 +7,11 @@
 		"StringTableEditor": "String Table"
 	},
 	"Commands": {
+		"navigation": {
+			"back": "Navigate Back",
+			"forward": "Navigate Forward",
+			"lastEdit": "Go to Last Edit Location"
+		},
 		"view": {
 			"layout": {
 				"delete": "Delete Layout",
@@ -75,6 +80,7 @@
 		"SaveAsPrompt": "Name of the layout:"
 	},
 	"Menus": {
+		"Edit": "Edit",
 		"Layout": "Layout",
 		"View": "View"
 	},
@@ -85,6 +91,11 @@
 		"ResetZoomTip": "Reset the zoom of the editor",
 		"Selected": "Selected: {0}",
 		"Zoom": "Zoom: {0}%"
+	},
+	"Navigation": {
+		"NoBack": "There is no place to go back to.",
+		"NoForward": "There is no place to go forward to.",
+		"NoLastEdit": "There is no earlier edit place."
 	},
 	"Panes": {
 		"explorer": {

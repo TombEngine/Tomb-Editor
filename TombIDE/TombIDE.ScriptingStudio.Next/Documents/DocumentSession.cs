@@ -286,6 +286,31 @@ internal sealed class DocumentSession : IAsyncDisposable
 	}
 
 	/// <summary>
+	/// Renames the file of a document; the tabs, the editors and the navigation history follow it.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="destinationPath">The new full path.</param>
+	/// <param name="cancellationToken">A token that cancels the rename.</param>
+	/// <returns><see langword="true"/> when the file was renamed.</returns>
+	public async Task<bool> RenameAsync(DocumentUri documentUri, string destinationPath, CancellationToken cancellationToken = default)
+	{
+		if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
+			return false;
+
+		var renamed = await _coordinator
+			.RenameAsync(new DocumentRenameRequest(snapshot.Identity, snapshot.OnDiskStamp, destinationPath), cancellationToken)
+			.ConfigureAwait(true);
+
+		if (renamed.StoreResult.Outcome != DocumentRenameOutcome.Renamed)
+			return false;
+
+		// The places of the history name the document by its URI, so they follow the file.
+		History.HandleDocumentRenamed(documentUri, DocumentUri.FromLocalPath(Path.GetFullPath(destinationPath)));
+
+		return true;
+	}
+
+	/// <summary>
 	/// Drops a document from the store with its unsaved text, so the next open reads the file again.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>

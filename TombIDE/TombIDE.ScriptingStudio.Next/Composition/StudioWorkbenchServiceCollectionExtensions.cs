@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
@@ -38,7 +39,7 @@ public static class StudioWorkbenchServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		services.AddWorkbenchWpf();
+		services.AddWorkbenchWpf(NavigationIcons.Resolve);
 		// The options can be registered before the slice (the settings do the same), so a test or a host moves the files.
 		StudioWorkbenchOptions options = services
 			.Where(static descriptor => descriptor.ServiceType == typeof(StudioWorkbenchOptions))

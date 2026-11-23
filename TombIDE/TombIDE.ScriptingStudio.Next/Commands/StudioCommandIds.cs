@@ -6,6 +6,15 @@ namespace TombIDE.ScriptingStudio.Commands;
 /// </summary>
 public static class StudioCommandIds
 {
+	/// <summary>Goes back to the previous place in the navigation history.</summary>
+	public const string NavigationBack = "navigation.back";
+
+	/// <summary>Goes forward again in the navigation history.</summary>
+	public const string NavigationForward = "navigation.forward";
+
+	/// <summary>Goes to the place of the last edit.</summary>
+	public const string NavigationLastEdit = "navigation.lastEdit";
+
 	/// <summary>Shows or hides the toolbar row.</summary>
 	public const string ViewToolbar = "view.toolbar";
 

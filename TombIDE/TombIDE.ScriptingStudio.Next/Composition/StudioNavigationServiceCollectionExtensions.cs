@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Navigation;
+using TombLib.Workbench.DependencyInjection;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -26,6 +27,11 @@ public static class StudioNavigationServiceCollectionExtensions
 		services.AddScoped<NavigationService>();
 		services.AddScoped<INavigationService>(static provider => provider.GetRequiredService<NavigationService>());
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<NavigationService>());
+
+		// The commands of the history, and the keys that they declare up front (the key catalog is fixed when the key bindings are first created).
+		services.AddScoped<NavigationCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<NavigationCommands>());
+		services.AddKeyBindingContributor<NavigationKeyBindings>();
 
 		return services;
 	}
