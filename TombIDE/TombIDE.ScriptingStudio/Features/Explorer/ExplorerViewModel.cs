@@ -56,6 +56,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	private readonly FileTreeEntryFilter _filter;
 
 	private FileClipboardService? _clipboard;
+	private IFileClipboard? _systemClipboard;
 	private IDisposable? _saveTimer;
 	private bool _isRestoring = true;
 	private bool _isLoaded;
@@ -221,7 +222,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	/// </summary>
 	/// <param name="clipboard">The clipboard that cut, copy and paste read and fill.</param>
 	public void UseClipboard(IFileClipboard clipboard)
-		=> _clipboard = new FileClipboardService(_operations.Service, Source, clipboard);
+	{
+		_systemClipboard = clipboard;
+		_clipboard = new FileClipboardService(_operations.Service, Source, clipboard);
+	}
 
 	/// <summary>
 	/// Reads the folders again.
@@ -453,6 +457,14 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 
 	private async Task PasteAsync(FileClipboardService clipboard)
 	{
+		// A paste of a cut moves, and the library asks the move question of a drag only (T33): the files the engine needs are confirmed here, for a cut of this
+		// explorer and for a cut of another application alike.
+		if (_systemClipboard is { } system && await system.GetAsync(CancellationToken.None).ConfigureAwait(true) is { IsCut: true, Paths.Count: > 0 } cut
+			&& !await _operations.ConfirmMoveAsync(cut.Paths, CancellationToken.None).ConfigureAwait(true))
+		{
+			return;
+		}
+
 		FileOperationResult? result = await clipboard.PasteAsync(SelectedPath, CancellationToken.None).ConfigureAwait(true);
 
 		if (result is null)

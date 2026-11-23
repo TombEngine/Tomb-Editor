@@ -405,6 +405,105 @@ public class ExplorerOperationsTests
 		await Task.CompletedTask;
 	});
 
+	[TestMethod]
+	public void ACutAndPasteOfARequiredFile_AsksTheMoveQuestionToo_AndNoLeavesItWhereItIs() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No, MessageBoxOutcome.Yes);
+
+		await using StudioHarness studio = await StartAsync(messages);
+
+		ExplorerViewModel explorer = await ReadyAsync(studio);
+		var clipboard = new MemoryClipboard();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+		string inc = Path.Combine(studio.ScriptFolder, "Inc");
+
+		explorer.UseClipboard(clipboard);
+		explorer.Controller.SelectKeys([script]);
+		await explorer.RunClipboardAsync(TreeListClipboardKind.Cut);
+
+		explorer.Controller.SelectKeys([inc]);
+		await explorer.RunClipboardAsync(TreeListClipboardKind.Paste);
+
+		Assert.AreEqual(1, messages.Questions.Count);
+		StringAssert.Contains(messages.Questions[0].Message, "Script.txt");
+		Assert.AreEqual(MessageBoxDefaultButton.Button2, messages.Questions[0].DefaultButton, "No is the default.");
+		Assert.IsTrue(File.Exists(script), "No keeps the file where it is.");
+		Assert.IsNotNull(clipboard.Snapshot, "The cut is still on the clipboard.");
+
+		await explorer.RunClipboardAsync(TreeListClipboardKind.Paste);
+
+		Assert.IsFalse(File.Exists(script), "Yes moves it.");
+		Assert.IsTrue(File.Exists(Path.Combine(inc, "Script.txt")));
+		Assert.AreEqual(2, messages.Questions.Count);
+	});
+
+	[TestMethod]
+	public void ACopyOfARequiredFile_AndACutOfAnOrdinaryOne_AskNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox();
+
+		await using StudioHarness studio = await StartAsync(messages);
+
+		ExplorerViewModel explorer = await ReadyAsync(studio);
+		string inc = Path.Combine(studio.ScriptFolder, "Inc");
+
+		explorer.UseClipboard(new MemoryClipboard());
+
+		explorer.Controller.SelectKeys([Path.Combine(studio.ScriptFolder, "Script.txt")]);
+		await explorer.RunClipboardAsync(TreeListClipboardKind.Copy);
+		explorer.Controller.SelectKeys([inc]);
+		await explorer.RunClipboardAsync(TreeListClipboardKind.Paste);
+
+		explorer.Controller.SelectKeys([Path.Combine(studio.ScriptFolder, "Extra.txt")]);
+		await explorer.RunClipboardAsync(TreeListClipboardKind.Cut);
+		explorer.Controller.SelectKeys([inc]);
+		await explorer.RunClipboardAsync(TreeListClipboardKind.Paste);
+
+		Assert.AreEqual(0, messages.Questions.Count);
+		Assert.IsTrue(File.Exists(Path.Combine(inc, "Script.txt")));
+		Assert.IsTrue(File.Exists(Path.Combine(studio.ScriptFolder, "Script.txt")), "A copy leaves the original.");
+		Assert.IsTrue(File.Exists(Path.Combine(inc, "Extra.txt")));
+		Assert.IsFalse(File.Exists(Path.Combine(studio.ScriptFolder, "Extra.txt")));
+	});
+
+	[TestMethod]
+	public void TheMoveQuestionOfADrag_IsTheSameOne_AsksOnlyForRequiredFiles() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No);
+
+		await using StudioHarness studio = await StartAsync(messages);
+
+		ExplorerViewModel explorer = await ReadyAsync(studio);
+
+		// The drop of the tree calls this hook before it moves anything.
+		Assert.IsTrue(await explorer.Operations.ConfirmMoveAsync([Path.Combine(studio.ScriptFolder, "Extra.txt")], CancellationToken.None));
+		Assert.AreEqual(0, messages.Questions.Count);
+		Assert.IsFalse(await explorer.Operations.ConfirmMoveAsync([studio.ScriptFolder], CancellationToken.None), "A folder that holds required files asks, and No stops the move.");
+		StringAssert.Contains(messages.Questions.Single().Message, "Script.txt");
+	});
+
+	private sealed class MemoryClipboard : IFileClipboard
+	{
+		public FileClipboardSnapshot? Snapshot { get; private set; }
+
+		public Task SetAsync(FileClipboardSnapshot snapshot, CancellationToken cancellationToken)
+		{
+			Snapshot = snapshot;
+
+			return Task.CompletedTask;
+		}
+
+		public Task<FileClipboardSnapshot?> GetAsync(CancellationToken cancellationToken)
+			=> Task.FromResult(Snapshot);
+
+		public Task ClearAsync(CancellationToken cancellationToken)
+		{
+			Snapshot = null;
+
+			return Task.CompletedTask;
+		}
+	}
+
 	private sealed class RecordingBin : IRecycleBin
 	{
 		public List<string> Moved { get; } = [];
