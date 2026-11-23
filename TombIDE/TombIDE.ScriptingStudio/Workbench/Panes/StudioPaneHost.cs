@@ -15,8 +15,8 @@ namespace TombIDE.ScriptingStudio.Workbench.Panes;
 /// <remarks>
 /// <para>
 /// A pane registered before the dock exists waits and is added when <see cref="Attach"/> runs (the pane commands of the window do that); a pane
-/// registered later is added at once. Each pane gets a <c>view.pane.&lt;id&gt;</c> command, checked while the pane is visible. The panes are added by side,
-/// never beside another pane (see <see cref="StudioPaneDefinition.Side"/>). The host belongs to the UI thread.
+/// registered later is added at once. Each pane gets a <c>view.pane.&lt;id&gt;</c> command, checked while the pane is visible. A pane is added beside its anchor when it has one and the
+/// anchor is in the layout, else by side (see <see cref="StudioPaneDefinition.AnchorId"/>). The host belongs to the UI thread.
 /// </para>
 /// </remarks>
 internal sealed class StudioPaneHost(CommandHost commands) : IStudioPaneRegistry
@@ -72,6 +72,8 @@ internal sealed class StudioPaneHost(CommandHost commands) : IStudioPaneRegistry
 			Content = pane.CreateContent(),
 			Side = pane.Side,
 			Size = pane.Size,
+			AnchorId = pane.AnchorId,
+			Relation = pane.Relation,
 			MinWidth = 160.0,
 			MinHeight = 100.0
 		});

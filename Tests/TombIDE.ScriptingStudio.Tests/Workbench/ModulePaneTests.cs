@@ -1,5 +1,7 @@
+using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Documents.Views.Docking;
+using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.Toolkit.Commands;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Languages;
@@ -44,6 +46,58 @@ public class ModulePaneTests
 		var host = studio.Services.GetRequiredService<IStudioPaneRegistry>();
 
 		Assert.ThrowsException<InvalidOperationException>(() => host.Register(new StudioPaneDefinition(StudioPaneIds.Problems, "x", static () => new TextBlock())));
+	});
+
+	[TestMethod]
+	public void AModulePane_CanBePlacedBesideAPane_AlsoWhenTheUserPutTheAnchorInAPaneGroup() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+		var registry = studio.Services.GetRequiredService<IStudioPaneRegistry>();
+
+		// The user's arrangement: the pane of the problems list is wrapped in a pane group (what dragging one pane beside another makes).
+		var problems = (LayoutAnchorable)dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(static candidate => candidate.ContentId == StudioPaneIds.Problems);
+		var pane = (LayoutAnchorablePane)problems.Parent;
+		ILayoutContainer parent = pane.Parent;
+		var group = new LayoutAnchorablePaneGroup { Orientation = System.Windows.Controls.Orientation.Vertical };
+
+		parent.ReplaceChild(pane, group);
+		group.Children.Add(pane);
+
+		var before = dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Select(static candidate => candidate.ContentId).ToList();
+
+		_ = registry.Register(new StudioPaneDefinition("luaServer", "Lua Server", static () => new TextBlock { Text = "state" })
+		{
+			AnchorId = StudioPaneIds.Problems,
+			Relation = DockedPanelRelationKind.Below
+		});
+
+		var after = dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Select(static candidate => candidate.ContentId).ToList();
+
+		CollectionAssert.AreEquivalent(before.Append("luaServer").ToList(), after, "Every pane of the studio is still in the layout (the placement did not delete the anchor or its neighbours).");
+		Assert.IsTrue(dock.Presenter.IsPanelVisible("luaServer"));
+		Assert.IsTrue(dock.Presenter.IsPanelVisible(StudioPaneIds.Problems));
+
+		var placed = (LayoutAnchorable)dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(static candidate => candidate.ContentId == "luaServer");
+
+		Assert.AreNotSame(problems.Parent, placed.Parent, "Below the anchor is a pane of its own, not a tab of the anchor's pane.");
+	});
+
+	[TestMethod]
+	public void AModulePane_WithAnAnchorThatIsNotInTheLayout_StandsOnItsSide() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+
+		_ = studio.Services.GetRequiredService<IStudioPaneRegistry>().Register(new StudioPaneDefinition("lonely", "Lonely", static () => new TextBlock())
+		{
+			AnchorId = "nothing",
+			Side = DockedPanelSide.Left
+		});
+
+		Assert.IsTrue(dock.Presenter.IsPanelVisible("lonely"));
 	});
 
 	private sealed class PaneModule(string id, Action<StudioModuleContext> register) : IStudioLanguageModule
