@@ -5,6 +5,7 @@ using Nickelony.Toolkit.LocalPaths;
 using System;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Hosting;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -35,6 +36,9 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddScoped<DocumentPrompts>();
 		services.AddScoped<DocumentCloseConfirmation>();
 		services.AddScoped<DocumentSession>();
+
+		// TombIDE cannot close while a document has unsaved text that the user did not decide about (plan T40).
+		services.AddScoped<IStudioCloseParticipant, DocumentExitParticipant>();
 
 		// The script requests change files through the applier of the session; the automation slice registered a sink that refuses every edit.
 		services.Replace(ServiceDescriptor.Scoped<IWorkspaceEditSink, DocumentEditSink>());
