@@ -1,0 +1,121 @@
+using Microsoft.Extensions.Logging;
+using System;
+using System.Threading.Tasks;
+using TombLib.Scripting;
+using TombLib.Scripting.Languages;
+using TombLib.Scripting.Profiles;
+
+namespace TombIDE.ScriptingStudio.Languages;
+
+/// <summary>
+/// One language binding of the project that the studio activated: the binding of the engine profile, the language and the module that serve it, its typed
+/// options, and the feature set that it owns (plan T35).
+/// </summary>
+/// <remarks>
+/// <para>
+/// The feature set is created on first use, on the UI thread, and disposed with the binding: a language never starts a server or an analysis
+/// host before something asks for its features. Two bindings of one language have separate feature sets (<see cref="Key"/> tells them apart).
+/// </para>
+/// </remarks>
+internal sealed class ActiveBinding : IAsyncDisposable
+{
+	private readonly LanguageBindingContext _context;
+
+	private ILanguageFeatureSet? _features;
+	private bool _isDisposed;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ActiveBinding"/> class.
+	/// </summary>
+	/// <param name="binding">The binding of the engine profile.</param>
+	/// <param name="module">The module that serves the language of the binding.</param>
+	/// <param name="options">The typed options of the binding, from <see cref="IScriptLanguage.ParseOptions"/>.</param>
+	/// <param name="context">What the binding sees.</param>
+	public ActiveBinding(LanguageBinding binding, IStudioLanguageModule module, object? options, LanguageBindingContext context)
+	{
+		Binding = binding;
+		Module = module;
+		Options = options;
+		_context = context;
+	}
+
+	/// <summary>
+	/// Gets the binding of the engine profile.
+	/// </summary>
+	public LanguageBinding Binding { get; }
+
+	/// <summary>
+	/// Gets the identity of the binding: its language and its root folder.
+	/// </summary>
+	public BindingKey Key => Binding.Key;
+
+	/// <summary>
+	/// Gets the module that serves the language of the binding.
+	/// </summary>
+	public IStudioLanguageModule Module { get; }
+
+	/// <summary>
+	/// Gets the language of the binding.
+	/// </summary>
+	public IScriptLanguage Language => Module.Language;
+
+	/// <summary>
+	/// Gets the typed options of the binding, or <see langword="null"/> when the language has none.
+	/// </summary>
+	public object? Options { get; }
+
+	/// <summary>
+	/// Gets the full path of the folder that the binding is rooted at.
+	/// </summary>
+	public string Root => _context.BindingRoot;
+
+	/// <summary>
+	/// Gets what the binding sees.
+	/// </summary>
+	public LanguageBindingContext Context => _context;
+
+	/// <summary>
+	/// Gets a value indicating whether the feature set exists.
+	/// </summary>
+	public bool HasFeatures => _features is not null;
+
+	/// <summary>
+	/// Gets the feature set of the binding, and creates it when nothing asked for it before.
+	/// </summary>
+	/// <returns>The feature set.</returns>
+	/// <exception cref="ObjectDisposedException">The binding is disposed.</exception>
+	public ILanguageFeatureSet GetFeatures()
+	{
+		ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+		return _features ??= Language.CreateFeatures(_context);
+	}
+
+	/// <summary>
+	/// Disposes the feature set when it was created.
+	/// </summary>
+	/// <returns>A task that completes when the backends of the feature set are released.</returns>
+	public async ValueTask DisposeAsync()
+	{
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+
+		if (_features is null)
+			return;
+
+		try
+		{
+			await _features.DisposeAsync().ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_context.Logger.LogWarning(exception, "The features of the binding {Binding} did not dispose cleanly.", Key);
+		}
+		finally
+		{
+			_features = null;
+		}
+	}
+}
