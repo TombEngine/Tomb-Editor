@@ -87,7 +87,11 @@ public class PaletteModesTests
 		Assert.AreEqual(PaletteModes.Line.Prefix, new GoToLineQuickPickProvider(() => null, GoToLineQuickPickOptions.Default).Prefix);
 		Assert.AreEqual(PaletteModes.WorkspaceSymbols.Prefix, new WorkspaceSymbolQuickPickProvider(() => [], static (_, _) => Task.CompletedTask, identity, WorkspaceSymbolQuickPickOptions.Default, null).Prefix);
 		Assert.AreEqual(PaletteModes.OpenEditors.Prefix, new OpenEditorsQuickPickProvider(static () => [], static _ => { }, identity, OpenEditorsQuickPickOptions.Default).Prefix);
-		Assert.AreEqual(PaletteModes.Files.Prefix, studio.Services.GetRequiredService<StudioPaletteModes>().Files!.Prefix);
+		var files = (LazyFileQuickPickProvider)studio.Services.GetRequiredService<StudioPaletteModes>().Files!;
+
+		Assert.IsFalse(files.IsCreated, "The files provider walks the folder, so it is made on the first use of the mode.");
+		Assert.AreEqual(PaletteModes.Files.Prefix, files.LibraryPrefix);
+		Assert.IsTrue(files.IsCreated);
 		Assert.AreEqual(PaletteModes.ScriptCatalog.Prefix, new ScriptCatalogQuickPickProvider(studio.Services.GetRequiredService<ScriptCatalogViewModel>(), studio.Services.GetRequiredService<ReferenceDescriptionService>(), studio.Services.GetRequiredService<TombLib.WPF.Services.Abstract.ILocalizationService>()).Prefix);
 	});
 
@@ -100,7 +104,9 @@ public class PaletteModesTests
 		Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, ".tide"));
 		File.WriteAllText(Path.Combine(studio.ScriptFolder, ".tide", "state.json"), "{}");
 
-		FileQuickPickProvider files = studio.Services.GetRequiredService<StudioPaletteModes>().Files!;
+		IQuickPickProvider files = studio.Services.GetRequiredService<StudioPaletteModes>().Files!;
+
+		Assert.IsFalse(((LazyFileQuickPickProvider)files).IsCreated);
 		string[] labels = [];
 
 		for (int attempt = 0; attempt < 50 && !labels.Contains("Script.txt"); attempt++)

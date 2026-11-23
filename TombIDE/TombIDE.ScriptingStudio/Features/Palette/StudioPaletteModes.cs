@@ -55,12 +55,12 @@ internal sealed class StudioPaletteModes(
 	private readonly List<IDisposable> _handles = [];
 	private readonly List<OutlineWorkspaceSymbolProvider> _outlineProviders = [];
 
-	private FileQuickPickProvider? _files;
+	private LazyFileQuickPickProvider? _files;
 
 	/// <summary>
 	/// Gets the provider of the files mode, or <see langword="null"/> before the studio starts.
 	/// </summary>
-	internal FileQuickPickProvider? Files => _files;
+	internal IQuickPickProvider? Files => _files;
 
 	/// <inheritdoc/>
 	public StudioStage Stage => StudioStage.Commands;
@@ -68,7 +68,8 @@ internal sealed class StudioPaletteModes(
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
-		_files = new FileQuickPickProvider(
+		// The provider walks the script folder and watches it, which a project that never opens the palette should not pay for: it is made on the first use.
+		_files = new LazyFileQuickPickProvider(() => new FileQuickPickProvider(
 			[explorer.RootPath],
 			LocalPathComparisonPolicy.CaseInsensitive,
 			OpenFileAsync,
@@ -81,7 +82,7 @@ internal sealed class StudioPaletteModes(
 				EmptyText = localization["~TombIDE.Palette.Files.Empty"]
 			},
 			logger,
-			ReportFault);
+			ReportFault));
 
 		Add(PaletteModes.Files, _files);
 		Add(PaletteModes.DocumentSymbols, new DocumentSymbolQuickPickProvider(GetSymbolDocument, new DocumentSymbolQuickPickOptions { GroupByKind = false }, ReportFault));
