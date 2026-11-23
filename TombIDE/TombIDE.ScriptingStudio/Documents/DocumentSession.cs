@@ -52,10 +52,6 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 {
 	private static readonly TimeSpan s_publishDelay = TimeSpan.FromMilliseconds(300);
 
-	// How long a release or a commit of a file the studio just wrote waits for a file operation of the store (a reload of the watcher) that holds the document: 20 tries 50 ms apart.
-	private const int MaxRetries = 20;
-	private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(50);
-
 	private readonly ScriptWorkspace _workspace;
 	private readonly LanguageBindingRegistry _languages;
 	private readonly StudioEditorRegistry _editors;
@@ -545,25 +541,31 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
 	/// <param name="cancellationToken">A token that cancels the release.</param>
-	/// <returns>A task that completes when the document is released.</returns>
-	public async Task ReleaseAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
+	/// <returns>A task whose result is <see langword="false"/> when a file operation of the store held the document for every try, so it stays tracked; <see langword="true"/> otherwise.</returns>
+	public async Task<bool> ReleaseAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
 	{
 		// A file operation can hold the document at that moment (the reload that the watcher starts for a file that was just written), and the store then keeps it tracked: the release is
-		// asked again for a moment, and a document that stays held is logged, not forgotten.
-		for (int attempt = 0; attempt < MaxRetries; attempt++)
-		{
-			if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
-				return;
+		// asked again for a moment, and a document that stays held is logged and reported to the caller, not forgotten.
+		RetryResult result = await StoreRetries.RunAsync(
+			static () => true,
+			async token =>
+			{
+				if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
+					return RetryAnswer.Done;
 
-			DocumentViewCoordinatorDocumentResult<DocumentReleaseResult> released = await _coordinator.ReleaseAsync(new DocumentReleaseRequest(snapshot.Identity), cancellationToken).ConfigureAwait(true);
+				DocumentViewCoordinatorDocumentResult<DocumentReleaseResult> released = await _coordinator.ReleaseAsync(new DocumentReleaseRequest(snapshot.Identity), token).ConfigureAwait(true);
 
-			if (released.StoreResult?.Outcome != DocumentReleaseOutcome.OperationInProgress)
-				return;
+				return released.StoreResult?.Outcome == DocumentReleaseOutcome.OperationInProgress ? RetryAnswer.Busy : RetryAnswer.Done;
+			},
+			Task.Delay,
+			cancellationToken).ConfigureAwait(true);
 
-			await Task.Delay(RetryDelay, cancellationToken).ConfigureAwait(true);
-		}
+		if (result != RetryResult.GaveUp)
+			return true;
 
-		_logger.LogWarning("The document {Document} is still held by a file operation, so it stays tracked.", documentUri);
+		_logger.LogWarning("The document {Document} is still held by a file operation after {Count} tries, so it stays tracked.", documentUri, StoreRetries.MaxAttempts);
+
+		return false;
 	}
 
 	/// <inheritdoc/>

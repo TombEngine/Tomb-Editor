@@ -68,13 +68,16 @@ internal sealed partial class DocumentSession
 		// the call ends, and the saves below start, only after that, so a Ctrl+Z at once takes the whole edit back and a save never meets a view that is behind.
 		await SettleViewsAsync().ConfigureAwait(true);
 
-		// Whatever the apply wrote or opened is settled first, so a failure below does not leave a clean document tracked or a save unannounced.
+		// Whatever the apply wrote or opened is settled first, so a failure below does not leave a clean document tracked or a save unannounced. A document that the store keeps held
+		// (every release answered "in progress") is reported with the result, and not forgotten.
+		List<string> held = [];
+
 		foreach (DocumentSnapshot committed in applied.CommittedDocuments)
 		{
 			RaiseSaved(committed.DocumentUri, DocumentSaveOrigin.Automation);
 
-			if (applied.OpenedDocuments.Contains(committed.DocumentUri, Identity.Comparer))
-				await ReleaseAsync(committed.DocumentUri, CancellationToken.None).ConfigureAwait(true);
+			if (applied.OpenedDocuments.Contains(committed.DocumentUri, Identity.Comparer) && !await ReleaseAsync(committed.DocumentUri, CancellationToken.None).ConfigureAwait(true))
+				held.Add(NameOf(committed.DocumentUri));
 		}
 
 		// The open documents that were clean are written as automation saves, after a completed replacement only (a file never holds half of an edit).
@@ -117,8 +120,8 @@ internal sealed partial class DocumentSession
 			_ = failedCommits.Remove(uri);
 			RaiseSaved(uri, DocumentSaveOrigin.Automation);
 
-			if (applied.OpenedDocuments.Contains(uri, Identity.Comparer))
-				await ReleaseAsync(uri, CancellationToken.None).ConfigureAwait(true);
+			if (applied.OpenedDocuments.Contains(uri, Identity.Comparer) && !await ReleaseAsync(uri, CancellationToken.None).ConfigureAwait(true))
+				held.Add(NameOf(uri));
 		}
 
 		// A closed file that the apply opened and could not write (a character that its encoding cannot store: Windows-1252 for an ASCII game script) must not stay behind as a
@@ -127,7 +130,9 @@ internal sealed partial class DocumentSession
 		foreach (DocumentUri failed in failedCommits.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, Identity.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
 		{
 			_ = await DiscardAsync(failed, CancellationToken.None).ConfigureAwait(true);
-			await ReleaseAsync(failed, CancellationToken.None).ConfigureAwait(true);
+
+			if (!await ReleaseAsync(failed, CancellationToken.None).ConfigureAwait(true))
+				held.Add(NameOf(failed));
 
 			if (created.Contains(failed))
 				DeleteIfEmpty(failed.LocalPath);
@@ -169,6 +174,14 @@ internal sealed partial class DocumentSession
 			_logger.LogWarning("A workspace edit changed documents that could not be written: {Documents}.", names);
 
 			return new DocumentEditResult(Succeeded: false, ChangedDocuments: changed, Failure: $"The edit changed {names}, which could not be saved.");
+		}
+
+		if (held.Count > 0)
+		{
+			string names = string.Join(", ", held);
+
+			// The files are written; what is wrong is the store, which still holds a document that no tab shows.
+			return new DocumentEditResult(Succeeded: false, ChangedDocuments: changed, Failure: $"The edit was written, but the store still holds {names} after {StoreRetries.MaxAttempts} tries to release it.");
 		}
 
 		return new DocumentEditResult(Succeeded: true, ChangedDocuments: changed);
@@ -216,33 +229,57 @@ internal sealed partial class DocumentSession
 	public bool IsReadOnlyPath(string path)
 		=> _readOnlyPolicies.Any(policy => policy(path));
 
-	// Commits a file that the edit created once more, up to a second, while a stamp conflict or a file operation of the store stands in the way.
+	// Commits a file that the edit created once more, up to a second, while a stamp conflict or a file operation of the store stands in the way. The file must still be the empty file
+	// that this edit created before every try: a file that another process wrote into meanwhile is never taken for ours, whatever stamp the store observed (phase 9 review 6).
 	private async Task<bool> CommitCreatedFileAgainAsync(DocumentUri uri, DocumentCommitResult first)
 	{
 		DocumentCommitResult last = first;
 
-		for (int attempt = 0; attempt < MaxRetries; attempt++)
+		if (last.Outcome == DocumentCommitOutcome.OperationInProgress)
+			await Task.Delay(StoreRetries.Delay).ConfigureAwait(true);
+
+		RetryResult result = await StoreRetries.RunAsync(
+			() => IsEmptyFile(uri.LocalPath),
+			async _ =>
+			{
+				if (last.Outcome is not (DocumentCommitOutcome.ExternalFileConflict or DocumentCommitOutcome.OperationInProgress) || !Store.TryGetSnapshot(uri, out DocumentSnapshot? current))
+					return RetryAnswer.Failed;
+
+				// The stamp that the store observed in a conflict is the empty file as it is now; after a wait the tracked stamp is the one to expect.
+				var expected = last.Outcome == DocumentCommitOutcome.ExternalFileConflict && last.ObservedOnDiskStamp is { } observed ? observed : current.OnDiskStamp;
+				DocumentViewCoordinatorDocumentResult<DocumentCommitResult> again = await _coordinator.CommitAsync(new DocumentCommitRequest(current.Identity, expected), CancellationToken.None).ConfigureAwait(true);
+
+				if (again.StoreResult is not { } committed)
+					return RetryAnswer.Failed;
+
+				last = committed;
+
+				return committed.Outcome switch
+				{
+					DocumentCommitOutcome.Committed => RetryAnswer.Done,
+					DocumentCommitOutcome.OperationInProgress => RetryAnswer.Busy,
+					DocumentCommitOutcome.ExternalFileConflict => RetryAnswer.Conflict,
+					_ => RetryAnswer.Failed
+				};
+			},
+			Task.Delay,
+			CancellationToken.None).ConfigureAwait(true);
+
+		switch (result)
 		{
-			if (last.Outcome is not (DocumentCommitOutcome.ExternalFileConflict or DocumentCommitOutcome.OperationInProgress) || !Store.TryGetSnapshot(uri, out DocumentSnapshot? current))
-				return false;
-
-			if (last.Outcome == DocumentCommitOutcome.OperationInProgress)
-				await Task.Delay(RetryDelay).ConfigureAwait(true);
-
-			// The stamp that the store observed in a conflict is the empty file as it is now; after a wait the tracked stamp is the one to expect.
-			var expected = last.Outcome == DocumentCommitOutcome.ExternalFileConflict && last.ObservedOnDiskStamp is { } observed ? observed : current.OnDiskStamp;
-			DocumentViewCoordinatorDocumentResult<DocumentCommitResult> again = await _coordinator.CommitAsync(new DocumentCommitRequest(current.Identity, expected), CancellationToken.None).ConfigureAwait(true);
-
-			if (again.StoreResult is not { } result)
-				return false;
-
-			if (result.Outcome == DocumentCommitOutcome.Committed)
+			case RetryResult.Done:
 				return true;
 
-			last = result;
-		}
+			case RetryResult.GaveUp:
+				_logger.LogWarning("The created file {Document} could not be committed after {Count} tries: {Reason}", uri, StoreRetries.MaxAttempts, DescribeCommit(last));
 
-		_logger.LogWarning("The created file {Document} could not be committed after {Count} tries: {Reason}", uri, MaxRetries, DescribeCommit(last));
+				break;
+
+			default:
+				_logger.LogWarning("The created file {Document} is not committed again: it is no longer the empty file that the edit created, or the store cannot commit it ({Reason}).", uri, DescribeCommit(last));
+
+				break;
+		}
 
 		return false;
 	}
