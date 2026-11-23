@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Layer C core (plan sections 2.1 and 2.4, T38): the command model, key bindings, surfaces model, palette controller and agent
+       bridge over the neutral Toolkit packages. No WPF, no TombLib, no scripting reference. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>TombLib.Workbench</RootNamespace>
+    <AssemblyName>TombLib.Workbench</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Commands.Surface" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Settings.KeyBindings" Version="$(NickelonyVersion)" />
+  </ItemGroup>
+
+</Project>

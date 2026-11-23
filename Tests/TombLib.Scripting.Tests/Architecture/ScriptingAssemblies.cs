@@ -31,6 +31,12 @@ internal static class ScriptingAssemblies
 		"TombLib.Scripting.Lua"
 	];
 
+	/// <summary>
+	/// Packages a Layer A project may list only to pin the version that the shared output folder holds (Directory.Build.props, plan
+	/// 7.1): they add no compiled reference, and <see cref="AllowedInLayerA"/> does not list them.
+	/// </summary>
+	public static readonly string[] SharedOutputPins = ["System.IO.Pipelines"];
+
 	/// <summary>Assemblies the architecture rules do not apply to, until they are deleted (T23).</summary>
 	public static readonly string[] Exempt = [LegacyUi, LegacyStudio];
 

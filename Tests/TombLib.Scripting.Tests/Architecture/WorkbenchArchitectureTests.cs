@@ -1,23 +1,20 @@
-using System.Reflection;
-
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
 /// Enforces the Layer C rules (plan sections 2.1 and 2.4, T38): the shared workbench infrastructure has no scripting
 /// references; <c>TombLib.Workbench</c> is a <c>net8.0</c> library over the neutral Toolkit packages only, and
-/// <c>TombLib.Workbench.Wpf</c> adds the WPF half. Both projects are created in phase 4 (which also adds project references
-/// to this test project, because the rules load the assemblies by name), so the rules are ignored until then.
+/// <c>TombLib.Workbench.Wpf</c> adds the WPF half. Both projects are built before the tests and read as metadata
+/// (<see cref="LegacyAssemblies"/>), like the legacy WPF projects, so the test host does not load their packages.
 /// </summary>
 [TestClass]
 public class WorkbenchArchitectureTests
 {
-	private const string Phase4 = "Phase 4: TombLib.Workbench and TombLib.Workbench.Wpf are created.";
-
 	private const string Workbench = "TombLib.Workbench";
 	private const string WorkbenchWpf = "TombLib.Workbench.Wpf";
 
 	private static readonly string[] s_allowedWorkbenchPackages =
 	[
+		"Nickelony.Toolkit.AsyncCoordination",
 		"Nickelony.Toolkit.Commands",
 		"Nickelony.Toolkit.Commands.Surface",
 		"Nickelony.Toolkit.KeyBindings",
@@ -27,20 +24,24 @@ public class WorkbenchArchitectureTests
 		"Nickelony.Toolkit.QuickPick.Commands",
 		"Nickelony.Toolkit.Commands.Mcp",
 		"Nickelony.Toolkit.LocalPaths",
+		"Nickelony.Toolkit.Operations",
+		"System.Text.Json",
 		"Microsoft.Extensions.DependencyInjection.Abstractions",
 		"Microsoft.Extensions.Logging.Abstractions"
 	];
 
 	[TestMethod]
-	[Ignore(Phase4)]
 	public void Workbench_TargetsNet8WithoutWindows()
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(Assembly.Load(Workbench)), "TombLib.Workbench must target net8.0.");
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(LegacyAssemblies.LoadFromOutput(Workbench)), "TombLib.Workbench must target net8.0.");
 
 	[TestMethod]
-	[Ignore(Phase4)]
+	public void WorkbenchWpf_TargetsWindows()
+		=> Assert.IsTrue(ScriptingAssemblies.IsWindowsTargeted(LegacyAssemblies.LoadFromOutput(WorkbenchWpf)), "TombLib.Workbench.Wpf must target net8.0-windows.");
+
+	[TestMethod]
 	public void Workbench_OnlyReferencesNeutralToolkitPackages()
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(Assembly.Load(Workbench))
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(Workbench))
 			.Where(static name => !ScriptingAssemblies.IsFramework(name) && !s_allowedWorkbenchPackages.Contains(name, StringComparer.Ordinal))];
 
 		Assert.AreEqual(0, offending.Length, "TombLib.Workbench may reference only the neutral Toolkit packages: " + string.Join(", ", offending));
@@ -49,25 +50,22 @@ public class WorkbenchArchitectureTests
 	[DataTestMethod]
 	[DataRow(Workbench)]
 	[DataRow(WorkbenchWpf)]
-	[Ignore(Phase4)]
 	public void Workbench_ReferencesNoScriptingProject(string assemblyName)
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(Assembly.Load(assemblyName))
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(assemblyName))
 			.Where(static name => IsScriptingOrHost(name))];
 
 		Assert.AreEqual(0, offending.Length, $"{assemblyName} must not reference scripting or the host: {string.Join(", ", offending)}");
 	}
 
 	[TestMethod]
-	[Ignore(Phase4)]
 	public void WorkbenchWpf_ReferencesTheNeutralWorkbench()
-		=> Assert.IsTrue(ScriptingAssemblies.References(WorkbenchWpf, Workbench), "TombLib.Workbench.Wpf must build on TombLib.Workbench.");
+		=> Assert.IsTrue(ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(WorkbenchWpf)).Contains(Workbench), "TombLib.Workbench.Wpf must build on TombLib.Workbench.");
 
 	[TestMethod]
-	[Ignore(Phase4)]
 	public void Workbench_ReferencesNoUiAssembly()
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(Assembly.Load(Workbench))
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(Workbench))
 			.Where(static name => ScriptingAssemblies.ForbiddenInLayerA.Contains(name, StringComparer.Ordinal))];
 
 		Assert.AreEqual(0, offending.Length, "TombLib.Workbench must stay UI-free: " + string.Join(", ", offending));

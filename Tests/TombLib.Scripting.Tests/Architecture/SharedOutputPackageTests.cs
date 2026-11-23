@@ -11,7 +11,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 [TestClass]
 public class SharedOutputPackageTests
 {
-	private static readonly string[] s_guardedPackages = ["NLog", "System.IO.Pipelines"];
+	private static readonly string[] s_guardedPackages = ["NLog", "System.IO.Pipelines", "System.Text.Json", "System.Text.Encodings.Web"];
 
 	private static readonly string[] s_guardedPrefixes = ["Microsoft.Extensions."];
 
@@ -28,12 +28,12 @@ public class SharedOutputPackageTests
 	}
 
 	[TestMethod]
-	public void SharedOutputProjects_ResolveNLog5AndPipelines8()
+	public void SharedOutputProjects_ResolveNLog5AndPipelines10()
 	{
 		Dictionary<string, Dictionary<string, List<string>>> versions = ReadResolvedVersions();
 
 		CollectionAssert.AreEqual(new[] { "5.5.0" }, versions["NLog"].Keys.ToArray());
-		CollectionAssert.AreEqual(new[] { "8.0.0" }, versions["System.IO.Pipelines"].Keys.ToArray());
+		CollectionAssert.AreEqual(new[] { "10.0.13" }, versions["System.IO.Pipelines"].Keys.ToArray());
 	}
 
 	private static Dictionary<string, Dictionary<string, List<string>>> ReadResolvedVersions()

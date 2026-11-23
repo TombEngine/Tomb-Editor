@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="System.IO.Pipelines" Version="$(SystemIoPipelinesVersion)" />
   </ItemGroup>
 
   <ItemGroup>

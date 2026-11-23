@@ -274,7 +274,7 @@ public class LayerAArchitectureTests
 	{
 		ProjectFile file = ScriptingProjects.ReadProjectFile(project);
 
-		string[] packages = [.. file.Packages.Where(package => !ScriptingAssemblies.IsAllowedInLayerA(project, package))];
+		string[] packages = [.. file.Packages.Where(package => !ScriptingAssemblies.IsAllowedInLayerA(project, package) && !ScriptingAssemblies.SharedOutputPins.Contains(package, StringComparer.Ordinal))];
 		string[] projects = [.. file.ProjectReferences.Where(reference => !ScriptingAssemblies.IsAllowedInLayerA(project, reference))];
 
 		Assert.AreEqual(0, packages.Length, $"{project} references packages outside the Layer A list of section 2.1: {string.Join(", ", packages)}");

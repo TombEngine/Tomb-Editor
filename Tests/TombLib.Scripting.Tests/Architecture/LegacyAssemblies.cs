@@ -23,13 +23,22 @@ internal static class LegacyAssemblies
 	public static Assembly LoadUi()
 		=> s_context.Value.LoadFromAssemblyPath(FindOutputFile(ScriptingAssemblies.LegacyUi + ".dll"));
 
+	/// <summary>
+	/// Loads a project of the shared output folder as metadata, such as <c>TombLib.Workbench</c> (<c>net8.0</c>) or
+	/// <c>TombLib.Workbench.Wpf</c> (<c>net8.0-windows</c>).
+	/// </summary>
+	/// <param name="assemblyName">The assembly name without the extension.</param>
+	/// <returns>The assembly; its types can be inspected but not run.</returns>
+	public static Assembly LoadFromOutput(string assemblyName)
+		=> s_context.Value.LoadFromAssemblyPath(FindOutputFile(assemblyName + ".dll"));
+
 	private static MetadataLoadContext CreateContext()
 	{
 		string runtime = RuntimeEnvironment.GetRuntimeDirectory();
 		string output = Path.GetDirectoryName(FindOutputFile(ScriptingAssemblies.LegacyUi + ".dll")) ?? string.Empty;
 
 		// The first folder that holds an assembly name wins: runtime, then the desktop runtime, the test output, the build output.
-		string[] folders = [runtime, .. FindDesktopRuntime(runtime), AppContext.BaseDirectory, output];
+		string[] folders = [runtime, .. FindDesktopRuntime(runtime), AppContext.BaseDirectory, output, Path.Combine(Path.GetDirectoryName(output) ?? string.Empty, "net8.0")];
 		string[] files = [.. folders.Where(Directory.Exists).SelectMany(static folder => Directory.EnumerateFiles(folder, "*.dll"))];
 
 		return new(new PathAssemblyResolver(files), typeof(object).Assembly.GetName().Name);
@@ -59,8 +68,13 @@ internal static class LegacyAssemblies
 			: "Build (x64)";
 		string path = Path.Combine(root, folder, "net8.0-windows", fileName);
 
+		// The net8.0 projects build to their own folder next to it.
+		string neutralPath = Path.Combine(root, folder, "net8.0", fileName);
+
 		return File.Exists(path)
 			? path
-			: throw new FileNotFoundException($"Build the solution first: {fileName} is not in '{Path.GetDirectoryName(path)}'.", path);
+			: File.Exists(neutralPath)
+				? neutralPath
+				: throw new FileNotFoundException($"Build the solution first: {fileName} is not in '{Path.GetDirectoryName(path)}'.", path);
 	}
 }
