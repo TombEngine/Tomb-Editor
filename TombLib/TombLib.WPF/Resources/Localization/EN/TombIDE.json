@@ -642,6 +642,10 @@
 				"Description": "Shows the hints that the language server of the language sends (the names of parameters, the types). Only a language that has a server shows any.",
 				"Title": "Inlay hints"
 			},
+			"insertFinalNewlineOnSave": {
+				"Description": "Ends the file with a line break when you save it and it has none. An .editorconfig file that sets insert_final_newline decides for its files.",
+				"Title": "Insert a final newline on save"
+			},
 			"insertSpaces": {
 				"Description": "The Tab key inserts spaces instead of a tab character, for a file whose .editorconfig and text show no style of their own.",
 				"Title": "Indent with spaces"
@@ -677,6 +681,10 @@
 			"theme": {
 				"Description": "The colours of the text of the script editors. Empty takes the theme that goes with the palette of the window.",
 				"Title": "Colour theme"
+			},
+			"trimTrailingWhitespaceOnSave": {
+				"Description": "Removes the spaces and tabs at the end of the lines when you save a file (the line the caret is on keeps its own). An .editorconfig file that sets trim_trailing_whitespace decides for its files.",
+				"Title": "Trim trailing whitespace on save"
 			},
 			"undoStackSize": {
 				"Description": "How many steps of one editor Undo can take back (16 to 1,024).",
@@ -716,6 +724,7 @@
 				"Features": "Language features",
 				"Font": "Font",
 				"Indentation": "Indentation",
+				"Saving": "Saving",
 				"Theme": "Theme",
 				"Typing": "Typing",
 				"View": "View"

@@ -201,6 +201,12 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	public event EventHandler<DocumentSavedEventArgs>? Saved;
 
 	/// <summary>
+	/// Occurs when the user saves a document, before the text of its editors is published and written, so a pass over the text (the trim of trailing whitespace, the final
+	/// newline) is part of the same save. An autosave and an automation do not raise it: they never change the text of the user.
+	/// </summary>
+	public event EventHandler<DocumentSavingEventArgs>? Saving;
+
+	/// <summary>
 	/// Occurs after an editor view was created and bound to its document and language features, so a language module can add what only its files have
 	/// (a margin, a renderer).
 	/// </summary>

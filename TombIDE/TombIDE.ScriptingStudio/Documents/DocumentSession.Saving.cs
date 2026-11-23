@@ -68,6 +68,8 @@ internal sealed partial class DocumentSession
 	/// <returns>What the save did; a failure carries its reason and changes nothing on disk.</returns>
 	public async Task<DocumentSaveResult> SaveAsync(DocumentUri documentUri, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
+		RaiseSaving(documentUri, origin);
+
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
@@ -124,6 +126,8 @@ internal sealed partial class DocumentSession
 	/// <returns>What the save did; a destination that exists, or a text the format cannot store, fails with the reason and writes nothing.</returns>
 	public async Task<DocumentSaveResult> SaveAsAsync(DocumentUri documentUri, string destinationPath, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
+		RaiseSaving(documentUri, origin);
+
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
@@ -322,6 +326,12 @@ internal sealed partial class DocumentSession
 	/// <param name="origin">Who saved it.</param>
 	public void NotifySaved(DocumentUri documentUri, DocumentSaveOrigin origin)
 		=> RaiseSaved(documentUri, origin);
+
+	private void RaiseSaving(DocumentUri documentUri, DocumentSaveOrigin origin)
+	{
+		if (origin == DocumentSaveOrigin.User)
+			Saving?.Invoke(this, new DocumentSavingEventArgs(documentUri));
+	}
 
 	private void RaiseSaved(DocumentUri documentUri, DocumentSaveOrigin origin)
 		=> Saved?.Invoke(this, new DocumentSavedEventArgs(documentUri, origin));

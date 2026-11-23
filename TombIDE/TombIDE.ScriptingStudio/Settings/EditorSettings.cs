@@ -22,6 +22,7 @@ public static class EditorSettings
 	private const string Typing = "Editor/Typing";
 	private const string Features = "Editor/Features";
 	private const string Indentation = "Editor/Indentation";
+	private const string Saving = "Editor/Saving";
 
 	public static SettingDescriptor<string> FontFamily { get; } = new(
 		"editor.fontFamily",
@@ -107,6 +108,17 @@ public static class EditorSettings
 
 	public static SettingDescriptor<bool> DetectIndentation { get; } = Flag("editor.detectIndentation", Indentation, ScriptEditorSettings.Default.DetectIndentation, "Detect the indentation of a file", "Reads the style and the size of the indentation from the text of a file when it opens. Without it every file takes the two settings above.");
 
+	/// <summary>
+	/// Whether a save of the user removes the whitespace at the end of the lines; the <c>.editorconfig</c> of a file that sets <c>trim_trailing_whitespace</c> wins. Off by
+	/// default, as in VS Code. The host of the editor does not read it: the save does (<c>SavePassService</c>).
+	/// </summary>
+	public static SettingDescriptor<bool> TrimTrailingWhitespaceOnSave { get; } = Flag("editor.trimTrailingWhitespaceOnSave", Saving, false, "Trim trailing whitespace on save", "Removes the spaces and tabs at the end of the lines when you save a file (the line the caret is on keeps its own). An .editorconfig file that sets trim_trailing_whitespace decides for its files.");
+
+	/// <summary>
+	/// Whether a save of the user ends the file with a line break; the <c>.editorconfig</c> of a file that sets <c>insert_final_newline</c> wins. Off by default, as in VS Code.
+	/// </summary>
+	public static SettingDescriptor<bool> InsertFinalNewlineOnSave { get; } = Flag("editor.insertFinalNewlineOnSave", Saving, false, "Insert a final newline on save", "Ends the file with a line break when you save it and it has none. An .editorconfig file that sets insert_final_newline decides for its files.");
+
 	public static SettingDescriptor<int> HoverDelay { get; } = new(
 		"editor.hoverDelay",
 		Features,
@@ -132,7 +144,7 @@ public static class EditorSettings
 		WordWrap, LineNumbers, HighlightCurrentLine, VisualSpaces, VisualTabs, WheelZoom, OverviewRuler, Minimap,
 		IndentationGuides, BracketPairColorization, BracketPairHighlight, CharacterMarks, WordHighlight,
 		Autocomplete, LiveErrors, AutoCloseParentheses, AutoCloseBraces, AutoCloseBrackets, AutoCloseQuotes, PasteReindent, UndoStackSize,
-		InsertSpaces, TabSize, DetectIndentation,
+		InsertSpaces, TabSize, DetectIndentation, TrimTrailingWhitespaceOnSave, InsertFinalNewlineOnSave,
 		HoverDelay, StickyScroll, InlayHints, CodeLenses
 	];
 

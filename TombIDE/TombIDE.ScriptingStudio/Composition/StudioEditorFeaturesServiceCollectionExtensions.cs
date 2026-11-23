@@ -37,6 +37,9 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 		services.AddScoped<IndentationCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<IndentationCommands>());
 
+		services.AddScoped<SavePassService>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<SavePassService>());
+
 		services.AddScoped<EditorFeatureCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<EditorFeatureCommands>());
 		services.AddKeyBindingContributor<EditorKeyBindings>();

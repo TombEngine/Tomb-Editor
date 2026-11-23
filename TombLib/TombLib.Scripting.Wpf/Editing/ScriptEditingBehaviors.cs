@@ -260,6 +260,14 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	public void TrimTrailingWhitespace()
 		=> _formatter.FormatDocument(_codeEditor, TrimTrailingWhitespaceFormatter.Instance);
 
+	/// <summary>
+	/// Applies the pass that a save makes over the text (the final newline and the trim of trailing whitespace, which spares the line of the caret) in one undo step.
+	/// </summary>
+	/// <param name="options">What the pass changes.</param>
+	/// <returns><see langword="true"/> when the text changed.</returns>
+	public bool ApplySavePass(SavePassOptions options)
+		=> _codeEditor.ApplySavePass(options);
+
 	/// <inheritdoc/>
 	public void Dispose()
 	{

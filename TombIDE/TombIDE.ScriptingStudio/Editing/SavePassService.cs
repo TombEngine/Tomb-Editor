@@ -1,0 +1,123 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Editor.Formatting;
+using Nickelony.Toolkit.TextFiles;
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Settings;
+using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Settings;
+
+namespace TombIDE.ScriptingStudio.Editing;
+
+/// <summary>
+/// The pass over the text that a save of the user makes (owner feedback 2): trim the trailing whitespace of the lines, and end the file with a newline, each only when it is asked
+/// for.
+/// </summary>
+/// <remarks>
+/// <para>
+/// What a file asks for is the <c>.editorconfig</c> of the file where it sets <c>trim_trailing_whitespace</c> or <c>insert_final_newline</c>, and the settings
+/// <see cref="EditorSettings.TrimTrailingWhitespaceOnSave"/> and <see cref="EditorSettings.InsertFinalNewlineOnSave"/> otherwise; both are off by default, as in VS Code. The
+/// line endings of a file are never changed by a save (the <c>end_of_line</c> of an <c>.editorconfig</c> is not applied): the endings change only when the user chooses
+/// one from the status bar.
+/// </para>
+/// <para>
+/// The pass edits the first editor of the document in one undo step (the other editors follow the store) before the text is published and written, so the file on disk and
+/// the text in the editor agree and Undo takes the pass back. It runs for a save of the user (Save, Save All, a save from a prompt), not for an autosave or an automation. The
+/// trim spares the line of the caret, so a user who is typing at the end of a line does not lose the space just typed.
+/// </para>
+/// </remarks>
+internal sealed class SavePassService : IStudioStartupStep, IDisposable
+{
+	private readonly DocumentSession _documents;
+	private readonly ISettings _settings;
+	private readonly ILogger<SavePassService> _logger;
+
+	private bool _isDisposed;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="SavePassService"/> class.
+	/// </summary>
+	/// <param name="documents">The documents whose saves the pass belongs to.</param>
+	/// <param name="settings">The settings that say what the pass changes when no <c>.editorconfig</c> does.</param>
+	/// <param name="logger">The logger.</param>
+	public SavePassService(DocumentSession documents, ISettings settings, ILogger<SavePassService> logger)
+	{
+		_documents = documents;
+		_settings = settings;
+		_logger = logger;
+	}
+
+	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
+	public Task StartAsync(CancellationToken cancellationToken)
+	{
+		_documents.Saving += HandleSaving;
+
+		return Task.CompletedTask;
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+
+		_documents.Saving -= HandleSaving;
+	}
+
+	/// <summary>
+	/// Works out what the pass changes for a file.
+	/// </summary>
+	/// <param name="filePath">The path of the file, or <see langword="null"/> for a document with no file.</param>
+	/// <returns>The options of the pass.</returns>
+	public SavePassOptions CreateOptions(string? filePath)
+	{
+		EditorConfigSettings configured = ReadConfiguration(filePath);
+
+		return new SavePassOptions
+		{
+			TrimTrailingWhitespace = configured.TrimTrailingWhitespace ?? _settings.Get(EditorSettings.TrimTrailingWhitespaceOnSave),
+			InsertFinalNewline = configured.InsertFinalNewline ?? _settings.Get(EditorSettings.InsertFinalNewlineOnSave)
+		};
+	}
+
+	private EditorConfigSettings ReadConfiguration(string? filePath)
+	{
+		if (filePath is null)
+			return EditorConfigSettings.Empty;
+
+		try
+		{
+			return EditorConfigReader.Read(filePath);
+		}
+		catch (ArgumentException exception)
+		{
+			_logger.LogWarning(exception, "The .editorconfig of {Path} could not be read.", filePath);
+
+			return EditorConfigSettings.Empty;
+		}
+	}
+
+	private void HandleSaving(object? sender, DocumentSavingEventArgs e)
+	{
+		ScriptEditorView? view = _documents.Views.FirstOrDefault(candidate => candidate.DocumentUri is { } uri && _documents.Identity.Comparer.Equals(uri, e.DocumentUri));
+
+		if (view is null)
+			return;
+
+		SavePassOptions options = CreateOptions(e.DocumentUri.LocalPath);
+
+		if (options is { TrimTrailingWhitespace: false, InsertFinalNewline: false })
+			return;
+
+		_ = view.ApplySavePass(options);
+	}
+}

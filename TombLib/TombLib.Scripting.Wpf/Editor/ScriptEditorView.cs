@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Wpf;
+using Nickelony.CodeKit.Editor.Formatting;
 using Nickelony.CodeKit.Editor.Languages;
 using Nickelony.CodeKit.Editor.LineEditing;
 using Nickelony.CodeKit.Editor.Navigation;
@@ -600,6 +601,14 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// <inheritdoc/>
 	public void TrimTrailingWhitespace()
 		=> Behaviors.TrimTrailingWhitespace();
+
+	/// <summary>
+	/// Applies the pass that a save makes over the text: the final newline and the trim of trailing whitespace (the line of the caret keeps its own), in one undo step.
+	/// </summary>
+	/// <param name="options">What the pass changes.</param>
+	/// <returns><see langword="true"/> when the text changed.</returns>
+	public bool ApplySavePass(SavePassOptions options)
+		=> Behaviors.ApplySavePass(options);
 
 	// Colors.
 
