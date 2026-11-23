@@ -26,4 +26,13 @@
     <ProjectReference Include="..\TombLib.Scripting\TombLib.Scripting.csproj" />
   </ItemGroup>
 
+  <!-- The bundled colour themes with their licence files (the README stays in the repository). The theme catalog reads
+       Configs/Themes/themes.json at run time. -->
+  <ItemGroup>
+    <Content Include="Themes\**\*" Exclude="Themes\README.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Configs\Themes\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </Content>
+  </ItemGroup>
+
 </Project>
