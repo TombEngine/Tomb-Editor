@@ -186,7 +186,9 @@ namespace TombIDE
 
 			_scriptingStudioShutdownCompleted = true;
 
-			Close();
+			// The awaits above can all complete synchronously, which leaves this code inside the first close; closing from in there would be undone
+			// by its cancellation. The form closes once the first close has returned.
+			BeginInvoke(new Action(Close));
 		}
 
 		/// <summary>

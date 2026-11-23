@@ -68,7 +68,7 @@
 		"Variable": "Variable",
 		"VariablePlaceholders": "Variable Placeholders"
 	},
-	"StudioPlaceholderView": {
+	"StudioPlaceholder": {
 		"Message": "The new Scripting Studio opens here. Its workbench is not built yet."
 	}
 }

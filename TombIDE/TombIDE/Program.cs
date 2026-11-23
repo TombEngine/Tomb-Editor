@@ -34,8 +34,19 @@ namespace TombIDE
 
 			var services = WPFInitializer.InitializeWPF();
 			services.AddStudioLogging();
-			services.AddScriptingStudioHostComposition();
-			services.AddLegacyScriptingStudioHost();
+
+			// Exactly one studio composition (plan T23): the old one subscribes IDE and messenger handlers, and two sets would apply every
+			// automation twice. The switch goes away with the old studio, at the end of phase 5.
+			if (StudioSwitch.UseNewStudio)
+			{
+				services.AddScriptingStudioNext();
+			}
+			else
+			{
+				services.AddScriptingStudioHostComposition();
+				services.AddLegacyScriptingStudioHost();
+			}
+
 			ServiceLocator.Configure(services.BuildServiceProvider());
 
 			Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

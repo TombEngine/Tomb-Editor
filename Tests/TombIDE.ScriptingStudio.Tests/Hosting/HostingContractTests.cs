@@ -58,6 +58,17 @@ public class HostingContractTests
 	}
 
 	[TestMethod]
+	public void PlaceholderMessage_IsInTheTombIdeStringTable()
+	{
+		TombLib.WPF.Localizer.Instance.LoadLanguage("en");
+
+		string message = TombLib.WPF.Localizer.Instance["TombIDE.StudioPlaceholder.Message"];
+
+		Assert.AreNotEqual("Message", message, "The key is missing from TombIDE.json (the localizer answers the last key segment).");
+		Assert.IsTrue(message.Length > "Message".Length);
+	}
+
+	[TestMethod]
 	public void RegisteringTheHostingSlice_NeedsNoOtherSlice()
 	{
 		var services = new ServiceCollection();

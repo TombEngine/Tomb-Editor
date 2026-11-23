@@ -13,7 +13,7 @@ internal sealed class StudioPlaceholderView : UserControl
 	{
 		Content = new TextBlock
 		{
-			Text = localization["~TombIDE.StudioPlaceholderView.Message"],
+			Text = localization["~TombIDE.StudioPlaceholder.Message"],
 			HorizontalAlignment = HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center,
 			TextWrapping = TextWrapping.Wrap
