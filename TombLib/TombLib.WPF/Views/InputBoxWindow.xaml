@@ -16,7 +16,7 @@
     ShowInTaskbar="False"
     SizeToContent="Height"
     Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterScreen"
+    WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
     <Grid Margin="{x:Static darkUI:Defaults.MediumThickness}">

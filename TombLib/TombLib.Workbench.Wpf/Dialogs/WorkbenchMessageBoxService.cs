@@ -3,11 +3,15 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using DarkUI.WPF;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.MessageBox.Wpf;
+using TombLib.Icons;
 using TombLib.Workbench.Dialogs;
+using TombLib.WPF;
 
 namespace TombLib.Workbench.Wpf.Dialogs;
 
@@ -38,6 +42,12 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
     /// <see cref="MessageBoxWindowOptions.WindowStyleOverrideKey"/> because an implicit window style never reaches the box's type.
     /// </summary>
     public const string WindowStyleKey = "CustomWindowStyle";
+
+    // The icons of Tomb Editor (TombLib.Icons) replace the system icons of the boxes: the old Windows question mark does not belong on a dark dialog.
+    private const string QuestionIcon = "Misc/DarkUI/question";
+    private const string ErrorIcon = "Misc/DarkUI/error";
+    private const string WarningIcon = "Misc/DarkUI/warning";
+    private const string InformationIcon = "Misc/DarkUI/info";
 
     private readonly WorkbenchMessageBoxServiceOptions _options;
 
@@ -119,6 +129,31 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         return result;
     }
 
+    // The box of a prompt has a text box that the package leaves in the look of the platform; it takes the DarkUI text box style once the content is loaded, and so follows
+    // the four palettes, its focus and its selection.
+    private static void ThemeInput(MessageBoxContent content)
+    {
+        content.Loaded += (_, _) =>
+        {
+            foreach (TextBox box in FindTextBoxes(content))
+                box.SetResourceReference(FrameworkElement.StyleProperty, typeof(TextBox));
+        };
+    }
+
+    private static IEnumerable<TextBox> FindTextBoxes(DependencyObject root)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+            if (child is TextBox box)
+                yield return box;
+
+            foreach (TextBox inner in FindTextBoxes(child))
+                yield return inner;
+        }
+    }
+
     private MessageBoxWindowOptions CreateOptions(Window? owner, CancellationCloser closer)
         => MessageBoxWindow.DefaultOptions with
         {
@@ -127,9 +162,17 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
             // A box that a token closes must be a window: the overlay lives inside the owner window, which the closer must never close.
             Presentation = closer.IsCancelable ? MessageBoxPresentationMode.Window : _options.Presentation,
 
-            OwnerHandle = owner is null ? _options.GetOwnerHandle?.Invoke() ?? 0 : 0,
+            OwnerHandle = owner is null ? _options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle : 0,
             WindowStyleOverrideKey = Application.Current?.TryFindResource(WindowStyleKey) is Style ? WindowStyleKey : null,
-            ConfigureContent = closer.Attach
+            QuestionIconOverride = IconSources.Load(QuestionIcon),
+            ErrorIconOverride = IconSources.Load(ErrorIcon),
+            WarningIconOverride = IconSources.Load(WarningIcon),
+            InformationIconOverride = IconSources.Load(InformationIcon),
+            ConfigureContent = content =>
+            {
+                closer.Attach(content);
+                ThemeInput(content);
+            }
         };
 
     // Closes the box window when the token is canceled. The window is known once the content loaded into it.

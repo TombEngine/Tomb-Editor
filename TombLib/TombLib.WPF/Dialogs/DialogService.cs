@@ -21,6 +21,7 @@ public sealed class DialogService(DialogViewRegistry views) : IDialogService
         var window = views.Create(dialog.GetType());
         window.DataContext = dialog;
         window.Owner = FindOwner(owner);
+        _ = DialogOwner.Attach(window);
         window.HookModalAutoClose();
         _dialogs.Add(dialog, window);
 

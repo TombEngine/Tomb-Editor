@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
@@ -77,7 +78,12 @@ internal sealed class ProjectScope
 	/// </summary>
 	/// <param name="ownerHandle">The handle of the hosting form.</param>
 	public void SetOwner(IntPtr ownerHandle)
-		=> OwnerHandle = ownerHandle;
+	{
+		OwnerHandle = ownerHandle;
+
+		// Every dialog that no WPF window owns (the message boxes, the input boxes, the Options window) is owned by the form, so it stays above it.
+		DialogOwner.Register(ownerHandle);
+	}
 
 	/// <summary>
 	/// Sets the content that the host shows. The host disposes it when it stops.

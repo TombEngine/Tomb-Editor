@@ -29,6 +29,8 @@ public class ColorPickerService : IColorPickerService
         var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive);
         if (owner is not null)
             dialog.Owner = owner;
+        else
+            _ = DialogOwner.Attach(dialog);
 
         viewModel.PropertyChanged += (_, e) => {
             if (e.PropertyName == nameof(ColorPickerViewModel.SelectedColor))

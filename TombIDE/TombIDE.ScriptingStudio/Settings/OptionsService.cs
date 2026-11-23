@@ -8,7 +8,6 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Interop;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
@@ -18,6 +17,7 @@ using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Options;
+using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Settings;
@@ -95,9 +95,7 @@ internal sealed class OptionsService(
 		{
 			var window = new OptionsWindow(model, ReadSize(), WriteSize);
 
-			if (scope.OwnerHandle != IntPtr.Zero)
-				new WindowInteropHelper(window).Owner = scope.OwnerHandle;
-			else
+			if (!DialogOwner.Attach(window))
 				window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
 			_ = window.ShowDialog();
