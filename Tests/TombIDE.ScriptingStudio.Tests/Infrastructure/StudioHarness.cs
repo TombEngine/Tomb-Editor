@@ -52,6 +52,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <param name="configure">Changes the service collection after the studio is composed, for fakes.</param>
 	/// <param name="show">Whether the workbench window is shown (off screen) after the steps ran.</param>
 	/// <param name="existingRoot">The project folder of an earlier harness, for a second session of the same project.</param>
+	/// <param name="gameVersion">The game of the project: it decides the engine profile of the catalog (TR4 by default).</param>
 	/// <param name="beforeSteps">Runs after the scope exists and the project files are seeded and before the first startup step, for a test that watches the steps.</param>
 	/// <param name="scriptFolderIsRoot">Whether the script folder is the project folder (the custom script folder of T46), so <c>.tide</c> lies below it.</param>
 	public static async Task<StudioHarness> StartAsync(
@@ -60,7 +61,8 @@ internal sealed class StudioHarness : IAsyncDisposable
 		bool show = true,
 		string? existingRoot = null,
 		bool scriptFolderIsRoot = false,
-		Action<StudioHarness>? beforeSteps = null)
+		Action<StudioHarness>? beforeSteps = null,
+		TombLib.LevelData.TRVersion.Game gameVersion = TombLib.LevelData.TRVersion.Game.TR4)
 	{
 		string root = existingRoot ?? Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
 		string script = scriptFolderIsRoot ? root : Path.Combine(root, "Script");
@@ -86,6 +88,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 			ProjectRoot = root,
 			ScriptFolder = script,
 			EngineFolder = Path.Combine(root, "Engine"),
+			GameVersion = gameVersion,
 			MainScriptFile = Path.Combine(script, "Script.txt"),
 			DefaultLanguageFile = Path.Combine(script, "English.txt")
 		};

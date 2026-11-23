@@ -5,6 +5,7 @@
 		"document": "Document",
 		"edit": "Edit",
 		"file": "File",
+		"gameFlow": "GameFlow",
 		"navigation": "Navigation",
 		"options": "Options",
 		"tab": "Tab",
@@ -29,6 +30,10 @@
 		"StringTableEditor": "String Table"
 	},
 	"Commands": {
+		"gameFlow": {
+			"openExtraCommandsManual": "tomb3 Extra Commands...",
+			"openManual": "Scripting Documentation..."
+		},
 		"build": {
 			"run": "Build Script"
 		},
@@ -149,6 +154,10 @@
 		"NoLanguageFeature": "The language of this document does not offer this.",
 		"NothingToRedo": "There is nothing to redo.",
 		"NothingToUndo": "There is nothing to undo."
+	},
+	"GameFlow": {
+		"ManualCaption": "Scripting documentation",
+		"ManualMissing": "The manual is not installed: {0}"
 	},
 	"FileExplorerView": {
 		"DeleteItem": "Delete",

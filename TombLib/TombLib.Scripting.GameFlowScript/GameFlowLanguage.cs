@@ -16,7 +16,7 @@ namespace TombLib.Scripting.GameFlowScript;
 /// </summary>
 /// <remarks>
 /// The feature set of a binding offers completion, hover, definition, diagnostics (unknown keywords, unclosed or doubly closed sections,
-/// level names) and folding of the block sections. GameFlow has no options and no custom editors, and it knows no engine: whether a
+/// level names), folding of the block sections and the document symbols (the blocks, which pin their header and feed the breadcrumbs and the Outline). GameFlow has no options and no custom editors, and it knows no engine: whether a
 /// TR3 engine needs the version 2 compiler is a builder concern.
 /// </remarks>
 public sealed class GameFlowLanguage : IScriptLanguage
@@ -66,7 +66,8 @@ public sealed class GameFlowLanguage : IScriptLanguage
 			Hover = new GameFlowHoverProvider(),
 			Definitions = new GameFlowDefinitionProvider(documentService),
 			Diagnostics = new GameFlowDiagnosticsProvider(lineService),
-			Folding = new GameFlowFoldingRangeProvider(lineService)
+			Folding = new GameFlowFoldingRangeProvider(lineService),
+			DocumentSymbols = new GameFlowDocumentSymbolProvider(lineService)
 		};
 
 		return new LanguageFeatureSet(features);

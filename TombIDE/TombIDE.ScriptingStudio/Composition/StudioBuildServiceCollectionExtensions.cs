@@ -8,6 +8,7 @@ using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombIDE.ScriptingStudio.Languages.GameFlow;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Scripting.ClassicScript.Building;
@@ -42,7 +43,8 @@ public static class StudioBuildServiceCollectionExtensions
 
 			return new ScriptBuilderRegistry(
 				() => new ClassicScriptBuildSettings(settings.Get(ClassicScriptSettings.UseNgCenter), settings.Get(ClassicScriptSettings.UseNewIncludeMethod)),
-				provider.GetRequiredService<ILoggerFactory>());
+				provider.GetRequiredService<ILoggerFactory>(),
+				() => settings.Get(GameFlowSettings.PauseCompiler));
 		});
 
 		services.AddScoped<ProblemCounts>();
