@@ -24,7 +24,7 @@ namespace TombLib.Workbench.Commands;
 /// closes them in reverse order, so a command that edits a document and the explorer is one step in each history.
 /// </para>
 /// </remarks>
-public sealed partial class CommandHost : IDisposable
+public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
 {
     private readonly ILogger _logger;
     private readonly CommandHostOptions _options;
@@ -61,6 +61,12 @@ public sealed partial class CommandHost : IDisposable
     /// <summary>Gets the tracker that lists each run as an operation, which a progress bar or a taskbar button shows.</summary>
     public OperationTracker Operations { get; }
 
+    /// <summary>
+    /// Gets a value indicating whether the host runs handlers on a UI dispatcher. Without one a handler runs on the thread that starts
+    /// the command, so a caller on a pool thread (the agent bridge) reaches the UI from that thread.
+    /// </summary>
+    public bool HasDispatcher => _options.Dispatcher is not null;
+
     /// <summary>Raised once for every run, whatever the outcome, with the request and the result.</summary>
     public event EventHandler<RanEventArgs>? Ran
     {
@@ -78,7 +84,6 @@ public sealed partial class CommandHost : IDisposable
     public IDisposable Register(string contributor, IEnumerable<CommandDescriptor> commands)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contributor);
-        ArgumentNullException.ThrowIfNull(commands);
 
         return Catalog.Register(commands, contributor);
     }
@@ -108,11 +113,7 @@ public sealed partial class CommandHost : IDisposable
     /// <param name="contributor">The contributor that supplies the commands.</param>
     /// <returns>The handle that removes exactly this batch when it is disposed.</returns>
     public IDisposable Register(ICommandContributor contributor)
-    {
-        ArgumentNullException.ThrowIfNull(contributor);
-
-        return Register(contributor.Contributor, contributor.CreateCommands());
-    }
+        => Register(contributor.Contributor, contributor.CreateCommands(this));
 
     /// <summary>
     /// Adds a source of undo groups, so every run of an action or an interactive command opens a group in it.
@@ -124,8 +125,6 @@ public sealed partial class CommandHost : IDisposable
     /// <returns>The handle that removes the source when it is disposed.</returns>
     public IDisposable AddUndoGroupSource(Func<CommandDescriptor, IDisposable?> source)
     {
-        ArgumentNullException.ThrowIfNull(source);
-
         lock (_undoGate)
         {
             _undoSources.Add(source);

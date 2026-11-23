@@ -27,13 +27,20 @@ public static class WorkbenchServiceCollectionExtensions
     /// </param>
     /// <returns>The service collection.</returns>
     /// <remarks>
-    /// The host registers the commands of every <see cref="ICommandContributor"/> when it is first resolved, so a slice adds its
-    /// commands with <see cref="AddCommandContributor{TContributor}"/> and never touches the host.
+    /// <para>
+    /// The host registers the commands of every <see cref="ICommandContributor"/> when it is first resolved, so a slice that lives
+    /// as long as the application adds its commands with <see cref="AddCommandContributor{TContributor}"/> and never touches the host.
+    /// </para>
+    /// <para>
+    /// A slice that lives for one opened project is not a contributor: contributors are singletons, resolved inside the host's own
+    /// factory, and a scoped service captured there would outlive its scope. Such a slice registers its commands with
+    /// <see cref="CommandHost.Register(string, System.Collections.Generic.IEnumerable{Nickelony.Toolkit.Commands.CommandDescriptor})"/>
+    /// when its scope starts and disposes the returned handle with the scope, and declares the default keys of all its commands up
+    /// front with <see cref="AddKeyBindingContributor{TContributor}"/> (the key catalog is fixed when it is created).
+    /// </para>
     /// </remarks>
     public static IServiceCollection AddWorkbenchCommands(this IServiceCollection services, Func<IServiceProvider, CommandHostOptions>? configure = null)
     {
-        ArgumentNullException.ThrowIfNull(services);
-
         services.TryAddSingleton(provider => CreateHost(provider, configure));
         services.TryAddSingleton<ICommandCatalog>(provider => provider.GetRequiredService<CommandHost>().Catalog);
         services.TryAddSingleton(provider => provider.GetRequiredService<CommandHost>().Catalog);
@@ -52,8 +59,6 @@ public static class WorkbenchServiceCollectionExtensions
     public static IServiceCollection AddCommandContributor<TContributor>(this IServiceCollection services)
         where TContributor : class, ICommandContributor
     {
-        ArgumentNullException.ThrowIfNull(services);
-
         services.AddSingleton<ICommandContributor, TContributor>();
 
         return services;
@@ -67,11 +72,12 @@ public static class WorkbenchServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// An <see cref="IEditorFocusProbe"/> must be registered too: the UI half supplies it. Slices declare their bindings with
-    /// <see cref="AddKeyBindingContributor{TContributor}"/>.
+    /// <see cref="AddKeyBindingContributor{TContributor}"/>. One chord belongs to one command across every contributor and both tiers
+    /// (see <see cref="WorkbenchKeyBindings"/>); two declarations of a chord fail the first <see cref="WorkbenchKeyBindingsFactory.GetAsync"/>
+    /// with an exception that names both commands, so a test that composes the full set of declarations finds it before a user does.
     /// </remarks>
     public static IServiceCollection AddWorkbenchKeyBindings(this IServiceCollection services, string overridesPath)
     {
-        ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(overridesPath);
 
         services.TryAddSingleton(provider => new WorkbenchKeyBindingsFactory(
@@ -91,11 +97,13 @@ public static class WorkbenchServiceCollectionExtensions
     /// <typeparam name="TContributor">The contributor type.</typeparam>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// A contributor is a singleton and declares the keys of every command of its slice, including the commands of a module that
+    /// registers them later through <see cref="CommandHost.Register(string, System.Collections.Generic.IEnumerable{Nickelony.Toolkit.Commands.CommandDescriptor})"/>.
+    /// </remarks>
     public static IServiceCollection AddKeyBindingContributor<TContributor>(this IServiceCollection services)
         where TContributor : class, IKeyBindingContributor
     {
-        ArgumentNullException.ThrowIfNull(services);
-
         services.AddSingleton<IKeyBindingContributor, TContributor>();
 
         return services;
@@ -110,13 +118,11 @@ public static class WorkbenchServiceCollectionExtensions
     /// </param>
     /// <returns>The service collection.</returns>
     /// <remarks>
-    /// The palette is created on first use, on the UI thread. A slice offers a mode with <see cref="AddPaletteModeContributor{TContributor}"/>
+    /// The palette is created on first use, on the UI thread. The texts of its commands are a registered <see cref="PaletteCommandLabels"/>, if any. A slice offers a mode with <see cref="AddPaletteModeContributor{TContributor}"/>
     /// or, for a module that activates per project, <see cref="PaletteHost.AddMode"/>.
     /// </remarks>
     public static IServiceCollection AddWorkbenchPalette(this IServiceCollection services, Func<IServiceProvider, PaletteHostOptions>? configure = null)
     {
-        ArgumentNullException.ThrowIfNull(services);
-
         services.TryAddSingleton(provider => new PaletteHost(
             provider.GetRequiredService<CommandHost>(),
             configure?.Invoke(provider) ?? new PaletteHostOptions { Text = provider.GetService<Surfaces.ICommandTextProvider>() },
@@ -126,7 +132,7 @@ public static class WorkbenchServiceCollectionExtensions
         // One instance contributes both the commands and the keys, so the three registrations are made together, once.
         if (!services.Any(static descriptor => descriptor.ServiceType == typeof(PaletteCommands)))
         {
-            services.AddSingleton(provider => new PaletteCommands(() => provider.GetRequiredService<PaletteHost>()));
+            services.AddSingleton(provider => new PaletteCommands(() => provider.GetRequiredService<PaletteHost>(), provider.GetService<PaletteCommandLabels>()));
             services.AddSingleton<ICommandContributor>(provider => provider.GetRequiredService<PaletteCommands>());
             services.AddSingleton<IKeyBindingContributor>(provider => provider.GetRequiredService<PaletteCommands>());
         }
@@ -143,8 +149,6 @@ public static class WorkbenchServiceCollectionExtensions
     public static IServiceCollection AddPaletteModeContributor<TContributor>(this IServiceCollection services)
         where TContributor : class, IPaletteModeContributor
     {
-        ArgumentNullException.ThrowIfNull(services);
-
         services.AddSingleton<IPaletteModeContributor, TContributor>();
 
         return services;
@@ -168,9 +172,6 @@ public static class WorkbenchServiceCollectionExtensions
         Func<IServiceProvider, AgentAllowRule> allowRule,
         Func<IServiceProvider, AgentBridgeOptions>? configure = null)
     {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(allowRule);
-
         services.TryAddSingleton(provider => new AgentBridgeHost(
             provider.GetRequiredService<CommandHost>(),
             allowRule(provider),

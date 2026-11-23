@@ -20,12 +20,18 @@ namespace TombLib.Workbench.Wpf.Dialogs;
 /// takes in place of the system frame (<see cref="WindowStyleKey"/>), so a box follows Dark, Black, Light and Classic.
 /// </para>
 /// <para>
-/// A call from another thread is marshalled to the UI thread. A WPF box is a modal window, so the call returns when the user has
-/// answered, and the UI thread keeps pumping while it waits (this is not a block on a task). The service holds no state apart from
+/// A call from another thread is marshalled to the dispatcher of the application (or the one given in the options), and a call
+/// with no dispatcher at all, from a thread that owns none, throws <see cref="InvalidOperationException"/> instead of showing a
+/// window on a thread that does not pump. A WPF box is a modal window, so the call returns when the user has answered, and the UI
+/// thread keeps pumping while it waits (this is not a block on a task). The service holds no state apart from
 /// <see cref="Labels"/>, which the studio assigns again after a language switch.
 /// </para>
+/// <para>
+/// The name carries the prefix because <c>TombLib.WPF.Services.MessageBoxService</c> (the <c>IMessageService</c> of the old studio) is
+/// another type, and a composition root that imports both namespaces needs no alias.
+/// </para>
 /// </remarks>
-public sealed class MessageBoxService : IMessageBoxService
+public sealed class WorkbenchMessageBoxService : IMessageBoxService
 {
     /// <summary>
     /// Gets the key of the DarkUI window style (<c>DarkUI.WPF</c> <c>Window.xaml</c>), which a box takes through
@@ -33,15 +39,15 @@ public sealed class MessageBoxService : IMessageBoxService
     /// </summary>
     public const string WindowStyleKey = "CustomWindowStyle";
 
-    private readonly MessageBoxServiceOptions _options;
+    private readonly WorkbenchMessageBoxServiceOptions _options;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="MessageBoxService"/> class.
+    /// Initializes a new instance of the <see cref="WorkbenchMessageBoxService"/> class.
     /// </summary>
     /// <param name="options">The owner, labels and presentation, or <see langword="null"/> for the defaults.</param>
-    public MessageBoxService(MessageBoxServiceOptions? options = null)
+    public WorkbenchMessageBoxService(WorkbenchMessageBoxServiceOptions? options = null)
     {
-        _options = options ?? new MessageBoxServiceOptions();
+        _options = options ?? new WorkbenchMessageBoxServiceOptions();
         Labels = _options.Labels ?? MessageBoxLabels.Default;
     }
 
@@ -57,8 +63,6 @@ public sealed class MessageBoxService : IMessageBoxService
         MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.None,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(message);
-
         return ShowCoreAsync(
             (owner, options) => MessageBoxWindow.ShowAsync(owner, message, caption, buttons, icon, defaultButton, options),
             cancellationToken);
@@ -73,9 +77,6 @@ public sealed class MessageBoxService : IMessageBoxService
         CancellationToken cancellationToken = default)
         where TOutcome : struct
     {
-        ArgumentNullException.ThrowIfNull(message);
-        ArgumentNullException.ThrowIfNull(buttons);
-
         return ShowCoreAsync((owner, options) => MessageBoxWindow.ShowAsync(owner, message, caption, icon, buttons, options), cancellationToken);
     }
 
@@ -87,13 +88,16 @@ public sealed class MessageBoxService : IMessageBoxService
         MessageBoxIcon icon = MessageBoxIcon.Question,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(message);
-
         return ShowCoreAsync((owner, options) => MessageBoxWindow.PromptAsync(owner, message, caption, icon, prompt, options), cancellationToken);
     }
 
-    private static Dispatcher GetDispatcher()
-        => Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+    // A thread that owns no dispatcher must not get one made for it: Dispatcher.CurrentDispatcher would create a dispatcher that nothing
+    // pumps and show the window on that thread.
+    private Dispatcher GetDispatcher()
+        => _options.Dispatcher
+            ?? Application.Current?.Dispatcher
+            ?? Dispatcher.FromThread(Thread.CurrentThread)
+            ?? throw new InvalidOperationException("A message box needs the dispatcher of the UI thread: create the WPF Application first, or give the service the dispatcher in its options.");
 
     private async Task<T> ShowCoreAsync<T>(Func<Window?, MessageBoxWindowOptions, Task<T>> show, CancellationToken cancellationToken)
     {

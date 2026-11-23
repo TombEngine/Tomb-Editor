@@ -298,7 +298,7 @@ public class CommandHostTests
     {
         public string Contributor => "file";
 
-        public IEnumerable<CommandDescriptor> CreateCommands()
+        public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
             => [Action("file.save", () => { })];
     }
 
@@ -306,7 +306,7 @@ public class CommandHostTests
     {
         public string Contributor => "view";
 
-        public IEnumerable<CommandDescriptor> CreateCommands()
+        public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
             => [Action("view.problems", () => { })];
     }
 }

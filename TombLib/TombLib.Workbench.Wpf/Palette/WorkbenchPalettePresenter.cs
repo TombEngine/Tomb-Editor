@@ -35,9 +35,6 @@ public sealed class WorkbenchPalettePresenter : IDisposable
     /// <param name="hooks">The icon resolver and fault callback of the popup, or <see langword="null"/> for none.</param>
     public WorkbenchPalettePresenter(PaletteHost host, UIElement placementTarget, QuickPickPresenterHooks? hooks = null)
     {
-        ArgumentNullException.ThrowIfNull(host);
-        ArgumentNullException.ThrowIfNull(placementTarget);
-
         _host = host;
         _placementTarget = placementTarget;
         _hooks = hooks;

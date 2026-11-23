@@ -120,6 +120,65 @@ public class PaletteCommandsTests
     }
 
     [TestMethod]
+    public void TheStudioTranslatesTheTitlesAndTheReasonsThroughTheLabels()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var services = new ServiceCollection();
+
+            services
+                .AddSingleton<IEditorFocusProbe>(new FakeEditorFocus())
+                .AddSingleton(new PaletteCommandLabels { Category = "Palette (de)", GetTitle = static mode => "Titel " + mode.Name, GetUnavailableReason = static mode => "Nicht verfuegbar: " + mode.Name })
+                .AddWorkbenchCommands()
+                .AddWorkbenchPalette();
+
+            using ServiceProvider provider = services.BuildServiceProvider();
+
+            var commands = provider.GetRequiredService<CommandHost>();
+
+            Assert.IsTrue(commands.Catalog.TryGetDescriptor("palette.files", out CommandDescriptor? files));
+            Assert.AreEqual("Titel Files", files.Title);
+            Assert.AreEqual("Palette (de)", files.Category);
+            Assert.AreEqual("Nicht verfuegbar: Files", WpfTestHost.Await(commands.RunAsync(new CommandRunRequest("palette.files"))).Message);
+        });
+    }
+
+    [TestMethod]
+    public void TheEnglishDefaultsStayWhenTheStudioRegistersNoLabels()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using ServiceProvider provider = Build(out _);
+
+            var commands = provider.GetRequiredService<CommandHost>();
+
+            Assert.IsTrue(commands.Catalog.TryGetDescriptor("palette.commands", out CommandDescriptor? descriptor));
+            Assert.AreEqual("Show All Commands", descriptor.Title);
+            Assert.AreEqual("Palette", descriptor.Category);
+        });
+    }
+
+    [TestMethod]
+    public async Task ACommandThatTakesAChordOfThePaletteFailsTheCompositionAndNamesBothCommands()
+    {
+        var services = new ServiceCollection();
+
+        services
+            .AddSingleton<IEditorFocusProbe>(new FakeEditorFocus())
+            .AddWorkbenchCommands()
+            .AddWorkbenchPalette()
+            .AddWorkbenchKeyBindings(Path.Combine(Path.GetTempPath(), "workbench-palette-clash-unused.json"))
+            .AddKeyBindingContributor<GoToLineKeys>();
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        ArgumentException exception = await Assert.ThrowsExceptionAsync<ArgumentException>(() => provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync());
+
+        StringAssert.Contains(exception.Message, "palette.line");
+        StringAssert.Contains(exception.Message, "edit.goToLine", "Go to line is palette.line: the studio command cannot claim Ctrl+G as well.");
+    }
+
+    [TestMethod]
     public void TheModeContributorIsOptionalAndTheHostIsAShareableSingleton()
     {
         WpfTestHost.Run(() =>
@@ -143,6 +202,12 @@ public class PaletteCommandsTests
             .AddWorkbenchKeyBindings(keysPath ?? Path.Combine(Path.GetTempPath(), "workbench-palette-keys-unused.json"));
 
         return services.BuildServiceProvider();
+    }
+
+    private sealed class GoToLineKeys : IKeyBindingContributor
+    {
+        public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
+            => [WorkbenchKeyBinding.Create("edit.goToLine", KeyScope.Global, primary.Stroke(KeyCode.G))];
     }
 
     private sealed class LineProvider : IQuickPickProvider

@@ -15,7 +15,8 @@ namespace TombLib.Workbench.Keys;
 /// when the service starts and the UI thread must never wait for it.
 /// </summary>
 /// <remarks>
-/// The composition root awaits <see cref="GetAsync"/> before it shows the window. Later callers get the same instance.
+/// The composition root awaits <see cref="GetAsync"/> before it shows the window. Later callers get the same instance. A load that
+/// failed (an I/O fault, a declaration that two commands share a chord) is not kept, so the next call tries again.
 /// </remarks>
 public sealed class WorkbenchKeyBindingsFactory
 {
@@ -55,15 +56,24 @@ public sealed class WorkbenchKeyBindingsFactory
     }
 
     /// <summary>Gets the key bindings, creating them on the first call.</summary>
-    /// <param name="cancellationToken">Cancels the load of the override file of the first call.</param>
+    /// <param name="cancellationToken">Stops this caller from waiting. The load is shared and is not canceled by one caller.</param>
     /// <returns>The key bindings.</returns>
     public Task<WorkbenchKeyBindings> GetAsync(CancellationToken cancellationToken = default)
     {
+        Task<WorkbenchKeyBindings> task;
+
         lock (_gate)
-            return _task ??= CreateAsync(cancellationToken);
+        {
+            if (_task is null or { IsFaulted: true } or { IsCanceled: true })
+                _task = CreateAsync();
+
+            task = _task;
+        }
+
+        return cancellationToken.CanBeCanceled ? task.WaitAsync(cancellationToken) : task;
     }
 
-    private Task<WorkbenchKeyBindings> CreateAsync(CancellationToken cancellationToken)
+    private Task<WorkbenchKeyBindings> CreateAsync()
     {
         PrimaryModifierProfile primary = PrimaryModifierProfile.ForCurrentPlatform;
         WorkbenchKeyBinding[] declarations = [.. _contributors.SelectMany(contributor => contributor.CreateKeyBindings(primary))];
@@ -73,7 +83,6 @@ public sealed class WorkbenchKeyBindingsFactory
             declarations,
             _overridesPath,
             _editorFocus,
-            new WorkbenchKeyBindingsOptions { Dispatcher = _dispatcher, Logger = _logger },
-            cancellationToken);
+            new WorkbenchKeyBindingsOptions { Dispatcher = _dispatcher, Logger = _logger });
     }
 }

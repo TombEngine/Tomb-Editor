@@ -253,6 +253,22 @@ public class WorkbenchSurfaceEmitterTests
     }
 
     [TestMethod]
+    public void IconFactory_LogsOneWarningForAKeyThatNamesNothingThroughTheLoggerItIsGiven()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var logger = new CapturingLogger<WorkbenchIconFactory>();
+            var icons = new WorkbenchIconFactory(logger: logger);
+
+            Assert.IsNull(icons.Create("Actions/DoesNotExist"));
+            Assert.IsNull(icons.Create("Actions/DoesNotExist"));
+
+            Assert.AreEqual(1, logger.Warnings.Count, "Once for each key, so a menu that opens again does not repeat it.");
+            StringAssert.Contains(logger.Warnings[0], "Actions/DoesNotExist");
+        });
+    }
+
+    [TestMethod]
     public void IconFactory_LoadsAPngResourceByUri()
     {
         WpfTestHost.Run(() =>

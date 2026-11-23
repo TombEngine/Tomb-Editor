@@ -18,32 +18,38 @@ namespace TombLib.Workbench.Palette;
 /// for a command that can run) and its menu item and palette row are dimmed with the reason.
 /// </para>
 /// <para>
-/// The commands are interactive: the user is present, so the agent bridge never offers them. The host is asked lazily, because
-/// the palette host needs the command host that registers these commands.
+/// The commands are interactive: the user is present, so the agent bridge never offers them. The host is asked lazily, and this is
+/// the one contributor that needs a lazy accessor: the palette host takes the command host, and the command host resolves its
+/// contributors inside its own factory, so a palette host taken in the constructor would recurse into the factory that is
+/// resolving this contributor.
+/// </para>
+/// <para>
+/// The keys are part of the one chord catalog of the application (<see cref="WorkbenchKeyBindings"/>), where a chord belongs to one
+/// command: Ctrl+Shift+P, F1, Ctrl+P, Ctrl+G, Ctrl+Shift+O and Ctrl+T are claimed here, so a command of the studio that also wants one
+/// of them must be one of these commands (go to line is <c>palette.line</c>) or take another chord.
 /// </para>
 /// </remarks>
 public sealed class PaletteCommands : ICommandContributor, IKeyBindingContributor
 {
-    private const string Category = "Palette";
-
     private readonly Func<PaletteHost> _getHost;
+    private readonly PaletteCommandLabels _labels;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PaletteCommands"/> class.
     /// </summary>
     /// <param name="getHost">Returns the palette host, called when a command runs or is checked.</param>
-    public PaletteCommands(Func<PaletteHost> getHost)
+    /// <param name="labels">The texts of the commands, or <see langword="null"/> for English.</param>
+    public PaletteCommands(Func<PaletteHost> getHost, PaletteCommandLabels? labels = null)
     {
-        ArgumentNullException.ThrowIfNull(getHost);
-
         _getHost = getHost;
+        _labels = labels ?? new PaletteCommandLabels();
     }
 
     /// <inheritdoc />
     public string Contributor => "palette";
 
     /// <inheritdoc />
-    public IEnumerable<CommandDescriptor> CreateCommands()
+    public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
     {
         foreach (PaletteMode mode in PaletteModes.All)
             yield return CreateCommand(mode);
@@ -69,12 +75,6 @@ public sealed class PaletteCommands : ICommandContributor, IKeyBindingContributo
         yield return new WorkbenchKeyBinding(PaletteModes.Modes.CommandId, KeyScope.Global, []);
     }
 
-    private static string TitleOf(PaletteMode mode)
-        => mode == PaletteModes.Commands ? "Show All Commands"
-        : mode == PaletteModes.Files ? "Go to File..."
-        : mode == PaletteModes.Modes ? "Show Palette Modes"
-        : $"{mode.Name}...";
-
     private CommandDescriptor CreateCommand(PaletteMode mode)
         => CommandDescriptor.CreateWithoutResult(
                 mode.CommandId,
@@ -85,7 +85,7 @@ public sealed class PaletteCommands : ICommandContributor, IKeyBindingContributo
 
                     return Task.CompletedTask;
                 })
-            .WithTitle(TitleOf(mode))
-            .WithCategory(Category)
-            .WithAvailability(() => _getHost().IsAvailable(mode) ? null : $"The {mode.Name} mode is not available.");
+            .WithTitle(_labels.GetTitle(mode))
+            .WithCategory(_labels.Category)
+            .WithAvailability(() => _getHost().IsAvailable(mode) ? null : _labels.GetUnavailableReason(mode));
 }

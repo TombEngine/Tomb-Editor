@@ -83,9 +83,10 @@ public class Phase4ExitTests
             Assert.AreEqual(1, exit.RunsOf("edit.comment"), "The editor shortcut works in the editor.");
 
             // A command that cannot run does not consume its key, in the editor either.
-            exit.PressKey(exit.Editor, Key.F7);
+            bool handled = exit.PressKey(exit.Editor, Key.F7);
 
-            Assert.AreEqual(0, exit.RunsOf("edit.cut"), "An unavailable command is not run, so its key falls through to the control.");
+            Assert.AreEqual(0, exit.RunsOf("edit.cut"), "An unavailable command is not run.");
+            Assert.IsFalse(handled, "An unavailable command does not consume its key, so the key falls through to the control that has the focus.");
         });
     }
 

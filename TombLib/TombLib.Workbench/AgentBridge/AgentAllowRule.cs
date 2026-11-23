@@ -37,8 +37,6 @@ public sealed class AgentAllowRule
     /// <exception cref="ArgumentException">An id is not a valid command id or belongs to the commands that control the bridge.</exception>
     public AgentAllowRule(IEnumerable<string> commandIds)
     {
-        ArgumentNullException.ThrowIfNull(commandIds);
-
         string[] ids = [.. commandIds];
 
         foreach (string id in ids)
@@ -65,11 +63,7 @@ public sealed class AgentAllowRule
     /// <param name="command">The command.</param>
     /// <returns><see langword="true"/> when its id is listed and does not control the bridge.</returns>
     public bool Allows(CommandDescriptor command)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-
-        return !command.Id.StartsWith(ReservedPrefix, StringComparison.Ordinal) && _commandIds.Contains(command.Id);
-    }
+        => !command.Id.StartsWith(ReservedPrefix, StringComparison.Ordinal) && _commandIds.Contains(command.Id);
 
     /// <summary>
     /// Creates a rule that allows the commands of this one and more.
@@ -77,9 +71,5 @@ public sealed class AgentAllowRule
     /// <param name="commandIds">The ids to add.</param>
     /// <returns>The new rule.</returns>
     public AgentAllowRule With(IEnumerable<string> commandIds)
-    {
-        ArgumentNullException.ThrowIfNull(commandIds);
-
-        return new AgentAllowRule(_commandIds.Concat(commandIds));
-    }
+        => new AgentAllowRule(_commandIds.Concat(commandIds));
 }

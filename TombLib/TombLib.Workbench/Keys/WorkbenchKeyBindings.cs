@@ -28,7 +28,16 @@ namespace TombLib.Workbench.Keys;
 /// </para>
 /// <para>
 /// A file the store cannot read, or one the service rejects, leaves the default bindings in force and the file untouched:
-/// <see cref="RejectionNotice"/> says why, and a rebinding is refused until the user fixes the file.
+/// <see cref="RejectionReason"/> says why (the studio writes the sentence for the user, T3), and a rebinding is refused until the
+/// user fixes the file.
+/// </para>
+/// <para>
+/// One chord belongs to one command, in both tiers: there is a single catalog of the default bindings of the whole application, so
+/// two declarations of the same chord, from any two contributors, make <see cref="CreateAsync(CommandHost, IEnumerable{WorkbenchKeyBinding}, string, IEditorFocusProbe, WorkbenchKeyBindingsOptions?, CancellationToken)"/>
+/// throw an <see cref="ArgumentException"/> that names both commands. A key that means different things in different places (F2
+/// for rename in the editor and in the explorer, Delete) is one command that dispatches by the focus
+/// (<see cref="FocusDispatchedCommand"/>), or is left to the controls. The palette claims Ctrl+Shift+P, F1, Ctrl+P, Ctrl+G,
+/// Ctrl+Shift+O and Ctrl+T (<see cref="Palette.PaletteCommands"/>), so go to line is <c>palette.line</c>.
 /// </para>
 /// </remarks>
 public sealed partial class WorkbenchKeyBindings
@@ -80,12 +89,11 @@ public sealed partial class WorkbenchKeyBindings
     public KeyChord AbandonedChord => _chain.AbandonedChord;
 
     /// <summary>
-    /// Gets why the override file was rejected, or <see langword="null"/> while it is in use.
+    /// Gets why the override file was rejected, as the store or the service states it, or <see langword="null"/> while the file is in
+    /// use. While it is set the default shortcuts apply and the file stays as it is; the studio words the notice for the user.
     /// </summary>
-    public string? RejectionNotice
-        => _jsonStore?.RejectionReason is { } reason
-            ? $"The default shortcuts apply, and the key bindings file stays as it is, because it was rejected: {reason}"
-            : null;
+    public string? RejectionReason
+        => _jsonStore?.RejectionReason;
 
     /// <summary>Raised after a rebinding, a reset or a layout change changed what a command shows as its shortcut.</summary>
     public event EventHandler<BindingsChangedEventArgs>? BindingsChanged
@@ -104,7 +112,9 @@ public sealed partial class WorkbenchKeyBindings
     /// <param name="options">The dispatcher, display profile and logger, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>The key bindings.</returns>
-    /// <exception cref="ArgumentException">A declaration repeats a chord or a command, or names a command twice.</exception>
+    /// <exception cref="ArgumentException">
+    /// Two declarations claim one chord (the message names both commands and the chord), or a command is declared twice.
+    /// </exception>
     public static async Task<WorkbenchKeyBindings> CreateAsync(
         CommandHost host,
         IEnumerable<WorkbenchKeyBinding> declarations,
@@ -130,6 +140,9 @@ public sealed partial class WorkbenchKeyBindings
     /// <param name="options">The dispatcher, display profile and logger, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>The key bindings.</returns>
+    /// <exception cref="ArgumentException">
+    /// Two declarations claim one chord (the message names both commands and the chord), or a command is declared twice.
+    /// </exception>
     public static async Task<WorkbenchKeyBindings> CreateAsync(
         CommandHost host,
         IEnumerable<WorkbenchKeyBinding> declarations,
@@ -138,8 +151,6 @@ public sealed partial class WorkbenchKeyBindings
         WorkbenchKeyBindingsOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(store);
-
         return await CreateCoreAsync(host, declarations, store, store as JsonKeyBindingOverrideStore, editorFocus, options, cancellationToken)
             .ConfigureAwait(false);
     }
@@ -150,11 +161,7 @@ public sealed partial class WorkbenchKeyBindings
     /// <param name="catalog">The catalog of the host, once every contributor has registered.</param>
     /// <returns>The ids that bind a key to nothing.</returns>
     public IReadOnlyList<string> FindUnknownCommands(ICommandCatalog catalog)
-    {
-        ArgumentNullException.ThrowIfNull(catalog);
-
-        return _catalog.FindUnknownCommands(catalog.Descriptors.Select(static descriptor => descriptor.Id));
-    }
+        => _catalog.FindUnknownCommands(catalog.Descriptors.Select(static descriptor => descriptor.Id));
 
     /// <summary>
     /// Dispatches a key press through the editor tier and then the global tier.
@@ -187,11 +194,7 @@ public sealed partial class WorkbenchKeyBindings
     /// <param name="source">The source, such as the layout reader over the window that routes the key presses.</param>
     /// <returns>The handle that stops the reading and returns the service to US QWERTY.</returns>
     public IDisposable ObserveLayout(IKeyLayoutSource source)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-
-        return _layout.Observe(source);
-    }
+        => _layout.Observe(source);
 
     private static async Task<WorkbenchKeyBindings> CreateCoreAsync(
         CommandHost host,
@@ -202,13 +205,12 @@ public sealed partial class WorkbenchKeyBindings
         WorkbenchKeyBindingsOptions? options,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(host);
-        ArgumentNullException.ThrowIfNull(declarations);
-        ArgumentNullException.ThrowIfNull(editorFocus);
-
         options ??= new WorkbenchKeyBindingsOptions();
 
         WorkbenchKeyBinding[] bindings = [.. declarations];
+
+        ThrowForSharedChords(bindings);
+
         HashSet<string> globalCommands = [.. bindings.Where(static binding => binding.Scope is KeyScope.Global).Select(static binding => binding.CommandId)];
         var catalog = new KeyBindingCatalog([.. bindings.Select(static binding => binding.ToDescriptor())]);
 
@@ -256,6 +258,22 @@ public sealed partial class WorkbenchKeyBindings
             jsonStore.Reject(exception.Message);
 
             return await KeyBindingService.CreateAsync(catalog, store, serviceOptions, logger, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    // The library rejects a chord that two commands claim too, but its message names no command, and with a dozen slices that is the
+    // first thing to ask. The check here covers the same spelling; a claim that only the layout pairing finds is left to the library.
+    private static void ThrowForSharedChords(WorkbenchKeyBinding[] bindings)
+    {
+        var owners = new Dictionary<KeyChord, string>();
+
+        foreach (WorkbenchKeyBinding binding in bindings)
+        {
+            foreach (KeyChord chord in binding.DefaultBindings)
+            {
+                if (!owners.TryAdd(chord, binding.CommandId) && owners[chord] != binding.CommandId)
+                    throw new ArgumentException($"The commands '{owners[chord]}' and '{binding.CommandId}' both claim the chord {chord}. One chord belongs to one command.", nameof(bindings));
+            }
         }
     }
 

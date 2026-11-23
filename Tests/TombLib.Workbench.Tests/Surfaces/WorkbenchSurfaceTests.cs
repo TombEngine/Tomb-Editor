@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Commands.Surface;
 using Nickelony.Toolkit.KeyBindings;
@@ -136,6 +137,49 @@ public class WorkbenchSurfaceTests
     }
 
     [TestMethod]
+    public async Task Surface_RefreshesOnTheDispatcherWhenTheBindingChangesOffTheUiThread()
+    {
+        var kit = new KeyTestKit();
+        await kit.CreateAsync();
+
+        kit.Host.Register("ui", [Placed("ui.save", "Save", "File")]);
+
+        WorkbenchKeyBindings keys = await RecreateWithBindingsAsync(kit, WorkbenchKeyBinding.Create("ui.save", KeyScope.Global, KeyTestKit.F10));
+        var dispatcher = new QueueingDispatcher();
+
+        using var surface = new WorkbenchSurface(kit.Host, keys, dispatcher: dispatcher);
+
+        SurfaceCommand save = surface.Surface.Menus.Single().Entries.OfType<SurfaceCommand>().Single();
+
+        await keys.Service.ApplyAsync("ui.save", [new KeyChord(KeyTestKit.F9)]);
+
+        Assert.IsTrue(dispatcher.Posted.Count >= 1, "The rebinding came from a pool thread, so the refresh is posted to the UI thread and not run there.");
+        Assert.AreEqual("F10", save.ShortcutText, "Nothing touched the surface off the UI thread.");
+
+        dispatcher.RunPosted();
+
+        Assert.AreEqual("F9", save.ShortcutText);
+    }
+
+    [TestMethod]
+    public async Task Surface_DoesNotRefreshAfterItWasDisposedWhileARefreshWasPosted()
+    {
+        var kit = new KeyTestKit();
+        await kit.CreateAsync();
+
+        kit.Host.Register("ui", [Placed("ui.save", "Save", "File")]);
+
+        WorkbenchKeyBindings keys = await RecreateWithBindingsAsync(kit, WorkbenchKeyBinding.Create("ui.save", KeyScope.Global, KeyTestKit.F10));
+        var dispatcher = new QueueingDispatcher();
+        var surface = new WorkbenchSurface(kit.Host, keys, dispatcher: dispatcher);
+
+        await keys.Service.ApplyAsync("ui.save", [new KeyChord(KeyTestKit.F9)]);
+
+        surface.Dispose();
+        dispatcher.RunPosted();
+    }
+
+    [TestMethod]
     public async Task Surface_ListsACommandThatIsRegisteredLater()
     {
         var kit = new KeyTestKit();
@@ -152,6 +196,46 @@ public class WorkbenchSurfaceTests
         module.Dispose();
 
         Assert.AreEqual(0, surface.Surface.Menus.Count, "A module that deactivates takes its menu away.");
+    }
+
+    // A dispatcher that is never the calling thread: it queues what is posted until the test runs it.
+    private sealed class QueueingDispatcher : IUiDispatcher
+    {
+        public List<Action> Posted { get; } = [];
+
+        public bool CheckAccess()
+            => false;
+
+        public void VerifyAccess()
+        {
+        }
+
+        public void Invoke(Action callback)
+            => callback();
+
+        public TResult Invoke<TResult>(Func<TResult> callback)
+            => callback();
+
+        public Task InvokeAsync(Action callback)
+        {
+            callback();
+
+            return Task.CompletedTask;
+        }
+
+        public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
+            => Posted.Add(callback);
+
+        public IDisposable Schedule(TimeSpan delay, Action callback)
+            => throw new NotSupportedException();
+
+        public void RunPosted()
+        {
+            foreach (Action callback in Posted.ToArray())
+                callback();
+
+            Posted.Clear();
+        }
     }
 
     private static async Task<WorkbenchKeyBindings> RecreateWithBindingsAsync(KeyTestKit kit, params WorkbenchKeyBinding[] extra)

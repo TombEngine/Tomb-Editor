@@ -16,6 +16,11 @@ namespace TombLib.Workbench.Wpf.AgentBridge;
 /// itself when the bridge stops waiting (the token is canceled), which counts as a refusal.
 /// </para>
 /// <para>
+/// One question is open at a time. A second request (two agents, or one agent calling two listed commands) waits for the first to
+/// be answered, so the answers keep their order and a box never opens inside another's modal loop. The token of a request (the
+/// approval timeout of the bridge) runs from the call, so a request that waits too long behind another is refused without a box.
+/// </para>
+/// <para>
 /// The command, its description and its arguments are shown as the agent sent them, and the name of the client as a claim, so the
 /// user decides on what will run and not on who says it asks.
 /// </para>
@@ -23,6 +28,7 @@ namespace TombLib.Workbench.Wpf.AgentBridge;
 public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
 {
     private readonly IMessageBoxService _messages;
+    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgentApprovalPrompt"/> class.
@@ -31,8 +37,6 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
     /// <param name="texts">The texts of the question, or <see langword="null"/> for English.</param>
     public AgentApprovalPrompt(IMessageBoxService messages, AgentApprovalTexts? texts = null)
     {
-        ArgumentNullException.ThrowIfNull(messages);
-
         _messages = messages;
         Texts = texts ?? new AgentApprovalTexts();
     }
@@ -43,8 +47,6 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
     /// <inheritdoc />
     public async Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
         AgentApprovalTexts texts = Texts;
 
         MessageBoxButton<AgentApprovalDecision>[] buttons =
@@ -56,11 +58,24 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
 
         try
         {
+            await _oneAtATime.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return AgentApprovalDecision.Refuse;
+        }
+
+        try
+        {
             return await _messages.ShowAsync(texts.FormatMessage(request), texts.Caption, MessageBoxIcon.Warning, buttons, cancellationToken);
         }
         catch (OperationCanceledException)
         {
             return AgentApprovalDecision.Refuse;
+        }
+        finally
+        {
+            _oneAtATime.Release();
         }
     }
 }

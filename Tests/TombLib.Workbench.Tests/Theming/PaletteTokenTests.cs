@@ -129,7 +129,7 @@ public class PaletteTokenTests
                 {
                     double ratio = ThemeTestKit.ContrastRatio((Color)palette[token], background);
 
-                    Assert.IsTrue(ratio >= 3.0, $"{theme} {token} has a contrast of {ratio:0.0} on the background.");
+                    Assert.IsTrue(ratio >= ThemeTestKit.MinimumContrast, $"{theme} {token} has a contrast of {ratio:0.0} on the background.");
                 }
             }
         });

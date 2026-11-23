@@ -56,7 +56,7 @@ public class MessageBoxServiceExtensionsTests
 
         using ServiceProvider provider = services.BuildServiceProvider();
 
-        Assert.AreSame(provider.GetRequiredService<MessageBoxService>(), provider.GetRequiredService<IMessageBoxService>());
+        Assert.AreSame(provider.GetRequiredService<WorkbenchMessageBoxService>(), provider.GetRequiredService<IMessageBoxService>());
     }
 
     private sealed record Call(string Message, string? Caption, MessageBoxButtons Buttons, MessageBoxIcon Icon, MessageBoxDefaultButton DefaultButton);

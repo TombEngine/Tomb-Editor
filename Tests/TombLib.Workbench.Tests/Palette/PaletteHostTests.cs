@@ -153,6 +153,81 @@ public class PaletteHostTests
     }
 
     [TestMethod]
+    public void AddMode_WhileThePaletteIsOpenWaitsForItToClose()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using CommandHost commands = CreateCommands(out _);
+            using var palette = new PaletteHost(commands);
+            int replaced = 0;
+
+            palette.ControllerChanged += (_, _) => replaced++;
+
+            palette.Open(PaletteModes.Commands);
+            WaitForRows(palette);
+
+            QuickPickController open = palette.Controller;
+
+            using IDisposable handle = palette.AddMode(PaletteModes.Line, new ListProvider(":", "Go to Line", ["10"]));
+
+            Assert.IsTrue(palette.IsOpen, "A module that activates under an open palette does not close it.");
+            Assert.AreSame(open, palette.Controller);
+            Assert.AreEqual(0, replaced);
+            Assert.IsTrue(palette.IsAvailable(PaletteModes.Line), "The registration is current at once.");
+
+            palette.Dismiss();
+            WpfTestHost.WaitUntil(() => replaced == 1, "the controller to be replaced after the palette closed");
+
+            Assert.AreNotSame(open, palette.Controller);
+            Assert.IsTrue(palette.Open(PaletteModes.Line));
+            WpfTestHost.WaitUntil(() => ItemsOf(palette).Count == 1, "the items of the mode that waited");
+        });
+    }
+
+    [TestMethod]
+    public void AddMode_WhileThePaletteIsOpenAppliesAtOnceWhenTheUserOpensAnotherMode()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using CommandHost commands = CreateCommands(out _);
+            using var palette = new PaletteHost(commands);
+
+            palette.Open(PaletteModes.Commands);
+            WaitForRows(palette);
+
+            using IDisposable handle = palette.AddMode(PaletteModes.Line, new ListProvider(":", "Go to Line", ["10"]));
+
+            Assert.IsTrue(palette.Open(PaletteModes.Line), "The mode that was added under the open palette opens with its prefix.");
+            Assert.AreEqual(":", palette.Controller.State.Text);
+        });
+    }
+
+    [TestMethod]
+    public void TheRecentsOfAHostWithoutAFileSurviveAChangeOfTheModes()
+    {
+        WpfTestHost.Run(() =>
+        {
+            using CommandHost commands = CreateCommands(out _);
+            using var palette = new PaletteHost(commands);
+
+            palette.Open(PaletteModes.Commands, "save");
+            WpfTestHost.WaitUntil(() => ItemsOf(palette).Keys.SequenceEqual(["file.save"]), "the save command");
+            Assert.IsTrue(WpfTestHost.Await(palette.Controller.AcceptAsync()));
+
+            QuickPickController first = palette.Controller;
+
+            using IDisposable handle = palette.AddMode(PaletteModes.Line, new ListProvider(":", "Go to Line", ["10"]));
+
+            Assert.AreNotSame(first, palette.Controller, "The palette was closed, so the change applied at once.");
+
+            palette.Open(PaletteModes.Commands);
+            WpfTestHost.WaitUntil(
+                () => palette.Controller.State.Rows.FirstOrDefault(static row => row.Item is not null)?.Item?.Key == "file.save",
+                "the command the user used to lead the list of the new controller");
+        });
+    }
+
+    [TestMethod]
     public void TheListOfModesNamesEveryRegisteredMode()
     {
         WpfTestHost.Run(() =>

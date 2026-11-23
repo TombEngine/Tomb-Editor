@@ -40,9 +40,6 @@ public sealed class WorkbenchSurfaceEmitter
     /// <param name="icons">Creates the icon of each command.</param>
     public WorkbenchSurfaceEmitter(WorkbenchSurface surface, WorkbenchIconFactory icons)
     {
-        ArgumentNullException.ThrowIfNull(surface);
-        ArgumentNullException.ThrowIfNull(icons);
-
         _surface = surface;
         _icons = icons;
     }
@@ -57,8 +54,6 @@ public sealed class WorkbenchSurfaceEmitter
     /// <returns>The toolbar, which collapses while it has no command.</returns>
     public ToolBar CreateToolbar(string name)
     {
-        ArgumentNullException.ThrowIfNull(name);
-
         ToolBar toolbar = CommandSurfaceEmitter.CreateToolbar(_surface.Surface, name, _icons.Create);
 
         toolbar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(ItemsControl.HasItems)) { Source = toolbar, Converter = new BooleanToVisibilityConverter() });
@@ -71,8 +66,6 @@ public sealed class WorkbenchSurfaceEmitter
     /// <returns>The tray.</returns>
     public ToolBarTray CreateToolbarTray(params string[] names)
     {
-        ArgumentNullException.ThrowIfNull(names);
-
         var tray = new ToolBarTray { Orientation = Orientation.Horizontal };
 
         foreach (string name in names)
@@ -85,9 +78,5 @@ public sealed class WorkbenchSurfaceEmitter
     /// <param name="getEntries">Returns the commands, separators and submenus of the menu for the state of the host now.</param>
     /// <returns>The context menu, which a host assigns to the <c>ContextMenu</c> of a control.</returns>
     public ContextMenu CreateContextMenu(Func<IReadOnlyList<ContextMenuEntry>> getEntries)
-    {
-        ArgumentNullException.ThrowIfNull(getEntries);
-
-        return CommandSurfaceEmitter.CreateContextMenu(_surface.Surface, getEntries, _icons.Create);
-    }
+        => CommandSurfaceEmitter.CreateContextMenu(_surface.Surface, getEntries, _icons.Create);
 }

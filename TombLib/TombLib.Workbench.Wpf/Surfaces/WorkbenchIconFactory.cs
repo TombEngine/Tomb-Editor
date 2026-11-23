@@ -4,7 +4,8 @@ using System.IO;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using NLog;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using TombLib.Icons;
 
 namespace TombLib.Workbench.Wpf.Surfaces;
@@ -31,11 +32,10 @@ namespace TombLib.Workbench.Wpf.Surfaces;
 /// A key that names no image gives no icon and logs one warning, so a missing resource never stops a menu from opening.
 /// </para>
 /// </remarks>
-public sealed class WorkbenchIconFactory
+public sealed partial class WorkbenchIconFactory
 {
-    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
-
     private readonly Func<string, ImageSource?>? _resolve;
+    private readonly ILogger _logger;
     private readonly ConcurrentDictionary<string, ImageSource?> _resources = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, bool> _warned = new(StringComparer.Ordinal);
 
@@ -46,8 +46,12 @@ public sealed class WorkbenchIconFactory
     /// Turns a key into an image before the built-in rules run, or returns <see langword="null"/> to leave the key to them; may be
     /// <see langword="null"/>. The image should be frozen.
     /// </param>
-    public WorkbenchIconFactory(Func<string, ImageSource?>? resolve = null)
-        => _resolve = resolve;
+    /// <param name="logger">Receives the one warning of a key that names no image, or <see langword="null"/> to log nowhere.</param>
+    public WorkbenchIconFactory(Func<string, ImageSource?>? resolve = null, ILogger<WorkbenchIconFactory>? logger = null)
+    {
+        _resolve = resolve;
+        _logger = logger ?? NullLogger<WorkbenchIconFactory>.Instance;
+    }
 
     /// <summary>Creates the image for an icon key.</summary>
     /// <param name="key">The icon key of a command.</param>
@@ -102,10 +106,13 @@ public sealed class WorkbenchIconFactory
         });
     }
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The icon '{Key}' of a command could not be loaded, so the command shows no icon.")]
+    private static partial void LogIconNotLoaded(ILogger logger, Exception? exception, string key);
+
     private object? WarnOnce(string key, Exception? exception = null)
     {
         if (_warned.TryAdd(key, true))
-            s_logger.Warn(exception, "The icon '{0}' of a command could not be loaded, so the command shows no icon.", key);
+            LogIconNotLoaded(_logger, exception, key);
 
         return null;
     }

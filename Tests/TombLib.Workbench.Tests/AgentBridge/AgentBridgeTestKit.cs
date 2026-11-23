@@ -6,6 +6,7 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.UserPipes;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Tests.Infrastructure;
 
 namespace TombLib.Workbench.Tests.AgentBridge;
 
@@ -20,10 +21,10 @@ internal sealed class AgentBridgeTestKit : IAsyncDisposable
 
     private readonly List<(McpClient Client, NamedPipeClientStream Pipe)> _clients = [];
 
-    public AgentBridgeTestKit(AgentAllowRule? rule = null, bool withPrompt = true, AgentBridgeOptions? options = null)
+    public AgentBridgeTestKit(AgentAllowRule? rule = null, bool withPrompt = true, AgentBridgeOptions? options = null, bool withDispatcher = true)
     {
         Name = $"t{Guid.NewGuid():N}"[..20];
-        Commands = new CommandHost();
+        Commands = new CommandHost(new CommandHostOptions { Dispatcher = withDispatcher ? InlineUiDispatcher.Instance : null });
 
         Commands.Register(
             "test",

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.Commands;
@@ -23,8 +25,10 @@ namespace TombLib.Workbench.Palette;
 /// </para>
 /// <para>
 /// The library fixes the modes when it creates a controller, so the host creates it on first use and again after the set of modes
-/// changed, and raises <see cref="ControllerChanged"/> so a presenter follows. Everything here belongs to the UI thread: the
-/// controller takes the synchronization context of the thread that first needs it.
+/// changed, and raises <see cref="ControllerChanged"/> so a presenter follows. A change while the palette is open waits until the
+/// palette closes, so a module that activates under an open palette does not close it. The recently used items live in the host
+/// (in memory, or in the file of <see cref="PaletteHostOptions.RecentsPath"/>), not in a controller, so a rebuild keeps them.
+/// Everything here belongs to the UI thread: the controller takes the synchronization context of the thread that first needs it.
 /// </para>
 /// </remarks>
 public sealed class PaletteHost : IDisposable
@@ -33,9 +37,12 @@ public sealed class PaletteHost : IDisposable
     private readonly PaletteHostOptions _options;
     private readonly ILogger _logger;
     private readonly List<Registration> _registrations = [];
+    private readonly MemoryRecentStore _memoryRecents = new();
 
     private QuickPickController? _controller;
+    private SynchronizationContext? _controllerContext;
     private JsonQuickPickRecentStore? _recentStore;
+    private bool _isRebuildPending;
     private bool _isDisposed;
 
     /// <summary>
@@ -51,8 +58,6 @@ public sealed class PaletteHost : IDisposable
         IEnumerable<IPaletteModeContributor>? contributors = null,
         ILogger<PaletteHost>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(commands);
-
         _commands = commands;
         _options = options ?? new PaletteHostOptions();
         _logger = logger ?? NullLogger<PaletteHost>.Instance;
@@ -100,7 +105,7 @@ public sealed class PaletteHost : IDisposable
     public event EventHandler? ControllerChanged;
 
     /// <summary>
-    /// Offers a provider under a row of the table of modes.
+    /// Offers a provider under a row of the table of modes. An open palette keeps its modes until it closes.
     /// </summary>
     /// <param name="mode">The row of <see cref="PaletteModes"/>.</param>
     /// <param name="provider">The provider of the mode.</param>
@@ -125,11 +130,7 @@ public sealed class PaletteHost : IDisposable
     /// <param name="mode">The mode.</param>
     /// <returns><see langword="true"/> for the list of modes and for a mode with a provider.</returns>
     public bool IsAvailable(PaletteMode mode)
-    {
-        ArgumentNullException.ThrowIfNull(mode);
-
-        return mode.IsReserved || _registrations.Any(registration => registration.Mode == mode);
-    }
+        => mode.IsReserved || _registrations.Any(registration => registration.Mode == mode);
 
     /// <summary>
     /// Opens the palette in a mode.
@@ -139,11 +140,12 @@ public sealed class PaletteHost : IDisposable
     /// <returns><see langword="false"/> when no provider serves the mode, so nothing opened.</returns>
     public bool Open(PaletteMode mode, string query = "")
     {
-        ArgumentNullException.ThrowIfNull(mode);
-        ArgumentNullException.ThrowIfNull(query);
-
         if (!IsAvailable(mode))
             return false;
+
+        // The user asks for a palette now, so a change that waited for the old one to close applies first.
+        if (_isRebuildPending)
+            Rebuild(force: true);
 
         Controller.Open(mode.Prefix + query);
 
@@ -167,9 +169,6 @@ public sealed class PaletteHost : IDisposable
 
     private Registration Add(PaletteMode mode, IQuickPickProvider provider)
     {
-        ArgumentNullException.ThrowIfNull(mode);
-        ArgumentNullException.ThrowIfNull(provider);
-
         if (!PaletteModes.Contains(mode))
             throw new ArgumentException($"The palette mode '{mode.Id}' is not a row of the table of modes.", nameof(mode));
 
@@ -197,16 +196,52 @@ public sealed class PaletteHost : IDisposable
         Invalidate();
     }
 
-    // The library reads the modes once, so a changed set needs a new controller. The next use creates it.
+    // The library reads the modes once, so a changed set needs a new controller. The next use creates it, and an open palette is
+    // left alone until it closes.
     private void Invalidate()
     {
         if (_controller is null)
             return;
 
-        _controller.Dispose();
+        if (_controller.State.IsOpen)
+        {
+            _isRebuildPending = true;
+
+            return;
+        }
+
+        Rebuild(force: false);
+    }
+
+    private void Rebuild(bool force)
+    {
+        if (_controller is not { } controller || (!force && controller.State.IsOpen))
+            return;
+
+        _isRebuildPending = false;
         _controller = null;
+        controller.Changed -= HandleControllerStateChanged;
+        controller.Dispose();
 
         ControllerChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void HandleControllerStateChanged(object? sender, EventArgs e)
+    {
+        if (!_isRebuildPending || sender is not QuickPickController { State.IsOpen: false })
+            return;
+
+        // The controller raises this from its own state change, so it is replaced after the change has been delivered.
+        if (_controllerContext is { } context)
+            context.Post(static state => ((PaletteHost)state!).RebuildWhenClosed(), this);
+        else
+            RebuildWhenClosed();
+    }
+
+    private void RebuildWhenClosed()
+    {
+        if (_isRebuildPending && !_isDisposed)
+            Rebuild(force: false);
     }
 
     private QuickPickController CreateController()
@@ -220,7 +255,13 @@ public sealed class PaletteHost : IDisposable
 
         QuickPickControllerOptions controllerOptions = (_options.Controller ?? QuickPickControllerOptions.Default) with { EnableHelpMode = true };
 
-        return new QuickPickController(modes, GetRecentStore(), controllerOptions, timeProvider: null, ReportFault);
+        _controllerContext = SynchronizationContext.Current;
+
+        var controller = new QuickPickController(modes, GetRecentStore(), controllerOptions, timeProvider: null, ReportFault);
+
+        controller.Changed += HandleControllerStateChanged;
+
+        return controller;
     }
 
     private static int OrderOf(PaletteMode mode)
@@ -245,8 +286,8 @@ public sealed class PaletteHost : IDisposable
             },
             _options.Commands);
 
-    private JsonQuickPickRecentStore? GetRecentStore()
-        => _options.RecentsPath is { } path ? _recentStore ??= JsonQuickPickRecentStore.Create(path) : null;
+    private IQuickPickRecentStore GetRecentStore()
+        => _options.RecentsPath is { } path ? _recentStore ??= JsonQuickPickRecentStore.Create(path) : _memoryRecents;
 
     private void ReportFault(Exception exception)
     {
@@ -255,6 +296,22 @@ public sealed class PaletteHost : IDisposable
     }
 
     private sealed record Registration(PaletteMode Mode, IQuickPickProvider Provider);
+
+    // Keeps the recents of a host that has no file, so a replaced controller starts from what the user used.
+    private sealed class MemoryRecentStore : IQuickPickRecentStore
+    {
+        private IReadOnlyDictionary<string, IReadOnlyList<string>> _keysByPrefix = new Dictionary<string, IReadOnlyList<string>>();
+
+        public Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> LoadAsync(CancellationToken cancellationToken)
+            => Task.FromResult(_keysByPrefix);
+
+        public Task<bool> SaveAsync(IReadOnlyDictionary<string, IReadOnlyList<string>> keysByPrefix)
+        {
+            _keysByPrefix = keysByPrefix;
+
+            return Task.FromResult(true);
+        }
+    }
 
     private sealed class ModeHandle(PaletteHost host, Registration registration) : IDisposable
     {

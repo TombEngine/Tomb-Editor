@@ -190,7 +190,7 @@ public class ThemeBridgeCoverageTests
                         Color front = ThemeTestKit.Resolve(foreground, back);
                         double ratio = ThemeTestKit.ContrastRatio(front, back);
 
-                        if (ratio < 3.0)
+                        if (ratio < ThemeTestKit.MinimumContrast)
                             failures.Add($"{theme}: {name} is {ratio:0.0}:1 ({front} on {back})");
                     }
                 }

@@ -1,5 +1,6 @@
 using System.IO;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
 using TombLib.Workbench.Commands;
@@ -54,6 +55,95 @@ public class WorkbenchKeyBindingsFactoryTests
     }
 
     [TestMethod]
+    public async Task GetAsync_DoesNotKeepAFailedLoadAndOneCallerCannotCancelTheSharedLoad()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "workbench-keys-" + Guid.NewGuid().ToString("N"));
+        var clash = new ClashingKeys { IsEnabled = true };
+        var services = new ServiceCollection();
+
+        services
+            .AddSingleton<IEditorFocusProbe>(new FakeEditorFocus())
+            .AddWorkbenchCommands()
+            .AddCommandContributor<BuildCommands>()
+            .AddWorkbenchKeyBindings(Path.Combine(folder, "keybindings.json"))
+            .AddKeyBindingContributor<BuildKeys>()
+            .AddSingleton<IKeyBindingContributor>(clash);
+
+        try
+        {
+            using ServiceProvider provider = services.BuildServiceProvider();
+
+            var factory = provider.GetRequiredService<WorkbenchKeyBindingsFactory>();
+
+            ArgumentException failure = await Assert.ThrowsExceptionAsync<ArgumentException>(() => factory.GetAsync());
+
+            StringAssert.Contains(failure.Message, "build.run");
+            StringAssert.Contains(failure.Message, "module.clash");
+
+            clash.IsEnabled = false;
+
+            using var canceled = new CancellationTokenSource();
+
+            canceled.Cancel();
+
+            try
+            {
+                // The load may already be done, in which case there is nothing to stop waiting for.
+                await factory.GetAsync(canceled.Token);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+
+            WorkbenchKeyBindings keys = await factory.GetAsync();
+
+            Assert.AreEqual("F5", keys.GetDisplayText("build.run"), "A failed load, and a caller that stopped waiting, poison nothing.");
+            Assert.AreSame(keys, await factory.GetAsync());
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void AddWorkbenchWpf_GivesTheCommandHostTheDispatcherOfTheApplication()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var services = new ServiceCollection();
+
+            services.AddWorkbenchCommands().AddWorkbenchWpf();
+
+            using ServiceProvider provider = services.BuildServiceProvider();
+
+            // A scope can resolve on any thread, so the dispatcher is the one of the application and not the one of the resolving thread.
+            IUiDispatcher? resolved = Task.Run(() => provider.GetRequiredService<IUiDispatcher>()).GetAwaiter().GetResult();
+
+            Assert.IsNotNull(resolved);
+            Assert.IsTrue(resolved.CheckAccess(), "The adapter wraps the UI thread, which this test runs on.");
+            Assert.IsFalse(Task.Run(resolved.CheckAccess).GetAwaiter().GetResult(), "A pool thread is not the UI thread.");
+            Assert.IsTrue(provider.GetRequiredService<CommandHost>().HasDispatcher, "Handlers run on the UI thread without the root passing a dispatcher.");
+            Assert.AreSame(resolved, provider.GetRequiredService<IUiDispatcher>());
+        });
+    }
+
+    [TestMethod]
+    public void AddWorkbenchWpf_KeepsADispatcherTheHostRegisteredFirst()
+    {
+        var mine = InlineUiDispatcher.Instance;
+        var services = new ServiceCollection();
+
+        services.AddSingleton<IUiDispatcher>(mine).AddWorkbenchWpf();
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.AreSame(mine, provider.GetRequiredService<IUiDispatcher>());
+        Assert.AreEqual(1, services.Count(static descriptor => descriptor.ServiceType == typeof(IUiDispatcher)), "One registration, not two.");
+    }
+
+    [TestMethod]
     public void AddWorkbenchWpf_SuppliesTheEditorProbeOfTheMarkedControls()
     {
         var services = new ServiceCollection();
@@ -82,8 +172,16 @@ public class WorkbenchKeyBindingsFactoryTests
     {
         public string Contributor => "build";
 
-        public IEnumerable<CommandDescriptor> CreateCommands()
+        public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
             => [CommandDescriptor.CreateWithoutResult("build.run", CommandKind.Action, (_, _) => Task.CompletedTask)];
+    }
+
+    private sealed class ClashingKeys : IKeyBindingContributor
+    {
+        public bool IsEnabled { get; set; }
+
+        public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
+            => IsEnabled ? [WorkbenchKeyBinding.Create("module.clash", KeyScope.Global, KeyTestKit.F5)] : [];
     }
 
     private sealed class BuildKeys : IKeyBindingContributor

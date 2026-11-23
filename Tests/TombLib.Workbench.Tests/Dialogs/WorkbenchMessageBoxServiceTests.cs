@@ -10,7 +10,7 @@ using TombLib.Workbench.Wpf.Dialogs;
 namespace TombLib.Workbench.Tests.Dialogs;
 
 [TestClass]
-public class MessageBoxServiceTests
+public class WorkbenchMessageBoxServiceTests
 {
     private enum SaveChoice
     {
@@ -24,7 +24,7 @@ public class MessageBoxServiceTests
     {
         WpfTestHost.Run(() =>
         {
-            var service = new MessageBoxService();
+            var service = new WorkbenchMessageBoxService();
 
             MessageBoxTestKit.WhenBoxOpens(box => MessageBoxTestKit.Click(box, "No"));
 
@@ -39,7 +39,7 @@ public class MessageBoxServiceTests
     {
         WpfTestHost.Run(() =>
         {
-            var service = new MessageBoxService();
+            var service = new WorkbenchMessageBoxService();
             string? defaultButton = null;
 
             MessageBoxTestKit.WhenBoxOpens(box =>
@@ -71,7 +71,7 @@ public class MessageBoxServiceTests
     {
         WpfTestHost.Run(() =>
         {
-            var service = new MessageBoxService();
+            var service = new WorkbenchMessageBoxService();
             MessageBoxButton<SaveChoice>[] buttons =
             [
                 new("Save", SaveChoice.Save, MessageBoxButtonRoles.Default),
@@ -92,7 +92,7 @@ public class MessageBoxServiceTests
     {
         WpfTestHost.Run(() =>
         {
-            var service = new MessageBoxService();
+            var service = new WorkbenchMessageBoxService();
             var prompt = new MessageBoxPromptOptions { InitialValue = "Notes.txt", Validate = static text => text.Contains('*') ? "No stars." : null };
 
             MessageBoxTestKit.WhenBoxOpens(box =>
@@ -120,7 +120,7 @@ public class MessageBoxServiceTests
     {
         WpfTestHost.Run(() =>
         {
-            var service = new MessageBoxService();
+            var service = new WorkbenchMessageBoxService();
             using var source = new CancellationTokenSource();
 
             MessageBoxTestKit.WhenBoxOpens(_ => source.Cancel());
@@ -137,7 +137,7 @@ public class MessageBoxServiceTests
     {
         WpfTestHost.Run(() =>
         {
-            var service = new MessageBoxService();
+            var service = new WorkbenchMessageBoxService();
             using var source = new CancellationTokenSource();
 
             source.Cancel();
@@ -152,7 +152,7 @@ public class MessageBoxServiceTests
     {
         WpfTestHost.Run(() =>
         {
-            var service = new MessageBoxService();
+            var service = new WorkbenchMessageBoxService();
             int boxThread = -1;
 
             MessageBoxTestKit.WhenBoxOpens(box =>
@@ -179,7 +179,7 @@ public class MessageBoxServiceTests
 
             try
             {
-                var service = new MessageBoxService(new MessageBoxServiceOptions { GetOwner = () => host });
+                var service = new WorkbenchMessageBoxService(new WorkbenchMessageBoxServiceOptions { GetOwner = () => host });
                 Window? owner = null;
                 object? style = null;
                 Brush? background = null;
@@ -199,7 +199,7 @@ public class MessageBoxServiceTests
                 WpfTestHost.Await(service.ShowAsync("Hello"));
 
                 Assert.AreSame(host, owner);
-                Assert.AreSame(Application.Current.FindResource(MessageBoxService.WindowStyleKey), style, "The box takes the DarkUI window style, not the system frame.");
+                Assert.AreSame(Application.Current.FindResource(WorkbenchMessageBoxService.WindowStyleKey), style, "The box takes the DarkUI window style, not the system frame.");
                 Assert.AreEqual(((SolidColorBrush)expected!).Color, ((SolidColorBrush)background!).Color);
                 Assert.AreSame(Application.Current.FindResource(typeof(Button)), buttonStyle, "The buttons of the box take the implicit DarkUI button style.");
             }
@@ -211,11 +211,32 @@ public class MessageBoxServiceTests
     }
 
     [TestMethod]
+    public void ShowAsync_FromAPoolThread_ShowsTheBoxOnTheUiThread()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var service = new WorkbenchMessageBoxService(new WorkbenchMessageBoxServiceOptions { Dispatcher = WpfTestHost.Dispatcher });
+            int? boxThread = null;
+
+            MessageBoxTestKit.WhenBoxOpens(box =>
+            {
+                boxThread = box.Dispatcher.Thread.ManagedThreadId;
+                MessageBoxTestKit.Click(box, "OK");
+            });
+
+            Task<MessageBoxOutcome> call = Task.Run(() => service.ShowAsync("From the pool"));
+
+            Assert.AreEqual(MessageBoxOutcome.OK, WpfTestHost.Await(call));
+            Assert.AreEqual(WpfTestHost.Dispatcher.Thread.ManagedThreadId, boxThread, "The window belongs to the UI thread, whichever thread asked.");
+        });
+    }
+
+    [TestMethod]
     public void TheButtonLabelsAreTheOnesTheStudioAssigns()
     {
         WpfTestHost.Run(() =>
         {
-            var service = new MessageBoxService { Labels = MessageBoxLabels.Default with { Yes = "_Ja", No = "_Nein" } };
+            var service = new WorkbenchMessageBoxService { Labels = MessageBoxLabels.Default with { Yes = "_Ja", No = "_Nein" } };
             string[] labels = [];
 
             MessageBoxTestKit.WhenBoxOpens(box =>

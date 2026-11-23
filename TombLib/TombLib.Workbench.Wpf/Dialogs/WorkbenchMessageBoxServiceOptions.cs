@@ -1,14 +1,21 @@
 using System;
 using System.Windows;
+using System.Windows.Threading;
 using Nickelony.Toolkit.MessageBox;
 
 namespace TombLib.Workbench.Wpf.Dialogs;
 
 /// <summary>
-/// The settings of a <see cref="MessageBoxService"/>.
+/// The settings of a <see cref="WorkbenchMessageBoxService"/>.
 /// </summary>
-public sealed record MessageBoxServiceOptions
+public sealed record WorkbenchMessageBoxServiceOptions
 {
+    /// <summary>
+    /// Gets the dispatcher of the UI thread that shows the boxes, or <see langword="null"/> for the dispatcher of the application.
+    /// A call from another thread is marshalled to it.
+    /// </summary>
+    public Dispatcher? Dispatcher { get; init; }
+
     /// <summary>
     /// Gets the callback that returns the WPF window a box belongs to, or <see langword="null"/> for the active window of the
     /// application and then its main window.

@@ -1,4 +1,5 @@
 using System;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands.Surface;
 using Nickelony.Toolkit.KeyBindings;
 using TombLib.Workbench.Commands;
@@ -12,12 +13,14 @@ namespace TombLib.Workbench.Surfaces;
 /// </summary>
 /// <remarks>
 /// The surface follows a rebinding: when <see cref="WorkbenchKeyBindings.BindingsChanged"/> is raised it refreshes every entry,
-/// so a shortcut shown in a menu is the shortcut that works. A language switch calls <see cref="RefreshText"/>. The WPF half
-/// writes the model as controls (<c>WorkbenchSurfaceEmitter</c>).
+/// so a shortcut shown in a menu is the shortcut that works. The refresh updates the emitted controls, so it runs on the UI thread:
+/// the override store completes its saves on a pool thread, and the surface posts the refresh to the dispatcher it is given. A
+/// language switch calls <see cref="RefreshText"/>. The WPF half writes the model as controls (<c>WorkbenchSurfaceEmitter</c>).
 /// </remarks>
 public sealed class WorkbenchSurface : IDisposable
 {
     private readonly WorkbenchKeyBindings _keys;
+    private readonly IUiDispatcher? _dispatcher;
 
     private bool _isDisposed;
 
@@ -28,12 +31,19 @@ public sealed class WorkbenchSurface : IDisposable
     /// <param name="keys">The key bindings that give each command its shortcut text.</param>
     /// <param name="text">The translator of titles and menu headers, or <see langword="null"/> for the English text.</param>
     /// <param name="reportFault">Receives an exception the surface contained, or <see langword="null"/> to drop it.</param>
-    public WorkbenchSurface(CommandHost host, WorkbenchKeyBindings keys, ICommandTextProvider? text = null, Action<Exception>? reportFault = null)
+    /// <param name="dispatcher">
+    /// The dispatcher of the UI thread that the refresh after a rebinding runs on, or <see langword="null"/> to refresh on the thread
+    /// that raised the change.
+    /// </param>
+    public WorkbenchSurface(
+        CommandHost host,
+        WorkbenchKeyBindings keys,
+        ICommandTextProvider? text = null,
+        Action<Exception>? reportFault = null,
+        IUiDispatcher? dispatcher = null)
     {
-        ArgumentNullException.ThrowIfNull(host);
-        ArgumentNullException.ThrowIfNull(keys);
-
         _keys = keys;
+        _dispatcher = dispatcher;
 
         Surface = new CommandSurface(
             host.Runner,
@@ -74,5 +84,16 @@ public sealed class WorkbenchSurface : IDisposable
     }
 
     private void HandleBindingsChanged(object? sender, BindingsChangedEventArgs e)
-        => Surface.Refresh();
+    {
+        if (_dispatcher is null || _dispatcher.CheckAccess())
+            Refresh();
+        else
+            _dispatcher.Post(Refresh);
+    }
+
+    private void Refresh()
+    {
+        if (!_isDisposed)
+            Surface.Refresh();
+    }
 }

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Input;
@@ -44,6 +45,36 @@ public class EditorKeyScopeTests
             EditorKeyScope.SetIsEditor(viewer, true);
 
             Assert.IsTrue(EditorKeyScope.IsInEditor(run), "The text inside a document has no visual parent, so the walk follows the logical tree.");
+        });
+    }
+
+    [TestMethod]
+    public void IsInEditor_CrossesAPopupToTheEditorThatOwnsIt()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var inPopup = new TextBox();
+            var popup = new Popup { Child = inPopup, Placement = PlacementMode.Relative, StaysOpen = true };
+            var editor = new Grid();
+            var window = new Window { Content = editor, Width = 200, Height = 100, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+
+            editor.Children.Add(popup);
+            EditorKeyScope.SetIsEditor(editor, true);
+
+            try
+            {
+                window.Show();
+                popup.IsOpen = true;
+                WpfTestHost.Flush();
+
+                Assert.IsTrue(popup.IsOpen);
+                Assert.IsTrue(EditorKeyScope.IsInEditor(inPopup), "A completion or hover popup has a window of its own, and the keys typed in it still belong to the editor.");
+            }
+            finally
+            {
+                popup.IsOpen = false;
+                window.Close();
+            }
         });
     }
 

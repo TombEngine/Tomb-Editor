@@ -46,9 +46,73 @@ public class AgentBridgeHostTests
 
         Assert.AreEqual(AgentBridgeStartOutcome.NoApprovalPrompt, result.Outcome);
         Assert.IsFalse(result.IsRunning);
-        Assert.IsNotNull(result.Message);
+        Assert.IsNull(result.Message, "The text for the user is the studio's, made from the outcome.");
         Assert.IsFalse(kit.Host.IsRunning);
         Assert.IsFalse(UserPipe.IsServed(kit.PipeName));
+    }
+
+    [TestMethod]
+    public async Task StartRefusesWithoutAUiDispatcherSoNoCommandRunsOnABridgeThread()
+    {
+        await using var kit = new AgentBridgeTestKit(withDispatcher: false);
+
+        AgentBridgeStartResult result = kit.Host.Start();
+
+        Assert.AreEqual(AgentBridgeStartOutcome.NoUiDispatcher, result.Outcome);
+        Assert.IsFalse(kit.Host.IsRunning);
+        Assert.IsFalse(UserPipe.IsServed(kit.PipeName));
+    }
+
+    [TestMethod]
+    public async Task StartNamesAnOutOfRangeTimeLimitAsAnOptionAndNotAsAName()
+    {
+        await using var kit = new AgentBridgeTestKit(options: new AgentBridgeOptions { ApprovalTimeout = TimeSpan.Zero });
+
+        Assert.AreEqual(AgentBridgeStartOutcome.InvalidOptions, kit.Host.Start().Outcome);
+        Assert.IsFalse(kit.Host.IsRunning);
+    }
+
+    [TestMethod]
+    public async Task StartWhileTheOldBridgeIsStillStoppingNeverReportsTheNameAsTaken()
+    {
+        await using var kit = new AgentBridgeTestKit();
+
+        Assert.AreEqual(AgentBridgeStartOutcome.Started, kit.Host.Start().Outcome);
+
+        Task stopping = kit.Host.StopAsync();
+        AgentBridgeStartResult restart = kit.Host.Start();
+
+        Assert.AreNotEqual(AgentBridgeStartOutcome.NameInUse, restart.Outcome);
+
+        await stopping;
+
+        if (!restart.IsRunning)
+            Assert.AreEqual(AgentBridgeStartOutcome.StillStopping, restart.Outcome);
+
+        Assert.AreEqual(AgentBridgeStartOutcome.Started, (await RestartAfterStopAsync(kit)).Outcome);
+    }
+
+    [TestMethod]
+    public async Task DisposeStopsTheBridgeForAContainerThatIsDisposedSynchronously()
+    {
+        var kit = new AgentBridgeTestKit();
+
+        Assert.AreEqual(AgentBridgeStartOutcome.Started, kit.Host.Start().Outcome);
+        Assert.IsTrue(UserPipe.IsServed(kit.PipeName));
+
+        kit.Host.Dispose();
+
+        Assert.IsFalse(kit.Host.IsRunning);
+        Assert.IsFalse(UserPipe.IsServed(kit.PipeName));
+
+        await kit.DisposeAsync();
+    }
+
+    private static async Task<AgentBridgeStartResult> RestartAfterStopAsync(AgentBridgeTestKit kit)
+    {
+        await kit.Host.StopAsync();
+
+        return kit.Host.Start();
     }
 
     [TestMethod]
@@ -88,7 +152,6 @@ public class AgentBridgeHostTests
         AgentBridgeStartResult taken = second.Start();
 
         Assert.AreEqual(AgentBridgeStartOutcome.NameInUse, taken.Outcome);
-        StringAssert.Contains(taken.Message, first.Name);
 
         var badName = new AgentBridgeHost(first.Commands, AgentAllowRule.None, first.Prompt, new AgentBridgeOptions { Name = "a name with spaces" });
 

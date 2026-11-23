@@ -186,8 +186,12 @@ public class WorkbenchKeyBindingsTests
     {
         var kit = new KeyTestKit();
 
-        await Assert.ThrowsExceptionAsync<ArgumentException>(
+        ArgumentException exception = await Assert.ThrowsExceptionAsync<ArgumentException>(
             () => kit.CreateAsync(extra: [WorkbenchKeyBinding.Create("module.clash", KeyScope.Global, KeyTestKit.F5)]));
+
+        StringAssert.Contains(exception.Message, "build.run", "The message names the command that owns the chord.");
+        StringAssert.Contains(exception.Message, "module.clash", "The message names the command that claimed it again.");
+        StringAssert.Contains(exception.Message, "F5");
     }
 
     [TestMethod]
@@ -256,7 +260,7 @@ public class WorkbenchKeyBindingsTests
             var kit = new KeyTestKit();
             WorkbenchKeyBindings keys = await kit.CreateAsync(path: path);
 
-            Assert.IsNotNull(keys.RejectionNotice, "The user is told why the shortcuts are the defaults.");
+            Assert.IsNotNull(keys.RejectionReason, "The studio can tell the user why the shortcuts are the defaults.");
             Assert.AreEqual("F5", keys.GetDisplayText("build.run"));
 
             KeyBindingOutcome outcome = await keys.Service.ApplyAsync("build.run", [new KeyChord(KeyTestKit.F10)]);

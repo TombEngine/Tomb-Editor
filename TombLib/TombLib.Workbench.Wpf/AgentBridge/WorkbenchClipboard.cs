@@ -20,8 +20,6 @@ public static class WorkbenchClipboard
     /// <exception cref="COMException">The clipboard stayed locked.</exception>
     public static void SetText(string text)
     {
-        ArgumentNullException.ThrowIfNull(text);
-
         for (int attempt = 1; ; attempt++)
         {
             try

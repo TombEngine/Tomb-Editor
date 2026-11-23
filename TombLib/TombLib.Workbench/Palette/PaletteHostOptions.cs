@@ -18,7 +18,7 @@ public sealed record PaletteHostOptions
 
     /// <summary>
     /// Gets the path of the JSON file that keeps the recently used items of each mode, or <see langword="null"/> to keep them for
-    /// the life of the host.
+    /// the life of the host (a change of the modes keeps them).
     /// </summary>
     public string? RecentsPath { get; init; }
 

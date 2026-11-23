@@ -32,16 +32,25 @@ namespace TombLib.Workbench.AgentBridge;
 /// commands that control the bridge can never be listed. Interactive commands and presets are refused by the library.</description></item>
 /// <item><description>The user is asked before the first run of each listed command in a session (<see cref="IAgentApprovalPrompt"/>).
 /// There is no unattended mode: the bridge does not start without a prompt. A missing answer, an exception and a refusal all end the call as
-/// refused.</description></item>
+/// refused. Commands run on the UI thread, so the command host needs a dispatcher: the bridge does not start without one either.</description></item>
 /// <item><description>The agent runs through a runner of its own, so <see cref="AgentRan"/> is the trail of what the agent did, apart from
 /// the keys and the menus. Each run is logged.</description></item>
 /// </list>
 /// <para>
 /// The events are raised on the calling thread or on thread-pool threads, so a handler that shows anything marshals to the UI thread. The approval prompt is
-/// called on the thread that runs command handlers (the UI thread when the command host has a dispatcher).
+/// called on the thread that runs command handlers, which is the UI thread because the bridge starts only over a command host that has a dispatcher.
+/// </para>
+/// <para>
+/// The host is disposable both ways, because a container refuses to dispose a service that is only <see cref="IAsyncDisposable"/> when
+/// the provider or scope is disposed synchronously. Prefer <see cref="DisposeAsync"/>: <see cref="Dispose"/> blocks the calling thread
+/// until the server has stopped.
+/// </para>
+/// <para>
+/// The texts for the user (why the bridge did not start) are the studio's: <see cref="AgentBridgeStartResult"/> carries an outcome,
+/// and the studio words the sentence from its string table (T3).
 /// </para>
 /// </remarks>
-public sealed partial class AgentBridgeHost : IAsyncDisposable
+public sealed partial class AgentBridgeHost : IAsyncDisposable, IDisposable
 {
     private const int MaxArgumentsTextLength = 800;
 
@@ -54,6 +63,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
     private AgentAllowRule _allowRule;
     private CommandMcpServer? _server;
     private CommandRunner? _runner;
+    private Task _stopTask = Task.CompletedTask;
     private int _connectedAgents;
     private bool _isDisposed;
 
@@ -72,9 +82,6 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
         AgentBridgeOptions? options = null,
         ILogger<AgentBridgeHost>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(commands);
-        ArgumentNullException.ThrowIfNull(allowRule);
-
         _commands = commands;
         _allowRule = allowRule;
         _prompt = prompt;
@@ -113,8 +120,6 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
         get => Volatile.Read(ref _allowRule);
         set
         {
-            ArgumentNullException.ThrowIfNull(value);
-
             Volatile.Write(ref _allowRule, value);
         }
     }
@@ -134,7 +139,7 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
     /// <summary>
     /// Starts the bridge. Nothing is served unless this returns a running outcome.
     /// </summary>
-    /// <returns>How the attempt ended, with a sentence for the user when the bridge did not start.</returns>
+    /// <returns>How the attempt ended, with the technical detail when the bridge did not start for a reason the system reports.</returns>
     public AgentBridgeStartResult Start()
     {
         AgentBridgeStartResult result = StartCore();
@@ -149,30 +154,19 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
     /// Stops the bridge: no new agent connects, the sessions end and the commands an agent started are canceled.
     /// </summary>
     /// <returns>A task that completes when the bridge has stopped, or at once when it was off.</returns>
-    public async Task StopAsync()
+    public Task StopAsync()
     {
-        CommandMcpServer? server;
-        CommandRunner? runner;
-
         lock (_gate)
         {
-            server = _server;
-            runner = _runner;
-            _server = null;
-            _runner = null;
+            if (_server is { } server)
+            {
+                _stopTask = StopCoreAsync(server, _runner);
+                _server = null;
+                _runner = null;
+            }
+
+            return _stopTask;
         }
-
-        if (server is null)
-            return;
-
-        await server.DisposeAsync().ConfigureAwait(false);
-
-        if (runner is not null)
-            runner.Ran -= HandleRan;
-
-        Volatile.Write(ref _connectedAgents, 0);
-        LogStopped(_logger);
-        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -200,8 +194,6 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
     /// <returns><see langword="true"/> when the text was copied; <see langword="false"/> while the bridge is off, for an agent the library does not know, or when the host has no clipboard.</returns>
     public bool CopySnippet(string agent)
     {
-        ArgumentNullException.ThrowIfNull(agent);
-
         if (_options.CopyText is not { } copy)
             return false;
 
@@ -238,6 +230,23 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
         await StopAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Stops the bridge and waits for it, for a container that is disposed synchronously. Prefer <see cref="DisposeAsync"/>.
+    /// </summary>
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_isDisposed)
+                return;
+
+            _isDisposed = true;
+        }
+
+        // The stop runs on a pool thread, so a UI synchronization context cannot deadlock it.
+        Task.Run(StopAsync).GetAwaiter().GetResult();
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "The agent bridge started on the name {Name}.")]
     private static partial void LogStarted(ILogger logger, string name);
 
@@ -246,6 +255,9 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "An agent ran {Request}: {Outcome}.")]
     private static partial void LogAgentRan(ILogger logger, string request, CommandRunOutcome outcome);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The agent bridge could not stop cleanly.")]
+    private static partial void LogStopFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The agent bridge could not start.")]
     private static partial void LogStartFailed(ILogger logger, Exception exception);
@@ -275,12 +287,14 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
             if (_server is not null)
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.AlreadyRunning);
 
+            if (!_stopTask.IsCompleted)
+                return new AgentBridgeStartResult(AgentBridgeStartOutcome.StillStopping);
+
             if (_prompt is null)
-            {
-                return new AgentBridgeStartResult(
-                    AgentBridgeStartOutcome.NoApprovalPrompt,
-                    "The agent bridge needs a way to ask you before an agent runs a command, and none is available.");
-            }
+                return new AgentBridgeStartResult(AgentBridgeStartOutcome.NoApprovalPrompt);
+
+            if (!_commands.HasDispatcher)
+                return new AgentBridgeStartResult(AgentBridgeStartOutcome.NoUiDispatcher);
 
             CommandRunner runner = _commands.CreateRunner();
 
@@ -308,15 +322,17 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
 
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.Started);
             }
+            catch (ArgumentOutOfRangeException exception)
+            {
+                return new AgentBridgeStartResult(AgentBridgeStartOutcome.InvalidOptions, exception.Message);
+            }
             catch (ArgumentException exception)
             {
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.InvalidName, exception.Message);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                return new AgentBridgeStartResult(
-                    AgentBridgeStartOutcome.NameInUse,
-                    $"Another program already serves the agent bridge name '{_options.Name}'. A second instance of the application needs its own name.");
+                return new AgentBridgeStartResult(AgentBridgeStartOutcome.NameInUse, exception.Message);
             }
             catch (Exception exception)
             {
@@ -325,6 +341,18 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
                 return new AgentBridgeStartResult(AgentBridgeStartOutcome.Failed, exception.Message);
             }
         }
+    }
+
+    private async Task StopCoreAsync(CommandMcpServer server, CommandRunner? runner)
+    {
+        await server.DisposeAsync().ConfigureAwait(false);
+
+        if (runner is not null)
+            runner.Ran -= HandleRan;
+
+        Volatile.Write(ref _connectedAgents, 0);
+        LogStopped(_logger);
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     // Runs on a bridge thread, once for each listed command and each call, so it reads no UI state.
@@ -378,6 +406,18 @@ public sealed partial class AgentBridgeHost : IAsyncDisposable
         Faulted?.Invoke(this, new ErrorEventArgs(e.Exception));
 
         // The server object still looks running but admits no agent. Stopping from inside its own accept loop would wait for itself.
-        _ = Task.Run(StopAsync);
+        _ = Task.Run(StopAfterFaultAsync);
+    }
+
+    private async Task StopAfterFaultAsync()
+    {
+        try
+        {
+            await StopAsync().ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            LogStopFailed(_logger, exception);
+        }
     }
 }

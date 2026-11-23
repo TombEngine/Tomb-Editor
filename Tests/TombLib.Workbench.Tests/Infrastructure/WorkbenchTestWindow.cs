@@ -70,11 +70,15 @@ internal sealed class WorkbenchTestWindow : IDisposable
         => _probe.Focused = element;
 
     /// <summary>Raises a key down on a control the way the keyboard does, so it travels from the control up through the window.</summary>
-    public void PressKey(UIElement target, Key key)
+    /// <returns><see langword="true"/> when something consumed the key, <see langword="false"/> when it fell through to the control.</returns>
+    public bool PressKey(UIElement target, Key key)
     {
         PresentationSource source = PresentationSource.FromVisual(Window) ?? throw new InvalidOperationException("The window has no presentation source.");
+        var e = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
 
-        target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        target.RaiseEvent(e);
+
+        return e.Handled;
     }
 
     public int RunsOf(string id)

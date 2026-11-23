@@ -17,11 +17,7 @@ public static class MessageBoxServiceExtensions
     /// <param name="cancellationToken">Closes the box when canceled.</param>
     /// <returns>A task that completes when the user closed the box.</returns>
     public static Task ShowInformationAsync(this IMessageBoxService service, string message, string? caption = null, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(service);
-
-        return service.ShowAsync(message, caption, MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, cancellationToken);
-    }
+        => service.ShowAsync(message, caption, MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, cancellationToken);
 
     /// <summary>Shows a notice with an OK button and the warning icon.</summary>
     /// <param name="service">The service.</param>
@@ -30,11 +26,7 @@ public static class MessageBoxServiceExtensions
     /// <param name="cancellationToken">Closes the box when canceled.</param>
     /// <returns>A task that completes when the user closed the box.</returns>
     public static Task ShowWarningAsync(this IMessageBoxService service, string message, string? caption = null, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(service);
-
-        return service.ShowAsync(message, caption, MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1, cancellationToken);
-    }
+        => service.ShowAsync(message, caption, MessageBoxButtons.OK, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1, cancellationToken);
 
     /// <summary>Shows a notice with an OK button and the error icon.</summary>
     /// <param name="service">The service.</param>
@@ -43,11 +35,7 @@ public static class MessageBoxServiceExtensions
     /// <param name="cancellationToken">Closes the box when canceled.</param>
     /// <returns>A task that completes when the user closed the box.</returns>
     public static Task ShowErrorAsync(this IMessageBoxService service, string message, string? caption = null, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(service);
-
-        return service.ShowAsync(message, caption, MessageBoxButtons.OK, MessageBoxIcon.Error, MessageBoxDefaultButton.Button1, cancellationToken);
-    }
+        => service.ShowAsync(message, caption, MessageBoxButtons.OK, MessageBoxIcon.Error, MessageBoxDefaultButton.Button1, cancellationToken);
 
     /// <summary>Asks a yes or no question.</summary>
     /// <param name="service">The service.</param>
@@ -58,8 +46,6 @@ public static class MessageBoxServiceExtensions
     /// <returns><see langword="true"/> when the user answered Yes. Closing the box answers No.</returns>
     public static async Task<bool> ConfirmAsync(this IMessageBoxService service, string message, string? caption = null, bool isRisky = false, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(service);
-
         MessageBoxOutcome outcome = await service.ShowAsync(
             message,
             caption,
