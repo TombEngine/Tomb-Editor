@@ -1,0 +1,103 @@
+using DarkUI.WPF.Extensions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+
+namespace TombIDE.ScriptingStudio.Tests.Features;
+
+/// <summary>
+/// The rule that hides the low-priority columns of a grid when its width does not fit them (plan T18, phase 7): the order, the identity that stays, and the margin that
+/// keeps a grid near a threshold from flickering.
+/// </summary>
+[TestClass]
+public class ColumnPriorityTests
+{
+	[TestMethod]
+	public void TheFitter_KeepsTheLowestPrioritiesFirst_NeverHidesTheIdentity_AndHasAHysteresis()
+	{
+		int[] priorities = [0, 1, 2];
+		double[] widths = [180.0, 100.0, 100.0];
+
+		CollectionAssert.AreEqual(new[] { true, true, true }, ColumnPriorityFitter.Fit(priorities, widths, 900.0).ToArray());
+		CollectionAssert.AreEqual(new[] { true, true, false }, ColumnPriorityFitter.Fit(priorities, widths, 300.0).ToArray(), "The highest priority number goes first.");
+		CollectionAssert.AreEqual(new[] { true, false, false }, ColumnPriorityFitter.Fit(priorities, widths, 10.0).ToArray(), "The identity stays at any width.");
+
+		// Near the threshold (280 for two columns) the decision does not flicker: a column goes at once, but comes back only with the margin.
+		bool[] state = [.. ColumnPriorityFitter.Fit(priorities, widths, 290.0)];
+
+		CollectionAssert.AreEqual(new[] { true, true, false }, state);
+
+		var seen = new List<string>();
+
+		foreach (double available in new[] { 279.0, 285.0, 279.0, 290.0, 279.0, 310.0, 285.0, 279.0 })
+		{
+			state = [.. ColumnPriorityFitter.Fit(priorities, widths, available, state)];
+
+			seen.Add(string.Concat(state.Select(static visible => visible ? '1' : '0')));
+		}
+
+		// 279 hides the second column; 285 and 290 are inside the margin and do not bring it back; 310 does (the margin is 24); then it goes again only below the threshold.
+		CollectionAssert.AreEqual(new[] { "100", "100", "100", "100", "100", "110", "110", "100" }, seen);
+	}
+
+	private sealed record Item(string Name, string Hex, string Sounds);
+
+	private static DataGrid CreateGrid()
+	{
+		var grid = new DataGrid { AutoGenerateColumns = false, IsReadOnly = true, ItemsSource = new[] { new Item("MACRO", "$0001", "1, 2, 3") } };
+
+		DataGridColumnPriority.SetIsEnabled(grid, true);
+
+		(string Header, string Path, int Priority)[] columns = [("Macro", nameof(Item.Name), 0), ("Hexadecimal Value", nameof(Item.Hex), 1), ("Sounds", nameof(Item.Sounds), 2)];
+
+		foreach ((string header, string path, int priority) in columns)
+		{
+			var column = new DataGridTextColumn { Header = header, Binding = new Binding(path) };
+
+			DataGridColumnPriority.SetPriority(column, priority);
+			DataGridColumnPriority.SetPreferredWidth(column, 150.0);
+			grid.Columns.Add(column);
+		}
+
+		return grid;
+	}
+
+	[TestMethod]
+	public void ANarrowGrid_HidesTheHighestPrioritiesFirst_ListsTheirValuesInTheDetails_AndAWideOneShowsEverything() => WpfTestHost.RunAsync(() =>
+	{
+		DataGrid grid = CreateGrid();
+		var window = new Window { Content = grid, Width = 300, Height = 300 };
+
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+			DataGridColumnPriority.Update(grid);
+
+			CollectionAssert.AreEqual(new[] { Visibility.Visible, Visibility.Collapsed, Visibility.Collapsed }, grid.Columns.Select(static column => column.Visibility).ToArray());
+			CollectionAssert.AreEqual(new[] { "Hexadecimal Value", "Sounds" }, DataGridColumnPriority.GetHiddenColumns(grid).Select(static column => column.Header.ToString()).ToArray());
+			Assert.AreEqual(DataGridRowDetailsVisibilityMode.VisibleWhenSelected, grid.RowDetailsVisibilityMode);
+
+			IReadOnlyList<HiddenColumnValue> hidden = DataGridColumnPriority.GetHiddenValues(grid, grid.Items[0]);
+
+			CollectionAssert.AreEqual(new[] { "$0001", "1, 2, 3" }, hidden.Select(static value => value.Value).ToArray());
+			CollectionAssert.AreEqual(new[] { "Hexadecimal Value", "Sounds" }, hidden.Select(static value => value.Header).ToArray());
+
+			window.Width = 700;
+			window.UpdateLayout();
+			DataGridColumnPriority.Update(grid);
+
+			Assert.IsTrue(grid.Columns.All(static column => column.Visibility == Visibility.Visible));
+			Assert.AreEqual(0, DataGridColumnPriority.GetHiddenColumns(grid).Count);
+			Assert.AreEqual(DataGridRowDetailsVisibilityMode.Collapsed, grid.RowDetailsVisibilityMode);
+		}
+		finally
+		{
+			window.Close();
+		}
+
+		return Task.CompletedTask;
+	});
+}

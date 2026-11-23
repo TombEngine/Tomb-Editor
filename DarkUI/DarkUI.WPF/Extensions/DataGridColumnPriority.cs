@@ -1,0 +1,311 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+
+namespace DarkUI.WPF.Extensions;
+
+/// <summary>
+/// Decides which columns of a grid fit a width: the columns with the highest priority number are hidden first, and a column with priority <c>0</c> is never hidden.
+/// </summary>
+/// <remarks>
+/// The rule has a hysteresis, so a grid whose width sits near a threshold does not flicker: a column that was hidden is shown again only when it fits with a margin to spare.
+/// </remarks>
+public static class ColumnPriorityFitter
+{
+	/// <summary>
+	/// Gets the columns that fit.
+	/// </summary>
+	/// <param name="priorities">The priority of each column: <c>0</c> for a column that is never hidden, a higher number for a column that goes earlier.</param>
+	/// <param name="widths">The width each column needs.</param>
+	/// <param name="available">The width the grid has.</param>
+	/// <param name="previous">Which columns were visible before, or <see langword="null"/> when there was no earlier decision.</param>
+	/// <param name="hysteresis">How much more than its width a hidden column needs before it comes back.</param>
+	/// <returns>Whether each column is visible.</returns>
+	public static IReadOnlyList<bool> Fit(IReadOnlyList<int> priorities, IReadOnlyList<double> widths, double available, IReadOnlyList<bool>? previous = null, double hysteresis = 24.0)
+	{
+		ArgumentNullException.ThrowIfNull(priorities);
+		ArgumentNullException.ThrowIfNull(widths);
+
+		if (priorities.Count != widths.Count)
+			throw new ArgumentException("There must be a width for each priority.", nameof(widths));
+
+		// The order in which columns are kept: the lowest priority number first, a tie by position.
+		int[] keepOrder = [.. Enumerable.Range(0, priorities.Count).OrderBy(index => priorities[index]).ThenBy(static index => index)];
+
+		int mustKeep = keepOrder.Count(index => priorities[index] <= 0);
+		int hideCount = CountThatFit(keepOrder, widths, available, mustKeep);
+		int showCount = CountThatFit(keepOrder, widths, available - hysteresis, mustKeep);
+		int previousCount = previous is null ? -1 : keepOrder.Count(index => index < previous.Count && previous[index]);
+
+		// A column goes when it no longer fits; it comes back only with the margin; in between nothing changes.
+		int count = previousCount < 0 || hideCount < previousCount ? hideCount : showCount > previousCount ? showCount : previousCount;
+
+		bool[] visible = new bool[priorities.Count];
+
+		for (int i = 0; i < count; i++)
+			visible[keepOrder[i]] = true;
+
+		return visible;
+	}
+
+	private static int CountThatFit(int[] keepOrder, IReadOnlyList<double> widths, double available, int mustKeep)
+	{
+		double used = 0.0;
+		int count = 0;
+
+		foreach (int index in keepOrder)
+		{
+			used += widths[index];
+
+			if (used > available && count >= mustKeep)
+				break;
+
+			count++;
+		}
+
+		return count;
+	}
+}
+
+/// <summary>
+/// One column of a grid that is hidden, with the value of the row that shows it in its details.
+/// </summary>
+/// <param name="Header">The header of the column.</param>
+/// <param name="Value">The value of the row.</param>
+/// <param name="Column">The hidden column the value belongs to.</param>
+public sealed record HiddenColumnValue(string Header, string Value, DataGridColumn? Column = null);
+
+/// <summary>
+/// Hides the columns of a <see cref="DataGrid"/> that do not fit its width, the lowest priority first, and shows what they hold in the details of the selected row.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Set <see cref="IsEnabledProperty"/> on the grid, and <see cref="PriorityProperty"/> (and, when a column needs more or less than 100 device-independent pixels,
+/// <see cref="PreferredWidthProperty"/>) on each column. The column with priority <c>0</c> is the identity of the row and is never hidden. The grid measures its
+/// shown columns against its width whenever it is resized or its columns change; the hidden columns are listed by <see cref="GetHiddenColumns"/>, and the grid gets a row
+/// details template (when it has none) that lists their values for the selected row.
+/// </para>
+/// </remarks>
+public static class DataGridColumnPriority
+{
+	private const double DefaultWidth = 100.0;
+
+	/// <summary>
+	/// Identifies the attached property that turns the behaviour on for a grid.
+	/// </summary>
+	public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(
+		"IsEnabled",
+		typeof(bool),
+		typeof(DataGridColumnPriority),
+		new PropertyMetadata(false, HandleIsEnabledChanged));
+
+	/// <summary>
+	/// Identifies the attached property that holds the priority of a column (<c>0</c> is never hidden, a higher number goes earlier).
+	/// </summary>
+	public static readonly DependencyProperty PriorityProperty = DependencyProperty.RegisterAttached(
+		"Priority",
+		typeof(int),
+		typeof(DataGridColumnPriority),
+		new PropertyMetadata(1));
+
+	/// <summary>
+	/// Identifies the attached property that holds the width a column needs to be shown.
+	/// </summary>
+	public static readonly DependencyProperty PreferredWidthProperty = DependencyProperty.RegisterAttached(
+		"PreferredWidth",
+		typeof(double),
+		typeof(DataGridColumnPriority),
+		new PropertyMetadata(DefaultWidth));
+
+	private static readonly DependencyPropertyKey HiddenColumnsPropertyKey = DependencyProperty.RegisterAttachedReadOnly(
+		"HiddenColumns",
+		typeof(IReadOnlyList<DataGridColumn>),
+		typeof(DataGridColumnPriority),
+		new PropertyMetadata(Array.Empty<DataGridColumn>()));
+
+	/// <summary>
+	/// Identifies the read-only attached property that lists the columns that are hidden now.
+	/// </summary>
+	public static readonly DependencyProperty HiddenColumnsProperty = HiddenColumnsPropertyKey.DependencyProperty;
+
+	/// <summary>
+	/// Gets whether the behaviour is on for a grid.
+	/// </summary>
+	/// <param name="grid">The grid.</param>
+	/// <returns><see langword="true"/> when it is on.</returns>
+	public static bool GetIsEnabled(DataGrid grid)
+		=> (bool)grid.GetValue(IsEnabledProperty);
+
+	/// <summary>
+	/// Turns the behaviour on or off for a grid.
+	/// </summary>
+	/// <param name="grid">The grid.</param>
+	/// <param name="value">Whether it is on.</param>
+	public static void SetIsEnabled(DataGrid grid, bool value)
+		=> grid.SetValue(IsEnabledProperty, value);
+
+	/// <summary>
+	/// Gets the priority of a column.
+	/// </summary>
+	/// <param name="column">The column.</param>
+	/// <returns>The priority.</returns>
+	public static int GetPriority(DataGridColumn column)
+		=> (int)column.GetValue(PriorityProperty);
+
+	/// <summary>
+	/// Sets the priority of a column.
+	/// </summary>
+	/// <param name="column">The column.</param>
+	/// <param name="value">The priority.</param>
+	public static void SetPriority(DataGridColumn column, int value)
+		=> column.SetValue(PriorityProperty, value);
+
+	/// <summary>
+	/// Gets the width a column needs.
+	/// </summary>
+	/// <param name="column">The column.</param>
+	/// <returns>The width in device-independent pixels.</returns>
+	public static double GetPreferredWidth(DataGridColumn column)
+		=> (double)column.GetValue(PreferredWidthProperty);
+
+	/// <summary>
+	/// Sets the width a column needs.
+	/// </summary>
+	/// <param name="column">The column.</param>
+	/// <param name="value">The width in device-independent pixels.</param>
+	public static void SetPreferredWidth(DataGridColumn column, double value)
+		=> column.SetValue(PreferredWidthProperty, value);
+
+	/// <summary>
+	/// Gets the columns of a grid that are hidden now.
+	/// </summary>
+	/// <param name="grid">The grid.</param>
+	/// <returns>The hidden columns, in the order of the grid.</returns>
+	public static IReadOnlyList<DataGridColumn> GetHiddenColumns(DataGrid grid)
+		=> (IReadOnlyList<DataGridColumn>)grid.GetValue(HiddenColumnsProperty);
+
+	/// <summary>
+	/// Reads what the hidden columns of a grid hold for one row.
+	/// </summary>
+	/// <param name="grid">The grid.</param>
+	/// <param name="item">The row.</param>
+	/// <returns>The header and the value of each hidden column.</returns>
+	public static IReadOnlyList<HiddenColumnValue> GetHiddenValues(DataGrid grid, object item)
+		=> [.. GetHiddenColumns(grid).Select(column => new HiddenColumnValue(column.Header?.ToString() ?? string.Empty, column.OnCopyingCellClipboardContent(item)?.ToString() ?? string.Empty, column))];
+
+	/// <summary>
+	/// Measures the columns of a grid against its width now (the behaviour calls this itself when the grid is resized).
+	/// </summary>
+	/// <param name="grid">The grid.</param>
+	public static void Update(DataGrid grid)
+	{
+		ArgumentNullException.ThrowIfNull(grid);
+
+		DataGridColumn[] columns = [.. grid.Columns];
+
+		if (columns.Length == 0 || grid.ActualWidth <= 0.0)
+			return;
+
+		// The scroll bar and the row header take their share of the width.
+		double available = grid.ActualWidth - SystemParameters.VerticalScrollBarWidth - 4.0;
+		bool[] previous = [.. columns.Select(static column => column.Visibility == Visibility.Visible)];
+
+		IReadOnlyList<bool> visible = ColumnPriorityFitter.Fit([.. columns.Select(GetPriority)], [.. columns.Select(GetPreferredWidth)], available, previous);
+		var hidden = new List<DataGridColumn>();
+
+		for (int i = 0; i < columns.Length; i++)
+		{
+			Visibility wanted = visible[i] ? Visibility.Visible : Visibility.Collapsed;
+
+			if (columns[i].Visibility != wanted)
+				columns[i].Visibility = wanted;
+
+			if (!visible[i])
+				hidden.Add(columns[i]);
+		}
+
+		if (!hidden.SequenceEqual(GetHiddenColumns(grid)))
+			grid.SetValue(HiddenColumnsPropertyKey, hidden);
+
+		grid.RowDetailsVisibilityMode = hidden.Count > 0 ? DataGridRowDetailsVisibilityMode.VisibleWhenSelected : DataGridRowDetailsVisibilityMode.Collapsed;
+	}
+
+	private static void HandleIsEnabledChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+	{
+		if (sender is not DataGrid grid)
+			return;
+
+		if (e.NewValue is true)
+		{
+			grid.SizeChanged += HandleGridSizeChanged;
+			grid.Loaded += HandleGridLoaded;
+			((INotifyCollectionChanged)grid.Columns).CollectionChanged += (_, _) => grid.Dispatcher.BeginInvoke(() => Update(grid), System.Windows.Threading.DispatcherPriority.Loaded);
+
+			grid.RowDetailsTemplate ??= CreateDetailsTemplate();
+		}
+		else
+		{
+			grid.SizeChanged -= HandleGridSizeChanged;
+			grid.Loaded -= HandleGridLoaded;
+		}
+	}
+
+	private static void HandleGridSizeChanged(object sender, SizeChangedEventArgs e)
+	{
+		if (e.WidthChanged)
+			Update((DataGrid)sender);
+	}
+
+	private static void HandleGridLoaded(object sender, RoutedEventArgs e)
+		=> Update((DataGrid)sender);
+
+	// The details of a row: a line for each hidden column, its header in bold and its value.
+	private static DataTemplate CreateDetailsTemplate()
+	{
+		var items = new FrameworkElementFactory(typeof(ItemsControl));
+		var binding = new MultiBinding { Converter = HiddenValuesConverter.Instance };
+
+		binding.Bindings.Add(new Binding { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(DataGrid), 1) });
+		binding.Bindings.Add(new Binding());
+		binding.Bindings.Add(new Binding { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(DataGrid), 1), Path = new PropertyPath(HiddenColumnsProperty) });
+
+		items.SetBinding(ItemsControl.ItemsSourceProperty, binding);
+		items.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 2, 6, 4));
+
+		var line = new FrameworkElementFactory(typeof(TextBlock));
+
+		line.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
+		line.SetBinding(TextBlock.TextProperty, new Binding(".") { Converter = HiddenLineConverter.Instance });
+
+		items.SetValue(ItemsControl.ItemTemplateProperty, new DataTemplate { VisualTree = line });
+
+		return new DataTemplate { VisualTree = items };
+	}
+
+	private sealed class HiddenValuesConverter : IMultiValueConverter
+	{
+		public static readonly HiddenValuesConverter Instance = new();
+
+		public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+			=> values is [DataGrid grid, { } item, ..] && item != DependencyProperty.UnsetValue ? GetHiddenValues(grid, item) : Array.Empty<HiddenColumnValue>();
+
+		public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+			=> throw new NotSupportedException();
+	}
+
+	private sealed class HiddenLineConverter : IValueConverter
+	{
+		public static readonly HiddenLineConverter Instance = new();
+
+		public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+			=> value is HiddenColumnValue hidden ? hidden.Header + ": " + hidden.Value : string.Empty;
+
+		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+			=> throw new NotSupportedException();
+	}
+}
