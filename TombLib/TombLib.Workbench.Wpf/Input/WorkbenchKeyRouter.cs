@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Input;
+using AvalonDock;
+using DarkUI.WPF.AvalonDock;
+using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.KeyBindings.Wpf;
+using TombLib.Workbench.Keys;
+
+namespace TombLib.Workbench.Wpf.Input;
+
+/// <summary>
+/// Feeds the key presses of windows into <see cref="WorkbenchKeyBindings"/>: the window-level <c>PreviewKeyDown</c> chain with an
+/// editor tier and a global tier, so a shortcut works from an editor and from a non-editor control alike.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Every window that has input of its own takes part: the main window or root element, and each floating window of the dock.
+/// <see cref="Attach"/> hooks one scope, and <see cref="AttachFloatingWindows"/> hooks the floating windows of a docking manager
+/// as they appear (AvalonDock floating windows are top-level windows outside the host tab).
+/// </para>
+/// <para>
+/// The stroke is read in the preview phase, so a shortcut wins over the control that has the focus when a command can run, and
+/// falls through to the control when none can. A key the dispatcher does not consume keeps its normal route, which keeps Alt,
+/// F10, Tab and the arrow keys working in menus and text boxes. A chord in progress is abandoned by Escape and when the focus
+/// leaves the scope. The double tap of a modifier and the mouse gestures (the middle button, the side buttons) go through the same
+/// bindings.
+/// </para>
+/// <para>
+/// The first scope also feeds the keyboard layout to the bindings, so shortcuts by position show the key that the layout in use
+/// has at that place.
+/// </para>
+/// </remarks>
+public sealed class WorkbenchKeyRouter : IDisposable
+{
+    private readonly WorkbenchKeyBindings _bindings;
+    private readonly ModifierDoubleTapDetector _doubleTaps = new();
+    private readonly List<IDisposable> _attachments = [];
+
+    private IDisposable? _layoutObservation;
+    private bool _isDisposed;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WorkbenchKeyRouter"/> class.
+    /// </summary>
+    /// <param name="bindings">The key bindings that receive the presses.</param>
+    public WorkbenchKeyRouter(WorkbenchKeyBindings bindings)
+    {
+        ArgumentNullException.ThrowIfNull(bindings);
+
+        _bindings = bindings;
+    }
+
+    /// <summary>
+    /// Routes the key presses of a window or root element to the bindings.
+    /// </summary>
+    /// <param name="scope">The element whose preview events carry the presses, usually a window.</param>
+    /// <returns>The handle that detaches the scope.</returns>
+    public IDisposable Attach(FrameworkElement scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+        // The key bindings see every stroke of the window first, so a shortcut works in a list or a tree as well as in an editor.
+        scope.PreviewKeyDown += HandleKeyDown;
+
+        // The release of a key completes the double tap of a modifier, and a press of a mouse button is a gesture. The gesture is read as
+        // it bubbles, after the editor put the caret under the pointer, because the command of the gesture acts at the caret.
+        scope.PreviewKeyUp += HandleKeyUp;
+        scope.MouseDown += HandleMouseDown;
+
+        IDisposable chordCancellation = _bindings.Dispatcher.CancelPendingChordOnFocusLoss(scope);
+
+        _layoutObservation ??= _bindings.ObserveLayout(new KeyLayoutSource(scope));
+
+        var attachment = new Attachment(this, scope, chordCancellation);
+
+        _attachments.Add(attachment);
+
+        return attachment;
+    }
+
+    /// <summary>
+    /// Routes the key presses of the floating windows of a docking manager, as they are created or restored.
+    /// </summary>
+    /// <param name="manager">The docking manager.</param>
+    /// <param name="onWindow">
+    /// Runs for each floating window besides the routing, for the duty of the host, such as enabling the modeless keyboard interop
+    /// of a WinForms <c>ElementHost</c> (<c>ElementHost.EnableModelessKeyboardInterop</c>). It may be <see langword="null"/>.
+    /// </param>
+    /// <remarks>
+    /// A window is attached once and detaches itself when it closes.
+    /// </remarks>
+    public void AttachFloatingWindows(DockingManager manager, Action<Window>? onWindow = null)
+    {
+        ArgumentNullException.ThrowIfNull(manager);
+
+        DockFloatingWindows.Observe(manager, window =>
+        {
+            IDisposable attachment = Attach(window);
+
+            window.Closed += (_, _) => attachment.Dispose();
+            onWindow?.Invoke(window);
+        });
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_isDisposed)
+            return;
+
+        _isDisposed = true;
+
+        foreach (IDisposable attachment in _attachments.ToArray())
+            attachment.Dispose();
+
+        _layoutObservation?.Dispose();
+        _layoutObservation = null;
+    }
+
+    private void HandleKeyDown(object sender, KeyEventArgs e)
+    {
+        // Every key reaches the detector, so a key between the two taps of a modifier breaks the double tap.
+        _doubleTaps.HandleKeyDown(e);
+
+        // Escape abandons a chord in progress; the package never times one out.
+        if (e.Key == Key.Escape && _bindings.HasPendingChord)
+        {
+            _bindings.CancelPendingChord();
+            e.Handled = true;
+
+            return;
+        }
+
+        if (_bindings.Dispatcher.HandleKeyDown(e, context: null) != KeyStrokeDispatchOutcome.NotHandled)
+            e.Handled = true;
+    }
+
+    private void HandleKeyUp(object sender, KeyEventArgs e)
+    {
+        if (_doubleTaps.HandleKeyUp(e) is { } stroke)
+            _bindings.Dispatch(stroke);
+    }
+
+    private void HandleMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _doubleTaps.HandleOtherInput();
+
+        if (_bindings.Dispatcher.HandleMouseDown(e, context: null) != KeyStrokeDispatchOutcome.NotHandled)
+            e.Handled = true;
+    }
+
+    private void Detach(Attachment attachment, FrameworkElement scope)
+    {
+        scope.PreviewKeyDown -= HandleKeyDown;
+        scope.PreviewKeyUp -= HandleKeyUp;
+        scope.MouseDown -= HandleMouseDown;
+
+        _attachments.Remove(attachment);
+    }
+
+    private sealed class Attachment(WorkbenchKeyRouter router, FrameworkElement scope, IDisposable chordCancellation) : IDisposable
+    {
+        private bool _isDisposed;
+
+        public void Dispose()
+        {
+            if (_isDisposed)
+                return;
+
+            _isDisposed = true;
+            chordCancellation.Dispose();
+            router.Detach(this, scope);
+        }
+    }
+}

@@ -6,6 +6,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Operations;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Keys;
 
 namespace TombLib.Workbench.DependencyInjection;
 
@@ -51,6 +52,48 @@ public static class WorkbenchServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<ICommandContributor, TContributor>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the factory of the key bindings, which the composition root awaits once before it shows the window.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="overridesPath">The full path of the JSON file that stores the user's shortcut overrides.</param>
+    /// <returns>The service collection.</returns>
+    /// <remarks>
+    /// An <see cref="IEditorFocusProbe"/> must be registered too: the UI half supplies it. Slices declare their bindings with
+    /// <see cref="AddKeyBindingContributor{TContributor}"/>.
+    /// </remarks>
+    public static IServiceCollection AddWorkbenchKeyBindings(this IServiceCollection services, string overridesPath)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(overridesPath);
+
+        services.TryAddSingleton(provider => new WorkbenchKeyBindingsFactory(
+            provider.GetRequiredService<CommandHost>(),
+            provider.GetServices<IKeyBindingContributor>(),
+            provider.GetRequiredService<IEditorFocusProbe>(),
+            overridesPath,
+            provider.GetService<IUiDispatcher>(),
+            provider.GetService<ILogger<WorkbenchKeyBindings>>()));
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers a slice or module that declares key bindings.
+    /// </summary>
+    /// <typeparam name="TContributor">The contributor type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddKeyBindingContributor<TContributor>(this IServiceCollection services)
+        where TContributor : class, IKeyBindingContributor
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<IKeyBindingContributor, TContributor>();
 
         return services;
     }
