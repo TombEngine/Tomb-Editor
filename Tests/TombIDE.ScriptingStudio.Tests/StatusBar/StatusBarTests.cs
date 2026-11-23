@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -125,21 +126,20 @@ public class StatusBarTests
 
 		var bar = studio.Services.GetRequiredService<StatusBarService>();
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		var zoomPanel = (StackPanel)bar.Right.Single(static segment => segment.Id == "zoom").Content;
-		TextBlock zoom = zoomPanel.Children.OfType<TextBlock>().Single();
-		Button reset = zoomPanel.Children.OfType<Button>().Single();
+		var zoom = (Button)bar.Right.Single(static segment => segment.Id == "zoom").Content;
 
 		_ = await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt"));
 
-		Assert.AreEqual("Zoom: 100%", zoom.Text);
+		Assert.AreEqual(Visibility.Collapsed, zoom.Visibility, "The zoom shows only while it is not 100 %.");
 
 		documents.ActiveView!.ZoomIn();
 
-		Assert.AreNotEqual("Zoom: 100%", zoom.Text);
+		Assert.AreEqual(Visibility.Visible, zoom.Visibility);
+		Assert.AreNotEqual("Zoom: 100%", zoom.Content);
 
-		reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+		zoom.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-		Assert.AreEqual("Zoom: 100%", zoom.Text);
+		Assert.AreEqual(Visibility.Collapsed, zoom.Visibility, "A click on the zoom resets it.");
 	});
 
 	[TestMethod]
@@ -148,13 +148,17 @@ public class StatusBarTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var bar = studio.Services.GetRequiredService<StatusBarService>();
-		TextBlock problems = TextOf(bar, "problems");
+		var problems = (StackPanel)bar.Segments.Single(static segment => segment.Id == "problems").Content;
+		Button[] counts = [.. problems.Children.OfType<Button>()];
 
-		Assert.AreEqual("0 errors, 0 warnings", InlineText(problems));
+		Assert.AreEqual(2, counts.Length, "One button for the errors and one for the warnings.");
+		Assert.AreEqual("0 errors", AutomationProperties.GetName(counts[0]));
+		Assert.AreEqual("0 warnings", AutomationProperties.GetName(counts[1]));
 
 		studio.Services.GetRequiredService<ProblemCounts>().Set(2, 5);
 
-		Assert.AreEqual("2 errors, 5 warnings", InlineText(problems));
+		Assert.AreEqual("2 errors", AutomationProperties.GetName(counts[0]));
+		Assert.AreEqual("5 warnings", AutomationProperties.GetName(counts[1]));
 	});
 
 	[TestMethod]
@@ -270,35 +274,24 @@ public class StatusBarTests
 	});
 
 	[TestMethod]
-	public void TheHintBox_TakesTheColoursOfTheEditorTheme_AndStaysInTheBarWhileEmpty() => WpfTestHost.Run(() =>
+	public void TheHintBox_IsPlainMutedTextOfThePalette_AndStaysInTheBarWhileEmpty() => WpfTestHost.Run(() =>
 	{
-		var foreground = new SolidColorBrush(Colors.Orange);
-		var background = new SolidColorBrush(Colors.DarkSlateGray);
 		var box = new ArgumentHintBox();
 		var text = (TextBlock)box.Child;
 		var window = new Window { Content = box, Width = 300, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
 
-		Application.Current.Resources[EditorResourceKeys.EditorSurfaceForeground] = foreground;
-		Application.Current.Resources[EditorResourceKeys.EditorSurfaceBackground] = background;
 		window.Show();
 
 		try
 		{
 			box.SetHint(HintOf(active: 1));
 
-			Assert.AreSame(foreground, text.Foreground, "The text takes the foreground of the editor theme.");
-			Assert.AreSame(background, box.Background);
-			Assert.AreEqual(FontWeights.Bold, text.FontWeight);
+			Assert.AreSame(Application.Current.FindResource("Brush_Text_Muted"), text.Foreground, "The hint is muted text of the palette.");
+			Assert.IsNull(box.Background, "The hint has no box.");
+			Assert.AreEqual(FontWeights.Normal, text.FontWeight);
 			Assert.AreEqual("Consolas", text.FontFamily.Source);
 			Assert.AreEqual(TextWrapping.NoWrap, text.TextWrapping);
 			Assert.AreEqual(HorizontalAlignment.Left, text.HorizontalAlignment);
-
-			// A change of the theme repaints it without a new hint.
-			var other = new SolidColorBrush(Colors.White);
-
-			Application.Current.Resources[EditorResourceKeys.EditorSurfaceForeground] = other;
-
-			Assert.AreSame(other, text.Foreground);
 
 			// With nothing to show the box is empty, not hidden, so the bar does not jump.
 			box.SetHint(null);
@@ -319,9 +312,6 @@ public class StatusBarTests
 		=> new("Level= Name, Data, Mode", [(7, 4), (13, 4), (19, 4)], active);
 
 	// The counts are two links in one text, so the text is the one of its runs.
-	private static string InlineText(TextBlock block)
-		=> string.Concat(block.Inlines.OfType<System.Windows.Documents.Run>().Select(static run => run.Text));
-
 	private static TextBlock TextOf(StatusBarService bar, string id)
 		=> (TextBlock)bar.Segments.Single(segment => segment.Id == id).Content;
 

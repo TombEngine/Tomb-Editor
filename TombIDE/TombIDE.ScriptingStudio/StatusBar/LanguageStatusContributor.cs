@@ -15,7 +15,7 @@ internal sealed class LanguageStatusContributor : IStatusBarContributor, IDispos
 {
 	private readonly DocumentSession _documents;
 	private readonly ILocalizationService _localization;
-	private readonly TextBlock _text = new() { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+	private readonly TextBlock _text = StatusBarItems.CreateText(isVisible: false);
 
 	private bool _isDisposed;
 
@@ -70,7 +70,6 @@ internal sealed class LanguageStatusContributor : IStatusBarContributor, IDispos
 
 		_text.Text = view.ScriptLanguage.DisplayName;
 		_text.ToolTip = _localization.Format("~TombIDE.StatusBar.LanguageTip", view.ScriptLanguage.DisplayName);
-		_text.Margin = new Thickness(6, 0, 6, 0);
 		_text.Visibility = Visibility.Visible;
 	}
 }

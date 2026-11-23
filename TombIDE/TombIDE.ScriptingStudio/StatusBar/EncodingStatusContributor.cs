@@ -28,7 +28,7 @@ internal sealed class EncodingStatusContributor : IStatusBarContributor, IDispos
 	private readonly DocumentEncodingService _encodings;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger<EncodingStatusContributor> _logger;
-	private readonly Button _button = new() { Padding = new Thickness(6, 0, 6, 0) };
+	private readonly Button _button = StatusBarItems.CreateButton();
 
 	private bool _isDisposed;
 

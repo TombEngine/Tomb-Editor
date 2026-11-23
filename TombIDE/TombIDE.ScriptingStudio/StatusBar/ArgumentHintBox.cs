@@ -1,4 +1,3 @@
-using Nickelony.CodeKit.Editor.Wpf;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -9,7 +8,7 @@ using System.Windows.Media;
 namespace TombIDE.ScriptingStudio.StatusBar;
 
 /// <summary>
-/// The argument hint box in the centre of the status bar (plan T10): the signature in Consolas bold, the argument under the caret underlined,
+/// The argument hint in the centre of the status bar (plan T10): the signature in Consolas, muted and without a box, the argument under the caret underlined,
 /// left-aligned and never wrapped. When the signature is wider than the box, the text slides so that the current argument and the next one
 /// stay visible, and slides back to the start when the caret is on the first argument. Nothing is underlined when the caret is not in an argument.
 /// </summary>
@@ -20,7 +19,7 @@ internal sealed class ArgumentHintBox : Border
 {
 	private readonly TextBlock _text;
 	private readonly TranslateTransform _slide = new();
-	private static readonly Typeface s_typeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+	private static readonly Typeface s_typeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
 	private const double DefaultFontSize = 12.0;
 
@@ -34,7 +33,6 @@ internal sealed class ArgumentHintBox : Border
 		_text = new TextBlock
 		{
 			FontFamily = s_typeface.FontFamily,
-			FontWeight = FontWeights.Bold,
 			TextWrapping = TextWrapping.NoWrap,
 			TextAlignment = TextAlignment.Left,
 			HorizontalAlignment = HorizontalAlignment.Left,
@@ -42,9 +40,8 @@ internal sealed class ArgumentHintBox : Border
 			RenderTransform = _slide
 		};
 
-		// The colours are the ones of the editor theme, so the hint reads like the code it describes and follows a change of the theme.
-		SetResourceReference(BackgroundProperty, EditorResourceKeys.EditorSurfaceBackground);
-		_text.SetResourceReference(TextBlock.ForegroundProperty, EditorResourceKeys.EditorSurfaceForeground);
+		// The hint is plain muted text of the bar: no box, no weight, the colour of the palette.
+		_text.SetResourceReference(TextBlock.ForegroundProperty, "Brush_Text_Muted");
 
 		ClipToBounds = true;
 		Child = _text;

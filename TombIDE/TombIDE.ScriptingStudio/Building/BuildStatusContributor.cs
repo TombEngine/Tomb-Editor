@@ -14,7 +14,7 @@ internal sealed class BuildStatusContributor : IStatusBarContributor, IDisposabl
 {
 	private readonly BuildService _build;
 	private readonly ILocalizationService _localization;
-	private readonly TextBlock _text = new() { Visibility = Visibility.Collapsed };
+	private readonly TextBlock _text = StatusBarItems.CreateText(isVisible: false);
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="BuildStatusContributor"/> class.

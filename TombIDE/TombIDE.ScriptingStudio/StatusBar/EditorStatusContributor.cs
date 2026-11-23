@@ -3,14 +3,15 @@ using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Input;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Icons;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.WPF.Services.Abstract;
 
@@ -40,14 +41,14 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 	private readonly ProblemCounts _problems;
 	private readonly ProblemsViewModel _problemList;
 
-	private readonly TextBlock _position = new();
-	private readonly TextBlock _selection = new();
-	private readonly TextBlock _problemText = new();
-	private readonly Run _errorsRun = new() { Cursor = Cursors.Hand };
-	private readonly Run _warningsRun = new() { Cursor = Cursors.Hand };
-	private readonly TextBlock _zoom = new();
-	private readonly Button _reset = new();
-	private readonly StackPanel _zoomPanel = new() { Orientation = Orientation.Horizontal };
+	private readonly TextBlock _position = StatusBarItems.CreateText();
+	private readonly TextBlock _selection = StatusBarItems.CreateText();
+	private readonly StackPanel _problemPanel = new() { Orientation = Orientation.Horizontal };
+	private readonly Button _errorsButton;
+	private readonly Button _warningsButton;
+	private readonly TextBlock _errorsCount;
+	private readonly TextBlock _warningsCount;
+	private readonly Button _zoom = StatusBarItems.CreateButton();
 	private readonly ArgumentHintBox _hint = new() { MinWidth = 40.0 };
 
 	private ScriptEditorView? _view;
@@ -68,24 +69,19 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 		_problems = problems;
 		_problemList = problemList;
 
-		_reset.Content = localization["~TombIDE.StatusBar.ResetZoom"];
-		_reset.ToolTip = localization["~TombIDE.StatusBar.ResetZoomTip"];
-		_reset.Padding = new Thickness(6, 0, 6, 0);
-		_reset.Click += (_, _) => _view?.ResetZoom();
+		// A click on a count opens the Problems list limited to that kind (T20). The icons carry the severity, so the buttons show the number only.
+		_errorsButton = StatusBarItems.CreateCounter(StudioIcon.Error, out _errorsCount);
+		_warningsButton = StatusBarItems.CreateCounter(StudioIcon.Warning, out _warningsCount);
+		_errorsButton.ToolTip = localization["~TombIDE.StatusBar.ShowErrors"];
+		_warningsButton.ToolTip = localization["~TombIDE.StatusBar.ShowWarnings"];
+		_errorsButton.Click += (_, _) => _problemList.ShowOnly(DiagnosticSeverity.Error);
+		_warningsButton.Click += (_, _) => _problemList.ShowOnly(DiagnosticSeverity.Warning);
+		_problemPanel.Children.Add(_errorsButton);
+		_problemPanel.Children.Add(_warningsButton);
 
-		// A click on a count opens the Problems list limited to that kind (T20); the two counts stay one text.
-		_errorsRun.ToolTip = localization["~TombIDE.StatusBar.ShowErrors"];
-		_warningsRun.ToolTip = localization["~TombIDE.StatusBar.ShowWarnings"];
-		_errorsRun.MouseLeftButtonUp += (_, _) => _problemList.ShowOnly(DiagnosticSeverity.Error);
-		_warningsRun.MouseLeftButtonUp += (_, _) => _problemList.ShowOnly(DiagnosticSeverity.Warning);
-		_problemText.Inlines.Add(_errorsRun);
-		_problemText.Inlines.Add(new Run(", "));
-		_problemText.Inlines.Add(_warningsRun);
-
-		_zoomPanel.Children.Add(_zoom);
-		_zoomPanel.Children.Add(_reset);
-		_zoom.Margin = new Thickness(0, 0, 6, 0);
-		_zoom.VerticalAlignment = VerticalAlignment.Center;
+		// The zoom shows only while it is not 100 %, and a click on it goes back to 100 %.
+		_zoom.ToolTip = localization["~TombIDE.StatusBar.ResetZoomTip"];
+		_zoom.Click += (_, _) => _view?.ResetZoom();
 
 		_documents.ActiveViewChanged += HandleActiveViewChanged;
 		_problems.Changed += HandleProblemsChanged;
@@ -99,9 +95,9 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 	{
 		yield return new StatusBarSegment("position", StatusBarZone.Left, 10, _position);
 		yield return new StatusBarSegment("selection", StatusBarZone.Left, 20, _selection);
-		yield return new StatusBarSegment("problems", StatusBarZone.Left, 30, _problemText);
+		yield return new StatusBarSegment("problems", StatusBarZone.Left, 30, _problemPanel);
 		yield return new StatusBarSegment("argumentHint", StatusBarZone.Center, 10, _hint);
-		yield return new StatusBarSegment("zoom", StatusBarZone.Right, 90, _zoomPanel);
+		yield return new StatusBarSegment("zoom", StatusBarZone.Right, 90, _zoom);
 	}
 
 	/// <inheritdoc/>
@@ -198,21 +194,25 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 
 	private void UpdateProblems()
 	{
-		_errorsRun.Text = _localization.Format("~TombIDE.StatusBar.ProblemsErrors", _problems.Errors);
-		_warningsRun.Text = _localization.Format("~TombIDE.StatusBar.ProblemsWarnings", _problems.Warnings);
+		_errorsCount.Text = _problems.Errors.ToString(CultureInfo.CurrentCulture);
+		_warningsCount.Text = _problems.Warnings.ToString(CultureInfo.CurrentCulture);
+
+		// A screen reader says the kind with the number.
+		AutomationProperties.SetName(_errorsButton, _localization.Format("~TombIDE.StatusBar.ProblemsErrors", _problems.Errors));
+		AutomationProperties.SetName(_warningsButton, _localization.Format("~TombIDE.StatusBar.ProblemsWarnings", _problems.Warnings));
 	}
 
 	private void UpdateZoom()
 	{
-		if (_view is null)
+		if (_view is null || _view.ZoomLevel == 100)
 		{
-			_zoomPanel.Visibility = Visibility.Collapsed;
+			_zoom.Visibility = Visibility.Collapsed;
 
 			return;
 		}
 
-		_zoom.Text = _localization.Format("~TombIDE.StatusBar.Zoom", _view.ZoomLevel);
-		_zoomPanel.Visibility = Visibility.Visible;
+		_zoom.Content = _localization.Format("~TombIDE.StatusBar.Zoom", _view.ZoomLevel);
+		_zoom.Visibility = Visibility.Visible;
 	}
 
 	// The hint follows the caret once it rests; a request for a caret that moved on is canceled and its answer dropped.
