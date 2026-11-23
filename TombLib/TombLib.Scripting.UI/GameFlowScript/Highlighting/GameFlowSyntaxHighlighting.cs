@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.GameFlowScript.Resources;
 using TombLib.Scripting.UI.Highlighting;
+using TombLib.Scripting.UI.Resources;
 
 namespace TombLib.Scripting.UI.GameFlowScript.Highlighting;
 
@@ -54,7 +55,8 @@ public sealed class GameFlowSyntaxHighlighting : RegexHighlightingDefinition
 	private static RegexHighlightingStyle Style(HighlightingObject scheme)
 		=> new(ParseColor(scheme.HtmlColor), scheme.IsBold, scheme.IsItalic);
 
-	// A scheme color that does not parse leaves the rule on the editor's foreground.
+	// A scheme names its colors as #hex or as HTML color names (SteelBlue), which the shared parser reads; a color that does not parse leaves
+	// the rule on the editor foreground.
 	private static ArgbColor? ParseColor(string? htmlColor)
-		=> ArgbColor.TryParse(htmlColor, out ArgbColor color) ? color : null;
+		=> ScriptingColorParser.TryParseColor(htmlColor, out var color) ? new ArgbColor(color.A, color.R, color.G, color.B) : null;
 }

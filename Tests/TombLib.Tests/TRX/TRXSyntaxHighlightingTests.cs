@@ -1,4 +1,6 @@
+using ICSharpCode.AvalonEdit.Highlighting;
 using System.Text.RegularExpressions;
+using System.Windows.Media;
 using TombLib.Scripting.TRX;
 using TombLib.Scripting.TRX.Resources;
 using TombLib.Scripting.TRX.Services;
@@ -65,6 +67,22 @@ public class TRXSyntaxHighlightingTests
 		{
 			File.Delete(path);
 		}
+	}
+
+	[TestMethod]
+	public void MainRuleSet_HtmlColorNamesOfTheScheme_ColourTheRules()
+	{
+		var schemaService = new TRXGameFlowSchemaService(TRXResourcePaths.GetGameFlowSchemaPath());
+		var scheme = new TrxColorScheme
+		{
+			Comments = new HighlightingObject { HtmlColor = "SteelBlue" },
+			Properties = new HighlightingObject { HtmlColor = "#336699" }
+		};
+
+		HighlightingRuleSet ruleSet = new TrxSyntaxHighlighting(scheme, schemaService).MainRuleSet;
+
+		Assert.IsTrue(LegacyHighlightingProbe.HasForeground(ruleSet, Colors.SteelBlue), "a named colour");
+		Assert.IsTrue(LegacyHighlightingProbe.HasForeground(ruleSet, Color.FromRgb(0x33, 0x66, 0x99)), "a hex colour");
 	}
 
 	[TestMethod]
