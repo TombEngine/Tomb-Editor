@@ -1,24 +1,23 @@
 #nullable enable
 
-using CommunityToolkit.Mvvm.Messaging;
 using DarkUI.Forms;
+using NLog;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using TombIDE.ProjectMaster;
-using TombIDE.ScriptingStudio.Composition;
-using TombIDE.ScriptingStudio.Host;
+using TombIDE.Hosting;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Shared;
-using TombIDE.Shared.Messaging.Scripting;
 using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.SharedClasses;
 using TombIDE.Shared.SharedForms;
 using TombLib.LevelData;
-using TombLib.WPF.Services;
 
 namespace TombIDE
 {
@@ -27,9 +26,10 @@ namespace TombIDE
 		// The width of the side bar buttons (48) plus its two border pixels, in pixels at 100 percent.
 		private const int SideBarContentWidth = 50;
 
+		private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 		private IDE _ide;
-		private readonly IMessenger? _messenger;
-		private readonly IScriptingStudioShell _scriptingStudioShell;
+		private readonly IScriptingStudioHost _scriptingStudioHost;
 		private bool _scriptingStudioShutdownStarted;
 		private bool _scriptingStudioShutdownCompleted;
 
@@ -42,18 +42,18 @@ namespace TombIDE
 
 		#region Initialization
 
-		public FormMain(IDE ide, IGameProject project, IScriptingStudioShellFactory scriptingStudioShellFactory)
+		public FormMain(IDE ide, IGameProject project, IScriptingStudioHostFactory scriptingStudioHostFactory)
 		{
 			InitializeComponent();
 			Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
 			_ide = ide;
 			_ide.Project = project;
-			_messenger = ServiceLocator.GetService<IMessenger>();
-			_scriptingStudioShell = scriptingStudioShellFactory.Create(ide);
+			_scriptingStudioHost = scriptingStudioHostFactory.Create(new GameProjectScriptingSource(ide));
 
 			_ide.IDEEventRaised += OnIDEEventRaised;
-			_messenger?.Register<FormMain, ScriptingRequestCloseMessage>(this, static (recipient, _) => recipient.Close());
+			_scriptingStudioHost.ExitRequested += (_, _) => Close();
+			_scriptingStudioHost.ExternalContentChanged += (_, _) => _ide.ScriptEditor_IndicateExternalChange();
 
 			levelManager = new LevelManager { Dock = DockStyle.Fill };
 			tabPage_LevelManager.Controls.Add(levelManager);
@@ -67,7 +67,7 @@ namespace TombIDE
 				tabPage_Plugins.Controls.Add(pluginManager);
 			}
 
-			_scriptingStudioShell.Mount(tabPage_ScriptingStudio, this);
+			_scriptingStudioHost.Mount(tabPage_ScriptingStudio, this);
 
 			sideBar.Layout += (_, _) => BeginInvoke(FitSideBarWidth);
 
@@ -84,10 +84,10 @@ namespace TombIDE
 		public void WinEventProc(IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
 		{
 			if (!IsDisposed && NativeMethods.GetForegroundWindow() == Handle)
-				_scriptingStudioShell.NotifyMainWindowFocusChanged(true);
+				_scriptingStudioHost.NotifyMainWindowFocusChanged(true);
 
 			if (!IsDisposed && NativeMethods.GetForegroundWindow() != Handle)
-				_scriptingStudioShell.NotifyMainWindowFocusChanged(false);
+				_scriptingStudioHost.NotifyMainWindowFocusChanged(false);
 
 			if (IsDisposed)
 				NativeMethods.UnhookWinEvent(eventHook);
@@ -169,24 +169,65 @@ namespace TombIDE
 				return;
 			}
 
+			// The close prompt of the studio is asynchronous (plan T40). The first close is always cancelled; the prompt is awaited without a
+			// nested message pump, and when the user agreed the form closes again, which takes the branch above.
+			e.Cancel = true;
+
 			if (_scriptingStudioShutdownStarted)
+				return;
+
+			_scriptingStudioShutdownStarted = true;
+
+			if (!await TryStopScriptingStudioAsync())
 			{
-				e.Cancel = true;
+				_scriptingStudioShutdownStarted = false;
 				return;
 			}
 
-			if (!_ide.CanClose())
-				e.Cancel = true;
-
-			if (e.Cancel)
-				return;
-
-			e.Cancel = true;
-			_scriptingStudioShutdownStarted = true;
-			await _scriptingStudioShell.StopAsync();
 			_scriptingStudioShutdownCompleted = true;
 
 			Close();
+		}
+
+		/// <summary>
+		/// Asks the studio whether TombIDE can close, and stops it when the user agreed.
+		/// </summary>
+		/// <returns><see langword="true"/> when the studio stopped and TombIDE can close; <see langword="false"/> when the user cancelled or the prompt failed.</returns>
+		private async Task<bool> TryStopScriptingStudioAsync()
+		{
+			if (!await TryRequestCloseAsync())
+				return false;
+
+			try
+			{
+				await _scriptingStudioHost.StopAsync();
+			}
+			catch (Exception ex)
+			{
+				// The process is closing anyway; a studio that stops badly must not keep TombIDE open.
+				s_logger.Error(ex, "The Scripting Studio did not stop cleanly.");
+			}
+
+			return true;
+		}
+
+		/// <summary>
+		/// Asks the studio whether TombIDE can close. A prompt that fails counts as a refusal, so unsaved work is never lost to an error.
+		/// </summary>
+		private async Task<bool> TryRequestCloseAsync()
+		{
+			try
+			{
+				return await _scriptingStudioHost.RequestCloseAsync();
+			}
+			catch (Exception ex)
+			{
+				s_logger.Error(ex, "The Scripting Studio could not answer the close request.");
+
+				DarkMessageBox.Show(this, "The Scripting Studio could not check for unsaved changes:\n" + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+				return false;
+			}
 		}
 
 		private void ApplySavedSettings()
@@ -213,10 +254,10 @@ namespace TombIDE
 
 		#region IDE events
 
-		private void OnIDEEventRaised(IIDEEvent obj)
+		private async void OnIDEEventRaised(IIDEEvent obj)
 		{
 			if (obj is IDE.ProjectScriptPathChangedEvent or IDE.ProjectLevelsPathChangedEvent)
-				OnProjectPathsChanged(obj);
+				await OnProjectPathsChangedAsync(obj);
 			else if (obj is IDE.RequestProgramCloseEvent)
 				Close();
 		}
@@ -225,7 +266,7 @@ namespace TombIDE
 
 		#region IDE event methods
 
-		private void OnProjectPathsChanged(IIDEEvent obj)
+		private async Task OnProjectPathsChangedAsync(IIDEEvent obj)
 		{
 			DialogResult result = DarkMessageBox.Show(this,
 				"To apply the changes, you must restart TombIDE.\n" +
@@ -234,7 +275,7 @@ namespace TombIDE
 
 			if (result == DialogResult.Yes)
 			{
-				if (!_ide.CanClose())
+				if (!await TryRequestCloseAsync())
 				{
 					// User pressed "Cancel"
 
@@ -273,7 +314,7 @@ namespace TombIDE
 
 		private void SelectIDETab(IDETab tab)
 		{
-			_scriptingStudioShell.NotifyHostTabActivated();
+			_scriptingStudioHost.NotifyHostTabActivated();
 
 			switch (tab)
 			{
@@ -300,7 +341,7 @@ namespace TombIDE
 		}
 
 		/// <summary>
-		/// WARNING: This method doesn't ask IDE.CanClose() for closing permissions !!!
+		/// WARNING: This method doesn't ask the Scripting Studio for closing permissions !!!
 		/// </summary>
 		private void RestartApplication()
 		{

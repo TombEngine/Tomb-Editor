@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The host contract of the Scripting Studio (plan T27, T40): what TombIDE gives the studio and what the studio gives back. It
+       references nothing in TombIDE.Shared, so the later breakup of TombIDE.Shared (T25, T27) does not touch it. WinForms only for the
+       types of the mount point (Control, Form); TombLib for the engine identity (TRVersion.Game) and TombLib.Scripting for the request
+       records that the engine integrations answer. Nullable is enabled, so no file carries a #nullable directive. -->
+  <PropertyGroup>
+    <Product>TombIDE Scripting Studio Hosting Contract</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>TombIDE.ScriptingStudio.Hosting</RootNamespace>
+    <AssemblyName>TombIDE.ScriptingStudio.Hosting</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting\TombLib.Scripting.csproj" />
+  </ItemGroup>
+
+</Project>

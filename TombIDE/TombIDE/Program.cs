@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
+using TombIDE.Hosting;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Shared;
 using TombIDE.Shared.Messaging;
@@ -34,6 +35,7 @@ namespace TombIDE
 			var services = WPFInitializer.InitializeWPF();
 			services.AddStudioLogging();
 			services.AddScriptingStudioHostComposition();
+			services.AddLegacyScriptingStudioHost();
 			ServiceLocator.Configure(services.BuildServiceProvider());
 
 			Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

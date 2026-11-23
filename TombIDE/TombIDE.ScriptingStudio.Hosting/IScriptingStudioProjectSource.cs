@@ -1,0 +1,70 @@
+using System.Collections.Generic;
+using TombLib.LevelData;
+
+namespace TombIDE.ScriptingStudio.Hosting;
+
+/// <summary>
+/// What the studio needs from the project model of the host: the contract table of plan section 2.7, one member per row.
+/// </summary>
+/// <remarks>
+/// TombIDE implements it over <c>IDE</c> and <c>IGameProject</c>. Only the workspace factory of the studio reads it (plan T25); a later
+/// project model implements it again and nothing else changes. Keep the members in step with the table when a phase adds a need. Paths
+/// are full paths; a member that can be absent says so.
+/// </remarks>
+public interface IScriptingStudioProjectSource
+{
+	/// <summary>
+	/// Gets the project root folder, which also holds the state folder (<c>.tide</c>).
+	/// </summary>
+	string ProjectRoot { get; }
+
+	/// <summary>
+	/// Gets the display name of the project.
+	/// </summary>
+	string DisplayName { get; }
+
+	/// <summary>
+	/// Gets the folder that holds the script files; it can lie outside the project root or be the root itself.
+	/// </summary>
+	string ScriptFolder { get; }
+
+	/// <summary>
+	/// Gets the engine folder that the builders write their output to.
+	/// </summary>
+	string EngineFolder { get; }
+
+	/// <summary>
+	/// Gets the full path of the engine executable, or <see langword="null"/> when the project has none.
+	/// </summary>
+	string? EngineExecutable { get; }
+
+	/// <summary>
+	/// Gets the engine of the project; the studio maps it to an engine profile in one place.
+	/// </summary>
+	TRVersion.Game GameVersion { get; }
+
+	/// <summary>
+	/// Gets the main script file (<c>Script.txt</c>, <c>Gameflow.lua</c> or <c>gameflow.json5</c>), which opens when no tab is restored.
+	/// </summary>
+	string? MainScriptFile { get; }
+
+	/// <summary>
+	/// Gets the names of the game languages of the project.
+	/// </summary>
+	IReadOnlyList<string> GameLanguageNames { get; }
+
+	/// <summary>
+	/// Gets the default game language file (<c>English.txt</c>, <c>Strings.lua</c>), or <see langword="null"/> when the engine has none.
+	/// </summary>
+	string? DefaultLanguageFile { get; }
+
+	/// <summary>
+	/// Gets the folder that holds the plugins of the engine, or <see langword="null"/> when the engine has no plugins.
+	/// </summary>
+	string? PluginsFolder { get; }
+
+	/// <summary>
+	/// Gets the levels of the project.
+	/// </summary>
+	IReadOnlyList<ScriptingLevelInfo> Levels { get; }
+}

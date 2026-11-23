@@ -67,5 +67,8 @@
 		"Title": "Reference Browser",
 		"Variable": "Variable",
 		"VariablePlaceholders": "Variable Placeholders"
+	},
+	"StudioPlaceholderView": {
+		"Message": "The new Scripting Studio opens here. Its workbench is not built yet."
 	}
 }
