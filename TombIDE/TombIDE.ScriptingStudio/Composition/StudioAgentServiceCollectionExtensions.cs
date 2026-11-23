@@ -34,6 +34,7 @@ public static class StudioAgentServiceCollectionExtensions
 
 		services.AddAgentBridge(static _ => AgentAllowRule.None, static _ => new AgentBridgeOptions { Instructions = Instructions });
 
+		services.AddScoped<IAgentChangePrompt, WpfAgentChangePrompt>();
 		services.AddScoped<AgentChangeReview>();
 		services.AddScoped<AgentCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<AgentCommands>());

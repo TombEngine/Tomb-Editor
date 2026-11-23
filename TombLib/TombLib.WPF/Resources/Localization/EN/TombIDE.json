@@ -459,11 +459,19 @@
 		"NotRunning": "The agent bridge is off. Turn it on in Options > Agent bridge.",
 		"SetupCopied": "The setup of the agent bridge is on the clipboard.",
 		"Review": {
-			"Accept": "Apply the change",
+			"Accept": "Apply the selected changes",
 			"Caption": "Review the change of an agent",
-			"ChangedDocument": "{0}: {1} line(s) changed",
-			"Reject": "Reject",
-			"Intro": "An agent proposes this change. If you apply it, the documents keep the new text unsaved, and one undo step takes it back."
+			"DescriptionLabel": "The agent describes this change as:",
+			"DocumentChanged": "{0} changed while the change was under review, so nothing was applied.",
+			"DocumentNotOpened": "{0} could not be opened, so nothing was applied.",
+			"HunkInserted": "Before line {0}: {2} line(s) added",
+			"HunkRemoved": "Line {0}: {1} line(s) removed",
+			"HunkReplaced": "Line {0}: {1} line(s) replaced by {2}",
+			"Intro": "An agent proposes this change. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents, and one undo step takes them back.",
+			"Reject": "Reject all",
+			"SelectAll": "Select all",
+			"SelectNone": "Select none",
+			"UndoName": "Change by an agent"
 		}
 	},
 	"Settings": {

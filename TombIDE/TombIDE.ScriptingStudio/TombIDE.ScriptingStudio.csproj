@@ -24,6 +24,7 @@
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.FileSearch" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick.Files" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.TextDiff" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.TreeList.Files" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.WorkspaceState" Version="$(NickelonyVersion)" />
   </ItemGroup>

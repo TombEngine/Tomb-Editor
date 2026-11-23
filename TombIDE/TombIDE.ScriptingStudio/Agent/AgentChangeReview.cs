@@ -1,80 +1,112 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Commands;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
-using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
-using TombLib.Workbench.Dialogs;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Agent;
 
 /// <summary>
-/// The review of a change that an agent proposes (<c>editor.proposeChange</c>, plan T7, phase 9): the user sees what changes in each document, and applies the whole change or rejects it.
-/// An applied change goes into the open documents as one undo step and stays unsaved, so the user saves it, or takes it back, as any change of their own.
+/// The review of a change that an agent proposes (<c>editor.proposeChange</c>, plan T7, phases 9 and 10): the user sees every changed line, chooses the hunks to apply, and the chosen ones
+/// go into the open documents as one undo step and stay unsaved, so the user saves them, or takes them back, as any change of their own.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The review is one question about the whole change (yes or no) and not one about each hunk. The library offers a review over the open documents with a mark for each hunk in the
-/// gutter; that is a larger piece of window and is left to the polish phase (plan phase 10). The decision that the command reports to the agent counts the changed region of each
-/// document as one hunk, so an agent learns that the document was kept as proposed or left alone.
-/// </para>
-/// <para>
-/// A document that no tab shows is opened first, so the change is a change of an open document: the review never writes a file that the user did not see.
+/// Nothing that the user did not see is applied. The change is split into the hunks of a line diff and every hunk is shown with all its lines (<see cref="AgentChangeModel"/>); the
+/// description of the agent is one cleaned line after the facts, and the name of the undo step is the studio's own. After the answer, every document is opened as a tab first (a document
+/// that cannot be opened refuses the whole change), the text of each is read again, and a document that is no longer the text that was reviewed refuses the whole change: a hunk never
+/// lands on text it was not computed for. One change is reviewed at a time; a second proposal waits for the first.
 /// </para>
 /// </remarks>
-internal sealed class AgentChangeReview(DocumentSession documents, IMessageBoxService messages, ILocalizationService localization, ILogger<AgentChangeReview> logger)
+internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangePrompt prompt, ILocalizationService localization, ILogger<AgentChangeReview> logger)
 {
-	private const int PreviewLines = 6;
+	private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
 	/// <summary>
-	/// Shows the change and applies it when the user agrees.
+	/// Shows the change and applies the hunks that the user chose.
 	/// </summary>
 	/// <param name="request">The change.</param>
 	/// <param name="readText">Reads the text of a document as the user sees it now.</param>
 	/// <param name="cancellationToken">A token that cancels the wait for the user.</param>
 	/// <returns>What the user decided for each document.</returns>
+	/// <exception cref="InvalidOperationException">A document could not be opened or changed while the change was under review, or the edit failed; nothing was applied.</exception>
 	public async Task<IReadOnlyList<DocumentReviewDecision>> ReviewAsync(ChangeReviewRequest request, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
-		List<(ProposedDocument Proposal, string Old, TextEdit Edit, string Preview, int Lines)> changes = [];
+		await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		try
+		{
+			return await ReviewCoreAsync(request, readText, cancellationToken).ConfigureAwait(true);
+		}
+		finally
+		{
+			_ = _oneAtATime.Release();
+		}
+	}
+
+	private async Task<IReadOnlyList<DocumentReviewDecision>> ReviewCoreAsync(ChangeReviewRequest request, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	{
+		List<AgentDocumentChange> changes = [];
 
 		foreach (ProposedDocument proposal in request.Documents)
 		{
 			string old = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
-			(TextEdit edit, string preview, int lines) = Diff(old, proposal.Text);
+			string name = Path.GetFileName(proposal.DocumentUri.LocalPath) ?? proposal.DocumentUri.ToString();
 
-			changes.Add((proposal, old, edit, preview, lines));
+			changes.Add(AgentDocumentChange.Create(proposal.DocumentUri, AgentText.Visible(name), old, proposal.Text, DescribeHunk));
 		}
 
-		var text = new StringBuilder(localization["~TombIDE.Agent.Review.Intro"]).AppendLine().AppendLine();
+		var model = new AgentChangeModel(AgentText.OneLine(request.Title), changes);
 
-		foreach ((ProposedDocument proposal, _, _, string preview, int lines) in changes)
-		{
-			_ = text.AppendLine(localization.Format("~TombIDE.Agent.Review.ChangedDocument", Path.GetFileName(proposal.DocumentUri.LocalPath) ?? proposal.DocumentUri.ToString(), lines));
-			_ = text.AppendLine(preview);
-		}
+		// A proposal that changes nothing has nothing to review.
+		if (model.HunkCount == 0)
+			return Decide(changes, applied: false);
 
-		bool apply = await messages.ConfirmAsync($"{request.Title}{Environment.NewLine}{Environment.NewLine}{text}", localization["~TombIDE.Agent.Review.Caption"], isRisky: false, cancellationToken).ConfigureAwait(true);
+		bool apply = await prompt.ShowAsync(model, cancellationToken).ConfigureAwait(true) && model.AcceptedCount > 0;
 
 		if (!apply)
-			return [.. changes.Select(static change => new DocumentReviewDecision(change.Proposal.DocumentUri, Accepted: 0, Rejected: 1, Pending: 0))];
-
-		// Every document is open before the edit, so the applier changes the text of a tab and writes no file.
-		foreach ((ProposedDocument proposal, _, _, _, _) in changes)
 		{
-			if (proposal.DocumentUri.LocalPath is { } path)
-				_ = await documents.OpenAsync(path, activate: false, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
+			model.SetAll(false);
+
+			return Decide(changes, applied: false);
 		}
 
-		var workspaceEdit = new WorkspaceEdit([.. changes.Select(static change => new TextDocumentEdit(change.Proposal.DocumentUri, [change.Edit]))]);
-		DocumentEditResult result = await documents.ApplyEditAsync(workspaceEdit, request.Title, saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
+		await ApplyAsync(changes, readText, cancellationToken).ConfigureAwait(true);
+
+		return Decide(changes, applied: true);
+	}
+
+	private async Task ApplyAsync(List<AgentDocumentChange> changes, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	{
+		List<AgentDocumentChange> chosen = [.. changes.Where(static change => change.AcceptedCount > 0)];
+
+		// Every document is a tab before the edit, so the applier changes the text of a tab and writes no file. A document that cannot be opened refuses the whole change.
+		foreach (AgentDocumentChange change in chosen)
+		{
+			// A path that names no file would open as a new empty document, which a change of an existing file never means.
+			if (change.DocumentUri.LocalPath is not { } path || !File.Exists(path) || await documents.OpenAsync(path, activate: false, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true) is null || documents.Layout.FindTab(change.DocumentUri) is null)
+				throw Refuse("~TombIDE.Agent.Review.DocumentNotOpened", change);
+		}
+
+		// The text that the user reviewed must be the text that the edit goes into.
+		foreach (AgentDocumentChange change in chosen)
+		{
+			string current = await readText(change.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
+
+			if (!string.Equals(current, change.OldText, StringComparison.Ordinal))
+				throw Refuse("~TombIDE.Agent.Review.DocumentChanged", change);
+		}
+
+		var workspaceEdit = new WorkspaceEdit([.. chosen.Select(static change => new TextDocumentEdit(change.DocumentUri, [.. change.GetAcceptedEdits()]))]);
+		DocumentEditResult result = await documents.ApplyEditAsync(workspaceEdit, localization["~TombIDE.Agent.Review.UndoName"], saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
 
 		if (!result.Succeeded)
 		{
@@ -82,71 +114,23 @@ internal sealed class AgentChangeReview(DocumentSession documents, IMessageBoxSe
 
 			throw new InvalidOperationException(result.Failure ?? "The change could not be applied.");
 		}
-
-		return [.. changes.Select(static change => new DocumentReviewDecision(change.Proposal.DocumentUri, Accepted: 1, Rejected: 0, Pending: 0))];
 	}
 
-	// The smallest edit that turns one text into the other (the lines in common at the start and at the end stay), and a few changed lines to show.
-	private static (TextEdit Edit, string Preview, int Lines) Diff(string oldText, string newText)
+	private InvalidOperationException Refuse(string key, AgentDocumentChange change)
 	{
-		int prefix = 0;
-		int limit = Math.Min(oldText.Length, newText.Length);
+		logger.LogWarning("The change of an agent was refused: {Key} for {Document}.", key, change.DocumentUri);
 
-		while (prefix < limit && oldText[prefix] == newText[prefix])
-			prefix++;
-
-		// Back to the start of the line, so an edit is a change of whole lines.
-		while (prefix > 0 && oldText[prefix - 1] != '\n')
-			prefix--;
-
-		int suffix = 0;
-
-		while (suffix < limit - prefix && oldText[^(suffix + 1)] == newText[^(suffix + 1)])
-			suffix++;
-
-		// Forward to the start of a line: the first character of the kept tail is the first of its line.
-		while (suffix > 0 && oldText[^(suffix + 1)] != '\n')
-			suffix--;
-
-		string removed = oldText[prefix..(oldText.Length - suffix)];
-		string added = newText[prefix..(newText.Length - suffix)];
-
-		TextPosition start = PositionOf(oldText, prefix);
-		TextPosition end = PositionOf(oldText, oldText.Length - suffix);
-
-		string[] removedLines = SplitLines(removed);
-		string[] addedLines = SplitLines(added);
-		var preview = new StringBuilder();
-
-		foreach (string line in removedLines.Take(PreviewLines))
-			_ = preview.Append("- ").AppendLine(line);
-
-		foreach (string line in addedLines.Take(PreviewLines))
-			_ = preview.Append("+ ").AppendLine(line);
-
-		if (removedLines.Length > PreviewLines || addedLines.Length > PreviewLines)
-			_ = preview.AppendLine("...");
-
-		return (new TextEdit(new TextPositionRange(start, end), added), preview.ToString().TrimEnd(), Math.Max(removedLines.Length, addedLines.Length));
+		return new InvalidOperationException(localization.Format(key, change.FileName));
 	}
 
-	private static string[] SplitLines(string text)
-		=> text.Length == 0 ? [] : text.TrimEnd('\r', '\n').Split('\n').Select(static line => line.TrimEnd('\r')).ToArray();
+	private string DescribeHunk(int firstLine, int removed, int added)
+		=> removed == 0
+			? localization.Format("~TombIDE.Agent.Review.HunkInserted", firstLine, removed, added)
+			: added == 0
+				? localization.Format("~TombIDE.Agent.Review.HunkRemoved", firstLine, removed, added)
+				: localization.Format("~TombIDE.Agent.Review.HunkReplaced", firstLine, removed, added);
 
-	private static TextPosition PositionOf(string text, int offset)
-	{
-		int line = 0;
-		int lineStart = 0;
-
-		for (int i = 0; i < offset; i++)
-		{
-			if (text[i] == '\n')
-			{
-				line++;
-				lineStart = i + 1;
-			}
-		}
-
-		return new TextPosition(line, offset - lineStart);
-	}
+	// A change that was applied counts its accepted hunks as accepted and the rest as rejected; one that was not counts every hunk as rejected.
+	private static List<DocumentReviewDecision> Decide(List<AgentDocumentChange> changes, bool applied)
+		=> [.. changes.Select(change => new DocumentReviewDecision(change.DocumentUri, Accepted: applied ? change.AcceptedCount : 0, Rejected: change.Hunks.Count - (applied ? change.AcceptedCount : 0), Pending: 0))];
 }

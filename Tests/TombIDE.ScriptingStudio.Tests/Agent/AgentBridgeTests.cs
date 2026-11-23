@@ -44,7 +44,7 @@ public class AgentBridgeTests
 		}
 	}
 
-	private sealed class Kit(StudioHarness studio, Prompt prompt, ScriptedMessageBox messages, string name) : IAsyncDisposable
+	private sealed class Kit(StudioHarness studio, Prompt prompt, ScriptedMessageBox messages, ScriptedAgentChangePrompt review, string name) : IAsyncDisposable
 	{
 		private readonly List<(McpClient Client, NamedPipeClientStream Pipe)> _clients = [];
 
@@ -53,6 +53,8 @@ public class AgentBridgeTests
 		public Prompt Prompt { get; } = prompt;
 
 		public ScriptedMessageBox Messages { get; } = messages;
+
+		public ScriptedAgentChangePrompt Review { get; } = review;
 
 		public AgentBridgeHost Bridge => Studio.Provider.GetRequiredService<AgentBridgeHost>();
 
@@ -98,12 +100,14 @@ public class AgentBridgeTests
 		string name = $"t{Guid.NewGuid():N}"[..20];
 		var prompt = new Prompt();
 		var messages = new ScriptedMessageBox(answers);
+		var review = new ScriptedAgentChangePrompt();
 
 		StudioHarness studio = await StudioHarness.StartAsync(
 			seed: seed,
 			configure: services =>
 			{
 				services.AddSingleton<IMessageBoxService>(messages);
+				services.AddSingleton<IAgentChangePrompt>(review);
 
 				// The bridge of the test is on a pipe of its own and asks a prompt that the test answers.
 				services.RemoveAll<AgentBridgeHost>();
@@ -114,7 +118,7 @@ public class AgentBridgeTests
 					new AgentBridgeOptions { Name = name, Instructions = "test", RefusalCooldown = TimeSpan.Zero }));
 			});
 
-		return new Kit(studio, prompt, messages, name);
+		return new Kit(studio, prompt, messages, review, name);
 	}
 
 	private static async Task<CallToolResult> CallAsync(McpClient client, string tool, string argumentsJson = "{}")
@@ -229,7 +233,10 @@ public class AgentBridgeTests
 	[TestMethod]
 	public void AChangeThatAnAgentProposes_IsReviewedByTheUser_AppliedUnsaved_AndOneUndoStep() => WpfTestHost.RunAsync(async () =>
 	{
-		await using Kit kit = await StartAsync(static studio => File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n"), MessageBoxOutcome.No, MessageBoxOutcome.Yes);
+		await using Kit kit = await StartAsync(static studio => File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n"));
+
+		// The user rejects the first proposal and applies the second.
+		kit.Review.Answer = static _ => Task.FromResult(false);
 
 		await kit.SetAsync(AgentSettings.AllowProposeChange, true);
 		await kit.SetAsync(AgentSettings.Enabled, true);
@@ -248,8 +255,11 @@ public class AgentBridgeTests
 
 		Assert.IsTrue(rejected.IsError != true, TextOf(rejected));
 		Assert.AreEqual("[Language]\r\nFile= 0,English.txt\r\n", view.Editor.Text);
-		Assert.AreEqual(1, kit.Messages.Questions.Count);
-		StringAssert.Contains(kit.Messages.Questions[0].Message, "German.txt", "The review shows what changes.");
+		Assert.AreEqual(1, kit.Review.Shown.Count);
+		CollectionAssert.AreEqual(new[] { "- File= 0,English.txt", "+ File= 0,German.txt" }, kit.Review.Shown[0].Documents[0].Hunks[0].Lines.Select(static line => line.Marker + line.Text).ToArray(), "The review shows what changes.");
+		Assert.AreEqual("Name the language file", kit.Review.Shown[0].Description);
+
+		kit.Review.Answer = static _ => Task.FromResult(true);
 
 		// Then the user applies it: the open document has the text, unsaved, and the file on disk is untouched.
 		CallToolResult applied = await RunAsync(agent, "editor.proposeChange", arguments);
