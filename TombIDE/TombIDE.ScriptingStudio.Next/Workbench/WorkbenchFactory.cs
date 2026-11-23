@@ -6,8 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Workbench.Commands;
@@ -42,6 +42,7 @@ internal sealed class WorkbenchFactory(
 	DocumentSession documents,
 	StudioPaneCatalog panes,
 	StudioLayoutService layouts,
+	StatusBarService statusBar,
 	ISettings settings,
 	IUiDispatcher dispatcher,
 	ILoggerFactory loggers,
@@ -74,14 +75,14 @@ internal sealed class WorkbenchFactory(
 
 		Menu menu = emitter.CreateMenu();
 		ToolBarTray toolbars = emitter.CreateToolbarTray([.. ToolbarNames]);
-		var statusBar = new StatusBar();
+		var statusBarView = new StatusBarView(statusBar);
 
 		var view = new WorkbenchView(
 			new WorkbenchViewModel(settings, dispatcher),
 			menu,
 			toolbars,
 			dock,
-			statusBar,
+			statusBarView,
 			[surface, router, dock]);
 
 		// The router serves the whole window; the floating windows are served by the dock. The palette hangs from the window.

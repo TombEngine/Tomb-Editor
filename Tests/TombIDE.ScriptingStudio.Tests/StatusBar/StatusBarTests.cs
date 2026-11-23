@@ -1,0 +1,231 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.StatusBar;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+
+namespace TombIDE.ScriptingStudio.Tests.StatusBar;
+
+/// <summary>
+/// The status bar in three zones (plan phase 5, T10): the registration API, the segments that follow the editor, and the argument hint box.
+/// </summary>
+[TestClass]
+public class StatusBarTests
+{
+	[TestMethod]
+	public void SegmentsAreOrderedWithinTheirZoneAndRemovedByTheirHandle() => WpfTestHost.Run(() =>
+	{
+		var service = new StatusBarService([]);
+
+		IDisposable second = service.Register(new StatusBarSegment("b", StatusBarZone.Left, 20, new TextBlock()));
+		_ = service.Register(new StatusBarSegment("a", StatusBarZone.Left, 10, new TextBlock()));
+		_ = service.Register(new StatusBarSegment("c", StatusBarZone.Right, 1, new TextBlock()));
+
+		CollectionAssert.AreEqual(new[] { "a", "b" }, service.Left.Select(static segment => segment.Id).ToArray());
+		CollectionAssert.AreEqual(new[] { "c" }, service.Right.Select(static segment => segment.Id).ToArray());
+		Assert.AreEqual(0, service.Center.Count);
+
+		Assert.ThrowsException<InvalidOperationException>(() => service.Register(new StatusBarSegment("a", StatusBarZone.Right, 5, new TextBlock())));
+
+		second.Dispose();
+		second.Dispose();
+
+		CollectionAssert.AreEqual(new[] { "a" }, service.Left.Select(static segment => segment.Id).ToArray());
+	});
+
+	[TestMethod]
+	public void AContributorSuppliesItsSegments() => WpfTestHost.Run(() =>
+	{
+		var service = new StatusBarService([new OneSegment()]);
+
+		Assert.AreEqual("mine", service.Center.Single().Id);
+	});
+
+	[TestMethod]
+	public void TheStudioFillsTheThreeZones() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var bar = studio.Services.GetRequiredService<StatusBarService>();
+
+		CollectionAssert.AreEqual(new[] { "position", "selection", "problems" }, bar.Left.Select(static segment => segment.Id).ToArray());
+		CollectionAssert.AreEqual(new[] { "argumentHint" }, bar.Center.Select(static segment => segment.Id).ToArray());
+		CollectionAssert.AreEqual(new[] { "zoom" }, bar.Right.Select(static segment => segment.Id).ToArray());
+	});
+
+	[TestMethod]
+	public void RowColumnAndSelectionFollowTheCaretOfTheActiveEditor() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var bar = studio.Services.GetRequiredService<StatusBarService>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		TextBlock position = TextOf(bar, "position");
+		TextBlock selection = TextOf(bar, "selection");
+
+		_ = await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt"));
+
+		Assert.AreEqual("Row 1, Column 1", position.Text);
+		Assert.AreEqual(Visibility.Collapsed, selection.Visibility, "Nothing is selected.");
+
+		documents.ActiveView!.Editor.CaretOffset = 5;
+
+		Assert.AreEqual("Row 1, Column 6", position.Text);
+
+		documents.ActiveView.Editor.Select(0, 4);
+
+		Assert.AreEqual("Selected: 4", selection.Text);
+		Assert.AreEqual(Visibility.Visible, selection.Visibility);
+
+		// Another tab is another editor: the segments follow it.
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Script.txt"));
+		documents.ActiveView!.Editor.CaretOffset = documents.ActiveView.Editor.Document.GetLineByNumber(2).Offset + 2;
+
+		Assert.AreEqual("Row 2, Column 3", position.Text);
+		Assert.AreEqual(Visibility.Collapsed, selection.Visibility);
+	});
+
+	[TestMethod]
+	public void ZoomAndResetFollowTheEditor() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var bar = studio.Services.GetRequiredService<StatusBarService>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var zoomPanel = (StackPanel)bar.Right.Single().Content;
+		TextBlock zoom = zoomPanel.Children.OfType<TextBlock>().Single();
+		Button reset = zoomPanel.Children.OfType<Button>().Single();
+
+		_ = await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt"));
+
+		Assert.AreEqual("Zoom: 100%", zoom.Text);
+
+		documents.ActiveView!.ZoomIn();
+
+		Assert.AreNotEqual("Zoom: 100%", zoom.Text);
+
+		reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+		Assert.AreEqual("Zoom: 100%", zoom.Text);
+	});
+
+	[TestMethod]
+	public void TheCountsOfProblemsAreShown() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var bar = studio.Services.GetRequiredService<StatusBarService>();
+		TextBlock problems = TextOf(bar, "problems");
+
+		Assert.AreEqual("0 errors, 0 warnings", problems.Text);
+
+		studio.Services.GetRequiredService<ProblemCounts>().Set(2, 5);
+
+		Assert.AreEqual("2 errors, 5 warnings", problems.Text);
+	});
+
+	[TestMethod]
+	public void TheHintUnderlinesTheArgumentOfTheCaretAndNothingElse() => WpfTestHost.Run(() =>
+	{
+		var box = new ArgumentHintBox();
+		ArgumentHint hint = HintOf(active: 1);
+
+		box.SetHint(hint);
+
+		Assert.AreEqual("Level= Name, Data, Mode", box.Text);
+		Run underlined = box.FindUnderlined();
+
+		Assert.AreEqual("Data", underlined.Text);
+
+		// Nothing is highlighted on the command name, before the equals sign or past the last argument.
+		box.SetHint(HintOf(active: null));
+
+		Assert.IsNull(box.FindUnderlinedOrNull());
+		Assert.AreEqual("Level= Name, Data, Mode", box.Text);
+
+		box.SetHint(null);
+
+		Assert.AreEqual(string.Empty, box.Text);
+		Assert.IsNull(box.Hint);
+	});
+
+	[TestMethod]
+	public void TheHintSlidesToKeepTheCurrentAndTheNextArgumentInView() => WpfTestHost.Run(() =>
+	{
+		// The rule: nothing slides while the caret is on the first argument or the whole text fits; otherwise the next argument ends in view.
+		Assert.AreEqual(0.0, ArgumentHintBox.ComputeSlide(activeStart: 100, nextEnd: 160, width: 400, isFirst: false));
+		Assert.AreEqual(0.0, ArgumentHintBox.ComputeSlide(activeStart: 300, nextEnd: 500, width: 100, isFirst: true));
+		Assert.AreEqual(100.0, ArgumentHintBox.ComputeSlide(activeStart: 300, nextEnd: 500, width: 400, isFirst: false));
+		Assert.AreEqual(300.0, ArgumentHintBox.ComputeSlide(activeStart: 300, nextEnd: 900, width: 100, isFirst: false), "The start of the current argument never leaves the box.");
+
+		// In a real box: a narrow box slides for the last argument and slides back when the caret returns to the first.
+		var box = new ArgumentHintBox { Width = 120.0, Height = 20.0 };
+		var window = new Window { Content = box, Width = 200, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		window.Show();
+
+		try
+		{
+			box.SetHint(HintOf(active: 2));
+			box.UpdateLayout();
+
+			Assert.IsTrue(box.SlideOffset > 0.0, "The box is narrower than the signature.");
+
+			box.SetHint(HintOf(active: 0));
+			box.UpdateLayout();
+
+			Assert.AreEqual(0.0, box.SlideOffset, "The text slides back to the start on the first argument.");
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void TheHintIsMadeFromTheSignatureOfTheLanguage() => WpfTestHost.Run(() =>
+	{
+		var signature = new SignatureInformation(
+			"Level= Name, Data, Mode",
+			activeParameter: SignatureActiveParameterSelection.At(1),
+			parameters: [new ParameterInformation("Name"), new ParameterInformation("Data"), new ParameterInformation("Mode", range: new Nickelony.CodeKit.Text.TextRange(19, 4))]);
+
+		ArgumentHint hint = ArgumentHint.From(new SignatureHelpInformation([signature]))!;
+
+		CollectionAssert.AreEqual(new[] { (7, 4), (13, 4), (19, 4) }, hint.Parameters.ToArray());
+		Assert.AreEqual(1, hint.ActiveIndex);
+		Assert.IsNull(ArgumentHint.From(null));
+	});
+
+	private static ArgumentHint HintOf(int? active)
+		=> new("Level= Name, Data, Mode", [(7, 4), (13, 4), (19, 4)], active);
+
+	private static TextBlock TextOf(StatusBarService bar, string id)
+		=> (TextBlock)bar.Segments.Single(segment => segment.Id == id).Content;
+
+	private sealed class OneSegment : IStatusBarContributor
+	{
+		public IEnumerable<StatusBarSegment> CreateSegments()
+		{
+			yield return new StatusBarSegment("mine", StatusBarZone.Center, 0, new TextBlock());
+		}
+	}
+}
+
+internal static class ArgumentHintBoxTestExtensions
+{
+	public static Run FindUnderlined(this ArgumentHintBox box)
+		=> box.FindUnderlinedOrNull() ?? throw new AssertFailedException("No underlined text.");
+
+	public static Run? FindUnderlinedOrNull(this ArgumentHintBox box)
+	{
+		var text = (TextBlock)box.Child;
+
+		return text.Inlines.OfType<Run>().FirstOrDefault(static run => run.TextDecorations.Count > 0);
+	}
+}

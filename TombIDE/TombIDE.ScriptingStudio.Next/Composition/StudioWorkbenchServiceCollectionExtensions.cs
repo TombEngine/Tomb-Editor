@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -52,6 +53,9 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		services.TryAddSingleton<ICommandTextProvider, StudioCommandText>();
 
 		services.AddSingleton<NamedLayoutStore>();
+		services.AddScoped<ProblemCounts>();
+		services.AddScoped<StatusBarService>();
+		services.AddScoped<IStatusBarContributor, EditorStatusContributor>();
 		services.AddScoped<StudioPaneCatalog>();
 		services.AddScoped<StudioLayoutService>();
 		services.AddScoped<WorkbenchFactory>();

@@ -16,6 +16,7 @@ using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Formatting;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Breadcrumbs;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
 using Nickelony.CodeKit.Markdown;
@@ -436,6 +437,21 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// <inheritdoc/>
 	public Task<bool> RequestSignatureHelpAsync()
 		=> _session?.SignatureHelp?.RequestAsync() ?? Task.FromResult(false);
+
+	/// <summary>
+	/// Asks the language for the signature at the caret without showing a popup, for a status bar that keeps the argument hint in view (plan T10).
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>The signature and the parameter under the caret, or <see langword="null"/> when the language has no signature help or the caret is not in a call.</returns>
+	public async Task<SignatureHelpInformation?> GetSignatureHelpAsync(CancellationToken cancellationToken = default)
+	{
+		if (_features?.SignatureHelp is not { } provider || DocumentUri is not { } documentUri)
+			return null;
+
+		string text = Editor.Text;
+
+		return await provider.GetSignatureHelpAsync(new SignatureHelpRequest(documentUri, text, Math.Min(Editor.CaretOffset, text.Length)), cancellationToken).ConfigureAwait(true);
+	}
 
 	/// <inheritdoc/>
 	public Task<bool> OpenCodeActionsAsync()

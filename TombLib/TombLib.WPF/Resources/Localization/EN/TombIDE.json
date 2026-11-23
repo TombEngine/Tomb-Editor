@@ -78,6 +78,14 @@
 		"Layout": "Layout",
 		"View": "View"
 	},
+	"StatusBar": {
+		"Position": "Row {0}, Column {1}",
+		"Problems": "{0} errors, {1} warnings",
+		"ResetZoom": "Reset",
+		"ResetZoomTip": "Reset the zoom of the editor",
+		"Selected": "Selected: {0}",
+		"Zoom": "Zoom: {0}%"
+	},
 	"Panes": {
 		"explorer": {
 			"Empty": "The file explorer is not available yet.",
