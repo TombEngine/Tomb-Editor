@@ -29,6 +29,9 @@ internal sealed class OptionsCommands(CommandHost host, ILocalizationService loc
 	private IDisposable? _registration;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		_registration = host.Register("studio.options", CreateCommands());

@@ -69,6 +69,16 @@ public static class StudioCommandIds
 	/// <summary>Removes the whitespace at the end of every line of the active document.</summary>
 	public const string DocumentTrimTrailingWhitespace = "document.trimTrailingWhitespace";
 
+	/// <summary>
+	/// Reindents the document with the formatting provider of its language.
+	/// </summary>
+	public const string DocumentReindent = "document.reindent";
+
+	/// <summary>
+	/// Opens the target of the link at the caret (an include, a require).
+	/// </summary>
+	public const string EditOpenLink = "edit.openLink";
+
 	/// <summary>Opens the settings of the text editor.</summary>
 	public const string OptionsOpen = "options.open";
 

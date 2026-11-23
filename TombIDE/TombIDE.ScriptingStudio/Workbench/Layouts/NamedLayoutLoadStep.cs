@@ -11,6 +11,9 @@ namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 internal sealed class NamedLayoutLoadStep(NamedLayoutStore layouts) : IStudioStartupStep
 {
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Load;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 		=> layouts.LoadAsync(cancellationToken);
 }

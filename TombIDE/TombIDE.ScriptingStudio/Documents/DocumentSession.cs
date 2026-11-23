@@ -170,6 +170,17 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	public event EventHandler<DocumentSavedEventArgs>? Saved;
 
 	/// <summary>
+	/// Occurs after an editor view was created and bound to its document and language features, so a language module can add what only its files have
+	/// (a margin, a renderer).
+	/// </summary>
+	public event EventHandler<DocumentViewEventArgs>? ViewOpened;
+
+	/// <summary>
+	/// Occurs before an editor view is disposed, so what a module added to it can be taken away.
+	/// </summary>
+	public event EventHandler<DocumentViewEventArgs>? ViewClosing;
+
+	/// <summary>
 	/// Occurs when the unsaved text of a document was dropped on purpose (the user answered "don't save", or reverted): a draft of that text must not come back.
 	/// </summary>
 	public event EventHandler<DocumentDroppedEventArgs>? TextDropped;
@@ -283,6 +294,14 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		=> tab?.Tag as ScriptEditorView;
 
 	/// <summary>
+	/// Gets the language binding that serves the file of a view.
+	/// </summary>
+	/// <param name="view">The editor view.</param>
+	/// <returns>The binding, or <see langword="null"/> for a plain-text file or a view this session did not create.</returns>
+	public ActiveBinding? BindingOf(ScriptEditorView view)
+		=> _viewBindings.GetValueOrDefault(view);
+
+	/// <summary>
 	/// Gets the text a tab shows in its header.
 	/// </summary>
 	/// <param name="tab">The tab.</param>
@@ -387,6 +406,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			_recorders[view] = new EditorUndoRecorder(view.Editor, view.DocumentView, Undo);
 			_viewBindings[view] = binding;
 
+			ViewOpened?.Invoke(this, new DocumentViewEventArgs(view, binding));
+
 			return Layout.Open(snapshot.DocumentUri, tag: view, group: group, activate: activate, isPreview: preview);
 		}
 		finally
@@ -470,6 +491,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	// The recorder goes before the view: it reads the editor and the document view.
 	private void DisposeView(ScriptEditorView view)
 	{
+		ViewClosing?.Invoke(this, new DocumentViewEventArgs(view, _viewBindings.GetValueOrDefault(view)));
+
 		if (_recorders.Remove(view, out EditorUndoRecorder? recorder))
 			recorder.Dispose();
 

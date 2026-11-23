@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
@@ -32,8 +33,15 @@ public class LanguageModuleTests
 	private static LanguageBindingRegistry RegistryOf(ScriptEngineProfile profile, params IStudioLanguageModule[] modules)
 		=> new(WorkspaceOf(profile), modules, new DocumentAccess(), NullLoggerFactory.Instance);
 
-	private static void ReplaceCatalog(IServiceCollection services, ScriptEngineProfile profile)
-		=> services.AddSingleton(TestProfiles.CatalogOf(profile));
+	// The tests serve their own profile and their own modules: the studio's real modules are taken out, so a fake module can stand for any language.
+	internal static void ServeModules(IServiceCollection services, ScriptEngineProfile profile, params IStudioLanguageModule[] modules)
+	{
+		_ = services.AddSingleton(TestProfiles.CatalogOf(profile));
+		_ = services.RemoveAll<IStudioLanguageModule>();
+
+		foreach (IStudioLanguageModule module in modules)
+			_ = services.AddScoped(_ => module);
+	}
 
 	[TestMethod]
 	public async Task TheRegistry_ServesOnlyTheBindingsWhoseLanguageHasAModule()
@@ -144,8 +152,7 @@ public class LanguageModuleTests
 		await using StudioHarness studio = await StudioHarness.StartAsync(
 			configure: services =>
 			{
-				ReplaceCatalog(services, TestProfiles.TwoLuaBindings);
-				services.AddScoped<IStudioLanguageModule>(_ => lua);
+				ServeModules(services, TestProfiles.TwoLuaBindings, lua);
 			});
 
 		Assert.AreEqual(1, lua.RegisterCount, "A module registers once, whatever the number of its bindings.");
@@ -169,9 +176,7 @@ public class LanguageModuleTests
 		await using StudioHarness studio = await StudioHarness.StartAsync(
 			configure: services =>
 			{
-				ReplaceCatalog(services, TestProfiles.ClassicScriptAndLua);
-				services.AddScoped<IStudioLanguageModule>(_ => broken);
-				services.AddScoped<IStudioLanguageModule>(_ => good);
+				ServeModules(services, TestProfiles.ClassicScriptAndLua, broken, good);
 			});
 
 		Assert.AreEqual(1, broken.RegisterCount);
@@ -186,8 +191,7 @@ public class LanguageModuleTests
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services =>
 		{
-			ReplaceCatalog(services, TestProfiles.ClassicScriptAndLua);
-			services.AddScoped<IStudioLanguageModule>(_ => classic);
+			ServeModules(services, TestProfiles.ClassicScriptAndLua, classic);
 		});
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
@@ -210,9 +214,7 @@ public class LanguageModuleTests
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services =>
 		{
-			ReplaceCatalog(services, TestProfiles.ClassicScriptAndLua);
-			services.AddScoped<IStudioLanguageModule>(_ => classic);
-			services.AddScoped<IStudioLanguageModule>(_ => lua);
+			ServeModules(services, TestProfiles.ClassicScriptAndLua, classic, lua);
 		});
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();

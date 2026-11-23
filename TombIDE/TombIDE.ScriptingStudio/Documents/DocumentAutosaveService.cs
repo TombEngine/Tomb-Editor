@@ -42,6 +42,9 @@ internal sealed class DocumentAutosaveService(
 	public bool IsRunning => _autosaver is not null;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Drafts;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		Apply(settings.Get(StudioSettings.DocumentsAutoSave));

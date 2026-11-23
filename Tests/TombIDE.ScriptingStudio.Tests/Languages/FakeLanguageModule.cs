@@ -11,10 +11,10 @@ internal sealed class FakeLanguageModule : IStudioLanguageModule
 {
 	private readonly FakeLanguage _language;
 
-	public FakeLanguageModule(string id, List<string>? log = null)
+	public FakeLanguageModule(string id, List<string>? log = null, Func<LanguageFeatures>? features = null)
 	{
 		LanguageId = new ScriptLanguageId(id);
-		_language = new FakeLanguage(LanguageId);
+		_language = new FakeLanguage(LanguageId, features);
 		Log = log ?? [];
 	}
 
@@ -60,7 +60,7 @@ internal sealed class FakeLanguageModule : IStudioLanguageModule
 			=> log.Add(message);
 	}
 
-	private sealed class FakeLanguage(ScriptLanguageId id) : IScriptLanguage
+	private sealed class FakeLanguage(ScriptLanguageId id, Func<LanguageFeatures>? features) : IScriptLanguage
 	{
 		public int FeaturesCreated { get; private set; }
 
@@ -81,7 +81,7 @@ internal sealed class FakeLanguageModule : IStudioLanguageModule
 		{
 			FeaturesCreated++;
 
-			return new LanguageFeatureSet(LanguageFeatures.None);
+			return new LanguageFeatureSet(features?.Invoke() ?? LanguageFeatures.None);
 		}
 	}
 

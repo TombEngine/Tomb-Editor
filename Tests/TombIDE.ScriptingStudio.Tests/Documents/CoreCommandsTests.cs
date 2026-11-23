@@ -40,7 +40,7 @@ public class CoreCommandsTests
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		CollectionAssert.AreEqual(new[] { "File", "Edit", "Document", "Options", "View" }, Headers(studio.View.Menu));
+		CollectionAssert.AreEqual(new[] { "File", "Edit", "Document", "Options", "View", "Help" }, Headers(studio.View.Menu));
 
 		CollectionAssert.AreEqual(
 			new[] { "New File...", "Open File...", "Save", "Save As...", "Save All", "Close", "Close All", "Exit" },
@@ -49,10 +49,11 @@ public class CoreCommandsTests
 		string[] edit = Headers(MenuNamed(studio, "Edit"));
 
 		CollectionAssert.AreEqual(
-			new[] { "Undo", "Redo", "Cut", "Copy", "Paste", "Find", "Replace", "Select All", "Expand Selection", "Shrink Selection", "Go to Type Definition", "Go to Implementation" },
-			edit[..12]);
+			new[] { "Undo", "Redo", "Cut", "Copy", "Paste", "Find", "Replace", "Select All", "Expand Selection", "Shrink Selection", "Go to Type Definition", "Go to Implementation", "Open Link" },
+			edit[..13]);
 
-		CollectionAssert.AreEqual(new[] { "Trim Ending Whitespace" }, Headers(MenuNamed(studio, "Document")));
+		// A project of the default harness is a TR4 project: its ClassicScript module adds its commands to the Document menu, and the manual to a Help menu.
+		CollectionAssert.AreEqual(new[] { "Reindent Code", "Trim Ending Whitespace", "Type First Available ID", "New File at Caret Position..." }, Headers(MenuNamed(studio, "Document")));
 		CollectionAssert.AreEqual(new[] { "Text Editor Settings..." }, Headers(MenuNamed(studio, "Options")));
 
 		string[] view = Headers(MenuNamed(studio, "View"));

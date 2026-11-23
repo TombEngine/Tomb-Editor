@@ -36,6 +36,9 @@ internal sealed class LanguageActivationStep(LanguageBindingRegistry registry, I
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Modules;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		foreach (IGrouping<IStudioLanguageModule, ActiveBinding> group in registry.Bindings.GroupBy(static binding => binding.Module))

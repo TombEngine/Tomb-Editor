@@ -16,6 +16,12 @@ internal interface IFileShell
 	/// </summary>
 	/// <param name="path">The full path of the file.</param>
 	void OpenContainingFolder(string path);
+
+	/// <summary>
+	/// Opens a file with the program that Windows associates with it.
+	/// </summary>
+	/// <param name="path">The full path of the file.</param>
+	void Open(string path);
 }
 
 /// <summary>
@@ -30,4 +36,8 @@ internal sealed class WindowsFileShell : IFileShell
 
 		_ = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{fullPath}\"") { UseShellExecute = true });
 	}
+
+	/// <inheritdoc/>
+	public void Open(string path)
+		=> _ = Process.Start(new ProcessStartInfo(Path.GetFullPath(path)) { UseShellExecute = true });
 }

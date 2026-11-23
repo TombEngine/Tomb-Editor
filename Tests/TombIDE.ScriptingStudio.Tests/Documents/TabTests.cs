@@ -249,5 +249,8 @@ public class TabTests
 
 		public void OpenContainingFolder(string path)
 			=> Opened.Add(path);
+
+		public void Open(string path)
+			=> Opened.Add(path);
 	}
 }

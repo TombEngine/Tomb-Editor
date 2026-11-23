@@ -52,6 +52,9 @@ internal sealed class DocumentDraftService(
 	public string? Folder => _store is null ? null : GetFolder();
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Drafts;
+
+	/// <inheritdoc/>
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
 		_store = new DocumentDraftStore(GetFolder());

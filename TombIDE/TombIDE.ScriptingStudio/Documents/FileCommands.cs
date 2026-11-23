@@ -47,6 +47,9 @@ internal sealed class FileCommands(
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		_registration = host.Register("studio.files", CreateCommands());

@@ -93,6 +93,9 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 		=> GoToAsync(new NavigationTarget(target), cancellationToken: cancellationToken);
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Services;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 		=> Task.CompletedTask;
 

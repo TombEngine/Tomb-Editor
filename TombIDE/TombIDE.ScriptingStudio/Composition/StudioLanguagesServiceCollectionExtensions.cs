@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
+using TombIDE.ScriptingStudio.Languages.ClassicScript;
+using TombLib.Workbench.DependencyInjection;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.Engines.Languages;
 using TombLib.Scripting.Languages;
@@ -55,6 +57,12 @@ public static class StudioLanguagesServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		services.AddScoped<LanguageBindingRegistry>();
+
+		// The built-in modules; a module is a scoped service, and the registry serves the bindings of every one that it finds.
+		services.AddScoped<IStudioLanguageModule, ClassicScriptModule>();
+		services.AddScoped<IProjectFilesListener, ClassicScriptFilesListener>();
+		services.AddKeyBindingContributor<ClassicScriptKeyBindings>();
+
 		services.AddScoped<LanguageActivationStep>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<LanguageActivationStep>());
 

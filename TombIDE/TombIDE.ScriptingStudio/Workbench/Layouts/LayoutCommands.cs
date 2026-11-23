@@ -28,6 +28,9 @@ internal sealed class LayoutCommands(CommandHost host, StudioLayoutService servi
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		Register();

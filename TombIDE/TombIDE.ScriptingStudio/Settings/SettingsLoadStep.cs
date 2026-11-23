@@ -16,6 +16,9 @@ namespace TombIDE.ScriptingStudio.Settings;
 internal sealed class SettingsLoadStep(ISettings settings) : IStudioStartupStep
 {
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Load;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 		=> settings.ReloadAsync(cancellationToken);
 }

@@ -104,6 +104,8 @@ public class StartupStepTests
 
 	private sealed class Step(string name, List<string> calls, Task? gate = null) : IStudioStartupStep
 	{
+		public StudioStage Stage => StudioStage.Load;
+
 		public async Task StartAsync(CancellationToken cancellationToken)
 		{
 			calls.Add(name + ":start");
@@ -117,12 +119,16 @@ public class StartupStepTests
 
 	private sealed class FailingStep : IStudioStartupStep
 	{
+		public StudioStage Stage => StudioStage.Load;
+
 		public Task StartAsync(CancellationToken cancellationToken)
 			=> Task.FromException(new InvalidOperationException("boom"));
 	}
 
 	private sealed class CancellableStep : IStudioStartupStep
 	{
+		public StudioStage Stage => StudioStage.Load;
+
 		public ManualResetEventSlim Started { get; } = new();
 
 		public bool WasCanceled { get; private set; }

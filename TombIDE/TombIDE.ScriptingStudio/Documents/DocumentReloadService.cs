@@ -114,6 +114,9 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	public Task LastPass => _lastPass;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Services;
+
+	/// <inheritdoc/>
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
 		string folder = _source.ScriptFolder;

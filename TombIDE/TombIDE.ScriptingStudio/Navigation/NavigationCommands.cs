@@ -39,6 +39,9 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 	private IDisposable? _registration;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		_registration = host.Register("studio.navigation", CreateCommands());

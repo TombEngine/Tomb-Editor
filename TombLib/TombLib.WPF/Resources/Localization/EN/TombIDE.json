@@ -1,5 +1,6 @@
 {
 	"Categories": {
+		"classicScript": "ClassicScript",
 		"document": "Document",
 		"edit": "Edit",
 		"file": "File",
@@ -8,11 +9,22 @@
 		"tab": "Tab",
 		"view": "View"
 	},
+	"ClassicScript": {
+		"ManualCaption": "Scripting documentation",
+		"ManualMissing": "The script manual is not installed: {0}",
+		"NotAClassicScriptDocument": "The active document is not a ClassicScript document."
+	},
 	"ClassicScriptLanguage": {
 		"StringTableEditor": "String Table"
 	},
 	"Commands": {
+		"classicScript": {
+			"newInclude": "New File at Caret Position...",
+			"openManual": "Scripting Documentation...",
+			"typeFirstAvailableId": "Type First Available ID"
+		},
 		"document": {
+			"reindent": "Reindent Code",
 			"trimTrailingWhitespace": "Trim Ending Whitespace"
 		},
 		"edit": {
@@ -22,6 +34,7 @@
 			"find": "Find",
 			"goToImplementation": "Go to Implementation",
 			"goToTypeDefinition": "Go to Type Definition",
+			"openLink": "Open Link",
 			"paste": "Paste",
 			"redo": "Redo",
 			"replace": "Replace",
@@ -157,6 +170,7 @@
 	},
 	"Menus": {
 		"Edit": "Edit",
+		"Help": "Help",
 		"Layout": "Layout",
 		"View": "View"
 	},

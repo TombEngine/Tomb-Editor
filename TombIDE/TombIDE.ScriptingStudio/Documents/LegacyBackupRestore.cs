@@ -43,6 +43,9 @@ internal sealed class LegacyBackupRestore(
 	public const string BackupExtension = ".backup";
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Load;
+
+	/// <inheritdoc/>
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
 		string[] backups = FindBackups();

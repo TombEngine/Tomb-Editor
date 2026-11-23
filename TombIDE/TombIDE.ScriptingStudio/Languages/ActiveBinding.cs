@@ -40,6 +40,17 @@ internal sealed class ActiveBinding : IAsyncDisposable
 	}
 
 	/// <summary>
+	/// Occurs on the UI thread after the feature set was created, so a part of the studio that wants the providers of every binding (the Problems list) can
+	/// attach to it without forcing it into existence.
+	/// </summary>
+	public event EventHandler? FeaturesCreated;
+
+	/// <summary>
+	/// Occurs on the UI thread before the feature set is disposed.
+	/// </summary>
+	public event EventHandler? FeaturesDisposing;
+
+	/// <summary>
 	/// Gets the binding of the engine profile.
 	/// </summary>
 	public LanguageBinding Binding { get; }
@@ -88,7 +99,13 @@ internal sealed class ActiveBinding : IAsyncDisposable
 	{
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-		return _features ??= Language.CreateFeatures(_context);
+		if (_features is not null)
+			return _features;
+
+		_features = Language.CreateFeatures(_context);
+		FeaturesCreated?.Invoke(this, EventArgs.Empty);
+
+		return _features;
 	}
 
 	/// <summary>
@@ -104,6 +121,8 @@ internal sealed class ActiveBinding : IAsyncDisposable
 
 		if (_features is null)
 			return;
+
+		FeaturesDisposing?.Invoke(this, EventArgs.Empty);
 
 		try
 		{

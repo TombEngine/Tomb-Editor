@@ -33,6 +33,9 @@ internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Window;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		_dock = layouts.Dock;

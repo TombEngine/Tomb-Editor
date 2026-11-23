@@ -109,7 +109,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 
 		beforeSteps?.Invoke(harness);
 
-		foreach (IStudioStartupStep step in scope.ServiceProvider.GetServices<IStudioStartupStep>())
+		foreach (IStudioStartupStep step in StudioSteps.Order(scope.ServiceProvider.GetServices<IStudioStartupStep>()))
 			await step.StartAsync(CancellationToken.None);
 
 		if (show)
@@ -125,7 +125,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <returns>The project folder.</returns>
 	public async Task<string> StopAsync()
 	{
-		foreach (IStudioStopStep step in Services.GetServices<IStudioStopStep>())
+		foreach (IStudioStopStep step in StudioSteps.Order(Services.GetServices<IStudioStopStep>()))
 			await step.StopAsync(CancellationToken.None);
 
 		await ReleaseAsync();

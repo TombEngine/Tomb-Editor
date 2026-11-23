@@ -28,6 +28,9 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings, Documen
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		_registration = host.Register("studio.view", CreateCommands());

@@ -11,6 +11,9 @@ namespace TombIDE.ScriptingStudio.Workbench;
 internal sealed class WorkbenchStartup(WorkbenchFactory factory, ProjectScope scope) : IStudioStartupStep
 {
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Window;
+
+	/// <inheritdoc/>
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
 		WorkbenchView view = await factory.CreateAsync(cancellationToken).ConfigureAwait(true);

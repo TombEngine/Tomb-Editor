@@ -155,6 +155,9 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 	}
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Services;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 		=> Task.CompletedTask;
 

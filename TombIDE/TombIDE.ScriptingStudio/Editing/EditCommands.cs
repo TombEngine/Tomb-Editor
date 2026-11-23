@@ -46,6 +46,9 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		_registration = host.Register("studio.edit", CreateCommands());
@@ -153,6 +156,18 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.CreateWithoutResult(StudioCommandIds.EditGoToImplementation, CommandKind.Action, (_, _) => RunAsync(static view => view.GoToImplementationAsync()))
 			.WithMenuPlacement(EditMenu)
 			.WithAvailability(() => FeatureReason(static features => features.Implementations is not null));
+
+		// The include of a ClassicScript line, the require of a Lua line: whatever the document link provider of the language answers (F5 in WinForms).
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.EditOpenLink, CommandKind.Action, (_, _) => RunAsync(static view => view.OpenLinkAtCaretAsync()))
+			.WithMenuPlacement(EditMenu)
+			.WithAvailability(() => FeatureReason(static features => features.DocumentLinks is not null));
+
+		// Reindent is the formatting provider of the language, so a language that has none (plain text) has no such command (T47e).
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.DocumentReindent, CommandKind.Action, (_, _) => RunAsync(static view => view.FormatDocumentAsync()))
+			.WithMenuPlacement(DocumentMenu)
+			.WithAvailability(() => FeatureReason(static features => features.Formatting is not null));
 
 		// The whitespace at the end of the lines goes in every language, as WinForms did (T47e); the editor makes it one undo step.
 		yield return CommandDescriptor

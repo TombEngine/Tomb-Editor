@@ -68,8 +68,6 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 	/// (the <c>trng</c> dialect then has no diagnostics source).
 	/// </param>
 	/// <param name="labels">The texts the language shows, or <see langword="null"/> for the English defaults.</param>
-	// TODO(phase 5, "language labels", T3): the studio composition root fills ClassicScriptLabels from ILocalizationService (keys under
-	// ~TombIDE.Controls., as ControlStrings does) and passes it here through BuiltInScriptLanguages.Create.
 	public ClassicScriptLanguage(ClassicScriptLanguageHost? host = null, ClassicScriptLabels? labels = null)
 	{
 		_host = host;
@@ -167,10 +165,12 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 		var commandCatalogService = new ClassicScriptCommandCatalogService(context.Reference);
 		var commandService = new ClassicScriptCommandService(lineService, mnemonicCatalogService, syntaxCatalogService, new BindingLogger<ClassicScriptCommandService>(binding.Logger));
 		var semanticTokens = new ClassicScriptSemanticTokensSource(context, binding.Logger);
+		var indexService = new ClassicScriptIndexService(commandService, lineService, mnemonicCatalogService, new BindingLogger<ClassicScriptIndexService>(binding.Logger));
 
 		var features = new LanguageFeatures
 		{
-			Completion = new ClassicScriptCompletionProvider(commandService, mnemonicCatalogService, commandCatalogService),
+			// The file names of an #INCLUDE line come from the path of the document, so a wrapper answers that line and hands the rest on.
+			Completion = new ClassicScriptIncludeCompletionProvider(new ClassicScriptCompletionProvider(commandService, mnemonicCatalogService, commandCatalogService)),
 			Hover = new ClassicScriptHoverProvider(lineService, commandService, mnemonicCatalogService),
 			SignatureHelp = new ClassicScriptSignatureHelpProvider(commandService),
 			Definitions = new ClassicScriptDefinitionProvider(commandService),
@@ -183,14 +183,14 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 		};
 
 		if (options.Dialect == ClassicScriptDialect.Tr4)
-			return new LanguageFeatureSet(features with { Diagnostics = new ClassicScriptDiagnosticsProvider(lineService, commandService, syntaxCatalogService) }, semanticTokens);
+			return new ClassicScriptFeatureSet(features with { Diagnostics = new ClassicScriptDiagnosticsProvider(lineService, commandService, syntaxCatalogService) }, indexService, semanticTokens);
 
 		if (_host is null)
-			return new LanguageFeatureSet(features, semanticTokens);
+			return new ClassicScriptFeatureSet(features, indexService, semanticTokens);
 
 		var source = new NgScripterDiagnosticsSource(binding, options, _host.GetOpenBuffers, _host.Dispatcher);
 
-		return new LanguageFeatureSet(features with { DiagnosticsSource = source, WorkspaceDiagnostics = source }, semanticTokens, source);
+		return new ClassicScriptFeatureSet(features with { DiagnosticsSource = source, WorkspaceDiagnostics = source }, indexService, semanticTokens, source);
 	}
 
 	private static ClassicScriptDialect? ParseDialect(JsonElement value, List<ScriptLanguageOptionsIssue> issues)

@@ -65,6 +65,9 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		_registration = host.Register("studio.tabs", CreateCommands());

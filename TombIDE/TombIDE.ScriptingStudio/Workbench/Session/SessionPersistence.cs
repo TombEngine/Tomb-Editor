@@ -64,6 +64,9 @@ internal sealed class SessionPersistence(
 	public bool IsRestored => _isRestored;
 
 	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Session;
+
+	/// <inheritdoc/>
 	public async Task StartAsync(CancellationToken cancellationToken)
 	{
 		if (layouts.Dock is not { } dock)

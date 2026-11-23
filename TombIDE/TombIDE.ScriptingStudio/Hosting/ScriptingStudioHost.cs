@@ -138,7 +138,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	{
 		ILogger logger = _scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger<ScriptingStudioHost>() ?? (ILogger)NullLogger.Instance;
 
-		foreach (IStudioStartupStep step in _scope.ServiceProvider.GetServices<IStudioStartupStep>())
+		foreach (IStudioStartupStep step in StudioSteps.Order(_scope.ServiceProvider.GetServices<IStudioStartupStep>()))
 		{
 			try
 			{
@@ -160,7 +160,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	{
 		ILogger logger = _scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger<ScriptingStudioHost>() ?? (ILogger)NullLogger.Instance;
 
-		foreach (IStudioStopStep step in _scope.ServiceProvider.GetServices<IStudioStopStep>())
+		foreach (IStudioStopStep step in StudioSteps.Order(_scope.ServiceProvider.GetServices<IStudioStopStep>()))
 		{
 			try
 			{

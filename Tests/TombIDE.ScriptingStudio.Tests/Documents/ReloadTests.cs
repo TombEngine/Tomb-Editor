@@ -217,16 +217,11 @@ public class ReloadTests
 	[TestMethod]
 	public void AChangedFileIsReportedToTheClassicScriptBindingsOfTheOpenEditors() => WpfTestHost.RunAsync(async () =>
 	{
-		await using StudioHarness studio = await StudioHarness.StartAsync();
-
-		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		EditorTab tab = documents.Layout.ActiveTab!;
-		var view = DocumentSession.ViewOf(tab)!;
-
-		// Two editors share one binding; the binding is told once.
+		// The binding of the project serves its open editor; it is told once, whatever the number of its editors.
 		var binding = new RecordingBinding();
+		var module = new Languages.FakeLanguageModule("classicScript", features: () => new LanguageFeatures { DocumentSynchronization = binding });
 
-		view.Attach(tab.DocumentUri, new LanguageFeatures { DocumentSynchronization = binding });
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => Languages.LanguageModuleTests.ServeModules(services, Infrastructure.TestProfiles.ClassicScriptAndLua, module));
 
 		string plugin = Path.Combine(studio.ScriptFolder, "Plugin_Demo.script");
 
@@ -249,19 +244,14 @@ public class ReloadTests
 
 		await File.WriteAllTextAsync(frenchPath, frenchText);
 
-		// The real ClassicScript binding of the project, attached to the open editor of the file (the language modules of phase 6 do this).
-		LanguageBinding binding = workspace.Profile.Languages.First(static language => language.Language.Value == ClassicScriptIds.Language.Value);
-		LanguageBindingContext context = LanguageBindingContext.Create(workspace, binding, new ClassicScriptOptions(ClassicScriptDialect.Tr4), new NoDocuments(), NullLogger.Instance);
-		await using ILanguageFeatureSet set = new ClassicScriptLanguage(host: null, labels: null).CreateFeatures(context);
-
+		// The real ClassicScript module of the project serves the editor of the file.
 		EditorTab tab = (await documents.OpenAsync(frenchPath))!;
 		DocumentUri uri = tab.DocumentUri;
-
-		DocumentSession.ViewOf(tab)!.Attach(uri, set.Features);
+		LanguageFeatures features = DocumentSession.ViewOf(tab)!.Features!;
 
 		var tokens = new List<IReadOnlyList<SemanticToken>>();
 
-		set.Features.SemanticTokens!.SemanticTokensUpdated += (_, e) =>
+		features.SemanticTokens!.SemanticTokensUpdated += (_, e) =>
 		{
 			if (e.DocumentUri == uri)
 				tokens.Add(e.SemanticTokens);
@@ -270,7 +260,7 @@ public class ReloadTests
 		static bool HasUnknownWords(IReadOnlyList<SemanticToken> list)
 			=> list.Any(static token => token.Type is "unknownCommand" or "unknownName");
 
-		set.Features.DocumentSynchronization!.UpdateDocument(uri, frenchText, 1);
+		features.DocumentSynchronization!.UpdateDocument(uri, frenchText, 1);
 
 		await WpfTestHost.WaitUntilAsync(() => tokens.Count > 0 && HasUnknownWords(tokens[^1]), "the file is read as a script: unknown words");
 

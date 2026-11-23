@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.DocumentLinks;
 using Nickelony.CodeKit.Text;
@@ -136,6 +137,8 @@ public class CompositionRootTests
 		var services = new ServiceCollection();
 		services.AddSingleton<ILocalizationService, StubLocalization>();
 		compose(services);
+		services.TryAddSingleton<IUiDispatcher>(new UiDispatcherStub());
+		services.AddLogging();
 
 		// The same checks a host gets from the container in development: a scoped service never leaks into a singleton.
 		return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
@@ -145,6 +148,8 @@ public class CompositionRootTests
 	{
 		var services = new ServiceCollection();
 		compose(services);
+		services.TryAddSingleton<IUiDispatcher>(new UiDispatcherStub());
+		services.AddLogging();
 
 		using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 

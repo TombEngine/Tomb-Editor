@@ -8,11 +8,16 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// still sees the live state (open tabs, the arrangement of the dock). It is how the studio saves what it remembers between sessions.
 /// </summary>
 /// <remarks>
-/// The host runs the steps in registration order, awaits each, and logs a step that fails (the next steps still run): a failing save must
+/// The host runs the steps stage by stage (<see cref="StudioStage"/>, ascending), and in registration order inside a stage, awaits each, and logs a step that fails (the next steps still run): a failing save must
 /// not keep the application from closing.
 /// </remarks>
 public interface IStudioStopStep
 {
+	/// <summary>
+	/// Gets the stage the step runs in.
+	/// </summary>
+	StudioStage Stage { get; }
+
 	/// <summary>
 	/// Runs the step.
 	/// </summary>
