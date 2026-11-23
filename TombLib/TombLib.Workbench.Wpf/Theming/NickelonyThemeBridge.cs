@@ -1,20 +1,36 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using DarkUI.WPF;
+using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
+using Nickelony.CodeKit.Documents.Views.Wpf;
+using Nickelony.CodeKit.Editor.Wpf;
+using Nickelony.CodeKit.LanguageFeatures.Wpf;
+using Nickelony.CodeKit.Markdown.Wpf;
+using Nickelony.Toolkit.DragAndDrop.Wpf;
+using Nickelony.Toolkit.MessageBox.Wpf;
+using Nickelony.Toolkit.QuickPick.Wpf;
+using Nickelony.Toolkit.TreeList.Wpf;
 
 namespace TombLib.Workbench.Wpf.Theming;
 
 /// <summary>
-/// Maps the colour keys of the Nickelony controls (QuickPick, TreeList, MessageBox, FindBar, the change review panel and the
-/// docking presenter) onto the DarkUI palette tokens, so every Nickelony control follows the DarkUI theme (Dark, Black, Light
-/// and Classic).
+/// Maps the colour keys of the Nickelony controls (QuickPick, TreeList, MessageBox, FindBar, the language feature popups, the Markdown
+/// renderer, the change review panel and the docking presenter) onto the DarkUI palette, so every Nickelony control follows the DarkUI
+/// theme (Dark, Black, Light and Classic).
 /// </summary>
 /// <remarks>
 /// <para>
-/// The mapping is one resource dictionary of brushes that read palette tokens through <c>DynamicResource</c>, and no colour is fixed in
-/// it. <see cref="Install"/> merges it into the application resources and follows <see cref="ThemeManager.ThemeChanged"/>: a brush
-/// that was merged once is not re-evaluated when the palette dictionaries are swapped, so a new copy of the dictionary is merged on
-/// every palette swap, which is also how <see cref="ThemeManager"/> swaps the palette.
+/// There are two layers, and the second wins. The first is the theme file of each package that matches the palette (<c>Dark.xaml</c> for
+/// Dark and Black, <c>Light.xaml</c> for Light and Classic): without it a key that nothing maps falls back to the Light values that
+/// <c>Generic.xaml</c> of the package merges, which is black text on a dark popup. The second is one resource dictionary of brushes that
+/// read palette tokens through <c>DynamicResource</c>, and no colour is fixed in it.
+/// </para>
+/// <para>
+/// <see cref="Install"/> merges both into the application resources and follows <see cref="ThemeManager.ThemeChanged"/>: a brush that was
+/// merged once is not re-evaluated when the palette dictionaries are swapped, so a new copy of the dictionary is merged on every palette
+/// swap, which is also how <see cref="ThemeManager"/> swaps the palette. A colour that a theme of the editor writes into the application
+/// resources outranks both layers.
 /// </para>
 /// <para>
 /// Call <see cref="Install"/> on the UI thread after the application and the DarkUI theme exist, before the first Nickelony control is
@@ -26,14 +42,51 @@ public static class NickelonyThemeBridge
     /// <summary>Gets the location of the dictionary that holds the mapping.</summary>
     public static Uri DictionaryUri { get; } = new("pack://application:,,,/TombLib.Workbench.Wpf;component/Theming/NickelonyThemeBridge.xaml", UriKind.Absolute);
 
+    private static readonly List<ResourceDictionary> s_packageDictionaries = [];
+
     private static ResourceDictionary? s_dictionary;
     private static bool s_isSubscribed;
 
     /// <summary>Gets the dictionary that is merged into the application now, or <see langword="null"/> before <see cref="Install"/>.</summary>
     public static ResourceDictionary? Current => s_dictionary;
 
+    /// <summary>Gets the theme files of the packages that match a palette, in the order that they are merged.</summary>
+    /// <param name="palette">The palette of the window.</param>
+    /// <returns>The Dark files for the Dark and Black palettes, and the Light files for the others.</returns>
+    public static IReadOnlyList<Uri> GetPackageThemeUris(Theme palette)
+        => IsDark(palette)
+            ?
+            [
+                DragAndDropResourceKeys.DarkThemeUri,
+                EditorAvalonDockResourceKeys.DarkThemeUri,
+                DocumentViewsResourceKeys.DarkThemeUri,
+                EditorResourceKeys.DarkThemeUri,
+                LanguageFeaturesResourceKeys.DarkThemeUri,
+                MarkdownResourceKeys.DarkThemeUri,
+                MessageBoxResourceKeys.DarkThemeUri,
+                QuickPickResourceKeys.DarkThemeUri,
+                TreeListResourceKeys.DarkThemeUri
+            ]
+            :
+            [
+                DragAndDropResourceKeys.LightThemeUri,
+                EditorAvalonDockResourceKeys.LightThemeUri,
+                DocumentViewsResourceKeys.LightThemeUri,
+                EditorResourceKeys.LightThemeUri,
+                LanguageFeaturesResourceKeys.LightThemeUri,
+                MarkdownResourceKeys.LightThemeUri,
+                MessageBoxResourceKeys.LightThemeUri,
+                QuickPickResourceKeys.LightThemeUri,
+                TreeListResourceKeys.LightThemeUri
+            ];
+
+    /// <summary>Tells whether a palette has a dark surface, so the Dark files of the packages suit it.</summary>
+    /// <param name="palette">The palette of the window.</param>
+    public static bool IsDark(Theme palette)
+        => palette is Theme.Dark or Theme.Black;
+
     /// <summary>
-    /// Merges the bridge into the application resources and keeps it current while the theme changes.
+    /// Merges the theme files of the packages and the bridge into the application resources and keeps them current while the theme changes.
     /// </summary>
     /// <exception cref="InvalidOperationException">There is no <see cref="Application"/>.</exception>
     public static void Install()
@@ -41,8 +94,16 @@ public static class NickelonyThemeBridge
         Application application = Application.Current
             ?? throw new InvalidOperationException("The theme bridge needs Application.Current. Call it after the WPF application and the DarkUI theme exist.");
 
-        if (s_dictionary is not null)
-            application.Resources.MergedDictionaries.Remove(s_dictionary);
+        RemoveDictionaries(application);
+
+        // The files of the packages come first, so the bridge outranks them.
+        foreach (Uri uri in GetPackageThemeUris(Defaults.CurrentTheme))
+        {
+            var dictionary = new ResourceDictionary { Source = uri };
+
+            s_packageDictionaries.Add(dictionary);
+            application.Resources.MergedDictionaries.Add(dictionary);
+        }
 
         s_dictionary = new ResourceDictionary { Source = DictionaryUri };
         application.Resources.MergedDictionaries.Add(s_dictionary);
@@ -65,11 +126,21 @@ public static class NickelonyThemeBridge
             s_isSubscribed = false;
         }
 
+        if (Application.Current is { } application)
+            RemoveDictionaries(application);
+    }
+
+    private static void RemoveDictionaries(Application application)
+    {
+        foreach (ResourceDictionary dictionary in s_packageDictionaries)
+            application.Resources.MergedDictionaries.Remove(dictionary);
+
+        s_packageDictionaries.Clear();
+
         if (s_dictionary is not null)
-        {
-            Application.Current?.Resources.MergedDictionaries.Remove(s_dictionary);
-            s_dictionary = null;
-        }
+            application.Resources.MergedDictionaries.Remove(s_dictionary);
+
+        s_dictionary = null;
     }
 
     private static void HandleThemeChanged(Theme theme)

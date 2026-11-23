@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
@@ -6,6 +7,7 @@ using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Wpf;
+using Nickelony.CodeKit.Markdown.Wpf;
 using Nickelony.Toolkit.MessageBox.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
@@ -25,6 +27,7 @@ public class ThemeBridgeCoverageTests
         typeof(EditorResourceKeys),
         typeof(DocumentViewsResourceKeys),
         typeof(LanguageFeaturesResourceKeys),
+        typeof(MarkdownResourceKeys),
         typeof(EditorAvalonDockResourceKeys)
     ];
 
@@ -105,6 +108,15 @@ public class ThemeBridgeCoverageTests
         (LanguageFeaturesResourceKeys.FeaturePopupChromeLinkForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, null, "Popup link"),
         (LanguageFeaturesResourceKeys.BreadcrumbBarMenuForeground, LanguageFeaturesResourceKeys.BreadcrumbBarMenuBackground, null, "Breadcrumb sibling list"),
 
+        (MarkdownResourceKeys.MarkdownRendererForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, null, "Popup documentation"),
+        (MarkdownResourceKeys.MarkdownRendererMutedForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, null, "Popup muted documentation"),
+        (MarkdownResourceKeys.MarkdownRendererLinkForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, null, "Popup documentation link"),
+        (MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.MarkdownRendererCodeBackground, null, "Popup code block"),
+        (MarkdownResourceKeys.MarkdownRendererMutedForeground, MarkdownResourceKeys.MarkdownRendererCodeBackground, null, "Popup code block muted text"),
+        (MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.ChatTranscriptViewBackground, null, "Chat transcript"),
+        (MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.ChatTranscriptViewUserMessageBackground, null, "Chat user message"),
+        (MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.ChatTranscriptViewSystemMessageBackground, null, "Chat system message"),
+
         (DocumentViewsResourceKeys.ChangeReviewPanelForeground, DocumentViewsResourceKeys.ChangeReviewPanelBackground, null, "Review panel"),
         (DocumentViewsResourceKeys.ChangeReviewPanelButtonForeground, DocumentViewsResourceKeys.ChangeReviewPanelButtonBackground, null, "Review panel button"),
         (DocumentViewsResourceKeys.ChangeReviewPanelButtonForegroundHover, DocumentViewsResourceKeys.ChangeReviewPanelButtonBackgroundHover, null, "Review panel hovered button"),
@@ -166,6 +178,87 @@ public class ThemeBridgeCoverageTests
 
         foreach (string prefix in s_leftToTheEditorTheme.Concat(s_libraryDefaultIsRight))
             Assert.IsTrue(names.Any(name => name.StartsWith(prefix, StringComparison.Ordinal)), $"No key starts with '{prefix}' any more.");
+    }
+
+    [TestMethod]
+    public void EveryKeyThatTheBridgeDoesNotMapTakesTheVariantOfThePalette()
+    {
+        // A key that nothing maps resolves from the Light file that Generic.xaml of its package merges. On a dark palette that is black text on a dark popup.
+        WpfTestHost.Run(() =>
+        {
+            NickelonyThemeBridge.Install();
+
+            try
+            {
+                var wrong = new List<string>();
+
+                foreach (Theme theme in ThemeTestKit.Themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    var variant = new Dictionary<object, Color>();
+
+                    foreach (Uri uri in NickelonyThemeBridge.GetPackageThemeUris(theme))
+                    {
+                        foreach (DictionaryEntry entry in new ResourceDictionary { Source = uri })
+                        {
+                            if (entry.Value is SolidColorBrush brush)
+                                variant[entry.Key] = brush.Color;
+                        }
+                    }
+
+                    foreach (Type holder in s_keyHolders)
+                    {
+                        foreach (PropertyInfo property in holder.GetProperties(BindingFlags.Public | BindingFlags.Static).Where(static property => property.PropertyType == typeof(ComponentResourceKey)))
+                        {
+                            object key = property.GetValue(null)!;
+
+                            if (NickelonyThemeBridge.Current!.Contains(key) || !variant.TryGetValue(key, out Color expected))
+                                continue;
+
+                            if (Application.Current.TryFindResource(key) is not SolidColorBrush resolved || resolved.Color != expected)
+                                wrong.Add($"{theme}: {holder.Name}.{property.Name}");
+                        }
+                    }
+                }
+
+                Assert.AreEqual(0, wrong.Count, "Keys that do not take the file of their palette: " + string.Join(", ", wrong));
+            }
+            finally
+            {
+                NickelonyThemeBridge.Uninstall();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheBridgeKeepsOneCopyOfEachPackageFileAcrossPaletteSwaps()
+    {
+        WpfTestHost.Run(() =>
+        {
+            NickelonyThemeBridge.Install();
+
+            try
+            {
+                int expected = NickelonyThemeBridge.GetPackageThemeUris(Theme.Dark).Count;
+
+                foreach (Theme theme in ThemeTestKit.Themes.Concat(ThemeTestKit.Themes))
+                {
+                    ThemeManager.Apply(theme);
+
+                    var files = NickelonyThemeBridge.GetPackageThemeUris(theme).ToHashSet();
+                    int merged = Application.Current.Resources.MergedDictionaries.Count(dictionary => dictionary.Source is not null && files.Contains(dictionary.Source));
+
+                    Assert.AreEqual(expected, merged, $"{theme}: the files of the packages are merged {merged} times.");
+                }
+            }
+            finally
+            {
+                NickelonyThemeBridge.Uninstall();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
     }
 
     [TestMethod]
