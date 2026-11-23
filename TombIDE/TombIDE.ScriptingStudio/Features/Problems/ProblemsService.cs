@@ -26,6 +26,11 @@ namespace TombIDE.ScriptingStudio.Features.Problems;
 /// builders. Each source owns one list of the tracker, named by the source, so a new analysis of a source replaces its own list and nothing else. The
 /// service belongs to the UI thread; a source that raises from a thread of its own (a language server) is marshalled to it here.
 /// </para>
+/// <para>
+/// Diagnostics of a library file of a workspace (the API stubs of a project, for example the <c>.API</c> folder that a <c>.luarc.json</c> lists) are kept but listed only
+/// while the file is open in an editor, never in the workspace list, which is what LuaLS and VS Code do. The module of the language says which files are library files
+/// (<see cref="IStudioLanguageModule.GetLibraryFilter"/>); opening or closing such a file shows or hides its problems.
+/// </para>
 /// </remarks>
 internal sealed class ProblemsService : IDisposable
 {
@@ -62,6 +67,7 @@ internal sealed class ProblemsService : IDisposable
 
 		Tracker = new ProblemTracker(new ProblemTrackerOptions { Identity = identity });
 		Tracker.Changed += HandleTrackerChanged;
+		documents.OpenEditorsChanged += HandleOpenEditorsChanged;
 
 		foreach (ActiveBinding binding in bindings.Bindings)
 		{
@@ -95,6 +101,7 @@ internal sealed class ProblemsService : IDisposable
 		_isDisposed = true;
 
 		Tracker.Changed -= HandleTrackerChanged;
+		_documents.OpenEditorsChanged -= HandleOpenEditorsChanged;
 
 		foreach (ActiveBinding binding in _bindings.Bindings)
 		{
@@ -114,6 +121,17 @@ internal sealed class ProblemsService : IDisposable
 
 		_counts.Set(counts.Errors, counts.Warnings);
 	}
+
+	// A file was opened in an editor or is closing: the tab list is final only after the work in progress, so the library files are listed again then.
+	private void HandleOpenEditorsChanged(object? sender, EventArgs e)
+		=> _dispatcher.Post(() =>
+		{
+			if (_isDisposed)
+				return;
+
+			foreach (BindingFeed feed in _feeds.Values)
+				feed.RefreshLibraryFiles();
+		});
 
 	private void HandleFeaturesCreated(object? sender, EventArgs e)
 	{
@@ -167,6 +185,7 @@ internal sealed class ProblemsService : IDisposable
 	private sealed class BindingFeed : IDisposable
 	{
 		private readonly ProblemsService _owner;
+		private readonly ActiveBinding _binding;
 		private readonly string _source;
 		private readonly IDiagnosticsSource? _diagnostics;
 		private readonly IWorkspaceDiagnosticsSource? _workspace;
@@ -177,6 +196,7 @@ internal sealed class ProblemsService : IDisposable
 		public BindingFeed(ProblemsService owner, ActiveBinding binding, string source)
 		{
 			_owner = owner;
+			_binding = binding;
 			_source = source;
 			_byDocument = new Dictionary<DocumentUri, IReadOnlyList<ProblemEntry>>(owner._identity.Comparer);
 
@@ -197,6 +217,18 @@ internal sealed class ProblemsService : IDisposable
 
 				Publish();
 			}
+		}
+
+		/// <summary>
+		/// Lists the problems again after a file was opened in or closed from an editor, when a library file of the binding has problems.
+		/// </summary>
+		public void RefreshLibraryFiles()
+		{
+			if (_isDisposed || _binding.Module.GetLibraryFilter(_binding) is not { } isLibrary)
+				return;
+
+			if (_byDocument.Keys.Any(uri => uri.LocalPath is { } path && isLibrary(path)))
+				Publish();
 		}
 
 		public void Dispose()
@@ -248,8 +280,16 @@ internal sealed class ProblemsService : IDisposable
 			});
 		}
 
+		// The problems of a library file stay in the dictionary, so opening the file shows them without a new analysis, and only an open file lists them.
 		private void Publish()
-			=> _owner.Tracker.SetSourceProblems(_source, [.. _byDocument.Values.SelectMany(static list => list)]);
+		{
+			Func<string, bool>? isLibrary = _binding.Module.GetLibraryFilter(_binding);
+
+			_owner.Tracker.SetSourceProblems(_source, [.. _byDocument.Where(pair => !IsHiddenLibraryFile(pair.Key, isLibrary)).SelectMany(static pair => pair.Value)]);
+		}
+
+		private bool IsHiddenLibraryFile(DocumentUri uri, Func<string, bool>? isLibrary)
+			=> isLibrary is not null && uri.LocalPath is { } path && isLibrary(path) && !_owner._documents.IsOpenInEditor(uri);
 
 		private ProblemEntry ToEntry(DocumentUri uri, Diagnostic diagnostic, string? text)
 		{

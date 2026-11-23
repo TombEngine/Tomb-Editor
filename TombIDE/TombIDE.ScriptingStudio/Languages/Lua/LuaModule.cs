@@ -2,11 +2,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using System.Collections.Generic;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Lua;
+using TombLib.Scripting.Lua.Server;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Services.Abstract;
 
@@ -30,6 +32,7 @@ internal sealed class LuaModule : IStudioLanguageModule
 {
 	private readonly IServiceProvider _services;
 	private readonly bool _serverIsBundled;
+	private readonly Dictionary<ActiveBinding, LuaLibraryFiles> _libraries = [];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LuaModule"/> class.
@@ -65,6 +68,17 @@ internal sealed class LuaModule : IStudioLanguageModule
 	}
 
 	/// <inheritdoc/>
+	public Func<string, bool>? GetLibraryFilter(ActiveBinding binding)
+	{
+		if (!_libraries.TryGetValue(binding, out LuaLibraryFiles? library))
+			return null;
+
+		IReadOnlyList<string> folders = library.GetFolders();
+
+		return folders.Count == 0 ? null : path => LuaProjectConfiguration.IsInLibrary(path, folders);
+	}
+
+	/// <inheritdoc/>
 	public IDisposable Activate(ActiveBinding binding)
 	{
 		return DisposableList.Create(registrations =>
@@ -78,7 +92,18 @@ internal sealed class LuaModule : IStudioLanguageModule
 				_services.GetRequiredService<ILoggerFactory>().CreateLogger<LuaServerWatcher>(),
 				_serverIsBundled));
 
-			_ = registrations.Add(new LuaLibraryFiles(binding, _services.GetRequiredService<DocumentSession>()));
+			var library = new LuaLibraryFiles(binding, _services.GetRequiredService<DocumentSession>());
+
+			_libraries[binding] = library;
+
+			_ = registrations.Add(library);
+			_ = registrations.Add(new Unregistration(() => _ = _libraries.Remove(binding)));
 		});
+	}
+
+	private sealed class Unregistration(Action unregister) : IDisposable
+	{
+		public void Dispose()
+			=> unregister();
 	}
 }

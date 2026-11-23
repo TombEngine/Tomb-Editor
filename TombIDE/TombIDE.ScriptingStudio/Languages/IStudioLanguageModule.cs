@@ -44,6 +44,15 @@ internal interface IStudioLanguageModule
 		=> binding.Options;
 
 	/// <summary>
+	/// Tells which files of a binding belong to a library of its workspace (API stubs that the user reads and never edits), such as the folders that the
+	/// <c>.luarc.json</c> of a Lua project lists. The Problems list shows the diagnostics of such a file only while it is open in an editor, as LuaLS and VS Code do.
+	/// </summary>
+	/// <param name="binding">The binding.</param>
+	/// <returns>A test of a full file path, or <see langword="null"/> when the binding has no library.</returns>
+	Func<string, bool>? GetLibraryFilter(ActiveBinding binding)
+		=> null;
+
+	/// <summary>
 	/// Registers what is shared by every binding of the language: commands, the settings page, custom editors. It runs once when the first
 	/// binding of the language activates.
 	/// </summary>

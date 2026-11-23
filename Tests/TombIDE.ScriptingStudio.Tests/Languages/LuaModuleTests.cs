@@ -377,6 +377,61 @@ public class LuaModuleTests
 			"the diagnostic of the closed file is listed");
 	});
 
+	[TestMethod]
+	public void TheDiagnosticsOfALibraryFile_AreListedOnlyWhileTheFileIsOpen_AndNeverInTheWorkspaceList() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(
+			created,
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, ".luarc.json"), "{ \"workspace.library\": [ \".API\" ] }\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, ".API"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, ".API", "stub.lua"), "---@meta\r\nlocal broken\r\n");
+			});
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+		string stubPath = Path.Combine(studio.ScriptFolder, ".API", "stub.lua");
+		DocumentUri stub = DocumentUri.FromLocalPath(stubPath);
+		DocumentUri own = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Strings.lua"));
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		string[] Messages()
+			=> [.. problems.Tracker.Groups.SelectMany(static group => group.Entries.Concat(group.Children.SelectMany(static child => child.Entries))).Select(static entry => entry.Message)];
+
+		WorkspaceDiagnostic Report(string message)
+			=> new(DiagnosticSeverity.Warning, message, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)));
+
+		// The server reports both closed files; the file of the project is listed, the stub is not.
+		await Task.Run(() =>
+		{
+			created[0].RaiseWorkspaceDiagnosticsUpdated(stub, [Report("undefined-doc-name in the stub")]);
+			created[0].RaiseWorkspaceDiagnosticsUpdated(own, [Report("own problem")]);
+		});
+
+		await WpfTestHost.WaitUntilAsync(() => Messages().Contains("own problem"), "the problem of a file of the project is listed");
+		CollectionAssert.DoesNotContain(Messages(), "undefined-doc-name in the stub", "The workspace list does not show a library file.");
+
+		// Opening the stub lists what is known about it, with no new analysis.
+		EditorTab tab = (await documents.OpenAsync(stubPath))!;
+
+		await WpfTestHost.WaitUntilAsync(() => Messages().Contains("undefined-doc-name in the stub"), "the problem of the open library file is listed");
+		CollectionAssert.Contains(Messages(), "own problem");
+
+		// The open file is reported by the server on its own channel too; the new analysis replaces the old list of the file.
+		await Task.Run(() => created[0].RaiseDiagnosticsUpdated(stub, [new Diagnostic(DiagnosticSeverity.Warning, "second analysis of the stub", new TextRange(0, 3))]));
+		await WpfTestHost.WaitUntilAsync(() => Messages().Contains("second analysis of the stub"), "the new analysis of the open library file is listed");
+		CollectionAssert.DoesNotContain(Messages(), "undefined-doc-name in the stub");
+
+		// Closing the file hides its problems again; the other file keeps its own.
+		_ = await documents.Closer.CloseAsync(tab);
+		await WpfTestHost.WaitUntilAsync(() => !Messages().Contains("second analysis of the stub"), "the problems of the closed library file are hidden");
+		CollectionAssert.Contains(Messages(), "own problem");
+	});
+
 	/// <summary>A provider that records what the module does to it.</summary>
 	internal sealed class ProbeProvider(string root) : FakeLanguageServerFeatureProvider
 	{

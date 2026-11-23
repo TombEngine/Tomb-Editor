@@ -45,7 +45,7 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 
 	public event EventHandler<WorkspaceFileWatchFailedEventArgs>? WorkspaceFileWatchFailed { add { } remove { } }
 
-	public event EventHandler<DiagnosticsUpdatedEventArgs>? DiagnosticsUpdated { add { } remove { } }
+	public event EventHandler<DiagnosticsUpdatedEventArgs>? DiagnosticsUpdated;
 
 	public event EventHandler<SemanticTokensUpdatedEventArgs>? SemanticTokensUpdated { add { } remove { } }
 
@@ -205,6 +205,12 @@ internal abstract class FakeLanguageServerFeatureProvider : ILanguageServerFeatu
 	/// </summary>
 	public void RaiseStartupFailed(StartupFailure failure)
 		=> StartupFailed?.Invoke(this, new StartupFailedEventArgs(failure));
+
+	/// <summary>
+	/// Raises the event that reports the diagnostics of a file that is open.
+	/// </summary>
+	public void RaiseDiagnosticsUpdated(DocumentUri documentUri, IReadOnlyList<Diagnostic> diagnostics)
+		=> DiagnosticsUpdated?.Invoke(this, new DiagnosticsUpdatedEventArgs(documentUri, diagnostics, null));
 
 	/// <summary>
 	/// Raises the event that reports the diagnostics of a file that is not open.

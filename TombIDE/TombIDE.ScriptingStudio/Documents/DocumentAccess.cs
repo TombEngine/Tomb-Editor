@@ -33,6 +33,13 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 	private DocumentSession? _session;
 
 	/// <summary>
+	/// Occurs on the UI thread when an editor view was opened or is about to close, which is when the set of files that are open in an editor changes. The tab of a
+	/// view that was just opened is not in the layout yet, and the tab of a view that closes may still be: a listener that needs the set reads it after the work in
+	/// progress (it posts to the dispatcher).
+	/// </summary>
+	public event EventHandler? OpenEditorsChanged;
+
+	/// <summary>
 	/// Connects the access to the session of the project.
 	/// </summary>
 	/// <param name="session">The session; its documents are the ones that this object reads.</param>
@@ -41,6 +48,22 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 		ArgumentNullException.ThrowIfNull(session);
 
 		_session = session;
+
+		session.ViewOpened += (_, _) => OpenEditorsChanged?.Invoke(this, EventArgs.Empty);
+		session.ViewClosing += (_, _) => OpenEditorsChanged?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// Tells whether a file is open in an editor tab. A document that only the store holds (an automation that has not released it yet) is not open in this sense.
+	/// It belongs to the UI thread.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <returns><see langword="true"/> when a tab shows the file.</returns>
+	public bool IsOpenInEditor(DocumentUri documentUri)
+	{
+		dispatcher.VerifyAccess();
+
+		return _session is { } session && session.Views.Any(view => view.DocumentUri is { } viewUri && session.Identity.Comparer.Equals(viewUri, documentUri));
 	}
 
 	/// <summary>
