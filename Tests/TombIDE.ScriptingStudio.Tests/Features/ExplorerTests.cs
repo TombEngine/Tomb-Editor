@@ -1,0 +1,90 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.TreeList;
+using System.IO;
+using TombIDE.ScriptingStudio.Features.Explorer;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+
+namespace TombIDE.ScriptingStudio.Tests.Features;
+
+/// <summary>
+/// The File Explorer tree (plan T29, T46, phase 7): what it lists in each mode, and that .tide is never listed.
+/// </summary>
+[TestClass]
+public class ExplorerTests
+{
+	private static Task<StudioHarness> StartAsync(bool scriptFolderIsRoot = false)
+		=> StudioHarness.StartAsync(
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "readme.md"), "x\r\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Inc"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Inc", "More.txt"), "x\r\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, ".tide", "state"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, ".tide", "settings.json"), "{}");
+			},
+			scriptFolderIsRoot: scriptFolderIsRoot);
+
+	private static string[] Labels(ExplorerViewModel explorer)
+		=> [.. explorer.Controller.GetRows(0, explorer.Controller.RowCount).Select(static row => row.Descriptor.Label)];
+
+	[TestMethod]
+	public void TheTree_ListsTheFilesABindingOwns_AndHidesTheRest_UntilShowAllFilesIsOn() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var explorer = studio.Services.GetRequiredService<ExplorerViewModel>();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+		string readme = Path.Combine(studio.ScriptFolder, "readme.md");
+
+		Assert.IsTrue(explorer.IsListed(script));
+		Assert.IsFalse(explorer.IsListed(readme), "A file no binding owns is hidden while Show All Files is off.");
+
+		await WpfTestHost.WaitUntilAsync(() => Labels(explorer).Contains("Script.txt"), "the tree is read");
+		CollectionAssert.DoesNotContain(Labels(explorer), "readme.md");
+
+		explorer.ShowAllFiles = true;
+
+		Assert.IsTrue(explorer.IsListed(readme));
+		await WpfTestHost.WaitUntilAsync(() => Labels(explorer).Contains("readme.md"), "the unowned file shows");
+		Assert.AreEqual(studio.ScriptFolder, explorer.RootPath);
+	});
+
+	[TestMethod]
+	public void TheStateFolder_IsNeverListed_InEitherMode_EvenWhenTheScriptFolderIsTheProjectFolder() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(scriptFolderIsRoot: true);
+
+		var explorer = studio.Services.GetRequiredService<ExplorerViewModel>();
+		string settings = Path.Combine(studio.ScriptFolder, ".tide", "settings.json");
+		string tide = Path.Combine(studio.ScriptFolder, ".tide");
+
+		Assert.IsFalse(explorer.IsListed(settings));
+		explorer.ShowAllFiles = true;
+		Assert.IsFalse(explorer.IsListed(settings));
+
+		await WpfTestHost.WaitUntilAsync(() => Labels(explorer).Length > 0, "the tree is read");
+		CollectionAssert.DoesNotContain(Labels(explorer), ".tide");
+		Assert.IsFalse(Directory.Exists(tide) && Labels(explorer).Contains("state"));
+	});
+
+	[TestMethod]
+	public void ActivatingAFile_OpensItInATab() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var explorer = studio.Services.GetRequiredService<ExplorerViewModel>();
+		var documents = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Documents.DocumentSession>();
+		string more = Path.Combine(studio.ScriptFolder, "Inc", "More.txt");
+
+		await WpfTestHost.WaitUntilAsync(() => Labels(explorer).Contains("Inc"), "the tree is read");
+		await explorer.Controller.ExpandAsync(Path.Combine(studio.ScriptFolder, "Inc"));
+		await WpfTestHost.WaitUntilAsync(() => Labels(explorer).Contains("More.txt"), "the folder is read");
+
+		int index = Labels(explorer).ToList().IndexOf("More.txt");
+
+		explorer.Controller.ActivateRow(index);
+
+		await WpfTestHost.WaitUntilAsync(() => documents.Layout.Groups.SelectMany(static group => group.Tabs).Any(tab => string.Equals(tab.DocumentUri.LocalPath, more, StringComparison.OrdinalIgnoreCase)), "the file opens");
+	});
+}

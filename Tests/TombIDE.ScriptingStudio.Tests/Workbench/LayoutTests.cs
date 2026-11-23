@@ -233,7 +233,7 @@ public class LayoutTests
 
 			Assert.IsFalse(string.IsNullOrWhiteSpace(anchorable.Title) || anchorable.Title == "Title", $"The pane {id} has no title in TombIDE.json.");
 			// The panes whose slice exists show its view; the others show their empty state until it does.
-			string[] built = [StudioPaneIds.Problems, StudioPaneIds.Output];
+			string[] built = [StudioPaneIds.Problems, StudioPaneIds.Output, StudioPaneIds.ScriptCatalog, StudioPaneIds.Explorer];
 
 			if (!built.Contains(id))
 				Assert.IsInstanceOfType(anchorable.Content, typeof(PlaceholderPaneView), $"The pane {id} shows its empty state until its slice supplies the content.");

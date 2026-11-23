@@ -211,6 +211,11 @@
 		"Selected": "Selected: {0}",
 		"Zoom": "Zoom: {0}%"
 	},
+	"Explorer": {
+		"CollapseAll": "Collapse",
+		"Refresh": "Refresh",
+		"ShowAllFiles": "Show all files"
+	},
 	"Files": {
 		"InvalidName": "Invalid file name.",
 		"NameExists": "A file with the same name already exists in that directory.",
@@ -249,6 +254,10 @@
 			"Warning": "Warning"
 		},
 		"Summary": "{0} errors, {1} warnings, {2} messages"
+	},
+	"ScriptCatalog": {
+		"Empty": "The engine of this project has no Script Catalog.",
+		"Footer": "{0} of {1} entries"
 	},
 	"Panes": {
 		"explorer": {
