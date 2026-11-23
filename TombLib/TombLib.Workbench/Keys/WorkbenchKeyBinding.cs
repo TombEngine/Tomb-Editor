@@ -23,9 +23,6 @@ public sealed record WorkbenchKeyBinding(string CommandId, KeyScope Scope, IRead
     /// <summary>Gets who may change the bindings of the command. The default lets the user remap them.</summary>
     public KeyBindingRemappingPolicy RemappingPolicy { get; init; } = KeyBindingRemappingPolicy.Remappable;
 
-    /// <summary>Gets the ids the command had before, so a user's saved override still binds it after a rename.</summary>
-    public IReadOnlyList<string> FormerCommandIds { get; init; } = [];
-
     /// <summary>
     /// Creates a declaration with the default chords given as strokes, for the usual one-stroke shortcuts.
     /// </summary>
@@ -37,5 +34,5 @@ public sealed record WorkbenchKeyBinding(string CommandId, KeyScope Scope, IRead
         => new(commandId, scope, [.. Array.ConvertAll(strokes, static stroke => new KeyChord(stroke))]);
 
     internal KeyBindingDescriptor ToDescriptor()
-        => new(CommandId, RemappingPolicy, [.. DefaultBindings]) { FormerCommandIds = FormerCommandIds };
+        => new(CommandId, RemappingPolicy, [.. DefaultBindings]);
 }

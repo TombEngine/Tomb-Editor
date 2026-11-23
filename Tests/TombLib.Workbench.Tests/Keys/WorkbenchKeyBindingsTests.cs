@@ -270,38 +270,6 @@ public class WorkbenchKeyBindingsTests
         }
     }
 
-    [TestMethod]
-    public async Task CreateAsync_ReadsFormerCommandIdsOfARenamedCommand()
-    {
-        string folder = CreateTemporaryFolder();
-        string path = Path.Combine(folder, "keybindings.json");
-
-        try
-        {
-            var kit = new KeyTestKit();
-            WorkbenchKeyBindings keys = await kit.CreateAsync(path: path);
-
-            await keys.Service.ApplyAsync("build.run", [new KeyChord(KeyTestKit.F10)]);
-
-            // The command is renamed; the saved override still binds it through its former id.
-            var renamed = new KeyTestKit();
-            WorkbenchKeyBinding[] declarations =
-            [
-                new("build.compile", KeyScope.Global, [new KeyChord(KeyTestKit.F5)]) { FormerCommandIds = ["build.run"] }
-            ];
-
-            renamed.Host.Register("test", [CommandDescriptor.CreateWithoutResult("build.compile", CommandKind.Action, (_, _) => Task.CompletedTask)]);
-
-            WorkbenchKeyBindings reloaded = await WorkbenchKeyBindings.CreateAsync(renamed.Host, declarations, path, renamed.Focus);
-
-            Assert.AreEqual("F10", reloaded.GetDisplayText("build.compile"));
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
-    }
-
     private static string CreateTemporaryFolder()
     {
         string folder = Path.Combine(Path.GetTempPath(), "workbench-keys-" + Guid.NewGuid().ToString("N"));
