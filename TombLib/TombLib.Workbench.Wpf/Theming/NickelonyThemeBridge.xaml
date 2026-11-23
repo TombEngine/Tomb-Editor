@@ -74,12 +74,12 @@
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarBorderBrush}" Color="{DynamicResource Color_Border}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBackground}" Color="{DynamicResource Color_Background_TextControl}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputForeground}" Color="{DynamicResource Color_Text}" />
-	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBorderBrush}" Color="{DynamicResource Color_Border}" />
+	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarInputBorderBrush}" Color="Transparent" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarButtonBackgroundHover}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarButtonForegroundHover}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarButtonBackgroundPressed}" Color="{DynamicResource Color_PressedHighlight}" Opacity="{DynamicResource Opacity_PressedHighlight}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarButtonForegroundPressed}" Color="{DynamicResource Color_Text_OnHighlight}" />
-	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarToggleBackgroundChecked}" Color="{DynamicResource Color_Selection}" />
+	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarToggleBackgroundChecked}" Color="{DynamicResource Color_Selection}" Opacity="{DynamicResource Opacity_CheckedHighlight}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarToggleForegroundChecked}" Color="{DynamicResource Color_Text_OnHighlight}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarSummaryForegroundProblem}" Color="{DynamicResource Color_Text_Error}" />
 
@@ -136,7 +136,7 @@
 	<!-- Docking presenter tabs: same colors as the DarkUIDockTheme document well (Background_Low strip, Selection tab). -->
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground}" Color="{DynamicResource Color_Background_Low}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackground}" Color="{DynamicResource Color_Background_Low}" />
-	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover}" Color="{DynamicResource Color_Background_High}" />
+	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover}" Color="{DynamicResource Color_Background_Control}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected}" Color="{DynamicResource Color_Selection}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static dock:EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundHover}" Color="{DynamicResource Color_Text}" />

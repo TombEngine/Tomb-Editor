@@ -98,7 +98,7 @@ public class ThemeBridgeCoverageTests
         (EditorResourceKeys.FindBarInputForeground, EditorResourceKeys.FindBarInputBackground, null, "FindBar input"),
         (EditorResourceKeys.FindBarButtonForegroundHover, EditorResourceKeys.FindBarButtonBackgroundHover, EditorResourceKeys.FindBarBackground, "FindBar hovered button"),
         (EditorResourceKeys.FindBarButtonForegroundPressed, EditorResourceKeys.FindBarButtonBackgroundPressed, EditorResourceKeys.FindBarBackground, "FindBar pressed button"),
-        (EditorResourceKeys.FindBarToggleForegroundChecked, EditorResourceKeys.FindBarToggleBackgroundChecked, null, "FindBar checked toggle"),
+        (EditorResourceKeys.FindBarToggleForegroundChecked, EditorResourceKeys.FindBarToggleBackgroundChecked, EditorResourceKeys.FindBarBackground, "FindBar checked toggle"),
         (EditorResourceKeys.FindBarSummaryForegroundProblem, EditorResourceKeys.FindBarBackground, null, "FindBar no-match summary"),
 
         (LanguageFeaturesResourceKeys.CompletionPresenterPopupForeground, LanguageFeaturesResourceKeys.CompletionPresenterPopupBackground, null, "Completion popup"),

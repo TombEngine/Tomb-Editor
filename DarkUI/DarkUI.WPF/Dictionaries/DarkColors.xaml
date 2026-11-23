@@ -10,7 +10,7 @@
 	<Color x:Key="Color_Text_Warning">#FFB200</Color>
 	<Color x:Key="Color_Text_OnHighlight">White</Color>
 	<Color x:Key="Color_Text_Error">#FF6B6B</Color>
-	<Color x:Key="Color_Text_Info">#6AA9E9</Color>
+	<Color x:Key="Color_Text_Info">#72AFEB</Color>
 	<Color x:Key="Color_Text_Muted">#A9A9A9</Color>
 
 	<Color x:Key="Color_Background">#3C3F41</Color>
