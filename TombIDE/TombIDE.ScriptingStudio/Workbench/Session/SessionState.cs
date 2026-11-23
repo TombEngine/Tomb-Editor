@@ -10,7 +10,8 @@ namespace TombIDE.ScriptingStudio.Workbench.Session;
 /// <param name="Version">The version of the form; a file of another version is read as no state, and the next save replaces it.</param>
 /// <param name="Tabs">The tabs in layout order, each file once.</param>
 /// <param name="Active">The workspace key of the file of the active tab, or <see langword="null"/> when none was.</param>
-internal sealed record TabsState(int Version, IReadOnlyList<TabState> Tabs, string? Active)
+/// <param name="ActiveEditorId">The editor of the active tab, which tells the tabs of one file apart (the table and the code); <see langword="null"/> in a file written before it was kept.</param>
+internal sealed record TabsState(int Version, IReadOnlyList<TabState> Tabs, string? Active, string? ActiveEditorId = null)
 {
 	/// <summary>The version that this build writes and reads.</summary>
 	public const int CurrentVersion = 1;

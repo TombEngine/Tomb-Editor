@@ -107,14 +107,15 @@ public class BuildTests
 		build.Finished += (_, _) => runs++;
 
 		Assert.IsTrue((await documents.SaveAsync(uri, DocumentSaveOrigin.User)).Succeeded);
+		Assert.IsTrue(onSave.HasPending, "The save is collected for the build.");
 		await WpfTestHost.WaitUntilAsync(() => runs == 1, "one build follows the save", 30000);
 		Assert.IsTrue(File.Exists(ScriptDat(studio)));
+		Assert.IsFalse(onSave.HasPending);
 
-		// An autosave of the same document builds nothing.
+		// An autosave of the same document collects nothing, so no build follows (no waiting for a build that must not come).
 		view.Editor.Document.Insert(0, "; again\r\n");
 		Assert.IsTrue((await documents.SaveAsync(uri, DocumentSaveOrigin.Autosave)).Succeeded);
-		await Task.Delay(BuildOnSaveService.CoalesceDelay * 4);
-
+		Assert.IsFalse(onSave.HasPending, "An autosave never builds.");
 		Assert.AreEqual(1, runs);
 	});
 

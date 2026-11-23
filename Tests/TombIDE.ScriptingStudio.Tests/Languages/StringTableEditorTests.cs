@@ -200,6 +200,89 @@ public class StringTableEditorTests
 	});
 
 	[TestMethod]
+	public void ATableThatTurnedReadOnly_KeepsItsRows_AndRefusesTheCommitOfACell() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, EditorTab tab) = await OpenTableAsync(studio);
+		ScriptEditorView code = await OpenCodeAsync(studio);
+
+		// The text view breaks the file: the grid keeps the rows it had, and says why it cannot be edited.
+		code.Editor.Document.Replace(code.Editor.Text.IndexOf("0: Zero", StringComparison.Ordinal), 7, "not a row");
+		await code.DocumentView.PublishPendingEditsAsync();
+
+		Assert.IsTrue(table.ViewModel.IsReadOnly);
+		Assert.IsTrue(table.ViewModel.Sections.Count > 0, "The rows of the last valid text stay on show.");
+
+		string broken = code.Editor.Text;
+
+		table.ViewModel.CommitValue(table.ViewModel.Sections[0].Rows[0], "Hacked");
+		table.ViewModel.Sections[0].Rows[0].Text = "Hacked again";
+
+		Assert.AreEqual(broken, code.Editor.Text, "A commit on a read-only table writes nothing.");
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri), "The only change is the one of the text view.");
+	});
+
+	[TestMethod]
+	public void WhenTheCodeViewWasOpenFirst_AnEditInTheGrid_IsOneUndoStepOfTheSameHistory() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		// The code view opens first, so its editor holds the recording and the table only follows.
+		ScriptEditorView code = await OpenCodeAsync(studio);
+		var table = (StringTableEditor)DocumentSession.EditorOf((await documents.OpenAsync(EnglishPath(studio), editorId: ClassicScriptLanguage.StringTableEditorId))!)!;
+
+		table.ViewModel.Sections[0].Rows[0].Text = "Uno";
+		table.ViewModel.Sections[0].Rows[1].Text = "Dos";
+
+		StringAssert.Contains(code.Editor.Text, "Uno");
+		StringAssert.Contains(code.Editor.Text, "Dos");
+
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+
+		Assert.AreEqual("Two", table.ViewModel.Sections[0].Rows[1].Text, "One edit of the grid is one undo step, recorded by the code view.");
+		Assert.AreEqual("Uno", table.ViewModel.Sections[0].Rows[0].Text);
+		Assert.AreEqual(English.Replace("One", "Uno", StringComparison.Ordinal), code.Editor.Text);
+
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+
+		Assert.AreEqual(English, code.Editor.Text);
+		Assert.IsFalse(documents.IsModified(code.DocumentUri!), "Undoing every edit leaves the document clean.");
+	});
+
+	[TestMethod]
+	public void TwoLanguageFiles_HaveTwoTablesAndTwoHistories() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string frenchPath = Path.Combine(studio.ScriptFolder, "French.txt");
+
+		File.WriteAllText(frenchPath, "[Strings]\r\nUn\r\nDeux\r\n");
+
+		(StringTableEditor english, EditorTab englishTab) = await OpenTableAsync(studio);
+		EditorTab french = (await documents.OpenAsync(frenchPath))!;
+		var frenchTable = (StringTableEditor)DocumentSession.EditorOf(french)!;
+
+		english.ViewModel.Sections[0].Rows[0].Text = "Uno";
+		frenchTable.ViewModel.Sections[0].Rows[0].Text = "Premier";
+
+		Assert.IsTrue(documents.IsModified(englishTab.DocumentUri));
+		Assert.IsTrue(documents.IsModified(french.DocumentUri));
+
+		// The undo of one file leaves the other as it is.
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(french.DocumentUri));
+
+		Assert.AreEqual("Un", frenchTable.ViewModel.Sections[0].Rows[0].Text);
+		Assert.AreEqual("Uno", english.ViewModel.Sections[0].Rows[0].Text);
+		Assert.IsFalse(documents.IsModified(french.DocumentUri));
+		Assert.IsTrue(documents.IsModified(englishTab.DocumentUri));
+	});
+
+	[TestMethod]
 	public void StringsOfAnExtraNgSection_CanBeAddedAndRemoved_AsUndoableEdits() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
@@ -328,6 +411,9 @@ public class StringTableEditorTests
 		string[] restored = [.. documents.Layout.FindTabs(DocumentUri.FromLocalPath(EnglishPath(second))).Select(static tab => DocumentSession.EditorOf(tab)!.EditorId)];
 
 		CollectionAssert.AreEquivalent(new[] { ClassicScriptLanguage.StringTableEditorId, TextStudioEditor.Id }, restored);
+
+		// The code view was the active tab of the file when the project closed, and it is the one that comes back active, not the first tab of the file.
+		Assert.AreEqual(TextStudioEditor.Id, DocumentSession.EditorOf(documents.Layout.ActiveTab!)!.EditorId);
 	});
 
 	[TestMethod]

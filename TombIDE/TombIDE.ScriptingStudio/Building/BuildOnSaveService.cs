@@ -46,6 +46,11 @@ internal sealed class BuildOnSaveService(
 	/// <inheritdoc/>
 	public StudioStage Stage => StudioStage.Modules;
 
+	/// <summary>
+	/// Gets a value indicating whether saves are collected and a build follows them once the wait is over.
+	/// </summary>
+	public bool HasPending => _pendingPaths.Count > 0;
+
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{

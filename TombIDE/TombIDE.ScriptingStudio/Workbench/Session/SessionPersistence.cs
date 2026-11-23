@@ -199,7 +199,16 @@ internal sealed class SessionPersistence(
 		if (tabs?.Active is not { } key || !state.TryResolveKey(key, out string path))
 			return;
 
-		if (documents.Layout.FindTab(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(path)) is { } tab)
+		var uri = Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(path);
+
+		// A file can be open as a table and as code: the saved editor picks the one that was active, and an older file takes the first.
+		EditorTab? tab = tabs.ActiveEditorId is { } editorId
+			? documents.Layout.FindTabs(uri).FirstOrDefault(candidate => DocumentSession.EditorOf(candidate)?.EditorId == editorId)
+			: null;
+
+		tab ??= documents.Layout.FindTab(uri);
+
+		if (tab is not null)
 			documents.Layout.Activate(tab);
 	}
 
@@ -306,7 +315,9 @@ internal sealed class SessionPersistence(
 			? activeKey
 			: null;
 
-		return new TabsState(TabsState.CurrentVersion, tabs, active);
+		string? activeEditorId = active is not null && documents.Layout.ActiveTab is { } current ? DocumentSession.EditorOf(current)?.EditorId : null;
+
+		return new TabsState(TabsState.CurrentVersion, tabs, active, activeEditorId);
 	}
 
 	private static int FirstVisibleLine(ScriptEditorView view)
