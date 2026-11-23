@@ -215,4 +215,10 @@ public static class StudioCommandIds
 
 	/// <summary>Closes every row of the Outline.</summary>
 	public const string OutlineCollapseAll = "outline.collapseAll";
+
+	/// <summary>Opens Find in Files on the find box, with the selection of the editor.</summary>
+	public const string SearchFindInFiles = "search.findInFiles";
+
+	/// <summary>Opens Find in Files with the replace row.</summary>
+	public const string SearchReplaceInFiles = "search.replaceInFiles";
 }

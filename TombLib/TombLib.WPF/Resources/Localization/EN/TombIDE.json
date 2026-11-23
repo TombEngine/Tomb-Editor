@@ -11,6 +11,7 @@
 		"navigation": "Navigation",
 		"options": "Options",
 		"outline": "Outline",
+		"search": "Search",
 		"tab": "Tab",
 		"view": "View"
 	},
@@ -111,6 +112,10 @@
 		"outline": {
 			"collapseAll": "Collapse All Outline Items",
 			"expandAll": "Expand All Outline Items"
+		},
+		"search": {
+			"findInFiles": "Find in Files",
+			"replaceInFiles": "Replace in Files"
 		},
 		"tab": {
 			"closeOthers": "Close Others",
@@ -419,6 +424,35 @@
 		"RequiredPrompt": "The engine needs {0}. The script cannot be built without it.",
 		"RequiredTip": "The engine needs this file.",
 		"ShowAllFiles": "Show all files"
+	},
+	"FindInFiles": {
+		"Cancel": "Cancel",
+		"Canceled": "The search was canceled.",
+		"Empty": "Type what to find and press Enter.",
+		"ExcludeTip": "Files and folders to leave out (globs, separated by commas)",
+		"Failed": "The search failed: {0}",
+		"Find": "Find",
+		"FindTip": "What to find (Enter searches)",
+		"IncludeTip": "Only these files (globs, separated by commas; empty means all)",
+		"InvalidPattern": "The pattern is not valid: {0}",
+		"MatchCase": "Match case",
+		"MatchWholeWord": "Match whole word",
+		"NoResults": "No match for '{0}'.",
+		"NothingToFind": "There is nothing to find.",
+		"Progress": "{0} matches in {1} files, {2} files searched...",
+		"Replace": "Replace",
+		"ReplaceAll": "Replace All",
+		"ReplaceCaption": "Replace in Files",
+		"ReplaceDescription": "Replace '{0}' with '{1}' in files",
+		"ReplaceFailed": "The replacement failed: {0}",
+		"ReplacePrompt": "Replace {0} matches in {1} files?\n\n'{2}' becomes '{3}'. The files that no tab shows are written; the open ones stay unsaved, and one Undo takes it all back.",
+		"ReplaceTip": "What to replace it with",
+		"ReplaceTruncated": "The search stopped at its limit of {0} matches or {1} files, so a replacement would miss files. Narrow the search with include globs.",
+		"Replaced": "Replaced {0} matches in {1} files.",
+		"Results": "{0} matches in {1} files.",
+		"ResultsTruncated": "{0} matches in {1} files; the search stopped at its limit.",
+		"Searching": "Searching for '{0}'...",
+		"UseRegex": "Use regular expression"
 	},
 	"Files": {
 		"InvalidName": "Invalid file name.",
