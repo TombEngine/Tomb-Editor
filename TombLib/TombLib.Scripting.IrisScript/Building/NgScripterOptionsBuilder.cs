@@ -61,6 +61,9 @@ public static class NgScripterOptionsBuilder
 		if (!IrisScriptCompilerOptions.HasNgLayer(dialect))
 			return CreateDefaults(dialect, engineFolder, scriptFolder, mainLanguage: null);
 
+		// The compiler reads Objects.h from the engine folder only; a project without one gets the stock file (see ObjectsHeader).
+		_ = ObjectsHeader.EnsureInEngineFolder(engineFolder, programDirectory);
+
 		MainLanguageSelector? mainLanguage = MainLanguageSelector.FromText(options.MainLanguage ?? GetDefaultMainLanguage(scriptFolder));
 
 		IrisScriptCompilerOptions defaults = CreateDefaults(dialect, engineFolder, scriptFolder, mainLanguage);
