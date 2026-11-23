@@ -1,3 +1,6 @@
 * text=auto
 TombIDE/TombIDE/NGC/help_new_script_command.txt text eol=crlf
 TombIDE/TombIDE/NGC/help_old_script_command.txt text eol=crlf
+
+# The golden files of the script integration tests are compared with text that the generators emit with CRLF, whatever core.autocrlf says.
+Tests/TombLib.Scripting.Tests/Engines/Golden/** text eol=crlf
