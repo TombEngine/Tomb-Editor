@@ -5,6 +5,7 @@ using TombLib.Scripting.Integration;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
+using TombLib.Scripting.Tests.Editing;
 
 namespace TombLib.Scripting.Tests.Engines;
 
@@ -51,6 +52,62 @@ public class TrxScriptIntegrationTests
 		Assert.AreEqual(1, edit.DocumentEdits.Count);
 		StringAssert.Contains(edit.DocumentEdits[0].TextEdits.Single().NewText, "\"music_track\": 29");
 		Assert.IsFalse(edit.DocumentEdits[0].TextEdits.Single().NewText.Contains("\"music_track\": 3,", StringComparison.Ordinal));
+	}
+
+	private const string StringsPath = @"C:\Project\Engine\cfg\tr2\strings.json5";
+
+	private const string FlowOneLevel = "{\n    \"engine\": 2,\n    \"levels\": [\n        {\n            \"path\": \"level1.tr2\",\n            \"music_track\": 3,\n        },\n    ],\n}\n";
+
+	private const string StringsOneLevel = "{\n    \"levels\": [\n        {\n            \"title\": \"First Level\",\n        },\n    ],\n}\n";
+
+	[TestMethod]
+	public async Task Registering_AddsTheTitleToStringsJson5_InTheSameEdit_AtTheSamePosition()
+	{
+		IEngineScriptIntegration integration = Create(new Dictionary<string, string> { [ScriptPath] = FlowOneLevel, [StringsPath] = StringsOneLevel });
+
+		WorkspaceEdit edit = await integration.RegisterLevelAsync(s_level, CancellationToken.None);
+
+		Assert.AreEqual(2, edit.DocumentEdits.Count, "One edit over the game flow and the titles: one undo step.");
+
+		string titles = WorkspaceEditText.Apply(StringsOneLevel, new WorkspaceEdit([edit.DocumentEdits.Single(static change => change.DocumentUri.LocalPath == StringsPath)]));
+
+		Assert.AreEqual("{\n    \"levels\": [\n        {\n            \"title\": \"First Level\",\n        },\n        {\"title\": \"Temple\"},\n    ],\n}\n", titles);
+	}
+
+	[TestMethod]
+	public async Task AFolderWithoutStringsJson5_KeepsTheGameFlowEditOnly()
+	{
+		IEngineScriptIntegration integration = Create(new Dictionary<string, string> { [ScriptPath] = FlowOneLevel });
+
+		WorkspaceEdit edit = await integration.RegisterLevelAsync(s_level, CancellationToken.None);
+
+		Assert.AreEqual(1, edit.DocumentEdits.Count);
+	}
+
+	[TestMethod]
+	public async Task TitlesThatDoNotMatchTheLevelsByCount_RefuseTheWholeRegistration()
+	{
+		IEngineScriptIntegration integration = Create(new Dictionary<string, string> { [ScriptPath] = FlowOneLevel, [StringsPath] = "{\n    \"levels\": [],\n}\n" });
+
+		InvalidOperationException failure = await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => integration.RegisterLevelAsync(s_level, CancellationToken.None));
+
+		StringAssert.Contains(failure.Message, "by position");
+	}
+
+	[TestMethod]
+	public async Task ARename_ChangesTheTitleWhereItLives()
+	{
+		IEngineScriptIntegration integration = Create(new Dictionary<string, string> { [ScriptPath] = FlowOneLevel, [StringsPath] = StringsOneLevel });
+
+		WorkspaceEdit edit = await integration.RenameLevelAsync("First Level", "Temple", CancellationToken.None);
+
+		Assert.AreEqual(1, edit.DocumentEdits.Count);
+		Assert.AreEqual(StringsPath, edit.DocumentEdits[0].DocumentUri.LocalPath);
+		StringAssert.Contains(WorkspaceEditText.Apply(StringsOneLevel, edit), "\"title\": \"Temple\"");
+
+		LevelScriptStatus status = await integration.GetLevelStatusAsync("First Level", CancellationToken.None);
+
+		Assert.IsTrue(status.ScriptEntryDefined, "The title in strings.json5 counts as the level being defined.");
 	}
 
 	private sealed class Files(Dictionary<string, string> texts) : IDocumentSnapshotSource

@@ -18,8 +18,9 @@ public static class GameVersionHelper
 		TRVersion.Game.TR2 => 33,
 		TRVersion.Game.TR3 => 28,
 
-		// The first music track of the level of the template of the engine (the TRX gameflow.json5 presets).
-		TRVersion.Game.TR1X => 57,
+		// The first music track of the level of the template of the engine (the TRX gameflow.json5 presets). TombIDE has no project of the original
+		// Tomb Raider 1: a TR1 project is a TR1X one (TR1XGameProject reports TR1).
+		TRVersion.Game.TR1 or TRVersion.Game.TR1X => 57,
 		TRVersion.Game.TR2X => 29,
 		TRVersion.Game.TR3X => 34,
 
@@ -37,7 +38,16 @@ public static class GameVersionHelper
 	/// <remarks>The original Tomb Raider 1 has no script. The TRX games (TR1X, TR2X, TR3X) register the level in <c>gameflow.json5</c> (plan T41).</remarks>
 	/// <returns><see langword="true"/> if script generation is supported; otherwise, <see langword="false"/>.</returns>
 	public static bool IsScriptGenerationSupported(IGameProject project)
-		=> project.GameVersion is not TRVersion.Game.TR1;
+		=> project.GameVersion is not TRVersion.Game.TR1 || IsTrxProject(project);
+
+	/// <summary>
+	/// Determines whether the project runs on one of the TRX engines (TR1X, TR2X, TR3X), which keep their levels in <c>gameflow.json5</c>.
+	/// </summary>
+	/// <param name="project">The target game project.</param>
+	/// <remarks>A TR1X project reports the game version <see cref="TRVersion.Game.TR1"/>, so the project type decides for it, not the version alone.</remarks>
+	/// <returns><see langword="true"/> if the project is a TRX project; otherwise, <see langword="false"/>.</returns>
+	public static bool IsTrxProject(IGameProject project)
+		=> project is TR1XGameProject || project.GameVersion is TRVersion.Game.TR1X or TRVersion.Game.TR2X or TRVersion.Game.TR3X;
 
 	/// <summary>
 	/// Determines whether the horizon setting is available for the target project.

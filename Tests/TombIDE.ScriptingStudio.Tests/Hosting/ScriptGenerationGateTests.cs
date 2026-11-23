@@ -1,4 +1,3 @@
-using System.Reflection;
 using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.SharedClasses;
 using TombLib.LevelData;
@@ -6,46 +5,57 @@ using TombLib.LevelData;
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
 /// <summary>
-/// The gate of the level script generation of the level forms (phase 6 review #3): the TRX games register a new level in their game flow file, so their forms offer
-/// the option; the original Tomb Raider 1 has no script.
+/// The gate of the level script generation of the level forms (phase 6 review #3, phase 7 review #1): the TRX games register a new level in their game flow file, so
+/// their forms offer the option. TombIDE has no project of the original Tomb Raider 1: a TR1X project reports the game version TR1, so the tests use the real project
+/// types, which a stand-in with a game version that no project reports would hide.
 /// </summary>
 [TestClass]
 public class ScriptGenerationGateTests
 {
-	private static IGameProject ProjectOf(TRVersion.Game game)
+	private const string Root = @"C:\Projects\Game";
+
+	public static IEnumerable<object[]> Projects()
 	{
-		IGameProject project = DispatchProxy.Create<IGameProject, GameVersionProxy>();
-
-		((GameVersionProxy)project).Game = game;
-
-		return project;
+		yield return [new TR1XGameProject("Game", Root, Root + @"\Levels"), true, 57];
+		yield return [new TR2XGameProject("Game", Root, Root + @"\Levels"), true, 29];
+		yield return [new TR3XGameProject("Game", Root, Root + @"\Levels"), true, 34];
+		yield return [new TR2GameProject("Game", Root, Root + @"\Levels", Root + @"\Script"), false, 33];
+		yield return [new TR3GameProject("Game", Root, Root + @"\Levels", Root + @"\Script"), false, 28];
 	}
 
 	[TestMethod]
-	[DataRow(TRVersion.Game.TR1X, true)]
-	[DataRow(TRVersion.Game.TR2X, true)]
-	[DataRow(TRVersion.Game.TR3X, true)]
-	[DataRow(TRVersion.Game.TR2, true)]
-	[DataRow(TRVersion.Game.TR3, true)]
-	[DataRow(TRVersion.Game.TR4, true)]
-	[DataRow(TRVersion.Game.TRNG, true)]
-	[DataRow(TRVersion.Game.TombEngine, true)]
-	[DataRow(TRVersion.Game.TR1, false)]
-	public void TheOptionIsOffered_ForEveryGameThatHasAScriptToWriteTo(TRVersion.Game game, bool expected)
-		=> Assert.AreEqual(expected, GameVersionHelper.IsScriptGenerationSupported(ProjectOf(game)));
+	[DynamicData(nameof(Projects), DynamicDataSourceType.Method)]
+	public void TheOptionIsOffered_ForEveryProjectThatHasAScriptToWriteTo_AndTheTrxGamesStartTheirMusicFromTheTemplate(IGameProject project, bool isTrx, int soundId)
+	{
+		Assert.IsTrue(GameVersionHelper.IsScriptGenerationSupported(project));
+		Assert.AreEqual(isTrx, GameVersionHelper.IsTrxProject(project));
+		Assert.AreEqual(soundId, GameVersionHelper.GetDefaultAmbientSoundId(project));
+	}
 
 	[TestMethod]
-	[DataRow(TRVersion.Game.TR1X, 57)]
-	[DataRow(TRVersion.Game.TR2X, 29)]
-	[DataRow(TRVersion.Game.TR3X, 34)]
-	public void TheTrxGames_StartTheirMusicTrackFromTheTemplateOfTheEngine(TRVersion.Game game, int expected)
-		=> Assert.AreEqual(expected, GameVersionHelper.GetDefaultAmbientSoundId(ProjectOf(game)));
-
-	public class GameVersionProxy : DispatchProxy
+	public void ATr1xProject_ReportsTheGameVersionTr1_AndIsStillATrxProject()
 	{
-		public TRVersion.Game Game { get; set; }
+		var project = new TR1XGameProject("Game", Root, Root + @"\Levels");
 
-		protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-			=> targetMethod?.Name == "get_GameVersion" ? Game : null;
+		Assert.AreEqual(TRVersion.Game.TR1, project.GameVersion, "The identity of a TR1X project is the type, not the version.");
+		Assert.IsTrue(GameVersionHelper.IsTrxProject(project));
+		Assert.IsTrue(GameVersionHelper.IsScriptGenerationSupported(project));
+	}
+
+	[TestMethod]
+	[DataRow(TRVersion.Game.TR4)]
+	[DataRow(TRVersion.Game.TRNG)]
+	[DataRow(TRVersion.Game.TombEngine)]
+	public void TheClassicEngines_AreNoTrxProjects(TRVersion.Game game)
+	{
+		IGameProject project = game switch
+		{
+			TRVersion.Game.TR4 => new TR4GameProject("Game", Root, Root + @"\Levels", Root + @"\Script"),
+			TRVersion.Game.TRNG => new TRNGGameProject("Game", Root, Root + @"\Levels", Root + @"\Script", null),
+			_ => new TENGameProject("Game", Root, Root + @"\Levels")
+		};
+
+		Assert.IsFalse(GameVersionHelper.IsTrxProject(project));
+		Assert.IsTrue(GameVersionHelper.IsScriptGenerationSupported(project));
 	}
 }

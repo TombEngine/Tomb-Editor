@@ -47,7 +47,7 @@ namespace TombIDE.ProjectMaster
 			{
 				checkBox_GenerateSection.Text = "Generate Lua script";
 			}
-			else if (_targetProject.GameVersion is TRVersion.Game.TR1X or TRVersion.Game.TR2X or TRVersion.Game.TR3X)
+			else if (GameVersionHelper.IsTrxProject(_targetProject))
 			{
 				checkBox_GenerateSection.Text = "Add level to gameflow.json5";
 			}

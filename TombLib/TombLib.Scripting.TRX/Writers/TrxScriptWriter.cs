@@ -59,8 +59,55 @@ public sealed class TrxScriptWriter
 
 		TextEdit edit = SnapshotEdits.Insert(script, plan.Offset, plan.Insert);
 
-		return new TrxRegistrationResult(SnapshotEdits.ToWorkspaceEdit(documentUri, edit), null);
+		return new TrxRegistrationResult(SnapshotEdits.ToWorkspaceEdit(documentUri, edit), null, info.Elements.Count);
 	}
+
+	/// <summary>
+	/// Adds the title of a new level to <c>strings.json5</c>, where TRX keeps the titles: its <c>levels</c> array is matched to the one of the game flow by position, so
+	/// the entry goes at the end, where the new level of the game flow went.
+	/// </summary>
+	/// <param name="documentUri">The strings file.</param>
+	/// <param name="strings">The text of the file.</param>
+	/// <param name="levelName">The title of the new level.</param>
+	/// <param name="levelIndex">The position of the new level in the game flow, which is the count of its levels before the insert.</param>
+	/// <returns>The edit with the single insert, or the reason why the title could not be added (the edit is then <see langword="null"/>).</returns>
+	public TrxRegistrationResult RegisterLevelTitle(DocumentUri documentUri, ITextSnapshot strings, string levelName, int levelIndex)
+	{
+		ArgumentNullException.ThrowIfNull(documentUri);
+		ArgumentNullException.ThrowIfNull(strings);
+		ArgumentNullException.ThrowIfNull(levelName);
+
+		string text = strings.GetText(0, strings.TextLength);
+
+		if (!TrxLevelsLocator.TryFind(text, out TrxLevelsInfo info, out string failure))
+			return new TrxRegistrationResult(null, failure);
+
+		// The titles are matched to the levels by position: a different count would put the title on another level.
+		if (info.Elements.Count != levelIndex)
+			return new TrxRegistrationResult(null, $"The file lists {info.Elements.Count} level titles for {levelIndex} levels, so the title of the new level cannot be matched by position.");
+
+		string newLine = FindNewLine(text);
+		string keyIndent = LeadingWhitespace(text, LineStart(text, info.ArrayStart));
+		(int Offset, string Insert) plan;
+
+		if (info.Elements.Count == 0)
+		{
+			string unit = DefaultUnit(keyIndent);
+
+			plan = (info.ArrayStart + 1, newLine + keyIndent + unit + TitleEntry(levelName) + ClosingBracket(text, info, info.ArrayStart + 1, keyIndent, newLine));
+		}
+		else
+		{
+			TrxLevelElement last = info.Elements[^1];
+
+			plan = PlaceAfter(text, info, last, LeadingWhitespace(text, LineStart(text, last.Start)) + TitleEntry(levelName), keyIndent, newLine);
+		}
+
+		return new TrxRegistrationResult(SnapshotEdits.ToWorkspaceEdit(documentUri, SnapshotEdits.Insert(strings, plan.Offset, plan.Insert)), null, info.Elements.Count);
+	}
+
+	private static string TitleEntry(string levelName)
+		=> "{\"title\": " + Quote(levelName) + "},";
 
 	/// <summary>
 	/// Renames a level by replacing the value of its <c>"title"</c> property. Only the first property with that value changes.
@@ -108,6 +155,13 @@ public sealed class TrxScriptWriter
 		string path = neighbour.PathFolder + level.DataFileName + (neighbour.PathExtension.Length > 0 ? neighbour.PathExtension : ExtensionOf(info.Engine));
 		string entry = (comment.Length > 0 ? comment + newLine : string.Empty) + BuildEntry(indent, unit, neighbour.PathKey, path, level.AmbientSoundId, outfit, newLine);
 
+		return PlaceAfter(text, info, last, entry, keyIndent, newLine);
+	}
+
+	// The entry goes after the last object: after its comma and the rest of its line when it has a comma, else right after the object with the comma that the previous
+	// entry needs in the same insert (the new entry then follows the style of the file: no trailing comma).
+	private static (int Offset, string Insert) PlaceAfter(string text, TrxLevelsInfo info, TrxLevelElement last, string entry, string keyIndent, string newLine)
+	{
 		if (last.CommaEnd is { } commaEnd)
 		{
 			int rest = text.AsSpan(commaEnd).IndexOfAny('\r', '\n');
@@ -116,7 +170,6 @@ public sealed class TrxScriptWriter
 			return (position, newLine + entry + ClosingBracket(text, info, position, keyIndent, newLine));
 		}
 
-		// The old last entry has no comma: the comma goes in front, and the new entry follows the style of the file (no trailing comma).
 		return (last.End, "," + newLine + entry.TrimEnd(',') + ClosingBracket(text, info, last.End, keyIndent, newLine));
 	}
 
@@ -297,4 +350,5 @@ public sealed class TrxScriptWriter
 /// </summary>
 /// <param name="Edit">The edit with the single insert, or <see langword="null"/> when nothing could be added.</param>
 /// <param name="Failure">Why nothing was added, or <see langword="null"/> when the edit exists.</param>
-public sealed record TrxRegistrationResult(WorkspaceEdit? Edit, string? Failure);
+/// <param name="LevelCount">The count of levels the array listed before the insert, which is the position of the new one; 0 when there is no edit.</param>
+public sealed record TrxRegistrationResult(WorkspaceEdit? Edit, string? Failure, int LevelCount = 0);

@@ -58,7 +58,7 @@ namespace TombIDE.ProjectMaster
 				panel_ScriptSettings.Height -= 30;
 			}
 
-			if (_targetProject.GameVersion is TRVersion.Game.TR1X or TRVersion.Game.TR2X or TRVersion.Game.TR3X)
+			if (GameVersionHelper.IsTrxProject(_targetProject))
 				checkBox_GenerateSection.Text = "Add level to gameflow.json5";
 
 			// Set default ambient sound
