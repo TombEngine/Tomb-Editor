@@ -38,8 +38,6 @@
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditBorderBrushWarning}" Color="{DynamicResource Color_Text_Warning}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditSelectionBrush}" Color="{DynamicResource Color_Selection}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListViewEditMessageForegroundWarning}" Color="{DynamicResource Color_Text_Warning}" />
-	<!-- The chevron of a row follows the 11 point row font of DarkUI instead of the 14 that preview.67 gives it by default (the review of preview.67, K3). -->
-	<sys:Double x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementExpanderFontSize}">11</sys:Double>
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementMutedForeground}" Color="{DynamicResource Color_Text_Muted}" />
 	<SolidColorBrush x:Key="{x:Static tl:TreeListResourceKeys.TreeListRowElementForegroundDimmed}" Color="{DynamicResource Color_Text}" Opacity="{DynamicResource Opacity_DisabledContent}" />

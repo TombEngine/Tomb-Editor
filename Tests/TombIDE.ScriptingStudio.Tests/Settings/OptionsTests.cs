@@ -294,6 +294,85 @@ public class OptionsTests
 	});
 
 	[TestMethod]
+	public void ADarkEditorTheme_OnTheLightPalette_LeavesThePopupsAndTheMarkdownInThePaletteColours() => WpfTestHost.RunAsync(async () =>
+	{
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Light);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var themes = studio.Services.GetRequiredService<EditorThemeService>();
+		ScriptTheme dark = themes.Catalog.GetDefault(true)!;
+
+		_ = await studio.Services.GetRequiredService<ISettings>().SetAsync(StudioSettings.EditorTheme, dark.Id);
+		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, dark.Id, StringComparison.OrdinalIgnoreCase), "the dark theme is on");
+
+		var resources = System.Windows.Application.Current.Resources;
+
+		AssertPopupsFollowThePalette(resources);
+
+		Assert.AreNotEqual(
+			(System.Windows.Media.Color)resources["Color_Background"],
+			((System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.Editor.Wpf.EditorResourceKeys.EditorSurfaceBackground]).Color,
+			"The editor itself is dark.");
+	});
+
+	[TestMethod]
+	public void ThePalette_SwitchesInBothDirections_AfterAnEditorThemeWasAppliedAndChanged() => WpfTestHost.RunAsync(async () =>
+	{
+		// Disposing the previous colour handle before the next apply must not hide a palette swap: the popups and the Markdown follow the palette after each switch (preview.68, L1).
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var themes = studio.Services.GetRequiredService<EditorThemeService>();
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		var resources = System.Windows.Application.Current.Resources;
+
+		ScriptTheme light = themes.Catalog.GetDefault(false)!;
+		ScriptTheme dark = themes.Catalog.GetDefault(true)!;
+
+		// Apply an editor theme and change it twice, on the dark palette.
+		foreach (ScriptTheme theme in new[] { light, dark, light })
+		{
+			_ = await settings.SetAsync(StudioSettings.EditorTheme, theme.Id);
+			await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, theme.Id, StringComparison.OrdinalIgnoreCase), "the theme " + theme.Id + " is on");
+
+			AssertPopupsFollowThePalette(resources);
+		}
+
+		// Dark to Light and back, with a light editor theme chosen.
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Light);
+		await WpfTestHost.WaitUntilAsync(() => PopupsFollowThePalette(resources), "the popups follow the light palette");
+		AssertPopupsFollowThePalette(resources);
+
+		// Change the editor theme while the palette is light, then switch back.
+		_ = await settings.SetAsync(StudioSettings.EditorTheme, dark.Id);
+		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, dark.Id, StringComparison.OrdinalIgnoreCase), "the dark theme is on the light palette");
+		AssertPopupsFollowThePalette(resources);
+
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+		await WpfTestHost.WaitUntilAsync(() => PopupsFollowThePalette(resources), "the popups follow the dark palette");
+		AssertPopupsFollowThePalette(resources);
+	});
+
+	private static bool PopupsFollowThePalette(System.Windows.ResourceDictionary resources)
+		=> resources["Color_Background"] is System.Windows.Media.Color background
+			&& resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground] is System.Windows.Media.SolidColorBrush popup
+			&& popup.Color == background;
+
+	private static void AssertPopupsFollowThePalette(System.Windows.ResourceDictionary resources)
+	{
+		Assert.AreEqual(
+			(System.Windows.Media.Color)resources["Color_Background"],
+			((System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground]).Color,
+			"The popup keeps the surface of the palette.");
+		Assert.AreEqual(
+			(System.Windows.Media.Color)resources["Color_Text"],
+			((System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground]).Color,
+			"The documentation of a hover keeps the text colour of the palette.");
+	}
+
+	[TestMethod]
 	public void ATheme_ThatTheUserDropsInTheFolder_AppearsInTheList_AndABrokenOneShowsItsProblem() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
