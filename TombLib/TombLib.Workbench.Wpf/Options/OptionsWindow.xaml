@@ -24,10 +24,10 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
         <!--  The page list highlights its selection in grey, as the options window of Tomb Editor does  -->
-        <SolidColorBrush x:Key="Brush_Selection" Color="#5C5C5C" />
+        <SolidColorBrush x:Key="Brush_Selection" Color="{DynamicResource Color_Selection_LostFocus}" />
 
         <!--  The row of a setting: the marker of a changed value, the control, the description, the default and the reset button  -->
-        <Style x:Key="DimText" TargetType="TextBlock">
+        <Style x:Key="DimText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
             <Setter Property="Opacity" Value="0.65" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -135,7 +135,7 @@
                         Text="{Binding Note}"
                         TextWrapping="Wrap">
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock">
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                 <Setter Property="Visibility" Value="Visible" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Note}" Value="">

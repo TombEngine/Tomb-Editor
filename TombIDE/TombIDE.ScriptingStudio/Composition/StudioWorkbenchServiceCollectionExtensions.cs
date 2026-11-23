@@ -40,7 +40,7 @@ public static class StudioWorkbenchServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		services.AddWorkbenchWpf(NavigationIcons.Resolve);
+		services.AddWorkbenchWpf();
 		// The options can be registered before the slice (the settings do the same), so a test or a host moves the files.
 		StudioWorkbenchOptions options = services
 			.Where(static descriptor => descriptor.ServiceType == typeof(StudioWorkbenchOptions))

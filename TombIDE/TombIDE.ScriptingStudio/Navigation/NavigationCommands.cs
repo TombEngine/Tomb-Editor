@@ -36,6 +36,10 @@ namespace TombIDE.ScriptingStudio.Navigation;
 /// </remarks>
 internal sealed class NavigationCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, ILogger<NavigationCommands> logger) : IStudioStartupStep, IDisposable
 {
+	// Chevrons of the icon library: white glyphs that the icon source turns dark on the light palettes, so they follow the palette.
+	private const string BackIcon = "General/angle_left";
+	private const string ForwardIcon = "General/angle_right";
+
 	private IDisposable? _registration;
 
 	/// <inheritdoc/>
@@ -68,14 +72,14 @@ internal sealed class NavigationCommands(CommandHost host, DocumentSession docum
 			.CreateWithoutResult(StudioCommandIds.NavigationBack, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginBack, cancellationToken))
 			.WithMenuPlacement("Edit")
 			.WithToolbarPlacement("Main")
-			.WithIcon(NavigationIcons.Back)
+			.WithIcon(BackIcon)
 			.WithAvailability(() => history.CanGoBack ? null : localization["~TombIDE.Navigation.NoBack"]);
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.NavigationForward, CommandKind.Action, (_, cancellationToken) => GoAsync(history.BeginForward, cancellationToken))
 			.WithMenuPlacement("Edit")
 			.WithToolbarPlacement("Main")
-			.WithIcon(NavigationIcons.Forward)
+			.WithIcon(ForwardIcon)
 			.WithAvailability(() => history.CanGoForward ? null : localization["~TombIDE.Navigation.NoForward"]);
 
 		yield return CommandDescriptor

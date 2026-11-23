@@ -78,7 +78,7 @@
 			Opacity="0.7"
 			IsHitTestVisible="False">
 			<TextBlock.Style>
-				<Style TargetType="TextBlock">
+				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding IsEmpty}" Value="True">

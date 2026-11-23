@@ -52,7 +52,7 @@
 					Opacity="0.55"
 					IsHitTestVisible="False">
 					<TextBlock.Style>
-						<Style TargetType="TextBlock">
+						<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
 							<Setter Property="Visibility" Value="Collapsed" />
 							<Style.Triggers>
 								<DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
@@ -158,7 +158,7 @@
 			Opacity="0.7"
 			IsHitTestVisible="False">
 			<TextBlock.Style>
-				<Style TargetType="TextBlock">
+				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding HasNoCatalog}" Value="True">

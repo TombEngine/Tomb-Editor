@@ -34,7 +34,7 @@
 				<DataTemplate>
 					<TextBlock Text="{Binding Text}" TextWrapping="NoWrap">
 						<TextBlock.Style>
-							<Style TargetType="TextBlock">
+							<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
 								<Style.Triggers>
 									<DataTrigger Binding="{Binding DataContext.WordWrap, RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
 										<Setter Property="TextWrapping" Value="Wrap" />
@@ -65,7 +65,7 @@
 			Opacity="0.7"
 			IsHitTestVisible="False">
 			<TextBlock.Style>
-				<Style TargetType="TextBlock">
+				<Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
 					<Setter Property="Visibility" Value="Collapsed" />
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding Output.Lines.Count}" Value="0">
