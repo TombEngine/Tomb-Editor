@@ -3,6 +3,7 @@ using Nickelony.CodeKit.LanguageFeatures.WorkspaceSymbols;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,7 +27,7 @@ internal sealed class OutlineWorkspaceSymbolProvider(ActiveBinding binding, Lang
 {
 	private const int MaxSymbols = 2000;
 
-	private readonly Dictionary<string, (DateTime Stamp, string Text, IReadOnlyList<WorkspaceSymbol> Symbols)> _cache = new(StringComparer.OrdinalIgnoreCase);
+	private readonly ConcurrentDictionary<string, (DateTime Stamp, string Text, IReadOnlyList<WorkspaceSymbol> Symbols)> _cache = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<WorkspaceSymbol>> GetWorkspaceSymbolsAsync(WorkspaceSymbolRequest request, CancellationToken cancellationToken = default)
@@ -68,13 +69,19 @@ internal sealed class OutlineWorkspaceSymbolProvider(ActiveBinding binding, Lang
 	private async Task<IReadOnlyList<WorkspaceSymbol>> ReadSymbolsAsync(IDocumentSymbolProvider provider, string path, CancellationToken cancellationToken)
 	{
 		var uri = DocumentUri.FromLocalPath(path);
-		string? open = documents.TryGetOpenText(uri);
+		string? open = await documents.TryGetOpenTextAsync(uri).ConfigureAwait(true);
 		DateTime stamp = File.GetLastWriteTimeUtc(path);
 		string text;
 
 		try
 		{
-			text = open ?? await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(true);
+			// A closed file is decoded as the documents are (strict UTF-8, then Windows-1252), so an accented name of a game script reads right.
+			if (open is not null)
+				text = open;
+			else if (await documents.GetSnapshotAsync(path, cancellationToken).ConfigureAwait(true) is { } snapshot)
+				text = snapshot.GetText(0, snapshot.TextLength);
+			else
+				return [];
 		}
 		catch (IOException)
 		{

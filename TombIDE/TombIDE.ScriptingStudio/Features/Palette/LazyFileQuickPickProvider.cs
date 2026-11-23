@@ -14,13 +14,15 @@ namespace TombIDE.ScriptingStudio.Features.Palette;
 /// <param name="create">Makes the provider.</param>
 internal sealed class LazyFileQuickPickProvider(Func<FileQuickPickProvider> create) : IQuickPickProvider, IDisposable
 {
-	private FileQuickPickProvider? _inner;
+	// Made once, whichever thread asks first (the palette queries from the pool as well as from the UI thread), and never made by a dispose.
+	private readonly Lazy<FileQuickPickProvider> _inner = new(create);
+
 	private bool _isDisposed;
 
 	/// <summary>
 	/// Gets a value indicating whether the provider was made.
 	/// </summary>
-	public bool IsCreated => _inner is not null;
+	public bool IsCreated => _inner.IsValueCreated;
 
 	/// <summary>
 	/// Gets the prefix of the mode: none, because the files mode is the default one. It is answered without making the provider (the host reads it when the mode is added).
@@ -67,7 +69,8 @@ internal sealed class LazyFileQuickPickProvider(Func<FileQuickPickProvider> crea
 
 		_isDisposed = true;
 
-		_inner?.Dispose();
+		if (_inner.IsValueCreated)
+			_inner.Value.Dispose();
 	}
 
 	private FileQuickPickProvider Inner
@@ -76,7 +79,7 @@ internal sealed class LazyFileQuickPickProvider(Func<FileQuickPickProvider> crea
 		{
 			ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-			return _inner ??= create();
+			return _inner.Value;
 		}
 	}
 }

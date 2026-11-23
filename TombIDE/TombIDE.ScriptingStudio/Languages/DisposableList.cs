@@ -13,6 +13,29 @@ internal sealed class DisposableList : IDisposable
 	private bool _isDisposed;
 
 	/// <summary>
+	/// Makes a list and fills it; when the filling throws, what it added so far is disposed before the exception goes on, so a module that fails halfway leaves nothing registered.
+	/// </summary>
+	/// <param name="fill">Adds the registrations.</param>
+	/// <returns>The list.</returns>
+	public static DisposableList Create(Action<DisposableList> fill)
+	{
+		var list = new DisposableList();
+
+		try
+		{
+			fill(list);
+		}
+		catch
+		{
+			list.Dispose();
+
+			throw;
+		}
+
+		return list;
+	}
+
+	/// <summary>
 	/// Adds a registration.
 	/// </summary>
 	/// <param name="item">The registration.</param>

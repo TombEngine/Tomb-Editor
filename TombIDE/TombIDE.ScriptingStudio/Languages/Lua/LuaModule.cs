@@ -57,30 +57,28 @@ internal sealed class LuaModule : IStudioLanguageModule
 	/// <inheritdoc/>
 	public IDisposable Register(StudioModuleContext context)
 	{
-		var registrations = new DisposableList();
-
-		_ = registrations.Add(context.Settings.Register(LuaSettings.All));
-		_ = registrations.Add(context.Commands.Register("studio.lua", new LuaCommands(context.Bindings, _services.GetRequiredService<DocumentSession>(), _services.GetRequiredService<ILocalizationService>(), _services.GetRequiredService<ILoggerFactory>().CreateLogger<LuaCommands>()).Create()));
-
-		return registrations;
+		return DisposableList.Create(registrations =>
+		{
+			_ = registrations.Add(context.Settings.Register(LuaSettings.All));
+			_ = registrations.Add(context.Commands.Register("studio.lua", new LuaCommands(context.Bindings, _services.GetRequiredService<DocumentSession>(), _services.GetRequiredService<ILocalizationService>(), _services.GetRequiredService<ILoggerFactory>().CreateLogger<LuaCommands>()).Create()));
+		});
 	}
 
 	/// <inheritdoc/>
 	public IDisposable Activate(ActiveBinding binding)
 	{
-		var registrations = new DisposableList();
+		return DisposableList.Create(registrations =>
+		{
+			_ = registrations.Add(new LuaServerWatcher(
+				binding,
+				_services.GetRequiredService<StatusBarService>(),
+				_services.GetRequiredService<ProblemsService>(),
+				_services.GetRequiredService<IUiDispatcher>(),
+				_services.GetRequiredService<ILocalizationService>(),
+				_services.GetRequiredService<ILoggerFactory>().CreateLogger<LuaServerWatcher>(),
+				_serverIsBundled));
 
-		_ = registrations.Add(new LuaServerWatcher(
-			binding,
-			_services.GetRequiredService<StatusBarService>(),
-			_services.GetRequiredService<ProblemsService>(),
-			_services.GetRequiredService<IUiDispatcher>(),
-			_services.GetRequiredService<ILocalizationService>(),
-			_services.GetRequiredService<ILoggerFactory>().CreateLogger<LuaServerWatcher>(),
-			_serverIsBundled));
-
-		_ = registrations.Add(new LuaLibraryFiles(binding, _services.GetRequiredService<DocumentSession>()));
-
-		return registrations;
+			_ = registrations.Add(new LuaLibraryFiles(binding, _services.GetRequiredService<DocumentSession>()));
+		});
 	}
 }

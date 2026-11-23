@@ -28,12 +28,11 @@ internal sealed class GameFlowModule(IServiceProvider services) : IStudioLanguag
 	/// <inheritdoc/>
 	public IDisposable Register(StudioModuleContext context)
 	{
-		var registrations = new DisposableList();
-
-		_ = registrations.Add(context.Settings.Register(GameFlowSettings.All));
-		_ = registrations.Add(context.Commands.Register("studio.gameFlow", ActivatorUtilities.CreateInstance<GameFlowCommands>(services).Create()));
-
-		return registrations;
+		return DisposableList.Create(registrations =>
+		{
+			_ = registrations.Add(context.Settings.Register(GameFlowSettings.All));
+			_ = registrations.Add(context.Commands.Register("studio.gameFlow", ActivatorUtilities.CreateInstance<GameFlowCommands>(services).Create()));
+		});
 	}
 
 	/// <inheritdoc/>

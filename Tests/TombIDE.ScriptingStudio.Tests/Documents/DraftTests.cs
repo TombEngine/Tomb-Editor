@@ -36,6 +36,22 @@ public class DraftTests
 		return tab;
 	}
 
+	// The panes write their state files at the same time: a file that is being written reads as empty text, not as a failure.
+	private static string ReadShared(string path)
+	{
+		try
+		{
+			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+			using var reader = new StreamReader(stream);
+
+			return reader.ReadToEnd();
+		}
+		catch (IOException)
+		{
+			return string.Empty;
+		}
+	}
+
 	[TestMethod]
 	public void AnUnsavedDocument_GetsADraftInTheUserDataOnceTheTypingPaused() => WpfTestHost.RunAsync(async () =>
 	{
@@ -49,7 +65,7 @@ public class DraftTests
 
 		// The draft is private text: it never lives in the project (the .tide folder travels in an archive).
 		Assert.IsFalse(Directory.Exists(Path.Combine(studio.Root, ".tide", "drafts")));
-		Assert.IsFalse(DraftFiles(Path.Combine(studio.Root, ".tide")).Any(static file => File.ReadAllText(file).Contains("typed ", StringComparison.Ordinal)), "No file of the state folder holds the typed text (the state files of the panes live there, a draft does not).");
+		Assert.IsFalse(DraftFiles(Path.Combine(studio.Root, ".tide")).Any(static file => ReadShared(file).Contains("typed ", StringComparison.Ordinal)), "No file of the state folder holds the typed text (the state files of the panes live there, a draft does not).");
 		StringAssert.Contains(File.ReadAllText(DraftFiles(studio)[0]), "typed ");
 	});
 

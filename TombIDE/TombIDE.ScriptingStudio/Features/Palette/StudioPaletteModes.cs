@@ -20,6 +20,7 @@ using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
+using TombIDE.ScriptingStudio.Localization;
 using TombIDE.ScriptingStudio.Navigation;
 using TombLib.Scripting.Languages;
 using TombLib.Workbench.Palette;
@@ -50,6 +51,7 @@ internal sealed class StudioPaletteModes(
 	ScriptCatalogViewModel catalog,
 	ReferenceDescriptionService descriptions,
 	ILocalizationService localization,
+	ControlStrings strings,
 	ILogger<StudioPaletteModes> logger) : IStudioStartupStep, IDisposable
 {
 	private readonly List<IDisposable> _handles = [];
@@ -85,11 +87,11 @@ internal sealed class StudioPaletteModes(
 			ReportFault));
 
 		Add(PaletteModes.Files, _files);
-		Add(PaletteModes.DocumentSymbols, new DocumentSymbolQuickPickProvider(GetSymbolDocument, new DocumentSymbolQuickPickOptions { GroupByKind = false }, ReportFault));
-		Add(PaletteModes.DocumentSymbolsByKind, new DocumentSymbolQuickPickProvider(GetSymbolDocument, new DocumentSymbolQuickPickOptions { GroupByKind = true }, ReportFault));
-		Add(PaletteModes.Line, new GoToLineQuickPickProvider(GetActiveEditor, GoToLineQuickPickOptions.Default));
-		Add(PaletteModes.WorkspaceSymbols, new WorkspaceSymbolQuickPickProvider(GetWorkspaceProviders, OpenSymbolAsync, documents.Identity, new WorkspaceSymbolQuickPickOptions { RootPaths = [explorer.RootPath] }, ReportFault));
-		Add(PaletteModes.OpenEditors, new OpenEditorsQuickPickProvider(ListOpenTabs, Activate, documents.Identity, new OpenEditorsQuickPickOptions { RootPaths = [explorer.RootPath], UnsavedText = localization["~TombIDE.Palette.Unsaved"] }));
+		Add(PaletteModes.DocumentSymbols, new DocumentSymbolQuickPickProvider(GetSymbolDocument, strings.Fill(new DocumentSymbolQuickPickOptions { GroupByKind = false }), ReportFault));
+		Add(PaletteModes.DocumentSymbolsByKind, new DocumentSymbolQuickPickProvider(GetSymbolDocument, strings.Fill(new DocumentSymbolQuickPickOptions { GroupByKind = true }), ReportFault));
+		Add(PaletteModes.Line, new GoToLineQuickPickProvider(GetActiveEditor, strings.Fill(GoToLineQuickPickOptions.Default)));
+		Add(PaletteModes.WorkspaceSymbols, new WorkspaceSymbolQuickPickProvider(GetWorkspaceProviders, OpenSymbolAsync, documents.Identity, strings.Fill(new WorkspaceSymbolQuickPickOptions { RootPaths = [explorer.RootPath] }), ReportFault));
+		Add(PaletteModes.OpenEditors, new OpenEditorsQuickPickProvider(ListOpenTabs, Activate, documents.Identity, strings.Fill(new OpenEditorsQuickPickOptions { RootPaths = [explorer.RootPath], UnsavedText = localization["~TombIDE.Palette.Unsaved"] })));
 		Add(PaletteModes.ScriptCatalog, new ScriptCatalogQuickPickProvider(catalog, descriptions, localization));
 
 		return Task.CompletedTask;

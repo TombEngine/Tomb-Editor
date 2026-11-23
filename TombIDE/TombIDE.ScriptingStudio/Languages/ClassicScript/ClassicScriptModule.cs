@@ -42,17 +42,16 @@ internal sealed class ClassicScriptModule(ClassicScriptLabels labels, IUiDispatc
 	/// <inheritdoc/>
 	public IDisposable Register(StudioModuleContext context)
 	{
-		var registrations = new DisposableList();
+		return DisposableList.Create(registrations =>
+		{
+			_ = registrations.Add(context.Settings.Register(ClassicScriptSettings.All));
+			_ = registrations.Add(context.Editors.Register(ActivatorUtilities.CreateInstance<StringTableEditorFactory>(services)));
 
-		_ = registrations.Add(context.Settings.Register(ClassicScriptSettings.All));
-		_ = registrations.Add(context.Editors.Register(ActivatorUtilities.CreateInstance<StringTableEditorFactory>(services)));
-
-		// The context menu of the text editor (parity inventory 1c): after cut, copy, paste, the comments and the bookmark, the two commands of the language.
-		_ = registrations.Add(context.EditorMenus.Add(ClassicScriptIds.Language, [ClassicScriptCommandIds.TypeFirstAvailableId, ClassicScriptCommandIds.NewInclude]));
-		_ = registrations.Add(context.Commands.Register("studio.classicScript", ActivatorUtilities.CreateInstance<ClassicScriptCommands>(services).Create()));
-		_ = registrations.Add(new SectionSeparators(services.GetRequiredService<DocumentSession>(), services.GetRequiredService<ISettings>(), loggers.CreateLogger<SectionSeparators>()));
-
-		return registrations;
+			// The context menu of the text editor (parity inventory 1c): after cut, copy, paste, the comments and the bookmark, the two commands of the language.
+			_ = registrations.Add(context.EditorMenus.Add(ClassicScriptIds.Language, [ClassicScriptCommandIds.TypeFirstAvailableId, ClassicScriptCommandIds.NewInclude]));
+			_ = registrations.Add(context.Commands.Register("studio.classicScript", ActivatorUtilities.CreateInstance<ClassicScriptCommands>(services).Create()));
+			_ = registrations.Add(new SectionSeparators(services.GetRequiredService<DocumentSession>(), services.GetRequiredService<ISettings>(), loggers.CreateLogger<SectionSeparators>()));
+		});
 	}
 
 	/// <inheritdoc/>

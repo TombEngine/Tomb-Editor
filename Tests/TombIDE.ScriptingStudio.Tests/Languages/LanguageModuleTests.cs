@@ -214,6 +214,23 @@ public class LanguageModuleTests
 		CollectionAssert.AreEqual(new[] { "third", "second", "first" }, disposed, "Last in, first out, and every registration is tried.");
 	}
 
+	[TestMethod]
+	public void ARegistrationThatThrowsHalfway_DisposesWhatItAddedBeforeTheExceptionGoesOn()
+	{
+		var disposed = new List<string>();
+
+		InvalidOperationException failure = Assert.ThrowsException<InvalidOperationException>(() => DisposableList.Create(list =>
+		{
+			_ = list.Add(new Probe("first", disposed, fails: false));
+			_ = list.Add(new Probe("second", disposed, fails: false));
+
+			throw new InvalidOperationException("the third registration fails");
+		}));
+
+		StringAssert.Contains(failure.Message, "third");
+		CollectionAssert.AreEqual(new[] { "second", "first" }, disposed, "Nothing stays registered.");
+	}
+
 	private sealed class Probe(string name, List<string> disposed, bool fails) : IDisposable
 	{
 		public void Dispose()

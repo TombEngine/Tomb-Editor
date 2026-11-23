@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows;
 
 namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
@@ -19,7 +21,31 @@ internal interface ITextClipboard
 /// </summary>
 internal sealed class WindowsTextClipboard : ITextClipboard
 {
+	private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
+
 	/// <inheritdoc/>
+	/// <remarks>
+	/// Another process can hold the clipboard for a moment (it is shared, and a clipboard manager looks at it): the copy is tried a few times, and a failure is logged and
+	/// ignored, as it is no reason for the user's key press to crash the window.
+	/// </remarks>
 	public void SetText(string text)
-		=> Clipboard.SetText(text);
+	{
+		for (int attempt = 0; attempt < 5; attempt++)
+		{
+			try
+			{
+				Clipboard.SetDataObject(text, copy: true);
+
+				return;
+			}
+			catch (ExternalException) when (attempt < 4)
+			{
+				Thread.Sleep(30);
+			}
+			catch (ExternalException exception)
+			{
+				s_logger.Warn(exception, "The clipboard was held by another process, so the text was not copied.");
+			}
+		}
+	}
 }

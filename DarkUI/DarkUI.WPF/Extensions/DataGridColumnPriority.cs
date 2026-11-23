@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -88,7 +89,8 @@ public sealed record HiddenColumnValue(string Header, string Value, DataGridColu
 /// Set <see cref="IsEnabledProperty"/> on the grid, and <see cref="PriorityProperty"/> (and, when a column needs more or less than 100 device-independent pixels,
 /// <see cref="PreferredWidthProperty"/>) on each column. The column with priority <c>0</c> is the identity of the row and is never hidden. The grid measures its
 /// shown columns against its width whenever it is resized or its columns change; the hidden columns are listed by <see cref="GetHiddenColumns"/>, and the grid gets a row
-/// details template (when it has none) that lists their values for the selected row.
+/// details template (when it has none) that lists their values for the selected row. The widths are the preferred widths that the columns declare, not measured text;
+/// turning the behaviour off shows the hidden columns again.
 /// </para>
 /// </remarks>
 public static class DataGridColumnPriority
@@ -235,23 +237,43 @@ public static class DataGridColumnPriority
 		grid.RowDetailsVisibilityMode = hidden.Count > 0 ? DataGridRowDetailsVisibilityMode.VisibleWhenSelected : DataGridRowDetailsVisibilityMode.Collapsed;
 	}
 
+	// The handler that follows the columns of a grid, kept so that turning the behaviour off can remove it.
+	private static readonly ConditionalWeakTable<DataGrid, NotifyCollectionChangedEventHandler> s_columnHandlers = new();
+
 	private static void HandleIsEnabledChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
 	{
 		if (sender is not DataGrid grid)
 			return;
 
+		// Every path starts from "no handler of ours", so switching the behaviour on twice never subscribes twice.
+		grid.SizeChanged -= HandleGridSizeChanged;
+		grid.Loaded -= HandleGridLoaded;
+
+		if (s_columnHandlers.TryGetValue(grid, out NotifyCollectionChangedEventHandler? known))
+		{
+			((INotifyCollectionChanged)grid.Columns).CollectionChanged -= known;
+			s_columnHandlers.Remove(grid);
+		}
+
 		if (e.NewValue is true)
 		{
+			NotifyCollectionChangedEventHandler handler = (_, _) => grid.Dispatcher.BeginInvoke(() => Update(grid), System.Windows.Threading.DispatcherPriority.Loaded);
+
 			grid.SizeChanged += HandleGridSizeChanged;
 			grid.Loaded += HandleGridLoaded;
-			((INotifyCollectionChanged)grid.Columns).CollectionChanged += (_, _) => grid.Dispatcher.BeginInvoke(() => Update(grid), System.Windows.Threading.DispatcherPriority.Loaded);
+			((INotifyCollectionChanged)grid.Columns).CollectionChanged += handler;
+			s_columnHandlers.Add(grid, handler);
 
 			grid.RowDetailsTemplate ??= CreateDetailsTemplate();
 		}
 		else
 		{
-			grid.SizeChanged -= HandleGridSizeChanged;
-			grid.Loaded -= HandleGridLoaded;
+			// What the behaviour hid is shown again: the grid is the application's once more.
+			foreach (DataGridColumn column in GetHiddenColumns(grid))
+				column.Visibility = Visibility.Visible;
+
+			grid.ClearValue(HiddenColumnsPropertyKey);
+			grid.RowDetailsVisibilityMode = DataGridRowDetailsVisibilityMode.Collapsed;
 		}
 	}
 

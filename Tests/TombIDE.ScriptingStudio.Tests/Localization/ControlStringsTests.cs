@@ -1,7 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.Documents.Views.FileOperations;
 using Nickelony.CodeKit.Editor.FindReplace;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.WorkspaceSymbols;
 using Nickelony.Toolkit.FileOperations;
+using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.TreeList;
 using System.Reflection;
 using TombIDE.ScriptingStudio.Localization;
@@ -25,7 +29,11 @@ public class ControlStringsTests
 		(typeof(FileOperationMessages), FileOperationMessages.Default),
 		(typeof(DocumentFileOperationMessages), DocumentFileOperationMessages.Default),
 		(typeof(TreeListControllerOptions), TreeListControllerOptions.Default),
-		(typeof(FindBarLabels), FindBarLabels.Default)
+		(typeof(FindBarLabels), FindBarLabels.Default),
+		(typeof(DocumentSymbolQuickPickOptions), new DocumentSymbolQuickPickOptions()),
+		(typeof(GoToLineQuickPickOptions), GoToLineQuickPickOptions.Default),
+		(typeof(WorkspaceSymbolQuickPickOptions), new WorkspaceSymbolQuickPickOptions()),
+		(typeof(OpenEditorsQuickPickOptions), new OpenEditorsQuickPickOptions())
 	];
 
 	[TestMethod]

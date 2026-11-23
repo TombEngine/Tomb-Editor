@@ -39,6 +39,26 @@ public class SettingTextsTests
 		Assert.AreEqual(0, problems.Count, string.Join(Environment.NewLine, problems));
 	}
 
+	[TestMethod]
+	public void TheStringTable_IsPlainAscii_SoNoEncodingCanBreakIt()
+	{
+		string path = System.IO.Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.WPF", "Resources", "Localization", "EN", "TombIDE.json");
+		byte[] bytes = System.IO.File.ReadAllBytes(path);
+
+		Assert.IsTrue(bytes.All(static value => value < 128), "A character outside ASCII belongs in the table as a JSON escape (\u2022).");
+	}
+
+	private static string FindRepositoryRoot()
+	{
+		for (var directory = new System.IO.DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+		{
+			if (System.IO.File.Exists(System.IO.Path.Combine(directory.FullName, "Tomb Editor.sln")))
+				return directory.FullName;
+		}
+
+		throw new System.IO.DirectoryNotFoundException("The repository root was not found.");
+	}
+
 	// Every static "All" list of settings in the studio assembly: a setting that a new module adds is checked without touching this test.
 	internal static IEnumerable<SettingDescriptor> DeclaredSettings()
 		=> typeof(StudioSettings).Assembly.GetTypes()

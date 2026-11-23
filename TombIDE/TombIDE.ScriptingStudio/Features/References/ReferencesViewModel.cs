@@ -248,7 +248,7 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		string root = Path.GetFullPath(_scriptFolder);
 		var files = new List<ResultNode>();
 
-		foreach (IGrouping<string, ReferenceLocation> group in references.Where(static reference => reference.DocumentUri.LocalPath is not null).GroupBy(static reference => reference.DocumentUri.LocalPath!, StringComparer.OrdinalIgnoreCase).OrderBy(static group => group.Key, StringComparer.OrdinalIgnoreCase))
+		foreach (IGrouping<string, ReferenceLocation> group in references.GroupBy(static reference => reference.DocumentUri.LocalPath ?? string.Empty, StringComparer.OrdinalIgnoreCase).Where(static group => group.Key.Length > 0).OrderBy(static group => group.Key, StringComparer.OrdinalIgnoreCase))
 		{
 			string[] lines = await ReadLinesAsync(group.Key).ConfigureAwait(true);
 			string relative = Path.GetRelativePath(root, group.Key);

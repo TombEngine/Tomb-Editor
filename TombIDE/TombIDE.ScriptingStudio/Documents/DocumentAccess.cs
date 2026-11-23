@@ -68,13 +68,35 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 	/// Gets the text of a document that is open: the editor text when an editor shows it (it can lead the store by the publish delay), else the store.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
-	/// <returns>The text, or <see langword="null"/> when the document is not open. It is read on the UI thread whichever thread asks (the workspace diagnostics of a language server arrive on its own threads).</returns>
+	/// <returns>The text, or <see langword="null"/> when the document is not open.</returns>
+	/// <exception cref="InvalidOperationException">The caller is not on the UI thread, which owns the editors: a caller of another thread uses <see cref="TryGetOpenTextAsync"/>, which never blocks a thread on the UI.</exception>
 	public string? TryGetOpenText(DocumentUri documentUri)
+	{
+		dispatcher.VerifyAccess();
+
+		return documentUri.LocalPath is { } path ? TryGetOpenText(Path.GetFullPath(path)) : null;
+	}
+
+	/// <summary>
+	/// Gets the text of a document that is open, from whichever thread asks: the work runs on the UI thread and the caller awaits it.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <returns>The text, or <see langword="null"/> when the document is not open.</returns>
+	public async Task<string?> TryGetOpenTextAsync(DocumentUri documentUri)
 	{
 		if (documentUri.LocalPath is not { } path)
 			return null;
 
-		return dispatcher.CheckAccess() ? TryGetOpenText(Path.GetFullPath(path)) : dispatcher.Invoke(() => TryGetOpenText(Path.GetFullPath(path)));
+		string fullPath = Path.GetFullPath(path);
+
+		if (dispatcher.CheckAccess())
+			return TryGetOpenText(fullPath);
+
+		string? open = null;
+
+		await dispatcher.InvokeAsync(() => open = TryGetOpenText(fullPath)).ConfigureAwait(false);
+
+		return open;
 	}
 
 	// The editor text goes first: it is what the user sees, and the store may lag behind the typing by the publish delay. One path is looked up directly (the

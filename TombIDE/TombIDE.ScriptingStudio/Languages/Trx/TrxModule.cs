@@ -61,12 +61,11 @@ internal sealed class TrxModule(IServiceProvider services) : IStudioLanguageModu
 	/// <inheritdoc/>
 	public IDisposable Register(StudioModuleContext context)
 	{
-		var registrations = new DisposableList();
-
-		_ = registrations.Add(context.Settings.Register(TrxSettings.All));
-		_ = registrations.Add(new TrxAutoAddCommas(services.GetRequiredService<DocumentSession>(), services.GetRequiredService<ISettings>()));
-
-		return registrations;
+		return DisposableList.Create(registrations =>
+		{
+			_ = registrations.Add(context.Settings.Register(TrxSettings.All));
+			_ = registrations.Add(new TrxAutoAddCommas(services.GetRequiredService<DocumentSession>(), services.GetRequiredService<ISettings>()));
+		});
 	}
 
 	/// <inheritdoc/>
