@@ -63,6 +63,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private readonly Dictionary<ScriptEditorView, EditorUndoRecorder> _recorders = [];
 	private readonly Dictionary<ScriptEditorView, ActiveBinding?> _viewBindings = [];
 	private readonly SemaphoreSlim _openGate = new(1, 1);
+	private readonly List<Func<string, bool>> _readOnlyPolicies = [];
 
 	private int _viewCount;
 	private bool _isDisposed;

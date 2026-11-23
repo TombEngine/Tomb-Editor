@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Lsp.Provider.Abstractions;
@@ -269,6 +270,77 @@ public class LuaModuleTests
 
 		Assert.IsTrue(stub.Editor.IsReadOnly, "A library file is read, never edited.");
 		Assert.IsFalse(level.Editor.IsReadOnly);
+	});
+
+	[TestMethod]
+	public void ALibraryFolderOutsideTheBindingRoot_IsReadOnlyToo_AndTheFoldersAreReadAgainOnlyWhenTheFileChanged() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(
+			created,
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, ".luarc.json"), "{ \"workspace.library\": [ \"../Stubs\" ] }\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.Root, "Stubs"));
+				File.WriteAllText(Path.Combine(studio.Root, "Stubs", "outside.lua"), "---@meta\r\n");
+			});
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		ScriptEditorView outside = DocumentSession.ViewOf(await documents.OpenAsync(Path.Combine(studio.Root, "Stubs", "outside.lua")))!;
+
+		Assert.IsTrue(outside.Editor.IsReadOnly, "A library file outside the root of the binding opens with no binding, and is still read-only.");
+		Assert.IsTrue(documents.IsReadOnlyPath(Path.Combine(studio.Root, "Stubs", "outside.lua")));
+		Assert.IsFalse(documents.IsReadOnlyPath(Path.Combine(studio.ScriptFolder, "Level.lua")));
+
+		// A new folder in the file applies to the next question, without a restart.
+		File.WriteAllText(Path.Combine(studio.ScriptFolder, ".luarc.json"), "{ \"workspace.library\": [ \"../Stubs\", \"Extra\" ] }\n");
+
+		Assert.IsTrue(documents.IsReadOnlyPath(Path.Combine(studio.ScriptFolder, "Extra", "later.lua")));
+	});
+
+	[TestMethod]
+	public void AWorkspaceEdit_ThatNamesALibraryFile_ChangesNothing_NotEvenTheOtherFilesOfIt() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(
+			created,
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, ".luarc.json"), "{ \"workspace.library\": [ \".API\" ] }\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, ".API"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, ".API", "stub.lua"), "---@meta\r\n");
+			});
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string level = Path.Combine(studio.ScriptFolder, "Level.lua");
+		string stub = Path.Combine(studio.ScriptFolder, ".API", "stub.lua");
+
+		TextEdit Replace()
+			=> new(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 4)), "XXXX");
+
+		DocumentEditResult onLibrary = await documents.ApplyEditAsync(new WorkspaceEdit([new TextDocumentEdit(DocumentUri.FromLocalPath(level), [Replace()]), new TextDocumentEdit(DocumentUri.FromLocalPath(stub), [Replace()])]));
+
+		Assert.IsFalse(onLibrary.Succeeded);
+		StringAssert.Contains(onLibrary.Failure, "stub.lua");
+		Assert.AreEqual("function OnStart() end\r\n", File.ReadAllText(level), "The other file of the edit stayed as it was.");
+		Assert.AreEqual("---@meta\r\n", File.ReadAllText(stub));
+
+		DocumentEditResult rename = await documents.ApplyEditAsync(new WorkspaceEdit([new RenameFile(DocumentUri.FromLocalPath(level), DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, ".API", "moved.lua")))]));
+		DocumentEditResult delete = await documents.ApplyEditAsync(new WorkspaceEdit([new DeleteFile(DocumentUri.FromLocalPath(stub))]));
+
+		Assert.IsFalse(rename.Succeeded, "A file cannot be moved into the library.");
+		Assert.IsFalse(delete.Succeeded);
+		Assert.IsTrue(File.Exists(level) && File.Exists(stub));
+
+		DocumentEditResult ordinary = await documents.ApplyEditAsync(new WorkspaceEdit([new TextDocumentEdit(DocumentUri.FromLocalPath(level), [Replace()])]));
+
+		Assert.IsTrue(ordinary.Succeeded, ordinary.Failure);
+		Assert.IsTrue(File.ReadAllText(level).StartsWith("XXXX", StringComparison.Ordinal));
 	});
 
 	[TestMethod]

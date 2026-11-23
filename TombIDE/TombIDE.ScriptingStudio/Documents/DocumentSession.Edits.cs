@@ -7,6 +7,7 @@ using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,6 +35,14 @@ internal sealed partial class DocumentSession
 	{
 		ArgumentNullException.ThrowIfNull(edit);
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+		// A file that a policy keeps read-only (the library of a language server) is never changed, whoever asks: the edit changes nothing.
+		if (FindReadOnlyPath(edit) is { } readOnlyPath)
+		{
+			_logger.LogWarning("A workspace edit names the read-only file {Path}, so it was not applied.", readOnlyPath);
+
+			return new DocumentEditResult(Succeeded: false, ChangedDocuments: 0, Failure: $"The edit names {Path.GetFileName(readOnlyPath)}, which is read-only, so it changed nothing.");
+		}
 
 		// Which documents a tab shows without unsaved text, before the edit changes them. An editor that did not publish its typing yet counts as unsaved text.
 		HashSet<DocumentUri> openClean = new(Identity.Comparer);
@@ -117,5 +126,60 @@ internal sealed partial class DocumentSession
 		}
 
 		return new DocumentEditResult(Succeeded: true, ChangedDocuments: changed);
+	}
+
+	/// <summary>
+	/// Keeps the files that a predicate names read-only: the editors of a policy's files do not take typing (the policy marks them) and no workspace edit
+	/// changes, creates, renames or deletes them.
+	/// </summary>
+	/// <param name="isReadOnly">Tells whether the file with a full path is read-only.</param>
+	/// <returns>A registration that removes the policy.</returns>
+	public IDisposable AddReadOnlyPolicy(Func<string, bool> isReadOnly)
+	{
+		ArgumentNullException.ThrowIfNull(isReadOnly);
+
+		_readOnlyPolicies.Add(isReadOnly);
+
+		return new ReadOnlyPolicyHandle(this, isReadOnly);
+	}
+
+	/// <summary>
+	/// Determines whether a policy keeps a file read-only.
+	/// </summary>
+	/// <param name="path">The full path of the file.</param>
+	/// <returns><see langword="true"/> when a policy names the file.</returns>
+	public bool IsReadOnlyPath(string path)
+		=> _readOnlyPolicies.Any(policy => policy(path));
+
+	private string? FindReadOnlyPath(WorkspaceEdit edit)
+	{
+		if (_readOnlyPolicies.Count == 0)
+			return null;
+
+		foreach (WorkspaceChange change in edit.Changes)
+		{
+			IEnumerable<DocumentUri> uris = change switch
+			{
+				TextDocumentEdit textEdit => [textEdit.DocumentUri],
+				CreateFile create => [create.DocumentUri],
+				DeleteFile delete => [delete.DocumentUri],
+				RenameFile rename => [rename.OldUri, rename.NewUri],
+				_ => []
+			};
+
+			foreach (DocumentUri uri in uris)
+			{
+				if (uri.LocalPath is { Length: > 0 } path && IsReadOnlyPath(path))
+					return path;
+			}
+		}
+
+		return null;
+	}
+
+	private sealed class ReadOnlyPolicyHandle(DocumentSession owner, Func<string, bool> policy) : IDisposable
+	{
+		public void Dispose()
+			=> _ = owner._readOnlyPolicies.Remove(policy);
 	}
 }
