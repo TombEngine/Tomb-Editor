@@ -310,7 +310,7 @@
 			button_OpenDirectory.Name = "button_OpenDirectory";
 			button_OpenDirectory.Size = new System.Drawing.Size(42, 42);
 			button_OpenDirectory.TabIndex = 8;
-			toolTip.SetToolTip(button_OpenDirectory, "Open project directory (F3)");
+			toolTip.SetToolTip(button_OpenDirectory, "Open project directory (Shift+Alt+R)");
 			button_OpenDirectory.Click += button_OpenDirectory_Click;
 			// 
 			// separator_03
