@@ -13,6 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Results;
+using TombIDE.ScriptingStudio.Icons;
 using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Navigation;
 using TombLib.Scripting.Languages;
@@ -328,6 +329,7 @@ internal sealed partial class OutlineViewModel : ObservableObject, IDisposable
 			nodes.Add(new ResultNode(key, symbol.Name, children)
 			{
 				Tooltip = symbol.Detail,
+				IconKey = StudioIcons.GetKey(SymbolIcons.For(symbol.Kind)),
 				Payload = target is { } place && place.EndOffset <= text.Length ? new OutlineEntry(uri, TextLineMap.GetPositionRange(text.AsSpan(), place)) : null
 			});
 		}

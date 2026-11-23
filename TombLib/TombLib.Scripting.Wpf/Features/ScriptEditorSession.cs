@@ -370,7 +370,7 @@ internal sealed class ScriptEditorSession : IDisposable
 	private void CreateCompletion()
 	{
 		if (_settings.AutocompleteEnabled && _features.Completion is { } completion)
-			Completion = new CompletionFeature(_editor, completion, _documentUri, _comments, _presentation, _services.Logger);
+			Completion = new CompletionFeature(_editor, completion, _documentUri, _comments, _presentation, _services.Logger, _services.CompletionImageFor);
 	}
 
 	private void HandleCaretMoved(object? sender, EventArgs e)

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using TombLib.Workbench.Wpf.Theming;
 
 namespace TombIDE.ScriptingStudio.Features.Results;
 
@@ -51,7 +52,9 @@ internal sealed class ResultTreeView : Grid
 			Children.Add(_filter);
 		}
 
-		Tree = new TreeListView(model.Controller) { IconGlyphs = static key => key };
+		Tree = new TreeListView(model.Controller);
+
+		ThemedTreeIcons.Follow(Tree, ResultIcons.Create);
 
 		SetRow(Tree, 2);
 		Children.Add(Tree);

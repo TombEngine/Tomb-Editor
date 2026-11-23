@@ -121,7 +121,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFile, () => explorer.BeginCreateAsync(isFolder: false)), "Misc/NewFile_6276", beginsGroup: false);
 		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFolder, () => explorer.BeginCreateAsync(isFolder: true)), "Misc/folder_Closed_16xLG", beginsGroup: false);
 		yield return Toolbar(Create(StudioCommandIds.ExplorerRefresh, () => Run(explorer.Refresh)), "Actions/refresh", beginsGroup: true);
-		yield return Toolbar(Create(StudioCommandIds.ExplorerCollapseAll, () => Run(explorer.CollapseAll)), "Misc/minus_math", beginsGroup: false);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerCollapseAll, () => Run(explorer.CollapseAll)), "General/collapse-all", beginsGroup: false);
 
 		yield return Toolbar(
 			Create(StudioCommandIds.ExplorerRevealActiveFile, () => explorer.RevealActiveFileAsync())

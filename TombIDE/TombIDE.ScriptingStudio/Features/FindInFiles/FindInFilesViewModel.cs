@@ -496,6 +496,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			})])
 		{
 			Tooltip = file.FilePath,
+			IconKey = ResultIcons.ForFile(file.FilePath),
 			Badge = file.Matches.Count.ToString(CultureInfo.CurrentCulture),
 			Payload = NavigationTarget.ForFile(file.FilePath)
 		};

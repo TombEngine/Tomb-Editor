@@ -155,7 +155,6 @@ internal sealed class ResultTreeModel : IDisposable
 			IconKey = node.IconKey,
 			Tooltip = node.Tooltip,
 			IsContainer = node.Children.Count > 0,
-			IsReadOnly = true,
 			Decoration = node.Badge is null ? null : new TreeListDecoration { Badge = node.Badge }
 		};
 

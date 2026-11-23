@@ -1,0 +1,96 @@
+using Nickelony.CodeKit.LanguageFeatures.Completion;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.CodeKit.Text.Diagnostics;
+using System.Windows;
+using System.Windows.Media;
+using TombIDE.ScriptingStudio.Icons;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+
+namespace TombIDE.ScriptingStudio.Tests.Icons;
+
+/// <summary>
+/// The icons that the studio draws itself (visual pass 5): every one is a frozen 16 pixel image in the colours that the palette gives, never a fixed
+/// colour, and every severity and kind of a completion item or a symbol has one.
+/// </summary>
+[TestClass]
+public class StudioIconTests
+{
+	[TestMethod]
+	public void EveryIcon_IsAFrozenSquareImage_ThatAsksTheLookupForItsColours()
+	{
+		foreach (StudioIcon icon in Enum.GetValues<StudioIcon>())
+		{
+			var asked = new List<string>();
+
+			DrawingImage image = StudioIconDrawings.Create(icon, key =>
+			{
+				asked.Add(key);
+
+				return Colors.Fuchsia;
+			});
+
+			Assert.IsTrue(image.IsFrozen, icon.ToString());
+			Assert.AreEqual(16.0, image.Width, icon.ToString());
+			Assert.AreEqual(16.0, image.Height, icon.ToString());
+			Assert.IsTrue(asked.Count > 0 && asked.All(static key => key.StartsWith("Color_Text", StringComparison.Ordinal)), icon + " reads palette tokens only.");
+		}
+	}
+
+	[TestMethod]
+	public void TheSeverityIcons_TakeTheColoursOfThePalette_AndFollowASwapOfIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await Task.CompletedTask;
+
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+
+		ImageSource dark = StudioIcons.Get(StudioIcon.Error);
+
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Light);
+
+		ImageSource light = StudioIcons.Get(StudioIcon.Error);
+
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+
+		Assert.AreNotSame(dark, light, "The palette changed, so the image is drawn again.");
+		Assert.AreEqual(Fill(dark), ((SolidColorBrush)Application.Current.FindResource("Brush_Text_Error")).Color);
+		Assert.AreEqual(Fill(light), Color.FromRgb(0xC4, 0x2B, 0x31), "The error colour of the Light palette.");
+	});
+
+	[TestMethod]
+	public void TheKindsOfCompletionItemsAndSymbolsHaveTheirIcons()
+	{
+		Assert.AreEqual(StudioIcon.Callable, SymbolIcons.For(CompletionItemKind.Function));
+		Assert.AreEqual(StudioIcon.Callable, SymbolIcons.For(CompletionItemKind.Method));
+		Assert.AreEqual(StudioIcon.Variable, SymbolIcons.For(CompletionItemKind.Variable));
+		Assert.AreEqual(StudioIcon.Type, SymbolIcons.For(CompletionItemKind.Class));
+		Assert.AreEqual(StudioIcon.Module, SymbolIcons.For(CompletionItemKind.Module));
+		Assert.AreEqual(StudioIcon.Keyword, SymbolIcons.For(CompletionItemKind.Keyword));
+		Assert.AreEqual(StudioIcon.Snippet, SymbolIcons.For(CompletionItemKind.Snippet));
+		Assert.AreEqual(StudioIcon.Text, SymbolIcons.For(CompletionItemKind.Text));
+
+		Assert.AreEqual(StudioIcon.Callable, SymbolIcons.For(DocumentSymbolKind.Function));
+		Assert.AreEqual(StudioIcon.Variable, SymbolIcons.For(DocumentSymbolKind.Variable));
+		Assert.AreEqual(StudioIcon.Constant, SymbolIcons.For(DocumentSymbolKind.Constant));
+		Assert.AreEqual(StudioIcon.Module, SymbolIcons.For(DocumentSymbolKind.Module));
+
+		Assert.AreEqual(StudioIcon.Error, SymbolIcons.For(DiagnosticSeverity.Error));
+		Assert.AreEqual(StudioIcon.Warning, SymbolIcons.For(DiagnosticSeverity.Warning));
+		Assert.AreEqual(StudioIcon.Information, SymbolIcons.For(DiagnosticSeverity.Information));
+		Assert.AreEqual(StudioIcon.Hint, SymbolIcons.For(DiagnosticSeverity.Hint));
+	}
+
+	[TestMethod]
+	public void AKeyNamesAnIcon_OnlyWhenItIsOne()
+	{
+		Assert.IsNotNull(StudioIcons.Resolve(StudioIcons.GetKey(StudioIcon.Callable)));
+		Assert.IsNull(StudioIcons.Resolve("file:x.txt"));
+		Assert.IsNull(StudioIcons.Resolve(null));
+	}
+
+	private static Color Fill(ImageSource image)
+	{
+		var group = (DrawingGroup)((DrawingImage)image).Drawing;
+
+		return ((SolidColorBrush)group.Children.OfType<GeometryDrawing>().First(static drawing => drawing.Brush is SolidColorBrush { Color.A: > 0 }).Brush).Color;
+	}
+}

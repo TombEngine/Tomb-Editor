@@ -8,6 +8,7 @@ using Nickelony.CodeKit.LanguageFeatures.Wpf.Completion;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Threading.Tasks;
+using System.Windows.Media;
 
 namespace TombLib.Scripting.Wpf.Features;
 
@@ -28,7 +29,8 @@ internal sealed class CompletionFeature : IDisposable
 		DocumentUri documentUri,
 		CommentSyntax comments,
 		ScriptEditorPresentation presentation,
-		ILogger? logger)
+		ILogger? logger,
+		Func<CompletionItem, ImageSource?>? imageFor = null)
 	{
 		_editor = editor;
 		_comments = comments;
@@ -39,7 +41,8 @@ internal sealed class CompletionFeature : IDisposable
 		// A language server provider runs the command its server attached to an item, after the commit applied the edits.
 		CompletionItemAdapterHooks itemHooks = new()
 		{
-			RunCommandAsync = provider is ICodeActionCommandRunner runner ? command => runner.TryRunAsync(command) : null
+			RunCommandAsync = provider is ICodeActionCommandRunner runner ? command => runner.TryRunAsync(command) : null,
+			ImageFor = imageFor
 		};
 
 		// The documentation of a library function and of a server item is Markdown, so the tooltip renders it as the hover does.

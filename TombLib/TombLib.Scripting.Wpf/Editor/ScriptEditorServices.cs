@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.CodeActions;
+using Nickelony.CodeKit.LanguageFeatures.Completion;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
@@ -9,6 +10,7 @@ using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Media;
 
 namespace TombLib.Scripting.Wpf.Editor;
 
@@ -59,6 +61,12 @@ public sealed record ScriptEditorServices
 	/// itself answers (find references, for example). A command it does not answer goes to the provider that offered it.
 	/// </summary>
 	public Func<CodeActionCommand, CancellationToken, Task<bool>>? RunCommandAsync { get; init; }
+
+	/// <summary>
+	/// Gets what gives a row of the completion popup its icon by the kind of the item, or <see langword="null"/> for rows without one. The popup asks on each read, on the UI thread, so
+	/// the application keeps the images it returns.
+	/// </summary>
+	public Func<CompletionItem, ImageSource?>? CompletionImageFor { get; init; }
 
 	/// <summary>
 	/// Gets the store that keeps the bookmarks of the documents, or <see langword="null"/> to keep them in memory only. The studio

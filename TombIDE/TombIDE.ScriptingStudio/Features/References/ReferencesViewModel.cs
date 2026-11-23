@@ -271,6 +271,7 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 			{
 				Badge = places.Count.ToString(CultureInfo.CurrentCulture),
 				Tooltip = group.Key,
+				IconKey = ResultIcons.ForFile(group.Key),
 				Payload = NavigationTarget.ForFile(group.Key)
 			});
 		}
