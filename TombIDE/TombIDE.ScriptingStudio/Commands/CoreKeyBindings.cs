@@ -68,6 +68,9 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 
 		// A bookmark is Ctrl+K Ctrl+K in Visual Studio; Ctrl+B of the classic TombIDE is "toggle the side bar" in VS Code (key audit, phase 8).
 		yield return Chord(StudioCommandIds.EditToggleBookmark, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.K));
+		yield return Chord(StudioCommandIds.EditNextBookmark, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.N));
+		yield return Chord(StudioCommandIds.EditPreviousBookmark, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.P));
+		yield return Chord(StudioCommandIds.EditClearBookmarks, KeyScope.Editor, primary.Stroke(KeyCode.K), primary.Stroke(KeyCode.L));
 
 		// F5 opens the include on the caret line, as in WinForms.
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditOpenLink, KeyScope.Editor, new KeyStroke(KeyCode.F5, KeyModifiers.None));

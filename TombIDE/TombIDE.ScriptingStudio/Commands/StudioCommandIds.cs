@@ -97,6 +97,15 @@ public static class StudioCommandIds
 	/// <summary>Sets or clears the bookmark of the caret line.</summary>
 	public const string EditToggleBookmark = "edit.toggleBookmark";
 
+	/// <summary>Moves the caret to the next bookmark of the document.</summary>
+	public const string EditNextBookmark = "edit.nextBookmark";
+
+	/// <summary>Moves the caret to the previous bookmark of the document.</summary>
+	public const string EditPreviousBookmark = "edit.previousBookmark";
+
+	/// <summary>Clears every bookmark of the document, after the question.</summary>
+	public const string EditClearBookmarks = "edit.clearBookmarks";
+
 	/// <summary>Opens the settings of the text editor.</summary>
 	public const string OptionsOpen = "options.open";
 

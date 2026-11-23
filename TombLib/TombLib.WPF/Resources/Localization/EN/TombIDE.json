@@ -80,6 +80,9 @@
 			"selectAll": "Select All",
 			"shrinkSelection": "Shrink Selection",
 			"toggleBookmark": "Toggle Bookmark",
+			"nextBookmark": "Next Bookmark",
+			"previousBookmark": "Previous Bookmark",
+			"clearBookmarks": "Clear Bookmarks",
 			"undo": "Undo",
 			"goToDefinition": "Go to Definition"
 		},

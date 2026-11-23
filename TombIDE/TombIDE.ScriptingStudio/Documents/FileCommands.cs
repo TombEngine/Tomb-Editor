@@ -41,6 +41,7 @@ internal sealed class FileCommands(
 	ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
 	private const string Menu = "File";
+	private const string Toolbar = "Main";
 
 	private IDisposable? _registration;
 	private bool _isDisposed;
@@ -85,7 +86,9 @@ internal sealed class FileCommands(
 	{
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileNew, CommandKind.Interactive, async (_, cancellationToken) => await newFiles.CreateAsync(cancellationToken).ConfigureAwait(true))
-			.WithMenuPlacement(Menu);
+			.WithMenuPlacement(Menu)
+			.WithToolbarPlacement(Toolbar)
+			.WithIcon("General/create_new");
 
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileOpen, CommandKind.Interactive, async (_, cancellationToken) => await OpenAsync(cancellationToken).ConfigureAwait(true))
@@ -94,6 +97,8 @@ internal sealed class FileCommands(
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileSave, CommandKind.Interactive, async (_, cancellationToken) => await SaveAsync(cancellationToken).ConfigureAwait(true))
 			.WithMenuPlacement(Menu, beginsGroup: true)
+			.WithToolbarPlacement(Toolbar, beginsGroup: true)
+			.WithIcon("General/Save")
 			.WithAvailability(SaveReason);
 
 		yield return CommandDescriptor
@@ -104,6 +109,8 @@ internal sealed class FileCommands(
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileSaveAll, CommandKind.Interactive, async (_, cancellationToken) => await SaveAllAsync(cancellationToken).ConfigureAwait(true))
 			.WithMenuPlacement(Menu)
+			.WithToolbarPlacement(Toolbar)
+			.WithIcon("General/SaveAll")
 			.WithAvailability(() => documents.GetModifiedDocuments().Count > 0 ? null : localization["~TombIDE.Files.NothingToSave"]);
 
 		yield return CommandDescriptor
