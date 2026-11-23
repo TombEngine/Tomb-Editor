@@ -65,6 +65,48 @@ public class WorkbenchThemeTests
 	});
 
 	[TestMethod]
+	public void NoToolbarOfTheStudio_HasAGripper() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		WpfTestHost.Flush();
+
+		var toolbars = new List<ToolBar>();
+
+		CollectToolbars(studio.View, toolbars);
+
+		Assert.IsTrue(toolbars.Count >= 2, "The main toolbar and the toolbar of the Explorer are in the tree.");
+
+		int thumbs = 0;
+
+		foreach (ToolBar toolbar in toolbars)
+		{
+			toolbar.ApplyTemplate();
+
+			var thumb = toolbar.Template?.FindName("thumb", toolbar) as System.Windows.Controls.Primitives.Thumb;
+
+			Assert.IsTrue(ToolBarTray.GetIsLocked(toolbar), "A toolbar of the studio is locked, so its gripper is collapsed.");
+			Assert.IsTrue(thumb is null || thumb.Visibility != Visibility.Visible, "The gripper of a toolbar is not drawn.");
+
+			if (thumb is not null)
+				thumbs++;
+		}
+
+		Assert.IsTrue(thumbs > 0, "The template of the toolbar has the thumb that the test checks.");
+	});
+
+	private static void CollectToolbars(DependencyObject parent, List<ToolBar> found)
+	{
+		if (parent is ToolBar toolbar)
+			found.Add(toolbar);
+
+		int count = parent is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent) : 0;
+
+		for (int i = 0; i < count; i++)
+			CollectToolbars(System.Windows.Media.VisualTreeHelper.GetChild(parent, i), found);
+	}
+
+	[TestMethod]
 	public void ThePaletteOverTheWorkbenchReadsOnEveryPalette() => WpfTestHost.RunAsync(async () =>
 	{
 		try

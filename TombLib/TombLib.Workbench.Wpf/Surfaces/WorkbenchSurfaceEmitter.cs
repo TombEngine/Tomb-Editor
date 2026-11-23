@@ -51,10 +51,13 @@ public sealed class WorkbenchSurfaceEmitter
 
     /// <summary>Writes one toolbar.</summary>
     /// <param name="name">The name that the toolbar placements of the commands give the toolbar.</param>
-    /// <returns>The toolbar, which collapses while it has no command.</returns>
+    /// <returns>The toolbar, which collapses while it has no command and has no gripper.</returns>
     public ToolBar CreateToolbar(string name)
     {
         ToolBar toolbar = CommandSurfaceEmitter.CreateToolbar(_surface.Surface, name, _icons.Create);
+
+        // The commands of a toolbar are fixed by the surface, so the toolbar has no gripper to drag (the DarkUI template collapses the thumb of a locked toolbar).
+        ToolBarTray.SetIsLocked(toolbar, true);
 
         toolbar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(ItemsControl.HasItems)) { Source = toolbar, Converter = new BooleanToVisibilityConverter() });
 
