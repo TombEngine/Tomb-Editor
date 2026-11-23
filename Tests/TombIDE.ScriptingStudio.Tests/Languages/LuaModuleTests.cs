@@ -201,7 +201,8 @@ public class LuaModuleTests
 		var problems = studio.Services.GetRequiredService<ProblemsService>();
 		DocumentUri unopened = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Strings.lua"));
 
-		created[0].RaiseWorkspaceDiagnosticsUpdated(unopened, [new WorkspaceDiagnostic(DiagnosticSeverity.Error, "undefined global 'strings'", new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)))]);
+		// The provider reports from a thread of its own, as a language server does.
+		await Task.Run(() => created[0].RaiseWorkspaceDiagnosticsUpdated(unopened, [new WorkspaceDiagnostic(DiagnosticSeverity.Error, "undefined global 'strings'", new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)))]));
 
 		await WpfTestHost.WaitUntilAsync(
 			() => problems.Tracker.Groups.SelectMany(static group => group.Entries.Concat(group.Children.SelectMany(static child => child.Entries))).Any(static entry => entry.Message.Contains("undefined global", StringComparison.Ordinal)),

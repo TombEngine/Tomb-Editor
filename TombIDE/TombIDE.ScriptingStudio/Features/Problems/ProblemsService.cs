@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Problems;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
@@ -23,7 +24,7 @@ namespace TombIDE.ScriptingStudio.Features.Problems;
 /// The sources are the diagnostics of the languages (any binding whose feature set has a diagnostics source or a workspace diagnostics source feeds the
 /// tracker, whatever the language: open and unopened files alike), the project problems of a language (a problem that belongs to no line), and the
 /// builders. Each source owns one list of the tracker, named by the source, so a new analysis of a source replaces its own list and nothing else. The
-/// service belongs to the UI thread: the sources raise on it.
+/// service belongs to the UI thread; a source that raises from a thread of its own (a language server) is marshalled to it here.
 /// </para>
 /// </remarks>
 internal sealed class ProblemsService : IDisposable
@@ -34,6 +35,7 @@ internal sealed class ProblemsService : IDisposable
 	private readonly StudioProblemCounts _counts;
 	private readonly DocumentIdentityPolicy _identity;
 	private readonly ILogger _logger;
+	private readonly IUiDispatcher _dispatcher;
 	private readonly List<IDisposable> _feeds = [];
 
 	private bool _isDisposed;
@@ -47,8 +49,10 @@ internal sealed class ProblemsService : IDisposable
 	/// <param name="counts">The counts of the status bar.</param>
 	/// <param name="identity">The identity policy of the documents, so the tracker compares files as the store does.</param>
 	/// <param name="logger">The logger.</param>
-	public ProblemsService(ScriptWorkspace workspace, LanguageBindingRegistry bindings, DocumentAccess documents, StudioProblemCounts counts, DocumentIdentityPolicy identity, ILogger<ProblemsService> logger)
+	/// <param name="dispatcher">The UI dispatcher, which the diagnostics that arrive from other threads are posted to.</param>
+	public ProblemsService(ScriptWorkspace workspace, LanguageBindingRegistry bindings, DocumentAccess documents, StudioProblemCounts counts, DocumentIdentityPolicy identity, ILogger<ProblemsService> logger, IUiDispatcher dispatcher)
 	{
+		_dispatcher = dispatcher;
 		_workspace = workspace;
 		_bindings = bindings;
 		_documents = documents;
@@ -150,6 +154,8 @@ internal sealed class ProblemsService : IDisposable
 		private readonly IWorkspaceDiagnosticsSource? _workspace;
 		private readonly Dictionary<DocumentUri, IReadOnlyList<ProblemEntry>> _byDocument;
 
+		private bool _isDisposed;
+
 		public BindingFeed(ProblemsService owner, ActiveBinding binding, string source)
 		{
 			_owner = owner;
@@ -177,6 +183,8 @@ internal sealed class ProblemsService : IDisposable
 
 		public void Dispose()
 		{
+			_isDisposed = true;
+
 			if (_diagnostics is not null)
 				_diagnostics.DiagnosticsUpdated -= HandleDiagnostics;
 
@@ -185,21 +193,41 @@ internal sealed class ProblemsService : IDisposable
 		}
 
 		private void HandleDiagnostics(object? sender, DiagnosticsUpdatedEventArgs e)
-		{
-			string? text = _owner._documents.TryGetOpenText(e.DocumentUri);
+			=> OnUiThread(() =>
+			{
+				string? text = _owner._documents.TryGetOpenText(e.DocumentUri);
 
-			_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic, text))];
-			Publish();
-		}
+				_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic, text))];
+				Publish();
+			});
 
 		private void HandleWorkspaceDiagnostics(object? sender, WorkspaceDiagnosticsUpdatedEventArgs e)
-		{
-			// An open document is reported by the per-document path; the workspace list covers the files that are closed.
-			if (_owner._documents.TryGetOpenText(e.DocumentUri) is not null)
-				return;
+			=> OnUiThread(() =>
+			{
+				// An open document is reported by the per-document path; the workspace list covers the files that are closed.
+				if (_owner._documents.TryGetOpenText(e.DocumentUri) is not null)
+					return;
 
-			_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic))];
-			Publish();
+				_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic))];
+				Publish();
+			});
+
+		// A language server reports from a thread of its own, and the tracker, the counts and the editors belong to the UI thread: the work is posted there, and dropped when the feed ended meanwhile.
+		private void OnUiThread(Action work)
+		{
+			if (_owner._dispatcher.CheckAccess())
+			{
+				if (!_isDisposed)
+					work();
+
+				return;
+			}
+
+			_owner._dispatcher.Post(() =>
+			{
+				if (!_isDisposed)
+					work();
+			});
 		}
 
 		private void Publish()

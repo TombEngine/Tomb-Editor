@@ -67,16 +67,13 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 	/// Gets the text of a document that is open: the editor text when an editor shows it (it can lead the store by the publish delay), else the store.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
-	/// <returns>The text, or <see langword="null"/> when the document is not open. It belongs to the UI thread.</returns>
+	/// <returns>The text, or <see langword="null"/> when the document is not open. It is read on the UI thread whichever thread asks (the workspace diagnostics of a language server arrive on its own threads).</returns>
 	public string? TryGetOpenText(DocumentUri documentUri)
 	{
-		if (_session is not { } session)
+		if (documentUri.LocalPath is not { } path)
 			return null;
 
-		if (documentUri.LocalPath is { } path && GetOpenBuffers().TryGetValue(path, out string? buffer))
-			return buffer;
-
-		return session.Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) ? snapshot.Content : null;
+		return dispatcher.CheckAccess() ? TryGetOpenText(Path.GetFullPath(path)) : dispatcher.Invoke(() => TryGetOpenText(Path.GetFullPath(path)));
 	}
 
 	// The editor text goes first: it is what the user sees, and the store may lag behind the typing by the publish delay.
