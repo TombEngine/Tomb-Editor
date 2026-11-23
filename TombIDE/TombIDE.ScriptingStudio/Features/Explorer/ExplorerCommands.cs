@@ -118,8 +118,8 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
-		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFile, () => explorer.BeginCreateAsync(isFolder: false)), "Misc/NewFile_6276", beginsGroup: false);
-		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFolder, () => explorer.BeginCreateAsync(isFolder: true)), "Misc/folder_Closed_16xLG", beginsGroup: false);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFile, () => explorer.BeginCreateAsync(isFolder: false)), "General/create_new", beginsGroup: false);
+		yield return Toolbar(Create(StudioCommandIds.ExplorerNewFolder, () => explorer.BeginCreateAsync(isFolder: true)), "General/new-folder", beginsGroup: false);
 		yield return Toolbar(Create(StudioCommandIds.ExplorerRefresh, () => Run(explorer.Refresh)), "Actions/refresh", beginsGroup: true);
 		yield return Toolbar(Create(StudioCommandIds.ExplorerCollapseAll, () => Run(explorer.CollapseAll)), "General/collapse-all", beginsGroup: false);
 

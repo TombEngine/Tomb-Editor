@@ -1,3 +1,4 @@
+using DarkUI.WPF;
 using Nickelony.Toolkit.TreeList.Wpf;
 using System.Windows;
 using System.Windows.Controls;
@@ -46,6 +47,7 @@ internal sealed class ResultTreeView : Grid
 		if (hasFilter)
 		{
 			_filter = new TextBox { Margin = new Thickness(4, 2, 4, 4), ToolTip = filterTip };
+			WatermarkService.SetWatermark(_filter, filterTip ?? string.Empty);
 			_filter.TextChanged += HandleFilterChanged;
 
 			SetRow(_filter, 1);
