@@ -1,9 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using TombLib.Scripting.Resources;
 
@@ -23,7 +21,13 @@ namespace TombLib.Scripting.Wpf.Theming;
 /// Reading takes tens of milliseconds, so the application creates the service off the UI thread. After <see cref="StartWatching"/>
 /// the folder is watched (the folder only, not its subfolders), several events in a row make one read after the debounce, and
 /// <see cref="CatalogChanged"/> is raised on the synchronization context that <see cref="StartWatching"/> was called on, so a
-/// handler on the UI thread may touch controls.
+/// handler on the UI thread may touch controls. A service that was started without a synchronization context raises the event on the
+/// thread that read the folder (a thread of the pool), so a handler there must not touch controls.
+/// </para>
+/// <para>
+/// Reads never overlap: one at a time, in the order they start, so a slow read cannot publish an older catalog over a newer one
+/// and two reads never unpack the same extension together. Nothing that runs in the background throws: a fault of a read or of a
+/// handler of <see cref="CatalogChanged"/> is logged and the service carries on.
 /// </para>
 /// </remarks>
 public sealed class ScriptThemeService : IDisposable
@@ -31,6 +35,7 @@ public sealed class ScriptThemeService : IDisposable
 	private static readonly TimeSpan s_defaultDebounce = TimeSpan.FromMilliseconds(400);
 
 	private readonly object _gate = new();
+	private readonly object _readLock = new();
 	private readonly ScriptThemeLoader.BundledThemes _bundled;
 	private readonly string _extractionFolder;
 	private readonly ILogger _logger;
@@ -47,7 +52,11 @@ public sealed class ScriptThemeService : IDisposable
 	/// </summary>
 	/// <param name="resources">Locates the bundled themes (<c>Configs/Themes</c>).</param>
 	/// <param name="userFolder">The user's themes folder, below the user settings directory; it need not exist yet.</param>
-	/// <param name="extractionFolder">Where the files of a <c>.vsix</c> are unpacked, or <see langword="null"/> for a folder in the temporary directory.</param>
+	/// <param name="extractionFolder">
+	/// Where the files of a <c>.vsix</c> are unpacked, or <see langword="null"/> for the <c>Cache\ThemeExtensions</c> folder beside the
+	/// user's themes folder (the user settings directory, not the temporary files, which a cleaner of the system may empty in part). The
+	/// service owns the folder: it deletes what no file of <paramref name="userFolder"/> needs any more.
+	/// </param>
 	/// <param name="logger">Receives a warning for each file that cannot be used.</param>
 	/// <param name="debounce">How long the folder must be quiet before it is read again, 400 ms by default.</param>
 	public ScriptThemeService(IScriptResourceLocator resources, string userFolder, string? extractionFolder = null, ILogger? logger = null, TimeSpan? debounce = null)
@@ -55,14 +64,15 @@ public sealed class ScriptThemeService : IDisposable
 		UserFolder = userFolder;
 
 		_logger = logger ?? NullLogger.Instance;
-		_extractionFolder = extractionFolder ?? Path.Combine(Path.GetTempPath(), "TombIDE", "ThemeExtensions");
+		_extractionFolder = extractionFolder ?? GetDefaultExtractionFolder(userFolder);
 		_debounce = debounce ?? s_defaultDebounce;
 		_bundled = ScriptThemeLoader.ReadBundled(resources.GetPath(ScriptResourceArea.Configs, "Themes"), _logger);
 		_catalog = Build();
 	}
 
 	/// <summary>
-	/// Occurs after the folder changed and the catalog was read again; <see cref="Catalog"/> is the new one.
+	/// Occurs after the folder changed and the catalog was read again; <see cref="Catalog"/> is the new one. A handler that throws is
+	/// logged and does not reach the service or the other handlers.
 	/// </summary>
 	public event EventHandler? CatalogChanged;
 
@@ -70,6 +80,11 @@ public sealed class ScriptThemeService : IDisposable
 	/// Gets the user's themes folder.
 	/// </summary>
 	public string UserFolder { get; }
+
+	/// <summary>
+	/// Gets the folder where the files of the extensions are unpacked.
+	/// </summary>
+	public string ExtractionFolder => _extractionFolder;
 
 	/// <summary>
 	/// Gets the current catalog: the bundled themes, then the user's.
@@ -81,9 +96,10 @@ public sealed class ScriptThemeService : IDisposable
 	/// </summary>
 	public void Reload()
 	{
-		ScriptThemeCatalog catalog = Build();
-
-		Volatile.Write(ref _catalog, catalog);
+		lock (_readLock)
+		{
+			Volatile.Write(ref _catalog, Build());
+		}
 
 		Raise();
 	}
@@ -107,7 +123,7 @@ public sealed class ScriptThemeService : IDisposable
 			{
 				Directory.CreateDirectory(UserFolder);
 
-				_timer = new Timer(static state => ((ScriptThemeService)state!).ReloadAfterQuiet(), this, Timeout.Infinite, Timeout.Infinite);
+				_timer = new Timer(_ => ReloadAfterQuiet(), null, Timeout.Infinite, Timeout.Infinite);
 				_watcher = new FileSystemWatcher(UserFolder)
 				{
 					NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.CreationTime,
@@ -147,6 +163,14 @@ public sealed class ScriptThemeService : IDisposable
 		}
 	}
 
+	private static string GetDefaultExtractionFolder(string userFolder)
+	{
+		string folder = Path.GetFullPath(userFolder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+		string parent = Path.GetDirectoryName(folder) ?? folder;
+
+		return Path.Combine(parent, "Cache", "ThemeExtensions");
+	}
+
 	private ScriptThemeCatalog Build()
 	{
 		ScriptThemeLoader.UserThemes user = ScriptThemeLoader.ReadUser(UserFolder, _extractionFolder, _logger);
@@ -178,6 +202,7 @@ public sealed class ScriptThemeService : IDisposable
 		}
 	}
 
+	// This runs on a thread of the pool, where an exception that escapes ends the process, so nothing escapes.
 	private void ReloadAfterQuiet()
 	{
 		lock (_gate)
@@ -190,7 +215,7 @@ public sealed class ScriptThemeService : IDisposable
 		{
 			Reload();
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
 			_logger.LogWarning(exception, "The themes folder '{Folder}' could not be read again.", UserFolder);
 		}
@@ -198,14 +223,36 @@ public sealed class ScriptThemeService : IDisposable
 
 	private void Raise()
 	{
+		lock (_gate)
+		{
+			if (_isDisposed)
+				return;
+		}
+
 		EventHandler? handler = CatalogChanged;
 
 		if (handler is null)
 			return;
 
 		if (_context is { } context)
-			context.Post(_ => handler(this, EventArgs.Empty), null);
+			context.Post(_ => InvokeHandlers(handler), null);
 		else
-			handler(this, EventArgs.Empty);
+			InvokeHandlers(handler);
+	}
+
+	// A handler that throws is the handler's fault: it is logged, and the others still run.
+	private void InvokeHandlers(EventHandler handler)
+	{
+		foreach (Delegate target in handler.GetInvocationList())
+		{
+			try
+			{
+				((EventHandler)target)(this, EventArgs.Empty);
+			}
+			catch (Exception exception) when (exception is not OutOfMemoryException)
+			{
+				_logger.LogError(exception, "A handler of the catalog change of the themes folder '{Folder}' threw.", UserFolder);
+			}
+		}
 	}
 }

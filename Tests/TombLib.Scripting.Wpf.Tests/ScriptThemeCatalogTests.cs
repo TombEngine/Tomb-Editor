@@ -34,8 +34,8 @@ public class ScriptThemeCatalogTests
 	public void Manifest_HasUniqueIdsAndLabels()
 	{
 		IReadOnlyList<JsonElement> entries = ReadManifestEntries();
-		string[] ids = [.. entries.Select(static entry => entry.GetProperty("id").GetString()!)];
-		string[] labels = [.. entries.Select(static entry => entry.GetProperty("label").GetString()!)];
+		string[] ids = [.. entries.Select(static entry => entry.GetProperty("id").GetString().Required())];
+		string[] labels = [.. entries.Select(static entry => entry.GetProperty("label").GetString().Required())];
 
 		CollectionAssert.AreEqual(ids.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), ids, "ids are unique");
 		CollectionAssert.AreEqual(labels.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), labels, "labels are unique, so the list is unambiguous");
@@ -44,7 +44,7 @@ public class ScriptThemeCatalogTests
 	[TestMethod]
 	public void Manifest_EveryPathExists_AndEveryThemeFileIsListedOrIsAnIncludeBase()
 	{
-		HashSet<string> listed = [.. ReadManifestEntries().Select(static entry => Normalize(entry.GetProperty("path").GetString()!))];
+		HashSet<string> listed = [.. ReadManifestEntries().Select(static entry => Normalize(entry.GetProperty("path").GetString().Required()))];
 
 		foreach (string path in listed)
 			Assert.IsTrue(File.Exists(Path.Combine(BundledFolder, path)), $"The manifest lists '{path}', which is not in the folder.");
@@ -91,14 +91,14 @@ public class ScriptThemeCatalogTests
 	{
 		ScriptThemeCatalog catalog = ScriptThemeCatalog.LoadBundled(s_resources);
 
-		Assert.AreEqual(ColorThemeKind.Dark, catalog.Find("tombide.vs15")!.Kind);
-		Assert.AreEqual(ColorThemeKind.Light, catalog.Find("vscode.light-modern")!.Kind);
-		Assert.AreEqual(ColorThemeKind.HighContrast, catalog.Find("vscode.dark-high-contrast")!.Kind);
-		Assert.AreEqual(ColorThemeKind.HighContrastLight, catalog.Find("vscode.light-high-contrast")!.Kind);
+		Assert.AreEqual(ColorThemeKind.Dark, catalog.Find("tombide.vs15").Required().Kind);
+		Assert.AreEqual(ColorThemeKind.Light, catalog.Find("vscode.light-modern").Required().Kind);
+		Assert.AreEqual(ColorThemeKind.HighContrast, catalog.Find("vscode.dark-high-contrast").Required().Kind);
+		Assert.AreEqual(ColorThemeKind.HighContrastLight, catalog.Find("vscode.light-high-contrast").Required().Kind);
 
 		// Tokyo Night Light declares "type": "dark" upstream; the manifest says vs, so the theme is light.
-		Assert.AreEqual(ColorThemeKind.Light, catalog.Find("tokyo-night-light")!.Kind);
-		Assert.AreEqual(ColorThemeKind.Light, catalog.Find("tokyo-night-light")!.Theme.Kind);
+		Assert.AreEqual(ColorThemeKind.Light, catalog.Find("tokyo-night-light").Required().Kind);
+		Assert.AreEqual(ColorThemeKind.Light, catalog.Find("tokyo-night-light").Required().Theme.Kind);
 	}
 
 	[TestMethod]
@@ -106,9 +106,9 @@ public class ScriptThemeCatalogTests
 	{
 		ScriptThemeCatalog catalog = ScriptThemeCatalog.LoadBundled(s_resources);
 
-		Assert.AreEqual("tombide.vs15", catalog.GetDefault(darkApplicationTheme: true)!.Id);
-		Assert.AreEqual("vscode.light-modern", catalog.GetDefault(darkApplicationTheme: false)!.Id);
-		Assert.AreEqual("VS15", catalog.GetDefault(true)!.Label);
+		Assert.AreEqual("tombide.vs15", catalog.GetDefault(darkApplicationTheme: true).Required().Id);
+		Assert.AreEqual("vscode.light-modern", catalog.GetDefault(darkApplicationTheme: false).Required().Id);
+		Assert.AreEqual("VS15", catalog.GetDefault(true).Required().Label);
 	}
 
 	[TestMethod]
@@ -125,8 +125,8 @@ public class ScriptThemeCatalogTests
 		ScriptThemeLoader.BundledThemes bundled = ScriptThemeLoader.ReadBundled(folder.Path);
 		ScriptThemeCatalog catalog = new(bundled.Themes, bundled.Issues, bundled.DarkDefaultId, bundled.LightDefaultId);
 
-		Assert.AreEqual("b", catalog.GetDefault(true)!.Id, "the first dark theme");
-		Assert.AreEqual("a", catalog.GetDefault(false)!.Id, "the first light theme");
+		Assert.AreEqual("b", catalog.GetDefault(true).Required().Id, "the first dark theme");
+		Assert.AreEqual("a", catalog.GetDefault(false).Required().Id, "the first light theme");
 		Assert.IsNull(ScriptThemeCatalog.Empty.GetDefault(true));
 	}
 
@@ -166,7 +166,7 @@ public class ScriptThemeCatalogTests
 	[TestMethod]
 	public void BundledDarkModern_InheritsTheRulesOfItsBases()
 	{
-		ScriptTheme darkModern = ScriptThemeCatalog.LoadBundled(s_resources).Find("vscode.dark-modern")!;
+		ScriptTheme darkModern = ScriptThemeCatalog.LoadBundled(s_resources).Find("vscode.dark-modern").Required();
 		TextMateScopeResolver resolver = new(darkModern.Theme.TokenTheme);
 
 		// keyword.control is set by dark_plus and dark_vs, not by dark_modern itself.
@@ -242,18 +242,36 @@ public class ScriptThemeCatalogTests
 	private static string Hex(TextMateTokenStyle style)
 		=> style.Foreground is { } color ? $"#{color.R:X2}{color.G:X2}{color.B:X2}" : "none";
 
+	/// <summary>
+	/// A temporary folder for a test, with a folder beside it for what a loader unpacks, both deleted together.
+	/// </summary>
 	internal sealed class TempFolder : IDisposable
 	{
-		public TempFolder()
-			=> Directory.CreateDirectory(Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "TombLibScriptingWpfTests", Guid.NewGuid().ToString("N")));
+		private readonly string _root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "TombLibScriptingWpfTests", Guid.NewGuid().ToString("N"));
 
+		public TempFolder()
+		{
+			Path = System.IO.Path.Combine(_root, "files");
+			ExtractionPath = System.IO.Path.Combine(_root, "extracted");
+
+			Directory.CreateDirectory(Path);
+		}
+
+		/// <summary>
+		/// Gets the folder that holds the files of the test.
+		/// </summary>
 		public string Path { get; }
+
+		/// <summary>
+		/// Gets the folder where an extension is unpacked, outside <see cref="Path"/>; it is created by what unpacks into it.
+		/// </summary>
+		public string ExtractionPath { get; }
 
 		public void Write(string relativePath, string content)
 		{
 			string path = System.IO.Path.Combine(Path, relativePath);
 
-			Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+			Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path) ?? Path);
 			File.WriteAllText(path, content);
 		}
 
@@ -261,7 +279,7 @@ public class ScriptThemeCatalogTests
 		{
 			try
 			{
-				Directory.Delete(Path, recursive: true);
+				Directory.Delete(_root, recursive: true);
 			}
 			catch (IOException)
 			{

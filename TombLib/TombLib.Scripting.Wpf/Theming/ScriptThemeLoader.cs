@@ -24,8 +24,21 @@ public static partial class ScriptThemeLoader
 	/// </summary>
 	public const string ManifestFileName = "themes.json";
 
-	// A theme file is tens of kilobytes; the limit keeps a hostile archive from filling the disk.
-	private const long MaxExtractedBytes = 64L * 1024 * 1024;
+	/// <summary>
+	/// The most bytes that the files of one <c>.vsix</c> may unpack to (the sizes that the archive declares; the inflater stops at the
+	/// declared size, so a header that lies cannot write more). A theme file is tens of kilobytes; the limit keeps a hostile archive from
+	/// filling the disk.
+	/// </summary>
+	public const long MaxExtractedBytes = 64L * 1024 * 1024;
+
+	/// <summary>
+	/// The most entries of the <c>extension</c> folder that one <c>.vsix</c> may hold. A theme extension has a few dozen files; an
+	/// archive of hundreds of thousands of tiny ones would only fill the disk with files.
+	/// </summary>
+	public const int MaxExtractedEntries = 2000;
+
+	private const string ExtractedMarker = ".extracted";
+	private const string UnfinishedPrefix = ".unfinished-";
 
 	private static readonly JsonDocumentOptions s_jsonOptions = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
@@ -90,7 +103,10 @@ public static partial class ScriptThemeLoader
 	/// itself, not its subfolders).
 	/// </summary>
 	/// <param name="folder">The user's themes folder; a folder that does not exist has no themes and is no issue.</param>
-	/// <param name="extractionFolder">Where the files of a <c>.vsix</c> go, because the includes of a theme are read from disk.</param>
+	/// <param name="extractionFolder">
+	/// Where the files of a <c>.vsix</c> go, because the includes of a theme are read from disk: a folder for each file and its stamp,
+	/// unpacked again when files of it are gone, and deleted when its file changed or was removed. It belongs to this loader alone.
+	/// </param>
 	/// <param name="logger">Receives a warning for each file that cannot be read.</param>
 	/// <returns>The themes ordered by origin and label, and the issues.</returns>
 	public static UserThemes ReadUser(string folder, string extractionFolder, ILogger? logger = null)
@@ -104,6 +120,8 @@ public static partial class ScriptThemeLoader
 			return new UserThemes(themes, issues);
 
 		ColorThemeReader reader = new(logger);
+		HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
+		HashSet<string> extractions = new(StringComparer.OrdinalIgnoreCase);
 		string[] files;
 
 		try
@@ -122,10 +140,18 @@ public static partial class ScriptThemeLoader
 			string extension = Path.GetExtension(file);
 
 			if (extension.Equals(".json", StringComparison.OrdinalIgnoreCase))
-				ReadUserJson(file, reader, themes, issues, logger);
+			{
+				ReadUserJson(file, reader, ids, themes, issues, logger);
+			}
 			else if (extension.Equals(".vsix", StringComparison.OrdinalIgnoreCase))
-				ReadVsix(file, extractionFolder, reader, themes, issues, logger);
+			{
+				extractions.Add(GetExtractionKey(file));
+
+				ReadVsix(file, extractionFolder, reader, ids, themes, issues, logger);
+			}
 		}
+
+		RemoveStaleExtractions(extractionFolder, extractions, logger);
 
 		return new UserThemes([.. themes.OrderBy(static theme => theme.Origin, StringComparer.OrdinalIgnoreCase).ThenBy(static theme => theme.Label, StringComparer.OrdinalIgnoreCase)], issues);
 	}
@@ -180,19 +206,29 @@ public static partial class ScriptThemeLoader
 			themes.Add(new ScriptTheme(id, label, origin, kind.Value, theme, themePath, IsBundled: true));
 	}
 
-	private static void ReadUserJson(string file, ColorThemeReader reader, List<ScriptTheme> themes, List<ScriptThemeIssue> issues, ILogger logger)
+	// The includes of a dropped theme are read from wherever they point, like those of a bundled or extension theme: the files are
+	// parsed as themes only, and the user put the theme in their own folder.
+	private static void ReadUserJson(string file, ColorThemeReader reader, HashSet<string> ids, List<ScriptTheme> themes, List<ScriptThemeIssue> issues, ILogger logger)
 	{
 		if (TryRead(reader, file, null, issues, logger) is not { } theme)
 			return;
 
 		string name = Path.GetFileNameWithoutExtension(file);
 		string label = string.IsNullOrWhiteSpace(theme.Name) ? name : theme.Name;
+		string id = "user." + name.ToLowerInvariant();
 
-		themes.Add(new ScriptTheme("user." + name.ToLowerInvariant(), label, ScriptTheme.UserOrigin, theme.Kind, theme, file, IsBundled: false));
+		if (!ids.Add(id))
+		{
+			AddIssue(issues, logger, new ScriptThemeIssue(file, $"The theme id '{id}' is used by another file, so this theme cannot be selected."));
+
+			return;
+		}
+
+		themes.Add(new ScriptTheme(id, label, ScriptTheme.UserOrigin, theme.Kind, theme, file, IsBundled: false));
 	}
 
 	// A .vsix is a ZIP whose package.json lists contributes.themes; the theme files go to disk first, because includes are files.
-	private static void ReadVsix(string file, string extractionFolder, ColorThemeReader reader, List<ScriptTheme> themes, List<ScriptThemeIssue> issues, ILogger logger)
+	private static void ReadVsix(string file, string extractionFolder, ColorThemeReader reader, HashSet<string> ids, List<ScriptTheme> themes, List<ScriptThemeIssue> issues, ILogger logger)
 	{
 		string name = Path.GetFileNameWithoutExtension(file);
 
@@ -246,8 +282,19 @@ public static partial class ScriptThemeLoader
 					continue;
 				}
 
-				if (TryRead(reader, themePath, kind, issues, logger) is { } theme)
-					themes.Add(new ScriptTheme($"user.{name.ToLowerInvariant()}.{Slug(label)}", label, origin, kind.Value, theme, themePath, IsBundled: false));
+				if (TryRead(reader, themePath, kind, issues, logger) is not { } theme)
+					continue;
+
+				string id = $"user.{name.ToLowerInvariant()}.{Slug(label)}";
+
+				if (!ids.Add(id))
+				{
+					AddIssue(issues, logger, new ScriptThemeIssue(packagePath, $"The theme id '{id}' is used twice, so the theme '{label}' cannot be selected."));
+
+					continue;
+				}
+
+				themes.Add(new ScriptTheme(id, label, origin, kind.Value, theme, themePath, IsBundled: false));
 			}
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
@@ -256,24 +303,55 @@ public static partial class ScriptThemeLoader
 		}
 	}
 
-	// The extension folder of the archive goes to a folder named after the file and its stamp, once; the folder is returned.
-	private static string ExtractVsix(string file, string extractionFolder)
+	private static string GetExtractionKey(string file)
 	{
 		FileInfo info = new(file);
-		string key = $"{Path.GetFileNameWithoutExtension(file)}-{info.Length:x}-{info.LastWriteTimeUtc.Ticks:x}";
-		string target = Path.Combine(extractionFolder, key);
-		string done = Path.Combine(target, ".extracted");
 
-		if (File.Exists(done))
-			return Path.Combine(target, "extension");
+		return $"{Path.GetFileNameWithoutExtension(file)}-{info.Length:x}-{info.LastWriteTimeUtc.Ticks:x}";
+	}
 
-		if (Directory.Exists(target))
-			Directory.Delete(target, recursive: true);
+	// The extension folder of the archive goes to a folder named after the file and its stamp, once; the folder is returned. A folder
+	// that a cleaner of the temporary files (or the user) emptied in part is unpacked again, because the marker alone proves nothing.
+	private static string ExtractVsix(string file, string extractionFolder)
+	{
+		string target = Path.Combine(extractionFolder, GetExtractionKey(file));
+		string extension = Path.Combine(target, "extension");
 
+		if (IsExtractionIntact(target))
+			return extension;
+
+		DeleteFolder(target);
+		Directory.CreateDirectory(extractionFolder);
+
+		// The archive unpacks beside the target and moves in as a whole, so no reader (this process or another) sees half of it.
+		string staging = Path.Combine(extractionFolder, UnfinishedPrefix + Guid.NewGuid().ToString("N"));
+
+		try
+		{
+			ExtractEntries(file, staging);
+
+			Directory.Move(staging, target);
+		}
+		catch (IOException) when (IsExtractionIntact(target))
+		{
+			// Another process unpacked the same file first.
+		}
+		finally
+		{
+			DeleteFolder(staging);
+		}
+
+		return extension;
+	}
+
+	// The checks come before the first write, so an archive that is refused leaves nothing on the disk.
+	private static void ExtractEntries(string file, string staging)
+	{
 		using ZipArchive archive = ZipFile.OpenRead(file);
 
+		string stagingRoot = Path.GetFullPath(staging) + Path.DirectorySeparatorChar;
+		List<(ZipArchiveEntry Entry, string Destination)> files = [];
 		long total = 0;
-		string targetRoot = Path.GetFullPath(target) + Path.DirectorySeparatorChar;
 
 		foreach (ZipArchiveEntry entry in archive.Entries)
 		{
@@ -281,23 +359,100 @@ public static partial class ScriptThemeLoader
 			if (entry.FullName.EndsWith('/') || !entry.FullName.StartsWith("extension/", StringComparison.OrdinalIgnoreCase))
 				continue;
 
-			string destination = Path.GetFullPath(Path.Combine(target, entry.FullName));
+			string destination = Path.GetFullPath(Path.Combine(staging, entry.FullName));
 
-			if (!destination.StartsWith(targetRoot, StringComparison.OrdinalIgnoreCase))
+			if (!destination.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase))
 				throw new InvalidDataException($"The entry '{entry.FullName}' leaves the extension folder.");
+
+			if (files.Count >= MaxExtractedEntries)
+				throw new InvalidDataException($"The extension holds more than {MaxExtractedEntries} files.");
 
 			total += entry.Length;
 
 			if (total > MaxExtractedBytes)
-				throw new InvalidDataException("The extension is larger than " + MaxExtractedBytes / (1024 * 1024) + " MB unpacked.");
+				throw new InvalidDataException($"The extension is larger than {MaxExtractedBytes / (1024 * 1024)} MB unpacked.");
 
-			Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+			files.Add((entry, destination));
+		}
+
+		Directory.CreateDirectory(staging);
+
+		foreach ((ZipArchiveEntry entry, string destination) in files)
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? staging);
 			entry.ExtractToFile(destination, overwrite: true);
 		}
 
-		File.WriteAllText(done, string.Empty);
+		// The marker records what was unpacked, so a later read can tell that files are gone.
+		File.WriteAllText(Path.Combine(staging, ExtractedMarker), $"{files.Count} {total}");
+	}
 
-		return Path.Combine(target, "extension");
+	// The marker says how many files of which total size the unpacking wrote; a folder that holds less is not trusted.
+	private static bool IsExtractionIntact(string target)
+	{
+		try
+		{
+			string marker = Path.Combine(target, ExtractedMarker);
+			string extension = Path.Combine(target, "extension");
+
+			if (!File.Exists(marker) || !Directory.Exists(extension))
+				return false;
+
+			string[] recorded = File.ReadAllText(marker).Split(' ');
+
+			if (recorded.Length != 2 || !int.TryParse(recorded[0], out int count) || !long.TryParse(recorded[1], out long bytes))
+				return false;
+
+			int found = 0;
+			long size = 0;
+
+			foreach (string path in Directory.EnumerateFiles(extension, "*", SearchOption.AllDirectories))
+			{
+				found++;
+				size += new FileInfo(path).Length;
+			}
+
+			return found == count && size == bytes;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return false;
+		}
+	}
+
+	// An old stamp is never read again: delete the folders of files that changed or went away, and the leftovers of an interrupted
+	// unpacking. Only a folder this loader made (it has the marker, or the prefix of an unfinished one) is touched.
+	private static void RemoveStaleExtractions(string extractionFolder, HashSet<string> live, ILogger logger)
+	{
+		if (!Directory.Exists(extractionFolder))
+			return;
+
+		try
+		{
+			foreach (string folder in Directory.EnumerateDirectories(extractionFolder))
+			{
+				string name = Path.GetFileName(folder);
+
+				if (live.Contains(name))
+					continue;
+
+				bool isUnfinished = name.StartsWith(UnfinishedPrefix, StringComparison.Ordinal);
+
+				// An unpacking of another process may be running right now, so only an old unfinished folder is a leftover.
+				if (isUnfinished ? DateTime.UtcNow - Directory.GetCreationTimeUtc(folder) > TimeSpan.FromHours(1) : File.Exists(Path.Combine(folder, ExtractedMarker)))
+					DeleteFolder(folder);
+			}
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			logger.LogInformation(exception, "The old extensions in '{Folder}' could not be cleaned up.", extractionFolder);
+		}
+	}
+
+	private static void DeleteFolder(string folder)
+	{
+		if (Directory.Exists(folder))
+			Directory.Delete(folder, recursive: true);
 	}
 
 	private static Dictionary<string, string> ReadStrings(string root)
@@ -316,8 +471,8 @@ public static partial class ScriptThemeLoader
 			{
 				foreach (JsonProperty property in document.RootElement.EnumerateObject())
 				{
-					if (property.Value.ValueKind == JsonValueKind.String)
-						strings[property.Name] = property.Value.GetString()!;
+					if (property.Value.ValueKind == JsonValueKind.String && property.Value.GetString() is { } text)
+						strings[property.Name] = text;
 				}
 			}
 		}
@@ -342,10 +497,8 @@ public static partial class ScriptThemeLoader
 	{
 		ColorThemeReadResult result = reader.ReadFile(path, kind);
 
-		if (result.Succeeded)
+		if (result.Issue is not { } fault)
 			return result.Theme;
-
-		ColorThemeIssue fault = result.Issue!;
 
 		AddIssue(issues, logger, new ScriptThemeIssue(fault.FilePath ?? path, fault.Message, fault.LineNumber, fault.ColumnNumber));
 
