@@ -107,16 +107,19 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 	{
 		_refreshPending = false;
 
-		ProblemRow[] rows = [.. Flatten(_service.Tracker.Groups).Select(ToRow).OrderBy(static row => row.Entry.Severity).ThenBy(static row => row.File, StringComparer.OrdinalIgnoreCase).ThenBy(static row => row.Row)];
+		// The build repeats what the analysis already reported for the same place: one row for the same file, place, severity and text.
+		ProblemRow[] rows = [.. Flatten(_service.Tracker.Groups).DistinctBy(static entry => (entry.DocumentUri, entry.Range, entry.Severity, entry.Message)).Select(ToRow).OrderBy(static row => row.Entry.Severity).ThenBy(static row => row.File, StringComparer.OrdinalIgnoreCase).ThenBy(static row => row.Row)];
 
 		Rows.Clear();
 
 		foreach (ProblemRow row in rows)
 			Rows.Add(row);
 
-		ProblemCounts counts = _service.Tracker.TotalCounts;
-
-		Summary = _localization.Format("~TombIDE.Problems.Summary", counts.Errors, counts.Warnings, counts.Information + counts.Hints);
+		Summary = _localization.Format(
+			"~TombIDE.Problems.Summary",
+			rows.Count(static row => row.Entry.Severity == DiagnosticSeverity.Error),
+			rows.Count(static row => row.Entry.Severity == DiagnosticSeverity.Warning),
+			rows.Count(static row => row.Entry.Severity is not (DiagnosticSeverity.Error or DiagnosticSeverity.Warning)));
 		OnPropertyChanged(nameof(IsEmpty));
 	}
 
