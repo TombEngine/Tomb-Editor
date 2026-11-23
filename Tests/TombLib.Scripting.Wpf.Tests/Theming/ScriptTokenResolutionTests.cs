@@ -250,6 +250,43 @@ public class ScriptTokenResolutionTests
 	}
 
 	[TestMethod]
+	public void Resolver_AThemeWithABlankScopeRule_KeepsTheGrammarColourOfATokenItDoesNotStyle()
+	{
+		// Most themes of VS Code begin with a rule that has no scope and sets the default foreground; the TextMate resolver starts
+		// every scope from it, so a scope that no rule styles must not come out in that colour and paint over the grammar.
+		ColorTheme theme = Read("""
+			{
+			  "name": "t", "type": "dark",
+			  "colors": { "editor.background": "#101010", "editor.foreground": "#D4D4D4" },
+			  "tokenColors": [
+			    { "settings": { "foreground": "#D4D4D4" } },
+			    { "scope": "support.function.command.classicscript", "settings": { "foreground": "#00AA00" } },
+			    { "scope": "entity.name.tag.section.classicscript", "settings": { "fontStyle": "bold" } }
+			  ]
+			}
+			""");
+		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.classicscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
+
+		// A rule that styles the scope still wins ...
+		Assert.AreEqual("#00AA00", Hex(resolver.Resolve(Token("classicCommand"))));
+
+		// ... a rule that only sets the font style paints that style and leaves the colour of the grammar ...
+		Nickelony.CodeKit.Editor.Wpf.Rendering.TextRunStyle section = resolver.Resolve(Token("section"));
+
+		Assert.IsNull(Hex(section), "no colour of its own");
+		Assert.IsTrue(section.IsBold);
+
+		// ... and a scope that no rule styles paints nothing, so the colour of the grammar shows through.
+		foreach (string type in new[] { "unknownCommand", "ngCommand", "unknownSection", "unknownName", "directive", "constant" })
+		{
+			Nickelony.CodeKit.Editor.Wpf.Rendering.TextRunStyle style = resolver.Resolve(Token(type));
+
+			Assert.IsFalse(style.HasFormatting, $"'{type}' takes no style from the default rule of the theme");
+			Assert.IsNull(Hex(style), type);
+		}
+	}
+
+	[TestMethod]
 	public void Resolver_ALanguageSelectorOfTheTheme_AppliesOnlyToThatLanguage()
 	{
 		ColorTheme theme = Read("""
@@ -303,6 +340,6 @@ public class ScriptTokenResolutionTests
 
 		Assert.IsTrue(result.Succeeded, result.Issue?.Message);
 
-		return result.Theme!;
+		return result.Theme ?? throw new AssertFailedException("The theme was not read.");
 	}
 }

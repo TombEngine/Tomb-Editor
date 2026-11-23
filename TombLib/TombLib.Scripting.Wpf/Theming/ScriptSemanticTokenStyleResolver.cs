@@ -22,6 +22,12 @@ namespace TombLib.Scripting.Wpf.Theming;
 /// (the scope table of <c>Themes/README.md</c>). A token with neither has no style, so the colours of the grammar show through.
 /// </para>
 /// <para>
+/// Only what a rule of the theme sets for the scope counts. A theme usually opens with a rule that has no scope and sets the default
+/// foreground, and the TextMate resolver starts every scope from it, so a scope that no rule styles would come out in that colour and paint
+/// over the colour of the grammar. As in VS Code, such a token keeps the colour of the grammar: the style is what differs from what the
+/// root scope alone gets (a rule that gives the scope exactly the default style cannot be told from none, and leaves the grammar colour).
+/// </para>
+/// <para>
 /// The theme is assigned on the thread of the editor, and the editor redraws its lines; the resolver answers from the theme it holds
 /// when a line is drawn. Without a theme no token has a style.
 /// </para>
@@ -30,7 +36,6 @@ public sealed class ScriptSemanticTokenStyleResolver : ISemanticTokenStyleResolv
 {
 	private readonly string _languageId;
 	private readonly string _rootScope;
-	private readonly TextRunStyleCache _runStyles = new();
 
 	private ISemanticTokenScopeMap? _scopes;
 	private State? _state;
@@ -84,8 +89,14 @@ public sealed class ScriptSemanticTokenStyleResolver : ISemanticTokenStyleResolv
 			return style;
 
 		TextMateTokenStyle resolved = state.Scopes.Resolve([_rootScope, scope]);
+		TextMateTokenStyle baseline = state.Scopes.Resolve([_rootScope]);
 
-		return _runStyles.GetOrAdd(resolved.Foreground, resolved.IsBold, resolved.IsItalic, resolved.IsUnderline, resolved.IsStrikethrough);
+		return state.RunStyles.GetOrAdd(
+			resolved.Foreground == baseline.Foreground ? null : resolved.Foreground,
+			resolved.IsBold && !baseline.IsBold,
+			resolved.IsItalic && !baseline.IsItalic,
+			resolved.IsUnderline && !baseline.IsUnderline,
+			resolved.IsStrikethrough && !baseline.IsStrikethrough);
 	}
 
 	private sealed class State(ColorTheme theme, string languageId)
@@ -95,5 +106,8 @@ public sealed class ScriptSemanticTokenStyleResolver : ISemanticTokenStyleResolv
 		public ThemeSemanticTokenStyleResolver Semantic { get; } = new(theme.SemanticStyles, languageId);
 
 		public TextMateScopeResolver Scopes { get; } = new(theme.TokenTheme);
+
+		// The styles of this theme only: a new theme starts a new cache, so the session does not keep the styles of every theme it tried.
+		public TextRunStyleCache RunStyles { get; } = new();
 	}
 }
