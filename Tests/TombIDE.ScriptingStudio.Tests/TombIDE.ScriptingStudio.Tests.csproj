@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio.Next\TombIDE.ScriptingStudio.Next.csproj" />
+    <!-- Builds the application before the tests, without referencing it: the relay test starts the executable from the shared output folder. -->
+    <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

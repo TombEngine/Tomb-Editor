@@ -25,8 +25,20 @@ namespace TombIDE
 		/// <summary>
 		/// The main entry point for the application.
 		/// </summary>
+		/// <returns>The exit code of the process.</returns>
 		[STAThread]
-		private static void Main(string[] args)
+		private static int Main(string[] args)
+		{
+			// An agent starts this executable with the relay flag and speaks MCP over its standard input and output; no window may be created and no
+			// WPF or WinForms type may load first (plan section 7). The runtime loads the types that a method names when it compiles the method, so
+			// the rest of the start-up is in a method of its own. Nothing before this check may touch the UI libraries or the single-instance test.
+			if (AgentRelay.IsRequested(args))
+				return AgentRelay.Run();
+
+			return Run(args);
+		}
+
+		private static int Run(string[] args)
 		{
 			// The log file is TombIDELog.txt next to the executable, as TombEditorLog.txt is for Tomb Editor (plan T42). It starts first, so
 			// everything that follows, the composition included, can log.
@@ -84,14 +96,14 @@ namespace TombIDE
 					MessageBox.Show("Invalid file type. TombIDE can only open .trproj files.", "Error",
 						MessageBoxButtons.OK, MessageBoxIcon.Error);
 
-					return;
+					return 1;
 				}
 
 				ide.IDEConfiguration.RememberedProject = string.Empty;
 				form.OpenTrprojWithTombIDE(args[0]); // Changes ide.Configuration.RememberedProject to the opened project on success
 
 				if (string.IsNullOrEmpty(ide.IDEConfiguration.RememberedProject))
-					return; // Opening project failed
+					return 0; // Opening project failed
 
 				Application.Run(form);
 
@@ -101,6 +113,8 @@ namespace TombIDE
 			}
 			else
 				Application.Run(form);
+
+			return 0;
 		}
 
 		private static void OnThreadException(Logging log, Exception exception)
