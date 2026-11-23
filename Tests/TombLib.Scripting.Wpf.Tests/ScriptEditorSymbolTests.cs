@@ -186,6 +186,7 @@ public class ScriptEditorSymbolTests
 
 		Assert.AreNotEqual(Colors.Black, barColor);
 		Assert.IsTrue(segments.All(segment => ((SolidColorBrush)segment.Foreground).Color == barColor), "a segment draws in the colour of the bar");
+		Assert.IsTrue(segments.All(segment => segment.FontSize == view.Breadcrumbs.FontSize && segment.FontFamily.Equals(view.Breadcrumbs.FontFamily)), "a segment draws in the font of the bar");
 
 		view.Dispose();
 	});

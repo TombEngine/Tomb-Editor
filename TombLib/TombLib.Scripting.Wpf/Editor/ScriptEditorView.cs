@@ -164,11 +164,6 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		// The bar stays out of the way until a session with symbols shows it.
 		Breadcrumbs = new BreadcrumbBar { FontSize = 12.0, Visibility = Visibility.Collapsed, IconFactory = _services.BreadcrumbIconFor };
 
-		// CodeKit (preview.70) styles a segment with a binding to the foreground of its BreadcrumbBar ancestor. A segment is created before it has that ancestor,
-		// the binding never resolves again and the text stays the default black until the next rebuild. The bar answers the style key with one that reads the
-		// foreground resource directly, which follows the theme as well.
-		ReadSegmentForegroundFromResources(Breadcrumbs);
-
 		Grid layout = new();
 
 		layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -778,17 +773,6 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		_appliedTokenStyles = styles;
 		_session?.SetSemanticTokenStyles(styles);
-	}
-
-	private static void ReadSegmentForegroundFromResources(BreadcrumbBar bar)
-	{
-		if (bar.TryFindResource(LanguageFeaturesResourceKeys.BreadcrumbBarSegmentStyle) is not Style baseStyle)
-			return;
-
-		Style style = new(typeof(Button), baseStyle);
-
-		style.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension(LanguageFeaturesResourceKeys.BreadcrumbBarForeground)));
-		bar.Resources[LanguageFeaturesResourceKeys.BreadcrumbBarSegmentStyle] = style;
 	}
 
 	// The document view raises this inside the acknowledgment of a rename, when it has the new URI. The controllers carry one URI for

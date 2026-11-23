@@ -82,6 +82,9 @@ public static class WatermarkService
 
 		private bool _isAttached;
 
+		// The layer that the adorner was added to; a control that moves to another window has another layer, and the adorner must leave the old one first.
+		private AdornerLayer? _layer;
+
 		public WatermarkState(Control control)
 			=> _control = new WeakReference<Control>(control);
 
@@ -144,6 +147,12 @@ public static class WatermarkService
 
 			Adorner ??= new WatermarkAdorner(control, GetWatermark(control));
 
+			if (_layer is not null && !ReferenceEquals(_layer, layer))
+			{
+				_layer.Remove(Adorner);
+				_layer = null;
+			}
+
 			// Anything else of this kind in the layer would draw the text a second time, so only ours stays.
 			Adorner[]? present = layer.GetAdorners(control);
 
@@ -155,6 +164,8 @@ public static class WatermarkService
 
 			if (present is null || !present.Contains(Adorner))
 				layer.Add(Adorner);
+
+			_layer = layer;
 		}
 
 		private void Remove(Control control)
@@ -162,7 +173,9 @@ public static class WatermarkService
 			if (Adorner is null)
 				return;
 
+			_layer?.Remove(Adorner);
 			AdornerLayer.GetAdornerLayer(control)?.Remove(Adorner);
+			_layer = null;
 		}
 
 		private void HandleVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)

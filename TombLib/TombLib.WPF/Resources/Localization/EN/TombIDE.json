@@ -297,7 +297,7 @@
 			"ReplaceBoxTooltip": "Replace",
 			"ReplaceKeyText": "Enter",
 			"ReplaceName": "Replace",
-			"ReplaceToggleName": "Toggle Replace",
+			"ReplaceToggleName": "Show replace",
 			"ReplaceToggleTooltip": "Toggle Replace",
 			"ReplaceTooLargeFormat": "Replace All would make the text longer than {0:N0} characters, so nothing was replaced.",
 			"ReplaceTooltip": "Replace",
@@ -311,7 +311,7 @@
 			"TooltipWithKeyFormat": "{0} ({1})",
 			"UnknownPosition": "?",
 			"UseRegexKeyText": "Alt+R",
-			"UseRegexName": "Use Regular Expression",
+			"UseRegexName": "Use regular expression",
 			"UseRegexTooltip": "Use Regular Expression"
 		},
 		"GoToLineQuickPickOptions": {

@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Threading;
 using DarkUI.WPF;
 using Nickelony.Toolkit.MessageBox;
@@ -118,6 +117,8 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         if (!dispatcher.CheckAccess())
             return await await dispatcher.InvokeAsync(() => ShowCoreAsync(show, cancellationToken));
 
+        DefineInputStyle();
+
         using var closer = new CancellationCloser(dispatcher, cancellationToken);
 
         Window? owner = _options.GetOwner?.Invoke();
@@ -129,29 +130,12 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         return result;
     }
 
-    // The box of a prompt has a text box that the package leaves in the look of the platform; it takes the DarkUI text box style once the content is loaded, and so follows
-    // the four palettes, its focus and its selection.
-    private static void ThemeInput(MessageBoxContent content)
+    // The package leaves the text box of a prompt in the look of the platform and asks the host for a style under a key; it is the DarkUI text box style, so the box follows the
+    // four palettes, its focus and its selection. The style is written when a box is shown, so it is the one of the palette that is on.
+    private static void DefineInputStyle()
     {
-        content.Loaded += (_, _) =>
-        {
-            foreach (TextBox box in FindTextBoxes(content))
-                box.SetResourceReference(FrameworkElement.StyleProperty, typeof(TextBox));
-        };
-    }
-
-    private static IEnumerable<TextBox> FindTextBoxes(DependencyObject root)
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            DependencyObject child = VisualTreeHelper.GetChild(root, i);
-
-            if (child is TextBox box)
-                yield return box;
-
-            foreach (TextBox inner in FindTextBoxes(child))
-                yield return inner;
-        }
+        if (Application.Current is { } application && application.TryFindResource(typeof(TextBox)) is Style textBox)
+            application.Resources[MessageBoxResourceKeys.MessageBoxContentInputStyle] = new Style(typeof(TextBox), textBox);
     }
 
     private MessageBoxWindowOptions CreateOptions(Window? owner, CancellationCloser closer)
@@ -168,11 +152,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
             ErrorIconOverride = IconSources.Load(ErrorIcon),
             WarningIconOverride = IconSources.Load(WarningIcon),
             InformationIconOverride = IconSources.Load(InformationIcon),
-            ConfigureContent = content =>
-            {
-                closer.Attach(content);
-                ThemeInput(content);
-            }
+            ConfigureContent = closer.Attach
         };
 
     // Closes the box window when the token is canceled. The window is known once the content loaded into it.

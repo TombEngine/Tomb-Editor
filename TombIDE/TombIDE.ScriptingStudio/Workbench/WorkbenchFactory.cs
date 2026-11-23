@@ -54,9 +54,9 @@ internal sealed class WorkbenchFactory(
 	StudioDockOptions? dockOptions = null)
 {
 	/// <summary>
-	/// The names of the toolbars, in the order they are laid out: back and forward, the studio's own and the one of the active document's language.
+	/// The names of the toolbars, in the order they are laid out: the studio's own (back and forward come first in it) and the one of the active document's language.
 	/// </summary>
-	public static IReadOnlyList<string> ToolbarNames { get; } = ["Navigation", "Main", "Document"];
+	public static IReadOnlyList<string> ToolbarNames { get; } = ["Main", "Document"];
 
 	/// <summary>
 	/// Builds the window.

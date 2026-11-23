@@ -163,4 +163,38 @@ public class WatermarkTests
 
 		await Task.CompletedTask;
 	});
+
+	[TestMethod]
+	public void ABoxThatMovesToAnotherWindow_LeavesTheLayerOfTheFirstOne_AndHasOneWatermarkInTheSecond() => WpfTestHost.RunAsync(async () =>
+	{
+		var box = new TextBox();
+		var first = new Window { Content = box, Width = 300, Height = 120 };
+		var second = new Window { Width = 300, Height = 120 };
+
+		WatermarkService.SetWatermark(box, "Search");
+		first.Show();
+		first.UpdateLayout();
+
+		Assert.AreEqual(1, WatermarkService.GetAdornerCount(box));
+
+		try
+		{
+			// The box goes from one tree to the other; the layer of the first window must let the adorner go, or the second layer cannot take it.
+			first.Content = null;
+			second.Content = box;
+			second.Show();
+			second.UpdateLayout();
+			WpfTestHost.Flush();
+
+			Assert.AreEqual(1, WatermarkService.GetAdornerCount(box), "The watermark is in the layer of the window that shows the box now.");
+		}
+		finally
+		{
+			first.Close();
+			second.Content = null;
+			second.Close();
+		}
+
+		await Task.CompletedTask;
+	});
 }

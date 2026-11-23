@@ -37,13 +37,11 @@ public class MainToolbarTests
 		var host = studio.Services.GetRequiredService<CommandHost>();
 		var surfaces = studio.Services.GetRequiredService<StudioSurfaceHost>();
 
-		ToolBar navigation = surfaces.CreateToolbar("Navigation")!;
 		ToolBar main = surfaces.CreateToolbar("Main")!;
 		ToolBar document = surfaces.CreateToolbar("Document")!;
 
-		Assert.AreEqual(s_mainCommands.Length, CountItems(main), "New, Save, Save All, Undo, Redo, Cut, Copy, Paste and Build.");
-		Assert.AreEqual(s_navigationCommands.Length, CountItems(navigation), "Back and forward, which the toolbar row lays out before the main toolbar.");
-		CollectionAssert.AreEqual(new[] { "Navigation", "Main", "Document" }, WorkbenchFactory.ToolbarNames.ToArray());
+		Assert.AreEqual(s_navigationCommands.Length + s_mainCommands.Length, CountItems(main), "Back and forward, then New, Save, Save All, Undo, Redo, Cut, Copy, Paste and Build.");
+		CollectionAssert.AreEqual(new[] { "Main", "Document" }, WorkbenchFactory.ToolbarNames.ToArray());
 		Assert.AreEqual(s_documentCommands.Length, CountItems(document), "Comment, Uncomment and the four bookmark commands.");
 
 		foreach (string id in s_navigationCommands.Concat(s_mainCommands).Concat(s_documentCommands))
@@ -69,8 +67,24 @@ public class MainToolbarTests
 		Assert.AreEqual("Build Script", label.Text, "The text is the one of the command, from the string table.");
 		Assert.IsNotNull(System.Windows.Data.BindingOperations.GetBindingExpression(label, TextBlock.TextProperty), "It is bound to the string table, so a language switch changes it.");
 		Assert.IsTrue(DarkUI.WPF.TextBlockForeground.GetInherit(label), "It takes the foreground of its button, so it dims with the button when the command is disabled.");
-		Assert.IsFalse(Labels(surfaces.CreateToolbar("Navigation")!).Any(), "No other toolbar labels a button with the icon of the build command.");
 		Assert.IsFalse(Labels(surfaces.CreateToolbar("Document")!).Any());
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void BackAndForward_LeadTheMainToolbar_ByThePlacementOrder_AndTheMenusKeepTheirOrder() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var surfaces = studio.Services.GetRequiredService<StudioSurfaceHost>();
+		ToolBar main = surfaces.CreateToolbar("Main")!;
+
+		string[] tips = [.. main.Items.OfType<ButtonBase>().Take(2).Select(static button => button.ToolTip?.ToString() ?? string.Empty)];
+
+		StringAssert.Contains(tips[0], "Back", "Back comes first.");
+		StringAssert.Contains(tips[1], "Forward", "Forward comes second.");
+		Assert.IsInstanceOfType(main.Items[2], typeof(Separator), "A separator sets them apart from the file buttons.");
 
 		await Task.CompletedTask;
 	});
