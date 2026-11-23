@@ -1,6 +1,11 @@
+using System.IO;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.WorkspaceSymbols;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.QuickPick.Commands;
+using Nickelony.Toolkit.QuickPick.Files;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Palette;
 
@@ -91,5 +96,14 @@ public class PaletteModesTests
 
         Assert.AreEqual(PaletteModes.Commands.Prefix, new CommandQuickPickProvider(host.Runner).Prefix);
         Assert.AreEqual(PaletteModes.OpenEditors.Prefix, new OpenEditorsQuickPickProvider(() => [], _ => { }, new Nickelony.Toolkit.LocalPaths.DocumentIdentityPolicy()).Prefix);
+        Assert.AreEqual(PaletteModes.Line.Prefix, new GoToLineQuickPickProvider(static () => null).Prefix);
+        Assert.AreEqual(PaletteModes.DocumentSymbols.Prefix, new DocumentSymbolQuickPickProvider(static () => null).Prefix);
+        Assert.AreEqual(PaletteModes.DocumentSymbolsByKind.Prefix, new DocumentSymbolQuickPickProvider(static () => null, new DocumentSymbolQuickPickOptions { GroupByKind = true }).Prefix);
+        Assert.AreEqual(
+            PaletteModes.WorkspaceSymbols.Prefix,
+            new WorkspaceSymbolQuickPickProvider(static () => [], static (_, _) => Task.CompletedTask, new Nickelony.Toolkit.LocalPaths.DocumentIdentityPolicy()).Prefix);
+        Assert.AreEqual(
+            PaletteModes.Files.Prefix,
+            new FileQuickPickProvider([Path.GetTempPath()], new Nickelony.Toolkit.LocalPaths.DocumentIdentityPolicy().FileDefault, static (_, _) => Task.CompletedTask).Prefix);
     }
 }

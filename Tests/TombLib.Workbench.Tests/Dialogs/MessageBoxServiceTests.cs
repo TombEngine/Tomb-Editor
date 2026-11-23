@@ -1,9 +1,6 @@
 using System.Windows;
-using System.Windows.Automation.Peers;
-using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Threading;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.MessageBox.Wpf;
 using TombLib.Workbench.Dialogs;
@@ -29,7 +26,7 @@ public class MessageBoxServiceTests
         {
             var service = new MessageBoxService();
 
-            WhenBoxOpens(box => Click(box, "No"));
+            MessageBoxTestKit.WhenBoxOpens(box => MessageBoxTestKit.Click(box, "No"));
 
             MessageBoxOutcome outcome = WpfTestHost.Await(service.ShowAsync("Save the changes?", "Unsaved changes", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1));
 
@@ -45,25 +42,25 @@ public class MessageBoxServiceTests
             var service = new MessageBoxService();
             string? defaultButton = null;
 
-            WhenBoxOpens(box =>
+            MessageBoxTestKit.WhenBoxOpens(box =>
             {
-                defaultButton = ButtonsOf(box).Single(static button => button.IsDefault).Content?.ToString();
-                Click(box, "Yes");
+                defaultButton = MessageBoxTestKit.ButtonsOf(box).Single(static button => button.IsDefault).Content?.ToString();
+                MessageBoxTestKit.Click(box, "Yes");
             });
 
             Assert.IsTrue(WpfTestHost.Await(service.ConfirmAsync("Replace the file?", "Replace")));
             Assert.IsTrue(defaultButton is "Yes" or "_Yes", "A plain question defaults to Yes, was " + defaultButton);
 
-            WhenBoxOpens(box =>
+            MessageBoxTestKit.WhenBoxOpens(box =>
             {
-                defaultButton = ButtonsOf(box).Single(static button => button.IsDefault).Content?.ToString();
-                Click(box, "No");
+                defaultButton = MessageBoxTestKit.ButtonsOf(box).Single(static button => button.IsDefault).Content?.ToString();
+                MessageBoxTestKit.Click(box, "No");
             });
 
             Assert.IsFalse(WpfTestHost.Await(service.ConfirmAsync("Delete the folder?", "Delete", isRisky: true)));
             Assert.IsTrue(defaultButton is "No" or "_No", "A risky question defaults to No, was " + defaultButton);
 
-            WhenBoxOpens(static box => box.Close());
+            MessageBoxTestKit.WhenBoxOpens(static box => box.Close());
 
             Assert.IsFalse(WpfTestHost.Await(service.ConfirmAsync("Replace the file?")), "Closing the box answers No.");
         });
@@ -82,10 +79,10 @@ public class MessageBoxServiceTests
                 new("Keep", SaveChoice.Keep, MessageBoxButtonRoles.Cancel)
             ];
 
-            WhenBoxOpens(box => Click(box, "Discard"));
+            MessageBoxTestKit.WhenBoxOpens(box => MessageBoxTestKit.Click(box, "Discard"));
             Assert.AreEqual(SaveChoice.Discard, WpfTestHost.Await(service.ShowAsync("Close the tab?", "Unsaved", MessageBoxIcon.Warning, buttons)));
 
-            WhenBoxOpens(static box => box.Close());
+            MessageBoxTestKit.WhenBoxOpens(static box => box.Close());
             Assert.AreEqual(SaveChoice.Keep, WpfTestHost.Await(service.ShowAsync("Close the tab?", "Unsaved", MessageBoxIcon.Warning, buttons)), "Escape and the close button answer the cancel role.");
         });
     }
@@ -98,10 +95,10 @@ public class MessageBoxServiceTests
             var service = new MessageBoxService();
             var prompt = new MessageBoxPromptOptions { InitialValue = "Notes.txt", Validate = static text => text.Contains('*') ? "No stars." : null };
 
-            WhenBoxOpens(box =>
+            MessageBoxTestKit.WhenBoxOpens(box =>
             {
-                FindDescendants<TextBox>(box).First().Text = "Plan.txt";
-                Click(box, "OK");
+                MessageBoxTestKit.FindDescendants<TextBox>(box).First().Text = "Plan.txt";
+                MessageBoxTestKit.Click(box, "OK");
             });
 
             MessageBoxPromptResult accepted = WpfTestHost.Await(service.PromptAsync("Name of the new file:", "New file", prompt));
@@ -109,7 +106,7 @@ public class MessageBoxServiceTests
             Assert.AreEqual(MessageBoxOutcome.OK, accepted.Outcome);
             Assert.AreEqual("Plan.txt", accepted.Text);
 
-            WhenBoxOpens(box => Click(box, "Cancel"));
+            MessageBoxTestKit.WhenBoxOpens(box => MessageBoxTestKit.Click(box, "Cancel"));
 
             MessageBoxPromptResult canceled = WpfTestHost.Await(service.PromptAsync("Name of the new file:", "New file", prompt));
 
@@ -126,12 +123,12 @@ public class MessageBoxServiceTests
             var service = new MessageBoxService();
             using var source = new CancellationTokenSource();
 
-            WhenBoxOpens(_ => source.Cancel());
+            MessageBoxTestKit.WhenBoxOpens(_ => source.Cancel());
 
             Task<MessageBoxOutcome> task = service.ShowAsync("Allow the agent to run a command?", "Agent", MessageBoxButtons.YesNo, MessageBoxIcon.Question, cancellationToken: source.Token);
 
             Assert.ThrowsException<OperationCanceledException>(() => WpfTestHost.Await(task));
-            Assert.AreEqual(0, OpenBoxes().Count, "The box closed itself.");
+            Assert.AreEqual(0, MessageBoxTestKit.OpenBoxes().Count, "The box closed itself.");
         });
     }
 
@@ -146,7 +143,7 @@ public class MessageBoxServiceTests
             source.Cancel();
 
             Assert.ThrowsException<OperationCanceledException>(() => WpfTestHost.Await(service.ShowAsync("Never shown", cancellationToken: source.Token)));
-            Assert.AreEqual(0, OpenBoxes().Count);
+            Assert.AreEqual(0, MessageBoxTestKit.OpenBoxes().Count);
         });
     }
 
@@ -158,10 +155,10 @@ public class MessageBoxServiceTests
             var service = new MessageBoxService();
             int boxThread = -1;
 
-            WhenBoxOpens(box =>
+            MessageBoxTestKit.WhenBoxOpens(box =>
             {
                 boxThread = Environment.CurrentManagedThreadId;
-                Click(box, "OK");
+                MessageBoxTestKit.Click(box, "OK");
             });
 
             Task<MessageBoxOutcome> task = Task.Run(() => service.ShowAsync("Done."));
@@ -189,14 +186,14 @@ public class MessageBoxServiceTests
                 Brush? expected = null;
                 Style? buttonStyle = null;
 
-                WhenBoxOpens(box =>
+                MessageBoxTestKit.WhenBoxOpens(box =>
                 {
                     owner = box.Owner;
                     style = box.Style;
                     background = box.Background;
                     expected = (Brush)Application.Current.FindResource("Brush_Background");
-                    buttonStyle = ButtonsOf(box).First(static button => button.Content is string).Style;
-                    Click(box, "OK");
+                    buttonStyle = MessageBoxTestKit.ButtonsOf(box).First(static button => button.Content is string).Style;
+                    MessageBoxTestKit.Click(box, "OK");
                 });
 
                 WpfTestHost.Await(service.ShowAsync("Hello"));
@@ -221,61 +218,14 @@ public class MessageBoxServiceTests
             var service = new MessageBoxService { Labels = MessageBoxLabels.Default with { Yes = "_Ja", No = "_Nein" } };
             string[] labels = [];
 
-            WhenBoxOpens(box =>
+            MessageBoxTestKit.WhenBoxOpens(box =>
             {
-                labels = [.. ButtonsOf(box).Where(static button => button.Content is string).Select(static button => (string)button.Content)];
-                Click(box, "Nein");
+                labels = [.. MessageBoxTestKit.ButtonsOf(box).Where(static button => button.Content is string).Select(static button => (string)button.Content)];
+                MessageBoxTestKit.Click(box, "Nein");
             });
 
             Assert.AreEqual(MessageBoxOutcome.No, WpfTestHost.Await(service.ShowAsync("Speichern?", buttons: MessageBoxButtons.YesNo)));
             CollectionAssert.AreEqual(new[] { "_Ja", "_Nein" }, labels);
         });
-    }
-
-    // The box is modal, so the test cannot act after the call: it schedules the action for when the box is on screen.
-    private static void WhenBoxOpens(Action<MessageBoxWindow> act)
-    {
-        var timer = new DispatcherTimer(DispatcherPriority.Normal, WpfTestHost.Dispatcher) { Interval = TimeSpan.FromMilliseconds(20) };
-
-        timer.Tick += (_, _) =>
-        {
-            if (OpenBoxes().FirstOrDefault(static box => box.IsLoaded && box.IsVisible) is not { } box)
-                return;
-
-            timer.Stop();
-            act(box);
-        };
-
-        timer.Start();
-    }
-
-    private static List<MessageBoxWindow> OpenBoxes()
-        => [.. Application.Current.Windows.OfType<MessageBoxWindow>()];
-
-    private static IEnumerable<Button> ButtonsOf(DependencyObject root)
-        => FindDescendants<Button>(root);
-
-    private static void Click(DependencyObject root, string label)
-    {
-        Button button = ButtonsOf(root).First(candidate => string.Equals(candidate.Content?.ToString()?.Replace("_", string.Empty), label, StringComparison.Ordinal));
-
-        ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
-    }
-
-    private static IEnumerable<T> FindDescendants<T>(DependencyObject root)
-        where T : DependencyObject
-    {
-        int count = VisualTreeHelper.GetChildrenCount(root);
-
-        for (int i = 0; i < count; i++)
-        {
-            DependencyObject child = VisualTreeHelper.GetChild(root, i);
-
-            if (child is T match)
-                yield return match;
-
-            foreach (T inner in FindDescendants<T>(child))
-                yield return inner;
-        }
     }
 }

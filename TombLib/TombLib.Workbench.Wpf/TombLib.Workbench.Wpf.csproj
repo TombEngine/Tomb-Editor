@@ -15,6 +15,7 @@
     <PackageReference Include="Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Documents.Views.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.CodeKit.LanguageFeatures.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands.Surface.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.KeyBindings.Wpf" Version="$(NickelonyVersion)" />

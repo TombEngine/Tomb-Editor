@@ -187,6 +187,11 @@
 		</Setter>
 	</Style>
 
+	<!--
+	The text of a top-level header takes the foreground of its menu item where Flag_MenuHeaderTextFollowsForeground is set (Classic).
+	A header without an access key is a TextBlock, and the implicit TextBlock style beats the foreground the open or pressed state sets,
+	so on Classic (black highlight, black text) the open header was black on black. The other palettes keep their text colour.
+	-->
 	<!--  TopLevelHeader  -->
 	<ControlTemplate x:Key="{x:Static MenuItem.TopLevelHeaderTemplateKey}" TargetType="{x:Type MenuItem}">
 		<Border
@@ -206,7 +211,10 @@
 					Background="{DynamicResource Brush_PressHighlight}"
 					Opacity="{DynamicResource Opacity_PressedHighlight}"
 					Visibility="Hidden" />
-				<ContentPresenter ContentSource="Header" RecognizesAccessKey="True">
+				<ContentPresenter
+					ContentSource="Header"
+					RecognizesAccessKey="True"
+					local:TextBlockForeground.Inherit="{DynamicResource Flag_MenuHeaderTextFollowsForeground}">
 					<ContentPresenter.Margin>
 						<Thickness
 							Bottom="{x:Static local:Defaults.SmallThicknessWidth}"
@@ -278,7 +286,10 @@
 					Background="{DynamicResource Brush_PressHighlight}"
 					Opacity="{DynamicResource Opacity_PressedHighlight}"
 					Visibility="Hidden" />
-				<ContentPresenter ContentSource="Header" RecognizesAccessKey="True">
+				<ContentPresenter
+					ContentSource="Header"
+					RecognizesAccessKey="True"
+					local:TextBlockForeground.Inherit="{DynamicResource Flag_MenuHeaderTextFollowsForeground}">
 					<ContentPresenter.Margin>
 						<Thickness
 							Bottom="{x:Static local:Defaults.SmallThicknessWidth}"

@@ -53,6 +53,9 @@
 	<sys:Double x:Key="Opacity_DisabledContent">0.5</sys:Double>
 	<sys:Double x:Key="Opacity_Icon">1.0</sys:Double>
 
+	<!--  Whether the text of an open top-level menu header follows the foreground of its item (Menu.xaml).  -->
+	<sys:Boolean x:Key="Flag_MenuHeaderTextFollowsForeground">True</sys:Boolean>
+
 	<sys:Double x:Key="DropShadow_Opacity">0.3</sys:Double>
 	<sys:Double x:Key="DropShadow_Depth">3</sys:Double>
 

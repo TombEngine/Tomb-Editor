@@ -21,7 +21,7 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateMenu_WritesTheMenuWithShortcutsIconsAndAccessKeys()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             Menu menu = emitter.CreateMenu();
 
@@ -43,7 +43,7 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateMenu_ShowsTheNewShortcutAfterARebinding()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             Menu menu = emitter.CreateMenu();
             var import = (MenuItem)((MenuItem)menu.Items[0]).Items[0];
@@ -60,7 +60,7 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateMenu_DisablesACommandThatIsUnavailableAndSaysWhy()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             Menu menu = emitter.CreateMenu();
             var disabled = (MenuItem)((MenuItem)menu.Items[0]).Items[3];
@@ -73,7 +73,7 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateMenu_RunsTheCommandOfAClickedItem()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             Menu menu = emitter.CreateMenu();
             var import = (MenuItem)((MenuItem)menu.Items[0]).Items[0];
@@ -93,7 +93,7 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateToolbar_WritesIconButtonsAndToggleButtonsWithTooltips()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             ToolBar toolbar = emitter.CreateToolbar("Main");
 
@@ -113,7 +113,7 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateToolbar_UsesTheDarkUiStyleOfEveryControl()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             Menu menu = emitter.CreateMenu();
             ToolBarTray tray = emitter.CreateToolbarTray("Main");
@@ -147,13 +147,13 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateToolbar_CollapsesWhileItHasNoCommandAndAppearsWhenOneIsPlaced()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             ToolBar late = emitter.CreateToolbar("Late");
 
             Assert.AreEqual(Visibility.Collapsed, late.Visibility, "An empty group draws no grip.");
 
-            IDisposable module = kit.Host.Register("late", [Cmd("late.one", "One", null, "Late", "Late")]);
+            IDisposable module = kit.Host.Register("late", [SurfaceTestKit.Cmd("late.one", "One", null, "Late", "Late")]);
 
             Assert.AreEqual(1, late.Items.Count);
             Assert.AreEqual(Visibility.Visible, late.Visibility);
@@ -167,7 +167,7 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateToolbarTray_WritesOneToolBarPerName()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             ToolBarTray tray = emitter.CreateToolbarTray("Main", "Other");
 
@@ -181,7 +181,7 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateContextMenu_AppliesTheDarkUiStyleAndListsTheEntriesWhenItOpens()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             ContextMenu menu = emitter.CreateContextMenu(() => ["ui.import", ContextMenuEntry.Separator, "ui.export"]);
             var target = new Button { Content = "target", ContextMenu = menu };
@@ -214,7 +214,7 @@ public class WorkbenchSurfaceEmitterTests
     [TestMethod]
     public void CreateContextMenu_StaysClosedWhenThereIsNothingToList()
     {
-        WpfTestHost.Run(() => WithEmitter((kit, surface, emitter) =>
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
             ContextMenu menu = emitter.CreateContextMenu(() => []);
             var target = new Button { ContextMenu = menu };
@@ -319,69 +319,5 @@ public class WorkbenchSurfaceEmitterTests
                 ThemeManager.Apply(Theme.Dark);
             }
         });
-    }
-
-    private static CommandDescriptor Cmd(
-        string id,
-        string title,
-        string? icon,
-        string menu,
-        string? toolbar,
-        bool beginsGroup = false,
-        bool toolbarBeginsGroup = false,
-        bool isChecked = false,
-        bool available = true)
-    {
-        CommandDescriptor descriptor = CommandDescriptor
-            .CreateWithoutResult(id, CommandKind.Action, (_, _) => Task.CompletedTask)
-            .WithTitle(title)
-            .WithAccessKey(title[0])
-            .WithMenuPlacement(menu, beginsGroup);
-
-        if (icon is not null)
-            descriptor = descriptor.WithIcon(icon);
-
-        if (toolbar is not null)
-            descriptor = descriptor.WithToolbarPlacement(toolbar, toolbarBeginsGroup);
-
-        if (isChecked)
-            descriptor = descriptor.WithChecked(() => true);
-
-        if (!available)
-            descriptor = descriptor.WithAvailability(() => "Not now.");
-
-        return descriptor;
-    }
-
-    private static void WithEmitter(Action<KeyTestKit, WorkbenchSurface, WorkbenchSurfaceEmitter> test)
-    {
-        var kit = new KeyTestKit();
-
-        kit.CreateAsync().GetAwaiter().GetResult();
-
-        // Commands are never registered twice, and the key bindings of the test commands come with a service created after them.
-        kit.Host.Register(
-            "ui",
-            [
-                Cmd("ui.import", "Import", "General/Import", "File", "Main"),
-                Cmd("ui.export", "Export", "General/Export", "File", "Main", beginsGroup: true, toolbarBeginsGroup: true),
-                Cmd("ui.disabled", "Disabled one", "Actions/Slide", "File", "Other", available: false),
-                Cmd("ui.draw", "Draw objects", "Actions/DrawObjects", "File", "Main", isChecked: true),
-                Cmd("ui.plain", "Plain", null, "File", null)
-            ]);
-
-        // The toolbar of the test has the import button, the export button, the checked toggle and a group break before it.
-        WorkbenchKeyBindings keys = WorkbenchKeyBindings.CreateAsync(
-            kit.Host,
-            [WorkbenchKeyBinding.Create("ui.import", KeyScope.Global, KeyTestKit.F10), WorkbenchKeyBinding.Create("ui.export", KeyScope.Global)],
-            new MemoryOverrideStore(),
-            kit.Focus,
-            new WorkbenchKeyBindingsOptions { Dispatcher = UiDispatcher.FromCurrent() }).GetAwaiter().GetResult();
-
-        kit.Keys = keys;
-
-        using var surface = new WorkbenchSurface(kit.Host, keys);
-
-        test(kit, surface, new WorkbenchSurfaceEmitter(surface, new WorkbenchIconFactory()));
     }
 }

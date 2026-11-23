@@ -1,0 +1,207 @@
+using System.Reflection;
+using System.Windows;
+using System.Windows.Media;
+using DarkUI.WPF;
+using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
+using Nickelony.CodeKit.Documents.Views.Wpf;
+using Nickelony.CodeKit.Editor.Wpf;
+using Nickelony.CodeKit.LanguageFeatures.Wpf;
+using Nickelony.Toolkit.MessageBox.Wpf;
+using Nickelony.Toolkit.QuickPick.Wpf;
+using Nickelony.Toolkit.TreeList.Wpf;
+using TombLib.Workbench.Tests.Infrastructure;
+using TombLib.Workbench.Wpf.Theming;
+
+namespace TombLib.Workbench.Tests.Theming;
+
+[TestClass]
+public class ThemeBridgeCoverageTests
+{
+    private static readonly Type[] s_keyHolders =
+    [
+        typeof(QuickPickResourceKeys),
+        typeof(TreeListResourceKeys),
+        typeof(MessageBoxResourceKeys),
+        typeof(EditorResourceKeys),
+        typeof(DocumentViewsResourceKeys),
+        typeof(LanguageFeaturesResourceKeys),
+        typeof(EditorAvalonDockResourceKeys)
+    ];
+
+    // The colour keys the bridge leaves to their owners, by the start of the key name.
+    private static readonly string[] s_leftToTheEditorTheme =
+    [
+        // The editor surface and what draws on it belong to the VS Code theme (T31), whose colours follow the editor background.
+        "EditorSurface",
+        "OverviewRuler",
+        "DiagnosticsRenderer",
+        "DiagnosticTagColorizer",
+        "IndentationGuideRenderer",
+        "BracketPairColorizer",
+        "CharacterMarkRenderer",
+        "BookmarkMargin",
+        "ChangeMarkerMargin",
+        "LineStatusIconMargin",
+        "FoldingChevronMargin",
+        "FindMatchRenderer",
+        "DiffPanel",
+        "MergePanel",
+        "DocumentHighlightRenderer",
+        "CodeActionMarginIcon",
+        "InlayHintGenerator",
+        "InlineValueGenerator",
+        "InlineCompletionGenerator",
+        "CodeLensControllerFactory",
+        "DocumentColorGenerator",
+        "DocumentLinkColorizer",
+        "StickyScrollStrip",
+        "BreadcrumbBarBackground",
+        "BreadcrumbBarForeground",
+        "BreadcrumbBarSegmentBackground"
+    ];
+
+    // The library default is right on every palette: a translucent dimming layer, and transparent row chrome.
+    private static readonly string[] s_libraryDefaultIsRight =
+    [
+        "MessageBoxOverlayBackground",
+        "TreeListRowElementBackground",
+        "TreeListRowElementBorderBrush"
+    ];
+
+    // Each pair reads on its background. A background that is translucent is mixed over the backdrop named last.
+    private static readonly (object Foreground, object Background, object? Backdrop, string Name)[] s_pairs =
+    [
+        (QuickPickResourceKeys.QuickPickBoxForeground, QuickPickResourceKeys.QuickPickBoxBackground, null, "QuickPick text"),
+        (QuickPickResourceKeys.QuickPickBoxRowForegroundSelected, QuickPickResourceKeys.QuickPickBoxRowBackgroundSelected, null, "QuickPick selected row"),
+
+        (TreeListResourceKeys.TreeListRowElementForeground, TreeListResourceKeys.TreeListViewBackground, null, "TreeList row"),
+        (TreeListResourceKeys.TreeListRowElementMutedForeground, TreeListResourceKeys.TreeListViewBackground, null, "TreeList muted text"),
+        (TreeListResourceKeys.TreeListRowElementForegroundSelected, TreeListResourceKeys.TreeListRowElementBackgroundSelected, null, "TreeList selected row"),
+        (TreeListResourceKeys.TreeListRowElementForegroundSelected, TreeListResourceKeys.TreeListRowElementBackgroundSelectedInactive, null, "TreeList selected row without focus"),
+        (TreeListResourceKeys.TreeListViewEditForeground, TreeListResourceKeys.TreeListViewEditBackground, null, "TreeList rename box"),
+        (TreeListResourceKeys.TreeListViewEditMessageForegroundWarning, TreeListResourceKeys.TreeListViewBackground, null, "TreeList rename warning"),
+        (TreeListResourceKeys.TreeListViewEditMessageForegroundError, TreeListResourceKeys.TreeListViewBackground, null, "TreeList rename error"),
+
+        (MessageBoxResourceKeys.MessageBoxContentForeground, MessageBoxResourceKeys.MessageBoxContentBackground, null, "MessageBox text"),
+        (MessageBoxResourceKeys.MessageBoxContentForeground, MessageBoxResourceKeys.MessageBoxContentButtonsPanelBackground, null, "MessageBox buttons panel"),
+        (MessageBoxResourceKeys.MessageBoxContentQuestionIconBrush, MessageBoxResourceKeys.MessageBoxContentBackground, null, "MessageBox question icon"),
+        (MessageBoxResourceKeys.MessageBoxContentInformationIconBrush, MessageBoxResourceKeys.MessageBoxContentBackground, null, "MessageBox information icon"),
+        (MessageBoxResourceKeys.MessageBoxContentWarningIconBrush, MessageBoxResourceKeys.MessageBoxContentBackground, null, "MessageBox warning icon"),
+        (MessageBoxResourceKeys.MessageBoxContentErrorIconBrush, MessageBoxResourceKeys.MessageBoxContentBackground, null, "MessageBox error icon"),
+        (MessageBoxResourceKeys.MessageBoxContentInputErrorForeground, MessageBoxResourceKeys.MessageBoxContentBackground, null, "MessageBox input error"),
+        (MessageBoxResourceKeys.MessageBoxOverlayCaptionForeground, MessageBoxResourceKeys.MessageBoxOverlayFrameBackground, null, "MessageBox overlay caption"),
+
+        (EditorResourceKeys.FindBarForeground, EditorResourceKeys.FindBarBackground, null, "FindBar text"),
+        (EditorResourceKeys.FindBarInputForeground, EditorResourceKeys.FindBarInputBackground, null, "FindBar input"),
+        (EditorResourceKeys.FindBarButtonForegroundHover, EditorResourceKeys.FindBarButtonBackgroundHover, EditorResourceKeys.FindBarBackground, "FindBar hovered button"),
+        (EditorResourceKeys.FindBarButtonForegroundPressed, EditorResourceKeys.FindBarButtonBackgroundPressed, EditorResourceKeys.FindBarBackground, "FindBar pressed button"),
+        (EditorResourceKeys.FindBarToggleForegroundChecked, EditorResourceKeys.FindBarToggleBackgroundChecked, null, "FindBar checked toggle"),
+        (EditorResourceKeys.FindBarSummaryForegroundProblem, EditorResourceKeys.FindBarBackground, null, "FindBar no-match summary"),
+
+        (LanguageFeaturesResourceKeys.CompletionPresenterPopupForeground, LanguageFeaturesResourceKeys.CompletionPresenterPopupBackground, null, "Completion popup"),
+        (LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, null, "Completion tooltip"),
+        (LanguageFeaturesResourceKeys.CodeActionPresenterMenuForeground, LanguageFeaturesResourceKeys.CodeActionPresenterMenuBackground, null, "Code action menu"),
+        (LanguageFeaturesResourceKeys.FeaturePopupChromeForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, null, "Hover and signature popup"),
+        (LanguageFeaturesResourceKeys.FeaturePopupChromeLinkForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, null, "Popup link"),
+        (LanguageFeaturesResourceKeys.BreadcrumbBarMenuForeground, LanguageFeaturesResourceKeys.BreadcrumbBarMenuBackground, null, "Breadcrumb sibling list"),
+
+        (DocumentViewsResourceKeys.ChangeReviewPanelForeground, DocumentViewsResourceKeys.ChangeReviewPanelBackground, null, "Review panel"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelButtonForeground, DocumentViewsResourceKeys.ChangeReviewPanelButtonBackground, null, "Review panel button"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelButtonForegroundHover, DocumentViewsResourceKeys.ChangeReviewPanelButtonBackgroundHover, null, "Review panel hovered button"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelListForeground, DocumentViewsResourceKeys.ChangeReviewPanelListBackground, null, "Review panel list"),
+        (DocumentViewsResourceKeys.ChangeReviewPanelListRowForegroundSelected, DocumentViewsResourceKeys.ChangeReviewPanelListRowBackgroundSelected, null, "Review panel selected row"),
+
+        (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForeground, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackground, null, "Dock tab"),
+        (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundHover, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundHover, null, "Dock hovered tab"),
+        (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected, null, "Dock selected tab"),
+        (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonForeground, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground, null, "Dock tab list button")
+    ];
+
+    [TestMethod]
+    public void EveryColourKeyIsMappedOrLeftToItsOwnerOnPurpose()
+    {
+        WpfTestHost.Run(() =>
+        {
+            NickelonyThemeBridge.Install();
+
+            try
+            {
+                var unaccounted = new List<string>();
+
+                foreach (Type holder in s_keyHolders)
+                {
+                    foreach (PropertyInfo property in holder.GetProperties(BindingFlags.Public | BindingFlags.Static).Where(static property => property.PropertyType == typeof(ComponentResourceKey)))
+                    {
+                        object key = property.GetValue(null)!;
+
+                        if (NickelonyThemeBridge.Current!.Contains(key) || Application.Current.TryFindResource(key) is not Brush)
+                            continue;
+
+                        if (s_leftToTheEditorTheme.Concat(s_libraryDefaultIsRight).Any(prefix => property.Name.StartsWith(prefix, StringComparison.Ordinal)))
+                            continue;
+
+                        unaccounted.Add($"{holder.Name}.{property.Name}");
+                    }
+                }
+
+                Assert.AreEqual(0, unaccounted.Count, "Colour keys that the bridge neither maps nor leaves out on purpose (a new library key?): " + string.Join(", ", unaccounted));
+            }
+            finally
+            {
+                NickelonyThemeBridge.Uninstall();
+            }
+        });
+    }
+
+    [TestMethod]
+    public void EveryLeftOutPrefixStillNamesAKey()
+    {
+        // A prefix that no key starts with any more is a stale exemption.
+        string[] names =
+        [
+            .. s_keyHolders.SelectMany(static holder => holder.GetProperties(BindingFlags.Public | BindingFlags.Static)
+                .Where(static property => property.PropertyType == typeof(ComponentResourceKey))
+                .Select(static property => property.Name))
+        ];
+
+        foreach (string prefix in s_leftToTheEditorTheme.Concat(s_libraryDefaultIsRight))
+            Assert.IsTrue(names.Any(name => name.StartsWith(prefix, StringComparison.Ordinal)), $"No key starts with '{prefix}' any more.");
+    }
+
+    [TestMethod]
+    public void EveryTextReadsOnItsBackgroundOnEveryTheme()
+    {
+        WpfTestHost.Run(() =>
+        {
+            NickelonyThemeBridge.Install();
+
+            try
+            {
+                var failures = new List<string>();
+
+                foreach (Theme theme in ThemeTestKit.Themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    foreach ((object foreground, object background, object? backdrop, string name) in s_pairs)
+                    {
+                        Color under = backdrop is null ? Colors.Black : ThemeTestKit.Resolve(backdrop);
+                        Color back = ThemeTestKit.Resolve(background, under);
+                        Color front = ThemeTestKit.Resolve(foreground, back);
+                        double ratio = ThemeTestKit.ContrastRatio(front, back);
+
+                        if (ratio < 3.0)
+                            failures.Add($"{theme}: {name} is {ratio:0.0}:1 ({front} on {back})");
+                    }
+                }
+
+                Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
+            }
+            finally
+            {
+                NickelonyThemeBridge.Uninstall();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+}

@@ -47,6 +47,22 @@ public class PaletteTokenTests
     }
 
     [TestMethod]
+    public void OnlyClassic_MakesTheOpenMenuHeaderTextFollowItsForeground()
+    {
+        WpfTestHost.Run(() =>
+        {
+            // Classic has a black highlight, where the implicit TextBlock style left the open header black on black. The other palettes
+            // keep the text colour they always had.
+            foreach (Theme theme in s_themes)
+            {
+                ResourceDictionary palette = LoadPalette(theme);
+
+                Assert.AreEqual(theme == Theme.WinRoomEdit, (bool)FindInTree(palette, "Flag_MenuHeaderTextFollowsForeground")!, theme.ToString());
+            }
+        });
+    }
+
+    [TestMethod]
     public void EveryPalette_DefinesTheBridgeTokens()
     {
         WpfTestHost.Run(() =>
@@ -111,7 +127,7 @@ public class PaletteTokenTests
 
                 foreach (string token in new[] { "Color_Text_Error", "Color_Text_Muted", "Color_Text_Info" })
                 {
-                    double ratio = ContrastRatio((Color)palette[token], background);
+                    double ratio = ThemeTestKit.ContrastRatio((Color)palette[token], background);
 
                     Assert.IsTrue(ratio >= 3.0, $"{theme} {token} has a contrast of {ratio:0.0} on the background.");
                 }
@@ -156,6 +172,20 @@ public class PaletteTokenTests
         });
     }
 
+    private static object? FindInTree(ResourceDictionary dictionary, string key)
+    {
+        if (dictionary.Contains(key))
+            return dictionary[key];
+
+        foreach (ResourceDictionary merged in dictionary.MergedDictionaries)
+        {
+            if (FindInTree(merged, key) is { } found)
+                return found;
+        }
+
+        return null;
+    }
+
     private static HashSet<string> ReadTokenKeys(ResourceDictionary palette)
     {
         HashSet<string> keys = [];
@@ -184,7 +214,8 @@ public class PaletteTokenTests
         => name.StartsWith("Color_", StringComparison.Ordinal)
             || name.StartsWith("Brush_", StringComparison.Ordinal)
             || name.StartsWith("Opacity_", StringComparison.Ordinal)
-            || name.StartsWith("DropShadow_", StringComparison.Ordinal);
+            || name.StartsWith("DropShadow_", StringComparison.Ordinal)
+            || name.StartsWith("Flag_", StringComparison.Ordinal);
 
     private static ResourceDictionary LoadPalette(Theme theme)
     {
@@ -199,22 +230,4 @@ public class PaletteTokenTests
 
     private static Uri Pack(string path)
         => new($"pack://application:,,,/DarkUI.WPF;component/{path}", UriKind.Absolute);
-
-    private static double ContrastRatio(Color foreground, Color background)
-    {
-        double first = Luminance(foreground);
-        double second = Luminance(background);
-
-        return (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);
-    }
-
-    private static double Luminance(Color color)
-        => (0.2126 * Linear(color.R)) + (0.7152 * Linear(color.G)) + (0.0722 * Linear(color.B));
-
-    private static double Linear(byte channel)
-    {
-        double value = channel / 255.0;
-
-        return value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
-    }
 }
