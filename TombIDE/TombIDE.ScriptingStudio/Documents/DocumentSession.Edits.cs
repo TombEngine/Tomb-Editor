@@ -101,9 +101,9 @@ internal sealed partial class DocumentSession
 			}
 		}
 
-		// A file that this edit created and whose first commit failed on a stamp that changed (a watcher or an indexer touched the empty file between its creation and the commit)
-		// is committed once more against the stamp that the store observed, the way a save as does it: the file is ours, and it is still empty, so no text of anybody is overwritten
-		// (visual/iris review 15). The reason of every failed commit is logged.
+		// A file that this edit created and whose first commit failed on a stamp that changed (a watcher or an indexer touched the empty file between its creation and the commit), or
+		// because a file operation held the document at that moment (the reload that the watcher starts for the file just written; seen in a full run of the suite as OperationInProgress),
+		// is committed again: the file is ours, and it is still empty, so no text of anybody is overwritten (visual/iris review 15). The reason of every failed commit is logged.
 		HashSet<DocumentUri> created = new(edit.Changes.OfType<CreateFile>().Select(static change => change.DocumentUri), Identity.Comparer);
 		Dictionary<DocumentUri, DocumentCommitResult> failedCommits = new(applied.FailedCommits, Identity.Comparer);
 
@@ -111,20 +111,8 @@ internal sealed partial class DocumentSession
 		{
 			_logger.LogWarning("The commit of {Document} failed: {Reason}", uri, DescribeCommit(commit));
 
-			if (!created.Contains(uri) || commit.Outcome != DocumentCommitOutcome.ExternalFileConflict || commit.ObservedOnDiskStamp is not { } observed
-				|| !Store.TryGetSnapshot(uri, out DocumentSnapshot? current) || !IsEmptyFile(uri.LocalPath))
-			{
+			if (!created.Contains(uri) || !IsEmptyFile(uri.LocalPath) || !await CommitCreatedFileAgainAsync(uri, commit).ConfigureAwait(true))
 				continue;
-			}
-
-			DocumentViewCoordinatorDocumentResult<DocumentCommitResult> again = await _coordinator.CommitAsync(new DocumentCommitRequest(current.Identity, observed), CancellationToken.None).ConfigureAwait(true);
-
-			if (again.StoreResult is not { Outcome: DocumentCommitOutcome.Committed })
-			{
-				_logger.LogWarning("The second commit of the created file {Document} failed too: {Reason}", uri, again.StoreResult is { } second ? DescribeCommit(second) : "held back");
-
-				continue;
-			}
 
 			_ = failedCommits.Remove(uri);
 			RaiseSaved(uri, DocumentSaveOrigin.Automation);
@@ -227,6 +215,37 @@ internal sealed partial class DocumentSession
 	/// <returns><see langword="true"/> when a policy names the file.</returns>
 	public bool IsReadOnlyPath(string path)
 		=> _readOnlyPolicies.Any(policy => policy(path));
+
+	// Commits a file that the edit created once more, up to a second, while a stamp conflict or a file operation of the store stands in the way.
+	private async Task<bool> CommitCreatedFileAgainAsync(DocumentUri uri, DocumentCommitResult first)
+	{
+		DocumentCommitResult last = first;
+
+		for (int attempt = 0; attempt < MaxRetries; attempt++)
+		{
+			if (last.Outcome is not (DocumentCommitOutcome.ExternalFileConflict or DocumentCommitOutcome.OperationInProgress) || !Store.TryGetSnapshot(uri, out DocumentSnapshot? current))
+				return false;
+
+			if (last.Outcome == DocumentCommitOutcome.OperationInProgress)
+				await Task.Delay(RetryDelay).ConfigureAwait(true);
+
+			// The stamp that the store observed in a conflict is the empty file as it is now; after a wait the tracked stamp is the one to expect.
+			var expected = last.Outcome == DocumentCommitOutcome.ExternalFileConflict && last.ObservedOnDiskStamp is { } observed ? observed : current.OnDiskStamp;
+			DocumentViewCoordinatorDocumentResult<DocumentCommitResult> again = await _coordinator.CommitAsync(new DocumentCommitRequest(current.Identity, expected), CancellationToken.None).ConfigureAwait(true);
+
+			if (again.StoreResult is not { } result)
+				return false;
+
+			if (result.Outcome == DocumentCommitOutcome.Committed)
+				return true;
+
+			last = result;
+		}
+
+		_logger.LogWarning("The created file {Document} could not be committed after {Count} tries: {Reason}", uri, MaxRetries, DescribeCommit(last));
+
+		return false;
+	}
 
 	// The outcome and the message of a failed commit, so a failure names its reason and not only its file.
 	private static string DescribeCommit(DocumentCommitResult commit)
