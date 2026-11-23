@@ -55,7 +55,8 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	private readonly List<TaskCompletionSource> _focusWaiters = [];
 
 	private FileWatchSupervisor? _supervisor;
-	private Task _lastPass = Task.CompletedTask;
+	// Written by the watcher thread (the dispatch), read by the UI thread (the stop step, the tests).
+	private volatile Task _lastPass = Task.CompletedTask;
 	private bool _isMainWindowFocused = true;
 	private volatile bool _isStopped;
 	private bool _isDisposed;

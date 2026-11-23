@@ -28,7 +28,8 @@ namespace TombIDE.ScriptingStudio.State;
 /// </para>
 /// <para>
 /// A <c>.tide</c> folder can arrive inside someone else's archive, so its content is data, never a command: a restored path is accepted only when it lies below the
-/// project root or the script folder (which may lie outside the root), is not a network path, and is not inside <c>.tide</c> itself (plan T46).
+/// project root or the script folder (which may lie outside the root), is not a network path unless the project itself lives on a network share, and is not
+/// inside <c>.tide</c> itself (plan T46).
 /// </para>
 /// </remarks>
 internal sealed class ProjectStateService
@@ -224,13 +225,19 @@ internal sealed class ProjectStateService
 	}
 
 	/// <summary>
-	/// Determines whether a path may be restored: it lies below the project root or the script folder and is a local path outside <c>.tide</c>.
+	/// Determines whether a path may be restored: it lies below the project root or the script folder and is outside <c>.tide</c>, and it is a local path
+	/// unless the project root or the script folder is itself on a network share (then the share is the project's own place).
 	/// </summary>
 	/// <param name="fullPath">A full path.</param>
 	/// <returns><see langword="true"/> when the studio may open or expand it.</returns>
 	public bool IsAllowed(string fullPath)
 	{
-		if (!LocalPath.TryNormalize(fullPath, out string normalized) || IsNetworkPath(normalized))
+		if (!LocalPath.TryNormalize(fullPath, out string normalized))
+			return false;
+
+		// A network path that leaves a local project (a key that was edited to point at a share) is refused; below a project that lives on a share it is the
+		// project's own file, and refusing it would restore nothing, drafts included.
+		if (IsNetworkPath(normalized) && !IsNetworkPath(_root) && !IsNetworkPath(_scriptFolder))
 			return false;
 
 		LocalPathComparisonPolicy comparison = LocalPathComparisonPolicy.CaseInsensitive;

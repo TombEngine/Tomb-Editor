@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Replacement;
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.Documents.Views.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.Toolkit.Undo;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,15 +22,30 @@ internal sealed partial class DocumentSession
 	/// <param name="edit">The edit; it can touch several files and create, rename or delete files.</param>
 	/// <param name="description">The text of the undo step, or <see langword="null"/> for the default.</param>
 	/// <param name="cancellationToken">A token that cancels the apply.</param>
+	/// <param name="saveOpenCleanDocuments">Whether a document that a tab shows and that had no unsaved text before the edit is written to its file too (the finishing rule of the silent actions of ProjectMaster, as WinForms saved them).</param>
 	/// <returns>What the edit did. A plan with an issue changes nothing; a replacement that fails keeps the documents replaced before it.</returns>
 	/// <remarks>
-	/// A document that a tab shows keeps its edited text unsaved (the user decides). A document that no tab shows is written to its file by the
-	/// apply (an <see cref="DocumentSaveOrigin.Automation"/> save), and released again, so the store keeps no clean document that nobody sees.
+	/// A document that a tab shows keeps its edited text unsaved (the user decides), unless <paramref name="saveOpenCleanDocuments"/> asks for the
+	/// save of the ones that were clean: a document with unsaved text of the user is never written by an automation. A document that no tab shows is
+	/// written to its file by the apply (an <see cref="DocumentSaveOrigin.Automation"/> save), and released again, so the store keeps no clean
+	/// document that nobody sees.
 	/// </remarks>
-	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, CancellationToken cancellationToken = default)
+	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, CancellationToken cancellationToken = default, bool saveOpenCleanDocuments = false)
 	{
 		ArgumentNullException.ThrowIfNull(edit);
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+		// Which documents a tab shows without unsaved text, before the edit changes them. An editor that did not publish its typing yet counts as unsaved text.
+		HashSet<DocumentUri> openClean = new(Identity.Comparer);
+
+		if (saveOpenCleanDocuments)
+		{
+			foreach (DocumentSnapshot snapshot in Store.GetSnapshots())
+			{
+				if (!IsModified(snapshot.DocumentUri) && _coordinator.GetAttachedViews(snapshot.DocumentUri).Count > 0)
+					_ = openClean.Add(snapshot.DocumentUri);
+			}
+		}
 
 		// The apply joins the group of the caller, so a named step wraps the group of the applier.
 		using UndoGroup? group = description is null ? null : Undo.Tracker.BeginGroup(description);
@@ -42,6 +59,23 @@ internal sealed partial class DocumentSession
 
 			if (applied.OpenedDocuments.Contains(committed.DocumentUri, Identity.Comparer))
 				await ReleaseAsync(committed.DocumentUri, CancellationToken.None).ConfigureAwait(true);
+		}
+
+		// The open documents that were clean are written as automation saves, after a completed replacement only (a file never holds half of an edit).
+		List<string> unsaved = [];
+
+		if (openClean.Count > 0 && applied.Replacement is { Outcome: DocumentReplacementOutcome.Completed } replacement)
+		{
+			foreach (DocumentUri cleanDocument in replacement.ChangedDocumentUris.Where(openClean.Contains))
+			{
+				DocumentSaveResult saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Automation, CancellationToken.None).ConfigureAwait(true);
+
+				if (!saved.Succeeded)
+				{
+					_logger.LogWarning("A workspace edit changed the open document {Document}, which could not be saved: {Reason}", cleanDocument, saved.Reason ?? saved.Outcome.ToString());
+					unsaved.Add(NameOf(cleanDocument));
+				}
+			}
 		}
 
 		if (applied.Confirmation is WorkspaceEditConfirmationOutcome.Declined or WorkspaceEditConfirmationOutcome.NoHook or WorkspaceEditConfirmationOutcome.Canceled)
@@ -73,9 +107,9 @@ internal sealed partial class DocumentSession
 			return new DocumentEditResult(Succeeded: false, ChangedDocuments: changed, Failure: $"The edit was applied to {changed} document(s) only: {replaced.Failure?.Message}");
 		}
 
-		if (applied.FailedCommits.Count > 0)
+		if (applied.FailedCommits.Count > 0 || unsaved.Count > 0)
 		{
-			string names = string.Join(", ", applied.FailedCommits.Keys.Select(NameOf));
+			string names = string.Join(", ", applied.FailedCommits.Keys.Select(NameOf).Concat(unsaved));
 
 			_logger.LogWarning("A workspace edit changed documents that could not be written: {Documents}.", names);
 
