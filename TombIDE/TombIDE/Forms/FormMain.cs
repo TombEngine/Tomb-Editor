@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Windows.Forms.Integration;
 using TombIDE.ProjectMaster;
 using TombIDE.Hosting;
 using TombIDE.ScriptingStudio.Hosting;
@@ -30,6 +31,7 @@ namespace TombIDE
 		private readonly IScriptingStudioHost _scriptingStudioHost;
 		private readonly StudioRequestRelay? _requestRelay;
 		private readonly AsyncCloseGate _closeGate;
+		private readonly HostKeyMap _hostKeys;
 
 		private LevelManager levelManager;
 		private PluginManager? pluginManager;
@@ -55,6 +57,7 @@ namespace TombIDE
 			_ide.Project = project;
 			_scriptingStudioHost = scriptingStudioHostFactory.Create(new GameProjectScriptingSource(ide));
 			_closeGate = new AsyncCloseGate(this, TryRequestCloseAsync, StopScriptingStudioAsync, () => _scriptingStudioHost.HasUnsavedWork);
+			_hostKeys = new HostKeyMap(() => SharedMethods.OpenInExplorer(_ide.Project.DirectoryPath), () => sideBar.LaunchGame());
 
 			// ProjectMaster makes its script requests through the relay (plan T27); it reaches this studio from now until the studio stops.
 			_requestRelay = ServiceLocator.GetService<StudioRequestRelay>();
@@ -154,17 +157,22 @@ namespace TombIDE
 			}
 		}
 
+		// Keys that a WinForms control received: key preview raises KeyDown on the form. F3 is Find Next in every editor (owner rule of 2026-11-23: the standard key wins), so the
+		// project folder is revealed with Shift+Alt+R, the key of VS Code for "reveal in the file explorer" (HostKeyMap).
 		protected override void OnKeyDown(KeyEventArgs e)
 		{
 			base.OnKeyDown(e);
 
-			// F3 is Find Next in every editor (owner rule of 2026-11-23: the standard key wins), so the project folder is revealed with Shift+Alt+R, the key of VS Code for "reveal in
-			// the file explorer".
-			if (ModifierKeys == (Keys.Shift | Keys.Alt) && e.KeyCode == Keys.R)
-				SharedMethods.OpenInExplorer(_ide.Project.DirectoryPath);
+			_ = _hostKeys.TryRun(e.KeyData);
+		}
 
-			if (ModifierKeys == Keys.None && e.KeyCode == Keys.F4)
-				sideBar.LaunchGame();
+		// Keys typed in the WPF tree of a host (the Scripting Studio): WinForms raises no KeyDown on the form for them, but the key reaches here when WPF leaves it unhandled.
+		protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+		{
+			if (Control.FromChildHandle(msg.HWnd) is ElementHost && _hostKeys.TryRun(keyData))
+				return true;
+
+			return base.ProcessCmdKey(ref msg, keyData);
 		}
 
 		protected override void OnClosing(CancelEventArgs e)

@@ -31,6 +31,7 @@
   <ItemGroup>
     <Compile Include="..\..\TombIDE\TombIDE\Forms\AsyncCloseGate.cs" Link="Hosting\Linked\AsyncCloseGate.cs" />
     <Compile Include="..\..\TombIDE\TombIDE\Hosting\ApplicationRelaunch.cs" Link="Hosting\Linked\ApplicationRelaunch.cs" />
+    <Compile Include="..\..\TombIDE\TombIDE\Hosting\HostKeyMap.cs" Link="Hosting\Linked\HostKeyMap.cs" />
     <!-- The fake language server provider of the Lua language tests: the module tests start no server process. -->
     <Compile Include="..\TombLib.Scripting.Tests\Lua\FakeLanguageServerFeatureProvider.cs" Link="Languages\Linked\FakeLanguageServerFeatureProvider.cs" />
   </ItemGroup>
