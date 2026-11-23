@@ -21,6 +21,9 @@ public sealed class ClassicScriptCompletionProvider : ICompletionProvider
 {
 	private static readonly Regex FlagSyntaxRegex = new(@"\(.*_\.*\)");
 
+	// The directive and what follows it: the path that a line of it holds is not something this provider completes.
+	private static readonly Regex IncludeArgumentRegex = new(@"^\s*#INCLUDE\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
 	private readonly IClassicScriptCommandService _commandService;
 	private readonly ClassicScriptMnemonicCatalogService _mnemonicCatalogService;
 	private readonly ClassicScriptCommandCatalogService _commandCatalogService;
@@ -72,7 +75,27 @@ public sealed class ClassicScriptCompletionProvider : ICompletionProvider
 		if (trigger == ClassicScriptCompletionTriggers.Word)
 			return GetWordCompletionItems(request.DocumentText, request.CaretOffset);
 
-		return [];
+		// The generic editor host asks with an invoked request (Ctrl+Space, a typed word) or with a trigger character, so the provider
+		// resolves from the caret what the session coordinator of the legacy editor decided before it asked.
+		return GetCaretCompletionItems(source, request);
+	}
+
+	private IReadOnlyList<CompletionItem> GetCaretCompletionItems(ITextSnapshot source, CompletionRequest request)
+	{
+		ITextLine line = source.GetLineByOffset(request.CaretOffset);
+		string beforeCaret = source.GetText(line.Offset, request.CaretOffset - line.Offset);
+
+		// The path of an #INCLUDE line is no command, section or directive; the file names are offered by the studio (phase 6), not here.
+		if (IncludeArgumentRegex.IsMatch(beforeCaret))
+			return [];
+
+		// Before the first '=' of a line is the command, the section or the directive that the line starts with.
+		if (!beforeCaret.Contains('=', StringComparison.Ordinal))
+			return GetNewLineCompletionItems(source, request.CaretOffset);
+
+		IReadOnlyList<CompletionItem> contextual = GetContextualCompletionItems(source, request.CaretOffset);
+
+		return contextual.Count > 0 ? contextual : GetWordCompletionItems(request.DocumentText, request.CaretOffset);
 	}
 
 	private IReadOnlyList<CompletionItem> GetNewLineCompletionItems(ITextSnapshot source, int caretOffset)

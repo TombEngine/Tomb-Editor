@@ -1,0 +1,934 @@
+{
+ "source": "Extracted from the color scheme files of the legacy editors (ClassicScript, GameFlowScript and TRX ColorSchemes/*.json, Lua Themes/*.json in TombLib.Scripting.UI at commit 4511db533), HTML color names resolved to hex. The ClassicScript, GameFlowScript and TRX values are those of the WinForms studio (checked against its .cssch, .gflsch and .t1msch files). The seven Lua schemes are the Lua themes of the WPF branch, not of the WinForms studio, whose Lua editor had no schemes (a fixed XSHD): T31 adopted them as the reference for the colours of Lua. The golden values of ScriptThemeGoldenTests.",
+ "schemes": {
+  "monokai": {
+   "classicscript": {
+    "background": "#2C2C2A",
+    "foreground": "#DCDCDC",
+    "categories": {
+     "Sections": {
+      "color": "#F92672",
+      "bold": true,
+      "italic": false
+     },
+     "Values": {
+      "color": "#E6DB74",
+      "bold": false,
+      "italic": false
+     },
+     "References": {
+      "color": "#AE81FF",
+      "bold": false,
+      "italic": false
+     },
+     "StandardCommands": {
+      "color": "#93C763",
+      "bold": false,
+      "italic": false
+     },
+     "NewCommands": {
+      "color": "#66D9EF",
+      "bold": false,
+      "italic": false
+     },
+     "Comments": {
+      "color": "#696969",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "gameflow": {
+    "background": "#2C2C2A",
+    "foreground": "#DCDCDC",
+    "categories": {
+     "Comments": {
+      "color": "#696969",
+      "bold": false,
+      "italic": false
+     },
+     "Sections": {
+      "color": "#F92672",
+      "bold": true,
+      "italic": false
+     },
+     "SpecialProperties": {
+      "color": "#66D9EF",
+      "bold": false,
+      "italic": false
+     },
+     "Properties": {
+      "color": "#93C763",
+      "bold": false,
+      "italic": false
+     },
+     "Constants": {
+      "color": "#AE81FF",
+      "bold": false,
+      "italic": false
+     },
+     "Values": {
+      "color": "#E6DB74",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "trx": {
+    "background": "#2C2C2A",
+    "foreground": "#DCDCDC",
+    "categories": {
+     "Comments": {
+      "color": "#696969",
+      "bold": false,
+      "italic": false
+     },
+     "Constants": {
+      "color": "#AE81FF",
+      "bold": false,
+      "italic": false
+     },
+     "Collections": {
+      "color": "#66D9EF",
+      "bold": true,
+      "italic": false
+     },
+     "Properties": {
+      "color": "#93C763",
+      "bold": false,
+      "italic": false
+     },
+     "Values": {
+      "color": "#F92672",
+      "bold": false,
+      "italic": false
+     },
+     "Strings": {
+      "color": "#E6DB74",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "lua": {
+    "background": "#2C2C2A",
+    "foreground": "#F8F8F2",
+    "semantic": {
+     "MutedText": "#75715E",
+     "Misc": "#F8F8F2",
+     "Method": "#E6DB74",
+     "Variable": "#FD971F",
+     "Property": "#66D9EF",
+     "Type": "#A6E22E",
+     "Keyword": "#F92672",
+     "LanguageConstant": "#66D9EF",
+     "Constant": "#AE81FF",
+     "File": "#E6DB74",
+     "SignatureParameterDocumentation": "#CFCFC2",
+     "SignatureActiveParameter": "#66D9EF",
+     "SignatureText": "#F8F8F2"
+    },
+    "rules": [
+     {
+      "scope": "comment",
+      "foreground": "#75715E"
+     },
+     {
+      "scope": "string",
+      "foreground": "#E6DB74"
+     },
+     {
+      "scope": "constant.numeric",
+      "foreground": "#AE81FF"
+     },
+     {
+      "scope": "constant.character.escape",
+      "foreground": "#E6DB74"
+     },
+     {
+      "scope": "constant.language",
+      "foreground": "#66D9EF"
+     },
+     {
+      "scope": "keyword, storage",
+      "foreground": "#F92672"
+     },
+     {
+      "scope": "keyword.operator",
+      "foreground": "#F8F8F2"
+     },
+     {
+      "scope": "entity.name.function, support.function, support.function.library, support.function.any-method",
+      "foreground": "#E6DB74"
+     },
+     {
+      "scope": "entity.name.class, support.class, support.type, storage.type.generic",
+      "foreground": "#A6E22E"
+     },
+     {
+      "scope": "variable.parameter, entity.other.attribute",
+      "foreground": "#FD971F"
+     },
+     {
+      "scope": "variable.language.self, entity.name.tag, string.tag, storage.type.annotation",
+      "foreground": "#66D9EF"
+     }
+    ]
+   }
+  },
+  "ng-center": {
+   "classicscript": {
+    "background": "#FFFFFF",
+    "foreground": "#000000",
+    "categories": {
+     "Sections": {
+      "color": "#000000",
+      "bold": true,
+      "italic": false
+     },
+     "Values": {
+      "color": "#000000",
+      "bold": false,
+      "italic": false
+     },
+     "References": {
+      "color": "#000000",
+      "bold": false,
+      "italic": true
+     },
+     "StandardCommands": {
+      "color": "#000000",
+      "bold": false,
+      "italic": false
+     },
+     "NewCommands": {
+      "color": "#000000",
+      "bold": false,
+      "italic": false
+     },
+     "Comments": {
+      "color": "#808080",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "gameflow": {
+    "background": "#FFFFFF",
+    "foreground": "#000000",
+    "categories": {
+     "Comments": {
+      "color": "#808080",
+      "bold": false,
+      "italic": false
+     },
+     "Sections": {
+      "color": "#000000",
+      "bold": true,
+      "italic": false
+     },
+     "SpecialProperties": {
+      "color": "#000000",
+      "bold": false,
+      "italic": false
+     },
+     "Properties": {
+      "color": "#000000",
+      "bold": false,
+      "italic": false
+     },
+     "Constants": {
+      "color": "#000000",
+      "bold": false,
+      "italic": true
+     },
+     "Values": {
+      "color": "#000000",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "trx": {
+    "background": "#FFFFFF",
+    "foreground": "#000000",
+    "categories": {
+     "Comments": {
+      "color": "#808080",
+      "bold": false,
+      "italic": false
+     },
+     "Constants": {
+      "color": "#000000",
+      "bold": false,
+      "italic": true
+     },
+     "Collections": {
+      "color": "#000000",
+      "bold": true,
+      "italic": false
+     },
+     "Properties": {
+      "color": "#000000",
+      "bold": true,
+      "italic": false
+     },
+     "Values": {
+      "color": "#000000",
+      "bold": false,
+      "italic": true
+     },
+     "Strings": {
+      "color": "#000000",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "lua": {
+    "background": "#FFFFFF",
+    "foreground": "#000000",
+    "semantic": {
+     "MutedText": "#808080",
+     "Misc": "#000000",
+     "Method": "#000000",
+     "Variable": "#000000",
+     "Property": "#000000",
+     "Type": "#000000",
+     "Keyword": "#000000",
+     "LanguageConstant": "#000000",
+     "Constant": "#000000",
+     "File": "#000000",
+     "SignatureParameterDocumentation": "#808080",
+     "SignatureActiveParameter": "#000000",
+     "SignatureText": "#000000"
+    },
+    "rules": [
+     {
+      "scope": "comment",
+      "foreground": "#808080"
+     },
+     {
+      "scope": "string",
+      "foreground": "#000000"
+     },
+     {
+      "scope": "constant.numeric",
+      "foreground": "#000000",
+      "fontStyle": "italic"
+     },
+     {
+      "scope": "constant.character.escape",
+      "foreground": "#000000",
+      "fontStyle": "italic"
+     },
+     {
+      "scope": "constant.language",
+      "foreground": "#000000",
+      "fontStyle": "bold"
+     },
+     {
+      "scope": "keyword, storage",
+      "foreground": "#000000",
+      "fontStyle": "bold"
+     },
+     {
+      "scope": "keyword.operator",
+      "foreground": "#000000"
+     },
+     {
+      "scope": "entity.name.function, support.function, support.function.library, support.function.any-method",
+      "foreground": "#000000"
+     },
+     {
+      "scope": "entity.name.class, support.class, support.type, storage.type.generic",
+      "foreground": "#000000",
+      "fontStyle": "italic"
+     },
+     {
+      "scope": "variable.parameter, entity.other.attribute",
+      "foreground": "#000000",
+      "fontStyle": "italic"
+     },
+     {
+      "scope": "variable.language.self, entity.name.tag, string.tag, storage.type.annotation",
+      "foreground": "#000000",
+      "fontStyle": "bold"
+     }
+    ]
+   }
+  },
+  "obsidian": {
+   "classicscript": {
+    "background": "#283032",
+    "foreground": "#DCDCDC",
+    "categories": {
+     "Sections": {
+      "color": "#A082BD",
+      "bold": true,
+      "italic": false
+     },
+     "Values": {
+      "color": "#D97640",
+      "bold": false,
+      "italic": false
+     },
+     "References": {
+      "color": "#FFCD22",
+      "bold": false,
+      "italic": false
+     },
+     "StandardCommands": {
+      "color": "#93C763",
+      "bold": false,
+      "italic": false
+     },
+     "NewCommands": {
+      "color": "#668BB0",
+      "bold": false,
+      "italic": false
+     },
+     "Comments": {
+      "color": "#66747B",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "gameflow": {
+    "background": "#283032",
+    "foreground": "#DCDCDC",
+    "categories": {
+     "Comments": {
+      "color": "#66747B",
+      "bold": false,
+      "italic": false
+     },
+     "Sections": {
+      "color": "#A082BD",
+      "bold": true,
+      "italic": false
+     },
+     "SpecialProperties": {
+      "color": "#668BB0",
+      "bold": false,
+      "italic": false
+     },
+     "Properties": {
+      "color": "#93C763",
+      "bold": false,
+      "italic": false
+     },
+     "Constants": {
+      "color": "#FFCD22",
+      "bold": false,
+      "italic": false
+     },
+     "Values": {
+      "color": "#FFA07A",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "trx": {
+    "background": "#283032",
+    "foreground": "#DCDCDC",
+    "categories": {
+     "Comments": {
+      "color": "#66747B",
+      "bold": false,
+      "italic": false
+     },
+     "Constants": {
+      "color": "#FFCD22",
+      "bold": false,
+      "italic": false
+     },
+     "Collections": {
+      "color": "#668BB0",
+      "bold": true,
+      "italic": false
+     },
+     "Properties": {
+      "color": "#93C763",
+      "bold": false,
+      "italic": false
+     },
+     "Values": {
+      "color": "#A082BD",
+      "bold": false,
+      "italic": false
+     },
+     "Strings": {
+      "color": "#FFA07A",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "lua": {
+    "background": "#283032",
+    "foreground": "#DCDCDC",
+    "semantic": {
+     "MutedText": "#66747B",
+     "Misc": "#DCDCDC",
+     "Method": "#93C763",
+     "Variable": "#8AB7D9",
+     "Property": "#668BB0",
+     "Type": "#93C763",
+     "Keyword": "#A082BD",
+     "LanguageConstant": "#668BB0",
+     "Constant": "#FFCD22",
+     "File": "#D8C57A",
+     "SignatureParameterDocumentation": "#A7B6BD",
+     "SignatureActiveParameter": "#668BB0",
+     "SignatureText": "#DCDCDC"
+    },
+    "rules": [
+     {
+      "scope": "comment",
+      "foreground": "#66747B"
+     },
+     {
+      "scope": "string",
+      "foreground": "#EC7600"
+     },
+     {
+      "scope": "constant.numeric",
+      "foreground": "#FFCD22"
+     },
+     {
+      "scope": "constant.character.escape",
+      "foreground": "#D8C57A"
+     },
+     {
+      "scope": "constant.language",
+      "foreground": "#668BB0"
+     },
+     {
+      "scope": "keyword, storage",
+      "foreground": "#A082BD"
+     },
+     {
+      "scope": "keyword.operator",
+      "foreground": "#DCDCDC"
+     },
+     {
+      "scope": "entity.name.function, support.function, support.function.library, support.function.any-method",
+      "foreground": "#93C763"
+     },
+     {
+      "scope": "entity.name.class, support.class, support.type, storage.type.generic",
+      "foreground": "#93C763"
+     },
+     {
+      "scope": "variable.parameter, entity.other.attribute",
+      "foreground": "#8AB7D9"
+     },
+     {
+      "scope": "variable.language.self, entity.name.tag, string.tag, storage.type.annotation",
+      "foreground": "#668BB0"
+     }
+    ]
+   }
+  },
+  "vs15": {
+   "classicscript": {
+    "background": "#202020",
+    "foreground": "#DCDCDC",
+    "categories": {
+     "Sections": {
+      "color": "#4682B4",
+      "bold": true,
+      "italic": false
+     },
+     "Values": {
+      "color": "#FFA07A",
+      "bold": false,
+      "italic": false
+     },
+     "References": {
+      "color": "#DA70D6",
+      "bold": false,
+      "italic": false
+     },
+     "StandardCommands": {
+      "color": "#66CDAA",
+      "bold": false,
+      "italic": false
+     },
+     "NewCommands": {
+      "color": "#00FF7F",
+      "bold": false,
+      "italic": false
+     },
+     "Comments": {
+      "color": "#008000",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "gameflow": {
+    "background": "#202020",
+    "foreground": "#DCDCDC",
+    "categories": {
+     "Comments": {
+      "color": "#008000",
+      "bold": false,
+      "italic": false
+     },
+     "Sections": {
+      "color": "#4682B4",
+      "bold": true,
+      "italic": false
+     },
+     "SpecialProperties": {
+      "color": "#00FF7F",
+      "bold": false,
+      "italic": false
+     },
+     "Properties": {
+      "color": "#66CDAA",
+      "bold": false,
+      "italic": false
+     },
+     "Constants": {
+      "color": "#DA70D6",
+      "bold": false,
+      "italic": false
+     },
+     "Values": {
+      "color": "#FFA07A",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "trx": {
+    "background": "#202020",
+    "foreground": "#DCDCDC",
+    "categories": {
+     "Comments": {
+      "color": "#008000",
+      "bold": false,
+      "italic": false
+     },
+     "Constants": {
+      "color": "#DA70D6",
+      "bold": false,
+      "italic": false
+     },
+     "Collections": {
+      "color": "#00FF7F",
+      "bold": true,
+      "italic": false
+     },
+     "Properties": {
+      "color": "#66CDAA",
+      "bold": false,
+      "italic": false
+     },
+     "Values": {
+      "color": "#4682B4",
+      "bold": false,
+      "italic": false
+     },
+     "Strings": {
+      "color": "#FFA07A",
+      "bold": false,
+      "italic": false
+     }
+    }
+   },
+   "lua": {
+    "background": "#1E1E1E",
+    "foreground": "#DCDCDC",
+    "semantic": {
+     "MutedText": "#7A7A7A",
+     "Misc": "#DCDCDC",
+     "Method": "#DCDCAA",
+     "Variable": "#9CDCFE",
+     "Property": "#9CDCFE",
+     "Type": "#4EC9B0",
+     "Keyword": "#569CD6",
+     "LanguageConstant": "#569CD6",
+     "Constant": "#B5CEA8",
+     "File": "#D7BA7D",
+     "SignatureParameterDocumentation": "#B4B4B4",
+     "SignatureActiveParameter": "#569CD6",
+     "SignatureText": "#DCDCDC"
+    },
+    "rules": [
+     {
+      "scope": "comment",
+      "foreground": "#57A64A"
+     },
+     {
+      "scope": "string",
+      "foreground": "#D69D85"
+     },
+     {
+      "scope": "constant.numeric",
+      "foreground": "#B5CEA8"
+     },
+     {
+      "scope": "constant.character.escape",
+      "foreground": "#D7BA7D"
+     },
+     {
+      "scope": "constant.language",
+      "foreground": "#569CD6"
+     },
+     {
+      "scope": "keyword, storage",
+      "foreground": "#569CD6"
+     },
+     {
+      "scope": "keyword.operator",
+      "foreground": "#D4D4D4"
+     },
+     {
+      "scope": "entity.name.function, support.function, support.function.library, support.function.any-method",
+      "foreground": "#DCDCAA"
+     },
+     {
+      "scope": "entity.name.class, support.class, support.type, storage.type.generic",
+      "foreground": "#4EC9B0"
+     },
+     {
+      "scope": "variable.parameter, entity.other.attribute",
+      "foreground": "#9CDCFE"
+     },
+     {
+      "scope": "variable.language.self, entity.name.tag, string.tag, storage.type.annotation",
+      "foreground": "#569CD6"
+     }
+    ]
+   }
+  },
+  "sharplua-classic": {
+   "lua": {
+    "background": "#2D2D2D",
+    "foreground": "#CCCCCC",
+    "semantic": {
+     "MutedText": "#999999",
+     "Misc": "#CCCCCC",
+     "Method": "#FFCC66",
+     "Variable": "#E6C8FF",
+     "Property": "#D7B8FF",
+     "Type": "#66CCCC",
+     "Keyword": "#6699CC",
+     "LanguageConstant": "#66CCCC",
+     "Constant": "#99CC99",
+     "File": "#F99157",
+     "SignatureParameterDocumentation": "#999999",
+     "SignatureActiveParameter": "#FFCC66",
+     "SignatureText": "#CCCCCC"
+    },
+    "rules": [
+     {
+      "scope": "comment",
+      "foreground": "#999999"
+     },
+     {
+      "scope": "string",
+      "foreground": "#F99157"
+     },
+     {
+      "scope": "constant.numeric",
+      "foreground": "#99CC99"
+     },
+     {
+      "scope": "constant.character.escape",
+      "foreground": "#F99157"
+     },
+     {
+      "scope": "constant.language",
+      "foreground": "#66CCCC",
+      "fontStyle": "bold"
+     },
+     {
+      "scope": "keyword, storage",
+      "foreground": "#6699CC",
+      "fontStyle": "bold"
+     },
+     {
+      "scope": "keyword.control.goto, keyword.control.return, keyword.control.break",
+      "foreground": "#CC99CC"
+     },
+     {
+      "scope": "keyword.control.local",
+      "foreground": "#F99157",
+      "fontStyle": "bold"
+     },
+     {
+      "scope": "entity.name.class, support.class, support.type, support.variable, variable.language.self",
+      "foreground": "#66CCCC",
+      "fontStyle": "bold"
+     },
+     {
+      "scope": "entity.other.attribute, support.type.property-name",
+      "foreground": "#D7B8FF"
+     },
+     {
+      "scope": "variable.parameter, variable.other.object",
+      "foreground": "#E6C8FF"
+     },
+     {
+      "scope": "entity.name.function, support.function, support.function.library, support.function.any-method",
+      "foreground": "#FFCC66",
+      "fontStyle": "bold"
+     },
+     {
+      "scope": "keyword.operator, punctuation",
+      "foreground": "#CCCCCC"
+     }
+    ]
+   }
+  },
+  "tomorrow": {
+   "lua": {
+    "background": "#FFFFFF",
+    "foreground": "#4D4D4C",
+    "semantic": {
+     "MutedText": "#8E908C",
+     "Misc": "#666969",
+     "Method": "#4271AE",
+     "Variable": "#C82829",
+     "Property": "#C82829",
+     "Type": "#C99E00",
+     "Keyword": "#8959A8",
+     "LanguageConstant": "#F5871F",
+     "Constant": "#F5871F",
+     "File": "#718C00",
+     "SignatureParameterDocumentation": "#8E908C",
+     "SignatureActiveParameter": "#4271AE",
+     "SignatureText": "#4D4D4C"
+    },
+    "rules": [
+     {
+      "scope": "comment",
+      "foreground": "#8E908C"
+     },
+     {
+      "scope": "string",
+      "foreground": "#718C00"
+     },
+     {
+      "scope": "constant.numeric",
+      "foreground": "#F5871F"
+     },
+     {
+      "scope": "constant.character.escape",
+      "foreground": "#F5871F"
+     },
+     {
+      "scope": "constant.language",
+      "foreground": "#F5871F"
+     },
+     {
+      "scope": "keyword, storage",
+      "foreground": "#8959A8"
+     },
+     {
+      "scope": "keyword.operator",
+      "foreground": "#3E999F"
+     },
+     {
+      "scope": "entity.name.function, support.function, support.function.library, support.function.any-method",
+      "foreground": "#4271AE"
+     },
+     {
+      "scope": "entity.name.class, support.class, support.type, storage.type.generic",
+      "foreground": "#C99E00"
+     },
+     {
+      "scope": "variable.parameter",
+      "foreground": "#F5871F"
+     },
+     {
+      "scope": "entity.other.attribute",
+      "foreground": "#C82829"
+     },
+     {
+      "scope": "variable.language.self, entity.name.tag, string.tag, storage.type.annotation",
+      "foreground": "#C82829"
+     }
+    ]
+   }
+  },
+  "tomorrow-night": {
+   "lua": {
+    "background": "#1D1F21",
+    "foreground": "#C5C8C6",
+    "semantic": {
+     "MutedText": "#969896",
+     "Misc": "#CED1CF",
+     "Method": "#81A2BE",
+     "Variable": "#CC6666",
+     "Property": "#CC6666",
+     "Type": "#F0C674",
+     "Keyword": "#B294BB",
+     "LanguageConstant": "#DE935F",
+     "Constant": "#DE935F",
+     "File": "#B5BD68",
+     "SignatureParameterDocumentation": "#969896",
+     "SignatureActiveParameter": "#81A2BE",
+     "SignatureText": "#C5C8C6"
+    },
+    "rules": [
+     {
+      "scope": "comment",
+      "foreground": "#969896"
+     },
+     {
+      "scope": "string",
+      "foreground": "#B5BD68"
+     },
+     {
+      "scope": "constant.numeric",
+      "foreground": "#DE935F"
+     },
+     {
+      "scope": "constant.character.escape",
+      "foreground": "#DE935F"
+     },
+     {
+      "scope": "constant.language",
+      "foreground": "#DE935F"
+     },
+     {
+      "scope": "keyword, storage",
+      "foreground": "#B294BB"
+     },
+     {
+      "scope": "keyword.operator",
+      "foreground": "#8ABEB7"
+     },
+     {
+      "scope": "entity.name.function, support.function, support.function.library, support.function.any-method",
+      "foreground": "#81A2BE"
+     },
+     {
+      "scope": "entity.name.class, support.class, support.type, storage.type.generic",
+      "foreground": "#F0C674"
+     },
+     {
+      "scope": "variable.parameter",
+      "foreground": "#DE935F"
+     },
+     {
+      "scope": "entity.other.attribute",
+      "foreground": "#CC6666"
+     },
+     {
+      "scope": "variable.language.self, entity.name.tag, string.tag, storage.type.annotation",
+      "foreground": "#CC6666"
+     }
+    ]
+   }
+  }
+ }
+}

@@ -46,6 +46,8 @@
          its System.Text.Json 10 into the test host, which the framework rules of the Layer A tests read as the shared runtime. -->
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
+    <!-- The same for the Layer B editor host: its architecture rules read it as metadata (LegacyAssemblies.LoadEditorHost). -->
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Wpf\TombLib.Scripting.Wpf.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 
   <ItemGroup>

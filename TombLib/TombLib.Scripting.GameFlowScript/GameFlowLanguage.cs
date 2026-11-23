@@ -27,8 +27,7 @@ public sealed class GameFlowLanguage : IScriptLanguage
 	/// <inheritdoc/>
 	public string DisplayName => "GameFlow";
 
-	// TODO(phase 3, "Highlighting per D2"): the GameFlow grammar and the language configuration are delivered with the editor host;
-	// these are the places the application copies them to.
+	// The language configuration and the TextMate grammar ship with this project (Configs/Languages/GameFlow).
 	/// <inheritdoc/>
 	public ScriptLanguageAssets Assets { get; } = new(
 		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/GameFlow/language-configuration.json"),

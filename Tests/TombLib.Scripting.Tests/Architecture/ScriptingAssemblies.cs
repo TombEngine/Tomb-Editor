@@ -16,6 +16,9 @@ internal static class ScriptingAssemblies
 	/// <summary>The Layer B editor host (created in phase 3); it is WPF by design and not governed by the Layer A rules.</summary>
 	public const string EditorHost = "TombLib.Scripting.Wpf";
 
+	/// <summary>The tests project of the editor host (below <c>Tests/</c>); new code under the same rules as the host.</summary>
+	public const string EditorHostTests = "TombLib.Scripting.Wpf.Tests";
+
 	/// <summary>The legacy editor framework, kept for the current WPF studio and deleted at the end of phase 5 (T23).</summary>
 	public const string LegacyUi = "TombLib.Scripting.UI";
 
@@ -88,6 +91,7 @@ internal static class ScriptingAssemblies
 		"Nickelony.CodeKit.LanguageFeatures.Controllers",
 		"Nickelony.CodeKit.Editor",
 		"Nickelony.Toolkit.AsyncCoordination",
+		"Nickelony.Toolkit.ColorSpaces",
 		"Nickelony.Toolkit.FileEnumeration",
 		"Nickelony.Toolkit.LocalPaths",
 		"Nickelony.Toolkit.Subprocess",

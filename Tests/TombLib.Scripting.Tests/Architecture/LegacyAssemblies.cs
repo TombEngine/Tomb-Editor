@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
-/// Loads the legacy WPF projects as metadata only, so this test project needs no reference to them: it can be a plain
+/// Loads the WPF projects (the legacy editor framework and the editor host) as metadata only, so this test project needs no reference to them: it can be a plain
 /// <c>net8.0</c> project once the language libraries are UI-free (phase 2), and nothing here runs WPF code.
 /// </summary>
 /// <remarks>
@@ -31,6 +31,13 @@ internal static class LegacyAssemblies
 	/// <returns>The assembly; its types can be inspected but not run.</returns>
 	public static Assembly LoadFromOutput(string assemblyName)
 		=> s_context.Value.LoadFromAssemblyPath(FindOutputFile(assemblyName + ".dll"));
+
+	/// <summary>
+	/// Loads the editor host <c>TombLib.Scripting.Wpf</c> as metadata, so a rule can read its references without WPF.
+	/// </summary>
+	/// <returns>The assembly; its types can be inspected but not run.</returns>
+	public static Assembly LoadEditorHost()
+		=> s_context.Value.LoadFromAssemblyPath(FindOutputFile(ScriptingAssemblies.EditorHost + ".dll"));
 
 	private static MetadataLoadContext CreateContext()
 	{

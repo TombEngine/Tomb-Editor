@@ -256,7 +256,7 @@ public sealed class WorkbenchCollaboratorLifecycleTests
 
 	private static ResourceDictionary[] EnsureDarkUiResources(out System.Windows.Application application)
 	{
-		application = System.Windows.Application.Current ?? new System.Windows.Application();
+		application = WpfTestApplication.Ensure();
 		var addedResources = new List<ResourceDictionary>();
 		string[] resourceUris =
 		[

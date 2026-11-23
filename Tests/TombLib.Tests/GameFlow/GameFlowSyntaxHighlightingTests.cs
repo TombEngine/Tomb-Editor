@@ -1,3 +1,5 @@
+using ICSharpCode.AvalonEdit.Highlighting;
+using System.Windows.Media;
 using TombLib.Scripting.UI.GameFlowScript.Highlighting;
 using TombLib.Scripting.UI.Highlighting;
 
@@ -19,6 +21,21 @@ public class GameFlowSyntaxHighlightingTests
 		Assert.IsNull(highlighting.GetNamedColor("anything"));
 		Assert.IsNull(highlighting.GetNamedRuleSet("DoesNotExist"));
 		Assert.IsNotNull(highlighting.GetNamedRuleSet(highlighting.Name));
+	}
+
+	[TestMethod]
+	public void MainRuleSet_HtmlColorNamesOfTheScheme_ColourTheRules()
+	{
+		var scheme = new GameFlowColorScheme
+		{
+			Comments = new HighlightingObject { HtmlColor = "SteelBlue" },
+			Properties = new HighlightingObject { HtmlColor = "#336699" }
+		};
+
+		HighlightingRuleSet ruleSet = new GameFlowSyntaxHighlighting(scheme).MainRuleSet;
+
+		Assert.IsTrue(LegacyHighlightingProbe.HasForeground(ruleSet, Colors.SteelBlue), "a named colour");
+		Assert.IsTrue(LegacyHighlightingProbe.HasForeground(ruleSet, Color.FromRgb(0x33, 0x66, 0x99)), "a hex colour");
 	}
 
 	[TestMethod]

@@ -1,4 +1,5 @@
 using ICSharpCode.AvalonEdit.Highlighting;
+using System.Windows.Media;
 using TombLib.Scripting.ClassicScript.Mnemonics;
 using TombLib.Scripting.UI.ClassicScript.Highlighting;
 using TombLib.Scripting.UI.Highlighting;
@@ -63,6 +64,22 @@ public class ClassicScriptSyntaxHighlightingTests
 		// Malformed user-edited color data must not prevent the rule set from being built.
 		Assert.IsNotNull(highlighting.MainRuleSet);
 		Assert.IsTrue(highlighting.MainRuleSet.Rules.Count > 0);
+	}
+
+	[TestMethod]
+	public void MainRuleSet_HtmlColorNamesOfTheScheme_ColourTheRules()
+	{
+		// The default schemes (VS15, NG Center) name their colours in HTML words; the parser of the highlighter must read them as well as #hex.
+		var scheme = new ClassicScriptColorScheme
+		{
+			Sections = new HighlightingObject { HtmlColor = "SteelBlue" },
+			Comments = new HighlightingObject { HtmlColor = "#336699" }
+		};
+
+		HighlightingRuleSet ruleSet = new ClassicScriptSyntaxHighlighting(scheme).MainRuleSet;
+
+		Assert.IsTrue(LegacyHighlightingProbe.HasForeground(ruleSet, Colors.SteelBlue), "a named colour");
+		Assert.IsTrue(LegacyHighlightingProbe.HasForeground(ruleSet, Color.FromRgb(0x33, 0x66, 0x99)), "a hex colour");
 	}
 
 	[TestMethod]

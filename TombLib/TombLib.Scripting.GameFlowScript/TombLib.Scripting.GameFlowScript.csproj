@@ -29,4 +29,12 @@
     </Content>
   </ItemGroup>
 
+  <!-- The language configuration (comments, brackets, auto-closing pairs, indentation) that the editor host reads through ScriptLanguageAssets. -->
+  <ItemGroup>
+    <Content Include="Configs\Languages\GameFlow\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <TargetPath>Configs\Languages\GameFlow\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </Content>
+  </ItemGroup>
+
 </Project>

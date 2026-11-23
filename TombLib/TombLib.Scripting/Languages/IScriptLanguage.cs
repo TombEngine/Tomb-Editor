@@ -30,6 +30,12 @@ public interface IScriptLanguage
 	ScriptLanguageAssets Assets { get; }
 
 	/// <summary>
+	/// Gets the scopes that the semantic token types of the language take in an editor theme, or <see langword="null"/> when the
+	/// semantic token styles of the theme apply as they are (the language publishes the standard token types).
+	/// </summary>
+	ISemanticTokenScopeMap? SemanticTokenScopes => null;
+
+	/// <summary>
 	/// Gets the custom editors the language offers, for example the ClassicScript string table for language files.
 	/// </summary>
 	IReadOnlyList<CustomEditorContribution> CustomEditors { get; }
