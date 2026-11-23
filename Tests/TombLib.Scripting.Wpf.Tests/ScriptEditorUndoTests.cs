@@ -38,7 +38,7 @@ public class ScriptEditorUndoTests
 	}
 
 	// A document store and the coordinator that keeps the views of the store in step, as the workbench has them.
-	private sealed class StoreHost : IAsyncDisposable
+	internal sealed class StoreHost : IAsyncDisposable
 	{
 		public StoreHost()
 		{
@@ -53,16 +53,22 @@ public class ScriptEditorUndoTests
 
 		public WorkspaceEditApplier Applier { get; }
 
+		// The studio decides what counts as applied; the tests count an apply that came back.
+		private async Task<bool> ApplyAsync(WorkspaceEdit edit)
+		{
+			await Applier.ApplyAsync(edit);
+
+			return true;
+		}
+
 		public DocumentUri CreateDocument(string text)
-			=> Store.CreateUntitled(text, s_openOptions).Snapshot!.DocumentUri;
+			=> Store.CreateUntitled(text, s_openOptions).Snapshot.Required().DocumentUri;
 
 		public async Task<ScriptEditorView> OpenAsync(ScriptEditorFixture fixture, DocumentUri uri, LanguageFeatures? features = null)
 		{
-			ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { ApplyEditAsync = edit => Applier.ApplyAsync(edit) });
+			ScriptEditorView view = fixture.CreateDetachedView(new ScriptEditorServices { DocumentIdentity = new(), ApplyEditAsync = ApplyAsync });
 
-			view.Attach(uri, features ?? LanguageFeatures.None);
-
-			DocumentViewCoordinatorOpenResult attached = await Coordinator.AttachViewAsync(uri, view.DocumentView);
+			DocumentViewCoordinatorOpenResult attached = await view.OpenAsync(Coordinator, uri, features ?? LanguageFeatures.None);
 
 			Assert.AreEqual(DocumentViewCoordinatorOpenOutcome.Opened, attached.Outcome);
 
@@ -190,6 +196,6 @@ public class ScriptEditorUndoTests
 		Assert.AreEqual("ONE\ntwo\nthree", Normalize(view.Editor.Text));
 		Assert.AreEqual(view.Editor.Document.GetLineByNumber(3).Offset + 2, view.Editor.CaretOffset, "an edit above the caret moves nothing under it");
 		Assert.IsTrue(view.Editor.CanUndo);
-		Assert.IsTrue(host.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot) && snapshot!.IsDirty, "the store holds the edit as an unsaved change");
+		Assert.IsTrue(host.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot) && snapshot.Required().IsDirty, "the store holds the edit as an unsaved change");
 	});
 }

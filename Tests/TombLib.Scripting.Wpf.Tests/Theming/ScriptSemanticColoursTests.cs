@@ -50,25 +50,25 @@ public class ScriptSemanticColoursTests
 
 		await harness.IdleAsync();
 
-		Assert.IsNull(harness.View.Session!.SemanticTokens, "no theme, no resolver");
+		Assert.IsNull(harness.View.RequireSession().SemanticTokens, "no theme, no resolver");
 
 		harness.View.Theme = ThemeProbe.GetTheme("tombide.vs15");
 
-		Assert.IsNotNull(harness.View.Session.SemanticTokens);
+		Assert.IsNotNull(harness.View.RequireSession().SemanticTokens);
 
 		Mock<ISemanticTokenStyleResolver> resolver = new();
 
 		harness.View.SemanticTokenStyles = resolver.Object;
 
-		Assert.IsNotNull(harness.View.Session.SemanticTokens);
+		Assert.IsNotNull(harness.View.RequireSession().SemanticTokens);
 
 		harness.View.SemanticTokenStyles = null;
 
-		Assert.IsNotNull(harness.View.Session.SemanticTokens, "the theme styles the tokens again");
+		Assert.IsNotNull(harness.View.RequireSession().SemanticTokens, "the theme styles the tokens again");
 
 		harness.View.Theme = null;
 
-		Assert.IsNull(harness.View.Session.SemanticTokens);
+		Assert.IsNull(harness.View.RequireSession().SemanticTokens);
 	});
 
 	[TestMethod]
@@ -81,9 +81,9 @@ public class ScriptSemanticColoursTests
 
 		ScriptEditorFixture.FakeLanguage other = fixture.CreateLanguage("other", ScriptEditorFixture.DefaultConfiguration);
 
-		view.Attach(fixture.Uri, new LanguageFeatures { SemanticTokens = Source([]) }, other, fixture.Resources);
+		view.Attach(fixture.Uri, new LanguageFeatures { SemanticTokens = Source([]) }, other);
 
-		Assert.IsNotNull(view.Session!.SemanticTokens, "a view that changed its language keeps the theme");
+		Assert.IsNotNull(view.RequireSession().SemanticTokens, "a view that changed its language keeps the theme");
 	});
 
 	private static ISemanticTokensSource Source(IReadOnlyList<SemanticToken> tokens)

@@ -85,6 +85,7 @@ internal static class ScriptingAssemblies
 		"Nickelony.CodeKit.LanguageFeatures.Controllers",
 		"Nickelony.CodeKit.Editor",
 		"Nickelony.Toolkit.AsyncCoordination",
+		"Nickelony.Toolkit.ColorSpaces",
 		"Nickelony.Toolkit.FileEnumeration",
 		"Nickelony.Toolkit.LocalPaths",
 		"Nickelony.Toolkit.Subprocess",

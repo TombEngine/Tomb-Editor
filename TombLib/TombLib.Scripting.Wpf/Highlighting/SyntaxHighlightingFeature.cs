@@ -48,6 +48,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	private readonly TextEditor _editor;
 	private readonly ILogger _logger;
 	private readonly DispatcherTimer _revealTimer;
+	private readonly TimeSpan _revealTimeout;
 
 	private string? _grammarPath;
 	private TextMateTokenTheme _tokenTheme = new();
@@ -58,12 +59,19 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	private int _revealQueued;
 	private bool _isDisposed;
 
-	public SyntaxHighlightingFeature(TextEditor editor, ILogger logger)
+	/// <summary>
+	/// Initializes a new instance of the <see cref="SyntaxHighlightingFeature"/> class.
+	/// </summary>
+	/// <param name="editor">The editor to colour.</param>
+	/// <param name="logger">Receives the reasons that the highlighting does not run or the editor was shown too early.</param>
+	/// <param name="revealTimeout">How long the editor stays hidden at most, or <see langword="null"/> for <see cref="RevealTimeout"/>.</param>
+	public SyntaxHighlightingFeature(TextEditor editor, ILogger logger, TimeSpan? revealTimeout = null)
 	{
 		_editor = editor;
 		_logger = logger;
+		_revealTimeout = revealTimeout ?? RevealTimeout;
 
-		_revealTimer = new DispatcherTimer(DispatcherPriority.Normal, editor.Dispatcher) { Interval = RevealTimeout };
+		_revealTimer = new DispatcherTimer(DispatcherPriority.Normal, editor.Dispatcher) { Interval = _revealTimeout };
 		_revealTimer.Tick += HandleRevealTimeout;
 
 		editor.DocumentChanged += HandleDocumentChanged;
@@ -88,6 +96,12 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	public bool IsHidden => _isHidden;
 
 	/// <summary>
+	/// Gets or sets a check that replaces the question whether the lines on show are tokenized; a test uses it to keep the tokenizer
+	/// from ever answering, so that only the timeout can show the editor.
+	/// </summary>
+	internal Func<bool>? ViewportTokenizedProbe { get; set; }
+
+	/// <summary>
 	/// Gets or sets the token theme that colours the scopes; a new one recolours the text without tokenizing it again.
 	/// </summary>
 	public TextMateTokenTheme TokenTheme
@@ -103,11 +117,12 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	}
 
 	/// <summary>
-	/// Starts the highlighting with a grammar file, replacing the grammar that was in use.
+	/// Starts the highlighting with a grammar file, replacing the grammar that was in use; no path stops the highlighting, which is the
+	/// state of a language without a grammar (plain text).
 	/// </summary>
-	/// <param name="grammarPath">The full path of the grammar file.</param>
+	/// <param name="grammarPath">The full path of the grammar file, or <see langword="null"/> for none.</param>
 	/// <returns><see langword="true"/> when the grammar was read and the highlighting runs.</returns>
-	public bool SetGrammar(string grammarPath)
+	public bool SetGrammar(string? grammarPath)
 	{
 		_grammarPath = grammarPath;
 
@@ -228,7 +243,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 
 	private void HandleRevealTimeout(object? sender, EventArgs e)
 	{
-		_logger.LogInformation("The editor was shown before every line on show was tokenized ({Milliseconds} ms).", RevealTimeout.TotalMilliseconds);
+		_logger.LogInformation("The editor was shown before every line on show was tokenized ({Milliseconds} ms).", _revealTimeout.TotalMilliseconds);
 
 		Reveal();
 	}
@@ -262,7 +277,7 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 		if (_isDisposed || !_isHidden || _session is null)
 			return;
 
-		if (!IsViewportTokenized(_session))
+		if (!(ViewportTokenizedProbe?.Invoke() ?? IsViewportTokenized(_session)))
 			return;
 
 		// The lines on show may have been laid out before their tokens came, and the redraw of the colorizer is queued by the tokenizer

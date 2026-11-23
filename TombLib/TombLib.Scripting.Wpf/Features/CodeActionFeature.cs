@@ -25,8 +25,9 @@ internal sealed class CodeActionFeature : IDisposable
 	};
 
 	private readonly TextEditor _editor;
-	private readonly Func<WorkspaceEdit, Task> _applyEditAsync;
+	private readonly Func<WorkspaceEdit, Task<bool>> _applyEditAsync;
 	private readonly DocumentUri _documentUri;
+	private readonly ILogger? _logger;
 	private readonly CodeActionController _controller;
 	private readonly CodeActionPresenter _presenter;
 	private readonly DiagnosticQuickFixController? _quickFixController;
@@ -37,12 +38,13 @@ internal sealed class CodeActionFeature : IDisposable
 		ICodeActionProvider provider,
 		DocumentUri documentUri,
 		bool offersQuickFixes,
-		Func<WorkspaceEdit, Task> applyEditAsync,
+		Func<WorkspaceEdit, Task<bool>> applyEditAsync,
 		ILogger? logger)
 	{
 		_editor = editor;
 		_documentUri = documentUri;
 		_applyEditAsync = applyEditAsync;
+		_logger = logger;
 
 		_controller = CodeActionControllerFactory.Create(
 			editor.GetCodeEditor(),
@@ -103,6 +105,12 @@ internal sealed class CodeActionFeature : IDisposable
 		=> new(_documentUri, selection.GetText(), selection.Range);
 
 	// An action that carries no edit changes nothing: a command that a server runs itself goes through the completion and lens paths.
-	private Task ApplyAsync(CodeAction action, CancellationToken cancellationToken)
-		=> action.Edit is { } edit ? _applyEditAsync(edit) : Task.CompletedTask;
+	private async Task ApplyAsync(CodeAction action, CancellationToken cancellationToken)
+	{
+		if (action.Edit is not { } edit)
+			return;
+
+		if (!await _applyEditAsync(edit).ConfigureAwait(true))
+			_logger?.LogWarning("The edit of the code action '{Title}' for {Document} was refused or only partly applied.", action.Title, _documentUri);
+	}
 }

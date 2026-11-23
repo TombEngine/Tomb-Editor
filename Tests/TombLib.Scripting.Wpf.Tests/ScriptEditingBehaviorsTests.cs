@@ -227,7 +227,7 @@ public class ScriptEditingBehaviorsTests
 		TextEditor editor = CreateEditor("if x then\n", caret: 10);
 		using ScriptEditingBehaviors behaviors = new(editor, ReadLua());
 
-		editor.TextArea.IndentationStrategy!.IndentLine(editor.Document, editor.Document.GetLineByNumber(2));
+		editor.TextArea.IndentationStrategy.Required().IndentLine(editor.Document, editor.Document.GetLineByNumber(2));
 
 		Assert.AreEqual("if x then\n\t", editor.Text.Replace("\r\n", "\n"));
 	});
@@ -238,7 +238,7 @@ public class ScriptEditingBehaviorsTests
 		TextEditor editor = CreateEditor("\tx = 1\n", caret: 7);
 		using ScriptEditingBehaviors behaviors = new(editor, ReadLua());
 
-		editor.TextArea.IndentationStrategy!.IndentLine(editor.Document, editor.Document.GetLineByNumber(2));
+		editor.TextArea.IndentationStrategy.Required().IndentLine(editor.Document, editor.Document.GetLineByNumber(2));
 
 		Assert.AreEqual("\tx = 1\n\t", editor.Text.Replace("\r\n", "\n"));
 	});
@@ -250,7 +250,7 @@ public class ScriptEditingBehaviorsTests
 		using ScriptEditingBehaviors behaviors = new(editor, LanguageConfiguration.Default);
 
 		int raised = 0;
-		behaviors.Zoomed += (_, _) => raised++;
+		behaviors.ZoomChanged += (_, _) => raised++;
 
 		double before = editor.FontSize;
 

@@ -32,6 +32,12 @@ internal sealed class ScriptEditorFixture : IDisposable
 		Language = CreateLanguage("fake", DefaultConfiguration);
 	}
 
+	/// <summary>
+	/// Gets the settings that the views of the tests start with: the defaults without the highlight of the caret line, a band of colour that
+	/// would move the ink that the rendering tests measure.
+	/// </summary>
+	public static ScriptEditorSettings Settings { get; } = ScriptEditorSettings.Default with { HighlightCurrentLine = false };
+
 	public IScriptResourceLocator Resources { get; }
 
 	public FakeLanguage Language { get; }
@@ -87,7 +93,7 @@ internal sealed class ScriptEditorFixture : IDisposable
 	/// <param name="settings">The settings, or <see langword="null"/> for the defaults.</param>
 	/// <returns>The view.</returns>
 	public ScriptEditorView CreateDetachedView(ScriptEditorServices? services = null, ScriptEditorSettings? settings = null)
-		=> new($"script.txt #{++_viewCount}", Language, Resources, services, settings);
+		=> new($"script.txt #{++_viewCount}", Language, Resources, services, settings ?? Settings);
 
 	/// <summary>
 	/// Shows a view in a window outside the screen, for the features that act on the lines that are on show (inlay hints).

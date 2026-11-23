@@ -17,7 +17,10 @@ namespace TombLib.Scripting.Wpf.Features;
 /// </summary>
 internal sealed class CompletionFeature : IDisposable
 {
-	private readonly CompletionScopeTracker? _scopes;
+	private readonly TextEditor _editor;
+	private readonly CommentSyntax _comments;
+
+	private CompletionScopeTracker? _scopes;
 
 	public CompletionFeature(
 		TextEditor editor,
@@ -27,7 +30,11 @@ internal sealed class CompletionFeature : IDisposable
 		ScriptEditorPresentation presentation,
 		ILogger? logger)
 	{
-		_scopes = comments == default ? null : new CompletionScopeTracker(editor.Document, comments);
+		_editor = editor;
+		_comments = comments;
+
+		CreateScopes();
+		editor.DocumentChanged += HandleDocumentChanged;
 
 		// A language server provider runs the command its server attached to an item, after the commit applied the edits.
 		CompletionItemAdapterHooks itemHooks = new()
@@ -55,7 +62,7 @@ internal sealed class CompletionFeature : IDisposable
 			documentUri,
 			provider,
 			Presenter,
-			hooks: new CompletionControllerHooks { ScopeAt = _scopes is null ? null : _scopes.ScopeAt },
+			hooks: new CompletionControllerHooks { ScopeAt = comments == default ? null : offset => _scopes?.ScopeAt(offset) ?? CompletionScopes.Code },
 			kernel: new CompletionSessionKernel(filter: CompletionFilter.FilterByFuzzyWord),
 			logger: logger);
 	}
@@ -81,8 +88,21 @@ internal sealed class CompletionFeature : IDisposable
 	public void Dispose()
 	{
 		// The presenter goes after the controller, which never disposes it.
+		_editor.DocumentChanged -= HandleDocumentChanged;
+
 		Controller.Dispose();
 		Presenter.Dispose();
 		_scopes?.Dispose();
 	}
+
+	// The tracker reads the document it was built for, so a document that the application swaps gets a tracker of its own.
+	private void HandleDocumentChanged(object? sender, EventArgs e)
+	{
+		_scopes?.Dispose();
+
+		CreateScopes();
+	}
+
+	private void CreateScopes()
+		=> _scopes = _comments == default || _editor.Document is not { } document ? null : new CompletionScopeTracker(document, _comments);
 }

@@ -39,7 +39,7 @@ namespace TombLib.Scripting.Wpf.Tests;
 [TestClass]
 public class ScriptEditorSessionTests
 {
-	private static readonly ScriptEditorServices s_applyingEdits = new() { ApplyEditAsync = static _ => Task.CompletedTask };
+	private static readonly ScriptEditorServices s_applyingEdits = new() { DocumentIdentity = new(), ApplyEditAsync = static _ => Task.FromResult(true) };
 
 	private static ISemanticTokensSource CreateTokenSource()
 	{
@@ -85,7 +85,7 @@ public class ScriptEditorSessionTests
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None);
-		ScriptEditorSession session = view.Session!;
+		ScriptEditorSession session = view.RequireSession();
 
 		Assert.IsNotNull(session.Navigation);
 		Assert.IsNotNull(session.Formatting);
@@ -113,7 +113,7 @@ public class ScriptEditorSessionTests
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(CreateFullFeatures(), services: s_applyingEdits, settings: new() { CodeLenses = true });
-		ScriptEditorSession session = view.Session!;
+		ScriptEditorSession session = view.RequireSession();
 
 		Assert.IsNotNull(session.Diagnostics, "diagnostics, with the tags that fade and strike through");
 		Assert.IsNotNull(session.Completion);
@@ -146,7 +146,7 @@ public class ScriptEditorSessionTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { CodeActions = Mock.Of<ICodeActionProvider>() });
 
-		Assert.IsNull(view.Session!.CodeActions);
+		Assert.IsNull(view.RequireSession().CodeActions);
 	});
 
 	[TestMethod]
@@ -158,8 +158,8 @@ public class ScriptEditorSessionTests
 			services: s_applyingEdits);
 		using ScriptEditorView without = fixture.CreateView(new LanguageFeatures { CodeActions = Mock.Of<ICodeActionProvider>() }, services: s_applyingEdits);
 
-		Assert.IsNotNull(withDiagnostics.Session!.CodeActions!.QuickFixes);
-		Assert.IsNull(without.Session!.CodeActions!.QuickFixes);
+		Assert.IsNotNull(withDiagnostics.RequireSession().CodeActions.Required().QuickFixes);
+		Assert.IsNull(without.RequireSession().CodeActions.Required().QuickFixes);
 	});
 
 	[TestMethod]
@@ -168,7 +168,7 @@ public class ScriptEditorSessionTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { Diagnostics = Mock.Of<IDiagnosticsProvider>() });
 
-		Assert.IsNotNull(view.Session!.Hover);
+		Assert.IsNotNull(view.RequireSession().Hover);
 	});
 
 	[TestMethod]
@@ -177,15 +177,15 @@ public class ScriptEditorSessionTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { SemanticTokens = CreateTokenSource() });
 
-		Assert.IsNull(view.Session!.SemanticTokens, "a theme must give the token types a style first");
+		Assert.IsNull(view.RequireSession().SemanticTokens, "a theme must give the token types a style first");
 
 		view.SemanticTokenStyles = Mock.Of<ISemanticTokenStyleResolver>();
 
-		Assert.IsNotNull(view.Session.SemanticTokens);
+		Assert.IsNotNull(view.RequireSession().SemanticTokens);
 
 		view.SemanticTokenStyles = null;
 
-		Assert.IsNull(view.Session.SemanticTokens);
+		Assert.IsNull(view.RequireSession().SemanticTokens);
 	});
 
 	[TestMethod]
@@ -197,7 +197,7 @@ public class ScriptEditorSessionTests
 		view.SemanticTokenStyles = Mock.Of<ISemanticTokenStyleResolver>();
 		view.Attach(fixture.Uri, new LanguageFeatures { SemanticTokens = CreateTokenSource() });
 
-		Assert.IsNotNull(view.Session!.SemanticTokens);
+		Assert.IsNotNull(view.RequireSession().SemanticTokens);
 	});
 
 	// The settings.
@@ -217,7 +217,7 @@ public class ScriptEditorSessionTests
 		await WpfTest.SettleAsync();
 
 		provider.Verify(static hints => hints.GetInlayHintsAsync(It.IsAny<InlayHintRequest>(), It.IsAny<CancellationToken>()), Times.Never);
-		Assert.IsFalse(view.Session!.InlayHints!.IsEnabled);
+		Assert.IsFalse(view.RequireSession().InlayHints.Required().IsEnabled);
 
 		view.ApplySettings(new ScriptEditorSettings { InlayHints = true });
 		view.Editor.Document.Insert(0, " ");
@@ -225,7 +225,7 @@ public class ScriptEditorSessionTests
 		await WpfTest.WaitUntilAsync(
 			() => provider.Invocations.Any(static call => call.Method.Name == nameof(IInlayHintProvider.GetInlayHintsAsync)),
 			because: "the inlay hint request after the setting is switched on");
-		Assert.IsTrue(view.Session.InlayHints.IsEnabled);
+		Assert.IsTrue(view.RequireSession().InlayHints.Required().IsEnabled);
 	});
 
 	[TestMethod]
@@ -242,7 +242,7 @@ public class ScriptEditorSessionTests
 
 		await WpfTest.SettleAsync();
 
-		CodeLensController controller = view.Session!.CodeLenses!;
+		CodeLensController controller = view.RequireSession().CodeLenses.Required();
 
 		provider.Verify(static lenses => lenses.GetCodeLensesAsync(It.IsAny<CodeLensRequest>(), It.IsAny<CancellationToken>()), Times.Never);
 		Assert.IsFalse(controller.IsEnabled, "off by default");
@@ -250,7 +250,7 @@ public class ScriptEditorSessionTests
 		view.ApplySettings(new ScriptEditorSettings { CodeLenses = true });
 
 		Assert.IsTrue(controller.IsEnabled);
-		Assert.AreSame(controller, view.Session.CodeLenses, "the controller is kept, not created again");
+		Assert.AreSame(controller, view.RequireSession().CodeLenses, "the controller is kept, not created again");
 
 		await WpfTest.WaitUntilAsync(
 			() => provider.Invocations.Any(static call => call.Method.Name == nameof(ICodeLensProvider.GetCodeLensesAsync)),
@@ -259,7 +259,7 @@ public class ScriptEditorSessionTests
 		view.ApplySettings(new ScriptEditorSettings { CodeLenses = false });
 
 		Assert.IsFalse(controller.IsEnabled);
-		Assert.AreSame(controller, view.Session.CodeLenses);
+		Assert.AreSame(controller, view.RequireSession().CodeLenses);
 	});
 
 	[TestMethod]
@@ -270,7 +270,7 @@ public class ScriptEditorSessionTests
 			new LanguageFeatures { CodeLenses = Mock.Of<ICodeLensProvider>() },
 			settings: new() { CodeLenses = true });
 
-		Assert.IsTrue(view.Session!.CodeLenses!.IsEnabled);
+		Assert.IsTrue(view.RequireSession().CodeLenses.Required().IsEnabled);
 	});
 
 	[TestMethod]
@@ -278,22 +278,22 @@ public class ScriptEditorSessionTests
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(CreateFullFeatures(), "a\nb");
-		ScriptEditorSession session = view.Session!;
+		ScriptEditorSession session = view.RequireSession();
 
-		Assert.IsFalse(session.InlineCompletions!.IsEnabled);
-		Assert.IsFalse(session.LinkedEditing!.IsEnabled);
-		Assert.IsNull(session.InlineValues!.Context);
+		Assert.IsFalse(session.InlineCompletions.Required().IsEnabled);
+		Assert.IsFalse(session.LinkedEditing.Required().IsEnabled);
+		Assert.IsNull(session.InlineValues.Required().Context);
 
 		view.ApplySettings(new ScriptEditorSettings { InlineCompletions = true, LinkedEditing = true, InlineValues = true });
 
-		Assert.IsTrue(session.InlineCompletions.IsEnabled);
-		Assert.IsTrue(session.LinkedEditing.IsEnabled);
-		Assert.IsNotNull(session.InlineValues.Context);
+		Assert.IsTrue(session.InlineCompletions.Required().IsEnabled);
+		Assert.IsTrue(session.LinkedEditing.Required().IsEnabled);
+		Assert.IsNotNull(session.InlineValues.Required().Context);
 
 		view.ApplySettings(ScriptEditorSettings.Default);
 
-		Assert.IsFalse(session.InlineCompletions.IsEnabled);
-		Assert.IsNull(session.InlineValues.Context);
+		Assert.IsFalse(session.InlineCompletions.Required().IsEnabled);
+		Assert.IsNull(session.InlineValues.Required().Context);
 	});
 
 	[TestMethod]
@@ -305,11 +305,11 @@ public class ScriptEditorSessionTests
 			"first\nsecond",
 			settings: new() { InlineValues = true });
 
-		Assert.AreEqual(0, view.Session!.InlineValues!.Context!.Value.StoppedLocation.Offset);
+		Assert.AreEqual(0, view.RequireSession().InlineValues.Required().Context.RequiredValue().StoppedLocation.Offset);
 
 		view.Editor.CaretOffset = 8;
 
-		Assert.AreEqual(6, view.Session.InlineValues.Context!.Value.StoppedLocation.Offset);
+		Assert.AreEqual(6, view.RequireSession().InlineValues.Required().Context.RequiredValue().StoppedLocation.Offset);
 	});
 
 	[TestMethod]
@@ -318,11 +318,11 @@ public class ScriptEditorSessionTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { DocumentColors = Mock.Of<IDocumentColorProvider>() });
 
-		Assert.IsTrue(view.Session!.Colors!.IsEnabled);
+		Assert.IsTrue(view.RequireSession().Colors.Required().IsEnabled);
 
 		view.ApplySettings(new ScriptEditorSettings { DocumentColors = false });
 
-		Assert.IsFalse(view.Session.Colors.IsEnabled);
+		Assert.IsFalse(view.RequireSession().Colors.Required().IsEnabled);
 	});
 
 	[TestMethod]
@@ -379,11 +379,11 @@ public class ScriptEditorSessionTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { Diagnostics = provider.Object }, "foo bar baz qux");
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Diagnostics!.FindAt(5) is not null, because: "the diagnostics of the provider");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().FindAt(5) is not null, because: "the diagnostics of the provider");
 
-		Assert.AreEqual(DiagnosticTags.Unnecessary, view.Session!.Diagnostics!.FindAt(5)!.Tags);
-		Assert.AreEqual(DiagnosticTags.Deprecated, view.Session.Diagnostics.FindAt(10)!.Tags);
-		Assert.IsNull(view.Session.Diagnostics.FindAt(0));
+		Assert.AreEqual(DiagnosticTags.Unnecessary, view.RequireSession().Diagnostics.Required().FindAt(5).Required().Tags);
+		Assert.AreEqual(DiagnosticTags.Deprecated, view.RequireSession().Diagnostics.Required().FindAt(10).Required().Tags);
+		Assert.IsNull(view.RequireSession().Diagnostics.Required().FindAt(0));
 	});
 
 	[TestMethod]
@@ -432,6 +432,7 @@ public class ScriptEditorSessionTests
 		List<DocumentUri> opened = [];
 		ScriptEditorServices services = new()
 		{
+			DocumentIdentity = new(),
 			OpenLinkAsync = (uri, _) =>
 			{
 				opened.Add(uri);
@@ -443,7 +444,7 @@ public class ScriptEditorSessionTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { DocumentLinks = provider.Object }, "#INCLUDE extra.txt", services);
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Links!.Links.Count == 1, because: "the link underline");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Links.Required().Links.Count == 1, because: "the link underline");
 
 		view.Editor.CaretOffset = 12;
 
@@ -467,7 +468,7 @@ public class ScriptEditorSessionTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { DocumentLinks = provider.Object }, "#INCLUDE extra.txt");
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Links!.Links.Count == 1, because: "the link underline");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Links.Required().Links.Count == 1, because: "the link underline");
 
 		view.Editor.CaretOffset = 12;
 
@@ -529,6 +530,7 @@ public class ScriptEditorSessionTests
 		List<DefinitionLocation> shown = [];
 		ScriptEditorServices services = new()
 		{
+			DocumentIdentity = new(),
 			NavigateToLocationAsync = (location, _) =>
 			{
 				shown.Add(location);
@@ -715,13 +717,13 @@ public class ScriptEditorSessionTests
 		using ScriptEditorView view = fixture.CreateView(
 			new LanguageFeatures { DocumentColors = colors.Object, ColorPresentations = presentations.Object },
 			"color #ff0000",
-			new ScriptEditorServices { ApplyEditAsync = static _ => Task.CompletedTask });
+			new ScriptEditorServices { DocumentIdentity = new(), ApplyEditAsync = static _ => Task.FromResult(true) });
 
 		view.Editor.CaretOffset = 8;
 
 		await WpfTest.WaitUntilAsync(() => view.FindColorAtCaret() is not null, because: "the color the language found");
 
-		DocumentColor color = view.FindColorAtCaret()!.Value;
+		DocumentColor color = view.FindColorAtCaret().RequiredValue();
 		IReadOnlyList<ColorPresentation> offered = await view.GetColorPresentationsAsync(color);
 
 		Assert.AreEqual("rgb", offered.Single().Label);
@@ -769,7 +771,7 @@ public class ScriptEditorSessionTests
 		view.Editor.CaretOffset = 6;
 
 		Assert.IsTrue(await view.RequestSignatureHelpAsync());
-		Assert.IsTrue(view.Session!.SignatureHelp!.IsVisible);
+		Assert.IsTrue(view.RequireSession().SignatureHelp.Required().IsVisible);
 	});
 
 	[TestMethod]
@@ -785,6 +787,7 @@ public class ScriptEditorSessionTests
 
 		ScriptEditorServices services = new()
 		{
+			DocumentIdentity = new(),
 			RunCommandAsync = (command, _) =>
 			{
 				asked.Add(command.Name);
@@ -796,10 +799,10 @@ public class ScriptEditorSessionTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { CodeLenses = provider.Object }, "x", services, new ScriptEditorSettings { CodeLenses = true });
 
-		Assert.IsTrue(await view.Session!.CodeLenses!.RunAsync(new CodeLens(new TextRange(0, 1), "2 references", findReferences)));
+		Assert.IsTrue(await view.RequireSession().CodeLenses.Required().RunAsync(new CodeLens(new TextRange(0, 1), "2 references", findReferences)));
 		runner.Verify(static commands => commands.TryRunAsync(It.IsAny<CodeActionCommand>(), It.IsAny<CancellationToken>()), Times.Never);
 
-		Assert.IsTrue(await view.Session.CodeLenses.RunAsync(new CodeLens(new TextRange(0, 1), "Run", serverCommand)));
+		Assert.IsTrue(await view.RequireSession().CodeLenses.Required().RunAsync(new CodeLens(new TextRange(0, 1), "Run", serverCommand)));
 		runner.Verify(commands => commands.TryRunAsync(serverCommand, It.IsAny<CancellationToken>()), Times.Once);
 		CollectionAssert.AreEqual(new[] { "find.references", "server.run" }, asked);
 	});
@@ -811,15 +814,15 @@ public class ScriptEditorSessionTests
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { Folding = Mock.Of<IFoldingRangeProvider>() });
-		ScriptEditorSession first = view.Session!;
+		ScriptEditorSession first = view.RequireSession();
 		DocumentUri renamed = DocumentUri.FromLocalPath(@"C:\Scripts\renamed.txt");
 
 		view.Attach(renamed, new LanguageFeatures { Completion = Mock.Of<ICompletionProvider>() });
 
 		Assert.AreNotSame(first, view.Session);
 		Assert.AreEqual(renamed, view.DocumentUri);
-		Assert.IsNull(view.Session!.Folding);
-		Assert.IsNotNull(view.Session.Completion);
+		Assert.IsNull(view.RequireSession().Folding);
+		Assert.IsNotNull(view.RequireSession().Completion);
 	});
 
 	[TestMethod]
@@ -831,20 +834,11 @@ public class ScriptEditorSessionTests
 
 		Assert.AreEqual(";", view.Behaviors.Configuration.Comments.LineCommentDelimiter);
 
-		view.Attach(fixture.Uri, LanguageFeatures.None, hash, fixture.Resources);
+		view.Attach(fixture.Uri, LanguageFeatures.None, hash);
 		view.Behaviors.ToggleLineComment();
 
 		Assert.AreSame(hash, view.ScriptLanguage);
 		Assert.AreEqual("# x", view.Editor.Text);
-	});
-
-	[TestMethod]
-	public void Attach_WithALanguageButNoResources_IsRefused() => WpfTest.Run(() =>
-	{
-		using ScriptEditorFixture fixture = new();
-		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None);
-
-		Assert.ThrowsException<ArgumentNullException>(() => view.Attach(fixture.Uri, LanguageFeatures.None, fixture.Language));
 	});
 
 	[TestMethod]

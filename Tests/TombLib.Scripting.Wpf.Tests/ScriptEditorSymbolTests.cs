@@ -69,7 +69,7 @@ public class ScriptEditorSymbolTests
 	}
 
 	private static string[] HeaderTexts(ScriptEditorView view)
-		=> [.. view.Session!.Symbols!.StickyHeaders.Select(static header => header.Text)];
+		=> [.. view.RequireSession().Symbols.Required().StickyHeaders.Select(static header => header.Text)];
 
 	private static int LineOf(int section, int line)
 		=> ((section - 1) * SectionLength) + line;
@@ -85,9 +85,9 @@ public class ScriptEditorSymbolTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(SymbolFeatures(), BuildScript());
 
-		Assert.IsNotNull(view.Session!.Symbols);
-		Assert.IsTrue(view.Session.Symbols.HasBreadcrumbs);
-		Assert.IsTrue(view.Session.Symbols.HasStickyScroll);
+		Assert.IsNotNull(view.RequireSession().Symbols);
+		Assert.IsTrue(view.RequireSession().Symbols.Required().HasBreadcrumbs);
+		Assert.IsTrue(view.RequireSession().Symbols.Required().HasStickyScroll);
 		Assert.AreEqual(Visibility.Visible, view.Breadcrumbs.Visibility);
 		Assert.AreEqual("script.txt", view.Breadcrumbs.FileName);
 	});
@@ -98,7 +98,7 @@ public class ScriptEditorSymbolTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, BuildScript());
 
-		Assert.IsNull(view.Session!.Symbols);
+		Assert.IsNull(view.RequireSession().Symbols);
 		Assert.AreEqual(Visibility.Collapsed, view.Breadcrumbs.Visibility);
 	});
 
@@ -217,9 +217,9 @@ public class ScriptEditorSymbolTests
 
 		view.ApplySettings(new ScriptEditorSettings { StickyScroll = false });
 
-		Assert.IsFalse(view.Session!.Symbols!.HasStickyScroll);
+		Assert.IsFalse(view.RequireSession().Symbols.Required().HasStickyScroll);
 		Assert.AreEqual(0, HeaderTexts(view).Length, "nothing pinned while it is off");
-		Assert.IsTrue(view.Session.Symbols.HasBreadcrumbs, "the other feature is not affected");
+		Assert.IsTrue(view.RequireSession().Symbols.Required().HasBreadcrumbs, "the other feature is not affected");
 
 		view.ApplySettings(new ScriptEditorSettings { StickyScroll = true });
 
@@ -239,7 +239,7 @@ public class ScriptEditorSymbolTests
 
 		Assert.AreEqual(Visibility.Collapsed, view.Breadcrumbs.Visibility);
 		Assert.AreEqual(0, view.Breadcrumbs.Path.Count);
-		Assert.IsFalse(view.Session!.Symbols!.HasBreadcrumbs);
+		Assert.IsFalse(view.RequireSession().Symbols.Required().HasBreadcrumbs);
 
 		view.ApplySettings(new ScriptEditorSettings { Breadcrumbs = true });
 
@@ -256,8 +256,8 @@ public class ScriptEditorSymbolTests
 
 		using ScriptEditorView view = fixture.CreateView(SymbolFeatures(), BuildScript(), settings: settings);
 
-		Assert.IsFalse(view.Session!.Symbols!.HasBreadcrumbs);
-		Assert.IsFalse(view.Session.Symbols.HasStickyScroll);
+		Assert.IsFalse(view.RequireSession().Symbols.Required().HasBreadcrumbs);
+		Assert.IsFalse(view.RequireSession().Symbols.Required().HasStickyScroll);
 		Assert.AreEqual(Visibility.Collapsed, view.Breadcrumbs.Visibility);
 	});
 

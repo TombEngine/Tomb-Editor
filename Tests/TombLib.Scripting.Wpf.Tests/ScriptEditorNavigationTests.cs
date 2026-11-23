@@ -23,7 +23,7 @@ public class ScriptEditorNavigationTests
 		=> view.Editor.CaretOffset = view.Editor.Document.GetLineByNumber(line).Offset;
 
 	private static ScriptEditorServices WithHistory(NavigationHistory history)
-		=> new() { NavigationHistory = history };
+		=> new() { DocumentIdentity = new(), NavigationHistory = history };
 
 	[TestMethod]
 	public void NavigationObserver_IsNullWithoutAHistoryOrBeforeAttach() => WpfTest.Run(() =>
@@ -56,7 +56,7 @@ public class ScriptEditorNavigationTests
 		NavigationHistory history = new();
 
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(200), WithHistory(history));
-		NavigationHistoryObserver observer = view.NavigationObserver!;
+		NavigationHistoryObserver observer = view.NavigationObserver.Required();
 
 		PutCaretOnLine(view, 2);
 		observer.HandleActivated();
@@ -77,7 +77,7 @@ public class ScriptEditorNavigationTests
 		NavigationHistory history = new();
 
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(200), WithHistory(history));
-		NavigationHistoryObserver observer = view.NavigationObserver!;
+		NavigationHistoryObserver observer = view.NavigationObserver.Required();
 
 		PutCaretOnLine(view, 2);
 		observer.HandleActivated();
@@ -109,7 +109,7 @@ public class ScriptEditorNavigationTests
 		using ScriptEditorView view = fixture.CreateView(new LanguageFeatures { Definitions = provider.Object }, Lines(200), WithHistory(history));
 
 		PutCaretOnLine(view, 3);
-		view.NavigationObserver!.HandleActivated();
+		view.NavigationObserver.Required().HandleActivated();
 
 		Assert.IsTrue(await view.GoToDefinitionAsync());
 		Assert.AreEqual(151, view.Editor.TextArea.Caret.Line);
@@ -122,7 +122,7 @@ public class ScriptEditorNavigationTests
 		using ScriptEditorFixture fixture = new();
 
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(200), WithHistory(new NavigationHistory()));
-		NavigationHistoryObserver observer = view.NavigationObserver!;
+		NavigationHistoryObserver observer = view.NavigationObserver.Required();
 
 		DocumentUri renamed = DocumentUri.FromLocalPath(@"C:\Scripts\renamed.txt");
 
@@ -139,11 +139,11 @@ public class ScriptEditorNavigationTests
 
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), WithHistory(new NavigationHistory()));
 
-		Assert.IsTrue(view.NavigationObserver!.ReportsTextChanges);
+		Assert.IsTrue(view.NavigationObserver.Required().ReportsTextChanges);
 
-		view.NavigationObserver.ReportsTextChanges = false;
+		view.NavigationObserver.Required().ReportsTextChanges = false;
 
-		Assert.IsFalse(view.NavigationObserver.ReportsTextChanges);
+		Assert.IsFalse(view.NavigationObserver.Required().ReportsTextChanges);
 	});
 
 	[TestMethod]
@@ -153,7 +153,7 @@ public class ScriptEditorNavigationTests
 		NavigationHistory history = new();
 
 		ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(200), WithHistory(history));
-		NavigationHistoryObserver observer = view.NavigationObserver!;
+		NavigationHistoryObserver observer = view.NavigationObserver.Required();
 
 		PutCaretOnLine(view, 2);
 		observer.HandleActivated();

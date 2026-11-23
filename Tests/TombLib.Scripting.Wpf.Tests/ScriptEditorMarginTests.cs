@@ -164,6 +164,7 @@ public class ScriptEditorMarginTests
 
 		ScriptEditorServices services = new()
 		{
+			DocumentIdentity = new(),
 			ConfirmAsync = question =>
 			{
 				asked.Add(question);
@@ -192,6 +193,7 @@ public class ScriptEditorMarginTests
 
 		ScriptEditorServices services = new()
 		{
+			DocumentIdentity = new(),
 			ConfirmAsync = _ =>
 			{
 				asked++;
@@ -234,6 +236,7 @@ public class ScriptEditorMarginTests
 
 		ScriptEditorServices services = new()
 		{
+			DocumentIdentity = new(),
 			Labels = new ScriptEditorLabels { ClearBookmarksPrompt = "Alle Lesezeichen entfernen?" },
 			ConfirmAsync = text =>
 			{
@@ -258,7 +261,7 @@ public class ScriptEditorMarginTests
 		using ScriptEditorFixture fixture = new();
 		FakeBookmarkStore store = new();
 
-		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { BookmarkStore = store });
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { DocumentIdentity = new(), BookmarkStore = store });
 
 		PutCaretOnLine(view, 2);
 		view.ToggleBookmark();
@@ -278,7 +281,7 @@ public class ScriptEditorMarginTests
 		using ScriptEditorFixture fixture = new();
 		FakeBookmarkStore store = new();
 
-		ScriptEditorServices services = new() { BookmarkStore = store, ConfirmAsync = static _ => Task.FromResult(true) };
+		ScriptEditorServices services = new() { DocumentIdentity = new(), BookmarkStore = store, ConfirmAsync = static _ => Task.FromResult(true) };
 
 		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), services);
 
@@ -298,7 +301,7 @@ public class ScriptEditorMarginTests
 
 		store.Set(fixture.Uri, 2, 4);
 
-		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { BookmarkStore = store });
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { DocumentIdentity = new(), BookmarkStore = store });
 
 		await WpfTest.WaitUntilAsync(() => view.BookmarkedLines.Count == 2, because: "the stored bookmarks");
 
@@ -314,7 +317,7 @@ public class ScriptEditorMarginTests
 
 		store.Set(fixture.Uri, 3);
 
-		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, string.Empty, new ScriptEditorServices { BookmarkStore = store });
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, string.Empty, new ScriptEditorServices { DocumentIdentity = new(), BookmarkStore = store });
 
 		await WpfTest.SettleAsync(TimeSpan.FromMilliseconds(100));
 
@@ -335,7 +338,7 @@ public class ScriptEditorMarginTests
 
 		store.Set(fixture.Uri, 2, 40);
 
-		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(5), new ScriptEditorServices { BookmarkStore = store });
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(5), new ScriptEditorServices { DocumentIdentity = new(), BookmarkStore = store });
 
 		await WpfTest.WaitUntilAsync(() => view.BookmarkedLines.Count == 1, because: "the line that exists");
 		await view.Bookmarks.PendingSave;
@@ -352,7 +355,7 @@ public class ScriptEditorMarginTests
 
 		store.Set(fixture.Uri, 2, 4);
 
-		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { BookmarkStore = store });
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { DocumentIdentity = new(), BookmarkStore = store });
 
 		PutCaretOnLine(view, 8);
 		view.ToggleBookmark();
@@ -370,7 +373,7 @@ public class ScriptEditorMarginTests
 		using ScriptEditorFixture fixture = new();
 		FakeBookmarkStore store = new();
 
-		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { BookmarkStore = store });
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { DocumentIdentity = new(), BookmarkStore = store });
 
 		PutCaretOnLine(view, 3);
 		view.ToggleBookmark();
@@ -390,7 +393,7 @@ public class ScriptEditorMarginTests
 		using ScriptEditorFixture fixture = new();
 		FakeBookmarkStore store = new() { Throws = true };
 
-		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { BookmarkStore = store });
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, Lines(10), new ScriptEditorServices { DocumentIdentity = new(), BookmarkStore = store });
 
 		PutCaretOnLine(view, 3);
 		view.ToggleBookmark();
@@ -410,7 +413,7 @@ public class ScriptEditorMarginTests
 		{
 			// The location of the store is the application's: here a temporary state folder next to a root that is not on disk.
 			WorkspaceStateStore workspace = new(@"C:\Scripts", stateFolder, LocalPathComparisonPolicy.CaseInsensitive);
-			ScriptEditorServices services = new() { BookmarkStore = new BookmarkWorkspaceStore(workspace) };
+			ScriptEditorServices services = new() { DocumentIdentity = new(), BookmarkStore = new BookmarkWorkspaceStore(workspace) };
 
 			using (ScriptEditorView first = fixture.CreateView(LanguageFeatures.None, Lines(10), services))
 			{

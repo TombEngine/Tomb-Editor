@@ -119,4 +119,40 @@ public class ScriptLanguageConfigurationReaderTests
 		Assert.IsFalse(result.IsLoaded);
 		Assert.IsNotNull(result.Issue);
 	}
+
+	[TestMethod]
+	public void Read_ParsesAFileOnce_AndSharesItBetweenEditors()
+	{
+		WriteConfiguration("""{ "comments": { "lineComment": "#" } }""");
+
+		ScriptLanguageConfigurationResult first = Read();
+		ScriptLanguageConfigurationResult second = Read();
+
+		Assert.AreSame(first.Configuration, second.Configuration, "a window with many tabs of one language parses the file once");
+	}
+
+	[TestMethod]
+	public void Read_ReadsAFileAgainWhenItChanged()
+	{
+		string path = WriteConfiguration("""{ "comments": { "lineComment": "#" } }""");
+
+		Assert.AreEqual("#", Read().Configuration.Comments.LineCommentDelimiter);
+
+		WriteConfiguration("""{ "comments": { "lineComment": "//" } }""");
+		File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(5));
+
+		Assert.AreEqual("//", Read().Configuration.Comments.LineCommentDelimiter);
+	}
+
+	[TestMethod]
+	public void Read_DoesNotKeepAFileThatCouldNotBeUsed()
+	{
+		WriteConfiguration("{ not json");
+
+		Assert.IsFalse(Read().IsLoaded);
+
+		WriteConfiguration("""{ "comments": { "lineComment": "#" } }""");
+
+		Assert.IsTrue(Read().IsLoaded, "the repaired file is read, not the earlier fault");
+	}
 }

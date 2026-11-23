@@ -16,7 +16,8 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// they touch other documents, the workspace or the shell.
 /// </summary>
 /// <remarks>
-/// Every member is optional. A feature that needs a missing callback is not wired (a code action without
+/// Every member is optional except <see cref="DocumentIdentity"/>, which the application must pass so that the editors compare
+/// documents as its store does. A feature that needs a missing callback is not wired (a code action without
 /// <see cref="ApplyEditAsync"/> has nowhere to put its edit, so there is no light bulb), and the editor keeps working
 /// without it.
 /// </remarks>
@@ -24,9 +25,10 @@ public sealed record ScriptEditorServices
 {
 	/// <summary>
 	/// Gets the callback that applies a workspace edit (a code action, a quick fix) to every document it names, in one undo
-	/// step; the studio supplies the applier of its document store.
+	/// step; the studio supplies the applier of its document store. It returns whether the whole edit was applied, so that a
+	/// refused or partly applied edit is logged by the editor instead of passing unseen.
 	/// </summary>
-	public Func<WorkspaceEdit, Task>? ApplyEditAsync { get; init; }
+	public Func<WorkspaceEdit, Task<bool>>? ApplyEditAsync { get; init; }
 
 	/// <summary>
 	/// Gets the callback that shows a definition, type definition, declaration or implementation that lies in another
@@ -69,9 +71,11 @@ public sealed record ScriptEditorServices
 
 	/// <summary>
 	/// Gets the document identity policy of the document store, so the controllers compare document URIs exactly as the store does
-	/// (one policy for the store, the coordinator and the editors, so the path comparison cannot drift between them).
+	/// (one policy for the store, the coordinator and the editors, so the path comparison cannot drift between them). It has no
+	/// default, because a studio that forgot to pass the policy of its store would drift without a sign. A view built without services
+	/// uses <see cref="DocumentIdentityPolicy"/> as it comes, which is right for a window with no store of its own.
 	/// </summary>
-	public DocumentIdentityPolicy DocumentIdentity { get; init; } = new();
+	public required DocumentIdentityPolicy DocumentIdentity { get; init; }
 
 	/// <summary>
 	/// Gets the logger that receives the contained failures of the feature controllers, or <see langword="null"/> to log nothing.

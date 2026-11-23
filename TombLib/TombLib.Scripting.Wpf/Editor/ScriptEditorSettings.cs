@@ -3,14 +3,24 @@ using System;
 namespace TombLib.Scripting.Wpf.Editor;
 
 /// <summary>
-/// The user settings that change what an editor does with the features of its language. The application changes them at run
-/// time through <see cref="ScriptEditorView.ApplySettings"/>.
+/// The user settings that the editor host owns: what the text looks like, which typing aids are on and which features of the language
+/// are drawn. The application changes them at run time through <see cref="ScriptEditorView.ApplySettings"/>, and every one of them
+/// takes effect at once, without a new <see cref="ScriptEditorView.Attach"/>.
 /// </summary>
 /// <remarks>
+/// <para>
 /// A feature the language does not answer stays off whatever the setting says (the breadcrumbs and the sticky scroll need the
-/// document symbols of the language). The labels that the inlay hints and the code
-/// lenses draw are off by default (phase 8 of the redesign plan adds their settings page); so are the features that no
-/// current language answers (inline completions, linked editing, inline values).
+/// document symbols of the language), and an auto-closing switch only narrows the pairs of the language configuration: a language
+/// that has no pair for a bracket never gets one from a setting. The labels that the inlay hints and the code lenses draw are off by
+/// default (phase 8 of the redesign plan adds their settings page); so are the features that no current language answers (inline
+/// completions, linked editing, inline values).
+/// </para>
+/// <para>
+/// The defaults are those of the editors of the old studio. Not in this record, because the studio owns them (phase 8): the colour
+/// theme (a <see cref="ScriptEditorView.Theme"/> assignment) and the ClassicScript formatting options of the old <c>Tidy_*</c>
+/// settings (options of the language). The ClassicScript section separators and the Tomb1Main <c>AutoAddCommas</c> are behaviours of
+/// one language and belong to its module (phase 6).
+/// </para>
 /// </remarks>
 public sealed record ScriptEditorSettings
 {
@@ -18,6 +28,79 @@ public sealed record ScriptEditorSettings
 	/// Gets the settings a new editor starts with.
 	/// </summary>
 	public static ScriptEditorSettings Default { get; } = new();
+
+	/// <summary>
+	/// Gets the name of the font family of the text.
+	/// </summary>
+	public string FontFamily { get; init; } = "Consolas";
+
+	/// <summary>
+	/// Gets the size of the font in device-independent units; the zoom of the editor (Ctrl and the wheel) scales it and
+	/// <see cref="ScriptEditorView.ResetZoom"/> returns to it.
+	/// </summary>
+	public double FontSize { get; init; } = 16.0;
+
+	/// <summary>
+	/// Gets how many steps the undo history of the editor keeps (the old editors allowed 16 to 1,024).
+	/// </summary>
+	public int UndoStackSize { get; init; } = 256;
+
+	/// <summary>
+	/// Gets a value indicating whether the completion list is offered, as you type and on request; off means that the editor asks the
+	/// completion provider nothing.
+	/// </summary>
+	public bool AutocompleteEnabled { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the diagnostics of the language are underlined while you type; off means that the editor asks
+	/// the diagnostics provider nothing, so there are no squiggles, no diagnostic in the hover and no quick fixes of a diagnostic.
+	/// </summary>
+	public bool LiveErrorUnderlining { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether typing <c>(</c> also types <c>)</c>, for a language whose configuration has that pair.
+	/// </summary>
+	public bool AutoCloseParentheses { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether typing <c>{</c> also types <c>}</c>, for a language whose configuration has that pair.
+	/// </summary>
+	public bool AutoCloseBraces { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether typing <c>[</c> also types <c>]</c>, for a language whose configuration has that pair.
+	/// </summary>
+	public bool AutoCloseBrackets { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether typing a quote also types the closing quote, for a language whose configuration has that pair.
+	/// </summary>
+	public bool AutoCloseQuotes { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether long lines wrap at the edge of the editor.
+	/// </summary>
+	public bool WordWrap { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the line of the caret is highlighted.
+	/// </summary>
+	public bool HighlightCurrentLine { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the line numbers are shown.
+	/// </summary>
+	public bool ShowLineNumbers { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether a space is drawn as a dot.
+	/// </summary>
+	public bool ShowVisualSpaces { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether a tab is drawn as an arrow.
+	/// </summary>
+	public bool ShowVisualTabs { get; init; }
 
 	/// <summary>
 	/// Gets a value indicating whether inlay hints (parameter names, types) are asked for and drawn between the characters.

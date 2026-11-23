@@ -55,10 +55,15 @@ namespace TombLib.Scripting.Wpf.Features;
 /// </remarks>
 internal sealed class ScriptEditorSession : IDisposable
 {
+	// The frame that the stopped location of the inline values belongs to; TombIDE has no debugger, so there is one.
+	private const int StoppedFrameId = 1;
+
 	private readonly TextEditor _editor;
 	private readonly DocumentUri _documentUri;
 	private readonly LanguageFeatures _features;
 	private readonly ScriptEditorServices _services;
+	private readonly CommentSyntax _comments;
+	private readonly ScriptEditorPresentation _presentation;
 
 	private ScriptEditorSettings _settings;
 	private SemanticTokenFeature? _semanticTokens;
@@ -79,40 +84,14 @@ internal sealed class ScriptEditorSession : IDisposable
 		_documentUri = documentUri;
 		_features = features;
 		_services = services;
+		_comments = comments;
+		_presentation = presentation;
 		_settings = settings;
 
 		var logger = services.Logger;
 
-		if (features.Diagnostics is not null || features.DiagnosticsSource is not null)
-		{
-			Diagnostics = DiagnosticsControllerFactory.Create(
-				editor.TextArea,
-				documentUri,
-				services.DocumentIdentity,
-				provider: features.Diagnostics,
-				source: features.DiagnosticsSource,
-				logger: logger);
-		}
-
-		if (features.Completion is { } completion)
-			Completion = new CompletionFeature(editor, completion, documentUri, comments, presentation, logger);
-
-		if (features.CodeActions is { } codeActions && services.ApplyEditAsync is { } applyEdit)
-			CodeActions = new CodeActionFeature(editor, codeActions, documentUri, Diagnostics is not null, applyEdit, logger);
-
-		// A diagnostic shows under the pointer without a hover provider, so a file that is only checked gets the popup too.
-		if (features.Hover is not null || Diagnostics is not null)
-		{
-			Hover = new HoverFeature(
-				editor,
-				features.Hover,
-				documentUri,
-				offset => Diagnostics?.FindAt(offset),
-				presentation,
-				settings,
-				services,
-				CodeActions?.QuickFixes);
-		}
+		CreateDiagnosticsFamily();
+		CreateCompletion();
 
 		if (features.SignatureHelp is { } signatureHelp)
 			SignatureHelp = new SignatureHelpFeature(editor, signatureHelp, documentUri, presentation, logger);
@@ -194,19 +173,19 @@ internal sealed class ScriptEditorSession : IDisposable
 	}
 
 	/// <summary>Gets the underlined diagnostics (and the faded and struck-through tagged ones), or <see langword="null"/> when the language publishes none.</summary>
-	public DiagnosticsController? Diagnostics { get; }
+	public DiagnosticsController? Diagnostics { get; private set; }
 
 	/// <summary>Gets the completion popup, or <see langword="null"/> when the language completes nothing.</summary>
-	public CompletionFeature? Completion { get; }
+	public CompletionFeature? Completion { get; private set; }
 
 	/// <summary>Gets the hover popup, or <see langword="null"/> when the language answers no hover and publishes no diagnostics.</summary>
-	public HoverFeature? Hover { get; }
+	public HoverFeature? Hover { get; private set; }
 
 	/// <summary>Gets the signature-help popup, or <see langword="null"/> when the language has none.</summary>
 	public SignatureHelpFeature? SignatureHelp { get; }
 
 	/// <summary>Gets the light bulb and quick fixes, or <see langword="null"/> when the language has no code actions or the application applies no edits.</summary>
-	public CodeActionFeature? CodeActions { get; }
+	public CodeActionFeature? CodeActions { get; private set; }
 
 	/// <summary>Gets the underlined links and their Ctrl+click, or <see langword="null"/> when the language has no links.</summary>
 	public DocumentLinkFeature? Links { get; }
@@ -259,7 +238,26 @@ internal sealed class ScriptEditorSession : IDisposable
 	/// <param name="settings">The settings to apply.</param>
 	public void ApplySettings(ScriptEditorSettings settings)
 	{
+		ScriptEditorSettings previous = _settings;
+
 		_settings = settings;
+
+		// A switch that changes what a controller is built from builds it again; a controller that only follows a flag is told.
+		if (settings.AutocompleteEnabled != previous.AutocompleteEnabled)
+		{
+			Completion?.Dispose();
+			Completion = null;
+
+			CreateCompletion();
+		}
+
+		if (settings.LiveErrorUnderlining != previous.LiveErrorUnderlining)
+		{
+			DisposeDiagnosticsFamily();
+			CreateDiagnosticsFamily();
+		}
+
+		Hover?.Apply(settings);
 
 		if (InlayHints is { } hints)
 			hints.IsEnabled = settings.InlayHints;
@@ -325,7 +323,55 @@ internal sealed class ScriptEditorSession : IDisposable
 		Diagnostics?.Dispose();
 	}
 
-	private const int StoppedFrameId = 1;
+	// The diagnostics, the quick fixes that are built over them and the hover that shows them are one family: the quick fixes and the hover
+	// are built from whether there are diagnostics, so a change of that switch builds the three again, in this order.
+	private void CreateDiagnosticsFamily()
+	{
+		if (_settings.LiveErrorUnderlining && (_features.Diagnostics is not null || _features.DiagnosticsSource is not null))
+		{
+			Diagnostics = DiagnosticsControllerFactory.Create(
+				_editor.TextArea,
+				_documentUri,
+				_services.DocumentIdentity,
+				provider: _features.Diagnostics,
+				source: _features.DiagnosticsSource,
+				logger: _services.Logger);
+		}
+
+		if (_features.CodeActions is { } codeActions && _services.ApplyEditAsync is { } applyEdit)
+			CodeActions = new CodeActionFeature(_editor, codeActions, _documentUri, Diagnostics is not null, applyEdit, _services.Logger);
+
+		// A diagnostic shows under the pointer without a hover provider, so a file that is only checked gets the popup too.
+		if (_features.Hover is not null || Diagnostics is not null)
+		{
+			Hover = new HoverFeature(
+				_editor,
+				_features.Hover,
+				_documentUri,
+				offset => Diagnostics?.FindAt(offset),
+				_presentation,
+				_settings,
+				_services,
+				CodeActions?.QuickFixes);
+		}
+	}
+
+	private void DisposeDiagnosticsFamily()
+	{
+		Hover?.Dispose();
+		CodeActions?.Dispose();
+		Diagnostics?.Dispose();
+
+		Hover = null;
+		CodeActions = null;
+		Diagnostics = null;
+	}
+
+	private void CreateCompletion()
+	{
+		if (_settings.AutocompleteEnabled && _features.Completion is { } completion)
+			Completion = new CompletionFeature(_editor, completion, _documentUri, _comments, _presentation, _services.Logger);
+	}
 
 	private void HandleCaretMoved(object? sender, EventArgs e)
 		=> UpdateInlineValueContext();

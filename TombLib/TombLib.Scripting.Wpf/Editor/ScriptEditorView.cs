@@ -1,8 +1,11 @@
 using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.Editing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Languages;
+using Nickelony.CodeKit.Editor.LineEditing;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.FindReplace;
@@ -21,10 +24,14 @@ using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using TombLib.Scripting.Editing;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Resources;
 using TombLib.Scripting.Wpf.Editing;
@@ -37,24 +44,33 @@ namespace TombLib.Scripting.Wpf.Editor;
 /// <summary>
 /// The editor of one script document: an AvalonEdit <see cref="TextEditor"/>, the CodeKit document view that keeps it in step
 /// with the document store, the controllers of every editor feature the language answers, the find bar, and the editing
-/// behaviours of the language configuration. One class serves every language; a language only supplies its assets and its
-/// providers.
+/// behaviours of the language configuration. One class serves every language, plain text included; a language only supplies its
+/// assets and its providers.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A view is built for a language and a document: <see cref="Attach"/> gives it the document URI and the providers of the
-/// binding (<see cref="LanguageFeatures"/>) and creates the controllers from them. The binding owns the providers and disposes
-/// them; the view only borrows them, and <see cref="Dispose"/> removes the controllers. A rename of the file to another path or
-/// another language calls <see cref="Attach"/> again, because a CodeKit controller serves one document.
+/// A view is built for a language and a document. <see cref="OpenAsync"/> is the one call that binds it: it gives the view the
+/// document URI and the providers of the binding (<see cref="LanguageFeatures"/>), creates the controllers from them, and opens the
+/// document in the coordinator of the document store with the view's <see cref="DocumentView"/>, so that the controllers and the
+/// store always name the same document. The binding owns the providers and disposes them; the view only borrows them.
 /// </para>
 /// <para>
-/// The view is a WPF control and needs the UI thread. Its public methods are the operations the studio's commands call; each
-/// takes no arguments and returns what happened, so a command catalog can bind it directly, and none opens a dialog.
+/// A rename of the document in the store moves the view with it: the view follows its document view's new URI and builds its
+/// controllers again (a CodeKit controller serves one document), so the studio makes no call for it. Only a rename that changes the
+/// language needs one, <see cref="Attach"/> with the new language and the new providers. <see cref="Dispose"/> leaves the coordinator
+/// first, then removes the controllers and the document view, so the coordinator never refreshes a view that is half gone; the studio
+/// disposes the view before it disposes the feature set of the binding.
+/// </para>
+/// <para>
+/// The view is a WPF control and needs the UI thread. It implements <see cref="IScriptEditorCommands"/>, the operations the studio's
+/// commands call; each takes no arguments and returns what happened, and none opens a dialog. The studio's command handlers hold that
+/// interface, not this class.
 /// </para>
 /// </remarks>
-public sealed class ScriptEditorView : UserControl, IDisposable
+public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisposable
 {
 	private readonly ScriptEditorServices _services;
+	private readonly IScriptResourceLocator _resources;
 	private readonly ScriptEditorPresentation _presentation;
 	private readonly ILogger _logger;
 
@@ -62,6 +78,8 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	private readonly ChangeMarkerFeature _changeMarkers;
 	private readonly SyntaxHighlightingFeature _highlighting;
 
+	private IDocumentViewCoordinator? _coordinator;
+	private LanguageFeatures? _features;
 	private NavigationHistoryObserver? _navigation;
 	private ColorTheme? _theme;
 	private ScriptEditorSession? _session;
@@ -73,11 +91,11 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ScriptEditorView"/> class for a language. The view has no feature until
-	/// <see cref="Attach"/> is called.
+	/// <see cref="OpenAsync"/> or <see cref="Attach"/> is called.
 	/// </summary>
 	/// <param name="viewId">The identity of the document view, unique among the views of the document store.</param>
-	/// <param name="language">The language of the document.</param>
-	/// <param name="resources">Resolves the language configuration file of the language.</param>
+	/// <param name="language">The language of the document; <see cref="PlainTextLanguage"/> for a file no language claims.</param>
+	/// <param name="resources">Resolves the files that the assets of the language name.</param>
 	/// <param name="services">What the editor needs from the application, or <see langword="null"/> for none.</param>
 	/// <param name="settings">The settings the editor starts with, or <see langword="null"/> for the defaults.</param>
 	/// <param name="publishDelay">
@@ -93,9 +111,10 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		TimeSpan? publishDelay = null)
 	{
 		ScriptLanguage = language;
+		_resources = resources;
 		_themedTokenStyles = CreateThemedTokenStyles(language);
 
-		_services = services ?? new ScriptEditorServices();
+		_services = services ?? new ScriptEditorServices { DocumentIdentity = new() };
 		_settings = settings ?? ScriptEditorSettings.Default;
 		_presentation = new ScriptEditorPresentation(_services.Labels);
 		_logger = _services.Logger ?? NullLogger.Instance;
@@ -105,6 +124,12 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		// The editor, its text area and its text view take their colours from the keys of the theme.
 		EditorSurface.ApplyStyle(Editor);
 
+		// The line numbers come first, so the margins that the features add land in front of them.
+		Editor.FontSize = _settings.FontSize;
+		Editor.ShowLineNumbers = _settings.ShowLineNumbers;
+
+		ApplyAppearance(_settings);
+
 		DocumentView = new EditorDocumentView(viewId, Editor, publishDelay);
 		FindBar = new FindBar(Editor)
 		{
@@ -113,20 +138,16 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 			Margin = new Thickness(0, 0, 24, 0)
 		};
 
-		ScriptLanguageConfigurationResult configuration = ScriptLanguageConfigurationReader.Read(language.Assets, resources);
+		ScriptLanguageConfigurationResult configuration = ReadConfiguration(language);
 
-		if (configuration.Issue is { } issue)
-			_logger.LogWarning("The editor of {Language} uses the default language configuration: {Issue}", language.DisplayName, issue);
+		Behaviors = new ScriptEditingBehaviors(Editor, configuration.Configuration);
+		Behaviors.ZoomChanged += HandleZoomChanged;
 
-		Behaviors = new ScriptEditingBehaviors(Editor, configuration.Configuration)
-		{
-			IsPasteReindentEnabled = _settings.PasteReindent,
-			IsWheelZoomEnabled = _settings.WheelZoom
-		};
+		ApplyBehaviors(_settings);
 
 		// The grammar colours the bottom layer of the text view; a theme gives it its colours (Theme), the semantic tokens paint over it.
 		_highlighting = new SyntaxHighlightingFeature(Editor, _logger);
-		_highlighting.SetGrammar(language.Assets.Grammar.Resolve(resources));
+		_highlighting.SetGrammar(language.Assets.ResolveGrammar(resources));
 
 		// The margins belong to the editor for its whole life, so the folding margin that a session installs lands after them.
 		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _logger);
@@ -148,12 +169,17 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		layout.Children.Add(FindBar);
 
 		Content = layout;
+
+		DocumentView.DocumentRenamed += HandleDocumentRenamed;
 	}
 
 	/// <summary>
 	/// Occurs when the user clicks the swatch of a color; the application shows its color picker for the color.
 	/// </summary>
 	public event EventHandler<DocumentColor>? ColorActivated;
+
+	/// <inheritdoc/>
+	public event EventHandler? ZoomChanged;
 
 	/// <summary>
 	/// Gets the language of the document.
@@ -167,8 +193,9 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 
 	/// <summary>
 	/// Gets the CodeKit document view that keeps the editor in step with the document store: typing is published to the store,
-	/// and the store's refreshes replace only the lines that differ. The studio opens the document with this view through its
-	/// coordinator.
+	/// and the store's refreshes replace only the lines that differ. <see cref="OpenAsync"/> opens the document with this view in the
+	/// coordinator; a studio that needs the open result of another kind (a new untitled document, a path to open) passes it to
+	/// the coordinator itself and calls <see cref="Attach"/> first with the URI that the coordinator will open.
 	/// </summary>
 	public EditorDocumentView DocumentView { get; }
 
@@ -184,7 +211,8 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	public ScriptEditingBehaviors Behaviors { get; }
 
 	/// <summary>
-	/// Gets the URI of the document the view is attached to, or <see langword="null"/> before <see cref="Attach"/>.
+	/// Gets the URI of the document the view is attached to, or <see langword="null"/> before <see cref="OpenAsync"/> or
+	/// <see cref="Attach"/>. It follows a rename of the document in the store.
 	/// </summary>
 	public DocumentUri? DocumentUri { get; private set; }
 
@@ -238,16 +266,14 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		set => _presentation.MarkdownTheme = value;
 	}
 
-	/// <summary>
-	/// Gets the one-based numbers of the bookmarked lines, in ascending order.
-	/// </summary>
+	/// <inheritdoc/>
 	public IReadOnlyList<int> BookmarkedLines => _bookmarks.Lines;
 
-	/// <summary>
-	/// Gets the one-based numbers of the lines that differ from the text of the file, in ascending order. Every line counts as
-	/// changed until the document view has the saved text of an opened document.
-	/// </summary>
+	/// <inheritdoc/>
 	public IReadOnlyList<int> ChangedLines => _changeMarkers.Lines;
+
+	/// <inheritdoc/>
+	public int ZoomLevel => Behaviors.ZoomLevel;
 
 	/// <summary>
 	/// Gets the bar above the editor that shows the path of the caret through the symbols of the language (file, section, command).
@@ -265,7 +291,6 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	/// </summary>
 	public NavigationHistoryObserver? NavigationObserver => _navigation;
 
-
 	internal ScriptEditorSession? Session => _session;
 
 	internal SyntaxHighlightingFeature Highlighting => _highlighting;
@@ -273,32 +298,83 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	internal BookmarkFeature Bookmarks => _bookmarks;
 
 	/// <summary>
-	/// Gives the view the document it shows and the providers of its language binding, and creates a controller for every
-	/// provider that is an editor feature. A second call replaces the controllers (a file renamed to another path, or to another
-	/// language).
+	/// Binds the view to a document and to the coordinator of the document store in one call: gives the view the document URI and the
+	/// providers of its language binding (the controllers are created from them, as <see cref="Attach"/> does), then opens the
+	/// document in the coordinator with <see cref="DocumentView"/>. The controllers and the store therefore name the same document,
+	/// and the view leaves the coordinator again when it is disposed.
 	/// </summary>
-	/// <param name="documentUri">The URI of the document; the controllers carry it in every request.</param>
+	/// <param name="coordinator">The coordinator of the document store; it must have the document of <paramref name="documentUri"/> open.</param>
+	/// <param name="documentUri">The URI of the document, as the store knows it.</param>
+	/// <param name="features">The providers of the binding; the binding owns them, the view only borrows them.</param>
+	/// <param name="cancellationToken">A token that cancels the open.</param>
+	/// <returns>
+	/// What the coordinator did. When the outcome is not <see cref="DocumentViewCoordinatorOpenOutcome.Opened"/> or
+	/// <see cref="DocumentViewCoordinatorOpenOutcome.AlreadyOpen"/> the view shows no document and the caller disposes it.
+	/// </returns>
+	/// <exception cref="InvalidOperationException">The view is open in a coordinator already.</exception>
+	/// <exception cref="ObjectDisposedException">The view is disposed.</exception>
+	public async Task<DocumentViewCoordinatorOpenResult> OpenAsync(
+		IDocumentViewCoordinator coordinator,
+		DocumentUri documentUri,
+		LanguageFeatures features,
+		CancellationToken cancellationToken = default)
+	{
+		ObjectDisposedException.ThrowIf(_isDisposed, this);
+		ArgumentNullException.ThrowIfNull(coordinator);
+
+		if (_coordinator is not null)
+			throw new InvalidOperationException("The view is open in a coordinator already.");
+
+		Attach(documentUri, features);
+
+		DocumentViewCoordinatorOpenResult result = await coordinator.AttachViewAsync(documentUri, DocumentView, cancellationToken).ConfigureAwait(true);
+
+		if (result.Outcome is not (DocumentViewCoordinatorOpenOutcome.Opened or DocumentViewCoordinatorOpenOutcome.AlreadyOpen))
+			return result;
+
+		// The view was disposed while the coordinator opened the document: it leaves again at once.
+		if (_isDisposed)
+		{
+			coordinator.DetachView(DocumentView);
+
+			return result;
+		}
+
+		_coordinator = coordinator;
+
+		return result;
+	}
+
+	/// <summary>
+	/// Gives the view the document it shows and the providers of its language binding, and creates a controller for every
+	/// provider that is an editor feature. A second call replaces the controllers: the studio calls it when a file is renamed to
+	/// another language (a rename that keeps the language needs no call, the view follows it). Use <see cref="OpenAsync"/> to bind a
+	/// view to a coordinator; call this directly only for a view that shows a document the studio opens through the coordinator itself,
+	/// and then before it does, with the URI it opens, because the controllers carry that URI in every request.
+	/// </summary>
+	/// <param name="documentUri">
+	/// The URI of the document; once the document view is open, it must be the URI of that document (a debug build asserts it).
+	/// </param>
 	/// <param name="features">The providers of the binding; the binding owns them, the view only borrows them.</param>
 	/// <param name="language">
 	/// The language of the document after a rename to another language, or <see langword="null"/> to keep the current one. Its
-	/// language configuration replaces the editing behaviours.
-	/// </param>
-	/// <param name="resources">
-	/// Resolves the language configuration file of <paramref name="language"/>; required with it.
+	/// language configuration and grammar replace those of the old language.
 	/// </param>
 	/// <exception cref="ObjectDisposedException">The view is disposed.</exception>
-	public void Attach(DocumentUri documentUri, LanguageFeatures features, IScriptLanguage? language = null, IScriptResourceLocator? resources = null)
+	public void Attach(DocumentUri documentUri, LanguageFeatures features, IScriptLanguage? language = null)
 	{
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
+		Debug.Assert(
+			DocumentView.DocumentUri is not { } opened || _services.DocumentIdentity.Comparer.Equals(opened, documentUri),
+			"The controllers of the view must carry the URI that its document view was opened with.");
+
 		if (language is not null)
-		{
-			ArgumentNullException.ThrowIfNull(resources);
-			ApplyLanguage(language, resources);
-		}
+			ApplyLanguage(language);
 
 		_session?.Dispose();
 
+		_features = features;
 		DocumentUri = documentUri;
 		_session = new ScriptEditorSession(
 			Editor,
@@ -327,231 +403,215 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	}
 
 	/// <summary>
-	/// Applies the settings that switch features on and off; a feature that is off asks its provider nothing.
+	/// Applies the settings: the look of the text, the typing aids and the features of the language. Every one takes effect at
+	/// once; a feature that is off asks its provider nothing.
 	/// </summary>
 	/// <param name="settings">The new settings.</param>
 	public void ApplySettings(ScriptEditorSettings settings)
 	{
+		ScriptEditorSettings previous = _settings;
+
 		_settings = settings;
-		Behaviors.IsPasteReindentEnabled = settings.PasteReindent;
-		Behaviors.IsWheelZoomEnabled = settings.WheelZoom;
+
+		ApplyAppearance(settings);
+
+		if (previous.ShowLineNumbers != settings.ShowLineNumbers)
+			ShowLineNumbers(settings.ShowLineNumbers);
+
+		ApplyBehaviors(settings);
+
 		_session?.ApplySettings(settings);
 	}
 
 	// Completion, signature help and quick fixes.
 
-	/// <summary>
-	/// Asks the language for completions at the caret and shows the list (Ctrl+Space).
-	/// </summary>
-	/// <returns><see langword="true"/> when a list was shown.</returns>
+	/// <inheritdoc/>
 	public Task<bool> RequestCompletionAsync()
 		=> _session?.Completion?.RequestAsync() ?? Task.FromResult(false);
 
-	/// <summary>
-	/// Shows the hover at the caret with the diagnostic there, the keyboard way to what the pointer shows after a rest (Ctrl+K Ctrl+I).
-	/// </summary>
-	/// <returns><see langword="true"/> when a hover or a diagnostic was shown.</returns>
+	/// <inheritdoc/>
 	public Task<bool> ShowHoverAsync()
 		=> _session?.Hover?.ShowAtCaretAsync() ?? Task.FromResult(false);
 
-	/// <summary>
-	/// Asks the language for the signature of the call at the caret and shows it (Ctrl+Shift+Space).
-	/// </summary>
-	/// <returns><see langword="true"/> when a signature was shown.</returns>
+	/// <inheritdoc/>
 	public Task<bool> RequestSignatureHelpAsync()
 		=> _session?.SignatureHelp?.RequestAsync() ?? Task.FromResult(false);
 
-	/// <summary>
-	/// Opens the code actions menu at the caret (Ctrl+.).
-	/// </summary>
-	/// <returns><see langword="true"/> when a menu was opened.</returns>
+	/// <inheritdoc/>
 	public Task<bool> OpenCodeActionsAsync()
 		=> _session?.CodeActions?.OpenMenuAsync() ?? Task.FromResult(false);
 
 	// Navigation.
 
-	/// <summary>
-	/// Moves to the definition of the name at the caret (F12).
-	/// </summary>
-	/// <returns><see langword="true"/> when the caret or the application moved to a definition.</returns>
+	/// <inheritdoc/>
 	public Task<bool> GoToDefinitionAsync()
 		=> _session?.Navigation.GoToDefinitionAsync() ?? Task.FromResult(false);
 
-	/// <summary>
-	/// Moves to the type definition of the name at the caret.
-	/// </summary>
-	/// <returns><see langword="true"/> when the caret or the application moved to a type definition.</returns>
+	/// <inheritdoc/>
 	public Task<bool> GoToTypeDefinitionAsync()
 		=> _session?.Navigation.GoToTypeDefinitionAsync() ?? Task.FromResult(false);
 
-	/// <summary>
-	/// Moves to the declaration of the name at the caret.
-	/// </summary>
-	/// <returns><see langword="true"/> when the caret or the application moved to a declaration.</returns>
+	/// <inheritdoc/>
 	public Task<bool> GoToDeclarationAsync()
 		=> _session?.Navigation.GoToDeclarationAsync() ?? Task.FromResult(false);
 
-	/// <summary>
-	/// Finds the implementations of the name at the caret and moves to the one it names.
-	/// </summary>
-	/// <returns>The implementations that were found; empty when there are none.</returns>
+	/// <inheritdoc/>
 	public Task<IReadOnlyList<DefinitionLocation>> GoToImplementationAsync()
 		=> _session?.Navigation.GoToImplementationAsync() ?? Task.FromResult<IReadOnlyList<DefinitionLocation>>([]);
 
-	/// <summary>
-	/// Finds every reference to the name at the caret (Shift+F12), for the references pane of the application.
-	/// </summary>
-	/// <returns>The references; empty when the language has no reference provider.</returns>
+	/// <inheritdoc/>
 	public Task<IReadOnlyList<ReferenceLocation>> FindReferencesAsync()
 		=> _session?.Navigation.FindReferencesAsync() ?? Task.FromResult<IReadOnlyList<ReferenceLocation>>([]);
 
-	/// <summary>
-	/// Opens the link under the caret, as a Ctrl+click on it does (the F5 "Open link" command of the old studio).
-	/// </summary>
-	/// <returns><see langword="true"/> when a link was under the caret and was opened.</returns>
+	/// <inheritdoc/>
 	public Task<bool> OpenLinkAtCaretAsync()
 		=> _session?.Links?.OpenAtCaretAsync() ?? Task.FromResult(false);
 
-	/// <summary>
-	/// Shows a place of this document: selects the range of the location, puts the caret on it and scrolls it into view. The
-	/// navigation service of the workbench calls it for back, forward, last edit and a jump into this document; a location that
+	/// <remarks>
+	/// The navigation service of the workbench calls it for back, forward, last edit and a jump into this document; a location that
 	/// names another document is applied to this editor all the same, so the caller opens the right view first.
-	/// </summary>
-	/// <param name="location">The place to show.</param>
-	/// <param name="focus">Whether the editor takes the keyboard focus.</param>
+	/// </remarks>
+	/// <inheritdoc/>
 	public void ShowLocation(NavigationLocation location, bool focus = true)
 		=> Editor.GetCodeEditor().ApplyLocation(location, focus ? EditorFocusMode.Focus : EditorFocusMode.LeaveUnchanged);
 
-	/// <summary>
-	/// Grows the selection to the next larger syntactic range (Shift+Alt+Right).
-	/// </summary>
-	/// <returns><see langword="true"/> when the selection grew.</returns>
+	/// <inheritdoc/>
 	public Task<bool> ExpandSelectionAsync()
 		=> _session?.Selection?.ExpandAsync() ?? Task.FromResult(false);
 
-	/// <summary>
-	/// Shrinks the selection back to the range it had before the last expansion (Shift+Alt+Left).
-	/// </summary>
-	/// <returns><see langword="true"/> when the selection shrank.</returns>
+	/// <inheritdoc/>
 	public bool ShrinkSelection()
 		=> _session?.Selection?.Shrink() ?? false;
 
 	// Rename and formatting.
 
-	/// <summary>
-	/// Asks whether the name at the caret can be renamed; the application then asks the user for the new name.
-	/// </summary>
-	/// <returns>The answer of the language; unsupported when the language cannot rename.</returns>
+	/// <inheritdoc/>
 	public Task<RenamePreparationResult> PrepareRenameAsync()
 		=> _session?.Rename?.PrepareAsync() ?? Task.FromResult(RenamePreparationResult.Unsupported());
 
-	/// <summary>
-	/// Asks for the edits that rename the name at the caret; the application applies them to every document they name.
-	/// </summary>
-	/// <param name="newName">The new name.</param>
-	/// <returns>The edits, or <see langword="null"/> when the language has none.</returns>
+	/// <inheritdoc/>
 	public Task<WorkspaceEdit?> GetRenameEditsAsync(string newName)
 		=> _session?.Rename?.GetEditsAsync(newName) ?? Task.FromResult<WorkspaceEdit?>(null);
 
-	/// <summary>
-	/// Formats the whole document with the formatter of the language, in one undo step.
-	/// </summary>
-	/// <returns>What the formatter did.</returns>
+	/// <inheritdoc/>
 	public Task<FormattingOutcome> FormatDocumentAsync()
 		=> _session?.Formatting.FormatAsync() ?? Task.FromResult(FormattingOutcome.NothingToApply);
 
-	/// <summary>
-	/// Formats the selected text with the formatter of the language, in one undo step.
-	/// </summary>
-	/// <returns>What the formatter did.</returns>
+	/// <inheritdoc/>
 	public Task<FormattingOutcome> FormatSelectionAsync()
 		=> _session?.Formatting.FormatSelectionAsync() ?? Task.FromResult(FormattingOutcome.NothingToApply);
 
+	/// <inheritdoc/>
+	public void TrimTrailingWhitespace()
+		=> Behaviors.TrimTrailingWhitespace();
+
 	// Colors.
 
-	/// <summary>
-	/// Finds the color whose text holds the caret, for the command that changes a color from the keyboard.
-	/// </summary>
-	/// <returns>The color, or <see langword="null"/>.</returns>
+	/// <inheritdoc/>
 	public DocumentColor? FindColorAtCaret()
 		=> _session?.Colors?.FindAtCaret();
 
-	/// <summary>
-	/// Lists the ways to write a color as text.
-	/// </summary>
-	/// <param name="color">The color to write.</param>
-	/// <param name="replacement">The color the user picked, or <see langword="null"/> to write the color as it is.</param>
-	/// <param name="cancellationToken">A token that cancels the request.</param>
-	/// <returns>The presentations; empty when the language cannot write the color.</returns>
+	/// <inheritdoc/>
 	public Task<IReadOnlyList<ColorPresentation>> GetColorPresentationsAsync(
 		DocumentColor color,
 		RgbColor? replacement = null,
 		CancellationToken cancellationToken = default)
 		=> _session?.Colors?.GetPresentationsAsync(color, replacement, cancellationToken) ?? Task.FromResult<IReadOnlyList<ColorPresentation>>([]);
 
-	/// <summary>
-	/// Writes a presentation that <see cref="GetColorPresentationsAsync"/> returned into the document.
-	/// </summary>
-	/// <param name="presentation">The presentation to write.</param>
-	/// <returns><see langword="true"/> when the text was changed.</returns>
+	/// <inheritdoc/>
 	public bool ApplyColorPresentation(ColorPresentation presentation)
 		=> _session?.Colors?.TryApply(presentation) ?? false;
 
+	// Comments, line editing and zoom (the behaviours of the language configuration).
+
+	/// <inheritdoc/>
+	public void CommentLines()
+		=> Behaviors.CommentLines();
+
+	/// <inheritdoc/>
+	public void UncommentLines()
+		=> Behaviors.UncommentLines();
+
+	/// <inheritdoc/>
+	public void ToggleLineComment()
+		=> Behaviors.ToggleLineComment();
+
+	/// <inheritdoc/>
+	public void ToggleBlockComment()
+		=> Behaviors.ToggleBlockComment();
+
+	/// <inheritdoc/>
+	public bool EditLines(LineEditKind kind)
+		=> Behaviors.EditLines(kind);
+
+	/// <inheritdoc/>
+	public bool MoveToMatchingBracket()
+		=> Behaviors.MoveToMatchingBracket();
+
+	/// <inheritdoc/>
+	public void ZoomIn()
+		=> Behaviors.ZoomIn();
+
+	/// <inheritdoc/>
+	public void ZoomOut()
+		=> Behaviors.ZoomOut();
+
+	/// <inheritdoc/>
+	public void ResetZoom()
+		=> Behaviors.ResetZoom();
+
 	// Bookmarks.
 
-	/// <summary>
-	/// Adds a bookmark to the caret line, or removes the one that is there (Ctrl+B).
-	/// </summary>
+	/// <inheritdoc/>
 	public void ToggleBookmark()
 		=> _bookmarks.Toggle();
 
-	/// <summary>
-	/// Moves the caret to the next bookmarked line, wrapping to the first one at the end of the document (Ctrl+.).
-	/// </summary>
-	/// <returns><see langword="true"/> when the document has a bookmark and the caret moved to it.</returns>
+	/// <inheritdoc/>
 	public bool GoToNextBookmark()
 		=> _bookmarks.GoToNext();
 
-	/// <summary>
-	/// Moves the caret to the previous bookmarked line, wrapping to the last one at the start of the document (Ctrl+,).
-	/// </summary>
-	/// <returns><see langword="true"/> when the document has a bookmark and the caret moved to it.</returns>
+	/// <inheritdoc/>
 	public bool GoToPreviousBookmark()
 		=> _bookmarks.GoToPrevious();
 
-	/// <summary>
-	/// Clears every bookmark of the document after the user agreed, through <see cref="ScriptEditorServices.ConfirmAsync"/>
-	/// (Ctrl+Shift+B). Without that callback nothing is cleared.
-	/// </summary>
-	/// <returns><see langword="true"/> when the bookmarks were cleared.</returns>
+	/// <remarks>
+	/// The question is asked through <see cref="ScriptEditorServices.ConfirmAsync"/>, with the text of
+	/// <see cref="ScriptEditorLabels.ClearBookmarksPrompt"/>.
+	/// </remarks>
+	/// <inheritdoc/>
 	public Task<bool> ClearBookmarksAsync()
 		=> _bookmarks.ClearAsync();
 
-	/// <summary>
-	/// Reads the stored bookmarks of the document again and puts them on the lines of the text. The view does this when it is
-	/// attached and when the document view reports the text of the file; the studio calls it when it changes the store behind
-	/// the editor's back.
-	/// </summary>
-	/// <returns>A task that completes when the bookmarks were applied or dropped.</returns>
+	/// <remarks>
+	/// The view does this when it is attached and when the document view reports the text of the file; the studio calls it when it
+	/// changes the store behind the editor's back.
+	/// </remarks>
+	/// <inheritdoc/>
 	public Task RestoreBookmarksAsync()
 		=> _bookmarks.RestoreAsync();
 
 	// Find.
 
-	/// <summary>
-	/// Opens the find bar, seeded with the selection (Ctrl+F), or the find and replace bar (Ctrl+H).
-	/// </summary>
-	/// <param name="showReplace">Whether the replace row is shown.</param>
+	/// <inheritdoc/>
 	public void OpenFindBar(bool showReplace = false)
 		=> FindBar.Open(showReplace);
 
-	/// <inheritdoc/>
+	/// <summary>
+	/// Removes the view: it leaves the coordinator it was opened in, then removes the controllers, the margins and the document view.
+	/// Leaving first means the coordinator never refreshes or acknowledges a view whose controllers are going. Dispose the view
+	/// before the feature set of its binding, which owns the providers that the controllers borrow.
+	/// </summary>
 	public void Dispose()
 	{
 		if (_isDisposed)
 			return;
 
 		_isDisposed = true;
+
+		DocumentView.DocumentRenamed -= HandleDocumentRenamed;
+		Behaviors.ZoomChanged -= HandleZoomChanged;
+
+		LeaveCoordinator();
 
 		_session?.Dispose();
 		_session = null;
@@ -564,15 +624,23 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		DocumentView.Dispose();
 	}
 
-	private void ApplyLanguage(IScriptLanguage language, IScriptResourceLocator resources)
+	private static ScriptSemanticTokenStyleResolver CreateThemedTokenStyles(IScriptLanguage language)
+		=> new(language.Id.Value, language.Assets.GrammarScopeName ?? string.Empty, language.SemanticTokenScopes);
+
+	private ScriptLanguageConfigurationResult ReadConfiguration(IScriptLanguage language)
 	{
-		ScriptLanguageConfigurationResult configuration = ScriptLanguageConfigurationReader.Read(language.Assets, resources);
+		ScriptLanguageConfigurationResult configuration = ScriptLanguageConfigurationReader.Read(language.Assets, _resources);
 
 		if (configuration.Issue is { } issue)
 			_logger.LogWarning("The editor of {Language} uses the default language configuration: {Issue}", language.DisplayName, issue);
 
+		return configuration;
+	}
+
+	private void ApplyLanguage(IScriptLanguage language)
+	{
 		ScriptLanguage = language;
-		Behaviors.Apply(configuration.Configuration);
+		Behaviors.Apply(ReadConfiguration(language).Configuration);
 
 		// The session is built again by the Attach that calls this, so the new resolver only has to replace the old one.
 		ScriptSemanticTokenStyleResolver previousTokenStyles = _themedTokenStyles;
@@ -583,11 +651,72 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		if (ReferenceEquals(_appliedTokenStyles, previousTokenStyles))
 			_appliedTokenStyles = _themedTokenStyles;
 
-		_highlighting.SetGrammar(language.Assets.Grammar.Resolve(resources));
+		_highlighting.SetGrammar(language.Assets.ResolveGrammar(_resources));
 	}
 
-	private static ScriptSemanticTokenStyleResolver CreateThemedTokenStyles(IScriptLanguage language)
-		=> new(language.Id.Value, language.Assets.GrammarScopeName, language.SemanticTokenScopes);
+	// What the text looks like, apart from the font size (the behaviours own it, because the zoom scales it) and the line numbers.
+	private void ApplyAppearance(ScriptEditorSettings settings)
+	{
+		if (Editor.FontFamily.Source != settings.FontFamily)
+			Editor.FontFamily = new FontFamily(settings.FontFamily);
+
+		Editor.WordWrap = settings.WordWrap;
+		Editor.Options.HighlightCurrentLine = settings.HighlightCurrentLine;
+		Editor.Options.ShowSpaces = settings.ShowVisualSpaces;
+		Editor.Options.ShowTabs = settings.ShowVisualTabs;
+		Editor.Document.UndoStack.SizeLimit = settings.UndoStackSize;
+	}
+
+	// The text editor puts a line number margin that comes on later at the left end, in front of the flags of the bookmarks.
+	private void ShowLineNumbers(bool show)
+	{
+		Editor.ShowLineNumbers = show;
+
+		if (show)
+			MoveLineNumbersBehindBookmarks();
+	}
+
+	private void ApplyBehaviors(ScriptEditorSettings settings)
+	{
+		Behaviors.SetBaseFontSize(settings.FontSize);
+		Behaviors.IsPasteReindentEnabled = settings.PasteReindent;
+		Behaviors.IsWheelZoomEnabled = settings.WheelZoom;
+		Behaviors.AutoClosing = new ScriptAutoClosingSwitches(
+			settings.AutoCloseParentheses,
+			settings.AutoCloseBraces,
+			settings.AutoCloseBrackets,
+			settings.AutoCloseQuotes);
+	}
+
+	// The gutter reads flags, line numbers, change bars, chevrons; a line number margin that is switched on later would sit left of the flags.
+	private void MoveLineNumbersBehindBookmarks()
+	{
+		var margins = Editor.TextArea.LeftMargins;
+
+		if (margins.OfType<LineNumberMargin>().FirstOrDefault() is not { } numbers)
+			return;
+
+		int index = margins.IndexOf(numbers);
+		int bookmarks = margins.IndexOf(_bookmarks.Margin);
+
+		if (bookmarks < 0 || index > bookmarks)
+			return;
+
+		// The dotted line that separates the numbers from the text follows them.
+		var separator = index + 1 < margins.Count ? margins[index + 1] : null;
+
+		if (separator is not null)
+			margins.RemoveAt(index + 1);
+
+		margins.RemoveAt(index);
+
+		int at = margins.IndexOf(_bookmarks.Margin) + 1;
+
+		margins.Insert(at, numbers);
+
+		if (separator is not null)
+			margins.Insert(at + 1, separator);
+	}
 
 	// The resolver that the application set wins; otherwise the theme styles the tokens, and without a theme nothing does.
 	// Another resolver builds the coloring again; the same one only needs the lines drawn again for a new theme.
@@ -605,6 +734,33 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		_appliedTokenStyles = styles;
 		_session?.SetSemanticTokenStyles(styles);
 	}
+
+	// The document view raises this inside the acknowledgment of a rename, when it has the new URI. The controllers carry one URI for
+	// their whole life, so they are built again for the new one with the providers of the same binding; a rename to another
+	// language is the studio's Attach on top of this.
+	private void HandleDocumentRenamed(object? sender, EventArgs e)
+	{
+		if (_isDisposed || _features is not { } features || DocumentView.DocumentUri is not { } renamed)
+			return;
+
+		if (DocumentUri is { } current && _services.DocumentIdentity.Comparer.Equals(current, renamed))
+			return;
+
+		Attach(renamed, features);
+	}
+
+	private void LeaveCoordinator()
+	{
+		if (_coordinator is not { } coordinator)
+			return;
+
+		_coordinator = null;
+
+		coordinator.DetachView(DocumentView);
+	}
+
+	private void HandleZoomChanged(object? sender, EventArgs e)
+		=> ZoomChanged?.Invoke(this, EventArgs.Empty);
 
 	private void HandleColorActivated(object? sender, DocumentColor color)
 		=> ColorActivated?.Invoke(this, color);

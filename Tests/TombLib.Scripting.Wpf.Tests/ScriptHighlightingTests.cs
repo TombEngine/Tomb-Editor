@@ -1,3 +1,4 @@
+using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using Nickelony.CodeKit.Themes;
@@ -188,6 +189,49 @@ public class ScriptHighlightingTests
 	});
 
 	[TestMethod]
+	public void ALoad_ThatTheTokenizerNeverReports_IsShownByTheTimeout() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		RecordingLogger logger = new();
+		TextEditor editor = new();
+
+		// The tokenizer never answers for the lines on show, so only the timeout can show the editor.
+		using SyntaxHighlightingFeature highlighting = new(editor, logger, TimeSpan.FromMilliseconds(150)) { ViewportTokenizedProbe = static () => false };
+
+		Assert.IsTrue(highlighting.SetGrammar(fixture.Language.Assets.ResolveGrammar(fixture.Resources)));
+
+		editor.Text = new string('x', SyntaxHighlightingFeature.LoadThreshold * 2);
+
+		Assert.IsTrue(highlighting.IsHidden, "a load of that size hides the editor");
+		Assert.AreEqual(0.0, editor.Opacity);
+
+		await WpfTest.WaitUntilAsync(() => !highlighting.IsHidden, TimeSpan.FromSeconds(5), "the timeout to show the editor");
+
+		Assert.AreEqual(1.0, editor.Opacity);
+		Assert.AreEqual(1, logger.Informations.Count, "the early reveal is logged");
+		StringAssert.Contains(logger.Informations[0], "shown before");
+	});
+
+	[TestMethod]
+	public void ALoad_ThatIsTokenizedInTime_IsShownByTheCheckAndNotByTheTimeout() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		RecordingLogger logger = new();
+		TextEditor editor = new();
+
+		using SyntaxHighlightingFeature highlighting = new(editor, logger, TimeSpan.FromSeconds(20)) { ViewportTokenizedProbe = static () => true };
+
+		Assert.IsTrue(highlighting.SetGrammar(fixture.Language.Assets.ResolveGrammar(fixture.Resources)));
+
+		editor.Text = new string('x', SyntaxHighlightingFeature.LoadThreshold * 2);
+
+		await WpfTest.WaitUntilAsync(() => !highlighting.IsHidden, TimeSpan.FromSeconds(5), "the check to show the editor");
+
+		Assert.AreEqual(1.0, editor.Opacity);
+		Assert.AreEqual(0, logger.Informations.Count, "nothing was shown early");
+	});
+
+	[TestMethod]
 	public void MissingGrammar_ShowsPlainText_AndNeverHidesTheEditor() => WpfTest.Run(async () =>
 	{
 		using ScriptEditorFixture fixture = new();
@@ -212,7 +256,7 @@ public class ScriptHighlightingTests
 		Lua.LuaLanguage lua = new();
 
 		harness.View.Editor.Text = "local x = 1 -- note";
-		harness.View.Attach(ScriptEditorFixtureUri, TombLib.Scripting.Languages.LanguageFeatures.None, lua, s_resources);
+		harness.View.Attach(ScriptEditorFixtureUri, TombLib.Scripting.Languages.LanguageFeatures.None, lua);
 
 		await WpfTest.WaitUntilAsync(() => harness.ColorAt("-- note") == CommentColor, because: "the comment colour of the Lua grammar");
 	});
@@ -238,7 +282,7 @@ public class ScriptHighlightingTests
 	{
 		string path = Path.Combine(Path.GetTempPath(), "TombLibScriptingWpfTests", Guid.NewGuid().ToString("N"), "g.tmLanguage.json");
 
-		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+		Directory.CreateDirectory(Path.GetDirectoryName(path).Required());
 
 		try
 		{
@@ -259,7 +303,7 @@ public class ScriptHighlightingTests
 		}
 		finally
 		{
-			Directory.Delete(Path.GetDirectoryName(path)!, recursive: true);
+			Directory.Delete(Path.GetDirectoryName(path).Required(), recursive: true);
 		}
 	}
 
@@ -313,6 +357,8 @@ public class ScriptHighlightingTests
 	{
 		public int Warnings { get; private set; }
 
+		public List<string> Informations { get; } = [];
+
 		public IDisposable? BeginScope<TState>(TState state)
 			where TState : notnull
 			=> null;
@@ -323,6 +369,9 @@ public class ScriptHighlightingTests
 		{
 			if (logLevel == Microsoft.Extensions.Logging.LogLevel.Warning)
 				Warnings++;
+
+			if (logLevel == Microsoft.Extensions.Logging.LogLevel.Information)
+				Informations.Add(formatter(state, exception));
 		}
 	}
 

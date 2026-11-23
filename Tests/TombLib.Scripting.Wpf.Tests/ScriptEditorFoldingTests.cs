@@ -48,7 +48,7 @@ public class ScriptEditorFoldingTests
 	}
 
 	private static FoldingManager GetManager(ScriptEditorView view)
-		=> (FoldingManager)view.Editor.TextArea.GetService(typeof(FoldingManager))!;
+		=> (FoldingManager)view.Editor.TextArea.GetService(typeof(FoldingManager)).Required();
 
 	private static async Task WaitForFoldsAsync(ScriptEditorView view, int count)
 		=> await WpfTest.WaitUntilAsync(() => GetManager(view).AllFoldings.Count() == count, because: $"{count} folds");

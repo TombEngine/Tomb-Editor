@@ -78,6 +78,11 @@ internal sealed class BookmarkFeature : IDisposable
 	public IReadOnlyList<int> Lines => _tracker.GetMarkedLineNumbers();
 
 	/// <summary>
+	/// Gets the margin that draws the flags of the bookmarks.
+	/// </summary>
+	public BookmarkMargin Margin => _margin;
+
+	/// <summary>
 	/// Gets the task of the latest save to the store, which completes when every save so far reached it.
 	/// </summary>
 	public Task PendingSave => _pendingSave;

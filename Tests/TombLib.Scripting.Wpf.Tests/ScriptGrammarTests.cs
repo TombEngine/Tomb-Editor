@@ -299,7 +299,7 @@ public class ScriptGrammarTests
 				foreach (JsonProperty property in element.EnumerateObject())
 				{
 					if (property.Name == "name" && property.Value.ValueKind == JsonValueKind.String && element.TryGetProperty("scopeName", out _) is false)
-						names.Add(property.Value.GetString()!);
+						names.Add(property.Value.GetString().Required());
 
 					FindNames(property.Value, names);
 				}

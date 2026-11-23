@@ -33,8 +33,9 @@ internal sealed class HoverFeature : IDisposable
 	private readonly Func<DefinitionLocation, CancellationToken, Task<bool>>? _navigateAsync;
 	private readonly Func<int, Diagnostic?> _findDiagnostic;
 	private readonly HoverPresenter _presenter;
-	private readonly HoverController _controller;
 
+	private HoverController _controller;
+	private TimeSpan? _restDelay;
 	private CancellationTokenSource? _caretRequest;
 
 	public HoverFeature(
@@ -61,28 +62,40 @@ internal sealed class HoverFeature : IDisposable
 			new HoverPresentationOptions { KeepOpenOverPopup = true, QuickFixLabel = services.Labels.QuickFix },
 			quickFixes);
 
-		HoverPointerOptions? pointer = settings.HoverDelay is { } delay ? new HoverPointerOptions { RestDelay = delay } : null;
-
-		_controller = HoverControllerFactory.Create(
-			editor.TextArea,
-			provider,
-
-			new HoverControllerHooks
-			{
-				// The diagnostic travels with the decision, so the controller can show it when the provider has no hover for the offset.
-				BuildDecision = offset => HoverDecision.ForOffset(offset, _findDiagnostic(offset)),
-				BuildRequest = provider is null ? null : offset => new HoverRequest(documentUri, editor.Text, offset),
-				ShowHover = _presenter.Show
-			},
-
-			pointer,
-			services.Logger);
+		_restDelay = settings.HoverDelay;
+		_controller = CreateController(_restDelay);
 	}
 
 	/// <summary>
 	/// Gets a value indicating whether the popup is open.
 	/// </summary>
 	public bool IsOpen => _presenter.IsOpen;
+
+	/// <summary>
+	/// Gets how long the pointer rests before the popup shows, or <see langword="null"/> for the library default.
+	/// </summary>
+	internal TimeSpan? RestDelay => _restDelay;
+
+	/// <summary>
+	/// Gets the controller that watches the pointer; a new rest delay replaces it.
+	/// </summary>
+	internal HoverController PointerController => _controller;
+
+	/// <summary>
+	/// Applies the settings that the hover follows: how long the pointer rests before the popup shows. A new delay replaces the
+	/// controller of the pointer, because the library takes the delay when it creates the controller.
+	/// </summary>
+	/// <param name="settings">The settings to apply.</param>
+	public void Apply(ScriptEditorSettings settings)
+	{
+		if (settings.HoverDelay == _restDelay)
+			return;
+
+		_restDelay = settings.HoverDelay;
+
+		_controller.Dispose();
+		_controller = CreateController(_restDelay);
+	}
 
 	/// <summary>
 	/// Asks the provider for the hover at the caret and shows it with the diagnostic there, so the hover is reachable from the
@@ -154,12 +167,36 @@ internal sealed class HoverFeature : IDisposable
 		if (diagnostic is not null)
 			parts.Add(DiagnosticHoverOperations.BuildMarkdown(diagnostic));
 
-		return _presentation.RenderMarkdown(string.Join("\n\n", parts), diagnostic is null ? null : CreateLinkOptions(diagnostic));
+		return _presentation.RenderMarkdown(string.Join("\n\n", parts), CreateLinkOptions(diagnostic));
 	}
 
-	// The related places of a diagnostic are links of their own scheme, which the renderer lists as openable so that a click reaches the callback.
-	private MarkdownRenderOptions CreateLinkOptions(Diagnostic diagnostic)
+	private HoverController CreateController(TimeSpan? restDelay)
 	{
+		HoverPointerOptions? pointer = restDelay is { } delay ? new HoverPointerOptions { RestDelay = delay } : null;
+
+		return HoverControllerFactory.Create(
+			_editor.TextArea,
+			_provider,
+
+			new HoverControllerHooks
+			{
+				// The diagnostic travels with the decision, so the controller can show it when the provider has no hover for the offset.
+				BuildDecision = offset => HoverDecision.ForOffset(offset, _findDiagnostic(offset)),
+				BuildRequest = _provider is null ? null : offset => new HoverRequest(_documentUri, _editor.Text, offset),
+				ShowHover = _presenter.Show
+			},
+
+			pointer,
+			_logger);
+	}
+
+	// A link of any hover opens in the browser. The related places of a diagnostic are links of their own scheme, which the renderer lists
+	// as openable so that a click reaches the callback.
+	private MarkdownRenderOptions CreateLinkOptions(Diagnostic? diagnostic)
+	{
+		if (diagnostic is null)
+			return MarkdownRenderOptions.Default with { OpenExternalUri = OpenInBrowser };
+
 		return new MarkdownRenderOptions
 		{
 			SupportedHyperlinkSchemes = new HashSet<string>(MarkdownRenderOptions.Default.SupportedHyperlinkSchemes)

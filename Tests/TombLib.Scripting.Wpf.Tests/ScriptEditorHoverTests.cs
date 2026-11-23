@@ -47,7 +47,7 @@ public class ScriptEditorHoverTests
 		view.Editor.CaretOffset = 5;
 
 		Assert.IsTrue(await view.ShowHoverAsync());
-		Assert.IsTrue(view.Session!.Hover!.IsOpen);
+		Assert.IsTrue(view.RequireSession().Hover.Required().IsOpen);
 		provider.Verify(
 			static hover => hover.GetHoverAsync(It.Is<HoverRequest>(request => request.HoveredOffset == 5 && request.DocumentText == "foo bar baz"), It.IsAny<CancellationToken>()),
 			Times.Once);
@@ -68,7 +68,7 @@ public class ScriptEditorHoverTests
 		provider.Setup(static hover => hover.GetHoverAsync(It.IsAny<HoverRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync((HoverInformation?)null);
 
 		Assert.IsFalse(await view.ShowHoverAsync());
-		Assert.IsFalse(view.Session!.Hover!.IsOpen);
+		Assert.IsFalse(view.RequireSession().Hover.Required().IsOpen);
 	});
 
 	[TestMethod]
@@ -86,7 +86,7 @@ public class ScriptEditorHoverTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateShownView(fixture, new LanguageFeatures { Hover = provider.Object, DiagnosticsSource = source.Object });
 
-		await WpfTest.WaitUntilAsync(() => view.Session!.Diagnostics!.FindAt(5) is not null, because: "the diagnostic");
+		await WpfTest.WaitUntilAsync(() => view.RequireSession().Diagnostics.Required().FindAt(5) is not null, because: "the diagnostic");
 
 		view.Editor.CaretOffset = 5;
 
@@ -116,7 +116,7 @@ public class ScriptEditorHoverTests
 		answer.SetResult(new HoverInformation("late"));
 
 		Assert.IsFalse(await shown);
-		Assert.IsFalse(view.Session!.Hover!.IsOpen);
+		Assert.IsFalse(view.RequireSession().Hover.Required().IsOpen);
 	});
 
 	[TestMethod]
@@ -153,7 +153,7 @@ public class ScriptEditorHoverTests
 		first.SetResult(new HoverInformation("first"));
 
 		Assert.IsFalse(await older);
-		Assert.IsTrue(view.Session!.Hover!.IsOpen);
+		Assert.IsTrue(view.RequireSession().Hover.Required().IsOpen);
 	});
 
 	[TestMethod]
@@ -163,7 +163,7 @@ public class ScriptEditorHoverTests
 
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateShownView(fixture, new LanguageFeatures { Hover = CreateProvider("x").Object });
-		HoverFeature hover = view.Session!.Hover!;
+		HoverFeature hover = view.RequireSession().Hover.Required();
 
 		string both = VisualText.Read(hover.BuildContent(new HoverInformation("**Fog** sets the colour."), diagnostic));
 		string onlyHover = VisualText.Read(hover.BuildContent(new HoverInformation("**Fog** sets the colour."), null));
@@ -184,7 +184,7 @@ public class ScriptEditorHoverTests
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = CreateShownView(fixture, LanguageFeatures.None);
 
-		Assert.IsNull(view.Session!.Hover);
+		Assert.IsNull(view.RequireSession().Hover);
 		Assert.IsFalse(await view.ShowHoverAsync());
 	});
 }

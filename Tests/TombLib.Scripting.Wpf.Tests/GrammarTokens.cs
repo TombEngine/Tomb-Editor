@@ -17,7 +17,7 @@ internal static class GrammarTokens
 	/// <param name="language">The language.</param>
 	/// <returns>The path of the file.</returns>
 	public static string GetPath(IScriptLanguage language)
-		=> language.Assets.Grammar.Resolve(new ScriptResourceLocator(AppContext.BaseDirectory));
+		=> language.Assets.ResolveGrammar(new ScriptResourceLocator(AppContext.BaseDirectory)) ?? throw new AssertFailedException($"{language.DisplayName} has no grammar.");
 
 	/// <summary>
 	/// Reads the grammar file of a language.

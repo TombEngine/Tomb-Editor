@@ -86,9 +86,9 @@ public class ScriptEditorLuaTests
 
 		EditorInput.Type(harness.View.Editor, "greet(");
 
-		await WpfTest.WaitUntilAsync(() => harness.View.Session!.SignatureHelp!.IsVisible, s_slow, "the signature help to open after the parenthesis");
+		await WpfTest.WaitUntilAsync(() => harness.View.RequireSession().SignatureHelp.Required().IsVisible, s_slow, "the signature help to open after the parenthesis");
 
-		Assert.AreEqual(SignatureHelpTriggerKind.TriggerCharacter, server.LastRequest!.Context!.TriggerKind);
+		Assert.AreEqual(SignatureHelpTriggerKind.TriggerCharacter, server.LastRequest.Required().Context.Required().TriggerKind);
 		Assert.AreEqual(0, server.LastActiveParameter);
 
 		// The comma is a retrigger character: the popup refreshes and the second parameter leads.
@@ -96,8 +96,8 @@ public class ScriptEditorLuaTests
 
 		await WpfTest.WaitUntilAsync(() => server.LastActiveParameter == 1, s_slow, "the signature help to be asked again after the comma");
 
-		SignatureHelpInformation answer = (await server.GetSignatureHelpAsync(server.LastRequest!))!;
-		string content = VisualText.Read(harness.View.Session!.SignatureHelp!.BuildContent(answer));
+		SignatureHelpInformation answer = (await server.GetSignatureHelpAsync(server.LastRequest.Required())).Required();
+		string content = VisualText.Read(harness.View.RequireSession().SignatureHelp.Required().BuildContent(answer));
 
 		// The parameter under the caret leads the content (the signature itself is a code block).
 		StringAssert.Contains(content, "times");
@@ -113,7 +113,7 @@ public class ScriptEditorLuaTests
 		harness.Activate();
 
 		Assert.IsTrue(await harness.View.RequestSignatureHelpAsync());
-		Assert.IsTrue(harness.View.Session!.SignatureHelp!.IsVisible);
+		Assert.IsTrue(harness.View.RequireSession().SignatureHelp.Required().IsVisible);
 		Assert.AreEqual(1, server.LastActiveParameter);
 	});
 

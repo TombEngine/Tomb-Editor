@@ -12,6 +12,9 @@ using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.CodeKit.Editor.Wpf.Zoom;
 using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using System.Windows.Input;
 
 namespace TombLib.Scripting.Wpf.Editing;
 
@@ -28,7 +31,7 @@ namespace TombLib.Scripting.Wpf.Editing;
 /// run time (<see cref="Apply"/>), for example when a file is renamed to another language.
 /// </para>
 /// <para>
-/// Nothing here knows which language it serves: a language with no comment syntax toggles nothing, and a language with no
+/// Nothing here knows which language it serves: a language with no comment syntax comments nothing, and a language with no
 /// pairs closes nothing. The editor never subclasses per language.
 /// </para>
 /// </remarks>
@@ -46,9 +49,11 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	private readonly PasteReindentSubscription _pasteReindent;
 	private readonly WheelZoomSubscription _zoom;
 
-	private LanguageConfiguration _configuration = LanguageConfiguration.Default;
-	private AutoClosingOptions _autoClosingOptions = AutoClosingOptions.Default;
-	private IIndentationPolicy _indentationPolicy = new LanguageConfiguration().CreateIndentationPolicy();
+	private LanguageConfiguration _configuration;
+	private AutoClosingOptions _autoClosingOptions;
+	private IIndentationPolicy _indentationPolicy;
+	private ScriptAutoClosingSwitches _autoClosingSwitches = new();
+	private double _baseFontSize;
 	private bool _isDisposed;
 
 	/// <summary>
@@ -63,7 +68,9 @@ public sealed class ScriptEditingBehaviors : IDisposable
 		_codeEditor = editor.GetCodeEditor();
 		_pasteReindent = new PasteReindentSubscription(editor);
 		_zoom = new WheelZoomSubscription(editor);
+		_baseFontSize = editor.FontSize;
 
+		_zoom.FontSizeChanged += HandleFontSizeChanged;
 		_editor.TextArea.TextEntering += HandleTextEntering;
 		_editor.PreviewKeyDown += HandlePreviewKeyDown;
 
@@ -71,13 +78,10 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	}
 
 	/// <summary>
-	/// Occurs when Ctrl and the mouse wheel changed the font size of the editor.
+	/// Occurs when the zoom level of the editor changed: Ctrl and the mouse wheel, <see cref="ZoomIn"/>, <see cref="ZoomOut"/> or
+	/// <see cref="ResetZoom"/>.
 	/// </summary>
-	public event EventHandler? Zoomed
-	{
-		add => _zoom.FontSizeChanged += value;
-		remove => _zoom.FontSizeChanged -= value;
-	}
+	public event EventHandler? ZoomChanged;
 
 	/// <summary>
 	/// Gets the language configuration the behaviours currently follow.
@@ -104,14 +108,41 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	}
 
 	/// <summary>
+	/// Gets or sets which kinds of pair the editor closes. A switch only narrows the pairs of the language configuration: a pair
+	/// the configuration lacks stays absent.
+	/// </summary>
+	public ScriptAutoClosingSwitches AutoClosing
+	{
+		get => _autoClosingSwitches;
+		set
+		{
+			_autoClosingSwitches = value;
+
+			UpdateAutoClosingOptions();
+		}
+	}
+
+	/// <summary>
+	/// Gets the font size that a zoom of <c>100</c> percent stands for; the zoom scales it and <see cref="ResetZoom"/> returns to it.
+	/// </summary>
+	public double BaseFontSize => _baseFontSize;
+
+	/// <summary>
+	/// Gets the zoom of the editor as a percentage of <see cref="BaseFontSize"/>.
+	/// </summary>
+	public int ZoomLevel
+		=> _baseFontSize > 0.0 ? (int)Math.Round(_editor.FontSize / _baseFontSize * 100.0) : 100;
+
+	/// <summary>
 	/// Replaces the language configuration: the comment syntax, the auto-closing pairs, the indentation rules and the
 	/// on-enter rules.
 	/// </summary>
 	/// <param name="configuration">The configuration to follow from now on.</param>
+	[MemberNotNull(nameof(_configuration), nameof(_autoClosingOptions), nameof(_indentationPolicy))]
 	public void Apply(LanguageConfiguration configuration)
 	{
 		_configuration = configuration;
-		_autoClosingOptions = configuration.CreateAutoClosingOptions();
+		_autoClosingOptions = CreateAutoClosingOptions(configuration, _autoClosingSwitches);
 
 		IIndentationPolicy policy = configuration.CreateIndentationPolicy();
 
@@ -126,7 +157,47 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	}
 
 	/// <summary>
-	/// Comments out the selected lines, or removes the line comment when every one of them has it.
+	/// Gives the editor a font size and makes it the size that a zoom of <c>100</c> percent stands for. An editor that is zoomed keeps its
+	/// zoom level, so the text stays a step larger or smaller when the user changes the font size in the settings.
+	/// </summary>
+	/// <param name="fontSize">The new base font size.</param>
+	public void SetBaseFontSize(double fontSize)
+	{
+		double zoom = _baseFontSize > 0.0 ? _editor.FontSize / _baseFontSize : 1.0;
+
+		_baseFontSize = fontSize;
+		_editor.FontSize = fontSize * zoom;
+	}
+
+	/// <summary>
+	/// Puts a line comment at the indentation of each selected line (the caret line when nothing is selected). A line that is
+	/// commented already is commented again, a line of whitespace only is left alone, and the lines keep their own indentation, as the
+	/// "Comment out" command of the old studio did.
+	/// </summary>
+	public void CommentLines()
+	{
+		_lineComments.ApplyEdit(
+			editor: _codeEditor,
+			commentSyntax: _configuration.Comments,
+			action: LineCommentActionKind.Comment,
+			placement: LineCommentPlacementMode.AtLineIndentation);
+	}
+
+	/// <summary>
+	/// Removes one line comment from each selected line that starts with it, after its indentation; any other line is left alone, as
+	/// the "Uncomment" command of the old studio did.
+	/// </summary>
+	public void UncommentLines()
+	{
+		_lineComments.ApplyEdit(
+			editor: _codeEditor,
+			commentSyntax: _configuration.Comments,
+			action: LineCommentActionKind.Uncomment,
+			placement: LineCommentPlacementMode.AtLineIndentation);
+	}
+
+	/// <summary>
+	/// Comments out the selected lines at their smallest common indentation, or removes the line comment when every one of them has it.
 	/// </summary>
 	public void ToggleLineComment()
 	{
@@ -171,6 +242,19 @@ public sealed class ScriptEditingBehaviors : IDisposable
 		=> _zoom.ZoomBy(-WheelNotch);
 
 	/// <summary>
+	/// Gives the editor <see cref="BaseFontSize"/> again, undoing every zoom step.
+	/// </summary>
+	public void ResetZoom()
+	{
+		if (_editor.FontSize == _baseFontSize)
+			return;
+
+		_editor.FontSize = _baseFontSize;
+
+		ZoomChanged?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
 	/// Removes the whitespace at the end of every line of the document in one undo step.
 	/// </summary>
 	public void TrimTrailingWhitespace()
@@ -184,6 +268,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 
 		_isDisposed = true;
 
+		_zoom.FontSizeChanged -= HandleFontSizeChanged;
 		_editor.TextArea.TextEntering -= HandleTextEntering;
 		_editor.PreviewKeyDown -= HandlePreviewKeyDown;
 
@@ -191,9 +276,22 @@ public sealed class ScriptEditingBehaviors : IDisposable
 		_zoom.Dispose();
 	}
 
-	private void HandleTextEntering(object? sender, System.Windows.Input.TextCompositionEventArgs e)
+	private static AutoClosingOptions CreateAutoClosingOptions(LanguageConfiguration configuration, ScriptAutoClosingSwitches switches)
+	{
+		AutoClosingOptions options = configuration.CreateAutoClosingOptions();
+
+		return options with { Pairs = [.. options.Pairs.Where(switches.IsEnabled)] };
+	}
+
+	private void UpdateAutoClosingOptions()
+		=> _autoClosingOptions = CreateAutoClosingOptions(_configuration, _autoClosingSwitches);
+
+	private void HandleFontSizeChanged(object? sender, EventArgs e)
+		=> ZoomChanged?.Invoke(this, EventArgs.Empty);
+
+	private void HandleTextEntering(object? sender, TextCompositionEventArgs e)
 		=> _autoClosing.ApplyTextEntering(_editor, e, _autoClosingOptions);
 
-	private void HandlePreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+	private void HandlePreviewKeyDown(object sender, KeyEventArgs e)
 		=> _autoClosing.TryDeletePair(_editor, e, _autoClosingOptions);
 }

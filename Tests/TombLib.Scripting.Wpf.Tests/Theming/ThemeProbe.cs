@@ -58,17 +58,20 @@ internal static class ThemeProbe
 	/// Gets what the plain text of a language looks like in a theme: the scopes that no rule of the theme matches.
 	/// </summary>
 	public static Look Plain(ColorTheme theme, IScriptLanguage language)
-		=> Scopes(theme, [language.Assets.GrammarScopeName, "text.plain.nomatch"]);
+		=> Scopes(theme, [RootScope(language), "text.plain.nomatch"]);
 
 	/// <summary>
 	/// Gets the style of a semantic token as the editor host resolves it.
 	/// </summary>
 	public static Look Semantic(IScriptLanguage language, ColorTheme theme, string type, params string[] modifiers)
 	{
-		ScriptSemanticTokenStyleResolver resolver = new(language.Id.Value, language.Assets.GrammarScopeName, language.SemanticTokenScopes) { Theme = theme };
+		ScriptSemanticTokenStyleResolver resolver = new(language.Id.Value, RootScope(language), language.SemanticTokenScopes) { Theme = theme };
 
 		return Convert(resolver.Resolve(new SemanticToken(new TextRange(0, 1), type, modifiers)));
 	}
+
+	private static string RootScope(IScriptLanguage language)
+		=> language.Assets.GrammarScopeName ?? throw new AssertFailedException($"{language.DisplayName} has no grammar.");
 
 	public static string Hex(ArgbColor color)
 		=> color.ToHex(includeAlpha: false);

@@ -35,6 +35,6 @@ internal static class ScriptHighlightingTestsTheme
 
 		Assert.IsTrue(result.Succeeded, result.Issue?.Message);
 
-		return result.Theme!;
+		return result.Theme.Required();
 	}
 }

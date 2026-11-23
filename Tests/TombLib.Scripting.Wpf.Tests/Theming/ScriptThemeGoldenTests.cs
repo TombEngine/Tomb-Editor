@@ -194,13 +194,13 @@ public class ScriptThemeGoldenTests
 
 		foreach (JsonElement rule in golden.GetProperty("rules").EnumerateArray())
 		{
-			foreach (string selector in rule.GetProperty("scope").GetString()!.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+			foreach (string selector in rule.GetProperty("scope").GetString().Required().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
 			{
 				TextMateTokenStyle old = oldResolver.Resolve(["source.lua", selector]);
 				ThemeProbe.Look actual = ThemeProbe.Scopes(theme, ["source.lua", selector]);
-				string expectedColor = rule.GetProperty("foreground").GetString()!;
+				string expectedColor = rule.GetProperty("foreground").GetString().Required();
 
-				Assert.AreEqual(expectedColor, ThemeProbe.Hex(old.Foreground!.Value), $"the old rule '{selector}' in the golden values");
+				Assert.AreEqual(expectedColor, ThemeProbe.Hex(old.Foreground.RequiredValue()), $"the old rule '{selector}' in the golden values");
 
 				if (actual.Color != expectedColor || actual.IsBold != old.IsBold || actual.IsItalic != old.IsItalic)
 					failures.Add($"{selector}: expected {expectedColor}{(old.IsBold ? " bold" : string.Empty)}{(old.IsItalic ? " italic" : string.Empty)}, got {actual}");
@@ -260,7 +260,7 @@ public class ScriptThemeGoldenTests
 
 		void Check(string category, string type, bool bold, params string[] modifiers)
 		{
-			string expected = semantic.GetProperty(category).GetString()!;
+			string expected = semantic.GetProperty(category).GetString().Required();
 			ThemeProbe.Look actual = ThemeProbe.Semantic(language, theme, type, modifiers);
 
 			if (actual.Color != expected || actual.IsBold != bold)
@@ -315,8 +315,8 @@ public class ScriptThemeGoldenTests
 
 			yield return new TextMateTokenThemeRule
 			{
-				Scope = rule.GetProperty("scope").GetString()!,
-				Foreground = rule.GetProperty("foreground").GetString(),
+				Scope = rule.GetProperty("scope").GetString().Required(),
+				Foreground = rule.GetProperty("foreground").GetString() ?? string.Empty,
 				FontStyle = string.IsNullOrEmpty(fontStyle) ? null : fontStyle
 			};
 		}
@@ -331,10 +331,10 @@ public class ScriptThemeGoldenTests
 			=> s_root.GetProperty("schemes").GetProperty(id).GetProperty(language);
 
 		public static string Background(JsonElement language)
-			=> language.GetProperty("background").GetString()!;
+			=> language.GetProperty("background").GetString().Required();
 
 		public static string Foreground(JsonElement language)
-			=> language.GetProperty("foreground").GetString()!;
+			=> language.GetProperty("foreground").GetString().Required();
 
 		public static string FontStyle(JsonElement rule)
 			=> rule.TryGetProperty("fontStyle", out JsonElement style) ? style.GetString() ?? string.Empty : string.Empty;
@@ -342,7 +342,7 @@ public class ScriptThemeGoldenTests
 		public static void Compare(List<string> failures, JsonElement language, string category, string how, ThemeProbe.Look actual)
 		{
 			JsonElement expected = language.GetProperty("categories").GetProperty(category);
-			string color = expected.GetProperty("color").GetString()!;
+			string color = expected.GetProperty("color").GetString().Required();
 			bool bold = expected.GetProperty("bold").GetBoolean();
 			bool italic = expected.GetProperty("italic").GetBoolean();
 
