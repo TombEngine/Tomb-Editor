@@ -1,8 +1,10 @@
 using System;
+using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Input;
+using TombLib.Workbench.Wpf.Surfaces;
 
 namespace TombLib.Workbench.Wpf.DependencyInjection;
 
@@ -12,19 +14,26 @@ namespace TombLib.Workbench.Wpf.DependencyInjection;
 public static class WorkbenchWpfServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the services that the WPF half supplies to the neutral workbench: the editor focus probe.
+    /// Registers the services that the WPF half supplies to the neutral workbench: the editor focus probe and the icon factory.
     /// </summary>
     /// <param name="services">The service collection.</param>
+    /// <param name="resolveIcon">
+    /// Turns an icon key into an image before the built-in rules run, for the studio's own resources, or <see langword="null"/>.
+    /// </param>
     /// <returns>The service collection.</returns>
     /// <remarks>
+    /// <para>
     /// The composition root awaits <see cref="WorkbenchKeyBindingsFactory.GetAsync"/> and hands the result to a
-    /// <see cref="WorkbenchKeyRouter"/>, which it attaches to the window and to the floating windows of the dock.
+    /// <see cref="WorkbenchKeyRouter"/>, which it attaches to the window and to the floating windows of the dock, and to a
+    /// <c>WorkbenchSurface</c>, whose <see cref="WorkbenchSurfaceEmitter"/> writes the menus and toolbars.
+    /// </para>
     /// </remarks>
-    public static IServiceCollection AddWorkbenchWpf(this IServiceCollection services)
+    public static IServiceCollection AddWorkbenchWpf(this IServiceCollection services, Func<string, ImageSource?>? resolveIcon = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddSingleton<IEditorFocusProbe, EditorKeyScope>();
+        services.TryAddSingleton(new WorkbenchIconFactory(resolveIcon));
 
         return services;
     }

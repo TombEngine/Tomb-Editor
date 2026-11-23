@@ -64,7 +64,7 @@ internal sealed class KeyTestKit
     public bool EditorCommandAvailable { get; set; } = true;
 
     /// <summary>The key bindings that <see cref="CreateAsync"/> created last.</summary>
-    public WorkbenchKeyBindings Keys { get; private set; } = null!;
+    public WorkbenchKeyBindings Keys { get; set; } = null!;
 
     /// <summary>The commands: <c>build.run</c> (global, F5), <c>edit.comment</c> (editor, F6), <c>edit.cut</c> (editor, F7, can be made unavailable).</summary>
     public async Task<WorkbenchKeyBindings> CreateAsync(IKeyBindingOverrideStore? store = null, IEnumerable<WorkbenchKeyBinding>? extra = null, string? path = null)

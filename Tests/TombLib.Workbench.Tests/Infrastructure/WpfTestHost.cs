@@ -51,9 +51,29 @@ internal static class WpfTestHost
         return result;
     }
 
-    /// <summary>Runs queued dispatcher work, such as the background-priority state refreshes of the emitted controls.</summary>
+    /// <summary>Runs the queued dispatcher work, such as posted notices and the background-priority refreshes of the emitted controls.</summary>
+    /// <remarks>Call it from a test body, which runs on the dispatcher thread, so the nested frame is the only way work queued there runs.</remarks>
     public static void Flush()
-        => Dispatcher.Invoke(static () => { }, DispatcherPriority.ContextIdle);
+    {
+        var frame = new DispatcherFrame();
+
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => frame.Continue = false));
+        Dispatcher.PushFrame(frame);
+    }
+
+    /// <summary>Waits for a task from a test body without blocking the dispatcher, because a continuation may need it.</summary>
+    public static T Await<T>(Task<T> task)
+    {
+        if (!task.IsCompleted)
+        {
+            var frame = new DispatcherFrame();
+
+            task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+            Dispatcher.PushFrame(frame);
+        }
+
+        return task.GetAwaiter().GetResult();
+    }
 
     private static Dispatcher Start()
     {
