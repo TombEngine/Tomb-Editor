@@ -179,8 +179,14 @@ public class NavigationHistoryTests
 
 		MenuItem edit = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "Edit");
 
-		CollectionAssert.AreEqual(new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location" }, edit.Items.OfType<MenuItem>().Select(static item => (string)item.Header).ToArray());
-		Assert.AreEqual(1, studio.View.Menu.Items.IndexOf(studio.View.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "View")), "Edit comes before View.");
+		// The navigation commands follow the editing commands of the core (they register later), and Edit comes before View.
+		string[] headers = [.. edit.Items.OfType<MenuItem>().Select(static item => (string)item.Header)];
+
+		CollectionAssert.AreEqual(new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location" }, headers[^3..]);
+
+		string[] menus = [.. studio.View.Menu.Items.OfType<MenuItem>().Select(static item => (string)item.Header)];
+
+		Assert.IsTrue(Array.IndexOf(menus, "Edit") < Array.IndexOf(menus, "View"), "Edit comes before View.");
 
 		ToolBar main = studio.View.Toolbars.ToolBars[0];
 		Button[] buttons = main.Items.OfType<Button>().ToArray();

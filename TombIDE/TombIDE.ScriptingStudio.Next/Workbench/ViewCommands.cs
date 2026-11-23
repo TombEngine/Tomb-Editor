@@ -4,10 +4,12 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -19,10 +21,11 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// starts and disposes the handle with the scope (plan 2.5), so it is a startup step and not an <c>ICommandContributor</c>. The step runs before the
 /// window is built, so the menu is made from a complete catalog.
 /// </remarks>
-internal sealed class ViewCommands(CommandHost host, ISettings settings) : IStudioStartupStep, IDisposable
+internal sealed class ViewCommands(CommandHost host, ISettings settings, DocumentSession documents, ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
 	private IDisposable? _registration;
 	private IDisposable? _toolbarSubscription;
+	private bool _isDisposed;
 
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
@@ -32,14 +35,29 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings) : IStud
 		// The check of the menu item follows the setting, whoever changed it.
 		_toolbarSubscription = settings.Subscribe(StudioSettings.WorkbenchToolbarVisible, _ => host.RaiseStateChanged(StudioCommandIds.ViewToolbar));
 
+		documents.ActiveViewChanged += HandleActiveViewChanged;
+
 		return Task.CompletedTask;
 	}
 
 	/// <inheritdoc/>
 	public void Dispose()
 	{
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+
+		documents.ActiveViewChanged -= HandleActiveViewChanged;
 		_toolbarSubscription?.Dispose();
 		_registration?.Dispose();
+	}
+
+	private void HandleActiveViewChanged(object? sender, EventArgs e)
+	{
+		host.RaiseStateChanged(StudioCommandIds.ViewZoomIn);
+		host.RaiseStateChanged(StudioCommandIds.ViewZoomOut);
+		host.RaiseStateChanged(StudioCommandIds.ViewZoomReset);
 	}
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
@@ -48,7 +66,34 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings) : IStud
 			.CreateWithoutResult(StudioCommandIds.ViewToolbar, CommandKind.Action, ToggleToolbarAsync)
 			.WithMenuPlacement("View")
 			.WithChecked(() => settings.Get(StudioSettings.WorkbenchToolbarVisible));
+
+		// The zoom of the active editor (the status bar shows it and resets it; Ctrl+wheel zooms too).
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.ViewZoomIn, CommandKind.Action, (_, _) => Zoom(static view => view.ZoomIn()))
+			.WithMenuPlacement("View")
+			.WithAvailability(NoEditorReason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.ViewZoomOut, CommandKind.Action, (_, _) => Zoom(static view => view.ZoomOut()))
+			.WithMenuPlacement("View")
+			.WithAvailability(NoEditorReason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.ViewZoomReset, CommandKind.Action, (_, _) => Zoom(static view => view.ResetZoom()))
+			.WithMenuPlacement("View")
+			.WithAvailability(NoEditorReason);
 	}
+
+	private Task Zoom(Action<TombLib.Scripting.Wpf.Editor.ScriptEditorView> zoom)
+	{
+		if (documents.ActiveView is { } view)
+			zoom(view);
+
+		return Task.CompletedTask;
+	}
+
+	private string? NoEditorReason()
+		=> documents.ActiveView is null ? localization["~TombIDE.Edit.NoEditor"] : null;
 
 	private async Task ToggleToolbarAsync(CommandContext context, CancellationToken cancellationToken)
 	{

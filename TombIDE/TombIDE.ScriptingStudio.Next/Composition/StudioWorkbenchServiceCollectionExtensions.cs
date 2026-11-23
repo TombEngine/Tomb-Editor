@@ -74,6 +74,10 @@ public static class StudioWorkbenchServiceCollectionExtensions
 
 		services.AddScoped<IStudioStartupStep, WorkbenchStartup>();
 
+		// The pane toggles need the dock, so they register once the window is built.
+		services.AddScoped<PaneCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<PaneCommands>());
+
 		services.AddScoped<SessionPersistence>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<SessionPersistence>());
 		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<SessionPersistence>());

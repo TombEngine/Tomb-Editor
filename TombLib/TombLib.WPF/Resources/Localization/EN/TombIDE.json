@@ -1,7 +1,10 @@
 {
 	"Categories": {
+		"document": "Document",
+		"edit": "Edit",
 		"file": "File",
 		"navigation": "Navigation",
+		"options": "Options",
 		"tab": "Tab",
 		"view": "View"
 	},
@@ -9,15 +12,40 @@
 		"StringTableEditor": "String Table"
 	},
 	"Commands": {
+		"document": {
+			"trimTrailingWhitespace": "Trim Ending Whitespace"
+		},
+		"edit": {
+			"copy": "Copy",
+			"cut": "Cut",
+			"expandSelection": "Expand Selection",
+			"find": "Find",
+			"goToImplementation": "Go to Implementation",
+			"goToTypeDefinition": "Go to Type Definition",
+			"paste": "Paste",
+			"redo": "Redo",
+			"replace": "Replace",
+			"selectAll": "Select All",
+			"shrinkSelection": "Shrink Selection",
+			"undo": "Undo"
+		},
 		"file": {
 			"close": "Close",
 			"closeAll": "Close All",
-			"save": "Save"
+			"exit": "Exit",
+			"new": "New File...",
+			"open": "Open File...",
+			"save": "Save",
+			"saveAll": "Save All",
+			"saveAs": "Save As..."
 		},
 		"navigation": {
 			"back": "Navigate Back",
 			"forward": "Navigate Forward",
 			"lastEdit": "Go to Last Edit Location"
+		},
+		"options": {
+			"open": "Text Editor Settings..."
 		},
 		"tab": {
 			"closeOthers": "Close Others",
@@ -35,7 +63,10 @@
 				"reset": "Reset Layout",
 				"save": "Save Layout As..."
 			},
-			"toolbar": "Toolbar"
+			"toolbar": "Toolbar",
+			"zoomIn": "Zoom In",
+			"zoomOut": "Zoom Out",
+			"zoomReset": "Reset Zoom"
 		}
 	},
 	"Controls": {
@@ -74,6 +105,12 @@
 		"UnencodableCaption": "Character cannot be saved",
 		"UnencodableGamePrompt": "{0} contains the character {1} (line {2}, column {3}), which Windows-1252 cannot store.\n\nThe game and its compilers read script files as Windows-1252, so the build rejects this character. Cancel keeps the file as it is. Save as UTF-8 with BOM keeps your text, but the build rejects the file until the character is removed.",
 		"UnencodablePrompt": "{0} contains the character {1} (line {2}, column {3}), which {4} cannot store.\n\nCancel keeps the file as it is. Save as UTF-8 with BOM keeps your text."
+	},
+	"Edit": {
+		"NoEditor": "No document is open.",
+		"NoLanguageFeature": "The language of this document does not offer this.",
+		"NothingToRedo": "There is nothing to redo.",
+		"NothingToUndo": "There is nothing to undo."
 	},
 	"FileExplorerView": {
 		"DeleteItem": "Delete",
@@ -123,6 +160,9 @@
 		"Layout": "Layout",
 		"View": "View"
 	},
+	"Settings": {
+		"NotAvailableYet": "The options window comes with the settings."
+	},
 	"Tabs": {
 		"AlreadyPinned": "The tab is pinned already.",
 		"NoFile": "The tab shows no file.",
@@ -144,7 +184,15 @@
 		"Zoom": "Zoom: {0}%"
 	},
 	"Files": {
-		"NothingToSave": "There is nothing to save."
+		"InvalidName": "Invalid file name.",
+		"NameExists": "A file with the same name already exists in that directory.",
+		"NewFileCaption": "Creating New File...",
+		"NewFileFailedPrompt": "{0} could not be created.\n\n{1}",
+		"NewFilePrompt": "File name:",
+		"NothingToSave": "There is nothing to save.",
+		"OpenTitle": "Open File",
+		"SaveAsFailedPrompt": "{0} could not be saved as {1}.\n\n{2}",
+		"SaveAsTitle": "Save As"
 	},
 	"Navigation": {
 		"NoBack": "There is no place to go back to.",

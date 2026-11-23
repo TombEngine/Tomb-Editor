@@ -142,6 +142,9 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 		Layout.TabClosed += HandleTabClosed;
 		Layout.Changed += HandleLayoutChanged;
+
+		// A rename or a save as gives a document another file: its tabs and its places in the history follow it, whoever asked for it.
+		_coordinator.AttachedDocumentChanged += HandleAttachedDocumentChanged;
 		_theme.Changed += HandleThemeChanged;
 	}
 
@@ -351,6 +354,9 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 			_theme.Apply(view);
 
+			// The key bindings of the editor tier apply while this view (the find bar included) has the keyboard focus.
+			TombLib.Workbench.Wpf.Input.EditorKeyScope.SetIsEditor(view, true);
+
 			DocumentViewCoordinatorOpenResult bound = await view.OpenAsync(_coordinator, snapshot.DocumentUri, LanguageFeatures.None, cancellationToken).ConfigureAwait(true);
 
 			if (bound.Outcome is not (DocumentViewCoordinatorOpenOutcome.Opened or DocumentViewCoordinatorOpenOutcome.AlreadyOpen))
@@ -419,6 +425,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 		Layout.TabClosed -= HandleTabClosed;
 		Layout.Changed -= HandleLayoutChanged;
+		_coordinator.AttachedDocumentChanged -= HandleAttachedDocumentChanged;
 		_theme.Changed -= HandleThemeChanged;
 
 		// The recorders and the views leave the coordinator first, then the store stops, so no refresh reaches a view that is gone.
@@ -463,6 +470,18 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		{
 			_logger.LogWarning(exception, "The unsaved text of {Document} could not be dropped.", documentUri);
 		}
+	}
+
+	private void HandleAttachedDocumentChanged(object? sender, AttachedDocumentChangedEventArgs e)
+	{
+		if (e.Kind != AttachedDocumentChangeKind.Renamed || e.OldDocumentUri is not { } oldUri || Identity.Comparer.Equals(oldUri, e.Snapshot.DocumentUri))
+			return;
+
+		// The calls are idempotent: the explicit rename of the session did them already.
+		if (Layout.FindTab(oldUri) is not null)
+			Layout.RenameDocument(oldUri, e.Snapshot.DocumentUri);
+
+		History.HandleDocumentRenamed(oldUri, e.Snapshot.DocumentUri);
 	}
 
 	private void HandleLayoutChanged(object? sender, EventArgs e)

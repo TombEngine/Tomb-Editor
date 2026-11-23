@@ -15,6 +15,7 @@ internal sealed class ScriptedMessageBox : IMessageBoxService
 {
 	private readonly Queue<MessageBoxOutcome> _answers;
 	private readonly Queue<int> _choices = new();
+	private readonly Queue<MessageBoxPromptResult> _prompts = new();
 
 	public ScriptedMessageBox(params MessageBoxOutcome[] answers)
 		=> _answers = new Queue<MessageBoxOutcome>(answers);
@@ -72,7 +73,22 @@ internal sealed class ScriptedMessageBox : IMessageBoxService
 		MessageBoxPromptOptions? prompt = null,
 		MessageBoxIcon icon = MessageBoxIcon.Question,
 		CancellationToken cancellationToken = default)
-		=> throw new NotSupportedException();
+	{
+		Questions.Add(new Asked(message, caption, MessageBoxButtons.OKCancel, MessageBoxDefaultButton.None, null) { InitialValue = prompt?.InitialValue, Validation = prompt?.Validate });
 
-	internal sealed record Asked(string Message, string? Caption, MessageBoxButtons Buttons, MessageBoxDefaultButton DefaultButton, IReadOnlyList<string>? CustomButtons);
+		return _prompts.Count > 0
+			? Task.FromResult(_prompts.Dequeue())
+			: throw new InvalidOperationException("An unexpected prompt: " + message);
+	}
+
+	/// <summary>Adds the answers for the prompts (a question with a text box) that follow.</summary>
+	public void EnqueuePrompt(MessageBoxOutcome outcome, string? text)
+		=> _prompts.Enqueue(new MessageBoxPromptResult(outcome, text));
+
+	internal sealed record Asked(string Message, string? Caption, MessageBoxButtons Buttons, MessageBoxDefaultButton DefaultButton, IReadOnlyList<string>? CustomButtons)
+	{
+		public string? InitialValue { get; init; }
+
+		public Func<string, string?>? Validation { get; init; }
+	}
 }

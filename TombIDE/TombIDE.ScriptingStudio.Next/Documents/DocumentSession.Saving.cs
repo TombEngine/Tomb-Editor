@@ -114,6 +114,53 @@ internal sealed partial class DocumentSession
 	}
 
 	/// <summary>
+	/// Saves a document as another file: the file is written at the new path, and the document, with every editor and tab of it, takes that file.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="destinationPath">The full path of the new file, which must not exist.</param>
+	/// <param name="origin">Who asks for the save.</param>
+	/// <param name="cancellationToken">A token that cancels the save.</param>
+	/// <returns>What the save did; a destination that exists, or a text the format cannot store, fails with the reason and writes nothing.</returns>
+	public async Task<DocumentSaveResult> SaveAsAsync(DocumentUri documentUri, string destinationPath, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	{
+		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+
+		if (published.Snapshot is not { } current)
+		{
+			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
+				? new DocumentSaveResult(DocumentSaveOutcome.NotTracked, "The document is not open.")
+				: new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+		}
+
+		if (DocumentFormats.FindUnencodable(current.Content, current.FileFormat.Encoding) is { } unencodable)
+		{
+			return new DocumentSaveResult(
+				DocumentSaveOutcome.Unencodable,
+				$"The character {unencodable.Text} (line {unencodable.Line}, column {unencodable.Column}) cannot be stored in {current.FileFormat.EncodingDisplayName}.",
+				unencodable,
+				current.FileFormat.EncodingDisplayName);
+		}
+
+		var saved = (await _coordinator.SaveAsAsync(new DocumentSaveAsRequest(current.Identity, current.OnDiskStamp, destinationPath), cancellationToken).ConfigureAwait(true)).StoreResult;
+
+		// A file that another program changed before the watcher reloaded it is a conflict for the stamp of the request, although the save only reads the text of
+		// the document and leaves that file alone: the stamp the store observed is the file as it is now, so one retry writes the text.
+		if (saved is { Outcome: DocumentSaveAsOutcome.ExternalFileConflict, ObservedOnDiskStamp: { } observed })
+			saved = (await _coordinator.SaveAsAsync(new DocumentSaveAsRequest(current.Identity, observed, destinationPath), cancellationToken).ConfigureAwait(true)).StoreResult;
+
+		if (saved.Outcome == DocumentSaveAsOutcome.SavedAs)
+		{
+			RaiseSaved(DocumentUri.FromLocalPath(Path.GetFullPath(destinationPath)), origin);
+
+			return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+		}
+
+		_logger.LogWarning("The document {Document} was not saved as {Destination}: {Outcome}.", documentUri, destinationPath, saved.Outcome);
+
+		return new DocumentSaveResult(DocumentSaveOutcome.Failed, saved.Failure is { } failure ? $"{saved.Outcome} ({failure.Code}): {failure.Message}" : saved.Outcome.ToString());
+	}
+
+	/// <summary>
 	/// Saves a document in another encoding (and with or without a byte-order mark): the document takes the format, then the file is written.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>

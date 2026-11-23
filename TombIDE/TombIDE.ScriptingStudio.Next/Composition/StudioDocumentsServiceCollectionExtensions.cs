@@ -4,8 +4,11 @@ using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using TombIDE.ScriptingStudio.Automation;
+using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Settings;
 using TombLib.Workbench.DependencyInjection;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -44,6 +47,8 @@ public static class StudioDocumentsServiceCollectionExtensions
 		// first created). The File menu comes before Edit and View: the menu order is the order of the first registration.
 		services.TryAddSingleton<IFileShell, WindowsFileShell>();
 		services.TryAddSingleton<IRecycleBin, WindowsRecycleBin>();
+		services.TryAddSingleton<IFileDialogs, WindowsFileDialogs>();
+		services.AddScoped<NewFileService>();
 
 		// The backups of the old studio are offered once, before the session of the project is restored (the main script opens after the question).
 		services.AddScoped<IStudioStartupStep, LegacyBackupRestore>();
@@ -52,6 +57,13 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddScoped<TabCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<TabCommands>());
 		services.AddKeyBindingContributor<TabKeyBindings>();
+
+		// The Edit and Document menus, then Options (the menu order is the order of the first registration: File, Edit, Document, Options, View).
+		services.AddScoped<EditCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<EditCommands>());
+		services.AddScoped<OptionsCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<OptionsCommands>());
+		services.AddKeyBindingContributor<CoreKeyBindings>();
 
 		// TombIDE cannot close while a document has unsaved text that the user did not decide about (plan T40).
 		services.AddScoped<IStudioCloseParticipant, DocumentExitParticipant>();

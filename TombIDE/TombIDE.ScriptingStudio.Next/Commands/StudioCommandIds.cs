@@ -15,6 +15,75 @@ public static class StudioCommandIds
 	/// <summary>Goes to the place of the last edit.</summary>
 	public const string NavigationLastEdit = "navigation.lastEdit";
 
+	/// <summary>Asks for a name and creates a new file.</summary>
+	public const string FileNew = "file.new";
+
+	/// <summary>Opens a file that the user picks.</summary>
+	public const string FileOpen = "file.open";
+
+	/// <summary>Saves the document of the active tab as another file.</summary>
+	public const string FileSaveAs = "file.saveAs";
+
+	/// <summary>Saves every document with unsaved text.</summary>
+	public const string FileSaveAll = "file.saveAll";
+
+	/// <summary>Closes TombIDE (after asking about unsaved text).</summary>
+	public const string FileExit = "file.exit";
+
+	/// <summary>Undoes the last change of the focused editor.</summary>
+	public const string EditUndo = "edit.undo";
+
+	/// <summary>Redoes the change that was undone.</summary>
+	public const string EditRedo = "edit.redo";
+
+	/// <summary>Cuts the selection of the focused control to the clipboard.</summary>
+	public const string EditCut = "edit.cut";
+
+	/// <summary>Copies the selection of the focused control to the clipboard.</summary>
+	public const string EditCopy = "edit.copy";
+
+	/// <summary>Pastes the clipboard into the focused control.</summary>
+	public const string EditPaste = "edit.paste";
+
+	/// <summary>Selects all the text of the focused control.</summary>
+	public const string EditSelectAll = "edit.selectAll";
+
+	/// <summary>Opens the find bar of the active editor.</summary>
+	public const string EditFind = "edit.find";
+
+	/// <summary>Opens the find bar of the active editor with the replace box.</summary>
+	public const string EditReplace = "edit.replace";
+
+	/// <summary>Makes the selection of the active editor larger, to the next enclosing construct.</summary>
+	public const string EditExpandSelection = "edit.expandSelection";
+
+	/// <summary>Makes the selection of the active editor smaller again.</summary>
+	public const string EditShrinkSelection = "edit.shrinkSelection";
+
+	/// <summary>Goes to the definition of the type of the symbol at the caret.</summary>
+	public const string EditGoToTypeDefinition = "edit.goToTypeDefinition";
+
+	/// <summary>Goes to the implementation of the symbol at the caret.</summary>
+	public const string EditGoToImplementation = "edit.goToImplementation";
+
+	/// <summary>Removes the whitespace at the end of every line of the active document.</summary>
+	public const string DocumentTrimTrailingWhitespace = "document.trimTrailingWhitespace";
+
+	/// <summary>Opens the settings of the text editor.</summary>
+	public const string OptionsOpen = "options.open";
+
+	/// <summary>Makes the text of the active editor larger.</summary>
+	public const string ViewZoomIn = "view.zoomIn";
+
+	/// <summary>Makes the text of the active editor smaller.</summary>
+	public const string ViewZoomOut = "view.zoomOut";
+
+	/// <summary>Resets the zoom of the active editor.</summary>
+	public const string ViewZoomReset = "view.zoomReset";
+
+	/// <summary>The prefix of the commands that show or hide a pane; the rest is the id of the pane.</summary>
+	public const string ViewPanePrefix = "view.pane.";
+
 	/// <summary>Saves the document of the active tab.</summary>
 	public const string FileSave = "file.save";
 
