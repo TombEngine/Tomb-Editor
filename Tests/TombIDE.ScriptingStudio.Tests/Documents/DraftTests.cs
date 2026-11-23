@@ -49,7 +49,7 @@ public class DraftTests
 
 		// The draft is private text: it never lives in the project (the .tide folder travels in an archive).
 		Assert.IsFalse(Directory.Exists(Path.Combine(studio.Root, ".tide", "drafts")));
-		Assert.IsFalse(DraftFiles(Path.Combine(studio.Root, ".tide")).Any());
+		Assert.IsFalse(DraftFiles(Path.Combine(studio.Root, ".tide")).Any(static file => File.ReadAllText(file).Contains("typed ", StringComparison.Ordinal)), "No file of the state folder holds the typed text (the state files of the panes live there, a draft does not).");
 		StringAssert.Contains(File.ReadAllText(DraftFiles(studio)[0]), "typed ");
 	});
 
