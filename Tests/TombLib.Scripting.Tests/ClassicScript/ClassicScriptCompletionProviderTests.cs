@@ -65,6 +65,70 @@ public class ClassicScriptCompletionProviderTests
 		Assert.IsTrue(items.Any(item => item.Label == "DISABLED"));
 	}
 
+	// The generic editor host asks with an invoked request or a trigger character, never with the contexts of the legacy session coordinator.
+
+	[TestMethod]
+	public void InvokedRequest_InTheArgumentsOfACommand_ResolvesTheContextualItemsFromTheCaret()
+	{
+		ICompletionProvider provider = CreateProvider();
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), "Horizon= ", 9)).GetAwaiter().GetResult();
+
+		CollectionAssert.AreEquivalent(new[] { "ENABLED", "DISABLED" }, items.Select(item => item.Label).ToArray());
+	}
+
+	[TestMethod]
+	public void TriggerCharacter_AfterTheEqualsSign_ResolvesTheContextualItemsFromTheCaret()
+	{
+		ICompletionProvider provider = CreateProvider();
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(
+			new CompletionRequest(DocumentUri.Untitled("test"), "Horizon=", 8, CompletionContext.ForCharacter('='))).GetAwaiter().GetResult();
+
+		Assert.IsTrue(items.Any(item => item.Label == "ENABLED"));
+	}
+
+	[TestMethod]
+	public void InvokedRequest_OnAnEmptyLine_OffersTheCommandsAndSections()
+	{
+		ICompletionProvider provider = CreateProvider();
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\n", 11)).GetAwaiter().GetResult();
+
+		Assert.IsTrue(items.Any(item => item.Label == "LoadSave" && item.InsertText == "LoadSave="));
+		Assert.IsTrue(items.Any(item => item.Label == "[Level]"));
+	}
+
+	[TestMethod]
+	public void InvokedRequest_InTheFirstWordOfALine_OffersTheCommandsForTheKernelToFilter()
+	{
+		ICompletionProvider provider = CreateProvider();
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), "[Options]\r\nHori", 15)).GetAwaiter().GetResult();
+
+		Assert.IsTrue(items.Any(item => item.Label == "Horizon" && item.InsertText == "Horizon="));
+	}
+
+	[TestMethod]
+	public void InvokedRequest_InAStringSection_OffersNoCommand()
+	{
+		ICompletionProvider provider = CreateProvider();
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), "[Strings]\r\nFi", 13)).GetAwaiter().GetResult();
+
+		Assert.AreEqual(0, items.Count);
+	}
+
+	[TestMethod]
+	public void InvokedRequest_AfterTheEqualsSignOfACommandWithNoFixedValues_OffersNothing()
+	{
+		ICompletionProvider provider = CreateProvider();
+
+		IReadOnlyList<CompletionItem> items = provider.GetCompletionItemsAsync(new CompletionRequest(DocumentUri.Untitled("test"), "Horizon= ENABLED, ", 18)).GetAwaiter().GetResult();
+
+		Assert.AreEqual(0, items.Count);
+	}
+
 	[TestMethod]
 	public void NullRequest_Throws()
 	{

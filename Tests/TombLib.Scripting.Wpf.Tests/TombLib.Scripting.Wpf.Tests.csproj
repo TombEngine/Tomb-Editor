@@ -33,8 +33,17 @@
     <!-- The process-wide WPF application of the tests (see WpfTest), linked from the tests of the studio instead of copied. -->
     <Compile Include="..\TombEditor.Tests\ScriptingStudio\WpfTestApplication.cs" Link="Shared\WpfTestApplication.cs" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Fixtures of the language tests, linked instead of copied: a project of scripts for the TRNG language and a language-server provider that answers nothing. -->
+    <Compile Include="..\TombLib.Scripting.Tests\ClassicScript\Building\NgProjectFixture.cs" Link="Shared\NgProjectFixture.cs" />
+    <Compile Include="..\TombLib.Scripting.Tests\Lua\FakeLanguageServerFeatureProvider.cs" Link="Shared\FakeLanguageServerFeatureProvider.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="Nickelony.Lsp.Provider.Abstractions" />
+    <Using Include="System.IO" />
   </ItemGroup>
 
 </Project>
