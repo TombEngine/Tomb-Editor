@@ -156,6 +156,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_highlighting = new SyntaxHighlightingFeature(Editor, _logger);
 		_highlighting.SetGrammar(language.Assets.ResolveGrammar(resources));
 
+		// The lines inside a multi-line string keep their whitespace when the indentation is converted; the grammar knows which they are.
+		Indentation = new ScriptIndentation(Editor, () => _highlighting.Session?.GetLinesInsideStrings());
+
 		// The margins belong to the editor for its whole life, so the folding margin that a session installs lands after them.
 		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _logger);
 		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
@@ -216,6 +219,12 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// Gets the editing behaviours of the language configuration: comments, line editing, auto-closing, indentation and zoom.
 	/// </summary>
 	public ScriptEditingBehaviors Behaviors { get; }
+
+	/// <summary>
+	/// Gets the indentation of the document: what the Tab key inserts, how wide a level is, where that comes from, and the commands that
+	/// detect it from the text or convert the text. <see cref="OpenAsync"/> seeds it.
+	/// </summary>
+	public ScriptIndentation Indentation { get; }
 
 	/// <summary>
 	/// Gets the URI of the document the view is attached to, or <see langword="null"/> before <see cref="OpenAsync"/> or
@@ -364,6 +373,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		_coordinator = coordinator;
 
+		// The text is in the editor now, so what it shows can be read.
+		Indentation.Seed(documentUri.LocalPath, _settings);
+
 		return result;
 	}
 
@@ -441,6 +453,13 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 			ShowLineNumbers(settings.ShowLineNumbers);
 
 		ApplyBehaviors(settings);
+
+		// A new default reaches a document whose indentation the user did not choose; a choice stays.
+		if (Indentation.Source != ScriptIndentationSource.Chosen
+			&& (previous.InsertSpaces != settings.InsertSpaces || previous.TabSize != settings.TabSize || previous.DetectIndentation != settings.DetectIndentation))
+		{
+			Indentation.Seed(DocumentUri?.LocalPath, settings);
+		}
 
 		_session?.ApplySettings(settings);
 	}

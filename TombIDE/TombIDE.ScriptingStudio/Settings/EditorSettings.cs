@@ -21,6 +21,7 @@ public static class EditorSettings
 	private const string View = "Editor/View";
 	private const string Typing = "Editor/Typing";
 	private const string Features = "Editor/Features";
+	private const string Indentation = "Editor/Indentation";
 
 	public static SettingDescriptor<string> FontFamily { get; } = new(
 		"editor.fontFamily",
@@ -78,6 +79,20 @@ public static class EditorSettings
 
 	public static SettingDescriptor<bool> PasteReindent { get; } = Flag("editor.pasteReindent", Typing, ScriptEditorSettings.Default.PasteReindent, "Reindent pasted text", "Indents pasted lines to the level of the line they land on.");
 
+	public static SettingDescriptor<bool> InsertSpaces { get; } = Flag("editor.insertSpaces", Indentation, ScriptEditorSettings.Default.InsertSpaces, "Indent with spaces", "The Tab key inserts spaces instead of a tab character, for a file whose .editorconfig and text show no style of their own.");
+
+	public static SettingDescriptor<int> TabSize { get; } = new(
+		"editor.tabSize",
+		Indentation,
+		ScriptEditorSettings.Default.TabSize,
+		Text("editor.tabSize", "Title", "Tab size"),
+		Text("editor.tabSize", "Description", "The columns of one indentation level (1 to 8): the spaces of one indent, or the width of a tab. A file whose .editorconfig or text shows a size takes that one."),
+		SettingScopes.UserAndProject,
+		new SettingEditorHint.Range(1.0, 8.0, 1.0),
+		static value => value is >= 1 and <= 8 ? null : "The tab size is between 1 and 8.");
+
+	public static SettingDescriptor<bool> DetectIndentation { get; } = Flag("editor.detectIndentation", Indentation, ScriptEditorSettings.Default.DetectIndentation, "Detect the indentation of a file", "Reads the style and the size of the indentation from the text of a file when it opens. Without it every file takes the two settings above.");
+
 	public static SettingDescriptor<int> HoverDelay { get; } = new(
 		"editor.hoverDelay",
 		Features,
@@ -102,6 +117,7 @@ public static class EditorSettings
 		FontFamily, FontSize,
 		WordWrap, LineNumbers, HighlightCurrentLine, VisualSpaces, VisualTabs, WheelZoom,
 		Autocomplete, LiveErrors, AutoCloseParentheses, AutoCloseBraces, AutoCloseBrackets, AutoCloseQuotes, PasteReindent, UndoStackSize,
+		InsertSpaces, TabSize, DetectIndentation,
 		HoverDelay, StickyScroll, InlayHints, CodeLenses
 	];
 
@@ -135,6 +151,9 @@ public static class EditorSettings
 			AutoCloseBrackets = (bool)(read(AutoCloseBrackets) ?? true),
 			AutoCloseQuotes = (bool)(read(AutoCloseQuotes) ?? true),
 			PasteReindent = (bool)(read(PasteReindent) ?? true),
+			InsertSpaces = (bool)(read(InsertSpaces) ?? false),
+			TabSize = (int)(read(TabSize) ?? TabSize.Default),
+			DetectIndentation = (bool)(read(DetectIndentation) ?? true),
 			HoverDelay = hoverDelay > 0 ? TimeSpan.FromMilliseconds(hoverDelay) : null,
 			StickyScroll = (bool)(read(StickyScroll) ?? true),
 			InlayHints = (bool)(read(InlayHints) ?? false),

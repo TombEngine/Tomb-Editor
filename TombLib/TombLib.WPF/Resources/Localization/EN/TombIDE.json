@@ -56,7 +56,13 @@
 			"viewCode": "View Code"
 		},
 		"document": {
+			"changeTabSize": "Change Tab Size",
 			"commentLines": "Comment out Selected Lines",
+			"convertIndentationToSpaces": "Convert Indentation to Spaces",
+			"convertIndentationToTabs": "Convert Indentation to Tabs",
+			"detectIndentation": "Detect Indentation from Content",
+			"indentUsingSpaces": "Indent Using Spaces",
+			"indentUsingTabs": "Indent Using Tabs",
 			"reindent": "Reindent Code",
 			"trimTrailingWhitespace": "Trim Ending Whitespace",
 			"uncommentLines": "Uncomment Selected Lines"
@@ -577,6 +583,10 @@
 				"Description": "Shows the lines above a definition that the language server of the language sends (the count of references). Only a language that has a server shows any.",
 				"Title": "Code lenses"
 			},
+			"detectIndentation": {
+				"Description": "Reads the style and the size of the indentation from the text of a file when it opens. Without it every file takes the two settings above.",
+				"Title": "Detect the indentation of a file"
+			},
 			"fontFamily": {
 				"Description": "The font of the script editors. A fixed-width font keeps the columns of a script aligned.",
 				"Title": "Font family"
@@ -597,6 +607,10 @@
 				"Description": "Shows the hints that the language server of the language sends (the names of parameters, the types). Only a language that has a server shows any.",
 				"Title": "Inlay hints"
 			},
+			"insertSpaces": {
+				"Description": "The Tab key inserts spaces instead of a tab character, for a file whose .editorconfig and text show no style of their own.",
+				"Title": "Indent with spaces"
+			},
 			"lineNumbers": {
 				"Description": "Shows the line numbers beside the text.",
 				"Title": "Line numbers"
@@ -612,6 +626,10 @@
 			"stickyScroll": {
 				"Description": "Keeps the lines that open the block you are in at the top of the editor while you scroll.",
 				"Title": "Sticky scroll"
+			},
+			"tabSize": {
+				"Description": "The columns of one indentation level (1 to 8): the spaces of one indent, or the width of a tab. A file whose .editorconfig or text shows a size takes that one.",
+				"Title": "Tab size"
 			},
 			"theme": {
 				"Description": "The colours of the text of the script editors. Empty takes the theme that goes with the palette of the window.",
@@ -650,6 +668,7 @@
 			"Editor": {
 				"Features": "Language features",
 				"Font": "Font",
+				"Indentation": "Indentation",
 				"Theme": "Theme",
 				"Typing": "Typing",
 				"View": "View"
@@ -736,8 +755,20 @@
 		"NothingToTheRight": "There is no tab to the right."
 	},
 	"StatusBar": {
+		"ChangeTabSize": "Change Tab Size",
+		"ConvertIndentationToSpaces": "Convert Indentation to Spaces",
+		"ConvertIndentationToTabs": "Convert Indentation to Tabs",
+		"DetectIndentation": "Detect Indentation from Content",
 		"Encoding": "Encoding",
 		"EncodingTip": "{0}, {1}: click to reopen the file or to save it with another encoding",
+		"IndentUsingSpaces": "Indent Using Spaces",
+		"IndentUsingTabs": "Indent Using Tabs",
+		"IndentationChosen": "Chosen for this document. Click to change the indentation.",
+		"IndentationDefault": "The file shows no indentation, so the settings apply. Click to change the indentation.",
+		"IndentationDetected": "Read from the text of the file. Click to change the indentation.",
+		"IndentationEditorConfig": "Set by an .editorconfig file. Click to change the indentation.",
+		"IndentationSpaces": "Spaces: {0}",
+		"IndentationTabs": "Tab Size: {0}",
 		"LanguageTip": "Language of the active document: {0}",
 		"Position": "Row {0}, Column {1}",
 		"ProblemsErrors": "{0} errors",
