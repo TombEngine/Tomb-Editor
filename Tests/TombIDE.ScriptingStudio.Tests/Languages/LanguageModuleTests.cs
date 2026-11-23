@@ -185,6 +185,47 @@ public class LanguageModuleTests
 	});
 
 	[TestMethod]
+	public void AModuleThatFailsToActivate_TakesWhatItRegisteredWithIt() => WpfTestHost.RunAsync(async () =>
+	{
+		var log = new List<string>();
+		var broken = new FakeLanguageModule("classicScript", log) { ThrowOnActivate = true };
+		var good = new FakeLanguageModule("lua");
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => ServeModules(services, TestProfiles.ClassicScriptAndLua, broken, good));
+
+		CollectionAssert.Contains(log, "register classicScript");
+		CollectionAssert.Contains(log, "unregister classicScript", "A module that failed leaves no registration behind.");
+		CollectionAssert.Contains(log, "unregister classicScript");
+		Assert.AreEqual(1, good.ActivatedBindings.Count, "The other modules activate.");
+	});
+
+	[TestMethod]
+	public void ARegistrationThatFailsToDispose_DoesNotKeepTheOthersRegistered()
+	{
+		var disposed = new List<string>();
+		var list = new DisposableList();
+
+		_ = list.Add(new Probe("first", disposed, fails: false));
+		_ = list.Add(new Probe("second", disposed, fails: true));
+		_ = list.Add(new Probe("third", disposed, fails: false));
+
+		_ = Assert.ThrowsException<AggregateException>(list.Dispose);
+
+		CollectionAssert.AreEqual(new[] { "third", "second", "first" }, disposed, "Last in, first out, and every registration is tried.");
+	}
+
+	private sealed class Probe(string name, List<string> disposed, bool fails) : IDisposable
+	{
+		public void Dispose()
+		{
+			disposed.Add(name);
+
+			if (fails)
+				throw new InvalidOperationException(name + " does not dispose.");
+		}
+	}
+
+	[TestMethod]
 	public void ATab_OpensWithTheLanguageOfItsBinding_AndAFileNoBindingOwnsIsPlainText() => WpfTestHost.RunAsync(async () =>
 	{
 		var classic = new FakeLanguageModule("classicScript");

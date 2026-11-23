@@ -47,6 +47,7 @@ internal sealed class LanguageActivationStep(LanguageBindingRegistry registry, I
 		foreach (IGrouping<IStudioLanguageModule, ActiveBinding> group in registry.Bindings.GroupBy(static binding => binding.Module))
 		{
 			IStudioLanguageModule module = group.Key;
+			int first = _registrations.Count;
 
 			try
 			{
@@ -60,6 +61,9 @@ internal sealed class LanguageActivationStep(LanguageBindingRegistry registry, I
 			catch (Exception exception) when (exception is not OutOfMemoryException)
 			{
 				logger.LogError(exception, "The module of the language {Language} failed to activate and is left out.", module.LanguageId);
+
+				// What the module registered before it failed goes with it, so a left-out module leaves no command or setting behind.
+				DisposeFrom(first);
 			}
 		}
 
@@ -74,8 +78,13 @@ internal sealed class LanguageActivationStep(LanguageBindingRegistry registry, I
 
 		_isDisposed = true;
 
-		// Last in, first out: an activation goes before the registrations it leans on.
-		for (int i = _registrations.Count - 1; i >= 0; i--)
+		DisposeFrom(0);
+	}
+
+	// Last in, first out: an activation goes before the registrations it leans on; one that fails to dispose does not keep the others alive.
+	private void DisposeFrom(int first)
+	{
+		for (int i = _registrations.Count - 1; i >= first; i--)
 		{
 			try
 			{
@@ -87,7 +96,7 @@ internal sealed class LanguageActivationStep(LanguageBindingRegistry registry, I
 			}
 		}
 
-		_registrations.Clear();
+		_registrations.RemoveRange(first, _registrations.Count - first);
 	}
 
 	private StudioModuleContext CreateContext(IReadOnlyList<ActiveBinding>? bindings = null)

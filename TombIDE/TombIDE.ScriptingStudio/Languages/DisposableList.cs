@@ -33,9 +33,24 @@ internal sealed class DisposableList : IDisposable
 
 		_isDisposed = true;
 
+		// One registration that fails to dispose does not keep the others registered; the failures are reported together once all were tried.
+		List<Exception>? failures = null;
+
 		for (int i = _items.Count - 1; i >= 0; i--)
-			_items[i].Dispose();
+		{
+			try
+			{
+				_items[i].Dispose();
+			}
+			catch (Exception exception) when (exception is not OutOfMemoryException)
+			{
+				(failures ??= []).Add(exception);
+			}
+		}
 
 		_items.Clear();
+
+		if (failures is not null)
+			throw new AggregateException("A registration of a module did not dispose cleanly.", failures);
 	}
 }

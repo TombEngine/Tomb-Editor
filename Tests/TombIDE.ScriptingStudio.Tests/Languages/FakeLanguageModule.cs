@@ -22,6 +22,8 @@ internal sealed class FakeLanguageModule : IStudioLanguageModule
 
 	public bool ThrowOnRegister { get; init; }
 
+	public bool ThrowOnActivate { get; init; }
+
 	public int RegisterCount { get; private set; }
 
 	public List<IReadOnlyList<ActiveBinding>> RegisteredBindings { get; } = [];
@@ -50,6 +52,9 @@ internal sealed class FakeLanguageModule : IStudioLanguageModule
 	{
 		ActivatedBindings.Add(binding);
 		Log.Add($"activate {binding.Key}");
+
+		if (ThrowOnActivate)
+			throw new InvalidOperationException("The module cannot activate.");
 
 		return new Handle(Log, $"deactivate {binding.Key}");
 	}
