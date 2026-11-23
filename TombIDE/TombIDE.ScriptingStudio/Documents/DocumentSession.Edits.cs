@@ -101,6 +101,14 @@ internal sealed partial class DocumentSession
 			}
 		}
 
+		// A closed file that the apply opened and could not write (a character that its encoding cannot store: Windows-1252 for an ASCII game script) must not stay behind as a
+		// tracked document with unsaved text and no tab: it is released again, so the file and the store are as they were (review of phase 8, finding 13).
+		foreach (DocumentUri failed in applied.FailedCommits.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, Identity.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
+		{
+			_ = await DiscardAsync(failed, CancellationToken.None).ConfigureAwait(true);
+			await ReleaseAsync(failed, CancellationToken.None).ConfigureAwait(true);
+		}
+
 		if (applied.Confirmation is WorkspaceEditConfirmationOutcome.Declined or WorkspaceEditConfirmationOutcome.NoHook or WorkspaceEditConfirmationOutcome.Canceled)
 			return new DocumentEditResult(Succeeded: false, ChangedDocuments: 0, Failure: "The edit was not confirmed, so it changed nothing.");
 
