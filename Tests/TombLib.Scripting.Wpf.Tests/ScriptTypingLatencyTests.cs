@@ -1,10 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Nickelony.CodeKit.Editor.Wpf.Media;
-using Nickelony.CodeKit.Editor.Wpf.Rendering;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
-using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
-using Nickelony.CodeKit.TextMate;
 using Nickelony.CodeKit.Themes;
 using Nickelony.Toolkit.LocalPaths;
 using System.Diagnostics;
@@ -14,7 +10,6 @@ using System.Text;
 using System.Windows;
 using System.Windows.Media;
 using TombLib.Scripting.ClassicScript;
-using TombLib.Scripting.ClassicScript.Features;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
@@ -124,7 +119,6 @@ public class ScriptTypingLatencyTests
 			ColorTheme theme = ScriptHighlightingTestsTheme.Create();
 
 			view.Theme = theme;
-			view.SemanticTokenStyles = new ScopeStyleResolver(() => theme.TokenTheme);
 
 			Window window = new()
 			{
@@ -240,22 +234,6 @@ public class ScriptTypingLatencyTests
 		finally
 		{
 			Directory.Delete(root, recursive: true);
-		}
-	}
-
-	// A throwaway resolver for the measurement only: the product resolver of the semantic token styles is the token resolution item.
-	private sealed class ScopeStyleResolver(Func<TextMateTokenTheme> theme) : ISemanticTokenStyleResolver
-	{
-		public TextRunStyle Resolve(SemanticToken token)
-		{
-			string? scope = ClassicScriptSemanticTokenScopes.GetScope(token.Type, token.Modifiers);
-
-			if (scope is null)
-				return default;
-
-			TextMateTokenStyle style = new TextMateScopeResolver(theme()).Resolve(["source.classicscript", scope]);
-
-			return new TextRunStyle(Foreground: style.Foreground?.ToBrush(), IsBold: style.IsBold, IsItalic: style.IsItalic, TextDecorations: null);
 		}
 	}
 

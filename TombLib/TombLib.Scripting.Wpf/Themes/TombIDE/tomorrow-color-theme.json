@@ -20,9 +20,204 @@
 		"class": "#C99E00",
 		"keyword": "#8959A8",
 		"variable.readonly": "#F5871F",
-		"enumMember": "#F5871F"
+		"enumMember": "#F5871F",
+		"namespace": "#C99E00",
+		"enum": "#C99E00",
+		"interface": "#C99E00",
+		"struct": "#C99E00",
+		"typeParameter": "#C99E00",
+		"event": "#C82829",
+		"decorator": "#8959A8",
+		"macro": "#8959A8",
+		"variable.global": "#C82829",
+		"variable.defaultLibrary": "#C99E00",
+		"function.defaultLibrary": "#C99E00",
+		"method.defaultLibrary": "#C99E00",
+		"function.declaration": { "fontStyle": "bold" },
+		"method.declaration": { "fontStyle": "bold" },
+		"*.deprecated": { "fontStyle": "strikethrough" }
 	},
 	"tokenColors": [
+		{
+			"name": "ClassicScript Sections",
+			"scope": [
+				"entity.name.tag.section.classicscript"
+			],
+			"settings": {
+				"foreground": "#8959A8",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "ClassicScript StandardCommands",
+			"scope": [
+				"support.function.command.classicscript"
+			],
+			"settings": {
+				"foreground": "#4271AE"
+			}
+		},
+		{
+			"name": "ClassicScript NewCommands",
+			"scope": [
+				"entity.other.attribute-name.command.classicscript"
+			],
+			"settings": {
+				"foreground": "#3E999F"
+			}
+		},
+		{
+			"name": "ClassicScript References",
+			"scope": [
+				"constant.language.mnemonic.classicscript",
+				"constant.numeric.hex.classicscript",
+				"keyword.control.directive.classicscript"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"name": "ClassicScript Values",
+			"scope": [
+				"string.unquoted.value.classicscript",
+				"string.quoted.double.classicscript"
+			],
+			"settings": {
+				"foreground": "#718C00"
+			}
+		},
+		{
+			"name": "ClassicScript Comments",
+			"scope": [
+				"comment.line.semicolon.classicscript",
+				"comment.line.double-slash.classicscript"
+			],
+			"settings": {
+				"foreground": "#8E908C"
+			}
+		},
+		{
+			"name": "ClassicScript Assignment",
+			"scope": [
+				"keyword.operator.assignment.classicscript"
+			],
+			"settings": {
+				"foreground": "#4D4D4C"
+			}
+		},
+		{
+			"name": "GameFlowScript Sections",
+			"scope": [
+				"entity.name.tag.section.gameflow"
+			],
+			"settings": {
+				"foreground": "#8959A8",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "GameFlowScript Properties",
+			"scope": [
+				"support.function.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#4271AE"
+			}
+		},
+		{
+			"name": "GameFlowScript SpecialProperties",
+			"scope": [
+				"entity.other.attribute-name.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#3E999F"
+			}
+		},
+		{
+			"name": "GameFlowScript Constants",
+			"scope": [
+				"constant.language.gameflow"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"name": "GameFlowScript Values",
+			"scope": [
+				"string.unquoted.value.gameflow"
+			],
+			"settings": {
+				"foreground": "#718C00"
+			}
+		},
+		{
+			"name": "GameFlowScript Comments",
+			"scope": [
+				"comment.line.gameflow",
+				"comment.block.gameflow"
+			],
+			"settings": {
+				"foreground": "#8E908C"
+			}
+		},
+		{
+			"name": "TRX Collections",
+			"scope": [
+				"entity.other.attribute-name.collection.trx"
+			],
+			"settings": {
+				"foreground": "#3E999F",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "TRX Properties",
+			"scope": [
+				"support.type.property-name.trx"
+			],
+			"settings": {
+				"foreground": "#4271AE"
+			}
+		},
+		{
+			"name": "TRX Constants",
+			"scope": [
+				"constant.language.trx"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"name": "TRX Values",
+			"scope": [
+				"constant.numeric.trx"
+			],
+			"settings": {
+				"foreground": "#8959A8"
+			}
+		},
+		{
+			"name": "TRX Strings",
+			"scope": [
+				"string.quoted.trx",
+				"constant.character.escape.trx"
+			],
+			"settings": {
+				"foreground": "#718C00"
+			}
+		},
+		{
+			"name": "TRX Comments",
+			"scope": [
+				"comment.trx"
+			],
+			"settings": {
+				"foreground": "#8E908C"
+			}
+		},
 		{
 			"scope": [
 				"comment"

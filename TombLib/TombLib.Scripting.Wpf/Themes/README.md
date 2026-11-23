@@ -40,25 +40,41 @@ converted `TombIDE/` themes set exactly the old colours on the suffixed scopes, 
 | ClassicScript StandardCommands, GameFlowScript Properties | `support.function.command` / `support.function.property` |
 | ClassicScript NewCommands, GameFlowScript SpecialProperties | `entity.other.attribute-name.command` / `.property` |
 | ClassicScript References (mnemonics, `$` hex values, `#DEFINE` and friends) | `constant.language.mnemonic`, `constant.numeric.hex`, `keyword.control.directive` |
-| ClassicScript and GameFlowScript Values | `string.unquoted.value` |
+| ClassicScript and GameFlowScript Values (ClassicScript quoted strings too) | `string.unquoted.value`, `string.quoted.double` (ClassicScript) |
 | GameFlowScript and TRX Constants | `constant.language` |
 | TRX Collections | `entity.other.attribute-name.collection` |
 | TRX Properties | `support.type.property-name` |
 | TRX Values | `constant.numeric` |
-| TRX Strings | `string.quoted` |
-| Comments | `comment.line.semicolon` (ClassicScript), `comment.line` and `comment.block` (GameFlowScript), `comment` (TRX) |
+| TRX Strings (the escapes in them too) | `string.quoted`, `constant.character.escape` |
+| Comments | `comment.line.semicolon` and `comment.line.double-slash` (ClassicScript), `comment.line` and `comment.block` (GameFlowScript), `comment` (TRX) |
+| ClassicScript assignment sign | `keyword.operator.assignment`, which keeps the plain text colour so no `keyword.operator` rule of another language leaks into it |
 
 Lua uses its TextMate grammar's own scopes and the Lua language server's semantic tokens.
+
+## How a token gets its colour
+
+- The text that the grammar tags is coloured by the token rules of the theme (`tokenColors`) through `TextMateScopeResolver`, one scope
+  push at a time, as VS Code does.
+- The semantic tokens of the language paint over it, through `ScriptSemanticTokenStyleResolver`: first the `semanticTokenColors` of the
+  theme (`function`, `variable.defaultLibrary`, `function:lua`, ...) through the CodeKit `ThemeSemanticTokenStyleResolver`; a token that
+  no such rule styles takes the scope that the language gives its type (`ISemanticTokenScopeMap`; ClassicScript: `ngCommand` is
+  `entity.other.attribute-name.command.classicscript`) and the colour that the token rules of the theme give that scope. Any VS Code
+  theme therefore colours ClassicScript, and a theme may still override one token type with a semantic rule.
+- Lua publishes the standard token types and has no scope map, so only the semantic rules of the theme style them. The converted
+  themes carry the rules of the old Lua resolver: `defaultLibrary` tokens take the Type colour, `global` variables the Property
+  colour, declarations of functions and methods are bold, deprecated tokens are struck through.
 
 ## Conversion notes
 
 - Each converted theme combines the four old per-language files of one scheme (ClassicScript, GameFlowScript,
-  TRX, Lua). Background and foreground come from the ClassicScript file; the only difference found was the VS15
+  TRX, Lua). SharpLua Classic, Tomorrow and Tomorrow Night had only a Lua scheme; their ClassicScript, GameFlowScript and TRX rules
+  are new and take the colours of their Lua palette (keyword for sections, function for commands, and so on). Background and foreground come from the ClassicScript file; the only difference found was the VS15
   Lua background (`#1E1E1E` instead of `#202020`). Lua keeps its own default text colour through a `source.lua`
   rule where it differed.
-- Lua semantic colours map to `semanticTokenColors` (Method to `function` and `method`, Variable to `variable`
-  and `parameter`, Property, Type to `type` and `class`, Keyword, Constant to `variable.readonly` and
-  `enumMember`). MutedText, SignatureText and SignatureActiveParameter map to `descriptionForeground`,
+- Lua semantic colours map to `semanticTokenColors` (Method to `function` and `method`, Variable to `variable`,
+  `parameter` and `event`, Property, Type to `type`, `class`, `namespace`, `enum`, `interface`, `struct`, `typeParameter` and the
+  `defaultLibrary` forms, Keyword to `keyword`, `decorator` and `macro`, Constant to `variable.readonly` and `enumMember`).
+  `variable.readonly` as Constant is the one deviation from the old resolver, which coloured a read-only variable as a Variable. MutedText, SignatureText and SignatureActiveParameter map to `descriptionForeground`,
   `editorHoverWidget.foreground` and `editorHoverWidget.highlightForeground`. Misc, File, LanguageConstant and
   SignatureParameterDocumentation have no VS Code equivalent and were not converted.
 - The old VSCodeDarkPlus and VSCodeLightPlus Lua themes were not converted: the real Dark+ and Light+ are bundled.

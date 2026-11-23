@@ -1,0 +1,84 @@
+using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.TextMate;
+using Nickelony.CodeKit.Themes;
+using Nickelony.Toolkit.ColorSpaces;
+using System.Windows.Media;
+using TombLib.Scripting.Languages;
+using TombLib.Scripting.Resources;
+using TombLib.Scripting.Wpf.Theming;
+
+namespace TombLib.Scripting.Wpf.Tests;
+
+/// <summary>
+/// Reads the colour that a theme gives a token: the TextMate rules for the scopes of a grammar token, and the semantic token styles
+/// of the host for a semantic token.
+/// </summary>
+internal static class ThemeProbe
+{
+	/// <summary>
+	/// The colour and the traits that a token gets.
+	/// </summary>
+	/// <param name="Color">The foreground as <c>#RRGGBB</c>, or <see langword="null"/> when no rule styles the token.</param>
+	/// <param name="IsBold">Whether the text is bold.</param>
+	/// <param name="IsItalic">Whether the text is italic.</param>
+	public sealed record Look(string? Color, bool IsBold, bool IsItalic)
+	{
+		public override string ToString()
+			=> $"{Color ?? "none"}{(IsBold ? " bold" : string.Empty)}{(IsItalic ? " italic" : string.Empty)}";
+	}
+
+	public static ScriptThemeCatalog Catalog { get; } = ScriptThemeCatalog.LoadBundled(new ScriptResourceLocator(AppContext.BaseDirectory));
+
+	public static ColorTheme GetTheme(string id)
+		=> Catalog.Find(id)?.Theme ?? throw new AssertFailedException($"The theme '{id}' is not bundled.");
+
+	/// <summary>
+	/// Gets the colour of the editor's plain text.
+	/// </summary>
+	public static string GetForeground(ColorTheme theme)
+		=> theme.Colors.TryGetValue("EditorSurfaceForeground", out ArgbColor color) ? Hex(color) : throw new AssertFailedException($"{theme.Name} has no foreground.");
+
+	public static string GetBackground(ColorTheme theme)
+		=> theme.Colors.TryGetValue("EditorSurfaceBackground", out ArgbColor color) ? Hex(color) : throw new AssertFailedException($"{theme.Name} has no background.");
+
+	/// <summary>
+	/// Gets what the token rules of the theme give the scopes of a grammar token.
+	/// </summary>
+	public static Look Scopes(ColorTheme theme, IReadOnlyList<string> scopes)
+		=> Convert(new TextMateScopeResolver(theme.TokenTheme).Resolve(scopes));
+
+	/// <summary>
+	/// Gets what the token rules of the theme give the token that holds the first character of a piece of text.
+	/// </summary>
+	public static Look At(ColorTheme theme, GrammarTokens.GrammarLine line, string piece, bool fromEnd = false)
+		=> Scopes(theme, line.ScopesAt(piece, fromEnd));
+
+	/// <summary>
+	/// Gets what the plain text of a language looks like in a theme: the scopes that no rule of the theme matches.
+	/// </summary>
+	public static Look Plain(ColorTheme theme, IScriptLanguage language)
+		=> Scopes(theme, [language.Assets.GrammarScopeName, "text.plain.nomatch"]);
+
+	/// <summary>
+	/// Gets the style of a semantic token as the editor host resolves it.
+	/// </summary>
+	public static Look Semantic(IScriptLanguage language, ColorTheme theme, string type, params string[] modifiers)
+	{
+		ScriptSemanticTokenStyleResolver resolver = new(language.Id.Value, language.Assets.GrammarScopeName, language.SemanticTokenScopes) { Theme = theme };
+
+		return Convert(resolver.Resolve(new SemanticToken(new TextRange(0, 1), type, modifiers)));
+	}
+
+	public static string Hex(ArgbColor color)
+		=> color.ToHex(includeAlpha: false);
+
+	private static Look Convert(TextMateTokenStyle style)
+		=> new(style.Foreground is { } color ? Hex(color) : null, style.IsBold, style.IsItalic);
+
+	private static Look Convert(Nickelony.CodeKit.Editor.Wpf.Rendering.TextRunStyle style)
+		=> new(
+			style.Foreground is SolidColorBrush brush ? $"#{brush.Color.R:X2}{brush.Color.G:X2}{brush.Color.B:X2}" : null,
+			style.IsBold,
+			style.IsItalic);
+}

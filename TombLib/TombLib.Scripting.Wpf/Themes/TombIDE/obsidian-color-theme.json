@@ -20,7 +20,22 @@
 		"class": "#93C763",
 		"keyword": "#A082BD",
 		"variable.readonly": "#FFCD22",
-		"enumMember": "#FFCD22"
+		"enumMember": "#FFCD22",
+		"namespace": "#93C763",
+		"enum": "#93C763",
+		"interface": "#93C763",
+		"struct": "#93C763",
+		"typeParameter": "#93C763",
+		"event": "#8AB7D9",
+		"decorator": "#A082BD",
+		"macro": "#A082BD",
+		"variable.global": "#668BB0",
+		"variable.defaultLibrary": "#93C763",
+		"function.defaultLibrary": "#93C763",
+		"method.defaultLibrary": "#93C763",
+		"function.declaration": { "fontStyle": "bold" },
+		"method.declaration": { "fontStyle": "bold" },
+		"*.deprecated": { "fontStyle": "strikethrough" }
 	},
 	"tokenColors": [
 		{
@@ -65,7 +80,8 @@
 		{
 			"name": "ClassicScript Values",
 			"scope": [
-				"string.unquoted.value.classicscript"
+				"string.unquoted.value.classicscript",
+				"string.quoted.double.classicscript"
 			],
 			"settings": {
 				"foreground": "#D97640"
@@ -74,10 +90,20 @@
 		{
 			"name": "ClassicScript Comments",
 			"scope": [
-				"comment.line.semicolon.classicscript"
+				"comment.line.semicolon.classicscript",
+				"comment.line.double-slash.classicscript"
 			],
 			"settings": {
 				"foreground": "#66747B"
+			}
+		},
+		{
+			"name": "ClassicScript Assignment",
+			"scope": [
+				"keyword.operator.assignment.classicscript"
+			],
+			"settings": {
+				"foreground": "#DCDCDC"
 			}
 		},
 		{
@@ -176,7 +202,8 @@
 		{
 			"name": "TRX Strings",
 			"scope": [
-				"string.quoted.trx"
+				"string.quoted.trx",
+				"constant.character.escape.trx"
 			],
 			"settings": {
 				"foreground": "#FFA07A"

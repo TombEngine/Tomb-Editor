@@ -103,6 +103,9 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 		"source.classicscript");
 
 	/// <inheritdoc/>
+	public ISemanticTokenScopeMap? SemanticTokenScopes => ClassicScriptSemanticTokenScopeMap.Instance;
+
+	/// <inheritdoc/>
 	public IReadOnlyList<CustomEditorContribution> CustomEditors { get; }
 
 	/// <inheritdoc/>

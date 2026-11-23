@@ -30,6 +30,7 @@ using TombLib.Scripting.Resources;
 using TombLib.Scripting.Wpf.Editing;
 using TombLib.Scripting.Wpf.Features;
 using TombLib.Scripting.Wpf.Highlighting;
+using TombLib.Scripting.Wpf.Theming;
 
 namespace TombLib.Scripting.Wpf.Editor;
 
@@ -66,6 +67,8 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 	private ScriptEditorSession? _session;
 	private ScriptEditorSettings _settings;
 	private ISemanticTokenStyleResolver? _semanticTokenStyles;
+	private ScriptSemanticTokenStyleResolver _themedTokenStyles;
+	private ISemanticTokenStyleResolver? _appliedTokenStyles;
 	private bool _isDisposed;
 
 	/// <summary>
@@ -90,6 +93,7 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		TimeSpan? publishDelay = null)
 	{
 		ScriptLanguage = language;
+		_themedTokenStyles = CreateThemedTokenStyles(language);
 
 		_services = services ?? new ScriptEditorServices();
 		_settings = settings ?? ScriptEditorSettings.Default;
@@ -202,12 +206,16 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		{
 			_theme = value;
 			_highlighting.TokenTheme = value?.TokenTheme ?? new();
+			_themedTokenStyles.Theme = value;
+
+			UpdateTokenStyles();
 		}
 	}
 
 	/// <summary>
-	/// Gets or sets the resolver that maps a semantic token type to a style, which the theme provides. Without it the semantic
-	/// tokens of the language are not painted; setting it builds the coloring again.
+	/// Gets or sets the resolver that replaces the styles of the theme for the semantic tokens of the language, or
+	/// <see langword="null"/> (the default) for the styles of <see cref="Theme"/> (<see cref="ScriptSemanticTokenStyleResolver"/>).
+	/// Without a resolver and without a theme the semantic tokens are not painted; setting it builds the coloring again.
 	/// </summary>
 	public ISemanticTokenStyleResolver? SemanticTokenStyles
 	{
@@ -215,7 +223,8 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		set
 		{
 			_semanticTokenStyles = value;
-			_session?.SetSemanticTokenStyles(value);
+
+			UpdateTokenStyles();
 		}
 	}
 
@@ -299,7 +308,7 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 			_services,
 			_settings,
 			_presentation,
-			_semanticTokenStyles,
+			_appliedTokenStyles,
 			Breadcrumbs);
 
 		if (_session.Colors is { } colors)
@@ -565,7 +574,36 @@ public sealed class ScriptEditorView : UserControl, IDisposable
 		ScriptLanguage = language;
 		Behaviors.Apply(configuration.Configuration);
 
+		// The session is built again by the Attach that calls this, so the new resolver only has to replace the old one.
+		ScriptSemanticTokenStyleResolver previousTokenStyles = _themedTokenStyles;
+
+		_themedTokenStyles = CreateThemedTokenStyles(language);
+		_themedTokenStyles.Theme = _theme;
+
+		if (ReferenceEquals(_appliedTokenStyles, previousTokenStyles))
+			_appliedTokenStyles = _themedTokenStyles;
+
 		_highlighting.SetGrammar(language.Assets.Grammar.Resolve(resources));
+	}
+
+	private static ScriptSemanticTokenStyleResolver CreateThemedTokenStyles(IScriptLanguage language)
+		=> new(language.Id.Value, language.Assets.GrammarScopeName, language.SemanticTokenScopes);
+
+	// The resolver that the application set wins; otherwise the theme styles the tokens, and without a theme nothing does.
+	// Another resolver builds the coloring again; the same one only needs the lines drawn again for a new theme.
+	private void UpdateTokenStyles()
+	{
+		ISemanticTokenStyleResolver? styles = _semanticTokenStyles ?? (_theme is null ? null : _themedTokenStyles);
+
+		if (ReferenceEquals(styles, _appliedTokenStyles))
+		{
+			_session?.SemanticTokens?.Redraw();
+
+			return;
+		}
+
+		_appliedTokenStyles = styles;
+		_session?.SetSemanticTokenStyles(styles);
 	}
 
 	private void HandleColorActivated(object? sender, DocumentColor color)

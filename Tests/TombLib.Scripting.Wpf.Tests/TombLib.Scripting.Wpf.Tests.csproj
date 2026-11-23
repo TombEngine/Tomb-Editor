@@ -41,6 +41,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The golden values of the theme tests, extracted from the old color scheme files of the legacy editors. -->
+    <None Include="Theming\OldSchemeGoldens.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
     <Using Include="Nickelony.Lsp.Provider.Abstractions" />
     <Using Include="System.IO" />
