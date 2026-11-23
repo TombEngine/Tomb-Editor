@@ -201,6 +201,9 @@ public static class StudioCommandIds
 	/// <summary>Shows the selected item of the File Explorer in Explorer of Windows.</summary>
 	public const string ExplorerOpenContainingFolder = "explorer.openContainingFolder";
 
+	/// <summary>Shows the project folder in the file explorer of Windows (Shift+Alt+R, the key of VS Code for "reveal in the file explorer").</summary>
+	public const string ExplorerOpenProjectFolder = "explorer.openProjectFolder";
+
 	/// <summary>Renames the selected item of the File Explorer.</summary>
 	public const string ExplorerRename = "explorer.rename";
 

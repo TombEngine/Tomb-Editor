@@ -58,7 +58,7 @@ namespace TombIDE
 			_ide.Project = project;
 			_scriptingStudioHost = scriptingStudioHostFactory.Create(new GameProjectScriptingSource(ide));
 			_closeGate = new AsyncCloseGate(this, TryRequestCloseAsync, StopScriptingStudioAsync, () => _scriptingStudioHost.HasUnsavedWork);
-			_hostKeys = new HostKeyMap(() => SharedMethods.OpenInExplorer(_ide.Project.DirectoryPath), () => sideBar.LaunchGame());
+			_hostKeys = new HostKeyMap(OpenProjectFolder, LaunchGame);
 
 			// ProjectMaster makes its script requests through the relay (plan T27); it reaches this studio from now until the studio stops.
 			_requestRelay = ServiceLocator.GetService<StudioRequestRelay>();
@@ -96,6 +96,20 @@ namespace TombIDE
 				IntPtr.Zero, eventDelegate, 0, 0, NativeMethods.WINEVENT_OUTOFCONTEXT);
 
 			panel_CoverLoading.BringToFront();
+		}
+
+		private void LaunchGame()
+		{
+			s_logger.Info("Launching the game from the key F4.");
+
+			sideBar.LaunchGame();
+		}
+
+		private void OpenProjectFolder()
+		{
+			s_logger.Info("Showing the project folder in the file explorer: {0}", _ide.Project.DirectoryPath);
+
+			SharedMethods.OpenInExplorer(_ide.Project.DirectoryPath);
 		}
 
 		private static void EnsureTenApi(IGameProject project)

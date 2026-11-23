@@ -134,6 +134,8 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 			"General/Invisible",
 			beginsGroup: false);
 
+		yield return Create(StudioCommandIds.ExplorerOpenProjectFolder, () => Run(explorer.OpenProjectFolder));
+
 		yield return Toolbar(
 			Create(StudioCommandIds.ExplorerOpenContainingFolder, () => Run(() => explorer.OpenContainingFolder()))
 				.WithAvailability(() => explorer.SelectedPath is null && explorer.ActiveFilePath is null ? localization["~TombIDE.Explorer.NothingSelected"] : null),

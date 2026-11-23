@@ -48,6 +48,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	private readonly ExplorerFileOperations _operations;
 	private readonly ProjectStateService _state;
 	private readonly IFileShell _shell;
+	private readonly string _projectRoot;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
@@ -105,6 +106,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		_operations = operations;
 		_state = state;
 		_shell = shell;
+		_projectRoot = Path.GetFullPath(workspace.ProjectRoot);
 		_dispatcher = dispatcher;
 		_localization = localization;
 		_logger = logger;
@@ -378,6 +380,16 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		_shell.OpenContainingFolder(path);
 
 		return true;
+	}
+
+	/// <summary>
+	/// Shows the folder of the project in Explorer of Windows.
+	/// </summary>
+	public void OpenProjectFolder()
+	{
+		_logger.LogInformation("Showing the project folder in the file explorer: {Path}", _projectRoot);
+
+		_shell.Open(_projectRoot);
 	}
 
 	/// <summary>

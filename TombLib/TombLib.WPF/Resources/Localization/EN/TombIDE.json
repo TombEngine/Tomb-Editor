@@ -94,6 +94,7 @@
 			"newFile": "New File",
 			"newFolder": "New Folder",
 			"openContainingFolder": "Open Containing Folder",
+			"openProjectFolder": "Open Project Folder in File Explorer",
 			"paste": "Paste",
 			"redo": "Redo File Operation",
 			"refresh": "Refresh Explorer",
