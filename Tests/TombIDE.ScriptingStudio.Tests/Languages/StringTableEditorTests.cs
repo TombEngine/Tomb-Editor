@@ -283,6 +283,27 @@ public class StringTableEditorTests
 	});
 
 	[TestMethod]
+	public void TheAvailabilityOfOpenStringTable_FollowsTheText_AndNotAStaleAnswer() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		ScriptEditorView code = await OpenCodeAsync(studio);
+
+		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable));
+		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable), "The same text asks the same question twice.");
+
+		// The text of a script is no string table: the answer is not kept across a change.
+		code.Editor.Text = "[Level]\r\nName=Temple\r\n";
+
+		Assert.IsFalse(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable));
+
+		code.Editor.Text = English;
+
+		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable));
+	});
+
+	[TestMethod]
 	public void BothTabs_AreSavedWithTheirEditorIds_AndComeBack() => WpfTestHost.RunAsync(async () =>
 	{
 		string root;

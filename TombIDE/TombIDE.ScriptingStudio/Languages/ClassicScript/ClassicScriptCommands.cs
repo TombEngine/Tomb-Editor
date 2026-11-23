@@ -1,3 +1,4 @@
+using ICSharpCode.AvalonEdit.Document;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Text;
@@ -42,6 +43,9 @@ internal sealed class ClassicScriptCommands(
 {
 	private const string DocumentMenu = "Document";
 	private const string HelpMenu = "Help";
+
+	// The answer of FindStringTableDocument for the last text that was asked about (the availability is queried on every state change, and the check copies the document).
+	private (ScriptEditorView View, string Path, ITextSourceVersion Version, bool IsTable)? _stringTableAnswer;
 
 	/// <summary>
 	/// Creates the command descriptors.
@@ -116,16 +120,25 @@ internal sealed class ClassicScriptCommands(
 	private Task ViewCodeAsync()
 		=> documents.ActiveEditor is StringTableEditor editor ? editor.ViewModel.ViewCodeCommand.ExecuteAsync(null) : Task.CompletedTask;
 
-	// The path of the active text document when it is a language file that the string table can show.
+	// The path of the active text document when it is a language file that the string table can show; the answer is kept for the version of the text.
 	private string? FindStringTableDocument()
 	{
 		if (documents.ActiveView is not { } view || !IsClassicScript(view) || view.DocumentUri?.LocalPath is not { } path)
 			return null;
 
+		// Every change of the text gives the document a new version object.
+		ITextSourceVersion version = view.Editor.Document.Version;
+
+		if (_stringTableAnswer is { } known && ReferenceEquals(known.View, view) && ReferenceEquals(known.Version, version) && known.Path == path)
+			return known.IsTable ? path : null;
+
 		string fileName = Path.GetFileName(path);
 		var text = new StringTextSnapshot(view.Editor.Document.Text);
+		bool isTable = view.ScriptLanguage.CustomEditors.Any(contribution => contribution.EditorId == ClassicScriptLanguage.StringTableEditorId && contribution.Matches(fileName, text));
 
-		return view.ScriptLanguage.CustomEditors.Any(contribution => contribution.EditorId == ClassicScriptLanguage.StringTableEditorId && contribution.Matches(fileName, text)) ? path : null;
+		_stringTableAnswer = (view, path, version, isTable);
+
+		return isTable ? path : null;
 	}
 
 	private async Task OpenStringTableAsync()
