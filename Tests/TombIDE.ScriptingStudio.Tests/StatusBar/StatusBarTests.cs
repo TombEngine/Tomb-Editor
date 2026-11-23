@@ -54,7 +54,30 @@ public class StatusBarTests
 
 		CollectionAssert.AreEqual(new[] { "position", "selection", "problems" }, bar.Left.Select(static segment => segment.Id).ToArray());
 		CollectionAssert.AreEqual(new[] { "argumentHint" }, bar.Center.Select(static segment => segment.Id).ToArray());
-		CollectionAssert.AreEqual(new[] { "build.state", "encoding", "zoom" }, bar.Right.Select(static segment => segment.Id).ToArray());
+		CollectionAssert.AreEqual(new[] { "build.state", "language", "encoding", "zoom" }, bar.Right.Select(static segment => segment.Id).ToArray());
+	});
+
+	[TestMethod]
+	public void TheLanguageItem_NamesTheLanguageOfTheActiveEditor_AndCollapsesWithNoEditor() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var language = (TextBlock)studio.Services.GetRequiredService<StatusBarService>().Segments.Single(static segment => segment.Id == "language").Content;
+
+		Assert.AreEqual(Visibility.Visible, language.Visibility, "The script of the project is open.");
+		Assert.AreEqual(documents.ActiveView!.ScriptLanguage.DisplayName, language.Text);
+
+		// A file that no language owns is plain text.
+		File.WriteAllText(Path.Combine(studio.Root, "plain.md"), "text");
+		_ = await documents.OpenAsync(Path.Combine(studio.Root, "plain.md"));
+
+		Assert.AreEqual(documents.ActiveView.ScriptLanguage.DisplayName, language.Text);
+		Assert.AreNotEqual(documents.Views.First().ScriptLanguage.DisplayName, language.Text, "The item names the language of the document that is active now.");
+
+		_ = await documents.Closer.CloseAllAsync();
+
+		Assert.AreEqual(Visibility.Collapsed, language.Visibility, "With no editor there is no language to name.");
 	});
 
 	[TestMethod]

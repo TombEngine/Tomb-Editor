@@ -400,6 +400,7 @@
 	"StatusBar": {
 		"Encoding": "Encoding",
 		"EncodingTip": "{0}, {1}: click to reopen the file or to save it with another encoding",
+		"LanguageTip": "Language of the active document: {0}",
 		"Position": "Row {0}, Column {1}",
 		"ProblemsErrors": "{0} errors",
 		"ProblemsWarnings": "{0} warnings",
