@@ -17,6 +17,12 @@ namespace DarkUI.WPF.AvalonDock;
 /// but not for one that a restored layout brings back. The second source is the <c>Loaded</c> event of the
 /// window itself (a class handler, so it needs no cooperation from the window): every floating window is shown
 /// once, restored or not, and raises it.
+/// <para>
+/// This is the one place that learns about the floating windows of a manager, and the host duties belong to the code
+/// that observes here (the key routing and the modeless keyboard interop of a WinForms host, which
+/// <c>WorkbenchKeyRouter.AttachFloatingWindows</c> does). The <c>AttachWindow</c> hook of the CodeKit AvalonDock presenter reaches
+/// the same windows and must not repeat those duties.
+/// </para>
 /// </remarks>
 public static class DockFloatingWindows
 {
@@ -34,18 +40,21 @@ public static class DockFloatingWindows
     /// </summary>
     /// <param name="manager">The docking manager whose floating windows are watched.</param>
     /// <param name="onWindow">The action to run for each window.</param>
-    public static void Observe(DockingManager manager, Action<LayoutFloatingWindowControl> onWindow)
+    /// <returns>
+    /// The handle that stops the observation: it removes the observer and its event handler, so a window that appears afterwards is
+    /// no concern of the caller. Disposing it twice does no harm.
+    /// </returns>
+    public static IDisposable Observe(DockingManager manager, Action<LayoutFloatingWindowControl> onWindow)
     {
-        ArgumentNullException.ThrowIfNull(manager);
-        ArgumentNullException.ThrowIfNull(onWindow);
+        var observer = new Observer(manager, onWindow);
 
-        var observer = new Observer(onWindow);
         s_observers.GetOrCreateValue(manager).Add(observer);
-
-        manager.LayoutFloatingWindowControlCreated += (_, e) => observer.Notify(e.LayoutFloatingWindowControl);
+        manager.LayoutFloatingWindowControlCreated += observer.HandleCreated;
 
         foreach (LayoutFloatingWindowControl window in manager.FloatingWindows.ToList())
             observer.Notify(window);
+
+        return observer;
     }
 
     private static void OnWindowLoaded(object sender, RoutedEventArgs e)
@@ -60,17 +69,34 @@ public static class DockFloatingWindows
             observer.Notify(window);
     }
 
-    private sealed class Observer(Action<LayoutFloatingWindowControl> callback)
+    private sealed class Observer(DockingManager manager, Action<LayoutFloatingWindowControl> callback) : IDisposable
     {
         private readonly ConditionalWeakTable<LayoutFloatingWindowControl, object> _seen = new();
 
+        private bool _isDisposed;
+
+        public void HandleCreated(object? sender, LayoutFloatingWindowControlCreatedEventArgs e)
+            => Notify(e.LayoutFloatingWindowControl);
+
         public void Notify(LayoutFloatingWindowControl window)
         {
-            if (_seen.TryGetValue(window, out _))
+            if (_isDisposed || _seen.TryGetValue(window, out _))
                 return;
 
             _seen.Add(window, this);
             callback(window);
+        }
+
+        public void Dispose()
+        {
+            if (_isDisposed)
+                return;
+
+            _isDisposed = true;
+            manager.LayoutFloatingWindowControlCreated -= HandleCreated;
+
+            if (s_observers.TryGetValue(manager, out List<Observer>? observers))
+                observers.Remove(this);
         }
     }
 }

@@ -104,12 +104,8 @@ public sealed class StudioAvalonDockHostViewTests
 				host.RestoreLayout(layout, new DockPanelState());
 				PumpDispatcher();
 
-				// A window is shown (and loaded) by AvalonDock; raise Loaded by hand where the test process cannot show windows.
-				foreach (LayoutFloatingWindowControl floatingWindow in host.DockingManager.FloatingWindows.ToList())
-				{
-					if (!floatingWindow.IsLoaded)
-						floatingWindow.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
-				}
+				// AvalonDock shows the window, and the real Loaded event is what the host listens to.
+				PumpDispatcherUntil(() => interopWindows.Count > 0);
 
 				Assert.AreEqual(1, interopWindows.Count, "The restored floating window was not registered for keyboard interop.");
 				Assert.IsTrue(host.DockingManager.FloatingWindows.Contains(interopWindows[0]));
@@ -278,14 +274,23 @@ public sealed class StudioAvalonDockHostViewTests
 		new("LuaReferencesResults", StudioDockPaneLocation.Bottom, new System.Windows.Size(420, 220))
 	];
 
+	private static void PumpDispatcherUntil(Func<bool> condition)
+	{
+		DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+
+		while (!condition() && DateTime.UtcNow < deadline)
+			PumpDispatcher();
+	}
+
 	private static void PumpDispatcher()
 	{
-		// Other tests create a WPF Application on their own test thread. Once that thread has ended, the process
-		// cannot run a dispatcher frame any more (PushFrame never returns). Run this class alone to cover these tests.
+		// Other tests create a WPF Application on their own test thread. Once that thread has ended, the process cannot run a
+		// dispatcher frame any more (PushFrame never returns), so a test that needs one fails here instead of skipping silently: the
+		// two D1 fix tests of this class must run in every full run.
 		Application? application = Application.Current;
 
 		if (application is not null && !application.Dispatcher.Thread.IsAlive)
-			Assert.Inconclusive("A WPF Application of an earlier test is shutting down; a dispatcher frame cannot run in this process.");
+			Assert.Fail("A WPF Application of an earlier test is shutting down; a dispatcher frame cannot run in this process.");
 
 		var frame = new DispatcherFrame();
 		var timeout = new DispatcherTimer(TimeSpan.FromSeconds(3), DispatcherPriority.Normal, (_, _) => frame.Continue = false, Dispatcher.CurrentDispatcher);
@@ -344,4 +349,4 @@ public sealed class StudioAvalonDockHostViewTests
 				File.Delete(Path);
 		}
 	}
-}
+}

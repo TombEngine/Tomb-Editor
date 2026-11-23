@@ -35,9 +35,8 @@ public partial class StudioAvalonDockHostView : UserControl
 	{
 		InitializeComponent();
 
-		_documentController = documentController ?? throw new ArgumentNullException(nameof(documentController));
-		_panesByKey = (panes ?? throw new ArgumentNullException(nameof(panes)))
-			.ToDictionary(static pane => pane.SerializationKey, StringComparer.Ordinal);
+		_documentController = documentController;
+		_panesByKey = panes.ToDictionary(static pane => pane.SerializationKey, StringComparer.Ordinal);
 
 		DockingManager.ActiveContentChanged += DockingManager_ActiveContentChanged;
 		DockFloatingWindows.Observe(DockingManager, window => _enableKeyboardInterop(window));
@@ -57,7 +56,7 @@ public partial class StudioAvalonDockHostView : UserControl
 	internal Action<Window> EnableKeyboardInterop
 	{
 		get => _enableKeyboardInterop;
-		set => _enableKeyboardInterop = value ?? throw new ArgumentNullException(nameof(value));
+		set => _enableKeyboardInterop = value;
 	}
 
 	public bool IsPaneVisible(StudioDockPane? pane)

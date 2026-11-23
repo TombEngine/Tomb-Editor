@@ -23,18 +23,13 @@ public static class FloatingWindowRescuer
     /// Watches every floating window the manager has and gets, restored from a layout or dragged out. Call it
     /// once per <see cref="DockingManager"/>.
     /// </summary>
-    public static void Attach(DockingManager manager)
-    {
-        ArgumentNullException.ThrowIfNull(manager);
-
-        DockFloatingWindows.Observe(manager, Watch);
-    }
+    /// <returns>The handle that stops the watching.</returns>
+    public static IDisposable Attach(DockingManager manager)
+        => DockFloatingWindows.Observe(manager, Watch);
 
     /// <summary>Rescues every floating window the manager currently has (a pane that was just shown, a layout that was just loaded).</summary>
     public static void RescueAll(DockingManager manager)
     {
-        ArgumentNullException.ThrowIfNull(manager);
-
         foreach (LayoutFloatingWindowControl window in manager.FloatingWindows.ToList())
             Rescue(window);
     }
@@ -46,8 +41,6 @@ public static class FloatingWindowRescuer
     /// <returns><see langword="true"/> when the window was moved.</returns>
     public static bool Rescue(Window window)
     {
-        ArgumentNullException.ThrowIfNull(window);
-
         nint handle = new WindowInteropHelper(window).Handle;
 
         if (handle == 0 || window.WindowState != WindowState.Normal || !GetWindowRect(handle, out NativeRect rect))

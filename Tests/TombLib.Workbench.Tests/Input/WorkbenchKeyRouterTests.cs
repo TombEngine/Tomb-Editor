@@ -1,8 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.IO;
 using AvalonDock;
 using AvalonDock.Layout;
+using AvalonDock.Serializer.Xml;
 using Nickelony.Toolkit.KeyBindings;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Keys;
@@ -152,6 +154,118 @@ public class WorkbenchKeyRouterTests
 
                 Assert.IsTrue(e.Handled, "A key pressed in a floating dock window reaches the bindings of the workbench.");
                 Assert.AreEqual(1, kit.RunsOf("build.run"));
+            }
+            finally
+            {
+                manager.DockAllFloatingWindows();
+                hostWindow.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    public void AttachFloatingWindows_AttachesARestoredFloatingWindowExactlyOnce()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            var anchorable = new LayoutAnchorable { Title = "Problems", ContentId = "problems", Content = new TextBox() };
+            var manager = new DockingManager { Layout = new LayoutRoot { RootPanel = new LayoutPanel(new LayoutAnchorablePane(anchorable)) } };
+            var hostWindow = new Window { Content = manager, Width = 200, Height = 200, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+            var withDuty = new List<Window>();
+
+            try
+            {
+                hostWindow.Show();
+                router.AttachFloatingWindows(manager, withDuty.Add);
+
+                anchorable.Float();
+                WpfTestHost.Flush();
+
+                Assert.AreEqual(1, withDuty.Count);
+
+                // A restored layout brings the window back and AvalonDock raises no creation event for it.
+                var writer = new StringWriter();
+
+                new XmlLayoutSerializer(manager).Serialize(writer);
+                manager.DockAllFloatingWindows();
+                withDuty.Clear();
+
+                var serializer = new XmlLayoutSerializer(manager);
+
+                serializer.LayoutSerializationCallback += (_, e) => e.Content = new TextBox();
+                serializer.Deserialize(new StringReader(writer.ToString()));
+
+                WpfTestHost.WaitUntil(() => withDuty.Count > 0, "the restored floating window to be loaded");
+                WpfTestHost.Flush();
+
+                Assert.AreEqual(1, withDuty.Count, "The restored window gets the host duty (the modeless keyboard interop) once, from this one mechanism.");
+                Assert.IsTrue(manager.FloatingWindows.Contains(withDuty[0]));
+
+                IDisposable first = router.Attach(withDuty[0]);
+
+                Assert.AreSame(first, router.Attach(withDuty[0]), "A second wiring of the same window, from a hook of the presenter, attaches nothing again.");
+
+                KeyEventArgs e = KeyDown(withDuty[0], Key.F5);
+
+                withDuty[0].RaiseEvent(e);
+
+                Assert.IsTrue(e.Handled);
+                Assert.AreEqual(1, kit.RunsOf("build.run"), "One press runs the command once.");
+            }
+            finally
+            {
+                manager.DockAllFloatingWindows();
+                hostWindow.Close();
+            }
+        }));
+    }
+
+    [TestMethod]
+    public void AttachFloatingWindows_StopsWhenItsHandleIsDisposedAndAfterTheRouterIsDisposed()
+    {
+        WpfTestHost.Run(() => WithRouter((kit, router, window) =>
+        {
+            var first = new LayoutAnchorable { Title = "Problems", Content = new TextBox() };
+            var second = new LayoutAnchorable { Title = "Output", Content = new TextBox() };
+            var third = new LayoutAnchorable { Title = "Search", Content = new TextBox() };
+            var pane = new LayoutAnchorablePane(first);
+            var manager = new DockingManager { Layout = new LayoutRoot { RootPanel = new LayoutPanel(pane) } };
+
+            pane.Children.Add(second);
+            pane.Children.Add(third);
+            var hostWindow = new Window { Content = manager, Width = 200, Height = 200, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+            var withDuty = new List<Window>();
+
+            try
+            {
+                hostWindow.Show();
+
+                IDisposable observation = router.AttachFloatingWindows(manager, withDuty.Add);
+
+                first.Float();
+                WpfTestHost.Flush();
+
+                Assert.AreEqual(1, withDuty.Count);
+
+                observation.Dispose();
+                observation.Dispose();
+                second.Float();
+                WpfTestHost.Flush();
+
+                Assert.AreEqual(1, withDuty.Count, "A window that appears after the handle was disposed is no concern of the router.");
+
+                // The same must hold when the router is disposed and the docking manager lives on.
+                IDisposable again = router.AttachFloatingWindows(manager, withDuty.Add);
+                int beforeDispose = withDuty.Count;
+
+                router.Dispose();
+
+                third.Float();
+                WpfTestHost.Flush();
+
+                Assert.AreEqual(beforeDispose, withDuty.Count, "A floating window after the router was disposed throws nothing and attaches nothing.");
+
+                again.Dispose();
             }
             finally
             {
