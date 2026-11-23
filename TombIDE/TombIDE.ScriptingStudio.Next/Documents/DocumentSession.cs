@@ -120,6 +120,11 @@ internal sealed class DocumentSession : IAsyncDisposable
 	public IEditorNavigationHandler? Navigation { get; set; }
 
 	/// <summary>
+	/// Gets or sets what picks the group a file opens in when the caller names none; set by the reference group service.
+	/// </summary>
+	public IEditorGroupPolicy? GroupPolicy { get; set; }
+
+	/// <summary>
 	/// Gets the identity policy that every part of the session compares documents with.
 	/// </summary>
 	public DocumentIdentityPolicy Identity { get; }
@@ -171,17 +176,17 @@ internal sealed class DocumentSession : IAsyncDisposable
 	/// Gets the text a tab shows in its header.
 	/// </summary>
 	/// <param name="tab">The tab.</param>
-	/// <returns>The file name.</returns>
+	/// <returns>The file name, or the title of a reference.</returns>
 	public static string TitleOf(EditorTab tab)
-		=> tab.DocumentUri.LocalPath is { } path ? Path.GetFileName(path) : tab.DocumentUri.ToString();
+		=> tab.Tag is ReferenceTabContent reference ? reference.Title : tab.DocumentUri.LocalPath is { } path ? Path.GetFileName(path) : tab.DocumentUri.ToString();
 
 	/// <summary>
 	/// Gets the element a tab shows.
 	/// </summary>
 	/// <param name="tab">The tab.</param>
-	/// <returns>The editor view of the tab.</returns>
+	/// <returns>The editor view of the tab, or the description view of a reference.</returns>
 	public static UIElement ContentOf(EditorTab tab)
-		=> ViewOf(tab) ?? throw new InvalidOperationException("The tab has no editor view.");
+		=> tab.Tag is ReferenceTabContent reference ? reference.View : ViewOf(tab) ?? throw new InvalidOperationException("The tab has no editor view.");
 
 	/// <summary>
 	/// Tells whether a document has unsaved text, in the store or in an editor that did not publish it yet.
@@ -212,6 +217,9 @@ internal sealed class DocumentSession : IAsyncDisposable
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
 		var documentUri = DocumentUri.FromLocalPath(Path.GetFullPath(path));
+
+		// A file never opens in the reference group: with no group named, it goes to the code group.
+		group ??= GroupPolicy?.CodeGroup;
 
 		// Two opens of one file never race: the second finds the tab the first made.
 		await _openGate.WaitAsync(cancellationToken).ConfigureAwait(true);

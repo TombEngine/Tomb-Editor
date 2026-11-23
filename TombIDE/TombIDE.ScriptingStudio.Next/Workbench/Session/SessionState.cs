@@ -1,5 +1,6 @@
 using Nickelony.CodeKit.Documents.Views.Layout;
 using System.Collections.Generic;
+using TombIDE.ScriptingStudio.Documents;
 
 namespace TombIDE.ScriptingStudio.Workbench.Session;
 
@@ -35,7 +36,8 @@ internal sealed record TabState(string Key, int CaretLine, int CaretColumn, int 
 /// <param name="ActiveLayout">The name of the layout in force, or <see langword="null"/> for the layout in force in the last project.</param>
 /// <param name="Panels">The text that AvalonDock writes for the panels (their side, size, visibility and tabs).</param>
 /// <param name="Editors">The groups, tabs and windows of the editor area.</param>
-internal sealed record LayoutState(int Version, string? ActiveLayout, string Panels, EditorLayoutState Editors)
+/// <param name="ReferenceGroup">The id and side of the reference group, or <see langword="null"/> in a file written before the group existed.</param>
+internal sealed record LayoutState(int Version, string? ActiveLayout, string Panels, EditorLayoutState Editors, ReferenceGroupState? ReferenceGroup = null)
 {
 	/// <summary>The version that this build writes and reads.</summary>
 	public const int CurrentVersion = 1;

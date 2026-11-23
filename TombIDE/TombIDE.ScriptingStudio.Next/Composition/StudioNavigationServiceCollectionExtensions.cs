@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Navigation;
 using TombLib.Workbench.DependencyInjection;
 
@@ -27,6 +28,10 @@ public static class StudioNavigationServiceCollectionExtensions
 		services.AddScoped<NavigationService>();
 		services.AddScoped<INavigationService>(static provider => provider.GetRequiredService<NavigationService>());
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<NavigationService>());
+
+		// The reference group and the code group of the editor layout; it sets itself as the group policy of the session when it is created.
+		services.AddScoped<ReferenceGroupService>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ReferenceGroupService>());
 
 		// The commands of the history, and the keys that they declare up front (the key catalog is fixed when the key bindings are first created).
 		services.AddScoped<NavigationCommands>();

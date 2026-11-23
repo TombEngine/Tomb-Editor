@@ -41,6 +41,7 @@ internal sealed class SessionPersistence(
 	ProjectStateService state,
 	DocumentSession documents,
 	StudioLayoutService layouts,
+	ReferenceGroupService references,
 	IScriptingStudioProjectSource source,
 	IUiDispatcher dispatcher,
 	ILogger<SessionPersistence> logger) : IStudioStartupStep, IStudioStopStep, IDisposable
@@ -87,6 +88,7 @@ internal sealed class SessionPersistence(
 			_ = await OpenMainScriptAsync(cancellationToken).ConfigureAwait(true);
 
 		ApplyLayout(layout);
+		references.Restore(layout?.ReferenceGroup);
 		ActivateTab(tabs);
 
 		_isRestored = true;
@@ -268,7 +270,7 @@ internal sealed class SessionPersistence(
 
 		TabsState tabs = CaptureTabs();
 		(EditorLayoutState editors, string panels) = dock.Capture();
-		var layout = new LayoutState(LayoutState.CurrentVersion, layouts.ActiveName, panels, editors);
+		var layout = new LayoutState(LayoutState.CurrentVersion, layouts.ActiveName, panels, editors, references.Capture());
 
 		_pending = WriteAsync(_pending, tabs, layout);
 	}

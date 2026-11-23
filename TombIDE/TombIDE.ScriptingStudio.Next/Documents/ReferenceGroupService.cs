@@ -1,0 +1,276 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.LocalPaths;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Hosting;
+
+namespace TombIDE.ScriptingStudio.Documents;
+
+/// <summary>
+/// The plumbing of the reference group (plan T18, 2.6): the editor group beside the code that shows a looked-up reference, and the code group
+/// that every "open file" goes to. It sits on the neutral <see cref="EditorLayout"/> and knows no view of a reference: a reference tab is a tab
+/// whose tag is a <see cref="ReferenceTabContent"/>.
+/// </summary>
+/// <remarks>
+/// <list type="bullet">
+/// <item><description><b>Code group.</b> The active group unless it is the reference group, else the last group that was active and was not the
+/// reference group, tracked on every change of the layout. Opening a file while the reference group is active lands in the code group
+/// (<see cref="IEditorGroupPolicy"/>).</description></item>
+/// <item><description><b>Lookups.</b> The first lookup puts the reference in a new group beside the code group, on the remembered side (right by
+/// default), and leaves the focus in the code; later lookups use the same group, and a preview reference tab is replaced by the next one. A lookup
+/// never replaces a code tab: a preview tab of the code group is kept before the group is split off. The tab of a reference that the user
+/// kept (a double click) stays and the next lookup opens beside it.</description></item>
+/// <item><description><b>Normalisation.</b> A code tab that was dragged into the reference group goes back to the code group, and a reference tab
+/// that was dragged into a code group goes to the reference group, so the two never mix.</description></item>
+/// <item><description><b>Memory.</b> The id of the group and its side (derived from where the group stands beside the code) are written to the layout
+/// state of the project. A group that loses its last tab leaves the layout on its own and the reference group is none again; the side is kept.</description></item>
+/// </list>
+/// </remarks>
+internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartupStep, IDisposable
+{
+	private readonly DocumentSession _documents;
+	private readonly ILogger _logger;
+
+	private EditorGroup _codeGroup;
+	private EditorGroup? _referenceGroup;
+	private bool _isNormalizing;
+	private bool _isDisposed;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ReferenceGroupService"/> class and sets itself as the group policy of the session.
+	/// </summary>
+	/// <param name="documents">The documents whose layout the service watches.</param>
+	/// <param name="logger">The logger.</param>
+	public ReferenceGroupService(DocumentSession documents, ILogger<ReferenceGroupService> logger)
+	{
+		_documents = documents;
+		_logger = logger;
+		_codeGroup = documents.Layout.ActiveGroup;
+
+		documents.GroupPolicy = this;
+		documents.Layout.Changed += HandleLayoutChanged;
+	}
+
+	/// <summary>
+	/// Gets the group that every "open file" targets: never the reference group.
+	/// </summary>
+	public EditorGroup CodeGroup
+	{
+		get
+		{
+			Track();
+
+			return _codeGroup;
+		}
+	}
+
+	/// <summary>
+	/// Gets the reference group, or <see langword="null"/> while no reference is open.
+	/// </summary>
+	public EditorGroup? ReferenceGroup
+	{
+		get
+		{
+			Track();
+
+			return _referenceGroup;
+		}
+	}
+
+	/// <summary>
+	/// Gets the side of the code that a new reference group opens on: where the last one stood, right at first.
+	/// </summary>
+	public EditorSplitKind Side { get; private set; } = EditorSplitKind.Right;
+
+	/// <summary>
+	/// Shows a reference beside the code.
+	/// </summary>
+	/// <param name="uri">The URI of the reference (see <see cref="ReferenceUri"/>).</param>
+	/// <param name="content">The description view and the title of the tab.</param>
+	/// <param name="activate">Whether the reference tab takes the focus; by default the focus stays in the code.</param>
+	/// <returns>The reference tab.</returns>
+	public EditorTab Open(DocumentUri uri, ReferenceTabContent content, bool activate = false)
+	{
+		ArgumentNullException.ThrowIfNull(uri);
+		ArgumentNullException.ThrowIfNull(content);
+
+		EditorLayout layout = _documents.Layout;
+		EditorTab tab;
+
+		if (ReferenceGroup is { } existing)
+		{
+			// The open preview tab of the group is replaced, and the tab is shown without leaving the code.
+			tab = layout.Open(uri, tag: content, group: existing, activate: false, isPreview: true);
+			layout.Select(tab);
+		}
+		else
+		{
+			EditorGroup code = CodeGroup;
+			EditorTab? codeTab = code.ActiveTab;
+
+			// A preview tab of the code would be replaced by the reference, so it is kept first: a lookup never replaces a code tab.
+			foreach (EditorTab preview in code.Tabs.Where(static candidate => candidate.IsPreview).ToArray())
+				layout.KeepOpen(preview);
+
+			tab = layout.Open(uri, tag: content, group: code, activate: false, isPreview: true);
+
+			_isNormalizing = true;
+
+			try
+			{
+				_referenceGroup = layout.MoveToNewGroup(tab, code, Side);
+			}
+			finally
+			{
+				_isNormalizing = false;
+			}
+
+			// The new group may have taken the focus, so the code gets it back.
+			if (codeTab is { IsOpen: true })
+				layout.Activate(codeTab);
+		}
+
+		if (activate)
+			layout.Activate(tab);
+
+		return tab;
+	}
+
+	/// <summary>
+	/// Captures the reference group for the state of the project.
+	/// </summary>
+	/// <returns>The id of the group and its side.</returns>
+	public ReferenceGroupState Capture()
+		=> new(ReferenceGroup?.Id, Side.ToString());
+
+	/// <summary>
+	/// Restores the side, and the group when the layout has it again.
+	/// </summary>
+	/// <param name="state">The saved state, or <see langword="null"/> for none.</param>
+	public void Restore(ReferenceGroupState? state)
+	{
+		if (state is null)
+			return;
+
+		if (Enum.TryParse(state.Side, ignoreCase: true, out EditorSplitKind side) && Enum.IsDefined(side))
+			Side = side;
+
+		// Reference tabs are not saved, so the group is back only when the arrangement still holds one of references.
+		if (state.GroupId is { } id && _documents.Layout.Groups.FirstOrDefault(group => group.Id == id) is { } found && found.Tabs.Count > 0 && found.Tabs.All(IsReference))
+			_referenceGroup = found;
+	}
+
+	/// <inheritdoc/>
+	public Task StartAsync(CancellationToken cancellationToken)
+		=> Task.CompletedTask;
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+		_documents.Layout.Changed -= HandleLayoutChanged;
+		_documents.GroupPolicy = null;
+	}
+
+	private static bool IsReference(EditorTab tab)
+		=> tab.Tag is ReferenceTabContent;
+
+	private void HandleLayoutChanged(object? sender, EventArgs e)
+	{
+		if (_isNormalizing)
+			return;
+
+		Track();
+		Normalize();
+	}
+
+	// The reference group leaves the layout with its last tab; the code group is the active group unless that is the reference group.
+	private void Track()
+	{
+		IReadOnlyList<EditorGroup> groups = _documents.Layout.Groups;
+
+		if (_referenceGroup is not null && !groups.Contains(_referenceGroup))
+			_referenceGroup = null;
+
+		EditorGroup active = _documents.Layout.ActiveGroup;
+
+		if (!ReferenceEquals(active, _referenceGroup))
+			_codeGroup = active;
+		else if (!groups.Contains(_codeGroup))
+			_codeGroup = groups.FirstOrDefault(group => !ReferenceEquals(group, _referenceGroup)) ?? active;
+
+		if (_referenceGroup is not null)
+			Side = SideOf(_referenceGroup) ?? Side;
+	}
+
+	// Where the reference group stands beside the code: from the orientation of its parent split and its place in it.
+	private static EditorSplitKind? SideOf(EditorGroup group)
+	{
+		if (group.Parent is not { } split)
+			return null;
+
+		int index = split.Children.ToList().IndexOf(group);
+
+		return split.Orientation == EditorSplitOrientation.Columns
+			? index == 0 ? EditorSplitKind.Left : EditorSplitKind.Right
+			: index == 0 ? EditorSplitKind.Up : EditorSplitKind.Down;
+	}
+
+	// A code tab that landed in the reference group goes back to the code group, and a reference tab that landed in a code group goes to the
+	// reference group (made beside the code when there is none).
+	private void Normalize()
+	{
+		EditorLayout layout = _documents.Layout;
+		EditorTab[] misplaced =
+		[
+			.. layout.Groups.SelectMany(static group => group.Tabs.Select(tab => (group, tab)))
+				.Where(pair => ReferenceEquals(pair.group, _referenceGroup) != IsReference(pair.tab))
+				.Select(static pair => pair.tab)
+		];
+
+		if (misplaced.Length == 0)
+			return;
+
+		_isNormalizing = true;
+
+		try
+		{
+			foreach (EditorTab tab in misplaced.Where(static tab => tab.IsOpen))
+			{
+				if (IsReference(tab))
+				{
+					if (_referenceGroup is { } reference)
+						layout.Move(tab, reference);
+					else
+						_referenceGroup = layout.MoveToNewGroup(tab, tab.Group ?? _codeGroup, Side);
+				}
+				else
+				{
+					layout.Move(tab, _codeGroup);
+				}
+			}
+		}
+		catch (Exception exception) when (exception is InvalidOperationException or ArgumentException)
+		{
+			_logger.LogWarning(exception, "The tabs of the reference group could not be put back in their groups.");
+		}
+		finally
+		{
+			_isNormalizing = false;
+		}
+	}
+}
+
+/// <summary>
+/// The reference group in the layout state of a project (plan 2.6): the id of the group and the side of the code it stands on.
+/// </summary>
+/// <param name="GroupId">The id of the group, or <see langword="null"/> when no reference was open.</param>
+/// <param name="Side">The side, as the name of an <see cref="EditorSplitKind"/>.</param>
+internal sealed record ReferenceGroupState(string? GroupId, string Side);
