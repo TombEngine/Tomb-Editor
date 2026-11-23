@@ -9,6 +9,10 @@ language library may do, so it is the one place where an engine can combine lang
   binding).
 - `Building/ScriptBuilderRegistry`: creates the builder that a profile names (`ngScripter`, `ngCenter`, `tr4Script`, `gameFlow2`, `gameFlow3`).
 - `Languages/BuiltInScriptLanguages`: one instance of each language.
+- `Integration/`: the engine script integrations (`IrisScriptIntegration` for TR4 and TRNG, `GameFlowScriptIntegration` for TR2 and TR3,
+  `TrxScriptIntegration` and `TenScriptIntegration`) and `ScriptIntegrationRegistry`, which creates the one that a profile names. An
+  integration turns a level request (the status of a level, registering a level, renaming a level) into the edits of the script files.
 
-The engine script integrations and their registry follow in phase 6 of the scripting studio plan. A profile knows nothing about
-`TRVersion`; the studio maps a game version to a profile identifier.
+A profile knows nothing about `TRVersion`; the studio maps a game version to a profile identifier.
+
+Depends on `TombLib.Scripting` and the four language libraries.

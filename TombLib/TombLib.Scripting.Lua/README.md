@@ -7,12 +7,11 @@ no editor: the line parser (`LuaLineParser`), the newline indentation policy, th
 (`LuaDocumentSymbolsProvider`) and the Tomb Engine document services (`TombEngineLevelScriptService`,
 `TombEngineLanguageScriptService`), which read a document snapshot and return the edit the host applies.
 
-`LuaLanguage` is the language of the new scripting studio: its feature set creates one language server provider per binding
-(`LuaServerSetup`), gives it to every provider slot and owns it. The project configures the server through its `.luarc.json`.
+`LuaLanguage` is the language of the scripting studio: its feature set creates one language server provider per binding
+(`LuaServerSetup`), gives it to every provider slot and owns it. The project configures the server through its `.luarc.json`
+(library folders such as the generated `.API` of Tomb Engine, the runtime version and the diagnostic settings); the studio itself reads only
+the library folders from it (`LuaProjectConfiguration`), because the files in them are API stubs that the user reads and never edits.
 
-The editor (`LuaEditor`), its configuration, themes, semantic highlighting and the hover, signature help and definition
-navigation controllers lived in `TombLib.Scripting.UI`, which was deleted at the end of phase 5 of the scripting studio plan.
+The editor host is `TombLib.Scripting.Wpf`.
 
-Depends on `TombLib.Scripting`. See the
-[provider-library stabilization plan](../../TombLib.Scripting_Provider_Libraries_Stabilization_Plan.md)
-for the current provider standards and extension-point guidance.
+Depends on `TombLib.Scripting` and on the Nickelony CodeKit, `Lsp.Provider.Abstractions` and `Lsp.Lua` packages.
