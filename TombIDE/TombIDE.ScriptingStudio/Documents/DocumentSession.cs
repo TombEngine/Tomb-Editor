@@ -18,6 +18,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
@@ -45,6 +46,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private static readonly TimeSpan s_publishDelay = TimeSpan.FromMilliseconds(300);
 
 	private readonly ScriptWorkspace _workspace;
+	private readonly LanguageBindingRegistry _languages;
 	private readonly ScriptEditorServices _services;
 	private readonly EditorThemeService _theme;
 	private readonly ILogger _logger;
@@ -54,6 +56,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	private readonly NewFileFormatPolicy _formats;
 	private readonly WorkspaceEditApplier _applier;
 	private readonly Dictionary<ScriptEditorView, EditorUndoRecorder> _recorders = [];
+	private readonly Dictionary<ScriptEditorView, ActiveBinding?> _viewBindings = [];
 	private readonly SemaphoreSlim _openGate = new(1, 1);
 
 	private int _viewCount;
@@ -63,6 +66,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// Initializes a new instance of the <see cref="DocumentSession"/> class.
 	/// </summary>
 	/// <param name="workspace">The workspace of the project, which locates the resources of the editors.</param>
+	/// <param name="languages">The language bindings of the project: which language and which features a file opens with.</param>
+	/// <param name="access">What the language features read of the documents; this session attaches itself to it.</param>
 	/// <param name="identity">The identity policy that the store, the layout, the history and the editors compare documents with.</param>
 	/// <param name="dispatcher">The UI dispatcher.</param>
 	/// <param name="history">The navigation history of the workbench, which the editors feed.</param>
@@ -74,6 +79,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="logger">The logger.</param>
 	public DocumentSession(
 		ScriptWorkspace workspace,
+		LanguageBindingRegistry languages,
+		DocumentAccess access,
 		DocumentIdentityPolicy identity,
 		IUiDispatcher dispatcher,
 		NavigationHistory history,
@@ -85,6 +92,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		ILogger<DocumentSession> logger)
 	{
 		_workspace = workspace;
+		_languages = languages;
 		_prompts = prompts;
 		_formats = formats;
 		_theme = theme;
@@ -146,6 +154,9 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		// A rename or a save as gives a document another file: its tabs and its places in the history follow it, whoever asked for it.
 		_coordinator.AttachedDocumentChanged += HandleAttachedDocumentChanged;
 		_theme.Changed += HandleThemeChanged;
+
+		// The language features read the open buffers and the text of the project files through the session.
+		access.Attach(this);
 	}
 
 	/// <summary>
@@ -345,9 +356,14 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 				return null;
 			}
 
+			// The first binding of the profile that owns the file gives the language and its features; a file no active binding owns is plain text.
+			ActiveBinding? binding = _languages.FindBinding(snapshot.DocumentUri.LocalPath ?? path);
+			IScriptLanguage language = binding?.Language ?? PlainTextLanguage.Instance;
+			LanguageFeatures features = binding?.GetFeatures().Features ?? LanguageFeatures.None;
+
 			var view = new ScriptEditorView(
 				$"view-{++_viewCount}",
-				PlainTextLanguage.Instance,
+				language,
 				_workspace.Resources,
 				_services,
 				publishDelay: s_publishDelay);
@@ -357,7 +373,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			// The key bindings of the editor tier apply while this view (the find bar included) has the keyboard focus.
 			TombLib.Workbench.Wpf.Input.EditorKeyScope.SetIsEditor(view, true);
 
-			DocumentViewCoordinatorOpenResult bound = await view.OpenAsync(_coordinator, snapshot.DocumentUri, LanguageFeatures.None, cancellationToken).ConfigureAwait(true);
+			DocumentViewCoordinatorOpenResult bound = await view.OpenAsync(_coordinator, snapshot.DocumentUri, features, cancellationToken).ConfigureAwait(true);
 
 			if (bound.Outcome is not (DocumentViewCoordinatorOpenOutcome.Opened or DocumentViewCoordinatorOpenOutcome.AlreadyOpen))
 			{
@@ -369,6 +385,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 			// The editor records its undo stack into the history of the document; it is disposed with the view.
 			_recorders[view] = new EditorUndoRecorder(view.Editor, view.DocumentView, Undo);
+			_viewBindings[view] = binding;
 
 			return Layout.Open(snapshot.DocumentUri, tag: view, group: group, activate: activate, isPreview: preview);
 		}
@@ -456,6 +473,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		if (_recorders.Remove(view, out EditorUndoRecorder? recorder))
 			recorder.Dispose();
 
+		_ = _viewBindings.Remove(view);
+
 		view.Dispose();
 	}
 
@@ -481,7 +500,27 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		if (Layout.FindTab(oldUri) is not null)
 			Layout.RenameDocument(oldUri, e.Snapshot.DocumentUri);
 
+		RebindLanguage(e.Snapshot.DocumentUri);
+
 		History.HandleDocumentRenamed(oldUri, e.Snapshot.DocumentUri);
+	}
+
+	// A rename can move a file into another binding (a `.txt` renamed to `.lua`): the view then takes the language and the features of the new owner.
+	private void RebindLanguage(DocumentUri documentUri)
+	{
+		if (documentUri.LocalPath is not { } path)
+			return;
+
+		ActiveBinding? binding = _languages.FindBinding(path);
+
+		foreach (ScriptEditorView view in Views.Where(view => view.DocumentUri is { } viewUri && Identity.Comparer.Equals(viewUri, documentUri)))
+		{
+			if (_viewBindings.TryGetValue(view, out ActiveBinding? current) && ReferenceEquals(current, binding))
+				continue;
+
+			view.Attach(documentUri, binding?.GetFeatures().Features ?? LanguageFeatures.None, binding?.Language ?? PlainTextLanguage.Instance);
+			_viewBindings[view] = binding;
+		}
 	}
 
 	private void HandleLayoutChanged(object? sender, EventArgs e)
