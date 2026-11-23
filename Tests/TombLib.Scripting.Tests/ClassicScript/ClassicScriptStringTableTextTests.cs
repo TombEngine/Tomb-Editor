@@ -46,6 +46,8 @@ public sealed class ClassicScriptStringTableTextTests
 	[DataRow("")]
 	[DataRow("   ")]
 	[DataRow("[Section]")]
+	[DataRow(" [Notes]")]
+	[DataRow("\t  [Notes]")]
 	public void SetValue_WithNothingOrABracket_BecomesNull(string value)
 	{
 		var table = ClassicScriptStringTableText.Parse(Source);
@@ -53,6 +55,20 @@ public sealed class ClassicScriptStringTableTextTests
 		string result = table.Apply(table.SetValue(0, 0, value));
 
 		Assert.IsTrue(result.Contains("[Strings]\r\nNULL\r\nTwo", StringComparison.Ordinal));
+	}
+
+	[TestMethod]
+	[DataRow(" [Notes]")]
+	[DataRow("   [Notes] more")]
+	public void AValueThatLooksLikeASectionHeader_NeverMovesTheRowsAfterItIntoANewSection(string value)
+	{
+		var table = ClassicScriptStringTableText.Parse(Source);
+
+		ClassicScriptStringTableText edited = ClassicScriptStringTableText.Parse(table.Apply(table.SetValue(0, 0, value)));
+
+		Assert.IsTrue(edited.IsValid, "The text is still a string table.");
+		Assert.AreEqual(table.Sections.Count, edited.Sections.Count, "No section was made.");
+		CollectionAssert.AreEqual(table.Sections.Select(static section => section.Rows.Count).ToArray(), edited.Sections.Select(static section => section.Rows.Count).ToArray(), "Every row stays in its section.");
 	}
 
 	[TestMethod]

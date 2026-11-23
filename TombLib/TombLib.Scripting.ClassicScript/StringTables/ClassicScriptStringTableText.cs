@@ -81,7 +81,7 @@ public sealed class ClassicScriptStringTableText
 	/// </summary>
 	/// <param name="sectionIndex">The index of the section.</param>
 	/// <param name="rowIndex">The index of the row in the section.</param>
-	/// <param name="value">The new string; an empty or blank one, or one that starts with <c>[</c>, becomes <see cref="NullValue"/>.</param>
+	/// <param name="value">The new string; an empty or blank one, or one that starts with <c>[</c> (after any white space), becomes <see cref="NullValue"/>.</param>
 	/// <returns>The edit.</returns>
 	public ClassicScriptStringTableEdit SetValue(int sectionIndex, int rowIndex, string value)
 	{
@@ -166,8 +166,10 @@ public sealed class ClassicScriptStringTableText
 	public static string GetHex(int id, int digits)
 		=> "$" + id.ToString("X", CultureInfo.InvariantCulture).PadLeft(digits, '0');
 
+	// The parser trims a line before it reads it, so a value that starts with white space and then a bracket would read as a section header and move every
+	// row after it into a new section: it is stored as the null value, as one that starts with the bracket is.
 	private static string Normalize(string value)
-		=> string.IsNullOrWhiteSpace(value) || value.StartsWith('[') ? NullValue : value;
+		=> string.IsNullOrWhiteSpace(value) || value.TrimStart().StartsWith('[') ? NullValue : value;
 
 	private ClassicScriptStringTableTextSection Section(int index)
 	{
