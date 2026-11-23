@@ -15,6 +15,10 @@ namespace TombIDE.ProjectMaster.Services.ArchiveCreation;
 /// </summary>
 public abstract class GameArchiveServiceBase : IGameArchiveService
 {
+	// The per-project state of the Scripting Studio (T46) lives in a folder of this name in the project, and never ships. Today only named engine folders are archived, so none of it
+	// is reached; the guard keeps it out whatever a folder list of an engine gets later (a script folder that is the project folder, a folder that is archived as a whole).
+	private const string ProjectStateFolderName = ".tide";
+
 	public event EventHandler<ArchiveProgressEventArgs>? ProgressChanged;
 
 	protected void OnProgressChanged(string operation, int filesProcessed, int totalFiles)
@@ -53,7 +57,7 @@ public abstract class GameArchiveServiceBase : IGameArchiveService
 		IReadOnlyList<string> importantFiles = GetImportantFiles(engineDirectory);
 
 		int totalFileCount = CalculateTotalFileCount(
-			importantFolders, importantFiles, hasLauncherFile, hasReadmeContent, hasSavesFolder);
+			engineDirectory, importantFolders, importantFiles, hasLauncherFile, hasReadmeContent, hasSavesFolder);
 
 		OnProgressChanged("Creating archive...", 0, totalFileCount);
 
@@ -68,7 +72,7 @@ public abstract class GameArchiveServiceBase : IGameArchiveService
 			{
 				cancellationToken.ThrowIfCancellationRequested();
 
-				foreach (string file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
+				foreach (string file in GetShippedFiles(folder, engineDirectory))
 				{
 					cancellationToken.ThrowIfCancellationRequested();
 
@@ -87,7 +91,7 @@ public abstract class GameArchiveServiceBase : IGameArchiveService
 			}
 
 			// Add individual files
-			foreach (string file in importantFiles.Where(File.Exists))
+			foreach (string file in importantFiles.Where(File.Exists).Where(file => !IsProjectState(file, engineDirectory)))
 			{
 				cancellationToken.ThrowIfCancellationRequested();
 
@@ -120,13 +124,14 @@ public abstract class GameArchiveServiceBase : IGameArchiveService
 	}
 
 	private static int CalculateTotalFileCount(
+		string engineDirectory,
 		IReadOnlyList<string> importantFolders,
 		IReadOnlyList<string> importantFiles,
 		bool hasLauncherFile,
 		bool hasReadmeContent,
 		bool hasSavesFolder)
 	{
-		int count = importantFiles.Count +
+		int count = importantFiles.Count(file => !IsProjectState(file, engineDirectory)) +
 			(hasLauncherFile ? 1 : 0) +
 			(hasReadmeContent ? 1 : 0) +
 			(hasSavesFolder ? 1 : 0);
@@ -134,10 +139,24 @@ public abstract class GameArchiveServiceBase : IGameArchiveService
 		// Count files in folders
 		count += importantFolders
 			.Where(Directory.Exists)
-			.Sum(folder => Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Length);
+			.Sum(folder => GetShippedFiles(folder, engineDirectory).Count);
 
 		return count;
 	}
+
+	/// <summary>
+	/// Determines whether a file belongs to the per-project state folder (<c>.tide</c>) of the project, at any depth below the engine directory.
+	/// </summary>
+	private static bool IsProjectState(string filePath, string engineDirectory)
+	{
+		string relativePath = Path.GetRelativePath(engineDirectory, filePath);
+
+		return relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+			.Any(segment => string.Equals(segment, ProjectStateFolderName, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private static List<string> GetShippedFiles(string folder, string engineDirectory)
+		=> [.. Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(file => !IsProjectState(file, engineDirectory))];
 
 	private static void AddFileToArchive(ZipArchive archive, string filePath, string baseDirectory, string archivePrefix)
 	{
