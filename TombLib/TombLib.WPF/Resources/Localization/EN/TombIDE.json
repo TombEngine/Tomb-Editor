@@ -1,6 +1,15 @@
 {
+	"Categories": {
+		"navigation": "Navigation",
+		"view": "View"
+	},
 	"ClassicScriptLanguage": {
 		"StringTableEditor": "String Table"
+	},
+	"Commands": {
+		"view": {
+			"toolbar": "Toolbar"
+		}
 	},
 	"Controls": {
 		"ClassicScriptFileNotFoundTooltip": "{0} (file not found)"
@@ -12,6 +21,10 @@
 	},
 	"DocumentOutlineViewModel": {
 		"Title": "Document Outline"
+	},
+	"Documents": {
+		"SaveChangesCaption": "Unsaved changes",
+		"SaveChangesPrompt": "Do you want to save the changes to {0}?"
 	},
 	"FileExplorerView": {
 		"DeleteItem": "Delete",
@@ -44,6 +57,9 @@
 		"UnsavedChangesMessage": "Save changes to '{0}' before deleting?",
 		"UnsavedChangesTitle": "Unsaved changes",
 		"Title": "File Explorer"
+	},
+	"Menus": {
+		"View": "View"
 	},
 	"ReferenceBrowserView": {
 		"CopyLabel": "Copy",

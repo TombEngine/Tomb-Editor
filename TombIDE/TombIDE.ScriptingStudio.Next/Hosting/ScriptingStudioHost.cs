@@ -38,6 +38,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		_projectScope = scope.ServiceProvider.GetRequiredService<ProjectScope>();
 		_projectScope.ExitRequested += OnExitRequested;
 		_projectScope.ExternalContentChanged += OnExternalContentChanged;
+		_projectScope.ContentChanged += OnContentChanged;
 	}
 
 	/// <inheritdoc/>
@@ -90,11 +91,15 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 		_stopped = true;
 		_projectScope.ExitRequested -= OnExitRequested;
+		_projectScope.ContentChanged -= OnContentChanged;
 
 		// The startup steps use services of the scope: they are told to stop and awaited before the scope goes.
 		await _startupCancellation.CancelAsync().ConfigureAwait(true);
 		await Startup.ConfigureAwait(true);
 		_projectScope.ExternalContentChanged -= OnExternalContentChanged;
+
+		// The workbench window owns the docking and the key hooks, so it goes before the scope that holds its services.
+		(_projectScope.Content as IDisposable)?.Dispose();
 
 		if (_elementHost is not null)
 		{
@@ -145,6 +150,12 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 				logger.LogError(exception, "The startup step {Step} failed.", step.GetType().Name);
 			}
 		}
+	}
+
+	private void OnContentChanged(object? sender, EventArgs e)
+	{
+		if (_elementHost is not null && _projectScope.Content is { } content)
+			_elementHost.Child = content;
 	}
 
 	private void OnExitRequested(object? sender, EventArgs e)

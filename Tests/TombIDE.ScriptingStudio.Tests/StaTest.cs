@@ -1,12 +1,16 @@
-using System.Runtime.ExceptionServices;
 using System.Windows.Forms;
-using System.Windows.Threading;
 
 namespace TombIDE.ScriptingStudio.Tests;
 
 /// <summary>
-/// Runs a test body on a fresh STA thread with a WPF dispatcher, which views and the host boundary need.
+/// Runs a test body on the STA thread that owns the WPF <see cref="System.Windows.Application"/> of the test process, which views and the
+/// host boundary need.
 /// </summary>
+/// <remarks>
+/// WPF allows one <see cref="System.Windows.Application"/> per process, and a view that is created on another thread reaches the application
+/// resources of the first one and fails with a cross-thread error. Every test that creates a WPF or WinForms object therefore runs on the one
+/// thread of <see cref="Infrastructure.WpfTestHost"/>.
+/// </remarks>
 internal static class StaTest
 {
 	/// <summary>
@@ -30,34 +34,10 @@ internal static class StaTest
 		task.GetAwaiter().GetResult();
 	}
 
+	/// <summary>
+	/// Runs a test body on the thread of the WPF application of the process and rethrows what it throws.
+	/// </summary>
+	/// <param name="action">The body.</param>
 	public static void Run(Action action)
-	{
-		Exception? failure = null;
-
-		var thread = new Thread(() =>
-		{
-			try
-			{
-				action();
-			}
-			catch (Exception exception)
-			{
-				failure = exception;
-			}
-			finally
-			{
-				if (!Dispatcher.CurrentDispatcher.HasShutdownStarted)
-					Dispatcher.CurrentDispatcher.InvokeShutdown();
-			}
-		})
-		{ IsBackground = true };
-
-		thread.SetApartmentState(ApartmentState.STA);
-		thread.Start();
-
-		Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(30)), "The STA test did not complete.");
-
-		if (failure is not null)
-			ExceptionDispatchInfo.Capture(failure).Throw();
-	}
+		=> Infrastructure.WpfTestHost.Run(action);
 }

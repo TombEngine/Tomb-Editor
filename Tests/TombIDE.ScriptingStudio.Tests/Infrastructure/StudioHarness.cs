@@ -1,0 +1,141 @@
+using Microsoft.Extensions.DependencyInjection;
+using System.IO;
+using System.Windows;
+using TombIDE.ScriptingStudio.Composition;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Tests.Hosting;
+using TombIDE.ScriptingStudio.Workbench;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
+
+/// <summary>
+/// The studio composed the way the application composes it, for one project in a temporary folder: the real root, a project scope, and the
+/// startup steps run as the host runs them. There is no WinForms host: the workbench window is taken from the scope and shown in a
+/// plain WPF window. The harness belongs to the WPF test host thread (<see cref="WpfTestHost"/>).
+/// </summary>
+internal sealed class StudioHarness : IAsyncDisposable
+{
+	private Window? _window;
+
+	private StudioHarness(string root, ServiceProvider provider, AsyncServiceScope scope)
+	{
+		Root = root;
+		Provider = provider;
+		Scope = scope;
+	}
+
+	/// <summary>Gets the project folder, which holds <c>Script\Script.txt</c> and <c>Notes.txt</c> unless a test seeded its own files.</summary>
+	public string Root { get; }
+
+	public string ScriptFolder => Path.Combine(Root, "Script");
+
+	public string UserFolder => Path.Combine(Root, "user");
+
+	public ServiceProvider Provider { get; }
+
+	public AsyncServiceScope Scope { get; }
+
+	public IServiceProvider Services => Scope.ServiceProvider;
+
+	public WorkbenchView View => (WorkbenchView?)Services.GetRequiredService<ProjectScope>().Content
+		?? throw new InvalidOperationException("The workbench was not built.");
+
+	/// <summary>Composes the studio for a fresh project and runs its startup steps.</summary>
+	/// <param name="seed">Writes files into the project folder (the script folder exists), or <see langword="null"/> for the two default files.</param>
+	/// <param name="configure">Changes the service collection after the studio is composed, for fakes.</param>
+	/// <param name="show">Whether the workbench window is shown (off screen) after the steps ran.</param>
+	public static async Task<StudioHarness> StartAsync(Action<StudioHarness>? seed = null, Action<IServiceCollection>? configure = null, bool show = true)
+	{
+		string root = Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
+		string script = Path.Combine(root, "Script");
+		string user = Path.Combine(root, "user");
+
+		Directory.CreateDirectory(script);
+
+		var services = new ServiceCollection();
+
+		services.AddSingleton<ILocalizationService, LocalizationService>();
+		services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json")));
+		services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
+		services.AddSingleton(new StudioDockOptions(static _ => { }));
+		services.AddScriptingStudioNext();
+		configure?.Invoke(services);
+
+		ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+		AsyncServiceScope scope = provider.CreateAsyncScope();
+
+		var source = new FakeProjectSource
+		{
+			ProjectRoot = root,
+			ScriptFolder = script,
+			EngineFolder = Path.Combine(root, "Engine"),
+			MainScriptFile = Path.Combine(script, "Script.txt")
+		};
+
+		scope.ServiceProvider.GetRequiredService<ProjectScope>().Initialize(source);
+
+		var harness = new StudioHarness(root, provider, scope);
+
+		if (seed is null)
+		{
+			File.WriteAllText(Path.Combine(script, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
+			File.WriteAllText(Path.Combine(root, "Notes.txt"), "some notes\r\n");
+		}
+		else
+		{
+			seed(harness);
+		}
+
+		foreach (IStudioStartupStep step in scope.ServiceProvider.GetServices<IStudioStartupStep>())
+			await step.StartAsync(CancellationToken.None);
+
+		if (show)
+			harness.Show();
+
+		return harness;
+	}
+
+	/// <summary>Shows the workbench window where the screen cannot see it.</summary>
+	public void Show()
+	{
+		_window = new Window
+		{
+			Content = View,
+			Width = 1000,
+			Height = 640,
+			Left = -10000,
+			Top = -10000,
+			ShowInTaskbar = false,
+			ShowActivated = false
+		};
+
+		_window.Show();
+	}
+
+	/// <summary>Takes a snapshot of the workbench window, for a person to look at.</summary>
+	/// <param name="name">The file name without extension.</param>
+	/// <param name="theme">The palette, for the file name.</param>
+	/// <returns>The bitmap.</returns>
+	public System.Windows.Media.Imaging.BitmapSource Render(string name, DarkUI.WPF.Theme theme)
+		=> ThemeTestKit.Render(View, View.ActualWidth, View.ActualHeight, name, theme);
+
+	public async ValueTask DisposeAsync()
+	{
+		if (_window is not null)
+		{
+			_window.Content = null;
+			_window.Close();
+		}
+
+		(Services.GetRequiredService<ProjectScope>().Content as IDisposable)?.Dispose();
+
+		await Scope.DisposeAsync();
+		await Provider.DisposeAsync();
+
+		if (Directory.Exists(Root))
+			Directory.Delete(Root, recursive: true);
+	}
+}

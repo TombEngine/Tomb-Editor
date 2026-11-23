@@ -1,0 +1,87 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using TombIDE.ScriptingStudio.Documents;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Keys;
+using TombLib.Workbench.Palette;
+using TombLib.Workbench.Settings;
+using TombLib.Workbench.Surfaces;
+using TombLib.Workbench.Wpf.Input;
+using TombLib.Workbench.Wpf.Palette;
+using TombLib.Workbench.Wpf.Surfaces;
+using TombLib.Workbench.Wpf.Theming;
+
+namespace TombIDE.ScriptingStudio.Workbench;
+
+/// <summary>
+/// Builds the window of the studio: the key router, the command surface with its menu and toolbars, the docking presenter, the palette and the
+/// status bar, in the order they need each other.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The key bindings are created asynchronously (the override file is read once), so the window is built after that await; the host shows
+/// it when the startup step that calls this has finished. Everything the factory creates for one window is owned by the returned view and
+/// disposed with it.
+/// </para>
+/// </remarks>
+internal sealed class WorkbenchFactory(
+	WorkbenchKeyBindingsFactory keysFactory,
+	CommandHost commands,
+	ICommandTextProvider text,
+	WorkbenchIconFactory icons,
+	PaletteHost palette,
+	DocumentSession documents,
+	ISettings settings,
+	IUiDispatcher dispatcher,
+	ILoggerFactory loggers,
+	StudioDockOptions? dockOptions = null)
+{
+	/// <summary>
+	/// The names of the toolbars, in the order they are laid out: the studio's own and the one of the active document's language.
+	/// </summary>
+	public static IReadOnlyList<string> ToolbarNames { get; } = ["Main", "Document"];
+
+	/// <summary>
+	/// Builds the window.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the wait for the key bindings.</param>
+	/// <returns>The window, ready to be shown.</returns>
+	public async Task<WorkbenchView> CreateAsync(CancellationToken cancellationToken)
+	{
+		WorkbenchKeyBindings keys = await keysFactory.GetAsync(cancellationToken).ConfigureAwait(true);
+
+		// The Nickelony controls read the keys that the bridge maps onto the DarkUI palette, so it is installed before the first one is created.
+		NickelonyThemeBridge.Install();
+
+		var router = new WorkbenchKeyRouter(keys);
+		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
+		var emitter = new WorkbenchSurfaceEmitter(surface, icons);
+		var dock = new StudioDock(documents, router, dispatcher, loggers.CreateLogger<StudioDock>(), dockOptions?.EnableKeyboardInterop);
+
+		Menu menu = emitter.CreateMenu();
+		ToolBarTray toolbars = emitter.CreateToolbarTray([.. ToolbarNames]);
+		var statusBar = new StatusBar();
+
+		var view = new WorkbenchView(
+			new WorkbenchViewModel(settings, dispatcher),
+			menu,
+			toolbars,
+			dock,
+			statusBar,
+			[surface, router, dock]);
+
+		// The router serves the whole window; the floating windows are served by the dock. The palette hangs from the window.
+		_ = router.Attach(view);
+
+		view.AttachPalette(new WorkbenchPalettePresenter(palette, view));
+
+		return view;
+	}
+}

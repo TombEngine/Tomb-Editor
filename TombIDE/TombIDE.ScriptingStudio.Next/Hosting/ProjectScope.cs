@@ -1,4 +1,5 @@
 using System;
+using System.Windows;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
@@ -35,6 +36,16 @@ internal sealed class ProjectScope
 	public event EventHandler? HostTabActivated;
 
 	/// <summary>
+	/// Raised when the content of the studio changed: the workbench window replaces the placeholder once it is built.
+	/// </summary>
+	public event EventHandler? ContentChanged;
+
+	/// <summary>
+	/// Gets the content that the host shows, or <see langword="null"/> while the studio has none and the host shows its placeholder.
+	/// </summary>
+	public UIElement? Content { get; private set; }
+
+	/// <summary>
 	/// Gets the handle of the hosting form, which owns every dialog of the studio, or <see cref="IntPtr.Zero"/> before the studio is mounted.
 	/// </summary>
 	public IntPtr OwnerHandle { get; private set; }
@@ -67,6 +78,18 @@ internal sealed class ProjectScope
 	/// <param name="ownerHandle">The handle of the hosting form.</param>
 	public void SetOwner(IntPtr ownerHandle)
 		=> OwnerHandle = ownerHandle;
+
+	/// <summary>
+	/// Sets the content that the host shows. The host disposes it when it stops.
+	/// </summary>
+	/// <param name="content">The content.</param>
+	public void SetContent(UIElement content)
+	{
+		ArgumentNullException.ThrowIfNull(content);
+
+		Content = content;
+		ContentChanged?.Invoke(this, EventArgs.Empty);
+	}
 
 	/// <summary>
 	/// Asks the host to close TombIDE.

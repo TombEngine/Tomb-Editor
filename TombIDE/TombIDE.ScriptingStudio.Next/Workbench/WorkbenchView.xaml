@@ -1,0 +1,24 @@
+<UserControl
+	x:Class="TombIDE.ScriptingStudio.Workbench.WorkbenchView"
+	x:ClassModifier="internal"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+	</UserControl.Resources>
+
+	<!-- The window of the studio: the menu row, the toolbar row (on by default, View > Toolbar), the docked content, and the status bar. -->
+	<DockPanel Background="{DynamicResource Brush_Background}">
+		<ContentPresenter x:Name="MenuHost" DockPanel.Dock="Top" />
+
+		<ContentPresenter
+			x:Name="ToolbarHost"
+			DockPanel.Dock="Top"
+			Visibility="{Binding IsToolbarVisible, Converter={StaticResource VisibleIfTrue}}" />
+
+		<ContentPresenter x:Name="StatusBarHost" DockPanel.Dock="Bottom" />
+
+		<ContentPresenter x:Name="DockHost" />
+	</DockPanel>
+</UserControl>

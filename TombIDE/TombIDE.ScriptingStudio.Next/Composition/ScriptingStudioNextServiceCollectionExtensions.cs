@@ -48,6 +48,8 @@ public static class ScriptingStudioNextServiceCollectionExtensions
 			.AddStudioWorkspace()
 			.AddStudioAutomation()
 			.AddStudioProjectState()
-			.AddStudioSettings();
+			.AddStudioSettings()
+			.AddStudioDocuments()
+			.AddStudioWorkbench();
 	}
 }
