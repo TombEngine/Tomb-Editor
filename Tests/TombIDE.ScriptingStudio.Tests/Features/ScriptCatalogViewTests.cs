@@ -351,7 +351,10 @@ public class ScriptCatalogViewTests
 		EditorTab code = documents.Layout.ActiveTab!;
 
 		catalog.OpenAsTable();
-		await Task.Delay(300);
+
+		// The dock builds the pane after the layout changed and the studio gives the focus back to the code once it has settled; under load that takes a moment.
+		for (int attempt = 0; attempt < 100 && !ReferenceEquals(documents.Layout.ActiveTab, code); attempt++)
+			await Task.Delay(50);
 
 		Assert.AreSame(code, documents.Layout.ActiveTab, "The table opens beside the code and the focus stays in the code: " + (documents.Layout.ActiveTab is { } t ? DocumentSession.TitleOf(t) : "none") + " vs " + DocumentSession.TitleOf(code));
 		Assert.IsNotNull(documents.ActiveView, "The status bar and the Edit menu still have an editor.");
