@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -59,6 +60,19 @@ public sealed class Localizer : INotifyPropertyChanged
 				? ProcessLocalizedValue(value)
 				: CreateFallbackString(key);
 		}
+	}
+
+	/// <summary>
+	/// Gets the localized string for the specified key, telling a missing key from a found one.
+	/// </summary>
+	/// <param name="key">The localization key, in the same format as the <see cref="this[string]"/> indexer.</param>
+	/// <param name="value">The localized string when the key exists; otherwise, <see langword="null" />.</param>
+	/// <returns><see langword="true" /> if the key exists in the loaded language files; <see langword="false" /> when it is missing, so the caller does not have to guess from the fallback text of the indexer.</returns>
+	public bool TryGet(string key, [NotNullWhen(true)] out string? value)
+	{
+		value = string.IsNullOrWhiteSpace(key) ? null : GetLocalizedValue(key) is { } found ? ProcessLocalizedValue(found) : null;
+
+		return value is not null;
 	}
 
 	/// <summary>

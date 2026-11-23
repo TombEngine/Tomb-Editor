@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Tests;
@@ -17,6 +18,13 @@ internal sealed class StubLocalization : ILocalizationService
 
 	public string this[string key]
 		=> key;
+
+	public bool TryGet(string key, [NotNullWhen(true)] out string? value)
+	{
+		value = key;
+
+		return true;
+	}
 
 	public string Format(string key, params object[] args)
 		=> string.Format(key, args);

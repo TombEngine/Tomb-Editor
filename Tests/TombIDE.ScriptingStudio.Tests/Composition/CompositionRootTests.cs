@@ -163,6 +163,13 @@ public class CompositionRootTests
 		public string this[string key]
 			=> key == "~TombIDE.Controls.ClassicScriptFileNotFoundTooltip" ? "Datei fehlt: {0}" : key;
 
+		public bool TryGet(string key, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? value)
+		{
+			value = this[key];
+
+			return true;
+		}
+
 		public string Format(string key, params object[] args)
 			=> string.Format(this[key], args);
 	}

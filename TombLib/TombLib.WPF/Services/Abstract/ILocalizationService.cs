@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TombLib.WPF.Services.Abstract;
 
@@ -62,6 +63,15 @@ public interface ILocalizationService
 	/// <para>The lookup is performed using the underlying <see cref="Localizer.Instance" />.</para>
 	/// </remarks>
 	string this[string key] { get; }
+
+	/// <summary>
+	/// Gets the localized string for the specified key, telling a missing key from a found one.
+	/// <para>The key is resolved exactly as by the indexer (namespace and component prefixes, the <c>~</c> absolute prefix).</para>
+	/// </summary>
+	/// <param name="key">The localization key to look up.</param>
+	/// <param name="value">The localized string when the key exists; otherwise, <see langword="null" />.</param>
+	/// <returns><see langword="true" /> if the key exists; <see langword="false" /> when it is missing. The indexer answers the last segment of a missing key, which a caller cannot tell from a real text.</returns>
+	bool TryGet(string key, [NotNullWhen(true)] out string? value);
 
 	/// <summary>
 	/// Gets the localized string for the specified key and formats it with the provided arguments.

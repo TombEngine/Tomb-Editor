@@ -1,5 +1,4 @@
 using Nickelony.Toolkit.Commands;
-using System;
 using TombLib.Workbench.Surfaces;
 using TombLib.WPF.Services.Abstract;
 
@@ -15,9 +14,9 @@ namespace TombIDE.ScriptingStudio.Commands;
 /// <c>~TombIDE.Categories.&lt;area&gt;</c> where the area is the part of the id before the dot.
 /// </para>
 /// <para>
-/// The localizer answers the last segment of a key it cannot find, and never <see langword="null"/>. A text that is the last segment of
-/// its key is therefore a missing text, and the provider answers <see langword="null"/> for it, so a command that carries its own title (the
-/// palette commands) keeps it. A test lists every command of the studio against the table.
+/// A missing text is answered as <see langword="null"/> (found with <see cref="ILocalizationService.TryGet"/>, not guessed from the fallback
+/// text of the indexer), so a command that carries its own title (the palette commands) keeps it. A test lists every command of the studio
+/// against the table.
 /// </para>
 /// </remarks>
 internal sealed class StudioCommandText(ILocalizationService localization) : ICommandTextProvider
@@ -39,9 +38,5 @@ internal sealed class StudioCommandText(ILocalizationService localization) : ICo
 		=> command.Id.IndexOf('.') is > 0 and var dot ? Translate("~TombIDE.Categories." + command.Id[..dot]) : null;
 
 	private string? Translate(string key)
-	{
-		string text = localization[key];
-
-		return string.Equals(text, key[(key.LastIndexOf('.') + 1)..], StringComparison.Ordinal) ? null : text;
-	}
+		=> localization.TryGet(key, out string? text) ? text : null;
 }
