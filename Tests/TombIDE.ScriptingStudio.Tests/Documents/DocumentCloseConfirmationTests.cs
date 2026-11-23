@@ -110,17 +110,24 @@ public class DocumentCloseConfirmationTests
 
 		DocumentSession.ViewOf(notes)!.Editor.Document.Insert(0, "typed ");
 
-		// Another program wrote the file, so the save is refused as a conflict, however often it is tried.
-		await File.WriteAllTextAsync(notesPath, "other\r\n");
+		// The file cannot be written (a read-only file), however often it is tried. A file that another program changed is a different question (SaveConflictTests).
+		File.SetAttributes(notesPath, FileAttributes.ReadOnly);
 
-		bool mayClose = await confirmation.ConfirmAllAsync(documents, CancellationToken.None);
+		try
+		{
+			bool mayClose = await confirmation.ConfirmAllAsync(documents, CancellationToken.None);
 
-		Assert.IsFalse(mayClose);
-		Assert.AreEqual(3, messages.Questions.Count);
-		Assert.AreEqual(MessageBoxButtons.RetryCancel, messages.Questions[1].Buttons);
-		Assert.AreEqual(MessageBoxButtons.RetryCancel, messages.Questions[2].Buttons);
-		Assert.AreEqual("other\r\n", File.ReadAllText(notesPath));
-		Assert.IsTrue(documents.IsModified(notes.DocumentUri), "The typed text is still there.");
+			Assert.IsFalse(mayClose);
+			Assert.AreEqual(3, messages.Questions.Count);
+			Assert.AreEqual(MessageBoxButtons.RetryCancel, messages.Questions[1].Buttons);
+			Assert.AreEqual(MessageBoxButtons.RetryCancel, messages.Questions[2].Buttons);
+			Assert.AreEqual(OriginalNotes, File.ReadAllText(notesPath));
+			Assert.IsTrue(documents.IsModified(notes.DocumentUri), "The typed text is still there.");
+		}
+		finally
+		{
+			File.SetAttributes(notesPath, FileAttributes.Normal);
+		}
 	});
 
 	[TestMethod]

@@ -1,3 +1,5 @@
+using Nickelony.CodeKit.Documents.FileSystem;
+
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
@@ -31,7 +33,8 @@ internal enum DocumentSaveOutcome
 /// <param name="Reason">The reason in the words of the store (outcome and failure code), for the log and the retry question; <see langword="null"/> when the file was written.</param>
 /// <param name="Character">The character that the encoding cannot store, for <see cref="DocumentSaveOutcome.Unencodable"/>.</param>
 /// <param name="Encoding">The encoding that cannot store it, for <see cref="DocumentSaveOutcome.Unencodable"/>.</param>
-internal sealed record DocumentSaveResult(DocumentSaveOutcome Outcome, string? Reason = null, UnencodableCharacter? Character = null, string? Encoding = null)
+/// <param name="ObservedStamp">The stamp of the file as the save found it, for <see cref="DocumentSaveOutcome.Conflict"/>: the user's choice to overwrite or reload names it, so a file that changed again meanwhile is not touched.</param>
+internal sealed record DocumentSaveResult(DocumentSaveOutcome Outcome, string? Reason = null, UnencodableCharacter? Character = null, string? Encoding = null, FileStamp? ObservedStamp = null)
 {
 	/// <summary>Gets a value indicating whether the file was written.</summary>
 	public bool Succeeded => Outcome == DocumentSaveOutcome.Saved;

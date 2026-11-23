@@ -155,7 +155,9 @@ public class ReloadTests
 		await File.WriteAllTextAsync(path, "disk text\r\n");
 
 		await WpfTestHost.WaitUntilAsync(() => messages.Questions.Count == 1, "the question about the changed file");
-		await Task.Delay(300);
+
+		// The answer is Decide later: the pass ends with nothing changed (its end is the signal, not a delay).
+		await studio.Services.GetRequiredService<DocumentReloadService>().LastPass.WaitAsync(TimeSpan.FromSeconds(30));
 
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 		Assert.AreEqual("disk text\r\n", File.ReadAllText(path));
@@ -173,6 +175,7 @@ public class ReloadTests
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
 
 		var scope = studio.Services.GetRequiredService<ProjectScope>();
+		var reload = studio.Services.GetRequiredService<DocumentReloadService>();
 		(EditorTab tab, string path) = await OpenOtherAsync(studio);
 
 		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "mine ");
@@ -181,7 +184,9 @@ public class ReloadTests
 		scope.NotifyMainWindowFocusChanged(false);
 
 		await File.WriteAllTextAsync(path, "changed meanwhile\r\n");
-		await Task.Delay(800);
+
+		// The pass found the conflict and waits for the window: only now does "no question yet" say something.
+		await WpfTestHost.WaitUntilAsync(() => reload.QuestionsWaitingForTheMainWindow == 1, "the conflict waits for the main window");
 
 		Assert.AreEqual(0, messages.Questions.Count, "No question opens over another program.");
 

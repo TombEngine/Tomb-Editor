@@ -197,6 +197,22 @@ public class ProjectStateServiceTests
 	}
 
 	[TestMethod]
+	public void AProjectOnANetworkShare_RestoresItsOwnFiles_ButNothingElseOnTheNetwork()
+	{
+		string root = @"\\server\share\Project";
+		var service = new ProjectStateService(root, root + @"\Script", new CapturingLogger());
+
+		Assert.IsTrue(service.IsAllowed(root + @"\Script\Script.txt"), "Below a project on a share, a network path is the project's own file, so tabs, the session and drafts restore.");
+		Assert.IsTrue(service.TryGetKey(root + @"\Notes.txt", out string key));
+		Assert.IsTrue(service.TryResolveKey(key, out string resolved));
+		Assert.AreEqual(root + @"\Notes.txt", resolved, ignoreCase: true);
+
+		Assert.IsFalse(service.IsAllowed(@"\\server\share\Other\x.txt"), "Another place on the network is still outside the project.");
+		Assert.IsFalse(service.IsAllowed(root + @"\.tide\state\tabs.json"), "The state folder stays excluded.");
+		Assert.IsFalse(service.IsAllowed(@"C:\Windows\win.ini"));
+	}
+
+	[TestMethod]
 	public void AProjectStoredUnderAFolderNamedTide_KeepsItsFiles()
 	{
 		string odd = Path.Combine(_folder, ".tide", "Project");

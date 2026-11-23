@@ -150,6 +150,54 @@ public class DocumentsCoreTests
 	});
 
 	[TestMethod]
+	public void TheRequestSink_SavesAnOpenCleanFile_AndKeepsTheUnsavedTextOfAnOpenDirtyFile() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var sink = studio.Services.GetRequiredService<IWorkspaceEditSink>();
+		string cleanPath = Path.Combine(studio.Root, "Notes.txt");
+		EditorTab clean = (await documents.OpenAsync(cleanPath))!;
+		DocumentUri script = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Script.txt"));
+		var saved = new List<DocumentSavedEventArgs>();
+
+		documents.Saved += (_, e) => saved.Add(e);
+
+		// The script has unsaved text of the user; the notes are open and clean.
+		DocumentSession.ViewOf(documents.Layout.FindTab(script))!.Editor.Document.Insert(0, "mine ");
+
+		await sink.ApplyAsync(Replace((clean.DocumentUri, 4, "SOME"), (script, 0, "x")), "Rename", CancellationToken.None);
+
+		Assert.AreEqual("SOME notes\r\n", File.ReadAllText(cleanPath), "An open file that was clean is saved, as WinForms saved it.");
+		Assert.IsFalse(documents.IsModified(clean.DocumentUri), "The tab is clean again, not left dirty by the automation.");
+		Assert.AreEqual("SOME notes\r\n", DocumentSession.ViewOf(clean)!.Editor.Text);
+
+		Assert.IsTrue(documents.IsModified(script), "The user's unsaved text is never written by an automation.");
+
+		DocumentSavedEventArgs only = saved.Single();
+
+		Assert.AreEqual(DocumentSaveOrigin.Automation, only.Origin, "An automation save never triggers build on save.");
+		Assert.IsTrue(documents.Identity.Comparer.Equals(clean.DocumentUri, only.DocumentUri));
+	});
+
+	[TestMethod]
+	public void AnEditOfTheUser_KeepsAnOpenCleanFileUnsaved() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.Root, "Notes.txt");
+		EditorTab tab = (await documents.OpenAsync(path))!;
+
+		// A code action or a rename the user asked for in the editor: the user who sees the tab decides whether to save.
+		DocumentEditResult result = await documents.ApplyEditAsync(Replace((tab.DocumentUri, 4, "SOME")));
+
+		Assert.IsTrue(result.Succeeded, result.Failure);
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+		Assert.AreEqual("some notes\r\n", File.ReadAllText(path));
+	});
+
+	[TestMethod]
 	public void ASaveOfTheUser_RaisesSavedWithItsOriginAndACleanDocumentRaisesNone() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

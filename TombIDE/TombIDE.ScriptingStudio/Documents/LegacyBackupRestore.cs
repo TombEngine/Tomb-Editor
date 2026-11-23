@@ -22,8 +22,13 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// still there belongs to a session that did not close properly. At the start the studio looks for them under the script folder and asks, as
 /// WinForms did: "Looks like your previous Scripting Studio session was unsuccessfully closed. Would you like to restore the unsaved files?". Yes opens each
 /// original file with the text of its backup as unsaved text (its draft keeps it from then on); No drops the backups. The new studio never writes a
-/// <c>.backup</c> file (drafts replace them), so the backups are sent to the recycle bin after the answer, whichever it was: the prompt is offered once, and
-/// nothing is lost for good. A backup whose original file is gone is skipped and sent to the bin too.
+/// <c>.backup</c> file (drafts replace them), so a backup that has served its purpose goes to the recycle bin and the prompt is offered once: after No, every
+/// backup; after Yes, the backups that were restored and the ones whose original file is gone (nothing to restore). A backup whose restore failed (it could not be
+/// read, or its file could not be opened) stays where it is, because it may be the only copy of the text, and the question comes back at the next start.
+/// </para>
+/// <para>
+/// A backup is never deleted for good. On a volume with no recycle bin (a network share, a removable drive) the shell would delete it without a word, so the user
+/// is asked first, and the backups stay when the answer is No.
 /// </para>
 /// <para>
 /// A startup step of the documents slice, so it runs before the session of the project is restored: the main script opens after the prompt when no tab
@@ -54,16 +59,16 @@ internal sealed class LegacyBackupRestore(
 			return;
 
 		bool restore = await prompts.AskRestoreSessionAsync(cancellationToken).ConfigureAwait(true);
+		List<string> settled = [];
 
-		if (restore)
+		foreach (string backup in backups)
 		{
-			foreach (string backup in backups)
-				await RestoreAsync(backup, cancellationToken).ConfigureAwait(true);
+			if (!restore || await RestoreAsync(backup, cancellationToken).ConfigureAwait(true))
+				settled.Add(backup);
 		}
 
 		// Offered once: the new studio keeps drafts and writes no backup file, so a backup left here would ask again at every start.
-		foreach (string backup in backups)
-			Discard(backup);
+		await DiscardAsync(settled, cancellationToken).ConfigureAwait(true);
 	}
 
 	private string[] FindBackups()
@@ -91,7 +96,8 @@ internal sealed class LegacyBackupRestore(
 		}
 	}
 
-	private async Task RestoreAsync(string backup, CancellationToken cancellationToken)
+	// Returns whether the backup is settled: its text was restored, or its file is gone and there is nothing to restore it to.
+	private async Task<bool> RestoreAsync(string backup, CancellationToken cancellationToken)
 	{
 		// The original is the backup without its last extension ("Script.txt.backup" belongs to "Script.txt").
 		string original = backup[..^BackupExtension.Length];
@@ -100,7 +106,7 @@ internal sealed class LegacyBackupRestore(
 		{
 			logger.LogWarning("The backup {Backup} belongs to a file that no longer exists, so it is not restored.", backup);
 
-			return;
+			return true;
 		}
 
 		try
@@ -110,9 +116,9 @@ internal sealed class LegacyBackupRestore(
 			if (await documents.OpenAsync(original, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true) is not { } tab
 				|| !documents.Store.TryGetSnapshot(tab.DocumentUri, out DocumentSnapshot? snapshot))
 			{
-				logger.LogWarning("The file {File} could not be opened to restore its backup.", original);
+				logger.LogWarning("The file {File} could not be opened to restore its backup, so the backup stays.", original);
 
-				return;
+				return false;
 			}
 
 			// The tab stays dirty: the text of the backup replaces the text of the file, and the user saves it or not.
@@ -120,10 +126,50 @@ internal sealed class LegacyBackupRestore(
 				_ = await documents.Coordinator.ReplaceAsync(new DocumentReplaceRequest(snapshot.Identity, text, snapshot.FileFormat), cancellationToken).ConfigureAwait(true);
 
 			logger.LogInformation("The unsaved text of {File} was restored from the backup of the old studio.", original);
+
+			return true;
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.DecoderFallbackException)
 		{
-			logger.LogWarning(exception, "The backup {Backup} could not be read, so it is not restored.", backup);
+			logger.LogWarning(exception, "The backup {Backup} could not be read, so it is not restored and stays.", backup);
+
+			return false;
+		}
+	}
+
+	private async Task DiscardAsync(IReadOnlyList<string> backups, CancellationToken cancellationToken)
+	{
+		List<string> withoutBin = [];
+
+		foreach (string backup in backups)
+		{
+			if (recycleBin.CanRecycle(backup))
+				Discard(backup);
+			else
+				withoutBin.Add(backup);
+		}
+
+		if (withoutBin.Count == 0)
+			return;
+
+		// The shell would erase these without a word, so only a yes from the user deletes them.
+		if (!await prompts.AskDeleteBackupsPermanentlyAsync(withoutBin, cancellationToken).ConfigureAwait(true))
+		{
+			logger.LogInformation("{Count} backup file(s) of the old studio stay, because their volume has no recycle bin and the user did not agree to delete them.", withoutBin.Count);
+
+			return;
+		}
+
+		foreach (string backup in withoutBin)
+		{
+			try
+			{
+				File.Delete(backup);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				logger.LogWarning(exception, "The backup {Backup} could not be deleted.", backup);
+			}
 		}
 	}
 
@@ -133,8 +179,9 @@ internal sealed class LegacyBackupRestore(
 		{
 			recycleBin.Move(backup);
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or OperationCanceledException)
 		{
+			// A cancelled system dialog throws too; the other backups are still handled.
 			logger.LogWarning(exception, "The backup {Backup} could not be sent to the recycle bin.", backup);
 		}
 	}

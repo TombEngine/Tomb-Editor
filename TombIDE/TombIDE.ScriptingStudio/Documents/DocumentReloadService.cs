@@ -55,8 +55,10 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	private readonly List<TaskCompletionSource> _focusWaiters = [];
 
 	private FileWatchSupervisor? _supervisor;
-	private Task _lastPass = Task.CompletedTask;
+	// Written by the watcher thread (the dispatch), read by the UI thread (the stop step, the tests).
+	private volatile Task _lastPass = Task.CompletedTask;
 	private bool _isMainWindowFocused = true;
+	private int _restoredDraftQuestionsOpen;
 	private volatile bool _isStopped;
 	private bool _isDisposed;
 
@@ -112,6 +114,17 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	/// Gets the task of the reload pass that ran last, for the tests and the stop step.
 	/// </summary>
 	public Task LastPass => _lastPass;
+
+	/// <summary>
+	/// Gets the number of questions that wait for the main window to come back to the foreground, for the tests: a test that expects no question while
+	/// the window is away waits for the pass to reach this wait first.
+	/// </summary>
+	internal int QuestionsWaitingForTheMainWindow => _focusWaiters.Count;
+
+	/// <summary>
+	/// Gets the number of restored drafts whose question has not finished, for the tests.
+	/// </summary>
+	internal int RestoredDraftQuestionsOpen => Volatile.Read(ref _restoredDraftQuestionsOpen);
 
 	/// <inheritdoc/>
 	public StudioStage Stage => StudioStage.Services;
@@ -209,6 +222,8 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	/// </remarks>
 	public async Task ResolveRestoredDraftAsync(DocumentUri documentUri)
 	{
+		_ = Interlocked.Increment(ref _restoredDraftQuestionsOpen);
+
 		try
 		{
 			await WaitForMainWindowAsync(_lifetime.Token).ConfigureAwait(true);
@@ -226,6 +241,10 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
 			_logger.LogWarning(exception, "The question about the restored draft of {Document} failed.", documentUri);
+		}
+		finally
+		{
+			_ = Interlocked.Decrement(ref _restoredDraftQuestionsOpen);
 		}
 	}
 

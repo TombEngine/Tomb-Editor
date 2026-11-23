@@ -41,6 +41,12 @@ internal sealed class DocumentAutosaveService(
 	/// </summary>
 	public bool IsRunning => _autosaver is not null;
 
+	/// <summary>
+	/// Gets the result of the last autosave pass (what it saved and what it left alone), or <see langword="null"/> before the first; a signal for the tests,
+	/// so a test that expects a file to be left alone waits for the pass that left it.
+	/// </summary>
+	internal AutosavedEventArgs? LastPass { get; private set; }
+
 	/// <inheritdoc/>
 	public StudioStage Stage => StudioStage.Drafts;
 
@@ -97,6 +103,8 @@ internal sealed class DocumentAutosaveService(
 
 	private void HandleAutosaved(object? sender, AutosavedEventArgs e)
 	{
+		LastPass = e;
+
 		foreach (var saved in e.Result.Saved)
 			documents.NotifySaved(saved.DocumentUri, DocumentSaveOrigin.Autosave);
 

@@ -4,10 +4,7 @@ using DarkUI.Forms;
 using NLog;
 using System;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Drawing;
-using System.IO;
-using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using TombIDE.ProjectMaster;
@@ -32,8 +29,7 @@ namespace TombIDE
 		private IDE _ide;
 		private readonly IScriptingStudioHost _scriptingStudioHost;
 		private readonly StudioRequestRelay? _requestRelay;
-		private bool _scriptingStudioShutdownStarted;
-		private bool _scriptingStudioShutdownCompleted;
+		private readonly AsyncCloseGate _closeGate;
 
 		private LevelManager levelManager;
 		private PluginManager? pluginManager;
@@ -41,6 +37,12 @@ namespace TombIDE
 
 		private WinEventDelegate eventDelegate;
 		private IntPtr eventHook = IntPtr.Zero;
+
+		/// <summary>
+		/// Gets the .trproj file that TombIDE opens again after it closed with <see cref="DialogResult.Retry"/> (the paths of the project changed and
+		/// TombIDE restarts), or <see langword="null"/>.
+		/// </summary>
+		public string? RelaunchProjectFilePath { get; private set; }
 
 		#region Initialization
 
@@ -52,6 +54,7 @@ namespace TombIDE
 			_ide = ide;
 			_ide.Project = project;
 			_scriptingStudioHost = scriptingStudioHostFactory.Create(new GameProjectScriptingSource(ide));
+			_closeGate = new AsyncCloseGate(this, TryRequestCloseAsync, StopScriptingStudioAsync, () => _scriptingStudioHost.HasUnsavedWork);
 
 			// ProjectMaster makes its script requests through the relay (plan T27); it reaches this studio from now until the studio stops.
 			_requestRelay = ServiceLocator.GetService<StudioRequestRelay>();
@@ -165,47 +168,24 @@ namespace TombIDE
 			}
 		}
 
-		protected override async void OnClosing(CancelEventArgs e)
+		protected override void OnClosing(CancelEventArgs e)
 		{
-			if (_scriptingStudioShutdownCompleted)
-			{
-				_ide.Project.Save();
-				SaveSettings();
-				base.OnClosing(e);
-				return;
-			}
-
-			// The close prompt of the studio is asynchronous (plan T40). The first close is always cancelled; the prompt is awaited without a
-			// nested message pump, and when the user agreed the form closes again, which takes the branch above.
-			e.Cancel = true;
-
-			if (_scriptingStudioShutdownStarted)
+			// The close prompt of the studio is asynchronous (plan T40), so the gate cancels the first close and closes the form again, with the
+			// result of the first close, once the studio agreed and stopped.
+			if (!_closeGate.Intercept(e))
 				return;
 
-			_scriptingStudioShutdownStarted = true;
+			_ide.Project.Save();
+			SaveSettings();
 
-			if (!await TryStopScriptingStudioAsync())
-			{
-				_scriptingStudioShutdownStarted = false;
-				return;
-			}
-
-			_scriptingStudioShutdownCompleted = true;
-
-			// The awaits above can all complete synchronously, which leaves this code inside the first close; closing from in there would be undone
-			// by its cancellation. The form closes once the first close has returned.
-			BeginInvoke(new Action(Close));
+			base.OnClosing(e);
 		}
 
 		/// <summary>
-		/// Asks the studio whether TombIDE can close, and stops it when the user agreed.
+		/// Stops the studio after it agreed to close.
 		/// </summary>
-		/// <returns><see langword="true"/> when the studio stopped and TombIDE can close; <see langword="false"/> when the user cancelled or the prompt failed.</returns>
-		private async Task<bool> TryStopScriptingStudioAsync()
+		private async Task StopScriptingStudioAsync()
 		{
-			if (!await TryRequestCloseAsync())
-				return false;
-
 			_requestRelay?.Attach(null);
 
 			try
@@ -217,8 +197,6 @@ namespace TombIDE
 				// The process is closing anyway; a studio that stops badly must not keep TombIDE open.
 				s_logger.Error(ex, "The Scripting Studio did not stop cleanly.");
 			}
-
-			return true;
 		}
 
 		/// <summary>
@@ -285,7 +263,7 @@ namespace TombIDE
 
 			if (result == DialogResult.Yes)
 			{
-				if (!await TryRequestCloseAsync())
+				if (!await _closeGate.ConfirmAsync())
 				{
 					// User pressed "Cancel"
 
@@ -297,15 +275,28 @@ namespace TombIDE
 					return;
 				}
 
-				if (obj is IDE.ProjectScriptPathChangedEvent spce)
-					_ide.Project.SetScriptRootDirectory(spce.NewPath);
-				else if (obj is IDE.ProjectLevelsPathChangedEvent lpce)
+				// The studio stops with the paths it worked with: it saves its session and drafts, and awaits the drafts it deletes. A restart that only
+				// ended the application would skip all of that (Application.Exit ends a modal dialog without closing the form).
+				await _closeGate.StopAsync();
+
+				try
 				{
-					_ide.Project.KnownLevelProjectFilePaths.Clear();
-					_ide.Project.LevelsDirectoryPath = lpce.NewPath;
+					ApplyChangedPaths(obj);
+				}
+				catch (Exception ex)
+				{
+					s_logger.Error(ex, "The changed project paths could not be applied.");
+
+					DarkMessageBox.Show(this, "The changed paths could not be applied:\n" + ex.Message + "\n\nTombIDE will close.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+					_closeGate.Finish(DialogResult.Cancel);
+
+					return;
 				}
 
-				RestartApplication();
+				// The new process starts after this one ended (see ApplicationRelaunch), once the form closed and the application unwound.
+				RelaunchProjectFilePath = _ide.Project.GetTrprojFilePath();
+				_closeGate.Finish(DialogResult.Retry);
 			}
 			else if (result == DialogResult.No)
 			{
@@ -313,6 +304,17 @@ namespace TombIDE
 					"Operation canceled.\n" +
 					"No paths have been affected.",
 					"Operation canceled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+			}
+		}
+
+		private void ApplyChangedPaths(IIDEEvent obj)
+		{
+			if (obj is IDE.ProjectScriptPathChangedEvent spce)
+				_ide.Project.SetScriptRootDirectory(spce.NewPath);
+			else if (obj is IDE.ProjectLevelsPathChangedEvent lpce)
+			{
+				_ide.Project.KnownLevelProjectFilePaths.Clear();
+				_ide.Project.LevelsDirectoryPath = lpce.NewPath;
 			}
 		}
 
@@ -348,28 +350,6 @@ namespace TombIDE
 					tablessTabControl.SelectTab(3);
 					break;
 			}
-		}
-
-		/// <summary>
-		/// WARNING: This method doesn't ask the Scripting Studio for closing permissions !!!
-		/// </summary>
-		private void RestartApplication()
-		{
-			_ide.Project.Save();
-			SaveSettings();
-
-			Application.Exit();
-
-			// Restart with the current project selected
-			var startInfo = new ProcessStartInfo
-			{
-				FileName = Assembly.GetExecutingAssembly().Location,
-				Arguments = "\"" + _ide.Project.GetTrprojFilePath() + "\"",
-				WorkingDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location),
-				UseShellExecute = true
-			};
-
-			Process.Start(startInfo);
 		}
 
 		#endregion Other events

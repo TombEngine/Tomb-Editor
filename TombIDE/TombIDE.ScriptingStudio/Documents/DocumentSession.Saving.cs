@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.LocalPaths;
@@ -104,7 +105,7 @@ internal sealed partial class DocumentSession
 				return new DocumentSaveResult(DocumentSaveOutcome.Saved);
 
 			case DocumentCommitOutcome.ExternalFileConflict:
-				return new DocumentSaveResult(DocumentSaveOutcome.Conflict, Describe(result));
+				return new DocumentSaveResult(DocumentSaveOutcome.Conflict, Describe(result), ObservedStamp: result.ObservedOnDiskStamp);
 
 			default:
 				_logger.LogWarning("The document {Document} was not saved: {Outcome}.", documentUri, result.Outcome);
@@ -223,7 +224,63 @@ internal sealed partial class DocumentSession
 
 		return result is null
 			? new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.")
-			: new DocumentSaveResult(result.Outcome == DocumentCommitOutcome.ExternalFileConflict ? DocumentSaveOutcome.Conflict : DocumentSaveOutcome.Failed, Describe(result));
+			: new DocumentSaveResult(result.Outcome == DocumentCommitOutcome.ExternalFileConflict ? DocumentSaveOutcome.Conflict : DocumentSaveOutcome.Failed, Describe(result), ObservedStamp: result.ObservedOnDiskStamp);
+	}
+
+	/// <summary>
+	/// Settles a save that met a file another program changed: the text of the document overwrites the file, or the file replaces the text.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="observed">The stamp the conflicting save reported (<see cref="DocumentSaveResult.ObservedStamp"/>); a file that changed again since is a new conflict.</param>
+	/// <param name="mode"><see cref="DocumentConflictResolutionMode.ResolveWithLogical"/> overwrites the file with the text of the document (as WinForms wrote the file),
+	/// <see cref="DocumentConflictResolutionMode.ResolveWithDisk"/> reloads the file and drops the unsaved text.</param>
+	/// <param name="origin">Who asks; an overwrite is announced as a save of this origin.</param>
+	/// <param name="cancellationToken">A token that cancels the resolution.</param>
+	/// <returns>
+	/// <see cref="DocumentSaveOutcome.Saved"/> when the document and the file agree again (the file was written, or the text was dropped for the file);
+	/// <see cref="DocumentSaveOutcome.Conflict"/> when the file changed once more; a failure otherwise, with the document as it was.
+	/// </returns>
+	public async Task<DocumentSaveResult> ResolveConflictAsync(DocumentUri documentUri, FileStamp observed, DocumentConflictResolutionMode mode, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
+	{
+		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
+
+		if (published.Snapshot is not { } current)
+		{
+			return published.ViewSynchronization.Outcome == DocumentViewSynchronizationOutcome.Synchronized
+				? new DocumentSaveResult(DocumentSaveOutcome.NotTracked, "The document is not open.")
+				: new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+		}
+
+		DocumentConflictResolutionResult? resolved = (await _coordinator
+			.ResolveExternalConflictAsync(new DocumentConflictResolutionRequest(current.Identity, observed, mode), cancellationToken)
+			.ConfigureAwait(true)).StoreResult;
+
+		switch (resolved?.Outcome)
+		{
+			case DocumentConflictResolutionOutcome.ResolvedWithLogical:
+				RaiseSaved(documentUri, origin);
+
+				return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+
+			// The unsaved text was dropped for the file: its draft must not come back.
+			case DocumentConflictResolutionOutcome.ResolvedWithDisk:
+				TextDropped?.Invoke(this, new DocumentDroppedEventArgs(documentUri));
+
+				return new DocumentSaveResult(DocumentSaveOutcome.Saved);
+
+			case DocumentConflictResolutionOutcome.ExternalFileConflict:
+				return new DocumentSaveResult(DocumentSaveOutcome.Conflict, resolved.Outcome.ToString(), ObservedStamp: resolved.ObservedOnDiskStamp);
+
+			case null:
+				return new DocumentSaveResult(DocumentSaveOutcome.HeldBack, "An editor holds text that it could not publish.");
+
+			default:
+				_logger.LogWarning("The conflict of the document {Document} was not resolved: {Outcome}.", documentUri, resolved.Outcome);
+
+				return new DocumentSaveResult(
+					DocumentSaveOutcome.Failed,
+					resolved.Failure is { } failure ? $"{resolved.Outcome} ({failure.Code}): {failure.Message}" : resolved.Outcome.ToString());
+		}
 	}
 
 	/// <summary>

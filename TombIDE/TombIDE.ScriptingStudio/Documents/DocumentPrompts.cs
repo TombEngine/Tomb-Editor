@@ -97,6 +97,31 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 	}
 
 	/// <summary>
+	/// Asks what to do with a save that found the file changed by another program (a change the watcher did not settle: "Decide later", a missed event).
+	/// </summary>
+	/// <param name="title">The name of the document.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns>The choice; <see cref="SaveConflictChoice.Cancel"/> (the default, and the answer of a closed question) keeps the text and the file as they are.</returns>
+	public async Task<SaveConflictChoice> AskSaveConflictAsync(string title, CancellationToken cancellationToken)
+	{
+		SaveConflictChoice choice = await messages
+			.ShowAsync(
+				localization.Format("~TombIDE.Documents.SaveConflictPrompt", title),
+				localization["~TombIDE.Documents.ExternalChangeCaption"],
+				MessageBoxIcon.Warning,
+				[
+					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.OverwriteFile"], SaveConflictChoice.Overwrite),
+					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.ReloadFromDisk"], SaveConflictChoice.Reload),
+					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.SaveAsAnotherFile"], SaveConflictChoice.SaveAs),
+					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.CancelSave"], SaveConflictChoice.Cancel, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel)
+				],
+				cancellationToken)
+			.ConfigureAwait(true);
+
+		return choice;
+	}
+
+	/// <summary>
 	/// Asks what should win for a document whose unsaved text was restored from a draft over a file that another program changed meanwhile.
 	/// </summary>
 	/// <param name="title">The name of the document.</param>
@@ -190,6 +215,28 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 			.ConfigureAwait(true);
 
 	/// <summary>
+	/// Asks whether to delete backup files of the old studio for good, because their volume has no recycle bin.
+	/// </summary>
+	/// <param name="backups">The full paths of the backup files.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> to delete them permanently; <see langword="false"/> to leave them (No, and the answer of a closed question).</returns>
+	public Task<bool> AskDeleteBackupsPermanentlyAsync(IReadOnlyList<string> backups, CancellationToken cancellationToken)
+	{
+		const int maxListed = 8;
+
+		string names = string.Join('\n', backups.Take(maxListed).Select(static path => "- " + path));
+
+		if (backups.Count > maxListed)
+			names += "\n- ... (" + (backups.Count - maxListed) + " more)";
+
+		return messages.ConfirmAsync(
+			localization.Format("~TombIDE.Documents.DeleteBackupsPrompt", backups.Count, names),
+			localization["~TombIDE.Documents.DeleteBackupsCaption"],
+			isRisky: true,
+			cancellationToken);
+	}
+
+	/// <summary>
 	/// Asks a yes or no question for an editor command (clear all bookmarks).
 	/// </summary>
 	/// <param name="text">The question.</param>
@@ -215,6 +262,24 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 			isRisky: false,
 			cancellationToken);
 	}
+}
+
+/// <summary>
+/// The answers to the question of a save that met a file another program changed.
+/// </summary>
+internal enum SaveConflictChoice
+{
+	/// <summary>Keep the text and the file as they are (the zero value, so an answer that nothing set loses no text).</summary>
+	Cancel = 0,
+
+	/// <summary>Write the text over the file, as WinForms did.</summary>
+	Overwrite,
+
+	/// <summary>Reload the file and drop the unsaved text.</summary>
+	Reload,
+
+	/// <summary>Write the text to another file.</summary>
+	SaveAs
 }
 
 /// <summary>

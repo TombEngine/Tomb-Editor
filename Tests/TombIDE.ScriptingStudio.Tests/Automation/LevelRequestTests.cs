@@ -41,14 +41,14 @@ public class LevelRequestTests
 
 		StringAssert.Contains(scriptView.Editor.Text, "Name= Temple");
 		StringAssert.Contains(scriptView.Editor.Text, "Level= DATA\\TEMPLE, 123");
-		Assert.IsTrue(documents.IsModified(scriptView.DocumentUri!), "The open script stays unsaved: the user who sees it decides.");
-		Assert.AreEqual(Script, File.ReadAllText(Path.Combine(studio.ScriptFolder, "Script.txt")));
+		Assert.IsFalse(documents.IsModified(scriptView.DocumentUri!), "A silent request saves an open script that had no unsaved text, as WinForms did (phase 5 review #9).");
+		StringAssert.Contains(File.ReadAllText(Path.Combine(studio.ScriptFolder, "Script.txt")), "Name= Temple");
 		StringAssert.Contains(File.ReadAllText(Path.Combine(studio.ScriptFolder, "English.txt")), "Temple");
 
 		// The status reads the unsaved buffer of the open script and the new text of the closed file.
 		Assert.AreEqual(new LevelScriptStatus(true, true), await requests.GetLevelStatusAsync("Temple"));
 
-		// One undo step brings the open script back.
+		// One undo step brings the open script back (the file keeps the registered text until the user saves).
 		await documents.Undo.UndoAsync(documents.Undo.GetHistory(scriptView.DocumentUri!));
 
 		Assert.AreEqual(Script, scriptView.Editor.Text);

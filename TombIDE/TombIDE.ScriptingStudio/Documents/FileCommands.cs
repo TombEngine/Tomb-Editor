@@ -37,7 +37,6 @@ internal sealed class FileCommands(
 	DocumentCloseConfirmation confirmation,
 	NewFileService newFiles,
 	IFileDialogs dialogs,
-	DocumentPrompts prompts,
 	ProjectScope scope,
 	ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
@@ -154,22 +153,8 @@ internal sealed class FileCommands(
 
 	private async Task SaveAsAsync(CancellationToken cancellationToken)
 	{
-		if (documents.ActiveView?.DocumentUri is not { LocalPath: { } path } documentUri)
-			return;
-
-		string? destination = dialogs.ChooseSavePath(Path.GetDirectoryName(path) ?? scope.Source.ScriptFolder, Path.GetFileName(path), localization["~TombIDE.Files.SaveAsTitle"]);
-
-		if (destination is null)
-			return;
-
-		DocumentSaveResult result = await documents.SaveAsAsync(documentUri, destination, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
-
-		if (!result.Succeeded)
-		{
-			await prompts
-				.ReportErrorAsync(localization.Format("~TombIDE.Files.SaveAsFailedPrompt", Path.GetFileName(path), Path.GetFileName(destination), result.Reason ?? string.Empty), localization["~TombIDE.Documents.SaveFailedCaption"], cancellationToken)
-				.ConfigureAwait(true);
-		}
+		if (documents.ActiveView?.DocumentUri is { } documentUri)
+			_ = await confirmation.SaveAsAnotherFileAsync(documents, documentUri, cancellationToken).ConfigureAwait(true);
 	}
 
 	private async Task CloseActiveAsync()

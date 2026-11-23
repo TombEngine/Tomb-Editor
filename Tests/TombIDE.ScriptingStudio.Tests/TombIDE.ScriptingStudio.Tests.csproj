@@ -24,6 +24,13 @@
     <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
+  <!-- The close and relaunch logic of the TombIDE main form is compiled into the tests, which cannot reference the executable (plan phase 5 review, findings 1 and 2):
+       a real WinForms dialog proves what happens to its result when the first close is cancelled. -->
+  <ItemGroup>
+    <Compile Include="..\..\TombIDE\TombIDE\Forms\AsyncCloseGate.cs" Link="Hosting\Linked\AsyncCloseGate.cs" />
+    <Compile Include="..\..\TombIDE\TombIDE\Hosting\ApplicationRelaunch.cs" Link="Hosting\Linked\ApplicationRelaunch.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>

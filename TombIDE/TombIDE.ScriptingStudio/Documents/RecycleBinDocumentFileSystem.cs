@@ -17,6 +17,13 @@ namespace TombIDE.ScriptingStudio.Documents;
 internal interface IRecycleBin
 {
 	/// <summary>
+	/// Determines whether the volume of a path has a recycle bin, so <see cref="Move"/> keeps the item instead of erasing it.
+	/// </summary>
+	/// <param name="path">The full path of a file or folder.</param>
+	/// <returns><see langword="true"/> when the item would go to the recycle bin; <see langword="false"/> for a network share or a removable drive, where the shell erases a deleted item for good without asking.</returns>
+	bool CanRecycle(string path);
+
+	/// <summary>
 	/// Moves a file or a folder with its content into the recycle bin.
 	/// </summary>
 	/// <param name="path">The full path of an existing file or folder.</param>
@@ -30,6 +37,22 @@ internal interface IRecycleBin
 /// </summary>
 internal sealed class WindowsRecycleBin : IRecycleBin
 {
+	/// <inheritdoc/>
+	public bool CanRecycle(string path)
+	{
+		try
+		{
+			string? root = Path.GetPathRoot(Path.GetFullPath(path));
+
+			// A network share has no bin; the shell deletes there permanently and, with the flags of the studio, without a question.
+			return !string.IsNullOrEmpty(root) && !root.StartsWith(@"\\", StringComparison.Ordinal) && new DriveInfo(root).DriveType == DriveType.Fixed;
+		}
+		catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
+		{
+			return false;
+		}
+	}
+
 	/// <inheritdoc/>
 	public void Move(string path)
 	{
