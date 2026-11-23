@@ -274,8 +274,6 @@ namespace TombIDE
 		{
 			if (obj is IDE.ProjectScriptPathChangedEvent or IDE.ProjectLevelsPathChangedEvent)
 				await OnProjectPathsChangedAsync(obj);
-			else if (obj is IDE.RequestProgramCloseEvent)
-				Close();
 		}
 
 		#endregion IDE events

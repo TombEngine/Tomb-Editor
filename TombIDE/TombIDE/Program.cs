@@ -1,6 +1,5 @@
 ﻿#nullable enable
 
-using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
@@ -13,7 +12,6 @@ using System.Windows.Forms;
 using TombIDE.Hosting;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Shared;
-using TombIDE.Shared.Messaging;
 using TombIDE.Shared.SharedClasses;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -84,11 +82,7 @@ namespace TombIDE
 			var ideConfiguration = IDEConfiguration.Load();
 			var availableProjects = XmlHandling.GetProjectsFromXml().ToList();
 
-			using var ide = new IDE(
-				ideConfiguration,
-				availableProjects,
-				ServiceLocator.GetService<IMessenger>(),
-				ServiceLocator.GetService<IUiDispatcherService>());
+			using var ide = new IDE(ideConfiguration, availableProjects);
 
 			IDE.Instance = ide;
 
