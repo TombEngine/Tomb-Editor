@@ -1,3 +1,4 @@
+using Nickelony.CodeKit.Editor.Wpf;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -19,7 +20,9 @@ internal sealed class ArgumentHintBox : Border
 {
 	private readonly TextBlock _text;
 	private readonly TranslateTransform _slide = new();
-	private readonly Typeface _typeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+	private static readonly Typeface s_typeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+
+	private const double DefaultFontSize = 12.0;
 
 	private ArgumentHint? _hint;
 
@@ -30,7 +33,7 @@ internal sealed class ArgumentHintBox : Border
 	{
 		_text = new TextBlock
 		{
-			FontFamily = _typeface.FontFamily,
+			FontFamily = s_typeface.FontFamily,
 			FontWeight = FontWeights.Bold,
 			TextWrapping = TextWrapping.NoWrap,
 			TextAlignment = TextAlignment.Left,
@@ -38,6 +41,10 @@ internal sealed class ArgumentHintBox : Border
 			VerticalAlignment = VerticalAlignment.Center,
 			RenderTransform = _slide
 		};
+
+		// The colours are the ones of the editor theme, so the hint reads like the code it describes and follows a change of the theme.
+		SetResourceReference(BackgroundProperty, EditorResourceKeys.EditorSurfaceBackground);
+		_text.SetResourceReference(TextBlock.ForegroundProperty, EditorResourceKeys.EditorSurfaceForeground);
 
 		ClipToBounds = true;
 		Child = _text;
@@ -112,33 +119,36 @@ internal sealed class ArgumentHintBox : Border
 		return Math.Min(activeStart, nextEnd - width);
 	}
 
-	private void UpdateSlide()
+	/// <summary>
+	/// Works out how far the text of a hint slides in a box of a width, from the real measurement of the text at a pixel density.
+	/// </summary>
+	/// <param name="hint">The hint.</param>
+	/// <param name="width">The width of the box in device-independent pixels.</param>
+	/// <param name="pixelsPerDip">The pixels for each device-independent pixel of the screen (1.0 at 100%, 1.5 at 150%).</param>
+	/// <param name="fontSize">The font size of the text.</param>
+	/// <returns>The distance the text slides to the left; zero while the caret is on the first argument or in none.</returns>
+	internal static double ComputeSlideOffset(ArgumentHint hint, double width, double pixelsPerDip, double fontSize = DefaultFontSize)
 	{
-		if (_hint is not { ActiveIndex: { } active } hint || active <= 0 || active >= hint.Parameters.Count)
-		{
-			_slide.X = 0.0;
-
-			return;
-		}
+		if (hint is not { ActiveIndex: { } active } || active <= 0 || active >= hint.Parameters.Count)
+			return 0.0;
 
 		(int start, _) = hint.Parameters[active];
 		int nextIndex = Math.Min(active + 1, hint.Parameters.Count - 1);
 		(int nextStart, int nextLength) = hint.Parameters[nextIndex];
 
-		double activeStart = Measure(hint.Label[..start]);
-		double nextEnd = Measure(hint.Label[..(nextStart + nextLength)]);
-
-		_slide.X = -ComputeSlide(activeStart, nextEnd, ActualWidth, isFirst: false);
-
+		return ComputeSlide(MeasureText(hint.Label[..start], pixelsPerDip, fontSize), MeasureText(hint.Label[..(nextStart + nextLength)], pixelsPerDip, fontSize), width, isFirst: false);
 	}
 
-	private double Measure(string text)
-		=> new FormattedText(
-			text,
-			CultureInfo.CurrentUICulture,
-			FlowDirection.LeftToRight,
-			_typeface,
-			_text.FontSize > 0.0 ? _text.FontSize : 12.0,
-			Brushes.Black,
-			VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
+	/// <summary>
+	/// Measures a text in the face of the box.
+	/// </summary>
+	/// <param name="text">The text.</param>
+	/// <param name="pixelsPerDip">The pixels for each device-independent pixel of the screen.</param>
+	/// <param name="fontSize">The font size of the text.</param>
+	/// <returns>The width in device-independent pixels.</returns>
+	internal static double MeasureText(string text, double pixelsPerDip, double fontSize = DefaultFontSize)
+		=> new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, s_typeface, fontSize, Brushes.Black, pixelsPerDip).WidthIncludingTrailingWhitespace;
+
+	private void UpdateSlide()
+		=> _slide.X = _hint is { } hint ? -ComputeSlideOffset(hint, ActualWidth, VisualTreeHelper.GetDpi(this).PixelsPerDip, _text.FontSize > 0.0 ? _text.FontSize : DefaultFontSize) : 0.0;
 }

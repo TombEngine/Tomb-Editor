@@ -313,6 +313,39 @@ public class ClassicScriptCommandServiceTests
 		Assert.AreEqual(0, _commandService.GetArgumentIndexAtOffset(source, 8));
 	}
 
+	[TestMethod]
+	public void GetArgumentIndexAtOffset_CommasInATrailingComment_AreNotCounted()
+	{
+		const string text = "GlobalTrigger= 1, IGNORE ; a, b, c, d";
+		var source = new StringTextSnapshot(text);
+
+		Assert.AreEqual(0, _commandService.GetArgumentIndexAtOffset(source, text.IndexOf('1')));
+		Assert.AreEqual(1, _commandService.GetArgumentIndexAtOffset(source, text.IndexOf("IGNORE", StringComparison.Ordinal) + 2));
+
+		// A caret inside the comment is past the last argument, not in the arguments the comment pretends to have.
+		Assert.AreEqual(1, _commandService.GetArgumentIndexAtOffset(source, text.IndexOf("b,", StringComparison.Ordinal)));
+	}
+
+	[TestMethod]
+	public void GetArgumentIndexAtOffset_ContinuationLines_CountTheArgumentsOfEveryLine()
+	{
+		const string text = "GlobalTrigger= 1, IGNORE, GT_SCREEN_TIMER_REACHED, >\n    240, 5 ; the timer\n";
+		var source = new StringTextSnapshot(text);
+
+		Assert.AreEqual(2, _commandService.GetArgumentIndexAtOffset(source, text.IndexOf("GT_SCREEN", StringComparison.Ordinal) + 3));
+		Assert.AreEqual(3, _commandService.GetArgumentIndexAtOffset(source, text.IndexOf("240", StringComparison.Ordinal) + 1), "The first argument of the second line is the fourth.");
+		Assert.AreEqual(4, _commandService.GetArgumentIndexAtOffset(source, text.IndexOf("5 ;", StringComparison.Ordinal)));
+	}
+
+	[TestMethod]
+	public void GetArgumentIndexAtOffset_BeforeTheEqualsSign_IsNotAnArgument()
+	{
+		const string text = "GlobalTrigger= 1, IGNORE";
+		var source = new StringTextSnapshot(text);
+
+		Assert.IsTrue(_commandService.GetArgumentIndexAtOffset(source, 3) <= 0, "The command name is argument zero at most, which the hint does not underline.");
+	}
+
 	// ------------------------------------------------------------------
 	// GetArgumentFromIndex
 	// ------------------------------------------------------------------

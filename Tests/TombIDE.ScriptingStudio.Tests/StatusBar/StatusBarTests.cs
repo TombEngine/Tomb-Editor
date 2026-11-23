@@ -1,12 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Media;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Scripting.ClassicScript.Mnemonics;
+using TombLib.Scripting.ClassicScript.Services;
+using TombLib.Scripting.ClassicScript.Signatures;
+using TombLib.Scripting.ClassicScript.Syntaxes;
 
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;
 
@@ -223,6 +229,90 @@ public class StatusBarTests
 		CollectionAssert.AreEqual(new[] { (7, 4), (13, 4), (19, 4) }, hint.Parameters.ToArray());
 		Assert.AreEqual(1, hint.ActiveIndex);
 		Assert.IsNull(ArgumentHint.From(null));
+	});
+
+	[TestMethod]
+	public void TheHintOfALongGlobalTriggerSignature_KeepsTheCurrentAndTheNextArgumentInView_At100And150Percent() => WpfTestHost.Run(() =>
+	{
+		var lines = new ClassicScriptLineService();
+		var provider = new ClassicScriptSignatureHelpProvider(new ClassicScriptCommandService(lines, new ClassicScriptMnemonicCatalogService(), new ClassicScriptSyntaxCatalogService()));
+		const string text = "[Level]\nGlobalTrigger= 1, IGNORE, GT_SCREEN_TIMER_REACHED, 240, 1, 2, 3";
+		int[] carets = [.. new[] { "1,", "IGNORE", "GT_SCREEN", "240", ", 1,", ", 2,", "3" }.Select(marker => text.IndexOf(marker, StringComparison.Ordinal) + 1)];
+		const double width = 420.0;
+
+		foreach (double density in new[] { 1.0, 1.5 })
+		{
+			for (int i = 0; i < carets.Length; i++)
+			{
+				ArgumentHint hint = ArgumentHint.From(provider.GetSignatureHelp(new SignatureHelpRequest(Nickelony.Toolkit.LocalPaths.DocumentUri.Untitled("test"), text, carets[i])))!;
+
+				Assert.IsNotNull(hint, "The signature of GlobalTrigger is long: " + hint?.Label);
+				Assert.AreEqual(7, hint.Parameters.Count, "GlobalTrigger has seven arguments.");
+
+				double slide = ArgumentHintBox.ComputeSlideOffset(hint, width, density);
+				int active = hint.ActiveIndex!.Value;
+				(int start, _) = hint.Parameters[active];
+				(int nextStart, int nextLength) = hint.Parameters[Math.Min(active + 1, hint.Parameters.Count - 1)];
+				double activeStart = ArgumentHintBox.MeasureText(hint.Label[..start], density);
+				double nextEnd = ArgumentHintBox.MeasureText(hint.Label[..(nextStart + nextLength)], density);
+
+				if (active == 0)
+				{
+					Assert.AreEqual(0.0, slide, "The text starts at the first argument.");
+
+					continue;
+				}
+
+				Assert.IsTrue(activeStart - slide >= -0.5, $"The start of argument {active} stays in view at {density}: start {activeStart}, slide {slide}.");
+				Assert.IsTrue(nextEnd - slide <= width + 0.5 || activeStart - slide <= 0.5, $"The next argument of {active} ends in view at {density}, unless the current one would leave: end {nextEnd}, slide {slide}.");
+			}
+		}
+	});
+
+	[TestMethod]
+	public void TheHintBox_TakesTheColoursOfTheEditorTheme_AndStaysInTheBarWhileEmpty() => WpfTestHost.Run(() =>
+	{
+		var foreground = new SolidColorBrush(Colors.Orange);
+		var background = new SolidColorBrush(Colors.DarkSlateGray);
+		var box = new ArgumentHintBox();
+		var text = (TextBlock)box.Child;
+		var window = new Window { Content = box, Width = 300, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		Application.Current.Resources[EditorResourceKeys.EditorSurfaceForeground] = foreground;
+		Application.Current.Resources[EditorResourceKeys.EditorSurfaceBackground] = background;
+		window.Show();
+
+		try
+		{
+			box.SetHint(HintOf(active: 1));
+
+			Assert.AreSame(foreground, text.Foreground, "The text takes the foreground of the editor theme.");
+			Assert.AreSame(background, box.Background);
+			Assert.AreEqual(FontWeights.Bold, text.FontWeight);
+			Assert.AreEqual("Consolas", text.FontFamily.Source);
+			Assert.AreEqual(TextWrapping.NoWrap, text.TextWrapping);
+			Assert.AreEqual(HorizontalAlignment.Left, text.HorizontalAlignment);
+
+			// A change of the theme repaints it without a new hint.
+			var other = new SolidColorBrush(Colors.White);
+
+			Application.Current.Resources[EditorResourceKeys.EditorSurfaceForeground] = other;
+
+			Assert.AreSame(other, text.Foreground);
+
+			// With nothing to show the box is empty, not hidden, so the bar does not jump.
+			box.SetHint(null);
+
+			Assert.AreEqual(string.Empty, box.Text);
+			Assert.AreEqual(Visibility.Visible, box.Visibility);
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+			Application.Current.Resources.Remove(EditorResourceKeys.EditorSurfaceForeground);
+			Application.Current.Resources.Remove(EditorResourceKeys.EditorSurfaceBackground);
+		}
 	});
 
 	private static ArgumentHint HintOf(int? active)
