@@ -26,4 +26,58 @@ public static class EditorCommandIds
 
 	/// <summary>Moves the caret to the bracket that matches the one it touches.</summary>
 	public const string EditGoToBracket = "edit.goToBracket";
+
+	/// <summary>Copies the selected lines above themselves.</summary>
+	public const string EditDuplicateLineUp = "edit.duplicateLineUp";
+
+	/// <summary>Copies the selected lines below themselves.</summary>
+	public const string EditDuplicateLineDown = "edit.duplicateLineDown";
+
+	/// <summary>Moves the selected lines up by one line.</summary>
+	public const string EditMoveLineUp = "edit.moveLineUp";
+
+	/// <summary>Moves the selected lines down by one line.</summary>
+	public const string EditMoveLineDown = "edit.moveLineDown";
+
+	/// <summary>Deletes the selected lines.</summary>
+	public const string EditDeleteLine = "edit.deleteLine";
+
+	/// <summary>Starts a new line below the caret line.</summary>
+	public const string EditInsertLineBelow = "edit.insertLineBelow";
+
+	/// <summary>Starts a new line above the caret line.</summary>
+	public const string EditInsertLineAbove = "edit.insertLineAbove";
+
+	/// <summary>Joins the selected lines, or the caret line with the next one, into one line.</summary>
+	public const string EditJoinLines = "edit.joinLines";
+
+	/// <summary>Sorts the selected lines from A to Z.</summary>
+	public const string EditSortLinesAscending = "edit.sortLinesAscending";
+
+	/// <summary>Sorts the selected lines from Z to A.</summary>
+	public const string EditSortLinesDescending = "edit.sortLinesDescending";
+
+	/// <summary>Reverses the order of the selected lines.</summary>
+	public const string EditReverseLines = "edit.reverseLines";
+
+	/// <summary>Removes the lines that repeat an earlier selected line.</summary>
+	public const string EditRemoveDuplicateLines = "edit.removeDuplicateLines";
+
+	/// <summary>Changes the case of the selected text, or of the word at the caret.</summary>
+	public const string EditToggleCase = "edit.toggleCase";
+
+	/// <summary>Turns the wrapping of long lines on or off.</summary>
+	public const string ViewToggleWordWrap = "view.toggleWordWrap";
+
+	/// <summary>Draws or hides the dots of the spaces and the arrows of the tabs.</summary>
+	public const string ViewToggleRenderWhitespace = "view.toggleRenderWhitespace";
+
+	/// <summary>Draws or hides the indentation guides.</summary>
+	public const string ViewToggleIndentationGuides = "view.toggleIndentationGuides";
+
+	/// <summary>Shows or hides the scroll map beside the editor.</summary>
+	public const string ViewToggleScrollMap = "view.toggleScrollMap";
+
+	/// <summary>Shows or hides the minimap in front of the scroll map.</summary>
+	public const string ViewToggleMinimap = "view.toggleMinimap";
 }

@@ -58,6 +58,7 @@ public static class ScriptingStudioServiceCollectionExtensions
 			.AddStudioLanguageModules()
 			.AddStudioNavigation()
 			.AddStudioWorkbench()
+			.AddStudioEditorViewCommands()
 			.AddStudioDrafts()
 			.AddStudioAgentBridge();
 	}

@@ -43,4 +43,23 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 
 		return services;
 	}
+
+	/// <summary>
+	/// Registers, per project scope, the toggles of the View menu for the look of the editors (word wrap, whitespace, indentation guides, the scroll map, the minimap).
+	/// </summary>
+	/// <param name="services">The service collection.</param>
+	/// <returns>The service collection.</returns>
+	/// <remarks>
+	/// Call it after the workbench slice: the order of the menus is the order of the first registration, and the View menu belongs to the window, so the toggles join it
+	/// and do not make it earlier than Options and Build.
+	/// </remarks>
+	public static IServiceCollection AddStudioEditorViewCommands(this IServiceCollection services)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		services.AddScoped<EditorViewCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<EditorViewCommands>());
+
+		return services;
+	}
 }

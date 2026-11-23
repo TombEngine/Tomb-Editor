@@ -1,12 +1,16 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.Toolkit.Commands;
 using System.IO;
+using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Editing;
+using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Tests.Editing;
 
@@ -66,4 +70,202 @@ public class EditorFeatureCommandsTests
 
 		Assert.IsFalse(studio.Provider.GetRequiredService<CommandHost>().CanRun(EditorCommandIds.EditGoToBracket));
 	});
+	private static string TextOf(ScriptEditorView view)
+		=> view.Editor.Text.Replace("\r\n", "\n");
+
+	private static async Task<ScriptEditorView> OpenLinesAsync(StudioHarness studio, string text, int caretLine)
+	{
+		File.WriteAllText(Path.Combine(studio.Root, "Lines.txt"), text);
+
+		ScriptEditorView view = await OpenAsync(studio, "Lines.txt");
+
+		view.Editor.CaretOffset = view.Editor.Document.GetLineByNumber(caretLine).Offset;
+
+		return view;
+	}
+
+	[TestMethod]
+	public void TheLineCommands_ChangeTheLinesOfTheCaret_EachInOneUndoStep() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenLinesAsync(studio, "one\ntwo\nthree\nfour\n", caretLine: 2);
+
+		(string Id, string Expected)[] steps =
+		[
+			(EditorCommandIds.EditDuplicateLineDown, "one\ntwo\ntwo\nthree\nfour\n"),
+			(EditorCommandIds.EditMoveLineUp, "two\none\ntwo\nthree\nfour\n"),
+			(EditorCommandIds.EditDeleteLine, "one\ntwo\nthree\nfour\n"),
+		];
+
+		foreach ((string id, string expected) in steps)
+		{
+			string before = TextOf(view);
+
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, id), id);
+			Assert.AreEqual(expected, TextOf(view), id);
+
+			view.Editor.Undo();
+
+			Assert.AreEqual(before, TextOf(view), $"{id} is one undo step.");
+
+			view.Editor.Redo();
+		}
+	});
+
+	[TestMethod]
+	public void InsertLineBelow_AndAbove_StartALine() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenLinesAsync(studio, "one\ntwo\n", caretLine: 1);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditInsertLineBelow));
+		Assert.AreEqual("one\n\ntwo\n", TextOf(view));
+		Assert.AreEqual(2, view.Editor.TextArea.Caret.Line);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditInsertLineAbove));
+		Assert.AreEqual("one\n\n\ntwo\n", TextOf(view));
+		Assert.AreEqual(2, view.Editor.TextArea.Caret.Line);
+	});
+
+	[TestMethod]
+	public void DuplicateLineUp_AndMoveLineDown_ActOnTheCaretLine() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenLinesAsync(studio, "a\nb\nc\n", caretLine: 2);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditDuplicateLineUp));
+		Assert.AreEqual("a\nb\nb\nc\n", TextOf(view));
+
+		view.Editor.CaretOffset = view.Editor.Document.GetLineByNumber(1).Offset;
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditMoveLineDown));
+		Assert.AreEqual("b\na\nb\nc\n", TextOf(view));
+	});
+
+	[TestMethod]
+	public void SortReverseAndRemoveDuplicates_WorkOnTheSelectedLines() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenLinesAsync(studio, "pear\napple\npear\nfig\n", caretLine: 1);
+
+		view.Editor.SelectAll();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditSortLinesAscending));
+		Assert.AreEqual("apple\nfig\npear\npear\n", TextOf(view));
+
+		view.Editor.SelectAll();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditRemoveDuplicateLines));
+		Assert.AreEqual("apple\nfig\npear\n", TextOf(view));
+
+		view.Editor.SelectAll();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditReverseLines));
+		Assert.AreEqual("pear\nfig\napple\n", TextOf(view));
+
+		view.Editor.SelectAll();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditSortLinesDescending));
+		Assert.AreEqual("pear\nfig\napple\n", TextOf(view));
+	});
+
+	[TestMethod]
+	public void JoinLines_AndChangeCase_ChangeTheText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenLinesAsync(studio, "first\n  second\nthird\n", caretLine: 1);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditJoinLines));
+		Assert.AreEqual("first second\nthird\n", TextOf(view));
+
+		view.Editor.Select(0, 5);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.EditToggleCase));
+		Assert.AreEqual("FIRST second\nthird\n", TextOf(view));
+	});
+
+	[TestMethod]
+	public void TheLineCommands_HaveTheKeysOfVisualStudioCode_AndAreUnavailableWithNoEditor() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		void AssertKeys(string id, params string[] parts)
+		{
+			string text = keys.GetDisplayText(id);
+
+			foreach (string part in parts)
+				StringAssert.Contains(text, part, id);
+		}
+
+		AssertKeys(EditorCommandIds.EditDuplicateLineDown, "Shift", "Alt", "Down");
+		AssertKeys(EditorCommandIds.EditDuplicateLineUp, "Shift", "Alt", "Up");
+		AssertKeys(EditorCommandIds.EditMoveLineUp, "Alt", "Up");
+		AssertKeys(EditorCommandIds.EditMoveLineDown, "Alt", "Down");
+		AssertKeys(EditorCommandIds.EditDeleteLine, "Ctrl", "Shift", "K");
+		AssertKeys(EditorCommandIds.EditInsertLineBelow, "Ctrl", "Enter");
+		AssertKeys(EditorCommandIds.EditInsertLineAbove, "Ctrl", "Shift", "Enter");
+		AssertKeys(EditorCommandIds.ViewToggleWordWrap, "Alt", "Z");
+
+		_ = await studio.Services.GetRequiredService<DocumentSession>().Closer.CloseAllAsync();
+
+		var host = studio.Provider.GetRequiredService<CommandHost>();
+
+		foreach (string id in new[] { EditorCommandIds.EditDuplicateLineUp, EditorCommandIds.EditMoveLineDown, EditorCommandIds.EditDeleteLine, EditorCommandIds.EditJoinLines, EditorCommandIds.EditSortLinesAscending })
+			Assert.IsFalse(host.CanRun(id), $"{id} needs an editor.");
+
+		Assert.IsTrue(host.CanRun(EditorCommandIds.ViewToggleWordWrap), "A toggle of the view needs no editor: it is a setting.");
+	});
+
+	[TestMethod]
+	public void TheToggles_FlipTheSettingsTheEditorsFollow_AndTheMenuItemsShowTheState() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenAsync(studio, "Brackets.txt");
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		MenuItem viewMenu = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "View");
+
+		bool IsChecked(string header)
+			=> viewMenu.Items.OfType<MenuItem>().Single(item => (string?)item.Header == header).IsChecked;
+
+		Assert.IsFalse(view.Editor.WordWrap);
+		Assert.IsFalse(IsChecked("Word Wrap"));
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleWordWrap));
+		await WpfTestHost.WaitUntilAsync(() => view.Editor.WordWrap, "the editor to wrap");
+
+		Assert.IsTrue(settings.Get(EditorSettings.WordWrap));
+		Assert.IsTrue(IsChecked("Word Wrap"));
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleRenderWhitespace));
+		await WpfTestHost.WaitUntilAsync(() => view.Editor.Options.ShowSpaces && view.Editor.Options.ShowTabs, "the whitespace to show");
+
+		Assert.IsTrue(IsChecked("Render Whitespace"));
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleIndentationGuides));
+		await WpfTestHost.WaitUntilAsync(() => !view.Editor.TextArea.TextView.BackgroundRenderers.OfType<IndentationGuideRenderer>().Any(), "the guides to go");
+
+		Assert.IsFalse(IsChecked("Indentation Guides"));
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleMinimap));
+		await WpfTestHost.WaitUntilAsync(() => view.Overview.IsMinimapShown, "the minimap to show");
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleScrollMap));
+		await WpfTestHost.WaitUntilAsync(() => view.Overview.Visibility == System.Windows.Visibility.Collapsed, "the scroll map to go");
+
+		Assert.IsFalse(IsChecked("Scroll Map"));
+		Assert.IsTrue(IsChecked("Minimap"), "The minimap setting stays on, though the strip it needs is off.");
+
+		// A second run flips each one back.
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleWordWrap));
+		await WpfTestHost.WaitUntilAsync(() => !view.Editor.WordWrap, "the editor to stop wrapping");
+	});
+
 }
