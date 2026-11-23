@@ -346,7 +346,15 @@ public class ScriptCatalogViewTests
 		CatalogCategory category = WithLongText(catalog);
 
 		catalog.SelectedCategory = category;
+
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab code = documents.Layout.ActiveTab!;
+
 		catalog.OpenAsTable();
+		await Task.Delay(300);
+
+		Assert.AreSame(code, documents.Layout.ActiveTab, "The table opens beside the code and the focus stays in the code: " + (documents.Layout.ActiveTab is { } t ? DocumentSession.TitleOf(t) : "none") + " vs " + DocumentSession.TitleOf(code));
+		Assert.IsNotNull(documents.ActiveView, "The status bar and the Edit menu still have an editor.");
 
 		var content = (ReferenceTabContent)group.ReferenceGroup!.Tabs[0].Tag!;
 		var table = (CatalogTableView)content.View;

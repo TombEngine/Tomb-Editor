@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Hosting;
 
 namespace TombIDE.ScriptingStudio.Documents;
@@ -99,6 +101,7 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 		ArgumentNullException.ThrowIfNull(content);
 
 		EditorLayout layout = _documents.Layout;
+		EditorTab? previous = layout.ActiveTab;
 		EditorTab tab;
 
 		if (ReferenceGroup is { } existing)
@@ -126,6 +129,8 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 
 		if (activate)
 			layout.Activate(tab);
+		else
+			KeepFocusIn(previous);
 
 		return tab;
 	}
@@ -170,6 +175,27 @@ internal sealed class ReferenceGroupService : IEditorGroupPolicy, IStudioStartup
 		_isDisposed = true;
 		_documents.Layout.Changed -= HandleLayoutChanged;
 		_documents.GroupPolicy = null;
+	}
+
+	// The dock builds the pane of a new group after the layout changed, and an AvalonDock document that is added becomes the active content, which the layout follows. A
+	// lookup leaves the focus in the code (the status bar, the Edit menu and the next F12 keep their editor), so the tab that was active is made active again once the dock
+	// has settled; a tab that the user chose meanwhile is left alone.
+	private void KeepFocusIn(EditorTab? previous)
+	{
+		if (previous is null || Application.Current?.Dispatcher is not { } dispatcher)
+			return;
+
+		EditorLayout layout = _documents.Layout;
+
+		_ = dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+		{
+			if (_isDisposed || !previous.IsOpen || layout.ActiveTab is not { } now || ReferenceEquals(now, previous))
+				return;
+
+			// Only the reference tab that the lookup opened is moved away from; any other change is the user's.
+			if (IsReference(now))
+				layout.Activate(previous);
+		});
 	}
 
 	private static bool IsReference(EditorTab tab)
