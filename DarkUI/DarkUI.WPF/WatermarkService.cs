@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
+using System.Windows.Threading;
 
 namespace DarkUI.WPF;
 
@@ -54,8 +55,6 @@ public static class WatermarkService
 	/// <returns>The number of adorners.</returns>
 	public static int GetAdornerCount(Control control)
 	{
-		ArgumentNullException.ThrowIfNull(control);
-
 		Adorner[]? adorners = AdornerLayer.GetAdornerLayer(control)?.GetAdorners(control);
 
 		return adorners?.OfType<WatermarkAdorner>().Count() ?? 0;
@@ -96,7 +95,7 @@ public static class WatermarkService
 
 			_isAttached = true;
 
-			control.Loaded += HandleChanged;
+			control.Loaded += HandleLoaded;
 			control.Unloaded += HandleUnloaded;
 			control.IsVisibleChanged += HandleVisibleChanged;
 
@@ -115,7 +114,11 @@ public static class WatermarkService
 
 				case ItemsControl itemsControl:
 					itemsControl.ItemContainerGenerator.ItemsChanged += HandleItemsChanged;
-					DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, itemsControl.GetType()).AddValueChanged(itemsControl, HandleItemsSourceChanged);
+
+					// The tracker of the descriptor holds the control strongly until the handler is removed, so it is subscribed while the control is in a tree only.
+					if (itemsControl.IsLoaded)
+						SubscribeItemsSource(itemsControl);
+
 					break;
 			}
 		}
@@ -168,14 +171,36 @@ public static class WatermarkService
 		private void HandleChanged(object? sender, EventArgs e)
 			=> Update();
 
+		private void HandleLoaded(object sender, RoutedEventArgs e)
+		{
+			if (sender is ItemsControl itemsControl)
+				SubscribeItemsSource(itemsControl);
+
+			Update();
+		}
+
 		private void HandleUnloaded(object sender, RoutedEventArgs e)
 		{
-			if (sender is Control control)
-			{
-				// The layer is gone with the tree; the adorner is built again for the next tree.
-				Remove(control);
-				Adorner = null;
-			}
+			if (sender is not Control control)
+				return;
+
+			if (control is ItemsControl itemsControl)
+				DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, itemsControl.GetType()).RemoveValueChanged(itemsControl, HandleItemsSourceChanged);
+
+			// The layer is gone with the tree; the adorner is built again for the next tree.
+			Remove(control);
+			Adorner = null;
+
+			// A move to another parent (a tab dragged in the dock) raises Unloaded after the Loaded of the new place, so the control looks again once the tree has settled.
+			_ = control.Dispatcher.BeginInvoke((Action)Update, DispatcherPriority.Loaded);
+		}
+
+		private void SubscribeItemsSource(ItemsControl itemsControl)
+		{
+			DependencyPropertyDescriptor descriptor = DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, itemsControl.GetType());
+
+			descriptor.RemoveValueChanged(itemsControl, HandleItemsSourceChanged);
+			descriptor.AddValueChanged(itemsControl, HandleItemsSourceChanged);
 		}
 
 		private void HandleItemsChanged(object sender, ItemsChangedEventArgs e)

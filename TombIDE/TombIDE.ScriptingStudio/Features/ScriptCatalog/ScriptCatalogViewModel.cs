@@ -230,6 +230,19 @@ internal sealed partial class ScriptCatalogViewModel : ObservableObject, IDispos
 	public string CopyRowLabel => _localization["~TombIDE.ScriptCatalog.CopyRow"];
 
 	/// <summary>
+	/// Gets the short label that the details of a row give a hidden column.
+	/// </summary>
+	/// <param name="columnId">The id of the column.</param>
+	/// <returns>The label, or <see langword="null"/> for a column that is labelled with its header.</returns>
+	public string? GetShortHeader(string columnId)
+		=> columnId switch
+		{
+			"hex" => _localization["~TombIDE.ScriptCatalog.ShortHeaders.Hex"],
+			"decimal" => _localization["~TombIDE.ScriptCatalog.ShortHeaders.Dec"],
+			_ => null
+		};
+
+	/// <summary>
 	/// Gets the label of the "Open description" item.
 	/// </summary>
 	public string OpenDescriptionLabel => _localization["~TombIDE.ScriptCatalog.OpenDescription"];

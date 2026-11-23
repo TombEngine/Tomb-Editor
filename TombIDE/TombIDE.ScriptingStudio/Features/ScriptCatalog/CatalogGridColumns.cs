@@ -1,4 +1,5 @@
 using DarkUI.WPF.Extensions;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -31,8 +32,9 @@ internal static class CatalogGridColumns
 	/// </summary>
 	/// <param name="category">The category.</param>
 	/// <param name="includeLongText">Whether the long texts get a column too (the table tab shows them; the pane never does).</param>
+	/// <param name="shortHeader">Gives the short label of a column that the details of a row use for it (localized), from the id of the column; <see langword="null"/> for a column with only its header.</param>
 	/// <returns>The columns, in the order of the catalog.</returns>
-	public static IReadOnlyList<CatalogGridColumn> Create(CatalogCategory category, bool includeLongText)
+	public static IReadOnlyList<CatalogGridColumn> Create(CatalogCategory category, bool includeLongText, Func<string, string?>? shortHeader = null)
 	{
 		var columns = new List<CatalogGridColumn>();
 
@@ -59,7 +61,7 @@ internal static class CatalogGridColumns
 			};
 
 			DataGridColumnPriority.SetPriority(gridColumn, isIdentity ? 0 : System.Math.Max(1, column.Priority));
-			DataGridColumnPriority.SetShortHeader(gridColumn, ShortHeaderOf(column.Id));
+			DataGridColumnPriority.SetShortHeader(gridColumn, shortHeader?.Invoke(column.Id));
 			DataGridColumnPriority.SetPreferredWidth(gridColumn, column.Kind switch
 			{
 				ScriptCatalogColumnKind.Identity => IdentityWidth,
@@ -79,14 +81,6 @@ internal static class CatalogGridColumns
 		ScriptCatalogColumnKind.Identity => 0,
 		ScriptCatalogColumnKind.Number => 1,
 		_ => 2
-	};
-
-	// The short label that the details of a row give a hidden column; every other column is labelled with its header.
-	private static string? ShortHeaderOf(string columnId) => columnId switch
-	{
-		"hex" => "Hex",
-		"decimal" => "Dec",
-		_ => null
 	};
 
 	private static double WidthWeight(ScriptCatalogColumnKind kind) => kind switch

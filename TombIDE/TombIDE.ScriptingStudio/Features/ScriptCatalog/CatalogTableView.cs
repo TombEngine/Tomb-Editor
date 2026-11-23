@@ -28,7 +28,8 @@ internal sealed class CatalogTableView : UserControl
 	/// <param name="copy">Puts a text on the clipboard.</param>
 	/// <param name="copyLabel">Gives the label of the item that copies a column, from the position of the column.</param>
 	/// <param name="copyRowLabel">The label of the item that copies the row.</param>
-	public CatalogTableView(CatalogCategory category, Action<string> copy, Func<int, string> copyLabel, string copyRowLabel)
+	/// <param name="shortHeader">Gives the localized short label of a column, from its id.</param>
+	public CatalogTableView(CatalogCategory category, Action<string> copy, Func<int, string> copyLabel, string copyRowLabel, Func<string, string?>? shortHeader = null)
 	{
 		_category = category;
 		_copy = copy;
@@ -52,7 +53,7 @@ internal sealed class CatalogTableView : UserControl
 		VirtualizingPanel.SetIsVirtualizing(Grid, true);
 		VirtualizingPanel.SetVirtualizationMode(Grid, VirtualizationMode.Recycling);
 
-		foreach (CatalogGridColumn column in CatalogGridColumns.Create(category, includeLongText: true))
+		foreach (CatalogGridColumn column in CatalogGridColumns.Create(category, includeLongText: true, shortHeader))
 		{
 			Grid.Columns.Add(column.Column);
 			_indexes[column.Column] = column.Index;

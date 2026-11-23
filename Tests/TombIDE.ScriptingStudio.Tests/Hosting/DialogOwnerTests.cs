@@ -52,4 +52,63 @@ public class DialogOwnerTests
 
 		Assert.IsFalse(DialogOwner.Attach(new Window()));
 	});
+
+	[TestMethod]
+	public void AFormWhoseHandleIsGone_IsNoOwner_AndADialogThenHasNone() => StaTest.Run(() =>
+	{
+		var form = new Form { StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-3000, 0), ShowInTaskbar = false };
+
+		form.Show();
+
+		IntPtr handle = form.Handle;
+
+		try
+		{
+			DialogOwner.Register(handle);
+
+			Assert.AreEqual(handle, DialogOwner.Handle);
+
+			form.Close();
+			form.Dispose();
+
+			Assert.AreEqual(IntPtr.Zero, DialogOwner.Handle, "A dead handle is not given out (the message boxes read it).");
+			Assert.IsFalse(DialogOwner.Attach(new Window()), "A dialog of a form that is gone has no owner, instead of an owner that cannot be used.");
+		}
+		finally
+		{
+			DialogOwner.Register(IntPtr.Zero);
+		}
+	});
+
+	[TestMethod]
+	public void AHostForgetsItsOwnHandleOnly_AndADialogWithAnOwnerOpensOverIt() => StaTest.Run(() =>
+	{
+		using var form = new Form { StartPosition = FormStartPosition.Manual, Location = new System.Drawing.Point(-3000, 0), ShowInTaskbar = false };
+
+		form.Show();
+
+		try
+		{
+			DialogOwner.Register(form.Handle);
+			DialogOwner.Unregister(new IntPtr(1234));
+
+			Assert.AreEqual(form.Handle, DialogOwner.Handle, "Another handle does not clear the registration.");
+
+			var dialog = new Window { WindowStartupLocation = WindowStartupLocation.CenterScreen };
+
+			Assert.IsTrue(DialogOwner.Attach(dialog));
+			Assert.AreEqual(WindowStartupLocation.CenterOwner, dialog.WindowStartupLocation, "With an owner the dialog opens over it.");
+
+			DialogOwner.Unregister(form.Handle);
+
+			var other = new Window { WindowStartupLocation = WindowStartupLocation.CenterScreen };
+
+			Assert.IsFalse(DialogOwner.Attach(other));
+			Assert.AreEqual(WindowStartupLocation.CenterScreen, other.WindowStartupLocation, "With no owner it opens at the centre of the screen.");
+		}
+		finally
+		{
+			DialogOwner.Register(IntPtr.Zero);
+		}
+	});
 }
