@@ -148,6 +148,8 @@
 		},
 		"search": {
 			"findInFiles": "Find in Files",
+			"nextResult": "Go to Next Search Result",
+			"previousResult": "Go to Previous Search Result",
 			"replaceInFiles": "Replace in Files"
 		},
 		"tab": {
@@ -717,6 +719,16 @@
 	"FindInFiles": {
 		"Cancel": "Cancel",
 		"Canceled": "The search was canceled.",
+		"ClearResults": "Clear results",
+		"CollapseAll": "Collapse all",
+		"ExcludePlaceholder": "Files to exclude",
+		"ExpandAll": "Expand all",
+		"FindPlaceholder": "Search",
+		"IncludePlaceholder": "Files to include",
+		"NoResultToGoTo": "There is no search result to go to.",
+		"Refresh": "Refresh results",
+		"ReplacePlaceholder": "Replace",
+		"ToggleDetails": "Toggle search details",
 		"Empty": "Type what to find and press Enter.",
 		"ExcludeTip": "Files and folders to leave out (globs, separated by commas)",
 		"Failed": "The search failed: {0}",
@@ -728,7 +740,7 @@
 		"MatchWholeWord": "Match whole word",
 		"NoResults": "No match for '{0}'.",
 		"NothingToFind": "There is nothing to find.",
-		"Progress": "{0} matches in {1} files, {2} files searched...",
+		"Progress": "{0} results in {1} files, {2} files searched...",
 		"Replace": "Replace",
 		"ReplaceAll": "Replace All",
 		"ReplaceCaption": "Replace in Files",
@@ -738,8 +750,10 @@
 		"ReplaceTip": "What to replace it with",
 		"ReplaceTruncated": "The search stopped at its limit of {0} matches or {1} files, so a replacement would miss files. Narrow the search with include globs.",
 		"Replaced": "Replaced {0} matches in {1} files.",
-		"Results": "{0} matches in {1} files.",
-		"ResultsTruncated": "{0} matches in {1} files; the search stopped at its limit.",
+		"Summary": "{0} results in {1} files",
+		"SummaryOne": "1 result in 1 file",
+		"SummaryOneFile": "{0} results in 1 file",
+		"Truncated": "{0}; the search stopped at its limit",
 		"Searching": "Searching for '{0}'...",
 		"UseRegex": "Use regular expression",
 		"ReplaceChanged": "The files changed since the search ({0} matches were confirmed, {1} are there now), so nothing was replaced. Search again."
@@ -773,7 +787,12 @@
 	"References": {
 		"Empty": "Press Shift+F12 on a name to list its references.",
 		"Failed": "The references could not be read: {0}",
-		"Found": "{0} references to '{1}' in {2} files",
+		"ClearResults": "Clear references",
+		"CollapseAll": "Collapse all",
+		"ExpandAll": "Expand all",
+		"Found": "{0} references in {1} files",
+		"FoundInOneFile": "{0} references in 1 file",
+		"FoundOne": "1 reference in 1 file",
 		"NameRequired": "Type a name.",
 		"NameUnchanged": "This is the name it has.",
 		"NoEdits": "The language found nothing to change.",
@@ -845,6 +864,10 @@
 		"NoMatch": "No entry of this category matches. Other categories with matches:",
 		"OpenAsTableTip": "Open the whole category as a table beside the code",
 		"OpenDescription": "Open Description",
+		"ShortHeaders": {
+			"Dec": "Dec",
+			"Hex": "Hex"
+		},
 		"Search": "Search {0}",
 		"NoCatalogForLanguage": "The Script Catalog has no entries for this language.",
 		"OpenLink": "Open in Script Catalog"

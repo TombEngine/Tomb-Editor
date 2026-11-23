@@ -234,6 +234,12 @@ public static class StudioCommandIds
 	/// <summary>Opens Find in Files with the replace row.</summary>
 	public const string SearchReplaceInFiles = "search.replaceInFiles";
 
+	/// <summary>Goes to the next result of the latest search or reference search (F4).</summary>
+	public const string SearchNextResult = "search.nextResult";
+
+	/// <summary>Goes to the previous result of the latest search or reference search (Shift+F4).</summary>
+	public const string SearchPreviousResult = "search.previousResult";
+
 	/// <summary>Opens the Problems list limited to the errors of the whole project.</summary>
 	public const string ProblemsShowErrors = "problems.showErrors";
 

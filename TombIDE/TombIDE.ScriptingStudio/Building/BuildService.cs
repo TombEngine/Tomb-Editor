@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -226,7 +227,7 @@ internal sealed class BuildService : IDisposable
 		bool succeeded = true;
 
 		SetState(BuildState.Running);
-		_output.Clear();
+		_output.BeginSection(_localization.Format("~TombIDE.Build.Output.Started", DateTime.Now.ToString("T", CultureInfo.CurrentCulture)));
 		_output.Append(trigger == ScriptBuildTrigger.Save ? _localization.Format("~TombIDE.Build.Output.BuildingAfterSave", Path.GetFileName(savedFilePath) ?? string.Empty) : _localization["~TombIDE.Build.Output.Building"]);
 
 		// Progress reports reach the output on the UI thread, where this run started.

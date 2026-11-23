@@ -1,0 +1,80 @@
+<UserControl
+	x:Class="TombIDE.ScriptingStudio.Features.Results.ResultListView"
+	x:ClassModifier="internal"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:local="clr-namespace:TombIDE.ScriptingStudio.Features.Results">
+
+	<!-- The grouped results of Find in Files and References: a header row for each file and a row for each match, in one virtualized list. -->
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="/TombIDE.ScriptingStudio;component/Features/Results/ResultStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<DataTemplate DataType="{x:Type local:ResultGroupRow}">
+				<local:ResultGroupHeader
+					Focusable="False"
+					Background="Transparent"
+					IsHitTestVisible="False"
+					FilePath="{Binding Path}"
+					Count="{Binding Count}"
+					IsChecked="{Binding IsExpanded, Mode=OneWay}"
+					Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+			</DataTemplate>
+
+			<DataTemplate DataType="{x:Type local:ResultMatchRow}">
+				<DockPanel Margin="0,1" LastChildFill="True">
+					<TextBlock
+						DockPanel.Dock="Left"
+						Width="30"
+						Margin="26,0,8,0"
+						VerticalAlignment="Center"
+						TextAlignment="Right"
+						Opacity="0.7"
+						darkUI:TextBlockForeground.Inherit="True"
+						Text="{Binding Text.Line}" />
+					<local:HighlightedTextBlock
+						VerticalAlignment="Center"
+						TextTrimming="CharacterEllipsis"
+						TextWrapping="NoWrap"
+						darkUI:TextBlockForeground.Inherit="True"
+						Segments="{Binding Text}" />
+				</DockPanel>
+			</DataTemplate>
+
+			<Style x:Key="Studio_ResultItem" TargetType="{x:Type ListBoxItem}" BasedOn="{StaticResource Studio_ResultListItem}">
+				<Setter Property="ToolTip" Value="{Binding Node.Tooltip}" />
+				<Style.Triggers>
+					<DataTrigger Binding="{Binding IsGroup}" Value="True">
+						<Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+					</DataTrigger>
+				</Style.Triggers>
+			</Style>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<ListBox
+		x:Name="List"
+		BorderThickness="0"
+		ItemContainerStyle="{StaticResource Studio_ResultItem}"
+		ItemsSource="{Binding Model.Rows, RelativeSource={RelativeSource AncestorType=UserControl}}"
+		SelectedItem="{Binding Model.SelectedRow, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+		SelectionMode="Single"
+		VirtualizingPanel.IsVirtualizing="True"
+		VirtualizingPanel.VirtualizationMode="Recycling"
+		ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+		MouseLeftButtonUp="HandleClick"
+		MouseDoubleClick="HandleDoubleClick">
+		<ListBox.InputBindings>
+			<KeyBinding Key="Enter" Command="{Binding Model.ActivateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+			<KeyBinding Key="Space" Command="{Binding Model.ToggleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Model.SelectedRow, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+			<KeyBinding Key="Right" Command="{Binding Model.ExpandOrDescendCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+			<KeyBinding Key="Left" Command="{Binding Model.CollapseOrAscendCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+			<KeyBinding Key="Delete" Command="{Binding Model.DismissCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+			<KeyBinding Key="F4" Command="{Binding Model.NextResultCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+			<KeyBinding Key="F4" Modifiers="Shift" Command="{Binding Model.PreviousResultCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+		</ListBox.InputBindings>
+	</ListBox>
+</UserControl>

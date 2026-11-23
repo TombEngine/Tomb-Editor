@@ -72,7 +72,7 @@ public class FindInFilesTests
 		Assert.AreEqual("2", english.Badge, "The number of matches of the file (the search ignores case by default).");
 		Assert.AreEqual(2, english.Children.Count);
 		Assert.AreEqual("2: needle one", english.Children[0].Label);
-		StringAssert.Contains(search.Status, "4 matches in 3 files");
+		StringAssert.Contains(search.Status, "4 results in 3 files");
 		Assert.IsTrue(search.HasResults);
 	});
 

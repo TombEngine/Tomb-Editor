@@ -30,7 +30,7 @@ namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 /// <remarks>
 /// <para>
 /// The search is the <see cref="FileSearchOperations"/> of the toolkit on a pool thread; the results arrive here on the UI thread and fill a
-/// <see cref="ResultTreeModel"/> (a node for each file with its number of matches, a child for each match). A newer search cancels the one that runs, and its late
+/// <see cref="ResultListModel"/> (a node for each file with its number of matches, a child for each match). A newer search cancels the one that runs, and its late
 /// files never reach the list. The exclude globs start with <c>.tide</c> and <c>.API</c> (the state folder of the project and the stubs of the Lua server, T46).
 /// The text of an open document with unsaved changes is searched as the editor holds it.
 /// </para>
@@ -51,8 +51,10 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	private readonly IMessageBoxService _messages;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
+	private readonly ResultNavigator _navigator;
 
 	private CancellationTokenSource? _search;
+	private bool _isTruncated;
 	private bool _isDisposed;
 
 	[ObservableProperty]
@@ -75,6 +77,9 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 	[ObservableProperty]
 	private bool _matchWholeWord;
+
+	[ObservableProperty]
+	private bool _showFilters;
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(CanReplace))]
@@ -102,6 +107,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// <param name="messages">The message boxes of the confirmation.</param>
 	/// <param name="localization">The localization service.</param>
 	/// <param name="dispatcher">The UI dispatcher.</param>
+	/// <param name="navigator">Tells the next-result commands which list to walk.</param>
 	/// <param name="logger">The logger.</param>
 	public FindInFilesViewModel(
 		ScriptWorkspace workspace,
@@ -110,7 +116,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		INavigationService navigation,
 		IMessageBoxService messages,
 		ILocalizationService localization,
-		IUiDispatcher dispatcher,
+		ResultNavigator navigator,
 		ILogger<FindInFilesViewModel> logger)
 	{
 		_workspace = workspace;
@@ -120,9 +126,11 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		_messages = messages;
 		_localization = localization;
 		_logger = logger;
+		_navigator = navigator;
 
-		Results = new ResultTreeModel(dispatcher, exception => logger.LogWarning(exception, "The Find in Files results contained a fault."));
+		Results = new ResultListModel();
 		Results.Activated += HandleActivated;
+		Results.Dismissed += HandleDismissed;
 	}
 
 	/// <summary>
@@ -133,7 +141,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// <summary>
 	/// Gets the tree of the results.
 	/// </summary>
-	public ResultTreeModel Results { get; }
+	public ResultListModel Results { get; }
 
 	/// <summary>
 	/// Gets a value indicating whether Replace All can run: the replace row is shown and no search runs.
@@ -206,12 +214,13 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			FileSearchResult result = await handle.Completion.ConfigureAwait(true);
 
 			Show(found);
-			await Results.ExpandRootsAsync().ConfigureAwait(true);
 
+			_isTruncated = result.Truncated;
 			HasResults = found.Count > 0;
-			Status = found.Count == 0
-				? _localization.Format("~TombIDE.FindInFiles.NoResults", FindText)
-				: _localization.Format(result.Truncated ? "~TombIDE.FindInFiles.ResultsTruncated" : "~TombIDE.FindInFiles.Results", result.Progress.Matches, result.Progress.MatchedFiles);
+			Status = found.Count == 0 ? _localization.Format("~TombIDE.FindInFiles.NoResults", FindText) : Summarize();
+
+			if (HasResults)
+				_navigator.Use(Results);
 		}
 		catch (OperationCanceledException)
 		{
@@ -414,15 +423,22 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		_search?.Cancel();
 
 		Results.Activated -= HandleActivated;
-		Results.Dispose();
+		Results.Dismissed -= HandleDismissed;
 	}
 
-	// A search that cannot run leaves no list of the search before it, which no longer answers what the boxes say.
-	private void ClearResults()
+	/// <summary>
+	/// Removes the results and the summary, as they were before the first search.
+	/// </summary>
+	[RelayCommand]
+	public void ClearResults()
 	{
+		_search?.Cancel();
+
 		Results.SetRoots([]);
 
 		HasResults = false;
+		IsSearching = false;
+		Status = string.Empty;
 	}
 
 	private static string[] ParseGlobs(string text)
@@ -471,6 +487,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		return new FileSearchOptions { UnsavedText = path => buffers.GetValueOrDefault(path), NoBomEncodings = DocumentFormats.Candidates };
 	}
 
+
 	private void Show(IReadOnlyList<FileSearchFileResult> files)
 	{
 		string root = Path.GetFullPath(_workspace.ScriptFolder);
@@ -486,14 +503,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		return new ResultNode(
 			key,
 			relative.StartsWith("..", StringComparison.Ordinal) ? file.FilePath : relative,
-			[.. file.Matches.Select(match => new ResultNode(
-				key + ":" + match.Offset.ToString(CultureInfo.InvariantCulture),
-				(match.Line + 1).ToString(CultureInfo.InvariantCulture) + ": " + match.Preview.Trim(),
-				[])
-			{
-				Tooltip = match.Preview,
-				Payload = NavigationTarget.ForFile(file.FilePath, new TextPositionRange(new TextPosition(match.Line, match.Character), new TextPosition(match.EndLine, match.EndCharacter)))
-			})])
+			[.. file.Matches.Select(match => ToMatchNode(key, file.FilePath, match))])
 		{
 			Tooltip = file.FilePath,
 			IconKey = ResultIcons.ForFile(file.FilePath),
@@ -502,6 +512,36 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		};
 	}
 
+	private static ResultNode ToMatchNode(string fileKey, string filePath, FileSearchMatch match)
+	{
+		var text = ResultMatchText.Create(match.Line + 1, match.Preview, match.PreviewMatchStart, match.PreviewMatchLength);
+
+		return new ResultNode(fileKey + ":" + match.Offset.ToString(CultureInfo.InvariantCulture), text.Line.ToString(CultureInfo.InvariantCulture) + ": " + match.Preview.Trim(), [])
+		{
+			Tooltip = match.Preview,
+			MatchText = text,
+			Payload = NavigationTarget.ForFile(filePath, new TextPositionRange(new TextPosition(match.Line, match.Character), new TextPosition(match.EndLine, match.EndCharacter)))
+		};
+	}
+
+	// "12 results in 3 files", with the singular where it applies; a search that stopped at its limit says so.
+	private string Summarize()
+	{
+		int matches = Results.MatchCount;
+		int files = Results.GroupCount;
+		string key = matches == 1 ? "~TombIDE.FindInFiles.SummaryOne" : files == 1 ? "~TombIDE.FindInFiles.SummaryOneFile" : "~TombIDE.FindInFiles.Summary";
+		string text = matches == 1 ? _localization[key] : files == 1 ? _localization.Format(key, matches) : _localization.Format(key, matches, files);
+
+		return _isTruncated ? _localization.Format("~TombIDE.FindInFiles.Truncated", text) : text;
+	}
+
 	private void HandleActivated(object? sender, ResultActivatedEventArgs e)
 		=> _ = NavigateAsync(e.Nodes[0]);
+
+	// The user removed a result or a file from the list: the summary counts what is left.
+	private void HandleDismissed(object? sender, EventArgs e)
+	{
+		HasResults = Results.HasResults;
+		Status = HasResults ? Summarize() : _localization.Format("~TombIDE.FindInFiles.NoResults", FindText);
+	}
 }

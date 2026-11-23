@@ -1,11 +1,11 @@
+using System;
 using System.Windows.Controls;
 using System.Windows.Input;
-using TombIDE.ScriptingStudio.Features.Results;
 
 namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 
 /// <summary>
-/// The Find in Files pane. The view model owns the search; the view hosts the results tree and moves the keyboard focus to the find box when a command asks.
+/// The Find in Files pane. The view model owns the search; the view moves the keyboard focus to the find box when a command asks, and runs the search on Enter.
 /// </summary>
 internal sealed partial class FindInFilesView : UserControl
 {
@@ -22,13 +22,11 @@ internal sealed partial class FindInFilesView : UserControl
 		_viewModel = viewModel;
 		DataContext = viewModel;
 
-		Tree.Content = new ResultTreeView(viewModel.Results, toolbar: null, hasFilter: false, filterTip: null, activatesOnClick: false);
-
 		viewModel.FocusRequested += HandleFocusRequested;
 		Unloaded += (_, _) => viewModel.FocusRequested -= HandleFocusRequested;
 	}
 
-	private void HandleFocusRequested(object? sender, System.EventArgs e)
+	private void HandleFocusRequested(object? sender, EventArgs e)
 	{
 		_ = FindBox.Focus();
 

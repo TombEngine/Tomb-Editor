@@ -78,7 +78,8 @@ public class ReferencesTests
 		CollectionAssert.AreEqual(new[] { "Level.lua", "Strings.lua" }, references.Tree.Roots.Select(static root => root.Label).ToArray());
 		Assert.AreEqual("1: local x = OnStart", references.Tree.Roots[0].Children[0].Label);
 		Assert.AreEqual("2", references.Tree.Roots[1].Badge);
-		StringAssert.Contains(references.Status, "3 references to 'OnStart' in 2 files");
+		StringAssert.Contains(references.Status, "3 references in 2 files");
+		Assert.AreEqual("OnStart", references.Symbol);
 		Assert.IsFalse(references.IsEmpty);
 
 		await references.NavigateAsync(references.Tree.Roots[0].Children[0]);

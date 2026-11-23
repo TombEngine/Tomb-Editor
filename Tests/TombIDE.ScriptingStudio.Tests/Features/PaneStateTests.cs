@@ -159,7 +159,7 @@ public class PaneStateTests
 	});
 
 	[TestMethod]
-	public void TenThousandLines_OfTheOutput_RealizeOnlyTheLinesInView() => WpfTestHost.RunAsync(async () =>
+	public void TenThousandLines_OfTheOutput_LayOutOnlyTheLinesInView() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
@@ -177,10 +177,11 @@ public class PaneStateTests
 			window.UpdateLayout();
 			clock.Stop();
 
-			int realized = Descendants<ListBoxItem>(view).Count();
+			view.Editor.TextArea.TextView.EnsureVisualLines();
 
 			Assert.AreEqual(Rows, output.Lines.Count);
-			Assert.IsTrue(realized is > 0 and < 200, "Only the lines in view have a container: " + realized);
+			Assert.AreEqual(Rows, view.Editor.Document.LineCount);
+			Assert.IsTrue(view.Editor.TextArea.TextView.VisualLines.Count < 200, "Only the lines in view are laid out: " + view.Editor.TextArea.TextView.VisualLines.Count);
 			Assert.IsTrue(clock.Elapsed < TimeSpan.FromSeconds(30), "Ten thousand lines took " + clock.Elapsed);
 		}
 		finally

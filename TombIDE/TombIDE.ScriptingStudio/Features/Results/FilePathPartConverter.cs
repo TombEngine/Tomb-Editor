@@ -3,7 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows.Data;
 
-namespace TombIDE.ScriptingStudio.Features.Problems;
+namespace TombIDE.ScriptingStudio.Features.Results;
 
 /// <summary>
 /// Splits the name of a group of problems, a file path, into the file name and the folder, for the header of the group.

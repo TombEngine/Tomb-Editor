@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombIDE.ScriptingStudio.Features.References;
+using TombIDE.ScriptingStudio.Features.Results;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Workbench.DependencyInjection;
@@ -22,6 +23,7 @@ public static class StudioSearchServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
+		services.AddScoped<ResultNavigator>();
 		services.AddScoped<FindInFilesViewModel>();
 		services.AddScoped<IStudioPaneContributor, FindInFilesPaneContributor>();
 

@@ -26,6 +26,11 @@ internal sealed record ResultNode(string Key, string Label, IReadOnlyList<Result
 	public string? Badge { get; init; }
 
 	/// <summary>
+	/// Gets the text of a match row, with the part to mark; <see langword="null"/> for a row that is no match.
+	/// </summary>
+	public ResultMatchText? MatchText { get; init; }
+
+	/// <summary>
 	/// Gets what the row stands for: the target of a jump, a symbol.
 	/// </summary>
 	public object? Payload { get; init; }
