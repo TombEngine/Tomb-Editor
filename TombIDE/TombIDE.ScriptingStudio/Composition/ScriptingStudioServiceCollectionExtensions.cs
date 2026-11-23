@@ -8,7 +8,6 @@ using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.KeyBindings;
-using NLog.Extensions.Logging;
 using System;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.ClassicScript;
@@ -61,9 +60,6 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 	public static IServiceCollection AddScriptingStudioHostComposition(this IServiceCollection services)
 	{
 		ArgumentNullException.ThrowIfNull(services);
-
-		// Route Microsoft.Extensions.Logging (used by the Nickelony language server packages) into the app's NLog targets.
-		services.AddLogging(builder => builder.AddNLog());
 
 		// FromCurrent refuses a thread-pool thread, and a DI scope can resolve on any thread, so the
 		// UI-thread dispatcher is captured here once, on the thread that composes the host.

@@ -1,5 +1,8 @@
-﻿using CommunityToolkit.Mvvm.Messaging;
+﻿#nullable enable
+
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using NLog;
 using System;
 using System.IO;
 using System.Linq;
@@ -10,6 +13,7 @@ using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Shared;
 using TombIDE.Shared.Messaging;
 using TombIDE.Shared.SharedClasses;
+using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 
@@ -23,7 +27,12 @@ namespace TombIDE
 		[STAThread]
 		private static void Main(string[] args)
 		{
+			// The log file is TombIDELog.txt next to the executable, as TombEditorLog.txt is for Tomb Editor (plan T42). It starts first, so
+			// everything that follows, the composition included, can log.
+			using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: 0, initialEvents: []);
+
 			var services = WPFInitializer.InitializeWPF();
+			services.AddStudioLogging();
 			services.AddScriptingStudioHostComposition();
 			ServiceLocator.Configure(services.BuildServiceProvider());
 
@@ -34,6 +43,10 @@ namespace TombIDE
 			Application.EnableVisualStyles();
 			Application.SetDefaultFont(new System.Drawing.Font("Segoe UI", 8.25f));
 			Application.SetCompatibleTextRenderingDefault(false);
+
+			// WinForms shows its own dialog for an unhandled exception on the UI thread; log it first (NLog flushes on exit).
+			Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+			Application.ThreadException += (_, e) => OnThreadException(log, e.Exception);
 
 			if (SynchronizationContext.Current is null)
 				SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
@@ -75,6 +88,16 @@ namespace TombIDE
 			}
 			else
 				Application.Run(form);
+		}
+
+		private static void OnThreadException(Logging log, Exception exception)
+		{
+			log.HandleException(exception);
+
+			using var dialog = new ThreadExceptionDialog(exception);
+
+			if (dialog.ShowDialog() == DialogResult.Abort)
+				Environment.Exit(-1);
 		}
 
 		private static void UpdateNGCompilerPaths()
