@@ -19,20 +19,6 @@
 		strips) belong to the VS Code theme (T31) and are not mapped; ThemeBridgeCoverageTests lists what is left out and why.
 	-->
 
-	<!--
-		Text that follows its row. The implicit DarkUI TextBlock style sets Foreground, and a style value beats the foreground that a
-		template inherits, so a selected or pressed state that recolours the text of a Nickelony control never reached its TextBlocks:
-		on Classic (black selection, white text) the selected row of the palette and the open replace toggle of the find bar drew black
-		text on black. TextBlockForeground.Inherit is an inherited property, so one setter on the control lets every TextBlock below
-		take the foreground of its nearest control. The style sets nothing else and the control keeps its own theme template.
-	-->
-	<Style TargetType="{x:Type qp:QuickPickBox}">
-		<Setter Property="darkui:TextBlockForeground.Inherit" Value="True" />
-	</Style>
-	<Style TargetType="{x:Type find:FindBar}">
-		<Setter Property="darkui:TextBlockForeground.Inherit" Value="True" />
-	</Style>
-
 	<!-- QuickPick: a floating popup, so it uses the popup surface of DarkUI (ContextMenu: Background, Border, Text). -->
 	<SolidColorBrush x:Key="{x:Static qp:QuickPickResourceKeys.QuickPickBoxBackground}" Color="{DynamicResource Color_Background}" />
 	<SolidColorBrush x:Key="{x:Static qp:QuickPickResourceKeys.QuickPickBoxForeground}" Color="{DynamicResource Color_Text}" />

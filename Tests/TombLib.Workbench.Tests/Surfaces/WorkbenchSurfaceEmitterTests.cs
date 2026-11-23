@@ -179,7 +179,7 @@ public class WorkbenchSurfaceEmitterTests
     }
 
     [TestMethod]
-    public void CreateContextMenu_AppliesTheDarkUiStyleAndListsTheEntriesWhenItOpens()
+    public void CreateContextMenu_TakesTheImplicitDarkUiStyleAndListsTheEntriesWhenItOpens()
     {
         WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
         {
@@ -191,13 +191,10 @@ public class WorkbenchSurfaceEmitterTests
             {
                 window.Show();
 
-                Assert.IsNotNull(menu.Style, "The style of ContextMenu is applied by reference, because the emitted menu is a subclass.");
-                Assert.AreEqual(typeof(ContextMenu), menu.Style.TargetType);
-                Assert.AreSame(Application.Current.FindResource(typeof(ContextMenu)), menu.Style);
-
                 menu.PlacementTarget = target;
                 menu.IsOpen = true;
 
+                Assert.AreSame(Application.Current.FindResource(typeof(ContextMenu)), menu.Style, "The library applies the implicit style of ContextMenu to its own subclass.");
                 Assert.AreEqual(3, menu.Items.Count);
                 Assert.AreEqual("F10", ((MenuItem)menu.Items[0]).InputGestureText);
                 Assert.IsInstanceOfType(menu.Items[1], typeof(Separator));

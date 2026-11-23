@@ -20,9 +20,8 @@ namespace TombLib.Workbench.Wpf.Surfaces;
 /// </para>
 /// <list type="bullet">
 /// <item><description>
-/// <see cref="Menu"/>, <see cref="ToolBar"/>, <see cref="ToolBarTray"/> and the items are created as exactly those types, so the
-/// implicit DarkUI styles apply. The library's context menu is a private subclass, which an implicit style does not reach, so the
-/// style of <see cref="ContextMenu"/> is applied to it by reference and follows the theme.
+/// <see cref="Menu"/>, <see cref="ToolBar"/>, <see cref="ToolBarTray"/>, <see cref="ContextMenu"/> and the items are created as
+/// those types, so the implicit DarkUI styles apply and follow the theme.
 /// </description></item>
 /// <item><description>
 /// A toolbar group that has no command is collapsed, so an empty grip is not drawn, and it appears when a command is placed in it.
@@ -89,11 +88,6 @@ public sealed class WorkbenchSurfaceEmitter
     {
         ArgumentNullException.ThrowIfNull(getEntries);
 
-        ContextMenu menu = CommandSurfaceEmitter.CreateContextMenu(_surface.Surface, getEntries, _icons.Create);
-
-        // The library writes a private subclass of ContextMenu, and an implicit style applies to the exact type only.
-        menu.SetResourceReference(FrameworkElement.StyleProperty, typeof(ContextMenu));
-
-        return menu;
+        return CommandSurfaceEmitter.CreateContextMenu(_surface.Surface, getEntries, _icons.Create);
     }
 }

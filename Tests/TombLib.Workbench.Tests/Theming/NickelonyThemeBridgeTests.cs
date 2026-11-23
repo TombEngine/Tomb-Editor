@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Media;
 using DarkUI.WPF;
 using Nickelony.CodeKit.Editor.Wpf;
-using Nickelony.CodeKit.Editor.Wpf.FindReplace;
 using Nickelony.Toolkit.MessageBox.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
@@ -48,29 +47,6 @@ public class NickelonyThemeBridgeTests
             {
                 NickelonyThemeBridge.Uninstall();
                 ThemeManager.Apply(Theme.Dark);
-            }
-        });
-    }
-
-    [TestMethod]
-    public void Install_MakesTheTextOfTheQuickPickAndTheFindBarFollowTheirRows()
-    {
-        WpfTestHost.Run(() =>
-        {
-            NickelonyThemeBridge.Install();
-
-            try
-            {
-                foreach (Type type in new[] { typeof(QuickPickBox), typeof(FindBar) })
-                {
-                    var style = (Style)Application.Current.FindResource(type);
-
-                    Assert.IsTrue(style.Setters.OfType<Setter>().Any(static setter => setter.Property == TextBlockForeground.InheritProperty), type.Name);
-                }
-            }
-            finally
-            {
-                NickelonyThemeBridge.Uninstall();
             }
         });
     }
