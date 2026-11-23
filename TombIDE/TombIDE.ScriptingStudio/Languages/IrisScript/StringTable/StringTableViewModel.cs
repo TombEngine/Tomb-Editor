@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Media;
 using TombIDE.ScriptingStudio.Settings;
 using TombLib.Scripting.IrisScript.StringTables;
 using TombLib.WPF.Services.Abstract;
@@ -65,7 +66,7 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 	private string _filterText = string.Empty;
 
 	[ObservableProperty]
-	private System.Windows.Media.FontFamily _fontFamily = new("Consolas");
+	private FontFamily _fontFamily = new("Consolas");
 
 	[ObservableProperty]
 	private double _fontSize = 16.0;
@@ -208,14 +209,15 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 	/// <summary>
 	/// Occurs when a row was shown on request (a diagnostic was followed), so the grid scrolls to it and puts the focus on its string.
 	/// </summary>
-	public event EventHandler<StringTableRowViewModel>? RowRevealed;
+	public event EventHandler<RowRevealedEventArgs>? RowRevealed;
 
 	/// <summary>
 	/// Selects the row of a line of the document, as a jump from the Problems list does.
 	/// </summary>
 	/// <param name="line">The zero-based line of the text of the document.</param>
+	/// <param name="activate">Whether the grid takes the keyboard focus.</param>
 	/// <returns><see langword="true"/> when the line holds a row.</returns>
-	public bool TryReveal(int line)
+	public bool TryReveal(int line, bool activate = true)
 	{
 		if (!_table.IsValid || !_table.TryFindRowAtLine(line, out int sectionIndex, out int rowIndex) || sectionIndex >= Sections.Count || rowIndex >= Sections[sectionIndex].Rows.Count)
 			return false;
@@ -229,7 +231,7 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 
 		SelectedSection = section;
 		section.SelectedRow = row;
-		RowRevealed?.Invoke(this, row);
+		RowRevealed?.Invoke(this, new RowRevealedEventArgs(row, activate));
 
 		return true;
 	}
@@ -424,7 +426,7 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 		if (_editor is null)
 			return;
 
-		FontFamily = new System.Windows.Media.FontFamily(_editor.Current.FontFamily);
+		FontFamily = new FontFamily(_editor.Current.FontFamily);
 		FontSize = _editor.Current.FontSize;
 	}
 
@@ -433,4 +435,22 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 		IsReadOnly = !_table.IsValid || _document.IsLeased;
 		NotifyEditCommands();
 	}
+}
+
+/// <summary>
+/// A row that was shown on request.
+/// </summary>
+/// <param name="row">The row.</param>
+/// <param name="activate">Whether the grid takes the keyboard focus.</param>
+internal sealed class RowRevealedEventArgs(StringTableRowViewModel row, bool activate) : EventArgs
+{
+	/// <summary>
+	/// Gets the row.
+	/// </summary>
+	public StringTableRowViewModel Row { get; } = row;
+
+	/// <summary>
+	/// Gets a value indicating whether the grid takes the keyboard focus.
+	/// </summary>
+	public bool Activate { get; } = activate;
 }

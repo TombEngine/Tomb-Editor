@@ -1,10 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Nickelony.CodeKit.Text.Diagnostics;
+using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
+using System.Linq;
 using System.Windows.Data;
 using TombIDE.ScriptingStudio.Icons;
-using System.Collections.ObjectModel;
-using System.Linq;
 using TombLib.Scripting.IrisScript.StringTables;
 
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
@@ -65,7 +67,7 @@ internal sealed partial class StringTableSectionViewModel : ObservableObject
 	/// <summary>
 	/// Gets the worst severity of the rows of the section, or <see langword="null"/> when no row has a diagnostic.
 	/// </summary>
-	public DiagnosticSeverity? Severity => Rows.Where(static row => row.Severity is not null).Select(static row => row.Severity).Min();
+	public DiagnosticSeverity? Severity => SeverityRanking.Worst(Rows.Where(static row => row.Severity is not null).Select(static row => row.Severity!.Value));
 
 	/// <summary>
 	/// Gets a value indicating whether a row of the section has a diagnostic.
@@ -110,6 +112,8 @@ internal sealed partial class StringTableSectionViewModel : ObservableObject
 		for (int i = common; i < section.Rows.Count; i++)
 			Rows.Add(new StringTableRowViewModel(_owner, this, section.Rows[i]));
 
+		OnPropertyChanged(nameof(RowCount));
+
 		if (SelectedRow is not null && !Rows.Contains(SelectedRow))
 			SelectedRow = Rows.LastOrDefault();
 	}
@@ -120,8 +124,8 @@ internal sealed partial class StringTableSectionViewModel : ObservableObject
 
 		return item is not StringTableRowViewModel row
 			|| filter.Length == 0
-			|| row.Text.Contains(filter, System.StringComparison.OrdinalIgnoreCase)
-			|| row.Hex.Contains(filter, System.StringComparison.OrdinalIgnoreCase)
-			|| row.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) == filter;
+			|| row.Text.Contains(filter, StringComparison.OrdinalIgnoreCase)
+			|| row.Hex.Contains(filter, StringComparison.OrdinalIgnoreCase)
+			|| row.Id.ToString(CultureInfo.InvariantCulture) == filter;
 	}
 }

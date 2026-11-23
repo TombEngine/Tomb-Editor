@@ -73,7 +73,7 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 			// An editor with no text view (the string table of a language file) shows the place itself: the row of the line.
 			IStudioEditor? editor = DocumentSession.EditorOf(tab);
 
-			if (editor is not null && target.Range is { } range && editor.Reveal(range.Start.Line, range.Start.Character))
+			if (editor is not null && target.Range is { } range && editor.Reveal(range.Start.Line, range.Start.Character, options.Activate))
 				step?.Complete();
 
 			return editor is not null;

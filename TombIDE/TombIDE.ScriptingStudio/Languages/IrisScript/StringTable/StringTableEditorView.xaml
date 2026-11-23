@@ -99,7 +99,7 @@
 
 			<!-- The sections, as the category list of the settings editor of VS Code: the name, the number of strings, and the worst diagnostic. -->
 			<ListBox
-				x:Name="Sections"
+				x:Name="SectionList"
 				Grid.Column="0"
 				ItemsSource="{Binding Sections}"
 				SelectedItem="{Binding SelectedSection, Mode=TwoWay}"
@@ -164,7 +164,7 @@
 				</DockPanel>
 
 				<DataGrid
-					x:Name="Grid"
+					x:Name="RowsGrid"
 					ItemsSource="{Binding SelectedSection.RowsView}"
 					SelectedItem="{Binding SelectedSection.SelectedRow, Mode=TwoWay}"
 					AutoGenerateColumns="False"

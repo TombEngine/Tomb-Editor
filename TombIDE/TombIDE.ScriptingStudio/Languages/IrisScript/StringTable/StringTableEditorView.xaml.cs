@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using TombLib.Workbench.Wpf.Input;
 
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
@@ -42,7 +43,16 @@ internal sealed partial class StringTableEditorView : UserControl
 		CommandBindings.Add(new CommandBinding(ApplicationCommands.Paste, HandlePaste, HandleCanPaste));
 
 		viewModel.PropertyChanged += HandleViewModelPropertyChanged;
+		viewModel.RowRevealed += HandleRowRevealed;
 		PreviewMouseWheel += HandleMouseWheel;
+		PreviewKeyDown += HandlePreviewKeyDown;
+
+		Unloaded += (_, _) => viewModel.RowRevealed -= HandleRowRevealed;
+		Loaded += (_, _) =>
+		{
+			viewModel.RowRevealed -= HandleRowRevealed;
+			viewModel.RowRevealed += HandleRowRevealed;
+		};
 	}
 
 	/// <summary>
@@ -88,23 +98,23 @@ internal sealed partial class StringTableEditorView : UserControl
 
 		if (e.Key == Key.F2 && Keyboard.Modifiers == ModifierKeys.None && section.SelectedRow is not null)
 		{
-			Grid.CurrentCell = new DataGridCellInfo(section.SelectedRow, Grid.Columns[^1]);
-			_ = Grid.BeginEdit();
+			RowsGrid.CurrentCell = new DataGridCellInfo(section.SelectedRow, RowsGrid.Columns[^1]);
+			_ = RowsGrid.BeginEdit();
 			e.Handled = true;
 		}
-		else if (e.Key is Key.Home or Key.End && Keyboard.Modifiers == ModifierKeys.Control && Grid.Items.Count > 0)
+		else if (e.Key is Key.Home or Key.End && Keyboard.Modifiers == ModifierKeys.Control && RowsGrid.Items.Count > 0)
 		{
-			SelectRow(section, (StringTableRowViewModel)Grid.Items[e.Key == Key.Home ? 0 : Grid.Items.Count - 1]);
+			SelectRow(section, (StringTableRowViewModel)RowsGrid.Items[e.Key == Key.Home ? 0 : RowsGrid.Items.Count - 1]);
 			e.Handled = true;
 		}
 		else if (e.Key == Key.F8)
 		{
 			int step = Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1;
-			int start = section.SelectedRow is { } selected ? Grid.Items.IndexOf(selected) : -1;
+			int start = section.SelectedRow is { } selected ? RowsGrid.Items.IndexOf(selected) : -1;
 
-			for (int i = start + step; i >= 0 && i < Grid.Items.Count; i += step)
+			for (int i = start + step; i >= 0 && i < RowsGrid.Items.Count; i += step)
 			{
-				if (Grid.Items[i] is StringTableRowViewModel { HasDiagnostic: true } row)
+				if (RowsGrid.Items[i] is StringTableRowViewModel { HasDiagnostic: true } row)
 				{
 					SelectRow(section, row);
 					e.Handled = true;
@@ -118,19 +128,22 @@ internal sealed partial class StringTableEditorView : UserControl
 	private void SelectRow(StringTableSectionViewModel section, StringTableRowViewModel row)
 	{
 		section.SelectedRow = row;
-		Grid.ScrollIntoView(row);
-		Grid.CurrentCell = new DataGridCellInfo(row, Grid.Columns[^1]);
+		RowsGrid.ScrollIntoView(row);
+		RowsGrid.CurrentCell = new DataGridCellInfo(row, RowsGrid.Columns[^1]);
 	}
 
 	// A diagnostic that was followed from another pane: the row is selected, in view, and the string cell has the focus.
-	private void HandleRowRevealed(object? sender, StringTableRowViewModel row)
+	private void HandleRowRevealed(object? sender, RowRevealedEventArgs e)
 	{
-		_ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+		_ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
 		{
-			Grid.UpdateLayout();
-			Grid.ScrollIntoView(row);
-			Grid.CurrentCell = new DataGridCellInfo(row, Grid.Columns[^1]);
-			_ = Grid.Focus();
+			RowsGrid.UpdateLayout();
+			RowsGrid.ScrollIntoView(e.Row);
+			RowsGrid.CurrentCell = new DataGridCellInfo(e.Row, RowsGrid.Columns[^1]);
+
+			// A jump that was not asked to activate keeps the focus where it was.
+			if (e.Activate)
+				_ = RowsGrid.Focus();
 		});
 	}
 

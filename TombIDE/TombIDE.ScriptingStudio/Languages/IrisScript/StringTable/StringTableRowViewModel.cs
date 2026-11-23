@@ -91,7 +91,7 @@ internal sealed class StringTableRowViewModel : ObservableObject
 	/// <param name="diagnostics">The diagnostics at the line of the row; none clears the mark.</param>
 	public void SetDiagnostics(IReadOnlyList<StringTableDiagnostic> diagnostics)
 	{
-		DiagnosticSeverity? severity = diagnostics.Count == 0 ? null : diagnostics.Min(static diagnostic => diagnostic.Severity);
+		DiagnosticSeverity? severity = diagnostics.Count == 0 ? null : SeverityRanking.Worst(diagnostics.Select(static diagnostic => diagnostic.Severity));
 		string text = string.Join(Environment.NewLine, diagnostics.Select(static diagnostic => diagnostic.Message));
 
 		if (_severity == severity && _diagnosticText == text)

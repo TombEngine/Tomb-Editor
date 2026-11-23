@@ -26,6 +26,8 @@ public sealed class IrisScriptStringTableText
 
 	private readonly string _text;
 
+	private Dictionary<int, (int Section, int Row)>? _rowsByLine;
+
 	private IrisScriptStringTableText(
 		string text,
 		IReadOnlyList<IrisScriptStringTableDiagnostic> diagnostics,
@@ -154,6 +156,26 @@ public sealed class IrisScriptStringTableText
 	/// <returns><see langword="true"/> when the line holds a row; a comment, a blank line or a section header holds none.</returns>
 	public bool TryFindRowAtLine(int line, out int sectionIndex, out int rowIndex)
 	{
+		_rowsByLine ??= BuildLineMap();
+
+		if (_rowsByLine.TryGetValue(line, out (int Section, int Row) found))
+		{
+			sectionIndex = found.Section;
+			rowIndex = found.Row;
+
+			return true;
+		}
+
+		sectionIndex = -1;
+		rowIndex = -1;
+
+		return false;
+	}
+
+	// One pass over the text gives the line of every row, so a lookup costs nothing and the diagnostics of a long file are mapped in one walk of the text.
+	private Dictionary<int, (int Section, int Row)> BuildLineMap()
+	{
+		var map = new Dictionary<int, (int Section, int Row)>();
 		int currentLine = 0;
 		int offset = 0;
 
@@ -165,29 +187,11 @@ public sealed class IrisScriptStringTableText
 			{
 				currentLine += CountLineBreaks(offset, rows[r].LineStart);
 				offset = rows[r].LineStart;
-
-				if (currentLine == line)
-				{
-					sectionIndex = s;
-					rowIndex = r;
-
-					return true;
-				}
-
-				if (currentLine > line)
-				{
-					sectionIndex = -1;
-					rowIndex = -1;
-
-					return false;
-				}
+				map[currentLine] = (s, r);
 			}
 		}
 
-		sectionIndex = -1;
-		rowIndex = -1;
-
-		return false;
+		return map;
 	}
 
 	// The number of line breaks in the span of the text; CRLF counts once.

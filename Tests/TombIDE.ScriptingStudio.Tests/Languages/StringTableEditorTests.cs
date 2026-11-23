@@ -556,4 +556,108 @@ public class StringTableEditorTests
 		Assert.IsTrue(went);
 		Assert.AreEqual("Two", table.ViewModel.SelectedSection!.SelectedRow!.Text);
 	});
+
+	private static void RaiseKey(System.Windows.FrameworkElement target, System.Windows.Input.Key key)
+	{
+		using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("key-test"));
+		var args = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = System.Windows.UIElement.PreviewKeyDownEvent };
+
+		target.RaiseEvent(args);
+	}
+
+	private static System.Windows.Controls.DataGrid Arrange(System.Windows.FrameworkElement view)
+	{
+		view.Measure(new System.Windows.Size(600, 400));
+		view.Arrange(new System.Windows.Rect(0, 0, 600, 400));
+		view.UpdateLayout();
+
+		return FindDescendant<System.Windows.Controls.DataGrid>(view)!;
+	}
+
+	[TestMethod]
+	public void F2InTheGrid_StartsTheEditOfTheString_ThroughTheKeyHandlerOfTheView() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		var view = (System.Windows.FrameworkElement)table.Element;
+		System.Windows.Controls.DataGrid grid = Arrange(view);
+
+		table.ViewModel.SelectedSection!.SelectedRow = table.ViewModel.SelectedSection.Rows[0];
+		view.UpdateLayout();
+
+		Assert.IsNull(FindDescendant<System.Windows.Controls.TextBox>(grid), "No cell is in edit mode before the key.");
+
+		RaiseKey(view, System.Windows.Input.Key.F2);
+		view.UpdateLayout();
+
+		Assert.IsNotNull(FindDescendant<System.Windows.Controls.TextBox>(grid), "F2 put the cell of the string in edit mode.");
+	});
+
+	[TestMethod]
+	public void ARevealedRow_IsScrolledIntoView_AndAJumpThatDidNotAskToActivateLeavesTheFocusAlone() => WpfTestHost.RunAsync(async () =>
+	{
+		string big = "[Strings]\r\n" + string.Join("\r\n", Enumerable.Range(0, 3000).Select(static i => "string " + i)) + "\r\n";
+
+		await using StudioHarness studio = await StartAsync(big);
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		var view = (System.Windows.FrameworkElement)table.Element;
+		System.Windows.Controls.DataGrid grid = Arrange(view);
+
+		// The text line 2900 is the row 2899 (line 0 is the header).
+		Assert.IsTrue(table.Reveal(2900, 0, activate: false));
+
+		await WpfTestHost.WaitUntilAsync(() =>
+		{
+			view.UpdateLayout();
+
+			return grid.ItemContainerGenerator.ContainerFromItem(table.ViewModel.SelectedSection!.Rows[2899]) is not null;
+		}, "the revealed row is realized, so the grid scrolled to it");
+
+		Assert.IsFalse(grid.IsKeyboardFocusWithin, "A jump that was not asked to activate did not take the keyboard focus.");
+	});
+
+	[TestMethod]
+	public void ARowWithDiagnosticsOfTwoSeverities_TakesTheWorstByARanking_NotByTheEnumValue()
+	{
+		Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity? worst = SeverityRanking.Worst(
+		[
+			Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.None,
+			Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Warning,
+			Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Error,
+			Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Hint
+		]);
+
+		Assert.AreEqual(Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Error, worst);
+		Assert.AreEqual(Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Hint, SeverityRanking.Worst([Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.None, Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Hint]), "None is the least.");
+		Assert.IsNull(SeverityRanking.Worst([]));
+	}
+
+	[TestMethod]
+	public void TheRowCountOfASection_FollowsTheRows_WhenAStringIsAddedOrRemoved() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+
+		StringTableSectionViewModel extra = table.ViewModel.Sections.Single(static section => section.Name == "ExtraNG");
+		var changed = new List<string?>();
+
+		extra.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+		table.ViewModel.SelectedSection = extra;
+
+		int before = extra.RowCount;
+
+		table.ViewModel.AddStringCommand.Execute(null);
+
+		Assert.AreEqual(before + 1, extra.RowCount);
+		CollectionAssert.Contains(changed, nameof(StringTableSectionViewModel.RowCount), "The list of sections is told that the count changed.");
+
+		changed.Clear();
+		table.ViewModel.RemoveLastStringCommand.Execute(null);
+
+		Assert.AreEqual(before, extra.RowCount);
+		CollectionAssert.Contains(changed, nameof(StringTableSectionViewModel.RowCount));
+	});
 }

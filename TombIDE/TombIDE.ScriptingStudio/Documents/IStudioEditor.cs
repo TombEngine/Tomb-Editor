@@ -56,8 +56,9 @@ internal interface IStudioEditor : IDisposable
 	/// </summary>
 	/// <param name="line">The zero-based line of the place.</param>
 	/// <param name="column">The zero-based column of the place.</param>
+	/// <param name="activate">Whether the editor takes the keyboard focus; a jump that was asked not to activate leaves it where it is.</param>
 	/// <returns><see langword="true"/> when the editor showed the place.</returns>
-	bool Reveal(int line, int column) => false;
+	bool Reveal(int line, int column, bool activate = true) => false;
 }
 
 /// <summary>
