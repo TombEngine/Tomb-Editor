@@ -389,7 +389,8 @@ public class ScriptCatalogViewTests
 
 		// The copy is the one of the pane: the raw value of the current cell, the row tab separated.
 		table.Grid.SelectedItem = category.Rows[2];
-		table.Grid.CurrentCell = new DataGridCellInfo(category.Rows[2], table.Grid.Columns[1]);
+		// The name leads and the number follows it, so the column of the second catalog column is found by its header.
+		table.Grid.CurrentCell = new DataGridCellInfo(category.Rows[2], table.Grid.Columns.Single(column => column.Header?.ToString() == category.Catalog.Columns[1].Header));
 		table.CopyCell();
 
 		Assert.AreEqual(category.Rows[2].Values[1], clipboard.Texts[^1]);

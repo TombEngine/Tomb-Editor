@@ -61,6 +61,10 @@ internal sealed class StringTableEditor : IStudioEditor
 	/// <inheritdoc/>
 	public bool IsTextInputActive => _view.IsEditingCell;
 
+	/// <inheritdoc/>
+	public bool Reveal(int line, int column)
+		=> _viewModel.TryReveal(line);
+
 	/// <summary>
 	/// Gets the view model, for the commands of the module.
 	/// </summary>

@@ -146,6 +146,74 @@ public sealed class IrisScriptStringTableText
 		=> edit.ApplyTo(_text);
 
 	/// <summary>
+	/// Finds the row of a line of the text.
+	/// </summary>
+	/// <param name="line">The zero-based line of the text.</param>
+	/// <param name="sectionIndex">The index of the section of the row, or <c>-1</c>.</param>
+	/// <param name="rowIndex">The index of the row in the section, or <c>-1</c>.</param>
+	/// <returns><see langword="true"/> when the line holds a row; a comment, a blank line or a section header holds none.</returns>
+	public bool TryFindRowAtLine(int line, out int sectionIndex, out int rowIndex)
+	{
+		int currentLine = 0;
+		int offset = 0;
+
+		for (int s = 0; s < Sections.Count; s++)
+		{
+			IReadOnlyList<IrisScriptStringTableTextRow> rows = Sections[s].Rows;
+
+			for (int r = 0; r < rows.Count; r++)
+			{
+				currentLine += CountLineBreaks(offset, rows[r].LineStart);
+				offset = rows[r].LineStart;
+
+				if (currentLine == line)
+				{
+					sectionIndex = s;
+					rowIndex = r;
+
+					return true;
+				}
+
+				if (currentLine > line)
+				{
+					sectionIndex = -1;
+					rowIndex = -1;
+
+					return false;
+				}
+			}
+		}
+
+		sectionIndex = -1;
+		rowIndex = -1;
+
+		return false;
+	}
+
+	// The number of line breaks in the span of the text; CRLF counts once.
+	private int CountLineBreaks(int from, int to)
+	{
+		int count = 0;
+
+		for (int i = from; i < to; i++)
+		{
+			if (_text[i] == '\r')
+			{
+				count++;
+
+				if (i + 1 < to && _text[i + 1] == '\n')
+					i++;
+			}
+			else if (_text[i] == '\n')
+			{
+				count++;
+			}
+		}
+
+		return count;
+	}
+
+	/// <summary>
 	/// Escapes a string the way the file stores it: <c>;</c> as <c>\x3B</c> and a line ending as <c>\n</c>.
 	/// </summary>
 	/// <param name="value">The string.</param>

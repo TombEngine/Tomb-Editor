@@ -492,4 +492,68 @@ public class StringTableEditorTests
 		public const string ViewCode = "irisScript.viewCode";
 		public const string OpenStringTable = "irisScript.openStringTable";
 	}
+
+	[TestMethod]
+	public void TheFilter_LetsThroughTheRowsWithThatTextIdOrHex_AndEveryRowComesBackWithoutIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		StringTableSectionViewModel section = table.ViewModel.Sections[0];
+
+		Assert.AreEqual(2, section.RowsView.Cast<object>().Count());
+
+		table.ViewModel.FilterText = "tw";
+
+		CollectionAssert.AreEqual(new[] { "Two" }, section.RowsView.Cast<StringTableRowViewModel>().Select(static row => row.Text).ToArray(), "The text, case insensitive.");
+
+		table.ViewModel.FilterText = "$0000";
+
+		CollectionAssert.AreEqual(new[] { "One" }, section.RowsView.Cast<StringTableRowViewModel>().Select(static row => row.Text).ToArray(), "The hex id.");
+
+		table.ViewModel.FilterText = "1";
+
+		CollectionAssert.AreEqual(new[] { "Two" }, section.RowsView.Cast<StringTableRowViewModel>().Select(static row => row.Text).ToArray(), "The id.");
+
+		table.ViewModel.ClearFilterCommand.Execute(null);
+
+		Assert.AreEqual(2, section.RowsView.Cast<object>().Count());
+	});
+
+	[TestMethod]
+	public void RevealingALine_SelectsTheRowOfThatLineInItsSection_AndAClearedFilterShowsIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+
+		// The lines of the text: 0 comment, 1 [Strings], 2 One, 3 Two, 4 blank, 5 [PSXStrings], 6 Three, 7 [ExtraNG], 8 0: Zero.
+		table.ViewModel.FilterText = "nothing matches";
+
+		Assert.IsTrue(table.Reveal(6, 0));
+		Assert.AreEqual("PSXStrings", table.ViewModel.SelectedSection!.Name);
+		Assert.AreEqual("Three", table.ViewModel.SelectedSection.SelectedRow!.Text);
+		Assert.AreEqual(string.Empty, table.ViewModel.FilterText);
+
+		Assert.IsTrue(table.Reveal(8, 0));
+		Assert.AreEqual("ExtraNG", table.ViewModel.SelectedSection.Name);
+
+		Assert.IsFalse(table.Reveal(1, 0), "A section header holds no row.");
+		Assert.IsFalse(table.Reveal(4, 0), "A blank line holds no row.");
+	});
+
+	[TestMethod]
+	public void GoingToALineOfALanguageFile_OpensTheTableOnTheRowOfTheLine() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var navigation = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Navigation.INavigationService>();
+
+		bool went = await navigation.GoToAsync(TombIDE.ScriptingStudio.Navigation.NavigationTarget.ForPosition(EnglishPath(studio), 3, 0));
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var table = (StringTableEditor)documents.ActiveEditor!;
+
+		Assert.IsTrue(went);
+		Assert.AreEqual("Two", table.ViewModel.SelectedSection!.SelectedRow!.Text);
+	});
 }

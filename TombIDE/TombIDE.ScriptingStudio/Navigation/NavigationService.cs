@@ -69,7 +69,15 @@ internal sealed class NavigationService : INavigationService, IEditorNavigationH
 		EditorTab? tab = await _documents.OpenAsync(path, options.Group, options.Activate, options.Preview, cancellationToken: cancellationToken).ConfigureAwait(true);
 
 		if (DocumentSession.ViewOf(tab) is not { } view)
-			return false;
+		{
+			// An editor with no text view (the string table of a language file) shows the place itself: the row of the line.
+			IStudioEditor? editor = DocumentSession.EditorOf(tab);
+
+			if (editor is not null && target.Range is { } range && editor.Reveal(range.Start.Line, range.Start.Character))
+				step?.Complete();
+
+			return editor is not null;
+		}
 
 		Show(view, target, options.Activate);
 		step?.Complete();

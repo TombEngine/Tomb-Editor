@@ -70,6 +70,70 @@ internal sealed partial class StringTableEditorView : UserControl
 		e.Handled = true;
 	}
 
+	// The keys of a grid editor (the WinForms editor had Enter and typing; the rest follows VS Code and Visual Studio): F2 edits the string, Ctrl+F goes to the filter,
+	// Ctrl+Home and Ctrl+End go to the first and the last row, F8 and Shift+F8 to the next and the previous row with a diagnostic. Escape cancels an edit by itself.
+	private void HandlePreviewKeyDown(object sender, KeyEventArgs e)
+	{
+		if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+		{
+			_ = FilterBox.Focus();
+			FilterBox.SelectAll();
+			e.Handled = true;
+
+			return;
+		}
+
+		if (IsEditingCell || _viewModel.SelectedSection is not { } section)
+			return;
+
+		if (e.Key == Key.F2 && Keyboard.Modifiers == ModifierKeys.None && section.SelectedRow is not null)
+		{
+			Grid.CurrentCell = new DataGridCellInfo(section.SelectedRow, Grid.Columns[^1]);
+			_ = Grid.BeginEdit();
+			e.Handled = true;
+		}
+		else if (e.Key is Key.Home or Key.End && Keyboard.Modifiers == ModifierKeys.Control && Grid.Items.Count > 0)
+		{
+			SelectRow(section, (StringTableRowViewModel)Grid.Items[e.Key == Key.Home ? 0 : Grid.Items.Count - 1]);
+			e.Handled = true;
+		}
+		else if (e.Key == Key.F8)
+		{
+			int step = Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1;
+			int start = section.SelectedRow is { } selected ? Grid.Items.IndexOf(selected) : -1;
+
+			for (int i = start + step; i >= 0 && i < Grid.Items.Count; i += step)
+			{
+				if (Grid.Items[i] is StringTableRowViewModel { HasDiagnostic: true } row)
+				{
+					SelectRow(section, row);
+					e.Handled = true;
+
+					return;
+				}
+			}
+		}
+	}
+
+	private void SelectRow(StringTableSectionViewModel section, StringTableRowViewModel row)
+	{
+		section.SelectedRow = row;
+		Grid.ScrollIntoView(row);
+		Grid.CurrentCell = new DataGridCellInfo(row, Grid.Columns[^1]);
+	}
+
+	// A diagnostic that was followed from another pane: the row is selected, in view, and the string cell has the focus.
+	private void HandleRowRevealed(object? sender, StringTableRowViewModel row)
+	{
+		_ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+		{
+			Grid.UpdateLayout();
+			Grid.ScrollIntoView(row);
+			Grid.CurrentCell = new DataGridCellInfo(row, Grid.Columns[^1]);
+			_ = Grid.Focus();
+		});
+	}
+
 	// Enter commits a cell; Ctrl+Enter and Shift+Enter put a line break in it.
 	private void HandleEditKeyDown(object sender, KeyEventArgs e)
 	{

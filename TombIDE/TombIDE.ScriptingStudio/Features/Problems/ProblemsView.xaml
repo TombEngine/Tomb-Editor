@@ -5,6 +5,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:local="clr-namespace:TombIDE.ScriptingStudio.Features.Problems"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
 
 	<!-- The Problems list (plan T20): the filters of the Error List (scope, Errors / Warnings / Messages with their counts, source, text, group by file), then a sortable, virtualized grid; Enter or a double-click goes to the place of the problem. -->
@@ -81,15 +82,53 @@
 							<Setter Property="Template">
 								<Setter.Value>
 									<ControlTemplate TargetType="GroupItem">
-										<Expander IsExpanded="True">
-											<Expander.Header>
-												<StackPanel Orientation="Horizontal">
-													<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-													<TextBlock Text="{Binding ItemCount, StringFormat=' ({0})'}" Opacity="0.7" />
-												</StackPanel>
-											</Expander.Header>
-											<ItemsPresenter />
-										</Expander>
+										<StackPanel>
+											<ToggleButton x:Name="HeaderToggle" IsChecked="True" Focusable="False" Cursor="Hand">
+												<ToggleButton.Template>
+													<ControlTemplate TargetType="ToggleButton">
+														<Border x:Name="HeaderBorder" Background="{DynamicResource Brush_Background_Alternative}" BorderBrush="{DynamicResource Brush_Border_Low}" BorderThickness="0,0,0,1" Padding="4,3">
+															<DockPanel LastChildFill="True">
+																<Border DockPanel.Dock="Right" Margin="6,0,2,0" Padding="6,0" CornerRadius="8" VerticalAlignment="Center" Background="{DynamicResource Brush_Background_ClickableControl}">
+																	<TextBlock Text="{Binding ItemCount}" FontSize="11" Foreground="{DynamicResource Brush_Text}" />
+																</Border>
+																<Path x:Name="Chevron" DockPanel.Dock="Left" Width="8" Height="8" Margin="2,0,6,0" VerticalAlignment="Center" Data="M2,1 L6,4 L2,7" Stroke="{DynamicResource Brush_Text_Muted}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5">
+																	<Path.RenderTransform>
+																		<RotateTransform Angle="0" />
+																	</Path.RenderTransform>
+																</Path>
+																<icons:StudioIconImage DockPanel.Dock="Left" Icon="File" Margin="0,0,5,0" VerticalAlignment="Center" />
+																<TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Brush_Text}" Text="{Binding Name, Converter={x:Static local:FilePathPartConverter.Instance}, ConverterParameter=Name}" />
+																<TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush_Text_Muted}" TextTrimming="CharacterEllipsis" Text="{Binding Name, Converter={x:Static local:FilePathPartConverter.Instance}, ConverterParameter=Folder}" ToolTip="{Binding Name}" />
+															</DockPanel>
+														</Border>
+														<ControlTemplate.Triggers>
+															<Trigger Property="IsChecked" Value="True">
+																<Setter TargetName="Chevron" Property="RenderTransform">
+																	<Setter.Value>
+																		<RotateTransform Angle="90" />
+																	</Setter.Value>
+																</Setter>
+															</Trigger>
+															<Trigger Property="IsMouseOver" Value="True">
+																<Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource Brush_HoverHighlight}" />
+															</Trigger>
+														</ControlTemplate.Triggers>
+													</ControlTemplate>
+												</ToggleButton.Template>
+											</ToggleButton>
+											<ItemsPresenter>
+												<ItemsPresenter.Style>
+													<Style TargetType="ItemsPresenter">
+														<Setter Property="Visibility" Value="Collapsed" />
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding IsChecked, ElementName=HeaderToggle}" Value="True">
+																<Setter Property="Visibility" Value="Visible" />
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</ItemsPresenter.Style>
+											</ItemsPresenter>
+										</StackPanel>
 									</ControlTemplate>
 								</Setter.Value>
 							</Setter>

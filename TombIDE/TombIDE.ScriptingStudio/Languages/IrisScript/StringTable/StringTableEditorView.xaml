@@ -3,18 +3,29 @@
 	x:ClassModifier="internal"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
+	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	Focusable="False">
 
-	<!-- The string table (plan phase 6): one tab per section, each a virtualized grid of the rows of the document. The view holds no logic: the view model
-		owns the rows and the commands; the code behind wires the keys and the clipboard. -->
+	<!-- The string table (plan phase 6, redesigned in owner feedback 1): the sections are a list on the left, the strings of the selected section a grid on the right with a filter box
+		and, for ExtraNG, the Add and Remove buttons of a toolbar. The grid takes the font of the editors and the colours of the editor theme (dynamic resources, so a change shows at once).
+		The view holds no logic: the view model owns the rows and the commands; the code behind wires the keys and the clipboard. -->
 	<UserControl.Resources>
+		<SolidColorBrush x:Key="ErrorTint" Color="{DynamicResource Color_Text_Error}" Opacity="0.16" />
+		<SolidColorBrush x:Key="WarningTint" Color="{DynamicResource Color_Text_Warning}" Opacity="0.14" />
+
 		<Style x:Key="TextCellStyle" TargetType="TextBlock">
 			<Setter Property="TextWrapping" Value="Wrap" />
 			<Setter Property="Padding" Value="4,2" />
+			<Setter Property="Foreground" Value="{DynamicResource {x:Static editor:EditorResourceKeys.EditorSurfaceForeground}}" />
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding IsNull}" Value="True">
 					<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+				</DataTrigger>
+				<DataTrigger Binding="{Binding HasDiagnostic}" Value="True">
+					<Setter Property="ToolTip" Value="{Binding DiagnosticText}" />
 				</DataTrigger>
 			</Style.Triggers>
 		</Style>
@@ -22,12 +33,37 @@
 		<Style x:Key="TextEditorStyle" TargetType="TextBox">
 			<Setter Property="TextWrapping" Value="Wrap" />
 			<Setter Property="AcceptsReturn" Value="False" />
+			<Setter Property="Background" Value="{DynamicResource {x:Static editor:EditorResourceKeys.EditorSurfaceBackground}}" />
+			<Setter Property="Foreground" Value="{DynamicResource {x:Static editor:EditorResourceKeys.EditorSurfaceForeground}}" />
 			<EventSetter Event="PreviewKeyDown" Handler="HandleEditKeyDown" />
 		</Style>
 
 		<Style x:Key="IdCellStyle" TargetType="TextBlock">
 			<Setter Property="Padding" Value="4,2" />
 			<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+		</Style>
+
+		<Style x:Key="CellStyle" TargetType="DataGridCell">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Style.Triggers>
+				<Trigger Property="IsSelected" Value="True">
+					<Setter Property="Background" Value="{DynamicResource {x:Static editor:EditorResourceKeys.EditorSurfaceSelectionBrush}}" />
+					<Setter Property="Foreground" Value="{DynamicResource {x:Static editor:EditorResourceKeys.EditorSurfaceForeground}}" />
+				</Trigger>
+			</Style.Triggers>
+		</Style>
+
+		<Style x:Key="RowStyle" TargetType="DataGridRow">
+			<Setter Property="Background" Value="Transparent" />
+			<Style.Triggers>
+				<DataTrigger Binding="{Binding HasWarning}" Value="True">
+					<Setter Property="Background" Value="{StaticResource WarningTint}" />
+				</DataTrigger>
+				<DataTrigger Binding="{Binding HasError}" Value="True">
+					<Setter Property="Background" Value="{StaticResource ErrorTint}" />
+				</DataTrigger>
+			</Style.Triggers>
 		</Style>
 	</UserControl.Resources>
 
@@ -54,57 +90,137 @@
 			</DockPanel>
 		</Border>
 
-		<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,4">
-			<StackPanel.Style>
-				<Style TargetType="StackPanel">
-					<Setter Property="Visibility" Value="Collapsed" />
-					<Style.Triggers>
-						<DataTrigger Binding="{Binding SelectedSection.IsExtraNg}" Value="True">
-							<Setter Property="Visibility" Value="Visible" />
-						</DataTrigger>
-					</Style.Triggers>
-				</Style>
-			</StackPanel.Style>
-			<Button Padding="10,2" Command="{Binding AddStringCommand}" Content="{tombLib:Localize ~TombIDE.StringTable.AddString}" />
-			<Button Margin="6,0,0,0" Padding="10,2" Command="{Binding RemoveLastStringCommand}" Content="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}" />
-		</StackPanel>
+		<Grid x:Name="ZoomHost">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="180" MinWidth="120" />
+				<ColumnDefinition Width="Auto" />
+				<ColumnDefinition Width="*" />
+			</Grid.ColumnDefinitions>
 
-		<Border x:Name="ZoomHost">
-			<TabControl ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection, Mode=TwoWay}" DisplayMemberPath="Name">
-				<TabControl.ContentTemplate>
+			<!-- The sections, as the category list of the settings editor of VS Code: the name, the number of strings, and the worst diagnostic. -->
+			<ListBox
+				x:Name="Sections"
+				Grid.Column="0"
+				ItemsSource="{Binding Sections}"
+				SelectedItem="{Binding SelectedSection, Mode=TwoWay}"
+				Background="{DynamicResource Brush_Background}"
+				BorderThickness="0,0,1,0"
+				AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.Sections}">
+				<ListBox.ItemTemplate>
 					<DataTemplate>
-						<DataGrid
-							ItemsSource="{Binding Rows}"
-							SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-							AutoGenerateColumns="False"
-							SelectionMode="Single"
-							SelectionUnit="FullRow"
-							HeadersVisibility="Column"
-							GridLinesVisibility="Horizontal"
-							CanUserAddRows="False"
-							CanUserDeleteRows="False"
-							CanUserSortColumns="False"
-							CanUserReorderColumns="False"
-							CanUserResizeRows="False"
-							ClipboardCopyMode="None"
-							EnableRowVirtualization="True"
-							VirtualizingPanel.IsVirtualizing="True"
-							VirtualizingPanel.VirtualizationMode="Recycling"
-							IsReadOnly="{Binding DataContext.IsReadOnly, RelativeSource={RelativeSource AncestorType=UserControl}}">
-							<DataGrid.Columns>
-								<DataGridTextColumn Header="{tombLib:Localize ~TombIDE.StringTable.Columns.Id}" Binding="{Binding Id, Mode=OneWay}" IsReadOnly="True" CanUserResize="False" Width="64" ElementStyle="{StaticResource IdCellStyle}" />
-								<DataGridTextColumn Header="{tombLib:Localize ~TombIDE.StringTable.Columns.Hex}" Binding="{Binding Hex, Mode=OneWay}" IsReadOnly="True" CanUserResize="False" Width="72" ElementStyle="{StaticResource IdCellStyle}" />
-								<DataGridTextColumn
-									Header="{tombLib:Localize ~TombIDE.StringTable.Columns.Text}"
-									Binding="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-									Width="*"
-									ElementStyle="{StaticResource TextCellStyle}"
-									EditingElementStyle="{StaticResource TextEditorStyle}" />
-							</DataGrid.Columns>
-						</DataGrid>
+						<DockPanel Margin="2,1" LastChildFill="True">
+							<icons:StudioIconImage DockPanel.Dock="Right" Margin="6,0,0,0" Icon="{Binding Icon}" VerticalAlignment="Center">
+								<icons:StudioIconImage.Style>
+									<Style TargetType="icons:StudioIconImage">
+										<Setter Property="Visibility" Value="Collapsed" />
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding HasDiagnostic}" Value="True">
+												<Setter Property="Visibility" Value="Visible" />
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</icons:StudioIconImage.Style>
+							</icons:StudioIconImage>
+							<TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource Brush_Text_Muted}" Text="{Binding RowCount}" />
+							<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+						</DockPanel>
 					</DataTemplate>
-				</TabControl.ContentTemplate>
-			</TabControl>
-		</Border>
+				</ListBox.ItemTemplate>
+			</ListBox>
+
+			<GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+			<DockPanel Grid.Column="2">
+				<!-- The toolbar: the filter, and the two actions of an ExtraNG section. -->
+				<DockPanel DockPanel.Dock="Top" Margin="6,4" LastChildFill="True">
+					<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+						<StackPanel.Style>
+							<Style TargetType="StackPanel">
+								<Setter Property="Visibility" Value="Collapsed" />
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding SelectedSection.IsExtraNg}" Value="True">
+										<Setter Property="Visibility" Value="Visible" />
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</StackPanel.Style>
+						<Button Style="{DynamicResource Workbench_FlatButton}" Padding="8,3" Command="{Binding AddStringCommand}" ToolTip="{tombLib:Localize ~TombIDE.StringTable.AddString}" AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.AddString}">
+							<TextBlock darkUI:TextBlockForeground.Inherit="True" Text="{tombLib:Localize ~TombIDE.StringTable.AddString}" />
+						</Button>
+						<Button Style="{DynamicResource Workbench_FlatButton}" Margin="2,0,0,0" Padding="8,3" Command="{Binding RemoveLastStringCommand}" ToolTip="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}" AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}">
+							<TextBlock darkUI:TextBlockForeground.Inherit="True" Text="{tombLib:Localize ~TombIDE.StringTable.RemoveLastString}" />
+						</Button>
+					</StackPanel>
+					<TextBox
+						x:Name="FilterBox"
+						Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+						darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}"
+						ToolTip="{tombLib:Localize ~TombIDE.StringTable.FilterTip}"
+						AutomationProperties.Name="{tombLib:Localize ~TombIDE.StringTable.FilterPlaceholder}">
+						<TextBox.InputBindings>
+							<KeyBinding Key="Escape" Command="{Binding ClearFilterCommand}" />
+						</TextBox.InputBindings>
+					</TextBox>
+				</DockPanel>
+
+				<DataGrid
+					x:Name="Grid"
+					ItemsSource="{Binding SelectedSection.RowsView}"
+					SelectedItem="{Binding SelectedSection.SelectedRow, Mode=TwoWay}"
+					AutoGenerateColumns="False"
+					SelectionMode="Single"
+					SelectionUnit="FullRow"
+					HeadersVisibility="Column"
+					GridLinesVisibility="Horizontal"
+					HorizontalGridLinesBrush="{DynamicResource Brush_Border_Low}"
+					CanUserAddRows="False"
+					CanUserDeleteRows="False"
+					CanUserSortColumns="False"
+					CanUserReorderColumns="False"
+					CanUserResizeRows="False"
+					ClipboardCopyMode="None"
+					EnableRowVirtualization="True"
+					VirtualizingPanel.IsVirtualizing="True"
+					VirtualizingPanel.VirtualizationMode="Recycling"
+					FontFamily="{Binding FontFamily}"
+					FontSize="{Binding FontSize}"
+					Background="{DynamicResource {x:Static editor:EditorResourceKeys.EditorSurfaceBackground}}"
+					Foreground="{DynamicResource {x:Static editor:EditorResourceKeys.EditorSurfaceForeground}}"
+					RowBackground="Transparent"
+					AlternatingRowBackground="Transparent"
+					CellStyle="{StaticResource CellStyle}"
+					RowStyle="{StaticResource RowStyle}"
+					IsReadOnly="{Binding DataContext.IsReadOnly, RelativeSource={RelativeSource AncestorType=UserControl}}">
+					<DataGrid.Columns>
+						<DataGridTemplateColumn Width="22" CanUserResize="False" IsReadOnly="True">
+							<DataGridTemplateColumn.CellTemplate>
+								<DataTemplate>
+									<icons:StudioIconImage Icon="{Binding Icon}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding DiagnosticText}">
+										<icons:StudioIconImage.Style>
+											<Style TargetType="icons:StudioIconImage">
+												<Setter Property="Visibility" Value="Hidden" />
+												<Style.Triggers>
+													<DataTrigger Binding="{Binding HasDiagnostic}" Value="True">
+														<Setter Property="Visibility" Value="Visible" />
+													</DataTrigger>
+												</Style.Triggers>
+											</Style>
+										</icons:StudioIconImage.Style>
+									</icons:StudioIconImage>
+								</DataTemplate>
+							</DataGridTemplateColumn.CellTemplate>
+						</DataGridTemplateColumn>
+						<DataGridTextColumn Header="{tombLib:Localize ~TombIDE.StringTable.Columns.Id}" Binding="{Binding Id, Mode=OneWay}" IsReadOnly="True" CanUserResize="False" Width="56" ElementStyle="{StaticResource IdCellStyle}" />
+						<DataGridTextColumn Header="{tombLib:Localize ~TombIDE.StringTable.Columns.Hex}" Binding="{Binding Hex, Mode=OneWay}" IsReadOnly="True" CanUserResize="False" Width="64" ElementStyle="{StaticResource IdCellStyle}" />
+						<DataGridTextColumn
+							Header="{tombLib:Localize ~TombIDE.StringTable.Columns.Text}"
+							Binding="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+							Width="*"
+							ElementStyle="{StaticResource TextCellStyle}"
+							EditingElementStyle="{StaticResource TextEditorStyle}" />
+					</DataGrid.Columns>
+				</DataGrid>
+			</DockPanel>
+		</Grid>
 	</DockPanel>
 </UserControl>
