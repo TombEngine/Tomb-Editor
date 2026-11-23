@@ -14,6 +14,7 @@ using TombLib.Scripting.IrisScript.Mnemonics;
 using TombLib.Scripting.IrisScript.Services;
 using TombLib.Scripting.IrisScript.Signatures;
 using TombLib.Scripting.IrisScript.Syntaxes;
+using TombLib.Scripting.Wpf.Highlighting;
 
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;
 
@@ -305,6 +306,46 @@ public class StatusBarTests
 			window.Close();
 			Application.Current.Resources.Remove(EditorResourceKeys.EditorSurfaceForeground);
 			Application.Current.Resources.Remove(EditorResourceKeys.EditorSurfaceBackground);
+		}
+	});
+
+	[TestMethod]
+	public void TheHintBox_ColoursTheSyntaxWithTheTokenTheme_AndKeepsFourPointFiveToOneOnEveryPalette() => WpfTestHost.Run(() =>
+	{
+		// A theme colour made for the editor background (dark blue, pale yellow) is moved until it reads on the bar of each palette; a colour that already reads stays.
+		static IReadOnlyList<ScriptTextColor> Colorize(string text)
+			=> [new ScriptTextColor(0, 6, Color.FromRgb(0x1E, 0x1E, 0x78)), new ScriptTextColor(7, 4, Color.FromRgb(0xF0, 0xF0, 0xA0)), new ScriptTextColor(13, 4, Color.FromRgb(0xFF, 0x80, 0x00))];
+
+		try
+		{
+			foreach (DarkUI.WPF.Theme palette in ThemeTestKit.Themes)
+			{
+				DarkUI.WPF.ThemeManager.Apply(palette);
+
+				var box = new ArgumentHintBox();
+
+				box.SetHint(HintOf(active: 1), Colorize);
+
+				var background = (Color)Application.Current.FindResource("Color_Background");
+				var runs = ((TextBlock)box.Child).Inlines.OfType<Run>().ToList();
+				var coloured = runs.Where(static run => run.Foreground is SolidColorBrush).ToList();
+
+				Assert.IsTrue(coloured.Count >= 3, $"{palette}: the three coloured parts of the signature are runs of their own.");
+				Assert.AreEqual("Level= Name, Data, Mode", box.Text, "Colouring never changes the text.");
+
+				foreach (Run run in coloured)
+				{
+					double contrast = ArgumentHintBox.GetContrast(((SolidColorBrush)run.Foreground).Color, background);
+
+					Assert.IsTrue(contrast >= 4.5, $"{palette}: '{run.Text}' is {contrast:0.0}:1 on the bar.");
+				}
+
+				Assert.AreEqual("Data", box.FindUnderlined().Text, "The argument under the caret is still the underlined one.");
+			}
+		}
+		finally
+		{
+			DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
 		}
 	});
 

@@ -6,7 +6,9 @@ using Nickelony.CodeKit.Editor.Overview;
 using Nickelony.CodeKit.TextMate;
 using Nickelony.CodeKit.TextMate.Wpf;
 using System;
+using System.Collections.Generic;
 using System.Threading;
+using System.Windows.Media;
 using System.Windows.Threading;
 using TextMateSharp.Grammars;
 
@@ -127,6 +129,30 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 		_grammarPath = grammarPath;
 
 		return Restart();
+	}
+
+	/// <summary>
+	/// Colours a text that is not in the document (a signature, a hint) as the editor colours a line: the TextMate grammar of the language and the token theme in use.
+	/// </summary>
+	/// <param name="text">The text of one line.</param>
+	/// <returns>The coloured parts in order; empty while the language has no readable grammar.</returns>
+	public IReadOnlyList<ScriptTextColor> Colorize(string text)
+	{
+		if (_grammarPath is null || ScriptGrammarCache.TryGet(_grammarPath, _logger) is not { } grammar)
+			return [];
+
+		var resolver = new TextMateScopeResolver(_tokenTheme, _logger);
+		var colors = new List<ScriptTextColor>();
+
+		foreach (IToken token in grammar.TokenizeLine(text).Tokens)
+		{
+			int end = Math.Min(token.EndIndex, text.Length);
+
+			if (end > token.StartIndex && resolver.Resolve(token.Scopes).Foreground is { } foreground)
+				colors.Add(new ScriptTextColor(token.StartIndex, end - token.StartIndex, Color.FromArgb(foreground.A, foreground.R, foreground.G, foreground.B)));
+		}
+
+		return colors;
 	}
 
 	/// <inheritdoc/>

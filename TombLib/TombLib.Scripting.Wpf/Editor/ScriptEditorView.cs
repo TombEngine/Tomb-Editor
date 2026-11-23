@@ -309,6 +309,14 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 	internal SyntaxHighlightingFeature Highlighting => _highlighting;
 
+	/// <summary>
+	/// Colours a text with the syntax highlighting of this editor, so a hint outside the editor (the argument hint of the status bar) reads like the code.
+	/// </summary>
+	/// <param name="text">The text of one line.</param>
+	/// <returns>The coloured parts; empty while the language has no readable grammar.</returns>
+	public IReadOnlyList<ScriptTextColor> GetSyntaxColors(string text)
+		=> _highlighting.Colorize(text);
+
 	internal BookmarkFeature Bookmarks => _bookmarks;
 
 	/// <summary>

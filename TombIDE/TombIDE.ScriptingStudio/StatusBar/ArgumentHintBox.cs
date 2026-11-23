@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using TombLib.Scripting.Wpf.Highlighting;
 
 namespace TombIDE.ScriptingStudio.StatusBar;
 
@@ -22,6 +24,9 @@ internal sealed class ArgumentHintBox : Border
 	private static readonly Typeface s_typeface = new(new FontFamily("Consolas"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
 	private const double DefaultFontSize = 12.0;
+
+	/// <summary>The contrast that a coloured part of the hint keeps on the bar: WCAG for normal text.</summary>
+	public const double MinimumContrast = 4.5;
 
 	private ArgumentHint? _hint;
 
@@ -69,7 +74,7 @@ internal sealed class ArgumentHintBox : Border
 	/// Shows a hint.
 	/// </summary>
 	/// <param name="hint">The hint, or <see langword="null"/> to clear the box.</param>
-	public void SetHint(ArgumentHint? hint)
+	public void SetHint(ArgumentHint? hint, Func<string, IReadOnlyList<ScriptTextColor>>? colorize = null)
 	{
 		_hint = hint;
 
@@ -82,21 +87,119 @@ internal sealed class ArgumentHintBox : Border
 			return;
 		}
 
-		int position = 0;
+		// The signature reads like the code: the colours of the token theme of the editor, kept readable on the bar.
+		Color?[] colors = GetColors(hint.Label, colorize);
+		(int Start, int End)? active = hint.ActiveIndex is { } index && index >= 0 && index < hint.Parameters.Count
+			? (hint.Parameters[index].Start, hint.Parameters[index].Start + hint.Parameters[index].Length)
+			: null;
 
-		if (hint.ActiveIndex is { } active && active >= 0 && active < hint.Parameters.Count)
+		int runStart = 0;
+
+		for (int i = 1; i <= hint.Label.Length; i++)
 		{
-			(int start, int length) = hint.Parameters[active];
+			bool boundary = i == hint.Label.Length || colors[i] != colors[runStart] || IsActive(i, active) != IsActive(runStart, active);
 
-			_text.Inlines.Add(new System.Windows.Documents.Run(hint.Label[..start]));
-			_text.Inlines.Add(new System.Windows.Documents.Run(hint.Label.Substring(start, length)) { TextDecorations = TextDecorations.Underline });
+			if (!boundary)
+				continue;
 
-			position = start + length;
+			var run = new System.Windows.Documents.Run(hint.Label[runStart..i]);
+
+			if (colors[runStart] is { } color)
+				run.Foreground = new SolidColorBrush(color);
+
+			if (IsActive(runStart, active))
+				run.TextDecorations = TextDecorations.Underline;
+
+			_text.Inlines.Add(run);
+
+			runStart = i;
 		}
 
-		_text.Inlines.Add(new System.Windows.Documents.Run(hint.Label[position..]));
-
 		UpdateSlide();
+	}
+
+	private static bool IsActive(int position, (int Start, int End)? active)
+		=> active is { } range && position >= range.Start && position < range.End;
+
+	private Color?[] GetColors(string label, Func<string, IReadOnlyList<ScriptTextColor>>? colorize)
+	{
+		var colors = new Color?[label.Length + 1];
+
+		if (colorize is null || label.Length == 0)
+			return colors;
+
+		Color background = TryFindResource("Color_Background") is Color found ? found : Colors.Black;
+
+		// The section ([Level]) and the command with its arguments are tokenized apart, as the two parts are never one line of a script.
+		int split = label.StartsWith('[') && label.IndexOf(']') is var close and > 0 ? close + 1 : 0;
+		(int Offset, string Text)[] segments = split > 0 ? [(0, label[..split]), (split, label[split..])] : [(0, label)];
+
+		foreach ((int offset, string text) in segments)
+		{
+			foreach (ScriptTextColor part in colorize(text))
+			{
+				Color readable = EnsureContrast(part.Color, background);
+
+				for (int i = offset + part.Start; i < offset + part.Start + part.Length && i < label.Length; i++)
+					colors[i] = readable;
+			}
+		}
+
+		return colors;
+	}
+
+	/// <summary>
+	/// Moves a colour towards the text colour that reads best on a background until the contrast is at least <see cref="MinimumContrast"/>, so a colour of the editor theme (made for the
+	/// editor background) stays readable on the bar of any palette.
+	/// </summary>
+	/// <param name="color">The colour of the token theme.</param>
+	/// <param name="background">The background of the bar.</param>
+	/// <returns>The colour itself when it reads, otherwise the nearest step towards white or black that does.</returns>
+	internal static Color EnsureContrast(Color color, Color background)
+	{
+		if (GetContrast(color, background) >= MinimumContrast)
+			return color;
+
+		Color target = GetContrast(Colors.White, background) >= GetContrast(Colors.Black, background) ? Colors.White : Colors.Black;
+
+		for (int step = 1; step <= 10; step++)
+		{
+			Color mixed = Color.FromRgb(Mix(color.R, target.R, step), Mix(color.G, target.G, step), Mix(color.B, target.B, step));
+
+			if (GetContrast(mixed, background) >= MinimumContrast)
+				return mixed;
+		}
+
+		return target;
+	}
+
+	/// <summary>
+	/// Gets the WCAG contrast ratio of two colours.
+	/// </summary>
+	/// <param name="first">One colour.</param>
+	/// <param name="second">The other colour.</param>
+	/// <returns>The ratio, from 1 to 21.</returns>
+	internal static double GetContrast(Color first, Color second)
+	{
+		double a = GetLuminance(first);
+		double b = GetLuminance(second);
+
+		return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+	}
+
+	private static byte Mix(byte from, byte to, int step)
+		=> (byte)Math.Round(from + ((to - from) * step / 10.0));
+
+	private static double GetLuminance(Color color)
+	{
+		static double Channel(byte value)
+		{
+			double c = value / 255.0;
+
+			return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+		}
+
+		return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
 	}
 
 	/// <summary>

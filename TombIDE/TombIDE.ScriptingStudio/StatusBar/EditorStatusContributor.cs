@@ -245,7 +245,7 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 			SignatureHelpInformation? information = await view.GetSignatureHelpAsync(cancellationToken).ConfigureAwait(true);
 
 			if (!cancellationToken.IsCancellationRequested)
-				_hint.SetHint(ArgumentHint.From(information));
+				_hint.SetHint(ArgumentHint.From(information), view.GetSyntaxColors);
 		}
 		catch (OperationCanceledException)
 		{
