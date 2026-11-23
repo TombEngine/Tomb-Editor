@@ -142,6 +142,19 @@ public class RecycleBinTests
 		Assert.IsFalse(Directory.Exists(folder));
 	});
 
+	[TestMethod]
+	public void TheWindowsRecycleBin_KnowsThatANetworkShareHasNoBin()
+	{
+		var bin = new WindowsRecycleBin();
+
+		Assert.IsFalse(bin.CanRecycle(@"\\server\share\Project\Script.txt.backup"), "The shell deletes on a share for good, without a question.");
+		Assert.IsFalse(bin.CanRecycle(""), "A path that cannot be judged is not binned.");
+
+		string systemDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))!;
+
+		Assert.IsTrue(bin.CanRecycle(Path.Combine(systemDrive, "Users", "x.backup")), "A fixed local drive has a bin.");
+	}
+
 	// The real recycle bin: asked for with TOMBIDE_TEST_REAL_RECYCLE_BIN=1, because it leaves a small file in the recycle bin of whoever runs it.
 	[TestMethod]
 	public async Task TheRealRecycleBin_TakesTheFile()
@@ -190,6 +203,9 @@ public class RecycleBinTests
 		public List<string> Moved { get; } = [];
 
 		public Exception? Failure { get; init; }
+
+		public bool CanRecycle(string path)
+			=> true;
 
 		public void Move(string path)
 		{

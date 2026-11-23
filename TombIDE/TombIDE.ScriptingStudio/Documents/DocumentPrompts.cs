@@ -215,6 +215,28 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 			.ConfigureAwait(true);
 
 	/// <summary>
+	/// Asks whether to delete backup files of the old studio for good, because their volume has no recycle bin.
+	/// </summary>
+	/// <param name="backups">The full paths of the backup files.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> to delete them permanently; <see langword="false"/> to leave them (No, and the answer of a closed question).</returns>
+	public Task<bool> AskDeleteBackupsPermanentlyAsync(IReadOnlyList<string> backups, CancellationToken cancellationToken)
+	{
+		const int maxListed = 8;
+
+		string names = string.Join('\n', backups.Take(maxListed).Select(static path => "- " + path));
+
+		if (backups.Count > maxListed)
+			names += "\n- ... (" + (backups.Count - maxListed) + " more)";
+
+		return messages.ConfirmAsync(
+			localization.Format("~TombIDE.Documents.DeleteBackupsPrompt", backups.Count, names),
+			localization["~TombIDE.Documents.DeleteBackupsCaption"],
+			isRisky: true,
+			cancellationToken);
+	}
+
+	/// <summary>
 	/// Asks a yes or no question for an editor command (clear all bookmarks).
 	/// </summary>
 	/// <param name="text">The question.</param>

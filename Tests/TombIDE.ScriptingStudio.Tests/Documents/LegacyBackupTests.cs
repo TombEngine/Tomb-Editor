@@ -165,12 +165,117 @@ public class LegacyBackupTests
 			=> throw new NotSupportedException();
 	}
 
+	[TestMethod]
+	public void YesLeavesABackupWhoseRestoreFailed_AndBinsTheOthers() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.Yes);
+		var bin = new RecordingBin();
+		FileStream? lockedBackup = null;
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: Seed,
+			configure: services =>
+			{
+				services.AddSingleton<IMessageBoxService>(messages);
+				services.AddSingleton<IRecycleBin>(bin);
+			},
+			beforeSteps: studio =>
+			{
+				// Another program holds the backup of Script.txt, so its text cannot be read: it may be the only copy of what the user typed.
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt.backup"), "[Language]\r\n; the only copy\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "English.txt.backup"), "[Strings]\r\nHello\r\n");
+				lockedBackup = new FileStream(Path.Combine(studio.ScriptFolder, "Script.txt.backup"), FileMode.Open, FileAccess.Read, FileShare.None);
+			});
+
+		lockedBackup!.Dispose();
+
+		Assert.AreEqual(1, bin.Moved.Count, "Only the backup that was restored is binned.");
+		StringAssert.EndsWith(bin.Moved[0], "English.txt.backup");
+		Assert.IsTrue(File.Exists(Path.Combine(studio.ScriptFolder, "Script.txt.backup")), "The backup that could not be restored stays, with its text.");
+	});
+
+	[TestMethod]
+	public void ACancelledSystemDialog_DoesNotAbortTheOtherBackups() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No);
+		var bin = new RecordingBin { FailFirstWith = new OperationCanceledException() };
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: Seed,
+			configure: services =>
+			{
+				services.AddSingleton<IMessageBoxService>(messages);
+				services.AddSingleton<IRecycleBin>(bin);
+			});
+
+		// The start up carried on (the studio is up and shows its tab), and the second backup was still handled.
+		Assert.IsNotNull(studio.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab);
+		Assert.AreEqual(1, bin.Moved.Count);
+	});
+
+	[TestMethod]
+	public void OnAVolumeWithNoRecycleBin_TheUserIsAskedBeforeAnythingIsDeleted_AndNoLeavesTheFiles() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No, MessageBoxOutcome.No);
+		var bin = new RecordingBin { Available = false };
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: Seed,
+			configure: services =>
+			{
+				services.AddSingleton<IMessageBoxService>(messages);
+				services.AddSingleton<IRecycleBin>(bin);
+			});
+
+		Assert.AreEqual(2, messages.Questions.Count);
+		StringAssert.Contains(messages.Questions[1].Message, "recycle bin");
+		StringAssert.Contains(messages.Questions[1].Message, "Script.txt.backup");
+		Assert.AreEqual(0, bin.Moved.Count);
+		Assert.IsTrue(File.Exists(Path.Combine(studio.ScriptFolder, "Script.txt.backup")), "Nothing is deleted for good without a yes.");
+		Assert.IsTrue(File.Exists(Path.Combine(studio.ScriptFolder, "English.txt.backup")));
+	});
+
+	[TestMethod]
+	public void OnAVolumeWithNoRecycleBin_YesDeletesThemForGood() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No, MessageBoxOutcome.Yes);
+		var bin = new RecordingBin { Available = false };
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: Seed,
+			configure: services =>
+			{
+				services.AddSingleton<IMessageBoxService>(messages);
+				services.AddSingleton<IRecycleBin>(bin);
+			});
+
+		Assert.AreEqual(0, bin.Moved.Count);
+		Assert.IsFalse(File.Exists(Path.Combine(studio.ScriptFolder, "Script.txt.backup")));
+		Assert.IsFalse(File.Exists(Path.Combine(studio.ScriptFolder, "English.txt.backup")));
+	});
+
 	private sealed class RecordingBin : IRecycleBin
 	{
 		public List<string> Moved { get; } = [];
 
+		public bool Available { get; init; } = true;
+
+		public Exception? FailFirstWith { get; init; }
+
+		private bool _failed;
+
+		public bool CanRecycle(string path)
+			=> Available;
+
 		public void Move(string path)
 		{
+			if (FailFirstWith is not null && !_failed)
+			{
+				_failed = true;
+
+				throw FailFirstWith;
+			}
+
 			Moved.Add(path);
 
 			File.Delete(path);
