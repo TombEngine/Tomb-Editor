@@ -44,6 +44,9 @@ public static class StudioDocumentsServiceCollectionExtensions
 		// first created). The File menu comes before Edit and View: the menu order is the order of the first registration.
 		services.TryAddSingleton<IFileShell, WindowsFileShell>();
 		services.TryAddSingleton<IRecycleBin, WindowsRecycleBin>();
+
+		// The backups of the old studio are offered once, before the session of the project is restored (the main script opens after the question).
+		services.AddScoped<IStudioStartupStep, LegacyBackupRestore>();
 		services.AddScoped<FileCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<FileCommands>());
 		services.AddScoped<TabCommands>();

@@ -52,13 +52,15 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <param name="configure">Changes the service collection after the studio is composed, for fakes.</param>
 	/// <param name="show">Whether the workbench window is shown (off screen) after the steps ran.</param>
 	/// <param name="existingRoot">The project folder of an earlier harness, for a second session of the same project.</param>
+	/// <param name="beforeSteps">Runs after the scope exists and the project files are seeded and before the first startup step, for a test that watches the steps.</param>
 	/// <param name="scriptFolderIsRoot">Whether the script folder is the project folder (the custom script folder of T46), so <c>.tide</c> lies below it.</param>
 	public static async Task<StudioHarness> StartAsync(
 		Action<StudioHarness>? seed = null,
 		Action<IServiceCollection>? configure = null,
 		bool show = true,
 		string? existingRoot = null,
-		bool scriptFolderIsRoot = false)
+		bool scriptFolderIsRoot = false,
+		Action<StudioHarness>? beforeSteps = null)
 	{
 		string root = existingRoot ?? Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
 		string script = scriptFolderIsRoot ? root : Path.Combine(root, "Script");
@@ -104,6 +106,8 @@ internal sealed class StudioHarness : IAsyncDisposable
 		{
 			seed(harness);
 		}
+
+		beforeSteps?.Invoke(harness);
 
 		foreach (IStudioStartupStep step in scope.ServiceProvider.GetServices<IStudioStartupStep>())
 			await step.StartAsync(CancellationToken.None);

@@ -180,6 +180,16 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 		=> messages.ShowErrorAsync(text, caption, cancellationToken);
 
 	/// <summary>
+	/// Asks whether to restore the unsaved files of a session of the old studio that did not close properly (the question of WinForms, parity inventory 12).
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> to restore the files; <see langword="false"/> to drop the backups (No, and the answer of a closed question).</returns>
+	public async Task<bool> AskRestoreSessionAsync(CancellationToken cancellationToken)
+		=> await messages
+			.ConfirmAsync(localization["~TombIDE.Documents.RestoreSessionPrompt"], localization["~TombIDE.Documents.RestoreSessionCaption"], isRisky: false, cancellationToken)
+			.ConfigureAwait(true);
+
+	/// <summary>
 	/// Asks a yes or no question for an editor command (clear all bookmarks).
 	/// </summary>
 	/// <param name="text">The question.</param>

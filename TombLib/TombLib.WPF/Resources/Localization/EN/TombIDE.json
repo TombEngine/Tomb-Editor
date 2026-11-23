@@ -61,6 +61,8 @@
 		"ReopenCaption": "Reopen with encoding",
 		"ReopenFailedPrompt": "{0} could not be read with {1}.",
 		"ReopenUnsavedPrompt": "{0} has unsaved changes. Save them before the file is read again with {1}?\n\nYes saves them, No drops them.",
+		"RestoreSessionCaption": "Restore session?",
+		"RestoreSessionPrompt": "Looks like your previous Scripting Studio session was unsuccessfully closed.\nWould you like to restore the unsaved files?",
 		"RestoredDraftChangedCaption": "Unsaved changes restored",
 		"RestoredDraftChangedPrompt": "Your unsaved changes to {0} were restored, but another program changed the file since.\n\nKeep my version keeps your text unsaved; saving it later overwrites the other change. Reload from disk drops your text.",
 		"SaveAsUtf8Bom": "Save as UTF-8 with BOM",
