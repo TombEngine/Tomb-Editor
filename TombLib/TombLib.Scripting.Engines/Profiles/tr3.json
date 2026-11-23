@@ -11,5 +11,6 @@
 	"builders": [
 		{ "builder": "gameFlow3", "triggers": [] }
 	],
-	"requiredFiles": [ "Script.txt", "English.txt" ]
+	"requiredFiles": [ "Script.txt", "English.txt" ],
+	"integration": "tr3"
 }

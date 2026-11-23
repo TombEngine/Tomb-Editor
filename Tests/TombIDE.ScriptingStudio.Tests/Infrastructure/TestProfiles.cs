@@ -24,6 +24,7 @@ internal static class TestProfiles
 		  "builders": [
 		    { "builder": "ngScripter", "triggers": [ "**/*.txt" ] }
 		  ],
+		  "integration": "testClassicScriptLua",
 		  "requiredFiles": [ "Script.txt", "English.txt" ],
 		  "catalogs": [ { "source": "ngReference", "language": "classicScript" } ]
 		}
@@ -39,6 +40,26 @@ internal static class TestProfiles
 		}
 		""";
 
+	// Two builders, in order: the ClassicScript compiler for the .txt files and the GameFlow compiler for the .lua files (it fails in a test project that has no GameFlow
+	// compiler, which is what shows that it ran after the first). The profile is only for the order and the triggers of the builds, and names a GameFlow binding for the builder's root.
+	private const string TwoBuildersJson = """
+		{
+		  "id": "testTwoBuilders",
+		  "languages": [
+		    { "language": "classicScript", "rootFolder": ".", "include": [ "**/*.txt" ], "options": { "dialect": "trng" } },
+		    { "language": "lua", "rootFolder": ".", "include": [ "**/*.lua" ] },
+		    { "language": "gameFlow", "rootFolder": ".", "include": [ "**/*.gameflow" ] }
+		  ],
+		  "builders": [
+		    { "builder": "ngScripter", "triggers": [ "**/*.txt" ] },
+		    { "builder": "gameFlow3", "triggers": [ "**/*.lua" ] }
+		  ],
+		  "requiredFiles": [ "Script.txt", "English.txt" ]
+		}
+		""";
+
+	public static ScriptEngineProfile TwoBuilders => Read(TwoBuildersJson);
+
 	public static ScriptEngineProfile ClassicScriptAndLua => Read(ClassicScriptAndLuaJson);
 
 	public static ScriptEngineProfile TwoLuaBindings => Read(TwoLuaBindingsJson);
@@ -51,7 +72,14 @@ internal static class TestProfiles
 
 	private static ScriptEngineProfile Read(string json)
 	{
-		ScriptEngineProfileReadResult result = ScriptEngineProfileReader.CreateDefault().Read(json);
+		// The reader knows the test-only integration, which no shipped reader does.
+		var reader = new ScriptEngineProfileReader(
+			TombLib.Scripting.Engines.Languages.BuiltInScriptLanguages.Create(),
+			TombLib.Scripting.Engines.Building.ScriptBuilderRegistry.BuiltInIds,
+			ScriptCatalogSourceRegistry.BuiltInIds,
+			[.. TombLib.Scripting.Engines.Integration.ScriptIntegrationRegistry.BuiltInIds, ClassicScriptLuaIntegration.Id]);
+
+		ScriptEngineProfileReadResult result = reader.Read(json);
 
 		return result.Profile ?? throw new InvalidOperationException("A test profile is invalid: " + string.Join("; ", result.Issues.Select(static issue => issue.Path + ": " + issue.Message)));
 	}

@@ -1,5 +1,6 @@
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TextFiles;
 using System;
@@ -26,7 +27,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// The unsaved text is read from the editors, which belong to the UI thread; the calls that read them say so.
 /// </para>
 /// </remarks>
-internal sealed class DocumentAccess : IDocumentSnapshotSource
+internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapshotSource
 {
 	private DocumentSession? _session;
 
@@ -78,6 +79,18 @@ internal sealed class DocumentAccess : IDocumentSnapshotSource
 		return session.Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) ? snapshot.Content : null;
 	}
 
+	// The editor text goes first: it is what the user sees, and the store may lag behind the typing by the publish delay.
+	private string? TryGetOpenText(string fullPath)
+	{
+		if (_session is not { } session)
+			return null;
+
+		if (GetOpenBuffers().TryGetValue(fullPath, out string? buffer))
+			return buffer;
+
+		return session.Store.TryGetSnapshot(DocumentUri.FromLocalPath(fullPath), out DocumentSnapshot? snapshot) ? snapshot.Content : null;
+	}
+
 	/// <inheritdoc/>
 	public async Task<ITextSnapshot?> GetSnapshotAsync(string filePath, CancellationToken cancellationToken = default)
 	{
@@ -85,15 +98,11 @@ internal sealed class DocumentAccess : IDocumentSnapshotSource
 
 		string fullPath = Path.GetFullPath(filePath);
 
-		if (_session is { } session)
-		{
-			// The editor text goes first: it is what the user sees, and the store may lag behind the typing by the publish delay.
-			if (GetOpenBuffers().TryGetValue(fullPath, out string? buffer))
-				return new StringTextSnapshot(buffer);
+		// The editors belong to the UI thread and an integration reads from whichever thread its continuation runs on, so the open text is read there.
+		string? open = dispatcher.CheckAccess() ? TryGetOpenText(fullPath) : dispatcher.Invoke(() => TryGetOpenText(fullPath));
 
-			if (session.Store.TryGetSnapshot(DocumentUri.FromLocalPath(fullPath), out DocumentSnapshot? snapshot))
-				return new StringTextSnapshot(snapshot.Content);
-		}
+		if (open is not null)
+			return new StringTextSnapshot(open);
 
 		try
 		{

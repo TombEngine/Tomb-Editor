@@ -16,6 +16,21 @@ public static class ScriptIntegrationRegistry
 	public static readonly ScriptIntegrationId Tr4 = new("tr4");
 
 	/// <summary>
+	/// The integration of TR2: GameFlow level requests.
+	/// </summary>
+	public static readonly ScriptIntegrationId Tr2 = new("tr2");
+
+	/// <summary>
+	/// The integration of TR3: GameFlow level requests.
+	/// </summary>
+	public static readonly ScriptIntegrationId Tr3 = new("tr3");
+
+	/// <summary>
+	/// The integration of Tomb Engine: Lua level requests, with the Lua file of the level.
+	/// </summary>
+	public static readonly ScriptIntegrationId Ten = new("ten");
+
+	/// <summary>
 	/// The integration of TRNG: ClassicScript level requests plus the plugin entry and the NG string.
 	/// </summary>
 	public static readonly ScriptIntegrationId Trng = new("trng");
@@ -28,7 +43,7 @@ public static class ScriptIntegrationRegistry
 	/// <summary>
 	/// Gets the ids of the built-in integrations.
 	/// </summary>
-	public static IReadOnlyList<ScriptIntegrationId> BuiltInIds { get; } = [Tr4, Trng, Trx];
+	public static IReadOnlyList<ScriptIntegrationId> BuiltInIds { get; } = [Tr4, Trng, Trx, Tr2, Tr3, Ten];
 
 	/// <summary>
 	/// Creates the integration of an id for a workspace.
@@ -42,6 +57,15 @@ public static class ScriptIntegrationRegistry
 	{
 		if (id == Tr4)
 			return new ClassicScriptIntegration(workspace, snapshots);
+
+		if (id == Tr2)
+			return new GameFlowScriptIntegration(workspace, snapshots, @"pix\mansion.pcx");
+
+		if (id == Tr3)
+			return new GameFlowScriptIntegration(workspace, snapshots, @"pix\house.bmp");
+
+		if (id == Ten)
+			return new TenScriptIntegration(workspace, snapshots, loggers?.CreateLogger<TenScriptIntegration>());
 
 		if (id == Trx)
 			return new TrxScriptIntegration(workspace, snapshots, loggers?.CreateLogger<TrxScriptIntegration>());

@@ -9,5 +9,6 @@
 			"exclude": [ "Engine/**" ]
 		}
 	],
-	"requiredFiles": [ "Gameflow.lua", "Strings.lua" ]
+	"requiredFiles": [ "Gameflow.lua", "Strings.lua" ],
+	"integration": "ten"
 }

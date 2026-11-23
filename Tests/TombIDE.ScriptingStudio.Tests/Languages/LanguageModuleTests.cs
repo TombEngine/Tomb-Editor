@@ -31,7 +31,7 @@ public class LanguageModuleTests
 		=> new(s_root, Script, Path.Combine(s_root, "Engine"), profile, new ScriptResourceLocator(AppContext.BaseDirectory));
 
 	private static LanguageBindingRegistry RegistryOf(ScriptEngineProfile profile, params IStudioLanguageModule[] modules)
-		=> new(WorkspaceOf(profile), modules, new DocumentAccess(), NullLoggerFactory.Instance);
+		=> new(WorkspaceOf(profile), modules, new DocumentAccess(new UiDispatcherStub()), NullLoggerFactory.Instance);
 
 	// The tests serve their own profile and their own modules: the studio's real modules are taken out, so a fake module can stand for any language.
 	internal static void ServeModules(IServiceCollection services, ScriptEngineProfile profile, params IStudioLanguageModule[] modules)
