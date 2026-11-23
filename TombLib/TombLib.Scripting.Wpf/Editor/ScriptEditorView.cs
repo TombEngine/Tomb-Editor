@@ -9,6 +9,7 @@ using Nickelony.CodeKit.Editor.LineEditing;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.FindReplace;
+using Nickelony.CodeKit.Editor.Wpf.Gutter;
 using Nickelony.CodeKit.Editor.Wpf.Navigation;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.CodeKit.LanguageFeatures.DocumentColors;
@@ -75,6 +76,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	private readonly ScriptEditorPresentation _presentation;
 	private readonly ILogger _logger;
 
+	private readonly IDisposable _gutter;
 	private readonly BookmarkFeature _bookmarks;
 	private readonly ChangeMarkerFeature _changeMarkers;
 	private readonly SyntaxHighlightingFeature _highlighting;
@@ -128,6 +130,10 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		// The line numbers come first, so the margins that the features add land in front of them.
 		Editor.FontSize = _settings.FontSize;
 		Editor.ShowLineNumbers = _settings.ShowLineNumbers;
+
+		// Padded line numbers with the caret line marked, no dotted separator, and a padded edge before the text; scrolling past the last line as a code editor does.
+		_gutter = EditorGutter.Apply(Editor);
+		Editor.Options.AllowScrollBelowDocument = true;
 
 		ApplyAppearance(_settings);
 
@@ -643,6 +649,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_highlighting.Dispose();
 		_changeMarkers.Dispose();
 		_bookmarks.Dispose();
+		_gutter.Dispose();
 		Behaviors.Dispose();
 		DocumentView.Dispose();
 	}
@@ -712,6 +719,8 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	}
 
 	// The gutter reads flags, line numbers, change bars, chevrons; a line number margin that is switched on later would sit left of the flags.
+	// The margin of the engine can still have its dotted line behind it, or already be the padded one of the gutter without it: only a dotted line that is
+	// really there follows the numbers, and the gutter reshapes the list once the move is done.
 	private void MoveLineNumbersBehindBookmarks()
 	{
 		var margins = Editor.TextArea.LeftMargins;
@@ -725,8 +734,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		if (bookmarks < 0 || index > bookmarks)
 			return;
 
-		// The dotted line that separates the numbers from the text follows them.
-		var separator = index + 1 < margins.Count ? margins[index + 1] : null;
+		var separator = index + 1 < margins.Count && DottedLineMargin.IsDottedLineMargin(margins[index + 1]) ? margins[index + 1] : null;
 
 		if (separator is not null)
 			margins.RemoveAt(index + 1);

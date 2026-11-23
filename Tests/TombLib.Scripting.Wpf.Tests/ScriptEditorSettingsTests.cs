@@ -135,6 +135,31 @@ public class ScriptEditorSettingsTests
 	});
 
 	[TestMethod]
+	public void TheGutter_HasNoDottedLine_AKeptSpacerLast_AndAToggleOfTheNumbersMovesNothingElse() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, "text", settings: ScriptEditorSettings.Default);
+
+		var margins = view.Editor.TextArea.LeftMargins;
+
+		await WpfTest.WaitUntilAsync(() => !margins.Any(DottedLineMargin.IsDottedLineMargin) && margins[^1] is System.Windows.Controls.Border, because: "the gutter reshaped the margins");
+
+		view.ApplySettings(ScriptEditorSettings.Default with { ShowLineNumbers = false });
+		view.ApplySettings(ScriptEditorSettings.Default);
+
+		await WpfTest.WaitUntilAsync(() => !margins.Any(DottedLineMargin.IsDottedLineMargin) && margins[^1] is System.Windows.Controls.Border, because: "the gutter reshaped the margins again");
+
+		List<Type> types = [.. margins.Select(static margin => margin.GetType())];
+		int bookmarks = types.FindIndex(static type => type.Name == "BookmarkMargin");
+		int numbers = types.FindIndex(static type => type.Name == "ActiveLineNumberMargin");
+
+		Assert.AreEqual(1, types.Count(static type => type.Name == "BookmarkMargin"), "the flags are still one margin");
+		Assert.AreEqual(1, types.Count(static type => type.Name == "ChangeMarkerMargin"), "the change bars are still one margin");
+		Assert.IsTrue(bookmarks >= 0 && numbers > bookmarks, "the numbers sit behind the flags");
+		Assert.IsTrue(view.Editor.Options.AllowScrollBelowDocument, "the text scrolls past its last line");
+	});
+
+	[TestMethod]
 	public void TheZoom_ScalesTheFontSizeOfTheSettings_AndResetGoesBack() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
