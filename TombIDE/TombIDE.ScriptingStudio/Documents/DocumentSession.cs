@@ -52,6 +52,10 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 {
 	private static readonly TimeSpan s_publishDelay = TimeSpan.FromMilliseconds(300);
 
+	// A release that a file operation refuses is tried again this often, this far apart (ReleaseAsync).
+	private const int s_releaseAttempts = 20;
+	private static readonly TimeSpan s_releaseRetryDelay = TimeSpan.FromMilliseconds(25);
+
 	private readonly ScriptWorkspace _workspace;
 	private readonly LanguageBindingRegistry _languages;
 	private readonly StudioEditorRegistry _editors;
@@ -548,10 +552,25 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="documentUri">The document.</param>
 	/// <param name="cancellationToken">A token that cancels the release.</param>
 	/// <returns>A task that completes when the document is released.</returns>
+	/// <remarks>
+	/// A file operation can hold the document at that moment (the reload that follows the write of the file, a commit of the autosaver): the store then refuses the release
+	/// with <see cref="DocumentReleaseOutcome.OperationInProgress"/> and keeps a clean document that nobody shows. The release is tried again a few times, because the
+	/// operation ends in a moment.
+	/// </remarks>
 	public async Task ReleaseAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
 	{
-		if (Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
-			_ = await _coordinator.ReleaseAsync(new DocumentReleaseRequest(snapshot.Identity), cancellationToken).ConfigureAwait(true);
+		for (int attempt = 0; attempt < s_releaseAttempts; attempt++)
+		{
+			if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
+				return;
+
+			DocumentViewCoordinatorDocumentResult<DocumentReleaseResult> released = await _coordinator.ReleaseAsync(new DocumentReleaseRequest(snapshot.Identity), cancellationToken).ConfigureAwait(true);
+
+			if (released.StoreResult is not { Outcome: DocumentReleaseOutcome.OperationInProgress })
+				return;
+
+			await Task.Delay(s_releaseRetryDelay, cancellationToken).ConfigureAwait(true);
+		}
 	}
 
 	/// <inheritdoc/>
