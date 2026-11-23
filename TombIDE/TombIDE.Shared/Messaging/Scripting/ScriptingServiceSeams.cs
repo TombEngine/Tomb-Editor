@@ -96,7 +96,9 @@ public sealed class IdeScriptingLifecycleService : IScriptingLifecycleService
 	}
 
 	/// <inheritdoc/>
+#pragma warning disable CS0618 // Dead code that goes with IDE.CanClose in phase 9.
 	public bool CanClose() => _ide.CanClose();
+#pragma warning restore CS0618
 
 	/// <inheritdoc/>
 	public void RequestClose() => _ide.RequestProgramClose();

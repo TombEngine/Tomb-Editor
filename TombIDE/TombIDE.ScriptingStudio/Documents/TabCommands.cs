@@ -120,7 +120,7 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 			.WithAvailability(() => NeedsSiblings());
 
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.TabOpenContainingFolder, CommandKind.Action, (_, _) => Run(tab => shell.OpenContainingFolder(tab.DocumentUri.LocalPath!)))
+			.CreateWithoutResult(StudioCommandIds.TabOpenContainingFolder, CommandKind.Action, (_, _) => Run(OpenContainingFolder))
 			.WithAvailability(() => ActiveTabOrReason() is { Tab: { } tab } && tab.DocumentUri.LocalPath is null ? localization["~TombIDE.Tabs.NoFile"] : ActiveTabOrReason().Reason);
 	}
 
@@ -131,6 +131,13 @@ internal sealed class TabCommands(CommandHost host, DocumentSession documents, I
 
 		// A declined question stops the rule at that tab and is not a failure: the user kept the tab.
 		_ = await close(documents.Closer, tab).ConfigureAwait(true);
+	}
+
+	private void OpenContainingFolder(EditorTab tab)
+	{
+		// The command is available only for a tab with a file (NoFileReason); a tab without one does nothing.
+		if (tab.DocumentUri.LocalPath is { } path)
+			shell.OpenContainingFolder(path);
 	}
 
 	private Task Run(Action<EditorTab> action)

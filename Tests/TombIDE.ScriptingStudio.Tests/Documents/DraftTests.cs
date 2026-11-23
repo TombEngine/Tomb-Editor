@@ -195,7 +195,8 @@ public class DraftTests
 
 		if (keepsTheDraft)
 		{
-			await Task.Delay(300);
+			// The question was answered with Keep my version: the flow of the question is over (its end is the signal, not a delay).
+			await WpfTestHost.WaitUntilAsync(() => second.Services.GetRequiredService<DocumentReloadService>().RestoredDraftQuestionsOpen == 0, "the question about the restored draft is settled");
 
 			Assert.IsTrue(documents.IsModified(notes.DocumentUri));
 			Assert.AreEqual("mine " + Original, view.Editor.Text, "The typed text is back; nothing was lost.");
@@ -259,9 +260,12 @@ public class DraftTests
 
 		EditorTab tab = await TypeInNotesAsync(studio, "first ");
 
-		await Task.Delay(1000);
+		// With the setting off there is no autosaver at all (asserted above), so nothing can write the file; the draft of the typing is the signal that
+		// the typing went through the pipeline that an autosaver would have hooked.
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(studio).Length == 1, "the typing reached the drafts");
 		WpfTestHost.Flush();
 
+		Assert.IsFalse(autosave.IsRunning);
 		Assert.AreEqual(Original, File.ReadAllText(notesPath), "Autosave is off: the file is not written unasked.");
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 
@@ -303,9 +307,13 @@ public class DraftTests
 
 		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "mine ");
 
-		await Task.Delay(1500);
+		// The autosaver ran its pass over the document and left it (the pass is the signal, not a delay).
+		var autosave = studio.Services.GetRequiredService<DocumentAutosaveService>();
+
+		await WpfTestHost.WaitUntilAsync(() => autosave.LastPass is not null, "the autosaver ran a pass", 20000);
 		WpfTestHost.Flush();
 
+		Assert.AreEqual(0, autosave.LastPass!.Result.Saved.Count);
 		Assert.AreEqual("another program wrote this\r\n", File.ReadAllText(notesPath), "The file wins a conflict: the autosaver never writes over it.");
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
 	});

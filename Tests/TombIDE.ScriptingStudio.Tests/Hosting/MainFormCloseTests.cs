@@ -44,10 +44,11 @@ public class MainFormCloseTests
 
 	// Shows a modal gated form, runs the scenario once it is visible, and returns what the dialog ended with. A scenario that fails ends the dialog and
 	// fails the test, instead of leaving an unhandled exception of the form thread (a WinForms dialog) open.
-	private static DialogResult ShowDialog(GatedForm form, Func<GatedForm, Task> scenario)
+	private static DialogResult ShowDialog(FormSpec spec, Func<GateForm, Task> scenario)
 		=> OnStaThread(() =>
 		{
 			Exception? failure = null;
+			var form = new GateForm(spec);
 
 			form.Shown += (_, _) => form.BeginInvoke(async () =>
 			{
@@ -65,14 +66,16 @@ public class MainFormCloseTests
 
 			DialogResult result = form.ShowDialog();
 
+			form.Dispose();
+
 			if (failure is not null)
 				throw failure;
 
 			return result;
 		});
 
-	private static DialogResult ShowDialog(GatedForm form, Action<GatedForm> scenario)
-		=> ShowDialog(form, f =>
+	private static DialogResult ShowDialog(FormSpec spec, Action<GateForm> scenario)
+		=> ShowDialog(spec, f =>
 		{
 			scenario(f);
 
@@ -82,7 +85,7 @@ public class MainFormCloseTests
 	[TestMethod]
 	public void BackToStart_EndsTheDialogWithOk_AfterTheStudioStopped()
 	{
-		var form = new GatedForm();
+		var form = new FormSpec();
 
 		// The side bar sets the result; the form cancels the first close, and the result must survive that.
 		DialogResult result = ShowDialog(form, f => f.DialogResult = DialogResult.OK);
@@ -94,7 +97,7 @@ public class MainFormCloseTests
 	[TestMethod]
 	public void TheExitButton_EndsTheDialogWithCancel()
 	{
-		var form = new GatedForm();
+		var form = new FormSpec();
 
 		DialogResult result = ShowDialog(form, f => f.DialogResult = DialogResult.Cancel);
 
@@ -105,7 +108,7 @@ public class MainFormCloseTests
 	[TestMethod]
 	public void ClosingTheWindow_EndsTheDialogWithCancel()
 	{
-		var form = new GatedForm();
+		var form = new FormSpec();
 
 		DialogResult result = ShowDialog(form, f => f.Close());
 
@@ -117,9 +120,9 @@ public class MainFormCloseTests
 	public void ARefusedQuestion_KeepsTheFormOpen_AndTheNextCloseCarriesItsOwnResult()
 	{
 		int asked = 0;
-		GatedForm? opened = null;
+		GateForm? opened = null;
 
-		var form = new GatedForm(confirm: () =>
+		var form = new FormSpec(confirm: () =>
 		{
 			// The first question is answered with Cancel; the form stays open, and the user chooses Back to start again.
 			if (++asked == 1)
@@ -132,9 +135,11 @@ public class MainFormCloseTests
 			return Task.FromResult(true);
 		});
 
-		opened = form;
-
-		DialogResult result = ShowDialog(form, f => f.Close());
+		DialogResult result = ShowDialog(form, f =>
+		{
+			opened = f;
+			f.Close();
+		});
 
 		Assert.AreEqual(2, asked);
 		Assert.AreEqual(DialogResult.OK, result, "The result of the close that succeeded is the one that counts.");
@@ -147,7 +152,7 @@ public class MainFormCloseTests
 		int asked = 0;
 		var answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-		var form = new GatedForm(confirm: () =>
+		var form = new FormSpec(confirm: () =>
 		{
 			asked++;
 
@@ -173,7 +178,7 @@ public class MainFormCloseTests
 	[TestMethod]
 	public void ARestartThatStopsTheStudio_RunsItsStop_BeforeTheDialogEnds()
 	{
-		var form = new GatedForm();
+		var form = new FormSpec();
 		var order = new List<string>();
 
 		DialogResult result = ShowDialog(form, async f =>
@@ -197,7 +202,7 @@ public class MainFormCloseTests
 	public void ARestartThatIsCancelledAtTheQuestion_StopsNothing_AndAllowsAnotherClose()
 	{
 		bool agree = false;
-		var form = new GatedForm(confirm: () => Task.FromResult(agree));
+		var form = new FormSpec(confirm: () => Task.FromResult(agree));
 
 		DialogResult result = ShowDialog(form, async f =>
 		{
@@ -216,12 +221,14 @@ public class MainFormCloseTests
 	[TestMethod]
 	public void AQuestionThatFails_CountsAsARefusal_AndAStopThatFailsStillCloses()
 	{
-		var refused = new GatedForm(confirm: () => throw new InvalidOperationException("The prompt failed."));
-		var stopFails = new GatedForm(stop: () => throw new InvalidOperationException("The studio did not stop."));
+		var stopFails = new FormSpec(stop: () => throw new InvalidOperationException("The studio did not stop."));
 
 		OnStaThread(() =>
 		{
+			var refused = new GateForm(new FormSpec(confirm: () => throw new InvalidOperationException("The prompt failed.")));
+
 			Assert.IsFalse(refused.Gate.ConfirmAsync().GetAwaiter().GetResult());
+			refused.Dispose();
 
 			return 0;
 		});
@@ -236,14 +243,14 @@ public class MainFormCloseTests
 	{
 		OnStaThread(() =>
 		{
-			var clean = new GatedForm(hasUnsavedWork: () => false);
+			var clean = new GateForm(new FormSpec(hasUnsavedWork: () => false));
 			var cleanArgs = new FormClosingEventArgs(CloseReason.WindowsShutDown, cancel: false);
 
 			Assert.IsTrue(clean.Gate.Intercept(cleanArgs));
 			Assert.IsFalse(cleanArgs.Cancel, "A logoff is not held up by a prompt when nothing is at stake.");
 			Assert.AreEqual(0, clean.Log.Count, "No question and no asynchronous stop: the system does not wait for one.");
 
-			var dirty = new GatedForm(confirm: () => Task.FromResult(false), hasUnsavedWork: () => true);
+			var dirty = new GateForm(new FormSpec(confirm: () => Task.FromResult(false), hasUnsavedWork: () => true));
 			var dirtyArgs = new FormClosingEventArgs(CloseReason.TaskManagerClosing, cancel: false);
 
 			Assert.IsFalse(dirty.Gate.Intercept(dirtyArgs));
@@ -251,11 +258,15 @@ public class MainFormCloseTests
 			CollectionAssert.AreEqual(new[] { "confirm" }, dirty.Log);
 
 			// A user's close with nothing unsaved still asks the studio (it stops it, which saves the session).
-			var user = new GatedForm(confirm: () => Task.FromResult(false), hasUnsavedWork: () => false);
+			var user = new GateForm(new FormSpec(confirm: () => Task.FromResult(false), hasUnsavedWork: () => false));
 			var userArgs = new FormClosingEventArgs(CloseReason.UserClosing, cancel: false);
 
 			Assert.IsFalse(user.Gate.Intercept(userArgs));
 			Assert.IsTrue(userArgs.Cancel);
+
+			clean.Dispose();
+			dirty.Dispose();
+			user.Dispose();
 
 			return 0;
 		});
@@ -329,28 +340,39 @@ public class MainFormCloseTests
 		CollectionAssert.AreEqual(new[] { one }, started);
 	}
 
-	private sealed class GatedForm : Form
+	// What a test wants of its form. The form itself is created on the thread that shows it: a control made on the test thread installs a WinForms
+	// synchronization context there, which no message loop serves, and every later async test of the process would hang.
+	private sealed class FormSpec(Func<Task<bool>>? confirm = null, Func<Task>? stop = null, Func<bool>? hasUnsavedWork = null)
 	{
-		private readonly Func<Task<bool>>? _confirm;
-		private readonly Func<Task>? _stop;
+		public Func<Task<bool>>? Confirm { get; } = confirm;
 
-		public GatedForm(Func<Task<bool>>? confirm = null, Func<Task>? stop = null, Func<bool>? hasUnsavedWork = null)
+		public Func<Task>? Stop { get; } = stop;
+
+		public Func<bool> HasUnsavedWork { get; } = hasUnsavedWork ?? (static () => true);
+
+		// "confirm" and "stop" in the order they ran.
+		public List<string> Log { get; } = [];
+	}
+
+	private sealed class GateForm : Form
+	{
+		private readonly FormSpec _spec;
+
+		public GateForm(FormSpec spec)
 		{
-			_confirm = confirm;
-			_stop = stop;
+			_spec = spec;
 
 			ShowInTaskbar = false;
 			StartPosition = FormStartPosition.Manual;
 			Location = new System.Drawing.Point(-3000, -3000);
 			Size = new System.Drawing.Size(200, 100);
 
-			Gate = new AsyncCloseGate(this, ConfirmAsync, StopAsync, hasUnsavedWork ?? (static () => true));
+			Gate = new AsyncCloseGate(this, ConfirmAsync, StopAsync, spec.HasUnsavedWork);
 		}
 
 		public AsyncCloseGate Gate { get; }
 
-		// "confirm" and "stop" in the order they ran.
-		public List<string> Log { get; } = [];
+		public List<string> Log => _spec.Log;
 
 		// Lets a failed scenario end the dialog without the gate.
 		public bool Bypass { get; set; }
@@ -365,15 +387,15 @@ public class MainFormCloseTests
 		{
 			Log.Add("confirm");
 
-			return _confirm is null || await _confirm();
+			return _spec.Confirm is null || await _spec.Confirm();
 		}
 
 		private async Task StopAsync()
 		{
 			Log.Add("stop");
 
-			if (_stop is not null)
-				await _stop();
+			if (_spec.Stop is not null)
+				await _spec.Stop();
 		}
 	}
 }

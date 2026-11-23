@@ -15,11 +15,13 @@ Phase 5 progress (2026-11-23): every item is done except the DPI checklist, whic
 
 Scope:
 
-- `TombLib/TombLib.Scripting.ClassicScript`, `.GameFlowScript`, `.Lua`, `.TRX`, `.UI`.
+- `TombLib/TombLib.Scripting.ClassicScript`, `.GameFlowScript`, `.Lua`, `.TRX` (`.UI` was deleted in phase 5, T23).
 - `TombIDE/TombIDE.ScriptingStudio`, and the parts of `TombIDE/TombIDE`, `TombIDE.Shared` and
   `TombIDE.ProjectMaster` that host or call it.
-- Tests in `Tests/TombLib.Tests` (scripting folders), `Tests/TombEditor.Tests/ScriptingStudio` and
-  `Tests/TombLib.Scripting.Tests` (the non-STA language tests, the contract tests and the architecture tests).
+- Tests in `Tests/TombIDE.ScriptingStudio.Tests` (the studio and its hosting contract),
+  `Tests/TombLib.Scripting.Tests` (the non-STA language tests, the contract tests and the architecture tests),
+  `Tests/TombLib.Scripting.Wpf.Tests` and `Tests/TombLib.Workbench.Tests`. The scripting folders of `Tests/TombLib.Tests`
+  and `Tests/TombEditor.Tests/ScriptingStudio` belonged to the old studio and went with it (phase 5, T23).
 - Adoption of the sister libraries `Nickelony.Toolkit.*`, `Nickelony.CodeKit.*` and `Nickelony.Lsp.*`
   (source: `../LanguageServer`, local feed: `../LanguageServer/artifacts/packages`, all at
   `1.0.0-preview.63` since 2026-11-23). They are in active development and TombIDE is their proving ground (T44).
@@ -59,22 +61,22 @@ Companion documents:
 - Settled in phase 0: on 2026-11-20 the old studio deadlocked on project open after the `1.0.0-preview.51` bump.
   `EditorDocumentController.TryAttachWorkspaceView` called `OpenWithViewAsync(...).GetAwaiter().GetResult()` on
   the UI thread, while the CodeKit coordinator reaches views through `InvokeAsync` on the view's dispatcher
-  (the UI thread). The old studio's synchronous call chains now use the nested-dispatcher-frame stopgap
-  `TombIDE/TombIDE.ScriptingStudio/Helpers/DispatcherTaskWaiter.cs`, committed in `253b30a4f` as a T23
-  mechanical fix. The standing rule: never use it, or any nested pump, in new code. The new studio must be
-  async end to end (section 2.5 rules); never block the UI thread on a coordinator, store or view task.
+  (the UI thread). The old studio's synchronous call chains used a nested-dispatcher-frame stopgap, committed in
+  `253b30a4f` as a T23 mechanical fix and deleted with the old studio in phase 5. The standing rule: never use
+  a nested pump in new code. The new studio must be async end to end (section 2.5 rules); never block the UI
+  thread on a coordinator, store or view task.
 - Settled in phase 0: the changes that were uncommitted when this plan was written (`Tests/TombEditor.Tests/
   ScriptingStudio/*`, `TombIDE.ScriptingStudio/Composition/*`, `FileExplorer/*`, `Workbench/*`, several test
   csproj files and the staged delete of `TombLib/TombLib.WPF/VisualTreeExtensions.cs`, a duplicate of
   `FindAncestor<T>`) were committed as they were on the owner's instruction (2026-11-22): `253b30a4f` (the
   stopgap and the delete), `05104affd` (the work in progress) and `7e4ac4fe9` (this plan, the inventory, the
   seed and the staged themes). Do not revert them. `TombEngine.wad2` was left uncommitted by the owner.
-- The current WPF ScriptingStudio on the working branch (`TombIDE/TombIDE.ScriptingStudio` and its tests in
-  `Tests/TombEditor.Tests/ScriptingStudio`) is broken and is not a reference for behaviour or code (owner,
-  2026-11-20). Do not port it, copy its patterns or use its tests as a spec. The only functional baseline is
-  the WinForms studio on `origin/develop` plus `SCRIPTING-STUDIO-PARITY-INVENTORY.md` (T19). Facts about the
-  current WPF studio in this plan are there only to say what to delete, which old files to leave alone
-  (T30), and what to avoid. What happens to it during the rewrite is decided (T23, was D12): it is kept
+- History: the WPF ScriptingStudio that was on the working branch until phase 5 (the old `TombIDE/TombIDE.ScriptingStudio`
+  and its tests in `Tests/TombEditor.Tests/ScriptingStudio`; that path now holds the new studio) was broken and
+  was never a reference for behaviour or code (owner, 2026-11-20). It was not ported, and its patterns and tests
+  were not a spec. The only functional baseline is the WinForms studio on `origin/develop` plus
+  `SCRIPTING-STUDIO-PARITY-INVENTORY.md` (T19). Facts about "the current WPF studio" in this plan are history: they say what was
+  deleted, which old files were left alone (T30), and what to avoid. What happens to it during the rewrite is decided (T23, was D12): it is kept
   compiling with mechanical fixes only during phases 1-4 and deleted at the end of phase 5, on a long-lived
   branch.
 - The user experience must stay recognisable (same regions, same features, same file formats, same IDE
@@ -143,8 +145,7 @@ Companion documents:
   deleted with the old WPF studio at the end of phase 5. They were never a spec (T19). The studio's tests are in
   `Tests/TombIDE.ScriptingStudio.Tests`.
 - Diagnosing a hang: `dotnet-stack report -p PID` (installed in `~/.dotnet/tools`) prints managed stacks.
-  TombIDE writes no NLog file today (phase 5 adds one, T42); Tomb Editor writes `TombEditorLog.txt` next to
-  its exe.
+  TombIDE writes `TombIDELog.txt` next to its exe (phase 5, T42), as Tomb Editor writes `TombEditorLog.txt`.
 - Sample projects: the agent needs one TR4, one TRNG, one TR2 or TR3, one TRX (TR1X/TR2X/TR3X) and one TEN
   project. Create them with the TombIDE new-project wizard (Start window), or ask the owner for real ones
   (needed for the NG_Scripter.NET parity spike and the performance pass).
@@ -3142,9 +3143,9 @@ Met on 2026-11-23 (Debug and Release x64 rebuild with 0 errors; every test proje
 Until the last item of this phase, TombIDE picks the old or the new studio through a temporary switch (below);
 from then on only the new studio exists.
 
-- [x] Create `TombIDE/TombIDE.ScriptingStudio.Next` (tabs, `Nullable` enabled, WPF + WinForms for the host
-      Done 2026-11-23: the project (root namespace `TombIDE.ScriptingStudio`, so the rename touches no file), the solution entry and `TombIDE/.editorconfig`; see the decision log.
+- [x] Create `TombIDE/TombIDE.ScriptingStudio.Next` (since renamed `TombIDE.ScriptingStudio`; tabs, `Nullable` enabled, WPF + WinForms for the host
       boundary only). Add `TombIDE/.editorconfig` with tab indentation for `TombIDE*` projects.
+      Done 2026-11-23: the project (root namespace `TombIDE.ScriptingStudio`, so the rename touches no file), the solution entry and `TombIDE/.editorconfig`; see the decision log.
 - [x] Create `Tests/TombIDE.ScriptingStudio.Tests` (MSTest 2.2.10 like the other test projects, STA helper
       Done 2026-11-23: the project (net8.0-windows, WPF, tabs, `StaTest`) and its solution entry; see the decision log.
       as in `Tests/TombLib.Tests/StaTest.cs`) and add it to the solution; every new studio test goes here.
@@ -3167,16 +3168,16 @@ from then on only the new studio exists.
       `FormMain` takes the factory in its constructor. Until the deletion step below (T23), the current WPF
       studio's shell implements the new contract through a small adapter.
 - [x] TombIDE switch: `TombIDE/TombIDE/Program.cs` (which calls `services.AddScriptingStudioHostComposition()`
-      Done 2026-11-23: `StudioSwitch` (environment variable `TOMBIDE_STUDIO=new`) in `Program.Main`; see the decision log.
       today) registers exactly one studio composition. A setting or an environment variable picks the old
-      `AddScriptingStudioHostComposition` or the new `AddScriptingStudioNext` only until the deletion step
+      `AddScriptingStudioHostComposition` or the new `AddScriptingStudioNext` (since renamed `AddScriptingStudio`) only until the deletion step
       below (T23); then `AddScriptingStudioNext` is the only registration. Only one set of IDE automation and
       messenger handlers may subscribe at a time.
+      Done 2026-11-23: `StudioSwitch` (environment variable `TOMBIDE_STUDIO=new`, since removed with the old studio) in `Program.Main`; see the decision log.
 - [x] `--mcp-relay` check at the top of `TombIDE/TombIDE/Program.cs` `Main`, before WPF initialisation
       Done 2026-11-23: `AgentRelay` and the check at the top of `Main`; `AgentRelayStartupTests` starts the real executable; see the decision log.
       (inactive until phase 9 turns the bridge on).
 - [x] Composition root with one `Add<Slice>()` per slice; scoped per opened project.
-      Done 2026-11-23: `AddScriptingStudioNext` with the slices `AddStudioCommands`, `AddStudioHosting` and `AddStudioLanguages`; see the decision log.
+      Done 2026-11-23: `AddScriptingStudioNext` (since renamed `AddScriptingStudio`) with the slices `AddStudioCommands`, `AddStudioHosting` and `AddStudioLanguages`; see the decision log.
       Rules for the slices to come (phase 4 review #1, #2, #5; the XML docs of `ICommandContributor`, `AddWorkbenchCommands` and
       `AddKeyBindingContributor` say the same):
       - Lifetimes: a slice that lives as long as the application contributes commands through an `ICommandContributor` singleton, which
@@ -3185,7 +3186,7 @@ from then on only the new studio exists.
         `CommandHost.Register(contributor, commands)` when its scope starts and disposes the handle with the scope.
       - Keys: the key catalog is fixed when `WorkbenchKeyBindingsFactory.GetAsync` first runs, so every slice declares the default keys of
         all its commands up front through an `IKeyBindingContributor` singleton, the commands of modules that activate later included.
-      - Dispatcher: the root registers the `IUiDispatcher` (`AddScriptingStudioNext`, captured on the UI thread) and `AddWorkbenchWpf`
+      - Dispatcher: the root registers the `IUiDispatcher` (`AddScriptingStudioNext`, since renamed `AddScriptingStudio`; captured on the UI thread) and `AddWorkbenchWpf`
         TryAdds the WPF one over `Application.Current`, so there is one registration whichever comes first; the agent bridge refuses to start
         without it (`NoUiDispatcher`).
       - [x] Language labels: the composition root fills `ClassicScriptLabels` (the "file not found" tooltip of the `#INCLUDE` links, English by
@@ -3197,7 +3198,7 @@ from then on only the new studio exists.
       Done 2026-11-23: `ScriptWorkspaceFactory`, `ScriptEngineProfileCatalog` and `AddStudioWorkspace`; the architecture rule is active; see the decision log.
       project; architecture test that only the allow-listed types reference `IGameProject`, `ILevelProject`,
       `TRVersion`, `.trproj` or `.trlvl` (un-ignore the phase 5 rule in `StudioArchitectureTests`; it scans
-      `TombIDE.ScriptingStudio.Next`, and after the rename the studio project that holds `ScriptWorkspaceFactory`). Tests: a workspace for every game version; the contract table in 2.7
+      `TombIDE.ScriptingStudio.Next` (since renamed `TombIDE.ScriptingStudio`), the studio project that holds `ScriptWorkspaceFactory`). Tests: a workspace for every game version; the contract table in 2.7
       matches what the factory fills.
       The factory sets `ScriptWorkspace.PluginsFolder` from `IGameProject.PluginsDirectoryPath` (TRNG: the `Plugin_*.script` files live in
       `Plugins\<name>\`, not in the engine folder; with a null or wrong folder every plugin constant is unknown and painted as an error, 700
@@ -3378,12 +3379,12 @@ exit so the long-lived branch (T23) does not drift.
 
 - [ ] `IStudioLanguageModule` and `StudioModuleContext` (register custom editors, commands, panes, settings
       page, status segments, build, automation).
-- [ ] `ScriptEngineProfileCatalog` (T17, T34, Layer D) mapping `TRVersion.Game` to the profile ids of the
-      JSON profiles in `TombLib.Scripting.Engines` (TR1/TRX, TR2, TR3, TR4, TRNG, TEN); project-level override
-      file `<project root>\.tide\settings.json` (T46; the old "Enable Lua documents" setting is not migrated,
-      T30). Replaces
-      `ScriptingWorkspaceProfileSelector`. A ClassicScript + Lua profile that stands in for the upcoming
-      engine is loaded from the test project only and never ships.
+- [ ] `ScriptEngineProfileCatalog` (T17, T34, Layer D): the catalog itself exists since phase 5
+      (`Composition/ScriptEngineProfileCatalog.cs`; it maps `TRVersion.Game` to the profile ids of the JSON profiles in
+      `TombLib.Scripting.Engines`: TR1/TRX, TR2, TR3, TR4, TRNG, TEN), and `ScriptingWorkspaceProfileSelector` is gone. Open here:
+      the project-level override file `<project root>\.tide\settings.json` (T46; the old "Enable Lua documents" setting is not
+      migrated, T30). A ClassicScript + Lua profile that stands in for the upcoming engine is loaded from the test project only and
+      never ships.
 - [ ] Module activation per binding; document registry resolves file to language by first match in profile
       order (T37).
 - [ ] ClassicScript module: text and string table editors; commands (add level, new include, open manual,

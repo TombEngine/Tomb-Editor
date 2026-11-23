@@ -60,7 +60,7 @@ internal sealed class ScriptEngineProfileCatalog
 			throw new InvalidOperationException("A bundled engine profile is invalid: " + issues);
 		}
 
-		return new ScriptEngineProfileCatalog(results.ToDictionary(static pair => pair.Key, static pair => pair.Value.Profile!));
+		return new ScriptEngineProfileCatalog(results.ToDictionary(static pair => pair.Key, static pair => pair.Value.Profile ?? throw new InvalidOperationException("The bundled engine profile " + pair.Key + " has no profile.")));
 	}
 
 	/// <summary>

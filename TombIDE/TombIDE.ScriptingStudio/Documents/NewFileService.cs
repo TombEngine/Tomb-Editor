@@ -89,9 +89,16 @@ internal sealed class NewFileService(
 	/// <returns>The tab, or <see langword="null"/> when the file could not be created.</returns>
 	public async Task<EditorTab?> CreateAsync(string path, CancellationToken cancellationToken = default)
 	{
+		if (Path.GetDirectoryName(path) is not { } folder)
+		{
+			logger.LogWarning("The file {Path} has no folder to be created in.", path);
+
+			return null;
+		}
+
 		try
 		{
-			_ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			_ = Directory.CreateDirectory(folder);
 
 			await using (FileStream stream = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
 			{

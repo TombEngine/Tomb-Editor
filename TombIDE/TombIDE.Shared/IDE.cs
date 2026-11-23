@@ -70,6 +70,12 @@ namespace TombIDE.Shared
 		/// <summary>
 		/// Asks the Scripting Studio if all files are saved and if the application can be safely closed.
 		/// </summary>
+		/// <remarks>
+		/// Do not call it: with nobody listening for <see cref="ProgramClosingEvent"/> it answers <see langword="false"/> (the event's result defaults to
+		/// that), so a caller would never close. The main form asks the studio itself (<c>IScriptingStudioHost.RequestCloseAsync</c>). The only caller is
+		/// the dead <c>IdeScriptingLifecycleService</c>, and both go with it in phase 9.
+		/// </remarks>
+		[Obsolete("Ask the Scripting Studio host (RequestCloseAsync); with nobody listening this answers false and never allows a close.")]
 		public bool CanClose()
 		{
 			ScriptingCanCloseRequestMessage? request = TrySendRequest(static messenger =>

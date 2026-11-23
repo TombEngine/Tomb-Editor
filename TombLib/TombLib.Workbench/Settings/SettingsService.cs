@@ -74,7 +74,8 @@ public sealed class SettingsService : ISettings, IDisposable
 
         Track(descriptor);
 
-        return (T)Resolve(descriptor)!;
+        // The value is null only for a reference type whose default is null, which the descriptor then returns itself.
+        return Resolve(descriptor) is T value ? value : descriptor.Default;
     }
 
     /// <inheritdoc/>
