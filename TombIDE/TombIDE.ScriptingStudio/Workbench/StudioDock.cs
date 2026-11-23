@@ -33,6 +33,7 @@ internal sealed class StudioDock : IDisposable
 {
 	private readonly IDisposable _floatingWindows;
 	private readonly IDisposable _rescue;
+	private readonly AutoHideSides _autoHideSides;
 	private readonly IReadOnlyDictionary<string, string> _titles;
 
 	/// <summary>
@@ -89,6 +90,9 @@ internal sealed class StudioDock : IDisposable
 		_titles = panels.ToDictionary(static panel => panel.Id, static panel => panel.Title);
 
 		_rescue = FloatingWindowRescuer.Attach(Manager);
+		_autoHideSides = new AutoHideSides(Manager);
+		_autoHideSides.Remember();
+		Manager.Loaded += (_, _) => _autoHideSides.Remember();
 
 		// The header shows the unsaved marker of a tab, so a change of the document refreshes the tabs.
 		documents.Coordinator.AttachedDocumentChanged += HandleDocumentChanged;
@@ -137,6 +141,7 @@ internal sealed class StudioDock : IDisposable
 			Documents.Layout.Arrange(editors);
 
 		Presenter.RestorePanels(panels);
+		_autoHideSides.Remember();
 
 		// The titles are the string table's, so a saved text of another language does not keep its words.
 		foreach (LayoutAnchorable anchorable in Manager.Layout.Descendents().OfType<LayoutAnchorable>())
@@ -155,6 +160,7 @@ internal sealed class StudioDock : IDisposable
 
 		_floatingWindows.Dispose();
 		_rescue.Dispose();
+		_autoHideSides.Dispose();
 		Presenter.Dispose();
 	}
 
