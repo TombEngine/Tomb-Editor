@@ -1,0 +1,28 @@
+root = true
+
+# The TombIDE* projects are tab-indented (AGENTS.md; user rule 2026-08-08), like the TombLib.Scripting* projects. TombLib/.editorconfig
+# does not reach this folder, so the settings that matter for formatting are repeated here.
+# Do not convert the tabs of these projects to spaces.
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.cs]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+# Usings are sorted alphabetically as a single group (AGENTS.md), not system-first.
+dotnet_sort_system_directives_first = false
+dotnet_separate_import_directive_groups = false
+
+# Expanded block braces go on the next line (AGENTS.md); compact one-line blocks are preserved.
+csharp_new_line_before_open_brace = accessors,anonymous_methods,anonymous_types,control_blocks,event_declarations,indexers,lambdas,local_functions,methods,object_collection_array_initializers,properties,types
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_preserve_single_line_blocks = true
+csharp_preserve_single_line_statements = false

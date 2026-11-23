@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The new Scripting Studio (plan section 2.5, T1): Layer D, built beside the current WPF studio until the switch-over (T23), then
+       renamed to TombIDE.ScriptingStudio. WPF for the views; WinForms only for the host boundary (ElementHost, the owner form).
+       Nullable is enabled here, so no file carries a #nullable directive. The root namespace is the final one, so the rename
+       touches no source file. -->
+  <PropertyGroup>
+    <Product>TombIDE Scripting Studio</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>TombIDE.ScriptingStudio</RootNamespace>
+    <AssemblyName>TombIDE.ScriptingStudio.Next</AssemblyName>
+  </PropertyGroup>
+
+</Project>
