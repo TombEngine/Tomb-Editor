@@ -1,0 +1,67 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Docking;
+using Nickelony.Toolkit.Commands;
+using System.Windows.Controls;
+using TombIDE.ScriptingStudio.Languages;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombIDE.ScriptingStudio.Tests.Languages;
+using TombIDE.ScriptingStudio.Workbench;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.Workbench.Commands;
+
+namespace TombIDE.ScriptingStudio.Tests.Workbench;
+
+/// <summary>
+/// The panes of the language modules (phase 5 review #8): a module adds a pane through its context, by side, and the pane has a command.
+/// </summary>
+[TestClass]
+public class ModulePaneTests
+{
+	[TestMethod]
+	public void AModule_CanAddAPane_ThatShowsInTheDockAndHasACommand_AndLeavesWithTheModule() => WpfTestHost.RunAsync(async () =>
+	{
+		IDisposable? registration = null;
+		var module = new PaneModule("lua", context => registration = context.Panes.Register(new StudioPaneDefinition("luaServer", "Lua Server", static () => new TextBlock { Text = "state" }) { Side = DockedPanelSide.Bottom }));
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => LanguageModuleTests.ServeModules(services, TestProfiles.TwoLuaBindings, module));
+
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.IsNotNull(registration);
+		Assert.IsTrue(dock.Presenter.IsPanelVisible("luaServer"), "The module activates after the window is built, so the pane is added to the live dock.");
+		Assert.IsTrue(commands.CanRun("view.pane.luaServer"));
+
+		// The command hides and shows it.
+		_ = await commands.RunAsync(new CommandRunRequest("view.pane.luaServer"));
+		Assert.IsFalse(dock.Presenter.IsPanelVisible("luaServer"));
+
+		registration.Dispose();
+		Assert.IsFalse(commands.CanRun("view.pane.luaServer"), "The command goes with the registration.");
+
+		// An id of the studio, or one that is taken, is refused.
+		var host = studio.Services.GetRequiredService<IStudioPaneRegistry>();
+
+		Assert.ThrowsException<InvalidOperationException>(() => host.Register(new StudioPaneDefinition(StudioPaneIds.Problems, "x", static () => new TextBlock())));
+	});
+
+	private sealed class PaneModule(string id, Action<StudioModuleContext> register) : IStudioLanguageModule
+	{
+		private readonly FakeLanguageModule _inner = new(id);
+
+		public TombLib.Scripting.Languages.ScriptLanguageId LanguageId => _inner.LanguageId;
+
+		public TombLib.Scripting.Languages.IScriptLanguage Language => _inner.Language;
+
+		public IDisposable Register(StudioModuleContext context)
+		{
+			register(context);
+
+			return _inner.Register(context);
+		}
+
+		public IDisposable Activate(ActiveBinding binding)
+			=> _inner.Activate(binding);
+	}
+}

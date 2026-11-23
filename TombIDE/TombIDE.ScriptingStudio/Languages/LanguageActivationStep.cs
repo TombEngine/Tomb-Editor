@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.StatusBar;
+using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Scripting;
 using TombLib.Scripting.Languages;
 using TombLib.Workbench.Commands;
@@ -94,5 +95,6 @@ internal sealed class LanguageActivationStep(LanguageBindingRegistry registry, I
 			services.GetRequiredService<CommandHost>(),
 			services.GetRequiredService<ISettingsRegistry>(),
 			services.GetRequiredService<StatusBarService>(),
+			services.GetRequiredService<IStudioPaneRegistry>(),
 			services);
 }

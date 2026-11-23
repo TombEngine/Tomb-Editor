@@ -26,7 +26,7 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// scope.
 /// </para>
 /// </remarks>
-internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts, ILocalizationService localization) : IStudioStartupStep, IDisposable
+internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts, StudioPaneHost panes, ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
 	private IDisposable? _registration;
 	private StudioDock? _dock;
@@ -39,6 +39,10 @@ internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		_dock = layouts.Dock;
+
+		// The panes of the language modules join the dock now that it exists.
+		if (_dock is not null)
+			panes.Attach(_dock);
 
 		_registration = host.Register("studio.panes", CreateCommands());
 

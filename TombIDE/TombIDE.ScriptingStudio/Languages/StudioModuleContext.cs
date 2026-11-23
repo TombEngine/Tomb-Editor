@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TombIDE.ScriptingStudio.StatusBar;
+using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Scripting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
@@ -20,6 +21,7 @@ namespace TombIDE.ScriptingStudio.Languages;
 /// <param name="Commands">The command catalog: a module registers its commands with a handle (the lifetime is the project).</param>
 /// <param name="Settings">The settings registry: a module declares its settings page.</param>
 /// <param name="StatusBar">The status bar: a module registers its segments.</param>
+/// <param name="Panes">The dock: a module adds its own panes (phase 5 review #8).</param>
 /// <param name="Services">The services of the project scope.</param>
 internal sealed record StudioModuleContext(
 	ScriptWorkspace Workspace,
@@ -27,4 +29,5 @@ internal sealed record StudioModuleContext(
 	CommandHost Commands,
 	ISettingsRegistry Settings,
 	StatusBarService StatusBar,
+	IStudioPaneRegistry Panes,
 	IServiceProvider Services);
