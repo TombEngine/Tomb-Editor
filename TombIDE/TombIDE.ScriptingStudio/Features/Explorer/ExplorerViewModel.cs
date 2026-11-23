@@ -144,6 +144,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	public event EventHandler? ShowRequested;
 
 	/// <summary>
+	/// Gets the entry filter of the tree, which the file mode of the palette uses too, so a file that the explorer never lists (the state folder of the project) is not
+	/// offered either.
+	/// </summary>
+	public FileTreeEntryFilter EntryFilter => _filter;
+
+	/// <summary>
 	/// Gets the folder the tree shows.
 	/// </summary>
 	public string RootPath { get; }

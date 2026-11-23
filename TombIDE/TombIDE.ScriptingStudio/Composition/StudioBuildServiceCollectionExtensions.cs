@@ -4,6 +4,7 @@ using System;
 using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Features.Output;
+using TombIDE.ScriptingStudio.Features.Palette;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Hosting;
@@ -69,6 +70,8 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddScoped<ScriptCatalogCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ScriptCatalogCommands>());
 		services.AddKeyBindingContributor<ScriptCatalogKeyBindings>();
+		services.AddScoped<StudioPaletteModes>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<StudioPaletteModes>());
 
 		services.AddScoped<BuildService>();
 		services.AddScoped<BuildCommands>();

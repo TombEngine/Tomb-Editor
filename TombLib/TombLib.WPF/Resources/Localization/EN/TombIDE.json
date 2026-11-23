@@ -560,6 +560,18 @@
 		"OpenDescription": "Open Description",
 		"Search": "Search {0}"
 	},
+	"Palette": {
+		"Catalog": {
+			"Empty": "No matching Script Catalog entry",
+			"Name": "Script Catalog",
+			"Placeholder": "Type the name of a mnemonic, a command or an index"
+		},
+		"Files": {
+			"Empty": "No matching files",
+			"Placeholder": "Type the name of a file to open"
+		},
+		"Unsaved": "unsaved"
+	},
 	"Panes": {
 		"explorer": {
 			"Empty": "The file explorer is not available yet.",

@@ -1,0 +1,173 @@
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Editor;
+using Nickelony.CodeKit.Editor.Wpf;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.DocumentSymbols;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Controllers.WorkspaceSymbols;
+using Nickelony.CodeKit.LanguageFeatures.WorkspaceSymbols;
+using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.QuickPick;
+using Nickelony.Toolkit.QuickPick.Files;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Explorer;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Languages;
+using TombIDE.ScriptingStudio.Navigation;
+using TombLib.Scripting.Languages;
+using TombLib.Workbench.Palette;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.ScriptingStudio.Features.Palette;
+
+/// <summary>
+/// Offers the modes of the palette that depend on the project (plan T47d): files (<c>Ctrl+P</c>, with the entry filter of the Explorer), the symbols of the editor
+/// (<c>@</c> and <c>@:</c>), go to line (<c>:</c>), the symbols of the workspace (<c>#</c>), the open editors (<c>edt </c>) and the Script Catalog (<c>%</c>). The commands
+/// mode belongs to the palette host itself.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The palette host lives as long as the application, the studio as long as a project, so the modes are added when the studio starts and taken away with their handles
+/// when it stops. The providers are the ones of the libraries; the studio supplies what they ask for: the active editor, the open tabs, the files below the script folder and
+/// the jump. A language with document symbols and no server of its own (ClassicScript, GameFlow, TRX) gets its workspace symbols from its outline
+/// (<see cref="OutlineWorkspaceSymbolProvider"/>); a language with a server (Lua) answers by the server.
+/// </para>
+/// </remarks>
+internal sealed class StudioPaletteModes(
+	PaletteHost palette,
+	DocumentSession documents,
+	INavigationService navigation,
+	LanguageBindingRegistry bindings,
+	DocumentAccess access,
+	ExplorerViewModel explorer,
+	ScriptCatalogViewModel catalog,
+	ReferenceDescriptionService descriptions,
+	ILocalizationService localization,
+	ILogger<StudioPaletteModes> logger) : IStudioStartupStep, IDisposable
+{
+	private readonly List<IDisposable> _handles = [];
+	private readonly List<OutlineWorkspaceSymbolProvider> _outlineProviders = [];
+
+	private FileQuickPickProvider? _files;
+
+	/// <summary>
+	/// Gets the provider of the files mode, or <see langword="null"/> before the studio starts.
+	/// </summary>
+	internal FileQuickPickProvider? Files => _files;
+
+	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Commands;
+
+	/// <inheritdoc/>
+	public Task StartAsync(CancellationToken cancellationToken)
+	{
+		_files = new FileQuickPickProvider(
+			[explorer.RootPath],
+			LocalPathComparisonPolicy.CaseInsensitive,
+			OpenFileAsync,
+			ListOpenTabs,
+			new FileQuickPickOptions
+			{
+				EntryFilter = explorer.EntryFilter,
+				UnsavedText = localization["~TombIDE.Palette.Unsaved"],
+				Placeholder = localization["~TombIDE.Palette.Files.Placeholder"],
+				EmptyText = localization["~TombIDE.Palette.Files.Empty"]
+			},
+			logger,
+			ReportFault);
+
+		Add(PaletteModes.Files, _files);
+		Add(PaletteModes.DocumentSymbols, new DocumentSymbolQuickPickProvider(GetSymbolDocument, new DocumentSymbolQuickPickOptions { GroupByKind = false }, ReportFault));
+		Add(PaletteModes.DocumentSymbolsByKind, new DocumentSymbolQuickPickProvider(GetSymbolDocument, new DocumentSymbolQuickPickOptions { GroupByKind = true }, ReportFault));
+		Add(PaletteModes.Line, new GoToLineQuickPickProvider(GetActiveEditor, GoToLineQuickPickOptions.Default));
+		Add(PaletteModes.WorkspaceSymbols, new WorkspaceSymbolQuickPickProvider(GetWorkspaceProviders, OpenSymbolAsync, documents.Identity, new WorkspaceSymbolQuickPickOptions { RootPaths = [explorer.RootPath] }, ReportFault));
+		Add(PaletteModes.OpenEditors, new OpenEditorsQuickPickProvider(ListOpenTabs, Activate, documents.Identity, new OpenEditorsQuickPickOptions { RootPaths = [explorer.RootPath], UnsavedText = localization["~TombIDE.Palette.Unsaved"] }));
+		Add(PaletteModes.ScriptCatalog, new ScriptCatalogQuickPickProvider(catalog, descriptions, localization));
+
+		return Task.CompletedTask;
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		foreach (IDisposable handle in _handles)
+			handle.Dispose();
+
+		_handles.Clear();
+		_files?.Dispose();
+	}
+
+	private void Add(PaletteMode mode, IQuickPickProvider provider)
+		=> _handles.Add(palette.AddMode(mode, provider));
+
+	private void ReportFault(Exception exception)
+		=> logger.LogWarning(exception, "A mode of the palette contained a fault.");
+
+	private CodeEditor? GetActiveEditor()
+		=> documents.ActiveView?.Editor.GetCodeEditor();
+
+	// The symbols of the active editor, or nothing while no document with a symbol provider is active.
+	private SymbolDocumentDescriptor? GetSymbolDocument()
+	{
+		if (documents.ActiveView is not { } view || view.Features?.DocumentSymbols is not { } provider || view.DocumentUri is not { } uri)
+			return null;
+
+		return new SymbolDocumentDescriptor(provider, uri, view.Editor.Text, view.Editor.GetCodeEditor());
+	}
+
+	internal IReadOnlyList<IWorkspaceSymbolProvider> GetWorkspaceProviders()
+	{
+		var providers = new List<IWorkspaceSymbolProvider>();
+
+		foreach (ActiveBinding binding in bindings.Bindings)
+		{
+			LanguageFeatures features = binding.GetFeatures().Features;
+
+			if (features.WorkspaceSymbols is { } server)
+			{
+				providers.Add(server);
+			}
+			else if (features.DocumentSymbols is not null)
+			{
+				var outline = new OutlineWorkspaceSymbolProvider(binding, bindings, access);
+
+				_outlineProviders.Add(outline);
+				providers.Add(outline);
+			}
+		}
+
+		return providers;
+	}
+
+	internal IReadOnlyList<OpenTabDescriptor> ListOpenTabs()
+		=> [.. documents.Layout.Groups
+			.SelectMany(static group => group.Tabs)
+			.Where(static tab => tab.Tag is IStudioEditor && tab.DocumentUri.LocalPath is not null)
+			.Select(tab => new OpenTabDescriptor(DocumentSession.TitleOf(tab), tab.DocumentUri, documents.IsModified(tab.DocumentUri)))];
+
+	private void Activate(OpenTabDescriptor descriptor)
+	{
+		if (descriptor.DocumentUri.LocalPath is { } path)
+			_ = navigation.GoToAsync(NavigationTarget.ForFile(path));
+	}
+
+	internal Task OpenFileAsync(FileOpenRequest request, CancellationToken cancellationToken)
+	{
+		// A line and a column typed after the name are one-based; the target is zero-based.
+		NavigationTarget target = request.Line is { } line
+			? NavigationTarget.ForPosition(request.FilePath, Math.Max(0, line - 1), Math.Max(0, (request.Column ?? 1) - 1))
+			: NavigationTarget.ForFile(request.FilePath);
+
+		return navigation.GoToAsync(target, cancellationToken: cancellationToken);
+	}
+
+	private Task OpenSymbolAsync(WorkspaceSymbol symbol, CancellationToken cancellationToken)
+		=> navigation.GoToAsync(new NavigationTarget(symbol.Location.DocumentUri, symbol.Location.Range), cancellationToken: cancellationToken);
+}
