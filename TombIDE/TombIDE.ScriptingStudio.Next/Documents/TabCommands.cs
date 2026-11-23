@@ -1,0 +1,168 @@
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Commands.Surface;
+using Nickelony.Toolkit.KeyBindings;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Hosting;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Keys;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.ScriptingStudio.Documents;
+
+/// <summary>
+/// What a user does with the tabs of the editor (plan T47f): close the others, the tabs to the right or the saved ones, pin and unpin, step to the
+/// tab used before, and show the file in its folder.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The commands act on the active tab: the tab menu makes the tab that was pressed the active one first. Closing goes through the
+/// <c>EditorTabCloser</c> and asks the question of <see cref="DocumentCloseConfirmation"/> before the last tab of a document with unsaved text goes;
+/// the rules spare the pinned tabs (pinning is the user's way to keep a tab), and a refused question stops the rule at that tab. The close commands
+/// are interactive for that reason. Pinned tabs are kept in <c>tabs.json</c> by the session.
+/// </para>
+/// <para>
+/// A project-scoped slice: a startup step that registers its commands and disposes the handle with the scope. The keys are declared up front by
+/// <see cref="TabKeyBindings"/>. <see cref="ContextMenu"/> is the menu of a tab, which keeps the entries of WinForms (Save, Close, Open Containing
+/// Folder; parity inventory 1d) and adds the rules and the pin.
+/// </para>
+/// </remarks>
+internal sealed class TabCommands(CommandHost host, DocumentSession documents, IFileShell shell, ILocalizationService localization) : IStudioStartupStep, IDisposable
+{
+	// The commands of the tab menu in order; a null is a separator.
+	private static readonly string?[] s_menu =
+	[
+		StudioCommandIds.FileSave,
+		StudioCommandIds.FileClose,
+		null,
+		StudioCommandIds.TabCloseOthers,
+		StudioCommandIds.TabCloseToTheRight,
+		StudioCommandIds.TabCloseSaved,
+		StudioCommandIds.FileCloseAll,
+		null,
+		StudioCommandIds.TabPin,
+		StudioCommandIds.TabUnpin,
+		null,
+		StudioCommandIds.TabOpenContainingFolder
+	];
+
+	/// <summary>
+	/// Gets the entries of the context menu of a tab.
+	/// </summary>
+	public static IReadOnlyList<ContextMenuEntry> ContextMenu { get; } = [.. s_menu.Select(static id => id is null ? ContextMenuEntry.Separator : ContextMenuEntry.ForCommand(id))];
+
+	/// <summary>
+	/// Gets the ids of the commands of the context menu of a tab, in menu order.
+	/// </summary>
+	public static IReadOnlyList<string> ContextMenuCommandIds { get; } = [.. s_menu.OfType<string>()];
+
+	private IDisposable? _registration;
+	private bool _isDisposed;
+
+	/// <inheritdoc/>
+	public Task StartAsync(CancellationToken cancellationToken)
+	{
+		_registration = host.Register("studio.tabs", CreateCommands());
+
+		documents.Layout.Changed += HandleChanged;
+
+		return Task.CompletedTask;
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+
+		documents.Layout.Changed -= HandleChanged;
+		_registration?.Dispose();
+	}
+
+	private void HandleChanged(object? sender, EventArgs e)
+		=> host.RaiseStateChanged();
+
+	private IEnumerable<CommandDescriptor> CreateCommands()
+	{
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabCloseOthers, CommandKind.Interactive, (_, cancellationToken) => CloseAsync(static (closer, tab) => closer.CloseOthersAsync(tab)))
+			.WithAvailability(() => NeedsSiblings());
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabCloseToTheRight, CommandKind.Interactive, (_, cancellationToken) => CloseAsync(static (closer, tab) => closer.CloseToTheRightAsync(tab)))
+			.WithAvailability(() => ActiveTabOrReason() is { Tab: { } tab } && IsLastOfItsGroup(tab) ? localization["~TombIDE.Tabs.NothingToTheRight"] : ActiveTabOrReason().Reason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabCloseSaved, CommandKind.Interactive, (_, cancellationToken) => CloseAsync(static (closer, _) => closer.CloseSavedAsync()))
+			.WithAvailability(() => ActiveTabOrReason().Reason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabPin, CommandKind.Action, (_, _) => Run(tab => documents.Layout.Pin(tab)))
+			.WithAvailability(() => ActiveTabOrReason() is { Tab: { IsPinned: true } } ? localization["~TombIDE.Tabs.AlreadyPinned"] : ActiveTabOrReason().Reason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabUnpin, CommandKind.Action, (_, _) => Run(tab => documents.Layout.Unpin(tab)))
+			.WithAvailability(() => ActiveTabOrReason() is { Tab: { IsPinned: false } } ? localization["~TombIDE.Tabs.NotPinned"] : ActiveTabOrReason().Reason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabRecent, CommandKind.Action, (_, _) => Run(_ => documents.Layout.ActivateRecent(1)))
+			.WithAvailability(() => NeedsSiblings());
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabLeastRecent, CommandKind.Action, (_, _) => Run(_ => documents.Layout.ActivateRecent(-1)))
+			.WithAvailability(() => NeedsSiblings());
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.TabOpenContainingFolder, CommandKind.Action, (_, _) => Run(tab => shell.OpenContainingFolder(tab.DocumentUri.LocalPath!)))
+			.WithAvailability(() => ActiveTabOrReason() is { Tab: { } tab } && tab.DocumentUri.LocalPath is null ? localization["~TombIDE.Tabs.NoFile"] : ActiveTabOrReason().Reason);
+	}
+
+	private async Task CloseAsync(Func<EditorTabCloser, EditorTab, Task<EditorTabCloseResult>> close)
+	{
+		if (documents.Layout.ActiveTab is not { } tab)
+			return;
+
+		// A declined question stops the rule at that tab and is not a failure: the user kept the tab.
+		_ = await close(documents.Closer, tab).ConfigureAwait(true);
+	}
+
+	private Task Run(Action<EditorTab> action)
+	{
+		if (documents.Layout.ActiveTab is { } tab)
+			action(tab);
+
+		return Task.CompletedTask;
+	}
+
+	private (EditorTab? Tab, string? Reason) ActiveTabOrReason()
+		=> documents.Layout.ActiveTab is { } tab ? (tab, null) : (null, localization["~TombIDE.Tabs.NoTab"]);
+
+	private string? NeedsSiblings()
+		=> ActiveTabOrReason() is { Tab: { } tab } && tab.Group is { } group && group.Tabs.Count > 1
+			? null
+			: localization["~TombIDE.Tabs.NoOtherTab"];
+
+	private static bool IsLastOfItsGroup(EditorTab tab)
+		=> tab.Group is not { } group || group.Tabs.Count == 0 || ReferenceEquals(group.Tabs[^1], tab);
+}
+
+/// <summary>
+/// The default keys of the tab commands: Ctrl+Tab shows the tab used before and Ctrl+Shift+Tab the tab used least recently. They are in the global
+/// tier, so they work from every pane.
+/// </summary>
+internal sealed class TabKeyBindings : IKeyBindingContributor
+{
+	/// <inheritdoc/>
+	public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
+	{
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.TabRecent, KeyScope.Global, new KeyStroke(KeyCode.Tab, KeyModifiers.Control));
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.TabLeastRecent, KeyScope.Global, new KeyStroke(KeyCode.Tab, KeyModifiers.Control | KeyModifiers.Shift));
+	}
+}

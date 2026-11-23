@@ -28,12 +28,18 @@ internal sealed class NewFileFormatPolicy
 		=> _matcher = new ScriptEngineProfileMatcher(workspace.Profile, workspace.ScriptFolder, identity.FileDefault);
 
 	/// <summary>
+	/// Tells whether the engine profile gives a file to the ClassicScript or the GameFlow language, which the games and their compilers read as Windows-1252.
+	/// </summary>
+	/// <param name="path">The full path of the file.</param>
+	/// <returns><see langword="true"/> for a script file of the game.</returns>
+	public bool IsGameScript(string path)
+		=> _matcher.FindBinding(path) is { } binding && (binding.Language == ClassicScriptIds.Language || binding.Language == GameFlowIds.Language);
+
+	/// <summary>
 	/// Gets the format of a new file.
 	/// </summary>
 	/// <param name="path">The full path of the file.</param>
 	/// <returns>The format.</returns>
 	public TextFileFormat For(string path)
-		=> _matcher.FindBinding(path) is { } binding && (binding.Language == ClassicScriptIds.Language || binding.Language == GameFlowIds.Language)
-			? DocumentFormats.NewGameScript
-			: DocumentFormats.NewText;
+		=> IsGameScript(path) ? DocumentFormats.NewGameScript : DocumentFormats.NewText;
 }

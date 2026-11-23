@@ -43,6 +43,7 @@ internal sealed class StudioDock : IDisposable
 	/// <param name="router">The key router that serves the floating windows.</param>
 	/// <param name="dispatcher">The UI dispatcher.</param>
 	/// <param name="logger">The logger the presenter reports its faults to.</param>
+	/// <param name="tabMenu">Makes the context menu of a tab when its header is pressed, or <see langword="null"/> for none.</param>
 	/// <param name="enableKeyboardInterop">
 	/// Gives a floating window the keyboard of the WinForms host; <see langword="null"/> uses <see cref="ElementHost.EnableModelessKeyboardInterop"/>.
 	/// </param>
@@ -52,6 +53,7 @@ internal sealed class StudioDock : IDisposable
 		WorkbenchKeyRouter router,
 		IUiDispatcher dispatcher,
 		ILogger<StudioDock> logger,
+		Func<EditorTab, System.Windows.Controls.ContextMenu?>? tabMenu = null,
 		Action<Window>? enableKeyboardInterop = null)
 	{
 		Documents = documents;
@@ -61,7 +63,8 @@ internal sealed class StudioDock : IDisposable
 			TitleOf = DocumentSession.TitleOf,
 			ContentOf = DocumentSession.ContentOf,
 			IsModifiedOf = tab => documents.IsModified(tab.DocumentUri),
-			FocusTargetOf = static tab => DocumentSession.ViewOf(tab)?.Editor.TextArea
+			FocusTargetOf = static tab => DocumentSession.ViewOf(tab)?.Editor.TextArea,
+			ContextMenuOf = tabMenu
 		};
 
 		Presenter = new EditorAvalonDockPresenter(documents.Layout, documents.Closer, dispatcher, hooks, logger);

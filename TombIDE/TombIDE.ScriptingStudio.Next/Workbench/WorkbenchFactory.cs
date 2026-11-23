@@ -68,7 +68,21 @@ internal sealed class WorkbenchFactory(
 		var router = new WorkbenchKeyRouter(keys);
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
 		var emitter = new WorkbenchSurfaceEmitter(surface, icons);
-		var dock = new StudioDock(documents, panes, router, dispatcher, loggers.CreateLogger<StudioDock>(), dockOptions?.EnableKeyboardInterop);
+
+		// A press on the header of a tab makes it the active one first, so the commands of its menu act on the tab that was pressed.
+		var dock = new StudioDock(
+			documents,
+			panes,
+			router,
+			dispatcher,
+			loggers.CreateLogger<StudioDock>(),
+			tab =>
+			{
+				documents.Layout.Activate(tab);
+
+				return emitter.CreateContextMenu(static () => TabCommands.ContextMenu);
+			},
+			dockOptions?.EnableKeyboardInterop);
 
 		// The layouts apply to this dock from now on.
 		layouts.Attach(dock);

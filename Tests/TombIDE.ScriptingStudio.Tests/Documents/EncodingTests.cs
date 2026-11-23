@@ -162,6 +162,50 @@ public class EncodingTests
 	});
 
 	[TestMethod]
+	public void AnAsciiScriptFileOfTheGame_IsWindows1252_SoALaterAccentIsSavedTheWayTheGameReadsIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var encodings = studio.Services.GetRequiredService<DocumentEncodingService>();
+		string inScripts = Path.Combine(studio.ScriptFolder, "Plain.txt");
+		string outside = PathIn(studio, "Outside.txt");
+
+		await File.WriteAllBytesAsync(inScripts, [0x61, 0x0D, 0x0A]);
+		await File.WriteAllBytesAsync(outside, [0x61, 0x0D, 0x0A]);
+
+		EditorTab script = await OpenAsync(studio, inScripts);
+		EditorTab other = await OpenAsync(studio, outside);
+
+		// Strict UTF-8 first would take an ASCII file for UTF-8: a script file of the game is Windows-1252 (T47a), a file outside the script folder is not.
+		Assert.IsTrue(encodings.TryGetFormat(script.DocumentUri, out TextFileFormat scriptFormat));
+		Assert.IsTrue(encodings.TryGetFormat(other.DocumentUri, out TextFileFormat otherFormat));
+		Assert.AreEqual(TextEncoding.Windows1252, scriptFormat.Encoding);
+		Assert.AreEqual(TextEncoding.Utf8, otherFormat.Encoding);
+
+		InsertAtStart(script, "caf\u00E9");
+		Assert.IsTrue((await documents.SaveAsync(script.DocumentUri)).Succeeded);
+
+		CollectionAssert.AreEqual(new byte[] { 0x63, 0x61, 0x66, 0xE9, 0x61, 0x0D, 0x0A }, File.ReadAllBytes(inScripts), "One byte for the accent, as the game reads it.");
+	});
+
+	[TestMethod]
+	public void AUtf8FileWithAccentsInTheScriptFolder_StaysUtf8() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		string path = Path.Combine(studio.ScriptFolder, "Utf8.txt");
+
+		await File.WriteAllBytesAsync(path, [0x63, 0x61, 0x66, 0xC3, 0xA9, 0x0D, 0x0A]);
+
+		EditorTab tab = await OpenAsync(studio, path);
+
+		Assert.IsTrue(studio.Services.GetRequiredService<DocumentEncodingService>().TryGetFormat(tab.DocumentUri, out TextFileFormat format));
+		Assert.AreEqual(TextEncoding.Utf8, format.Encoding, "Strict UTF-8 still comes first for a file that is not plain ASCII.");
+		Assert.AreEqual("caf\u00E9" + "\r\n", DocumentSession.ViewOf(tab)!.Editor.Text);
+	});
+
+	[TestMethod]
 	public void TheEncodingItemShowsTheFormatOfTheActiveTab() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

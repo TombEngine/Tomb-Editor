@@ -6,6 +6,7 @@ using System;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
+using TombLib.Workbench.DependencyInjection;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -38,6 +39,15 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddScoped<DocumentCloseConfirmation>();
 		services.AddScoped<DocumentSession>();
 		services.AddScoped<DocumentEncodingService>();
+
+		// The commands that save, close and arrange the tabs, and the keys they declare up front (the key catalog is fixed when the key bindings are
+		// first created). The File menu comes before Edit and View: the menu order is the order of the first registration.
+		services.TryAddSingleton<IFileShell, WindowsFileShell>();
+		services.AddScoped<FileCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<FileCommands>());
+		services.AddScoped<TabCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<TabCommands>());
+		services.AddKeyBindingContributor<TabKeyBindings>();
 
 		// TombIDE cannot close while a document has unsaved text that the user did not decide about (plan T40).
 		services.AddScoped<IStudioCloseParticipant, DocumentExitParticipant>();

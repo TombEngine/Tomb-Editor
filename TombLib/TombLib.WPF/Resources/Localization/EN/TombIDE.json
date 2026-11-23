@@ -1,16 +1,33 @@
 {
 	"Categories": {
+		"file": "File",
 		"navigation": "Navigation",
+		"tab": "Tab",
 		"view": "View"
 	},
 	"ClassicScriptLanguage": {
 		"StringTableEditor": "String Table"
 	},
 	"Commands": {
+		"file": {
+			"close": "Close",
+			"closeAll": "Close All",
+			"save": "Save"
+		},
 		"navigation": {
 			"back": "Navigate Back",
 			"forward": "Navigate Forward",
 			"lastEdit": "Go to Last Edit Location"
+		},
+		"tab": {
+			"closeOthers": "Close Others",
+			"closeSaved": "Close Saved",
+			"closeToTheRight": "Close to the Right",
+			"leastRecent": "Go to Least Recently Used Tab",
+			"openContainingFolder": "Open Containing Folder",
+			"pin": "Pin Tab",
+			"recent": "Go to Recently Used Tab",
+			"unpin": "Unpin Tab"
 		},
 		"view": {
 			"layout": {
@@ -104,6 +121,14 @@
 		"Layout": "Layout",
 		"View": "View"
 	},
+	"Tabs": {
+		"AlreadyPinned": "The tab is pinned already.",
+		"NoFile": "The tab shows no file.",
+		"NoOtherTab": "There is no other tab in this group.",
+		"NoTab": "No tab is open.",
+		"NotPinned": "The tab is not pinned.",
+		"NothingToTheRight": "There is no tab to the right."
+	},
 	"StatusBar": {
 		"Encoding": "Encoding",
 		"EncodingTip": "{0}, {1}: click to reopen the file or to save it with another encoding",
@@ -115,6 +140,9 @@
 		"SaveWithEncoding": "Save with Encoding",
 		"Selected": "Selected: {0}",
 		"Zoom": "Zoom: {0}%"
+	},
+	"Files": {
+		"NothingToSave": "There is nothing to save."
 	},
 	"Navigation": {
 		"NoBack": "There is no place to go back to.",
