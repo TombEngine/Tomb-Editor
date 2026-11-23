@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,6 +22,8 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	private readonly AsyncServiceScope _scope;
 	private readonly ProjectScope _projectScope;
 
+	private readonly CancellationTokenSource _startupCancellation = new();
+
 	private ElementHost? _elementHost;
 	private Control? _container;
 	private bool _stopped;
@@ -38,6 +42,11 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 	/// <inheritdoc/>
 	public event EventHandler? ExitRequested;
+
+	/// <summary>
+	/// Gets the task of the startup steps, which <see cref="Mount"/> starts and does not wait for; <see cref="Task.CompletedTask"/> before the studio is mounted.
+	/// </summary>
+	public Task Startup { get; private set; } = Task.CompletedTask;
 
 	/// <inheritdoc/>
 	public event EventHandler? ExternalContentChanged;
@@ -65,6 +74,8 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 		_container = hostContainer;
 		hostContainer.Controls.Add(_elementHost);
+
+		Startup = RunStartupStepsAsync();
 	}
 
 	/// <inheritdoc/>
@@ -79,6 +90,10 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 		_stopped = true;
 		_projectScope.ExitRequested -= OnExitRequested;
+
+		// The startup steps use services of the scope: they are told to stop and awaited before the scope goes.
+		await _startupCancellation.CancelAsync().ConfigureAwait(true);
+		await Startup.ConfigureAwait(true);
 		_projectScope.ExternalContentChanged -= OnExternalContentChanged;
 
 		if (_elementHost is not null)
@@ -109,6 +124,28 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// <inheritdoc/>
 	public async ValueTask DisposeAsync()
 		=> await StopAsync().ConfigureAwait(true);
+
+	private async Task RunStartupStepsAsync()
+	{
+		ILogger logger = _scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger<ScriptingStudioHost>() ?? (ILogger)NullLogger.Instance;
+
+		foreach (IStudioStartupStep step in _scope.ServiceProvider.GetServices<IStudioStartupStep>())
+		{
+			try
+			{
+				await step.StartAsync(_startupCancellation.Token).ConfigureAwait(true);
+			}
+			catch (OperationCanceledException) when (_startupCancellation.IsCancellationRequested)
+			{
+				return;
+			}
+			catch (Exception exception)
+			{
+				// One failing step must not leave the studio half started; the next steps run.
+				logger.LogError(exception, "The startup step {Step} failed.", step.GetType().Name);
+			}
+		}
+	}
 
 	private void OnExitRequested(object? sender, EventArgs e)
 		=> ExitRequested?.Invoke(this, e);

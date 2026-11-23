@@ -1,0 +1,39 @@
+using System.Collections.Generic;
+using TombLib.Workbench.Settings;
+
+namespace TombIDE.ScriptingStudio.Settings;
+
+/// <summary>
+/// The settings of the studio core (plan T43): the declarations, once, with the text the Options window shows.
+/// </summary>
+/// <remarks>
+/// Modules and languages declare their own settings and register them with the <see cref="ISettingsRegistry"/> while they are bound. The
+/// Options window of phase 8 is generated from the registry, so adding a setting here adds it to the window.
+/// </remarks>
+public static class StudioSettings
+{
+	/// <summary>
+	/// Saving files without being asked (plan T36). Off by default, as in the old studio, which only wrote backup sidecars. It never triggers build on save.
+	/// </summary>
+	public static SettingDescriptor<bool> DocumentsAutoSave { get; } = new(
+		"documents.autoSave",
+		"Documents",
+		defaultValue: false,
+		new LocalizedText("~TombIDE.Settings.documents.autoSave.Title", "Save files automatically"),
+		new LocalizedText("~TombIDE.Settings.documents.autoSave.Description", "Saves a changed file shortly after you stop typing. It never starts a build on save."));
+
+	/// <summary>
+	/// Whether the toolbar row is shown under the menu (plan T8). On by default.
+	/// </summary>
+	public static SettingDescriptor<bool> WorkbenchToolbarVisible { get; } = new(
+		"workbench.toolbar.visible",
+		"Workbench",
+		defaultValue: true,
+		new LocalizedText("~TombIDE.Settings.workbench.toolbar.visible.Title", "Show the toolbar"),
+		new LocalizedText("~TombIDE.Settings.workbench.toolbar.visible.Description", "Shows the toolbar row under the menu. View > Toolbar changes it too."));
+
+	/// <summary>
+	/// Gets every setting of the studio core, in the order of the Options window.
+	/// </summary>
+	public static IReadOnlyList<SettingDescriptor> All { get; } = [DocumentsAutoSave, WorkbenchToolbarVisible];
+}

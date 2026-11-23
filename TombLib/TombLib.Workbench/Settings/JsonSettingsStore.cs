@@ -1,0 +1,161 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nickelony.Toolkit.Settings;
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace TombLib.Workbench.Settings;
+
+/// <summary>
+/// The <see cref="ISettingsStore"/> over a <see cref="JsonDocumentStore{T}"/>: a flat JSON object of setting ids and values, versioned for the new format
+/// (plan T43, T5).
+/// </summary>
+/// <remarks>
+/// <para>
+/// The file is atomic to write and is never overwritten while it is rejected, so a hand edit that broke it survives until the user fixes it
+/// (the library rule). Values of ids that nothing declares are kept as they are. The file carries <c>"version": 1</c> from its first write; a later
+/// change of the format adds an upgrade step, and nothing from an older program is imported (plan T30).
+/// </para>
+/// <para>
+/// Comments and trailing commas are accepted when reading, because a project file is hand-edited; a write drops the comments, as the library says.
+/// </para>
+/// </remarks>
+public class JsonSettingsStore : ISettingsStore
+{
+    private static readonly JsonSerializerOptions s_serializerOptions = new()
+    {
+        WriteIndented = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver()
+    };
+
+    private readonly JsonDocumentStore<SettingsDocument> _store;
+    private readonly Func<CancellationToken, Task>? _prepareWrite;
+    private readonly ILogger _logger;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="JsonSettingsStore"/> class.
+    /// </summary>
+    /// <param name="filePath">The full path of the JSON file; it need not exist.</param>
+    /// <param name="prepareWrite">
+    /// Called before every write, or <see langword="null"/>; the project file uses it to let the state service create and mark the <c>.tide</c> folder first (plan T46).
+    /// </param>
+    /// <param name="logger">The logger, or <see langword="null"/> for none.</param>
+    public JsonSettingsStore(string filePath, Func<CancellationToken, Task>? prepareWrite = null, ILogger? logger = null)
+    {
+        _prepareWrite = prepareWrite;
+        _logger = logger ?? NullLogger.Instance;
+
+        var options = new JsonDocumentStoreOptions
+        {
+            // The first step takes a file written before it carried a version; there is none, so it changes nothing. The count of steps is the
+            // current version, which makes every file this store writes carry its version from the start.
+            Upgrades = [static _ => { }]
+        };
+
+        _store = new JsonDocumentStore<SettingsDocument>(
+            filePath,
+            (JsonTypeInfo<SettingsDocument>)s_serializerOptions.GetTypeInfo(typeof(SettingsDocument)),
+            createDefaults: static () => new SettingsDocument(),
+            options: options);
+
+        _store.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc/>
+    public event EventHandler? Changed;
+
+    /// <inheritdoc/>
+    public string FilePath => _store.FilePath;
+
+    /// <inheritdoc/>
+    public IReadOnlyDictionary<string, JsonElement> Values => _store.Current.Values;
+
+    /// <inheritdoc/>
+    public string? RejectionReason => _store.RejectionReason;
+
+    /// <inheritdoc/>
+    public async Task LoadAsync(CancellationToken cancellationToken = default)
+    {
+        JsonDocumentLoadResult<SettingsDocument> load = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
+
+        LogRejection(load);
+    }
+
+    /// <inheritdoc/>
+    public async Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        JsonDocumentLoadResult<SettingsDocument> load = await _store.ReloadAsync(cancellationToken).ConfigureAwait(false);
+
+        LogRejection(load);
+    }
+
+    /// <inheritdoc/>
+    public async Task<SettingsWriteResult> SetValueAsync(string id, JsonElement? value, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+
+        if (_store.RejectionReason is { } rejected)
+            return new SettingsWriteResult(SettingsWriteOutcome.Rejected, rejected);
+
+        var document = new SettingsDocument { Values = new Dictionary<string, JsonElement>(_store.Current.Values, StringComparer.Ordinal) };
+
+        if (value is { } element)
+            document.Values[id] = element.Clone();
+        else
+            document.Values.Remove(id);
+
+        try
+        {
+            if (_prepareWrite is not null)
+                await _prepareWrite(cancellationToken).ConfigureAwait(false);
+
+            JsonDocumentSaveResult save = await _store.SaveAsync(document, cancellationToken).ConfigureAwait(false);
+
+            return save.Outcome switch
+            {
+                JsonDocumentSaveOutcome.Saved => new SettingsWriteResult(SettingsWriteOutcome.Saved),
+                JsonDocumentSaveOutcome.Rejected => new SettingsWriteResult(SettingsWriteOutcome.Rejected, save.RejectionReason),
+                _ => Fail(save)
+            };
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "The settings file {File} could not be prepared for writing.", FilePath);
+
+            return new SettingsWriteResult(SettingsWriteOutcome.Failed, exception.Message);
+        }
+    }
+
+    private SettingsWriteResult Fail(JsonDocumentSaveResult save)
+    {
+        _logger.LogWarning(save.Exception, "The settings file {File} was not written: {Outcome} {Reason}", FilePath, save.Outcome, save.RejectionReason);
+
+        return new SettingsWriteResult(SettingsWriteOutcome.Failed, save.RejectionReason ?? save.Exception?.Message ?? save.Outcome.ToString());
+    }
+
+    private void LogRejection(JsonDocumentLoadResult<SettingsDocument> load)
+    {
+        if (load.Outcome == JsonDocumentLoadOutcome.Rejected)
+            _logger.LogWarning(load.Exception, "The settings file {File} is ignored until it is fixed: {Reason}", FilePath, load.RejectionReason);
+    }
+
+    /// <summary>
+    /// The document of the file: every property is a setting value, by flat id.
+    /// </summary>
+    internal sealed class SettingsDocument
+    {
+        [JsonExtensionData]
+        public Dictionary<string, JsonElement> Values { get; set; } = new(StringComparer.Ordinal);
+    }
+}

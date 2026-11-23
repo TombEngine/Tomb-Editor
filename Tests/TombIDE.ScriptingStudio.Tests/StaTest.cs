@@ -1,4 +1,5 @@
 using System.Runtime.ExceptionServices;
+using System.Windows.Forms;
 using System.Windows.Threading;
 
 namespace TombIDE.ScriptingStudio.Tests;
@@ -8,6 +9,27 @@ namespace TombIDE.ScriptingStudio.Tests;
 /// </summary>
 internal static class StaTest
 {
+	/// <summary>
+	/// Waits for a task while the thread keeps pumping messages, so a continuation that was posted to the WinForms or WPF context can run. Blocking the thread
+	/// without pumping would deadlock every such continuation.
+	/// </summary>
+	/// <param name="task">The task to wait for.</param>
+	/// <param name="timeout">How long to wait; the default is 30 seconds.</param>
+	public static void Pump(Task task, TimeSpan? timeout = null)
+	{
+		DateTime deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(30));
+
+		while (!task.IsCompleted)
+		{
+			Assert.IsTrue(DateTime.UtcNow < deadline, "The task did not complete while the thread pumped messages.");
+
+			Application.DoEvents();
+			Thread.Sleep(5);
+		}
+
+		task.GetAwaiter().GetResult();
+	}
+
 	public static void Run(Action action)
 	{
 		Exception? failure = null;

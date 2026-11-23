@@ -1,0 +1,62 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using System;
+using System.IO;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Settings;
+using TombLib.Scripting.State;
+using TombLib.Workbench.Settings;
+
+namespace TombIDE.ScriptingStudio.Composition;
+
+/// <summary>
+/// The settings slice of the composition root: the registry, the user and project files, and the typed access of the project scope (plan T43).
+/// </summary>
+public static class StudioSettingsServiceCollectionExtensions
+{
+	/// <summary>
+	/// Registers the settings registry (with the settings of the studio core), the user store, and per project scope the project store,
+	/// <see cref="ISettings"/> and the step that reads the files when the studio is mounted.
+	/// </summary>
+	/// <param name="services">The service collection.</param>
+	/// <returns>The service collection.</returns>
+	/// <remarks>
+	/// Needs the hosting slice. The user file is <c>&lt;ProgramDir&gt;\Configs\ScriptingStudioSettings.json</c> unless a <see cref="StudioSettingsOptions"/> is
+	/// registered first. Modules register their descriptors with <see cref="ISettingsRegistry"/> while they are bound.
+	/// </remarks>
+	public static IServiceCollection AddStudioSettings(this IServiceCollection services)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		services.TryAddSingleton(StudioSettingsOptions.Default);
+
+		services.AddSingleton<ISettingsRegistry>(static _ =>
+		{
+			var registry = new SettingsRegistry();
+			registry.Register(StudioSettings.All);
+
+			return registry;
+		});
+
+		services.AddSingleton(static provider => new UserSettingsStore(
+			provider.GetRequiredService<StudioSettingsOptions>().UserSettingsFile,
+			provider.GetRequiredService<ILoggerFactory>().CreateLogger<UserSettingsStore>()));
+
+		services.AddScoped(static provider => new ProjectSettingsStore(
+			Path.Combine(ProjectStateFolder.GetPath(provider.GetRequiredService<ProjectScope>().Source.ProjectRoot), StudioSettingsOptions.ProjectFileName),
+			prepareWrite: null,
+			provider.GetRequiredService<ILoggerFactory>().CreateLogger<ProjectSettingsStore>()));
+
+		services.AddScoped(static provider => new SettingsService(
+			provider.GetRequiredService<ISettingsRegistry>(),
+			provider.GetRequiredService<UserSettingsStore>(),
+			provider.GetRequiredService<ProjectSettingsStore>(),
+			provider.GetRequiredService<ILoggerFactory>().CreateLogger<SettingsService>()));
+
+		services.AddScoped<ISettings>(static provider => provider.GetRequiredService<SettingsService>());
+		services.AddScoped<IStudioStartupStep, SettingsLoadStep>();
+
+		return services;
+	}
+}
