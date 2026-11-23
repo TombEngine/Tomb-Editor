@@ -40,8 +40,10 @@
 			"viewCode": "View Code"
 		},
 		"document": {
+			"commentLines": "Comment out Selected Lines",
 			"reindent": "Reindent Code",
-			"trimTrailingWhitespace": "Trim Ending Whitespace"
+			"trimTrailingWhitespace": "Trim Ending Whitespace",
+			"uncommentLines": "Uncomment Selected Lines"
 		},
 		"edit": {
 			"copy": "Copy",
@@ -56,6 +58,7 @@
 			"replace": "Replace",
 			"selectAll": "Select All",
 			"shrinkSelection": "Shrink Selection",
+			"toggleBookmark": "Toggle Bookmark",
 			"undo": "Undo"
 		},
 		"file": {

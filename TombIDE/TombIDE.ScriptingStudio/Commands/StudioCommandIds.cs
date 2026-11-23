@@ -79,6 +79,15 @@ public static class StudioCommandIds
 	/// </summary>
 	public const string EditOpenLink = "edit.openLink";
 
+	/// <summary>Comments out the selected lines with the line comment of the language.</summary>
+	public const string DocumentCommentLines = "document.commentLines";
+
+	/// <summary>Removes the line comment of the selected lines.</summary>
+	public const string DocumentUncommentLines = "document.uncommentLines";
+
+	/// <summary>Sets or clears the bookmark of the caret line.</summary>
+	public const string EditToggleBookmark = "edit.toggleBookmark";
+
 	/// <summary>Opens the settings of the text editor.</summary>
 	public const string OptionsOpen = "options.open";
 

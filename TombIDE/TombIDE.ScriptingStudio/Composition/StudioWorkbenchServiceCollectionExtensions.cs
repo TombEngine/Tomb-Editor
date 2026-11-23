@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using System;
 using System.Linq;
 using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.StatusBar;
@@ -61,6 +62,9 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		services.AddScoped<StudioPaneHost>();
 		services.AddScoped<IStudioPaneRegistry>(static provider => provider.GetRequiredService<StudioPaneHost>());
 		services.AddScoped<StudioLayoutService>();
+		services.AddScoped<EditorContextMenus>();
+		services.AddScoped<IStudioEditorMenus>(static provider => provider.GetRequiredService<EditorContextMenus>());
+
 		services.AddScoped<WorkbenchFactory>();
 
 		// The steps run in this order: the named layouts are read, the commands of the scope are registered, the window is built, and last the

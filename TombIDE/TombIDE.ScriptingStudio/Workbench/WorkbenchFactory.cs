@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -40,6 +41,7 @@ internal sealed class WorkbenchFactory(
 	WorkbenchIconFactory icons,
 	PaletteHost palette,
 	DocumentSession documents,
+	EditorContextMenus editorMenus,
 	StudioPaneCatalog panes,
 	StudioLayoutService layouts,
 	StatusBarService statusBar,
@@ -68,6 +70,9 @@ internal sealed class WorkbenchFactory(
 		var router = new WorkbenchKeyRouter(keys);
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
 		var emitter = new WorkbenchSurfaceEmitter(surface, icons);
+
+		// The text editors show the context menu of the surface: the entries are commands, so the menu and the palette cannot differ.
+		editorMenus.Attach(emitter.CreateContextMenu);
 
 		// A press on the header of a tab makes it the active one first, so the commands of its menu act on the tab that was pressed.
 		var dock = new StudioDock(

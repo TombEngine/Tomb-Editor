@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Scripting;
@@ -24,6 +25,7 @@ namespace TombIDE.ScriptingStudio.Languages;
 /// <param name="StatusBar">The status bar: a module registers its segments.</param>
 /// <param name="Panes">The dock: a module adds its own panes (phase 5 review #8).</param>
 /// <param name="Editors">The custom editors: a module registers the factory of each custom editor its language names (phase 5 review #5).</param>
+/// <param name="EditorMenus">The context menu of the text editors: a module adds the commands of its language (plan T47e).</param>
 /// <param name="Services">The services of the project scope.</param>
 internal sealed record StudioModuleContext(
 	ScriptWorkspace Workspace,
@@ -33,4 +35,5 @@ internal sealed record StudioModuleContext(
 	StatusBarService StatusBar,
 	IStudioPaneRegistry Panes,
 	StudioEditorRegistry Editors,
+	IStudioEditorMenus EditorMenus,
 	IServiceProvider Services);

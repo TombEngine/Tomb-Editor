@@ -160,7 +160,7 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 			new ClassicScriptOpenBuffers(binding.Logger));
 
 		var lineService = new ClassicScriptLineService();
-		var mnemonicCatalogService = new ClassicScriptMnemonicCatalogService(context.Reference);
+		var mnemonicCatalogService = new ClassicScriptMnemonicCatalogService(context.Reference, options.Dialect);
 		var syntaxCatalogService = new ClassicScriptSyntaxCatalogService(context.Reference);
 		var commandCatalogService = new ClassicScriptCommandCatalogService(context.Reference);
 		var commandService = new ClassicScriptCommandService(lineService, mnemonicCatalogService, syntaxCatalogService, new BindingLogger<ClassicScriptCommandService>(binding.Logger));

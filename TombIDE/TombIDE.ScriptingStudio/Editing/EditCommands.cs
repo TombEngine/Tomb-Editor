@@ -9,6 +9,7 @@ using System.Windows.Input;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
+using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
@@ -174,6 +175,22 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.CreateWithoutResult(StudioCommandIds.DocumentTrimTrailingWhitespace, CommandKind.Action, (_, _) => Run(static view => view.TrimTrailingWhitespace()))
 			.WithMenuPlacement(DocumentMenu)
 			.WithAvailability(NoEditorReason);
+
+		// The line comment of the language configuration; a plain text file has none, so the commands say so (WinForms listed them for the script languages only).
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.DocumentCommentLines, CommandKind.Action, (_, _) => Run(static view => view.CommentLines()))
+			.WithMenuPlacement(DocumentMenu, beginsGroup: true)
+			.WithAvailability(CommentReason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.DocumentUncommentLines, CommandKind.Action, (_, _) => Run(static view => view.UncommentLines()))
+			.WithMenuPlacement(DocumentMenu)
+			.WithAvailability(CommentReason);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.EditToggleBookmark, CommandKind.Action, (_, _) => Run(static view => view.ToggleBookmark()))
+			.WithMenuPlacement(DocumentMenu, beginsGroup: true)
+			.WithAvailability(NoEditorReason);
 	}
 
 	private CommandDescriptor Clipboard(string id, RoutedUICommand command, bool beginsGroup)
@@ -236,6 +253,9 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 	// The commands that every editor has (undo, redo, the clipboard): unavailable while a box of the editor takes the keys, so the box keeps its own.
 	private string? NoDocumentReason()
 		=> documents.ActiveEditor is not { } editor ? localization["~TombIDE.Edit.NoEditor"] : editor.IsTextInputActive ? localization["~TombIDE.Edit.CellEditing"] : null;
+
+	private string? CommentReason()
+		=> NoEditorReason() ?? (documents.ActiveView?.ScriptLanguage is PlainTextLanguage ? localization["~TombIDE.Edit.NoLanguageFeature"] : null);
 
 	private string? FeatureReason(Func<TombLib.Scripting.Languages.LanguageFeatures, bool> has)
 		=> NoEditorReason() ?? (documents.ActiveView?.Features is { } features && has(features) ? null : localization["~TombIDE.Edit.NoLanguageFeature"]);

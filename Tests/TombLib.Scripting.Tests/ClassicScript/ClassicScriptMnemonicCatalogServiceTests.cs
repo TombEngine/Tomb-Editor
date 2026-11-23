@@ -1,3 +1,4 @@
+using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Building;
 using TombLib.Scripting.ClassicScript.Compilers;
 using TombLib.Scripting.ClassicScript.Mnemonics;
@@ -26,6 +27,16 @@ public class ClassicScriptMnemonicCatalogServiceTests
 		Assert.IsFalse(_service.ContainsFlag("NOT_A_REAL_CONSTANT"));
 		Assert.IsFalse(_service.ContainsFlag(" "));
 		Assert.IsFalse(_service.ContainsFlag(null));
+	}
+
+	[TestMethod]
+	public void ATr4Binding_HasNoTrngConstants_AndAnUnknownDialectCatalogIsNotAnError()
+	{
+		var tr4 = new ClassicScriptMnemonicCatalogService(ClassicScriptReferenceSource.Default, ClassicScriptDialect.Tr4);
+
+		Assert.IsFalse(tr4.ContainsFlag("ADD_BLOOD"), "A constant of NG_Scripter's constants file is no constant of plain TR4 script.");
+		Assert.IsTrue(_service.ContainsFlag("ADD_BLOOD"), "The TRNG dialect keeps them.");
+		Assert.IsTrue(tr4.GetAllFlags().Count < _service.GetAllFlags().Count);
 	}
 
 	[TestMethod]

@@ -58,6 +58,11 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		yield return new WorkbenchKeyBinding(StudioCommandIds.DocumentTrimTrailingWhitespace, KeyScope.Editor, []);
 		yield return new WorkbenchKeyBinding(StudioCommandIds.DocumentReindent, KeyScope.Editor, []);
 
+		// Ctrl+B sets a bookmark, as in WinForms; commenting out has no default key there either.
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditToggleBookmark, KeyScope.Editor, primary.Stroke(KeyCode.B));
+		yield return new WorkbenchKeyBinding(StudioCommandIds.DocumentCommentLines, KeyScope.Editor, []);
+		yield return new WorkbenchKeyBinding(StudioCommandIds.DocumentUncommentLines, KeyScope.Editor, []);
+
 		// F5 opens the include on the caret line, as in WinForms.
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditOpenLink, KeyScope.Editor, new KeyStroke(KeyCode.F5, KeyModifiers.None));
 		yield return new WorkbenchKeyBinding(StudioCommandIds.OptionsOpen, KeyScope.Global, []);

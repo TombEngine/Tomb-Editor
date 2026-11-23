@@ -22,9 +22,11 @@ public sealed class ClassicScriptMnemonicCatalogService
 {
 	private const string MnemonicCatalog = "mnemonicConstants";
 
-	private static readonly ConditionalWeakTable<ClassicScriptEnvironment, ClassicScriptMnemonicCatalogSnapshot> s_snapshots = new();
+	private static readonly ConditionalWeakTable<ClassicScriptEnvironment, ClassicScriptMnemonicCatalogSnapshot> s_trngSnapshots = new();
+	private static readonly ConditionalWeakTable<ClassicScriptEnvironment, ClassicScriptMnemonicCatalogSnapshot> s_tr4Snapshots = new();
 
 	private readonly ClassicScriptReferenceSource _source;
+	private readonly NgDialect _dialect;
 
 	private Regex? _cachedMnemonicRegex;
 	private ClassicScriptMnemonicCatalogSnapshot? _cachedSnapshot;
@@ -40,8 +42,12 @@ public sealed class ClassicScriptMnemonicCatalogService
 	/// Initializes a new instance of the <see cref="ClassicScriptMnemonicCatalogService"/> class.
 	/// </summary>
 	/// <param name="source">The reference source of the binding.</param>
-	public ClassicScriptMnemonicCatalogService(ClassicScriptReferenceSource source)
-		=> _source = source;
+	/// <param name="dialect">The dialect of the binding: plain TR4 script has the constants of its own language service, not the TRNG ones.</param>
+	public ClassicScriptMnemonicCatalogService(ClassicScriptReferenceSource source, ClassicScriptDialect dialect = ClassicScriptDialect.Trng)
+	{
+		_source = source;
+		_dialect = dialect == ClassicScriptDialect.Tr4 ? NgDialect.Tr4 : NgDialect.Trng;
+	}
 
 	/// <summary>
 	/// Gets the version of the default reference source. Callers that cache derived data (for example highlighting rule sets) can
@@ -58,7 +64,8 @@ public sealed class ClassicScriptMnemonicCatalogService
 		}
 	}
 
-	private ClassicScriptMnemonicCatalogSnapshot Snapshot => s_snapshots.GetValue(_source.Environment, CreateSnapshot);
+	private ClassicScriptMnemonicCatalogSnapshot Snapshot
+		=> (_dialect == NgDialect.Tr4 ? s_tr4Snapshots : s_trngSnapshots).GetValue(_source.Environment, environment => CreateSnapshot(environment, _dialect));
 
 	/// <summary>
 	/// Gets all known mnemonic flags.
@@ -189,11 +196,15 @@ public sealed class ClassicScriptMnemonicCatalogService
 	}
 
 	// The rows of the mnemonic catalog list the constants file, then the plugin constants, with the values as the catalog writes them.
-	private static ClassicScriptMnemonicCatalogSnapshot CreateSnapshot(ClassicScriptEnvironment environment)
+	private static ClassicScriptMnemonicCatalogSnapshot CreateSnapshot(ClassicScriptEnvironment environment, NgDialect dialect)
 	{
-		ReferenceCatalog catalog = new ClassicScriptLanguageService(NgDialect.Trng)
+		ReferenceCatalog? catalog = new ClassicScriptLanguageService(dialect)
 			.GetCatalogs(environment)
-			.First(candidate => candidate.Id == MnemonicCatalog);
+			.FirstOrDefault(candidate => candidate.Id == MnemonicCatalog);
+
+		// A dialect whose language service has no mnemonic catalog has no mnemonic constants.
+		if (catalog is null)
+			return new ClassicScriptMnemonicCatalogSnapshot([], [], new Dictionary<string, ClassicScriptMnemonicEntry>(StringComparer.OrdinalIgnoreCase));
 
 		int decimalColumn = GetColumnIndex(catalog, "decimal");
 		int hexColumn = GetColumnIndex(catalog, "hex");
