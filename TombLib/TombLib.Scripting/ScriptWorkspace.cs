@@ -42,6 +42,15 @@ public sealed record ScriptWorkspace(
 	public string? EngineExecutable { get; init; }
 
 	/// <summary>
+	/// Gets the version of the engine of the project, or <see langword="null"/> when it is not known.
+	/// </summary>
+	/// <remarks>
+	/// A language module may hand it to the options of its binding (the TRX removed-keyword rules depend on it); it is a number, never the identity of the engine.
+	/// The host reads it from its project model.
+	/// </remarks>
+	public Version? EngineVersion { get; init; }
+
+	/// <summary>
 	/// Gets the full path of the main script file of the engine (<c>Script.txt</c>, <c>Gameflow.lua</c>, <c>gameflow.json5</c>), or <see langword="null"/> when the engine has none.
 	/// </summary>
 	/// <remarks>

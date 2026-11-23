@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TombLib.LevelData;
 
@@ -42,6 +43,11 @@ public interface IScriptingStudioProjectSource
 	/// Gets the engine of the project; the studio maps it to an engine profile in one place.
 	/// </summary>
 	TRVersion.Game GameVersion { get; }
+
+	/// <summary>
+	/// Gets the version of the engine of the project (the TRX engines, whose language rules depend on it), or <see langword="null"/> when it is not known.
+	/// </summary>
+	Version? EngineVersion { get; }
 
 	/// <summary>
 	/// Gets the main script file (<c>Script.txt</c>, <c>Gameflow.lua</c> or <c>gameflow.json5</c>), which opens when no tab is restored.

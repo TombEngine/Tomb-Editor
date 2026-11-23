@@ -1,5 +1,8 @@
 using System;
+using System.Text.Json;
+using TombLib.Scripting;
 using TombLib.Scripting.Languages;
+using TombLib.Scripting.Profiles;
 
 namespace TombIDE.ScriptingStudio.Languages;
 
@@ -30,6 +33,15 @@ internal interface IStudioLanguageModule
 	/// (the dispatcher, the open buffers).
 	/// </summary>
 	IScriptLanguage Language { get; }
+
+	/// <summary>
+	/// Completes the options of a binding with what only the project knows, before the language parses them (the TRX engine version).
+	/// </summary>
+	/// <param name="binding">The binding of the profile.</param>
+	/// <param name="workspace">The workspace of the project.</param>
+	/// <returns>The options to parse: by default those of the binding.</returns>
+	JsonElement? AdjustOptions(LanguageBinding binding, ScriptWorkspace workspace)
+		=> binding.Options;
 
 	/// <summary>
 	/// Registers what is shared by every binding of the language: commands, the settings page, custom editors. It runs once when the first

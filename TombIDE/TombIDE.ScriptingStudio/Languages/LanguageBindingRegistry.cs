@@ -125,7 +125,7 @@ internal sealed class LanguageBindingRegistry : IAsyncDisposable
 
 	private object? ParseOptions(IStudioLanguageModule module, LanguageBinding binding)
 	{
-		ScriptLanguageOptionsResult result = module.Language.ParseOptions(binding.Options);
+		ScriptLanguageOptionsResult result = module.Language.ParseOptions(module.AdjustOptions(binding, Workspace));
 
 		if (result.Succeeded)
 			return result.Options;

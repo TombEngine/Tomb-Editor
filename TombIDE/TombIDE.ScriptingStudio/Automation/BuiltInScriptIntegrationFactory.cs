@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using TombLib.Scripting;
 using TombLib.Scripting.Engines.Integration;
 using TombLib.Scripting.Integration;
@@ -10,13 +11,14 @@ namespace TombIDE.ScriptingStudio.Automation;
 /// </summary>
 /// <param name="id">The id of the integration.</param>
 /// <param name="snapshots">The current text of the project files: the open buffers of the editors, and the files that are closed.</param>
-internal sealed class BuiltInScriptIntegrationFactory(ScriptIntegrationId id, IDocumentSnapshotSource snapshots) : IScriptIntegrationFactory
+/// <param name="loggers">The logger factory of the integrations that warn.</param>
+internal sealed class BuiltInScriptIntegrationFactory(ScriptIntegrationId id, IDocumentSnapshotSource snapshots, ILoggerFactory? loggers = null) : IScriptIntegrationFactory
 {
 	/// <inheritdoc/>
 	public ScriptIntegrationId Id => id;
 
 	/// <inheritdoc/>
 	public IEngineScriptIntegration Create(ScriptWorkspace workspace)
-		=> ScriptIntegrationRegistry.Create(id, workspace, snapshots)
+		=> ScriptIntegrationRegistry.Create(id, workspace, snapshots, loggers)
 			?? throw new System.InvalidOperationException($"There is no built-in script integration '{id}'.");
 }

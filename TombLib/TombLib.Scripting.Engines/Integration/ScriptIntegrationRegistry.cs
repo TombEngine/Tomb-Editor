@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using TombLib.Scripting.Integration;
 using TombLib.Scripting.Languages;
@@ -20,9 +21,14 @@ public static class ScriptIntegrationRegistry
 	public static readonly ScriptIntegrationId Trng = new("trng");
 
 	/// <summary>
+	/// The integration of the TRX engines: the level requests as positional inserts into <c>gameflow.json5</c>.
+	/// </summary>
+	public static readonly ScriptIntegrationId Trx = new("trx");
+
+	/// <summary>
 	/// Gets the ids of the built-in integrations.
 	/// </summary>
-	public static IReadOnlyList<ScriptIntegrationId> BuiltInIds { get; } = [Tr4, Trng];
+	public static IReadOnlyList<ScriptIntegrationId> BuiltInIds { get; } = [Tr4, Trng, Trx];
 
 	/// <summary>
 	/// Creates the integration of an id for a workspace.
@@ -30,11 +36,15 @@ public static class ScriptIntegrationRegistry
 	/// <param name="id">The id, from <see cref="Profiles.ScriptEngineProfileReader"/> of the profile.</param>
 	/// <param name="workspace">The workspace of the project.</param>
 	/// <param name="snapshots">The current text of the project files, open or not.</param>
+	/// <param name="loggers">The logger factory of the integrations that warn, or <see langword="null"/> to log nothing.</param>
 	/// <returns>The integration, or <see langword="null"/> when the id is not a built-in one.</returns>
-	public static IEngineScriptIntegration? Create(ScriptIntegrationId id, ScriptWorkspace workspace, IDocumentSnapshotSource snapshots)
+	public static IEngineScriptIntegration? Create(ScriptIntegrationId id, ScriptWorkspace workspace, IDocumentSnapshotSource snapshots, ILoggerFactory? loggers = null)
 	{
 		if (id == Tr4)
 			return new ClassicScriptIntegration(workspace, snapshots);
+
+		if (id == Trx)
+			return new TrxScriptIntegration(workspace, snapshots, loggers?.CreateLogger<TrxScriptIntegration>());
 
 		return id == Trng ? new TrngScriptIntegration(workspace, snapshots) : null;
 	}

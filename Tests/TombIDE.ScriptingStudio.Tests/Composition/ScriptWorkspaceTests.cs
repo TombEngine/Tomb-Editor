@@ -111,6 +111,7 @@ public class ScriptWorkspaceTests
 			[nameof(IScriptingStudioProjectSource.EngineFolder)] = nameof(ScriptWorkspace.EngineFolder),
 			[nameof(IScriptingStudioProjectSource.EngineExecutable)] = nameof(ScriptWorkspace.EngineExecutable),
 			[nameof(IScriptingStudioProjectSource.PluginsFolder)] = nameof(ScriptWorkspace.PluginsFolder),
+			[nameof(IScriptingStudioProjectSource.EngineVersion)] = nameof(ScriptWorkspace.EngineVersion),
 			[nameof(IScriptingStudioProjectSource.GameVersion)] = nameof(ScriptWorkspace.Profile)
 		};
 

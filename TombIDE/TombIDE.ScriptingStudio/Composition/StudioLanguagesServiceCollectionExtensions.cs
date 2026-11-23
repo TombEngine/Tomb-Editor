@@ -6,6 +6,7 @@ using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Languages.ClassicScript;
 using TombIDE.ScriptingStudio.Languages.GameFlow;
+using TombIDE.ScriptingStudio.Languages.Trx;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.Engines.Languages;
@@ -62,7 +63,7 @@ public static class StudioLanguagesServiceCollectionExtensions
 		// The built-in modules; a module is a scoped service, and the registry serves the bindings of every one that it finds.
 		services.AddScoped<IStudioLanguageModule, ClassicScriptModule>();
 		services.AddScoped<IStudioLanguageModule, GameFlowModule>();
-		services.AddKeyBindingContributor<GameFlowKeyBindings>();
+		services.AddScoped<IStudioLanguageModule, TrxModule>();
 		services.AddScoped<IProjectFilesListener, ClassicScriptFilesListener>();
 		services.AddKeyBindingContributor<ClassicScriptKeyBindings>();
 

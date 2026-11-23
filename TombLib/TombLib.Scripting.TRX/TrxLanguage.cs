@@ -24,8 +24,13 @@ public sealed class TrxLanguage : IScriptLanguage
 {
 	private const string EngineVersionOption = "engineVersion";
 
+	/// <summary>
+	/// The identifier of the TRX language, which a profile names.
+	/// </summary>
+	public static ScriptLanguageId LanguageId { get; } = new("trx");
+
 	/// <inheritdoc/>
-	public ScriptLanguageId Id { get; } = new("trx");
+	public ScriptLanguageId Id => LanguageId;
 
 	/// <inheritdoc/>
 	public string DisplayName => "TRX";
@@ -84,6 +89,7 @@ public sealed class TrxLanguage : IScriptLanguage
 			Hover = new TRXGameFlowHoverService(schemaService, binding.Logger),
 			Definitions = new TRXDefinitionProvider(documentService),
 			Folding = new TrxFoldingRangeProvider(),
+			DocumentSymbols = new TrxDocumentSymbolProvider(),
 			Diagnostics = options.EngineVersion is { } engineVersion ? new TrxDiagnosticsProvider(lineService, engineVersion) : null
 		};
 

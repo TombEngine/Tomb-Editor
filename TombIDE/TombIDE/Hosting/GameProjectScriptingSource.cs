@@ -38,6 +38,9 @@ internal sealed class GameProjectScriptingSource(IDE ide) : IScriptingStudioProj
 	public TRVersion.Game GameVersion => Project.GameVersion;
 
 	/// <inheritdoc/>
+	public Version? EngineVersion => ReadEngineVersion();
+
+	/// <inheritdoc/>
 	public string? MainScriptFile => NullIfEmpty(Project.MainScriptFilePath);
 
 	/// <inheritdoc/>
@@ -52,6 +55,22 @@ internal sealed class GameProjectScriptingSource(IDE ide) : IScriptingStudioProj
 	/// <inheritdoc/>
 	public IReadOnlyList<ScriptingLevelInfo> Levels
 		=> [.. Project.GetAllValidLevelProjects().Select(static level => new ScriptingLevelInfo(level.Name, level.DirectoryPath))];
+
+	// The project model reads the version from the engine files, and an engine that has none, or whose file cannot be read now, reports 0.0 or throws: the version is
+	// then unknown, which only drops the rules that depend on it.
+	private Version? ReadEngineVersion()
+	{
+		try
+		{
+			Version version = Project.GetCurrentEngineVersion();
+
+			return version is null || (version.Major == 0 && version.Minor == 0) ? null : version;
+		}
+		catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or FormatException or InvalidOperationException)
+		{
+			return null;
+		}
+	}
 
 	private static string? NullIfEmpty(string? value)
 		=> string.IsNullOrWhiteSpace(value) ? null : value;

@@ -58,11 +58,11 @@ public class ScriptWorkspaceTests
 	}
 
 	[TestMethod]
-	public void Workspace_CarriesNoGameVersion()
+	public void Workspace_CarriesNoGameVersion_OnlyTheNumberOfTheEngineVersion()
 	{
 		string[] names = typeof(ScriptWorkspace).GetProperties().Select(property => property.Name).Order().ToArray();
 
-		CollectionAssert.AreEqual(new[] { "DefaultLanguageFile", "EngineExecutable", "EngineFolder", "MainScriptFile", "PluginsFolder", "Profile", "ProjectRoot", "Resources", "ScriptFolder" }, names);
+		CollectionAssert.AreEqual(new[] { "DefaultLanguageFile", "EngineExecutable", "EngineFolder", "EngineVersion", "MainScriptFile", "PluginsFolder", "Profile", "ProjectRoot", "Resources", "ScriptFolder" }, names);
 	}
 
 	private static ScriptWorkspace CreateWorkspace(string scriptFolder)

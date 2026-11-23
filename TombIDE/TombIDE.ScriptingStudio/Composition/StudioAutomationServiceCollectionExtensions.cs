@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using System;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Hosting;
@@ -37,7 +38,7 @@ public static class StudioAutomationServiceCollectionExtensions
 		{
 			ScriptIntegrationId captured = id;
 
-			services.AddScoped<IScriptIntegrationFactory>(provider => new BuiltInScriptIntegrationFactory(captured, provider.GetRequiredService<IDocumentSnapshotSource>()));
+			services.AddScoped<IScriptIntegrationFactory>(provider => new BuiltInScriptIntegrationFactory(captured, provider.GetRequiredService<IDocumentSnapshotSource>(), provider.GetRequiredService<ILoggerFactory>()));
 		}
 
 		return services;

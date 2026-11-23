@@ -12,5 +12,6 @@
 			"rootFolder": ".",
 			"include": [ "**/*.lua" ]
 		}
-	]
+	],
+	"integration": "trx"
 }

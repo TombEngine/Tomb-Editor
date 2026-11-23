@@ -20,6 +20,8 @@ internal sealed class FakeProjectSource : IScriptingStudioProjectSource
 
 	public TRVersion.Game GameVersion { get; init; } = TRVersion.Game.TR4;
 
+	public Version? EngineVersion { get; init; }
+
 	public string? MainScriptFile { get; init; } = @"C:\Projects\Fake\Script\Script.txt";
 
 	public IReadOnlyList<string> GameLanguageNames { get; init; } = ["English"];
