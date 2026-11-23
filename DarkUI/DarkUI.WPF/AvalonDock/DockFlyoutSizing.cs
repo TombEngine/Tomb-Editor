@@ -31,8 +31,6 @@ public static class DockFlyoutSizing
     /// <param name="preferred">The size to open at when the anchorable has none yet.</param>
     public static void Apply(LayoutAnchorable anchorable, Size minimum, Size preferred)
     {
-        ArgumentNullException.ThrowIfNull(anchorable);
-
         anchorable.AutoHideMinWidth = minimum.Width;
         anchorable.AutoHideMinHeight = minimum.Height;
         anchorable.AutoHideWidth = Resolve(anchorable.AutoHideWidth, minimum.Width, preferred.Width);

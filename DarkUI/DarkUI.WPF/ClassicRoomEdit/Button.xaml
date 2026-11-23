@@ -45,12 +45,6 @@
 						<Border BorderBrush="{DynamicResource Brush_Border}" BorderThickness="0,0,1,1" />
 
 						<Rectangle
-							x:Name="hoverRect"
-							Margin="{TemplateBinding BorderThickness}"
-							Fill="{DynamicResource Brush_HoverHighlight}"
-							Opacity="0"
-							Visibility="Hidden" />
-						<Rectangle
 							x:Name="pressRect"
 							Margin="{TemplateBinding BorderThickness}"
 							Fill="{DynamicResource Brush_Background_Low}"
@@ -81,15 +75,6 @@
 						<Trigger Property="IsFocused" Value="True">
 							<Setter Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
 						</Trigger>
-
-						<MultiTrigger>
-							<MultiTrigger.Conditions>
-								<Condition Property="IsMouseOver" Value="True" />
-								<Condition Property="IsPressed" Value="False" />
-							</MultiTrigger.Conditions>
-
-							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
-						</MultiTrigger>
 
 						<Trigger Property="IsPressed" Value="True">
 							<Setter TargetName="pressRect" Property="Visibility" Value="Visible" />

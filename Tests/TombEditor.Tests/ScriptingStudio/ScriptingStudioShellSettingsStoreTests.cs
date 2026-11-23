@@ -97,4 +97,4 @@ public sealed class ScriptingStudioShellSettingsStoreTests
 				Directory.Delete(Path, recursive: true);
 		}
 	}
-}
+}

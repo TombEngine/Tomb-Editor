@@ -74,10 +74,13 @@ public class WorkbenchArchitectureTests
 	}
 
 	// The agent bridge speaks over a named pipe of the current user and opens no port (T7): the workbench must not reference an assembly
-	// that listens on the network, so a web page or another machine cannot reach it.
+	// that listens on the network, so a web page or another machine cannot reach it. Only the direct references of each assembly are read.
+	// The MCP server of the toolkit is the one that a listener would appear in, so it is read too (its protocol package ModelContextProtocol.Core
+	// references System.Net.Http for its client transports, which is not a listener and is not read here).
 	[DataTestMethod]
 	[DataRow(Workbench)]
 	[DataRow(WorkbenchWpf)]
+	[DataRow("Nickelony.Toolkit.Commands.Mcp")]
 	public void Workbench_ReferencesNoNetworkingAssembly(string assemblyName)
 	{
 		string[] networking = ["System.Net.Sockets", "System.Net.HttpListener", "System.Net.WebSockets", "System.Net.WebSockets.Client", "System.Net.Http", "System.Net.Security", "System.Net.Quic", "System.Net.ServerSentEvents"];

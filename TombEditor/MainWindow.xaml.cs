@@ -59,11 +59,11 @@ public partial class MainWindow : Window
     private bool _sessionEnding;
 
     // Height of an anchorable caption, and the sizes of an auto-hide flyout that has none of its own yet.
-    private const double DockCaptionHeight = 25;
-    private const double DefaultFlyoutWidth = 286;
-    private const double DefaultFlyoutHeight = 226;
-    private const double MinFlyoutMinimum = 150;
-    private const double MaxFlyoutMinimum = 480;
+    private const double DockCaptionHeight = 25.0;
+    private const double DefaultFlyoutWidth = 286.0;
+    private const double DefaultFlyoutHeight = 226.0;
+    private const double MinFlyoutMinimum = 150.0;
+    private const double MaxFlyoutMinimum = 480.0;
 
     // Smallest size each pane asked for while it was docked, by ContentId.
     private readonly Dictionary<string, Size> _flyoutMinimums = [];
@@ -544,7 +544,9 @@ public partial class MainWindow : Window
         if (anchorable.Content is not FrameworkElement view)
             return new Size(MinFlyoutMinimum, MinFlyoutMinimum);
 
-        // A pane that starts auto-hidden has not been laid out yet.
+        // A pane that starts auto-hidden has not been laid out yet. It is measured outside the visual tree, where its implicit styles
+        // and templates do not apply, so the result is a rough lower bound that often ends at MinFlyoutMinimum; the size the pane
+        // asked for while it was docked (_flyoutMinimums) is the better source and wins when there is one.
         if (!HasDesiredSize(view))
             view.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
 

@@ -27,8 +27,6 @@ public static class FloatingWindowPlacement
     /// <param name="workAreas">The work area of every monitor.</param>
     public static bool IsReachable(Rect window, IReadOnlyList<Rect> workAreas)
     {
-        ArgumentNullException.ThrowIfNull(workAreas);
-
         if (window.IsEmpty)
             return false;
 
@@ -55,8 +53,6 @@ public static class FloatingWindowPlacement
     /// <param name="workAreas">The work area of every monitor. When empty, the window is left as it is.</param>
     public static Rect Rescue(Rect window, IReadOnlyList<Rect> workAreas)
     {
-        ArgumentNullException.ThrowIfNull(workAreas);
-
         if (workAreas.Count == 0 || window.IsEmpty || IsReachable(window, workAreas))
             return window;
 
