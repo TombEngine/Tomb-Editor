@@ -50,6 +50,9 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddScoped<ProblemCounts>();
 		services.AddScoped<ProblemsService>();
 		services.AddScoped<ProblemsViewModel>();
+		services.AddScoped<ProblemsCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ProblemsCommands>());
+		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<ProblemsCommands>());
 		services.AddScoped<IStudioPaneContributor, ProblemsPaneContributor>();
 
 		services.AddScoped<OutputService>();

@@ -45,7 +45,8 @@ public class ProblemsAndOutputTests
 		Assert.AreEqual(5, warning.Row);
 		Assert.AreEqual(Path.Combine("Script.txt"), warning.File);
 		Assert.AreEqual(0, viewModel.Rows.Single(static row => row.Message == "no place").Row);
-		StringAssert.Contains(viewModel.Summary, "2");
+		Assert.AreEqual(2, viewModel.ErrorCount);
+		Assert.AreEqual(1, viewModel.WarningCount);
 
 		// A source that reports nothing removes its list.
 		problems.SetProblems("Build", []);

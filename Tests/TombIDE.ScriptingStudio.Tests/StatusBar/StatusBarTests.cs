@@ -121,11 +121,11 @@ public class StatusBarTests
 		var bar = studio.Services.GetRequiredService<StatusBarService>();
 		TextBlock problems = TextOf(bar, "problems");
 
-		Assert.AreEqual("0 errors, 0 warnings", problems.Text);
+		Assert.AreEqual("0 errors, 0 warnings", InlineText(problems));
 
 		studio.Services.GetRequiredService<ProblemCounts>().Set(2, 5);
 
-		Assert.AreEqual("2 errors, 5 warnings", problems.Text);
+		Assert.AreEqual("2 errors, 5 warnings", InlineText(problems));
 	});
 
 	[TestMethod]
@@ -204,6 +204,10 @@ public class StatusBarTests
 
 	private static ArgumentHint HintOf(int? active)
 		=> new("Level= Name, Data, Mode", [(7, 4), (13, 4), (19, 4)], active);
+
+	// The counts are two links in one text, so the text is the one of its runs.
+	private static string InlineText(TextBlock block)
+		=> string.Concat(block.Inlines.OfType<System.Windows.Documents.Run>().Select(static run => run.Text));
 
 	private static TextBlock TextOf(StatusBarService bar, string id)
 		=> (TextBlock)bar.Segments.Single(segment => segment.Id == id).Content;

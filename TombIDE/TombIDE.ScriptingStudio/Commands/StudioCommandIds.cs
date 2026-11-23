@@ -221,4 +221,10 @@ public static class StudioCommandIds
 
 	/// <summary>Opens Find in Files with the replace row.</summary>
 	public const string SearchReplaceInFiles = "search.replaceInFiles";
+
+	/// <summary>Opens the Problems list limited to the errors of the whole project.</summary>
+	public const string ProblemsShowErrors = "problems.showErrors";
+
+	/// <summary>Opens the Problems list limited to the warnings of the whole project.</summary>
+	public const string ProblemsShowWarnings = "problems.showWarnings";
 }

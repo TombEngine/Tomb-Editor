@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -19,6 +21,33 @@ internal sealed partial class ProblemsView : UserControl
 		InitializeComponent();
 
 		DataContext = viewModel;
+
+		// The grouping belongs to the collection view of the grid, which is a new one each time the model replaces its list of rows.
+		viewModel.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName is nameof(ProblemsViewModel.Rows) or nameof(ProblemsViewModel.GroupByFile))
+				Dispatcher.BeginInvoke(() => ApplyGrouping(viewModel.GroupByFile), System.Windows.Threading.DispatcherPriority.DataBind);
+		};
+
+		Loaded += (_, _) => ApplyGrouping(viewModel.GroupByFile);
+	}
+
+	private void ApplyGrouping(bool group)
+	{
+		ICollectionView? view = CollectionViewSource.GetDefaultView(Grid.ItemsSource);
+
+		if (view is null)
+			return;
+
+		bool isGrouped = view.GroupDescriptions.Count > 0;
+
+		if (group == isGrouped)
+			return;
+
+		view.GroupDescriptions.Clear();
+
+		if (group)
+			view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ProblemRow.File)));
 	}
 
 	private void HandleDoubleClick(object sender, MouseButtonEventArgs e)

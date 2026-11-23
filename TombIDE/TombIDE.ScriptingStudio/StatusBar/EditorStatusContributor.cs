@@ -1,12 +1,16 @@
 using ICSharpCode.AvalonEdit;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
+using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Problems;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.WPF.Services.Abstract;
 
@@ -34,10 +38,13 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 	private readonly DocumentSession _documents;
 	private readonly ILocalizationService _localization;
 	private readonly ProblemCounts _problems;
+	private readonly ProblemsViewModel _problemList;
 
 	private readonly TextBlock _position = new();
 	private readonly TextBlock _selection = new();
 	private readonly TextBlock _problemText = new();
+	private readonly Run _errorsRun = new() { Cursor = Cursors.Hand };
+	private readonly Run _warningsRun = new() { Cursor = Cursors.Hand };
 	private readonly TextBlock _zoom = new();
 	private readonly Button _reset = new();
 	private readonly StackPanel _zoomPanel = new() { Orientation = Orientation.Horizontal };
@@ -53,16 +60,27 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 	/// <param name="documents">The documents whose active editor the segments follow.</param>
 	/// <param name="localization">The texts of the segments.</param>
 	/// <param name="problems">The error and warning counts.</param>
-	public EditorStatusContributor(DocumentSession documents, ILocalizationService localization, ProblemCounts problems)
+	/// <param name="problemList">The Problems list, which a click on a count limits to that kind.</param>
+	public EditorStatusContributor(DocumentSession documents, ILocalizationService localization, ProblemCounts problems, ProblemsViewModel problemList)
 	{
 		_documents = documents;
 		_localization = localization;
 		_problems = problems;
+		_problemList = problemList;
 
 		_reset.Content = localization["~TombIDE.StatusBar.ResetZoom"];
 		_reset.ToolTip = localization["~TombIDE.StatusBar.ResetZoomTip"];
 		_reset.Padding = new Thickness(6, 0, 6, 0);
 		_reset.Click += (_, _) => _view?.ResetZoom();
+
+		// A click on a count opens the Problems list limited to that kind (T20); the two counts stay one text.
+		_errorsRun.ToolTip = localization["~TombIDE.StatusBar.ShowErrors"];
+		_warningsRun.ToolTip = localization["~TombIDE.StatusBar.ShowWarnings"];
+		_errorsRun.MouseLeftButtonUp += (_, _) => _problemList.ShowOnly(DiagnosticSeverity.Error);
+		_warningsRun.MouseLeftButtonUp += (_, _) => _problemList.ShowOnly(DiagnosticSeverity.Warning);
+		_problemText.Inlines.Add(_errorsRun);
+		_problemText.Inlines.Add(new Run(", "));
+		_problemText.Inlines.Add(_warningsRun);
 
 		_zoomPanel.Children.Add(_zoom);
 		_zoomPanel.Children.Add(_reset);
@@ -180,7 +198,8 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 
 	private void UpdateProblems()
 	{
-		_problemText.Text = _localization.Format("~TombIDE.StatusBar.Problems", _problems.Errors, _problems.Warnings);
+		_errorsRun.Text = _localization.Format("~TombIDE.StatusBar.ProblemsErrors", _problems.Errors);
+		_warningsRun.Text = _localization.Format("~TombIDE.StatusBar.ProblemsWarnings", _problems.Warnings);
 	}
 
 	private void UpdateZoom()

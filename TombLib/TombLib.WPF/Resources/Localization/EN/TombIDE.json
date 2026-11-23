@@ -11,6 +11,7 @@
 		"navigation": "Navigation",
 		"options": "Options",
 		"outline": "Outline",
+		"problems": "Problems",
 		"search": "Search",
 		"tab": "Tab",
 		"view": "View"
@@ -112,6 +113,10 @@
 		"outline": {
 			"collapseAll": "Collapse All Outline Items",
 			"expandAll": "Expand All Outline Items"
+		},
+		"problems": {
+			"showErrors": "Show Errors",
+			"showWarnings": "Show Warnings"
 		},
 		"search": {
 			"findInFiles": "Find in Files",
@@ -393,12 +398,15 @@
 		"Encoding": "Encoding",
 		"EncodingTip": "{0}, {1}: click to reopen the file or to save it with another encoding",
 		"Position": "Row {0}, Column {1}",
+		"ProblemsErrors": "{0} errors",
+		"ProblemsWarnings": "{0} warnings",
 		"ReopenWithEncoding": "Reopen with Encoding",
-		"Problems": "{0} errors, {1} warnings",
 		"ResetZoom": "Reset",
 		"ResetZoomTip": "Reset the zoom of the editor",
 		"SaveWithEncoding": "Save with Encoding",
 		"Selected": "Selected: {0}",
+		"ShowErrors": "Show the errors in the Problems list",
+		"ShowWarnings": "Show the warnings in the Problems list",
 		"Zoom": "Zoom: {0}%"
 	},
 	"Explorer": {
@@ -487,6 +495,7 @@
 		"WordWrap": "Word wrap"
 	},
 	"Problems": {
+		"AllSources": "All sources",
 		"Badge": "{0} errors, {1} warnings",
 		"Columns": {
 			"Description": "Description",
@@ -496,13 +505,25 @@
 			"Source": "Source"
 		},
 		"Empty": "No problems.",
+		"ErrorsToggle": "Errors: {0}",
+		"GroupByFile": "Group by file",
+		"MessagesToggle": "Messages: {0}",
+		"NoneShown": "No problem matches the filters.",
+		"Scope": {
+			"CurrentDocument": "Current document",
+			"EntireProject": "Entire project",
+			"OpenDocuments": "Open documents"
+		},
+		"ScopeTip": "Which documents the list covers",
+		"SearchTip": "Search the problems",
 		"Severity": {
 			"Error": "Error",
 			"Hint": "Hint",
 			"Information": "Message",
 			"Warning": "Warning"
 		},
-		"Summary": "{0} errors, {1} warnings, {2} messages"
+		"SourceTip": "Only the problems of one source",
+		"WarningsToggle": "Warnings: {0}"
 	},
 	"ScriptCatalog": {
 		"Empty": "The engine of this project has no Script Catalog.",
