@@ -102,5 +102,11 @@
 		<Setter Property="VerticalContentAlignment" Value="Center" />
 		<Setter Property="FocusVisualStyle" Value="{x:Null}" />
 		<Setter Property="Template" Value="{StaticResource Workbench_FlatToggleTemplate}" />
+		<Style.Triggers>
+			<!-- The tint of a checked toggle is solid on the Classic palette, so the text of the toggle takes the colour that is made for a selection. -->
+			<Trigger Property="IsChecked" Value="True">
+				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 </ResourceDictionary>

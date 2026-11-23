@@ -67,6 +67,23 @@ public class ShortcutTests
 	});
 
 	[TestMethod]
+	public void ACloseAllChord_CompletesWhenTheSecondStrokeIsAKeyThatClosesATab_AndTheFirstStrokeAloneChangesNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		// Review of phase 8, finding 8: Ctrl+K Ctrl+W (close all) shares its prefix with the chords of the editor tier, and its second stroke is the key of Close.
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+		EditorTab tab = (await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt")))!;
+
+		Assert.AreEqual(KeyStrokeDispatchOutcome.Pending, keys.Dispatch(Press(KeyCode.K)), "The first stroke waits for the second.");
+		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "The first stroke closed nothing.");
+		Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(Press(KeyCode.W)), "The second stroke completes the chord and is not the Close key.");
+
+		await WpfTestHost.WaitUntilAsync(() => documents.Layout.FindTab(tab.DocumentUri) is null, "close all closed the tab");
+	});
+
+	[TestMethod]
 	public void AKeyOfTheEditorTier_IsLeftToTheControlWhileNoEditorHasTheFocus() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

@@ -26,19 +26,19 @@
 			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Margin="0,0,2,0" IsChecked="{Binding ShowErrors}" ToolTip="{Binding ErrorsText}">
 				<StackPanel Orientation="Horizontal">
 					<icons:StudioIconImage Icon="Error" />
-					<TextBlock Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding ErrorCount}" />
+					<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding ErrorCount}" />
 				</StackPanel>
 			</ToggleButton>
 			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Margin="0,0,2,0" IsChecked="{Binding ShowWarnings}" ToolTip="{Binding WarningsText}">
 				<StackPanel Orientation="Horizontal">
 					<icons:StudioIconImage Icon="Warning" />
-					<TextBlock Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding WarningCount}" />
+					<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding WarningCount}" />
 				</StackPanel>
 			</ToggleButton>
 			<ToggleButton Style="{DynamicResource Workbench_FlatToggleButton}" Margin="0,0,6,0" IsChecked="{Binding ShowMessages}" ToolTip="{Binding MessagesText}">
 				<StackPanel Orientation="Horizontal">
 					<icons:StudioIconImage Icon="Information" />
-					<TextBlock Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding MessageCount}" />
+					<TextBlock darkUI:TextBlockForeground.Inherit="True" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding MessageCount}" />
 				</StackPanel>
 			</ToggleButton>
 			<ComboBox

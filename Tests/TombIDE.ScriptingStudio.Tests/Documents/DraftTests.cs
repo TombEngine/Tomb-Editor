@@ -97,6 +97,39 @@ public class DraftTests
 	});
 
 	[TestMethod]
+	public void ADraftRestoredIntoAnAsciiGameScript_IsSavedAsWindows1252_NotAsUtf8() => WpfTestHost.RunAsync(async () =>
+	{
+		// Review of phase 8, finding 14: the draft path takes the selector of the shared open options; without it the accent is written as the two bytes of UTF-8.
+		StudioHarness first = await StudioHarness.StartAsync(seed: static studio => File.WriteAllBytes(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n"u8.ToArray()));
+
+		string path = Path.Combine(first.ScriptFolder, "Script.txt");
+		var firstDocuments = first.Services.GetRequiredService<DocumentSession>();
+
+		EditorTab opened = (await firstDocuments.OpenAsync(path))!;
+
+		var view = DocumentSession.ViewOf(opened)!;
+
+		view.Editor.Document.Insert(view.Editor.Document.TextLength, "é");
+
+		await WpfTestHost.WaitUntilAsync(() => DraftFiles(first).Length == 1, "the draft is written");
+
+		string root = await first.CrashAsync();
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+
+		var documents = second.Services.GetRequiredService<DocumentSession>();
+		EditorTab english = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+
+		Assert.IsTrue(documents.IsModified(english.DocumentUri), "The draft opens as unsaved text.");
+		Assert.IsTrue((await documents.SaveAsync(english.DocumentUri)).Succeeded);
+
+		byte[] bytes = File.ReadAllBytes(path);
+
+		Assert.AreEqual(0xE9, bytes[^1], "The accent is the single byte of the game, not the two bytes of UTF-8.");
+		Assert.IsFalse(bytes.Contains((byte)0xC3), "No UTF-8 lead byte.");
+	});
+
+	[TestMethod]
 	public void ARestoreOpensTheTabEvenWhenTheSessionDidNotKeepIt() => WpfTestHost.RunAsync(async () =>
 	{
 		StudioHarness first = await StudioHarness.StartAsync();
