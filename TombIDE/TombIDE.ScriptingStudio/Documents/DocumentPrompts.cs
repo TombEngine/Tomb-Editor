@@ -97,6 +97,31 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 	}
 
 	/// <summary>
+	/// Asks what to do with a save that found the file changed by another program (a change the watcher did not settle: "Decide later", a missed event).
+	/// </summary>
+	/// <param name="title">The name of the document.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns>The choice; <see cref="SaveConflictChoice.Cancel"/> (the default, and the answer of a closed question) keeps the text and the file as they are.</returns>
+	public async Task<SaveConflictChoice> AskSaveConflictAsync(string title, CancellationToken cancellationToken)
+	{
+		SaveConflictChoice choice = await messages
+			.ShowAsync(
+				localization.Format("~TombIDE.Documents.SaveConflictPrompt", title),
+				localization["~TombIDE.Documents.ExternalChangeCaption"],
+				MessageBoxIcon.Warning,
+				[
+					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.OverwriteFile"], SaveConflictChoice.Overwrite),
+					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.ReloadFromDisk"], SaveConflictChoice.Reload),
+					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.SaveAsAnotherFile"], SaveConflictChoice.SaveAs),
+					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.CancelSave"], SaveConflictChoice.Cancel, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel)
+				],
+				cancellationToken)
+			.ConfigureAwait(true);
+
+		return choice;
+	}
+
+	/// <summary>
 	/// Asks what should win for a document whose unsaved text was restored from a draft over a file that another program changed meanwhile.
 	/// </summary>
 	/// <param name="title">The name of the document.</param>
@@ -215,6 +240,24 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 			isRisky: false,
 			cancellationToken);
 	}
+}
+
+/// <summary>
+/// The answers to the question of a save that met a file another program changed.
+/// </summary>
+internal enum SaveConflictChoice
+{
+	/// <summary>Keep the text and the file as they are (the zero value, so an answer that nothing set loses no text).</summary>
+	Cancel = 0,
+
+	/// <summary>Write the text over the file, as WinForms did.</summary>
+	Overwrite,
+
+	/// <summary>Reload the file and drop the unsaved text.</summary>
+	Reload,
+
+	/// <summary>Write the text to another file.</summary>
+	SaveAs
 }
 
 /// <summary>

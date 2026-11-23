@@ -1,9 +1,12 @@
+using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
@@ -14,7 +17,9 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// <remarks>
 /// <para>
 /// The closer calls <see cref="ConfirmAsync"/> once for each document with unsaved text, and a cancelled question keeps the tab. A save
-/// that fails asks to try again (Retry or Cancel); cancelling keeps the text.
+/// that fails asks to try again (Retry or Cancel); cancelling keeps the text. A save that finds the file changed by another program (the
+/// user chose "Decide later", or the watcher missed the change) asks what should win instead of offering a retry that would meet the same
+/// change again: overwrite the file (as WinForms wrote it), reload it, save the text as another file, or cancel.
 /// </para>
 /// <para>
 /// <see cref="ConfirmAllAsync"/> asks every question first and acts afterwards, so nothing is dropped unless every question was answered and
@@ -22,7 +27,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// stay saved).
 /// </para>
 /// </remarks>
-internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts)
+internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts, IFileDialogs dialogs, ILocalizationService localization)
 {
 	/// <summary>
 	/// Asks the question for a tab and acts on the answer.
@@ -91,12 +96,12 @@ internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts)
 	}
 
 	/// <summary>
-	/// Saves a document as the user's save does; a failure asks whether to try again.
+	/// Saves a document as the user's save does; a failure asks whether to try again, and a file that another program changed asks what should win.
 	/// </summary>
 	/// <param name="session">The documents.</param>
 	/// <param name="documentUri">The document.</param>
 	/// <param name="cancellationToken">A token that cancels the save and the questions.</param>
-	/// <returns><see langword="true"/> when the file was written; <see langword="false"/> when the user gave up.</returns>
+	/// <returns><see langword="true"/> when the document holds nothing unsaved any more (the file was written, the text went to another file, or the user chose the file on disk); <see langword="false"/> when the user gave up.</returns>
 	public async Task<bool> SaveUntilDoneAsync(DocumentSession session, DocumentUri documentUri, CancellationToken cancellationToken)
 	{
 		while (true)
@@ -121,8 +126,69 @@ internal sealed class DocumentCloseConfirmation(DocumentPrompts prompts)
 				result = converted;
 			}
 
+			// The file changed under the text: a retry would meet the same change, so the user chooses what wins.
+			if (result is { Outcome: DocumentSaveOutcome.Conflict, ObservedStamp: { } observed })
+			{
+				switch (await prompts.AskSaveConflictAsync(session.NameOf(documentUri), cancellationToken).ConfigureAwait(true))
+				{
+					case SaveConflictChoice.Overwrite:
+						result = await session.ResolveConflictAsync(documentUri, observed, DocumentConflictResolutionMode.ResolveWithLogical, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+						break;
+
+					case SaveConflictChoice.Reload:
+						result = await session.ResolveConflictAsync(documentUri, observed, DocumentConflictResolutionMode.ResolveWithDisk, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+						break;
+
+					case SaveConflictChoice.SaveAs:
+						if (await SaveAsAnotherFileAsync(session, documentUri, cancellationToken).ConfigureAwait(true))
+							return true;
+
+						// The dialog was cancelled or the save failed (and said so): the question comes again, so the user is never left without a way out.
+						continue;
+
+					default:
+						return false;
+				}
+
+				if (result.Succeeded)
+					return true;
+
+				// The file changed once more, or the write failed: the conflict question comes again for a conflict, the retry question otherwise.
+				if (result.Outcome == DocumentSaveOutcome.Conflict)
+					continue;
+			}
+
 			if (!await prompts.AskRetrySaveAsync(session.NameOf(documentUri), result.Reason, cancellationToken).ConfigureAwait(true))
 				return false;
 		}
+	}
+
+	/// <summary>
+	/// Asks for a new file and saves the document there: the document, with every editor and tab of it, takes the new file. A file that exists is refused.
+	/// </summary>
+	/// <param name="session">The documents.</param>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="cancellationToken">A token that cancels the save and the questions.</param>
+	/// <returns><see langword="true"/> when the file was written; <see langword="false"/> when the user cancelled the dialog or the save failed (it was reported).</returns>
+	public async Task<bool> SaveAsAnotherFileAsync(DocumentSession session, DocumentUri documentUri, CancellationToken cancellationToken)
+	{
+		if (documentUri.LocalPath is not { } path)
+			return false;
+
+		string? destination = dialogs.ChooseSavePath(Path.GetDirectoryName(path) ?? string.Empty, Path.GetFileName(path), localization["~TombIDE.Files.SaveAsTitle"]);
+
+		if (destination is null)
+			return false;
+
+		DocumentSaveResult result = await session.SaveAsAsync(documentUri, destination, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
+
+		if (result.Succeeded)
+			return true;
+
+		await prompts
+			.ReportErrorAsync(localization.Format("~TombIDE.Files.SaveAsFailedPrompt", Path.GetFileName(path), Path.GetFileName(destination), result.Reason ?? string.Empty), localization["~TombIDE.Documents.SaveFailedCaption"], cancellationToken)
+			.ConfigureAwait(true);
+
+		return false;
 	}
 }
