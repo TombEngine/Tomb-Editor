@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
+    <!-- The game version helper that gates the level script generation of the level forms (phase 6 review #3). -->
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Shared\TombIDE.Shared.csproj" />
     <!-- Builds the application before the tests, without referencing it: the relay test starts the executable from the shared output folder. -->
     <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>

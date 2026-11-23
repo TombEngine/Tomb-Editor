@@ -22,7 +22,7 @@ namespace TombLib.Scripting.Engines.Integration;
 /// <para>
 /// Registration is one positional insert into the <c>levels</c> array (<see cref="TrxScriptWriter.RegisterLevelScript"/>): the file is never reserialized, every other
 /// byte stays. When the array or its last level cannot be found unambiguously the request fails with an <see cref="InvalidOperationException"/> that names the
-/// reason, a warning is logged, and nothing changes, so the caller can tell the user that the level was not added to the script. Rename keeps the title-only
+/// reason (a missing file too), a warning is logged, and nothing changes, so the caller can tell the user that the level was not added to the script. Rename keeps the title-only
 /// edit. A TRX project has no language file, so the string flag of the status follows the script flag.
 /// </para>
 /// </remarks>
@@ -68,7 +68,12 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 		ArgumentNullException.ThrowIfNull(level);
 
 		if (await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false) is not { } script)
-			return new WorkspaceEdit([]);
+		{
+			_logger.LogWarning("The level {Level} was not added: {File} was not found.", level.LevelName, ScriptFile);
+
+			// A missing game flow file is a failure the user must hear about, as an ambiguous one is, not a silent success.
+			throw new InvalidOperationException($"The level '{level.LevelName}' was not added to the script: {Path.GetFileName(ScriptFile)} was not found.");
+		}
 
 		TrxRegistrationResult result = _writer.RegisterLevelScript(DocumentUri.FromLocalPath(ScriptFile), script, level);
 
