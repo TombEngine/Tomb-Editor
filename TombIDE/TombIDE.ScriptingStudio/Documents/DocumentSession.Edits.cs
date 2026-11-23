@@ -73,7 +73,7 @@ internal sealed partial class DocumentSession
 				if (!saved.Succeeded)
 				{
 					_logger.LogWarning("A workspace edit changed the open document {Document}, which could not be saved: {Reason}", cleanDocument, saved.Reason ?? saved.Outcome.ToString());
-					unsaved.Add(NameOf(cleanDocument));
+					unsaved.Add($"{NameOf(cleanDocument)} ({saved.Reason ?? saved.Outcome.ToString()})");
 				}
 			}
 		}
