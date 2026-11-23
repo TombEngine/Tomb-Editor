@@ -1,0 +1,298 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.LanguageFeatures.Navigation;
+using Nickelony.CodeKit.LanguageFeatures.Rename;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.MessageBox;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Results;
+using TombIDE.ScriptingStudio.Navigation;
+using TombLib.Scripting;
+using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Dialogs;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.ScriptingStudio.Features.References;
+
+/// <summary>
+/// Find All References and Rename Symbol (plan phase 7, T47g): the references of the name at the caret in the shared grouped results tree, and a rename that asks for
+/// the new name and, when it reaches other files, for confirmation with the counts.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The references come from the <c>IReferenceProvider</c> of the language features of the active editor (Lua through the language server today; a language with
+/// none says so in the pane). A row is a file with its number of references and a row for each place with the text of the line; Enter or a double-click goes
+/// there through the navigation service. Rename takes the name with a prompt that refuses an empty name or the same one, asks the provider for the edits, and
+/// applies them as one workspace edit (one undo step). There is no preview in release 1 (T47g): an edit that touches only the active document is applied at once
+/// (one Undo takes it back), and an edit that reaches other files is described first (the number of places and files) and confirmed.
+/// </para>
+/// </remarks>
+internal sealed partial class ReferencesViewModel : ObservableObject, IDisposable
+{
+	private readonly DocumentSession _documents;
+	private readonly DocumentAccess _access;
+	private readonly INavigationService _navigation;
+	private readonly IMessageBoxService _messages;
+	private readonly ILocalizationService _localization;
+	private readonly ILogger _logger;
+	private readonly string _scriptFolder;
+
+	private bool _isDisposed;
+
+	[ObservableProperty]
+	private string _status = string.Empty;
+
+	[ObservableProperty]
+	private bool _isEmpty = true;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ReferencesViewModel"/> class.
+	/// </summary>
+	/// <param name="workspace">The workspace, whose script folder the file names are relative to.</param>
+	/// <param name="documents">The documents, which a rename changes.</param>
+	/// <param name="access">The text of the files, which gives a reference its line.</param>
+	/// <param name="navigation">The navigation service, which a row goes through.</param>
+	/// <param name="messages">The message boxes of the rename.</param>
+	/// <param name="localization">The localization service.</param>
+	/// <param name="dispatcher">The UI dispatcher.</param>
+	/// <param name="logger">The logger.</param>
+	public ReferencesViewModel(
+		ScriptWorkspace workspace,
+		DocumentSession documents,
+		DocumentAccess access,
+		INavigationService navigation,
+		IMessageBoxService messages,
+		ILocalizationService localization,
+		IUiDispatcher dispatcher,
+		ILogger<ReferencesViewModel> logger)
+	{
+		_documents = documents;
+		_access = access;
+		_navigation = navigation;
+		_messages = messages;
+		_localization = localization;
+		_logger = logger;
+		_scriptFolder = workspace.ScriptFolder;
+
+		Tree = new ResultTreeModel(dispatcher, exception => logger.LogWarning(exception, "The References results contained a fault."));
+		Tree.Activated += HandleActivated;
+	}
+
+	/// <summary>
+	/// Occurs when the pane should be shown (a search found references or has something to say).
+	/// </summary>
+	public event EventHandler? ShowRequested;
+
+	/// <summary>
+	/// Gets the tree of the references.
+	/// </summary>
+	public ResultTreeModel Tree { get; }
+
+	/// <summary>
+	/// Gets the text of the empty state.
+	/// </summary>
+	public string EmptyText => _localization["~TombIDE.References.Empty"];
+
+	/// <summary>
+	/// Finds every reference to the name at the caret of an editor and lists them.
+	/// </summary>
+	/// <param name="view">The editor.</param>
+	/// <returns>A task that completes when the list shows the answer.</returns>
+	public async Task FindAsync(ScriptEditorView view)
+	{
+		ArgumentNullException.ThrowIfNull(view);
+
+		string word = WordAt(view);
+
+		try
+		{
+			IReadOnlyList<ReferenceLocation> references = await view.FindReferencesAsync().ConfigureAwait(true);
+
+			Tree.SetRoots(await BuildAsync(references).ConfigureAwait(true));
+			await Tree.ExpandRootsAsync().ConfigureAwait(true);
+
+			IsEmpty = references.Count == 0;
+			Status = references.Count == 0
+				? _localization.Format("~TombIDE.References.None", word)
+				: _localization.Format("~TombIDE.References.Found", references.Count, word, references.Select(static reference => reference.DocumentUri).Distinct().Count());
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			_logger.LogWarning(exception, "The references of {Word} could not be read.", word);
+
+			Status = _localization.Format("~TombIDE.References.Failed", exception.Message);
+		}
+
+		ShowRequested?.Invoke(this, EventArgs.Empty);
+	}
+
+	/// <summary>
+	/// Renames the symbol at the caret of an editor: asks for the name, gets the edits of the language, asks when they reach other files, and applies them as one step.
+	/// </summary>
+	/// <param name="view">The editor.</param>
+	/// <returns>A task that completes when the rename was applied or given up.</returns>
+	public async Task RenameAsync(ScriptEditorView view)
+	{
+		ArgumentNullException.ThrowIfNull(view);
+
+		RenamePreparationResult prepared = await view.PrepareRenameAsync().ConfigureAwait(true);
+
+		if (prepared.Outcome != RenamePreparationOutcome.Renameable || prepared.Preparation is not { } preparation)
+		{
+			await _messages.ShowAsync(prepared.Message ?? _localization["~TombIDE.References.NotRenameable"], _localization["~TombIDE.References.RenameCaption"], MessageBoxButtons.OK, MessageBoxIcon.Information).ConfigureAwait(true);
+
+			return;
+		}
+
+		MessageBoxPromptResult answer = await _messages
+			.PromptAsync(
+				_localization.Format("~TombIDE.References.RenamePrompt", preparation.Placeholder),
+				_localization["~TombIDE.References.RenameCaption"],
+				new MessageBoxPromptOptions
+				{
+					InitialValue = preparation.Placeholder,
+					Validate = text => string.IsNullOrWhiteSpace(text) ? _localization["~TombIDE.References.NameRequired"] : text == preparation.Placeholder ? _localization["~TombIDE.References.NameUnchanged"] : null
+				})
+			.ConfigureAwait(true);
+
+		if (answer.Outcome != MessageBoxOutcome.OK || answer.Text is not { Length: > 0 } newName)
+			return;
+
+		WorkspaceEdit? edit = await view.GetRenameEditsAsync(newName).ConfigureAwait(true);
+
+		if (edit is null || edit.DocumentEdits.Count == 0)
+		{
+			await _messages.ShowAsync(_localization["~TombIDE.References.NoEdits"], _localization["~TombIDE.References.RenameCaption"], MessageBoxButtons.OK, MessageBoxIcon.Information).ConfigureAwait(true);
+
+			return;
+		}
+
+		int places = edit.DocumentEdits.Sum(static documentEdit => documentEdit.TextEdits.Count);
+		bool reachesOtherFiles = edit.DocumentEdits.Any(documentEdit => view.DocumentUri is not { } own || !_documents.Identity.Comparer.Equals(documentEdit.DocumentUri, own));
+
+		if (reachesOtherFiles)
+		{
+			MessageBoxOutcome confirmed = await _messages
+				.ShowAsync(
+					_localization.Format("~TombIDE.References.RenameConfirm", preparation.Placeholder, newName, places, edit.DocumentEdits.Count),
+					_localization["~TombIDE.References.RenameCaption"],
+					MessageBoxButtons.YesNo,
+					MessageBoxIcon.Question,
+					MessageBoxDefaultButton.Button1)
+				.ConfigureAwait(true);
+
+			if (confirmed != MessageBoxOutcome.Yes)
+				return;
+		}
+
+		DocumentEditResult applied = await _documents.ApplyEditAsync(edit, _localization.Format("~TombIDE.References.RenameDescription", preparation.Placeholder, newName)).ConfigureAwait(true);
+
+		Status = applied.Succeeded
+			? _localization.Format("~TombIDE.References.Renamed", places, applied.ChangedDocuments)
+			: _localization.Format("~TombIDE.References.RenameFailed", applied.Failure ?? string.Empty);
+	}
+
+	/// <summary>
+	/// Goes to the place of a reference.
+	/// </summary>
+	/// <param name="node">The row.</param>
+	/// <returns>A task that completes when the place is shown.</returns>
+	public async Task NavigateAsync(ResultNode node)
+	{
+		if (node.Payload is NavigationTarget target)
+			_ = await _navigation.GoToAsync(target).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+
+		Tree.Activated -= HandleActivated;
+		Tree.Dispose();
+	}
+
+	private static string WordAt(ScriptEditorView view)
+	{
+		string text = view.Editor.Text;
+		int caret = Math.Clamp(view.Editor.CaretOffset, 0, text.Length);
+		int start = caret;
+		int end = caret;
+
+		while (start > 0 && IsWordCharacter(text[start - 1]))
+			start--;
+
+		while (end < text.Length && IsWordCharacter(text[end]))
+			end++;
+
+		return text[start..end];
+	}
+
+	private static bool IsWordCharacter(char c)
+		=> char.IsLetterOrDigit(c) || c == '_';
+
+	// One row for each file with a row for each place; the line of a place is read from the open text or the file, once for each file.
+	private async Task<IReadOnlyList<ResultNode>> BuildAsync(IReadOnlyList<ReferenceLocation> references)
+	{
+		string root = Path.GetFullPath(_scriptFolder);
+		var files = new List<ResultNode>();
+
+		foreach (IGrouping<string, ReferenceLocation> group in references.Where(static reference => reference.DocumentUri.LocalPath is not null).GroupBy(static reference => reference.DocumentUri.LocalPath!, StringComparer.OrdinalIgnoreCase).OrderBy(static group => group.Key, StringComparer.OrdinalIgnoreCase))
+		{
+			string[] lines = await ReadLinesAsync(group.Key).ConfigureAwait(true);
+			string relative = Path.GetRelativePath(root, group.Key);
+			string key = "file:" + group.Key;
+			var places = new List<ResultNode>();
+
+			foreach (ReferenceLocation reference in group.OrderBy(static reference => reference.Range.Start.Line).ThenBy(static reference => reference.Range.Start.Character))
+			{
+				int line = reference.Range.Start.Line;
+				string preview = line < lines.Length ? lines[line].Trim() : string.Empty;
+
+				places.Add(new ResultNode(key + ":" + line.ToString(CultureInfo.InvariantCulture) + ":" + reference.Range.Start.Character.ToString(CultureInfo.InvariantCulture), (line + 1).ToString(CultureInfo.InvariantCulture) + ": " + preview, [])
+				{
+					Tooltip = preview,
+					Payload = new NavigationTarget(reference.DocumentUri, reference.Range)
+				});
+			}
+
+			files.Add(new ResultNode(key, relative.StartsWith("..", StringComparison.Ordinal) ? group.Key : relative, places)
+			{
+				Badge = places.Count.ToString(CultureInfo.CurrentCulture),
+				Tooltip = group.Key,
+				Payload = NavigationTarget.ForFile(group.Key)
+			});
+		}
+
+		return files;
+	}
+
+	private async Task<string[]> ReadLinesAsync(string path)
+	{
+		try
+		{
+			if (await _access.GetSnapshotAsync(path).ConfigureAwait(true) is { } snapshot)
+				return snapshot.GetText(0, snapshot.TextLength).Split('\n').Select(static line => line.TrimEnd('\r')).ToArray();
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			_logger.LogDebug(exception, "The file {Path} could not be read for the References list.", path);
+		}
+
+		return [];
+	}
+
+	private void HandleActivated(object? sender, ResultActivatedEventArgs e)
+		=> _ = NavigateAsync(e.Nodes[0]);
+}

@@ -58,11 +58,13 @@
 			"find": "Find",
 			"findNext": "Find Next",
 			"findPrevious": "Find Previous",
+			"findReferences": "Find All References",
 			"goToImplementation": "Go to Implementation",
 			"goToTypeDefinition": "Go to Type Definition",
 			"openLink": "Open Link",
 			"paste": "Paste",
 			"redo": "Redo",
+			"rename": "Rename Symbol...",
 			"replace": "Replace",
 			"selectAll": "Select All",
 			"shrinkSelection": "Shrink Selection",
@@ -487,6 +489,22 @@
 			"Levels": "Levels",
 			"Sections": "Sections"
 		}
+	},
+	"References": {
+		"Empty": "Press Shift+F12 on a name to list its references.",
+		"Failed": "The references could not be read: {0}",
+		"Found": "{0} references to '{1}' in {2} files",
+		"NameRequired": "Type a name.",
+		"NameUnchanged": "This is the name it has.",
+		"NoEdits": "The language found nothing to change.",
+		"None": "No references to '{0}' were found.",
+		"NotRenameable": "This cannot be renamed here.",
+		"RenameCaption": "Rename Symbol",
+		"RenameConfirm": "Rename '{0}' to '{1}'?\n\n{2} places in {3} files change, as one step that one Undo takes back.",
+		"RenameDescription": "Rename '{0}' to '{1}'",
+		"RenameFailed": "The rename failed: {0}",
+		"RenamePrompt": "New name for '{0}':",
+		"Renamed": "Renamed {0} places in {1} files."
 	},
 	"Output": {
 		"AutoScroll": "Follow the end",

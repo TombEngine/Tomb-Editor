@@ -227,4 +227,10 @@ public static class StudioCommandIds
 
 	/// <summary>Opens the Problems list limited to the warnings of the whole project.</summary>
 	public const string ProblemsShowWarnings = "problems.showWarnings";
+
+	/// <summary>Lists every reference to the name at the caret in the References pane.</summary>
+	public const string EditFindReferences = "edit.findReferences";
+
+	/// <summary>Renames the symbol at the caret in every place the language finds.</summary>
+	public const string EditRename = "edit.rename";
 }

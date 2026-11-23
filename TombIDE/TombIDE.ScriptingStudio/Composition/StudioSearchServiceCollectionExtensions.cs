@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
+using TombIDE.ScriptingStudio.Features.References;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Workbench.DependencyInjection;
@@ -8,7 +9,7 @@ using TombLib.Workbench.DependencyInjection;
 namespace TombIDE.ScriptingStudio.Composition;
 
 /// <summary>
-/// The search slice of the composition root (phase 7): Find in Files and Replace in Files.
+/// The search slice of the composition root (phase 7): Find in Files, Replace in Files, and the references and the rename of a symbol.
 /// </summary>
 public static class StudioSearchServiceCollectionExtensions
 {
@@ -27,6 +28,13 @@ public static class StudioSearchServiceCollectionExtensions
 		services.AddScoped<SearchCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<SearchCommands>());
 		services.AddKeyBindingContributor<SearchKeyBindings>();
+
+		// The references and the rename of a symbol.
+		services.AddScoped<ReferencesViewModel>();
+		services.AddScoped<IStudioPaneContributor, ReferencesPaneContributor>();
+		services.AddScoped<ReferencesCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ReferencesCommands>());
+		services.AddKeyBindingContributor<ReferencesKeyBindings>();
 
 		return services;
 	}
