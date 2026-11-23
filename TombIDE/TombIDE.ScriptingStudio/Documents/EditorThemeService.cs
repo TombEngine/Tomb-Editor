@@ -179,10 +179,9 @@ internal sealed class EditorThemeService : IDisposable
 		if (Application.Current is { } application)
 		{
 			IDisposable editorColors = EditorThemeColorApplier.Apply(application.Resources, _current.Theme.Colors);
-			IDisposable popupColors = PalettePopupColors.Apply(application.Resources);
 			IDisposable tabColors = EditorTabSurface.Apply(application.Resources);
 
-			_colors = new CompositeLease(tabColors, popupColors, editorColors);
+			_colors = new CompositeLease(tabColors, editorColors);
 		}
 	}
 }

@@ -86,28 +86,6 @@ public static class NickelonyThemeBridge
                 TreeListResourceKeys.LightThemeUri
             ];
 
-    /// <summary>
-    /// Creates a fresh copy of the palette mapping of the popup keys (the language feature popups, the breadcrumb menu and the rendered Markdown), for a host that must put them over
-    /// colours that an editor theme wrote into the application resources.
-    /// </summary>
-    /// <returns>The keys with their brushes, which read the palette tokens.</returns>
-    public static IReadOnlyList<KeyValuePair<object, object>> CreatePopupMapping()
-    {
-        var fresh = new ResourceDictionary { Source = DictionaryUri };
-        var owned = new HashSet<object>();
-
-        foreach (Type holder in new[] { typeof(LanguageFeaturesResourceKeys), typeof(MarkdownResourceKeys) })
-        {
-            foreach (PropertyInfo property in holder.GetProperties(BindingFlags.Public | BindingFlags.Static))
-            {
-                if (property.PropertyType == typeof(ComponentResourceKey) && property.GetValue(null) is { } key)
-                    _ = owned.Add(key);
-            }
-        }
-
-        return [.. fresh.Keys.Cast<object>().Where(owned.Contains).Select(key => new KeyValuePair<object, object>(key, fresh[key]))];
-    }
-
     /// <summary>Tells whether a palette has a dark surface, so the Dark files of the packages suit it.</summary>
     /// <param name="palette">The palette of the window.</param>
     public static bool IsDark(Theme palette)

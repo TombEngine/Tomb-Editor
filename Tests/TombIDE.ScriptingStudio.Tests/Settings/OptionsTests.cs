@@ -266,9 +266,9 @@ public class OptionsTests
 	});
 
 	[TestMethod]
-	public void ALightEditorTheme_OnTheDarkPalette_LeavesThePopupsAndTheMarkdownInThePaletteColours() => WpfTestHost.RunAsync(async () =>
+	public void ALightEditorTheme_OnTheDarkPalette_GivesReadablePopups() => WpfTestHost.RunAsync(async () =>
 	{
-		// Preview.67 writes the package default for every popup key that the theme file does not name, which turned the hover light on a dark palette; the palette wins.
+		// Preview.69 writes a popup surface whole or not at all: a theme that names the hover keys owns the hover (like VS Code), so the text and the surface come from one source and stay readable.
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
 
 		await using StudioHarness studio = await StudioHarness.StartAsync();
@@ -280,13 +280,9 @@ public class OptionsTests
 		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, light.Id, StringComparison.OrdinalIgnoreCase), "the light theme is on");
 
 		var resources = System.Windows.Application.Current.Resources;
-		var text = (System.Windows.Media.Color)resources["Color_Text"];
 
-		Assert.AreEqual(text, ((System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground]).Color, "The documentation of a hover keeps the text colour of the palette.");
-		Assert.AreEqual(
-			(System.Windows.Media.Color)resources["Color_Background"],
-			((System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground]).Color,
-			"The popup keeps the surface of the palette.");
+		AssertPopupsAreReadable(resources);
+
 		Assert.AreNotEqual(
 			(System.Windows.Media.Color)resources["Color_Background"],
 			((System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.Editor.Wpf.EditorResourceKeys.EditorSurfaceBackground]).Color,
@@ -294,7 +290,7 @@ public class OptionsTests
 	});
 
 	[TestMethod]
-	public void ADarkEditorTheme_OnTheLightPalette_LeavesThePopupsAndTheMarkdownInThePaletteColours() => WpfTestHost.RunAsync(async () =>
+	public void ADarkEditorTheme_OnTheLightPalette_GivesReadablePopups() => WpfTestHost.RunAsync(async () =>
 	{
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Light);
 
@@ -308,7 +304,7 @@ public class OptionsTests
 
 		var resources = System.Windows.Application.Current.Resources;
 
-		AssertPopupsFollowThePalette(resources);
+		AssertPopupsAreReadable(resources);
 
 		Assert.AreNotEqual(
 			(System.Windows.Media.Color)resources["Color_Background"],
@@ -319,7 +315,7 @@ public class OptionsTests
 	[TestMethod]
 	public void ThePalette_SwitchesInBothDirections_AfterAnEditorThemeWasAppliedAndChanged() => WpfTestHost.RunAsync(async () =>
 	{
-		// Disposing the previous colour handle before the next apply must not hide a palette swap: the popups and the Markdown follow the palette after each switch (preview.68, L1).
+		// Disposing the previous colour handle before the next apply must leave the popups readable after each theme change and each palette switch (preview.69, L1 and L2); the test with a theme that names no popup keys checks that the palette shows through.
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
 
 		await using StudioHarness studio = await StudioHarness.StartAsync();
@@ -337,21 +333,54 @@ public class OptionsTests
 			_ = await settings.SetAsync(StudioSettings.EditorTheme, theme.Id);
 			await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, theme.Id, StringComparison.OrdinalIgnoreCase), "the theme " + theme.Id + " is on");
 
-			AssertPopupsFollowThePalette(resources);
+			AssertPopupsAreReadable(resources);
 		}
 
 		// Dark to Light and back, with a light editor theme chosen.
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Light);
-		await WpfTestHost.WaitUntilAsync(() => PopupsFollowThePalette(resources), "the popups follow the light palette");
-		AssertPopupsFollowThePalette(resources);
+		await WpfTestHost.WaitUntilAsync(() => (System.Windows.Media.Color)resources["Color_Background"] == System.Windows.Media.Colors.White, "the light palette is on");
+		AssertPopupsAreReadable(resources);
 
 		// Change the editor theme while the palette is light, then switch back.
 		_ = await settings.SetAsync(StudioSettings.EditorTheme, dark.Id);
 		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, dark.Id, StringComparison.OrdinalIgnoreCase), "the dark theme is on the light palette");
+		AssertPopupsAreReadable(resources);
+
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+		await WpfTestHost.WaitUntilAsync(() => (System.Windows.Media.Color)resources["Color_Background"] != System.Windows.Media.Colors.White, "the dark palette is on");
+		AssertPopupsAreReadable(resources);
+	});
+
+	[TestMethod]
+	public void ATheme_ThatNamesNoPopupKeys_LeavesThePopupsInThePaletteColours_OnBothPalettes() => WpfTestHost.RunAsync(async () =>
+	{
+		// Preview.69 writes a popup surface only when the theme names its own keys; a theme with an editor background alone must leave every popup, the breadcrumb and the Markdown to the palette.
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
+		{
+			string folder = Path.Combine(studio.UserFolder, "Themes");
+
+			_ = Directory.CreateDirectory(folder);
+			File.WriteAllText(Path.Combine(folder, "minimal.json"), """{ "name": "Minimal Light", "type": "light", "colors": { "editor.background": "#FAFAFA", "editor.foreground": "#101010" }, "tokenColors": [] }""");
+		});
+
+		var themes = studio.Services.GetRequiredService<EditorThemeService>();
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		var resources = System.Windows.Application.Current.Resources;
+		ScriptTheme minimal = themes.Catalog.Themes.Single(static theme => theme.Id.Contains("minimal", StringComparison.OrdinalIgnoreCase));
+
+		_ = await settings.SetAsync(StudioSettings.EditorTheme, minimal.Id);
+		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, minimal.Id, StringComparison.OrdinalIgnoreCase), "the minimal theme is on");
+
+		AssertPopupsFollowThePalette(resources);
+
+		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Light);
+		await WpfTestHost.WaitUntilAsync(() => PopupsFollowThePalette(resources), "the popups follow the light palette");
 		AssertPopupsFollowThePalette(resources);
 
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
-		await WpfTestHost.WaitUntilAsync(() => PopupsFollowThePalette(resources), "the popups follow the dark palette");
+		await WpfTestHost.WaitUntilAsync(() => PopupsFollowThePalette(resources), "the popups follow the dark palette again");
 		AssertPopupsFollowThePalette(resources);
 	});
 
@@ -359,6 +388,36 @@ public class OptionsTests
 		=> resources["Color_Background"] is System.Windows.Media.Color background
 			&& resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground] is System.Windows.Media.SolidColorBrush popup
 			&& popup.Color == background;
+
+	private static void AssertPopupsAreReadable(System.Windows.ResourceDictionary resources)
+	{
+		var surface = (System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground];
+		var text = (System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground];
+
+		double contrast = GetContrast(surface.Color, text.Color);
+
+		Assert.IsTrue(contrast >= 4.5, $"The text of a hover ({text.Color}) on its surface ({surface.Color}) has a contrast of {contrast:F1}; the two must come from one source.");
+	}
+
+	private static double GetContrast(System.Windows.Media.Color first, System.Windows.Media.Color second)
+	{
+		double a = GetLuminance(first);
+		double b = GetLuminance(second);
+
+		return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+	}
+
+	private static double GetLuminance(System.Windows.Media.Color color)
+	{
+		static double Channel(byte value)
+		{
+			double c = value / 255.0;
+
+			return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+		}
+
+		return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
+	}
 
 	private static void AssertPopupsFollowThePalette(System.Windows.ResourceDictionary resources)
 	{
