@@ -61,6 +61,9 @@ public static partial class ScriptingStudioServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
+		// ILogger<T> for the Nickelony language server packages. The application routes it into NLog (AddStudioLogging in Program), so no provider is added here.
+		services.AddLogging();
+
 		// FromCurrent refuses a thread-pool thread, and a DI scope can resolve on any thread, so the
 		// UI-thread dispatcher is captured here once, on the thread that composes the host.
 		UiDispatcher uiDispatcher = UiDispatcher.FromCurrent();

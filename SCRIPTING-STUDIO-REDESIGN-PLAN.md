@@ -11,6 +11,7 @@ Core project split and the remaining pre-release audit tests (the item "NG_Scrip
 before phase 3, and the design-audit row of the decision log), and phase 3, which may run in a sibling worktree in
 parallel with that NG_Scripter.NET work. Phases 4 and 5 still wait for the owner's manual docking pass.
 Working files (smoke scripts, the T13 benchmark, the stage A tools, every review report) are in `../tomb-gate4-work` (see its README.txt).
+Phase 5 progress (2026-11-23): the items that do not need the editor host are done (DPI code, `.Next` and its tests, NLog, hosting contract, switch `TOMBIDE_STUDIO=new`, relay check, composition root, workspace factory, boundaries, script requests, settings, project state). Left: the DPI checklist run by the owner, then every item from "Workbench view" on, which needs `TombLib.Scripting.Wpf` (phase 3). Decisions: the log rows dated 2026-11-23 from "DPI awareness" on.
 
 Scope:
 
