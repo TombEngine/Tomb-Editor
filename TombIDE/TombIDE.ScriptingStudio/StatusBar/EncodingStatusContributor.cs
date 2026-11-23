@@ -87,7 +87,7 @@ internal sealed class EncodingStatusContributor : IStatusBarContributor, IDispos
 	/// <returns>The menu, or <see langword="null"/> when no tab with a file is open.</returns>
 	public ContextMenu? CreateMenu()
 	{
-		if (_documents.ActiveView?.DocumentUri is not { } documentUri || !_encodings.TryGetFormat(documentUri, out TextFileFormat current))
+		if (_documents.ActiveEditor?.DocumentUri is not { } documentUri || !_encodings.TryGetFormat(documentUri, out TextFileFormat current))
 			return null;
 
 		var reopen = new MenuItem { Header = _localization["~TombIDE.StatusBar.ReopenWithEncoding"] };
@@ -149,13 +149,13 @@ internal sealed class EncodingStatusContributor : IStatusBarContributor, IDispos
 
 	private void HandleDocumentChanged(object? sender, AttachedDocumentChangedEventArgs e)
 	{
-		if (_documents.ActiveView?.DocumentUri is { } active && _documents.Identity.Comparer.Equals(active, e.Snapshot.DocumentUri))
+		if (_documents.ActiveEditor?.DocumentUri is { } active && _documents.Identity.Comparer.Equals(active, e.Snapshot.DocumentUri))
 			Update();
 	}
 
 	private void Update()
 	{
-		if (_documents.ActiveView?.DocumentUri is not { } documentUri || !_encodings.TryGetFormat(documentUri, out TextFileFormat format))
+		if (_documents.ActiveEditor?.DocumentUri is not { } documentUri || !_encodings.TryGetFormat(documentUri, out TextFileFormat format))
 		{
 			_button.Visibility = Visibility.Collapsed;
 

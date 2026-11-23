@@ -22,7 +22,8 @@
 	"ClassicScript": {
 		"ManualCaption": "Scripting documentation",
 		"ManualMissing": "The script manual is not installed: {0}",
-		"NotAClassicScriptDocument": "The active document is not a ClassicScript document."
+		"NotAClassicScriptDocument": "The active document is not a ClassicScript document.",
+		"NotAStringTable": "The active document is not a language file."
 	},
 	"ClassicScriptLanguage": {
 		"StringTableEditor": "String Table"
@@ -34,7 +35,9 @@
 		"classicScript": {
 			"newInclude": "New File at Caret Position...",
 			"openManual": "Scripting Documentation...",
-			"typeFirstAvailableId": "Type First Available ID"
+			"openStringTable": "View as String Table",
+			"typeFirstAvailableId": "Type First Available ID",
+			"viewCode": "View Code"
 		},
 		"document": {
 			"reindent": "Reindent Code",
@@ -138,6 +141,7 @@
 		"UnencodablePrompt": "{0} contains the character {1} (line {2}, column {3}), which {4} cannot store.\n\nCancel keeps the file as it is. Save as UTF-8 with BOM keeps your text."
 	},
 	"Edit": {
+		"CellEditing": "A cell is being edited: its own box takes the keys.",
 		"NoEditor": "No document is open.",
 		"NoLanguageFeature": "The language of this document does not offer this.",
 		"NothingToRedo": "There is nothing to redo.",
@@ -322,5 +326,20 @@
 	},
 	"StudioPlaceholder": {
 		"Message": "The new Scripting Studio opens here. Its workbench is not built yet."
+	},
+	"StringTable": {
+		"AddDescription": "Add string",
+		"AddString": "Add String",
+		"ChangeDescription": "Edit strings",
+		"Columns": {
+			"Hex": "Hex",
+			"Id": "ID",
+			"Text": "String"
+		},
+		"EditDescription": "Edit string {0}",
+		"NotATable": "The text is not a string table (line {0}: {1}) and is read-only here. Fix it in the code view.",
+		"RemoveDescription": "Remove last string",
+		"RemoveLastString": "Remove Last String",
+		"ViewCode": "View Code"
 	}
 }

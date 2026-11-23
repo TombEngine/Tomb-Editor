@@ -44,6 +44,12 @@ internal interface IStudioEditor : IDisposable
 	/// Gets a value indicating whether the editor holds a change that it did not publish to the document yet.
 	/// </summary>
 	bool HasPendingEdits { get; }
+
+	/// <summary>
+	/// Gets a value indicating whether a box inside the editor is taking the keys (a cell that is being edited): the keys of its own undo and clipboard win over
+	/// the commands of the studio while it does.
+	/// </summary>
+	bool IsTextInputActive => false;
 }
 
 /// <summary>

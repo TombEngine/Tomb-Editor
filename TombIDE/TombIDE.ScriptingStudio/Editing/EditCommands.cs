@@ -41,7 +41,7 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 	private const string DocumentMenu = "Document";
 
 	private IDisposable? _registration;
-	private ScriptEditorView? _view;
+	private IStudioEditor? _editor;
 	private UndoHistory? _history;
 	private bool _isDisposed;
 
@@ -77,15 +77,15 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 
 	private void Bind()
 	{
-		if (ReferenceEquals(_view, documents.ActiveView))
+		if (ReferenceEquals(_editor, documents.ActiveEditor))
 			return;
 
 		Unbind();
 
-		_view = documents.ActiveView;
+		_editor = documents.ActiveEditor;
 
 		// The undo of an editor is the undo of the history of its document, which an edit over several files shares.
-		if (_view?.DocumentUri is { } documentUri && documents.Undo.TryGetHistory(documentUri, out UndoHistory? history))
+		if (_editor?.DocumentUri is { } documentUri && documents.Undo.TryGetHistory(documentUri, out UndoHistory? history))
 		{
 			_history = history;
 			_history.Changed += HandleUndoChanged;
@@ -100,7 +100,7 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			_history.Changed -= HandleUndoChanged;
 
 		_history = null;
-		_view = null;
+		_editor = null;
 	}
 
 	private void HandleUndoChanged(object? sender, EventArgs e)
@@ -112,14 +112,14 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.EditUndo, CommandKind.Action, (_, _) => Run(view => ExecuteOrCall(view, ApplicationCommands.Undo, static editor => editor.Undo())))
+			.CreateWithoutResult(StudioCommandIds.EditUndo, CommandKind.Action, (_, _) => UndoAsync())
 			.WithMenuPlacement(EditMenu)
-			.WithAvailability(() => NoEditorReason() ?? (_history is { CanUndo: true } ? null : localization["~TombIDE.Edit.NothingToUndo"]));
+			.WithAvailability(() => NoDocumentReason() ?? (_history is { CanUndo: true } ? null : localization["~TombIDE.Edit.NothingToUndo"]));
 
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.EditRedo, CommandKind.Action, (_, _) => Run(view => ExecuteOrCall(view, ApplicationCommands.Redo, static editor => editor.Redo())))
+			.CreateWithoutResult(StudioCommandIds.EditRedo, CommandKind.Action, (_, _) => RedoAsync())
 			.WithMenuPlacement(EditMenu)
-			.WithAvailability(() => NoEditorReason() ?? (_history is { CanRedo: true } ? null : localization["~TombIDE.Edit.NothingToRedo"]));
+			.WithAvailability(() => NoDocumentReason() ?? (_history is { CanRedo: true } ? null : localization["~TombIDE.Edit.NothingToRedo"]));
 
 		yield return Clipboard(StudioCommandIds.EditCut, ApplicationCommands.Cut, beginsGroup: true);
 		yield return Clipboard(StudioCommandIds.EditCopy, ApplicationCommands.Copy, beginsGroup: false);
@@ -178,9 +178,43 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 
 	private CommandDescriptor Clipboard(string id, RoutedUICommand command, bool beginsGroup)
 		=> CommandDescriptor
-			.CreateWithoutResult(id, CommandKind.Action, (_, _) => Run(view => Execute(view, command)))
+			.CreateWithoutResult(id, CommandKind.Action, (_, _) => RunClipboard(command))
 			.WithMenuPlacement(EditMenu, beginsGroup)
-			.WithAvailability(NoEditorReason);
+			.WithAvailability(NoDocumentReason);
+
+	// The undo of the text area goes through its own engine (the recorder of the session routes it to the history); the undo of any other editor, and of a
+	// find bar, goes to the history of the document or the routed command.
+	private async Task UndoAsync()
+	{
+		if (documents.ActiveView is { } view)
+			ExecuteOrCall(view, ApplicationCommands.Undo, static editor => editor.Undo());
+		else if (_history is not null)
+			_ = await documents.Undo.UndoAsync(_history).ConfigureAwait(true);
+	}
+
+	private async Task RedoAsync()
+	{
+		if (documents.ActiveView is { } view)
+			ExecuteOrCall(view, ApplicationCommands.Redo, static editor => editor.Redo());
+		else if (_history is not null)
+			_ = await documents.Undo.RedoAsync(_history).ConfigureAwait(true);
+	}
+
+	// The clipboard commands run on the control with the focus inside the active editor, whatever kind of editor it is.
+	private Task RunClipboard(RoutedUICommand command)
+	{
+		if (documents.ActiveView is { } view)
+			Execute(view, command);
+		else if (documents.ActiveEditor is { } editor)
+		{
+			IInputElement target = Keyboard.FocusedElement is DependencyObject focused && IsInside(focused, editor.Element) ? (IInputElement)focused : editor.Element;
+
+			if (command.CanExecute(null, target))
+				command.Execute(null, target);
+		}
+
+		return Task.CompletedTask;
+	}
 
 	private Task Run(Action<ScriptEditorView> action)
 	{
@@ -198,6 +232,10 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 
 	private string? NoEditorReason()
 		=> documents.ActiveView is null ? localization["~TombIDE.Edit.NoEditor"] : null;
+
+	// The commands that every editor has (undo, redo, the clipboard): unavailable while a box of the editor takes the keys, so the box keeps its own.
+	private string? NoDocumentReason()
+		=> documents.ActiveEditor is not { } editor ? localization["~TombIDE.Edit.NoEditor"] : editor.IsTextInputActive ? localization["~TombIDE.Edit.CellEditing"] : null;
 
 	private string? FeatureReason(Func<TombLib.Scripting.Languages.LanguageFeatures, bool> has)
 		=> NoEditorReason() ?? (documents.ActiveView?.Features is { } features && has(features) ? null : localization["~TombIDE.Edit.NoLanguageFeature"]);

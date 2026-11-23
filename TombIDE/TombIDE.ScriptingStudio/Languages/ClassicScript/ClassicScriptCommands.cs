@@ -5,9 +5,11 @@ using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Languages.ClassicScript.StringTable;
 using TombLib.Scripting;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.Resources;
@@ -56,6 +58,17 @@ internal sealed class ClassicScriptCommands(
 			.WithMenuPlacement(DocumentMenu)
 			.WithAvailability(NotClassicScriptReason);
 
+		// The two views of a language file: the string table and the text, each beside the other, on one document.
+		yield return CommandDescriptor
+			.CreateWithoutResult(ClassicScriptCommandIds.ViewCode, CommandKind.Action, (_, _) => ViewCodeAsync())
+			.WithMenuPlacement(DocumentMenu, beginsGroup: true)
+			.WithAvailability(() => documents.ActiveEditor is StringTableEditor ? null : localization["~TombIDE.ClassicScript.NotAStringTable"]);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(ClassicScriptCommandIds.OpenStringTable, CommandKind.Action, (_, _) => OpenStringTableAsync())
+			.WithMenuPlacement(DocumentMenu)
+			.WithAvailability(() => FindStringTableDocument() is null ? localization["~TombIDE.ClassicScript.NotAStringTable"] : null);
+
 		yield return CommandDescriptor
 			.CreateWithoutResult(ClassicScriptCommandIds.OpenManual, CommandKind.Action, (_, _) => OpenManual())
 			.WithMenuPlacement(HelpMenu);
@@ -97,6 +110,27 @@ internal sealed class ClassicScriptCommands(
 		string relative = Path.GetRelativePath(folder, createdPath).Replace('/', '\\');
 
 		view.Editor.TextArea.PerformTextInput($"\r\n#INCLUDE \"{relative}\"");
+	}
+
+	private Task ViewCodeAsync()
+		=> documents.ActiveEditor is StringTableEditor editor ? editor.ViewModel.ViewCodeCommand.ExecuteAsync(null) : Task.CompletedTask;
+
+	// The path of the active text document when it is a language file that the string table can show.
+	private string? FindStringTableDocument()
+	{
+		if (documents.ActiveView is not { } view || !IsClassicScript(view) || view.DocumentUri?.LocalPath is not { } path)
+			return null;
+
+		string fileName = Path.GetFileName(path);
+		var text = new StringTextSnapshot(view.Editor.Document.Text);
+
+		return view.ScriptLanguage.CustomEditors.Any(contribution => contribution.EditorId == ClassicScriptLanguage.StringTableEditorId && contribution.Matches(fileName, text)) ? path : null;
+	}
+
+	private async Task OpenStringTableAsync()
+	{
+		if (FindStringTableDocument() is { } path)
+			_ = await documents.OpenAsync(path, editorId: ClassicScriptLanguage.StringTableEditorId).ConfigureAwait(true);
 	}
 
 	private Task OpenManual()

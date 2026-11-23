@@ -285,6 +285,11 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	public ScriptEditorView? ActiveView => ViewOf(Layout.ActiveTab);
 
 	/// <summary>
+	/// Gets the editor of the active tab, whatever its kind, or <see langword="null"/> when no tab is shown.
+	/// </summary>
+	internal IStudioEditor? ActiveEditor => EditorOf(Layout.ActiveTab);
+
+	/// <summary>
 	/// Gets the views of every open tab, in layout order.
 	/// </summary>
 	public IReadOnlyList<ScriptEditorView> Views => [.. Layout.Groups.SelectMany(static group => group.Tabs).Select(ViewOf).OfType<ScriptEditorView>()];
@@ -367,9 +372,32 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		// Two opens of one file never race: the second finds the tab the first made.
 		await _openGate.WaitAsync(cancellationToken).ConfigureAwait(true);
 
+		// The group that a new editor of the file opens beside, when the group of the file shows it with another editor already.
+		EditorGroup? beside = null;
+
 		try
 		{
-			if (Layout.FindTab(documentUri, group) is { } existing)
+			EditorTab? existing = Layout.FindTab(documentUri, group);
+
+			// An editor of another kind than the one asked for (the text editor beside the string table of the same file): it is found where it is open already,
+			// or opens in a group of its own beside the tab that shows the file, because a group shows a file once.
+			if (existing is not null && editorId is not null && EditorOf(existing)?.EditorId != editorId)
+			{
+				EditorTab? sameKind = Layout.FindTabs(documentUri).FirstOrDefault(tab => EditorOf(tab)?.EditorId == editorId);
+
+				if (sameKind is not null)
+				{
+					if (activate)
+						Layout.Activate(sameKind);
+
+					return sameKind;
+				}
+
+				beside = existing.Group;
+				existing = null;
+			}
+
+			if (existing is not null)
 			{
 				if (!preview)
 					Layout.KeepOpen(existing);
@@ -397,7 +425,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			IStudioEditorFactory? factory = editorId is null ? _editors.FindDefault(binding, fileName, snapshot.Text) : _editors.Find(editorId);
 
 			if (factory is not null && await factory.CreateAsync(new EditorCreationContext(this, snapshot, binding), cancellationToken).ConfigureAwait(true) is { } custom)
-				return Layout.Open(snapshot.DocumentUri, tag: custom, group: group, activate: activate, isPreview: preview);
+				return Place(snapshot.DocumentUri, custom);
 
 			IScriptLanguage language = binding?.Language ?? PlainTextLanguage.Instance;
 			LanguageFeatures features = binding?.GetFeatures().Features ?? LanguageFeatures.None;
@@ -430,12 +458,17 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 			ViewOpened?.Invoke(this, new DocumentViewEventArgs(view, binding));
 
-			return Layout.Open(snapshot.DocumentUri, tag: new TextStudioEditor(view), group: group, activate: activate, isPreview: preview);
+			return Place(snapshot.DocumentUri, new TextStudioEditor(view));
 		}
 		finally
 		{
 			_ = _openGate.Release();
 		}
+
+		EditorTab Place(DocumentUri uri, IStudioEditor editor)
+			=> beside is null
+				? Layout.Open(uri, tag: editor, group: group, activate: activate, isPreview: preview)
+				: Layout.OpenBeside(uri, beside, EditorSplitKind.Right, tag: editor, activate: activate, isPreview: preview);
 	}
 
 	/// <summary>

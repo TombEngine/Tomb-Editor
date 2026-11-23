@@ -1,0 +1,381 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.LocalPaths;
+using System.IO;
+using System.Text.Json;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Languages.ClassicScript.StringTable;
+using TombIDE.ScriptingStudio.Workbench.Session;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Scripting.ClassicScript;
+using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Commands;
+
+namespace TombIDE.ScriptingStudio.Tests.Languages;
+
+/// <summary>
+/// The string table editor (plan phase 6): a second view of the document of a language file, edited by minimal text edits, with the history of the document.
+/// </summary>
+[TestClass]
+public class StringTableEditorTests
+{
+	private const string English = "; header comment\r\n[Strings]\r\nOne\r\nTwo ; keep me\r\n\r\n[PSXStrings]\r\nThree\r\n[ExtraNG]\r\n0: Zero\r\n";
+
+	private static Task<StudioHarness> StartAsync(string english = English)
+		=> StudioHarness.StartAsync(seed: studio =>
+		{
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "English.txt"), english);
+		});
+
+	private static string EnglishPath(StudioHarness studio)
+		=> Path.Combine(studio.ScriptFolder, "English.txt");
+
+	private static async Task<(StringTableEditor Table, EditorTab Tab)> OpenTableAsync(StudioHarness studio)
+	{
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = (await documents.OpenAsync(EnglishPath(studio)))!;
+
+		return ((StringTableEditor)DocumentSession.EditorOf(tab)!, tab);
+	}
+
+	private static async Task<ScriptEditorView> OpenCodeAsync(StudioHarness studio)
+	{
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = (await documents.OpenAsync(EnglishPath(studio), editorId: TextStudioEditor.Id))!;
+
+		return DocumentSession.ViewOf(tab)!;
+	}
+
+	[TestMethod]
+	public void ALanguageFile_OpensInTheStringTable_WithTheRowsOfItsSections() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, EditorTab tab) = await OpenTableAsync(studio);
+
+		Assert.AreEqual(ClassicScriptLanguage.StringTableEditorId, DocumentSession.EditorOf(tab)!.EditorId);
+		Assert.IsNull(DocumentSession.ViewOf(tab), "The table has no text view.");
+		CollectionAssert.AreEqual(new[] { "Strings", "PSXStrings", "ExtraNG" }, table.ViewModel.Sections.Select(static section => section.Name).ToArray());
+		Assert.AreEqual("Two", table.ViewModel.Sections[0].Rows[1].Text);
+		Assert.AreEqual("$0002", table.ViewModel.Sections[1].Rows[0].Hex, "The numbering continues across the sections.");
+		Assert.IsFalse(table.ViewModel.IsReadOnly);
+	});
+
+	[TestMethod]
+	public void AnEditInTheGrid_ShowsInTheTextView_AsTheMinimalEdit() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		ScriptEditorView code = await OpenCodeAsync(studio);
+
+		table.ViewModel.Sections[0].Rows[1].Text = "Changed; text";
+
+		Assert.AreEqual(English.Replace("Two ; keep me", "Changed\\x3B text ; keep me", StringComparison.Ordinal), code.Editor.Text, "Only the span of the row changed: the comments and the spacing stayed.");
+		Assert.IsTrue(studio.Services.GetRequiredService<DocumentSession>().IsModified(code.DocumentUri!), "One dirty state for both views.");
+		Assert.AreEqual(English, File.ReadAllText(EnglishPath(studio)), "Nothing was written to the file.");
+	});
+
+	[TestMethod]
+	public void AnEditInTheTextView_ShowsInTheGrid() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		ScriptEditorView code = await OpenCodeAsync(studio);
+
+		code.Editor.Document.Replace(code.Editor.Text.IndexOf("One", StringComparison.Ordinal), 3, "Uno");
+		await code.DocumentView.PublishPendingEditsAsync();
+
+		Assert.AreEqual("Uno", table.ViewModel.Sections[0].Rows[0].Text);
+	});
+
+	[TestMethod]
+	public void OneUndo_ReachesBothViews_WhicheverViewMadeTheEdit() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		ScriptEditorView code = await OpenCodeAsync(studio);
+
+		table.ViewModel.Sections[0].Rows[0].Text = "Uno";
+
+		Assert.AreEqual(1, code.Editor.Text.Split("Uno").Length - 1);
+
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+
+		Assert.AreEqual(English, code.Editor.Text, "One edit of the grid is one undo step.");
+		Assert.AreEqual("One", table.ViewModel.Sections[0].Rows[0].Text);
+
+		_ = await documents.Undo.RedoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+
+		Assert.AreEqual("Uno", table.ViewModel.Sections[0].Rows[0].Text);
+	});
+
+	[TestMethod]
+	public void TheGridAlone_RecordsItsEditsInTheHistory_AndUndoRestoresThem() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, EditorTab tab) = await OpenTableAsync(studio);
+
+		table.ViewModel.Sections[0].Rows[0].Text = "Uno";
+		table.ViewModel.Sections[0].Rows[1].Text = "Dos";
+
+		// The Edit menu's undo reaches the history of the document, though the table has no text view.
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.IsTrue(commands.CanRun("edit.undo"));
+		_ = await commands.RunAsync(new CommandRunRequest("edit.undo"));
+
+		Assert.AreEqual("Two", table.ViewModel.Sections[0].Rows[1].Text);
+		Assert.AreEqual("Uno", table.ViewModel.Sections[0].Rows[0].Text);
+
+		_ = await commands.RunAsync(new CommandRunRequest("edit.undo"));
+
+		Assert.AreEqual("One", table.ViewModel.Sections[0].Rows[0].Text);
+		Assert.IsFalse(documents.IsModified(tab.DocumentUri), "The history knows the saved point: undoing every edit leaves the document clean.");
+	});
+
+	[TestMethod]
+	public void SavingFromEitherView_WritesTheDocument() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		(StringTableEditor table, EditorTab tabOfTable) = await OpenTableAsync(studio);
+		ScriptEditorView code = await OpenCodeAsync(studio);
+
+		table.ViewModel.Sections[0].Rows[0].Text = "Uno";
+		documents.Layout.Activate(tabOfTable);
+		_ = await commands.RunAsync(new CommandRunRequest("file.save"));
+
+		StringAssert.Contains(File.ReadAllText(EnglishPath(studio)), "Uno");
+		Assert.IsFalse(documents.IsModified(code.DocumentUri!));
+
+		code.Editor.Document.Replace(code.Editor.Text.IndexOf("Uno", StringComparison.Ordinal), 3, "Eins");
+		await code.DocumentView.PublishPendingEditsAsync();
+		documents.Layout.Activate(documents.Layout.FindTabs(code.DocumentUri!).Single(static tab => DocumentSession.ViewOf(tab) is not null));
+		_ = await commands.RunAsync(new CommandRunRequest("file.save"));
+
+		StringAssert.Contains(File.ReadAllText(EnglishPath(studio)), "Eins");
+		Assert.AreEqual("Eins", table.ViewModel.Sections[0].Rows[0].Text);
+	});
+
+	[TestMethod]
+	public void AFileThatIsNoStringTable_StaysReadOnly_AndIsNeverRewritten() => WpfTestHost.RunAsync(async () =>
+	{
+		const string Broken = "[Strings]\r\nOne\r\n[ExtraNG]\r\nnot a row\r\n";
+
+		await using StudioHarness studio = await StartAsync(Broken);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, EditorTab tab) = await OpenTableAsync(studio);
+
+		Assert.IsTrue(table.ViewModel.IsReadOnly);
+		StringAssert.Contains(table.ViewModel.Message, "not a string table");
+
+		Assert.IsFalse(documents.IsModified(tab.DocumentUri), "No edit reached the document.");
+
+		// The code view fixes it, and the grid follows.
+		ScriptEditorView code = await OpenCodeAsync(studio);
+
+		code.Editor.Document.Replace(code.Editor.Text.IndexOf("not a row", StringComparison.Ordinal), 9, "0: Fixed");
+		await code.DocumentView.PublishPendingEditsAsync();
+
+		Assert.IsFalse(table.ViewModel.IsReadOnly);
+		Assert.AreEqual("Fixed", table.ViewModel.Sections[1].Rows[0].Text);
+	});
+
+	[TestMethod]
+	public void StringsOfAnExtraNgSection_CanBeAddedAndRemoved_AsUndoableEdits() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		ScriptEditorView code = await OpenCodeAsync(studio);
+
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[2];
+		table.ViewModel.AddStringCommand.Execute(null);
+
+		Assert.AreEqual(2, table.ViewModel.Sections[2].Rows.Count);
+		StringAssert.EndsWith(code.Editor.Text, "0: Zero\r\n1: NULL\r\n");
+
+		table.ViewModel.RemoveLastStringCommand.Execute(null);
+
+		Assert.AreEqual(1, table.ViewModel.Sections[2].Rows.Count);
+		Assert.AreEqual(English, code.Editor.Text);
+
+		_ = await documents.Undo.UndoAsync(documents.Undo.GetHistory(code.DocumentUri!));
+
+		Assert.AreEqual(2, table.ViewModel.Sections[2].Rows.Count, "The removal is one undo step.");
+
+		// A normal section takes no new string.
+		table.ViewModel.SelectedSection = table.ViewModel.Sections[0];
+
+		Assert.IsFalse(table.ViewModel.AddStringCommand.CanExecute(null));
+	});
+
+	[TestMethod]
+	public void ClearingAString_WritesNull_AndTheSectionKeysMoveBetweenTheTabs() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		StringTableViewModel model = table.ViewModel;
+
+		model.SelectedSection!.SelectedRow = model.SelectedSection.Rows[0];
+		model.ClearStringCommand.Execute(null);
+
+		Assert.AreEqual("NULL", model.Sections[0].Rows[0].Text);
+		Assert.IsTrue(model.Sections[0].Rows[0].IsNull);
+
+		model.NextSectionCommand.Execute(null);
+		Assert.AreEqual("PSXStrings", model.SelectedSection.Name);
+
+		model.PreviousSectionCommand.Execute(null);
+		model.PreviousSectionCommand.Execute(null);
+		Assert.AreEqual("Strings", model.SelectedSection.Name, "The first tab is the bound.");
+	});
+
+	[TestMethod]
+	public void TheCodeView_OfAFileThatIsOpenInTheTable_OpensBesideIt_AndNeitherFails() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		(_, EditorTab tabOfTable) = await OpenTableAsync(studio);
+
+		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.ViewCode));
+		_ = await commands.RunAsync(new CommandRunRequest(ClassicScriptCommandIdsForTests.ViewCode));
+
+		IReadOnlyList<EditorTab> tabs = documents.Layout.FindTabs(tabOfTable.DocumentUri);
+
+		Assert.AreEqual(2, tabs.Count);
+		Assert.AreNotSame(tabs[0].Group, tabs[1].Group, "The two editors of the file are in two groups.");
+
+		// Asking again finds them: no third tab, no failure.
+		EditorTab? again = await documents.OpenAsync(EnglishPath(studio), editorId: TextStudioEditor.Id);
+		EditorTab? tableAgain = await documents.OpenAsync(EnglishPath(studio), editorId: ClassicScriptLanguage.StringTableEditorId);
+
+		Assert.IsNotNull(again);
+		Assert.IsNotNull(tableAgain);
+		Assert.AreEqual(2, documents.Layout.FindTabs(tabOfTable.DocumentUri).Count);
+
+		// The file can be shown as a table again from the text tab.
+		documents.Layout.Activate(tabs.Single(static tab => DocumentSession.ViewOf(tab) is not null));
+
+		Assert.IsTrue(commands.CanRun(ClassicScriptCommandIdsForTests.OpenStringTable));
+	});
+
+	[TestMethod]
+	public void BothTabs_AreSavedWithTheirEditorIds_AndComeBack() => WpfTestHost.RunAsync(async () =>
+	{
+		string root;
+
+		await using (StudioHarness first = await StartAsync())
+		{
+			_ = await OpenTableAsync(first);
+			_ = await OpenCodeAsync(first);
+
+			root = await first.StopAsync();
+		}
+
+		using JsonDocument saved = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, ".tide", "state", TabsState.FileName)));
+		string?[] ids = [.. saved.RootElement.EnumerateObject().First(static property => property.Name.Equals("tabs", StringComparison.OrdinalIgnoreCase)).Value.EnumerateArray()
+			.Select(static tab => tab.EnumerateObject().FirstOrDefault(static property => property.Name.Equals("editorId", StringComparison.OrdinalIgnoreCase)).Value.GetString())];
+
+		CollectionAssert.IsSubsetOf(new[] { ClassicScriptLanguage.StringTableEditorId, TextStudioEditor.Id }, ids.Where(static id => id is not null).ToArray(), "Both tabs of the file are listed.");
+
+		await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: root);
+
+		var documents = second.Services.GetRequiredService<DocumentSession>();
+		string[] restored = [.. documents.Layout.FindTabs(DocumentUri.FromLocalPath(EnglishPath(second))).Select(static tab => DocumentSession.EditorOf(tab)!.EditorId)];
+
+		CollectionAssert.AreEquivalent(new[] { ClassicScriptLanguage.StringTableEditorId, TextStudioEditor.Id }, restored);
+	});
+
+	[TestMethod]
+	public void ClosingTheTable_LeavesTheTextView_WithItsDocument() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		(StringTableEditor table, EditorTab tab) = await OpenTableAsync(studio);
+		ScriptEditorView code = await OpenCodeAsync(studio);
+
+		table.ViewModel.Sections[0].Rows[0].Text = "Uno";
+
+		_ = await documents.Closer.CloseAsync(tab);
+
+		Assert.IsTrue(documents.IsModified(code.DocumentUri!), "The document lives on in the text view, with its change.");
+		StringAssert.Contains(code.Editor.Text, "Uno");
+	});
+
+	[TestMethod]
+	public void TheGrid_IsVirtualized_AndItsShortcutsBelongToTheGridOnly() => WpfTestHost.RunAsync(async () =>
+	{
+		string big = "[Strings]\r\n" + string.Join("\r\n", Enumerable.Range(0, 5000).Select(static i => "string " + i)) + "\r\n";
+
+		await using StudioHarness studio = await StartAsync(big);
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		var view = (System.Windows.FrameworkElement)table.Element;
+
+		view.Measure(new System.Windows.Size(600, 400));
+		view.Arrange(new System.Windows.Rect(0, 0, 600, 400));
+		view.UpdateLayout();
+
+		var grid = FindDescendant<System.Windows.Controls.DataGrid>(view);
+
+		Assert.IsNotNull(grid, "The selected section shows a grid.");
+		Assert.IsTrue(System.Windows.Controls.VirtualizingPanel.GetIsVirtualizing(grid));
+		Assert.IsTrue(grid.EnableRowVirtualization);
+
+		// Far fewer rows are realized than the table has.
+		int realized = FindDescendants<System.Windows.Controls.DataGridRow>(grid).Count();
+
+		Assert.IsTrue(realized < 200, $"{realized} rows were realized for 5000.");
+
+		// The keys of the grid are bindings of its control, not of the studio: the arrows with Ctrl move between the tabs, Delete clears a string.
+		var keys = view.InputBindings.OfType<System.Windows.Input.KeyBinding>().Select(static binding => (binding.Key, binding.Modifiers)).ToList();
+
+		CollectionAssert.IsSubsetOf(
+			new[] { (System.Windows.Input.Key.Left, System.Windows.Input.ModifierKeys.Control), (System.Windows.Input.Key.Right, System.Windows.Input.ModifierKeys.Control), (System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.None), (System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.Control) },
+			keys);
+		Assert.IsTrue(TombLib.Workbench.Wpf.Input.EditorKeyScope.GetIsEditor(view), "The grid counts as an editor for the key dispatch of the studio.");
+	});
+
+	private static T? FindDescendant<T>(System.Windows.DependencyObject root)
+		where T : System.Windows.DependencyObject
+		=> FindDescendants<T>(root).FirstOrDefault();
+
+	private static IEnumerable<T> FindDescendants<T>(System.Windows.DependencyObject root)
+		where T : System.Windows.DependencyObject
+	{
+		for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			System.Windows.DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T inner in FindDescendants<T>(child))
+				yield return inner;
+		}
+	}
+
+	// The ids of the commands, spelled out here so the test fails when the id changes unnoticed.
+	private static class ClassicScriptCommandIdsForTests
+	{
+		public const string ViewCode = "classicScript.viewCode";
+		public const string OpenStringTable = "classicScript.openStringTable";
+	}
+}

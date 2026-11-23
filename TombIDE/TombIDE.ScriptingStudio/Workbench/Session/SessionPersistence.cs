@@ -141,7 +141,7 @@ internal sealed class SessionPersistence(
 		foreach (TabState saved in tabs.Tabs)
 		{
 			// A key that leaves the project, names .tide or points at a network path resolves to nothing: a .tide can arrive in someone else's archive.
-			if (!state.TryResolveKey(saved.Key, out string path) || !seen.Add(path) || !File.Exists(path))
+			if (!state.TryResolveKey(saved.Key, out string path) || !seen.Add(path + "|" + (saved.EditorId ?? TextStudioEditor.Id)) || !File.Exists(path))
 				continue;
 
 			EditorTab? tab = await documents.OpenAsync(path, activate: false, editorId: saved.EditorId, cancellationToken: cancellationToken).ConfigureAwait(true);
@@ -285,7 +285,7 @@ internal sealed class SessionPersistence(
 
 		foreach (EditorTab tab in documents.Layout.Groups.SelectMany(static group => group.Tabs))
 		{
-			if (tab.DocumentUri.LocalPath is not { } path || !state.TryGetKey(path, out string key) || DocumentSession.EditorOf(tab) is not { } editor || !seen.Add(key))
+			if (tab.DocumentUri.LocalPath is not { } path || !state.TryGetKey(path, out string key) || DocumentSession.EditorOf(tab) is not { } editor || !seen.Add(key + "|" + editor.EditorId))
 				continue;
 
 			// An editor that is no text editor has no caret to keep: its tab is listed with its kind, so it comes back as the same editor (phase 5 review #5).

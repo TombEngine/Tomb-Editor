@@ -137,7 +137,7 @@ internal sealed class FileCommands(
 
 	private async Task SaveAsync(CancellationToken cancellationToken)
 	{
-		if (documents.ActiveView?.DocumentUri is { } documentUri)
+		if (documents.ActiveEditor?.DocumentUri is { } documentUri)
 			_ = await confirmation.SaveUntilDoneAsync(documents, documentUri, cancellationToken).ConfigureAwait(true);
 	}
 
@@ -153,7 +153,7 @@ internal sealed class FileCommands(
 
 	private async Task SaveAsAsync(CancellationToken cancellationToken)
 	{
-		if (documents.ActiveView?.DocumentUri is { } documentUri)
+		if (documents.ActiveEditor?.DocumentUri is { } documentUri)
 			_ = await confirmation.SaveAsAnotherFileAsync(documents, documentUri, cancellationToken).ConfigureAwait(true);
 	}
 
@@ -164,10 +164,10 @@ internal sealed class FileCommands(
 	}
 
 	private string? SaveReason()
-		=> documents.ActiveView?.DocumentUri is { } documentUri && documents.IsModified(documentUri) ? null : localization["~TombIDE.Files.NothingToSave"];
+		=> documents.ActiveEditor?.DocumentUri is { } documentUri && documents.IsModified(documentUri) ? null : localization["~TombIDE.Files.NothingToSave"];
 
 	private string? NoFileReason()
-		=> documents.ActiveView?.DocumentUri?.LocalPath is null ? localization["~TombIDE.Tabs.NoFile"] : null;
+		=> documents.ActiveEditor?.DocumentUri?.LocalPath is null ? localization["~TombIDE.Tabs.NoFile"] : null;
 
 	private string? NoTabReason()
 		=> documents.Layout.ActiveTab is null ? localization["~TombIDE.Tabs.NoTab"] : null;

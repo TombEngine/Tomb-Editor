@@ -5,6 +5,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Languages.ClassicScript.StringTable;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Building;
 using TombLib.Scripting.Languages;
@@ -24,8 +25,8 @@ namespace TombIDE.ScriptingStudio.Languages.ClassicScript;
 /// nothing to wire.
 /// </para>
 /// <para>
-/// The string table editor (the custom editor of the language files) is not built yet: the language files open in the text editor, which is the
-/// "View Code" view of the old studio.
+/// The language files open in the string table editor (the custom editor of the language, <see cref="StringTableEditorFactory"/>), a second view of the
+/// same document that the text editor shows for "View Code".
 /// </para>
 /// </remarks>
 internal sealed class ClassicScriptModule(ClassicScriptLabels labels, IUiDispatcher dispatcher, DocumentAccess access, IServiceProvider services, ILoggerFactory loggers)
@@ -43,6 +44,7 @@ internal sealed class ClassicScriptModule(ClassicScriptLabels labels, IUiDispatc
 		var registrations = new DisposableList();
 
 		_ = registrations.Add(context.Settings.Register(ClassicScriptSettings.All));
+		_ = registrations.Add(context.Editors.Register(ActivatorUtilities.CreateInstance<StringTableEditorFactory>(services)));
 		_ = registrations.Add(context.Commands.Register("studio.classicScript", ActivatorUtilities.CreateInstance<ClassicScriptCommands>(services).Create()));
 		_ = registrations.Add(new SectionSeparators(services.GetRequiredService<DocumentSession>(), services.GetRequiredService<ISettings>(), loggers.CreateLogger<SectionSeparators>()));
 

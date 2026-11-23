@@ -1,0 +1,297 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using TombLib.Scripting.ClassicScript.StringTables;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.ScriptingStudio.Languages.ClassicScript.StringTable;
+
+/// <summary>
+/// The string table as the grid shows it (plan phase 6, string table editor): the sections and rows of the text of the document, and the commands that
+/// change a row.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The text of the document is the one source of truth. A change of a row is a minimal text edit (<see cref="ClassicScriptStringTableText"/>) that the
+/// document view publishes on the spot; a change of the document behind the table (the code view, a reload, an undo) parses the text again and updates
+/// the rows in place. A text that is no string table leaves the table read-only with the reason, and the file is never rewritten from it. Undo is
+/// the history of the document, so the table keeps no stack of its own.
+/// </para>
+/// </remarks>
+internal sealed partial class StringTableViewModel : ObservableObject, IDisposable
+{
+	/// <summary>
+	/// The smallest zoom, a quarter of the size.
+	/// </summary>
+	public const double MinZoom = 0.25;
+
+	/// <summary>
+	/// The largest zoom, four times the size.
+	/// </summary>
+	public const double MaxZoom = 4.0;
+
+	private const double ZoomStep = 0.15;
+
+	private readonly StringTableDocumentView _document;
+	private readonly StringTableHistory _history;
+	private readonly ILocalizationService _localization;
+	private readonly Func<Task> _viewCode;
+
+	private ClassicScriptStringTableText _table;
+	private bool _isDisposed;
+
+	[ObservableProperty]
+	private StringTableSectionViewModel? _selectedSection;
+
+	[ObservableProperty]
+	private bool _isReadOnly;
+
+	[ObservableProperty]
+	private string _message = string.Empty;
+
+	[ObservableProperty]
+	private double _zoom = 1.0;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="StringTableViewModel"/> class.
+	/// </summary>
+	/// <param name="document">The view of the document; it holds the text.</param>
+	/// <param name="history">Records the changes of the table in the history of the document.</param>
+	/// <param name="localization">The localization service.</param>
+	/// <param name="viewCode">Opens the text editor of the same document.</param>
+	public StringTableViewModel(StringTableDocumentView document, StringTableHistory history, ILocalizationService localization, Func<Task> viewCode)
+	{
+		_document = document;
+		_history = history;
+		_localization = localization;
+		_viewCode = viewCode;
+
+		_table = ClassicScriptStringTableText.Parse(document.Text);
+
+		document.TextReplaced += HandleTextReplaced;
+		document.LeaseChanged += HandleLeaseChanged;
+
+		Sync();
+	}
+
+	/// <summary>
+	/// Gets the sections, one tab each.
+	/// </summary>
+	public ObservableCollection<StringTableSectionViewModel> Sections { get; } = [];
+
+	/// <summary>
+	/// Gets a value indicating whether a message is shown: the text is no string table.
+	/// </summary>
+	public bool HasMessage => Message.Length > 0;
+
+	/// <summary>
+	/// Gets the zoom as a percentage, for the status text.
+	/// </summary>
+	public int ZoomPercent => (int)Math.Round(Zoom * 100.0);
+
+	/// <summary>
+	/// Gives a row another string, as the commit of a cell does.
+	/// </summary>
+	/// <param name="row">The row.</param>
+	/// <param name="value">The text of the cell.</param>
+	public void CommitValue(StringTableRowViewModel row, string value)
+	{
+		int sectionIndex = Sections.IndexOf(row.Section);
+		int rowIndex = row.Section.Rows.IndexOf(row);
+
+		if (IsReadOnly || sectionIndex < 0 || rowIndex < 0)
+		{
+			row.Refresh();
+
+			return;
+		}
+
+		Apply(_table.SetValue(sectionIndex, rowIndex, value ?? string.Empty), _localization.Format("~TombIDE.StringTable.EditDescription", row.Hex));
+
+		// A text that normalizes to what the row holds (an empty cell on a NULL row) changes nothing, but the cell still shows what the user typed.
+		row.Refresh();
+	}
+
+	/// <inheritdoc/>
+	public void Dispose()
+	{
+		if (_isDisposed)
+			return;
+
+		_isDisposed = true;
+
+		_document.TextReplaced -= HandleTextReplaced;
+		_document.LeaseChanged -= HandleLeaseChanged;
+	}
+
+	[RelayCommand(CanExecute = nameof(CanAddString))]
+	private void AddString()
+	{
+		if (SelectedSection is not { } section)
+			return;
+
+		Apply(_table.AddRow(Sections.IndexOf(section)), _localization["~TombIDE.StringTable.AddDescription"]);
+
+		section.SelectedRow = section.Rows.LastOrDefault();
+	}
+
+	private bool CanAddString()
+		=> !IsReadOnly && SelectedSection is { IsExtraNg: true };
+
+	// No confirmation: the removal is one undo step of the document, which the old "cannot be undone" question was about.
+	[RelayCommand(CanExecute = nameof(CanRemoveLastString))]
+	private void RemoveLastString()
+	{
+		if (SelectedSection is { } section)
+			Apply(_table.RemoveLastRow(Sections.IndexOf(section)), _localization["~TombIDE.StringTable.RemoveDescription"]);
+	}
+
+	private bool CanRemoveLastString()
+		=> !IsReadOnly && SelectedSection is { IsExtraNg: true, Rows.Count: > 0 };
+
+	[RelayCommand(CanExecute = nameof(CanClearString))]
+	private void ClearString()
+	{
+		if (SelectedSection?.SelectedRow is { } row)
+			CommitValue(row, string.Empty);
+	}
+
+	private bool CanClearString()
+		=> !IsReadOnly && SelectedSection?.SelectedRow is not null;
+
+	[RelayCommand]
+	private void PreviousSection()
+		=> SelectSection(-1);
+
+	[RelayCommand]
+	private void NextSection()
+		=> SelectSection(1);
+
+	[RelayCommand]
+	private Task ViewCode()
+		=> _viewCode();
+
+	[RelayCommand]
+	private void ZoomIn()
+		=> Zoom = Math.Min(MaxZoom, Math.Round(Zoom + ZoomStep, 2));
+
+	[RelayCommand]
+	private void ZoomOut()
+		=> Zoom = Math.Max(MinZoom, Math.Round(Zoom - ZoomStep, 2));
+
+	[RelayCommand]
+	private void ResetZoom()
+		=> Zoom = 1.0;
+
+	partial void OnZoomChanged(double value)
+		=> OnPropertyChanged(nameof(ZoomPercent));
+
+	partial void OnMessageChanged(string value)
+		=> OnPropertyChanged(nameof(HasMessage));
+
+	partial void OnIsReadOnlyChanged(bool value)
+		=> NotifyEditCommands();
+
+	partial void OnSelectedSectionChanged(StringTableSectionViewModel? oldValue, StringTableSectionViewModel? newValue)
+	{
+		if (oldValue is not null)
+			oldValue.PropertyChanged -= HandleSectionPropertyChanged;
+
+		if (newValue is not null)
+			newValue.PropertyChanged += HandleSectionPropertyChanged;
+
+		NotifyEditCommands();
+	}
+
+	private void NotifyEditCommands()
+	{
+		AddStringCommand.NotifyCanExecuteChanged();
+		RemoveLastStringCommand.NotifyCanExecuteChanged();
+		ClearStringCommand.NotifyCanExecuteChanged();
+	}
+
+	private void HandleSectionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName == nameof(StringTableSectionViewModel.SelectedRow))
+			ClearStringCommand.NotifyCanExecuteChanged();
+	}
+
+	private void SelectSection(int step)
+	{
+		int index = SelectedSection is null ? 0 : Sections.IndexOf(SelectedSection) + step;
+
+		if (index >= 0 && index < Sections.Count)
+			SelectedSection = Sections[index];
+	}
+
+	// The edit becomes the text of the document: recorded in its history, then published by the view.
+	private void Apply(ClassicScriptStringTableEdit edit, string description)
+	{
+		string before = _document.Text;
+		string after = _table.Apply(edit);
+
+		if (string.Equals(before, after, StringComparison.Ordinal))
+			return;
+
+		_history.Record(before, after, description);
+		_document.Edit(after);
+
+		_table = ClassicScriptStringTableText.Parse(after);
+		Sync();
+	}
+
+	private void HandleTextReplaced(object? sender, StringTableTextReplacedEventArgs e)
+	{
+		_history.Record(e.Before, e.After, _localization["~TombIDE.StringTable.ChangeDescription"]);
+
+		_table = ClassicScriptStringTableText.Parse(e.After);
+		Sync();
+	}
+
+	private void HandleLeaseChanged(object? sender, EventArgs e)
+		=> UpdateReadOnly();
+
+	// Shows the parsed table: the sections of the same names are updated in place, and a table of other sections is built again around the selected one.
+	private void Sync()
+	{
+		if (_table.IsValid)
+		{
+			Message = string.Empty;
+
+			if (Sections.Select(static section => section.Name).SequenceEqual(_table.Sections.Select(static section => section.Name), StringComparer.Ordinal))
+			{
+				for (int i = 0; i < Sections.Count; i++)
+					Sections[i].Update(_table.Sections[i]);
+			}
+			else
+			{
+				string? selected = SelectedSection?.Name;
+
+				Sections.Clear();
+
+				foreach (ClassicScriptStringTableTextSection section in _table.Sections)
+					Sections.Add(new StringTableSectionViewModel(this, section));
+
+				SelectedSection = Sections.FirstOrDefault(section => section.Name == selected) ?? Sections.FirstOrDefault();
+			}
+		}
+		else
+		{
+			// The grid keeps the rows it showed, read-only, and says why; nothing writes the file.
+			ClassicScriptStringTableDiagnostic first = _table.Diagnostics[0];
+
+			Message = _localization.Format("~TombIDE.StringTable.NotATable", first.Line, first.Message);
+		}
+
+		UpdateReadOnly();
+	}
+
+	private void UpdateReadOnly()
+	{
+		IsReadOnly = !_table.IsValid || _document.IsLeased;
+		NotifyEditCommands();
+	}
+}
