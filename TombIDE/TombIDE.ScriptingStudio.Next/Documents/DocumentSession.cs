@@ -69,6 +69,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	/// <param name="closeConfirmation">Asks what becomes of the unsaved text of a tab that closes.</param>
 	/// <param name="prompts">The other questions of the documents (an edit that wants confirmation, the editor commands).</param>
 	/// <param name="formats">Picks the format of a file that does not exist yet.</param>
+	/// <param name="recycleBin">Takes the files and folders that are deleted.</param>
 	/// <param name="theme">The colour theme of the editors.</param>
 	/// <param name="logger">The logger.</param>
 	public DocumentSession(
@@ -79,6 +80,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		DocumentCloseConfirmation closeConfirmation,
 		DocumentPrompts prompts,
 		NewFileFormatPolicy formats,
+		IRecycleBin recycleBin,
 		EditorThemeService theme,
 		ILogger<DocumentSession> logger)
 	{
@@ -101,7 +103,8 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			NewFileFormat = DocumentFormats.NewText
 		};
 
-		Store = new DocumentStore(new LocalDocumentFileSystem(), new DocumentStoreOptions { DocumentIdentity = Identity });
+		// A delete goes to the recycle bin, as in WinForms: the user can bring the file back.
+		Store = new DocumentStore(new RecycleBinDocumentFileSystem(new LocalDocumentFileSystem(), recycleBin), new DocumentStoreOptions { DocumentIdentity = Identity });
 		_coordinator = new DocumentViewCoordinator(Store, dispatcher);
 
 		// One history for the project: the recorders of the editors mirror their undo stacks into it, and an edit over several files is one group.
