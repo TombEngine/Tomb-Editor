@@ -87,8 +87,15 @@ public class LayoutTests
 
 		var root = studio.View.Dock.Manager.Layout.RootPanel;
 
-		Assert.AreSame(PaneOf(studio, StudioPaneIds.Outline), root.Children[0]);
-		Assert.AreSame(PaneOf(studio, StudioPaneIds.Explorer), root.Children[^1]);
+		// The bottom group spans the full width, as in the WinForms studio: the root is a vertical split of the row (left dock, documents, right dock) and the bottom group.
+		Assert.AreEqual(Orientation.Vertical, root.Orientation);
+		Assert.AreSame(PaneOf(studio, StudioPaneIds.ScriptCatalog), root.Children[^1]);
+
+		var row = (LayoutPanel)root.Children[0];
+
+		Assert.AreEqual(Orientation.Horizontal, row.Orientation);
+		Assert.AreSame(PaneOf(studio, StudioPaneIds.Outline), row.Children[0]);
+		Assert.AreSame(PaneOf(studio, StudioPaneIds.Explorer), row.Children[^1]);
 
 		CollectionAssert.AreEqual(
 			new[] { StudioPaneIds.ScriptCatalog, StudioPaneIds.Output, StudioPaneIds.FindInFiles, StudioPaneIds.Problems, StudioPaneIds.References },

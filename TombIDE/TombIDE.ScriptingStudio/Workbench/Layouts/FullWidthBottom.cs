@@ -1,0 +1,64 @@
+using System.Linq;
+using System.Xml.Linq;
+
+namespace TombIDE.ScriptingStudio.Workbench.Layouts;
+
+/// <summary>
+/// Gives a layout the arrangement of the WinForms studio: the bottom dock spans the full width of the window, under the left dock, the documents and the right dock.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The docking presenter puts the bottom dock beside the documents only, so the left and right docks run the full height. The text of the layout is changed after the
+/// presenter wrote it: the root becomes a vertical split of the row of the left dock, the documents and the right dock, and the bottom dock below it.
+/// </para>
+/// </remarks>
+internal static class FullWidthBottom
+{
+	/// <summary>
+	/// Moves the bottom dock out of the column of the documents to the root of the layout.
+	/// </summary>
+	/// <param name="panels">The text of the layout that the docking presenter wrote.</param>
+	/// <returns>The changed text, or <paramref name="panels"/> itself when its shape is not the one the presenter writes.</returns>
+	public static string Apply(string panels)
+	{
+		XDocument document;
+
+		try
+		{
+			document = XDocument.Parse(panels);
+		}
+		catch (System.Xml.XmlException)
+		{
+			return panels;
+		}
+
+		XElement? root = document.Root?.Element("RootPanel");
+		XElement? column = root?.Elements("LayoutPanel").FirstOrDefault(static panel => (string?)panel.Attribute("Orientation") == "Vertical" && panel.Elements("LayoutDocumentPaneGroup").Any() && panel.Elements("LayoutAnchorablePane").Any());
+
+		if (root is null || column is null)
+			return panels;
+
+		XElement documents = column.Element("LayoutDocumentPaneGroup")!;
+		XElement bottom = column.Elements("LayoutAnchorablePane").Last();
+
+		// The presenter adds an empty documents group at the end of the root; the one of the column is the real one.
+		root.Elements("LayoutDocumentPaneGroup").Remove();
+
+		var row = new XElement("LayoutPanel", new XAttribute("Orientation", "Horizontal"));
+
+		foreach (XElement child in root.Elements().ToArray())
+		{
+			if (ReferenceEquals(child, column))
+				row.Add(documents);
+			else
+				row.Add(child);
+		}
+
+		bottom.Remove();
+		root.RemoveNodes();
+		root.SetAttributeValue("Orientation", "Vertical");
+		root.Add(row, bottom);
+
+		return document.Declaration is null ? document.ToString() : document.Declaration + "\r\n" + document;
+	}
+}
