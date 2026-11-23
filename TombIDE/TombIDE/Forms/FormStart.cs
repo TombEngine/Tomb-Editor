@@ -12,6 +12,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
+using TombIDE.Hosting;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Shared;
 using TombIDE.Shared.NewStructure;
@@ -26,6 +27,12 @@ namespace TombIDE
 	{
 		private IDE _ide;
 		private IGameProject? _selectedProject;
+
+		/// <summary>
+		/// Gets how TombIDE starts again once this process ended (Back to start, a restart after the paths of the project changed), or <see langword="null"/>
+		/// when TombIDE just exits; the entry point starts it after everything of this process is gone.
+		/// </summary>
+		public ProcessStartInfo? PendingRelaunch { get; private set; }
 
 		#region Initialization
 
@@ -382,11 +389,12 @@ namespace TombIDE
 				_ide.IDEConfiguration.Save();
 
 				// Restart the application (without any arguments) and reset the working directory
-				Process.Start(new ProcessStartInfo
-				{
-					FileName = Application.ExecutablePath,
-					WorkingDirectory = Path.GetDirectoryName(Application.ExecutablePath)
-				});
+				PendingRelaunch = ApplicationRelaunch.CreateStartInfo(Application.ExecutablePath, null, Environment.ProcessId);
+			}
+			else if (result == DialogResult.Retry && form.RelaunchProjectFilePath is { } projectFilePath)
+			{
+				// The paths of the project changed: restart with the current project selected.
+				PendingRelaunch = ApplicationRelaunch.CreateStartInfo(Application.ExecutablePath, projectFilePath, Environment.ProcessId);
 			}
 
 			Application.Exit();

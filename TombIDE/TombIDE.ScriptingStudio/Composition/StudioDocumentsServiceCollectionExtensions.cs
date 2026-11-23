@@ -66,7 +66,9 @@ public static class StudioDocumentsServiceCollectionExtensions
 		services.AddKeyBindingContributor<CoreKeyBindings>();
 
 		// TombIDE cannot close while a document has unsaved text that the user did not decide about (plan T40).
-		services.AddScoped<IStudioCloseParticipant, DocumentExitParticipant>();
+		services.AddScoped<DocumentExitParticipant>();
+		services.AddScoped<IStudioCloseParticipant>(static provider => provider.GetRequiredService<DocumentExitParticipant>());
+		services.AddScoped<IStudioUnsavedWorkSource>(static provider => provider.GetRequiredService<DocumentExitParticipant>());
 
 		// The files of the script folder are followed on disk: documents reload, a conflict asks, and the language bindings are told what changed.
 		services.TryAddSingleton(StudioDocumentOptions.Default);

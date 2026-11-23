@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -31,15 +32,26 @@ namespace TombIDE
 		{
 			// An agent starts this executable with the relay flag and speaks MCP over its standard input and output; no window may be created and no
 			// WPF or WinForms type may load first (plan section 7). The runtime loads the types that a method names when it compiles the method, so
-			// the rest of the start-up is in a method of its own. Nothing before this check may touch the UI libraries or the single-instance test.
+			// the rest of the start-up is in a method of its own. Nothing before this check may touch the UI libraries.
 			if (AgentRelay.IsRequested(args))
 				return AgentRelay.Run();
 
-			return Run(args);
+			// A relaunch (Back to start, a restart after the paths of the project changed) starts the new process while the old one winds down: it waits
+			// for the old one to exit before it opens anything, so the two never hold the same files, drafts or log at once.
+			args = ApplicationRelaunch.WaitForPredecessor(args, TimeSpan.FromSeconds(30));
+
+			int exitCode = Run(args, out ProcessStartInfo? relaunch);
+
+			// Everything of this process is released here: the windows, the studio, the log. The new process waits for this one to exit as well.
+			ApplicationRelaunch.Start(relaunch);
+
+			return exitCode;
 		}
 
-		private static int Run(string[] args)
+		private static int Run(string[] args, out ProcessStartInfo? relaunch)
 		{
+			relaunch = null;
+
 			// The log file is TombIDELog.txt next to the executable, as TombEditorLog.txt is for Tomb Editor (plan T42). It starts first, so
 			// everything that follows, the composition included, can log.
 			using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: 0, initialEvents: []);
@@ -106,6 +118,8 @@ namespace TombIDE
 			}
 			else
 				Application.Run(form);
+
+			relaunch = form.PendingRelaunch;
 
 			return 0;
 		}

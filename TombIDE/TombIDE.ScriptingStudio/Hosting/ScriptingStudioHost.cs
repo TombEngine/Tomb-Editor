@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -78,6 +79,10 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 		Startup = RunStartupStepsAsync();
 	}
+
+	/// <inheritdoc/>
+	public bool HasUnsavedWork
+		=> !_stopped && _scope.ServiceProvider.GetServices<IStudioUnsavedWorkSource>().Any(static source => source.HasUnsavedWork);
 
 	/// <inheritdoc/>
 	public Task<bool> RequestCloseAsync()

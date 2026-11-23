@@ -38,6 +38,12 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	void Mount(Control hostContainer, Form ownerForm);
 
 	/// <summary>
+	/// Gets a value indicating whether closing TombIDE now would lose work (a document has unsaved text). It asks nobody and shows nothing, so TombIDE
+	/// can use it where a prompt cannot be waited for: the system ending the session.
+	/// </summary>
+	bool HasUnsavedWork { get; }
+
+	/// <summary>
 	/// Asks whether the studio can close: unsaved documents are offered for saving, and the user can cancel.
 	/// </summary>
 	/// <returns><see langword="true"/> when TombIDE can close; <see langword="false"/> when the user cancelled.</returns>
