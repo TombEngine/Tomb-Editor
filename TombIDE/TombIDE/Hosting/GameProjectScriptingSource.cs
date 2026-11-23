@@ -17,12 +17,7 @@ namespace TombIDE.Hosting;
 /// <param name="ide">The TombIDE instance, whose <see cref="IDE.Project"/> is the opened project.</param>
 internal sealed class GameProjectScriptingSource(IDE ide) : IScriptingStudioProjectSource
 {
-	/// <summary>
-	/// Gets the TombIDE instance. The adapter of the old studio needs it (the old shell takes an <see cref="IDE"/>); the new studio never sees it.
-	/// </summary>
-	public IDE Ide { get; } = ide ?? throw new ArgumentNullException(nameof(ide));
-
-	private IGameProject Project => Ide.Project ?? throw new InvalidOperationException("The TombIDE project has not been initialized.");
+	private IGameProject Project => ide.Project ?? throw new InvalidOperationException("The TombIDE project has not been initialized.");
 
 	/// <inheritdoc/>
 	public string ProjectRoot => Project.DirectoryPath;

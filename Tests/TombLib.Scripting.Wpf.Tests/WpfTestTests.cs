@@ -1,5 +1,4 @@
 using System.Windows;
-using TombEditor.Tests.ScriptingStudio;
 
 namespace TombLib.Scripting.Wpf.Tests;
 

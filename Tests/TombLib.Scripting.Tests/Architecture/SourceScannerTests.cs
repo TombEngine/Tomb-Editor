@@ -67,18 +67,13 @@ public class SourceScannerTests
 		=> Assert.IsFalse(SourceScanner.UsesProjectModel(source));
 
 	[TestMethod]
-	public void LegacyStudio_IsFoundByTheRules_SoTheyAreNotVacuous()
+	public void Studio_AdapterFilesAreFoundByTheRules_SoTheyAreNotVacuous()
 	{
-		// The current WPF studio reads the project model and TombIDE.Shared everywhere; while it exists the scanner must say so.
-		string studio = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE", ScriptingAssemblies.LegacyStudio);
+		// The profile catalog is the studio file that names the engine of a project (TRVersion): the scanner must say so.
+		string catalog = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE", ScriptingAssemblies.Studio, "Composition", "ScriptEngineProfileCatalog.cs");
 
-		if (!Directory.Exists(studio))
-			Assert.Inconclusive("The legacy studio is deleted (T23); the rules are checked by the inline sources above.");
-
-		string[] sources = [.. SourceScanner.EnumerateSources(studio).Select(static file => File.ReadAllText(file))];
-
-		Assert.IsTrue(sources.Any(SourceScanner.UsesProjectModel), "No legacy studio file reads the project model; the scanner finds nothing.");
-		Assert.IsTrue(sources.Any(SourceScanner.UsesTombIdeShared), "No legacy studio file uses TombIDE.Shared; the scanner finds nothing.");
+		Assert.IsTrue(File.Exists(catalog), "The profile catalog is missing: " + catalog);
+		Assert.IsTrue(SourceScanner.UsesProjectModel(File.ReadAllText(catalog)), "The scanner finds no project model in the profile catalog.");
 	}
 
 	[TestMethod]

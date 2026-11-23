@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests of the new Scripting Studio (TombIDE.ScriptingStudio.Next, later TombIDE.ScriptingStudio) and its hosting contract. Every new studio
+  <!-- Tests of the new Scripting Studio (TombIDE.ScriptingStudio) and its hosting contract. Every new studio
        test goes here (plan phase 5). net8.0-windows with WPF: the composition and the views need STA threads (StaTest). -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio.Next\TombIDE.ScriptingStudio.Next.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
     <!-- Builds the application before the tests, without referencing it: the relay test starts the executable from the shared output folder. -->
     <ProjectReference Include="..\..\TombIDE\TombIDE\TombIDE.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>

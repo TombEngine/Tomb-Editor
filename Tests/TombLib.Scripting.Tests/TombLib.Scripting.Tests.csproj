@@ -39,14 +39,11 @@
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />
-    <!-- Builds the legacy editor framework before the tests, without referencing it: the architecture tests load it as
-         metadata (LegacyAssemblies), so this project can be net8.0 once the language libraries are UI-free (phase 2). -->
-    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.UI\TombLib.Scripting.UI.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
-    <!-- The workbench projects (Phase 4) are built the same way and read as metadata: referencing TombLib.Workbench for real would put
+    <!-- The workbench projects (Phase 4) are built before the tests and read as metadata (OutputAssemblies): referencing TombLib.Workbench for real would put
          its System.Text.Json 10 into the test host, which the framework rules of the Layer A tests read as the shared runtime. -->
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
-    <!-- The same for the Layer B editor host: its architecture rules read it as metadata (LegacyAssemblies.LoadEditorHost). -->
+    <!-- The same for the Layer B editor host: its architecture rules read it as metadata (OutputAssemblies.LoadEditorHost). -->
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Wpf\TombLib.Scripting.Wpf.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
 

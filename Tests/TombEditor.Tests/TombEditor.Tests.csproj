@@ -18,20 +18,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Editor.Wpf" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Documents" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Documents.Views" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
-    <ProjectReference Include="..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.Lsp.Client" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.Lsp.Lua" Version="$(NickelonyVersion)" />
-  </ItemGroup>
 
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />

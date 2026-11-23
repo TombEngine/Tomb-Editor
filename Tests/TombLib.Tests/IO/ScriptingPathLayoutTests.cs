@@ -1,7 +1,6 @@
 using System.IO;
 using TombLib.Scripting.ClassicScript.Compilers;
 using TombLib.Scripting.GameFlowScript.Compilers;
-using TombLib.Scripting.UI.Resources;
 
 namespace TombLib.Tests;
 
@@ -23,21 +22,6 @@ public class ScriptingPathLayoutTests
 	{
 		if (Directory.Exists(_tempRoot))
 			Directory.Delete(_tempRoot, recursive: true);
-	}
-
-	[TestMethod]
-	public void ScriptingPaths_ComposesSharedConfigurationLayout()
-	{
-		var paths = new ScriptingPaths(_tempRoot);
-
-		Assert.AreEqual(_tempRoot, paths.ProgramDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "Configs", "TextEditors"), paths.TextEditorConfigsDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "Configs", "TextEditors", "Themes"), paths.TextEditorThemesDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "Configs", "TextEditors", "ColorSchemes"), paths.ColorSchemesDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "Configs", "TextEditors", "ColorSchemes", "ClassicScript"), paths.ClassicScriptColorConfigsDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "Configs", "TextEditors", "ColorSchemes", "GameFlowScript"), paths.GameFlowColorConfigsDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "Configs", "TextEditors", "ColorSchemes", "TRX"), paths.TRXColorConfigsDirectory);
-		Assert.AreEqual(Path.Combine(_tempRoot, "Configs", "TextEditors", "Themes", "Lua"), paths.LuaThemeConfigsDirectory);
 	}
 
 	[TestMethod]

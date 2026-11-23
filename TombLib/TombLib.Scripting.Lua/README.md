@@ -11,8 +11,7 @@ no editor: the line parser (`LuaLineParser`), the newline indentation policy, th
 (`LuaServerSetup`), gives it to every provider slot and owns it. The project configures the server through its `.luarc.json`.
 
 The editor (`LuaEditor`), its configuration, themes, semantic highlighting and the hover, signature help and definition
-navigation controllers live in `TombLib.Scripting.UI` (namespace `TombLib.Scripting.UI.Lua`) and go away with it at the end of
-phase 5 of the scripting studio plan.
+navigation controllers lived in `TombLib.Scripting.UI`, which was deleted at the end of phase 5 of the scripting studio plan.
 
 Depends on `TombLib.Scripting`. See the
 [provider-library stabilization plan](../../TombLib.Scripting_Provider_Libraries_Stabilization_Plan.md)

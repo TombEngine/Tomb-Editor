@@ -59,13 +59,13 @@ public class ScriptingAssembliesTests
 	}
 
 	[TestMethod]
-	public void LegacyUi_LoadsAsMetadataWithItsWpfReferences()
+	public void EditorHost_LoadsAsMetadataWithItsWpfReferences()
 	{
-		Assembly ui = LegacyAssemblies.LoadUi();
+		Assembly host = OutputAssemblies.LoadEditorHost();
 
-		Assert.AreEqual(ScriptingAssemblies.LegacyUi, ui.GetName().Name);
-		Assert.IsTrue(ui.GetExportedTypes().Length > 0, "The legacy UI project exports no type; the surface rules would pass on nothing.");
-		CollectionAssert.Contains(ScriptingAssemblies.GetReferencedNames(ui), "PresentationFramework");
-		Assert.IsTrue(ScriptingAssemblies.IsWindowsTargeted(ui));
+		Assert.AreEqual(ScriptingAssemblies.EditorHost, host.GetName().Name);
+		Assert.IsTrue(host.GetExportedTypes().Length > 0, "The editor host exports no type; the surface rules would pass on nothing.");
+		CollectionAssert.Contains(ScriptingAssemblies.GetReferencedNames(host), "PresentationFramework");
+		Assert.IsTrue(ScriptingAssemblies.IsWindowsTargeted(host));
 	}
 }

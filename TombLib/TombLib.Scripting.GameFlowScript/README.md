@@ -13,6 +13,6 @@ language-services composition root (`GameFlowLanguageServices`), the immutable
 workflow, the `GameFlowScriptReplacer` and `GameFlowLanguageStringWriter` writers, content nodes, and color
 scheme resources.
 
-Depends on `TombLib.Scripting.UI` and `TombLib.Scripting`. See the
+Depends on `TombLib.Scripting`. See the
 [provider-library stabilization plan](../../TombLib.Scripting_Provider_Libraries_Stabilization_Plan.md)
 for the current provider standards and extension-point guidance.

@@ -1,8 +1,6 @@
-using Nickelony.CodeKit.TextMate;
 using System.Text.Json;
 using TombLib.Scripting.GameFlowScript;
 using TombLib.Scripting.TRX.Resources;
-using TombLib.Scripting.UI.Lua.Themes;
 
 namespace TombLib.Tests;
 
@@ -50,41 +48,5 @@ public class ImmutableCatalogTests
 		Assert.AreEqual("TITLE", set.Sections[0]);
 		Assert.AreEqual("LAVA", set.Constants[0]);
 		Assert.AreEqual("path", set.Properties[0]);
-	}
-
-	[TestMethod]
-	public void ColorSchemeBase_Aliases_AreOwnedAndReadOnly()
-	{
-		var source = new List<string> { "alias-a" };
-		var theme = new LuaTheme { Aliases = source };
-
-		source.Add("Injected");
-
-		Assert.AreEqual(1, theme.Aliases.Count);
-		Assert.ThrowsException<NotSupportedException>(() => ((ICollection<string>)theme.Aliases).Add("custom"));
-	}
-
-	[TestMethod]
-	public void TextMateTokenTheme_Rules_AreOwnedAndReadOnly()
-	{
-		var source = new List<TextMateTokenThemeRule> { new() { Scope = "comment" } };
-		var theme = new TextMateTokenTheme { Rules = source };
-
-		source.Add(new TextMateTokenThemeRule());
-
-		Assert.AreEqual(1, theme.Rules.Count);
-		Assert.ThrowsException<NotSupportedException>(() => ((ICollection<TextMateTokenThemeRule>)theme.Rules).Add(new TextMateTokenThemeRule()));
-	}
-
-	[TestMethod]
-	public void TextMateTokenTheme_DeserializesFromJson()
-	{
-		string json = """{"Rules":[{"Scope":"comment","Foreground":"#999999","FontStyle":""}]}""";
-		TextMateTokenTheme? theme = JsonSerializer.Deserialize<TextMateTokenTheme>(json);
-
-		Assert.IsNotNull(theme);
-		Assert.AreEqual(1, theme!.Rules.Count);
-		Assert.AreEqual("comment", theme.Rules[0].Scope);
-		Assert.AreEqual("#999999", theme.Rules[0].Foreground);
 	}
 }

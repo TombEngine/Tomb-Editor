@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Layer B editor host (plan sections 2.1 and 2.3): WPF, AvalonEdit and the CodeKit WPF packages, driven by an IScriptLanguage.
-       It references the Layer A core and never TombLib.Scripting.UI (an architecture test enforces it). The Themes folder is content
+       It references the Layer A core and never the studio (an architecture test enforces it). The Themes folder is content
        (see the item group below) that the theme catalog reads at run time. Explicit usings (repository standard). -->
   <PropertyGroup>
     <ImplicitUsings>disable</ImplicitUsings>

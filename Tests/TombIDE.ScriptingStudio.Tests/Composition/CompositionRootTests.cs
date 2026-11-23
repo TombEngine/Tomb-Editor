@@ -22,11 +22,11 @@ namespace TombIDE.ScriptingStudio.Tests.Composition;
 public class CompositionRootTests
 {
 	[TestMethod]
-	public void AddScriptingStudioNext_RegistersEverySliceAndTheContainerValidates()
+	public void AddScriptingStudio_RegistersEverySliceAndTheContainerValidates()
 	{
 		StaTest.Run(() =>
 		{
-			using ServiceProvider provider = BuildProvider(services => services.AddScriptingStudioNext());
+			using ServiceProvider provider = BuildProvider(services => services.AddScriptingStudio());
 
 			Assert.IsNotNull(provider.GetRequiredService<IUiDispatcher>());
 			Assert.IsNotNull(provider.GetRequiredService<CommandHost>());
@@ -51,7 +51,7 @@ public class CompositionRootTests
 	{
 		var mine = new UiDispatcherStub();
 
-		using ServiceProvider provider = BuildProvider(services => services.AddSingleton<IUiDispatcher>(mine).AddScriptingStudioNext());
+		using ServiceProvider provider = BuildProvider(services => services.AddSingleton<IUiDispatcher>(mine).AddScriptingStudio());
 
 		Assert.AreSame(mine, provider.GetRequiredService<IUiDispatcher>());
 	}
@@ -59,7 +59,7 @@ public class CompositionRootTests
 	[TestMethod]
 	public void ProjectScopedServices_AreNotSharedBetweenProjects()
 	{
-		using ServiceProvider provider = BuildProvider(services => services.AddScriptingStudioNext(new UiDispatcherStub()));
+		using ServiceProvider provider = BuildProvider(services => services.AddScriptingStudio(new UiDispatcherStub()));
 		var factory = provider.GetRequiredService<IScriptingStudioHostFactory>();
 
 		IScriptingStudioHost first = factory.Create(new FakeProjectSource { DisplayName = "One" });

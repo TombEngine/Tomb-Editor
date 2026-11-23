@@ -75,7 +75,7 @@ internal sealed class StudioHarness : IAsyncDisposable
 		services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
 		services.AddSingleton(new StudioDockOptions(static _ => { }));
 		services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50)));
-		services.AddScriptingStudioNext();
+		services.AddScriptingStudio();
 		configure?.Invoke(services);
 
 		ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

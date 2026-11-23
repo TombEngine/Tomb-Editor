@@ -6,8 +6,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 /// Enforces the Layer A rules of the target layering (plan section 2.1): <c>TombLib.Scripting</c>, the language
 /// libraries and <c>TombLib.Scripting.Engines</c> are UI-free <c>net8.0</c> libraries that reference only the allowed
 /// packages, with the direction core, language, engines. The rules look at the compiled references and also at the
-/// project file and the restore result, because the compiled references list only what the code uses. <c>TombLib.Scripting.UI</c>
-/// and the current WPF studio are exempt until they are deleted at the end of phase 5 (T23).
+/// project file and the restore result, because the compiled references list only what the code uses.
 /// </summary>
 [TestClass]
 public class LayerAArchitectureTests
@@ -22,8 +21,7 @@ public class LayerAArchitectureTests
 			ScriptingAssemblies.Core,
 			ScriptingAssemblies.Engines,
 			ScriptingAssemblies.EditorHost,
-			.. ScriptingAssemblies.Languages,
-			.. ScriptingAssemblies.Exempt
+			.. ScriptingAssemblies.Languages
 		];
 
 		string[] unclassified = [.. ScriptingProjects.Discover().Where(project => !known.Contains(project, StringComparer.Ordinal))];
@@ -31,7 +29,7 @@ public class LayerAArchitectureTests
 		Assert.AreEqual(
 			0,
 			unclassified.Length,
-			"A new TombLib.Scripting* project must be classified in ScriptingAssemblies (core, language, engines, editor host or exempt): "
+			"A new TombLib.Scripting* project must be classified in ScriptingAssemblies (core, language, engines or editor host):"
 			+ string.Join(", ", unclassified));
 	}
 
@@ -43,9 +41,6 @@ public class LayerAArchitectureTests
 
 		foreach (string project in required)
 			CollectionAssert.Contains(discovered, project);
-
-		foreach (string exempt in ScriptingAssemblies.Exempt.Where(static name => name.StartsWith("TombLib.", StringComparison.Ordinal)))
-			CollectionAssert.Contains(discovered, exempt, "The legacy exemption names a project that no longer exists; remove it.");
 	}
 
 	// Core.
@@ -129,13 +124,11 @@ public class LayerAArchitectureTests
 	}
 
 	[TestMethod]
-	public void LayerAndLegacyProjects_DoNotReferenceTheHostApplication()
+	public void LayerAProjects_DoNotReferenceTheHostApplication()
 	{
-		// The legacy editor framework is read as metadata, so this project needs no reference to it (see LegacyAssemblies).
 		Assembly[] assemblies =
 		[
 			Assembly.Load(ScriptingAssemblies.Core),
-			LegacyAssemblies.LoadUi(),
 			.. ScriptingAssemblies.Languages.Select(static language => Assembly.Load(language))
 		];
 

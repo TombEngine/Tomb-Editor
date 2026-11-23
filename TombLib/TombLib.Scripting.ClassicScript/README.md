@@ -18,8 +18,7 @@ NG_Scripter.NET (`TRNGScriptCompiler.LanguageService`), and the editor features 
 adapters over its language service.
 
 The AvalonEdit editor (`ClassicScriptEditor`), its configuration and color schemes, the completion session
-coordinator and the editor-driven writers live in `TombLib.Scripting.UI` (namespace
-`TombLib.Scripting.UI.ClassicScript`), which references this project. They serve only the current WPF studio and are
-deleted with it at the end of phase 5 (plan decision T23).
+coordinator and the editor-driven writers lived in `TombLib.Scripting.UI`, which was deleted with the old WPF studio at the
+end of phase 5 (plan decision T23). The editor host is `TombLib.Scripting.Wpf`.
 
 Depends on `TombLib.Scripting`, `TRNGScriptCompiler` and `TRNGScriptCompiler.LanguageService` (sibling checkout `../NG_Scripter.NET`).

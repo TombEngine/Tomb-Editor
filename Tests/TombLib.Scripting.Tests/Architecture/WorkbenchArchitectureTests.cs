@@ -4,7 +4,7 @@ namespace TombLib.Scripting.Tests.Architecture;
 /// Enforces the Layer C rules (plan sections 2.1 and 2.4, T38): the shared workbench infrastructure has no scripting
 /// references; <c>TombLib.Workbench</c> is a <c>net8.0</c> library over the neutral Toolkit packages only, and
 /// <c>TombLib.Workbench.Wpf</c> adds the WPF half. Both projects are built before the tests and read as metadata
-/// (<see cref="LegacyAssemblies"/>), like the legacy WPF projects, so the test host does not load their packages.
+/// (<see cref="OutputAssemblies"/>), like the editor host, so the test host does not load their packages.
 /// </summary>
 [TestClass]
 public class WorkbenchArchitectureTests
@@ -34,16 +34,16 @@ public class WorkbenchArchitectureTests
 
 	[TestMethod]
 	public void Workbench_TargetsNet8WithoutWindows()
-		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(LegacyAssemblies.LoadFromOutput(Workbench)), "TombLib.Workbench must target net8.0.");
+		=> Assert.IsFalse(ScriptingAssemblies.IsWindowsTargeted(OutputAssemblies.LoadFromOutput(Workbench)), "TombLib.Workbench must target net8.0.");
 
 	[TestMethod]
 	public void WorkbenchWpf_TargetsWindows()
-		=> Assert.IsTrue(ScriptingAssemblies.IsWindowsTargeted(LegacyAssemblies.LoadFromOutput(WorkbenchWpf)), "TombLib.Workbench.Wpf must target net8.0-windows.");
+		=> Assert.IsTrue(ScriptingAssemblies.IsWindowsTargeted(OutputAssemblies.LoadFromOutput(WorkbenchWpf)), "TombLib.Workbench.Wpf must target net8.0-windows.");
 
 	[TestMethod]
 	public void Workbench_OnlyReferencesNeutralToolkitPackages()
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(Workbench))
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(OutputAssemblies.LoadFromOutput(Workbench))
 			.Where(static name => !ScriptingAssemblies.IsFramework(name) && !s_allowedWorkbenchPackages.Contains(name, StringComparer.Ordinal))];
 
 		Assert.AreEqual(0, offending.Length, "TombLib.Workbench may reference only the neutral Toolkit packages: " + string.Join(", ", offending));
@@ -54,7 +54,7 @@ public class WorkbenchArchitectureTests
 	[DataRow(WorkbenchWpf)]
 	public void Workbench_ReferencesNoScriptingProject(string assemblyName)
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(assemblyName))
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(OutputAssemblies.LoadFromOutput(assemblyName))
 			.Where(static name => IsScriptingOrHost(name))];
 
 		Assert.AreEqual(0, offending.Length, $"{assemblyName} must not reference scripting or the host: {string.Join(", ", offending)}");
@@ -62,12 +62,12 @@ public class WorkbenchArchitectureTests
 
 	[TestMethod]
 	public void WorkbenchWpf_ReferencesTheNeutralWorkbench()
-		=> Assert.IsTrue(ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(WorkbenchWpf)).Contains(Workbench), "TombLib.Workbench.Wpf must build on TombLib.Workbench.");
+		=> Assert.IsTrue(ScriptingAssemblies.GetReferencedNames(OutputAssemblies.LoadFromOutput(WorkbenchWpf)).Contains(Workbench), "TombLib.Workbench.Wpf must build on TombLib.Workbench.");
 
 	[TestMethod]
 	public void Workbench_ReferencesNoUiAssembly()
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(Workbench))
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(OutputAssemblies.LoadFromOutput(Workbench))
 			.Where(static name => ScriptingAssemblies.ForbiddenInLayerA.Contains(name, StringComparer.Ordinal))];
 
 		Assert.AreEqual(0, offending.Length, "TombLib.Workbench must stay UI-free: " + string.Join(", ", offending));
@@ -85,7 +85,7 @@ public class WorkbenchArchitectureTests
 	{
 		string[] networking = ["System.Net.Sockets", "System.Net.HttpListener", "System.Net.WebSockets", "System.Net.WebSockets.Client", "System.Net.Http", "System.Net.Security", "System.Net.Quic", "System.Net.ServerSentEvents"];
 
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadFromOutput(assemblyName))
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(OutputAssemblies.LoadFromOutput(assemblyName))
 			.Where(name => networking.Contains(name, StringComparer.Ordinal) || name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal))];
 
 		Assert.AreEqual(0, offending.Length, $"{assemblyName} must open no network listener: {string.Join(", ", offending)}");

@@ -1,6 +1,5 @@
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.CodeKit.LanguageFeatures.Completion;
-using TombLib.Scripting.UI.Completion;
 using TombLib.Scripting.GameFlowScript.Completion;
 
 namespace TombLib.Tests;

@@ -141,7 +141,7 @@ public class ScriptRequestRouterTests
 	{
 		var integration = new FakeIntegration();
 		var services = new ServiceCollection();
-		services.AddScriptingStudioNext(new UiDispatcherStub());
+		services.AddScriptingStudio(new UiDispatcherStub());
 		services.AddSingleton<TombLib.WPF.Services.Abstract.ILocalizationService, StubLocalization>();
 		services.AddScoped<IScriptIntegrationFactory>(_ => new FakeFactory(integration));
 		await using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
@@ -162,7 +162,7 @@ public class ScriptRequestRouterTests
 		// or the relay forwards to itself.
 		var relay = new RelayStub();
 		var services = new ServiceCollection();
-		services.AddScriptingStudioNext(new UiDispatcherStub());
+		services.AddScriptingStudio(new UiDispatcherStub());
 		services.AddSingleton<TombLib.WPF.Services.Abstract.ILocalizationService, StubLocalization>();
 		services.AddSingleton<IScriptingStudioRequests>(relay);
 		using ServiceProvider provider = services.BuildServiceProvider();

@@ -5,60 +5,14 @@ namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
 /// Enforces the Layer B rules of the target layering (plan sections 2.1 and 2.3): <c>TombLib.Scripting.Wpf</c> is the one generic
-/// script editor host. It builds on the Layer A core and the CodeKit WPF packages, never on the legacy editor framework
-/// <c>TombLib.Scripting.UI</c> or the studio, and it knows no language: a language reaches it only through the <c>IScriptLanguage</c>
+/// script editor host. It builds on the Layer A core and the CodeKit WPF packages, never on the studio, and it knows no language: a language reaches it only through the <c>IScriptLanguage</c>
 /// contract of the core. The rules read the project file, the restore result, the compiled references and the source, so a
 /// reference cannot slip in through any one of them.
 /// </summary>
 [TestClass]
 public class EditorHostArchitectureTests
 {
-	private static readonly string[] s_legacyNames =
-	[
-		ScriptingAssemblies.LegacyUi,
-		ScriptingAssemblies.LegacyStudio
-	];
-
-	// What CodeKit covers now: the legacy editor framework types that new code must not use (plan, phase 3, "Never use in new code").
-	private static readonly string[] s_legacyTypes =
-	[
-		"TextEditorBase",
-		"CompletionData",
-		"TextCompletionWindowStyle",
-		"PopupShell",
-		"EditorToolTipPresenter",
-		"TextSignatureHelpPopupPresenter",
-		"TextWorkspaceEditApplier",
-		"ContentChangedWorker",
-		"ContentPersistenceCoordinator",
-		"ErrorDetectionWorker",
-		"TextDiagnosticsCoordinator",
-
-		// The per-language editor classes of the legacy UI and their configuration.
-		"PlainTextEditor",
-		"ClassicScriptEditor",
-		"ClassicScriptEditorConfiguration",
-		"GameFlowEditor",
-		"GameFlowEditorConfiguration",
-		"LuaEditor",
-		"LuaEditorConfiguration",
-		"TRXEditor",
-		"TRXEditorConfiguration",
-		"TextEditorConfigBase",
-
-		// Its color scheme classes (themes are the theme catalog of the host now).
-		"ColorSchemeBase",
-		"ColorSchemeConfigBase",
-		"IColorSchemeConfig",
-		"ClassicScriptColorScheme",
-		"ClassicScriptColorSchemeProvider",
-		"GameFlowColorScheme",
-		"GameFlowColorSchemeProvider",
-		"TrxColorScheme",
-		"TRXColorSchemeProvider",
-		"FileSystemColorSchemeProvider",
-		"FileSystemColorSchemeProviderBase"
-	];
+	private static readonly string[] s_studioNames = [ScriptingAssemblies.Studio];
 
 	[TestMethod]
 	public void EditorHost_IsDiscoveredFromTheRepository()
@@ -80,7 +34,7 @@ public class EditorHostArchitectureTests
 	}
 
 	[TestMethod]
-	public void EditorHost_ProjectFile_ReferencesTheCoreAndNoLegacyStudioOrLanguageProject()
+	public void EditorHost_ProjectFile_ReferencesTheCoreAndNoStudioOrLanguageProject()
 	{
 		ProjectFile file = ScriptingProjects.ReadProjectFile(ScriptingAssemblies.EditorHost);
 
@@ -91,7 +45,7 @@ public class EditorHostArchitectureTests
 		Assert.AreEqual(
 			0,
 			offending.Length,
-			"The editor host may reference the core and no other scripting or studio project (not the legacy UI, the studio, a language or the engines): " + Join(offending));
+			"The editor host may reference the core and no other scripting or studio project (not the studio, a language or the engines): " + Join(offending));
 	}
 
 	[TestMethod]
@@ -105,11 +59,11 @@ public class EditorHostArchitectureTests
 	}
 
 	[TestMethod]
-	public void EditorHost_ResolvedProjects_IncludeNoLegacyStudioOrLanguageProject()
+	public void EditorHost_ResolvedProjects_IncludeNoStudioOrLanguageProject()
 	{
 		ProjectAssets assets = ScriptingProjects.ReadAssets(ScriptingAssemblies.EditorHost);
 
-		string[] offending = [.. assets.Projects.Where(static project => s_legacyNames.Contains(project, StringComparer.Ordinal)
+		string[] offending = [.. assets.Projects.Where(static project => s_studioNames.Contains(project, StringComparer.Ordinal)
 			|| ScriptingAssemblies.Languages.Contains(project, StringComparer.Ordinal)
 			|| project == ScriptingAssemblies.Engines
 			|| project.StartsWith("TombIDE", StringComparison.Ordinal))];
@@ -121,22 +75,22 @@ public class EditorHostArchitectureTests
 	// Compiled references.
 
 	[TestMethod]
-	public void EditorHost_Assembly_DoesNotReferenceTheLegacyUiTheStudioOrALanguage()
+	public void EditorHost_Assembly_DoesNotReferenceTheStudioOrALanguage()
 	{
-		Assembly host = LegacyAssemblies.LoadEditorHost();
+		Assembly host = OutputAssemblies.LoadEditorHost();
 		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(host)
-			.Where(static name => s_legacyNames.Contains(name, StringComparer.Ordinal)
+			.Where(static name => s_studioNames.Contains(name, StringComparer.Ordinal)
 				|| ScriptingAssemblies.Languages.Contains(name, StringComparer.Ordinal)
 				|| name == ScriptingAssemblies.Engines
 				|| name.StartsWith("TombIDE", StringComparison.Ordinal))];
 
-		Assert.AreEqual(0, offending.Length, "TombLib.Scripting.Wpf must not reference the legacy UI, the studio or a language: " + Join(offending));
+		Assert.AreEqual(0, offending.Length, "TombLib.Scripting.Wpf must not reference the studio or a language: " + Join(offending));
 	}
 
 	[TestMethod]
 	public void EditorHost_Assembly_ReferencesNoWindowsFormsAssembly()
 	{
-		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(LegacyAssemblies.LoadEditorHost())
+		string[] offending = [.. ScriptingAssemblies.GetReferencedNames(OutputAssemblies.LoadEditorHost())
 			.Where(static name => name.StartsWith("System.Windows.Forms", StringComparison.Ordinal) || (name.StartsWith("DarkUI", StringComparison.Ordinal) && name != "DarkUI.WPF"))];
 
 		Assert.AreEqual(0, offending.Length, "The editor host is WPF only: " + Join(offending));
@@ -145,23 +99,13 @@ public class EditorHostArchitectureTests
 	// Source.
 
 	[TestMethod]
-	public void EditorHost_Sources_NeverNameTheLegacyUiOrTheStudio()
+	public void EditorHost_Sources_NeverNameTheStudio()
 	{
 		string[] offending = [.. EnumerateHostSources()
-			.Where(static file => s_legacyNames.Any(name => SourceScanner.UsesQualifiedName(File.ReadAllText(file), name)))
+			.Where(static file => s_studioNames.Any(name => SourceScanner.UsesQualifiedName(File.ReadAllText(file), name)))
 			.Select(static file => Path.GetFileName(file))];
 
-		Assert.AreEqual(0, offending.Length, "The editor host must not use the legacy UI or the studio: " + Join(offending));
-	}
-
-	[TestMethod]
-	public void EditorHost_Sources_NeverUseWhatCodeKitCoversNow()
-	{
-		string[] offending = [.. EnumerateHostSources()
-			.Where(static file => SourceScanner.UsesIdentifier(File.ReadAllText(file), s_legacyTypes))
-			.Select(static file => Path.GetFileName(file))];
-
-		Assert.AreEqual(0, offending.Length, "The editor host uses CodeKit instead of the legacy editor framework types: " + Join(offending));
+		Assert.AreEqual(0, offending.Length, "The editor host must not use the studio: " + Join(offending));
 	}
 
 	[TestMethod]
@@ -176,56 +120,25 @@ public class EditorHostArchitectureTests
 		Assert.AreEqual(0, offending.Length, "The editor host is generic: it knows no language and no engine: " + Join(offending));
 	}
 
-	// The tests of the host: new code too, so they never lean on the legacy framework either.
+	// The tests of the host: new code too, so they never lean on the studio either.
 
 	[TestMethod]
-	public void EditorHostTests_ProjectFile_ReferencesNoLegacyUiOrStudioProject()
+	public void EditorHostTests_ProjectFile_ReferencesNoStudioProject()
 	{
-		string[] offending = [.. ReadHostTestsProjectReferences().Where(static reference => s_legacyNames.Contains(reference, StringComparer.Ordinal))];
+		string[] offending = [.. ReadHostTestsProjectReferences().Where(static reference => s_studioNames.Contains(reference, StringComparer.Ordinal))];
 
-		Assert.AreEqual(0, offending.Length, "The tests of the editor host must not reference the legacy UI or the studio: " + Join(offending));
+		Assert.AreEqual(0, offending.Length, "The tests of the editor host must not reference the studio: " + Join(offending));
 	}
 
 	[TestMethod]
-	public void EditorHostTests_Sources_NeverNameTheLegacyUiOrTheStudio()
-	{
-		string[] offending = [.. EnumerateHostTestSources()
-			.Where(static file => s_legacyNames.Any(name => SourceScanner.UsesQualifiedName(File.ReadAllText(file), name)))
-			.Select(static file => Path.GetFileName(file))];
-
-		Assert.AreEqual(0, offending.Length, "The tests of the editor host must not use the legacy UI or the studio: " + Join(offending));
-	}
-
-	[TestMethod]
-	public void EditorHostTests_Sources_NeverUseWhatCodeKitCoversNow()
+	public void EditorHostTests_Sources_NeverNameTheStudio()
 	{
 		string[] offending = [.. EnumerateHostTestSources()
-			.Where(static file => SourceScanner.UsesIdentifier(File.ReadAllText(file), s_legacyTypes))
+			.Where(static file => s_studioNames.Any(name => SourceScanner.UsesQualifiedName(File.ReadAllText(file), name)))
 			.Select(static file => Path.GetFileName(file))];
 
-		Assert.AreEqual(0, offending.Length, "The tests of the editor host use CodeKit instead of the legacy editor framework types: " + Join(offending));
+		Assert.AreEqual(0, offending.Length, "The tests of the editor host must not use the studio: " + Join(offending));
 	}
-
-	// The list the rules above enforce.
-
-	[TestMethod]
-	public void LegacyTypeList_NamesOnlyTypesTheLegacyUiDeclares()
-	{
-		string folder = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombLib", ScriptingAssemblies.LegacyUi);
-
-		// The legacy UI is deleted at the end of phase 5 (T23), and with it the types the list stands for.
-		if (!Directory.Exists(folder))
-			Assert.Inconclusive("The legacy UI is deleted (T23); the list of its types has done its work.");
-
-		string[] declared = [.. SourceScanner.EnumerateSources(folder).SelectMany(static file => SourceScanner.GetDeclaredTypeNames(File.ReadAllText(file)))];
-		string[] unknown = [.. s_legacyTypes.Where(name => !declared.Contains(name, StringComparer.Ordinal))];
-
-		Assert.AreEqual(0, unknown.Length, "A name of the list is no type of the legacy UI (a typo hides a violation): " + Join(unknown));
-	}
-
-	[TestMethod]
-	public void LegacyTypeList_HasNoDuplicate()
-		=> CollectionAssert.AreEqual(s_legacyTypes, s_legacyTypes.Distinct(StringComparer.Ordinal).ToArray());
 
 	// The scanner these rules stand on.
 
@@ -239,19 +152,7 @@ public class EditorHostArchitectureTests
 	[DataRow("using TombLib.Scripting;", false)]
 	[DataRow("using TombLib.Scripting.Wpf;", false)]
 	public void SourceScanner_FindsAQualifiedNameInCodeOnly(string source, bool expected)
-		=> Assert.AreEqual(expected, SourceScanner.UsesQualifiedName(source, ScriptingAssemblies.LegacyUi));
-
-	[DataTestMethod]
-	[DataRow("class A : TextEditorBase { }", true)]
-	[DataRow("// TextEditorBase", false)]
-	[DataRow("class A : ScriptEditorView { }", false)]
-	[DataRow("var editor = new LuaEditor();", true)]
-	[DataRow("PlainTextEditor editor = null;", true)]
-	[DataRow("class A : ColorSchemeBase { }", true)]
-	[DataRow("var theme = new ScriptTheme();", false)]
-	[DataRow("var name = \"TextEditorBase\";", false)]
-	public void SourceScanner_FindsALegacyTypeInCodeOnly(string source, bool expected)
-		=> Assert.AreEqual(expected, SourceScanner.UsesIdentifier(source, s_legacyTypes));
+		=> Assert.AreEqual(expected, SourceScanner.UsesQualifiedName(source, "TombLib.Scripting.UI"));
 
 	private static IEnumerable<string> EnumerateHostSources()
 	{

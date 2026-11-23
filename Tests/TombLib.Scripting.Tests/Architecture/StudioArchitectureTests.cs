@@ -4,10 +4,8 @@ namespace TombLib.Scripting.Tests.Architecture;
 
 /// <summary>
 /// Enforces the host-facing rules of plan sections 2.5, 2.7 and 7: only one adapter reads the project model, no module
-/// branches on the game version, and ProjectMaster reaches scripting through ClassicScript alone. The current WPF studio
-/// is exempt until it is deleted (T23); the rules that concern the new studio scan its folder. The scans are
-/// syntax-aware (<see cref="SourceScanner"/>), and they target <c>TombIDE.ScriptingStudio.Next</c> while the new studio is
-/// built beside the old one (T1), then <c>TombIDE.ScriptingStudio</c> after the rename.
+/// branches on the game version, and ProjectMaster reaches scripting through ClassicScript alone. The rules that concern the studio
+/// scan its folder, <c>TombIDE/TombIDE.ScriptingStudio</c>. The scans are syntax-aware (<see cref="SourceScanner"/>).
 /// </summary>
 [TestClass]
 public class StudioArchitectureTests
@@ -44,8 +42,7 @@ public class StudioArchitectureTests
 		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
 		string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(static library => library.Name[..library.Name.IndexOf('/')])];
 
-		string[] wpfScripting = [.. libraries.Where(static name => name == "TombLib.Scripting.UI"
-			|| name == "AvalonEdit"
+		string[] wpfScripting = [.. libraries.Where(static name => name == "AvalonEdit"
 			|| name.StartsWith("TextMateSharp", StringComparison.Ordinal)
 			|| (name.StartsWith("Nickelony.", StringComparison.Ordinal) && name.EndsWith(".Wpf", StringComparison.Ordinal)))];
 
@@ -76,7 +73,7 @@ public class StudioArchitectureTests
 	public void NewStudio_ResolvesNothingOfTombIdeShared()
 	{
 		// The restore result lists every project and package the studio resolves, the transitive ones included. The studio and the hosting contract it
-		// builds on never reach TombIDE.Shared, ProjectMaster or the old studio (T27).
+		// builds on never reach TombIDE.Shared or ProjectMaster, and the contract never reaches the studio (T27).
 		string tombIde = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE");
 
 		foreach (string project in new[] { Path.GetFileName(FindNewStudio()), "TombIDE.ScriptingStudio.Hosting" })
@@ -85,7 +82,7 @@ public class StudioArchitectureTests
 
 			using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
 			string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(static library => library.Name[..library.Name.IndexOf('/')])];
-			string[] legacy = [.. libraries.Where(static name => name is "TombIDE.Shared" or "TombIDE.ProjectMaster" or "TombIDE.ScriptingStudio" or "TombLib.Scripting.UI")];
+			string[] legacy = [.. libraries.Where(static name => name is "TombIDE.Shared" or "TombIDE.ProjectMaster" or "TombIDE.ScriptingStudio")];
 
 			Assert.AreEqual(0, legacy.Length, project + " resolves legacy projects: " + string.Join(", ", legacy));
 		}
@@ -119,18 +116,11 @@ public class StudioArchitectureTests
 	private static string FindNewStudio()
 	{
 		string tombIde = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE");
-		string next = Path.Combine(tombIde, ScriptingAssemblies.LegacyStudio + ".Next");
+		string studio = Path.Combine(tombIde, ScriptingAssemblies.Studio);
 
-		// While the new studio is built beside the old one (T1) it is the .Next project; after the rename it is the studio
-		// project that holds the workspace factory.
-		if (Directory.Exists(next))
-			return next;
-
-		string renamed = Path.Combine(tombIde, ScriptingAssemblies.LegacyStudio);
-
-		return File.Exists(Path.Combine(renamed, "Composition", "ScriptWorkspaceFactory.cs"))
-			? renamed
-			: throw new DirectoryNotFoundException("The new studio project does not exist yet: " + next);
+		return File.Exists(Path.Combine(studio, "Composition", "ScriptWorkspaceFactory.cs"))
+			? studio
+			: throw new DirectoryNotFoundException("The studio project does not exist: " + studio);
 	}
 
 	private static bool IsAdapterFile(string relativePath)

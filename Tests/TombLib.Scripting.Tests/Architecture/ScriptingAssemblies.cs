@@ -19,11 +19,8 @@ internal static class ScriptingAssemblies
 	/// <summary>The tests project of the editor host (below <c>Tests/</c>); new code under the same rules as the host.</summary>
 	public const string EditorHostTests = "TombLib.Scripting.Wpf.Tests";
 
-	/// <summary>The legacy editor framework, kept for the current WPF studio and deleted at the end of phase 5 (T23).</summary>
-	public const string LegacyUi = "TombLib.Scripting.UI";
-
-	/// <summary>The current WPF studio, deleted at the end of phase 5 (T23).</summary>
-	public const string LegacyStudio = "TombIDE.ScriptingStudio";
+	/// <summary>The Scripting Studio (Layer D, <c>TombIDE/TombIDE.ScriptingStudio</c>); no library below it may reference it.</summary>
+	public const string Studio = "TombIDE.ScriptingStudio";
 
 	/// <summary>The language libraries of Layer A.</summary>
 	public static readonly string[] Languages =
@@ -40,9 +37,6 @@ internal static class ScriptingAssemblies
 	/// </summary>
 	public static readonly string[] SharedOutputPins = ["System.IO.Pipelines"];
 
-	/// <summary>Assemblies the architecture rules do not apply to, until they are deleted (T23).</summary>
-	public static readonly string[] Exempt = [LegacyUi, LegacyStudio];
-
 	/// <summary>Assemblies and prefixes that Layer A must never reference (plan section 2.1).</summary>
 	public static readonly string[] ForbiddenInLayerA =
 	[
@@ -56,8 +50,7 @@ internal static class ScriptingAssemblies
 		"TombLib.Forms",
 		"DarkUI",
 		"DarkUI.WPF",
-		LegacyUi,
-		LegacyStudio
+		Studio
 	];
 
 	/// <summary>Package ids and name fragments that no Layer A project may resolve, directly or through another package.</summary>

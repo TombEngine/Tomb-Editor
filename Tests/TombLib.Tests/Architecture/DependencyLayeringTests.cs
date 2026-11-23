@@ -3,11 +3,6 @@ using System.Runtime.Versioning;
 using Nickelony.CodeKit.Editor.Indentation;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
-using TombLib.Scripting.UI.Bases;
-using TombLib.Scripting.UI.ClassicScript;
-using TombLib.Scripting.UI.GameFlowScript;
-using TombLib.Scripting.UI.Lua;
-using TombLib.Scripting.UI.TRX;
 
 namespace TombLib.Tests;
 
@@ -58,30 +53,5 @@ public class DependencyLayeringTests
 			.ToArray();
 
 		Assert.AreEqual(0, forbidden.Length, "IntelliSense assembly references host assemblies: " + string.Join(", ", forbidden));
-	}
-
-	[TestMethod]
-	public void UiAdapter_ReferencesNeutralCoreAndAvalonEdit()
-	{
-		Assembly uiAdapter = typeof(TextEditorBase).Assembly;
-
-		Assert.IsNotNull(uiAdapter.GetReferencedAssemblies().FirstOrDefault(reference => reference.Name == "Nickelony.CodeKit.Editor"), "UI adapter must reference Nickelony.CodeKit.Editor.");
-		Assert.IsNotNull(uiAdapter.GetReferencedAssemblies().FirstOrDefault(reference => reference.Name == "ICSharpCode.AvalonEdit"), "UI adapter must reference AvalonEdit.");
-	}
-
-	[TestMethod]
-	public void LanguageProviders_ReferenceNeutralCore()
-	{
-		AssertProviderReferencesNeutralCore(typeof(ClassicScriptLanguageServices).Assembly);
-		AssertProviderReferencesNeutralCore(typeof(GameFlowLanguageServices).Assembly);
-		AssertProviderReferencesNeutralCore(typeof(TRXLanguageServices).Assembly);
-		AssertProviderReferencesNeutralCore(typeof(LuaEditor).Assembly);
-	}
-
-	private static void AssertProviderReferencesNeutralCore(Assembly providerAssembly)
-	{
-		Assert.IsNotNull(
-			providerAssembly.GetReferencedAssemblies().FirstOrDefault(reference => reference.Name == "Nickelony.CodeKit.Editor"),
-			$"{providerAssembly.GetName().Name} must reference the neutral Nickelony.CodeKit.Editor assembly.");
 	}
 }

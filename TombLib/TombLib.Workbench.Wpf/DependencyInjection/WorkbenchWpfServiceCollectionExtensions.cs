@@ -35,7 +35,7 @@ public static class WorkbenchWpfServiceCollectionExtensions
     /// <para>
     /// The <see cref="IUiDispatcher"/> is registered with <c>TryAdd</c> over the dispatcher of <see cref="Application"/>, so the
     /// command host, the key bindings and the surfaces marshal to the UI thread without the composition root passing one, and a root
-    /// that registered its own first (<c>AddScriptingStudioNext</c> captures the dispatcher of the thread that composes) keeps it.
+    /// that registered its own first (<c>AddScriptingStudio</c> captures the dispatcher of the thread that composes) keeps it.
     /// </para>
     /// <para>
     /// The composition root awaits <see cref="WorkbenchKeyBindingsFactory.GetAsync"/> and hands the result to a
