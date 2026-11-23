@@ -83,6 +83,11 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 	}
 
 	/// <summary>
+	/// Occurs when a session started or stopped, so whoever reads <see cref="Session"/> (the minimap of the overview ruler) takes the new one.
+	/// </summary>
+	public event EventHandler? SessionChanged;
+
+	/// <summary>
 	/// Gets a value indicating whether the tokens of the grammar colour the text: the grammar was read and a session runs.
 	/// </summary>
 	public bool IsHighlighting => _session is not null;
@@ -192,6 +197,8 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 		if (document.TextLength >= LoadThreshold)
 			Hide();
 
+		SessionChanged?.Invoke(this, EventArgs.Empty);
+
 		return true;
 	}
 
@@ -203,6 +210,8 @@ internal sealed class SyntaxHighlightingFeature : IDisposable
 		_session.LineColorsChanged -= HandleLineColorsChanged;
 		_session.Dispose();
 		_session = null;
+
+		SessionChanged?.Invoke(this, EventArgs.Empty);
 	}
 
 	// The session is bound to the document it started with, so a document that the application swaps starts a new session.

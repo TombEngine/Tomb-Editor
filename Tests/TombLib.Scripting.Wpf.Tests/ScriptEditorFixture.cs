@@ -99,7 +99,8 @@ internal sealed class ScriptEditorFixture : IDisposable
 	/// Shows a view in a window outside the screen, for the features that act on the lines that are on show (inlay hints).
 	/// </summary>
 	/// <param name="view">The view to show.</param>
-	public void Show(ScriptEditorView view)
+	/// <param name="resources">Fills the resources of the window before it is shown (the theme keys of a test), or <see langword="null"/> for none.</param>
+	public void Show(ScriptEditorView view, Action<ResourceDictionary>? resources = null)
 	{
 		Window window = new()
 		{
@@ -112,6 +113,7 @@ internal sealed class ScriptEditorFixture : IDisposable
 			ShowActivated = false
 		};
 
+		resources?.Invoke(window.Resources);
 		_windows.Add(window);
 		window.Show();
 		view.UpdateLayout();

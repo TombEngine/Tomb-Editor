@@ -11,6 +11,7 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.FindReplace;
 using Nickelony.CodeKit.Editor.Wpf.Gutter;
 using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Wpf.Overview;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.CodeKit.LanguageFeatures.DocumentColors;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
@@ -79,6 +80,7 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	private readonly IDisposable _gutter;
 	private readonly BookmarkFeature _bookmarks;
 	private readonly ChangeMarkerFeature _changeMarkers;
+	private readonly OverviewFeature _overview;
 	private readonly SyntaxHighlightingFeature _highlighting;
 
 	private IDocumentViewCoordinator? _coordinator;
@@ -163,6 +165,13 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _logger);
 		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
 
+		// The code scroll map: a strip in a column beside the editor. The minimap takes the colours of the tokens of the grammar.
+		_overview = new OverviewFeature(this, Editor, FindBar.Controller, _changeMarkers.Source, _bookmarks.Source);
+		_overview.Apply(_settings.OverviewRuler, _settings.Minimap);
+		_overview.FollowColors(_highlighting.Session);
+
+		_highlighting.SessionChanged += HandleHighlightingSessionChanged;
+
 		// The bar stays out of the way until a session with symbols shows it.
 		Breadcrumbs = new BreadcrumbBar { FontSize = 12.0, Visibility = Visibility.Collapsed, IconFactory = _services.BreadcrumbIconFor };
 
@@ -170,13 +179,19 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		layout.RowDefinitions.Add(new RowDefinition());
+		layout.ColumnDefinitions.Add(new ColumnDefinition());
+		layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
+		Grid.SetColumnSpan(Breadcrumbs, 2);
 		Grid.SetRow(Editor, 1);
 		Grid.SetRow(FindBar, 1);
+		Grid.SetRow(_overview.Ruler, 1);
+		Grid.SetColumn(_overview.Ruler, 1);
 
 		layout.Children.Add(Breadcrumbs);
 		layout.Children.Add(Editor);
 		layout.Children.Add(FindBar);
+		layout.Children.Add(_overview.Ruler);
 
 		Content = layout;
 
@@ -225,6 +240,12 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// detect it from the text or convert the text. <see cref="OpenAsync"/> seeds it.
 	/// </summary>
 	public ScriptIndentation Indentation { get; }
+
+	/// <summary>
+	/// Gets the strip beside the editor that shows the whole document with the marks of the diagnostics, the find matches, the selection, the caret line,
+	/// the bookmarks and the changed lines, and the minimap. It is collapsed while <see cref="ScriptEditorSettings.OverviewRuler"/> is off.
+	/// </summary>
+	public OverviewRuler Overview => _overview.Ruler;
 
 	/// <summary>
 	/// Gets the URI of the document the view is attached to, or <see langword="null"/> before <see cref="OpenAsync"/> or
@@ -424,6 +445,8 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		if (_session.Colors is { } colors)
 			colors.ColorActivated += HandleColorActivated;
 
+		_overview.FollowDiagnostics(_session.Diagnostics);
+
 		_bookmarks.Bind(documentUri);
 
 		// The history of the workbench follows the document through a rename; the observer lives as long as the editor.
@@ -462,6 +485,10 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		}
 
 		_session?.ApplySettings(settings);
+
+		// The settings can build the diagnostics controller again (live underlining), so the ruler follows the one that is there now.
+		_overview.Apply(settings.OverviewRuler, settings.Minimap);
+		_overview.FollowDiagnostics(_session?.Diagnostics);
 	}
 
 	// Completion, signature help and quick fixes.
@@ -669,10 +696,13 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		LeaveCoordinator();
 
+		_overview.Dispose();
+
 		_session?.Dispose();
 		_session = null;
 
 		_navigation?.Dispose();
+		_highlighting.SessionChanged -= HandleHighlightingSessionChanged;
 		_highlighting.Dispose();
 		_changeMarkers.Dispose();
 		_bookmarks.Dispose();
@@ -816,6 +846,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		coordinator.DetachView(DocumentView);
 	}
+
+	private void HandleHighlightingSessionChanged(object? sender, EventArgs e)
+		=> _overview.FollowColors(_highlighting.Session);
 
 	private void HandleZoomChanged(object? sender, EventArgs e)
 		=> ZoomChanged?.Invoke(this, EventArgs.Empty);

@@ -65,6 +65,10 @@ public static class EditorSettings
 
 	public static SettingDescriptor<bool> WheelZoom { get; } = Flag("editor.wheelZoom", View, ScriptEditorSettings.Default.WheelZoom, "Zoom with Ctrl and the mouse wheel", "Ctrl and the mouse wheel change the size of the text of an editor.");
 
+	public static SettingDescriptor<bool> OverviewRuler { get; } = Flag("editor.overviewRuler", View, ScriptEditorSettings.Default.OverviewRuler, "Scroll map", "Shows a strip beside the editor that maps the whole file: the errors and warnings, the matches of Find, the selection, the caret line, the bookmarks and the changed lines. A click or a drag in it scrolls the editor.");
+
+	public static SettingDescriptor<bool> Minimap { get; } = Flag("editor.minimap", View, ScriptEditorSettings.Default.Minimap, "Minimap", "Draws a small picture of the code, in the colours of the syntax, in front of the scroll map. It needs the scroll map.");
+
 	public static SettingDescriptor<bool> Autocomplete { get; } = Flag("editor.autocomplete", Typing, ScriptEditorSettings.Default.AutocompleteEnabled, "Completion", "Offers a list of completions while you type.");
 
 	public static SettingDescriptor<bool> LiveErrors { get; } = Flag("editor.liveErrors", Typing, ScriptEditorSettings.Default.LiveErrorUnderlining, "Underline errors while typing", "Underlines the errors and warnings of the language in the text as the language service reports them.");
@@ -115,7 +119,7 @@ public static class EditorSettings
 	public static IReadOnlyList<SettingDescriptor> All { get; } =
 	[
 		FontFamily, FontSize,
-		WordWrap, LineNumbers, HighlightCurrentLine, VisualSpaces, VisualTabs, WheelZoom,
+		WordWrap, LineNumbers, HighlightCurrentLine, VisualSpaces, VisualTabs, WheelZoom, OverviewRuler, Minimap,
 		Autocomplete, LiveErrors, AutoCloseParentheses, AutoCloseBraces, AutoCloseBrackets, AutoCloseQuotes, PasteReindent, UndoStackSize,
 		InsertSpaces, TabSize, DetectIndentation,
 		HoverDelay, StickyScroll, InlayHints, CodeLenses
@@ -144,6 +148,8 @@ public static class EditorSettings
 			ShowVisualSpaces = (bool)(read(VisualSpaces) ?? false),
 			ShowVisualTabs = (bool)(read(VisualTabs) ?? false),
 			WheelZoom = (bool)(read(WheelZoom) ?? true),
+			OverviewRuler = (bool)(read(OverviewRuler) ?? true),
+			Minimap = (bool)(read(Minimap) ?? false),
 			AutocompleteEnabled = (bool)(read(Autocomplete) ?? true),
 			LiveErrorUnderlining = (bool)(read(LiveErrors) ?? true),
 			AutoCloseParentheses = (bool)(read(AutoCloseParentheses) ?? true),

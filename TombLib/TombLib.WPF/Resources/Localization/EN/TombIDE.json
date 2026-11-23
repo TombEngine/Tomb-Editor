@@ -615,9 +615,17 @@
 				"Description": "Shows the line numbers beside the text.",
 				"Title": "Line numbers"
 			},
+			"minimap": {
+				"Description": "Draws a small picture of the code, in the colours of the syntax, in front of the scroll map. It needs the scroll map.",
+				"Title": "Minimap"
+			},
 			"liveErrors": {
 				"Description": "Underlines the errors and warnings of the language in the text as the language service reports them.",
 				"Title": "Underline errors while typing"
+			},
+			"overviewRuler": {
+				"Description": "Shows a strip beside the editor that maps the whole file: the errors and warnings, the matches of Find, the selection, the caret line, the bookmarks and the changed lines. A click or a drag in it scrolls the editor.",
+				"Title": "Scroll map"
 			},
 			"pasteReindent": {
 				"Description": "Indents pasted lines to the level of the line they land on.",
