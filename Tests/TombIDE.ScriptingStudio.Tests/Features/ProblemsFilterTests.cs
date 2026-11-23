@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Toolkit.Commands;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
@@ -10,6 +11,7 @@ using System.Windows.Input;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Icons;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Building;
@@ -213,23 +215,52 @@ public class ProblemsFilterTests
 	});
 
 	[TestMethod]
+	public void ARowKnowsItsCodeItsColumnAndTheIconOfItsSeverity_AndTheTextSearchesTheCode() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var viewModel = studio.Services.GetRequiredService<ProblemsViewModel>();
+		var service = studio.Services.GetRequiredService<ProblemsService>();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+
+		service.SetProblems("Build", [new ScriptProblem(script, new(new(1, 4), new(1, 7)), DiagnosticSeverity.Warning, "undefined global", "Lua", "undefined-global")]);
+
+		await WpfTestHost.WaitUntilAsync(() => viewModel.WarningCount == 1, "the row is listed");
+
+		ProblemRow row = viewModel.Rows.Single();
+
+		Assert.AreEqual("undefined-global", row.Code);
+		Assert.AreEqual((2, 5), (row.Row, row.Column), "One-based line and column.");
+		Assert.AreEqual(StudioIcon.Warning, row.Icon);
+
+		viewModel.SearchText = "undefined-glo";
+
+		Assert.AreEqual(1, viewModel.Rows.Count, "The text searches the code too.");
+
+		viewModel.SearchText = "no such code";
+
+		Assert.IsTrue(viewModel.IsEmpty);
+	});
+
+	[TestMethod]
 	public void ACountOfTheStatusBar_OpensTheListLimitedToThatKind() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 
 		ProblemsViewModel viewModel = await FillAsync(studio);
 		var bar = studio.Services.GetRequiredService<StatusBarService>();
-		var text = (TextBlock)bar.Segments.Single(static segment => segment.Id == "problems").Content;
-		Run[] runs = [.. text.Inlines.OfType<Run>().Where(static run => run.Cursor == Cursors.Hand)];
+		var panel = (StackPanel)bar.Segments.Single(static segment => segment.Id == "problems").Content;
+		Button[] counts = [.. panel.Children.OfType<Button>()];
 		bool shown = false;
 
 		viewModel.ShowRequested += (_, _) => shown = true;
 		viewModel.Scope = ProblemScope.CurrentDocument;
 
-		Assert.AreEqual(2, runs.Length, "The errors and the warnings are two links in one text.");
-		Assert.AreEqual("2 errors, 1 warnings", string.Concat(text.Inlines.OfType<Run>().Select(static run => run.Text)));
+		Assert.AreEqual(2, counts.Length, "The errors and the warnings are two buttons.");
+		Assert.AreEqual("2 errors", AutomationProperties.GetName(counts[0]));
+		Assert.AreEqual("1 warnings", AutomationProperties.GetName(counts[1]));
 
-		runs[1].RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+		counts[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
 		Assert.IsTrue(shown, "The list is shown.");
 		Assert.AreEqual(ProblemScope.EntireProject, viewModel.Scope, "The count is of the project, so the list is too.");

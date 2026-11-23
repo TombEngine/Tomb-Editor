@@ -11,6 +11,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Icons;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.State;
 using TombLib.Scripting;
@@ -25,8 +26,14 @@ namespace TombIDE.ScriptingStudio.Features.Problems;
 /// <param name="Severity">The severity as text, for the column and the sort.</param>
 /// <param name="File">The file, relative to the script folder when it lies below it.</param>
 /// <param name="Row">The line of the problem, 1-based; <c>0</c> when the problem belongs to no line.</param>
-internal sealed record ProblemRow(ProblemEntry Entry, string Severity, string File, int Row)
+/// <param name="Column">The column of the problem, 1-based; <c>0</c> when the problem belongs to no line.</param>
+internal sealed record ProblemRow(ProblemEntry Entry, string Severity, string File, int Row, int Column)
 {
+	/// <summary>
+	/// Gets the icon of the severity.
+	/// </summary>
+	public StudioIcon Icon => SymbolIcons.For(Entry.Severity);
+
 	/// <summary>
 	/// Gets the description of the problem.
 	/// </summary>
@@ -349,7 +356,7 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 		[
 			.. inScope.Where(row => (row.Entry.Severity == DiagnosticSeverity.Error ? ShowErrors : row.Entry.Severity == DiagnosticSeverity.Warning ? ShowWarnings : ShowMessages)
 				&& (SourceFilter.Length == 0 || string.Equals(row.Source, SourceFilter, StringComparison.OrdinalIgnoreCase))
-				&& (text.Length == 0 || row.Message.Contains(text, StringComparison.OrdinalIgnoreCase) || row.Source.Contains(text, StringComparison.OrdinalIgnoreCase) || row.File.Contains(text, StringComparison.OrdinalIgnoreCase)))
+				&& (text.Length == 0 || row.Message.Contains(text, StringComparison.OrdinalIgnoreCase) || row.Code.Contains(text, StringComparison.OrdinalIgnoreCase) || row.Source.Contains(text, StringComparison.OrdinalIgnoreCase) || row.File.Contains(text, StringComparison.OrdinalIgnoreCase)))
 		];
 
 		OnPropertyChanged(nameof(IsEmpty));
@@ -382,7 +389,7 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 
 		bool hasLine = entry.Range.Start.Line > 0 || entry.Range.Start.Character > 0 || entry.Range.End.Line > 0 || entry.Range.End.Character > 0;
 
-		return new ProblemRow(entry, SeverityText(entry.Severity), relative == "." ? Path.GetFileName(_scriptFolder) : relative, hasLine ? entry.Range.Start.Line + 1 : 0);
+		return new ProblemRow(entry, SeverityText(entry.Severity), relative == "." ? Path.GetFileName(_scriptFolder) : relative, hasLine ? entry.Range.Start.Line + 1 : 0, hasLine ? entry.Range.Start.Character + 1 : 0);
 	}
 
 	private string SeverityText(DiagnosticSeverity severity)

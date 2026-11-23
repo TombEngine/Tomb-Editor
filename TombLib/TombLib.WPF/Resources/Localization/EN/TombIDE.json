@@ -794,6 +794,8 @@
 		"AllSources": "All sources",
 		"Badge": "{0} errors, {1} warnings",
 		"Columns": {
+			"Code": "Code",
+			"Column": "Column",
 			"Description": "Description",
 			"File": "File",
 			"Row": "Row",

@@ -42,9 +42,13 @@ public static class NickelonyThemeBridge
     /// <summary>Gets the location of the dictionary that holds the mapping.</summary>
     public static Uri DictionaryUri { get; } = new("pack://application:,,,/TombLib.Workbench.Wpf;component/Theming/NickelonyThemeBridge.xaml", UriKind.Absolute);
 
+    /// <summary>Gets the location of the dictionary of the flat button and toggle styles of the bars.</summary>
+    public static Uri FlatControlsUri { get; } = new("pack://application:,,,/TombLib.Workbench.Wpf;component/Theming/FlatControls.xaml", UriKind.Absolute);
+
     private static readonly List<ResourceDictionary> s_packageDictionaries = [];
 
     private static ResourceDictionary? s_dictionary;
+    private static ResourceDictionary? s_flatDictionary;
     private static bool s_isSubscribed;
 
     /// <summary>Gets the dictionary that is merged into the application now, or <see langword="null"/> before <see cref="Install"/>.</summary>
@@ -108,6 +112,10 @@ public static class NickelonyThemeBridge
         s_dictionary = new ResourceDictionary { Source = DictionaryUri };
         application.Resources.MergedDictionaries.Add(s_dictionary);
 
+        // Its brushes read palette tokens, so it is merged again on each swap like the bridge.
+        s_flatDictionary = new ResourceDictionary { Source = FlatControlsUri };
+        application.Resources.MergedDictionaries.Add(s_flatDictionary);
+
         if (s_isSubscribed)
             return;
 
@@ -141,6 +149,11 @@ public static class NickelonyThemeBridge
             application.Resources.MergedDictionaries.Remove(s_dictionary);
 
         s_dictionary = null;
+
+        if (s_flatDictionary is not null)
+            application.Resources.MergedDictionaries.Remove(s_flatDictionary);
+
+        s_flatDictionary = null;
     }
 
     private static void HandleThemeChanged(Theme theme)
