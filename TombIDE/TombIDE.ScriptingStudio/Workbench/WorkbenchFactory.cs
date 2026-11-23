@@ -73,7 +73,7 @@ internal sealed class WorkbenchFactory(
 		var router = new WorkbenchKeyRouter(keys);
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
 		// The build button of the main toolbar shows its text beside the icon, as the WinForms toolbar does.
-		var emitter = new WorkbenchSurfaceEmitter(surface, icons, new Dictionary<string, Func<string>> { ["Actions/play"] = () => localization["~TombIDE.Commands.build.run"] });
+		var emitter = new WorkbenchSurfaceEmitter(surface, icons, new Dictionary<(string Toolbar, string Icon), string> { [("Main", "Actions/play")] = "~TombIDE.Commands.build.run" });
 
 		// The panes that are created from now on take their toolbars and menus of catalog commands from the surface of this window.
 		surfaces.Attach(emitter);
@@ -110,7 +110,7 @@ internal sealed class WorkbenchFactory(
 			() => keys.GetDisplayText(PaletteModes.Files.CommandId),
 			() => localization.Format("~TombIDE.CommandCenter.Tooltip", keys.GetDisplayText(PaletteModes.Files.CommandId), keys.GetDisplayText(PaletteModes.Commands.CommandId)));
 
-		keys.BindingsChanged += (_, _) => commandCenter.Refresh();
+		var commandCenterRefresh = new CommandCenterRefresh(keys, commandCenter);
 
 		var view = new WorkbenchView(
 			new WorkbenchViewModel(settings, dispatcher),
@@ -118,7 +118,7 @@ internal sealed class WorkbenchFactory(
 			toolbars,
 			dock,
 			statusBarView,
-			[surface, router, dock],
+			[surface, router, dock, commandCenterRefresh],
 			commandCenter);
 
 		// The router serves the whole window; the floating windows are served by the dock. The palette hangs from the window.

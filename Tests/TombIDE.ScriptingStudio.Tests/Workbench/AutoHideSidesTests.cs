@@ -1,5 +1,7 @@
+using AvalonDock;
 using AvalonDock.Layout;
 using System.Windows.Controls;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
 
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
@@ -77,4 +79,52 @@ public class AutoHideSidesTests
 
 		Assert.IsNull(AutoHideSides.SideOf(only));
 	}
+
+	private static (DockingManager Manager, LayoutAnchorable Explorer) CreateDefaultShape()
+	{
+		var explorer = new LayoutAnchorable { ContentId = "explorer", Title = "Explorer" };
+
+		var column = new LayoutPanel { Orientation = Orientation.Vertical };
+
+		column.Children.Add(Documents());
+		column.Children.Add(Pane("problems"));
+
+		var right = new LayoutPanel { Orientation = Orientation.Vertical };
+
+		right.Children.Add(new LayoutAnchorablePane(explorer));
+		right.Children.Add(Pane("catalog"));
+
+		var root = new LayoutRoot { RootPanel = new LayoutPanel { Orientation = Orientation.Horizontal } };
+
+		root.RootPanel.Children.Add(column);
+		root.RootPanel.Children.Add(right);
+
+		return (new DockingManager { Layout = root }, explorer);
+	}
+
+	[TestMethod]
+	public void TheTabOfAPaneInTheNestedColumn_GoesToTheRightEdge_WhereAvalonDockAloneWouldPutItOnTheTop() => WpfTestHost.Run(() =>
+	{
+		// AvalonDock alone: the pane is in a column split vertically, so it is taken for a pane above the documents.
+		(DockingManager plain, LayoutAnchorable plainExplorer) = CreateDefaultShape();
+
+		plainExplorer.ToggleAutoHide();
+		WpfTestHost.Flush();
+
+		Assert.IsInstanceOfType(plainExplorer.Parent, typeof(LayoutAnchorGroup));
+		Assert.AreEqual(AnchorSide.Top, ((LayoutAnchorSide)plainExplorer.Parent.Parent).Side, "Without the keeper the tab is on the wrong edge (the bug of the owner).");
+
+		// With the keeper the group is moved to the edge of the pane.
+		(DockingManager manager, LayoutAnchorable explorer) = CreateDefaultShape();
+
+		using var sides = new AutoHideSides(manager);
+
+		sides.Remember();
+		explorer.ToggleAutoHide();
+		WpfTestHost.Flush();
+		WpfTestHost.Flush();
+
+		Assert.AreEqual(AnchorSide.Right, ((LayoutAnchorSide)explorer.Parent.Parent).Side, "The tab is on the right edge, like the pane.");
+		GC.KeepAlive(plain);
+	});
 }

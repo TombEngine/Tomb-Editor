@@ -25,7 +25,7 @@ internal sealed class AutoHideSides : IDisposable
 	private readonly Dictionary<string, AnchorSide> _homes = new(StringComparer.Ordinal);
 
 	private LayoutRoot? _root;
-	private bool _isMoving;
+	private int _pendingMoves;
 	private bool _isDisposed;
 
 	/// <summary>
@@ -130,7 +130,7 @@ internal sealed class AutoHideSides : IDisposable
 	{
 		Follow();
 
-		if (_isMoving || _isDisposed || _manager.Layout is not { } root)
+		if (_pendingMoves > 0 || _isDisposed || _manager.Layout is not { } root)
 			return;
 
 		Remember();
@@ -141,7 +141,7 @@ internal sealed class AutoHideSides : IDisposable
 			{
 				if (group.Children.FirstOrDefault()?.ContentId is { } id && _homes.TryGetValue(id, out AnchorSide home) && home != side.Side)
 				{
-					_isMoving = true;
+					_pendingMoves++;
 					_ = _manager.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Move(group, home));
 				}
 			}
@@ -171,7 +171,7 @@ internal sealed class AutoHideSides : IDisposable
 		}
 		finally
 		{
-			_isMoving = false;
+			_pendingMoves--;
 		}
 	}
 }

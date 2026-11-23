@@ -1,11 +1,13 @@
+using DarkUI.WPF;
+using Nickelony.Toolkit.Commands.Surface;
+using Nickelony.Toolkit.Commands.Surface.Wpf;
 using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
-using Nickelony.Toolkit.Commands.Surface;
-using Nickelony.Toolkit.Commands.Surface.Wpf;
 using TombLib.Workbench.Surfaces;
+using TombLib.WPF;
 
 namespace TombLib.Workbench.Wpf.Surfaces;
 
@@ -32,7 +34,7 @@ public sealed class WorkbenchSurfaceEmitter
 {
     private readonly WorkbenchSurface _surface;
     private readonly WorkbenchIconFactory _icons;
-    private readonly IReadOnlyDictionary<string, Func<string>> _toolbarLabels;
+    private readonly IReadOnlyDictionary<(string Toolbar, string Icon), string> _toolbarLabels;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorkbenchSurfaceEmitter"/> class.
@@ -40,14 +42,15 @@ public sealed class WorkbenchSurfaceEmitter
     /// <param name="surface">The surface whose entries the controls list.</param>
     /// <param name="icons">Creates the icon of each command.</param>
     /// <param name="toolbarLabels">
-    /// The text that a toolbar button shows beside its icon, by icon key, for a command that deserves a labelled button (the text is read when the toolbar is built);
-    /// may be <see langword="null"/>. A menu item with the same icon shows the icon only.
+    /// The text that a toolbar button shows beside its icon, as the localization key of the text, by the name of the toolbar and the icon key, for a command that deserves a
+    /// labelled button; may be <see langword="null"/>. The text follows a change of language. A menu item and a button of another toolbar with the same icon show the icon only.
+    /// (The library hands the content factory the icon key only; a key by command id would need the id there.)
     /// </param>
-    public WorkbenchSurfaceEmitter(WorkbenchSurface surface, WorkbenchIconFactory icons, IReadOnlyDictionary<string, Func<string>>? toolbarLabels = null)
+    public WorkbenchSurfaceEmitter(WorkbenchSurface surface, WorkbenchIconFactory icons, IReadOnlyDictionary<(string Toolbar, string Icon), string>? toolbarLabels = null)
     {
         _surface = surface;
         _icons = icons;
-        _toolbarLabels = toolbarLabels ?? new Dictionary<string, Func<string>>();
+        _toolbarLabels = toolbarLabels ?? new Dictionary<(string Toolbar, string Icon), string>();
     }
 
     /// <summary>Writes the menu bar.</summary>
@@ -60,7 +63,7 @@ public sealed class WorkbenchSurfaceEmitter
     /// <returns>The toolbar, which collapses while it has no command and has no gripper.</returns>
     public ToolBar CreateToolbar(string name)
     {
-        ToolBar toolbar = CommandSurfaceEmitter.CreateToolbar(_surface.Surface, name, CreateToolbarContent);
+        ToolBar toolbar = CommandSurfaceEmitter.CreateToolbar(_surface.Surface, name, key => CreateToolbarContent(name, key));
 
         // The commands of a toolbar are fixed by the surface, so the toolbar has no gripper to drag (the DarkUI template collapses the thumb of a locked toolbar).
         ToolBarTray.SetIsLocked(toolbar, true);
@@ -90,14 +93,18 @@ public sealed class WorkbenchSurfaceEmitter
         => CommandSurfaceEmitter.CreateContextMenu(_surface.Surface, getEntries, _icons.Create);
 
     // A command with a label shows its icon and the text side by side, as the build button of the WinForms toolbar does; the others show the icon only.
-    private object? CreateToolbarContent(string key)
+    private object? CreateToolbarContent(string toolbar, string key)
     {
         object? icon = _icons.Create(key);
 
-        if (icon is null || !_toolbarLabels.TryGetValue(key, out Func<string>? getLabel))
+        if (icon is null || !_toolbarLabels.TryGetValue((toolbar, key), out string? labelKey))
             return icon;
 
-        var label = new TextBlock { Text = getLabel(), Margin = new Thickness(6, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+        // The text takes the foreground of its button, so it dims with the button when the command is disabled, and it is bound to the string table, so a language switch changes it.
+        var label = new TextBlock { Margin = new Thickness(6, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+
+        TextBlockForeground.SetInherit(label, true);
+        label.SetBinding(TextBlock.TextProperty, new Binding($"[{labelKey.TrimStart('~')}]") { Source = Localizer.Instance });
         var content = new StackPanel { Orientation = Orientation.Horizontal };
 
         content.Children.Add((UIElement)icon);

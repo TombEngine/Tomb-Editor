@@ -54,4 +54,24 @@ public class MainToolbarTests
 
 	private static int CountItems(ToolBar toolbar)
 		=> toolbar.Items.OfType<Button>().Count() + toolbar.Items.OfType<ToggleButton>().Count();
+
+	private static IEnumerable<TextBlock> Labels(ToolBar toolbar)
+		=> toolbar.Items.OfType<ButtonBase>().Select(static button => button.Content).OfType<StackPanel>().SelectMany(static panel => panel.Children.OfType<TextBlock>());
+
+	[TestMethod]
+	public void OnlyTheBuildButtonOfTheMainToolbar_HasALabel_ThatFollowsTheButtonAndTheStringTable() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var surfaces = studio.Services.GetRequiredService<StudioSurfaceHost>();
+		TextBlock label = Labels(surfaces.CreateToolbar("Main")!).Single();
+
+		Assert.AreEqual("Build Script", label.Text, "The text is the one of the command, from the string table.");
+		Assert.IsNotNull(System.Windows.Data.BindingOperations.GetBindingExpression(label, TextBlock.TextProperty), "It is bound to the string table, so a language switch changes it.");
+		Assert.IsTrue(DarkUI.WPF.TextBlockForeground.GetInherit(label), "It takes the foreground of its button, so it dims with the button when the command is disabled.");
+		Assert.IsFalse(Labels(surfaces.CreateToolbar("Navigation")!).Any(), "No other toolbar labels a button with the icon of the build command.");
+		Assert.IsFalse(Labels(surfaces.CreateToolbar("Document")!).Any());
+
+		await Task.CompletedTask;
+	});
 }
