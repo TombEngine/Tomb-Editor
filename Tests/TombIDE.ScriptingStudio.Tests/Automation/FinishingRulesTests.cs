@@ -132,7 +132,8 @@ public class FinishingRulesTests
 			string path = Path.Combine(studio.ScriptFolder, file);
 
 			StringAssert.Contains(File.ReadAllText(path), contains, file + " on disk");
-			Assert.IsFalse(documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), file + " is released: a document that nobody shows is not kept.");
+			// The release follows the write on the dispatcher; under the load of a full run it can trail the call by a moment.
+			await WpfTestHost.WaitUntilAsync(() => !documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out _), file + " is released: a document that nobody shows is not kept.");
 			Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(path)), file + " opens no tab.");
 		}
 
