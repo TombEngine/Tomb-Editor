@@ -1,0 +1,75 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.LocalPaths;
+using System.IO;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+
+namespace TombIDE.ScriptingStudio.Tests.Documents;
+
+/// <summary>
+/// What the language features read of the documents (phase 6 review #9, #13): the text of one open file, looked up directly and read on the UI thread.
+/// </summary>
+[TestClass]
+public class DocumentAccessTests
+{
+	[TestMethod]
+	public void TheOpenText_IsTheEditorTextOfAModifiedFile_TheStoreTextOfACleanOne_AndNothingForAFileThatIsNotOpen() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var access = studio.Services.GetRequiredService<DocumentAccess>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+		string notes = Path.Combine(studio.Root, "Notes.txt");
+
+		Assert.IsNull(access.TryGetOpenText(DocumentUri.FromLocalPath(notes)), "A closed file is not an open document.");
+
+		var tab = await documents.OpenAsync(script);
+
+		Assert.AreEqual(File.ReadAllText(script), access.TryGetOpenText(DocumentUri.FromLocalPath(script)), "A clean document reads as its file.");
+
+		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "typed ");
+
+		Assert.IsTrue(access.TryGetOpenText(DocumentUri.FromLocalPath(script))!.StartsWith("typed ", StringComparison.Ordinal), "The unsaved text of the editor, before it reaches the store.");
+		Assert.IsNull(access.TryGetOpenText(DocumentUri.FromLocalPath(notes)));
+	});
+
+	[TestMethod]
+	public void ThePathLookup_DoesNotCopyTheTextOfTheOtherModifiedDocuments() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: static studio =>
+		{
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "A.txt"), "a\r\n");
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "B.txt"), "b\r\n");
+		});
+
+		var access = studio.Services.GetRequiredService<DocumentAccess>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		var a = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "A.txt"));
+		var b = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "B.txt"));
+
+		DocumentSession.ViewOf(a)!.Editor.Document.Insert(0, "1 ");
+		DocumentSession.ViewOf(b)!.Editor.Document.Insert(0, "2 ");
+
+		// Each file answers its own text: the lookup found the view of the path, not a dictionary of every modified document.
+		Assert.IsTrue(access.TryGetOpenText(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "A.txt")))!.StartsWith("1 ", StringComparison.Ordinal));
+		Assert.IsTrue(access.TryGetOpenText(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "B.txt")))!.StartsWith("2 ", StringComparison.Ordinal));
+	});
+
+	[TestMethod]
+	public void TheSnapshotOfAFileFromAThreadOfThePool_ReadsTheOpenTextOnTheUiThread_WithoutBlockingIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var access = studio.Services.GetRequiredService<DocumentAccess>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+
+		DocumentSession.ViewOf(await documents.OpenAsync(script))!.Editor.Document.Insert(0, "typed ");
+
+		var snapshot = await Task.Run(() => access.GetSnapshotAsync(script));
+
+		Assert.IsTrue(snapshot!.GetText(0, snapshot.TextLength).StartsWith("typed ", StringComparison.Ordinal));
+	});
+}

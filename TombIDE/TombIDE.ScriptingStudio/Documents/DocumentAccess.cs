@@ -6,6 +6,7 @@ using Nickelony.Toolkit.TextFiles;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Languages;
@@ -76,16 +77,19 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 		return dispatcher.CheckAccess() ? TryGetOpenText(Path.GetFullPath(path)) : dispatcher.Invoke(() => TryGetOpenText(Path.GetFullPath(path)));
 	}
 
-	// The editor text goes first: it is what the user sees, and the store may lag behind the typing by the publish delay.
+	// The editor text goes first: it is what the user sees, and the store may lag behind the typing by the publish delay. One path is looked up directly (the
+	// workspace diagnostics of a language server call this once for each file it reports, so it never copies the text of the other open documents).
 	private string? TryGetOpenText(string fullPath)
 	{
 		if (_session is not { } session)
 			return null;
 
-		if (GetOpenBuffers().TryGetValue(fullPath, out string? buffer))
-			return buffer;
+		var documentUri = DocumentUri.FromLocalPath(fullPath);
 
-		return session.Store.TryGetSnapshot(DocumentUri.FromLocalPath(fullPath), out DocumentSnapshot? snapshot) ? snapshot.Content : null;
+		if (session.IsModified(documentUri) && session.Views.FirstOrDefault(view => view.DocumentUri is { } viewUri && session.Identity.Comparer.Equals(viewUri, documentUri)) is { } modified)
+			return modified.Editor.Document.Text;
+
+		return session.Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) ? snapshot.Content : null;
 	}
 
 	/// <inheritdoc/>
@@ -95,8 +99,14 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 
 		string fullPath = Path.GetFullPath(filePath);
 
-		// The editors belong to the UI thread and an integration reads from whichever thread its continuation runs on, so the open text is read there.
-		string? open = dispatcher.CheckAccess() ? TryGetOpenText(fullPath) : dispatcher.Invoke(() => TryGetOpenText(fullPath));
+		// The editors belong to the UI thread and an integration reads from whichever thread its continuation runs on, so the open text is read there (awaited,
+		// so a caller that waits on this thread cannot deadlock it).
+		string? open = null;
+
+		if (dispatcher.CheckAccess())
+			open = TryGetOpenText(fullPath);
+		else
+			await dispatcher.InvokeAsync(() => open = TryGetOpenText(fullPath)).ConfigureAwait(false);
 
 		if (open is not null)
 			return new StringTextSnapshot(open);
