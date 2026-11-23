@@ -62,6 +62,13 @@ public static class StudioBuildServiceCollectionExtensions
 		// The Script Catalog: the reference data of the engine profile.
 		services.AddScoped<ScriptCatalogViewModel>();
 		services.AddScoped<IStudioPaneContributor, ScriptCatalogPaneContributor>();
+		services.AddSingleton<ITextClipboard, WindowsTextClipboard>();
+		services.AddSingleton<IReferenceDescriptionRenderer, PlainTextReferenceDescriptionRenderer>();
+		services.AddScoped<ReferenceDescriptionService>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ReferenceDescriptionService>());
+		services.AddScoped<ScriptCatalogCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ScriptCatalogCommands>());
+		services.AddKeyBindingContributor<ScriptCatalogKeyBindings>();
 
 		services.AddScoped<BuildService>();
 		services.AddScoped<BuildCommands>();

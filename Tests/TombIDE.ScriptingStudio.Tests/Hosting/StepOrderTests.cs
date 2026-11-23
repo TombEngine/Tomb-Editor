@@ -23,9 +23,9 @@ public class StepOrderTests
 			// Load: the settings, the legacy backups and the named layouts are read before anything is shown.
 			"SettingsLoadStep", "LegacyBackupRestore", "NamedLayoutLoadStep",
 			// Services: what the commands lean on.
-			"DocumentReloadService", "NavigationService", "ReferenceGroupService",
+			"DocumentReloadService", "ReferenceDescriptionService", "NavigationService", "ReferenceGroupService",
 			// Commands: the menus in the order of the first registration.
-			"FileCommands", "TabCommands", "EditCommands", "OptionsCommands", "ProblemsCommands", "BuildCommands", "ExplorerCommands", "OutlineCommands", "SearchCommands", "ReferencesCommands", "NavigationCommands", "ViewCommands", "LayoutCommands",
+			"FileCommands", "TabCommands", "EditCommands", "OptionsCommands", "ProblemsCommands", "ScriptCatalogCommands", "BuildCommands", "ExplorerCommands", "OutlineCommands", "SearchCommands", "ReferencesCommands", "NavigationCommands", "ViewCommands", "LayoutCommands",
 			// Window, then the modules (their menus come after the core menus), then the restore, then the drafts.
 			"WorkbenchStartup", "PaneCommands",
 			"BuildOnSaveService",

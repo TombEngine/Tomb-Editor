@@ -1,0 +1,89 @@
+using DarkUI.WPF.Extensions;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using TombLib.Scripting.Catalogs;
+
+namespace TombIDE.ScriptingStudio.Features.ScriptCatalog;
+
+/// <summary>
+/// A grid column of a catalog and the position of its values in a row.
+/// </summary>
+/// <param name="Column">The grid column.</param>
+/// <param name="Index">The position of the column among the columns of the catalog.</param>
+internal sealed record CatalogGridColumn(DataGridColumn Column, int Index);
+
+/// <summary>
+/// Makes the grid columns of a catalog, for the pane and for the table tab: the headers of the catalog, text that wraps (never clipped), a sort key for each column
+/// and the priority that the column hiding of the pane reads.
+/// </summary>
+internal static class CatalogGridColumns
+{
+	// A column of the pane needs this much width to be shown; a wider kind needs more.
+	private const double IdentityWidth = 180.0;
+	private const double NumberWidth = 90.0;
+	private const double ShortTextWidth = 140.0;
+
+	/// <summary>
+	/// Makes the columns of a catalog.
+	/// </summary>
+	/// <param name="category">The category.</param>
+	/// <param name="includeLongText">Whether the long texts get a column too (the table tab shows them; the pane never does).</param>
+	/// <returns>The columns, in the order of the catalog.</returns>
+	public static IReadOnlyList<CatalogGridColumn> Create(CatalogCategory category, bool includeLongText)
+	{
+		var columns = new List<CatalogGridColumn>();
+
+		for (int i = 0; i < category.Catalog.Columns.Count; i++)
+		{
+			ScriptCatalogColumn column = category.Catalog.Columns[i];
+
+			if (column.Kind == ScriptCatalogColumnKind.LongText && !includeLongText)
+				continue;
+
+			bool isIdentity = column.Kind == ScriptCatalogColumnKind.Identity;
+
+			// The identity shows break opportunities after the underscores; a copy reads the raw value (see CatalogRowItem).
+			var gridColumn = new DataGridTextColumn
+			{
+				Header = column.Header,
+				Binding = new Binding(isIdentity ? nameof(CatalogRowItem.DisplayIdentity) : $"Values[{i}]") { Mode = BindingMode.OneWay },
+				SortMemberPath = $"SortKeys[{i}]",
+				ElementStyle = CreateWrappingStyle(),
+				MinWidth = 60.0,
+				Width = new DataGridLength(WidthWeight(column.Kind), DataGridLengthUnitType.Star)
+			};
+
+			DataGridColumnPriority.SetPriority(gridColumn, isIdentity ? 0 : System.Math.Max(1, column.Priority));
+			DataGridColumnPriority.SetPreferredWidth(gridColumn, column.Kind switch
+			{
+				ScriptCatalogColumnKind.Identity => IdentityWidth,
+				ScriptCatalogColumnKind.Number => NumberWidth,
+				_ => ShortTextWidth
+			});
+
+			columns.Add(new CatalogGridColumn(gridColumn, i));
+		}
+
+		return columns;
+	}
+
+	private static double WidthWeight(ScriptCatalogColumnKind kind) => kind switch
+	{
+		ScriptCatalogColumnKind.Identity => 2.0,
+		ScriptCatalogColumnKind.Number => 1.0,
+		ScriptCatalogColumnKind.ShortText => 1.5,
+		_ => 3.0
+	};
+
+	private static Style CreateWrappingStyle()
+	{
+		var style = new Style(typeof(TextBlock));
+
+		style.Setters.Add(new Setter(TextBlock.TextWrappingProperty, TextWrapping.Wrap));
+		style.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(4.0, 2.0, 4.0, 2.0)));
+
+		return style;
+	}
+}

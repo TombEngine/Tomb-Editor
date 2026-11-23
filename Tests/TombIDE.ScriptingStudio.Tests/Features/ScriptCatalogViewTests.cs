@@ -1,0 +1,608 @@
+using DarkUI.WPF.Extensions;
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.CodeKit.LanguageFeatures.Hover;
+using Nickelony.Toolkit.Commands;
+using System.ComponentModel;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Scripting.Catalogs;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Keys;
+
+namespace TombIDE.ScriptingStudio.Tests.Features;
+
+/// <summary>
+/// The Script Catalog view (plan T18, phase 7): the current column and the copies, the Description toggle, the reference descriptions in the reference split, the table
+/// tab, the F12 lookup and the column hiding of a narrow pane.
+/// </summary>
+[TestClass]
+public class ScriptCatalogViewTests
+{
+	private const char BreakOpportunity = '​';
+
+	private sealed class FakeClipboard : ITextClipboard
+	{
+		public List<string> Texts { get; } = [];
+
+		public void SetText(string text)
+			=> Texts.Add(text);
+	}
+
+	private sealed class TextBlockRenderer : IReferenceDescriptionRenderer
+	{
+		public UIElement Render(string text)
+			=> new TextBlock { Text = text };
+	}
+
+	private static Task<StudioHarness> StartAsync(FakeClipboard clipboard, string? script = null)
+		=> StudioHarness.StartAsync(
+			seed: studio =>
+			{
+				_ = Directory.CreateDirectory(Path.Combine(studio.Root, "Engine"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), script ?? "[Language]\r\nFile= 0,English.txt\r\n");
+			},
+			configure: services =>
+			{
+				services.AddSingleton(TestProfiles.CatalogOf(TestProfiles.ClassicScriptAndLua));
+				services.AddSingleton<ITextClipboard>(clipboard);
+				services.AddSingleton<IReferenceDescriptionRenderer>(new TextBlockRenderer());
+			});
+
+	private static async Task<ScriptCatalogViewModel> LoadAsync(StudioHarness studio)
+	{
+		var catalog = studio.Services.GetRequiredService<ScriptCatalogViewModel>();
+
+		await catalog.LoadAsync();
+
+		return catalog;
+	}
+
+	private static CatalogCategory WithLongText(ScriptCatalogViewModel catalog)
+		=> catalog.Categories.First(static category => category.Catalog.Columns.Any(static column => column.Kind == ScriptCatalogColumnKind.LongText));
+
+	private static CatalogCategory WithDescriptions(ScriptCatalogViewModel catalog)
+		=> catalog.Categories.First(static category => category.Catalog.HasDescriptions && category.Rows.Any(static row => !string.IsNullOrWhiteSpace(row.Row.Description)));
+
+	private static CatalogRowItem RowWithUnderscore(CatalogCategory category)
+		=> category.Rows.First(static row => row.Identity.Contains('_', StringComparison.Ordinal));
+
+	[TestMethod]
+	public void CtrlC_CopiesTheRawValueOfTheCurrentColumn_AndTheFooterNamesTheColumn() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory category = WithLongText(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.SelectedRow = category.Rows[category.Rows.Count / 2];
+
+		// A row picked with the keyboard copies the column that the catalog calls its copy column.
+		Assert.AreEqual(category.DefaultCopyIndex, catalog.CurrentColumnIndex);
+		StringAssert.Contains(catalog.HintText, catalog.CurrentColumnHeader);
+
+		for (int i = 0; i < category.Catalog.Columns.Count; i++)
+		{
+			catalog.SetCurrentColumn(i);
+			catalog.CopyCell();
+
+			Assert.AreEqual(catalog.SelectedRow.Values[i], clipboard.Texts[^1], "Column " + category.Catalog.Columns[i].Header);
+			StringAssert.Contains(catalog.HintText, category.Catalog.Columns[i].Header);
+		}
+
+		Assert.AreEqual(category.Catalog.Columns.Count, clipboard.Texts.Count);
+	});
+
+	[TestMethod]
+	public void AMacro_ShowsBreakOpportunities_ButCopiesItsRawValue() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory category = catalog.Categories.First(static category => category.Rows.Any(static row => row.Identity.Contains('_', StringComparison.Ordinal)));
+		CatalogRowItem row = RowWithUnderscore(category);
+
+		Assert.IsTrue(row.DisplayIdentity.Contains(BreakOpportunity, StringComparison.Ordinal), "The cell can wrap after an underscore.");
+		Assert.AreEqual(row.Identity, row.DisplayIdentity.Replace(BreakOpportunity.ToString(), string.Empty, StringComparison.Ordinal));
+
+		catalog.SelectedCategory = category;
+		catalog.SelectedRow = row;
+		catalog.CopyColumn(category.IdentityIndex);
+
+		Assert.AreEqual(row.Identity, clipboard.Texts[^1]);
+		Assert.IsFalse(clipboard.Texts[^1].Contains(BreakOpportunity, StringComparison.Ordinal));
+	});
+
+	[TestMethod]
+	public void CopyRow_IsTabSeparated_WithEveryRawValue() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory category = WithLongText(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.SelectedRow = category.Rows[0];
+		catalog.CopyRow();
+
+		Assert.AreEqual(string.Join('\t', category.Rows[0].Values), clipboard.Texts[^1]);
+		Assert.AreEqual(category.Catalog.Columns.Count, clipboard.Texts[^1].Split('\t').Length);
+	});
+
+	[TestMethod]
+	public void NothingIsCopied_WhileNoRowIsSelected() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+
+		catalog.CopyCell();
+		catalog.CopyRow();
+
+		Assert.AreEqual(0, clipboard.Texts.Count);
+	});
+
+	[TestMethod]
+	public void TheRowMenu_HasACopyItemForEveryColumnIncludingTheLongFields_ThenCopyRowAndOpenDescription() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var view = new ScriptCatalogView(catalog);
+		CatalogCategory category = WithLongText(catalog);
+
+		catalog.SelectedCategory = category;
+
+		Assert.IsNull(view.CreateRowMenu(), "No row, no menu.");
+
+		catalog.SelectedRow = category.Rows[1];
+
+		ContextMenu menu = view.CreateRowMenu()!;
+		MenuItem[] items = [.. menu.Items.OfType<MenuItem>()];
+
+		Assert.AreEqual(category.Catalog.Columns.Count + 2, items.Length);
+
+		for (int i = 0; i < category.Catalog.Columns.Count; i++)
+		{
+			StringAssert.Contains((string)items[i].Header, category.Catalog.Columns[i].Header);
+
+			items[i].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+			Assert.AreEqual(category.Rows[1].Values[i], clipboard.Texts[^1]);
+		}
+
+		items[^2].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+		Assert.AreEqual(string.Join('\t', category.Rows[1].Values), clipboard.Texts[^1]);
+
+		bool described = false;
+
+		catalog.DescriptionRequested += (_, _) => described = true;
+		items[^1].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+		Assert.IsTrue(described);
+	});
+
+	[TestMethod]
+	public void TheGridKeys_RunTheCopyCommands() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var view = new ScriptCatalogView(catalog);
+		var window = new Window { Content = view, Width = 900, Height = 500 };
+
+		window.Show();
+
+		try
+		{
+			catalog.SelectedRow = catalog.Rows[0];
+
+			KeyBinding Find(Key key, ModifierKeys modifiers)
+				=> view.RowGrid.InputBindings.OfType<KeyBinding>().Single(binding => binding.Key == key && binding.Modifiers == modifiers);
+
+			Find(Key.C, ModifierKeys.Control).Command.Execute(null);
+
+			Assert.AreEqual(catalog.Rows[0].Values[catalog.CurrentColumnIndex], clipboard.Texts[^1]);
+
+			Find(Key.C, ModifierKeys.Control | ModifierKeys.Shift).Command.Execute(null);
+
+			Assert.AreEqual(string.Join('\t', catalog.Rows[0].Values), clipboard.Texts[^1]);
+
+			bool described = false;
+
+			catalog.DescriptionRequested += (_, _) => described = true;
+			Find(Key.Return, ModifierKeys.None).Command.Execute(null);
+
+			Assert.IsTrue(described, "Enter opens the description.");
+			Assert.AreEqual(ClipboardCopyMode(view), DataGridClipboardCopyMode.None, "The grid does not copy with its own command.");
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	private static DataGridClipboardCopyMode ClipboardCopyMode(ScriptCatalogView view)
+		=> view.RowGrid.ClipboardCopyMode;
+
+	[TestMethod]
+	public void TheDescriptionToggle_FollowsTheSelection_WhileItIsOn() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory described = WithDescriptions(catalog);
+		var requested = new List<string>();
+
+		catalog.DescriptionRequested += (_, e) => requested.Add(e.Row.Identity);
+		catalog.SelectedCategory = described;
+
+		Assert.IsTrue(catalog.CanShowDescription);
+
+		catalog.SelectedRow = described.Rows[0];
+
+		Assert.AreEqual(0, requested.Count, "A selection alone opens nothing.");
+
+		catalog.IsDescriptionOpen = true;
+
+		CollectionAssert.AreEqual(new[] { described.Rows[0].Identity }, requested, "Turning the toggle on shows the selected row.");
+
+		catalog.SelectedRow = described.Rows[1];
+
+		CollectionAssert.AreEqual(new[] { described.Rows[0].Identity, described.Rows[1].Identity }, requested, "The split follows the selection.");
+
+		catalog.IsDescriptionOpen = false;
+		catalog.SelectedRow = described.Rows[2];
+
+		Assert.AreEqual(2, requested.Count, "Off again, nothing follows.");
+	});
+
+	[TestMethod]
+	public void ADescription_OpensInTheReferenceSplit_WithTheLongFieldsFirst_AndALaterOneReusesTheTab() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithLongText(catalog);
+
+		Assert.IsNull(group.ReferenceGroup);
+
+		catalog.SelectedCategory = category;
+		catalog.SelectedRow = category.Rows[0];
+		catalog.OpenDescription();
+
+		Assert.IsNotNull(group.ReferenceGroup, "The first description opens the reference group.");
+		Assert.AreEqual(1, group.ReferenceGroup.Tabs.Count);
+
+		var content = (ReferenceTabContent)group.ReferenceGroup.Tabs[0].Tag!;
+		string text = ((TextBlock)content.View).Text;
+		int longColumn = category.Catalog.Columns.ToList().FindIndex(static column => column.Kind == ScriptCatalogColumnKind.LongText);
+
+		StringAssert.StartsWith(text, category.Catalog.Columns[longColumn].Header + ": ", "The long field is a labelled line.");
+		Assert.AreEqual(category.Rows[0].Identity, content.Title);
+
+		catalog.SelectedRow = category.Rows[1];
+		catalog.OpenDescription();
+
+		Assert.AreEqual(1, group.ReferenceGroup.Tabs.Count, "The preview tab is reused.");
+		Assert.AreEqual(category.Rows[1].Identity, ((ReferenceTabContent)group.ReferenceGroup.Tabs[0].Tag!).Title);
+	});
+
+	[TestMethod]
+	public void AnEntryWithNoDescription_ShowsTheWinFormsTextInline_NotAMessageBoxOrAnEmptyTab() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = catalog.Categories.First(static category => !category.Catalog.HasDescriptions && category.Catalog.Columns.All(static column => column.Kind != ScriptCatalogColumnKind.LongText));
+		CatalogRowItem row = category.Rows.First(static row => !string.IsNullOrWhiteSpace(row.Identity));
+
+		catalog.SelectedCategory = category;
+		catalog.SelectedRow = row;
+		catalog.OpenDescription();
+
+		var content = (ReferenceTabContent)group.ReferenceGroup!.Tabs[0].Tag!;
+
+		Assert.AreEqual($"No description found for the {row.Identity.ToUpperInvariant()} flag.", ((TextBlock)content.View).Text);
+	});
+
+	[TestMethod]
+	public void OpenAsTable_ShowsTheWholeCategoryWithItsLongTexts_AndCopiesLikeThePane() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
+		CatalogCategory category = WithLongText(catalog);
+
+		catalog.SelectedCategory = category;
+		catalog.OpenAsTable();
+
+		var content = (ReferenceTabContent)group.ReferenceGroup!.Tabs[0].Tag!;
+		var table = (CatalogTableView)content.View;
+
+		Assert.AreEqual(category.Catalog.Title, content.Title);
+		Assert.AreEqual(category.Catalog.Columns.Count, table.Grid.Columns.Count, "The table has every column, the long texts too.");
+		Assert.AreEqual(category.Rows.Count, table.Grid.Items.Count);
+		Assert.IsTrue(table.Grid.IsReadOnly);
+
+		// The copy is the one of the pane: the raw value of the current cell, the row tab separated.
+		table.Grid.SelectedItem = category.Rows[2];
+		table.Grid.CurrentCell = new DataGridCellInfo(category.Rows[2], table.Grid.Columns[1]);
+		table.CopyCell();
+
+		Assert.AreEqual(category.Rows[2].Values[1], clipboard.Texts[^1]);
+
+		table.CopyRow();
+
+		Assert.AreEqual(string.Join('\t', category.Rows[2].Values), clipboard.Texts[^1]);
+
+		// A second request shows the same tab again.
+		catalog.OpenAsTable();
+
+		Assert.AreEqual(1, group.ReferenceGroup.Tabs.Count);
+	});
+
+	[TestMethod]
+	public void TheColumnsOfTheGrid_SortByNumberOrText_FromTheirSortKeys() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory category = catalog.Categories.First(static category => category.Catalog.Columns.Any(static column => column.Kind == ScriptCatalogColumnKind.Number));
+		int number = category.Catalog.Columns.ToList().FindIndex(static column => column.Kind == ScriptCatalogColumnKind.Number);
+
+		var view = new ScriptCatalogView(catalog);
+		var window = new Window { Content = view, Width = 900, Height = 500 };
+
+		catalog.SelectedCategory = category;
+		window.Show();
+		window.UpdateLayout();
+
+		view.RowGrid.Items.SortDescriptions.Add(new SortDescription($"SortKeys[{number}]", ListSortDirection.Ascending));
+
+		long?[] values = [.. view.RowGrid.Items.Cast<CatalogRowItem>().Select(row => TryNumber(row.Values[number]))];
+		long?[] numeric = [.. values.Where(static value => value is not null)];
+
+		Assert.IsTrue(numeric.Length > 2, category.Catalog.Title + " " + number + " " + string.Join("|", view.RowGrid.Items.Cast<CatalogRowItem>().Take(5).Select(row => row.Values[number])));
+		CollectionAssert.AreEqual(numeric.OrderBy(static value => value).ToArray(), numeric, "A number sorts as a number, not as text: " + string.Join("|", values.Take(12)));
+
+		window.Close();
+	});
+
+	private static long? TryNumber(string text)
+	{
+		string value = text.Trim();
+
+		if (value.StartsWith('$') && long.TryParse(value[1..], System.Globalization.NumberStyles.HexNumber, null, out long hex))
+			return hex;
+
+		if (value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) && long.TryParse(value[2..], System.Globalization.NumberStyles.HexNumber, null, out hex))
+			return hex;
+
+		return long.TryParse(value, out long number) ? number : null;
+	}
+
+	[TestMethod]
+	public void TheSearch_SplitsOnSpacesAndUnderscores_AndAnEmptyResultListsTheOtherCategories() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory category = catalog.Categories.First(static category => category.Rows.Any(static row => row.Identity.Split('_').Length > 2));
+		CatalogRowItem row = category.Rows.First(static row => row.Identity.Split('_').Length > 2);
+		string[] parts = row.Identity.Split('_');
+
+		catalog.SelectedCategory = category;
+
+		// The parts of a macro, in any order and separated by a space, find it.
+		catalog.SearchText = parts[^1] + " " + parts[0];
+		catalog.ApplySearch();
+
+		Assert.IsTrue(catalog.Rows.Contains(row));
+
+		// A word that only another category has: the empty result links to it, and the category stays.
+		CatalogCategory other = catalog.Categories.First(candidate => !ReferenceEquals(candidate, category) && candidate.Rows.Any(candidateRow => !category.Rows.Any(own => own.SearchKey.Contains(candidateRow.Identity.ToLowerInvariant(), StringComparison.Ordinal)) && candidateRow.Identity.Length > 3 && !candidateRow.Identity.Contains('_', StringComparison.Ordinal)));
+		CatalogRowItem unique = other.Rows.First(candidateRow => !category.Rows.Any(own => own.SearchKey.Contains(candidateRow.Identity.ToLowerInvariant(), StringComparison.Ordinal)) && candidateRow.Identity.Length > 3 && !candidateRow.Identity.Contains('_', StringComparison.Ordinal));
+
+		catalog.SearchText = unique.Identity;
+		catalog.ApplySearch();
+
+		Assert.AreEqual(0, catalog.Rows.Count);
+		Assert.IsTrue(catalog.HasNoMatch);
+		Assert.IsTrue(catalog.OtherMatches.Any(link => ReferenceEquals(link.Category, other)));
+		Assert.AreSame(category, catalog.SelectedCategory, "A search never switches the category by itself.");
+
+		catalog.ShowMatches(catalog.OtherMatches.First(link => ReferenceEquals(link.Category, other)));
+
+		Assert.AreSame(other, catalog.SelectedCategory);
+		Assert.AreEqual(unique.Identity, catalog.SearchText, "The search text stays.");
+		Assert.IsTrue(catalog.Rows.Contains(unique));
+
+		catalog.ClearSearch();
+
+		Assert.AreEqual(string.Empty, catalog.SearchText);
+		Assert.AreEqual(other.Rows.Count, catalog.Rows.Count);
+	});
+
+	[TestMethod]
+	public void UpAndDownInTheSearchBox_MoveTheSelection() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+
+		catalog.SelectNextRow();
+		Assert.AreSame(catalog.Rows[0], catalog.SelectedRow);
+
+		catalog.SelectNextRow();
+		Assert.AreSame(catalog.Rows[1], catalog.SelectedRow);
+
+		catalog.SelectPreviousRow();
+		catalog.SelectPreviousRow();
+		catalog.SelectPreviousRow();
+		Assert.AreSame(catalog.Rows[0], catalog.SelectedRow, "The selection stops at the first row.");
+	});
+
+	[TestMethod]
+	public void ANarrowPane_HidesTheLowPriorityColumns_AndAWidePaneShowsThemAllWithNoDetails() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		ScriptCatalogViewModel catalog = await LoadAsync(studio);
+		CatalogCategory category = catalog.Categories.OrderByDescending(static category => category.GridColumns.Count).First();
+		var view = new ScriptCatalogView(catalog);
+		var window = new Window { Content = view, Width = 300, Height = 400 };
+
+		Assert.IsTrue(category.GridColumns.Count >= 3, "The category with the most columns has at least three.");
+
+		catalog.SelectedCategory = category;
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+			DataGridColumnPriority.Update(view.RowGrid);
+
+			DataGridColumn[] visible = [.. view.RowGrid.Columns.Where(static column => column.Visibility == Visibility.Visible)];
+
+			Assert.IsTrue(visible.Length is >= 1 and <= 2, "At 300 only the identity and one more: " + visible.Length);
+			string identity = category.Catalog.Columns.Single(static column => column.Kind == ScriptCatalogColumnKind.Identity).Header;
+
+			Assert.IsTrue(visible.Any(column => column.Header.ToString() == identity), "The identity is never hidden.");
+			Assert.AreEqual(category.GridColumns.Count - visible.Length, DataGridColumnPriority.GetHiddenColumns(view.RowGrid).Count);
+			Assert.AreEqual(DataGridRowDetailsVisibilityMode.VisibleWhenSelected, view.RowGrid.RowDetailsVisibilityMode);
+
+			// The values of the hidden columns of the selected row are what the details list, and any of them can become the current column.
+			IReadOnlyList<HiddenColumnValue> hidden = DataGridColumnPriority.GetHiddenValues(view.RowGrid, category.Rows[0]);
+
+			Assert.AreEqual(DataGridColumnPriority.GetHiddenColumns(view.RowGrid).Count, hidden.Count);
+			Assert.IsTrue(hidden.All(static value => value.Column is not null));
+
+			window.Width = 900;
+			window.UpdateLayout();
+			DataGridColumnPriority.Update(view.RowGrid);
+
+			Assert.IsTrue(view.RowGrid.Columns.All(static column => column.Visibility == Visibility.Visible), "At 900 every column is shown.");
+			Assert.AreEqual(0, DataGridColumnPriority.GetHiddenColumns(view.RowGrid).Count);
+			Assert.AreEqual(DataGridRowDetailsVisibilityMode.Collapsed, view.RowGrid.RowDetailsVisibilityMode, "A wide pane has no row details.");
+		}
+		finally
+		{
+			window.Close();
+		}
+	});
+
+	[TestMethod]
+	public void TheKeywordOfAHover_IsTheFlagOfAValue_TheSymbolOfAWord_AndAMissingHoverMeansAValueTheLanguageCouldNotPlace()
+	{
+		// A hexadecimal value that the language placed in a flag: the first line of the hover is the flag.
+		var placed = new HoverInformation("FLAG_NAME\n$0004\n4\n\nFor more information about the \"FLAG_NAME\" Constant, Press F12.") { SymbolName = "$0004" };
+
+		Assert.AreEqual("FLAG_NAME", ReferenceDescriptionService.KeywordOf(placed, "$0004"));
+
+		var command = new HoverInformation("For more information about the \"Legend\" Command, Press F12.") { SymbolName = "Legend" };
+
+		Assert.AreEqual("Legend", ReferenceDescriptionService.KeywordOf(command, "Legend"));
+
+		// No hover: a value the language could not place keeps its text (the missing-description message says so); a plain word is none of the catalog's business.
+		Assert.AreEqual("$4000", ReferenceDescriptionService.KeywordOf(null, "$4000"));
+		Assert.AreEqual("12", ReferenceDescriptionService.KeywordOf(null, "12"));
+		Assert.IsNull(ReferenceDescriptionService.KeywordOf(null, "Hello"));
+	}
+
+	[TestMethod]
+	public void F12OnACommand_OpensItsDescription_AndALaterLookupReusesTheTab() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard, "[Level]\r\nLegend= Hello\r\nCustomize= CUST_X\r\n");
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var descriptions = studio.Services.GetRequiredService<ReferenceDescriptionService>();
+		var group = studio.Services.GetRequiredService<ReferenceGroupService>();
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		var view = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+
+		Assert.IsTrue(commands.CanRun(StudioCommandIds.EditLookUpInCatalog), "A language with a hover provider offers the lookup.");
+
+		view.Editor.CaretOffset = view.Editor.Text.IndexOf("Legend", StringComparison.Ordinal) + 2;
+
+		Assert.IsTrue(await descriptions.LookupAsync(view), "The hover provider knows the command.");
+		Assert.IsNotNull(group.ReferenceGroup);
+		Assert.AreEqual(1, group.ReferenceGroup.Tabs.Count);
+
+		string title = ((ReferenceTabContent)group.ReferenceGroup.Tabs[0].Tag!).Title;
+
+		Assert.AreEqual("Legend", title.TrimEnd('='), true);
+
+		// The place the user stays in is recorded, and a second lookup reuses the preview tab.
+		view.Editor.CaretOffset = view.Editor.Text.IndexOf("Customize", StringComparison.Ordinal) + 2;
+
+		Assert.IsTrue(await descriptions.LookupAsync(view));
+		Assert.AreEqual(1, group.ReferenceGroup.Tabs.Count);
+		Assert.AreEqual("Customize", ((ReferenceTabContent)group.ReferenceGroup.Tabs[0].Tag!).Title.TrimEnd('='), true);
+
+		// A word that no catalog knows has nothing to say about: no tab changes.
+		view.Editor.CaretOffset = view.Editor.Text.IndexOf("Hello", StringComparison.Ordinal) + 1;
+
+		Assert.IsFalse(await descriptions.LookupAsync(view));
+	});
+
+	[TestMethod]
+	public void TheLookupCommand_NeedsAnEditor_AndF12IsItsKey() => WpfTestHost.RunAsync(async () =>
+	{
+		var clipboard = new FakeClipboard();
+
+		await using StudioHarness studio = await StartAsync(clipboard);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		Assert.AreEqual("F12", keys.GetDisplayText(StudioCommandIds.EditLookUpInCatalog));
+		Assert.AreNotEqual("F12", keys.GetDisplayText(StudioCommandIds.EditGoToImplementation), "The go to commands keep their own keys.");
+
+		_ = await documents.Closer.CloseAllAsync();
+
+		Assert.IsFalse(commands.CanRun(StudioCommandIds.EditLookUpInCatalog), "With no editor open, there is no word to look up.");
+	});
+}

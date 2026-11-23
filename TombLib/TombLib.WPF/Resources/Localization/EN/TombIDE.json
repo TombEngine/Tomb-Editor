@@ -61,6 +61,7 @@
 			"findReferences": "Find All References",
 			"goToImplementation": "Go to Implementation",
 			"goToTypeDefinition": "Go to Type Definition",
+			"lookUpInCatalog": "Look Up in Script Catalog",
 			"openLink": "Open Link",
 			"paste": "Paste",
 			"redo": "Redo",
@@ -544,8 +545,20 @@
 		"WarningsToggle": "Warnings: {0}"
 	},
 	"ScriptCatalog": {
+		"CopyColumn": "Copy {0}",
+		"CopyHint": "Ctrl+C copies {0}, Ctrl+Shift+C the row, Enter opens the description.",
+		"CopyRow": "Copy Row",
+		"DescriptionTip": "Show the description beside the code and follow the selection",
 		"Empty": "The engine of this project has no Script Catalog.",
-		"Footer": "{0} of {1} entries"
+		"Footer": "{0} of {1} entries",
+		"LookupCaption": "Script Catalog",
+		"NoDecimalValue": "Couldn't identify the decimal value for the given context.",
+		"NoDescription": "No description found for the {0} flag.",
+		"NoHexValue": "Couldn't identify the hexadecimal value for the given context.",
+		"NoMatch": "No entry of this category matches. Other categories with matches:",
+		"OpenAsTableTip": "Open the whole category as a table beside the code",
+		"OpenDescription": "Open Description",
+		"Search": "Search {0}"
 	},
 	"Panes": {
 		"explorer": {

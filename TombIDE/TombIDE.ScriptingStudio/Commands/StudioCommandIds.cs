@@ -233,4 +233,7 @@ public static class StudioCommandIds
 
 	/// <summary>Renames the symbol at the caret in every place the language finds.</summary>
 	public const string EditRename = "edit.rename";
+
+	/// <summary>Looks up the word at the caret in the Script Catalog and shows its description beside the code.</summary>
+	public const string EditLookUpInCatalog = "edit.lookUpInCatalog";
 }
