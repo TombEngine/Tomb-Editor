@@ -129,8 +129,11 @@ public class NickelonyThemeBridgeTests
         string path = Path.Combine(FindRepositoryRoot(), "TombLib", "TombLib.Workbench.Wpf", "Theming", "NickelonyThemeBridge.xaml");
         string xaml = File.ReadAllText(path);
 
-        // Transparent is the one literal a border may keep. A hex colour, a named colour or an opacity constant would not follow the palette.
-        MatchCollection fixedColours = Regex.Matches(xaml, "Color=\"(?!\\{DynamicResource|Transparent)[^\"]*\"");
+        // Transparent is the one literal a border may keep. A hex colour, a named colour or an opacity constant would not follow the palette. The two exceptions are the
+        // defaults of the error and warning colours of the editor theme (a theme writes those keys itself and wins): a brush that follows the palette cannot be frozen, and
+        // the theme applier restores the previous value of a key from whatever thread disposes it.
+        string withoutThemeDefaults = Regex.Replace(xaml, "<SolidColorBrush x:Key=\"\\{x:Static editor:EditorResourceKeys\\.DiagnosticsRenderer(Error|Warning)Brush\\}\"[^>]*/>", string.Empty);
+        MatchCollection fixedColours = Regex.Matches(withoutThemeDefaults, "Color=\"(?!\\{DynamicResource|Transparent)[^\"]*\"");
         MatchCollection fixedOpacities = Regex.Matches(xaml, "Opacity=\"(?!\\{DynamicResource)[^\"]*\"");
 
         Assert.AreEqual(0, fixedColours.Count, "Fixed colours: " + string.Join(", ", fixedColours.Select(static match => match.Value)));

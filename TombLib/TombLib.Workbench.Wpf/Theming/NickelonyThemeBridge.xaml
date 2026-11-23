@@ -62,9 +62,11 @@
 	<SolidColorBrush x:Key="{x:Static mb:MessageBoxResourceKeys.MessageBoxOverlayCaptionForeground}" Color="{DynamicResource Color_Text}" />
 
 	<!-- FindBar (Editor package): the inputs follow the DarkUI TextBox (Color_Background_TextControl). -->
-	<!-- The colours of an error and a warning where no theme sets them follow the error and warning text of the palette: a theme of the editor writes these keys into the application resources and wins. -->
-	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.DiagnosticsRendererErrorBrush}" Color="{DynamicResource Color_Text_Error}" />
-	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.DiagnosticsRendererWarningBrush}" Color="{DynamicResource Color_Text_Warning}" />
+	<!-- The colours of an error and a warning where no theme sets them: a theme of the editor writes these keys into the application resources and wins. They are literal
+	     on purpose: a brush that follows the palette cannot be frozen, and the theme applier restores the previous value of a key when it is disposed, which a brush owned by
+	     one thread would refuse from another. -->
+	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.DiagnosticsRendererErrorBrush}" Color="#FFE5534B" />
+	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.DiagnosticsRendererWarningBrush}" Color="#FFD9A441" />
 
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarBackground}" Color="{DynamicResource Color_Background}" />
 	<SolidColorBrush x:Key="{x:Static editor:EditorResourceKeys.FindBarForeground}" Color="{DynamicResource Color_Text}" />
