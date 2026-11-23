@@ -1,7 +1,9 @@
 using TombLib.Scripting.Building;
 using TombLib.Scripting.Engines.Building;
+using TombLib.Scripting.Engines.Integration;
 using TombLib.Scripting.Engines.Languages;
 using TombLib.Scripting.Engines.Profiles;
+using TombLib.Scripting.Integration;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 
@@ -24,7 +26,12 @@ public class ScriptEngineProfileReaderTests
 		}
 		""";
 
-	private static readonly ScriptEngineProfileReader s_reader = ScriptEngineProfileReader.CreateDefault();
+	// The reader of the built-in parts, which also knows the "demo" integration that the test profiles name.
+	private static readonly ScriptEngineProfileReader s_reader = new(
+		BuiltInScriptLanguages.Create(),
+		ScriptBuilderRegistry.BuiltInIds,
+		ScriptCatalogSourceRegistry.BuiltInIds,
+		[.. ScriptIntegrationRegistry.BuiltInIds, new ScriptIntegrationId("demo")]);
 
 	private static ScriptEngineProfileReadResult Read(string json)
 		=> s_reader.Read(json);
@@ -242,6 +249,15 @@ public class ScriptEngineProfileReaderTests
 	}
 
 	[TestMethod]
+	public void AnIntegrationNoRegistryKnows_IsAnIssue()
+	{
+		ScriptEngineProfileReadResult result = ScriptEngineProfileReader.CreateDefault().Read(ValidProfile);
+
+		Assert.IsFalse(result.Succeeded);
+		Assert.IsTrue(result.Issues.Any(static issue => issue.Path == "integration"), string.Join("; ", result.Issues));
+	}
+
+	[TestMethod]
 	public void ReadFile_ReadsAFileAndReportsAMissingOne()
 	{
 		string path = Path.Combine(Path.GetTempPath(), "profile-" + Guid.NewGuid().ToString("N") + ".json");
@@ -266,7 +282,7 @@ public class ScriptEngineProfileReaderTests
 	[TestMethod]
 	public void ReaderWithoutCatalogSources_KnowsTheBuiltInOnesAndReadsTheBundledProfiles()
 	{
-		var reader = new ScriptEngineProfileReader(BuiltInScriptLanguages.Create(), ScriptBuilderRegistry.BuiltInIds);
+		var reader = new ScriptEngineProfileReader(BuiltInScriptLanguages.Create(), ScriptBuilderRegistry.BuiltInIds, integrations: [.. ScriptIntegrationRegistry.BuiltInIds, new ScriptIntegrationId("demo")]);
 
 		foreach (ScriptEngineProfileId id in BuiltInScriptEngineProfiles.Ids)
 		{

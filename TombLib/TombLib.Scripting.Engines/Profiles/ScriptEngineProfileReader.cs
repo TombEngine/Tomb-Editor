@@ -7,6 +7,7 @@ using System.Text.Json.Serialization;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.Engines.Building;
 using TombLib.Scripting.Engines.Languages;
+using TombLib.Scripting.Engines.Integration;
 using TombLib.Scripting.Integration;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
@@ -41,6 +42,7 @@ public sealed class ScriptEngineProfileReader
 	private readonly Dictionary<ScriptLanguageId, IScriptLanguage> _languages;
 	private readonly HashSet<ScriptBuilderId> _builders;
 	private readonly HashSet<CatalogSourceId> _catalogSources;
+	private readonly HashSet<ScriptIntegrationId> _integrations;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ScriptEngineProfileReader"/> class.
@@ -51,11 +53,13 @@ public sealed class ScriptEngineProfileReader
 	/// The catalog sources a profile may name, or <see langword="null"/> for the built-in ones (<see cref="ScriptCatalogSourceRegistry.BuiltInIds"/>), so
 	/// the bundled profiles read; pass an empty list for none.
 	/// </param>
-	public ScriptEngineProfileReader(IEnumerable<IScriptLanguage> languages, IEnumerable<ScriptBuilderId> builders, IEnumerable<CatalogSourceId>? catalogSources = null)
+	/// <param name="integrations">The engine script integrations a profile may name, or <see langword="null"/> for the built-in ones.</param>
+	public ScriptEngineProfileReader(IEnumerable<IScriptLanguage> languages, IEnumerable<ScriptBuilderId> builders, IEnumerable<CatalogSourceId>? catalogSources = null, IEnumerable<ScriptIntegrationId>? integrations = null)
 	{
 		_languages = languages.ToDictionary(language => language.Id);
 		_builders = [.. builders];
 		_catalogSources = [.. catalogSources ?? ScriptCatalogSourceRegistry.BuiltInIds];
+		_integrations = [.. integrations ?? ScriptIntegrationRegistry.BuiltInIds];
 	}
 
 	/// <summary>
@@ -63,7 +67,7 @@ public sealed class ScriptEngineProfileReader
 	/// </summary>
 	/// <returns>The reader.</returns>
 	public static ScriptEngineProfileReader CreateDefault()
-		=> new(BuiltInScriptLanguages.Create(), ScriptBuilderRegistry.BuiltInIds, ScriptCatalogSourceRegistry.BuiltInIds);
+		=> new(BuiltInScriptLanguages.Create(), ScriptBuilderRegistry.BuiltInIds, ScriptCatalogSourceRegistry.BuiltInIds, ScriptIntegrationRegistry.BuiltInIds);
 
 	/// <summary>
 	/// Reads a profile from JSON text.
@@ -119,6 +123,9 @@ public sealed class ScriptEngineProfileReader
 		List<BuilderBinding> builders = ValidateBuilders(file.Builders, issues);
 		List<string> requiredFiles = ValidateRequiredFiles(file.RequiredFiles, issues);
 		List<CatalogSource> catalogs = ValidateCatalogs(file.Catalogs, issues);
+
+		if (file.Integration is not null && !_integrations.Contains(file.Integration))
+			issues.Add(new("integration", $"There is no script integration '{file.Integration}'."));
 
 		if (issues.Count > 0 || file.Id is null)
 			return ScriptEngineProfileReadResult.Failure(issues);

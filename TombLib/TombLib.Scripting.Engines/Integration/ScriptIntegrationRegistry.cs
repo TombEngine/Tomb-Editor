@@ -1,0 +1,41 @@
+using System.Collections.Generic;
+using TombLib.Scripting.Integration;
+using TombLib.Scripting.Languages;
+
+namespace TombLib.Scripting.Engines.Integration;
+
+/// <summary>
+/// The engine script integrations by id (plan T34): the ids that the profile files may name, and the creation of an integration for a workspace.
+/// </summary>
+public static class ScriptIntegrationRegistry
+{
+	/// <summary>
+	/// The integration of TR4: ClassicScript level requests.
+	/// </summary>
+	public static readonly ScriptIntegrationId Tr4 = new("tr4");
+
+	/// <summary>
+	/// The integration of TRNG: ClassicScript level requests plus the plugin entry and the NG string.
+	/// </summary>
+	public static readonly ScriptIntegrationId Trng = new("trng");
+
+	/// <summary>
+	/// Gets the ids of the built-in integrations.
+	/// </summary>
+	public static IReadOnlyList<ScriptIntegrationId> BuiltInIds { get; } = [Tr4, Trng];
+
+	/// <summary>
+	/// Creates the integration of an id for a workspace.
+	/// </summary>
+	/// <param name="id">The id, from <see cref="Profiles.ScriptEngineProfileReader"/> of the profile.</param>
+	/// <param name="workspace">The workspace of the project.</param>
+	/// <param name="snapshots">The current text of the project files, open or not.</param>
+	/// <returns>The integration, or <see langword="null"/> when the id is not a built-in one.</returns>
+	public static IEngineScriptIntegration? Create(ScriptIntegrationId id, ScriptWorkspace workspace, IDocumentSnapshotSource snapshots)
+	{
+		if (id == Tr4)
+			return new ClassicScriptIntegration(workspace, snapshots);
+
+		return id == Trng ? new TrngScriptIntegration(workspace, snapshots) : null;
+	}
+}

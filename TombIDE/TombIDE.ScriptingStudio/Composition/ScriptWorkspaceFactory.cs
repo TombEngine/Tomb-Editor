@@ -35,7 +35,9 @@ internal sealed class ScriptWorkspaceFactory(ScriptEngineProfileCatalog catalog,
 			resources)
 		{
 			PluginsFolder = source.PluginsFolder,
-			EngineExecutable = source.EngineExecutable
+			EngineExecutable = source.EngineExecutable,
+			MainScriptFile = source.MainScriptFile,
+			DefaultLanguageFile = source.DefaultLanguageFile
 		};
 	}
 }

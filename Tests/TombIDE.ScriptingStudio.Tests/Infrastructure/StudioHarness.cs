@@ -86,7 +86,8 @@ internal sealed class StudioHarness : IAsyncDisposable
 			ProjectRoot = root,
 			ScriptFolder = script,
 			EngineFolder = Path.Combine(root, "Engine"),
-			MainScriptFile = Path.Combine(script, "Script.txt")
+			MainScriptFile = Path.Combine(script, "Script.txt"),
+			DefaultLanguageFile = Path.Combine(script, "English.txt")
 		};
 
 		scope.ServiceProvider.GetRequiredService<ProjectScope>().Initialize(source);

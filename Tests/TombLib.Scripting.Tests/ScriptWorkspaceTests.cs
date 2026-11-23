@@ -62,7 +62,7 @@ public class ScriptWorkspaceTests
 	{
 		string[] names = typeof(ScriptWorkspace).GetProperties().Select(property => property.Name).Order().ToArray();
 
-		CollectionAssert.AreEqual(new[] { "EngineExecutable", "EngineFolder", "PluginsFolder", "Profile", "ProjectRoot", "Resources", "ScriptFolder" }, names);
+		CollectionAssert.AreEqual(new[] { "DefaultLanguageFile", "EngineExecutable", "EngineFolder", "MainScriptFile", "PluginsFolder", "Profile", "ProjectRoot", "Resources", "ScriptFolder" }, names);
 	}
 
 	private static ScriptWorkspace CreateWorkspace(string scriptFolder)

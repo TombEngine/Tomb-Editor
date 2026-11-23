@@ -42,6 +42,22 @@ public sealed record ScriptWorkspace(
 	public string? EngineExecutable { get; init; }
 
 	/// <summary>
+	/// Gets the full path of the main script file of the engine (<c>Script.txt</c>, <c>Gameflow.lua</c>, <c>gameflow.json5</c>), or <see langword="null"/> when the engine has none.
+	/// </summary>
+	/// <remarks>
+	/// The engine script integrations edit it when a level is registered. The host reads it from its project model.
+	/// </remarks>
+	public string? MainScriptFile { get; init; }
+
+	/// <summary>
+	/// Gets the full path of the language file of the default game language (<c>English.txt</c>, <c>Strings.lua</c>), or <see langword="null"/> when the engine has none.
+	/// </summary>
+	/// <remarks>
+	/// The engine script integrations add the level names to it. The host reads it from its project model.
+	/// </remarks>
+	public string? DefaultLanguageFile { get; init; }
+
+	/// <summary>
 	/// Gets the full path of the folder that a language binding is rooted at.
 	/// </summary>
 	/// <param name="binding">The language binding.</param>

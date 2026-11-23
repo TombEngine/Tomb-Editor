@@ -3,6 +3,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using System;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Hosting;
+using TombLib.Scripting.Engines.Integration;
+using TombLib.Scripting.Integration;
+using TombLib.Scripting.Languages;
 
 namespace TombIDE.ScriptingStudio.Composition;
 
@@ -28,6 +31,14 @@ public static class StudioAutomationServiceCollectionExtensions
 
 		services.TryAddScoped<IWorkspaceEditSink, UnavailableWorkspaceEditSink>();
 		services.AddScoped<ScriptRequestRouter>();
+
+		// The built-in integrations, by id; a profile names the one that serves its engine.
+		foreach (ScriptIntegrationId id in ScriptIntegrationRegistry.BuiltInIds)
+		{
+			ScriptIntegrationId captured = id;
+
+			services.AddScoped<IScriptIntegrationFactory>(provider => new BuiltInScriptIntegrationFactory(captured, provider.GetRequiredService<IDocumentSnapshotSource>()));
+		}
 
 		return services;
 	}

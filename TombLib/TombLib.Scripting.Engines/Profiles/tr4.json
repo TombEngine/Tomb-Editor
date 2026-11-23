@@ -13,6 +13,7 @@
 		{ "builder": "tr4Script", "triggers": [] }
 	],
 	"requiredFiles": [ "Script.txt", "English.txt" ],
+	"integration": "tr4",
 	"catalogs": [
 		{ "source": "ngReference", "language": "classicScript" }
 	]
