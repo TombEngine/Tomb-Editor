@@ -4168,3 +4168,27 @@ Its design, decided so far:
   a feed and a way to get NG_Scripter.NET in CI (submodule, package or pinned checkout).
 - NG_Scripter.NET drift: the sibling checkout can move under the branch. Pin the verified commit (phase 0)
   and re-verify parity when it changes.
+
+## Owner feedback 2 (QoL)
+
+The quality-of-life features of the owner's CodeKit WPF sample (`LanguageServer\samples\Nickelony.Samples.Wpf`, `shared\Samples`) that the studio did not
+wire, on the branch `Nickelony/owner-feedback-2` (from `c0030a632`; worktree `tomb-gate4-qol`). The survey is `../tomb-gate4-work/feedback2/QOL-SURVEY.md` (what the
+sample wires, a yes, no or defer and a size for each, and the items that need the library). One commit for each row, with its tick and, where a design is chosen, its
+row of the decision log below. Rules: every setting is an `editor.*` setting of the settings system (user and project scope, shown in the Options window), every text is
+a key of `TombIDE.json`, no colour is written in code (a theme key or a palette token), the keys follow VS Code, and the status items use the flat item style of the
+visual pass.
+
+- [x] Q1 Survey of the sample against the studio (`QOL-SURVEY.md`) and this section.
+- [ ] Q2 Indentation core in the editor host: `ScriptIndentation` (style, size, source, detect, convert that spares the lines of a multi-line string, follow), the seed of a new view from `.editorconfig`, the content and the settings, and the settings `editor.insertSpaces`, `editor.tabSize` and `editor.detectIndentation`.
+- [ ] Q3 Indentation status item ("Spaces: 4", "Tab Size: 4") with its menu (Indent Using Spaces, Indent Using Tabs, Change Tab Size, Detect Indentation from Content, Convert Indentation to Spaces and to Tabs), the matching commands, and the sharing of the choice between the views of one document.
+- [ ] Q4 The code scroll map: an overview ruler beside each editor (diagnostics, find matches, selection, caret line, bookmarks, changed lines in theme colours; a click or a drag scrolls) and the minimap as a setting.
+- [ ] Q5 Editor adornments with settings: indentation guides, bracket pair colours and the bracket pair at the caret, boxes for invisible characters, and the word at the caret marked where the language has no highlight provider; Go to Bracket.
+- [ ] Q6 Status items: "Ln, Col" opens Go to Line, the selection count as "(12 selected)", and the line ending item with a menu that converts.
+- [ ] Q7 Line commands with the keys of VS Code (duplicate, move, delete, join, insert above and below, sort, reverse, remove duplicates, case) and the View toggles for word wrap, whitespace, indentation guides, the ruler and the minimap.
+- [ ] Q8 Save pass: trim trailing whitespace and insert a final newline on save as settings, `.editorconfig` first.
+- [ ] Q9 Real exe smoke (a TRNG project and a Lua TEN project) with a capture for each feature, and the test totals.
+
+### Decision log (owner feedback 2)
+
+| Date | Id | Decision | By |
+| --- | --- | --- | --- |
