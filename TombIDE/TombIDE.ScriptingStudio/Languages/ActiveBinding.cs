@@ -23,6 +23,7 @@ internal sealed class ActiveBinding : IAsyncDisposable
 
 	private ILanguageFeatureSet? _features;
 	private bool _isDisposed;
+	private bool _isRecreating;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ActiveBinding"/> class.
@@ -93,7 +94,7 @@ internal sealed class ActiveBinding : IAsyncDisposable
 	/// <summary>
 	/// Gets the feature set of the binding, and creates it when nothing asked for it before.
 	/// </summary>
-	/// <returns>The feature set.</returns>
+	/// <returns>The feature set; while the feature set is recreated, a set with no providers (the caller rebinds its views when the restart ends).</returns>
 	/// <exception cref="ObjectDisposedException">The binding is disposed.</exception>
 	public ILanguageFeatureSet GetFeatures()
 	{
@@ -101,6 +102,10 @@ internal sealed class ActiveBinding : IAsyncDisposable
 
 		if (_features is not null)
 			return _features;
+
+		// The old backends are still stopping: a second one must not start beside them.
+		if (_isRecreating)
+			return EmptyFeatureSet.Instance;
 
 		_features = Language.CreateFeatures(_context);
 		FeaturesCreated?.Invoke(this, EventArgs.Empty);
@@ -111,7 +116,7 @@ internal sealed class ActiveBinding : IAsyncDisposable
 	/// <summary>
 	/// Ends the feature set that exists and creates a new one: the restart of a language server (the setting that serves the language is read again).
 	/// </summary>
-	/// <returns>A task that completes when the old backends are released and the new feature set exists; it does nothing when the features were never created.</returns>
+	/// <returns>A task that completes when the old backends are released and the new feature set exists; it does nothing when the features were never created or a restart is already running, and it creates nothing when the binding is disposed meanwhile.</returns>
 	/// <remarks>
 	/// The views that show a file of the binding still hold the old providers, so the caller rebinds them (<c>DocumentSession.RebindViews</c>).
 	/// </remarks>
@@ -119,23 +124,34 @@ internal sealed class ActiveBinding : IAsyncDisposable
 	{
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-		if (_features is not { } old)
+		if (_isRecreating || _features is not { } old)
 			return;
 
-		FeaturesDisposing?.Invoke(this, EventArgs.Empty);
-
-		_features = null;
+		_isRecreating = true;
 
 		try
 		{
-			await old.DisposeAsync().ConfigureAwait(true);
+			FeaturesDisposing?.Invoke(this, EventArgs.Empty);
+
+			_features = null;
+
+			try
+			{
+				await old.DisposeAsync().ConfigureAwait(true);
+			}
+			catch (Exception exception) when (exception is not OutOfMemoryException)
+			{
+				_context.Logger.LogWarning(exception, "The features of the binding {Binding} did not dispose cleanly.", Key);
+			}
 		}
-		catch (Exception exception) when (exception is not OutOfMemoryException)
+		finally
 		{
-			_context.Logger.LogWarning(exception, "The features of the binding {Binding} did not dispose cleanly.", Key);
+			_isRecreating = false;
 		}
 
-		_ = GetFeatures();
+		// The binding was disposed while the old backends stopped: nothing starts again.
+		if (!_isDisposed)
+			_ = GetFeatures();
 	}
 
 	/// <summary>
@@ -167,4 +183,16 @@ internal sealed class ActiveBinding : IAsyncDisposable
 			_features = null;
 		}
 	}
+}
+
+/// <summary>
+/// The feature set that callers see while the real one is recreated: no providers, nothing to dispose.
+/// </summary>
+file sealed class EmptyFeatureSet : ILanguageFeatureSet
+{
+	public static EmptyFeatureSet Instance { get; } = new();
+
+	public LanguageFeatures Features => LanguageFeatures.None;
+
+	public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

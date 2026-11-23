@@ -10,6 +10,7 @@ using System.IO;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -188,6 +189,46 @@ public class LuaModuleTests
 		CollectionAssert.AreEqual(new[] { "from the new server" }, Messages());
 	});
 
+	[TestMethod]
+	public void WhileTheOldServerStops_NoSecondServerStarts_AndADisposeMeanwhileStartsNone() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var registry = studio.Services.GetRequiredService<LanguageBindingRegistry>();
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		ActiveBinding binding = registry.FindBinding(Path.Combine(studio.ScriptFolder, "Level.lua"))!;
+		var gate = new TaskCompletionSource();
+
+		created[0].DisposeGate = gate.Task;
+
+		ValueTask restart = binding.RecreateFeaturesAsync();
+
+		Assert.IsFalse(restart.IsCompleted, "The old server is still stopping.");
+
+		// A caller in the window gets no providers and starts no second server.
+		Assert.AreSame(LanguageFeatures.None, binding.GetFeatures().Features);
+		Assert.AreEqual(1, created.Count);
+
+		// A second restart in the window does nothing.
+		await binding.RecreateFeaturesAsync();
+
+		Assert.AreEqual(1, created.Count);
+
+		// The binding ends while the old server stops: the restart creates nothing.
+		await binding.DisposeAsync();
+
+		gate.SetResult();
+		await restart;
+
+		Assert.AreEqual(1, created.Count, "No server starts for a binding that was disposed.");
+		Assert.IsTrue(created[0].IsDisposed);
+	});
+
 	private static Task Dispatch(StudioHarness studio)
 		=> studio.Services.GetRequiredService<Nickelony.Toolkit.AsyncCoordination.Threading.IUiDispatcher>().InvokeAsync(static () => { });
 
@@ -257,14 +298,20 @@ public class LuaModuleTests
 
 		public bool IsDisposed { get; private set; }
 
+		/// <summary>
+		/// Gets or sets a task that the asynchronous dispose waits for; <see langword="null"/> does not wait.
+		/// </summary>
+		public Task? DisposeGate { get; set; }
+
 		public override void Dispose()
 			=> IsDisposed = true;
 
-		public override ValueTask DisposeAsync()
+		public override async ValueTask DisposeAsync()
 		{
-			IsDisposed = true;
+			if (DisposeGate is { } gate)
+				await gate.ConfigureAwait(false);
 
-			return ValueTask.CompletedTask;
+			IsDisposed = true;
 		}
 	}
 }
