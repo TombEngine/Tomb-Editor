@@ -21,6 +21,7 @@ public class WorkbenchArchitectureTests
 		"Nickelony.Toolkit.Settings",
 		"Nickelony.Toolkit.Settings.KeyBindings",
 		"Nickelony.Toolkit.Settings.QuickPick",
+		"Nickelony.Toolkit.MessageBox",
 		"Nickelony.Toolkit.QuickPick",
 		"Nickelony.Toolkit.QuickPick.Commands",
 		"Nickelony.Toolkit.Commands.Mcp",

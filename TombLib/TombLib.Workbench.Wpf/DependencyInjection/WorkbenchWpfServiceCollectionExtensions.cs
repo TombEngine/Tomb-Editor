@@ -2,7 +2,9 @@ using System;
 using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Dialogs;
 using TombLib.Workbench.Wpf.Input;
 using TombLib.Workbench.Wpf.Surfaces;
 
@@ -14,7 +16,8 @@ namespace TombLib.Workbench.Wpf.DependencyInjection;
 public static class WorkbenchWpfServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the services that the WPF half supplies to the neutral workbench: the editor focus probe and the icon factory.
+    /// Registers the services that the WPF half supplies to the neutral workbench: the editor focus probe, the icon factory and the
+    /// message box service (its <see cref="MessageBoxServiceOptions"/>, when one is registered, give the owner and the labels).
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="resolveIcon">
@@ -34,6 +37,8 @@ public static class WorkbenchWpfServiceCollectionExtensions
 
         services.TryAddSingleton<IEditorFocusProbe, EditorKeyScope>();
         services.TryAddSingleton(new WorkbenchIconFactory(resolveIcon));
+        services.TryAddSingleton(provider => new MessageBoxService(provider.GetService<MessageBoxServiceOptions>()));
+        services.TryAddSingleton<IMessageBoxService>(provider => provider.GetRequiredService<MessageBoxService>());
 
         return services;
     }
