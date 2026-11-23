@@ -1,10 +1,10 @@
+using IrisScript;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TRNGScriptCompiler;
 
 namespace TombLib.Scripting.ClassicScript.ReferenceData;
 

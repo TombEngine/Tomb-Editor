@@ -41,7 +41,7 @@
 		{
 			"name": "ClassicScript Sections",
 			"scope": [
-				"entity.name.tag.section.classicscript"
+				"entity.name.tag.section.irisscript"
 			],
 			"settings": {
 				"foreground": "#000000",
@@ -51,7 +51,7 @@
 		{
 			"name": "ClassicScript StandardCommands",
 			"scope": [
-				"support.function.command.classicscript"
+				"support.function.command.irisscript"
 			],
 			"settings": {
 				"foreground": "#000000"
@@ -60,7 +60,7 @@
 		{
 			"name": "ClassicScript NewCommands",
 			"scope": [
-				"entity.other.attribute-name.command.classicscript"
+				"entity.other.attribute-name.command.irisscript"
 			],
 			"settings": {
 				"foreground": "#000000"
@@ -69,9 +69,9 @@
 		{
 			"name": "ClassicScript References",
 			"scope": [
-				"constant.language.mnemonic.classicscript",
-				"constant.numeric.hex.classicscript",
-				"keyword.control.directive.classicscript"
+				"constant.language.mnemonic.irisscript",
+				"constant.numeric.hex.irisscript",
+				"keyword.control.directive.irisscript"
 			],
 			"settings": {
 				"foreground": "#000000",
@@ -81,8 +81,8 @@
 		{
 			"name": "ClassicScript Values",
 			"scope": [
-				"string.unquoted.value.classicscript",
-				"string.quoted.double.classicscript"
+				"string.unquoted.value.irisscript",
+				"string.quoted.double.irisscript"
 			],
 			"settings": {
 				"foreground": "#000000"
@@ -91,8 +91,8 @@
 		{
 			"name": "ClassicScript Comments",
 			"scope": [
-				"comment.line.semicolon.classicscript",
-				"comment.line.double-slash.classicscript"
+				"comment.line.semicolon.irisscript",
+				"comment.line.double-slash.irisscript"
 			],
 			"settings": {
 				"foreground": "#808080"
@@ -101,7 +101,7 @@
 		{
 			"name": "ClassicScript Assignment",
 			"scope": [
-				"keyword.operator.assignment.classicscript"
+				"keyword.operator.assignment.irisscript"
 			],
 			"settings": {
 				"foreground": "#000000",

@@ -20,7 +20,7 @@ public class ScriptGrammarTests
 {
 	private static readonly Dictionary<string, string> s_suffixes = new()
 	{
-		["classicscript"] = ".classicscript",
+		["classicscript"] = ".irisscript",
 		["gameflow"] = ".gameflow",
 		["trx"] = ".trx"
 	};
@@ -118,14 +118,14 @@ public class ScriptGrammarTests
 		IGrammar grammar = GrammarTokens.Read(new ClassicScriptLanguage());
 		var lines = GrammarTokens.Tokenize(grammar, "[Level]\nCustomize= CUST_KEEP_LARA_HP, $2A, 4 ; note\n#DEFINE FOO 1\n> NEXT_LINE_VALUE");
 
-		Assert.AreEqual("entity.name.tag.section.classicscript", lines[0].InnermostAt("[Level]"));
-		Assert.AreEqual("support.function.command.classicscript", lines[1].InnermostAt("Customize"));
-		Assert.AreEqual("keyword.operator.assignment.classicscript", lines[1].InnermostAt("="));
-		Assert.AreEqual("constant.language.mnemonic.classicscript", lines[1].InnermostAt("CUST_KEEP_LARA_HP"));
-		Assert.AreEqual("constant.numeric.hex.classicscript", lines[1].InnermostAt("$2A"));
-		Assert.AreEqual("comment.line.semicolon.classicscript", lines[1].InnermostAt("; note"));
-		Assert.AreEqual("keyword.control.directive.classicscript", lines[2].InnermostAt("#DEFINE"));
-		Assert.AreEqual("entity.other.attribute-name.command.classicscript", lines[3].InnermostAt(">"));
+		Assert.AreEqual("entity.name.tag.section.irisscript", lines[0].InnermostAt("[Level]"));
+		Assert.AreEqual("support.function.command.irisscript", lines[1].InnermostAt("Customize"));
+		Assert.AreEqual("keyword.operator.assignment.irisscript", lines[1].InnermostAt("="));
+		Assert.AreEqual("constant.language.mnemonic.irisscript", lines[1].InnermostAt("CUST_KEEP_LARA_HP"));
+		Assert.AreEqual("constant.numeric.hex.irisscript", lines[1].InnermostAt("$2A"));
+		Assert.AreEqual("comment.line.semicolon.irisscript", lines[1].InnermostAt("; note"));
+		Assert.AreEqual("keyword.control.directive.irisscript", lines[2].InnermostAt("#DEFINE"));
+		Assert.AreEqual("entity.other.attribute-name.command.irisscript", lines[3].InnermostAt(">"));
 	}
 
 	[TestMethod]
@@ -134,8 +134,8 @@ public class ScriptGrammarTests
 		IGrammar grammar = GrammarTokens.Read(new ClassicScriptLanguage());
 		var lines = GrammarTokens.Tokenize(grammar, "AddEffect= 12, ADD_BRAND_NEW_FLAG, plain");
 
-		Assert.AreEqual("constant.language.mnemonic.classicscript", lines[0].InnermostAt("ADD_BRAND_NEW_FLAG"));
-		Assert.AreEqual("string.unquoted.value.classicscript", lines[0].InnermostAt("plain"));
+		Assert.AreEqual("constant.language.mnemonic.irisscript", lines[0].InnermostAt("ADD_BRAND_NEW_FLAG"));
+		Assert.AreEqual("string.unquoted.value.irisscript", lines[0].InnermostAt("plain"));
 	}
 
 	// GameFlow.

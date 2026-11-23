@@ -1,7 +1,7 @@
+using IrisScript.LanguageService;
 using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
-using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.Features;
 
@@ -13,7 +13,7 @@ internal sealed class ClassicScriptParsedDocument
 {
 	private readonly int[] _lineStarts;
 
-	public ClassicScriptParsedDocument(string text, ClassicScriptDocumentKind kind, ClassicScriptDocument document)
+	public ClassicScriptParsedDocument(string text, IrisScriptDocumentKind kind, IrisScriptDocument document)
 	{
 		Text = text;
 		Kind = kind;
@@ -30,12 +30,12 @@ internal sealed class ClassicScriptParsedDocument
 	/// <summary>
 	/// Gets the kind the document was parsed as.
 	/// </summary>
-	public ClassicScriptDocumentKind Kind { get; }
+	public IrisScriptDocumentKind Kind { get; }
 
 	/// <summary>
 	/// Gets the syntax model of the text.
 	/// </summary>
-	public ClassicScriptDocument Document { get; }
+	public IrisScriptDocument Document { get; }
 
 	/// <summary>
 	/// Gets the offset of a position, kept inside the text.

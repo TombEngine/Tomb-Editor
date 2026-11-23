@@ -1,17 +1,17 @@
+using IrisScript.LanguageService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.ClassicScript.ReferenceData;
-using TRNGScriptCompiler.LanguageService;
-using NgDialect = TRNGScriptCompiler.LanguageService.ClassicScriptDialect;
+using NgDialect = IrisScript.IrisScriptDialect;
 
 namespace TombLib.Scripting.ClassicScript.Mnemonics;
 
 /// <summary>
 /// Serves the ClassicScript mnemonic constants (the constants of <c>scripter_constants.txt</c> and those of the plugin scripts)
-/// from the environment of NG_Scripter.NET, as an immutable snapshot of the environment that was current at the call.
+/// from the environment of IrisScript, as an immutable snapshot of the environment that was current at the call.
 /// </summary>
 /// <remarks>
 /// The values, the hexadecimal form and the descriptions are those of the Script Catalog of the language service, so the providers
@@ -22,8 +22,8 @@ public sealed class ClassicScriptMnemonicCatalogService
 {
 	private const string MnemonicCatalog = "mnemonicConstants";
 
-	private static readonly ConditionalWeakTable<ClassicScriptEnvironment, ClassicScriptMnemonicCatalogSnapshot> s_trngSnapshots = new();
-	private static readonly ConditionalWeakTable<ClassicScriptEnvironment, ClassicScriptMnemonicCatalogSnapshot> s_tr4Snapshots = new();
+	private static readonly ConditionalWeakTable<IrisScriptEnvironment, ClassicScriptMnemonicCatalogSnapshot> s_trngSnapshots = new();
+	private static readonly ConditionalWeakTable<IrisScriptEnvironment, ClassicScriptMnemonicCatalogSnapshot> s_tr4Snapshots = new();
 
 	private readonly ClassicScriptReferenceSource _source;
 	private readonly NgDialect _dialect;
@@ -205,9 +205,9 @@ public sealed class ClassicScriptMnemonicCatalogService
 	}
 
 	// The rows of the mnemonic catalog list the constants file, then the plugin constants, with the values as the catalog writes them.
-	private static ClassicScriptMnemonicCatalogSnapshot CreateSnapshot(ClassicScriptEnvironment environment, NgDialect dialect)
+	private static ClassicScriptMnemonicCatalogSnapshot CreateSnapshot(IrisScriptEnvironment environment, NgDialect dialect)
 	{
-		ReferenceCatalog? catalog = new ClassicScriptLanguageService(dialect)
+		ReferenceCatalog? catalog = new IrisScriptLanguageService(dialect)
 			.GetCatalogs(environment)
 			.FirstOrDefault(candidate => candidate.Id == MnemonicCatalog);
 

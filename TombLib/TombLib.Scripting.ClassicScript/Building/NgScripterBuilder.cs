@@ -1,3 +1,4 @@
+using IrisScript;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
@@ -8,12 +9,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Building;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
-using TRNGScriptCompiler;
 
 namespace TombLib.Scripting.ClassicScript.Building;
 
 /// <summary>
-/// Builds a TRNG script in process with NG_Scripter.NET: from the script folder of the project straight into the engine
+/// Builds a TRNG script in process with IrisScript: from the script folder of the project straight into the engine
 /// folder, with structured problems and no external process or log file.
 /// </summary>
 /// <remarks>
@@ -55,9 +55,9 @@ public sealed class NgScripterBuilder : IScriptBuilder
 	private ScriptBuildResult Build(IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
 	{
 		var stopwatch = Stopwatch.StartNew();
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(_workspace, _options);
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(_workspace, _options);
 
-		var compiler = new TRNGCompiler { ConciseLogging = true };
+		var compiler = new IrisScriptCompiler { ConciseLogging = true };
 
 		compiler.LogEntryProduced += (_, e) => progress.Report(new ScriptBuildOutputLine(e.Entry.FormattedMessage, ToSeverity(e.Entry.Severity)));
 
@@ -66,7 +66,7 @@ public sealed class NgScripterBuilder : IScriptBuilder
 		foreach (string publishedFile in result.PublishedFiles)
 			progress.Report(new ScriptBuildOutputLine($"Published {publishedFile}"));
 
-		_logger.LogDebug("NG_Scripter.NET build finished: success {Success}, {Count} diagnostics.", result.Success, result.Diagnostics.Count);
+		_logger.LogDebug("IrisScript build finished: success {Success}, {Count} diagnostics.", result.Success, result.Diagnostics.Count);
 
 		var texts = new NgScripterTextCache();
 		List<ScriptProblem> problems = [.. result.Diagnostics.Select(diagnostic => NgScripterDiagnosticMapper.ToProblem(diagnostic, texts.Get(diagnostic.SourceFile)))];

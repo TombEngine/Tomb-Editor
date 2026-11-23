@@ -1,14 +1,14 @@
+using IrisScript.LanguageService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using TombLib.Scripting.ClassicScript.Syntaxes;
-using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.ReferenceData;
 
 /// <summary>
-/// The command data of a <see cref="ClassicScriptReference"/> in the shape the regex providers read: names for the completion and the
+/// The command data of a <see cref="IrisScriptReference"/> in the shape the regex providers read: names for the completion and the
 /// highlighting, and the syntax lines the signature help, the hover and the diagnostics parse.
 /// </summary>
 /// <remarks>
@@ -25,7 +25,7 @@ internal sealed class ClassicScriptCommandSnapshot
 	// The command list of the dataset is shared by every reference that reads it, so the snapshot of one list serves them all.
 	private static readonly ConditionalWeakTable<IReadOnlyList<ReferenceCommand>, ClassicScriptCommandSnapshot> s_snapshots = new();
 
-	private ClassicScriptCommandSnapshot(ClassicScriptReference reference)
+	private ClassicScriptCommandSnapshot(IrisScriptReference reference)
 	{
 		Sections = [.. reference.Sections.Select(section => section.Name)];
 
@@ -96,7 +96,7 @@ internal sealed class ClassicScriptCommandSnapshot
 	/// </summary>
 	/// <param name="reference">The reference.</param>
 	/// <returns>The snapshot, which is built once for each command list.</returns>
-	public static ClassicScriptCommandSnapshot For(ClassicScriptReference reference)
+	public static ClassicScriptCommandSnapshot For(IrisScriptReference reference)
 		=> s_snapshots.GetValue(reference.Commands, _ => new ClassicScriptCommandSnapshot(reference));
 
 	private static IEnumerable<ClassicScriptSyntaxDefinition> CreateDefinitions(ReferenceCommand command)
@@ -109,7 +109,7 @@ internal sealed class ClassicScriptCommandSnapshot
 		}
 	}
 
-	private static IEnumerable<ClassicScriptSyntaxDefinition> CreateSubcommandDefinitions(ClassicScriptReference reference, string commandName)
+	private static IEnumerable<ClassicScriptSyntaxDefinition> CreateSubcommandDefinitions(IrisScriptReference reference, string commandName)
 	{
 		if (!reference.TryGetCommand(commandName, out ReferenceCommand? command))
 			return [];

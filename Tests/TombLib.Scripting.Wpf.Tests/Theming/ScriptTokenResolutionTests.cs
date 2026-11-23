@@ -153,7 +153,7 @@ public class ScriptTokenResolutionTests
 	[TestMethod]
 	public void Resolver_WithoutATheme_StylesNothing()
 	{
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.classicscript", ClassicScriptSemanticTokenScopeMap.Instance);
+		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance);
 
 		Assert.IsFalse(resolver.Resolve(Token("ngCommand")).HasFormatting);
 
@@ -169,7 +169,7 @@ public class ScriptTokenResolutionTests
 	[TestMethod]
 	public void Resolver_ANewTheme_RestylesTheNextToken()
 	{
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.classicscript", ClassicScriptSemanticTokenScopeMap.Instance)
+		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance)
 		{
 			Theme = ThemeProbe.GetTheme("tombide.vs15")
 		};
@@ -184,7 +184,7 @@ public class ScriptTokenResolutionTests
 	[TestMethod]
 	public void Resolver_ATokenTheGrammarColours_GetsNoStyle()
 	{
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.classicscript", ClassicScriptSemanticTokenScopeMap.Instance)
+		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance)
 		{
 			Theme = ThemeProbe.GetTheme("tombide.vs15")
 		};
@@ -198,13 +198,13 @@ public class ScriptTokenResolutionTests
 	public void Resolver_ATokenOfADialectThatLacksIt_TakesTheErrorScopeOfTheTheme()
 	{
 		ColorTheme theme = ThemeProbe.GetTheme("vscode.dark-modern");
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.classicscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
+		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
 
 		string? deprecated = Hex(resolver.Resolve(Token("ngCommand", ClassicScriptSemanticTokenScopes.NotInDialectModifier)));
 		string? ordinary = Hex(resolver.Resolve(Token("ngCommand")));
 
 		Assert.IsNotNull(deprecated);
-		Assert.AreEqual(ThemeProbe.Scopes(theme, ["source.classicscript", "invalid.deprecated.classicscript"]).Color, deprecated);
+		Assert.AreEqual(ThemeProbe.Scopes(theme, ["source.irisscript", "invalid.deprecated.irisscript"]).Color, deprecated);
 		Assert.AreNotEqual(ordinary, deprecated);
 	}
 
@@ -212,10 +212,10 @@ public class ScriptTokenResolutionTests
 	public void Resolver_AnUnknownCommand_TakesTheInvalidScopeOfTheTheme()
 	{
 		ColorTheme theme = ThemeProbe.GetTheme("vscode.dark-modern");
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.classicscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
+		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
 
 		Assert.AreEqual(
-			ThemeProbe.Scopes(theme, ["source.classicscript", "invalid.illegal.command.classicscript"]).Color,
+			ThemeProbe.Scopes(theme, ["source.irisscript", "invalid.illegal.command.irisscript"]).Color,
 			Hex(resolver.Resolve(Token("unknownCommand"))));
 	}
 
@@ -228,12 +228,12 @@ public class ScriptTokenResolutionTests
 			  "colors": { "editor.background": "#101010", "editor.foreground": "#EEEEEE" },
 			  "semanticTokenColors": { "ngCommand": "#112233", "classicCommand:otherlanguage": "#445566" },
 			  "tokenColors": [
-			    { "scope": "entity.other.attribute-name.command.classicscript", "settings": { "foreground": "#AA0000" } },
-			    { "scope": "support.function.command.classicscript", "settings": { "foreground": "#00AA00" } }
+			    { "scope": "entity.other.attribute-name.command.irisscript", "settings": { "foreground": "#AA0000" } },
+			    { "scope": "support.function.command.irisscript", "settings": { "foreground": "#00AA00" } }
 			  ]
 			}
 			""");
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.classicscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
+		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
 
 		Assert.AreEqual("#112233", Hex(resolver.Resolve(Token("ngCommand"))), "the semantic rule of the theme");
 		Assert.AreEqual("#00AA00", Hex(resolver.Resolve(Token("classicCommand"))), "a rule for another language does not apply, so the token rule does");
@@ -260,12 +260,12 @@ public class ScriptTokenResolutionTests
 			  "colors": { "editor.background": "#101010", "editor.foreground": "#D4D4D4" },
 			  "tokenColors": [
 			    { "settings": { "foreground": "#D4D4D4" } },
-			    { "scope": "support.function.command.classicscript", "settings": { "foreground": "#00AA00" } },
-			    { "scope": "entity.name.tag.section.classicscript", "settings": { "fontStyle": "bold" } }
+			    { "scope": "support.function.command.irisscript", "settings": { "foreground": "#00AA00" } },
+			    { "scope": "entity.name.tag.section.irisscript", "settings": { "fontStyle": "bold" } }
 			  ]
 			}
 			""");
-		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.classicscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
+		ScriptSemanticTokenStyleResolver resolver = new("classicScript", "source.irisscript", ClassicScriptSemanticTokenScopeMap.Instance) { Theme = theme };
 
 		// A rule that styles the scope still wins ...
 		Assert.AreEqual("#00AA00", Hex(resolver.Resolve(Token("classicCommand"))));

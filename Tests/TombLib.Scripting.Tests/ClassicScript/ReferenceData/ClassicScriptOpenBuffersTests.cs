@@ -1,11 +1,11 @@
+using IrisScript;
+using IrisScript.LanguageService;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Building;
 using TombLib.Scripting.ClassicScript.ReferenceData;
 using TombLib.Scripting.Tests.ClassicScript.Building;
-using TRNGScriptCompiler;
-using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.Tests.ClassicScript.ReferenceData;
 
@@ -42,9 +42,9 @@ public class ClassicScriptOpenBuffersTests
 	// The overlay has no public reader; the project files read script.txt through it.
 	private static string? ReadIncludeOfScript(VirtualFileSystem? overlay)
 	{
-		TRNGCompilerOptions options = TRNGCompilerOptions.CreateDefaults(s_folder, null) with { ScriptDirectory = s_folder };
+		IrisScriptCompilerOptions options = IrisScriptCompilerOptions.CreateDefaults(IrisScriptDialect.Trng, s_folder, s_folder);
 
-		return ClassicScriptProjectFiles.Read(options, overlay).Includes.Select(include => Path.GetFileName(include.TargetPath)).SingleOrDefault();
+		return IrisScriptProjectFiles.Read(options, overlay).Includes.Select(include => Path.GetFileName(include.TargetPath)).SingleOrDefault();
 	}
 
 	[TestMethod]

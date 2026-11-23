@@ -42,7 +42,7 @@ public class ClassicScriptLanguageTests
 		Assert.AreEqual("ClassicScript", language.DisplayName);
 		Assert.AreEqual(ScriptResourceArea.Configs, language.Assets.LanguageConfiguration.Area);
 		Assert.AreEqual(ScriptResourceArea.Configs, language.Assets.Grammar.Area);
-		Assert.AreEqual("source.classicscript", language.Assets.GrammarScopeName);
+		Assert.AreEqual("source.irisscript", language.Assets.GrammarScopeName);
 	}
 
 	[TestMethod]
@@ -210,7 +210,7 @@ public class ClassicScriptLanguageTests
 		using var project = new NgProjectFixture();
 		string plugins = Path.Combine(project.Root, "Plugins");
 
-		TRNGScriptCompiler.TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(CreateContext(project, null, plugins));
+		IrisScript.IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(CreateContext(project, null, plugins));
 
 		Assert.AreEqual(project.EngineFolder, options.EngineDirectory);
 		Assert.AreEqual(project.ScriptFolder, options.ScriptDirectory);

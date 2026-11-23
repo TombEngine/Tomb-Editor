@@ -13,7 +13,7 @@ namespace TombLib.Scripting.ClassicScript.Building;
 /// buffer of the application when there is one, else the file as Windows-1252 text.
 /// </summary>
 /// <remarks>
-/// The diagnostics of NG_Scripter.NET count columns and lengths in this text, so the diagnostic mapper reads them against it. A file
+/// The diagnostics of IrisScript count columns and lengths in this text, so the diagnostic mapper reads them against it. A file
 /// that cannot be read has no text, and its diagnostics keep their line and column without a precise range. A cache serves one run, one
 /// call at a time (the asynchronous read may continue on another thread, but never overlaps another call).
 /// </remarks>

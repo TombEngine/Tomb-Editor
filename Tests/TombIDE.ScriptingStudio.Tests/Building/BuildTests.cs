@@ -16,7 +16,7 @@ namespace TombIDE.ScriptingStudio.Tests.Building;
 
 /// <summary>
 /// The Build command, build on save and the problems and output they write (plan phase 6, T13, T24, T36, D8), on a TRNG project made from the
-/// shipped preset and the real NG_Scripter.NET compiler.
+/// shipped preset and the real IrisScript compiler.
 /// </summary>
 [TestClass]
 public class BuildTests
@@ -85,7 +85,7 @@ public class BuildTests
 		var onSave = studio.Services.GetRequiredService<BuildOnSaveService>();
 		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
 
-		// Off by default: the NG_Scripter.NET parity is not signed off.
+		// Off by default: the IrisScript parity is not signed off.
 		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.User));
 
 		_ = await settings.SetAsync(ClassicScriptSettings.BuildOnSave, true);

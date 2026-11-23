@@ -1,3 +1,5 @@
+using IrisScript;
+using IrisScript.LanguageService;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
@@ -6,9 +8,7 @@ using System.Linq;
 using TombLib.Scripting.ClassicScript.Documents;
 using TombLib.Scripting.ClassicScript.ReferenceData;
 using TombLib.Scripting.ClassicScript.Services;
-using TRNGScriptCompiler;
-using TRNGScriptCompiler.LanguageService;
-using NgDialect = TRNGScriptCompiler.LanguageService.ClassicScriptDialect;
+using NgDialect = IrisScript.IrisScriptDialect;
 
 namespace TombLib.Scripting.ClassicScript.Features;
 
@@ -38,21 +38,21 @@ namespace TombLib.Scripting.ClassicScript.Features;
 internal class ClassicScriptProjectContext
 {
 	private readonly object _gate = new();
-	private readonly Func<TRNGCompilerOptions> _createOptions;
+	private readonly Func<IrisScriptCompilerOptions> _createOptions;
 	private readonly ClassicScriptFileClassificationService _classifier = new(new ClassicScriptLineService());
 	private readonly Dictionary<string, CachedDocument> _documents = new(StringComparer.OrdinalIgnoreCase);
 
-	private ClassicScriptProjectFiles? _files;
+	private IrisScriptProjectFiles? _files;
 	private string? _filesFingerprint;
 	private bool _projectChanged;
 	private int _filesVersion;
 
-	public ClassicScriptProjectContext(NgDialect dialect, Func<TRNGCompilerOptions> createOptions, ClassicScriptOpenBuffers buffers)
+	public ClassicScriptProjectContext(NgDialect dialect, Func<IrisScriptCompilerOptions> createOptions, ClassicScriptOpenBuffers buffers)
 	{
 		_createOptions = createOptions;
 
 		Buffers = buffers;
-		Service = new ClassicScriptLanguageService(dialect);
+		Service = new IrisScriptLanguageService(dialect);
 		Reference = new ClassicScriptReferenceSource(createOptions, buffers.GetOverlay);
 	}
 
@@ -70,7 +70,7 @@ internal class ClassicScriptProjectContext
 	/// <summary>
 	/// Gets the language service of the dialect.
 	/// </summary>
-	public ClassicScriptLanguageService Service { get; }
+	public IrisScriptLanguageService Service { get; }
 
 	/// <summary>
 	/// Gets the reference source, whose environment the semantic tokens and the regex providers read.
@@ -173,7 +173,7 @@ internal class ClassicScriptProjectContext
 	/// <param name="parsed">The parsed document.</param>
 	/// <param name="documentPath">The full path of the file.</param>
 	/// <returns>The links, with their targets resolved against the project and the open buffers.</returns>
-	public IReadOnlyList<ClassicScriptDocumentLink> GetLinks(ClassicScriptParsedDocument parsed, string documentPath)
+	public IReadOnlyList<IrisScriptDocumentLink> GetLinks(ClassicScriptParsedDocument parsed, string documentPath)
 		=> Service.GetDocumentLinks(parsed.Document, documentPath, _createOptions().ScriptDirectory, Buffers.GetOverlay());
 
 	// Runs under the lock.
@@ -183,10 +183,10 @@ internal class ClassicScriptProjectContext
 			return cached.Parsed;
 
 		bool hadFiles = _files is not null;
-		ClassicScriptDocumentKind kind = GetKind(path, text);
-		var parsed = new ClassicScriptParsedDocument(text, kind, ClassicScriptDocument.Parse(text, kind));
+		IrisScriptDocumentKind kind = GetKind(path, text);
+		var parsed = new ClassicScriptParsedDocument(text, kind, IrisScriptDocument.Parse(text, kind));
 
-		if (kind == ClassicScriptDocumentKind.Script)
+		if (kind == IrisScriptDocumentKind.Script)
 		{
 			if (cached is null)
 			{
@@ -211,24 +211,24 @@ internal class ClassicScriptProjectContext
 
 	// A file the project does not reach is a script, as the Content Explorer of the previous studio treated any open file, unless it
 	// opens with a string section.
-	private ClassicScriptDocumentKind GetKind(string path, string text)
+	private IrisScriptDocumentKind GetKind(string path, string text)
 	{
 		if (GetProjectFiles().KindOf(path) is { } kind)
 			return kind;
 
 		return _classifier.GetFileKind(new StringTextSnapshot(text)) == ClassicScriptFileKind.Strings
-			? ClassicScriptDocumentKind.Language
-			: ClassicScriptDocumentKind.Script;
+			? IrisScriptDocumentKind.Language
+			: IrisScriptDocumentKind.Script;
 	}
 
 	// Runs under the lock. The text of a document is given when that text is newer than what the buffers hold.
-	private ClassicScriptProjectFiles GetProjectFiles(string? path = null, string? text = null)
+	private IrisScriptProjectFiles GetProjectFiles(string? path = null, string? text = null)
 	{
 		if (_files is null)
 		{
 			VirtualFileSystem? overlay = path is null || text is null ? Buffers.GetOverlay() : Buffers.GetOverlay(path, text);
 
-			_files = ClassicScriptProjectFiles.Read(_createOptions(), overlay);
+			_files = IrisScriptProjectFiles.Read(_createOptions(), overlay);
 			_filesVersion++;
 
 			string fingerprint = GetFingerprint(_files);
@@ -256,7 +256,7 @@ internal class ClassicScriptProjectContext
 		=> ReferenceEquals(first, second) || string.Equals(first, second, StringComparison.Ordinal);
 
 	// The set of files that decides what kind each file has: the script, the includes that exist and the language files.
-	private static string GetFingerprint(ClassicScriptProjectFiles files)
+	private static string GetFingerprint(IrisScriptProjectFiles files)
 	{
 		IEnumerable<string> includes = files.Includes.Where(include => include.TargetExists).Select(include => include.TargetPath).Order(StringComparer.OrdinalIgnoreCase);
 

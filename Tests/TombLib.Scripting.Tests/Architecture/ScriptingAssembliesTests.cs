@@ -16,9 +16,9 @@ public class ScriptingAssembliesTests
 	[DataTestMethod]
 	[DataRow("NCalc")]
 	[DataRow("CoreCLR-NCalc")]
-	[DataRow("TRNGScriptCompiler")]
-	[DataRow("TRNGScriptCompiler.Core")]
-	[DataRow("TRNGScriptCompiler.LanguageService")]
+	[DataRow("IrisScript.Compiler")]
+	[DataRow("IrisScript.Core")]
+	[DataRow("IrisScript.LanguageService")]
 	public void ClassicScriptOnlyReferences_AreAllowedForClassicScriptAndNoOtherProject(string reference)
 	{
 		Assert.IsTrue(ScriptingAssemblies.IsAllowedInLayerA(ClassicScript, reference));

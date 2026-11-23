@@ -34,7 +34,7 @@ The ClassicScript, GameFlowScript and TRX highlighters tag text with these TextM
 colours them through the standard scope roots; the language suffix lets a theme target one language. The
 converted `TombIDE/` themes set exactly the old colours on the suffixed scopes, so they look as before.
 
-| Old category | Scope (followed by `.classicscript`, `.gameflow` or `.trx`) |
+| Old category | Scope (followed by `.irisscript`, `.gameflow` or `.trx`) |
 | --- | --- |
 | ClassicScript Sections, GameFlowScript Sections | `entity.name.tag.section` |
 | ClassicScript StandardCommands, GameFlowScript Properties | `support.function.command` / `support.function.property` |
@@ -58,7 +58,7 @@ Lua uses its TextMate grammar's own scopes and the Lua language server's semanti
 - The semantic tokens of the language paint over it, through `ScriptSemanticTokenStyleResolver`: first the `semanticTokenColors` of the
   theme (`function`, `variable.defaultLibrary`, `function:lua`, ...) through the CodeKit `ThemeSemanticTokenStyleResolver`; a token that
   no such rule styles takes the scope that the language gives its type (`ISemanticTokenScopeMap`; ClassicScript: `ngCommand` is
-  `entity.other.attribute-name.command.classicscript`) and the colour that the token rules of the theme give that scope. Any VS Code
+  `entity.other.attribute-name.command.irisscript`) and the colour that the token rules of the theme give that scope. Any VS Code
   theme therefore colours ClassicScript, and a theme may still override one token type with a semantic rule.
 - Lua publishes the standard token types and has no scope map, so only the semantic rules of the theme style them. The converted
   themes carry the rules of the old Lua resolver: `defaultLibrary` tokens take the Type colour, `global` variables the Property

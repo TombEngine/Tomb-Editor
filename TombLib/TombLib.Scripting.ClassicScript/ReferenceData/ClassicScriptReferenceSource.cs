@@ -1,16 +1,16 @@
+using IrisScript;
+using IrisScript.LanguageService;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using TombLib.Scripting.ClassicScript.Compilers;
-using TRNGScriptCompiler;
-using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.ReferenceData;
 
 /// <summary>
-/// Gives the ClassicScript providers the reference data of NG_Scripter.NET (commands, constants, plugin constants, slots) for one
-/// binding, through one <see cref="ClassicScriptEnvironmentCache"/>.
+/// Gives the ClassicScript providers the reference data of IrisScript (commands, constants, plugin constants, slots) for one
+/// binding, through one <see cref="IrisScriptEnvironmentCache"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -31,12 +31,12 @@ public sealed class ClassicScriptReferenceSource
 	private static string s_defaultPluginDirectory = ClassicScriptCompilerPaths.Default.InternalNGCDirectory;
 
 	private readonly object _gate = new();
-	private readonly Func<TRNGCompilerOptions> _createOptions;
+	private readonly Func<IrisScriptCompilerOptions> _createOptions;
 	private readonly Func<VirtualFileSystem?>? _getOverlay;
 	private readonly Stopwatch _sinceCheck = new();
 
-	private ClassicScriptEnvironmentCache _cache = new();
-	private ClassicScriptEnvironment? _current;
+	private IrisScriptEnvironmentCache _cache = new();
+	private IrisScriptEnvironment? _current;
 	private int _version;
 
 	/// <summary>
@@ -49,7 +49,7 @@ public sealed class ClassicScriptReferenceSource
 	/// for another thread that may be using the source.
 	/// </param>
 	/// <param name="recheckInterval">How long a checked environment is trusted, or <see langword="null"/> for 250 ms.</param>
-	public ClassicScriptReferenceSource(Func<TRNGCompilerOptions> createOptions, Func<VirtualFileSystem?>? getOverlay = null, TimeSpan? recheckInterval = null)
+	public ClassicScriptReferenceSource(Func<IrisScriptCompilerOptions> createOptions, Func<VirtualFileSystem?>? getOverlay = null, TimeSpan? recheckInterval = null)
 	{
 		_createOptions = createOptions;
 		_getOverlay = getOverlay;
@@ -75,7 +75,7 @@ public sealed class ClassicScriptReferenceSource
 	/// <summary>
 	/// Gets the current environment, which is read again when a file of it changed since the last check.
 	/// </summary>
-	public ClassicScriptEnvironment Environment
+	public IrisScriptEnvironment Environment
 	{
 		get
 		{
@@ -99,13 +99,13 @@ public sealed class ClassicScriptReferenceSource
 	/// <summary>
 	/// Gets the reference data of the current environment.
 	/// </summary>
-	public ClassicScriptReference Reference => Environment.Reference;
+	public IrisScriptReference Reference => Environment.Reference;
 
 	/// <summary>
 	/// Checks the files of the environment now and reads the environment again when one changed.
 	/// </summary>
 	/// <returns>The current environment.</returns>
-	public ClassicScriptEnvironment Refresh()
+	public IrisScriptEnvironment Refresh()
 	{
 		VirtualFileSystem? overlay = _getOverlay?.Invoke();
 
@@ -117,13 +117,13 @@ public sealed class ClassicScriptReferenceSource
 	/// Reads the environment again, whether or not a file of it changed.
 	/// </summary>
 	/// <returns>The new environment.</returns>
-	public ClassicScriptEnvironment Reload()
+	public IrisScriptEnvironment Reload()
 	{
 		VirtualFileSystem? overlay = _getOverlay?.Invoke();
 
 		lock (_gate)
 		{
-			_cache = new ClassicScriptEnvironmentCache();
+			_cache = new IrisScriptEnvironmentCache();
 
 			return Check(overlay);
 		}
@@ -141,7 +141,7 @@ public sealed class ClassicScriptReferenceSource
 	}
 
 	private static ClassicScriptReferenceSource CreateDefault()
-		=> new(() => new TRNGCompilerOptions
+		=> new(() => new IrisScriptCompilerOptions
 		{
 			EngineDirectory = string.Empty,
 			ScriptDirectory = string.Empty,
@@ -154,9 +154,9 @@ public sealed class ClassicScriptReferenceSource
 		=> _current is not null && _sinceCheck.IsRunning && _sinceCheck.Elapsed < RecheckInterval;
 
 	// Runs under the lock: the options are created for each check, and a changed environment bumps the version.
-	private ClassicScriptEnvironment Check(VirtualFileSystem? overlay)
+	private IrisScriptEnvironment Check(VirtualFileSystem? overlay)
 	{
-		ClassicScriptEnvironment environment = _cache.GetEnvironment(_createOptions(), overlay);
+		IrisScriptEnvironment environment = _cache.GetEnvironment(_createOptions(), overlay);
 
 		if (!ReferenceEquals(environment, _current))
 		{

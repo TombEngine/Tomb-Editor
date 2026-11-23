@@ -9,7 +9,7 @@ namespace TombLib.Scripting.ClassicScript.Building;
 /// </summary>
 /// <remarks>
 /// A TRNG engine profile names the <c>ngScripter</c> builder. The build-only option of the first release can swap it for the
-/// old <c>ngCenter</c> builder, which cannot build on save. Diagnostics are not part of the choice: they come from NG_Scripter.NET
+/// old <c>ngCenter</c> builder, which cannot build on save. Diagnostics are not part of the choice: they come from IrisScript
 /// whichever compiler builds.
 /// </remarks>
 public sealed class ClassicScriptBuilderFactory
@@ -43,7 +43,7 @@ public sealed class ClassicScriptBuilderFactory
 	/// </summary>
 	/// <param name="builder">The builder that runs.</param>
 	/// <returns>
-	/// <see langword="true"/> for the in-process NG_Scripter.NET builder; <see langword="false"/> for NG Center, which copies files
+	/// <see langword="true"/> for the in-process IrisScript builder; <see langword="false"/> for NG Center, which copies files
 	/// and runs an external program, and for every other builder.
 	/// </returns>
 	public static bool SupportsBuildOnSave(ScriptBuilderId builder)

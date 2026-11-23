@@ -1,9 +1,9 @@
+using IrisScript.LanguageService;
 using Nickelony.CodeKit.LanguageFeatures.Folding;
 using Nickelony.Toolkit.LocalPaths;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.Features;
 
@@ -39,10 +39,10 @@ internal sealed class ClassicScriptFoldingProvider : IFoldingRangeProvider
 		if (_context.GetDocument(documentUri, text) is not { } parsed)
 			return null;
 
-		IReadOnlyList<ClassicScriptFoldingRange> ranges = _context.Service.GetFoldingRanges(parsed.Document);
+		IReadOnlyList<IrisScriptFoldingRange> ranges = _context.Service.GetFoldingRanges(parsed.Document);
 		var result = new List<FoldingRange>(ranges.Count);
 
-		foreach (ClassicScriptFoldingRange range in ranges)
+		foreach (IrisScriptFoldingRange range in ranges)
 		{
 			if (range.StartLine >= 0 && range.EndLine > range.StartLine)
 				result.Add(new FoldingRange(range.StartLine, range.EndLine) { Kind = ToKind(range.Kind) });
@@ -52,12 +52,12 @@ internal sealed class ClassicScriptFoldingProvider : IFoldingRangeProvider
 	}
 
 	// This switch is the only place that knows the enum.
-	private static FoldingRangeKind ToKind(ClassicScriptFoldingKind kind) => kind switch
+	private static FoldingRangeKind ToKind(IrisScriptFoldingKind kind) => kind switch
 	{
-		ClassicScriptFoldingKind.Section => s_sectionKind,
-		ClassicScriptFoldingKind.Continuation => FoldingRangeKind.None,
-		ClassicScriptFoldingKind.Comment => FoldingRangeKind.Comment,
-		ClassicScriptFoldingKind.Imports => FoldingRangeKind.Imports,
+		IrisScriptFoldingKind.Section => s_sectionKind,
+		IrisScriptFoldingKind.Continuation => FoldingRangeKind.None,
+		IrisScriptFoldingKind.Comment => FoldingRangeKind.Comment,
+		IrisScriptFoldingKind.Imports => FoldingRangeKind.Imports,
 		_ => FoldingRangeKind.None
 	};
 }

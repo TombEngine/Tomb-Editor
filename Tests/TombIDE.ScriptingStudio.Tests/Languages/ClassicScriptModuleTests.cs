@@ -220,7 +220,7 @@ public class ClassicScriptModuleTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		ScriptEditorView view = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
 
-		Assert.IsNotNull(view.Features!.DiagnosticsSource, "The TRNG dialect has the project analysis of NG_Scripter.NET.");
+		Assert.IsNotNull(view.Features!.DiagnosticsSource, "The TRNG dialect has the project analysis of IrisScript.");
 
 		DocumentUri uri = view.DocumentUri!;
 

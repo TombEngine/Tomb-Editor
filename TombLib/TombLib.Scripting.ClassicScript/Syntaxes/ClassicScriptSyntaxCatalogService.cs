@@ -4,7 +4,7 @@ using TombLib.Scripting.ClassicScript.ReferenceData;
 namespace TombLib.Scripting.ClassicScript.Syntaxes;
 
 /// <summary>
-/// Serves the command syntax definitions of ClassicScript from the reference data of NG_Scripter.NET as read-only lookups.
+/// Serves the command syntax definitions of ClassicScript from the reference data of IrisScript as read-only lookups.
 /// </summary>
 public sealed class ClassicScriptSyntaxCatalogService
 {

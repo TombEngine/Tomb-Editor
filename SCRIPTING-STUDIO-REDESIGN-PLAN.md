@@ -3799,6 +3799,14 @@ brush is a theme resource or a palette token), every text through the localizati
 - [ ] R14 Finding 14: the draft path and the undo case of the Windows-1252 selector are tested. Open: the draft path is tested; the undo case of a closed game script is not.
 - [ ] RN Nits: the two CS8604 warnings of `BuildService.cs` and the cheap ones; the rest recorded as deferred. Open: 21 and 22 are fixed; the other nits are deferred (see the decision log).
 
+### IrisScript rename (the toolchain of NG_Scripter.NET is IrisScript from `2a04f48`; between phase 8 and phase 9)
+
+NG_Scripter.NET `develop` (`2a04f48`, local) renamed the compiler to IrisScript: projects `IrisScript.Core`, `IrisScript.Compiler`, `IrisScript.LanguageService` (the CLI is `irisc`), namespaces `IrisScript.*`, diagnostic codes `IRISnnnn` (the numbers of `TRNGnnnn`), the TextMate scope `source.irisscript`. One row per step, one commit each.
+
+- [x] I1 The branch builds again on the IrisScript projects: the project references and the grammar links, the type renames (`IrisScriptCompiler`, `IrisScriptCompilerOptions`, `IrisScriptEnvironment`, `IrisScriptReference`, ...), `IrisScriptCompilerOptions.CreateDefaults(dialect, ...)` in `NgScripterOptionsBuilder`, the codes `IRISnnnn`, the grammar scope and file name, the diagnostic `Source` label "IrisScript".
+- [ ] I2 TombIDE follows the rename: `TombLib.Scripting.ClassicScript` is `TombLib.Scripting.IrisScript`, every `ClassicScript` identifier, path, key and user-visible text is `IrisScript`, the language id is `irisScript` (decision log).
+- [ ] I3 Real-exe smoke of the rename (TRNG project, TR4 project) and the `Ctrl+K` chords of phase 8 review finding 8.
+
 ### Phase 9 - IDE automation and agent bridge
 
 - [ ] TEN API on project open (T45, release-1 requirement): ProjectMaster checks a TEN project for `.API` and

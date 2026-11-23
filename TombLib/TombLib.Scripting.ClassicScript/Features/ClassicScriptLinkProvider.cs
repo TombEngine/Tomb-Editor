@@ -1,10 +1,10 @@
+using IrisScript.LanguageService;
 using Nickelony.CodeKit.LanguageFeatures.DocumentLinks;
 using Nickelony.Toolkit.LocalPaths;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
-using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.Features;
 
@@ -47,10 +47,10 @@ internal sealed class ClassicScriptLinkProvider : IDocumentLinkProvider
 		if (documentUri.LocalPath is not { } path || _context.GetDocument(documentUri, text) is not { } parsed)
 			return null;
 
-		IReadOnlyList<ClassicScriptDocumentLink> links = _context.GetLinks(parsed, path);
+		IReadOnlyList<IrisScriptDocumentLink> links = _context.GetLinks(parsed, path);
 		var result = new List<DocumentLink>(links.Count);
 
-		foreach (ClassicScriptDocumentLink link in links)
+		foreach (IrisScriptDocumentLink link in links)
 		{
 			var range = parsed.GetRange(link.Range);
 

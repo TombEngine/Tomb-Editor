@@ -44,7 +44,7 @@ public sealed class ScriptSemanticTokenStyleResolver : ISemanticTokenStyleResolv
 	/// Initializes a new instance of the <see cref="ScriptSemanticTokenStyleResolver"/> class.
 	/// </summary>
 	/// <param name="languageId">The identifier of the language, which the language selectors of the semantic rules of a theme name.</param>
-	/// <param name="rootScope">The root scope name of the grammar of the language, for example <c>source.classicscript</c>.</param>
+	/// <param name="rootScope">The root scope name of the grammar of the language, for example <c>source.irisscript</c>.</param>
 	/// <param name="scopes">The scopes of the token types of the language, or <see langword="null"/> when it has none.</param>
 	public ScriptSemanticTokenStyleResolver(string languageId, string rootScope, ISemanticTokenScopeMap? scopes = null)
 	{

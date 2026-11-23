@@ -1,9 +1,9 @@
+using IrisScript;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Building;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
-using TRNGScriptCompiler;
 
 namespace TombLib.Scripting.Tests.ClassicScript.Building;
 
@@ -15,7 +15,7 @@ public class NgScripterOptionsBuilderTests
 	{
 		using var project = new NgProjectFixture();
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
 
 		Assert.AreEqual(project.EngineFolder, options.EngineDirectory);
 		Assert.AreEqual(project.ScriptFolder, options.ScriptDirectory);
@@ -28,7 +28,7 @@ public class NgScripterOptionsBuilderTests
 	{
 		using var project = new NgProjectFixture();
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
 
 		Assert.IsTrue(File.Exists(options.ConstantsFilePath), options.ConstantsFilePath);
 	}
@@ -38,9 +38,9 @@ public class NgScripterOptionsBuilderTests
 	{
 		using var project = new NgProjectFixture();
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
 
-		Assert.AreEqual(TRNGCompilerOptions.ResolvePluginDirectory(project.EngineFolder), options.PluginDirectory);
+		Assert.AreEqual(IrisScriptCompilerOptions.ResolvePluginDirectory(project.EngineFolder), options.PluginDirectory);
 	}
 
 	[TestMethod]
@@ -49,7 +49,7 @@ public class NgScripterOptionsBuilderTests
 		using var project = new NgProjectFixture();
 		string plugins = Path.Combine(project.Root, "Plugins");
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace() with { PluginsFolder = plugins });
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace() with { PluginsFolder = plugins });
 
 		Assert.AreEqual(plugins, options.PluginDirectory);
 	}
@@ -59,7 +59,7 @@ public class NgScripterOptionsBuilderTests
 	{
 		using var project = new NgProjectFixture();
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace(NgProjectFixture.CreateProfile("Classic")));
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace(NgProjectFixture.CreateProfile("Classic")));
 
 		Assert.AreEqual(Path.Combine(project.ScriptFolder, "Classic"), options.ScriptDirectory);
 	}
@@ -70,7 +70,7 @@ public class NgScripterOptionsBuilderTests
 		using var project = new NgProjectFixture();
 		var profile = new ScriptEngineProfile(new("other"), [new LanguageBinding(new ScriptLanguageId("lua"), "Lua", [], [])], [], [], [], null);
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace(profile));
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace(profile));
 
 		Assert.AreEqual(project.ScriptFolder, options.ScriptDirectory);
 	}
@@ -80,7 +80,7 @@ public class NgScripterOptionsBuilderTests
 	{
 		using var project = new NgProjectFixture();
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
 
 		Assert.AreEqual(MainLanguageSelector.FromText("English"), options.MainLanguage);
 	}
@@ -91,7 +91,7 @@ public class NgScripterOptionsBuilderTests
 		using var project = new NgProjectFixture();
 		File.Delete(Path.Combine(project.ScriptFolder, "English.txt"));
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace());
 
 		Assert.IsNull(options.MainLanguage);
 	}
@@ -101,7 +101,7 @@ public class NgScripterOptionsBuilderTests
 	{
 		using var project = new NgProjectFixture();
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace(), new ClassicScriptOptions(MainLanguage: "French"));
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace(), new ClassicScriptOptions(MainLanguage: "French"));
 
 		Assert.AreEqual(MainLanguageSelector.FromText("French"), options.MainLanguage);
 	}
@@ -112,7 +112,7 @@ public class NgScripterOptionsBuilderTests
 		using var project = new NgProjectFixture();
 		ScriptWorkspace workspace = project.CreateWorkspace() with { Resources = new ScriptResourceLocator(@"C:\App") };
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(workspace, new ClassicScriptOptions(ConstantsFile: "custom_constants.txt"));
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(workspace, new ClassicScriptOptions(ConstantsFile: "custom_constants.txt"));
 
 		Assert.AreEqual(@"C:\App\custom_constants.txt", options.ConstantsFilePath);
 	}
@@ -122,7 +122,7 @@ public class NgScripterOptionsBuilderTests
 	{
 		using var project = new NgProjectFixture();
 
-		TRNGCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace(), new ClassicScriptOptions(ConstantsFile: @"D:\Data\constants.txt"));
+		IrisScriptCompilerOptions options = NgScripterOptionsBuilder.Create(project.CreateWorkspace(), new ClassicScriptOptions(ConstantsFile: @"D:\Data\constants.txt"));
 
 		Assert.AreEqual(@"D:\Data\constants.txt", options.ConstantsFilePath);
 	}

@@ -4,7 +4,7 @@ using TombLib.Scripting.ClassicScript.ReferenceData;
 namespace TombLib.Scripting.ClassicScript.Commands;
 
 /// <summary>
-/// Serves the section names and the command names of ClassicScript from the reference data of NG_Scripter.NET.
+/// Serves the section names and the command names of ClassicScript from the reference data of IrisScript.
 /// </summary>
 /// <remarks>
 /// A command is old when the reference lists it as a classic command and new otherwise, as a

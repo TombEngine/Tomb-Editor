@@ -442,11 +442,11 @@
 					"Title": "Build when a script file is saved"
 				},
 				"useNewIncludeMethod": {
-					"Description": "Expands the #INCLUDE lines of Script.txt before NG_Center compiles. It has no effect with NG_Scripter.NET.",
+					"Description": "Expands the #INCLUDE lines of Script.txt before NG_Center compiles. It has no effect with IrisScript.",
 					"Title": "Use the new #INCLUDE method (NG_Center only)"
 				},
 				"useNgCenter": {
-					"Description": "Builds with the old NG_Center compiler instead of NG_Scripter.NET. The errors shown while you type still come from NG_Scripter.NET. Build on save is off while this is selected.",
+					"Description": "Builds with the old NG_Center compiler instead of IrisScript. The errors shown while you type still come from IrisScript. Build on save is off while this is selected.",
 					"Title": "Build with NG_Center (old compiler)"
 				}
 			},

@@ -1,14 +1,14 @@
+using IrisScript;
 using System.IO;
 using TombLib.Scripting.Languages;
-using TRNGScriptCompiler;
 
 namespace TombLib.Scripting.ClassicScript.Building;
 
 /// <summary>
-/// Maps a workspace to the options of the NG_Scripter.NET compiler.
+/// Maps a workspace to the options of the IrisScript compiler.
 /// </summary>
 /// <remarks>
-/// The options start from <see cref="TRNGCompilerOptions.CreateDefaults(string, MainLanguageSelector?)"/>, so the folder
+/// The options start from <see cref="IrisScriptCompilerOptions.CreateDefaults(IrisScriptDialect, string, string?, MainLanguageSelector?)"/>, so the folder
 /// conventions of the compiler stay its own; only what the workspace knows better is replaced.
 /// </remarks>
 public static class NgScripterOptionsBuilder
@@ -29,7 +29,7 @@ public static class NgScripterOptionsBuilder
 	/// The engine folder, the script folder of the ClassicScript binding, the plugin folder (the workspace's, else the compiler's
 	/// default), the constants file and the main language.
 	/// </returns>
-	public static TRNGCompilerOptions Create(ScriptWorkspace workspace, ClassicScriptOptions? options = null)
+	public static IrisScriptCompilerOptions Create(ScriptWorkspace workspace, ClassicScriptOptions? options = null)
 		=> Create(workspace.EngineFolder, workspace.GetBindingRoot(ClassicScriptIds.Language), workspace.PluginsFolder, workspace.Resources.ProgramDirectory, options);
 
 	/// <summary>
@@ -38,7 +38,7 @@ public static class NgScripterOptionsBuilder
 	/// <param name="binding">What the binding sees: the folders, the binding root and the resource locator.</param>
 	/// <param name="options">The options of the ClassicScript binding, or <see langword="null"/> for the defaults.</param>
 	/// <returns>The options; the script folder is the root of the binding.</returns>
-	public static TRNGCompilerOptions Create(LanguageBindingContext binding, ClassicScriptOptions? options = null)
+	public static IrisScriptCompilerOptions Create(LanguageBindingContext binding, ClassicScriptOptions? options = null)
 		=> Create(binding.EngineFolder, binding.BindingRoot, binding.PluginsFolder, binding.Resources.ProgramDirectory, options);
 
 	/// <summary>
@@ -50,21 +50,32 @@ public static class NgScripterOptionsBuilder
 	/// <param name="programDirectory">The program folder, where the constants file ships.</param>
 	/// <param name="options">The options of the ClassicScript binding, or <see langword="null"/> for the defaults.</param>
 	/// <returns>The compiler options.</returns>
-	public static TRNGCompilerOptions Create(string engineFolder, string scriptFolder, string? pluginsFolder, string programDirectory, ClassicScriptOptions? options = null)
+	public static IrisScriptCompilerOptions Create(string engineFolder, string scriptFolder, string? pluginsFolder, string programDirectory, ClassicScriptOptions? options = null)
 	{
 		options ??= new ClassicScriptOptions();
 
+		IrisScriptDialect dialect = options.Dialect == ClassicScriptDialect.Tr4 ? IrisScriptDialect.Tr4 : IrisScriptDialect.Trng;
+
+		// A classic dialect publishes every language and takes no main language, no constants file and no plugin folder.
+		if (!IrisScriptCompilerOptions.HasNgLayer(dialect))
+			return CreateDefaults(dialect, engineFolder, scriptFolder, mainLanguage: null);
+
 		MainLanguageSelector? mainLanguage = MainLanguageSelector.FromText(options.MainLanguage ?? GetDefaultMainLanguage(scriptFolder));
 
-		TRNGCompilerOptions defaults = TRNGCompilerOptions.CreateDefaults(engineFolder, mainLanguage);
+		IrisScriptCompilerOptions defaults = CreateDefaults(dialect, engineFolder, scriptFolder, mainLanguage);
 
 		return defaults with
 		{
-			ScriptDirectory = scriptFolder,
 			PluginDirectory = pluginsFolder ?? defaults.PluginDirectory,
 			ConstantsFilePath = GetConstantsFilePath(programDirectory, options)
 		};
 	}
+
+	// The compiler rejects a blank engine folder, which a workspace without a game folder has; its options then hold the folders as they are.
+	private static IrisScriptCompilerOptions CreateDefaults(IrisScriptDialect dialect, string engineFolder, string scriptFolder, MainLanguageSelector? mainLanguage)
+		=> string.IsNullOrWhiteSpace(engineFolder)
+			? new IrisScriptCompilerOptions { Dialect = dialect, EngineDirectory = engineFolder, ScriptDirectory = scriptFolder, MainLanguage = mainLanguage }
+			: IrisScriptCompilerOptions.CreateDefaults(dialect, engineFolder, scriptFolder, mainLanguage);
 
 	// A standard project lists English first; without a selector the compiler warns on every run that it picked the first language.
 	private static string? GetDefaultMainLanguage(string scriptFolder)

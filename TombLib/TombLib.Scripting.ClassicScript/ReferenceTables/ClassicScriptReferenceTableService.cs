@@ -1,9 +1,9 @@
+using IrisScript.LanguageService;
 using System;
 using System.Data;
 using System.Linq;
 using TombLib.Scripting.ClassicScript.ReferenceData;
-using TRNGScriptCompiler.LanguageService;
-using NgDialect = TRNGScriptCompiler.LanguageService.ClassicScriptDialect;
+using NgDialect = IrisScript.IrisScriptDialect;
 
 namespace TombLib.Scripting.ClassicScript.ReferenceTables;
 
@@ -43,7 +43,7 @@ public sealed class ClassicScriptReferenceTableService
 	/// <returns>The table, or an empty table when the category is unknown.</returns>
 	public DataTable GetTable(string tableName)
 	{
-		ReferenceCatalog? catalog = new ClassicScriptLanguageService(NgDialect.Trng)
+		ReferenceCatalog? catalog = new IrisScriptLanguageService(NgDialect.Trng)
 			.GetCatalogs(_source.Environment)
 			.FirstOrDefault(candidate => candidate.Id.Equals(tableName, StringComparison.OrdinalIgnoreCase));
 

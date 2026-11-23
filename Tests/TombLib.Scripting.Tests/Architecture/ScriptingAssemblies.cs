@@ -99,7 +99,7 @@ internal static class ScriptingAssemblies
 	/// </summary>
 	public static readonly IReadOnlyDictionary<string, string[]> LanguageOnlyReferences = new Dictionary<string, string[]>
 	{
-		["TombLib.Scripting.ClassicScript"] = ["TRNGScriptCompiler", "TRNGScriptCompiler.Core", "TRNGScriptCompiler.LanguageService", "NCalc", "CoreCLR-NCalc"],
+		["TombLib.Scripting.ClassicScript"] = ["IrisScript.Compiler", "IrisScript.Core", "IrisScript.LanguageService", "NCalc", "CoreCLR-NCalc"],
 		["TombLib.Scripting.Lua"] = ["Nickelony.Lsp.Lua", "Nickelony.Lsp.Provider", "Nickelony.Lsp.Client"]
 	};
 

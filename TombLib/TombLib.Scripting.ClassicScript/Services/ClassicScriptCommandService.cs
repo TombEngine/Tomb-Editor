@@ -160,7 +160,7 @@ public sealed class ClassicScriptCommandService : IClassicScriptCommandService
 		if (string.IsNullOrWhiteSpace(wholeLineText) || !wholeLineText.Contains('='))
 			return -1;
 
-		// The compiler takes the whole rest of the line of these two commands as one text, commas included (NG_Scripter.NET reads it raw), so they have one argument.
+		// The compiler takes the whole rest of the line of these two commands as one text, commas included (IrisScript reads it raw), so they have one argument.
 		if (TextCommandRegex.IsMatch(wholeLineText))
 			return 0;
 

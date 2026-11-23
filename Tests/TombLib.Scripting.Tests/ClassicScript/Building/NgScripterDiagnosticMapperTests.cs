@@ -1,9 +1,9 @@
+using IrisScript;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.ClassicScript.Building;
-using TRNGScriptCompiler;
-using NgSeverity = TRNGScriptCompiler.DiagnosticSeverity;
+using NgSeverity = IrisScript.DiagnosticSeverity;
 
 namespace TombLib.Scripting.Tests.ClassicScript.Building;
 
@@ -66,7 +66,7 @@ public class NgScripterDiagnosticMapperTests
 
 		Assert.AreEqual(new TextPositionRange(new TextPosition(1, 6), new TextPosition(1, 11)), problem.Range);
 		Assert.AreEqual(@"C:\Script\script.txt", problem.FilePath);
-		Assert.AreEqual("NG_Scripter.NET", problem.Source);
+		Assert.AreEqual("IrisScript", problem.Source);
 		Assert.AreEqual(Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Error, problem.Severity);
 	}
 
@@ -95,7 +95,7 @@ public class NgScripterDiagnosticMapperTests
 		Diagnostic? diagnostic = NgScripterDiagnosticMapper.ToDiagnostic(Create(2, column: 6, length: 5, NgSeverity.Warning), new StringTextSnapshot(Text));
 
 		Assert.IsNotNull(diagnostic);
-		Assert.AreEqual("NG_Scripter.NET", diagnostic.Source);
+		Assert.AreEqual("IrisScript", diagnostic.Source);
 		Assert.AreEqual(Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Warning, diagnostic.Severity);
 		Assert.AreEqual(new TextRange(new StringTextSnapshot(Text).GetLineByNumber(2).Offset + 6, 5), diagnostic.Range);
 	}

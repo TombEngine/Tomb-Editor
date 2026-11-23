@@ -1,17 +1,17 @@
+using IrisScript.LanguageService;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Scripting.Catalogs;
 using TombLib.Scripting.ClassicScript.Building;
 using TombLib.Scripting.ClassicScript.ReferenceData;
 using TombLib.Scripting.Languages;
-using TRNGScriptCompiler.LanguageService;
-using NgDialect = TRNGScriptCompiler.LanguageService.ClassicScriptDialect;
+using NgDialect = IrisScript.IrisScriptDialect;
 
 namespace TombLib.Scripting.ClassicScript.Catalogs;
 
 /// <summary>
 /// The Script Catalog source of the TR4 and TRNG engines: the categories, columns and rows of the Script Catalog of the
-/// NG_Scripter.NET language service, as typed catalogs.
+/// IrisScript language service, as typed catalogs.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -29,7 +29,7 @@ namespace TombLib.Scripting.ClassicScript.Catalogs;
 public sealed class NgReferenceCatalogSource : IScriptCatalogSource
 {
 	private readonly ClassicScriptReferenceSource _source;
-	private readonly ClassicScriptLanguageService _service;
+	private readonly IrisScriptLanguageService _service;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NgReferenceCatalogSource"/> class.
@@ -39,7 +39,7 @@ public sealed class NgReferenceCatalogSource : IScriptCatalogSource
 	public NgReferenceCatalogSource(ClassicScriptReferenceSource source, ClassicScriptDialect dialect)
 	{
 		_source = source;
-		_service = new ClassicScriptLanguageService(dialect == ClassicScriptDialect.Tr4 ? NgDialect.Tr4 : NgDialect.Trng);
+		_service = new IrisScriptLanguageService(dialect == ClassicScriptDialect.Tr4 ? NgDialect.Tr4 : NgDialect.Trng);
 	}
 
 	/// <summary>

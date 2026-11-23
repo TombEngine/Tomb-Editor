@@ -16,7 +16,7 @@ using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
 using TombLib.Scripting.Tests.ClassicScript.Building;
-using NgDialect = TRNGScriptCompiler.LanguageService.ClassicScriptDialect;
+using NgDialect = IrisScript.IrisScriptDialect;
 
 namespace TombLib.Scripting.Tests.ClassicScript.Features;
 
@@ -436,7 +436,7 @@ public class ClassicScriptFeatureAdapterTests
 
 		Assert.IsTrue(snow.HasModifier(ClassicScriptSemanticTokenScopes.NotInDialectModifier));
 		Assert.IsFalse(loadSave.HasModifier(ClassicScriptSemanticTokenScopes.NotInDialectModifier));
-		Assert.AreEqual("invalid.deprecated.classicscript", ClassicScriptSemanticTokenScopes.GetScope(snow.Type, snow.Modifiers));
+		Assert.AreEqual("invalid.deprecated.irisscript", ClassicScriptSemanticTokenScopes.GetScope(snow.Type, snow.Modifiers));
 	}
 
 	[TestMethod]
@@ -741,7 +741,7 @@ public class ClassicScriptFeatureAdapterTests
 	{
 		var noModifiers = new List<string>();
 
-		foreach (string type in TRNGScriptCompiler.LanguageService.ClassicScriptSemanticTokenLegend.TokenTypes)
+		foreach (string type in IrisScript.LanguageService.IrisScriptSemanticTokenLegend.TokenTypes)
 		{
 			string? scope = ClassicScriptSemanticTokenScopes.GetScope(type, noModifiers);
 
@@ -751,24 +751,24 @@ public class ClassicScriptFeatureAdapterTests
 				StringAssert.EndsWith(scope, ClassicScriptSemanticTokenScopes.LanguageSuffix, type);
 		}
 
-		Assert.AreEqual("entity.name.tag.section.classicscript", ClassicScriptSemanticTokenScopes.GetScope("section", noModifiers));
-		Assert.AreEqual("support.function.command.classicscript", ClassicScriptSemanticTokenScopes.GetScope("classicCommand", noModifiers));
-		Assert.AreEqual("entity.other.attribute-name.command.classicscript", ClassicScriptSemanticTokenScopes.GetScope("ngCommand", noModifiers));
-		Assert.AreEqual("constant.language.mnemonic.classicscript", ClassicScriptSemanticTokenScopes.GetScope("pluginConstant", noModifiers));
-		Assert.AreEqual("keyword.control.directive.classicscript", ClassicScriptSemanticTokenScopes.GetScope("directive", noModifiers));
+		Assert.AreEqual("entity.name.tag.section.irisscript", ClassicScriptSemanticTokenScopes.GetScope("section", noModifiers));
+		Assert.AreEqual("support.function.command.irisscript", ClassicScriptSemanticTokenScopes.GetScope("classicCommand", noModifiers));
+		Assert.AreEqual("entity.other.attribute-name.command.irisscript", ClassicScriptSemanticTokenScopes.GetScope("ngCommand", noModifiers));
+		Assert.AreEqual("constant.language.mnemonic.irisscript", ClassicScriptSemanticTokenScopes.GetScope("pluginConstant", noModifiers));
+		Assert.AreEqual("keyword.control.directive.irisscript", ClassicScriptSemanticTokenScopes.GetScope("directive", noModifiers));
 		Assert.IsNull(ClassicScriptSemanticTokenScopes.GetScope("notALegendType", noModifiers));
 	}
 
 	[TestMethod]
 	public void SemanticTokenTypes_FollowTheOrderOfTheLegend()
 	{
-		string[] names = [.. Enum.GetNames<TRNGScriptCompiler.LanguageService.ClassicScriptTokenType>()];
+		string[] names = [.. Enum.GetNames<IrisScript.LanguageService.IrisScriptTokenType>()];
 
-		Assert.AreEqual(names.Length, TRNGScriptCompiler.LanguageService.ClassicScriptSemanticTokenLegend.TokenTypes.Count);
+		Assert.AreEqual(names.Length, IrisScript.LanguageService.IrisScriptSemanticTokenLegend.TokenTypes.Count);
 
 		for (int i = 0; i < names.Length; i++)
 		{
-			string legend = TRNGScriptCompiler.LanguageService.ClassicScriptSemanticTokenLegend.TokenTypes[i];
+			string legend = IrisScript.LanguageService.IrisScriptSemanticTokenLegend.TokenTypes[i];
 
 			// The enum member Text is the legend's string.
 			Assert.IsTrue(names[i].Equals(legend, StringComparison.OrdinalIgnoreCase) || (names[i] == "Text" && legend == "string"), $"{names[i]} / {legend}");

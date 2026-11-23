@@ -1,10 +1,10 @@
+using IrisScript.LanguageService;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.Features;
 
@@ -44,20 +44,20 @@ internal sealed class ClassicScriptSymbolProvider : IDocumentSymbolProvider
 		if (_context.GetDocument(documentUri, text) is not { } parsed)
 			return [];
 
-		IReadOnlyList<ClassicScriptSymbol> symbols = _context.Service.GetDocumentSymbols(parsed.Document);
+		IReadOnlyList<IrisScriptSymbol> symbols = _context.Service.GetDocumentSymbols(parsed.Document);
 		var result = new List<DocumentSymbol>(symbols.Count);
 
-		foreach (ClassicScriptSymbol symbol in symbols)
+		foreach (IrisScriptSymbol symbol in symbols)
 			result.Add(ToSymbol(parsed, symbol));
 
 		return DocumentSymbolFilter.FilterByName(result, filterText);
 	}
 
-	private static DocumentSymbol ToSymbol(ClassicScriptParsedDocument parsed, ClassicScriptSymbol symbol)
+	private static DocumentSymbol ToSymbol(ClassicScriptParsedDocument parsed, IrisScriptSymbol symbol)
 	{
 		var children = new List<DocumentSymbol>(symbol.Children.Count);
 
-		foreach (ClassicScriptSymbol child in symbol.Children)
+		foreach (IrisScriptSymbol child in symbol.Children)
 			children.Add(ToSymbol(parsed, child));
 
 		TextRange range = parsed.GetRange(symbol.Range);
@@ -70,11 +70,11 @@ internal sealed class ClassicScriptSymbolProvider : IDocumentSymbolProvider
 		};
 	}
 
-	private static DocumentSymbolKind ToKind(ClassicScriptSymbolKind kind) => kind switch
+	private static DocumentSymbolKind ToKind(IrisScriptSymbolKind kind) => kind switch
 	{
-		ClassicScriptSymbolKind.Level => DocumentSymbolKind.Module,
-		ClassicScriptSymbolKind.Include => DocumentSymbolKind.File,
-		ClassicScriptSymbolKind.Define => DocumentSymbolKind.Constant,
+		IrisScriptSymbolKind.Level => DocumentSymbolKind.Module,
+		IrisScriptSymbolKind.Include => DocumentSymbolKind.File,
+		IrisScriptSymbolKind.Define => DocumentSymbolKind.Constant,
 		_ => DocumentSymbolKind.Section
 	};
 }

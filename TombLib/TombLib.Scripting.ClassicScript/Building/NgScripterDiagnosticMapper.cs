@@ -1,3 +1,5 @@
+using IrisScript;
+using IrisScript.LanguageService;
 using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
@@ -5,14 +7,12 @@ using System;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.Editing;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
-using NgSeverity = TRNGScriptCompiler.DiagnosticSeverity;
-using TRNGScriptCompiler;
-using TRNGScriptCompiler.LanguageService;
+using NgSeverity = IrisScript.DiagnosticSeverity;
 
 namespace TombLib.Scripting.ClassicScript.Building;
 
 /// <summary>
-/// Maps the diagnostics of NG_Scripter.NET to build problems and editor diagnostics.
+/// Maps the diagnostics of IrisScript to build problems and editor diagnostics.
 /// </summary>
 /// <remarks>
 /// A diagnostic has a one-based line and a zero-based UTF-16 column and length within the physical source line. A column and
@@ -24,14 +24,14 @@ internal static class NgScripterDiagnosticMapper
 	/// <summary>
 	/// The name of the source, for the source filter of the Problems list.
 	/// </summary>
-	public const string SourceName = "NG_Scripter.NET";
+	public const string SourceName = "IrisScript";
 
 	private static readonly CommentSyntax s_commentSyntax = new(";", null, StringLiteralStyles.None);
 
 	/// <summary>
 	/// Converts a compiler severity.
 	/// </summary>
-	/// <param name="severity">The severity of NG_Scripter.NET.</param>
+	/// <param name="severity">The severity of IrisScript.</param>
 	/// <returns>The matching severity of the editor libraries.</returns>
 	public static CodeKitSeverity ToSeverity(NgSeverity severity) => severity switch
 	{

@@ -18,7 +18,7 @@ using TombLib.Scripting.ClassicScript.Signatures;
 using TombLib.Scripting.ClassicScript.Syntaxes;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Resources;
-using NgDialect = TRNGScriptCompiler.LanguageService.ClassicScriptDialect;
+using NgDialect = IrisScript.IrisScriptDialect;
 
 namespace TombLib.Scripting.ClassicScript;
 
@@ -29,7 +29,7 @@ namespace TombLib.Scripting.ClassicScript;
 /// <para>
 /// A binding has typed options (<see cref="ClassicScriptOptions"/>: dialect, constants file, main language). The feature set of a
 /// binding offers the completion, hover, signature help, definition and formatting providers, which read the reference data of
-/// NG_Scripter.NET, and the folding, outline, link and semantic token adapters over its language service (the semantic token source is
+/// IrisScript, and the folding, outline, link and semantic token adapters over its language service (the semantic token source is
 /// also the document synchronization target the editor host reports to, and the <see cref="IClassicScriptProjectNotifications"/> that a
 /// file watcher reports changes on disk to). Diagnostics depend on the
 /// dialect: the <c>tr4</c> dialect uses the regex <see cref="ClassicScriptDiagnosticsProvider"/>; the <c>trng</c> dialect uses
@@ -92,13 +92,13 @@ public sealed class ClassicScriptLanguage : IScriptLanguage
 	/// <inheritdoc/>
 	public string DisplayName => "ClassicScript";
 
-	// The language configuration and the generic TextMate grammar are the files of TRNGScriptCompiler.LanguageService, which this project
+	// The language configuration and the generic TextMate grammar are the files of IrisScript.LanguageService, which this project
 	// copies to these places at build time (the exact colour of a command or a mnemonic comes from the semantic tokens on top, D2).
 	/// <inheritdoc/>
 	public ScriptLanguageAssets Assets { get; } = new(
 		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/ClassicScript/language-configuration.json"),
-		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/ClassicScript/classicscript.tmLanguage.json"),
-		"source.classicscript");
+		new ScriptResourceFile(ScriptResourceArea.Configs, "Languages/ClassicScript/irisscript.tmLanguage.json"),
+		"source.irisscript");
 
 	/// <inheritdoc/>
 	public ISemanticTokenScopeMap? SemanticTokenScopes => ClassicScriptSemanticTokenScopeMap.Instance;

@@ -1,3 +1,4 @@
+using IrisScript.LanguageService;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
@@ -10,7 +11,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.ClassicScript.ReferenceData;
-using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.Features;
 
@@ -165,18 +165,18 @@ internal sealed class ClassicScriptSemanticTokensSource : ISemanticTokensSource,
 		if (_context.GetDocument(documentUri, text) is not { } parsed)
 			return [];
 
-		IReadOnlyList<ClassicScriptSemanticToken> tokens = _context.Service.GetSemanticTokens(parsed.Document, _context.Reference.Environment);
+		IReadOnlyList<IrisScriptSemanticToken> tokens = _context.Service.GetSemanticTokens(parsed.Document, _context.Reference.Environment);
 		var result = new List<SemanticToken>(tokens.Count);
 
-		foreach (ClassicScriptSemanticToken token in tokens)
+		foreach (IrisScriptSemanticToken token in tokens)
 		{
-			if (token.Type is ClassicScriptTokenType.Number or ClassicScriptTokenType.Text)
+			if (token.Type is IrisScriptTokenType.Number or IrisScriptTokenType.Text)
 				continue;
 
 			TextRange range = parsed.GetRange(token.Range);
 
 			if (!range.IsEmpty)
-				result.Add(new SemanticToken(range, ClassicScriptSemanticTokenLegend.TokenTypes[(int)token.Type], GetModifiers(token.Modifiers)));
+				result.Add(new SemanticToken(range, IrisScriptSemanticTokenLegend.TokenTypes[(int)token.Type], GetModifiers(token.Modifiers)));
 		}
 
 		return result;
@@ -296,17 +296,17 @@ internal sealed class ClassicScriptSemanticTokensSource : ISemanticTokensSource,
 			Update(document.Uri, document.Text, document.Version, onlyIfChanged: true);
 	}
 
-	private static List<string>? GetModifiers(ClassicScriptTokenModifiers modifiers)
+	private static List<string>? GetModifiers(IrisScriptTokenModifiers modifiers)
 	{
-		if (modifiers == ClassicScriptTokenModifiers.None)
+		if (modifiers == IrisScriptTokenModifiers.None)
 			return null;
 
 		var result = new List<string>(2);
 
-		for (int i = 0; i < ClassicScriptSemanticTokenLegend.TokenModifiers.Count; i++)
+		for (int i = 0; i < IrisScriptSemanticTokenLegend.TokenModifiers.Count; i++)
 		{
 			if (((int)modifiers & (1 << i)) != 0)
-				result.Add(ClassicScriptSemanticTokenLegend.TokenModifiers[i]);
+				result.Add(IrisScriptSemanticTokenLegend.TokenModifiers[i]);
 		}
 
 		return result;

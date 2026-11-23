@@ -1,13 +1,13 @@
+using IrisScript.LanguageService;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using TombLib.Scripting.ClassicScript.ReferenceData;
-using TRNGScriptCompiler.LanguageService;
 
 namespace TombLib.Scripting.ClassicScript.Descriptions;
 
 /// <summary>
-/// Reads the help text of the commands, the sections, the constants and the OCBs from the reference data of NG_Scripter.NET.
+/// Reads the help text of the commands, the sections, the constants and the OCBs from the reference data of IrisScript.
 /// </summary>
 public sealed class ClassicScriptDescriptionCatalogService
 {
@@ -34,7 +34,7 @@ public sealed class ClassicScriptDescriptionCatalogService
 	/// <returns>The description, or an empty string when the keyword is unknown or has no remark.</returns>
 	public string GetMnemonicConstantDescription(string keyword)
 	{
-		ClassicScriptReference reference = _source.Reference;
+		IrisScriptReference reference = _source.Reference;
 
 		if (reference.TryGetConstant(keyword, out ReferenceConstant? constant) || reference.TryGetConstant(NormalizeKeyword(keyword), out constant))
 			return constant.Description ?? string.Empty;
@@ -49,7 +49,7 @@ public sealed class ClassicScriptDescriptionCatalogService
 	/// <returns>The description, or an empty string when the keyword is unknown.</returns>
 	public string GetOldCommandDescription(string keyword)
 	{
-		ClassicScriptReference reference = _source.Reference;
+		IrisScriptReference reference = _source.Reference;
 
 		if (TryGetSectionDescription(reference, keyword) is { } sectionDescription)
 			return sectionDescription;
@@ -91,7 +91,7 @@ public sealed class ClassicScriptDescriptionCatalogService
 		return string.Empty;
 	}
 
-	private static string? TryGetSectionDescription(ClassicScriptReference reference, string keyword)
+	private static string? TryGetSectionDescription(IrisScriptReference reference, string keyword)
 	{
 		if (!keyword.StartsWith('[') || !keyword.EndsWith(']'))
 			return null;
@@ -107,7 +107,7 @@ public sealed class ClassicScriptDescriptionCatalogService
 		return null;
 	}
 
-	private static bool TryGetCommand(ClassicScriptReference reference, string keyword, [NotNullWhen(true)] out ReferenceCommand? command)
+	private static bool TryGetCommand(IrisScriptReference reference, string keyword, [NotNullWhen(true)] out ReferenceCommand? command)
 		=> reference.TryGetCommand(keyword, out command) || reference.TryGetCommand(NormalizeKeyword(keyword), out command);
 
 	private static bool IsSameName(string name, string keyword)

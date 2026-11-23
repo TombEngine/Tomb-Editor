@@ -15,7 +15,7 @@ public static class ClassicScriptIds
 	public static readonly ScriptLanguageId Language = new("classicScript");
 
 	/// <summary>
-	/// The default TRNG builder, which compiles in process with NG_Scripter.NET.
+	/// The default TRNG builder, which compiles in process with IrisScript.
 	/// </summary>
 	public static readonly ScriptBuilderId NgScripterBuilder = new("ngScripter");
 
@@ -30,7 +30,7 @@ public static class ClassicScriptIds
 	public static readonly ScriptBuilderId Tr4ScriptBuilder = new("tr4Script");
 
 	/// <summary>
-	/// The Script Catalog source over the reference catalog of the NG_Scripter.NET language service.
+	/// The Script Catalog source over the reference catalog of the IrisScript language service.
 	/// </summary>
 	public static readonly CatalogSourceId NgReferenceCatalogSourceId = new("ngReference");
 }

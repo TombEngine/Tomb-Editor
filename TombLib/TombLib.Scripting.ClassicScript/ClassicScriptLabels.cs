@@ -8,7 +8,7 @@ namespace TombLib.Scripting.ClassicScript;
 /// <remarks>
 /// A language library has no localization service, so the application fills this record from its own (the same pattern as the labels
 /// records of the Nickelony controls) and passes it to <see cref="ClassicScriptLanguage"/>. Compiler diagnostics keep the invariant
-/// English of NG_Scripter.NET.
+/// English of IrisScript.
 /// </remarks>
 public sealed record ClassicScriptLabels
 {

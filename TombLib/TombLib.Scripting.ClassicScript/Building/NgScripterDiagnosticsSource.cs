@@ -1,3 +1,6 @@
+using IrisScript;
+using IrisScript.Hosting;
+using IrisScript.LanguageService;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Diagnostics;
@@ -15,15 +18,12 @@ using TombLib.Scripting.Building;
 using TombLib.Scripting.IO;
 using TombLib.Scripting.Languages;
 using CodeKitSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
-using NgDiagnosticsProvider = TRNGScriptCompiler.Hosting.IDiagnosticsProvider;
-using TRNGScriptCompiler;
-using TRNGScriptCompiler.Hosting;
-using TRNGScriptCompiler.LanguageService;
+using NgDiagnosticsProvider = IrisScript.Hosting.IDiagnosticsProvider;
 
 namespace TombLib.Scripting.ClassicScript.Building;
 
 /// <summary>
-/// Analyzes a whole TRNG project with NG_Scripter.NET after each edit settles and publishes the result per file, for the
+/// Analyzes a whole TRNG project with IrisScript after each edit settles and publishes the result per file, for the
 /// squiggles of open documents and for the Problems list of unopened ones.
 /// </summary>
 /// <remarks>
@@ -60,7 +60,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// </summary>
 	public static ProjectDiagnosticsSourceOptions DefaultSourceOptions { get; } = ProjectDiagnosticsSourceOptions.Default with { SettleDelay = TimeSpan.FromMilliseconds(200.0) };
 
-	private readonly Func<TRNGCompilerOptions> _createOptions;
+	private readonly Func<IrisScriptCompilerOptions> _createOptions;
 	private readonly Func<IReadOnlyDictionary<string, string>> _getOpenBuffers;
 	private readonly NgDiagnosticsProvider _provider;
 	private readonly IUiDispatcher _dispatcher;
@@ -118,7 +118,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	{ }
 
 	internal NgScripterDiagnosticsSource(
-		Func<TRNGCompilerOptions> createOptions,
+		Func<IrisScriptCompilerOptions> createOptions,
 		Func<IReadOnlyDictionary<string, string>> getOpenBuffers,
 		NgDiagnosticsProvider provider,
 		IUiDispatcher dispatcher,
@@ -216,7 +216,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// <returns>The note, or <see langword="null"/> when the analysis ran on to the composition or stopped at no error.</returns>
 	internal static ScriptProblem? CreateStoppedNote(DiagnosticsResult result)
 	{
-		if (ClassicScriptAnalysis.From(result.Diagnostics, result.ReachedComposition).StoppedAt is not { } stop)
+		if (IrisScriptAnalysis.From(result.Diagnostics, result.ReachedComposition).StoppedAt is not { } stop)
 			return null;
 
 		// A stop that has a location is a squiggle in that file; one that has none is already a project problem of its own, so the note does
@@ -237,7 +237,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 
 		_openPaths = new HashSet<string>(buffers.Keys, StringComparer.OrdinalIgnoreCase);
 
-		TRNGCompilerOptions options = _createOptions();
+		IrisScriptCompilerOptions options = _createOptions();
 		DiagnosticsResult result = await _provider.GetDiagnosticsAsync(options, buffers, cancellationToken).ConfigureAwait(false);
 
 		// A canceled result is not a failed analysis: it carries no diagnostics, so the source drops it and keeps the old ones.

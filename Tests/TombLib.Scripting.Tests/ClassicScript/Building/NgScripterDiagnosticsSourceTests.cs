@@ -1,3 +1,5 @@
+using IrisScript;
+using IrisScript.Hosting;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -5,10 +7,8 @@ using Nickelony.Toolkit.LocalPaths;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.ClassicScript;
 using TombLib.Scripting.ClassicScript.Building;
-using TRNGScriptCompiler;
-using TRNGScriptCompiler.Hosting;
 using DiagnosticSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
-using NgDiagnosticsProvider = TRNGScriptCompiler.Hosting.IDiagnosticsProvider;
+using NgDiagnosticsProvider = IrisScript.Hosting.IDiagnosticsProvider;
 
 namespace TombLib.Scripting.Tests.ClassicScript.Building;
 
@@ -128,7 +128,7 @@ public class NgScripterDiagnosticsSourceTests
 		DiagnosticsSnapshot snapshot = harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath));
 		Diagnostic error = snapshot.Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
-		Assert.AreEqual("NG_Scripter.NET", error.Source);
+		Assert.AreEqual("IrisScript", error.Source);
 
 		string text = File.ReadAllText(project.ScriptPath);
 
@@ -227,7 +227,7 @@ public class NgScripterDiagnosticsSourceTests
 		await harness.AnalyzeAsync();
 
 		Assert.AreEqual(ClassicScriptIds.NgCenterBuilder, factory.GetEffectiveBuilderId(ClassicScriptIds.NgScripterBuilder));
-		Assert.AreEqual("NG_Scripter.NET", harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Source);
+		Assert.AreEqual("IrisScript", harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).Source);
 	}
 
 	[TestMethod]
@@ -262,7 +262,7 @@ public class NgScripterDiagnosticsSourceTests
 	[TestMethod]
 	public void CreateStoppedNote_AnalysisThatReachedTheComposition_ReturnsNull()
 	{
-		var diagnostics = new[] { new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" } };
+		var diagnostics = new[] { new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = IrisScript.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" } };
 
 		Assert.IsNull(NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, ReachedComposition = true, Diagnostics = diagnostics, Log = string.Empty }));
 	}
@@ -272,8 +272,8 @@ public class NgScripterDiagnosticsSourceTests
 	{
 		var diagnostics = new[]
 		{
-			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" },
-			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "b", LineNumber = 2, SourceFile = @"C:\s\inc.txt" }
+			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = IrisScript.DiagnosticSeverity.Error, Message = "a", LineNumber = 1, SourceFile = @"C:\s\script.txt" },
+			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = IrisScript.DiagnosticSeverity.Error, Message = "b", LineNumber = 2, SourceFile = @"C:\s\inc.txt" }
 		};
 
 		ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty });
@@ -286,8 +286,8 @@ public class NgScripterDiagnosticsSourceTests
 	{
 		var diagnostics = new[]
 		{
-			new CompilerDiagnostic { Code = DiagnosticIds.ScriptFolderGuessed, Severity = TRNGScriptCompiler.DiagnosticSeverity.Warning, Message = "w" },
-			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "a", LineNumber = 7, SourceFile = @"C:\s\inc.txt" }
+			new CompilerDiagnostic { Code = DiagnosticIds.ScriptFolderGuessed, Severity = IrisScript.DiagnosticSeverity.Warning, Message = "w" },
+			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = IrisScript.DiagnosticSeverity.Error, Message = "a", LineNumber = 7, SourceFile = @"C:\s\inc.txt" }
 		};
 
 		ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty });
@@ -300,7 +300,7 @@ public class NgScripterDiagnosticsSourceTests
 	[TestMethod]
 	public void CreateStoppedNote_ErrorWithoutALocation_DoesNotRepeatItsMessage()
 	{
-		var diagnostics = new[] { new CompilerDiagnostic { Code = DiagnosticIds.OptionPathNotFound, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "The script folder is missing." } };
+		var diagnostics = new[] { new CompilerDiagnostic { Code = DiagnosticIds.OptionPathNotFound, Severity = IrisScript.DiagnosticSeverity.Error, Message = "The script folder is missing." } };
 
 		ScriptProblem? note = NgScripterDiagnosticsSource.CreateStoppedNote(new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = diagnostics, Log = string.Empty });
 
@@ -314,8 +314,8 @@ public class NgScripterDiagnosticsSourceTests
 	{
 		var diagnostics = new[]
 		{
-			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "Unknown command NoSuchCommand=", LineNumber = 3, SourceFile = @"C:\s\script.txt" },
-			new CompilerDiagnostic { Code = DiagnosticIds.OptionPathNotFound, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "The script folder is missing." }
+			new CompilerDiagnostic { Code = DiagnosticIds.UnknownCommand, Severity = IrisScript.DiagnosticSeverity.Error, Message = "Unknown command NoSuchCommand=", LineNumber = 3, SourceFile = @"C:\s\script.txt" },
+			new CompilerDiagnostic { Code = DiagnosticIds.OptionPathNotFound, Severity = IrisScript.DiagnosticSeverity.Error, Message = "The script folder is missing." }
 		};
 
 		foreach (CompilerDiagnostic stop in diagnostics.Reverse())
@@ -339,7 +339,7 @@ public class NgScripterDiagnosticsSourceTests
 		Diagnostic error = harness.Source.GetDiagnostics(DocumentUri.FromLocalPath(project.ScriptPath)).Diagnostics.Single(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 
 		Assert.IsNotNull(error.Code);
-		Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(error.Code, "^TRNG[0-9]{4}$"), error.Code);
+		Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(error.Code, "^IRIS[0-9]{4}$"), error.Code);
 	}
 
 	[TestMethod]
@@ -353,14 +353,14 @@ public class NgScripterDiagnosticsSourceTests
 
 		ScriptProblem problem = harness.Source.ProjectProblems.First(candidate => candidate.Severity == DiagnosticSeverity.Error);
 
-		Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(problem.Code ?? string.Empty, "^TRNG[0-9]{4}$"), problem.Code);
+		Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(problem.Code ?? string.Empty, "^IRIS[0-9]{4}$"), problem.Code);
 	}
 
 	[TestMethod]
 	public async Task Analysis_ARunThatAChangeSupersededAfterItsHook_PublishesNoProjectProblems()
 	{
 		using var project = new NgProjectFixture();
-		var superseded = new TRNGScriptCompiler.CompilerDiagnostic { Code = DiagnosticIds.OptionPathNotFound, Severity = TRNGScriptCompiler.DiagnosticSeverity.Error, Message = "from the superseded run" };
+		var superseded = new IrisScript.CompilerDiagnostic { Code = DiagnosticIds.OptionPathNotFound, Severity = IrisScript.DiagnosticSeverity.Error, Message = "from the superseded run" };
 		var provider = new ScriptedProvider(
 			new DiagnosticsResult { Generation = 1, Success = false, Diagnostics = [superseded], Log = string.Empty },
 			new DiagnosticsResult { Generation = 2, Success = true, ReachedComposition = true, Diagnostics = [], Log = string.Empty });
@@ -406,7 +406,7 @@ public class NgScripterDiagnosticsSourceTests
 		public void ReleaseFirstCall()
 			=> _gate.TrySetResult();
 
-		public async Task<DiagnosticsResult> GetDiagnosticsAsync(TRNGCompilerOptions options, IReadOnlyDictionary<string, string>? dirtyFiles = null, CancellationToken cancellationToken = default)
+		public async Task<DiagnosticsResult> GetDiagnosticsAsync(IrisScriptCompilerOptions options, IReadOnlyDictionary<string, string>? dirtyFiles = null, CancellationToken cancellationToken = default)
 		{
 			int number = Interlocked.Increment(ref _count);
 			DiagnosticsResult result = results[Math.Min(number, results.Length) - 1];
@@ -433,7 +433,7 @@ public class NgScripterDiagnosticsSourceTests
 		public Task WaitForCallAsync(int number)
 			=> _calls[number - 1].Task.WaitAsync(s_timeout);
 
-		public async Task<DiagnosticsResult> GetDiagnosticsAsync(TRNGCompilerOptions options, IReadOnlyDictionary<string, string>? dirtyFiles = null, CancellationToken cancellationToken = default)
+		public async Task<DiagnosticsResult> GetDiagnosticsAsync(IrisScriptCompilerOptions options, IReadOnlyDictionary<string, string>? dirtyFiles = null, CancellationToken cancellationToken = default)
 		{
 			int number = Interlocked.Increment(ref _count);
 

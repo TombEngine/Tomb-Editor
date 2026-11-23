@@ -8,7 +8,7 @@ namespace TombLib.Scripting.ClassicScript.Features;
 /// themes (<c>Themes/README.md</c>), so any VS Code colour theme colours a token.
 /// </summary>
 /// <remarks>
-/// A scope ends with the language suffix <c>.classicscript</c>, as the converted themes expect; a token the language does not know
+/// A scope ends with the language suffix <c>.irisscript</c>, as the converted themes expect; a token the language does not know
 /// (an unknown command, section or name) or that its dialect lacks takes a scope under <c>invalid</c>, which a theme colours as an
 /// error. The number and text tokens have no scope: the grammar colours them already, and a semantic token would only repaint them.
 /// </remarks>
@@ -17,7 +17,7 @@ public static class ClassicScriptSemanticTokenScopes
 	/// <summary>
 	/// The language suffix every scope ends with.
 	/// </summary>
-	public const string LanguageSuffix = ".classicscript";
+	public const string LanguageSuffix = ".irisscript";
 
 	/// <summary>
 	/// The modifier that marks a token the dialect of the binding lacks, such as an NG command of the TR4 dialect.

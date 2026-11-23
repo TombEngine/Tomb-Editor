@@ -20,11 +20,11 @@ internal static class ScriptHighlightingTestsTheme
 			  "name": "test", "type": "dark",
 			  "colors": { "editor.background": "#1E1E1E", "editor.foreground": "#D4D4D4" },
 			  "tokenColors": [
-			    { "scope": ["entity.name.tag.section.classicscript"], "settings": { "foreground": "{{sectionColor}}" } },
-			    { "scope": ["support.function.command.classicscript"], "settings": { "foreground": "{{CommandColor}}" } },
-			    { "scope": ["string.unquoted.value.classicscript"], "settings": { "foreground": "{{ValueColor}}" } },
-			    { "scope": ["comment.line.semicolon.classicscript", "comment"], "settings": { "foreground": "{{CommentColor}}" } },
-			    { "scope": ["constant.language.mnemonic.classicscript", "constant.numeric.hex.classicscript", "keyword.operator.assignment.classicscript"], "settings": { "foreground": "{{MnemonicColor}}" } },
+			    { "scope": ["entity.name.tag.section.irisscript"], "settings": { "foreground": "{{sectionColor}}" } },
+			    { "scope": ["support.function.command.irisscript"], "settings": { "foreground": "{{CommandColor}}" } },
+			    { "scope": ["string.unquoted.value.irisscript"], "settings": { "foreground": "{{ValueColor}}" } },
+			    { "scope": ["comment.line.semicolon.irisscript", "comment"], "settings": { "foreground": "{{CommentColor}}" } },
+			    { "scope": ["constant.language.mnemonic.irisscript", "constant.numeric.hex.irisscript", "keyword.operator.assignment.irisscript"], "settings": { "foreground": "{{MnemonicColor}}" } },
 			    { "scope": ["string.quoted"], "settings": { "foreground": "{{ValueColor}}" } },
 			    { "scope": ["constant.language", "keyword.control", "entity.other.attribute-name"], "settings": { "foreground": "{{MnemonicColor}}" } }
 			  ]

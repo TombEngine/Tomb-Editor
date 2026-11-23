@@ -25,7 +25,7 @@ public static class ClassicScriptSettings
 		new LocalizedText("~TombIDE.Settings.classicScript.sectionSeparators.Description", "Draws a thin line above each [Section] header."));
 
 	/// <summary>
-	/// Builds after a script file is saved by the user. Off until the owner has signed off the NG_Scripter.NET parity (T13); it has no effect while the build
+	/// Builds after a script file is saved by the user. Off until the owner has signed off the IrisScript parity (T13); it has no effect while the build
 	/// uses NG_Center.
 	/// </summary>
 	public static SettingDescriptor<bool> BuildOnSave { get; } = new(
@@ -37,14 +37,14 @@ public static class ClassicScriptSettings
 		SettingScopes.User | SettingScopes.Project);
 
 	/// <summary>
-	/// The temporary option that builds with the old NG_Center compiler instead of NG_Scripter.NET (T13). Removed after the parity sign-off.
+	/// The temporary option that builds with the old NG_Center compiler instead of IrisScript (T13). Removed after the parity sign-off.
 	/// </summary>
 	public static SettingDescriptor<bool> UseNgCenter { get; } = new(
 		"classicScript.build.useNgCenter",
 		"ClassicScript",
 		defaultValue: false,
 		new LocalizedText("~TombIDE.Settings.classicScript.build.useNgCenter.Title", "Build with NG_Center (old compiler)"),
-		new LocalizedText("~TombIDE.Settings.classicScript.build.useNgCenter.Description", "Builds with the old NG_Center compiler instead of NG_Scripter.NET. The errors shown while you type still come from NG_Scripter.NET. Build on save is off while this is selected."));
+		new LocalizedText("~TombIDE.Settings.classicScript.build.useNgCenter.Description", "Builds with the old NG_Center compiler instead of IrisScript. The errors shown while you type still come from IrisScript. Build on save is off while this is selected."));
 
 	/// <summary>
 	/// The "Use New #INCLUDE Method" flag of NG_Center. It applies to NG_Center only.
@@ -54,7 +54,7 @@ public static class ClassicScriptSettings
 		"ClassicScript",
 		defaultValue: false,
 		new LocalizedText("~TombIDE.Settings.classicScript.build.useNewIncludeMethod.Title", "Use the new #INCLUDE method (NG_Center only)"),
-		new LocalizedText("~TombIDE.Settings.classicScript.build.useNewIncludeMethod.Description", "Expands the #INCLUDE lines of Script.txt before NG_Center compiles. It has no effect with NG_Scripter.NET."));
+		new LocalizedText("~TombIDE.Settings.classicScript.build.useNewIncludeMethod.Description", "Expands the #INCLUDE lines of Script.txt before NG_Center compiles. It has no effect with IrisScript."));
 
 	/// <summary>
 	/// Gets every setting of the module, in the order of its page.
