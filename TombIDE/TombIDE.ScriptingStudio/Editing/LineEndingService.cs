@@ -2,6 +2,8 @@ using Nickelony.CodeKit.Editor;
 using Nickelony.CodeKit.Editor.Editing;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.Toolkit.TextFiles;
+using System;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombLib.Scripting.Wpf.Editor;
@@ -13,12 +15,15 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// document records the style, so the file is written with it.
 /// </summary>
 /// <remarks>
-/// A text that has no line ending yet has nothing to convert; the choice then sets the ending that the editor inserts for the first new line. The ending of a file is never changed
-/// except by this choice (a save keeps the endings of the text as they are).
+/// A text that has no line ending yet has nothing to convert; the choice then sets the ending that the editor inserts for the first new line, and the service keeps the handle of that
+/// choice with the editor, so a later choice replaces it. The ending of a file is never changed except by this choice (a save keeps the endings of the text as they are).
 /// </remarks>
 /// <param name="documents">The documents whose editors are converted.</param>
 internal sealed class LineEndingService(DocumentSession documents)
 {
+	// The choice of the ending of a text that has none lasts as long as its editor; the handle of the last choice is kept with the editor, and the next choice ends it first.
+	private readonly ConditionalWeakTable<ScriptEditorView, IDisposable> _choices = new();
+
 	/// <summary>
 	/// The styles that the menu offers; <see cref="LineTerminatorStyle.Cr"/> is a classic Mac style that no script of this editor uses.
 	/// </summary>
@@ -49,9 +54,17 @@ internal sealed class LineEndingService(DocumentSession documents)
 			return true;
 		}
 
-		// The choice lasts as long as the editor, so the handle needs no owner.
 		if (view.Editor.Document.LineCount == 1)
-			_ = editor.UseLineTerminator(style);
+		{
+			if (_choices.TryGetValue(view, out IDisposable? previous))
+			{
+				previous.Dispose();
+
+				_ = _choices.Remove(view);
+			}
+
+			_choices.Add(view, editor.UseLineTerminator(style));
+		}
 
 		return false;
 	}

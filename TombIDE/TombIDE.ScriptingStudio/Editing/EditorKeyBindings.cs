@@ -29,13 +29,31 @@ internal sealed class EditorKeyBindings : IKeyBindingContributor
 		yield return WorkbenchKeyBinding.Create(EditorCommandIds.EditInsertLineBelow, KeyScope.Editor, primary.Stroke(KeyCode.Enter));
 		yield return WorkbenchKeyBinding.Create(EditorCommandIds.EditInsertLineAbove, KeyScope.Editor, primary.Stroke(KeyCode.Enter, KeyModifiers.Shift));
 
-		foreach (string id in new[] { EditorCommandIds.EditJoinLines, EditorCommandIds.EditSortLinesAscending, EditorCommandIds.EditSortLinesDescending, EditorCommandIds.EditReverseLines, EditorCommandIds.EditRemoveDuplicateLines, EditorCommandIds.EditToggleCase })
+		string[] withoutKey =
+		[
+			EditorCommandIds.EditJoinLines,
+			EditorCommandIds.EditSortLinesAscending,
+			EditorCommandIds.EditSortLinesDescending,
+			EditorCommandIds.EditReverseLines,
+			EditorCommandIds.EditRemoveDuplicateLines,
+			EditorCommandIds.EditToggleCase
+		];
+
+		foreach (string id in withoutKey)
 			yield return new WorkbenchKeyBinding(id, KeyScope.Editor, []);
 
 		// Word wrap is Alt+Z in VS Code; the other toggles of the view have no key and are declared for the user.
 		yield return WorkbenchKeyBinding.Create(EditorCommandIds.ViewToggleWordWrap, KeyScope.Editor, new KeyStroke(KeyCode.Z, KeyModifiers.Alt));
 
-		foreach (string id in new[] { EditorCommandIds.ViewToggleRenderWhitespace, EditorCommandIds.ViewToggleIndentationGuides, EditorCommandIds.ViewToggleScrollMap, EditorCommandIds.ViewToggleMinimap })
+		string[] togglesWithoutKey =
+		[
+			EditorCommandIds.ViewToggleRenderWhitespace,
+			EditorCommandIds.ViewToggleIndentationGuides,
+			EditorCommandIds.ViewToggleScrollMap,
+			EditorCommandIds.ViewToggleMinimap
+		];
+
+		foreach (string id in togglesWithoutKey)
 			yield return new WorkbenchKeyBinding(id, KeyScope.Global, []);
 	}
 }

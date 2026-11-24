@@ -37,8 +37,6 @@ public sealed class ScriptIndentation
 	private readonly CodeEditor _codeEditor;
 	private readonly Func<IReadOnlySet<int>?> _literalLines;
 
-	private IndentationDetection _detection;
-
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ScriptIndentation"/> class.
 	/// </summary>
@@ -86,8 +84,6 @@ public sealed class ScriptIndentation
 	/// <param name="settings">The settings that give the defaults and say whether to detect.</param>
 	public void Seed(string? filePath, ScriptEditorSettings settings)
 	{
-		ArgumentNullException.ThrowIfNull(settings);
-
 		int size = Math.Clamp(settings.TabSize, 1, MaxSize);
 
 		if (settings.DetectIndentation)
@@ -184,8 +180,6 @@ public sealed class ScriptIndentation
 	/// <param name="other">The editor to follow.</param>
 	public void Follow(ScriptIndentation other)
 	{
-		ArgumentNullException.ThrowIfNull(other);
-
 		Apply(other.InsertSpaces, other.Size);
 
 		Source = other.Source;

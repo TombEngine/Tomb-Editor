@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.TextFiles;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Wpf.Editor;
@@ -134,6 +136,24 @@ public class StatusItemsTests
 		Assert.IsTrue((await studio.Services.GetRequiredService<DocumentSession>().SaveAsync(view.DocumentUri!)).Succeeded);
 
 		CollectionAssert.AreEqual("one\nnext"u8.ToArray(), File.ReadAllBytes(Path.Combine(studio.Root, "OneLine.txt")));
+	});
+
+	[TestMethod]
+	public void SeveralChoicesForATextWithNoLineEndingYet_LeaveTheLastOneInForce() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenAsync(studio, "OneLine.txt");
+		var lineEndings = studio.Services.GetRequiredService<LineEndingService>();
+		var editor = view.Editor.GetCodeEditor();
+
+		Assert.IsNull(editor.ChosenLineTerminator);
+
+		foreach (LineTerminatorStyle style in new[] { LineTerminatorStyle.Lf, LineTerminatorStyle.CrLf, LineTerminatorStyle.Lf })
+		{
+			Assert.IsFalse(await lineEndings.ConvertAsync(view, style), "There is nothing to convert.");
+			Assert.AreEqual(style, editor.ChosenLineTerminator, "The choice replaces the one before it.");
+		}
 	});
 
 	[TestMethod]

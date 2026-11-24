@@ -852,6 +852,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		_appliedTokenStyles = styles;
 		_session?.SetSemanticTokenStyles(styles);
+
+		// The new coloring added its transformer to the text view, which would run after the brackets.
+		_adornments.MoveBracketsToEnd();
 	}
 
 	// The document view raises this inside the acknowledgment of a rename, when it has the new URI. The controllers carry one URI for

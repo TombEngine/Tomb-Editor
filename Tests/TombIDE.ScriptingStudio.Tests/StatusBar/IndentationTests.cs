@@ -88,6 +88,26 @@ public class IndentationTests
 	});
 
 	[TestMethod]
+	public void TheTooltip_SaysWhyTheSettingsApply_ATextThatShowsNothing_OrADetectionThatIsOff() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		Button item = ItemOf(studio);
+
+		_ = await OpenAsync(studio, "Plain.txt");
+
+		StringAssert.Contains((string)item.ToolTip, "shows no indentation", "The text was read and shows none.");
+
+		_ = await studio.Services.GetRequiredService<ISettings>().SetValueAsync(EditorSettings.DetectIndentation, false);
+		await Task.Yield();
+
+		_ = await OpenAsync(studio, "Spaces.txt");
+
+		StringAssert.Contains((string)item.ToolTip, "detection", "The text was not read, and the tooltip must not say that it shows nothing.");
+		Assert.IsFalse(((string)item.ToolTip).Contains("shows no indentation", StringComparison.Ordinal));
+	});
+
+	[TestMethod]
 	public void TheItem_Collapses_WhenNoEditorIsOpen() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);

@@ -79,13 +79,14 @@ internal sealed class IndentationStatusContributor : IStatusBarContributor, IDis
 		Detach();
 	}
 
-	private static string SourceKey(ScriptIndentationSource source)
-		=> source switch
+	// A default has two causes: a text that shows no indentation (it was read), and a detection that is off (it was not).
+	private static string SourceKey(ScriptIndentation indentation)
+		=> indentation.Source switch
 		{
 			ScriptIndentationSource.Detected => "~TombIDE.StatusBar.IndentationDetected",
 			ScriptIndentationSource.EditorConfig => "~TombIDE.StatusBar.IndentationEditorConfig",
 			ScriptIndentationSource.Chosen => "~TombIDE.StatusBar.IndentationChosen",
-			_ => "~TombIDE.StatusBar.IndentationDefault"
+			_ => indentation.Detection is null ? "~TombIDE.StatusBar.IndentationSettings" : "~TombIDE.StatusBar.IndentationDefault"
 		};
 
 	private void HandleClick(object sender, RoutedEventArgs e)
@@ -134,7 +135,7 @@ internal sealed class IndentationStatusContributor : IStatusBarContributor, IDis
 		ScriptIndentation indentation = view.Indentation;
 
 		_button.Content = _localization.Format(indentation.InsertSpaces ? "~TombIDE.StatusBar.IndentationSpaces" : "~TombIDE.StatusBar.IndentationTabs", indentation.Size);
-		_button.ToolTip = _localization[SourceKey(indentation.Source)];
+		_button.ToolTip = _localization[SourceKey(indentation)];
 		_button.Visibility = Visibility.Visible;
 	}
 }

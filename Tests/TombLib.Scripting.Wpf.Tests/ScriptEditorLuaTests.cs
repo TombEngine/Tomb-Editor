@@ -77,6 +77,27 @@ public class ScriptEditorLuaTests
 	});
 
 	[TestMethod]
+	public void TheBracketColours_StayOnTopOfTheSemanticTokens_WhenAThemeBuildsThemAgain() => WpfTest.Run(async () =>
+	{
+		using FakeLuaServer server = new(Tokens());
+		using Harness harness = await Harness.CreateAsync(server, Text);
+
+		// The first theme gives the tokens a resolver, so the coloring of the tokens is built and adds its transformer to the text view.
+		harness.View.Theme = ThemeProbe.GetTheme("tombide.vs15");
+
+		await WpfTest.WaitUntilAsync(() => harness.ColorAt("greet") == "#DCDCAA", s_slow, "the function to be painted");
+
+		Assert.AreSame(harness.View.Adornments.Brackets, harness.View.Editor.TextArea.TextView.LineTransformers[^1], "The colours of the brackets run last, as they did before.");
+
+		// A theme with other rules gives the tokens another resolver, which builds the coloring again.
+		harness.View.Theme = ThemeProbe.GetTheme("tombide.monokai");
+
+		await WpfTest.WaitUntilAsync(() => harness.ColorAt("greet") == "#E6DB74", s_slow, "the next theme to recolour the function");
+
+		Assert.AreSame(harness.View.Adornments.Brackets, harness.View.Editor.TextArea.TextView.LineTransformers[^1]);
+	});
+
+	[TestMethod]
 	public void SignatureHelp_OpensOnTheTriggerCharacterOfTheServer_AndFollowsTheActiveParameter() => WpfTest.Run(async () =>
 	{
 		using FakeLuaServer server = new([]);

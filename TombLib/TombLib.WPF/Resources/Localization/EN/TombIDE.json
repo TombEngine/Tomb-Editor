@@ -829,6 +829,7 @@
 		"IndentationDefault": "The file shows no indentation, so the settings apply. Click to change the indentation.",
 		"IndentationDetected": "Read from the text of the file. Click to change the indentation.",
 		"IndentationEditorConfig": "Set by an .editorconfig file. Click to change the indentation.",
+		"IndentationSettings": "Taken from the settings, because the detection of the indentation is off. Click to change the indentation.",
 		"IndentationSpaces": "Spaces: {0}",
 		"IndentationTabs": "Tab Size: {0}",
 		"LanguageTip": "Language of the active document: {0}",
