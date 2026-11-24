@@ -88,10 +88,8 @@ internal sealed class StudioPaneHost(CommandHost commands) : IStudioPaneRegistry
 			{
 				if (_dock is { } dock && entry.IsAdded)
 				{
-					if (dock.Presenter.IsPanelVisible(pane.Id))
-						dock.Presenter.HidePanel(pane.Id);
-					else
-						dock.Presenter.ShowPanel(pane.Id);
+					// The same rule as the panes of the studio: a pane that the command shows takes the focus.
+					dock.TogglePane(pane.Id);
 
 					commands.RaiseStateChanged();
 				}

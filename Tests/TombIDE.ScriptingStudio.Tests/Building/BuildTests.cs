@@ -1,16 +1,21 @@
+using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.LocalPaths;
 using System.IO;
 using System.IO.Compression;
 using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Output;
 using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Languages.IrisScript;
+using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombIDE.ScriptingStudio.Workbench;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
-using TombIDE.ScriptingStudio.Languages.IrisScript;
-using Nickelony.Toolkit.LocalPaths;
 
 namespace TombIDE.ScriptingStudio.Tests.Building;
 
@@ -62,27 +67,73 @@ public class BuildTests
 
 		var build = studio.Services.GetRequiredService<BuildService>();
 		var settings = studio.Services.GetRequiredService<ISettings>();
-		var dock = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Workbench.Layouts.StudioLayoutService>().Dock!;
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
 
 		// The default (the option Show Logs After Build of WinForms is on): a build that worked shows the output.
-		dock.Presenter.HidePanel(TombIDE.ScriptingStudio.Workbench.Panes.StudioPaneIds.Output);
+		dock.Presenter.HidePanel(StudioPaneIds.Output);
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, "build.run"));
 		await build.WaitAsync();
 
 		Assert.AreEqual(BuildState.Succeeded, build.State);
-		Assert.IsTrue(dock.Presenter.IsPanelVisible(TombIDE.ScriptingStudio.Workbench.Panes.StudioPaneIds.Output), "The output is shown after a build.");
+		Assert.IsTrue(dock.Presenter.IsPanelVisible(StudioPaneIds.Output), "The output is shown after a build.");
 
 		// Turned off: a build that worked leaves the pane closed.
-		_ = await settings.SetAsync(TombIDE.ScriptingStudio.Settings.StudioSettings.BuildShowOutput, false);
-		dock.Presenter.HidePanel(TombIDE.ScriptingStudio.Workbench.Panes.StudioPaneIds.Output);
+		_ = await settings.SetAsync(StudioSettings.BuildShowOutput, false);
+		dock.Presenter.HidePanel(StudioPaneIds.Output);
 
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, "build.run"));
 		await build.WaitAsync();
 
 		Assert.AreEqual(BuildState.Succeeded, build.State);
-		Assert.IsFalse(dock.Presenter.IsPanelVisible(TombIDE.ScriptingStudio.Workbench.Panes.StudioPaneIds.Output), "The user asked not to see it.");
+		Assert.IsFalse(dock.Presenter.IsPanelVisible(StudioPaneIds.Output), "The user asked not to see it.");
 	});
+
+	[TestMethod]
+	public void AFailedBuild_ShowsTheOutput_EvenWhenTheUserTurnedThatOff() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var build = studio.Services.GetRequiredService<BuildService>();
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+
+		// The option is off and the script has an error: the errors must not hide in the Problems list with no sign that the build ran.
+		_ = await settings.SetAsync(StudioSettings.BuildShowOutput, false);
+		File.AppendAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "\r\n[Level]\r\nNotACommand=1\r\n");
+		dock.Presenter.HidePanel(StudioPaneIds.Output);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, "build.run"));
+		await build.WaitAsync();
+
+		Assert.AreEqual(BuildState.Failed, build.State);
+		Assert.IsTrue(dock.Presenter.IsPanelVisible(StudioPaneIds.Output), "A failed build shows the output whatever the option says.");
+	});
+
+	[TestMethod]
+	public void TheBuild_BringsTheOutputToTheFront_WithoutTakingTheFocus() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var build = studio.Services.GetRequiredService<BuildService>();
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+
+		// The Problems and the Compiler Output are tabs of one group; the Problems are in front when the build starts.
+		dock.Presenter.ShowPanel(StudioPaneIds.Output);
+		dock.Presenter.ShowPanel(StudioPaneIds.Problems);
+		_ = dock.SelectPane(StudioPaneIds.Problems);
+
+		LayoutAnchorable output = dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(static candidate => candidate.ContentId == StudioPaneIds.Output);
+
+		Assert.IsFalse(output.IsSelected, "The output is behind the problems.");
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, "build.run"));
+		await build.WaitAsync();
+
+		Assert.IsTrue(output.IsSelected, "The build brings the output to the front.");
+		Assert.IsFalse(output.IsActive, "The editor keeps the focus.");
+	});
+
 	[TestMethod]
 	public void TheOutputOfABuild_BelongsToThatBuild_HasTheTimedHeader_AndLinksTheErrorToItsLineAndTheScriptDatToItsFolder() => WpfTestHost.RunAsync(async () =>
 	{

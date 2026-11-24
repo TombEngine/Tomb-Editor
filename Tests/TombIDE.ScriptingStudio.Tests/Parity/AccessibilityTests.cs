@@ -1,4 +1,6 @@
+using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -9,6 +11,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.Workbench.Commands;
 
 namespace TombIDE.ScriptingStudio.Tests.Parity;
 
@@ -92,5 +95,33 @@ public class AccessibilityTests
 		AvalonDock.Layout.LayoutAnchorable problems = dock.SelectPane(StudioPaneIds.Problems)!;
 
 		Assert.IsTrue(problems.IsSelected && problems.IsActive, "The pane that a command shows is the active one.");
+	});
+
+	[TestMethod]
+	public void ThePaneCommands_MoveTheFocusIntoThePaneTheyShow_AndAHiddenPaneIsTheOneThatTakesIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		foreach (string id in new[] { StudioPaneIds.Problems, StudioPaneIds.Explorer })
+		{
+			// The View menu entry of a pane and its key: the path of the person who works with the keyboard.
+			dock.Presenter.HidePanel(id);
+
+			Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest("view.pane." + id))).Outcome);
+			WpfTestHost.Flush();
+
+			LayoutAnchorable pane = dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(candidate => candidate.ContentId == id);
+
+			Assert.IsTrue(pane.IsSelected && pane.IsActive, $"The pane {id} that the command showed is the active one.");
+			Assert.IsTrue(((UIElement)pane.Content).IsKeyboardFocusWithin, $"The keyboard focus is inside the pane {id}.");
+
+			// The same command hides it again, and does not move the focus into a pane that is gone.
+			_ = await commands.RunAsync(new CommandRunRequest("view.pane." + id));
+
+			Assert.IsFalse(dock.Presenter.IsPanelVisible(id));
+		}
 	});
 }

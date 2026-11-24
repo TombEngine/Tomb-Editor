@@ -10,7 +10,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Forms.Integration;
+using System.Windows.Input;
+using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Workbench.Wpf.Input;
@@ -54,7 +57,7 @@ internal sealed class StudioDock : IDisposable
 		WorkbenchKeyRouter router,
 		IUiDispatcher dispatcher,
 		ILogger<StudioDock> logger,
-		Func<EditorTab, System.Windows.Controls.ContextMenu?>? tabMenu = null,
+		Func<EditorTab, ContextMenu?>? tabMenu = null,
 		Action<Window>? enableKeyboardInterop = null)
 	{
 		Documents = documents;
@@ -144,7 +147,29 @@ internal sealed class StudioDock : IDisposable
 		anchorable.IsActive = true;
 
 		if (anchorable.Content is UIElement content)
-			_ = content.Dispatcher.BeginInvoke(() => _ = content.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.First)), System.Windows.Threading.DispatcherPriority.Input);
+			_ = content.Dispatcher.BeginInvoke(() => _ = content.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)), DispatcherPriority.Input);
+	}
+
+	/// <summary>
+	/// Shows a panel when it is hidden and moves the keyboard focus into it: what every command that shows a pane does, so a person who works with the keyboard reaches the pane.
+	/// </summary>
+	/// <param name="id">The id of the panel.</param>
+	public void ShowAndFocusPane(string id)
+	{
+		Presenter.ShowPanel(id);
+		FocusPane(id);
+	}
+
+	/// <summary>
+	/// Hides a visible panel, or shows a hidden one and moves the keyboard focus into it (the View menu entry of a pane and its key).
+	/// </summary>
+	/// <param name="id">The id of the panel.</param>
+	public void TogglePane(string id)
+	{
+		if (Presenter.IsPanelVisible(id))
+			Presenter.HidePanel(id);
+		else
+			ShowAndFocusPane(id);
 	}
 
 	/// <summary>

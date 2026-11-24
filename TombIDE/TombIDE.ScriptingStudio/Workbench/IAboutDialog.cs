@@ -1,4 +1,5 @@
 using System;
+using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.WPF;
 using TombLib.WPF.Features.About;
@@ -29,7 +30,7 @@ internal sealed class AboutDialog : IAboutDialog
 		var window = new AboutWindow(new BitmapImage(new Uri(BannerUri)));
 
 		if (!DialogOwner.Attach(window))
-			window.WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen;
+			window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
 		_ = window.ShowDialog();
 	}

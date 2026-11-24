@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Documents.Views.Docking;
 using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.Toolkit.Commands;
+using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -24,7 +25,7 @@ public class ModulePaneTests
 	public void AModule_CanAddAPane_ThatShowsInTheDockAndHasACommand_AndLeavesWithTheModule() => WpfTestHost.RunAsync(async () =>
 	{
 		IDisposable? registration = null;
-		var module = new PaneModule("lua", context => registration = context.Panes.Register(new StudioPaneDefinition("luaServer", "Lua Server", static () => new TextBlock { Text = "state" }) { Side = DockedPanelSide.Bottom }));
+		var module = new PaneModule("lua", context => registration = context.Panes.Register(new StudioPaneDefinition("luaServer", "Lua Server", static () => new TextBox { Text = "state" }) { Side = DockedPanelSide.Bottom }));
 
 		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => LanguageModuleTests.ServeModules(services, TestProfiles.TwoLuaBindings, module));
 
@@ -35,7 +36,18 @@ public class ModulePaneTests
 		Assert.IsTrue(dock.Presenter.IsPanelVisible("luaServer"), "The module activates after the window is built, so the pane is added to the live dock.");
 		Assert.IsTrue(commands.CanRun("view.pane.luaServer"));
 
-		// The command hides and shows it.
+		// The command hides and shows it, and the pane that it shows takes the focus, as the panes of the studio do.
+		_ = await commands.RunAsync(new CommandRunRequest("view.pane.luaServer"));
+		Assert.IsFalse(dock.Presenter.IsPanelVisible("luaServer"));
+
+		_ = await commands.RunAsync(new CommandRunRequest("view.pane.luaServer"));
+		WpfTestHost.Flush();
+
+		LayoutAnchorable pane = dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(static candidate => candidate.ContentId == "luaServer");
+
+		Assert.IsTrue(pane.IsSelected && pane.IsActive, "The pane of a module that the command showed is the active one.");
+		Assert.IsTrue(((UIElement)pane.Content).IsKeyboardFocusWithin, "The keyboard focus is inside it.");
+
 		_ = await commands.RunAsync(new CommandRunRequest("view.pane.luaServer"));
 		Assert.IsFalse(dock.Presenter.IsPanelVisible("luaServer"));
 
