@@ -155,6 +155,10 @@ public class LargeProjectTests
 		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
 
 		search.FindText = "function";
+
+		// What the open of the project still has to do (the language server start, the first reads) is not the search.
+		await Task.Delay(1500);
+
 		probe.Reset();
 		clock.Restart();
 
