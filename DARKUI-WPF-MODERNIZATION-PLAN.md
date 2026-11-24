@@ -955,7 +955,7 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
       bindings. Appendix B is the expected starting table.
 - [x] `TemplatePixelTests`: forced states, text-free content, tolerance 0, per theme.
 - [x] Dark A/B render job: the gallery window under Dark, baseline commit against change, byte-identical.
-- [ ] `KeyExistenceTests`: source scan of XAML and C#. It starts with an allow-list of the 5 phantom
+- [x] `KeyExistenceTests`: source scan of XAML and C#. It starts with an allow-list of the 5 phantom
       keys and 31 sites.
 - [ ] `OverlayUseTests`: source scan. It starts with an allow-list of the 4 sites.
 - [ ] `AnimationScanTests`: source scan with the allow-list of section 3.10.
