@@ -352,6 +352,22 @@ These are written in phase 0, before anything changes. They run on the GPU-free 
     swatch inset, is listed in the phase 0 allow-list until phase 3b removes it. Any other
     difference between themes that phase 0 finds (the Classic template copies may hold some) joins
     that allow-list and takes the Dark value when 3a merges the templates.
+  - **Phase 0 result: the cross-theme allow-list.** `PrimitiveSizeTests.AllowedThemeDifferences` holds
+    24 metric cells that differ between the themes, in four groups. Each cell is pinned per theme in the
+    golden (`themeSpecific`), and a cell that stops differing fails the test, so the list only shrinks.
+    Every other measured cell is the same on all four themes. The Classic theme is the `WinRoomEdit`
+    member of the `Theme` enum.
+
+    | Cells | Dark, Black, Light | Classic | Cause | Removed by |
+    |---|---|---|---|---|
+    | `ColorPickerButton/Empty` `.border` and `.desired` | border 1, desired 2 x 24 | border 3, desired 1 x 24 | The Classic swatch inset (`CL/ColorPickerButton.xaml:20`) | 3b, with O10 |
+    | `TextBox`, `TextBox.FlatDark`, `AutoCompleteBox` (its input), `NumericUpDown` (its input), each `.content` and `.desired` | content host 198 x 22 at 1,1; desired width 6 (20 with text) | content host 199 x 23; desired width 5 (19 with text); the NumericUpDown host is 180 x 21 at 2,2 | The Classic TextBox draws the sunken bevel as a border of 1,1,0,0 plus an overlay edge of 0,0,1,1, so the host is one pixel larger (`CL/TextBox.xaml:36-50`) | 3a (`BevelBorder` takes the Dark rectangle) |
+    | `ComboBox` `.part-arrow` (4 content cells) | arrow glyph at x 186 | x 187 | The same 1,1,0,0 border in the Classic ComboBox toggle (`CL/ComboBox.xaml:27-34`) | 3a |
+    | `ComboBox` `.popup` (4 content cells) | 200 wide, with the box width as its minimum | 8 to 34 wide, no minimum width | The Classic popup is the old template copy with its own padding (section 2.2) | 3a (the modern popup) |
+
+    The title bar of `Window` (`Defaults.TitleBar_*`) is not measured here, because a window cannot be laid out
+    without showing it; `metrics.json` pins those values, and a size golden of the window chrome belongs to
+    phase 3d.
 - **Metric snapshot:** every `Defaults` member and its value goes to `metrics.json`. Phase 2c then
   checks every `Metric_*` resource against it (section 3.9).
 - **Primitives and the values they must keep** (from `DUI/Defaults.cs` and the style setters):
@@ -922,9 +938,9 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 
 ### Phase 0. Guard tests (before any change)
 
-- [ ] Create `Tests/DarkUI.WPF.Tests` (MSTest, net8.0-windows, GPU-free), add it to `Tomb Editor.sln`
+- [x] Create `Tests/DarkUI.WPF.Tests` (MSTest, net8.0-windows, GPU-free), add it to `Tomb Editor.sln`
       and CI.
-- [ ] `PrimitiveSizeTests`: the matrix and golden file of section 3.3, including popup content sizes.
+- [x] `PrimitiveSizeTests`: the matrix and golden file of section 3.3, including popup content sizes.
 - [ ] `metrics.json`: every `Defaults` member and value.
 - [ ] `PaletteValueSnapshotTests`: every key and value per palette, including the brush-to-colour
       bindings. Appendix B is the expected starting table.

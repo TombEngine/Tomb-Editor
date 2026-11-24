@@ -28,3 +28,6 @@ build_output.txt
 
 # Test run output
 **/TestResults/
+
+# Reports and failure output of the guard tests (contrast report, golden diffs, A/B renders)
+/artifacts/

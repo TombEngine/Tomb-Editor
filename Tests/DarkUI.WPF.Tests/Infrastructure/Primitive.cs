@@ -1,0 +1,91 @@
+using System.Windows;
+
+namespace DarkUI.WPF.Tests.Infrastructure;
+
+/// <summary>What a control shows inside: the content variants of the size matrix (plan, section 3.3).</summary>
+internal enum ContentKind
+{
+    /// <summary>Nothing.</summary>
+    Empty,
+
+    /// <summary>The text "Ag".</summary>
+    Text,
+
+    /// <summary>A 16 px icon.</summary>
+    Icon,
+
+    /// <summary>A 10 by 10 rectangle.</summary>
+    Rectangle,
+
+    /// <summary>A 16 px icon next to the text "Ag", for the icon-and-text variants.</summary>
+    IconAndText
+}
+
+/// <summary>A state that a pixel golden draws. Each one is forced on the element, because no mouse or keyboard exists offscreen.</summary>
+internal enum PrimitiveState
+{
+    Normal,
+    Hover,
+    Pressed,
+    Focused,
+    Disabled,
+    Checked,
+    Default,
+    Selected
+}
+
+/// <summary>
+/// One primitive or keyed variant of DarkUI.WPF in the matrix of the guard tests: how to build it, what content it takes, which states
+/// its template draws, and which of its parts the size golden pins.
+/// </summary>
+internal sealed class Primitive
+{
+    private static readonly ContentKind[] s_allContents = [ContentKind.Empty, ContentKind.Text, ContentKind.Icon, ContentKind.Rectangle];
+
+    /// <summary>The name of the primitive in the golden files, such as <c>Button.FlatIconOnly</c>.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Builds the element with the given content. Called once for every cell, so the element is never shared.</summary>
+    public required Func<ContentKind, FrameworkElement> Create { get; init; }
+
+    /// <summary>The content variants that the size matrix measures.</summary>
+    public ContentKind[] Contents { get; init; } = s_allContents;
+
+    /// <summary>The states that the pixel golden draws, besides <see cref="PrimitiveState.Normal"/>.</summary>
+    public PrimitiveState[] States { get; init; } = [];
+
+    /// <summary>The content of the pixel golden. It is text-free, because text rasterization differs between machines.</summary>
+    public ContentKind PixelContent { get; init; } = ContentKind.Rectangle;
+
+    /// <summary>The size of the slot that the size golden arranges the element in.</summary>
+    public Size Slot { get; init; } = new(200, 100);
+
+    /// <summary>The size of one cell of the pixel golden.</summary>
+    public Size Cell { get; init; } = new(104, 40);
+
+    /// <summary>Finds the element that the state is forced on, when it is not the root (the first item of a menu, for example).</summary>
+    public Func<FrameworkElement, FrameworkElement?>? StateTarget { get; init; }
+
+    /// <summary>Finds the part that is the content of the element, when it is not the first presenter.</summary>
+    public Func<FrameworkElement, FrameworkElement?>? ContentPart { get; init; }
+
+    /// <summary>The further parts whose rectangle the size golden pins, by name (an item, a header, a row).</summary>
+    public IReadOnlyList<KeyValuePair<string, Func<FrameworkElement, FrameworkElement?>>> Parts { get; init; } = [];
+
+    /// <summary>Finds the content of a popup that the element owns, which the size golden measures without opening the popup.</summary>
+    public Func<FrameworkElement, FrameworkElement?>? PopupChild { get; init; }
+
+    /// <summary>Builds the element and initializes it, which is when WPF looks up the implicit style of an element made in code.</summary>
+    public FrameworkElement Build(ContentKind content)
+    {
+        FrameworkElement element = Create(content);
+
+        element.BeginInit();
+        element.EndInit();
+
+        return element;
+    }
+
+    public override string ToString()
+        => Name;
+}

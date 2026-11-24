@@ -97,6 +97,13 @@ jobs:
           --logger "trx;LogFileName=TombEditor.Tests.trx"
           --results-directory TestResults
 
+      - name: Test DarkUI.WPF
+        run: >
+          dotnet test "Tests/DarkUI.WPF.Tests/DarkUI.WPF.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=DarkUI.WPF.Tests.trx"
+          --results-directory TestResults
+
       # Uploaded even when a test step fails, so failures can be inspected
       # without re-running the build locally.
       - name: Upload test results
