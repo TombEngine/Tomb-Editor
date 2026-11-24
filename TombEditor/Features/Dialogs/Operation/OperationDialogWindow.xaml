@@ -54,7 +54,7 @@
                     <Border Background="{Binding Background}">
                         <TextBlock
                             Margin="2,0"
-                            Foreground="White"
+                            Foreground="{DynamicResource Brush_Text}"
                             Text="{Binding Text}"
                             TextWrapping="Wrap" />
                     </Border>

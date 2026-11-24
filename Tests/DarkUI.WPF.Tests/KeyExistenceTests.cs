@@ -63,7 +63,6 @@ public class KeyExistenceTests
         ["DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml|Brush_Border_Focused"] = (1, DarkUiPhantom),
         ["DarkUI/DarkUI.WPF/Styles/Menu.xaml|Brush_Background_Pressed"] = (1, DarkUiPhantom),
         ["DarkUI/DarkUI.WPF/Styles/Menu.xaml|Brush_Border_Focused"] = (1, DarkUiPhantom),
-        ["TombEditor/Features/Dialogs/EventSetEditor/NodeEditorView.xaml.cs|DarkBackgroundColor"] = (1, LegacyReader),
         ["TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml|Brush_Accent"] = (1, Accent),
         ["WadTool/Controls/BezierCurveEditor.cs|DarkGreySelectionColor"] = (1, LegacyReader),
         ["WadTool/Controls/BezierCurveEditor.cs|GreyBackgroundColor"] = (1, LegacyReader),

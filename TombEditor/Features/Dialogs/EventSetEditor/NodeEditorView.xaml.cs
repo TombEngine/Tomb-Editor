@@ -87,9 +87,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         {
             double step = viewModel.GridStep;
 
-            // WinForms draws the canvas in DarkBackground with grid lines 15% brighter.
-            var background = TryFindResource("DarkBackgroundColor") is Color themeColor ? themeColor : Color.FromRgb(0x2B, 0x2B, 0x2B);
-            var lineColor = Color.FromRgb((byte)(background.R * 1.15), (byte)(background.G * 1.15), (byte)(background.B * 1.15));
+            // WinForms draws the canvas in a dark background with grid lines 15% brighter. The canvas takes the lowest surface of the palette.
+            var background = TryFindResource("Color_Background_Low") is Color themeColor ? themeColor : Color.FromRgb(0x2B, 0x2B, 0x2B);
+            var lineColor = Color.FromRgb(Brighten(background.R), Brighten(background.G), Brighten(background.B));
             rootCanvas.Background = new SolidColorBrush(background);
             gridRectangle.SetValue(RenderOptions.EdgeModeProperty, EdgeMode.Aliased);
 
@@ -109,6 +109,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             gridRectangle.Fill = brush;
         }
+
+        private static byte Brighten(byte channel)
+            => (byte)Math.Min(255.0, channel * 1.15);
 
         private Rect GetViewport()
         {
