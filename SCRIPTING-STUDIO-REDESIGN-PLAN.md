@@ -4258,6 +4258,10 @@ Real-exe smoke of this round (`../tomb-gate4-work/feedback1/scripts/`, a snapsho
 - [x] M2 Hover, completion list and signature help close on a click elsewhere in the editor, with real mouse input (`f18-popups-*`, `f18-popups.ps1`; a popup is a top-level window of the process and the script counts them): the hover popup 1 then 0 after the click, the completion list (the list and its documentation) 2 then 0, the signature help 1 then 0 in one run (in the other run the language server had not answered yet and no signature help showed, so there was nothing to close).
 - [ ] M3 Not done: the real exe at 150 and 200 percent. The monitors of this machine are all at 100 percent now (the probe lists three at 96 dpi; the 150 percent monitor of the earlier phases is gone) and the display settings are never changed, so those scales were covered by the renders of the sweep only (`f18-dpi.ps1` is ready for a machine with a scaled monitor).
 
+Final run of this round (preview.73, `../tomb-gate4-work/feedback1/tests-final2.log`, all 8 test projects, `--no-build`, one parallel run each, no failure):
+
+- [x] Z1 TombLib 225 passed; Scripting 1345 passed and 1 skipped; Scripting.Wpf 351 passed and 2 skipped; TombEditor 103 passed; Workbench 231 passed and 1 skipped; TombIDE.ScriptingStudio 663 passed and 1 skipped; WadTool 7 passed; SoundTool 13 passed. The real exe was run once more on the preview.73 build (`f18-p73-*`: the panes and the Strings Editor keys).
+
 ### Decision log of owner feedback 1
 
 | Date | Decision | Why |
