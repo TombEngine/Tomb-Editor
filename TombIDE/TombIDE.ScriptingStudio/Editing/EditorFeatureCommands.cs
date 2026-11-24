@@ -8,7 +8,6 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Editing;
 
@@ -18,13 +17,14 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A line command acts on the active editor and is one undo step; it is unavailable, with the reason, while no editor is active.
+/// A line command acts on the active editor and is one undo step; it is unavailable, with the reason, while no editor is active, while the editor is read-only, and while the
+/// keyboard focus is in the find box or another box of the editor (<see cref="EditorAvailability"/>). Go to Bracket changes no text, so it needs only the focus.
 /// </para>
 /// <para>
 /// A project-scoped startup step that registers its commands and disposes the handle with the scope. The keys are declared up front by <see cref="EditorKeyBindings"/>.
 /// </para>
 /// </remarks>
-internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession documents, ILocalizationService localization) : IStudioStartupStep, IDisposable
+internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession documents, EditorAvailability availability) : IStudioStartupStep, IDisposable
 {
 	private const string EditMenu = "Edit";
 
@@ -55,7 +55,7 @@ internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession do
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
-		yield return Create(EditorCommandIds.EditGoToBracket, view => _ = view.MoveToMatchingBracket(), beginsGroup: true);
+		yield return Create(EditorCommandIds.EditGoToBracket, view => _ = view.MoveToMatchingBracket(), availability.Text, beginsGroup: true);
 
 		yield return Lines(EditorCommandIds.EditDuplicateLineUp, LineEditKind.DuplicateUp, beginsGroup: true);
 		yield return Lines(EditorCommandIds.EditDuplicateLineDown, LineEditKind.DuplicateDown);
@@ -72,14 +72,15 @@ internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession do
 		yield return Lines(EditorCommandIds.EditToggleCase, LineEditKind.ToggleCase);
 	}
 
-	private CommandDescriptor Create(string id, Action<ScriptEditorView> run, bool beginsGroup = false)
+	private CommandDescriptor Create(string id, Action<ScriptEditorView> run, Func<string?> unavailableReason, bool beginsGroup = false)
 		=> CommandDescriptor
 			.CreateWithoutResult(id, CommandKind.Action, (_, _) => Run(run))
 			.WithMenuPlacement(EditMenu, beginsGroup)
-			.WithAvailability(NoEditorReason);
+			.WithAvailability(unavailableReason);
 
+	// A line command changes the text, so it needs an editor that can be changed, and the focus in the text.
 	private CommandDescriptor Lines(string id, LineEditKind kind, bool beginsGroup = false)
-		=> Create(id, view => _ = view.EditLines(kind), beginsGroup);
+		=> Create(id, view => _ = view.EditLines(kind), availability.Edit, beginsGroup);
 
 	private Task Run(Action<ScriptEditorView> action)
 	{
@@ -88,7 +89,4 @@ internal sealed class EditorFeatureCommands(CommandHost host, DocumentSession do
 
 		return Task.CompletedTask;
 	}
-
-	private string? NoEditorReason()
-		=> documents.ActiveView is null ? localization["~TombIDE.Edit.NoEditor"] : null;
 }

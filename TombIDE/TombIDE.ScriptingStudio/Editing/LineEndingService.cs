@@ -2,7 +2,6 @@ using Nickelony.CodeKit.Editor;
 using Nickelony.CodeKit.Editor.Editing;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.Toolkit.TextFiles;
-using System;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombLib.Scripting.Wpf.Editor;
@@ -30,10 +29,14 @@ internal sealed class LineEndingService(DocumentSession documents)
 	/// </summary>
 	/// <param name="view">The editor whose text is converted.</param>
 	/// <param name="style">The style every line ending takes.</param>
-	/// <returns><see langword="true"/> when the text changed; <see langword="false"/> when every ending had the style already, or the text has none yet.</returns>
+	/// <returns>
+	/// <see langword="true"/> when the text changed; <see langword="false"/> when every ending had the style already, the text has none yet, or the editor is read-only.
+	/// </returns>
 	public async Task<bool> ConvertAsync(ScriptEditorView view, LineTerminatorStyle style)
 	{
-		ArgumentNullException.ThrowIfNull(view);
+		// A read-only editor, such as a library stub, keeps its text and its endings.
+		if (view.Editor.IsReadOnly)
+			return false;
 
 		CodeEditor editor = view.Editor.GetCodeEditor();
 

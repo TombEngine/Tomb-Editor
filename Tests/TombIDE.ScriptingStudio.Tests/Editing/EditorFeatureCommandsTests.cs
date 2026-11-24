@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.KeyBindings;
 using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Editing;
@@ -11,6 +13,7 @@ using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
+using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Tests.Editing;
 
@@ -268,4 +271,94 @@ public class EditorFeatureCommandsTests
 		await WpfTestHost.WaitUntilAsync(() => !view.Editor.WordWrap, "the editor to stop wrapping");
 	});
 
+	private static readonly string[] s_lineCommands =
+	[
+		EditorCommandIds.EditDuplicateLineUp, EditorCommandIds.EditDuplicateLineDown, EditorCommandIds.EditMoveLineUp, EditorCommandIds.EditMoveLineDown,
+		EditorCommandIds.EditDeleteLine, EditorCommandIds.EditInsertLineBelow, EditorCommandIds.EditInsertLineAbove, EditorCommandIds.EditJoinLines,
+		EditorCommandIds.EditSortLinesAscending, EditorCommandIds.EditSortLinesDescending, EditorCommandIds.EditReverseLines, EditorCommandIds.EditRemoveDuplicateLines,
+		EditorCommandIds.EditToggleCase
+	];
+
+	[TestMethod]
+	public void TheLineCommands_AreUnavailableOnAReadOnlyEditor_WithAReason_AndChangeNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenLinesAsync(studio, "pear\napple\npear\n", caretLine: 2);
+		var host = studio.Provider.GetRequiredService<CommandHost>();
+
+		view.Editor.IsReadOnly = true;
+		view.Editor.SelectAll();
+
+		string before = view.Editor.Text;
+
+		foreach (string id in s_lineCommands)
+		{
+			Assert.IsFalse(host.CanRun(id), $"{id} is off on a read-only editor.");
+
+			CommandRunResult result = await host.RunAsync(new CommandRunRequest(id));
+
+			Assert.AreEqual(CommandRunOutcome.Unavailable, result.Outcome, id);
+			StringAssert.Contains(result.Message, "read-only", id);
+			Assert.AreEqual(before, view.Editor.Text, $"{id} left the text alone.");
+		}
+
+		// Go to Bracket changes no text, so a read-only editor keeps it.
+		Assert.IsTrue(host.CanRun(EditorCommandIds.EditGoToBracket));
+
+		view.Editor.IsReadOnly = false;
+
+		Assert.IsTrue(host.CanRun(EditorCommandIds.EditDeleteLine), "The same editor can use them again once it can be changed.");
+	});
+
+	[TestMethod]
+	public void WhileTheFocusIsInTheFindBox_TheKeysOfTheTextBelongToTheBox_AndTheDocumentIsLeftAlone() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenLinesAsync(studio, "one\ntwo\nthree\n", caretLine: 2);
+		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+		var host = studio.Provider.GetRequiredService<CommandHost>();
+
+		view.OpenFindBar();
+
+		TextBox findBox = view.FindBar.FindVisualDescendant<TextBox>()!;
+
+		Window.GetWindow(view)!.Activate();
+
+		Assert.IsTrue(findBox.Focus(), "The find box takes the focus.");
+		Assert.IsTrue(studio.Provider.GetRequiredService<IEditorFocusProbe>().IsEditorFocused, "The find bar is in the editor scope, so the router would dispatch the stroke.");
+
+		string before = view.Editor.Text;
+
+		(KeyCode Key, KeyModifiers Modifiers)[] strokes =
+		[
+			(KeyCode.Enter, KeyModifiers.Control), (KeyCode.Enter, KeyModifiers.Control | KeyModifiers.Shift), (KeyCode.K, KeyModifiers.Control | KeyModifiers.Shift),
+			(KeyCode.Up, KeyModifiers.Alt), (KeyCode.Down, KeyModifiers.Alt), (KeyCode.Up, KeyModifiers.Alt | KeyModifiers.Shift), (KeyCode.Down, KeyModifiers.Alt | KeyModifiers.Shift),
+			(KeyCode.Backslash, KeyModifiers.Control | KeyModifiers.Shift)
+		];
+
+		foreach ((KeyCode key, KeyModifiers modifiers) in strokes)
+		{
+			Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(new KeyPress(key, null, modifiers)), $"{modifiers}+{key} is left to the find box.");
+			Assert.AreEqual(before, view.Editor.Text, $"{modifiers}+{key} did not touch the document.");
+		}
+
+		string[] textCommands = [.. s_lineCommands, EditorCommandIds.EditGoToBracket, EditorCommandIds.DocumentIndentUsingSpaces, EditorCommandIds.DocumentDetectIndentation, EditorCommandIds.DocumentConvertIndentationToTabs];
+
+		foreach (string id in textCommands)
+		{
+			Assert.IsFalse(host.CanRun(id), $"{id} is off while the find box has the focus.");
+			StringAssert.Contains((await host.RunAsync(new CommandRunRequest(id))).Message, "find box", id);
+		}
+
+		Assert.AreEqual(before, view.Editor.Text);
+		Assert.IsTrue(host.CanRun(EditorCommandIds.ViewToggleWordWrap), "A toggle of the view is a setting and does not care.");
+
+		// The focus back in the text gives the stroke back to the editor.
+		Assert.IsTrue(view.Editor.TextArea.Focus());
+		Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(new KeyPress(KeyCode.Enter, null, KeyModifiers.Control)));
+
+		await WpfTestHost.WaitUntilAsync(() => TextOf(view) == "one\ntwo\n\nthree\n", "Ctrl+Enter to open a line below");
+	});
 }

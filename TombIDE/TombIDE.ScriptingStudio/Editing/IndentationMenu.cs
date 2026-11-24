@@ -37,8 +37,12 @@ internal sealed class IndentationMenu(IndentationService indentation, ILocalizat
 		_ = menu.Items.Add(CreateSizes(view));
 		_ = menu.Items.Add(new Separator());
 		_ = menu.Items.Add(Item("~TombIDE.StatusBar.DetectIndentation", isChecked: null, () => indentation.Detect(view)));
-		_ = menu.Items.Add(Item("~TombIDE.StatusBar.ConvertIndentationToSpaces", isChecked: null, () => _ = indentation.ConvertToSpaces(view)));
-		_ = menu.Items.Add(Item("~TombIDE.StatusBar.ConvertIndentationToTabs", isChecked: null, () => _ = indentation.ConvertToTabs(view)));
+
+		// A conversion changes the text, so it is off for an editor that is read-only.
+		bool canEdit = !view.Editor.IsReadOnly;
+
+		_ = menu.Items.Add(Item("~TombIDE.StatusBar.ConvertIndentationToSpaces", isChecked: null, () => _ = indentation.ConvertToSpaces(view), isEnabled: canEdit));
+		_ = menu.Items.Add(Item("~TombIDE.StatusBar.ConvertIndentationToTabs", isChecked: null, () => _ = indentation.ConvertToTabs(view), isEnabled: canEdit));
 
 		return menu;
 	}
@@ -73,9 +77,9 @@ internal sealed class IndentationMenu(IndentationService indentation, ILocalizat
 		=> Item(size.ToString(CultureInfo.CurrentCulture), view.Indentation.Size == size, () => indentation.Use(view, view.Indentation.InsertSpaces, size), isKey: false);
 
 	// The theme draws a check mark only for an item that can be checked, so an item with a state is checkable; an item that is only a command has no mark.
-	private MenuItem Item(string text, bool? isChecked, Action action, bool isKey = true)
+	private MenuItem Item(string text, bool? isChecked, Action action, bool isKey = true, bool isEnabled = true)
 	{
-		var item = new MenuItem { Header = isKey ? localization[text] : text, IsCheckable = isChecked is not null, IsChecked = isChecked == true };
+		var item = new MenuItem { Header = isKey ? localization[text] : text, IsCheckable = isChecked is not null, IsChecked = isChecked == true, IsEnabled = isEnabled };
 
 		item.Click += (_, _) => action();
 

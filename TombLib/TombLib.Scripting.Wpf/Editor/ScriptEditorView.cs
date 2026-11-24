@@ -606,9 +606,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// Applies the pass that a save makes over the text: the final newline and the trim of trailing whitespace (the line of the caret keeps its own), in one undo step.
 	/// </summary>
 	/// <param name="options">What the pass changes.</param>
-	/// <returns><see langword="true"/> when the text changed.</returns>
+	/// <returns><see langword="true"/> when the text changed; always <see langword="false"/> for a read-only editor.</returns>
 	public bool ApplySavePass(SavePassOptions options)
-		=> Behaviors.ApplySavePass(options);
+		=> !Editor.IsReadOnly && Behaviors.ApplySavePass(options);
 
 	// Colors.
 
@@ -646,8 +646,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		=> Behaviors.ToggleBlockComment();
 
 	/// <inheritdoc/>
+	/// <remarks>A read-only editor keeps its text: the answer is <see langword="false"/>.</remarks>
 	public bool EditLines(LineEditKind kind)
-		=> Behaviors.EditLines(kind);
+		=> !Editor.IsReadOnly && Behaviors.EditLines(kind);
 
 	/// <inheritdoc/>
 	public bool MoveToMatchingBracket()

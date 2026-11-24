@@ -406,7 +406,9 @@
 		"NoEditor": "No document is open.",
 		"NoLanguageFeature": "The language of this document does not offer this.",
 		"NothingToRedo": "There is nothing to redo.",
-		"NothingToUndo": "There is nothing to undo."
+		"NothingToUndo": "There is nothing to undo.",
+		"ReadOnly": "This file is read-only.",
+		"TextFocus": "The keyboard focus is in the find box or another box of the editor, not in the text."
 	},
 	"GameFlow": {
 		"ManualCaption": "Scripting documentation",

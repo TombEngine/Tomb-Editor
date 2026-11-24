@@ -150,9 +150,12 @@ public sealed class ScriptIndentation
 	/// <summary>
 	/// Replaces the leading tabs of every line with spaces, leaving the lines inside a string, and makes the editor insert spaces.
 	/// </summary>
-	/// <returns><see langword="true"/> when a line changed.</returns>
+	/// <returns><see langword="true"/> when a line changed; <see langword="false"/> when none did, and always for a read-only editor.</returns>
 	public bool ConvertToSpaces()
 	{
+		if (_editor.IsReadOnly)
+			return false;
+
 		IndentationConversionPlan plan = _codeEditor.ConvertIndentationToSpaces(CreateConversionOptions(), IndentationCaretMode.VisualColumn);
 
 		return FinishConversion(plan);
@@ -161,9 +164,12 @@ public sealed class ScriptIndentation
 	/// <summary>
 	/// Replaces the leading groups of spaces that fill a tab stop with tabs, leaving the lines inside a string, and makes the editor insert tabs.
 	/// </summary>
-	/// <returns><see langword="true"/> when a line changed.</returns>
+	/// <returns><see langword="true"/> when a line changed; <see langword="false"/> when none did, and always for a read-only editor.</returns>
 	public bool ConvertToTabs()
 	{
+		if (_editor.IsReadOnly)
+			return false;
+
 		IndentationConversionPlan plan = _codeEditor.ConvertIndentationToTabs(CreateConversionOptions(), IndentationCaretMode.VisualColumn);
 
 		return FinishConversion(plan);

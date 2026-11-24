@@ -86,7 +86,9 @@ internal sealed class LineEndingStatusContributor : IStatusBarContributor, IDisp
 		foreach (LineTerminatorStyle style in LineEndingService.Styles)
 		{
 			LineTerminatorStyle chosen = style;
-			var item = new MenuItem { Header = style.GetDisplayName(), IsCheckable = true, IsChecked = format.LineTerminatorStyle == style };
+
+			// The conversion changes the text, so an editor that is read-only (a library stub) only shows the menu.
+			var item = new MenuItem { Header = style.GetDisplayName(), IsCheckable = true, IsChecked = format.LineTerminatorStyle == style, IsEnabled = !view.Editor.IsReadOnly };
 
 			item.Click += (_, _) => _ = RunAsync(view, chosen);
 			_ = menu.Items.Add(item);

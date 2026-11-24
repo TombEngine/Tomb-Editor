@@ -7,13 +7,16 @@ using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.LocalPaths;
+using Nickelony.Toolkit.TextFiles;
 using System.IO;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Languages.Lua;
+using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
@@ -270,6 +273,63 @@ public class LuaModuleTests
 
 		Assert.IsTrue(stub.Editor.IsReadOnly, "A library file is read, never edited.");
 		Assert.IsFalse(level.Editor.IsReadOnly);
+	});
+
+	[TestMethod]
+	public void ALibraryStub_RefusesTheLineCommands_TheConversions_TheLineEndingsAndTheSavePass() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+		string stubPath = "";
+
+		await using StudioHarness studio = await StartAsync(
+			created,
+			seed: harness =>
+			{
+				File.WriteAllText(Path.Combine(harness.ScriptFolder, ".luarc.json"), "{ // the stubs\n  \"workspace.library\": [ \".API\", ], }\n");
+				_ = Directory.CreateDirectory(Path.Combine(harness.ScriptFolder, ".API"));
+
+				stubPath = Path.Combine(harness.ScriptFolder, ".API", "stub.lua");
+				File.WriteAllBytes(stubPath, "---@meta  \r\n\tlocal x = 1  \r\nlocal y = 2"u8.ToArray());
+			});
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		var host = studio.Provider.GetRequiredService<CommandHost>();
+
+		_ = await settings.SetValueAsync(EditorSettings.TrimTrailingWhitespaceOnSave, true);
+		_ = await settings.SetValueAsync(EditorSettings.InsertFinalNewlineOnSave, true);
+
+		ScriptEditorView stub = DocumentSession.ViewOf(await documents.OpenAsync(stubPath))!;
+		string text = stub.Editor.Text;
+		byte[] file = File.ReadAllBytes(stubPath);
+
+		Assert.IsTrue(stub.Editor.IsReadOnly);
+
+		stub.Editor.SelectAll();
+
+		string[] commands =
+		[
+			EditorCommandIds.EditDuplicateLineDown, EditorCommandIds.EditMoveLineUp, EditorCommandIds.EditDeleteLine, EditorCommandIds.EditInsertLineBelow, EditorCommandIds.EditJoinLines,
+			EditorCommandIds.EditSortLinesAscending, EditorCommandIds.EditToggleCase,
+			EditorCommandIds.DocumentConvertIndentationToSpaces, EditorCommandIds.DocumentConvertIndentationToTabs
+		];
+
+		foreach (string id in commands)
+		{
+			Assert.IsFalse(host.CanRun(id), $"{id} is off for a library stub.");
+			Assert.AreEqual(CommandRunOutcome.Unavailable, (await host.RunAsync(new CommandRunRequest(id))).Outcome, id);
+		}
+
+		// What a menu of the status bar offers goes through the services, which refuse too.
+		Assert.IsFalse(studio.Services.GetRequiredService<IndentationService>().ConvertToSpaces(stub));
+		Assert.IsFalse(await studio.Services.GetRequiredService<LineEndingService>().ConvertAsync(stub, LineTerminatorStyle.Lf));
+		Assert.IsFalse(studio.Services.GetRequiredService<IndentationMenu>().Create(stub, stub).Items.OfType<MenuItem>().Last().IsEnabled, "Convert Indentation to Tabs is greyed out.");
+		Assert.IsTrue(studio.Services.GetRequiredService<LineEndingStatusContributor>().CreateMenu()!.Items.OfType<MenuItem>().All(static item => !item.IsEnabled), "So are the line ending entries.");
+
+		// A save pass of the user never edits it.
+		Assert.IsTrue((await documents.SaveAsync(stub.DocumentUri!)).Succeeded);
+		Assert.AreEqual(text, stub.Editor.Text);
+		CollectionAssert.AreEqual(file, File.ReadAllBytes(stubPath));
 	});
 
 	[TestMethod]

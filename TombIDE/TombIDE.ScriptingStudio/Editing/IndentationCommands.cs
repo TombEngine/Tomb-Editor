@@ -8,7 +8,6 @@ using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Editing;
 
@@ -17,15 +16,16 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// two conversions. The indentation item of the status bar offers the same entries; the commands make them reachable from the palette and from a key the user binds.
 /// </summary>
 /// <remarks>
-/// Every command acts on the active editor and is unavailable, with the reason, while there is none. Change Tab Size opens the list of sizes above the status bar item,
-/// because the size is the one entry that needs an answer.
+/// Every command acts on the active editor and is unavailable, with the reason, while there is none or while the keyboard focus is in the find box of the editor
+/// (<see cref="EditorAvailability"/>). The two conversions change the text, so a read-only editor refuses them too. Change Tab Size opens the list of sizes above the status bar
+/// item, because the size is the one entry that needs an answer.
 /// </remarks>
 internal sealed class IndentationCommands(
 	CommandHost host,
 	DocumentSession documents,
 	IndentationService indentation,
 	IndentationStatusContributor statusItem,
-	ILocalizationService localization) : IStudioStartupStep, IDisposable
+	EditorAvailability availability) : IStudioStartupStep, IDisposable
 {
 	private const string DocumentMenu = "Document";
 
@@ -56,19 +56,21 @@ internal sealed class IndentationCommands(
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
-		yield return Create(EditorCommandIds.DocumentIndentUsingSpaces, view => indentation.Use(view, insertSpaces: true, view.Indentation.Size), beginsGroup: true);
-		yield return Create(EditorCommandIds.DocumentIndentUsingTabs, view => indentation.Use(view, insertSpaces: false, view.Indentation.Size));
-		yield return Create(EditorCommandIds.DocumentChangeTabSize, _ => statusItem.ShowSizeMenu());
-		yield return Create(EditorCommandIds.DocumentDetectIndentation, indentation.Detect);
-		yield return Create(EditorCommandIds.DocumentConvertIndentationToSpaces, view => _ = indentation.ConvertToSpaces(view));
-		yield return Create(EditorCommandIds.DocumentConvertIndentationToTabs, view => _ = indentation.ConvertToTabs(view));
+		yield return Create(EditorCommandIds.DocumentIndentUsingSpaces, view => indentation.Use(view, insertSpaces: true, view.Indentation.Size), availability.Text, beginsGroup: true);
+		yield return Create(EditorCommandIds.DocumentIndentUsingTabs, view => indentation.Use(view, insertSpaces: false, view.Indentation.Size), availability.Text);
+		yield return Create(EditorCommandIds.DocumentChangeTabSize, _ => statusItem.ShowSizeMenu(), availability.Text);
+		yield return Create(EditorCommandIds.DocumentDetectIndentation, indentation.Detect, availability.Text);
+
+		// A conversion changes the text, so a read-only editor refuses it.
+		yield return Create(EditorCommandIds.DocumentConvertIndentationToSpaces, view => _ = indentation.ConvertToSpaces(view), availability.Edit);
+		yield return Create(EditorCommandIds.DocumentConvertIndentationToTabs, view => _ = indentation.ConvertToTabs(view), availability.Edit);
 	}
 
-	private CommandDescriptor Create(string id, Action<ScriptEditorView> run, bool beginsGroup = false)
+	private CommandDescriptor Create(string id, Action<ScriptEditorView> run, Func<string?> unavailableReason, bool beginsGroup = false)
 		=> CommandDescriptor
 			.CreateWithoutResult(id, CommandKind.Action, (_, _) => Run(run))
 			.WithMenuPlacement(DocumentMenu, beginsGroup)
-			.WithAvailability(NoEditorReason);
+			.WithAvailability(unavailableReason);
 
 	private Task Run(Action<ScriptEditorView> action)
 	{
@@ -77,7 +79,4 @@ internal sealed class IndentationCommands(
 
 		return Task.CompletedTask;
 	}
-
-	private string? NoEditorReason()
-		=> documents.ActiveView is null ? localization["~TombIDE.Edit.NoEditor"] : null;
 }

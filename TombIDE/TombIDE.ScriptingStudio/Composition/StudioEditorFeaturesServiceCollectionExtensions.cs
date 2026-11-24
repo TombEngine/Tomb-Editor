@@ -26,6 +26,7 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
+		services.AddScoped<EditorAvailability>();
 		services.AddScoped<IndentationService>();
 		services.AddScoped<IndentationMenu>();
 		services.AddScoped<IndentationStatusContributor>();

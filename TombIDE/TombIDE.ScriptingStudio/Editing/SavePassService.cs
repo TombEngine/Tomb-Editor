@@ -110,7 +110,8 @@ internal sealed class SavePassService : IStudioStartupStep, IDisposable
 	{
 		ScriptEditorView? view = _documents.Views.FirstOrDefault(candidate => candidate.DocumentUri is { } uri && _documents.Identity.Comparer.Equals(uri, e.DocumentUri));
 
-		if (view is null)
+		// A read-only editor, such as a library stub, is never changed by a save.
+		if (view is null or { Editor.IsReadOnly: true })
 			return;
 
 		SavePassOptions options = CreateOptions(e.DocumentUri.LocalPath);
