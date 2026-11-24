@@ -277,11 +277,11 @@ internal sealed class SessionPersistence(
 
 	private void SaveNow()
 	{
-		if (!_isRestored || _isStopped || layouts.Dock is not { } dock)
+		if (!_isRestored || _isStopped || layouts.Capture() is not { } captured)
 			return;
 
+		(EditorLayoutState editors, string panels) = captured;
 		TabsState tabs = CaptureTabs();
-		(EditorLayoutState editors, string panels) = dock.Capture();
 		var layout = new LayoutState(LayoutState.CurrentVersion, layouts.ActiveName, panels, editors, references.Capture());
 
 		_pending = WriteAsync(_pending, tabs, layout);

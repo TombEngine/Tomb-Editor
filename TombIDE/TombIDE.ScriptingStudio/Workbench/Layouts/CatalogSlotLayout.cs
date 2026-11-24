@@ -136,6 +136,21 @@ internal static class CatalogSlotLayout
 	}
 
 	/// <summary>
+	/// Makes the undo for a text that has no catalog, from a canonical text that has one: <see cref="Restore"/> then brings the catalog back where that text had it, or hidden
+	/// when the dock has no such place.
+	/// </summary>
+	/// <param name="canonicalPanels">The text of the layout in force, as it is stored.</param>
+	/// <param name="outlineTitle">The title of the Outline pane.</param>
+	/// <returns>The undo, or <see langword="null"/> when the canonical text has no catalog either.</returns>
+	public static CatalogSlotUndo? CreateUndo(string canonicalPanels, string outlineTitle)
+	{
+		CatalogSlotUndo? undo = ReplaceCatalogWithOutline(canonicalPanels, outlineTitle).Undo;
+
+		// The Outline is already where it is in the dock that this undo serves, so it is never turned into the catalog: the catalog comes back hidden.
+		return undo is { Change: CatalogSlotChange.OutlineInSlot } ? new CatalogSlotUndo { Change = CatalogSlotChange.CatalogRemoved, Catalog = undo.Catalog } : undo;
+	}
+
+	/// <summary>
 	/// Puts the Script Catalog back into the text of a layout that was captured from a dock that <see cref="ReplaceCatalogWithOutline"/> changed.
 	/// </summary>
 	/// <param name="panels">The text that the dock captured.</param>

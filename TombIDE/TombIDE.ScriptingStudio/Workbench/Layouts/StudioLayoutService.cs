@@ -214,7 +214,9 @@ internal sealed class StudioLayoutService(
 				CatalogSlotRewrite rewrite = CatalogSlotLayout.ReplaceCatalogWithOutline(panels, localization["~TombIDE.Panes.outline.Title"]);
 
 				_dock.Apply(editors, rewrite.Panels);
-				_slotUndo = rewrite.Undo;
+
+				// A text that has no catalog already (a layout of the project that an older build saved) is put back into its canonical shape from the layout in force.
+				_slotUndo = rewrite.Undo ?? FindCanonicalUndo();
 			}
 
 			return true;
@@ -226,6 +228,18 @@ internal sealed class StudioLayoutService(
 			return false;
 		}
 	}
+
+	/// <summary>
+	/// Captures the arrangement that stands now in the shape it has for a language with a catalog: the change made for this project is undone first. This is what a layout of the
+	/// user and the saved session of the project keep.
+	/// </summary>
+	/// <returns>The arrangement, or <see langword="null"/> before the window is built.</returns>
+	public (EditorLayoutState Editors, string Panels)? Capture()
+		=> _dock is null ? null : Capture(_dock);
+
+	// What puts the catalog back into a text that has none: the catalog of the layout in force, in its place.
+	private CatalogSlotUndo? FindCanonicalUndo()
+		=> layouts.Find(layouts.ActiveName) is { } active ? CatalogSlotLayout.CreateUndo(active.Panels, localization["~TombIDE.Panes.outline.Title"]) : null;
 
 	// A layout of the user in force takes what the user arranged since it was applied; a built-in layout takes nothing.
 	private void KeepActive()
