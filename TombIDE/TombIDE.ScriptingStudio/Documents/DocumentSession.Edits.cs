@@ -231,7 +231,7 @@ internal sealed partial class DocumentSession
 
 	// Commits a file that the edit created once more, up to a second, while a stamp conflict or a file operation of the store stands in the way. The file must still be the empty file
 	// that this edit created before every try: a file that another process wrote into meanwhile is never taken for ours, whatever stamp the store observed (phase 9 review 6).
-	private async Task<bool> CommitCreatedFileAgainAsync(DocumentUri uri, DocumentCommitResult first)
+	internal async Task<bool> CommitCreatedFileAgainAsync(DocumentUri uri, DocumentCommitResult first)
 	{
 		DocumentCommitResult last = first;
 

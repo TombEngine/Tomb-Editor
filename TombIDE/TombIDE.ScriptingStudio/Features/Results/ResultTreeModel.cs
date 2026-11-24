@@ -79,12 +79,18 @@ internal sealed class ResultTreeModel : IDisposable
 		=> [.. Controller.GetRows(0, Controller.RowCount).Select(static row => row.Descriptor.Label)];
 
 	/// <summary>
+	/// Gets how many times the roots were set, each of which reloads every row; the tests count them.
+	/// </summary>
+	internal int RootsSetCount { get; private set; }
+
+	/// <summary>
 	/// Replaces the rows of the tree.
 	/// </summary>
 	/// <param name="roots">The new roots.</param>
 	public void SetRoots(IReadOnlyList<ResultNode> roots)
 	{
 		_roots = roots;
+		RootsSetCount++;
 
 		_index.Clear();
 		Index(roots);

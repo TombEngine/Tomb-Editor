@@ -27,12 +27,12 @@ public class LargeProjectTests
 	private const double StallBudgetMilliseconds = 100;
 
 	// Stalls that sit in the libraries below the studio (Nickelony.Toolkit.TreeList, Nickelony.CodeKit, AvalonDock), which this repository does not change: each is bounded here, so
-	// a regression shows, and recorded in the plan (phase 10 table) for the packages. Every other operation has the budget above.
+	// a regression shows, and recorded in the plan (phase 10 table) for the packages. Every other operation has the budget above. Find in Files is the studio's own, so it has the budget above
+	// (it had the budget of the libraries until phase 10 part A review 8; the number of list reloads is pinned in FindInFilesProgressTests).
 	private static readonly Dictionary<string, double> s_knownLibraryBudgets = new()
 	{
 		["analysis"] = 1500,
 		["fill"] = 1500,
-		["find in files (500 files)"] = 1500,
 		["filter"] = 1500,
 		["open 30 files"] = 4000,
 		["burst"] = 300

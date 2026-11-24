@@ -43,8 +43,6 @@ namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 /// </remarks>
 internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposable
 {
-	private static readonly TimeSpan s_progressInterval = TimeSpan.FromMilliseconds(300);
-
 	private static readonly char[] s_globSeparators = [',', ';', '\n', '\r'];
 
 	private readonly ScriptWorkspace _workspace;
@@ -154,6 +152,12 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	public string EmptyText => _localization["~TombIDE.FindInFiles.Empty"];
 
 	/// <summary>
+	/// Gets or sets how long a search that runs waits before it shows the files found so far for the first time; each later show waits twice as long as the one before (phase 10 part A
+	/// review 8 and 9; the tests shorten it). The tree list of the toolkit has no change that adds roots, so every show reloads all rows and costs more the more files there are.
+	/// </summary>
+	internal TimeSpan ProgressInterval { get; set; } = TimeSpan.FromMilliseconds(300);
+
+	/// <summary>
 	/// Prepares a search: takes the text to look for (the selection of the editor, when there is one) and asks the pane for the focus.
 	/// </summary>
 	/// <param name="seed">The text to look for, or <see langword="null"/> to keep what the box holds.</param>
@@ -189,6 +193,8 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		Status = _localization.Format("~TombIDE.FindInFiles.Searching", FindText);
 
 		List<FileSearchFileResult> found = [];
+		List<ResultNode> nodes = [];
+		TimeSpan interval = ProgressInterval;
 		var sinceShown = Stopwatch.StartNew();
 
 		try
@@ -199,20 +205,22 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			{
 				found.Add(file);
 
-				// The list grows as files arrive, without a rebuild for each one. A rebuild makes every row again, so the cost of a search that finds many files grows with the square of
-				// their number if each batch shows: the list is rebuilt at most every 300 ms, however fast the files come (a stall of the UI thread over 100 ms in the
-				// performance pass of phase 10, with 500 files and 6000 matches), and the end of the search shows the whole list once.
-				if (found.Count % 25 == 0 && sinceShown.Elapsed >= s_progressInterval)
+				// The list grows as files arrive, without a rebuild for each one. Each show makes only the nodes of the files that arrived since the last one, but the tree list reloads
+				// every row (it has no change that adds roots), so the cost of a search that finds many files grows with the square of their number if each batch shows: the list is
+				// shown at most every 300 ms and each wait is twice the one before (a stall of the UI thread over 100 ms in the performance pass of phase 10, with 500 files and 6000
+				// matches), and the end of the search shows the whole list once.
+				if (found.Count % 25 == 0 && sinceShown.Elapsed >= interval)
 				{
-					Show(found);
+					Show(found, nodes);
 					Status = _localization.Format("~TombIDE.FindInFiles.Progress", handle.Progress.Matches, handle.Progress.MatchedFiles, handle.Progress.FilesSearched);
+					interval *= 2;
 					sinceShown.Restart();
 				}
 			}
 
 			FileSearchResult result = await handle.Completion.ConfigureAwait(true);
 
-			Show(found);
+			Show(found, nodes, final: true);
 			await Results.ExpandRootsAsync().ConfigureAwait(true);
 
 			HasResults = found.Count > 0;
@@ -478,11 +486,15 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		return new FileSearchOptions { UnsavedText = path => buffers.GetValueOrDefault(path), NoBomEncodings = DocumentFormats.Candidates };
 	}
 
-	private void Show(IReadOnlyList<FileSearchFileResult> files)
+	// Makes the nodes of the files that came since the last show and sets the roots. The files come in the order of the walk; the end of the search sorts them by path.
+	private void Show(IReadOnlyList<FileSearchFileResult> files, List<ResultNode> nodes, bool final = false)
 	{
 		string root = Path.GetFullPath(_workspace.ScriptFolder);
 
-		Results.SetRoots([.. files.OrderBy(static file => file.FilePath, StringComparer.OrdinalIgnoreCase).Select(file => ToNode(file, root))]);
+		for (int i = nodes.Count; i < files.Count; i++)
+			nodes.Add(ToNode(files[i], root));
+
+		Results.SetRoots(final ? [.. nodes.OrderBy(static node => node.Tooltip, StringComparer.OrdinalIgnoreCase)] : [.. nodes]);
 	}
 
 	private static ResultNode ToNode(FileSearchFileResult file, string root)

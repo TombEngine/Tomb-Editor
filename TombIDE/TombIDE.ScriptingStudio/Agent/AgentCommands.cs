@@ -54,7 +54,7 @@ internal sealed class AgentCommands(
 	IUiDispatcher dispatcher,
 	ILogger<AgentCommands> logger) : IStudioStartupStep, IDisposable
 {
-	private const int MaxSearchResults = 200;
+	internal const int MaxSearchResults = 200;
 
 	private readonly Dictionary<ScriptEditorView, EditorContextDocument> _contextDocuments = [];
 
@@ -333,7 +333,23 @@ internal sealed class AgentCommands(
 
 		// An editor gives its text on the UI thread only, so the unsaved text is copied before the search starts on a pool thread.
 		IReadOnlyDictionary<string, string> buffers = access.GetOpenBuffers();
-		string root = Path.GetFullPath(workspace.ScriptFolder);
+		FindInFilesResult result = await SearchAsync(Path.GetFullPath(workspace.ScriptFolder), query, path => buffers.GetValueOrDefault(path), cancellationToken).ConfigureAwait(true);
+
+		logger.LogDebug("An agent searched for {Text}: {Count} match(es).", arguments.Text, result.Matches.Count);
+
+		return result;
+	}
+
+	/// <summary>
+	/// Searches a folder and stops at <see cref="MaxSearchResults"/> matches: the walk and the reading of the files end there, they do not run on to the last file of a large folder.
+	/// </summary>
+	/// <param name="root">The folder.</param>
+	/// <param name="query">The query.</param>
+	/// <param name="unsavedText">Gives the unsaved text of the open document that shows a file, or <see langword="null"/> to read the file; called once for each file the walk lists.</param>
+	/// <param name="cancellationToken">A token of the caller; its cancellation propagates.</param>
+	/// <returns>The matches, and whether there are more.</returns>
+	internal static async Task<FindInFilesResult> SearchAsync(string root, FileSearchQuery query, Func<string, string?> unsavedText, CancellationToken cancellationToken)
+	{
 		var matches = new List<FindInFilesMatch>();
 		bool more = false;
 
@@ -341,7 +357,7 @@ internal sealed class AgentCommands(
 		// error (phase 9 review 15). A cancellation by the caller still propagates.
 		using var capped = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-		FileSearchHandle handle = FileSearchOperations.StartSearch(root, query, new FileSearchOptions { UnsavedText = path => buffers.GetValueOrDefault(path), NoBomEncodings = DocumentFormats.Candidates }, capped.Token);
+		FileSearchHandle handle = FileSearchOperations.StartSearch(root, query, new FileSearchOptions { UnsavedText = unsavedText, NoBomEncodings = DocumentFormats.Candidates }, capped.Token);
 
 		try
 		{
@@ -373,8 +389,6 @@ internal sealed class AgentCommands(
 		{
 			// The search that this call cancelled itself at the cap.
 		}
-
-		logger.LogDebug("An agent searched for {Text}: {Count} match(es).", arguments.Text, matches.Count);
 
 		return new FindInFilesResult(matches, more);
 	}
