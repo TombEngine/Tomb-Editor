@@ -6,7 +6,8 @@ using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
-using TombLib.LevelData;
+using TombLib.Scripting;
+using TombLib.Scripting.Profiles;
 using TombLib.Workbench.Commands;
 
 namespace TombIDE.ScriptingStudio.Workbench;
@@ -18,12 +19,14 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// A startup step of the stage of the modules that is registered after the activation of the languages, so the entry comes last in the Help menu, behind the manuals that the
 /// modules add, as it did in WinForms.
 /// </remarks>
-internal sealed class HelpCommands(CommandHost host, IAboutDialog about, IFileShell shell, ProjectScope scope) : IStudioStartupStep, IDisposable
+internal sealed class HelpCommands(CommandHost host, IAboutDialog about, IFileShell shell, ScriptWorkspace workspace) : IStudioStartupStep, IDisposable
 {
 	/// <summary>
 	/// The page of the TombEngine wiki that the Help menu of WinForms opened for a TombEngine project.
 	/// </summary>
 	internal const string LuaBasicsAddress = "https://github.com/MontyTRC89/TombEngine/wiki/Basics-of-Lua-Programming";
+
+	private static readonly ScriptEngineProfileId s_tombEngine = new("ten");
 
 	private IDisposable? _registration;
 
@@ -45,7 +48,7 @@ internal sealed class HelpCommands(CommandHost host, IAboutDialog about, IFileSh
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
 		// A page of the wiki of the engine: it belongs to the engine of the project, not to the Lua module, which names no engine.
-		if (scope.Source.GameVersion == TRVersion.Game.TombEngine)
+		if (workspace.Profile.Id == s_tombEngine)
 		{
 			yield return CommandDescriptor
 				.CreateWithoutResult(StudioCommandIds.HelpLuaBasics, CommandKind.Action, (_, _) =>
