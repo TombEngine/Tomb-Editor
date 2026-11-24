@@ -603,12 +603,14 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		=> Behaviors.TrimTrailingWhitespace();
 
 	/// <summary>
-	/// Applies the pass that a save makes over the text: the final newline and the trim of trailing whitespace (the line of the caret keeps its own), in one undo step.
+	/// Applies the pass that a save makes over the text: the final newline and the trim of trailing whitespace, in one undo step. The trim spares the line of the caret, the lines
+	/// of the carets of the other editors of the document, and the lines inside a multi-line string of the language.
 	/// </summary>
 	/// <param name="options">What the pass changes.</param>
+	/// <param name="otherCaretOffsets">The offsets of the carets of the other editors of the document, or <see langword="null"/> for none.</param>
 	/// <returns><see langword="true"/> when the text changed; always <see langword="false"/> for a read-only editor.</returns>
-	public bool ApplySavePass(SavePassOptions options)
-		=> !Editor.IsReadOnly && Behaviors.ApplySavePass(options);
+	public bool ApplySavePass(SavePassOptions options, IReadOnlyList<int>? otherCaretOffsets = null)
+		=> !Editor.IsReadOnly && Behaviors.ApplySavePass(options, otherCaretOffsets, _highlighting.Session?.GetLinesInsideStrings());
 
 	// Colors.
 

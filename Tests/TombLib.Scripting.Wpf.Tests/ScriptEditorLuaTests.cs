@@ -2,6 +2,7 @@ using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Nickelony.CodeKit.Editor.Formatting;
 using Nickelony.CodeKit.LanguageFeatures.SemanticTokens;
 using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.Text;
@@ -115,6 +116,61 @@ public class ScriptEditorLuaTests
 		Assert.IsTrue(await harness.View.RequestSignatureHelpAsync());
 		Assert.IsTrue(harness.View.RequireSession().SignatureHelp.Required().IsVisible);
 		Assert.AreEqual(1, server.LastActiveParameter);
+	});
+
+	// A long string whose inner lines start with tabs and end with spaces, between code that does the same.
+	private const string LongString = "local s = [[  \n\tfirst  \n\t\tsecond  \n]]  \nlocal t = {\n\ta = 1  \n}  \n";
+
+	private static async Task<Harness> CreateLongStringHarnessAsync(FakeLuaServer server)
+	{
+		Harness harness = await Harness.CreateAsync(server, LongString);
+
+		// The lines inside a string are known once the grammar has read the whole text.
+		await WpfTest.WaitUntilAsync(() => harness.View.Highlighting.Session?.GetLinesInsideStrings() is not null, s_slow, "the grammar to read the text");
+
+		return harness;
+	}
+
+	[TestMethod]
+	public void TheConversions_SpareTheLinesInsideALongString_AndConvertTheCodeAroundIt() => WpfTest.Run(async () =>
+	{
+		using FakeLuaServer server = new([]);
+		using Harness harness = await CreateLongStringHarnessAsync(server);
+
+		Assert.IsTrue(harness.View.Indentation.ConvertToSpaces());
+		Assert.AreEqual("local s = [[  \n\tfirst  \n\t\tsecond  \n]]  \nlocal t = {\n    a = 1  \n}  \n", harness.View.Editor.Text.Replace("\r\n", "\n"), "The tabs inside the string are its text; the one of the table is indentation.");
+
+		Assert.IsTrue(harness.View.Indentation.ConvertToTabs());
+		Assert.AreEqual(LongString, harness.View.Editor.Text.Replace("\r\n", "\n"));
+	});
+
+	[TestMethod]
+	public void TheSavePass_SparesTheLinesInsideALongString_AndTheLineThatOpensIt() => WpfTest.Run(async () =>
+	{
+		using FakeLuaServer server = new([]);
+		using Harness harness = await CreateLongStringHarnessAsync(server);
+
+		// The caret is on the empty last line, so only the string itself spares its lines.
+		harness.View.Editor.CaretOffset = harness.View.Editor.Document.TextLength;
+
+		Assert.IsTrue(harness.View.ApplySavePass(new SavePassOptions { TrimTrailingWhitespace = true }));
+
+		// The string keeps every space it holds, the opening line included; the code around it is trimmed.
+		Assert.AreEqual("local s = [[  \n\tfirst  \n\t\tsecond  \n]]  \nlocal t = {\n\ta = 1\n}\n", harness.View.Editor.Text.Replace("\r\n", "\n"));
+	});
+
+	[TestMethod]
+	public void TheSavePass_SparesTheLineOfTheCaretOfAnotherEditor() => WpfTest.Run(async () =>
+	{
+		using FakeLuaServer server = new([]);
+		using Harness harness = await CreateLongStringHarnessAsync(server);
+
+		int otherCaret = harness.View.Editor.Document.GetLineByNumber(6).EndOffset;
+
+		harness.View.Editor.CaretOffset = harness.View.Editor.Document.TextLength;
+
+		Assert.IsTrue(harness.View.ApplySavePass(new SavePassOptions { TrimTrailingWhitespace = true }, [otherCaret]));
+		Assert.AreEqual("local s = [[  \n\tfirst  \n\t\tsecond  \n]]  \nlocal t = {\n\ta = 1  \n}\n", harness.View.Editor.Text.Replace("\r\n", "\n"), "Line 6 is where another editor of the file has its caret.");
 	});
 
 	private static IReadOnlyList<SemanticToken> Tokens()

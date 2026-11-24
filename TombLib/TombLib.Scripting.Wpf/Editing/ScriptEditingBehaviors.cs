@@ -12,6 +12,7 @@ using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.CodeKit.Editor.Wpf.Zoom;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Windows.Input;
@@ -261,12 +262,15 @@ public sealed class ScriptEditingBehaviors : IDisposable
 		=> _formatter.FormatDocument(_codeEditor, TrimTrailingWhitespaceFormatter.Instance);
 
 	/// <summary>
-	/// Applies the pass that a save makes over the text (the final newline and the trim of trailing whitespace, which spares the line of the caret) in one undo step.
+	/// Applies the pass that a save makes over the text (the final newline and the trim of trailing whitespace) in one undo step. The trim spares the line of the caret and of the
+	/// selection, the lines of the carets of other editors of the document, and the lines inside a multi-line string.
 	/// </summary>
 	/// <param name="options">What the pass changes.</param>
+	/// <param name="otherCaretOffsets">The offsets of the carets of the other editors of the document, or <see langword="null"/> for none.</param>
+	/// <param name="literalLines">The one-based numbers of the lines that begin inside a string, or <see langword="null"/> when they are not known.</param>
 	/// <returns><see langword="true"/> when the text changed.</returns>
-	public bool ApplySavePass(SavePassOptions options)
-		=> _codeEditor.ApplySavePass(options);
+	public bool ApplySavePass(SavePassOptions options, IReadOnlyList<int>? otherCaretOffsets = null, IReadOnlySet<int>? literalLines = null)
+		=> ScriptSavePass.Apply(_codeEditor, options, otherCaretOffsets, literalLines);
 
 	/// <inheritdoc/>
 	public void Dispose()

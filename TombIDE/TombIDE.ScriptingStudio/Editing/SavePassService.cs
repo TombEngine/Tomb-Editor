@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Formatting;
 using Nickelony.Toolkit.TextFiles;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,9 +26,15 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// one from the status bar.
 /// </para>
 /// <para>
-/// The pass edits the first editor of the document in one undo step (the other editors follow the store) before the text is published and written, so the file on disk and
-/// the text in the editor agree and Undo takes the pass back. It runs for a save of the user (Save, Save All, a save from a prompt), not for an autosave or an automation. The
-/// trim spares the line of the caret, so a user who is typing at the end of a line does not lose the space just typed.
+/// The pass edits one editor of the document, the active one when it shows the document and the first otherwise (the other editors follow the store), in one undo step before
+/// the text is published and written, so the file on disk and the text in the editor agree and Undo takes the pass back. It runs for a save of the user (Save, Save All, a save
+/// from a prompt, Save with Encoding, Save As), not for an autosave or an automation, and never for a read-only editor. Save As reads the <c>.editorconfig</c> of the new place of the
+/// file.
+/// </para>
+/// <para>
+/// The trim spares the line of the caret of every editor of the document, so a user who is typing at the end of a line, in whichever of the editors, does not lose the space
+/// just typed, and the lines inside a multi-line string of the language (a Lua long string), whose whitespace is the text of the string. The library has no option for such lines
+/// yet; the host names them to the planner as carets (<c>ScriptSavePass</c> of the editor host).
 /// </para>
 /// </remarks>
 internal sealed class SavePassService : IStudioStartupStep, IDisposable
@@ -108,17 +115,23 @@ internal sealed class SavePassService : IStudioStartupStep, IDisposable
 
 	private void HandleSaving(object? sender, DocumentSavingEventArgs e)
 	{
-		ScriptEditorView? view = _documents.Views.FirstOrDefault(candidate => candidate.DocumentUri is { } uri && _documents.Identity.Comparer.Equals(uri, e.DocumentUri));
+		// The pass edits the editor the user types in: the active one when it shows the document, otherwise the first. The other editors follow the store.
+		List<ScriptEditorView> views = [.. _documents.Views.Where(candidate => candidate.DocumentUri is { } uri && _documents.Identity.Comparer.Equals(uri, e.DocumentUri))];
+		ScriptEditorView? view = _documents.ActiveView is { } active && views.Contains(active) ? active : views.FirstOrDefault();
 
 		// A read-only editor, such as a library stub, is never changed by a save.
 		if (view is null or { Editor.IsReadOnly: true })
 			return;
 
-		SavePassOptions options = CreateOptions(e.DocumentUri.LocalPath);
+		// The .editorconfig of the file that the save writes: for a Save As, the new place of the file.
+		SavePassOptions options = CreateOptions(e.FilePath);
 
 		if (options is { TrimTrailingWhitespace: false, InsertFinalNewline: false })
 			return;
 
-		_ = view.ApplySavePass(options);
+		// The line of the caret of every other editor of the document keeps its trailing whitespace too: the user may be typing there.
+		int[] otherCarets = [.. views.Where(other => !ReferenceEquals(other, view)).Select(static other => other.Editor.CaretOffset)];
+
+		_ = view.ApplySavePass(options, otherCarets);
 	}
 }

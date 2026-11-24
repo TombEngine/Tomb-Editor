@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.TextFiles;
 using System.IO;
 using System.Text;
 using TombIDE.ScriptingStudio.Documents;
@@ -142,6 +144,86 @@ public class SavePassTests
 
 		Assert.IsTrue((await documents.SaveAsync(view.DocumentUri!, DocumentSaveOrigin.Autosave)).Succeeded);
 		Assert.AreEqual(Messy + "!", FileText(studio, "Messy.txt"));
+
+		// An automation (an agent that saves the open document) leaves the text as it is, too.
+		view.Editor.Document.Insert(view.Editor.Document.TextLength, "?");
+
+		Assert.IsTrue((await documents.SaveAsync(view.DocumentUri!, DocumentSaveOrigin.Automation)).Succeeded);
+		Assert.AreEqual(Messy + "!?", FileText(studio, "Messy.txt"));
+	});
+
+	[TestMethod]
+	public void SaveWithEncoding_MakesThePassToo() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		_ = await settings.SetValueAsync(EditorSettings.TrimTrailingWhitespaceOnSave, true);
+		_ = await settings.SetValueAsync(EditorSettings.InsertFinalNewlineOnSave, true);
+
+		(ScriptEditorView view, DocumentSession documents) = await OpenAsync(studio, "Messy.txt");
+
+		Assert.IsTrue(studio.Services.GetRequiredService<DocumentEncodingService>().TryGetFormat(view.DocumentUri!, out TextFileFormat format));
+		Assert.IsTrue((await documents.SaveWithFormatAsync(view.DocumentUri!, format)).Succeeded);
+		Assert.AreEqual("first\r\nsecond\r\nthird!\r\n", FileText(studio, "Messy.txt"), "Save with Encoding is a save of the user.");
+	});
+
+	[TestMethod]
+	public void SaveAs_ReadsTheEditorConfigOfTheNewPlace() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		string folder = Path.Combine(studio.Root, "Out");
+
+		_ = Directory.CreateDirectory(folder);
+		File.WriteAllText(Path.Combine(folder, ".editorconfig"), "root = true\r\n[*.txt]\r\ntrim_trailing_whitespace = true\r\n");
+
+		(ScriptEditorView view, DocumentSession documents) = await OpenAsync(studio, "Messy.txt");
+
+		Assert.IsTrue((await documents.SaveAsAsync(view.DocumentUri!, Path.Combine(folder, "Moved.txt"))).Succeeded);
+		Assert.AreEqual("first\r\nsecond\r\nthird!", Encoding.ASCII.GetString(File.ReadAllBytes(Path.Combine(folder, "Moved.txt"))), "The .editorconfig of the folder of the new file applies, not the one of the old folder (there is none).");
+	});
+
+	[TestMethod]
+	public void TheLineOfTheCaretOfEveryEditorOfTheDocument_KeepsItsSpaces() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.Root, "Four.txt");
+
+		File.WriteAllText(path, "a  \r\nb  \r\nc  \r\nd  \r\n");
+		_ = await settings.SetValueAsync(EditorSettings.TrimTrailingWhitespaceOnSave, true);
+
+		// Two editors of one file: the first one moves to a group of its own, and the file opens again in the group it left.
+		_ = await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt"));
+
+		EditorTab first = (await documents.OpenAsync(path))!;
+		EditorGroup original = first.Group!;
+
+		_ = documents.Layout.MoveToNewGroup(first, original, EditorSplitKind.Right);
+
+		EditorTab second = (await documents.OpenAsync(path, original))!;
+		ScriptEditorView firstView = DocumentSession.ViewOf(first)!;
+		ScriptEditorView secondView = DocumentSession.ViewOf(second)!;
+
+		Assert.AreNotSame(firstView, secondView, "The file has two editors.");
+
+		firstView.Editor.Document.Insert(0, "!");
+
+		_ = await documents.Coordinator.PublishPendingEditsAsync(firstView.DocumentUri!);
+		await WpfTestHost.WaitUntilAsync(() => secondView.Editor.Text == firstView.Editor.Text, "the second editor to follow");
+
+		// The user types in the second editor, at the end of line 3; the first editor has its caret in line 1.
+		firstView.Editor.CaretOffset = firstView.Editor.Document.GetLineByNumber(1).EndOffset;
+		secondView.Editor.CaretOffset = secondView.Editor.Document.GetLineByNumber(3).EndOffset;
+		documents.Layout.Activate(second);
+
+		Assert.AreSame(secondView, documents.ActiveView);
+		Assert.IsTrue((await documents.SaveAsync(secondView.DocumentUri!)).Succeeded);
+		Assert.AreEqual("!a  \r\nb\r\nc  \r\nd\r\n", File.ReadAllText(path), "The lines of both carets keep their spaces; the others are trimmed.");
 	});
 
 	[TestMethod]
