@@ -38,17 +38,12 @@ public class KeyExistenceTests
 
     private static readonly Regex s_definition = new(@"x:Key\s*=\s*""(?<key>[^""]+)""", RegexOptions.Compiled);
 
-    private const string Accent = "Brush_Accent is defined by no palette (finding D6); the dot is invisible. Phase 1 maps it to Brush_Text_Info; this one site was skipped because the find widget work on another branch edits Find in Files, and it is fixed when that lands.";
-
     /// <summary>
     /// The references to keys that exist on no theme or not on every theme, and are not defined by an <c>x:Key</c> of the product, as they are
-    /// today: <c>path|key</c> with the number of places in that file. The list may only shrink: a reference that is fixed must leave it, and
-    /// a new one fails the test. Every entry names what fixes it.
+    /// today: <c>path|key</c> with the number of places in that file. The list is empty since phase 1, and a new phantom key fails the test.
+    /// An entry may only be added with a cause that names what fixes it.
     /// </summary>
-    private static readonly Dictionary<string, (int Count, string Cause)> AllowedPhantoms = new(StringComparer.Ordinal)
-    {
-        ["TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml|Brush_Accent"] = (1, Accent),
-    };
+    private static readonly Dictionary<string, (int Count, string Cause)> AllowedPhantoms = new(StringComparer.Ordinal);
 
     [TestMethod]
     public void EveryReferencedKey_ExistsOnEveryTheme_ExceptTheAllowList()

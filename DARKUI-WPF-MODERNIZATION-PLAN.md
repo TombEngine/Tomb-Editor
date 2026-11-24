@@ -1065,18 +1065,19 @@ Start this after the parallel agent's fixes land: the white hovers (D1, D4), the
 lightbulb icon, the hover highlighting, the theme preview background and the close-tab prompt. Then
 re-check D1 and D4.
 
-- [ ] Phantom keys go to existing tokens:
+- [x] Phantom keys go to existing tokens:
   - `Brush_Text_Low` to `Brush_Text_Muted`;
   - `Brush_BackgroundSlightlyDark` to `Brush_Background_Alternative`;
   - `Brush_Highlight` to `Brush_FocusHighlight`;
   - `Brush_Accent` to `Brush_Text_Info`;
   - `Brush_Error` to `Brush_Text_Error`.
   - The `KeyExistenceTests` allow-list is now empty.
-  - Status: 30 of the 31 sites are done (Tomb Editor 5, WadTool 18, studio 3, Workbench options 4), each
-    commit listing its visible consumer change. One site is skipped because the find widget work on the
-    `Toolkit-preview.50` branch edits that file: `SS/Features/FindInFiles/FindInFilesView.xaml:95`
-    (`Brush_Accent`). The allow-list holds only that site; the four DarkUI phantom references that phase 0
-    found were fixed after the owner's approval (see "What phase 0 found").
+  - Status: done, all 31 sites (Tomb Editor 5, WadTool 18, studio 4, Workbench options 4), each commit
+    listing its visible consumer change. The last site was `SS/Features/FindInFiles/FindInFilesView.xaml:95`
+    (`Brush_Accent`), which waited for the find widget work of the `Toolkit-preview.50` branch: the dot
+    on the filter button of Find in Files, which showed when filters were active but painted nothing, now
+    paints `Brush_Text_Info`. The scan found no new phantom key from the find widget. The four DarkUI phantom
+    references that phase 0 found were fixed after the owner's approval (see "What phase 0 found").
 - [ ] Rounded primitives in the host go square: `FlatControls.xaml:21,54` and `CommandCenterBox.xaml:26`.
       The package radius keys keep their values: they round frames, badges and the selection, which
       the rounded-corner rule in section 1 allows.
