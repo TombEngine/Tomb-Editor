@@ -71,6 +71,33 @@ public sealed class ScriptEngineProfileMatcher
 	}
 
 	/// <summary>
+	/// Determines whether the profile leaves a folder out in full, as the <c>Engine</c> folder of a TombEngine script folder: the folder lies below the root of at least one binding,
+	/// and every binding that has it below its root excludes it by an exclude glob. The file explorer does not list such a folder and the new file is not made in it.
+	/// </summary>
+	/// <param name="folderPath">The absolute path of the folder.</param>
+	/// <returns><see langword="true"/> when no binding can own a file in the folder; otherwise, <see langword="false"/>.</returns>
+	public bool IsFolderExcluded(string folderPath)
+	{
+		if (!LocalPath.TryNormalize(folderPath, out string normalizedPath))
+			return false;
+
+		bool isBelowARoot = false;
+
+		foreach (BindingFilters filters in _bindings)
+		{
+			if (!LocalPath.TryGetRelativePathWithSlashes(normalizedPath, filters.Root, _comparison, out string relativePath) || relativePath.Length == 0)
+				continue;
+
+			if (!filters.Exclude.ExcludesPath(relativePath))
+				return false;
+
+			isBelowARoot = true;
+		}
+
+		return isBelowARoot;
+	}
+
+	/// <summary>
 	/// Finds the builders that saving a file triggers when building on save.
 	/// </summary>
 	/// <param name="filePath">The absolute path of the saved file.</param>

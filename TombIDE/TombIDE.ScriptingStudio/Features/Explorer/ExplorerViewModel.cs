@@ -457,6 +457,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		if (ProjectStateFolder.IsExcludedRelativePath(relative))
 			return FileTreeEntryVisibility.Hidden;
 
+		// A folder that the profile leaves out in full (the Engine folder of a TombEngine project, which WinForms removed from its tree), and what is in it, is never listed, in either mode.
+		if ((isDirectory ? path : Path.GetDirectoryName(path)) is { } folder && _bindings.Matcher.IsFolderExcluded(folder))
+			return FileTreeEntryVisibility.Hidden;
+
 		// A folder is listed so the files below it can be found; the engine may bind a root below the script folder.
 		if (isDirectory)
 			return FileTreeEntryVisibility.Shown;

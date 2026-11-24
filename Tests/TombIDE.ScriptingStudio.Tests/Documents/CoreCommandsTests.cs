@@ -11,6 +11,7 @@ using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.LevelData;
 using TombLib.Scripting.Languages;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
@@ -89,6 +90,35 @@ public class CoreCommandsTests
 		Assert.IsNotNull(validate("a?b.txt"));
 		Assert.IsNotNull(validate("Script.txt"));
 		Assert.IsNull(validate("Another.txt"));
+	});
+
+	[TestMethod]
+	public void NewFile_WhileAFileOfTheEngineFolderOfATombEngineProjectIsActive_IsMadeInTheScriptFolder() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox();
+
+		messages.EnqueuePrompt(MessageBoxOutcome.OK, "Intro.lua");
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Gameflow.lua"), "x\r\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Engine"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Engine", "Core.lua"), "x\r\n");
+			},
+			configure: services => services.AddSingleton<IMessageBoxService>(messages),
+			gameVersion: TRVersion.Game.TombEngine,
+			mainScriptName: "Gameflow.lua",
+			hasLanguageFile: false);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Engine", "Core.lua"));
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.FileNew));
+
+		Assert.IsTrue(File.Exists(Path.Combine(studio.ScriptFolder, "Intro.lua")), "The folder of WinForms' dialog had no Engine folder: the file goes to the script folder.");
+		Assert.IsFalse(File.Exists(Path.Combine(studio.ScriptFolder, "Engine", "Intro.lua")));
 	});
 
 	[TestMethod]

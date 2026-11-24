@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Lua;
@@ -37,6 +38,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 internal sealed class NewFileService(
 	DocumentSession documents,
 	ScriptWorkspace workspace,
+	LanguageBindingRegistry bindings,
 	NewFileFormatPolicy formats,
 	IMessageBoxService messages,
 	ILocalizationService localization,
@@ -140,7 +142,8 @@ internal sealed class NewFileService(
 		{
 			string relative = Path.GetRelativePath(scriptFolder, directory);
 
-			if (!relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative))
+			// Not in a folder that the profile leaves out (the Engine folder of a TombEngine project): the file goes to the script folder, as the dialog of WinForms offered no such folder.
+			if (!relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative) && !bindings.Matcher.IsFolderExcluded(directory))
 				return directory;
 		}
 

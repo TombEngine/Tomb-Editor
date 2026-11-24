@@ -48,6 +48,28 @@ public class ScriptEngineProfileMatcherTests
 	}
 
 	[TestMethod]
+	public void IsFolderExcluded_AFolderThatEveryBindingOfItsRootExcludes_IsLeftOutInFull()
+	{
+		ScriptEngineProfileMatcher matcher = CreateMatcher(s_luaBinding);
+
+		Assert.IsTrue(matcher.IsFolderExcluded(Path.Combine(ScriptFolder, "Engine")));
+		Assert.IsTrue(matcher.IsFolderExcluded(Path.Combine(ScriptFolder, "Engine", "Deep")));
+		Assert.IsFalse(matcher.IsFolderExcluded(Path.Combine(ScriptFolder, "EngineNot")), "A folder with a longer name is not the excluded one.");
+		Assert.IsFalse(matcher.IsFolderExcluded(Path.Combine(ScriptFolder, "Levels")));
+		Assert.IsFalse(matcher.IsFolderExcluded(ScriptFolder), "The root of a binding is never excluded.");
+		Assert.IsFalse(matcher.IsFolderExcluded(@"C:\Elsewhere\Engine"), "A folder below no binding root is not the profile's to leave out.");
+	}
+
+	[TestMethod]
+	public void IsFolderExcluded_AFolderThatAnotherBindingMayOwnFilesIn_IsNotExcluded()
+	{
+		var strings = new LanguageBinding(s_irisScript, ".", ["**/*.txt"], []);
+
+		Assert.IsFalse(CreateMatcher(s_luaBinding, strings).IsFolderExcluded(Path.Combine(ScriptFolder, "Engine")), "The text files of the folder belong to the second binding.");
+		Assert.IsTrue(CreateMatcher(s_luaBinding, s_stringsBinding).IsFolderExcluded(Path.Combine(ScriptFolder, "Engine")), "The second binding has another root, so the folder is below the root of the first only.");
+	}
+
+	[TestMethod]
 	public void FindBinding_TwoBindingsMatch_FirstInProfileOrderWins()
 	{
 		var general = new LanguageBinding(s_lua, ".", ["*.lua"], []);

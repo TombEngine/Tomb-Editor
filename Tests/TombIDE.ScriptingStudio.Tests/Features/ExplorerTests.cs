@@ -3,6 +3,7 @@ using Nickelony.Toolkit.TreeList;
 using System.IO;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.LevelData;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
@@ -48,6 +49,36 @@ public class ExplorerTests
 		Assert.IsTrue(explorer.IsListed(readme));
 		await WpfTestHost.WaitUntilAsync(() => Labels(explorer).Contains("readme.md"), "the unowned file shows");
 		Assert.AreEqual(studio.ScriptFolder, explorer.RootPath);
+	});
+
+	[TestMethod]
+	public void TheEngineFolderOfATombEngineProject_IsNeverListed_InEitherMode_AsWinFormsRemovedItFromTheTree() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Gameflow.lua"), "x\r\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Engine", "Deep"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Engine", "Core.lua"), "x\r\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Levels"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Levels", "Caves.lua"), "x\r\n");
+			},
+			gameVersion: TRVersion.Game.TombEngine,
+			mainScriptName: "Gameflow.lua",
+			hasLanguageFile: false);
+
+		var explorer = studio.Services.GetRequiredService<ExplorerViewModel>();
+
+		await WpfTestHost.WaitUntilAsync(() => Labels(explorer).Contains("Levels"), "the tree is read");
+		CollectionAssert.DoesNotContain(Labels(explorer), "Engine");
+
+		explorer.ShowAllFiles = true;
+
+		await WpfTestHost.WaitUntilAsync(() => Labels(explorer).Contains("Levels") && Labels(explorer).Contains("Gameflow.lua"), "the tree is read again");
+		WpfTestHost.Flush();
+
+		CollectionAssert.DoesNotContain(Labels(explorer), "Engine", "Show All Files does not bring the folder back either.");
+		Assert.IsFalse(explorer.IsListed(Path.Combine(studio.ScriptFolder, "Engine", "Core.lua")));
 	});
 
 	[TestMethod]
