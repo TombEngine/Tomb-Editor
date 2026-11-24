@@ -34,7 +34,7 @@ public sealed class WorkbenchSurfaceEmitter
 {
     private readonly WorkbenchSurface _surface;
     private readonly WorkbenchIconFactory _icons;
-    private readonly IReadOnlyDictionary<(string Toolbar, string Icon), string> _toolbarLabels;
+    private readonly IReadOnlyDictionary<string, string> _toolbarLabels;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorkbenchSurfaceEmitter"/> class.
@@ -42,15 +42,14 @@ public sealed class WorkbenchSurfaceEmitter
     /// <param name="surface">The surface whose entries the controls list.</param>
     /// <param name="icons">Creates the icon of each command.</param>
     /// <param name="toolbarLabels">
-    /// The text that a toolbar button shows beside its icon, as the localization key of the text, by the name of the toolbar and the icon key, for a command that deserves a
-    /// labelled button; may be <see langword="null"/>. The text follows a change of language. A menu item and a button of another toolbar with the same icon show the icon only.
-    /// (The library hands the content factory the icon key only; a key by command id would need the id there.)
+    /// The text that a toolbar button shows beside its icon, as the localization key of the text, by the id of the command, for a command that deserves a labelled button; may be
+    /// <see langword="null"/>. The text follows a change of language. A menu item of the same command shows the icon only.
     /// </param>
-    public WorkbenchSurfaceEmitter(WorkbenchSurface surface, WorkbenchIconFactory icons, IReadOnlyDictionary<(string Toolbar, string Icon), string>? toolbarLabels = null)
+    public WorkbenchSurfaceEmitter(WorkbenchSurface surface, WorkbenchIconFactory icons, IReadOnlyDictionary<string, string>? toolbarLabels = null)
     {
         _surface = surface;
         _icons = icons;
-        _toolbarLabels = toolbarLabels ?? new Dictionary<(string Toolbar, string Icon), string>();
+        _toolbarLabels = toolbarLabels ?? new Dictionary<string, string>();
     }
 
     /// <summary>Writes the menu bar.</summary>
@@ -63,7 +62,7 @@ public sealed class WorkbenchSurfaceEmitter
     /// <returns>The toolbar, which collapses while it has no command and has no gripper.</returns>
     public ToolBar CreateToolbar(string name)
     {
-        ToolBar toolbar = CommandSurfaceEmitter.CreateToolbar(_surface.Surface, name, key => CreateToolbarContent(name, key));
+        ToolBar toolbar = CommandSurfaceEmitter.CreateToolbar(_surface.Surface, name, _icons.Create, CreateToolbarContent);
 
         // The commands of a toolbar are fixed by the surface, so the toolbar has no gripper to drag (the DarkUI template collapses the thumb of a locked toolbar).
         ToolBarTray.SetIsLocked(toolbar, true);
@@ -93,12 +92,10 @@ public sealed class WorkbenchSurfaceEmitter
         => CommandSurfaceEmitter.CreateContextMenu(_surface.Surface, getEntries, _icons.Create);
 
     // A command with a label shows its icon and the text side by side, as the build button of the WinForms toolbar does; the others show the icon only.
-    private object? CreateToolbarContent(string toolbar, string key)
+    private object? CreateToolbarContent(SurfaceCommand command)
     {
-        object? icon = _icons.Create(key);
-
-        if (icon is null || !_toolbarLabels.TryGetValue((toolbar, key), out string? labelKey))
-            return icon;
+        if (!_toolbarLabels.TryGetValue(command.CommandId, out string? labelKey) || command.IconId is not { } iconKey || _icons.Create(iconKey) is not { } icon)
+            return null;
 
         // The text takes the foreground of its button, so it dims with the button when the command is disabled, and it is bound to the string table, so a language switch changes it.
         var label = new TextBlock { Margin = new Thickness(6, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };

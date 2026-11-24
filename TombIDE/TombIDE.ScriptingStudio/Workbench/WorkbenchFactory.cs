@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.StatusBar;
@@ -73,7 +74,7 @@ internal sealed class WorkbenchFactory(
 		var router = new WorkbenchKeyRouter(keys);
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
 		// The build button of the main toolbar shows its text beside the icon, as the WinForms toolbar does.
-		var emitter = new WorkbenchSurfaceEmitter(surface, icons, new Dictionary<(string Toolbar, string Icon), string> { [("Main", "Actions/play")] = "~TombIDE.Commands.build.run" });
+		var emitter = new WorkbenchSurfaceEmitter(surface, icons, new Dictionary<string, string> { [StudioCommandIds.BuildRun] = "~TombIDE.Commands.build.run" });
 
 		// The panes that are created from now on take their toolbars and menus of catalog commands from the surface of this window.
 		surfaces.Attach(emitter);
