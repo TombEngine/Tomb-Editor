@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Workbench.Wpf.Theming;
 
 namespace TombIDE.ScriptingStudio.Features.Results;
@@ -20,6 +21,7 @@ internal sealed class ResultTreeView : Grid
 {
 	private readonly ResultTreeModel _model;
 	private readonly TextBox? _filter;
+	private readonly DebouncedFilter? _debouncedFilter;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ResultTreeView"/> class.
@@ -48,6 +50,7 @@ internal sealed class ResultTreeView : Grid
 		{
 			_filter = new TextBox { Margin = new Thickness(4, 2, 4, 4), ToolTip = filterTip };
 			WatermarkService.SetWatermark(_filter, filterTip ?? string.Empty);
+			_debouncedFilter = new DebouncedFilter(ApplyFilter);
 			_filter.TextChanged += HandleFilterChanged;
 
 			SetRow(_filter, 1);
@@ -75,11 +78,15 @@ internal sealed class ResultTreeView : Grid
 	public bool ActivatesOnClick { get; }
 
 	private void HandleFilterChanged(object sender, TextChangedEventArgs e)
+		=> _debouncedFilter?.Change(_filter?.Text ?? string.Empty);
+
+	// The filter over thousands of rows takes half a second, so it waits for the end of the typing (DebouncedFilter).
+	private void ApplyFilter(string text)
 	{
-		if (string.IsNullOrEmpty(_filter?.Text))
+		if (text.Length == 0)
 			_model.Controller.ClearFilter();
 		else
-			_model.Controller.SetFilterText(_filter.Text);
+			_model.Controller.SetFilterText(text);
 	}
 
 	// The selection already follows the press; the release over a row activates it. A scroll bar has no row under it.
