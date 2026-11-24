@@ -31,7 +31,7 @@ namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 /// background and one write follows another.
 /// </para>
 /// </remarks>
-internal sealed class NamedLayoutStore
+internal sealed class NamedLayoutStore : IAsyncDisposable
 {
 	private static readonly JsonSerializerOptions s_options = new() { WriteIndented = true, TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
@@ -39,11 +39,14 @@ internal sealed class NamedLayoutStore
 	private readonly IUiDispatcher _dispatcher;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
-	private readonly SemaphoreSlim _writeGate = new(1, 1);
+
+	// The last of the writes that were asked for; each one waits for the one before it, and none of them faults.
+	private Task _writes = Task.CompletedTask;
 
 	private DockingLayoutStore _store = new();
 	private bool _isLoaded;
 	private bool _isSeeding;
+	private bool _isDisposed;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="NamedLayoutStore"/> class.
@@ -202,6 +205,19 @@ internal sealed class NamedLayoutStore
 		return true;
 	}
 
+	/// <summary>
+	/// Waits until the writes that were asked for are on disk, and refuses the writes that are asked for after that, so the file is not written behind the disposal (a test deletes
+	/// the folder that holds it).
+	/// </summary>
+	/// <returns>A task that completes when the last write has ended.</returns>
+	public async ValueTask DisposeAsync()
+	{
+		_isDisposed = true;
+
+		// The services that the container disposes after this one may belong to the UI thread, so the disposal resumes where it started.
+		await _writes.ConfigureAwait(true);
+	}
+
 	private IReadOnlyDictionary<string, string> CreateTitles()
 		=> StudioPaneIds.All.ToDictionary(static id => id, id => _localization["~TombIDE.Panes." + id + ".Title"]);
 
@@ -212,7 +228,8 @@ internal sealed class NamedLayoutStore
 
 		Changed?.Invoke(this, EventArgs.Empty);
 
-		_ = WriteAsync(Capture());
+		if (!_isDisposed)
+			_writes = WriteAsync(_writes, Capture());
 	}
 
 	private LayoutsDocument Capture()
@@ -230,9 +247,9 @@ internal sealed class NamedLayoutStore
 	}
 
 	// One write follows another, in the order the changes were made, and a failure is logged and never reaches the action of the user.
-	private async Task WriteAsync(LayoutsDocument document)
+	private async Task WriteAsync(Task previous, LayoutsDocument document)
 	{
-		await _writeGate.WaitAsync().ConfigureAwait(false);
+		await previous.ConfigureAwait(false);
 
 		try
 		{
@@ -244,10 +261,6 @@ internal sealed class NamedLayoutStore
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
 			_logger.LogWarning(exception, "The layouts file {File} was not written.", _file.FilePath);
-		}
-		finally
-		{
-			_ = _writeGate.Release();
 		}
 	}
 }

@@ -79,6 +79,7 @@ internal sealed class ProjectStateService : IAsyncDisposable
 	private bool _isWriting;
 	private bool _isDisposed;
 	private int _writeFailureLogged;
+	private int _writeExceptionLogged;
 	private int _readFailureLogged;
 
 	/// <summary>
@@ -241,13 +242,15 @@ internal sealed class ProjectStateService : IAsyncDisposable
 	/// <returns>A task that completes when the queue of the writes is empty.</returns>
 	public async ValueTask DisposeAsync()
 	{
-		await FlushAsync().ConfigureAwait(false);
+		// The disposal resumes on the context of its caller: the container disposes the services after this one on whatever thread this method completes on, and some of them belong
+		// to the UI thread.
+		await FlushAsync().ConfigureAwait(true);
 
 		lock (_gate)
 			_isDisposed = true;
 
 		// A write that was queued between the first wait and the flag.
-		await FlushAsync().ConfigureAwait(false);
+		await FlushAsync().ConfigureAwait(true);
 	}
 
 	/// <summary>
@@ -310,40 +313,66 @@ internal sealed class ProjectStateService : IAsyncDisposable
 	// The writer: takes the files in the order that they were first asked for, writes the newest document of each and answers every request that waited for it.
 	private async Task WriteQueueAsync()
 	{
-		while (true)
+		List<WriteRequest> batch = [];
+
+		try
 		{
-			List<WriteRequest> batch;
-
-			lock (_gate)
+			while (true)
 			{
-				if (_order.Count == 0)
+				lock (_gate)
 				{
-					_isWriting = false;
+					if (_order.Count == 0)
+					{
+						_isWriting = false;
 
-					return;
+						return;
+					}
+
+					string fileName = _order.Dequeue();
+
+					batch = _pending[fileName];
+					_ = _pending.Remove(fileName);
 				}
 
-				string fileName = _order.Dequeue();
-
-				batch = _pending[fileName];
-				_ = _pending.Remove(fileName);
+				await WriteBatchAsync(batch).ConfigureAwait(false);
 			}
+		}
+		catch
+		{
+			// An exception that the batch did not take (it ends the writer): the writer is marked as stopped, so the next write starts a new one instead of queueing for ever, and the
+			// requests that waited for this batch are not left waiting.
+			lock (_gate)
+				_isWriting = false;
 
-			WriteRequest? newest = batch.LastOrDefault(static request => !request.Token.IsCancellationRequested);
+			foreach (WriteRequest request in batch)
+				_ = request.Completion.TrySetCanceled();
 
-			try
-			{
-				bool written = newest is not null && await WriteCoreAsync(newest).ConfigureAwait(false);
+			throw;
+		}
+	}
 
-				foreach (WriteRequest request in batch)
-					_ = request.Completion.TrySetResult(written && !request.Token.IsCancellationRequested);
-			}
-			catch (Exception exception) when (exception is not OutOfMemoryException)
-			{
-				// A document that cannot be written (it cannot be serialized, say) fails the requests that waited for it; the files behind it are still written.
-				foreach (WriteRequest request in batch)
-					_ = request.Completion.TrySetException(exception);
-			}
+	private async Task WriteBatchAsync(List<WriteRequest> batch)
+	{
+		WriteRequest? newest = batch.LastOrDefault(static request => !request.Token.IsCancellationRequested);
+
+		try
+		{
+			bool written = newest is not null && await WriteCoreAsync(newest).ConfigureAwait(false);
+
+			foreach (WriteRequest request in batch)
+				_ = request.Completion.TrySetResult(written && !request.Token.IsCancellationRequested);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			// A document that cannot be written (it cannot be serialized, say) fails the requests that waited for it, and the files behind it are still written. A caller that
+			// does not await its write (the timers of the panes) would never see the exception, so it is logged here, once at Warning and then at Debug.
+			if (Interlocked.Exchange(ref _writeExceptionLogged, 1) == 0)
+				_logger.LogWarning(exception, "A project state document could not be written to {Folder}; the studio carries on without it.", StateFolderPath);
+			else
+				_logger.LogDebug(exception, "A project state document could not be written to {Folder}.", StateFolderPath);
+
+			foreach (WriteRequest request in batch)
+				_ = request.Completion.TrySetException(exception);
 		}
 	}
 

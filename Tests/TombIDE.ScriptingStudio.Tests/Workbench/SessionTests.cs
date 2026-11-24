@@ -3,10 +3,14 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using System.IO;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.State;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Session;
 using TombLib.Scripting.Wpf.Editor;
 
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
@@ -268,6 +272,79 @@ public class SessionTests
 			File.Delete(outside);
 		}
 	});
+
+	[TestMethod]
+	public void ADisposalThatRunsNoStopStep_StillWritesTheSavesThatWereUnderWay_TheLayoutAndTheLastOneIncluded() => WpfTestHost.RunAsync(async () =>
+	{
+		StudioHarness studio = await StudioHarness.StartAsync();
+
+		var state = studio.Services.GetRequiredService<ProjectStateService>();
+		var session = studio.Services.GetRequiredService<SessionPersistence>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string tabsFile = Path.Combine(studio.Root, ".tide", "state", "tabs.json");
+		string layoutFile = Path.Combine(studio.Root, ".tide", "state", "layout.json");
+
+		// The restore asked for a first save; let it end.
+		await WpfTestHost.WaitUntilAsync(() => File.Exists(layoutFile), "the first save of the restore ended");
+		await state.FlushAsync();
+
+		// The write of tabs.json is held on the pool; the saves of the session wait behind it, so nothing of them is written when the studio is disposed.
+		Held.Release.Reset();
+
+		_ = state.WriteAsync("tabs.json", new Held { Name = "holding" });
+
+		Assert.IsTrue(Held.Started.Wait(TimeSpan.FromSeconds(10)), "The held write started.");
+
+		session.SaveNow();
+
+		// A second save follows the first one, with a tab more: its writes come after the first save has ended.
+		_ = await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt"));
+
+		session.SaveNow();
+
+		Task<string> disposal = studio.CrashAsync();
+
+		Held.Release.Set();
+
+		// The UI thread is busy while the files are written and the state service closes: the saves of the session go on only after that, so the disposal must wait for them.
+		Thread.Sleep(600);
+
+		string root = await disposal;
+
+		try
+		{
+			StringAssert.Contains(File.ReadAllText(tabsFile), "Notes.txt", "The second save, which was asked for before the disposal, is on disk.");
+			Assert.IsTrue(File.Exists(layoutFile));
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	});
+
+	private sealed class Held
+	{
+		public static ManualResetEventSlim Release { get; } = new(false);
+
+		public static ManualResetEventSlim Started { get; } = new(false);
+
+		[JsonConverter(typeof(HeldConverter))]
+		public string Name { get; set; } = string.Empty;
+	}
+
+	// Holds the thread that serializes the document until the test lets go.
+	private sealed class HeldConverter : JsonConverter<string>
+	{
+		public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+			=> reader.GetString() ?? string.Empty;
+
+		public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
+		{
+			Held.Started.Set();
+			_ = Held.Release.Wait(TimeSpan.FromSeconds(20));
+			writer.WriteStringValue(value);
+		}
+	}
 
 	private sealed class CapturingProvider : ILoggerProvider
 	{

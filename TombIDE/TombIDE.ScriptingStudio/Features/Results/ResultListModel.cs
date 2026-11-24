@@ -110,7 +110,10 @@ internal sealed partial class ResultListModel : ObservableObject
 	/// <summary>
 	/// Adds files behind the ones that the list has, without touching the rows that are there (a search that shows its files as they arrive).
 	/// </summary>
-	/// <param name="added">The new files, each with its matches. A key that the list already has makes the whole list be replaced instead.</param>
+	/// <param name="added">
+	/// The new files, each with its matches. A file whose key (or the key of one of its matches) the list already has replaces the file of the list that had it, so a key is in the
+	/// list once; the list is rebuilt then.
+	/// </param>
 	/// <remarks>
 	/// The rows of the new files are inserted at the end one by one, so the rows in view, the selection and the scroll position stay where they are and the cost follows the number of
 	/// new rows, not the size of the list. A group is open unless the user closed a group with its key before.
@@ -124,7 +127,10 @@ internal sealed partial class ResultListModel : ObservableObject
 
 		if (added.Any(root => _index.ContainsKey(root.Key) || root.Children.Any(child => _index.ContainsKey(child.Key))))
 		{
-			SetRoots([.. _roots, .. added]);
+			// A key is in the list once: the new file takes the place of the file that had the key (its group, its closed state and its dismissals would be shared otherwise).
+			HashSet<string> keys = [.. added.SelectMany(static root => root.Children.Select(static child => child.Key).Prepend(root.Key))];
+
+			SetRoots([.. _roots.Where(root => !keys.Contains(root.Key) && !root.Children.Any(child => keys.Contains(child.Key))), .. added]);
 
 			return;
 		}

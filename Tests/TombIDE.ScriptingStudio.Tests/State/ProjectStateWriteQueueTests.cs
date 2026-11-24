@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Diagnostics;
 using System.IO;
@@ -164,8 +165,67 @@ public class ProjectStateWriteQueueTests
 		Assert.IsFalse(File.Exists(Path.Combine(_root, ".tide", "state", "tabs.json")));
 	}
 
-	private ProjectStateService Create()
-		=> new(_root, Path.Combine(_root, "Script"), NullLogger.Instance);
+	[TestMethod]
+	public async Task ADocumentThatCannotBeWritten_IsLogged_FailsOnlyItsOwnRequests_AndTheFilesBehindItAreWritten()
+	{
+		var capture = new CapturingLoggerProvider();
+		using ILoggerFactory factory = LoggerFactory.Create(builder => builder.AddProvider(capture));
+		ProjectStateService service = Create(factory.CreateLogger("State"));
+
+		Task<bool> faulty = service.WriteAsync("tabs.json", new Faulty { Name = "fail" });
+		Task<bool> layout = service.WriteAsync("layout.json", new Faulty { Name = "layout" });
+
+		_ = await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => faulty);
+		Assert.IsTrue(await layout, "The file behind the failing one is written.");
+		Assert.IsTrue(await service.WriteAsync("tabs.json", new Faulty { Name = "again" }), "A later write of the file that failed runs.");
+
+		Assert.IsTrue(
+			capture.Entries.Any(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("could not be written", StringComparison.Ordinal)),
+			"The failure reaches the log although nobody awaits the write: " + string.Join(" | ", capture.Entries.Select(static entry => entry.Message)));
+	}
+
+	[TestMethod]
+	public async Task AWriterThatEndsWithAnExceptionTheBatchDoesNotTake_IsMarkedAsStopped_SoTheNextWriteStartsANewOne()
+	{
+		ProjectStateService service = Create();
+
+		// An OutOfMemoryException is not taken by the batch; it ends the writer, and the requests of the batch are not left waiting.
+		Task<bool> doomed = service.WriteAsync("tabs.json", new Faulty { Name = "oom" });
+
+		_ = await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => doomed);
+
+		Task<bool> next = service.WriteAsync("layout.json", new Faulty { Name = "layout" });
+
+		Assert.IsTrue(await next.WaitAsync(TimeSpan.FromSeconds(10)), "A write after the failed writer starts a new writer, instead of queueing for ever.");
+		StringAssert.Contains(File.ReadAllText(Path.Combine(_root, ".tide", "state", "layout.json")), "layout");
+	}
+
+	private ProjectStateService Create(Microsoft.Extensions.Logging.ILogger? logger = null)
+		=> new(_root, Path.Combine(_root, "Script"), logger ?? NullLogger.Instance);
+
+	private sealed class Faulty
+	{
+		[JsonConverter(typeof(FaultyConverter))]
+		public string Name { get; set; } = string.Empty;
+	}
+
+	// Writes the name, or fails the way the name asks.
+	private sealed class FaultyConverter : JsonConverter<string>
+	{
+		public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+			=> reader.GetString() ?? string.Empty;
+
+		public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
+		{
+			if (value == "fail")
+				throw new InvalidOperationException("The document cannot be serialized.");
+
+			if (value == "oom")
+				throw new OutOfMemoryException("Not enough memory.");
+
+			writer.WriteStringValue(value);
+		}
+	}
 
 	private static class Probe
 	{

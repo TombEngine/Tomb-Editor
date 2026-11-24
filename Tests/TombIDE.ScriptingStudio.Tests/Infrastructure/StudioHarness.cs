@@ -5,8 +5,11 @@ using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.State;
 using TombIDE.ScriptingStudio.Tests.Hosting;
 using TombIDE.ScriptingStudio.Workbench;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Session;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -212,7 +215,20 @@ internal sealed class StudioHarness : IAsyncDisposable
 
 		(Services.GetRequiredService<ProjectScope>().Content as IDisposable)?.Dispose();
 
+		// The services that write in the background finish their writes here, in this order and on this thread, before the container disposes anything: a container that has to wait
+		// for a disposal resumes the services after it on a thread of the pool, and several of them belong to the UI thread. Nothing writes behind the deletion of the folder either.
+		await FlushAsync(Services.GetService<SessionPersistence>());
+		await FlushAsync(Services.GetService<DocumentDraftService>());
+		await FlushAsync(Services.GetService<ProjectStateService>());
+		await FlushAsync(Provider.GetService<NamedLayoutStore>());
+
 		await Scope.DisposeAsync();
 		await Provider.DisposeAsync();
+	}
+
+	private static async ValueTask FlushAsync(IAsyncDisposable? service)
+	{
+		if (service is not null)
+			await service.DisposeAsync();
 	}
 }

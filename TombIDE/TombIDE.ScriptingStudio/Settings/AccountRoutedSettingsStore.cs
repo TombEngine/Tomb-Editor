@@ -103,29 +103,33 @@ internal sealed class AccountRoutedSettingsStore : ISettingsStore, IDisposable
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// The values go to the file that each setting belongs to, each file in one write. A batch that names settings of both files is two writes, so the guarantee of one write holds
-	/// for each file and not across them: when the second write fails, the first stays written and the failure of the second is returned. No batch of the studio mixes the two.
+	/// A batch is written to one file, in one write, so the guarantee of the interface (every value or none) holds. A batch that names settings of both files would be two writes that
+	/// could end half done, so it is refused before anything is written; the caller splits it by owner. No batch of the studio mixes the two.
 	/// </remarks>
+	/// <exception cref="ArgumentException">The batch names settings of the account file and of the installation file.</exception>
 	public async Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<KeyValuePair<string, JsonElement?>> values, CancellationToken cancellationToken = default)
 	{
-		KeyValuePair<string, JsonElement?>[] forAccount = [.. values.Where(pair => _isAccountSetting(pair.Key))];
-		KeyValuePair<string, JsonElement?>[] forInstallation = [.. values.Where(pair => !_isAccountSetting(pair.Key))];
-		var result = new SettingsWriteResult(SettingsWriteOutcome.Saved);
+		string[] forAccount = [.. values.Select(pair => pair.Key).Where(_isAccountSetting)];
+		string[] forInstallation = [.. values.Select(pair => pair.Key).Where(id => !_isAccountSetting(id))];
+
+		if (forAccount.Length > 0 && forInstallation.Length > 0)
+		{
+			throw new ArgumentException(
+				$"A batch of settings cannot be written to the account file and to the installation file at once, because the two writes could end half done. Account settings: {string.Join(", ", forAccount)}. Installation settings: {string.Join(", ", forInstallation)}.",
+				nameof(values));
+		}
+
+		if (values.Count == 0)
+			return new SettingsWriteResult(SettingsWriteOutcome.Saved);
 
 		try
 		{
-			if (forInstallation.Length > 0)
-				result = await _installation.SetValuesAsync(forInstallation, cancellationToken).ConfigureAwait(false);
-
-			if (forAccount.Length > 0 && result.Succeeded)
-				result = await _account.SetValuesAsync(forAccount, cancellationToken).ConfigureAwait(false);
+			return await (forAccount.Length > 0 ? _account : _installation).SetValuesAsync(values, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
 			Invalidate();
 		}
-
-		return result;
 	}
 
 	/// <inheritdoc/>

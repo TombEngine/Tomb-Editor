@@ -41,7 +41,7 @@ internal sealed class DocumentDraftService(
 	StudioDocumentOptions options,
 	DocumentReloadService reload,
 	IUiDispatcher dispatcher,
-	ILogger<DocumentDraftService> logger) : IStudioStartupStep, IStudioStopStep, IDisposable
+	ILogger<DocumentDraftService> logger) : IStudioStartupStep, IStudioStopStep, IDisposable, IAsyncDisposable
 {
 	private DocumentDraftStore? _store;
 	private DocumentDraftSynchronizer? _synchronizer;
@@ -104,6 +104,33 @@ internal sealed class DocumentDraftService(
 		documents.TextDropped -= HandleTextDropped;
 		_synchronizer?.Dispose();
 		_synchronizer = null;
+	}
+
+	/// <summary>
+	/// Writes the pending drafts before the synchronizer goes, for a disposal that ran no stop step: the writes that the synchronizer started are not left running on the pool behind
+	/// the disposal (a test deletes the folder that holds them).
+	/// </summary>
+	/// <returns>A task that completes when the drafts are written.</returns>
+	public async ValueTask DisposeAsync()
+	{
+		documents.TextDropped -= HandleTextDropped;
+
+		if (_synchronizer is not { } synchronizer)
+			return;
+
+		_synchronizer = null;
+		synchronizer.DraftFailed -= HandleDraftFailed;
+
+		try
+		{
+			await synchronizer.FlushAsync(CancellationToken.None).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			logger.LogWarning(exception, "The drafts could not be written when the studio was disposed.");
+		}
+
+		synchronizer.Dispose();
 	}
 
 	private string GetFolder()

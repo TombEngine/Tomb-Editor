@@ -66,20 +66,42 @@ public class AgentAccountSettingsTests
 	}
 
 	[TestMethod]
-	public async Task ABatchOfSettings_IsSplitBetweenTheFiles_ByTheOwnerOfEachSetting()
+	public async Task ABatchOfSettings_ThatNamesBothFiles_IsRefusedBeforeAnythingIsWritten_SoTheBatchStaysAllOrNone()
 	{
 		(SettingsService settings, string user, string account) = await CreateAsync();
 
 		using (settings)
 		{
-			SettingsWriteResult result = await settings.SetValuesAsync([new SettingValue(StudioSettings.DocumentsAutoSave, true), new SettingValue(AgentSettings.AllowBuild, true)]);
+			ArgumentException exception = await Assert.ThrowsExceptionAsync<ArgumentException>(
+				async () => await settings.SetValuesAsync([new SettingValue(StudioSettings.DocumentsAutoSave, true), new SettingValue(AgentSettings.AllowBuild, true)]));
 
-			Assert.IsTrue(result.Succeeded, result.Reason);
-			Assert.IsTrue(settings.Get(StudioSettings.DocumentsAutoSave));
+			StringAssert.Contains(exception.Message, "agent.allow.build", "The message names the account setting.");
+			StringAssert.Contains(exception.Message, "documents.autoSave", "The message names the installation setting.");
+			Assert.IsFalse(settings.Get(StudioSettings.DocumentsAutoSave), "Nothing of the batch took effect.");
+			Assert.IsFalse(settings.Get(AgentSettings.AllowBuild));
+			Assert.IsFalse(File.Exists(user), "Nothing was written to the installation file.");
+			Assert.IsFalse(File.Exists(account), "Nothing was written to the account file.");
+		}
+	}
+
+	[TestMethod]
+	public async Task ABatchOfSettings_OfOneOwner_IsWrittenInOneWriteToTheFileOfThatOwner()
+	{
+		(SettingsService settings, string user, string account) = await CreateAsync();
+
+		using (settings)
+		{
+			SettingsWriteResult forAccount = await settings.SetValuesAsync([new SettingValue(AgentSettings.Enabled, true), new SettingValue(AgentSettings.AllowBuild, true)]);
+			SettingsWriteResult forInstallation = await settings.SetValuesAsync([new SettingValue(StudioSettings.DocumentsAutoSave, true)]);
+
+			Assert.IsTrue(forAccount.Succeeded, forAccount.Reason);
+			Assert.IsTrue(forInstallation.Succeeded, forInstallation.Reason);
+			Assert.IsTrue(settings.Get(AgentSettings.Enabled));
 			Assert.IsTrue(settings.Get(AgentSettings.AllowBuild));
+			Assert.IsTrue(settings.Get(StudioSettings.DocumentsAutoSave));
+			StringAssert.Contains(File.ReadAllText(account), "agent.allow.build");
 			StringAssert.Contains(File.ReadAllText(user), "documents.autoSave");
 			Assert.IsFalse(File.ReadAllText(user).Contains("agent.", StringComparison.Ordinal), "The installation never holds an agent setting.");
-			StringAssert.Contains(File.ReadAllText(account), "agent.allow.build");
 		}
 	}
 

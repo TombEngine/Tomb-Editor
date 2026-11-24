@@ -15,7 +15,9 @@ namespace TombIDE.ScriptingStudio.Tests.Features;
 [TestClass]
 public class FindInFilesProgressTests
 {
-	private static Task<StudioHarness> StartAsync(int files)
+	// The files are in a folder; with outOfOrder a file lies beside the folder whose path sorts after every file of the folder, and the walk reaches the files of the folder
+	// that holds it before the files of the folders below it, so the files arrive out of path order and the sort at the end of the search has work.
+	private static Task<StudioHarness> StartAsync(int files, bool outOfOrder = false)
 		=> StudioHarness.StartAsync(seed: studio =>
 		{
 			string folder = Path.Combine(studio.ScriptFolder, "Many");
@@ -24,6 +26,9 @@ public class FindInFilesProgressTests
 
 			for (int i = 0; i < files; i++)
 				File.WriteAllText(Path.Combine(folder, $"File{i:D4}.txt"), "a needle here\r\nand another needle\r\n");
+
+			if (outOfOrder)
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Zlast.txt"), "the last needle by path\r\n");
 		});
 
 	// Counts the resets of the rows of the list: each one rebuilds every row that the view shows.
@@ -114,5 +119,109 @@ public class FindInFilesProgressTests
 		Assert.IsTrue(shownAtFirstAppend < 1500, "The first append came before the end of the search.");
 		Assert.AreSame(firstRow, search.Results.Rows[0], "The first row of the first show is still the first row at the end: no later show replaced it.");
 		Assert.AreEqual(1500 * 3, search.Results.Rows.Count, "A header and two matches for each file.");
+	});
+
+	[TestMethod]
+	public void FilesThatArriveOutOfPathOrder_AreSortedByPathAtTheEnd_WithOneResetForTheSort() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(1500, outOfOrder: true);
+
+		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
+
+		search.FindText = "needle";
+		search.ProgressInterval = TimeSpan.FromMilliseconds(1);
+
+		Func<int> resets = CountResets(search);
+
+		await search.FindAsync();
+
+		string[] paths = [.. search.Results.Roots.Select(static root => root.Tooltip!)];
+
+		Assert.AreEqual(1501, paths.Length);
+		CollectionAssert.AreEqual(paths.Order(StringComparer.OrdinalIgnoreCase).ToArray(), paths, "The list is in the order of the paths at the end, whatever the order of arrival.");
+		StringAssert.EndsWith(paths[^1], "Zlast.txt", "The file that arrived first is last by path.");
+		Assert.IsTrue(resets() <= 2, $"The list was reset {resets()} times: once for the first show and once for the sort at the end.");
+	});
+
+	[TestMethod]
+	public void AResultThatTheUserDismissedWhileTheSearchRuns_StaysDismissed_ThroughTheSortAtTheEnd() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(1500, outOfOrder: true);
+
+		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
+
+		search.FindText = "needle";
+		search.ProgressInterval = TimeSpan.FromMilliseconds(1);
+
+		int shows = 0;
+		string? dismissed = null;
+
+		search.ListShown += (_, _) =>
+		{
+			shows++;
+
+			// The second show appended the first files behind the ones that the first show put in; the user removes the file at the head of the list while the search goes on.
+			if (shows == 2)
+			{
+				dismissed = search.Results.Rows[0].Key;
+				search.Results.Select(search.Results.Rows[0]);
+				search.Results.Dismiss();
+			}
+		};
+
+		await search.FindAsync();
+
+		Assert.IsTrue(shows >= 3, $"The search showed its list {shows} times: the file was dismissed before the show at its end.");
+		Assert.IsNotNull(dismissed);
+		Assert.IsNull(search.Results.Find(dismissed), "The file stays out of the list through the sort at the end.");
+		Assert.AreEqual(1500, search.Results.GroupCount, "The 1501 files without the dismissed one.");
+	});
+
+	[TestMethod]
+	public void TheWalkOfF4_StaysValid_WhileTheRowsOfARunningSearchAreAppended() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(1500, outOfOrder: true);
+
+		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
+		var navigator = studio.Services.GetRequiredService<ResultNavigator>();
+
+		search.FindText = "needle";
+		search.ProgressInterval = TimeSpan.FromMilliseconds(1);
+
+		int shows = 0;
+		int walked = 0;
+		bool takenWhileSearching = true;
+		bool onlyKnownRows = true;
+
+		search.ListShown += (_, _) =>
+		{
+			shows++;
+
+			// Every show but the last happens while the search runs: F4 takes the key and walks what has arrived, and the rows of the next show join the list behind it.
+			if (shows >= 2 && walked < 40)
+			{
+				takenWhileSearching &= navigator.TakesTheResultKeys;
+
+				for (int i = 0; i < 5; i++)
+				{
+					navigator.Next();
+					walked++;
+
+					onlyKnownRows &= search.Results.SelectedRow is { } selected && search.Results.Rows.Contains(selected);
+				}
+			}
+		};
+
+		await search.FindAsync();
+
+		Assert.IsTrue(shows >= 3, $"The search showed its list {shows} times: the walk did not run before the show at its end.");
+		Assert.IsTrue(walked > 0);
+		Assert.IsTrue(takenWhileSearching, "While the search runs, the rows that arrived are walked by F4.");
+		Assert.IsTrue(onlyKnownRows, "Every step of the walk selected a row of the list as it was then.");
+
+		navigator.Next();
+
+		Assert.IsNotNull(search.Results.SelectedRow, "The walk goes on after the sort at the end.");
+		Assert.IsTrue(search.Results.Rows.Contains(search.Results.SelectedRow));
 	});
 }

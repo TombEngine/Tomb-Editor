@@ -105,10 +105,15 @@ public class ResultListModelTests
 				resets++;
 		};
 
-		model.AppendRoots([File("D.txt", Match("D.txt", 8, "needle d")), File("B.txt", Match("B.txt", 2, "needle here"))]);
+		ResultNode newerB = File("B.txt", Match("B.txt", 2, "needle here"));
+
+		model.AppendRoots([File("D.txt", Match("D.txt", 8, "needle d")), newerB]);
 
 		Assert.AreEqual(1, resets, "The list was rebuilt once instead of appended.");
-		Assert.AreEqual(5, model.GroupCount);
+		Assert.AreEqual(4, model.GroupCount, "A file with a key that the list had replaces it: the key is in the list once.");
+		Assert.AreEqual(1, model.Roots.Count(static root => root.Key == "file:B.txt"));
+		Assert.AreSame(newerB, model.Find("file:B.txt"), "The index holds the new file.");
+		Assert.AreEqual(6, model.MatchCount, "A (2), C (2), D (1) and B (1).");
 	}
 
 	[TestMethod]

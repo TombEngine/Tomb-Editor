@@ -179,6 +179,11 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	internal TimeSpan ProgressInterval { get; set; } = TimeSpan.FromMilliseconds(300);
 
 	/// <summary>
+	/// Occurs after the list took the files of a show (every progressive show and the last one), on the UI thread; the tests act between the shows of a search that runs.
+	/// </summary>
+	internal event EventHandler? ListShown;
+
+	/// <summary>
 	/// Prepares a search: takes the text to look for (the selection of the editor, when there is one) and asks the pane for the focus.
 	/// </summary>
 	/// <param name="seed">The text to look for, or <see langword="null"/> to keep what the box holds.</param>
@@ -551,13 +556,25 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			nodes.Add(ToNode(files[i], root));
 
 		if (final && !IsSortedByPath(nodes))
-			Results.SetRoots([.. nodes.OrderBy(static node => node.Tooltip, StringComparer.OrdinalIgnoreCase)]);
+		{
+			// The sort starts from what the list holds, so a result that the user dismissed while the search ran stays dismissed; the list of a search that showed nothing yet still
+			// holds the one before it, which is not part of this answer.
+			IEnumerable<ResultNode> held = shown == 0 ? [] : Results.Roots;
+
+			Results.SetRoots([.. held.Concat(nodes.Skip(shown)).OrderBy(static node => node.Tooltip, StringComparer.OrdinalIgnoreCase)]);
+		}
 		else if (shown == 0)
 			Results.SetRoots([.. nodes]);
 		else if (shown < nodes.Count)
 			Results.AppendRoots([.. nodes.Skip(shown)]);
 
+		// The rows of a search that still runs are walked by F4 as they arrive, as in Visual Studio Code: the walk is computed from the rows that the list holds and the selected key on
+		// every press, so it stays valid while rows are appended and after the sort at the end. A search that is canceled or fails empties the list, so its rows are never kept.
+		if (shown == 0 && nodes.Count > 0)
+			_navigator.Use(Results);
+
 		shown = nodes.Count;
+		ListShown?.Invoke(this, EventArgs.Empty);
 	}
 
 	private static bool IsSortedByPath(List<ResultNode> nodes)

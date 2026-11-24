@@ -44,14 +44,14 @@ internal sealed class SessionPersistence(
 	ReferenceGroupService references,
 	IScriptingStudioProjectSource source,
 	IUiDispatcher dispatcher,
-	ILogger<SessionPersistence> logger) : IStudioStartupStep, IStudioStopStep, IDisposable
+	ILogger<SessionPersistence> logger) : IStudioStartupStep, IStudioStopStep, IDisposable, IAsyncDisposable
 {
 	private static readonly TimeSpan s_saveDelay = TimeSpan.FromMilliseconds(500);
 
 	// The first visible line of a restored view whose editor has not been laid out yet, so a save does not read its zero scroll as the line.
 	private readonly Dictionary<ScriptEditorView, int> _pendingFirstLines = [];
 
-	private Task _pending = Task.CompletedTask;
+	private readonly WriteChain _writes = new(logger);
 	private IDisposable? _timer;
 	private bool _isRestored;
 	private bool _isStopped;
@@ -120,7 +120,7 @@ internal sealed class SessionPersistence(
 
 		_isStopped = true;
 
-		await _pending.ConfigureAwait(true);
+		await _writes.Completion.ConfigureAwait(true);
 	}
 
 	/// <inheritdoc/>
@@ -128,6 +128,21 @@ internal sealed class SessionPersistence(
 	{
 		_timer?.Dispose();
 		_timer = null;
+	}
+
+	/// <summary>
+	/// Waits for the saves that are under way, so a disposal that ran no stop step (a crash of the test host, a studio that was not stopped) does not leave the second half of a save
+	/// (the layout after the tabs) to be asked for behind the disposal of the state service, which would refuse it.
+	/// </summary>
+	/// <returns>A task that completes when the writes that were asked for have ended.</returns>
+	public async ValueTask DisposeAsync()
+	{
+		Dispose();
+
+		// No new save starts from here, and the state is not captured again: this is a disposal, not a stop.
+		_isStopped = true;
+
+		await _writes.Completion.ConfigureAwait(true);
 	}
 
 	private static bool IsWellFormed(TabsState tabs)
@@ -275,7 +290,7 @@ internal sealed class SessionPersistence(
 		});
 	}
 
-	private void SaveNow()
+	internal void SaveNow()
 	{
 		if (!_isRestored || _isStopped || layouts.Capture() is not { } captured)
 			return;
@@ -284,7 +299,7 @@ internal sealed class SessionPersistence(
 		TabsState tabs = CaptureTabs();
 		var layout = new LayoutState(LayoutState.CurrentVersion, layouts.ActiveName, panels, editors, references.Capture());
 
-		_pending = WriteAsync(_pending, tabs, layout);
+		_ = _writes.Append(() => WriteAsync(tabs, layout));
 	}
 
 	private TabsState CaptureTabs()
@@ -327,10 +342,8 @@ internal sealed class SessionPersistence(
 		return view.IsLoaded && textView.GetDocumentLineByVisualTop(textView.VerticalOffset + (textView.DefaultLineHeight / 2.0)) is { } line ? line.LineNumber : 1;
 	}
 
-	private async Task WriteAsync(Task previous, TabsState tabs, LayoutState layout)
+	private async Task WriteAsync(TabsState tabs, LayoutState layout)
 	{
-		await previous.ConfigureAwait(true);
-
 		if (_mayWriteTabs)
 			_ = await state.WriteAsync(TabsState.FileName, tabs).ConfigureAwait(true);
 
