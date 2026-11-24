@@ -977,7 +977,7 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 
 #### Phase 0 result
 
-The guard tests live in `Tests/DarkUI.WPF.Tests`: they use DarkUI.WPF alone, run on one STA thread, never
+The guard tests live in `Tests/DarkUI.WPF.Tests` (28 tests, about 6 seconds): they use DarkUI.WPF alone, run on one STA thread, never
 show a window and draw with `RenderTargetBitmap` (the software rasterizer), so they need no GPU. A golden is
 rewritten only with `DARKUI_REGENERATE=1`; a failing comparison writes what it measured to `artifacts/` and
 prints the command to regenerate it. A failure message says that size goldens and Dark goldens change only
@@ -991,7 +991,7 @@ with the owner's approval.
 | `TemplatePixelTests` | the pixels of every primitive in each state, text-free, at tolerance 0 | `Goldens/pixels/{Dark,Black,Light,WinRoomEdit}.png`, 123 cells each |
 | `DarkAbRenderTests` | the gallery with text is repeatable; the comparison across two builds is the script of section 3.3 | none (rendered at run time) |
 | `KeyExistenceTests` | every referenced `Brush_`, `Color_`, `Opacity_`, `Flag_`, `Metric_` and `DropShadow_` key, and the 21 legacy colour names, exists on every theme | the allow-list in the test |
-| `OverlayUseTests` | no overlay brush is painted without its opacity | the allow-list in the test |
+| `OverlayUseTests` | no overlay brush is painted without its opacity | the allow-list in the test (1 site) |
 | `AnimationScanTests` | the animations of section 3.10 and no others | the allow-list in the test |
 | `PaletteContrastReportTests` and the converted tests | contrast goes to `artifacts/contrast-report.md` (see below) | none |
 
@@ -1046,6 +1046,7 @@ draws (the hover and focus of text inputs and combo boxes, the hover of a slider
 | The audit counted 30 palette brushes and 87 `Defaults` members; the tests count 25 and 86. | Corrected in sections 2.2 and 3.9 |
 | `Window` is not measured, so the title bar sizes are pinned only as `Defaults` values. | Phase 3d adds a size golden of the window chrome |
 | The contrast pairs of `ThemeBridgeCoverageTests` keep the former level of 3:1 as their target; the bridge pairs of body text would be 4.5:1 by section 3.6.5. | Phase 2a sets each pair's target when it moves the bridge to semantic tokens |
+| The existing CI test steps in `.github/workflows/job_build.yml` point at `TombLib/TombLib.Test` and `TombEditor.Tests`, which do not exist in this tree, and only the .NET 6 SDK is set up. The new `DarkUI.WPF.Tests` step and the pull request A/B step were added next to them with the correct path, and could not be run here. | The owner or the CI owner checks the workflow before it is relied on |
 
 **The contrast report.** `Tests/Shared/ContrastReport.cs` is one helper, linked into `TombLib.Workbench.Tests`,
 `TombIDE.ScriptingStudio.Tests` and `DarkUI.WPF.Tests`. A test records a pair with its ratio and its target (4.5:1,
@@ -1071,6 +1072,11 @@ re-check D1 and D4.
   - `Brush_Accent` to `Brush_Text_Info`;
   - `Brush_Error` to `Brush_Text_Error`.
   - The `KeyExistenceTests` allow-list is now empty.
+  - Status: 30 of the 31 sites are done (Tomb Editor 5, WadTool 18, studio 3, Workbench options 4), each
+    commit listing its visible consumer change. One site is skipped because the find widget work on the
+    `Toolkit-preview.50` branch edits that file: `SS/Features/FindInFiles/FindInFilesView.xaml:95`
+    (`Brush_Accent`). The allow-list holds that site and the four DarkUI phantom references that phase 0
+    found (see "What phase 0 found"), so it is not empty yet.
 - [ ] Rounded primitives in the host go square: `FlatControls.xaml:21,54` and `CommandCenterBox.xaml:26`.
       The package radius keys keep their values: they round frames, badges and the selection, which
       the rounded-corner rule in section 1 allows.
@@ -1078,8 +1084,14 @@ re-check D1 and D4.
   - the checked look differs from focus;
   - the template reads `BorderThickness` and `Background`;
   - disabled uses `Opacity_DisabledContent`.
-- [ ] Legacy-key readers go to tokens: `NodeEditorView.xaml.cs:91`, `BezierCurveEditor.cs:105-109`.
-      `OperationDialogWindow.xaml:57` uses `Brush_Text`.
+- [x] Legacy-key readers go to tokens: `NodeEditorView.xaml.cs:91`, `BezierCurveEditor.cs:105-109`.
+      `OperationDialogWindow.xaml:57` uses `Brush_Text`. (Done. The node editor canvas takes
+      `Color_Background_Low`; the Bezier editor takes `Color_Background`, `Color_Border`,
+      `Color_Background_Disabled`, `Color_Border_High` and `Color_Text_Muted`. Dark changes are in the commit messages.)
+- Not in phase 1, listed for later: the three windows that override `Brush_Selection` as `#5C5C5C` (D8:
+  `LevelSettingsWindow.xaml:29`, TE `OptionsWindow.xaml:28`, WT `OptionsWindow.xaml:28`) close in phase 4c with
+  the sidebar tab key. The FlatControls items, the `CommandCenterBox` radius and the white-hover re-check wait for the
+  find widget to land.
 - [ ] If the parallel fix did not cover it, the white hover sites use `Workbench_FlatHoverBrush`
       (`FlatControls.xaml:10`). The `OverlayUseTests` allow-list is now empty.
 

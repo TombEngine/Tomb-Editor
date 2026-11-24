@@ -81,6 +81,17 @@ public class TemplatePixelTests
     }
 
     [TestMethod]
+    public void TheSheet_HoldsTheCellsThatThePlanListsForTheGolden()
+    {
+        // Section 4, phase 0 result, names these counts. A primitive or a state that is added or dropped changes them, and the plan text with them.
+        Primitive[] drawn = [.. PixelSheet.Drawn];
+
+        Assert.AreEqual(44, drawn.Length, "primitives drawn");
+        Assert.AreEqual(45, PrimitiveCatalog.All.Count, "primitives listed");
+        Assert.AreEqual(123, drawn.Sum(static primitive => 1 + primitive.States.Length), "cells per theme");
+    }
+
+    [TestMethod]
     public void TheHost_RendersAt96Dpi()
     {
         // The sizes and the pixels assume 96 dpi. A process that is aware of the display scale would round every layout to another grid, and
