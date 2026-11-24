@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using DarkUI.WPF;
 using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.CodeKit.Documents.Views.Wpf;
@@ -112,6 +114,8 @@ public static class NickelonyThemeBridge
         s_dictionary = new ResourceDictionary { Source = DictionaryUri };
         application.Resources.MergedDictionaries.Add(s_dictionary);
 
+        MapFindBarStyles(application, s_dictionary);
+
         // Its brushes read palette tokens, so it is merged again on each swap like the bridge.
         s_flatDictionary = new ResourceDictionary { Source = FlatControlsUri };
         application.Resources.MergedDictionaries.Add(s_flatDictionary);
@@ -136,6 +140,29 @@ public static class NickelonyThemeBridge
 
         if (Application.Current is { } application)
             RemoveDictionaries(application);
+    }
+
+    /// <summary>
+    /// Gives the primitives of the find bar of the editor the DarkUI styles that the rest of the suite uses, through the style keys of the package: the flat icon button
+    /// for the buttons and for the arrow of the split button, the flat toolbar switch, the transparent text box that sits inside the frame of the bar, and the combo box.
+    /// The package draws the primitives square, and so do these styles, so the bar has no rounded corner of its own.
+    /// </summary>
+    /// <param name="application">The application whose resources hold the styles of DarkUI.</param>
+    /// <param name="target">The dictionary that receives the styles; it is the copy that a swap of the palette replaces.</param>
+    private static void MapFindBarStyles(Application application, ResourceDictionary target)
+    {
+        Map(application, target, EditorResourceKeys.FindBarButtonStyle, typeof(Button), "ButtonFlatIconOnly");
+        Map(application, target, EditorResourceKeys.FindBarSplitButtonStyle, typeof(Button), "ButtonFlatIconOnly");
+        Map(application, target, EditorResourceKeys.FindBarToggleButtonStyle, typeof(ToggleButton), ToolBar.ToggleButtonStyleKey);
+        Map(application, target, EditorResourceKeys.FindBarInputStyle, typeof(TextBox), "FlatDarkTextBox");
+        Map(application, target, EditorResourceKeys.FindBarComboBoxStyle, typeof(ComboBox), typeof(ComboBox));
+    }
+
+    // A style of DarkUI that the application does not hold leaves the key to the default style of the package.
+    private static void Map(Application application, ResourceDictionary target, object key, Type targetType, object darkUiKey)
+    {
+        if (application.TryFindResource(darkUiKey) is Style darkUi)
+            target[key] = new Style(targetType, darkUi);
     }
 
     private static void RemoveDictionaries(Application application)

@@ -1,6 +1,8 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DarkUI.WPF;
 using Nickelony.CodeKit.Editor.Wpf;
@@ -39,11 +41,51 @@ public class NickelonyThemeBridgeTests
                     {
                         object? resource = Application.Current.TryFindResource(key);
 
-                        // The accent thickness and the inset of the tab strip are numbers, not colours.
-                        if (resource is double or Thickness)
+                        // The accent thickness and the inset of the tab strip are numbers, not colours, and the styles of the find bar are the DarkUI styles that its keys map to.
+                        if (resource is double or Thickness or Style)
                             continue;
 
                         Assert.IsInstanceOfType(resource, typeof(SolidColorBrush), $"{theme}: {key} is not a brush.");
+                    }
+                }
+            }
+            finally
+            {
+                NickelonyThemeBridge.Uninstall();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
+    public void Install_MapsTheStyleKeysOfTheFindBarToTheStylesOfDarkUIOnEveryTheme()
+    {
+        WpfTestHost.Run(() =>
+        {
+            NickelonyThemeBridge.Install();
+
+            try
+            {
+                (object Key, Type Target, object DarkUi)[] expected =
+                [
+                    (EditorResourceKeys.FindBarButtonStyle, typeof(Button), "ButtonFlatIconOnly"),
+                    (EditorResourceKeys.FindBarSplitButtonStyle, typeof(Button), "ButtonFlatIconOnly"),
+                    (EditorResourceKeys.FindBarToggleButtonStyle, typeof(ToggleButton), ToolBar.ToggleButtonStyleKey),
+                    (EditorResourceKeys.FindBarInputStyle, typeof(TextBox), "FlatDarkTextBox"),
+                    (EditorResourceKeys.FindBarComboBoxStyle, typeof(ComboBox), typeof(ComboBox)),
+                ];
+
+                foreach (Theme theme in s_themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    foreach ((object key, Type target, object darkUi) in expected)
+                    {
+                        var style = Application.Current.TryFindResource(key) as Style;
+
+                        Assert.IsNotNull(style, $"{theme}: {key} is no style.");
+                        Assert.AreEqual(target, style.TargetType, $"{theme}: {key}.");
+                        Assert.AreSame(Application.Current.FindResource(darkUi), style.BasedOn, $"{theme}: {key} is not based on the DarkUI style.");
                     }
                 }
             }

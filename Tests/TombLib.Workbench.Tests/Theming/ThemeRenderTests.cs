@@ -143,6 +143,50 @@ public class ThemeRenderTests
     }
 
     [TestMethod]
+    public void TheFindBarHasNoRoundedPrimitiveOnEveryTheme()
+    {
+        OnEveryTheme(theme =>
+        {
+            var editor = new TextEditor { Text = "a line of text", Width = 560, Height = 120 };
+            var bar = new FindBar(editor);
+            var grid = new Grid { Width = 560, Height = 120 };
+
+            grid.Children.Add(editor);
+            grid.Children.Add(bar);
+            bar.Open(true);
+
+            RenderInWindow(grid, 560, 120, "findbar-square", theme, _ =>
+            {
+                var rounded = Descendants(bar).OfType<Border>().Where(static border => border.CornerRadius != default).ToList();
+
+                // The frame of the whole bar is the one rounded element; every button, switch, box and the list of scopes is square on the palette.
+                Assert.AreEqual(1, rounded.Count, $"{theme}: {string.Join(", ", rounded.Select(static border => border.GetType().Name + border.CornerRadius))}.");
+                Assert.AreEqual(bar.CornerRadius, rounded[0].CornerRadius, $"{theme}.");
+
+                foreach (string part in new[] { "PART_Next", "PART_NextMenu", "PART_Close", "PART_MatchCase", "PART_FindInput", "PART_Scope" })
+                {
+                    var element = (FrameworkElement)bar.Template.FindName(part, bar);
+
+                    Assert.IsTrue(element.ActualHeight >= 20 && element.ActualHeight <= 26, $"{theme}: {part} is {element.ActualHeight} high.");
+                }
+            });
+        });
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+            yield return child;
+
+            foreach (DependencyObject descendant in Descendants(child))
+                yield return descendant;
+        }
+    }
+
+    [TestMethod]
     public void TheCompletionPopupAndItsTooltipReadOnEveryTheme()
     {
         OnEveryTheme(theme =>
