@@ -70,8 +70,7 @@ public class EditorFeatureCommandsTests
 		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 		string text = keys.GetDisplayText(EditorCommandIds.EditGoToBracket);
 
-		StringAssert.Contains(text, "Shift");
-		StringAssert.Contains(text, "\\");
+		Assert.AreEqual("Ctrl+Shift+\\", text);
 
 		_ = await studio.Services.GetRequiredService<DocumentSession>().Closer.CloseAllAsync();
 
@@ -203,22 +202,23 @@ public class EditorFeatureCommandsTests
 
 		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 
-		void AssertKeys(string id, params string[] parts)
-		{
-			string text = keys.GetDisplayText(id);
+		// The whole text of each key: "Alt+Up" is also a part of "Shift+Alt+Up", so a part is no proof of a chord.
+		void AssertKeys(string id, string expected)
+			=> Assert.AreEqual(expected, keys.GetDisplayText(id), id);
 
-			foreach (string part in parts)
-				StringAssert.Contains(text, part, id);
-		}
+		AssertKeys(EditorCommandIds.EditDuplicateLineDown, "Shift+Alt+Down");
+		AssertKeys(EditorCommandIds.EditDuplicateLineUp, "Shift+Alt+Up");
+		AssertKeys(EditorCommandIds.EditMoveLineUp, "Alt+Up");
+		AssertKeys(EditorCommandIds.EditMoveLineDown, "Alt+Down");
+		AssertKeys(EditorCommandIds.EditDeleteLine, "Ctrl+Shift+K");
+		AssertKeys(EditorCommandIds.EditInsertLineBelow, "Ctrl+Enter");
+		AssertKeys(EditorCommandIds.EditInsertLineAbove, "Ctrl+Shift+Enter");
+		AssertKeys(EditorCommandIds.EditGoToBracket, "Ctrl+Shift+\\");
+		AssertKeys(EditorCommandIds.ViewToggleWordWrap, "Alt+Z");
 
-		AssertKeys(EditorCommandIds.EditDuplicateLineDown, "Shift", "Alt", "Down");
-		AssertKeys(EditorCommandIds.EditDuplicateLineUp, "Shift", "Alt", "Up");
-		AssertKeys(EditorCommandIds.EditMoveLineUp, "Alt", "Up");
-		AssertKeys(EditorCommandIds.EditMoveLineDown, "Alt", "Down");
-		AssertKeys(EditorCommandIds.EditDeleteLine, "Ctrl", "Shift", "K");
-		AssertKeys(EditorCommandIds.EditInsertLineBelow, "Ctrl", "Enter");
-		AssertKeys(EditorCommandIds.EditInsertLineAbove, "Ctrl", "Shift", "Enter");
-		AssertKeys(EditorCommandIds.ViewToggleWordWrap, "Alt", "Z");
+		// The commands that VS Code gives no key have none here, so the user binds one.
+		foreach (string id in new[] { EditorCommandIds.EditJoinLines, EditorCommandIds.EditSortLinesAscending, EditorCommandIds.EditSortLinesDescending, EditorCommandIds.EditReverseLines, EditorCommandIds.EditRemoveDuplicateLines, EditorCommandIds.EditToggleCase, EditorCommandIds.ViewToggleRenderWhitespace, EditorCommandIds.ViewToggleIndentationGuides, EditorCommandIds.ViewToggleScrollMap, EditorCommandIds.ViewToggleMinimap })
+			AssertKeys(id, string.Empty);
 
 		_ = await studio.Services.GetRequiredService<DocumentSession>().Closer.CloseAllAsync();
 
