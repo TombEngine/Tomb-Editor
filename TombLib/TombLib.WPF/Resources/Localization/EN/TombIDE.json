@@ -471,6 +471,7 @@
 			"Reject": "Reject all",
 			"SelectAll": "Select all",
 			"SelectNone": "Select none",
+			"TooLarge": "{0} is too large to review: a change is taken up to {1} lines or {2} MB for each document. Propose it in smaller parts.",
 			"UndoName": "Change by an agent"
 		}
 	},

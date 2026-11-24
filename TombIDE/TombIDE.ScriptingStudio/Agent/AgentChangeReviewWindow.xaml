@@ -16,13 +16,22 @@
 	Style="{DynamicResource CustomWindowStyle}"
 	WindowStartupLocation="CenterOwner">
 
-	<!-- The review of a change that an agent proposes (plan phase 10): every changed line of every hunk, a choice for each hunk, and the description of the agent last, labelled as its own. A long hunk scrolls; nothing is cut. -->
+	<!-- The review of a change that an agent proposes (plan phase 10): every changed line of every hunk, a choice for each hunk, and the description of the agent last, labelled as its own.
+	     The document headers, hunk headers and lines are one flat list that the panel virtualizes, so a rewrite of a large script does not make tens of thousands of elements; nothing is cut. -->
 	<Window.Resources>
 		<SolidColorBrush x:Key="RemovedBrush" Color="#40E05050" />
 		<SolidColorBrush x:Key="AddedBrush" Color="#4050C060" />
 
-		<DataTemplate x:Key="LineTemplate" DataType="{x:Type agent:AgentHunkLine}">
-			<Border x:Name="Row" Background="{StaticResource AddedBrush}">
+		<DataTemplate DataType="{x:Type agent:AgentDocumentChange}">
+			<TextBlock Margin="0,10,0,4" FontWeight="Bold" Text="{Binding DisplayPath, Mode=OneWay}" />
+		</DataTemplate>
+
+		<DataTemplate DataType="{x:Type agent:AgentHunk}">
+			<CheckBox Margin="0,6,0,2" FontWeight="SemiBold" IsChecked="{Binding IsAccepted}" Content="{Binding Header, Mode=OneWay}" />
+		</DataTemplate>
+
+		<DataTemplate DataType="{x:Type agent:AgentHunkLine}">
+			<Border x:Name="Row" Margin="16,0,0,0" Background="{StaticResource AddedBrush}">
 				<TextBlock FontFamily="Consolas" TextWrapping="NoWrap">
 					<Run Text="{Binding Marker, Mode=OneWay}" /><Run Text="{Binding Text, Mode=OneWay}" />
 				</TextBlock>
@@ -32,24 +41,6 @@
 					<Setter TargetName="Row" Property="Background" Value="{StaticResource RemovedBrush}" />
 				</DataTrigger>
 			</DataTemplate.Triggers>
-		</DataTemplate>
-
-		<DataTemplate x:Key="HunkTemplate" DataType="{x:Type agent:AgentHunk}">
-			<Border Margin="0,0,0,8" BorderBrush="{DynamicResource Brush_Border}" BorderThickness="1" Padding="6">
-				<StackPanel>
-					<CheckBox IsChecked="{Binding IsAccepted}" Content="{Binding Header}" FontWeight="SemiBold" Margin="0,0,0,4" />
-					<ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-						<ItemsControl ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource LineTemplate}" />
-					</ScrollViewer>
-				</StackPanel>
-			</Border>
-		</DataTemplate>
-
-		<DataTemplate x:Key="DocumentTemplate" DataType="{x:Type agent:AgentDocumentChange}">
-			<StackPanel Margin="0,0,0,10">
-				<TextBlock FontWeight="Bold" Margin="0,0,0,4" Text="{Binding FileName}" />
-				<ItemsControl ItemsSource="{Binding Hunks}" ItemTemplate="{StaticResource HunkTemplate}" />
-			</StackPanel>
 		</DataTemplate>
 	</Window.Resources>
 
@@ -63,9 +54,28 @@
 
 		<TextBlock Grid.Row="0" Margin="0,0,0,8" TextWrapping="Wrap" Text="{tombLib:Localize ~TombIDE.Agent.Review.Intro}" />
 
-		<ScrollViewer x:Name="ChangesScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-			<ItemsControl ItemsSource="{Binding Documents}" ItemTemplate="{StaticResource DocumentTemplate}" />
-		</ScrollViewer>
+		<ItemsControl
+			x:Name="ChangesList"
+			Grid.Row="1"
+			ItemsSource="{Binding Rows, Mode=OneWay}"
+			ScrollViewer.CanContentScroll="True"
+			ScrollViewer.HorizontalScrollBarVisibility="Auto"
+			ScrollViewer.VerticalScrollBarVisibility="Auto"
+			VirtualizingPanel.IsVirtualizing="True"
+			VirtualizingPanel.VirtualizationMode="Recycling">
+			<ItemsControl.Template>
+				<ControlTemplate TargetType="{x:Type ItemsControl}">
+					<ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
+						<ItemsPresenter />
+					</ScrollViewer>
+				</ControlTemplate>
+			</ItemsControl.Template>
+			<ItemsControl.ItemsPanel>
+				<ItemsPanelTemplate>
+					<VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
+				</ItemsPanelTemplate>
+			</ItemsControl.ItemsPanel>
+		</ItemsControl>
 
 		<!-- The text of the agent is shown after the facts, as its own claim, on one line. -->
 		<StackPanel x:Name="DescriptionPanel" Grid.Row="2" Margin="0,8,0,0" Orientation="Horizontal">

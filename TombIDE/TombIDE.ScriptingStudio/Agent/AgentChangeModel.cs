@@ -4,7 +4,9 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TextDiff;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using TextEdit = Nickelony.CodeKit.LanguageFeatures.Editing.TextEdit;
@@ -32,6 +34,7 @@ internal sealed partial class AgentChangeModel : ObservableObject
 	{
 		Description = description;
 		Documents = documents;
+		Rows = [.. documents.SelectMany(static document => document.GetRows())];
 	}
 
 	/// <summary>
@@ -43,6 +46,12 @@ internal sealed partial class AgentChangeModel : ObservableObject
 	/// Gets the documents of the change.
 	/// </summary>
 	public IReadOnlyList<AgentDocumentChange> Documents { get; }
+
+	/// <summary>
+	/// Gets the header of every document, then each hunk of it and the lines of each hunk, as one flat list in the order they are shown, so that the view can virtualize it (a rewrite
+	/// of a large script has tens of thousands of lines).
+	/// </summary>
+	public IReadOnlyList<object> Rows { get; }
 
 	/// <summary>
 	/// Gets the number of hunks of every document.
@@ -91,13 +100,15 @@ internal sealed partial class AgentChangeModel : ObservableObject
 /// </summary>
 internal sealed class AgentDocumentChange
 {
+	private static readonly TimeSpan s_diffBudget = TimeSpan.FromSeconds(3);
+
 	private readonly DiffResult _diff;
 	private readonly List<(AgentHunk Hunk, DiffHunk Source)> _pairs = [];
 
-	private AgentDocumentChange(DocumentUri documentUri, string fileName, string oldText, string newText, DiffResult diff)
+	private AgentDocumentChange(DocumentUri documentUri, string displayPath, string oldText, string newText, DiffResult diff)
 	{
 		DocumentUri = documentUri;
-		FileName = fileName;
+		DisplayPath = displayPath;
 		OldText = oldText;
 		NewText = newText;
 		_diff = diff;
@@ -109,9 +120,9 @@ internal sealed class AgentDocumentChange
 	public DocumentUri DocumentUri { get; }
 
 	/// <summary>
-	/// Gets the name of the file, which the header of the document shows.
+	/// Gets the path that the header of the document shows: relative to the script folder, or the full path for a file that is not below it.
 	/// </summary>
-	public string FileName { get; }
+	public string DisplayPath { get; }
 
 	/// <summary>
 	/// Gets the text that the review diffed against.
@@ -134,19 +145,19 @@ internal sealed class AgentDocumentChange
 	public int AcceptedCount => _pairs.Count(static pair => pair.Hunk.IsAccepted);
 
 	/// <summary>
-	/// Makes the hunks of the change from one text to the other.
+	/// Makes the hunks of the change from one text to the other. The work is pure data, so it may run on any thread.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
-	/// <param name="fileName">The name of the file.</param>
+	/// <param name="displayPath">The path to show in the header of the document.</param>
 	/// <param name="oldText">The text of the document now.</param>
 	/// <param name="newText">The proposed text.</param>
 	/// <param name="describe">Writes the header of a hunk from its first line (counted from 1), the number of lines it removes and the number it adds.</param>
 	/// <returns>The change.</returns>
-	public static AgentDocumentChange Create(DocumentUri documentUri, string fileName, string oldText, string newText, Func<int, int, int, string> describe)
+	public static AgentDocumentChange Create(DocumentUri documentUri, string displayPath, string oldText, string newText, Func<int, int, int, string> describe)
 	{
 		// A diff that ran out of its time budget is still a valid diff, only less fine: it never leaves a changed line out.
-		DiffResult diff = LineDiffer.Compare(oldText, newText, DiffOptions.Default with { ComputeInlineChanges = false, MaxComputationTime = TimeSpan.FromSeconds(10) });
-		var change = new AgentDocumentChange(documentUri, fileName, oldText, newText, diff);
+		DiffResult diff = LineDiffer.Compare(oldText, newText, DiffOptions.Default with { ComputeInlineChanges = false, MaxComputationTime = s_diffBudget });
+		var change = new AgentDocumentChange(documentUri, displayPath, oldText, newText, diff);
 
 		foreach (DiffHunk source in diff.Hunks)
 			change._pairs.Add((AgentHunk.Create(diff, source, describe), source));
@@ -161,19 +172,40 @@ internal sealed class AgentDocumentChange
 	public IReadOnlyList<TextEdit> GetAcceptedEdits()
 	{
 		var edits = new List<TextEdit>();
+		TextLineMap? lineMap = null;
 
 		foreach ((AgentHunk hunk, DiffHunk source) in _pairs)
 		{
 			if (!hunk.IsAccepted)
 				continue;
 
+			// One line index serves every edit; a scan from the start of the text for each of them is quadratic in a large document.
+			lineMap ??= TextLineMap.Build(OldText);
+
 			DiffEdit edit = _diff.GetStageEdit(source);
-			TextPositionRange range = TextLineMap.GetPositionRange(OldText.AsSpan(), new TextRange(edit.Start, edit.Length));
+			TextPositionRange range = lineMap.GetPositionRange(new TextRange(edit.Start, edit.Length));
 
 			edits.Add(new TextEdit(range, edit.NewText));
 		}
 
 		return edits;
+	}
+
+	/// <summary>
+	/// Gets the header of the document, then each hunk with its lines, as one flat list.
+	/// </summary>
+	/// <returns>The rows, in the order they are shown.</returns>
+	public IEnumerable<object> GetRows()
+	{
+		yield return this;
+
+		foreach ((AgentHunk hunk, _) in _pairs)
+		{
+			yield return hunk;
+
+			foreach (AgentHunkLine line in hunk.Lines)
+				yield return line;
+		}
 	}
 
 	/// <summary>
@@ -232,13 +264,14 @@ internal sealed partial class AgentHunk : ObservableObject
 
 	internal static AgentHunk Create(DiffResult diff, DiffHunk source, Func<int, int, int, string> describe)
 	{
-		var lines = new List<AgentHunkLine>();
+		List<(string Text, string Terminator)> removed = [.. Enumerable.Range(source.Original.Start, source.Original.Count).Select(i => Split(diff.OriginalLines[i]))];
+		List<(string Text, string Terminator)> added = [.. Enumerable.Range(source.Modified.Start, source.Modified.Count).Select(i => Split(diff.ModifiedLines[i]))];
+		Dictionary<string, HashSet<string>> removedTerminators = TerminatorsOf(removed);
+		Dictionary<string, HashSet<string>> addedTerminators = TerminatorsOf(added);
+		List<AgentHunkLine> lines = new(removed.Count + added.Count);
 
-		for (int i = source.Original.Start; i < source.Original.End; i++)
-			lines.Add(new AgentHunkLine(AgentHunkLineKind.Removed, "- ", AgentText.Visible(TrimTerminator(diff.OriginalLines[i]))));
-
-		for (int i = source.Modified.Start; i < source.Modified.End; i++)
-			lines.Add(new AgentHunkLine(AgentHunkLineKind.Added, "+ ", AgentText.Visible(TrimTerminator(diff.ModifiedLines[i]))));
+		lines.AddRange(removed.Select(line => new AgentHunkLine(AgentHunkLineKind.Removed, "- ", Show(line, addedTerminators))));
+		lines.AddRange(added.Select(line => new AgentHunkLine(AgentHunkLineKind.Added, "+ ", Show(line, removedTerminators))));
 
 		int first = source.Original.Start + 1;
 		string header = describe(first, source.Original.Count, source.Modified.Count);
@@ -246,8 +279,45 @@ internal sealed partial class AgentHunk : ObservableObject
 		return new AgentHunk(first, header, lines);
 	}
 
-	private static string TrimTerminator(string line)
-		=> line.TrimEnd('\r', '\n');
+	private static (string Text, string Terminator) Split(string line)
+	{
+		string text = line.TrimEnd('\r', '\n');
+
+		return (text, line[text.Length..]);
+	}
+
+	private static Dictionary<string, HashSet<string>> TerminatorsOf(List<(string Text, string Terminator)> lines)
+	{
+		Dictionary<string, HashSet<string>> terminators = new(StringComparer.Ordinal);
+
+		foreach ((string text, string terminator) in lines)
+		{
+			if (!terminators.TryGetValue(text, out HashSet<string>? set))
+				terminators[text] = set = [];
+
+			_ = set.Add(terminator);
+		}
+
+		return terminators;
+	}
+
+	// A line whose text is on the other side too, with only another terminator (CRLF to LF, a final newline added or taken away), would read as unchanged, so its terminator is written out.
+	private static string Show((string Text, string Terminator) line, Dictionary<string, HashSet<string>> opposite)
+	{
+		string visible = AgentText.Visible(line.Text);
+
+		return opposite.TryGetValue(line.Text, out HashSet<string>? others) && !others.Contains(line.Terminator) ? visible + DescribeTerminator(line.Terminator) : visible;
+	}
+
+	private static string DescribeTerminator(string terminator)
+		=> terminator switch
+		{
+			"\r\n" => "<CRLF>",
+			"\n" => "<LF>",
+			"\r" => "<CR>",
+			"" => "<no newline>",
+			_ => "<" + AgentText.Visible(terminator) + ">"
+		};
 }
 
 /// <summary>
@@ -291,56 +361,101 @@ internal static class AgentText
 
 		var result = new StringBuilder(Math.Min(text.Length, maxLength + 3));
 		bool space = true;
+		int i = 0;
 
-		foreach (char c in text)
+		while (i < text.Length)
 		{
-			if (char.IsControl(c) || IsFormatting(c) || char.IsWhiteSpace(c))
+			bool hidden = IsHidden(text, i, out int length);
+
+			if (hidden || IsWhiteSpace(text, i))
 			{
 				if (!space)
 					_ = result.Append(' ');
 
 				space = true;
-
-				continue;
+			}
+			else
+			{
+				_ = result.Append(text, i, length);
+				space = false;
 			}
 
-			_ = result.Append(c);
-			space = false;
+			i += length;
 		}
 
 		string line = result.ToString().TrimEnd();
 
-		return line.Length <= maxLength ? line : string.Concat(line.AsSpan(0, Math.Max(0, maxLength - 3)), "...");
+		if (line.Length <= maxLength)
+			return line;
+
+		// A cut never splits a surrogate pair.
+		int cut = Math.Max(0, maxLength - 3);
+
+		if (cut > 0 && char.IsHighSurrogate(line[cut - 1]))
+			cut--;
+
+		return string.Concat(line.AsSpan(0, cut), "...");
 	}
 
 	/// <summary>
-	/// Shows a line of a document: a control character or a character that changes the direction of the text is written as its code, so a change that hides in one is seen.
+	/// Shows a line of a document: a control character, a character that changes the direction of the text, a format character beyond the first plane (the tag characters
+	/// U+E0000 to U+E007F that hide a prompt in a text are two UTF-16 units each) or a filler that renders blank is written as its code, so a change that hides in one is seen.
 	/// </summary>
 	/// <param name="line">The line, with no line break.</param>
 	/// <returns>The text to show.</returns>
 	public static string Visible(string line)
 	{
 		StringBuilder? result = null;
+		int i = 0;
 
-		for (int i = 0; i < line.Length; i++)
+		while (i < line.Length)
 		{
-			char c = line[i];
+			bool hidden = IsHidden(line, i, out int length) && line[i] != '\t';
 
-			if (c != '\t' && (char.IsControl(c) || IsFormatting(c)))
+			if (hidden)
 			{
 				result ??= new StringBuilder(line, 0, i, line.Length + 8);
 
-				_ = result.Append("<U+").Append(((int)c).ToString("X4", System.Globalization.CultureInfo.InvariantCulture)).Append('>');
+				_ = result.Append("<U+").Append(ScalarAt(line, i, out _).ToString("X4", CultureInfo.InvariantCulture)).Append('>');
 			}
 			else
 			{
-				_ = result?.Append(c);
+				_ = result?.Append(line, i, length);
 			}
+
+			i += length;
 		}
 
 		return result?.ToString() ?? line;
 	}
 
-	private static bool IsFormatting(char c)
-		=> char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.Format or System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator;
+	// The scalar value at an index and how many UTF-16 units it takes; a lone surrogate is its own unit and is returned as it is.
+	private static int ScalarAt(string text, int index, out int length)
+	{
+		if (Rune.DecodeFromUtf16(text.AsSpan(index), out Rune rune, out length) == OperationStatus.Done)
+			return rune.Value;
+
+		length = 1;
+
+		return text[index];
+	}
+
+	// Tells whether the character at an index is one that the user cannot see as itself: a control or format character, a line or paragraph separator, a lone surrogate or a
+	// filler that renders blank.
+	private static bool IsHidden(string text, int index, out int length)
+	{
+		int value = ScalarAt(text, index, out length);
+
+		if (value is >= 0xD800 and <= 0xDFFF)
+			return true;
+
+		var rune = new Rune(value);
+
+		return Rune.IsControl(rune)
+			|| Rune.GetUnicodeCategory(rune) is UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator
+			|| value is 0x115F or 0x1160 or 0x3164 or 0xFFA0;
+	}
+
+	private static bool IsWhiteSpace(string text, int index)
+		=> Rune.DecodeFromUtf16(text.AsSpan(index), out Rune rune, out _) == OperationStatus.Done && Rune.IsWhiteSpace(rune);
 }

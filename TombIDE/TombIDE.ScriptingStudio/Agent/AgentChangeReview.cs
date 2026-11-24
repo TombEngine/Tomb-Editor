@@ -4,11 +4,13 @@ using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
+using TombLib.Scripting;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.WPF.Services.Abstract;
 
@@ -26,8 +28,14 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// lands on text it was not computed for. One change is reviewed at a time; a second proposal waits for the first.
 /// </para>
 /// </remarks>
-internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangePrompt prompt, ILocalizationService localization, ILogger<AgentChangeReview> logger)
+internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangePrompt prompt, ScriptWorkspace workspace, ILocalizationService localization, ILogger<AgentChangeReview> logger)
 {
+	/// <summary>The most characters (UTF-16 units) of either text of a document that a review takes; about 2 MB.</summary>
+	public const int MaxCharactersPerDocument = 2_000_000;
+
+	/// <summary>The most lines of either text of a document that a review takes.</summary>
+	public const int MaxLinesPerDocument = 50_000;
+
 	private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
 	/// <summary>
@@ -37,14 +45,34 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 	/// <param name="readText">Reads the text of a document as the user sees it now.</param>
 	/// <param name="cancellationToken">A token that cancels the wait for the user.</param>
 	/// <returns>What the user decided for each document.</returns>
-	/// <exception cref="InvalidOperationException">A document could not be opened or changed while the change was under review, or the edit failed; nothing was applied.</exception>
+	/// <exception cref="InvalidOperationException">A document could not be opened or changed while the change was under review, a document is too large to review, or the edit failed; nothing was applied.</exception>
 	public async Task<IReadOnlyList<DocumentReviewDecision>> ReviewAsync(ChangeReviewRequest request, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
+		// The library built the proposed text from the text that the document had when it read it, which is the text that is read here, before the wait for another review. A review in front
+		// of this one can change the document, so the text is read again after the wait and a difference refuses the change (phase 10 part A review 2).
+		List<(ProposedDocument Proposal, string OldText)> proposals = [];
+
+		foreach (ProposedDocument proposal in request.Documents)
+		{
+			string oldText = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
+
+			RefuseWhenTooLarge(proposal, oldText);
+			proposals.Add((proposal, oldText));
+		}
+
 		await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(true);
 
 		try
 		{
-			return await ReviewCoreAsync(request, readText, cancellationToken).ConfigureAwait(true);
+			foreach ((ProposedDocument proposal, string oldText) in proposals)
+			{
+				string now = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
+
+				if (!string.Equals(now, oldText, StringComparison.Ordinal))
+					throw Refuse("~TombIDE.Agent.Review.DocumentChanged", proposal.DocumentUri);
+			}
+
+			return await ReviewCoreAsync(request, proposals, readText, cancellationToken).ConfigureAwait(true);
 		}
 		finally
 		{
@@ -52,16 +80,24 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		}
 	}
 
-	private async Task<IReadOnlyList<DocumentReviewDecision>> ReviewCoreAsync(ChangeReviewRequest request, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	private async Task<IReadOnlyList<DocumentReviewDecision>> ReviewCoreAsync(
+		ChangeReviewRequest request,
+		List<(ProposedDocument Proposal, string OldText)> proposals,
+		Func<DocumentUri, CancellationToken, Task<string?>> readText,
+		CancellationToken cancellationToken)
 	{
+		// The templates of the hunk headers are read here, so the diffs, which run off the UI thread, touch no service of it.
+		string[] templates = [localization["~TombIDE.Agent.Review.HunkInserted"], localization["~TombIDE.Agent.Review.HunkRemoved"], localization["~TombIDE.Agent.Review.HunkReplaced"]];
 		List<AgentDocumentChange> changes = [];
 
-		foreach (ProposedDocument proposal in request.Documents)
+		// The diff of a large document takes seconds; it runs on the pool so that the window keeps answering while the agent waits (phase 10 part A review 3).
+		foreach ((ProposedDocument proposal, string oldText) in proposals)
 		{
-			string old = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
-			string name = Path.GetFileName(proposal.DocumentUri.LocalPath) ?? proposal.DocumentUri.ToString();
+			DocumentUri uri = proposal.DocumentUri;
+			string path = AgentText.Visible(DescribePath(uri));
+			string text = proposal.Text;
 
-			changes.Add(AgentDocumentChange.Create(proposal.DocumentUri, AgentText.Visible(name), old, proposal.Text, DescribeHunk));
+			changes.Add(await Task.Run(() => AgentDocumentChange.Create(uri, path, oldText, text, (firstLine, removed, added) => DescribeHunk(templates, firstLine, removed, added)), cancellationToken).ConfigureAwait(true));
 		}
 
 		var model = new AgentChangeModel(AgentText.OneLine(request.Title), changes);
@@ -84,6 +120,53 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		return Decide(changes, applied: true);
 	}
 
+	// A proposal over the size that the window can take is refused with the reason, so the agent splits it (phase 10 part A review 3).
+	private void RefuseWhenTooLarge(ProposedDocument proposal, string oldText)
+	{
+		if (!IsTooLarge(oldText) && !IsTooLarge(proposal.Text))
+			return;
+
+		logger.LogWarning("The change of an agent was refused as too large: {Document}.", proposal.DocumentUri);
+
+		throw new InvalidOperationException(localization.Format("~TombIDE.Agent.Review.TooLarge", DescribePath(proposal.DocumentUri), MaxLinesPerDocument, MaxCharactersPerDocument / 1_000_000));
+	}
+
+	private static bool IsTooLarge(string text)
+	{
+		if (text.Length > MaxCharactersPerDocument)
+			return true;
+
+		int lines = 1;
+
+		foreach (char c in text)
+		{
+			if (c == '\n' && ++lines > MaxLinesPerDocument)
+				return true;
+		}
+
+		return false;
+	}
+
+	// The path of a document as the review shows it: relative to the script folder, or the whole path for a file that is not below it, so two files of one name in two folders are told
+	// apart and a file outside the folder does not pass for one inside (phase 10 part A review 6).
+	private string DescribePath(DocumentUri uri)
+	{
+		if (uri.LocalPath is not { } path)
+			return uri.ToString();
+
+		try
+		{
+			string full = Path.GetFullPath(path);
+			string relative = Path.GetRelativePath(Path.GetFullPath(workspace.ScriptFolder), full);
+
+			return Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? full : relative;
+		}
+		catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+		{
+			return path;
+		}
+	}
+
 	private async Task ApplyAsync(List<AgentDocumentChange> changes, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
 		List<AgentDocumentChange> chosen = [.. changes.Where(static change => change.AcceptedCount > 0)];
@@ -93,7 +176,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		{
 			// A path that names no file would open as a new empty document, which a change of an existing file never means.
 			if (change.DocumentUri.LocalPath is not { } path || !File.Exists(path) || await documents.OpenAsync(path, activate: false, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true) is null || documents.Layout.FindTab(change.DocumentUri) is null)
-				throw Refuse("~TombIDE.Agent.Review.DocumentNotOpened", change);
+				throw Refuse("~TombIDE.Agent.Review.DocumentNotOpened", change.DocumentUri);
 		}
 
 		// The text that the user reviewed must be the text that the edit goes into.
@@ -102,7 +185,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 			string current = await readText(change.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
 
 			if (!string.Equals(current, change.OldText, StringComparison.Ordinal))
-				throw Refuse("~TombIDE.Agent.Review.DocumentChanged", change);
+				throw Refuse("~TombIDE.Agent.Review.DocumentChanged", change.DocumentUri);
 		}
 
 		var workspaceEdit = new WorkspaceEdit([.. chosen.Select(static change => new TextDocumentEdit(change.DocumentUri, [.. change.GetAcceptedEdits()]))]);
@@ -116,19 +199,16 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		}
 	}
 
-	private InvalidOperationException Refuse(string key, AgentDocumentChange change)
+	private InvalidOperationException Refuse(string key, DocumentUri uri)
 	{
-		logger.LogWarning("The change of an agent was refused: {Key} for {Document}.", key, change.DocumentUri);
+		logger.LogWarning("The change of an agent was refused: {Key} for {Document}.", key, uri);
 
-		return new InvalidOperationException(localization.Format(key, change.FileName));
+		return new InvalidOperationException(localization.Format(key, DescribePath(uri)));
 	}
 
-	private string DescribeHunk(int firstLine, int removed, int added)
-		=> removed == 0
-			? localization.Format("~TombIDE.Agent.Review.HunkInserted", firstLine, removed, added)
-			: added == 0
-				? localization.Format("~TombIDE.Agent.Review.HunkRemoved", firstLine, removed, added)
-				: localization.Format("~TombIDE.Agent.Review.HunkReplaced", firstLine, removed, added);
+	// The templates are inserted, removed and replaced, in that order.
+	private static string DescribeHunk(string[] templates, int firstLine, int removed, int added)
+		=> string.Format(CultureInfo.CurrentCulture, removed == 0 ? templates[0] : added == 0 ? templates[1] : templates[2], firstLine, removed, added);
 
 	// A change that was applied counts its accepted hunks as accepted and the rest as rejected; one that was not counts every hunk as rejected.
 	private static List<DocumentReviewDecision> Decide(List<AgentDocumentChange> changes, bool applied)

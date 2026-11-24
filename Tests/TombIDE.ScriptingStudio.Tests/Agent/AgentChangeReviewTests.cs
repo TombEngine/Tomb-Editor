@@ -252,6 +252,180 @@ public class AgentChangeReviewTests
 	});
 
 	[TestMethod]
+	public void AProposalThatWaitedForAnotherReview_IsRefused_WhenTheFirstChangedTheDocument() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+
+		await using (studio)
+		{
+			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var documents = studio.Services.GetRequiredService<DocumentSession>();
+			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
+			var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+			// Both proposals were built from the original text (the library reads the document before the hook waits); the user applies the first while the second waits.
+			prompt.Answer = _ => gate.Task;
+
+			Task<IReadOnlyList<DocumentReviewDecision>> first = review.ReviewAsync(Request("first", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
+			Task<IReadOnlyList<DocumentReviewDecision>> second = review.ReviewAsync(Request("second", path, TenLines.Replace("line 9\r\n", "NINE\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
+
+			await WpfTestHost.WaitUntilAsync(() => prompt.Shown.Count == 1, "the first review is shown");
+			await Task.Delay(300);
+
+			gate.SetResult(true);
+
+			Assert.AreEqual(1, (await first).Single().Accepted);
+
+			InvalidOperationException failure = await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => second);
+
+			StringAssert.Contains(failure.Message, "changed");
+			Assert.AreEqual(1, prompt.Shown.Count, "The second proposal was never shown: diffed against the text after the first it would have listed every line of the first as removed.");
+
+			EditorTab tab = documents.Layout.FindTab(DocumentUri.FromLocalPath(path))!;
+
+			Assert.AreEqual(TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal), DocumentSession.ViewOf(tab)!.Editor.Text, "Only the first change is in the document.");
+		}
+	});
+
+	[TestMethod]
+	public void TheReviewNamesEachFileByItsPathBelowTheScriptFolder_AndByTheWholePathWhenItIsNotBelowIt() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+
+		await using (studio)
+		{
+			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			string nested = Path.Combine(studio.ScriptFolder, "Levels", "Notes.txt");
+			string elsewhere = Path.Combine(studio.Root, "Elsewhere", "Notes.txt");
+
+			foreach (string file in new[] { nested, elsewhere })
+			{
+				_ = Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+				File.WriteAllText(file, TenLines);
+			}
+
+			prompt.Answer = static _ => Task.FromResult(false);
+
+			var request = new ChangeReviewRequest(
+				"three files",
+				[
+					new ProposedDocument(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Notes.txt")), TenLines + "a\r\n"),
+					new ProposedDocument(DocumentUri.FromLocalPath(nested), TenLines + "b\r\n"),
+					new ProposedDocument(DocumentUri.FromLocalPath(elsewhere), TenLines + "c\r\n")
+				]);
+
+			_ = await review.ReviewAsync(request, ReaderOf(studio), CancellationToken.None);
+
+			CollectionAssert.AreEqual(new[] { "Notes.txt", Path.Combine("Levels", "Notes.txt"), Path.GetFullPath(elsewhere) }, prompt.Shown.Single().Documents.Select(static document => document.DisplayPath).ToArray());
+		}
+	});
+
+	[TestMethod]
+	public void AProposalOverTheLineCap_IsRefusedWithTheReason_AndIsNeverShown() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+
+		await using (studio)
+		{
+			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
+
+			string atTheCap = string.Concat(Enumerable.Repeat("x\r\n", AgentChangeReview.MaxLinesPerDocument - 1));
+			string overTheCap = string.Concat(Enumerable.Repeat("x\r\n", AgentChangeReview.MaxLinesPerDocument + 1));
+
+			prompt.Answer = static _ => Task.FromResult(false);
+			_ = await review.ReviewAsync(Request("at the cap", path, atTheCap), ReaderOf(studio), CancellationToken.None);
+
+			Assert.AreEqual(1, prompt.Shown.Count, "A proposal at the cap is reviewed.");
+
+			InvalidOperationException lines = await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => review.ReviewAsync(Request("over", path, overTheCap), ReaderOf(studio), CancellationToken.None));
+
+			StringAssert.Contains(lines.Message, "too large");
+			StringAssert.Contains(lines.Message, "Notes.txt");
+
+			InvalidOperationException characters = await Assert.ThrowsExceptionAsync<InvalidOperationException>(
+				() => review.ReviewAsync(Request("long", path, new string('y', AgentChangeReview.MaxCharactersPerDocument + 1)), ReaderOf(studio), CancellationToken.None));
+
+			StringAssert.Contains(characters.Message, "too large");
+			Assert.AreEqual(1, prompt.Shown.Count, "A refused proposal is never shown.");
+		}
+	});
+
+	[TestMethod]
+	public void ALargeProposal_IsDiffedOffTheUiThread_SoTheDispatcherKeepsAnswering() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+
+		await using (studio)
+		{
+			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
+
+			// Every line differs, which is the slowest case of the line differ; it runs into its time budget.
+			File.WriteAllText(path, string.Concat(Enumerable.Range(0, 30000).Select(static i => "old " + i + "\r\n")));
+
+			string proposed = string.Concat(Enumerable.Range(0, 30000).Select(static i => "new " + (i * 7) + "\r\n"));
+
+			prompt.Answer = static _ => Task.FromResult(false);
+
+			using var probe = Performance.UiStallProbe.Start(WpfTestHost.Dispatcher);
+			var clock = System.Diagnostics.Stopwatch.StartNew();
+
+			probe.Reset();
+
+			_ = await review.ReviewAsync(Request("rewrite", path, proposed), ReaderOf(studio), CancellationToken.None);
+
+			double elapsed = clock.Elapsed.TotalMilliseconds;
+
+			// A ping that waited behind a long operation runs after the continuations that the operation queued at a higher priority, so give it the time to run before reading the longest.
+			await Task.Delay(300);
+
+			probe.Report("agent review: diff of a 30000 line proposal", elapsed);
+
+			Assert.AreEqual(1, prompt.Shown.Count);
+			Assert.IsTrue(elapsed > 300, $"The diff is meant to be slow enough to show a stall, and took {elapsed:F0} ms.");
+			Assert.IsTrue(probe.MaxMilliseconds < 200, $"The dispatcher was held for {probe.MaxMilliseconds:F0} ms while the proposal was diffed.");
+		}
+	});
+
+	[TestMethod]
+	public void TheWindowVirtualizesAHugeChange_SoOnlyTheVisibleRowsAreElements() => WpfTestHost.RunAsync(async () =>
+	{
+		await Task.Yield();
+
+		string oldText = string.Concat(Enumerable.Range(0, 20000).Select(static i => "old " + i + "\r\n"));
+		string newText = string.Concat(Enumerable.Range(0, 20000).Select(static i => "new " + i + "\r\n"));
+		var model = new AgentChangeModel("Rewrite", [AgentDocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Big.txt")), "Big.txt", oldText, newText, static (line, removed, added) => $"Line {line}")]);
+		var window = new AgentChangeReviewWindow(model, "Review");
+
+		try
+		{
+			window.Show();
+			window.UpdateLayout();
+
+			int blocks = CountTextBlocks(window);
+
+			Assert.IsTrue(model.Rows.Count > 40000);
+			Assert.IsTrue(blocks > 5, "The visible rows are drawn.");
+			Assert.IsTrue(blocks < 400, $"{blocks} text blocks exist for {model.Rows.Count} rows: the list is not virtualized.");
+		}
+		finally
+		{
+			window.Close();
+		}
+
+		static int CountTextBlocks(System.Windows.DependencyObject parent)
+		{
+			int count = parent is System.Windows.Controls.TextBlock ? 1 : 0;
+
+			for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+				count += CountTextBlocks(System.Windows.Media.VisualTreeHelper.GetChild(parent, i));
+
+			return count;
+		}
+	});
+
+	[TestMethod]
 	public void TheWindowListsEveryHunkWithItsLines_AndTheChoiceReachesTheModel() => WpfTestHost.RunAsync(async () =>
 	{
 		await Task.Yield();
