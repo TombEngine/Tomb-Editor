@@ -957,8 +957,13 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 - [x] Dark A/B render job: the gallery window under Dark, baseline commit against change, byte-identical.
 - [x] `KeyExistenceTests`: source scan of XAML and C#. It starts with an allow-list of the 5 phantom
       keys and 31 sites.
-- [ ] `OverlayUseTests`: source scan. It starts with an allow-list of the 4 sites.
-- [ ] `AnimationScanTests`: source scan with the allow-list of section 3.10.
+- [x] `OverlayUseTests`: source scan. It starts with an allow-list of the 4 sites. (This branch was cut
+      after the white-hover fix, so the 4 sites already use `Workbench_FlatHoverBrush`. The list holds the one
+      site that is left in the tree: the solid black press of the Command Center box,
+      `CommandCenterBox.xaml:73`. The scan also covers `Color_HoveredHighlight` and `Color_PressedHighlight`.)
+- [x] `AnimationScanTests`: source scan with the allow-list of section 3.10. (It reads `DUI/`, `TLW/`, `WB/`,
+      `SS/` and the other `TombLib` projects, `TE/`, `WT/` and `ST/`; it finds only the three allowed files
+      and the two dormant `PopupAnimation="Slide"`, and it fails on a transparent popup that animates.)
 - [ ] `ContrastReport` (section 3.6.5). Convert every contrast assertion listed in section 3.1 into a
       report entry. That includes the 44 pairs of `ThemeBridgeCoverageTests`; its coverage asserts stay
       hard. Retire `ThemeTestKit.MinimumContrast` as a gate in both test kits.
