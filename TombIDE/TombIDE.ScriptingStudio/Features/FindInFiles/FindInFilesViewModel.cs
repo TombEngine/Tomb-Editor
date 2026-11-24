@@ -9,6 +9,7 @@ using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -42,6 +43,8 @@ namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 /// </remarks>
 internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposable
 {
+	private static readonly TimeSpan s_progressInterval = TimeSpan.FromMilliseconds(300);
+
 	private static readonly char[] s_globSeparators = [',', ';', '\n', '\r'];
 
 	private readonly ScriptWorkspace _workspace;
@@ -186,6 +189,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		Status = _localization.Format("~TombIDE.FindInFiles.Searching", FindText);
 
 		List<FileSearchFileResult> found = [];
+		var sinceShown = Stopwatch.StartNew();
 
 		try
 		{
@@ -195,11 +199,14 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			{
 				found.Add(file);
 
-				// The list grows as files arrive, without a rebuild for each one.
-				if (found.Count % 25 == 0)
+				// The list grows as files arrive, without a rebuild for each one. A rebuild makes every row again, so the cost of a search that finds many files grows with the square of
+				// their number if each batch shows: the list is rebuilt at most every 300 ms, however fast the files come (a stall of the UI thread over 100 ms in the
+				// performance pass of phase 10, with 500 files and 6000 matches), and the end of the search shows the whole list once.
+				if (found.Count % 25 == 0 && sinceShown.Elapsed >= s_progressInterval)
 				{
 					Show(found);
 					Status = _localization.Format("~TombIDE.FindInFiles.Progress", handle.Progress.Matches, handle.Progress.MatchedFiles, handle.Progress.FilesSearched);
+					sinceShown.Restart();
 				}
 			}
 

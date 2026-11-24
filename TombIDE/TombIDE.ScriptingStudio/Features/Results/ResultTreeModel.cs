@@ -20,6 +20,8 @@ namespace TombIDE.ScriptingStudio.Features.Results;
 /// </remarks>
 internal sealed class ResultTreeModel : IDisposable
 {
+	private const int ExpandBatch = 20;
+
 	private readonly DelegateTreeListSource<ResultNode, string> _source;
 	private readonly Dictionary<string, ResultNode> _index = new(StringComparer.Ordinal);
 
@@ -96,10 +98,18 @@ internal sealed class ResultTreeModel : IDisposable
 	/// <returns>A task that completes when the rows are open.</returns>
 	public async Task ExpandRootsAsync()
 	{
+		int opened = 0;
+
 		foreach (ResultNode root in _roots)
 		{
-			if (root.Children.Count > 0)
-				await Controller.ExpandAsync(root.Key).ConfigureAwait(true);
+			if (root.Children.Count == 0)
+				continue;
+
+			await Controller.ExpandAsync(root.Key).ConfigureAwait(true);
+
+			// A search that finds hundreds of files opens hundreds of rows, and an open that completes at once never lets the window run: the thread is given back every few rows.
+			if (++opened % ExpandBatch == 0)
+				await Task.Yield();
 		}
 	}
 
@@ -109,10 +119,17 @@ internal sealed class ResultTreeModel : IDisposable
 	/// <returns>A task that completes when the rows are open.</returns>
 	public async Task ExpandAllAsync()
 	{
+		int opened = 0;
+
 		foreach (ResultNode root in _roots)
 		{
-			if (root.Children.Count > 0)
-				await Controller.ExpandSubtreeAsync(root.Key).ConfigureAwait(true);
+			if (root.Children.Count == 0)
+				continue;
+
+			await Controller.ExpandSubtreeAsync(root.Key).ConfigureAwait(true);
+
+			if (++opened % ExpandBatch == 0)
+				await Task.Yield();
 		}
 	}
 
