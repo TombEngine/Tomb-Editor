@@ -101,7 +101,12 @@ internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts
 			if (dock.Presenter.IsPanelVisible(paneId))
 				dock.Presenter.HidePanel(paneId);
 			else
+			{
 				dock.Presenter.ShowPanel(paneId);
+
+				// The command is what a person who works with the keyboard has to reach the pane: the pane that it shows takes the focus.
+				dock.FocusPane(paneId);
+			}
 
 			// The check follows at once; a change the dock reports later (the close button of a pane) comes through the arrangement event.
 			host.RaiseStateChanged();

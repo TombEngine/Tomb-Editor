@@ -3,6 +3,7 @@ using Nickelony.Toolkit.Commands.Surface;
 using Nickelony.Toolkit.Commands.Surface.Wpf;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -69,7 +70,20 @@ public sealed class WorkbenchSurfaceEmitter
 
         toolbar.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(ItemsControl.HasItems)) { Source = toolbar, Converter = new BooleanToVisibilityConverter() });
 
+        // A button shows an icon, so a screen reader has no text to read: the name of the button is its tooltip (the title of the command and its shortcut), also after the surface fills the toolbar again.
+        NameTheButtons(toolbar);
+        ((System.Collections.Specialized.INotifyCollectionChanged)toolbar.Items).CollectionChanged += (_, _) => NameTheButtons(toolbar);
+
         return toolbar;
+    }
+
+    private static void NameTheButtons(ToolBar toolbar)
+    {
+        foreach (System.Windows.Controls.Primitives.ButtonBase button in toolbar.Items.OfType<System.Windows.Controls.Primitives.ButtonBase>())
+        {
+            if (System.Windows.Automation.AutomationProperties.GetName(button).Length == 0)
+                button.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty, new Binding(nameof(FrameworkElement.ToolTip)) { Source = button });
+        }
     }
 
     /// <summary>Writes a tray with one toolbar per name, in order, as the editors lay out their toolbars.</summary>

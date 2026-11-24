@@ -118,6 +118,36 @@ internal sealed class StudioDock : IDisposable
 	public DockingManager Manager => Presenter.Root;
 
 	/// <summary>
+	/// Makes a visible panel the selected tab of its group, without moving the keyboard focus (the output after a build).
+	/// </summary>
+	/// <param name="id">The id of the panel.</param>
+	/// <returns>The panel, or <see langword="null"/> when there is no visible panel of that id.</returns>
+	public LayoutAnchorable? SelectPane(string id)
+	{
+		LayoutAnchorable? anchorable = Manager.Layout?.Descendents().OfType<LayoutAnchorable>().FirstOrDefault(candidate => candidate.ContentId == id && !candidate.IsHidden);
+
+		if (anchorable is not null)
+			anchorable.IsSelected = true;
+
+		return anchorable;
+	}
+
+	/// <summary>
+	/// Selects a visible panel and moves the keyboard focus into its content, so a person who works with the keyboard reaches the pane (the key of the Explorer, the Problems and the Output).
+	/// </summary>
+	/// <param name="id">The id of the panel.</param>
+	public void FocusPane(string id)
+	{
+		if (SelectPane(id) is not { } anchorable)
+			return;
+
+		anchorable.IsActive = true;
+
+		if (anchorable.Content is UIElement content)
+			_ = content.Dispatcher.BeginInvoke(() => _ = content.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.First)), System.Windows.Threading.DispatcherPriority.Input);
+	}
+
+	/// <summary>
 	/// Occurs when the arrangement changed: a tab or group moved, or a panel was docked, resized, hidden or floated.
 	/// </summary>
 	public event EventHandler? ArrangementChanged;

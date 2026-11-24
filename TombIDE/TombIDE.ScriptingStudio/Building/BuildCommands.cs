@@ -67,6 +67,11 @@ internal sealed class BuildCommands(CommandHost host, BuildService build, Studio
 	{
 		// The output is shown, never activated: the editor keeps the focus. A build that failed shows it always; a build that worked shows it unless the user turned that off (the option Show Logs After Build of WinForms).
 		if ((!e.Outcome.Succeeded || settings.Get(StudioSettings.BuildShowOutput)) && layouts.Dock is { } dock)
+		{
 			dock.Presenter.ShowPanel(StudioPaneIds.Output);
+
+			// A pane that is shown already can sit behind another tab of its group (the Problems): the output comes to the front, and the editor keeps the focus.
+			_ = dock.SelectPane(StudioPaneIds.Output);
+		}
 	}
 }
