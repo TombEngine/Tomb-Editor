@@ -2,6 +2,7 @@ using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Bookmarks;
+using Nickelony.CodeKit.Editor.LineStatus;
 using Nickelony.CodeKit.Editor.Wpf.Bookmarks;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
@@ -76,6 +77,11 @@ internal sealed class BookmarkFeature : IDisposable
 	/// Gets the one-based numbers of the bookmarked lines, in ascending order.
 	/// </summary>
 	public IReadOnlyList<int> Lines => _tracker.GetMarkedLineNumbers();
+
+	/// <summary>
+	/// Gets the source of the bookmarked lines, which the overview ruler marks.
+	/// </summary>
+	public ILineStatusSource Source => _tracker;
 
 	/// <summary>
 	/// Gets the margin that draws the flags of the bookmarks.

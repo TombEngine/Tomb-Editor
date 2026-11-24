@@ -62,7 +62,7 @@ public class StatusBarTests
 
 		CollectionAssert.AreEqual(new[] { "position", "selection", "problems" }, bar.Left.Select(static segment => segment.Id).ToArray());
 		CollectionAssert.AreEqual(new[] { "argumentHint" }, bar.Center.Select(static segment => segment.Id).ToArray());
-		CollectionAssert.AreEqual(new[] { "build.state", "language", "encoding", "zoom" }, bar.Right.Select(static segment => segment.Id).ToArray());
+		CollectionAssert.AreEqual(new[] { "build.state", "indentation", "encoding", "lineEnding", "language", "zoom" }, bar.Right.Select(static segment => segment.Id).ToArray());
 	});
 
 	[TestMethod]
@@ -95,28 +95,28 @@ public class StatusBarTests
 
 		var bar = studio.Services.GetRequiredService<StatusBarService>();
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
-		TextBlock position = TextOf(bar, "position");
+		var position = (Button)bar.Left.Single(static segment => segment.Id == "position").Content;
 		TextBlock selection = TextOf(bar, "selection");
 
 		_ = await documents.OpenAsync(Path.Combine(studio.Root, "Notes.txt"));
 
-		Assert.AreEqual("Row 1, Column 1", position.Text);
+		Assert.AreEqual("Ln 1, Col 1", position.Content);
 		Assert.AreEqual(Visibility.Collapsed, selection.Visibility, "Nothing is selected.");
 
 		documents.ActiveView!.Editor.CaretOffset = 5;
 
-		Assert.AreEqual("Row 1, Column 6", position.Text);
+		Assert.AreEqual("Ln 1, Col 6", position.Content);
 
 		documents.ActiveView.Editor.Select(0, 4);
 
-		Assert.AreEqual("Selected: 4", selection.Text);
+		Assert.AreEqual("(4 selected)", selection.Text);
 		Assert.AreEqual(Visibility.Visible, selection.Visibility);
 
 		// Another tab is another editor: the segments follow it.
 		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Script.txt"));
 		documents.ActiveView!.Editor.CaretOffset = documents.ActiveView.Editor.Document.GetLineByNumber(2).Offset + 2;
 
-		Assert.AreEqual("Row 2, Column 3", position.Text);
+		Assert.AreEqual("Ln 2, Col 3", position.Content);
 		Assert.AreEqual(Visibility.Collapsed, selection.Visibility);
 	});
 

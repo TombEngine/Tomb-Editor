@@ -158,4 +158,60 @@ public sealed record ScriptEditorSettings
 	/// Gets how long the pointer rests over a name before its hover shows, or <see langword="null"/> for the library default.
 	/// </summary>
 	public TimeSpan? HoverDelay { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the Tab key inserts spaces by default; a document whose <c>.editorconfig</c> or text shows another
+	/// style takes that one (see <see cref="DetectIndentation"/>). The old editors inserted a tab character.
+	/// </summary>
+	public bool InsertSpaces { get; init; }
+
+	/// <summary>
+	/// Gets the number of columns of one indentation level by default (1 to 8): the spaces of one indent, or the width of a tab.
+	/// </summary>
+	public int TabSize { get; init; } = 4;
+
+	/// <summary>
+	/// Gets a value indicating whether a document that opens takes the indentation its text shows (the style and the size are detected
+	/// independently); what the text does not show takes <see cref="InsertSpaces"/> and <see cref="TabSize"/>.
+	/// </summary>
+	public bool DetectIndentation { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether vertical guides are drawn at each level of the leading whitespace, with the guide of the scope of the
+	/// caret marked.
+	/// </summary>
+	public bool IndentationGuides { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the brackets are coloured by nesting depth and an unmatched one in the error colour.
+	/// </summary>
+	public bool BracketPairColorization { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the bracket that the caret touches and its partner are highlighted.
+	/// </summary>
+	public bool BracketPairHighlight { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether invisible characters, no-break spaces and bidirectional controls are drawn as boxes with their short
+	/// name.
+	/// </summary>
+	public bool CharacterMarks { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the other occurrences of the word at the caret are marked when the language answers no document
+	/// highlights of its own (a language with a server marks the symbol, not the word).
+	/// </summary>
+	public bool WordHighlight { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the strip beside the editor shows the whole document with the marks of the diagnostics, the find
+	/// matches, the selection, the caret, the bookmarks and the changed lines.
+	/// </summary>
+	public bool OverviewRuler { get; init; } = true;
+
+	/// <summary>
+	/// Gets a value indicating whether the code minimap is drawn in front of the overview ruler. It needs <see cref="OverviewRuler"/>.
+	/// </summary>
+	public bool Minimap { get; init; }
 }

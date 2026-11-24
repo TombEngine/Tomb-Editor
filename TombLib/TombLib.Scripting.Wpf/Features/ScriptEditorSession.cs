@@ -13,6 +13,7 @@ using Nickelony.CodeKit.LanguageFeatures.Controllers.InlineCompletions;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.InlineValues;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.LinkedEditing;
 using Nickelony.CodeKit.LanguageFeatures.Controllers.SelectionRanges;
+using Nickelony.CodeKit.LanguageFeatures.DocumentHighlights;
 using Nickelony.CodeKit.LanguageFeatures.InlineValues;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Breadcrumbs;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.CodeLenses;
@@ -29,6 +30,7 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Languages;
@@ -65,6 +67,9 @@ internal sealed class ScriptEditorSession : IDisposable
 	private readonly CommentSyntax _comments;
 	private readonly ScriptEditorPresentation _presentation;
 
+	private readonly Regex? _wordPattern;
+	private readonly bool _isCaseSensitive;
+
 	private ScriptEditorSettings _settings;
 	private SemanticTokenFeature? _semanticTokens;
 	private bool _isDisposed;
@@ -78,7 +83,9 @@ internal sealed class ScriptEditorSession : IDisposable
 		ScriptEditorSettings settings,
 		ScriptEditorPresentation presentation,
 		ISemanticTokenStyleResolver? semanticStyles,
-		BreadcrumbBar breadcrumbBar)
+		BreadcrumbBar breadcrumbBar,
+		Regex? wordPattern = null,
+		bool isCaseSensitive = true)
 	{
 		_editor = editor;
 		_documentUri = documentUri;
@@ -87,6 +94,8 @@ internal sealed class ScriptEditorSession : IDisposable
 		_comments = comments;
 		_presentation = presentation;
 		_settings = settings;
+		_wordPattern = wordPattern;
+		_isCaseSensitive = isCaseSensitive;
 
 		var logger = services.Logger;
 
@@ -121,8 +130,7 @@ internal sealed class ScriptEditorSession : IDisposable
 		if (features.Folding is { } folding)
 			Folding = FoldingControllerFactory.Create(editor.TextArea, documentUri, folding, logger: logger);
 
-		if (features.DocumentHighlights is { } highlights)
-			Highlights = DocumentHighlightControllerFactory.Create(editor.TextArea, documentUri, highlights, logger: logger);
+		CreateHighlights();
 
 		if (features.SelectionRanges is { } selection)
 			Selection = SelectionRangeControllerFactory.Create(editor.GetCodeEditor(), documentUri, selection);
@@ -202,8 +210,11 @@ internal sealed class ScriptEditorSession : IDisposable
 	/// <summary>Gets the folding controller, or <see langword="null"/> when the language has no folding ranges.</summary>
 	public FoldingController? Folding { get; }
 
-	/// <summary>Gets the marks of the symbol at the caret, or <see langword="null"/> when the language has none.</summary>
-	public DocumentHighlightController? Highlights { get; }
+	/// <summary>
+	/// Gets the marks of the symbol at the caret that the language answers, or of the word at the caret when the language answers none and
+	/// <see cref="ScriptEditorSettings.WordHighlight"/> is on; <see langword="null"/> otherwise.
+	/// </summary>
+	public DocumentHighlightController? Highlights { get; private set; }
 
 	/// <summary>Gets the growing and shrinking of the selection, or <see langword="null"/> when the language has no selection ranges.</summary>
 	public SelectionRangeController? Selection { get; }
@@ -255,6 +266,15 @@ internal sealed class ScriptEditorSession : IDisposable
 		{
 			DisposeDiagnosticsFamily();
 			CreateDiagnosticsFamily();
+		}
+
+		// A language with a provider of its own keeps it whatever the setting says; the word at the caret is the answer of a language with none.
+		if (_features.DocumentHighlights is null && settings.WordHighlight != previous.WordHighlight)
+		{
+			Highlights?.Dispose();
+			Highlights = null;
+
+			CreateHighlights();
 		}
 
 		Hover?.Apply(settings);
@@ -365,6 +385,14 @@ internal sealed class ScriptEditorSession : IDisposable
 		Hover = null;
 		CodeActions = null;
 		Diagnostics = null;
+	}
+
+	private void CreateHighlights()
+	{
+		IDocumentHighlightProvider? provider = _features.DocumentHighlights ?? (_settings.WordHighlight ? new BoundedWordHighlightProvider(_wordPattern, ignoreCase: !_isCaseSensitive) : null);
+
+		if (provider is not null)
+			Highlights = DocumentHighlightControllerFactory.Create(_editor.TextArea, _documentUri, provider, logger: _services.Logger);
 	}
 
 	private void CreateCompletion()

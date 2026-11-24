@@ -102,6 +102,33 @@ internal sealed class AccountRoutedSettingsStore : ISettingsStore, IDisposable
 	}
 
 	/// <inheritdoc/>
+	/// <remarks>
+	/// The values go to the file that each setting belongs to, each file in one write. A batch that names settings of both files is two writes, so the guarantee of one write holds
+	/// for each file and not across them: when the second write fails, the first stays written and the failure of the second is returned. No batch of the studio mixes the two.
+	/// </remarks>
+	public async Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<KeyValuePair<string, JsonElement?>> values, CancellationToken cancellationToken = default)
+	{
+		KeyValuePair<string, JsonElement?>[] forAccount = [.. values.Where(pair => _isAccountSetting(pair.Key))];
+		KeyValuePair<string, JsonElement?>[] forInstallation = [.. values.Where(pair => !_isAccountSetting(pair.Key))];
+		var result = new SettingsWriteResult(SettingsWriteOutcome.Saved);
+
+		try
+		{
+			if (forInstallation.Length > 0)
+				result = await _installation.SetValuesAsync(forInstallation, cancellationToken).ConfigureAwait(false);
+
+			if (forAccount.Length > 0 && result.Succeeded)
+				result = await _account.SetValuesAsync(forAccount, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			Invalidate();
+		}
+
+		return result;
+	}
+
+	/// <inheritdoc/>
 	public void Dispose()
 	{
 		_installation.Changed -= HandleStoreChanged;

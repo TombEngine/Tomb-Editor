@@ -35,14 +35,14 @@ public class ScriptEditorViewTests
 	});
 
 	[TestMethod]
-	public void Layout_PutsTheBreadcrumbsAboveTheEditorAndTheFindBarOverItInOneGrid() => WpfTest.Run(() =>
+	public void Layout_PutsTheBreadcrumbsAboveTheEditorTheFindBarOverItAndTheOverviewRulerBesideIt() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
 		using ScriptEditorView view = fixture.CreateDetachedView();
 
 		Grid layout = (Grid)view.Content;
 
-		CollectionAssert.AreEqual(new UIElement[] { view.Breadcrumbs, view.Editor, view.FindBar }, layout.Children.Cast<UIElement>().ToArray());
+		CollectionAssert.AreEqual(new UIElement[] { view.Breadcrumbs, view.Editor, view.FindBar, view.Overview }, layout.Children.Cast<UIElement>().ToArray());
 		Assert.AreEqual(HorizontalAlignment.Right, view.FindBar.HorizontalAlignment);
 	});
 

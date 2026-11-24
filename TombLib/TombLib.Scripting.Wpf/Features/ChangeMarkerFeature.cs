@@ -1,4 +1,5 @@
 using ICSharpCode.AvalonEdit;
+using Nickelony.CodeKit.Editor.LineStatus;
 using Nickelony.CodeKit.Editor.Wpf.LineStatus;
 using Nickelony.CodeKit.Text;
 using System;
@@ -34,6 +35,11 @@ internal sealed class ChangeMarkerFeature : IDisposable
 	/// Gets the one-based numbers of the lines that differ from the saved text, in ascending order.
 	/// </summary>
 	public IReadOnlyList<int> Lines => _tracker.GetMarkedLineNumbers();
+
+	/// <summary>
+	/// Gets the source of the changed lines, which the overview ruler marks.
+	/// </summary>
+	public ILineStatusSource Source => _tracker;
 
 	/// <inheritdoc/>
 	public void Dispose()

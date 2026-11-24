@@ -12,7 +12,7 @@ namespace TombLib.Workbench.Palette;
 /// CodeKit fixes the prefixes of its own providers (<c>&gt;</c> commands, <c>@</c> and <c>@:</c> document symbols, <c>:</c> line,
 /// <c>#</c> workspace symbols, <c>edt </c> open editors) and the library reserves <c>?</c> for the list of modes, so the table
 /// takes them as they are. The files mode has no prefix and is the default mode. The Script Catalog (phase 7) takes <c>%</c>,
-/// because <c>#</c> and <c>?</c> are not free.
+/// because <c>#</c> and <c>?</c> are not free. The tab size (owner feedback 2) takes <c>tab </c>, as the open editors take <c>edt </c>.
 /// </para>
 /// <para>
 /// A provider is registered under a row of the table (<see cref="PaletteHost.AddMode"/>) and the host hands the controller the
@@ -45,12 +45,15 @@ public static class PaletteModes
     /// <summary>Gets the Script Catalog mode of phase 7, <c>%</c>.</summary>
     public static PaletteMode ScriptCatalog { get; } = new("scriptCatalog", "%", "Script Catalog", "palette.scriptCatalog");
 
+    /// <summary>Gets the mode that picks the width of an indentation level, <c>tab </c>.</summary>
+    public static PaletteMode TabSize { get; } = new("tabSize", "tab ", "Tab Size", "palette.tabSize");
+
     /// <summary>Gets the list of modes, <c>?</c>, which the quick pick library reserves and fills itself.</summary>
     public static PaletteMode Modes { get; } = new("modes", "?", "Modes", "palette.modes") { IsReserved = true };
 
     /// <summary>Gets every row of the table, in the order the list of modes shows them.</summary>
     public static IReadOnlyList<PaletteMode> All { get; } =
-        [Files, Commands, DocumentSymbols, DocumentSymbolsByKind, Line, WorkspaceSymbols, OpenEditors, ScriptCatalog, Modes];
+        [Files, Commands, DocumentSymbols, DocumentSymbolsByKind, Line, WorkspaceSymbols, OpenEditors, ScriptCatalog, TabSize, Modes];
 
     /// <summary>
     /// Finds a row by its id.

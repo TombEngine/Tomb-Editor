@@ -57,4 +57,12 @@ public interface ISettingsStore
     /// <param name="cancellationToken">A token that cancels the write.</param>
     /// <returns>How the write ended.</returns>
     Task<SettingsWriteResult> SetValueAsync(string id, JsonElement? value, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets or removes several values and writes the file once.
+    /// </summary>
+    /// <param name="values">The flat ids and their new values; a <see langword="null"/> value removes the id from the file.</param>
+    /// <param name="cancellationToken">A token that cancels the write.</param>
+    /// <returns>How the write ended; either every value is written or none.</returns>
+    Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<KeyValuePair<string, JsonElement?>> values, CancellationToken cancellationToken = default);
 }

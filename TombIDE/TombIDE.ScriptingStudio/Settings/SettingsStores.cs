@@ -64,4 +64,8 @@ internal sealed class UnavailableSettingsStore : ISettingsStore
 	/// <inheritdoc/>
 	public Task<SettingsWriteResult> SetValueAsync(string id, JsonElement? value, CancellationToken cancellationToken = default)
 		=> Task.FromResult(new SettingsWriteResult(SettingsWriteOutcome.ScopeNotAvailable, "This Windows account has no application data folder, so these settings cannot be kept."));
+
+	/// <inheritdoc/>
+	public Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<KeyValuePair<string, JsonElement?>> values, CancellationToken cancellationToken = default)
+		=> SetValueAsync(string.Empty, null, cancellationToken);
 }

@@ -72,6 +72,7 @@ public sealed class PaletteCommands : ICommandContributor, IKeyBindingContributo
         yield return new WorkbenchKeyBinding(PaletteModes.DocumentSymbolsByKind.CommandId, KeyScope.Global, []);
         yield return new WorkbenchKeyBinding(PaletteModes.OpenEditors.CommandId, KeyScope.Global, []);
         yield return new WorkbenchKeyBinding(PaletteModes.ScriptCatalog.CommandId, KeyScope.Global, []);
+        yield return new WorkbenchKeyBinding(PaletteModes.TabSize.CommandId, KeyScope.Global, []);
         yield return new WorkbenchKeyBinding(PaletteModes.Modes.CommandId, KeyScope.Global, []);
     }
 

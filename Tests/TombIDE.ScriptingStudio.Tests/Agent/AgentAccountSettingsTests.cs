@@ -66,6 +66,24 @@ public class AgentAccountSettingsTests
 	}
 
 	[TestMethod]
+	public async Task ABatchOfSettings_IsSplitBetweenTheFiles_ByTheOwnerOfEachSetting()
+	{
+		(SettingsService settings, string user, string account) = await CreateAsync();
+
+		using (settings)
+		{
+			SettingsWriteResult result = await settings.SetValuesAsync([new SettingValue(StudioSettings.DocumentsAutoSave, true), new SettingValue(AgentSettings.AllowBuild, true)]);
+
+			Assert.IsTrue(result.Succeeded, result.Reason);
+			Assert.IsTrue(settings.Get(StudioSettings.DocumentsAutoSave));
+			Assert.IsTrue(settings.Get(AgentSettings.AllowBuild));
+			StringAssert.Contains(File.ReadAllText(user), "documents.autoSave");
+			Assert.IsFalse(File.ReadAllText(user).Contains("agent.", StringComparison.Ordinal), "The installation never holds an agent setting.");
+			StringAssert.Contains(File.ReadAllText(account), "agent.allow.build");
+		}
+	}
+
+	[TestMethod]
 	public async Task AnAgentSettingInTheUserFileOfTheInstallation_IsIgnored_SoAZippedFolderCannotTurnTheBridgeOn()
 	{
 		(SettingsService settings, string user, string _) = await CreateAsync(userContent: "{ \"version\": 1, \"agent.enabled\": true, \"agent.allow.build\": true, \"agent.allow.proposeChange\": true }");

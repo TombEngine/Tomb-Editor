@@ -39,6 +39,7 @@ public class PaletteModesTests
             ["workspaceSymbols"] = "#",
             ["openEditors"] = "edt ",
             ["scriptCatalog"] = "%",
+            ["tabSize"] = "tab ",
             ["modes"] = "?"
         };
 

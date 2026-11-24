@@ -84,7 +84,8 @@ public class ScriptEditorSessionTests
 	public void Attach_WithNoFeatures_CreatesOnlyWhatNeedsNoProvider() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();
-		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None);
+		// The marks of the word at the caret need no provider, so they have a setting of their own and are off here.
+		using ScriptEditorView view = fixture.CreateView(LanguageFeatures.None, settings: ScriptEditorFixture.Settings with { WordHighlight = false });
 		ScriptEditorSession session = view.RequireSession();
 
 		Assert.IsNotNull(session.Navigation);

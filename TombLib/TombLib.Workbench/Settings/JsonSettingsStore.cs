@@ -97,19 +97,30 @@ public class JsonSettingsStore : ISettingsStore
     }
 
     /// <inheritdoc/>
-    public async Task<SettingsWriteResult> SetValueAsync(string id, JsonElement? value, CancellationToken cancellationToken = default)
+    public Task<SettingsWriteResult> SetValueAsync(string id, JsonElement? value, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
 
+        return SetValuesAsync([new KeyValuePair<string, JsonElement?>(id, value)], cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<KeyValuePair<string, JsonElement?>> values, CancellationToken cancellationToken = default)
+    {
         if (_store.RejectionReason is { } rejected)
             return new SettingsWriteResult(SettingsWriteOutcome.Rejected, rejected);
 
         var document = new SettingsDocument { Values = new Dictionary<string, JsonElement>(_store.Current.Values, StringComparer.Ordinal) };
 
-        if (value is { } element)
-            document.Values[id] = element.Clone();
-        else
-            document.Values.Remove(id);
+        foreach ((string id, JsonElement? value) in values)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(id);
+
+            if (value is { } element)
+                document.Values[id] = element.Clone();
+            else
+                document.Values.Remove(id);
+        }
 
         try
         {

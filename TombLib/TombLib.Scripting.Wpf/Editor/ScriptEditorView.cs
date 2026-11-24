@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Wpf;
+using Nickelony.CodeKit.Editor.Formatting;
 using Nickelony.CodeKit.Editor.Languages;
 using Nickelony.CodeKit.Editor.LineEditing;
 using Nickelony.CodeKit.Editor.Navigation;
@@ -11,6 +12,7 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.FindReplace;
 using Nickelony.CodeKit.Editor.Wpf.Gutter;
 using Nickelony.CodeKit.Editor.Wpf.Navigation;
+using Nickelony.CodeKit.Editor.Wpf.Overview;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.CodeKit.LanguageFeatures.DocumentColors;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
@@ -80,6 +82,8 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	private readonly IDisposable _gutter;
 	private readonly BookmarkFeature _bookmarks;
 	private readonly ChangeMarkerFeature _changeMarkers;
+	private readonly OverviewFeature _overview;
+	private readonly AdornmentsFeature _adornments;
 	private readonly SyntaxHighlightingFeature _highlighting;
 
 	private IDocumentViewCoordinator? _coordinator;
@@ -157,9 +161,22 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_highlighting = new SyntaxHighlightingFeature(Editor, _logger);
 		_highlighting.SetGrammar(language.Assets.ResolveGrammar(resources));
 
+		// What the editor draws over the text for the reader of code: guides, bracket colours, boxes for invisible characters.
+		_adornments = new AdornmentsFeature(Editor, configuration.Configuration, _settings, language.HasNestedBrackets);
+
+		// The lines inside a multi-line string keep their whitespace when the indentation is converted; the grammar knows which they are.
+		Indentation = new ScriptIndentation(Editor, () => _highlighting.Session?.GetLinesInsideStrings());
+
 		// The margins belong to the editor for its whole life, so the folding margin that a session installs lands after them.
 		_bookmarks = new BookmarkFeature(Editor, DocumentView, _services.BookmarkStore, _services.ConfirmAsync, _services.Labels.ClearBookmarksPrompt, _logger);
 		_changeMarkers = new ChangeMarkerFeature(Editor, DocumentView);
+
+		// The code scroll map: a strip in a column beside the editor. The minimap takes the colours of the tokens of the grammar.
+		_overview = new OverviewFeature(this, Editor, FindBar.Controller, _changeMarkers.Source, _bookmarks.Source);
+		_overview.Apply(_settings.OverviewRuler, _settings.Minimap);
+		_overview.FollowColors(_highlighting.Session);
+
+		_highlighting.SessionChanged += HandleHighlightingSessionChanged;
 
 		// The bar stays out of the way until a session with symbols shows it.
 		Breadcrumbs = new BreadcrumbBar { FontSize = 12.0, Visibility = Visibility.Collapsed, IconFactory = _services.BreadcrumbIconFor };
@@ -168,13 +185,19 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		layout.RowDefinitions.Add(new RowDefinition());
+		layout.ColumnDefinitions.Add(new ColumnDefinition());
+		layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
+		Grid.SetColumnSpan(Breadcrumbs, 2);
 		Grid.SetRow(Editor, 1);
 		Grid.SetRow(FindBar, 1);
+		Grid.SetRow(_overview.Ruler, 1);
+		Grid.SetColumn(_overview.Ruler, 1);
 
 		layout.Children.Add(Breadcrumbs);
 		layout.Children.Add(Editor);
 		layout.Children.Add(FindBar);
+		layout.Children.Add(_overview.Ruler);
 
 		Content = layout;
 
@@ -217,6 +240,18 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// Gets the editing behaviours of the language configuration: comments, line editing, auto-closing, indentation and zoom.
 	/// </summary>
 	public ScriptEditingBehaviors Behaviors { get; }
+
+	/// <summary>
+	/// Gets the indentation of the document: what the Tab key inserts, how wide a level is, where that comes from, and the commands that
+	/// detect it from the text or convert the text. <see cref="OpenAsync"/> seeds it.
+	/// </summary>
+	public ScriptIndentation Indentation { get; }
+
+	/// <summary>
+	/// Gets the strip beside the editor that shows the whole document with the marks of the diagnostics, the find matches, the selection, the caret line,
+	/// the bookmarks and the changed lines, and the minimap. It is collapsed while <see cref="ScriptEditorSettings.OverviewRuler"/> is off.
+	/// </summary>
+	public OverviewRuler Overview => _overview.Ruler;
 
 	/// <summary>
 	/// Gets the URI of the document the view is attached to, or <see langword="null"/> before <see cref="OpenAsync"/> or
@@ -310,6 +345,10 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 	internal SyntaxHighlightingFeature Highlighting => _highlighting;
 
+	internal AdornmentsFeature Adornments => _adornments;
+
+	internal OverviewFeature OverviewTracks => _overview;
+
 	/// <summary>
 	/// Colours a text with the syntax highlighting of this editor, so a hint outside the editor (the argument hint of the status bar) reads like the code.
 	/// </summary>
@@ -365,6 +404,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		_coordinator = coordinator;
 
+		// The text is in the editor now, so what it shows can be read.
+		Indentation.Seed(documentUri.LocalPath, _settings);
+
 		return result;
 	}
 
@@ -408,10 +450,16 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 			_settings,
 			_presentation,
 			_appliedTokenStyles,
-			Breadcrumbs);
+			Breadcrumbs,
+			Behaviors.Configuration.WordPattern,
+			ScriptLanguage.IsCaseSensitive);
+
+		_adornments.MoveBracketsToEnd();
 
 		if (_session.Colors is { } colors)
 			colors.ColorActivated += HandleColorActivated;
+
+		_overview.FollowDiagnostics(_session.Diagnostics);
 
 		_bookmarks.Bind(documentUri);
 
@@ -443,7 +491,21 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		ApplyBehaviors(settings);
 
+		// A new default reaches a document whose indentation the user did not choose; a choice stays.
+		if (Indentation.Source != ScriptIndentationSource.Chosen
+			&& (previous.InsertSpaces != settings.InsertSpaces || previous.TabSize != settings.TabSize || previous.DetectIndentation != settings.DetectIndentation))
+		{
+			Indentation.Seed(DocumentUri?.LocalPath, settings);
+		}
+
 		_session?.ApplySettings(settings);
+
+		// The settings can build the diagnostics controller again (live underlining), so the ruler follows the one that is there now.
+		_overview.Apply(settings.OverviewRuler, settings.Minimap);
+		_overview.FollowDiagnostics(_session?.Diagnostics);
+
+		_adornments.Apply(settings);
+		_adornments.MoveBracketsToEnd();
 	}
 
 	// Completion, signature help and quick fixes.
@@ -543,6 +605,16 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	public void TrimTrailingWhitespace()
 		=> Behaviors.TrimTrailingWhitespace();
 
+	/// <summary>
+	/// Applies the pass that a save makes over the text: the final newline and the trim of trailing whitespace, in one undo step. The trim spares the line of the caret, the lines
+	/// of the carets of the other editors of the document, and the lines inside a multi-line string of the language.
+	/// </summary>
+	/// <param name="options">What the pass changes.</param>
+	/// <param name="otherCaretOffsets">The offsets of the carets of the other editors of the document, or <see langword="null"/> for none.</param>
+	/// <returns><see langword="true"/> when the text changed; always <see langword="false"/> for a read-only editor.</returns>
+	public bool ApplySavePass(SavePassOptions options, IReadOnlyList<int>? otherCaretOffsets = null)
+		=> !Editor.IsReadOnly && Behaviors.ApplySavePass(options, otherCaretOffsets, _highlighting.Session?.GetLinesInsideStrings());
+
 	// Colors.
 
 	/// <inheritdoc/>
@@ -579,8 +651,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		=> Behaviors.ToggleBlockComment();
 
 	/// <inheritdoc/>
+	/// <remarks>A read-only editor keeps its text: the answer is <see langword="false"/>.</remarks>
 	public bool EditLines(LineEditKind kind)
-		=> Behaviors.EditLines(kind);
+		=> !Editor.IsReadOnly && Behaviors.EditLines(kind);
 
 	/// <inheritdoc/>
 	public bool MoveToMatchingBracket()
@@ -651,10 +724,14 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		LeaveCoordinator();
 
+		_overview.Dispose();
+		_adornments.Dispose();
+
 		_session?.Dispose();
 		_session = null;
 
 		_navigation?.Dispose();
+		_highlighting.SessionChanged -= HandleHighlightingSessionChanged;
 		_highlighting.Dispose();
 		_changeMarkers.Dispose();
 		_bookmarks.Dispose();
@@ -679,7 +756,10 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	private void ApplyLanguage(IScriptLanguage language)
 	{
 		ScriptLanguage = language;
-		Behaviors.Apply(ReadConfiguration(language).Configuration);
+		ScriptLanguageConfigurationResult configuration = ReadConfiguration(language);
+
+		Behaviors.Apply(configuration.Configuration);
+		_adornments.ApplyConfiguration(configuration.Configuration, language.HasNestedBrackets);
 
 		// The session is built again by the Attach that calls this, so the new resolver only has to replace the old one.
 		ScriptSemanticTokenStyleResolver previousTokenStyles = _themedTokenStyles;
@@ -773,6 +853,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		_appliedTokenStyles = styles;
 		_session?.SetSemanticTokenStyles(styles);
+
+		// The new coloring added its transformer to the text view, which would run after the brackets.
+		_adornments.MoveBracketsToEnd();
 	}
 
 	// The document view raises this inside the acknowledgment of a rename, when it has the new URI. The controllers carry one URI for
@@ -797,6 +880,14 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_coordinator = null;
 
 		coordinator.DetachView(DocumentView);
+	}
+
+	private void HandleHighlightingSessionChanged(object? sender, EventArgs e)
+	{
+		_overview.FollowColors(_highlighting.Session);
+
+		// The session adds its own colorizer to the text view, which would run after the brackets.
+		_adornments.MoveBracketsToEnd();
 	}
 
 	private void HandleZoomChanged(object? sender, EventArgs e)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -61,6 +62,17 @@ public interface ISettings
     /// <param name="cancellationToken">A token that cancels the write.</param>
     /// <returns>How the write ended.</returns>
     Task<SettingsWriteResult> SetValueAsync(SettingDescriptor descriptor, object? value, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes several settings of one scope in one write: the file is written once, the values are validated first and either all of them are written or none, and the
+    /// change events are raised once for the whole batch. A toggle of two settings that belong together (the spaces and the tabs of the whitespace) uses it, so the
+    /// listeners do not see the half of the change.
+    /// </summary>
+    /// <param name="values">The settings and their new values (each validated as <see cref="SetValueAsync"/> validates).</param>
+    /// <param name="scope"><see cref="SettingScopes.User"/> or <see cref="SettingScopes.Project"/>; every setting has to allow it.</param>
+    /// <param name="cancellationToken">A token that cancels the write.</param>
+    /// <returns>How the write ended; nothing is in force unless it <see cref="SettingsWriteResult.Succeeded"/>.</returns>
+    Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<SettingValue> values, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Determines whether a store holds a valid value of a setting.

@@ -68,6 +68,8 @@ internal sealed partial class DocumentSession
 	/// <returns>What the save did; a failure carries its reason and changes nothing on disk.</returns>
 	public async Task<DocumentSaveResult> SaveAsync(DocumentUri documentUri, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
+		RaiseSaving(documentUri, origin);
+
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
@@ -124,6 +126,9 @@ internal sealed partial class DocumentSession
 	/// <returns>What the save did; a destination that exists, or a text the format cannot store, fails with the reason and writes nothing.</returns>
 	public async Task<DocumentSaveResult> SaveAsAsync(DocumentUri documentUri, string destinationPath, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
+		// The .editorconfig that applies is the one of the new place of the file.
+		RaiseSaving(documentUri, origin, destinationPath);
+
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
@@ -171,6 +176,8 @@ internal sealed partial class DocumentSession
 	/// <returns>What the save did. A write that fails (the text holds a character the encoding cannot store, or the file changed on disk) leaves the document in the format it had and the file as it was.</returns>
 	public async Task<DocumentSaveResult> SaveWithFormatAsync(DocumentUri documentUri, TextFileFormat format, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
+		RaiseSaving(documentUri, origin);
+
 		DocumentViewCoordinatorPublicationResult published = await _coordinator.PublishPendingEditsAsync(documentUri, cancellationToken).ConfigureAwait(true);
 
 		if (published.Snapshot is not { } current)
@@ -322,6 +329,12 @@ internal sealed partial class DocumentSession
 	/// <param name="origin">Who saved it.</param>
 	public void NotifySaved(DocumentUri documentUri, DocumentSaveOrigin origin)
 		=> RaiseSaved(documentUri, origin);
+
+	private void RaiseSaving(DocumentUri documentUri, DocumentSaveOrigin origin, string? destinationPath = null)
+	{
+		if (origin == DocumentSaveOrigin.User)
+			Saving?.Invoke(this, new DocumentSavingEventArgs(documentUri, destinationPath));
+	}
 
 	private void RaiseSaved(DocumentUri documentUri, DocumentSaveOrigin origin)
 		=> Saved?.Invoke(this, new DocumentSavedEventArgs(documentUri, origin));

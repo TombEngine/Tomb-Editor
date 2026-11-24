@@ -57,7 +57,13 @@
 			"viewCode": "View Code"
 		},
 		"document": {
+			"changeTabSize": "Change Tab Size",
 			"commentLines": "Comment out Selected Lines",
+			"convertIndentationToSpaces": "Convert Indentation to Spaces",
+			"convertIndentationToTabs": "Convert Indentation to Tabs",
+			"detectIndentation": "Detect Indentation from Content",
+			"indentUsingSpaces": "Indent Using Spaces",
+			"indentUsingTabs": "Indent Using Tabs",
 			"reindent": "Reindent Code",
 			"trimTrailingWhitespace": "Trim Ending Whitespace",
 			"uncommentLines": "Uncomment Selected Lines"
@@ -65,21 +71,35 @@
 		"edit": {
 			"copy": "Copy",
 			"cut": "Cut",
+			"deleteLine": "Delete Line",
+			"duplicateLineDown": "Duplicate Line Down",
+			"duplicateLineUp": "Duplicate Line Up",
 			"expandSelection": "Expand Selection",
 			"find": "Find",
 			"findNext": "Find Next",
 			"findPrevious": "Find Previous",
 			"findReferences": "Find All References",
+			"goToBracket": "Go to Bracket",
 			"goToImplementation": "Go to Implementation",
 			"goToTypeDefinition": "Go to Type Definition",
+			"insertLineAbove": "Insert Line Above",
+			"insertLineBelow": "Insert Line Below",
+			"joinLines": "Join Lines",
 			"lookUpInCatalog": "Look Up in Script Catalog",
+			"moveLineDown": "Move Line Down",
+			"moveLineUp": "Move Line Up",
 			"openLink": "Open Link",
 			"paste": "Paste",
 			"redo": "Redo",
+			"removeDuplicateLines": "Remove Duplicate Lines",
 			"rename": "Rename Symbol...",
 			"replace": "Replace",
+			"reverseLines": "Reverse Lines",
 			"selectAll": "Select All",
 			"shrinkSelection": "Shrink Selection",
+			"sortLinesAscending": "Sort Lines Ascending",
+			"sortLinesDescending": "Sort Lines Descending",
+			"toggleCase": "Change Case",
 			"toggleBookmark": "Toggle Bookmark",
 			"nextBookmark": "Next Bookmark",
 			"previousBookmark": "Previous Bookmark",
@@ -142,6 +162,7 @@
 			"modes": "Show Palette Modes",
 			"openEditors": "Open Editors...",
 			"scriptCatalog": "Script Catalog...",
+			"tabSize": "Tab Size...",
 			"workspaceSymbols": "Symbols in Workspace..."
 		},
 		"problems": {
@@ -171,6 +192,11 @@
 				"save": "Save Layout As..."
 			},
 			"toolbar": "Toolbar",
+			"toggleIndentationGuides": "Indentation Guides",
+			"toggleMinimap": "Minimap",
+			"toggleRenderWhitespace": "Render Whitespace",
+			"toggleScrollMap": "Scroll Map",
+			"toggleWordWrap": "Word Wrap",
 			"zoomIn": "Zoom In",
 			"zoomOut": "Zoom Out",
 			"zoomReset": "Reset Zoom"
@@ -387,7 +413,11 @@
 		"NoEditor": "No document is open.",
 		"NoLanguageFeature": "The language of this document does not offer this.",
 		"NothingToRedo": "There is nothing to redo.",
-		"NothingToUndo": "There is nothing to undo."
+		"NothingToUndo": "There is nothing to undo.",
+		"ReadOnly": "This file is read-only.",
+		"TextFocus": "The keyboard focus is in the find box or another box of the editor, not in the text.",
+		"ViewOptionFailedCaption": "View",
+		"ViewOptionFailedPrompt": "The option \"{0}\" could not be changed: {1}"
 	},
 	"GameFlow": {
 		"ManualCaption": "Scripting documentation",
@@ -588,9 +618,25 @@
 				"Description": "Offers a list of completions while you type.",
 				"Title": "Completion"
 			},
+			"bracketPairColorization": {
+				"Description": "Gives each level of nested brackets its own colour, and an unmatched bracket the colour of an error. A file of more than 200,000 characters gets no colours.",
+				"Title": "Colour the brackets by depth"
+			},
+			"bracketPairHighlight": {
+				"Description": "Marks the bracket next to the caret and its partner. A file of more than 200,000 characters gets no marks.",
+				"Title": "Highlight the matching bracket"
+			},
+			"characterMarks": {
+				"Description": "Draws a box with a short name for a character that cannot be seen (a zero-width space, a no-break space, a text direction control), so it is not mistaken for nothing.",
+				"Title": "Show invisible characters"
+			},
 			"codeLenses": {
 				"Description": "Shows the lines above a definition that the language server of the language sends (the count of references). Only a language that has a server shows any.",
 				"Title": "Code lenses"
+			},
+			"detectIndentation": {
+				"Description": "Reads the style and the size of the indentation from the text of a file when it opens. Without it every file takes the two settings above.",
+				"Title": "Detect the indentation of a file"
 			},
 			"fontFamily": {
 				"Description": "The font of the script editors. A fixed-width font keeps the columns of a script aligned.",
@@ -608,17 +654,37 @@
 				"Description": "How long the mouse rests on a word before its information shows. 0 uses the delay of the editor.",
 				"Title": "Hover delay (milliseconds)"
 			},
+			"indentationGuides": {
+				"Description": "Draws a vertical line at each level of the indentation, and marks the line of the block that the caret is in.",
+				"Title": "Indentation guides"
+			},
 			"inlayHints": {
 				"Description": "Shows the hints that the language server of the language sends (the names of parameters, the types). Only a language that has a server shows any.",
 				"Title": "Inlay hints"
+			},
+			"insertFinalNewlineOnSave": {
+				"Description": "Ends the file with a line break when you save it and it has none. An .editorconfig file that sets insert_final_newline decides for its files.",
+				"Title": "Insert a final newline on save"
+			},
+			"insertSpaces": {
+				"Description": "The Tab key inserts spaces instead of a tab character, for a file whose .editorconfig and text show no style of their own.",
+				"Title": "Indent with spaces"
 			},
 			"lineNumbers": {
 				"Description": "Shows the line numbers beside the text.",
 				"Title": "Line numbers"
 			},
+			"minimap": {
+				"Description": "Draws a small picture of the code, in the colours of the syntax, in front of the scroll map. It needs the scroll map.",
+				"Title": "Minimap"
+			},
 			"liveErrors": {
 				"Description": "Underlines the errors and warnings of the language in the text as the language service reports them.",
 				"Title": "Underline errors while typing"
+			},
+			"overviewRuler": {
+				"Description": "Shows a strip beside the editor that maps the whole file: the errors and warnings, the matches of Find, the selection, the caret line, the bookmarks and the changed lines. A click or a drag in it scrolls the editor.",
+				"Title": "Scroll map"
 			},
 			"pasteReindent": {
 				"Description": "Indents pasted lines to the level of the line they land on.",
@@ -628,9 +694,17 @@
 				"Description": "Keeps the lines that open the block you are in at the top of the editor while you scroll.",
 				"Title": "Sticky scroll"
 			},
+			"tabSize": {
+				"Description": "The columns of one indentation level (1 to 8): the spaces of one indent, or the width of a tab. A file whose .editorconfig or text shows a size takes that one.",
+				"Title": "Tab size"
+			},
 			"theme": {
 				"Description": "The colours of the text of the script editors. Empty takes the theme that goes with the palette of the window.",
 				"Title": "Colour theme"
+			},
+			"trimTrailingWhitespaceOnSave": {
+				"Description": "Removes the spaces and tabs at the end of the lines when you save a file (the line the caret is on keeps its own). An .editorconfig file that sets trim_trailing_whitespace decides for its files.",
+				"Title": "Trim trailing whitespace on save"
 			},
 			"undoStackSize": {
 				"Description": "How many steps of one editor Undo can take back (16 to 1,024).",
@@ -647,6 +721,10 @@
 			"wheelZoom": {
 				"Description": "Ctrl and the mouse wheel change the size of the text of an editor.",
 				"Title": "Zoom with Ctrl and the mouse wheel"
+			},
+			"wordHighlight": {
+				"Description": "Marks the other places of the word that the caret is in. A language that has a language server marks the symbol instead. A file of more than 200,000 characters gets no marks.",
+				"Title": "Highlight the word at the caret"
 			},
 			"wordWrap": {
 				"Description": "Continues a long line on the next row of the editor, instead of scrolling sideways.",
@@ -665,6 +743,8 @@
 			"Editor": {
 				"Features": "Language features",
 				"Font": "Font",
+				"Indentation": "Indentation",
+				"Saving": "Saving",
 				"Theme": "Theme",
 				"Typing": "Typing",
 				"View": "View"
@@ -751,17 +831,33 @@
 		"NothingToTheRight": "There is no tab to the right."
 	},
 	"StatusBar": {
+		"ChangeTabSize": "Change Tab Size",
+		"ConvertIndentationToSpaces": "Convert Indentation to Spaces",
+		"ConvertIndentationToTabs": "Convert Indentation to Tabs",
+		"DetectIndentation": "Detect Indentation from Content",
 		"Encoding": "Encoding",
 		"EncodingTip": "{0}, {1}: click to reopen the file or to save it with another encoding",
+		"GoToLineTip": "Go to Line...",
+		"IndentUsingSpaces": "Indent Using Spaces",
+		"IndentUsingTabs": "Indent Using Tabs",
+		"IndentationChosen": "Chosen for this document. Click to change the indentation.",
+		"IndentationDefault": "The file shows no indentation, so the settings apply. Click to change the indentation.",
+		"IndentationDetected": "Read from the text of the file. Click to change the indentation.",
+		"IndentationEditorConfig": "Set by an .editorconfig file. Click to change the indentation.",
+		"IndentationSettings": "Taken from the settings, because the detection of the indentation is off. Click to change the indentation.",
+		"IndentationSpaces": "Spaces: {0}",
+		"IndentationTabs": "Tab Size: {0}",
 		"LanguageTip": "Language of the active document: {0}",
-		"Position": "Row {0}, Column {1}",
+		"LineEndingMixedTip": "The line endings differ: click to convert them to LF or to CRLF",
+		"LineEndingTip": "Line ending: click to convert every line ending to LF or to CRLF",
+		"Position": "Ln {0}, Col {1}",
 		"ProblemsErrors": "{0} errors",
 		"ProblemsWarnings": "{0} warnings",
 		"ReopenWithEncoding": "Reopen with Encoding",
 		"ResetZoom": "Reset",
 		"ResetZoomTip": "Reset the zoom of the editor",
 		"SaveWithEncoding": "Save with Encoding",
-		"Selected": "Selected: {0}",
+		"Selected": "({0} selected)",
 		"ShowErrors": "Show the errors in the Problems list",
 		"ShowWarnings": "Show the warnings in the Problems list",
 		"Zoom": "Zoom: {0}%"
@@ -962,6 +1058,12 @@
 		"Files": {
 			"Empty": "No matching files",
 			"Placeholder": "Type the name of a file to open"
+		},
+		"TabSize": {
+			"Current": "current",
+			"Empty": "No document is open",
+			"Name": "Tab Size",
+			"Placeholder": "Select the tab size of the current file"
 		},
 		"Unsaved": "unsaved"
 	},

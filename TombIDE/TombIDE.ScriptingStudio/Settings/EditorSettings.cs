@@ -21,6 +21,8 @@ public static class EditorSettings
 	private const string View = "Editor/View";
 	private const string Typing = "Editor/Typing";
 	private const string Features = "Editor/Features";
+	private const string Indentation = "Editor/Indentation";
+	private const string Saving = "Editor/Saving";
 
 	public static SettingDescriptor<string> FontFamily { get; } = new(
 		"editor.fontFamily",
@@ -64,6 +66,20 @@ public static class EditorSettings
 
 	public static SettingDescriptor<bool> WheelZoom { get; } = Flag("editor.wheelZoom", View, ScriptEditorSettings.Default.WheelZoom, "Zoom with Ctrl and the mouse wheel", "Ctrl and the mouse wheel change the size of the text of an editor.");
 
+	public static SettingDescriptor<bool> OverviewRuler { get; } = Flag("editor.overviewRuler", View, ScriptEditorSettings.Default.OverviewRuler, "Scroll map", "Shows a strip beside the editor that maps the whole file: the errors and warnings, the matches of Find, the selection, the caret line, the bookmarks and the changed lines. A click or a drag in it scrolls the editor.");
+
+	public static SettingDescriptor<bool> Minimap { get; } = Flag("editor.minimap", View, ScriptEditorSettings.Default.Minimap, "Minimap", "Draws a small picture of the code, in the colours of the syntax, in front of the scroll map. It needs the scroll map.");
+
+	public static SettingDescriptor<bool> IndentationGuides { get; } = Flag("editor.indentationGuides", View, ScriptEditorSettings.Default.IndentationGuides, "Indentation guides", "Draws a vertical line at each level of the indentation, and marks the line of the block that the caret is in.");
+
+	public static SettingDescriptor<bool> BracketPairColorization { get; } = Flag("editor.bracketPairColorization", View, ScriptEditorSettings.Default.BracketPairColorization, "Colour the brackets by depth", "Gives each level of nested brackets its own colour, and an unmatched bracket the colour of an error. A file of more than 200,000 characters gets no colours.");
+
+	public static SettingDescriptor<bool> BracketPairHighlight { get; } = Flag("editor.bracketPairHighlight", View, ScriptEditorSettings.Default.BracketPairHighlight, "Highlight the matching bracket", "Marks the bracket next to the caret and its partner. A file of more than 200,000 characters gets no marks.");
+
+	public static SettingDescriptor<bool> CharacterMarks { get; } = Flag("editor.characterMarks", View, ScriptEditorSettings.Default.CharacterMarks, "Show invisible characters", "Draws a box with a short name for a character that cannot be seen (a zero-width space, a no-break space, a text direction control), so it is not mistaken for nothing.");
+
+	public static SettingDescriptor<bool> WordHighlight { get; } = Flag("editor.wordHighlight", View, ScriptEditorSettings.Default.WordHighlight, "Highlight the word at the caret", "Marks the other places of the word that the caret is in. A language that has a language server marks the symbol instead. A file of more than 200,000 characters gets no marks.");
+
 	public static SettingDescriptor<bool> Autocomplete { get; } = Flag("editor.autocomplete", Typing, ScriptEditorSettings.Default.AutocompleteEnabled, "Completion", "Offers a list of completions while you type.");
 
 	public static SettingDescriptor<bool> LiveErrors { get; } = Flag("editor.liveErrors", Typing, ScriptEditorSettings.Default.LiveErrorUnderlining, "Underline errors while typing", "Underlines the errors and warnings of the language in the text as the language service reports them.");
@@ -77,6 +93,31 @@ public static class EditorSettings
 	public static SettingDescriptor<bool> AutoCloseQuotes { get; } = Flag("editor.autoClose.quotes", Typing, ScriptEditorSettings.Default.AutoCloseQuotes, "Close quotes", "Types the closing quote when you type one.");
 
 	public static SettingDescriptor<bool> PasteReindent { get; } = Flag("editor.pasteReindent", Typing, ScriptEditorSettings.Default.PasteReindent, "Reindent pasted text", "Indents pasted lines to the level of the line they land on.");
+
+	public static SettingDescriptor<bool> InsertSpaces { get; } = Flag("editor.insertSpaces", Indentation, ScriptEditorSettings.Default.InsertSpaces, "Indent with spaces", "The Tab key inserts spaces instead of a tab character, for a file whose .editorconfig and text show no style of their own.");
+
+	public static SettingDescriptor<int> TabSize { get; } = new(
+		"editor.tabSize",
+		Indentation,
+		ScriptEditorSettings.Default.TabSize,
+		Text("editor.tabSize", "Title", "Tab size"),
+		Text("editor.tabSize", "Description", "The columns of one indentation level (1 to 8): the spaces of one indent, or the width of a tab. A file whose .editorconfig or text shows a size takes that one."),
+		SettingScopes.UserAndProject,
+		new SettingEditorHint.Range(1.0, 8.0, 1.0),
+		static value => value is >= 1 and <= 8 ? null : "The tab size is between 1 and 8.");
+
+	public static SettingDescriptor<bool> DetectIndentation { get; } = Flag("editor.detectIndentation", Indentation, ScriptEditorSettings.Default.DetectIndentation, "Detect the indentation of a file", "Reads the style and the size of the indentation from the text of a file when it opens. Without it every file takes the two settings above.");
+
+	/// <summary>
+	/// Whether a save of the user removes the whitespace at the end of the lines; the <c>.editorconfig</c> of a file that sets <c>trim_trailing_whitespace</c> wins. Off by
+	/// default, as in VS Code. The host of the editor does not read it: the save does (<c>SavePassService</c>).
+	/// </summary>
+	public static SettingDescriptor<bool> TrimTrailingWhitespaceOnSave { get; } = Flag("editor.trimTrailingWhitespaceOnSave", Saving, false, "Trim trailing whitespace on save", "Removes the spaces and tabs at the end of the lines when you save a file (the line the caret is on keeps its own). An .editorconfig file that sets trim_trailing_whitespace decides for its files.");
+
+	/// <summary>
+	/// Whether a save of the user ends the file with a line break; the <c>.editorconfig</c> of a file that sets <c>insert_final_newline</c> wins. Off by default, as in VS Code.
+	/// </summary>
+	public static SettingDescriptor<bool> InsertFinalNewlineOnSave { get; } = Flag("editor.insertFinalNewlineOnSave", Saving, false, "Insert a final newline on save", "Ends the file with a line break when you save it and it has none. An .editorconfig file that sets insert_final_newline decides for its files.");
 
 	public static SettingDescriptor<int> HoverDelay { get; } = new(
 		"editor.hoverDelay",
@@ -100,8 +141,10 @@ public static class EditorSettings
 	public static IReadOnlyList<SettingDescriptor> All { get; } =
 	[
 		FontFamily, FontSize,
-		WordWrap, LineNumbers, HighlightCurrentLine, VisualSpaces, VisualTabs, WheelZoom,
+		WordWrap, LineNumbers, HighlightCurrentLine, VisualSpaces, VisualTabs, WheelZoom, OverviewRuler, Minimap,
+		IndentationGuides, BracketPairColorization, BracketPairHighlight, CharacterMarks, WordHighlight,
 		Autocomplete, LiveErrors, AutoCloseParentheses, AutoCloseBraces, AutoCloseBrackets, AutoCloseQuotes, PasteReindent, UndoStackSize,
+		InsertSpaces, TabSize, DetectIndentation, TrimTrailingWhitespaceOnSave, InsertFinalNewlineOnSave,
 		HoverDelay, StickyScroll, InlayHints, CodeLenses
 	];
 
@@ -128,6 +171,13 @@ public static class EditorSettings
 			ShowVisualSpaces = (bool)(read(VisualSpaces) ?? false),
 			ShowVisualTabs = (bool)(read(VisualTabs) ?? false),
 			WheelZoom = (bool)(read(WheelZoom) ?? true),
+			OverviewRuler = (bool)(read(OverviewRuler) ?? true),
+			Minimap = (bool)(read(Minimap) ?? false),
+			IndentationGuides = (bool)(read(IndentationGuides) ?? true),
+			BracketPairColorization = (bool)(read(BracketPairColorization) ?? true),
+			BracketPairHighlight = (bool)(read(BracketPairHighlight) ?? true),
+			CharacterMarks = (bool)(read(CharacterMarks) ?? true),
+			WordHighlight = (bool)(read(WordHighlight) ?? true),
 			AutocompleteEnabled = (bool)(read(Autocomplete) ?? true),
 			LiveErrorUnderlining = (bool)(read(LiveErrors) ?? true),
 			AutoCloseParentheses = (bool)(read(AutoCloseParentheses) ?? true),
@@ -135,6 +185,9 @@ public static class EditorSettings
 			AutoCloseBrackets = (bool)(read(AutoCloseBrackets) ?? true),
 			AutoCloseQuotes = (bool)(read(AutoCloseQuotes) ?? true),
 			PasteReindent = (bool)(read(PasteReindent) ?? true),
+			InsertSpaces = (bool)(read(InsertSpaces) ?? false),
+			TabSize = (int)(read(TabSize) ?? TabSize.Default),
+			DetectIndentation = (bool)(read(DetectIndentation) ?? true),
 			HoverDelay = hoverDelay > 0 ? TimeSpan.FromMilliseconds(hoverDelay) : null,
 			StickyScroll = (bool)(read(StickyScroll) ?? true),
 			InlayHints = (bool)(read(InlayHints) ?? false),

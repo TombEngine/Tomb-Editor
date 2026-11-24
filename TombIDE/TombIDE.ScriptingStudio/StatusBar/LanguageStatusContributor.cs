@@ -42,7 +42,7 @@ internal sealed class LanguageStatusContributor : IStatusBarContributor, IDispos
 	/// <inheritdoc/>
 	public IEnumerable<StatusBarSegment> CreateSegments()
 	{
-		yield return new StatusBarSegment("language", StatusBarZone.Right, 40, _text);
+		yield return new StatusBarSegment("language", StatusBarZone.Right, 60, _text);
 	}
 
 	/// <inheritdoc/>
