@@ -60,11 +60,20 @@ internal sealed class Primitive
     /// <summary>The size of the slot that the size golden arranges the element in.</summary>
     public Size Slot { get; init; } = new(200, 100);
 
+    /// <summary>Gets a value that says whether the template draws text of its own (the percentage of a progress bar), which the pixel golden hides.</summary>
+    public bool HidesTemplateText { get; init; }
+
+    /// <summary>Gets a value that says whether the element cannot be a child, so the pixel golden draws it through a brush (a context menu or a tool tip).</summary>
+    public bool IsDetached { get; init; }
+
+    /// <summary>Gets a value that says whether the pixel golden draws this primitive. A primitive that draws nothing without text is left out.</summary>
+    public bool DrawsPixels { get; init; } = true;
+
     /// <summary>The size of one cell of the pixel golden.</summary>
     public Size Cell { get; init; } = new(104, 40);
 
-    /// <summary>Finds the element that the state is forced on, when it is not the root (the first item of a menu, for example).</summary>
-    public Func<FrameworkElement, FrameworkElement?>? StateTarget { get; init; }
+    /// <summary>Finds the element that a state is forced on, when it is not the root (the first item of a menu for its hover, for example).</summary>
+    public Func<FrameworkElement, PrimitiveState, FrameworkElement?>? StateTarget { get; init; }
 
     /// <summary>Finds the part that is the content of the element, when it is not the first presenter.</summary>
     public Func<FrameworkElement, FrameworkElement?>? ContentPart { get; init; }

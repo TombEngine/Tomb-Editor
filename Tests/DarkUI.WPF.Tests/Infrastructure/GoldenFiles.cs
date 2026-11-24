@@ -23,7 +23,7 @@ internal static class GoldenFiles
     public static string HowToRegenerate(string testClass)
         => $"If the change is intended, regenerate the golden on purpose: set the environment variable {RegenerateVariable}=1 and run "
             + $"'dotnet test Tests/DarkUI.WPF.Tests -p:Platform=x64 --filter ClassName~{testClass}', then review and commit the diff of Tests/DarkUI.WPF.Tests/Goldens. "
-            + "A size golden may only change with the approval of the owner for that size (plan, section 1).";
+            + "Size goldens, and the Dark goldens outside phases 3c and 3d, may only change with the approval of the owner (plan, section 1).";
 
     /// <summary>Compares a text golden, or rewrites it when regenerating.</summary>
     /// <param name="relativePath">The path of the golden below the <c>Goldens</c> folder.</param>

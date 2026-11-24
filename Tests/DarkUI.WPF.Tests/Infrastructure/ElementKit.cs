@@ -99,6 +99,10 @@ internal static class ElementKit
             case PrimitiveState.Hover:
                 SetReadOnly(element, "IsMouseOverPropertyKey", true);
                 SetReadOnly(element, "IsMouseDirectlyOverPropertyKey", true);
+
+                if (element is MenuItem)
+                    SetReadOnly(element, typeof(MenuItem), "IsHighlightedPropertyKey", true);
+
                 break;
 
             case PrimitiveState.Pressed:
@@ -107,6 +111,12 @@ internal static class ElementKit
 
                 if (element is ButtonBase)
                     typeof(ButtonBase).GetProperty(nameof(ButtonBase.IsPressed))!.GetSetMethod(nonPublic: true)!.Invoke(element, [true]);
+
+                if (element is MenuItem)
+                {
+                    SetReadOnly(element, typeof(MenuItem), "IsHighlightedPropertyKey", true);
+                    SetReadOnly(element, typeof(MenuItem), "IsPressedPropertyKey", true);
+                }
 
                 break;
 
@@ -185,9 +195,12 @@ internal static class ElementKit
         => $"{Format(thickness.Left)},{Format(thickness.Top)},{Format(thickness.Right)},{Format(thickness.Bottom)}";
 
     private static void SetReadOnly(FrameworkElement element, string keyName, bool value)
+        => SetReadOnly(element, typeof(UIElement), keyName, value);
+
+    private static void SetReadOnly(FrameworkElement element, Type owner, string keyName, bool value)
     {
-        var key = (DependencyPropertyKey)(typeof(UIElement).GetField(keyName, s_nonPublicStatic)
-            ?? throw new MissingFieldException(typeof(UIElement).FullName, keyName)).GetValue(null)!;
+        var key = (DependencyPropertyKey)(owner.GetField(keyName, s_nonPublicStatic)
+            ?? throw new MissingFieldException(owner.FullName, keyName)).GetValue(null)!;
 
         element.SetValue(key, value);
     }

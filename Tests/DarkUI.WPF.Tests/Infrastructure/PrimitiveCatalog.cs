@@ -16,8 +16,9 @@ internal static class PrimitiveCatalog
 {
     private static readonly PrimitiveState[] s_buttonStates = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Focused, PrimitiveState.Disabled, PrimitiveState.Default];
     private static readonly PrimitiveState[] s_flatButtonStates = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Disabled];
-    private static readonly PrimitiveState[] s_toggleStates = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Checked, PrimitiveState.Focused, PrimitiveState.Disabled];
-    private static readonly PrimitiveState[] s_inputStates = [PrimitiveState.Hover, PrimitiveState.Focused, PrimitiveState.Disabled];
+    private static readonly PrimitiveState[] s_toggleButtonStates = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Checked, PrimitiveState.Disabled];
+    private static readonly PrimitiveState[] s_checkStates = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Checked, PrimitiveState.Focused, PrimitiveState.Disabled];
+    private static readonly PrimitiveState[] s_disabledOnly = [PrimitiveState.Disabled];
 
     private static readonly ContentKind[] s_withIconAndText = [ContentKind.Empty, ContentKind.Text, ContentKind.Icon, ContentKind.Rectangle, ContentKind.IconAndText];
     private static readonly ContentKind[] s_textOnly = [ContentKind.Empty, ContentKind.Text];
@@ -40,7 +41,7 @@ internal static class PrimitiveCatalog
             MakeButton("Button.FlatLargeIconOnly", "ButtonFlatLargeIconOnly", s_flatButtonStates),
             MakeButton("Button.ToolBar", ToolBar.ButtonStyleKey, s_flatButtonStates),
 
-            MakeToggle("ToggleButton", style: null, s_toggleStates),
+            MakeToggle("ToggleButton", style: null, s_toggleButtonStates),
             MakeToggle("ToggleButton.WithIconAndText", "ToggleButtonWithIconAndText", [PrimitiveState.Hover, PrimitiveState.Checked, PrimitiveState.Disabled], s_withIconAndText),
             MakeToggle("ToggleButton.WithIconOnly", "ToggleButtonWithIconOnly", [PrimitiveState.Hover, PrimitiveState.Checked, PrimitiveState.Disabled]),
             MakeToggle("ToggleButton.ToolBar", ToolBar.ToggleButtonStyleKey, [PrimitiveState.Hover, PrimitiveState.Checked, PrimitiveState.Disabled]),
@@ -51,21 +52,22 @@ internal static class PrimitiveCatalog
                 Name = "CheckBox",
                 Create = content => new CheckBox { Content = ElementKit.CreateContent(content) },
                 Parts = Named("box", "boxBorder"),
-                States = s_toggleStates
+                States = s_checkStates
             },
             new Primitive
             {
                 Name = "CheckBox.DataGrid",
                 Create = content => new CheckBox { Style = ElementKit.FindStyle("DataGridCheckBoxStyle"), Content = ElementKit.CreateContent(content) },
                 Contents = s_emptyOnly,
-                States = [PrimitiveState.Hover, PrimitiveState.Checked, PrimitiveState.Disabled]
+                States = [PrimitiveState.Hover, PrimitiveState.Checked, PrimitiveState.Disabled],
+                PixelContent = ContentKind.Empty
             },
             new Primitive
             {
                 Name = "RadioButton",
                 Create = content => new RadioButton { Content = ElementKit.CreateContent(content) },
                 Parts = Named("box", "boxBorder"),
-                States = s_toggleStates
+                States = s_checkStates
             },
 
             // Inputs.
@@ -74,7 +76,7 @@ internal static class PrimitiveCatalog
                 Name = "TextBox",
                 Create = content => new TextBox { Text = content == ContentKind.Text ? ElementKit.SampleText : string.Empty },
                 Contents = s_textOnly,
-                States = s_inputStates,
+                States = s_disabledOnly,
                 PixelContent = ContentKind.Empty
             },
             new Primitive
@@ -82,7 +84,7 @@ internal static class PrimitiveCatalog
                 Name = "TextBox.FlatDark",
                 Create = content => new TextBox { Style = ElementKit.FindStyle("FlatDarkTextBox"), Text = content == ContentKind.Text ? ElementKit.SampleText : string.Empty },
                 Contents = s_textOnly,
-                States = s_inputStates,
+                States = s_disabledOnly,
                 PixelContent = ContentKind.Empty
             },
             new Primitive
@@ -90,7 +92,7 @@ internal static class PrimitiveCatalog
                 Name = "ComboBox",
                 Create = content => MakeComboBox(new ComboBox(), content),
                 Parts = Named("arrow", "arrowDown"),
-                States = s_inputStates,
+                States = s_disabledOnly,
                 PopupChild = element => ElementKit.FindFirst<Popup>(element)?.Child as FrameworkElement,
                 PixelContent = ContentKind.Empty
             },
@@ -99,7 +101,7 @@ internal static class PrimitiveCatalog
                 Name = "SearchableComboBox",
                 Create = content => MakeComboBox(new SearchableComboBox(), content),
                 Contents = s_textOnly,
-                States = s_inputStates,
+                States = s_disabledOnly,
                 PopupChild = element => ElementKit.FindFirst<Popup>(element)?.Child as FrameworkElement,
                 PixelContent = ContentKind.Empty
             },
@@ -108,7 +110,7 @@ internal static class PrimitiveCatalog
                 Name = "AutoCompleteBox",
                 Create = content => new AutoCompleteBox { Text = content == ContentKind.Text ? ElementKit.SampleText : string.Empty, ItemsSource = new[] { ElementKit.SampleText } },
                 Contents = s_textOnly,
-                States = s_inputStates,
+                States = s_disabledOnly,
                 PopupChild = element => ElementKit.FindFirst<Popup>(element)?.Child as FrameworkElement,
                 PixelContent = ContentKind.Empty
             },
@@ -118,7 +120,8 @@ internal static class PrimitiveCatalog
                 Create = _ => new NumericUpDown { Value = 5, Minimum = 0, Maximum = 10, FormatString = " " },
                 Parts = [.. Named("increase", "PART_IncreaseButton"), .. Named("decrease", "PART_DecreaseButton")],
                 Contents = s_emptyOnly,
-                States = s_inputStates,
+                States = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Disabled],
+                StateTarget = (element, state) => state == PrimitiveState.Disabled ? element : ((NumericUpDown)element).IncreaseButton,
                 PixelContent = ContentKind.Empty,
                 Cell = new Size(104, 40)
             },
@@ -127,7 +130,7 @@ internal static class PrimitiveCatalog
                 Name = "ColorPickerButton",
                 Create = _ => new ColorPickerButton { SelectedColor = Colors.Orange },
                 Contents = s_emptyOnly,
-                States = s_inputStates,
+                States = [PrimitiveState.Hover, PrimitiveState.Focused, PrimitiveState.Disabled],
                 PixelContent = ContentKind.Empty
             },
 
@@ -135,17 +138,19 @@ internal static class PrimitiveCatalog
             new Primitive
             {
                 Name = "ProgressBar",
+                HidesTemplateText = true,
                 Create = _ => new ProgressBar { Minimum = 0, Maximum = 100, Value = 50 },
                 Contents = s_emptyOnly,
-                States = [PrimitiveState.Disabled],
+                States = [],
                 PixelContent = ContentKind.Empty
             },
             new Primitive
             {
                 Name = "ProgressBar.TombRaiderBar",
+                HidesTemplateText = true,
                 Create = _ => new ProgressBar { Style = ElementKit.FindStyle("TombRaiderBar"), Minimum = 0, Maximum = 100, Value = 50 },
                 Contents = s_emptyOnly,
-                States = [PrimitiveState.Disabled],
+                States = [],
                 PixelContent = ContentKind.Empty
             },
             new Primitive
@@ -153,7 +158,7 @@ internal static class PrimitiveCatalog
                 Name = "Slider.Horizontal",
                 Create = _ => new Slider { Minimum = 0, Maximum = 100, Value = 50 },
                 Contents = s_emptyOnly,
-                States = [PrimitiveState.Hover, PrimitiveState.Disabled],
+                States = [],
                 PixelContent = ContentKind.Empty
             },
             new Primitive
@@ -161,7 +166,7 @@ internal static class PrimitiveCatalog
                 Name = "Slider.Vertical",
                 Create = _ => new Slider { Minimum = 0, Maximum = 100, Value = 50, Orientation = Orientation.Vertical },
                 Contents = s_emptyOnly,
-                States = [PrimitiveState.Hover, PrimitiveState.Disabled],
+                States = [],
                 PixelContent = ContentKind.Empty,
                 Cell = new Size(104, 60)
             },
@@ -197,11 +202,12 @@ internal static class PrimitiveCatalog
             {
                 Name = "Label",
                 Create = content => new Label { Content = ElementKit.CreateContent(content) },
-                States = [PrimitiveState.Disabled]
+                States = []
             },
             new Primitive
             {
                 Name = "TextBlock",
+                DrawsPixels = false,
                 Create = content => new TextBlock { Text = content == ContentKind.Text ? ElementKit.SampleText : string.Empty },
                 Contents = s_textOnly,
                 States = [],
@@ -213,14 +219,14 @@ internal static class PrimitiveCatalog
             {
                 Name = "GroupBox",
                 Create = content => MakeGroupBox(new GroupBox(), content),
-                States = [PrimitiveState.Disabled],
+                States = [],
                 Cell = new Size(104, 60)
             },
             new Primitive
             {
                 Name = "GroupBox.Section",
                 Create = content => MakeGroupBox(new GroupBox { Style = ElementKit.FindStyle("SectionGroupBox") }, content),
-                States = [PrimitiveState.Disabled],
+                States = [],
                 Cell = new Size(104, 60)
             },
             new Primitive
@@ -252,7 +258,6 @@ internal static class PrimitiveCatalog
                 Create = MakeToolBar,
                 Contents = [ContentKind.Empty, ContentKind.Icon, ContentKind.Rectangle],
                 States = [PrimitiveState.Disabled],
-                StateTarget = null,
                 Parts = Part("button", element => ElementKit.FindFirst<Button>(element)),
                 Cell = new Size(120, 40)
             },
@@ -269,7 +274,16 @@ internal static class PrimitiveCatalog
             new Primitive
             {
                 Name = "TreeView",
-                Create = MakeTreeView,
+                Create = content => MakeTreeView(content, styled: true),
+                States = [PrimitiveState.Disabled],
+                Parts = Part("item", element => ElementKit.FindFirst<TreeViewItem>(element)),
+                Cell = new Size(104, 70)
+            },
+            new Primitive
+            {
+                // The AlternatingTreeView of two dialogs of Tomb Editor has no style of its own; it draws the default style of the system. Pinned as found.
+                Name = "TreeView.AlternatingUnstyled",
+                Create = content => MakeTreeView(content, styled: false),
                 States = [PrimitiveState.Disabled],
                 Parts = Part("item", element => ElementKit.FindFirst<TreeViewItem>(element)),
                 Cell = new Size(104, 70)
@@ -279,7 +293,7 @@ internal static class PrimitiveCatalog
                 Name = "DataGrid",
                 Create = MakeDataGrid,
                 Contents = s_textOnly,
-                States = [PrimitiveState.Selected, PrimitiveState.Disabled],
+                States = [PrimitiveState.Disabled],
                 PixelContent = ContentKind.Empty,
                 Parts =
                 [
@@ -296,7 +310,7 @@ internal static class PrimitiveCatalog
                 Name = "Menu",
                 Create = MakeMenu,
                 States = [PrimitiveState.Hover, PrimitiveState.Pressed, PrimitiveState.Disabled],
-                StateTarget = element => ElementKit.FindFirst<MenuItem>(element),
+                StateTarget = (element, state) => state == PrimitiveState.Disabled ? element : ElementKit.FindFirst<MenuItem>(element),
                 Parts = Part("item", element => ElementKit.FindFirst<MenuItem>(element)),
                 PopupChild = element => ElementKit.FindFirst<Popup>(element)?.Child as FrameworkElement,
                 Cell = new Size(104, 40)
@@ -304,9 +318,10 @@ internal static class PrimitiveCatalog
             new Primitive
             {
                 Name = "ContextMenu",
+                IsDetached = true,
                 Create = MakeContextMenu,
                 States = [PrimitiveState.Hover, PrimitiveState.Disabled],
-                StateTarget = element => ElementKit.FindFirst<MenuItem>(element),
+                StateTarget = (element, state) => state == PrimitiveState.Disabled ? element : ElementKit.FindFirst<MenuItem>(element),
                 Parts = Part("item", element => ElementKit.FindFirst<MenuItem>(element)),
                 Slot = new Size(200, 120),
                 Cell = new Size(120, 90)
@@ -323,6 +338,7 @@ internal static class PrimitiveCatalog
             new Primitive
             {
                 Name = "ToolTip",
+                IsDetached = true,
                 Create = content => new ToolTip { Content = ElementKit.CreateContent(content) },
                 Cell = new Size(104, 40)
             },
@@ -331,6 +347,7 @@ internal static class PrimitiveCatalog
                 Name = "DropDownButton",
                 Create = content => new DropDownButton { Content = ElementKit.CreateContent(content), DropDownContent = ElementKit.CreateRectangle() },
                 States = s_flatButtonStates,
+                StateTarget = (element, state) => state == PrimitiveState.Disabled ? element : ((DropDownButton)element).ToggleButton,
                 PopupChild = element => ElementKit.FindFirst<Popup>(element)?.Child as FrameworkElement,
                 Cell = new Size(104, 40)
             }
@@ -434,9 +451,13 @@ internal static class PrimitiveCatalog
         return list;
     }
 
-    private static TreeView MakeTreeView(ContentKind content)
+    private static TreeView MakeTreeView(ContentKind content, bool styled)
     {
-        var tree = new AlternatingTreeView();
+        // The consumers set the implicit TreeView style on it by hand, because an implicit style does not reach a derived type.
+        TreeView tree = new AlternatingTreeView();
+
+        if (styled)
+            tree.Style = ElementKit.FindStyle(typeof(TreeView));
 
         for (int i = 0; i < 2; i++)
         {

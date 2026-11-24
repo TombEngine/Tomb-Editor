@@ -944,7 +944,7 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 - [x] `metrics.json`: every `Defaults` member and value.
 - [x] `PaletteValueSnapshotTests`: every key and value per palette, including the brush-to-colour
       bindings. Appendix B is the expected starting table.
-- [ ] `TemplatePixelTests`: forced states, text-free content, tolerance 0, per theme.
+- [x] `TemplatePixelTests`: forced states, text-free content, tolerance 0, per theme.
 - [ ] Dark A/B render job: the gallery window under Dark, baseline commit against change, byte-identical.
 - [ ] `KeyExistenceTests`: source scan of XAML and C#. It starts with an allow-list of the 5 phantom
       keys and 31 sites.
