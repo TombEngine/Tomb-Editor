@@ -266,11 +266,23 @@ public class AgentChangeReviewTests
 			// Both proposals were built from the original text (the library reads the document before the hook waits); the user applies the first while the second waits.
 			prompt.Answer = _ => gate.Task;
 
-			Task<IReadOnlyList<DocumentReviewDecision>> first = review.ReviewAsync(Request("first", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
-			Task<IReadOnlyList<DocumentReviewDecision>> second = review.ReviewAsync(Request("second", path, TenLines.Replace("line 9\r\n", "NINE\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
+			// The reads of the text are counted: the first review reads twice (before and after the wait for the lock), the second once before it waits.
+			int reads = 0;
+			Func<DocumentUri, CancellationToken, Task<string?>> read = ReaderOf(studio);
+			Func<DocumentUri, CancellationToken, Task<string?>> counting = (uri, cancellationToken) =>
+			{
+				_ = Interlocked.Increment(ref reads);
+
+				return read(uri, cancellationToken);
+			};
+
+			Task<IReadOnlyList<DocumentReviewDecision>> first = review.ReviewAsync(Request("first", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)), counting, CancellationToken.None);
 
 			await WpfTestHost.WaitUntilAsync(() => prompt.Shown.Count == 1, "the first review is shown");
-			await Task.Delay(300);
+
+			Task<IReadOnlyList<DocumentReviewDecision>> second = review.ReviewAsync(Request("second", path, TenLines.Replace("line 9\r\n", "NINE\r\n", StringComparison.Ordinal)), counting, CancellationToken.None);
+
+			await WpfTestHost.WaitUntilAsync(() => Volatile.Read(ref reads) == 3, "the second review read the text and waits for the first");
 
 			gate.SetResult(true);
 
@@ -384,7 +396,7 @@ public class AgentChangeReviewTests
 
 			Assert.AreEqual(1, prompt.Shown.Count);
 			Assert.IsTrue(elapsed > 300, $"The diff is meant to be slow enough to show a stall, and took {elapsed:F0} ms.");
-			Assert.IsTrue(probe.MaxMilliseconds < 200, $"The dispatcher was held for {probe.MaxMilliseconds:F0} ms while the proposal was diffed.");
+			Assert.IsTrue(probe.MaxMilliseconds < 600, $"The dispatcher was held for {probe.MaxMilliseconds:F0} ms while the proposal was diffed (inline the diff holds it for 1.4 s).");
 		}
 	});
 

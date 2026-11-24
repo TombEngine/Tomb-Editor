@@ -290,7 +290,7 @@ public class TenApiProvisioningTests
 		Assert.IsTrue(TENApiService.TryReadManifest(ApiFolder, out HashSet<string>? files));
 
 		string newName = files!.Where(static file => file != TENApiService.MainFileName).First();
-		string withoutIt = System.Text.Json.JsonSerializer.Serialize(new { engineVersion = "1.7.0", files = files.Where(file => file != newName).ToArray() });
+		string withoutIt = System.Text.Json.JsonSerializer.Serialize(new { engineVersion = "1.7.0", files = files!.Where(file => file != newName).ToArray() });
 
 		File.WriteAllText(Path.Combine(ApiFolder, TENApiService.StampFileName), withoutIt);
 		File.WriteAllText(Path.Combine(ApiFolder, newName.Replace('/', Path.DirectorySeparatorChar)), "-- written by the author");
