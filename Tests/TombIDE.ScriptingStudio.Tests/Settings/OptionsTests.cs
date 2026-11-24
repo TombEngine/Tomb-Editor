@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.KeyBindings;
 using System.IO;
 using Nickelony.Toolkit.MessageBox;
+using TestSupport;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
@@ -386,7 +387,7 @@ public class OptionsTests
 
 		var resources = System.Windows.Application.Current.Resources;
 
-		AssertPopupsAreReadable(resources);
+		ReportPopupContrast(resources);
 
 		Assert.AreNotEqual(
 			(System.Windows.Media.Color)resources["Color_Background"],
@@ -409,7 +410,7 @@ public class OptionsTests
 
 		var resources = System.Windows.Application.Current.Resources;
 
-		AssertPopupsAreReadable(resources);
+		ReportPopupContrast(resources);
 
 		Assert.AreNotEqual(
 			(System.Windows.Media.Color)resources["Color_Background"],
@@ -438,24 +439,24 @@ public class OptionsTests
 			_ = await settings.SetAsync(StudioSettings.EditorTheme, theme.Id);
 			await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, theme.Id, StringComparison.OrdinalIgnoreCase), "the theme " + theme.Id + " is on");
 
-		AssertPopupsAreReadable(resources);
+		ReportPopupContrast(resources);
 		}
 
 		// Dark to Light and back, with a light editor theme chosen.
 		var darkBackground = (System.Windows.Media.Color)resources["Color_Background"];
 
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Light);
-		await WpfTestHost.WaitUntilAsync(() => (System.Windows.Media.Color)resources["Color_Background"] != darkBackground && PopupsAreReadable(resources), "the light palette is on and the popups are readable");
-		AssertPopupsAreReadable(resources);
+		await WpfTestHost.WaitUntilAsync(() => (System.Windows.Media.Color)resources["Color_Background"] != darkBackground && PopupsHaveTheirColours(resources), "the light palette is on and the popups have their colours");
+		ReportPopupContrast(resources);
 
 		// Change the editor theme while the palette is light, then switch back.
 		_ = await settings.SetAsync(StudioSettings.EditorTheme, dark.Id);
 		await WpfTestHost.WaitUntilAsync(() => string.Equals(themes.Current?.Id, dark.Id, StringComparison.OrdinalIgnoreCase), "the dark theme is on the light palette");
-		AssertPopupsAreReadable(resources);
+		ReportPopupContrast(resources);
 
 		DarkUI.WPF.ThemeManager.Apply(DarkUI.WPF.Theme.Dark);
-		await WpfTestHost.WaitUntilAsync(() => (System.Windows.Media.Color)resources["Color_Background"] == darkBackground && PopupsAreReadable(resources), "the dark palette is on and the popups are readable");
-		AssertPopupsAreReadable(resources);
+		await WpfTestHost.WaitUntilAsync(() => (System.Windows.Media.Color)resources["Color_Background"] == darkBackground && PopupsHaveTheirColours(resources), "the dark palette is on and the popups have their colours");
+		ReportPopupContrast(resources);
 	});
 
 	[TestMethod]
@@ -491,24 +492,26 @@ public class OptionsTests
 		AssertPopupsFollowThePalette(resources);
 	});
 
-	private static bool PopupsAreReadable(System.Windows.ResourceDictionary resources)
-		=> resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground] is System.Windows.Media.SolidColorBrush surface
-			&& resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground] is System.Windows.Media.SolidColorBrush text
-			&& TombLib.WPF.Theming.ColorContrast.GetRatio(surface.Color, text.Color) >= 4.5;
+	private static bool PopupsHaveTheirColours(System.Windows.ResourceDictionary resources)
+		=> resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground] is System.Windows.Media.SolidColorBrush
+			&& resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground] is System.Windows.Media.SolidColorBrush;
 
 	private static bool PopupsFollowThePalette(System.Windows.ResourceDictionary resources)
 		=> resources["Color_Background"] is System.Windows.Media.Color background
 			&& resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground] is System.Windows.Media.SolidColorBrush popup
 			&& popup.Color == background;
 
-	private static void AssertPopupsAreReadable(System.Windows.ResourceDictionary resources)
+	private static void ReportPopupContrast(System.Windows.ResourceDictionary resources)
 	{
 		var surface = (System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.LanguageFeatures.Wpf.LanguageFeaturesResourceKeys.FeaturePopupChromeBackground];
 		var text = (System.Windows.Media.SolidColorBrush)resources[Nickelony.CodeKit.Markdown.Wpf.MarkdownResourceKeys.MarkdownRendererForeground];
 
 		double contrast = TombLib.WPF.Theming.ColorContrast.GetRatio(surface.Color, text.Color);
 
-		Assert.IsTrue(contrast >= 4.5, $"The text of a hover ({text.Color}) on its surface ({surface.Color}) has a contrast of {contrast:F1}; the two must come from one source.");
+		// The text of a hover must not be its surface (the two must come from one source); how well it reads is guidance and goes to the report.
+		Assert.AreNotEqual(surface.Color, text.Color, $"The text of a hover and its surface are both {surface.Color}; the two must come from one source.");
+
+		ContrastReport.Record("Options", "hover text on its surface", $"palette background {resources["Color_Background"]}", $"{text.Color} on {surface.Color}", contrast, ContrastReport.BodyText);
 	}
 
 	private static void AssertPopupsFollowThePalette(System.Windows.ResourceDictionary resources)

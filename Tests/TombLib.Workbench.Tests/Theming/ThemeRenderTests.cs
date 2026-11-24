@@ -9,6 +9,7 @@ using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList;
 using Nickelony.Toolkit.TreeList.Wpf;
+using TestSupport;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Tests.Infrastructure;
@@ -88,7 +89,7 @@ public class ThemeRenderTests
                 Rect bounds = save.TransformToAncestor(presenter.Box).TransformBounds(new Rect(0, 0, save.ActualWidth, save.ActualHeight));
                 double contrast = ThemeTestKit.InkContrast(bitmap, new Int32Rect((int)bounds.X, (int)bounds.Y, (int)bounds.Width, (int)bounds.Height));
 
-                Assert.IsTrue(contrast >= ThemeTestKit.MinimumContrast, $"{theme}: the text of the active palette row is at {contrast:0.0}:1 on the selection.");
+                ContrastReport.Record("ThemeRender", "palette active row text on the selection", theme.ToString(), "ink contrast of the render", contrast, ContrastReport.Secondary);
             }
             finally
             {
@@ -137,7 +138,7 @@ public class ThemeRenderTests
                 Rect bounds = toggle.TransformToAncestor(grid).TransformBounds(new Rect(0, 0, toggle.ActualWidth, toggle.ActualHeight));
                 double contrast = ThemeTestKit.InkContrast(bitmap, new Int32Rect((int)bounds.X + 2, (int)bounds.Y + 2, (int)bounds.Width - 4, (int)bounds.Height - 4));
 
-                Assert.IsTrue(contrast >= ThemeTestKit.MinimumContrast, $"{theme}: the glyph of the checked replace toggle is at {contrast:0.0}:1.");
+                ContrastReport.Record("ThemeRender", "checked replace toggle glyph", theme.ToString(), "ink contrast of the render", contrast, ContrastReport.Secondary);
             });
         });
     }
@@ -237,7 +238,7 @@ public class ThemeRenderTests
                 // The header of File is the first item: sample its box, with a margin that keeps the edges out.
                 double contrast = ThemeTestKit.InkContrast(bitmap, new Int32Rect(4, 4, (int)Math.Max(8, file.ActualWidth - 8), 18));
 
-                Assert.IsTrue(contrast >= ThemeTestKit.MinimumContrast, $"{theme}: the open File header has text at {contrast:0.0}:1 on its highlight.");
+                ContrastReport.Record("ThemeRender", "open File header text on its highlight", theme.ToString(), "ink contrast of the render", contrast, ContrastReport.Secondary);
             }
             finally
             {
@@ -268,7 +269,7 @@ public class ThemeRenderTests
 
             WpfTestHost.Await(service.ShowAsync("Replace the existing file?", "Replace", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2));
 
-            Assert.IsTrue(contrast >= ThemeTestKit.MinimumContrast, $"{theme}: the message of the box is at {contrast:0.0}:1.");
+            ContrastReport.Record("ThemeRender", "message box text", theme.ToString(), "ink contrast of the render", contrast, ContrastReport.Secondary);
         });
     }
 
@@ -298,7 +299,7 @@ public class ThemeRenderTests
                 var bitmap = ThemeTestKit.Render(panel, 360, 90, "emitted-menu-open", theme);
                 double contrast = ThemeTestKit.InkContrast(bitmap, new Int32Rect(4, 4, (int)Math.Max(8, file.ActualWidth - 8), 18));
 
-                Assert.IsTrue(contrast >= ThemeTestKit.MinimumContrast, $"{theme}: the open File header of the emitted menu has text at {contrast:0.0}:1 on its highlight.");
+                ContrastReport.Record("ThemeRender", "emitted menu open File header text", theme.ToString(), "ink contrast of the render", contrast, ContrastReport.Secondary);
             }
             finally
             {

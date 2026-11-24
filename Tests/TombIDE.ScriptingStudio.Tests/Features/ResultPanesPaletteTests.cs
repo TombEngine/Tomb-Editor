@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using TestSupport;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombIDE.ScriptingStudio.Features.Output;
 using TombIDE.ScriptingStudio.Features.References;
@@ -83,9 +84,8 @@ public class ResultPanesPaletteTests
 		];
 
 	[TestMethod]
-	public void ThePanesRead_OnEveryPalette_AtEveryScale() => WpfTestHost.RunAsync(async () =>
+	public void ThePanes_AreMeasured_OnEveryPalette_AtEveryScale() => WpfTestHost.RunAsync(async () =>
 	{
-		var failures = new List<string>();
 		var measured = new List<string>();
 
 		try
@@ -149,8 +149,7 @@ public class ResultPanesPaletteTests
 
 							measured.Add($"{where} icon {ink:0.0}");
 
-							if (ink < 2.0)
-								failures.Add($"{where}: the icon of the button '{(button.ToolTip as string) ?? button.Name}' has ink at {ink:0.0}:1 only");
+							ContrastReport.Record("ResultPanes", $"icon of the button '{(button.ToolTip as string) ?? button.Name}'", where, "ink of the render", ink, ContrastReport.Secondary);
 						}
 
 						foreach (TextBlock text in Descendants<TextBlock>(view).Where(static candidate => candidate.IsVisible && candidate.Text.Length > 2 && candidate.ActualWidth > 8))
@@ -160,9 +159,8 @@ public class ResultPanesPaletteTests
 
 							measured.Add($"{where} text '{text.Text}' {ink:0.0}");
 
-							// Muted text is drawn at 70 percent opacity; it is held to 2.5:1 on its surface.
-							if (ink < 2.5)
-								failures.Add($"{where}: the text '{text.Text}' has ink at {ink:0.0}:1 only");
+							// Muted text is drawn at 70 percent opacity; the report measures it against 3:1.
+							ContrastReport.Record("ResultPanes", $"text '{text.Text}'", where, "ink of the render", ink, ContrastReport.Secondary);
 						}
 					}
 
@@ -181,15 +179,12 @@ public class ResultPanesPaletteTests
 			File.WriteAllLines(Path.Combine(ThemeTestKit.RenderFolder, "panes-measured.txt"), measured);
 		}
 
-		File.WriteAllLines(Path.Combine(ThemeTestKit.RenderFolder, "panes-failures.txt"), failures);
-		Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
+		Assert.IsTrue(measured.Count > 0, "The panes were measured.");
 	});
 
 	[TestMethod]
-	public void TheColoursOfASelectedRowAndOfAMatch_ReadOnEveryPalette() => WpfTestHost.RunAsync(async () =>
+	public void TheColoursOfASelectedRowAndOfAMatch_AreMeasuredOnEveryPalette() => WpfTestHost.RunAsync(async () =>
 	{
-		var failures = new List<string>();
-
 		try
 		{
 			foreach (Theme palette in ThemeTestKit.Themes)
@@ -224,8 +219,7 @@ public class ResultPanesPaletteTests
 				{
 					double ratio = ThemeTestKit.ContrastRatio(front, back);
 
-					if (ratio < needed)
-						failures.Add($"{palette}: the {pair} is {ratio:0.00}:1 ({front} on {back}), {needed}:1 needed");
+					ContrastReport.Record("ResultPanes", pair, palette.ToString(), $"{front} on {back}", ratio, needed);
 				}
 			}
 		}
@@ -233,8 +227,6 @@ public class ResultPanesPaletteTests
 		{
 			ThemeManager.Apply(Theme.Dark);
 		}
-
-		Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
 	});
 
 	[TestMethod]
@@ -309,11 +301,10 @@ public class ResultPanesPaletteTests
 
 						measured.Add($"{where} text '{text.Text}' {ink:0.0}");
 
-						// The text of a column header of the grid is held to the contrast of body text: the Classic header read 2.7:1 (phase 10, visual pass).
-						double required = Ancestors<DataGridColumnHeader>(text).Any() ? 4.5 : 2.5;
+						// The text of a column header of the grid is measured against the contrast of body text: the Classic header read 2.7:1 (phase 10, visual pass).
+						double required = Ancestors<DataGridColumnHeader>(text).Any() ? ContrastReport.BodyText : ContrastReport.Secondary;
 
-						if (ink < required)
-							failures.Add($"{where}: the text '{text.Text}' has ink at {ink:0.0}:1, under {required:0.0}:1");
+						ContrastReport.Record("ResultPanes", $"text '{text.Text}'", where, "ink of the render", ink, required);
 					}
 
 					BitmapSource headerImage = ThemeTestKit.Render(host, 420, 28, "group-header", palette, dpi);
@@ -324,8 +315,7 @@ public class ResultPanesPaletteTests
 
 						measured.Add($"{where} header text '{text.Text}' {ink:0.0}");
 
-						if (ink < 2.5)
-							failures.Add($"{where}: the group header text '{text.Text}' has ink at {ink:0.0}:1 only");
+						ContrastReport.Record("ResultPanes", $"group header text '{text.Text}'", where, "ink of the render", ink, ContrastReport.Secondary);
 					}
 				}
 			}

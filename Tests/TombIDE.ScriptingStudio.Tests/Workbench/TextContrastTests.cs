@@ -4,6 +4,7 @@ using Nickelony.CodeKit.LanguageFeatures.Wpf;
 using Nickelony.CodeKit.Markdown.Wpf;
 using System.Windows;
 using System.Windows.Media;
+using TestSupport;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -13,24 +14,15 @@ using TombLib.Workbench.Settings;
 namespace TombIDE.ScriptingStudio.Tests.Workbench;
 
 /// <summary>
-/// The documentation text that a popup shows (the hover, and the Markdown of a completion tooltip) is held to 4.5:1 on its own surface, for every bundled editor theme
+/// The documentation text that a popup shows (the hover, and the Markdown of a completion tooltip) is measured against 4.5:1 on its own surface (the report, decision O3), for every bundled editor theme
 /// on every palette, as the studio applies them. The completion tooltip draws Markdown whose text key belongs to the hover, so a theme that colours one surface and not
 /// the other would leave dark text on a dark tooltip (finding M1 of preview.69, fixed by the library in preview.70, which aliases the Markdown keys of the completion tooltip to its own).
 /// </summary>
 [TestClass]
 public class TextContrastTests
 {
-	private const double Required = 4.5;
-
-	// Links and secondary text are dimmer on purpose, so they are held to 3:1 (the large-text and graphics level of WCAG), body text and inline code to 4.5:1.
-	private const double Secondary = 3.0;
-
-	// The colours of two bundled upstream themes that are below that on every surface, kept as the authors made them: the orange link of Ayu Light on its white, and the
-	// comment grey of Tokyo Night (#515670 on #16161E, the colour of its comments) as muted text.
-	private static readonly HashSet<string> s_faithful = ["ayu-light|hover link", "ayu-light|completion link", "tokyo-night|hover muted text", "tokyo-night|completion muted text"];
-
 	[TestMethod]
-	public void ThePopupDocumentationReadsAtFourPointFiveToOne_ForEveryBundledEditorThemeOnEveryPalette() => WpfTestHost.RunAsync(async () =>
+	public void ThePopupDocumentation_IsMeasuredAgainstFourPointFiveToOne_ForEveryBundledEditorThemeOnEveryPalette() => WpfTestHost.RunAsync(async () =>
 	{
 		var failures = new List<string>();
 		int measured = 0;
@@ -54,14 +46,14 @@ public class TextContrastTests
 
 					(string Pair, object Text, object Surface, double Needed)[] pairs =
 					[
-						("hover text", MarkdownResourceKeys.MarkdownRendererForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, Required),
-						("hover link", MarkdownResourceKeys.MarkdownRendererLinkForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, Secondary),
-						("hover muted text", MarkdownResourceKeys.MarkdownRendererMutedForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, Secondary),
-						("hover inline code", MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.MarkdownRendererCodeBackground, Required),
-						("completion text", LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, Required),
-						("completion link", LanguageFeaturesResourceKeys.CompletionPresenterTooltipLinkForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, Secondary),
-						("completion muted text", LanguageFeaturesResourceKeys.CompletionPresenterTooltipMutedForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, Secondary),
-						("completion inline code", LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipCodeBackground, Required)
+						("hover text", MarkdownResourceKeys.MarkdownRendererForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, ContrastReport.BodyText),
+						("hover link", MarkdownResourceKeys.MarkdownRendererLinkForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, ContrastReport.Secondary),
+						("hover muted text", MarkdownResourceKeys.MarkdownRendererMutedForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, ContrastReport.Secondary),
+						("hover inline code", MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.MarkdownRendererCodeBackground, ContrastReport.BodyText),
+						("completion text", LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, ContrastReport.BodyText),
+						("completion link", LanguageFeaturesResourceKeys.CompletionPresenterTooltipLinkForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, ContrastReport.Secondary),
+						("completion muted text", LanguageFeaturesResourceKeys.CompletionPresenterTooltipMutedForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipBackground, ContrastReport.Secondary),
+						("completion inline code", LanguageFeaturesResourceKeys.CompletionPresenterTooltipForeground, LanguageFeaturesResourceKeys.CompletionPresenterTooltipCodeBackground, ContrastReport.BodyText)
 					];
 
 					foreach ((string pair, object text, object surface, double needed) in pairs)
@@ -72,8 +64,12 @@ public class TextContrastTests
 
 						measured++;
 
-						if (ratio < needed && !s_faithful.Contains($"{theme.Id}|{pair}"))
-							failures.Add($"{palette} + {theme.Id}: the {pair} is {ratio:0.00}:1 ({front} on {back})");
+						// How well it reads is guidance and goes to the report, with the colours of the bundled upstream themes as their authors made them. A text that has the
+						// colour of its own surface is a key that is not mapped (finding M1), and that stays a failure: it is a defect, whatever the colours are.
+						ContrastReport.Record("PopupDocumentation", $"{theme.Id}: {pair}", palette.ToString(), $"{front} on {back}", ratio, needed);
+
+						if (front == back)
+							failures.Add($"{palette} + {theme.Id}: the {pair} has the colour of its surface ({front}): a key that is not mapped.");
 					}
 				}
 			}

@@ -964,7 +964,7 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 - [x] `AnimationScanTests`: source scan with the allow-list of section 3.10. (It reads `DUI/`, `TLW/`, `WB/`,
       `SS/` and the other `TombLib` projects, `TE/`, `WT/` and `ST/`; it finds only the three allowed files
       and the two dormant `PopupAnimation="Slide"`, and it fails on a transparent popup that animates.)
-- [ ] `ContrastReport` (section 3.6.5). Convert every contrast assertion listed in section 3.1 into a
+- [x] `ContrastReport` (section 3.6.5). Convert every contrast assertion listed in section 3.1 into a
       report entry. That includes the 44 pairs of `ThemeBridgeCoverageTests`; its coverage asserts stay
       hard. Retire `ThemeTestKit.MinimumContrast` as a gate in both test kits.
 
@@ -974,6 +974,89 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 | Consumers | None changed. |
 | Size | M |
 | Model | Sonnet writes; Opus reviews the primitive and state list before the goldens are committed. |
+
+#### Phase 0 result
+
+The guard tests live in `Tests/DarkUI.WPF.Tests`: they use DarkUI.WPF alone, run on one STA thread, never
+show a window and draw with `RenderTargetBitmap` (the software rasterizer), so they need no GPU. A golden is
+rewritten only with `DARKUI_REGENERATE=1`; a failing comparison writes what it measured to `artifacts/` and
+prints the command to regenerate it. A failure message says that size goldens and Dark goldens change only
+with the owner's approval.
+
+| Test | What it pins | Committed file |
+|---|---|---|
+| `PrimitiveSizeTests` | for each primitive below, on all four themes: the desired size, the size in a slot of 200 x 100, the content rectangle, the effective border and padding, named parts and the popup content; one shared value per cell | `Goldens/primitive-sizes.json`: 45 primitives, 137 content cells, 752 metric cells; 24 of them differ in Classic (allow-list in section 3.3) |
+| `DefaultsMetricsTests` | the 86 members of `Defaults` | `Goldens/metrics.json` |
+| `PaletteValueSnapshotTests` | every colour, brush, opacity, flag, drop shadow key and legacy key of each palette, and the colour each brush reads; the golden matches appendix B (128 cells checked by script) | `Goldens/palette-values.json` |
+| `TemplatePixelTests` | the pixels of every primitive in each state, text-free, at tolerance 0 | `Goldens/pixels/{Dark,Black,Light,WinRoomEdit}.png`, 123 cells each |
+| `DarkAbRenderTests` | the gallery with text is repeatable; the comparison across two builds is the script of section 3.3 | none (rendered at run time) |
+| `KeyExistenceTests` | every referenced `Brush_`, `Color_`, `Opacity_`, `Flag_`, `Metric_` and `DropShadow_` key, and the 21 legacy colour names, exists on every theme | the allow-list in the test |
+| `OverlayUseTests` | no overlay brush is painted without its opacity | the allow-list in the test |
+| `AnimationScanTests` | the animations of section 3.10 and no others | the allow-list in the test |
+| `PaletteContrastReportTests` and the converted tests | contrast goes to `artifacts/contrast-report.md` (see below) | none |
+
+**The primitive and state list that the goldens cover.** Content variants: empty, the text "Ag", a 16 px icon, a
+10 x 10 rectangle, and for the icon-and-text variants an icon next to "Ag". The pixel goldens draw the empty and
+rectangle contents only. States are forced on the element (the hover through `IsMouseOver`, the press through the
+protected `IsPressed` setter, the focus through `IsFocused`, and so on), on the first item for the menus.
+
+| Primitive (keyed variants after a dot) | Contents measured | Pixel states besides normal | Parts and popup measured |
+|---|---|---|---|
+| `Button` | 4 | hover, pressed, focused, disabled, default | |
+| `Button.WithIconAndText`, `Button.FlatIconAndText` | 5 | hover, pressed, disabled | |
+| `Button.WithIconOnly`, `.FlatIconOnly`, `.FlatLargeIconOnly`, `.ToolBar` | 4 | hover, pressed, disabled | |
+| `ToggleButton` | 4 | hover, pressed, checked, disabled | |
+| `ToggleButton.WithIconAndText` | 5 | hover, checked, disabled | |
+| `ToggleButton.WithIconOnly`, `.ToolBar` | 4 | hover, checked, disabled | |
+| `CheckBox`, `RadioButton` | 4 | hover, pressed, checked, focused, disabled | the box |
+| `CheckBox.DataGrid` | empty | hover, checked, disabled | |
+| `TextBox`, `TextBox.FlatDark` | empty, text | disabled | |
+| `ComboBox` | 4 | disabled | the arrow, the popup |
+| `SearchableComboBox`, `AutoCompleteBox` | empty, text | disabled | the popup |
+| `NumericUpDown` | empty | hover and pressed on the up button, disabled | the up and down buttons |
+| `ColorPickerButton` | empty | hover, focused (inert, see below), disabled | |
+| `ProgressBar`, `ProgressBar.TombRaiderBar`, `Slider.Horizontal`, `Slider.Vertical` | empty | none (no state is drawn) | |
+| `ScrollBar.Vertical`, `ScrollBar.Horizontal` | empty | disabled | |
+| `ScrollViewer` | empty | none | |
+| `Label`, `GroupBox`, `GroupBox.Section` | 4 | none | |
+| `TextBlock` | empty, text | not drawn (text only) | |
+| `TabControl`, `TabControl.Sidebar` | 4 | disabled | the tab item |
+| `StatusBar` | 4 | none | the item |
+| `ToolBar` | empty, icon, rectangle | disabled | the button |
+| `ListBox` | 4 | selected, disabled | the item |
+| `TreeView`, `TreeView.AlternatingUnstyled` | 4 | disabled | the item |
+| `DataGrid` | empty, text | disabled | row, cell, header |
+| `Menu` | 4 | hover, pressed, disabled | the item, the sub-menu popup |
+| `ContextMenu` | 4 | hover, disabled | the item |
+| `ToolTip` | 4 | none | |
+| `GridSplitter` | empty | hover | |
+| `DropDownButton` | 4 | hover, pressed, disabled | the popup |
+
+Not covered, on purpose: the `Window` title bar (a window cannot be laid out without showing it; `metrics.json`
+pins `Defaults.TitleBar_*`), the AvalonDock chrome (phase 3d), the indeterminate progress bar (it animates), the
+text of a `NumericUpDown` (the pixel golden blanks it with a format of one space), and states that no template
+draws (the hover and focus of text inputs and combo boxes, the hover of a slider).
+
+**What phase 0 found** (nothing here was changed; each item is a decision or a later step):
+
+| Finding | Where it goes |
+|---|---|
+| `Brush_Border_Focused` (3 sites: `ColorPickerButton.xaml` modern and Classic, `Menu.xaml`) and `Brush_Background_Pressed` (`Menu.xaml:106`) are phantom keys in DarkUI itself, which the audit missed. The focused `ColorPickerButton` therefore draws no focus border (its pixel cell is inert). | Fixing them changes DarkUI pixels, so it needs the owner's decision and a deliberate golden update; they stay on the `KeyExistenceTests` allow-list |
+| The `AlternatingTreeView` of `EventSetEditorWindow` and `FunctionListWindow` has no `Style`, and an implicit `TreeView` style does not reach a derived type. It draws the system default; its disabled state is near white on Dark (`TreeView.AlternatingUnstyled` in the pixel golden). | Phase 4c (give it the style, as `WadTreeView` and `MeshEditorWindow` do by hand) |
+| The audit counted 30 palette brushes and 87 `Defaults` members; the tests count 25 and 86. | Corrected in sections 2.2 and 3.9 |
+| `Window` is not measured, so the title bar sizes are pinned only as `Defaults` values. | Phase 3d adds a size golden of the window chrome |
+| The contrast pairs of `ThemeBridgeCoverageTests` keep the former level of 3:1 as their target; the bridge pairs of body text would be 4.5:1 by section 3.6.5. | Phase 2a sets each pair's target when it moves the bridge to semantic tokens |
+
+**The contrast report.** `Tests/Shared/ContrastReport.cs` is one helper, linked into `TombLib.Workbench.Tests`,
+`TombIDE.ScriptingStudio.Tests` and `DarkUI.WPF.Tests`. A test records a pair with its ratio and its target (4.5:1,
+3:1 or 7:1); a pair below its target is logged as a warning and never fails the test. Each test assembly writes
+`artifacts/contrast-report/<assembly>.tsv` when its run ends, and the merged table is `artifacts/contrast-report.md`.
+Every contrast assertion was converted: `PaletteTokenTests`, the 44 pairs and the flat hover pair of
+`ThemeBridgeCoverageTests` (their coverage asserts stay hard), both `TextContrastTests`, `ThemeRenderTests`,
+`WorkbenchThemeTests`, `ResultPanesPaletteTests`, `DataGridHeaderPaletteTests`, `OptionsTests`, `StatusBarTests`,
+`HoverFillTests` and `VisualPassTests`. `ThemeTestKit.MinimumContrast` is deleted from both kits. What stays
+hard is defect detection: a text token that equals its surface, a missing key, a null brush. `ColorContrastTests`
+(the arithmetic) is unchanged.
 
 ### Phase 1. Defect fixes (no design change)
 

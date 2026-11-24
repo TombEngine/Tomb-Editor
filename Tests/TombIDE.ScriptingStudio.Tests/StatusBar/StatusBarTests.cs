@@ -7,6 +7,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using TestSupport;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
@@ -337,7 +338,7 @@ public class StatusBarTests
 				{
 					double contrast = TombLib.WPF.Theming.ColorContrast.GetRatio(((SolidColorBrush)run.Foreground).Color, background);
 
-					Assert.IsTrue(contrast >= 4.5, $"{palette}: '{run.Text}' is {contrast:0.0}:1 on the bar.");
+					ContrastReport.Record("StatusBar", $"argument hint '{run.Text}'", palette.ToString(), "text colour on the bar", contrast, ContrastReport.BodyText);
 				}
 
 				Assert.AreEqual("Data", box.FindUnderlined().Text, "The argument under the caret is still the underlined one.");

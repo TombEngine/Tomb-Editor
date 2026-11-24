@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Commands;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using TestSupport;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Wpf.Editor;
@@ -49,13 +50,13 @@ public class WorkbenchThemeTests
 
 				double contrast = ThemeTestKit.InkContrast(bitmap, new Int32Rect((int)bounds.X + 2, (int)bounds.Y + 2, (int)bounds.Width - 4, (int)bounds.Height - 4));
 
-				Assert.IsTrue(contrast >= ThemeTestKit.MinimumContrast, $"{theme}: the ink of the find bar is at {contrast:0.0}:1.");
+				ContrastReport.Record("WorkbenchTheme", "ink of the find bar", theme.ToString(), "ink of the render", contrast, ContrastReport.Secondary);
 
 				// The text of the editor reads too: its theme colours come from the VS Code theme of the palette's kind.
 				Rect text = editor.Editor.TransformToAncestor(studio.View).TransformBounds(new Rect(0, 0, 300, 30));
 				double editorContrast = ThemeTestKit.InkContrast(bitmap, new Int32Rect((int)text.X + 40, (int)text.Y + 2, 240, 24));
 
-				Assert.IsTrue(editorContrast >= ThemeTestKit.MinimumContrast, $"{theme}: the text of the editor is at {editorContrast:0.0}:1.");
+				ContrastReport.Record("WorkbenchTheme", "text of the editor", theme.ToString(), "ink of the render", editorContrast, ContrastReport.Secondary);
 			}
 		}
 		finally
@@ -134,7 +135,7 @@ public class WorkbenchThemeTests
 				var bitmap = ThemeTestKit.Render(box, box.ActualWidth, box.ActualHeight, "workbench-palette", theme);
 				double contrast = ThemeTestKit.InkContrast(bitmap, new Int32Rect(4, 4, (int)box.ActualWidth - 8, 24));
 
-				Assert.IsTrue(contrast >= ThemeTestKit.MinimumContrast, $"{theme}: the input of the palette is at {contrast:0.0}:1.");
+				ContrastReport.Record("WorkbenchTheme", "input of the palette", theme.ToString(), "ink of the render", contrast, ContrastReport.Secondary);
 			}
 		}
 		finally
@@ -165,7 +166,7 @@ public class WorkbenchThemeTests
 				// The menu row is the top of the window: its text reads on its background.
 				double menu = ThemeTestKit.InkContrast(bitmap, new Int32Rect(4, 2, 120, 18));
 
-				Assert.IsTrue(menu >= ThemeTestKit.MinimumContrast, $"{theme}: the menu row is at {menu:0.0}:1.");
+				ContrastReport.Record("WorkbenchTheme", "menu row", theme.ToString(), "ink of the render", menu, ContrastReport.Secondary);
 			}
 		}
 		finally

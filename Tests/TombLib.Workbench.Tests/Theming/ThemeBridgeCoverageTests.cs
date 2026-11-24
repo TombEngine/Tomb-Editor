@@ -11,6 +11,7 @@ using Nickelony.CodeKit.Markdown.Wpf;
 using Nickelony.Toolkit.MessageBox.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
+using TestSupport;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Theming;
 
@@ -263,15 +264,16 @@ public class ThemeBridgeCoverageTests
     }
 
     [TestMethod]
-    public void EveryTextReadsOnItsBackgroundOnEveryTheme()
+    public void EveryTextPairOfTheBridge_IsMeasuredOnEveryTheme()
     {
+        // The 44 pairs go to the contrast report (decision O3); what stays hard is that every pair resolves to brushes.
         WpfTestHost.Run(() =>
         {
             NickelonyThemeBridge.Install();
 
             try
             {
-                var failures = new List<string>();
+                int measured = 0;
 
                 foreach (Theme theme in ThemeTestKit.Themes)
                 {
@@ -284,12 +286,12 @@ public class ThemeBridgeCoverageTests
                         Color front = ThemeTestKit.Resolve(foreground, back);
                         double ratio = ThemeTestKit.ContrastRatio(front, back);
 
-                        if (ratio < ThemeTestKit.MinimumContrast)
-                            failures.Add($"{theme}: {name} is {ratio:0.0}:1 ({front} on {back})");
+                        ContrastReport.Record("ThemeBridgeCoverage", name, theme.ToString(), $"{front} on {back}", ratio, ContrastReport.Secondary);
+                        measured++;
                     }
                 }
 
-                Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
+                Assert.AreEqual(s_pairs.Length * ThemeTestKit.Themes.Length, measured, "Every pair is measured on every theme.");
             }
             finally
             {
@@ -329,8 +331,7 @@ public class ThemeBridgeCoverageTests
                         Color tinted = ThemeTestKit.Resolve(key, surface);
                         double ratio = ThemeTestKit.ContrastRatio(ThemeTestKit.Resolve("Brush_Text"), tinted);
 
-                        if (ratio < ThemeTestKit.MinimumContrast)
-                            failures.Add($"{theme}: the text on {key} is {ratio:0.0}:1");
+                        ContrastReport.Record("ThemeBridgeCoverage", $"text on {key}", theme.ToString(), $"Brush_Text on {tinted}", ratio, ContrastReport.Secondary);
                     }
 
                     // The opaque brush of DarkUI is what a hover must not use.
