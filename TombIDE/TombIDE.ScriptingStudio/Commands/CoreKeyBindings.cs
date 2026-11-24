@@ -86,6 +86,11 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.ViewZoomOut, KeyScope.Editor, primary.Stroke(KeyCode.Minus));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.ViewZoomReset, KeyScope.Editor, primary.Stroke(KeyCode.D0));
 
+		// F6 and Shift+F6 cycle the focus through the parts of the window, as Visual Studio Code, Windows Explorer and the browsers do (the key is free in every tier of the catalog;
+		// the Classic preset of WinForms keys had none).
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.ViewFocusNextPart, KeyScope.Global, new KeyStroke(KeyCode.F6, KeyModifiers.None));
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.ViewFocusPreviousPart, KeyScope.Global, new KeyStroke(KeyCode.F6, KeyModifiers.Shift));
+
 		// The commands that show and hide the panes: the keys of VS Code for the Explorer, the Problems and the Output; the other panes have none, and are declared so the
 		// user can bind one.
 		foreach (string pane in StudioPaneIds.All)

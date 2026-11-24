@@ -190,6 +190,8 @@
 			"unpin": "Unpin Tab"
 		},
 		"view": {
+			"focusNextPart": "Focus Next Part",
+			"focusPreviousPart": "Focus Previous Part",
 			"layout": {
 				"delete": "Delete Layout",
 				"reset": "Reset Layout",

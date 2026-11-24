@@ -151,6 +151,29 @@ internal sealed class StudioDock : IDisposable
 	}
 
 	/// <summary>
+	/// Gets the groups of panes that are docked in the window and show a pane now: the pane that is the selected tab of each group, where it is on the dock. Floating and auto-hidden
+	/// panes and a group that is not laid out are left out.
+	/// </summary>
+	/// <returns>The groups, in no particular order.</returns>
+	public IReadOnlyList<DockedPaneGroup> GetPaneGroups()
+	{
+		List<DockedPaneGroup> groups = [];
+
+		foreach (LayoutAnchorablePane pane in Manager.Layout.Descendents().OfType<LayoutAnchorablePane>())
+		{
+			if (pane.FindParent<LayoutFloatingWindow>() is not null
+				|| pane.SelectedContent is not LayoutAnchorable { IsHidden: false, ContentId: { } id, Content: FrameworkElement { IsVisible: true, ActualWidth: > 0.0 } content })
+			{
+				continue;
+			}
+
+			groups.Add(new DockedPaneGroup(id, content, content.TransformToAncestor(Manager).TransformBounds(new Rect(content.RenderSize))));
+		}
+
+		return groups;
+	}
+
+	/// <summary>
 	/// Shows a panel when it is hidden and moves the keyboard focus into it: what every command that shows a pane does, so a person who works with the keyboard reaches the pane.
 	/// </summary>
 	/// <param name="id">The id of the panel.</param>
@@ -225,3 +248,11 @@ internal sealed class StudioDock : IDisposable
 	private void HandleArrangementChanged(object? sender, EventArgs e)
 		=> ArrangementChanged?.Invoke(this, EventArgs.Empty);
 }
+
+/// <summary>
+/// A group of docked panes that shows one pane: its id, its content and where the content is in the docking manager.
+/// </summary>
+/// <param name="Id">The id of the pane that is the selected tab of the group.</param>
+/// <param name="Content">The content of the pane.</param>
+/// <param name="Bounds">The area of the content, in the coordinates of the docking manager.</param>
+internal readonly record struct DockedPaneGroup(string Id, FrameworkElement Content, Rect Bounds);

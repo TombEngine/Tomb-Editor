@@ -124,6 +124,12 @@ public static class StudioCommandIds
 	/// <summary>Resets the zoom of the active editor.</summary>
 	public const string ViewZoomReset = "view.zoomReset";
 
+	/// <summary>Moves the keyboard focus to the next part of the window: the editor, the side panes, the bottom panes, the status bar.</summary>
+	public const string ViewFocusNextPart = "view.focusNextPart";
+
+	/// <summary>Moves the keyboard focus to the previous part of the window.</summary>
+	public const string ViewFocusPreviousPart = "view.focusPreviousPart";
+
 	/// <summary>The prefix of the commands that show or hide a pane; the rest is the id of the pane.</summary>
 	public const string ViewPanePrefix = "view.pane.";
 

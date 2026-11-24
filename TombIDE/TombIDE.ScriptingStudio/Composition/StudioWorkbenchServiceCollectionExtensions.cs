@@ -85,6 +85,10 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		services.AddScoped<PaneCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<PaneCommands>());
 
+		services.AddScoped<StudioParts>();
+		services.AddScoped<PartCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<PartCommands>());
+
 		services.AddScoped<SessionPersistence>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<SessionPersistence>());
 		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<SessionPersistence>());
