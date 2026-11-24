@@ -26,6 +26,7 @@ internal sealed class UiStallProbe : IDisposable
 
 	private volatile bool _stopped;
 	private double _max;
+	private int _generation;
 
 	private UiStallProbe(Dispatcher dispatcher)
 	{
@@ -91,6 +92,8 @@ internal sealed class UiStallProbe : IDisposable
 	{
 		lock (_gate)
 		{
+			// A ping that was posted before the reset belongs to the time before it.
+			_generation++;
 			_max = 0;
 			_stalls.Clear();
 			_operations.Clear();
@@ -181,6 +184,11 @@ internal sealed class UiStallProbe : IDisposable
 		while (!_stopped)
 		{
 			var posted = Stopwatch.StartNew();
+			int generation;
+
+			lock (_gate)
+				generation = _generation;
+
 			using var done = new ManualResetEventSlim();
 			double latency = 0;
 
@@ -205,6 +213,9 @@ internal sealed class UiStallProbe : IDisposable
 
 			lock (_gate)
 			{
+				if (generation != _generation)
+					continue;
+
 				_max = Math.Max(_max, latency);
 
 				if (latency > 100)

@@ -25,7 +25,8 @@ internal sealed class IrisScriptFoldingProvider : IFoldingRangeProvider
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
-		return Task.FromResult(GetFoldingRanges(request.DocumentUri, request.DocumentText));
+		// The context reads the files of the project and parses them: on the pool, not on the UI thread that asks.
+		return Task.Run(() => GetFoldingRanges(request.DocumentUri, request.DocumentText), cancellationToken);
 	}
 
 	/// <summary>

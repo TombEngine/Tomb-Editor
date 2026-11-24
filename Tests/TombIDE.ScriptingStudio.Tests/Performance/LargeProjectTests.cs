@@ -65,7 +65,12 @@ public class LargeProjectTests
 			gameVersion: TRVersion.Game.TRNG);
 
 		// The open of the project: the studio composed, the main script open, its first analysis requested.
-		probe.Report("large script: open the project", clock.Elapsed.TotalMilliseconds, $"{lines} lines in {IncludeFiles + 1} files");
+		double openedAfter = clock.Elapsed.TotalMilliseconds;
+
+		// The ping that the probe posted while the open held the thread is answered when the open ends: wait for it, so the stall of the open is read in its own row and not in the next one.
+		await Task.Delay(150);
+
+		probe.Report("large script: open the project", openedAfter, $"{lines} lines in {IncludeFiles + 1} files");
 		double openStall = probe.MaxMilliseconds;
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
@@ -148,7 +153,12 @@ public class LargeProjectTests
 			mainScriptName: "Gameflow.lua",
 			hasLanguageFile: false);
 
-		probe.Report("lua workspace: open the project", clock.Elapsed.TotalMilliseconds, $"{LuaFiles} files");
+		double openedAfter = clock.Elapsed.TotalMilliseconds;
+
+		// The ping that the probe posted while the open held the thread is answered when the open ends: wait for it, so the stall of the open is read in its own row and not in the next one.
+		await Task.Delay(150);
+
+		probe.Report("lua workspace: open the project", openedAfter, $"{LuaFiles} files");
 		double openStall = probe.MaxMilliseconds;
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
@@ -207,7 +217,12 @@ public class LargeProjectTests
 				services.AddSingleton<IRecycleBin>(new DeletingBin());
 			});
 
-		probe.Report("explorer: open the project", clock.Elapsed.TotalMilliseconds, $"{ExplorerFolders * ExplorerFilesInEachFolder} files in {ExplorerFolders} folders");
+		double openedAfter = clock.Elapsed.TotalMilliseconds;
+
+		// The ping that the probe posted while the open held the thread is answered when the open ends: wait for it, so the stall of the open is read in its own row and not in the next one.
+		await Task.Delay(150);
+
+		probe.Report("explorer: open the project", openedAfter, $"{ExplorerFolders * ExplorerFilesInEachFolder} files in {ExplorerFolders} folders");
 		double openStall = probe.MaxMilliseconds;
 
 		var explorer = studio.Services.GetRequiredService<ExplorerViewModel>();

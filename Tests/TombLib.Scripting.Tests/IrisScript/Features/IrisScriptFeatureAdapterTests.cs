@@ -248,6 +248,33 @@ public class IrisScriptFeatureAdapterTests
 	}
 
 	[TestMethod]
+	public async Task TheSymbolFoldingAndLinkProviders_ReadAndParseOnThePool_NotOnTheThreadThatAsks()
+	{
+		using var harness = new Harness();
+
+		// The context reads the project and parses the document ("call it on a pool thread"); the providers are asked on the UI thread, so a provider that works before it returns would hold
+		// that thread (the first refresh of the Outline held it for the includes of a large script). A large text makes the work long enough to tell.
+		string large = Script + string.Concat(Enumerable.Repeat("; a comment line that the parser has to classify\r\n", 40000));
+		var uri = Harness.Uri(harness.ScriptPath);
+
+		Task<IReadOnlyList<DocumentSymbol>> symbols = harness.Features.DocumentSymbols!.GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, large, string.Empty));
+		bool symbolsWereDone = symbols.IsCompleted;
+		_ = await symbols;
+
+		Task<IReadOnlyList<FoldingRange>?> folding = harness.Features.Folding!.GetFoldingRangesAsync(new FoldingRangeRequest(uri, large + "\r\n; again"));
+		bool foldingWasDone = folding.IsCompleted;
+		_ = await folding;
+
+		Task<IReadOnlyList<DocumentLink>?> links = harness.Features.DocumentLinks!.GetDocumentLinksAsync(new DocumentLinkRequest(uri, large + "\r\n; once more"));
+		bool linksWereDone = links.IsCompleted;
+		_ = await links;
+
+		Assert.IsFalse(symbolsWereDone, "The symbols were made before the call returned.");
+		Assert.IsFalse(foldingWasDone, "The folding ranges were made before the call returned.");
+		Assert.IsFalse(linksWereDone, "The links were made before the call returned.");
+	}
+
+	[TestMethod]
 	public async Task Symbols_ListSectionsWithTheirIncludesAndDefines()
 	{
 		using var harness = new Harness();

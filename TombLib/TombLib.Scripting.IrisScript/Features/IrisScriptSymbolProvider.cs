@@ -29,7 +29,8 @@ internal sealed class IrisScriptSymbolProvider : IDocumentSymbolProvider
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
-		return Task.FromResult(GetDocumentSymbols(request.DocumentUri, request.DocumentText, request.FilterText));
+		// The context reads the files of the project and parses them ("call it on a pool thread"), and this is asked on the UI thread: the first refresh of the Outline held it for the includes of a large script.
+		return Task.Run(() => GetDocumentSymbols(request.DocumentUri, request.DocumentText, request.FilterText), cancellationToken);
 	}
 
 	/// <summary>

@@ -33,7 +33,8 @@ internal sealed class IrisScriptLinkProvider : IDocumentLinkProvider
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
-		return Task.FromResult(GetDocumentLinks(request.DocumentUri, request.DocumentText));
+		// The context reads the files of the project and parses them: on the pool, not on the UI thread that asks.
+		return Task.Run(() => GetDocumentLinks(request.DocumentUri, request.DocumentText), cancellationToken);
 	}
 
 	/// <summary>
