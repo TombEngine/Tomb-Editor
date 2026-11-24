@@ -35,9 +35,9 @@ public class WorkbenchViewTests
 		Assert.AreEqual(WorkbenchFactory.ToolbarNames.Count, view.Toolbars.ToolBars.Count);
 		Assert.IsTrue(view.ViewModel.IsToolbarVisible, "The toolbar row is on by default.");
 
-		var viewMenu = view.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "View");
+		var viewMenu = view.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "View");
 
-		Assert.IsTrue(viewMenu.Items.OfType<MenuItem>().Any(static item => (string)item.Header == "Toolbar"), "View > Toolbar is listed.");
+		Assert.IsTrue(viewMenu.Items.OfType<MenuItem>().Any(static item => MenuHeader.Of(item.Header) == "Toolbar"), "View > Toolbar is listed.");
 	});
 
 	[TestMethod]

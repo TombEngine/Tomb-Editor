@@ -22,10 +22,10 @@ namespace TombIDE.ScriptingStudio.Tests.Parity;
 public class HelpAndViewParityTests
 {
 	private static MenuItem MenuNamed(StudioHarness studio, string header)
-		=> studio.View.Menu.Items.OfType<MenuItem>().Single(item => (string)item.Header == header);
+		=> studio.View.Menu.Items.OfType<MenuItem>().Single(item => MenuHeader.Of(item.Header) == header);
 
 	private static string[] Entries(MenuItem menu)
-		=> [.. menu.Items.Cast<object>().Select(static item => item is MenuItem entry ? (string)entry.Header : "-")];
+		=> [.. menu.Items.Cast<object>().Select(static item => item is MenuItem entry ? MenuHeader.Of(entry.Header) : "-")];
 
 	private static Task<CommandRunOutcome> RunAsync(StudioHarness studio, string id)
 		=> studio.Provider.GetRequiredService<CommandHost>().RunAsync(new CommandRunRequest(id)).ContinueWith(static task => task.Result.Outcome, TaskScheduler.FromCurrentSynchronizationContext());
@@ -73,7 +73,7 @@ public class HelpAndViewParityTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var settings = studio.Services.GetRequiredService<ISettings>();
-		MenuItem item = MenuNamed(studio, "View").Items.OfType<MenuItem>().Single(static entry => (string)entry.Header == "Status Bar");
+		MenuItem item = MenuNamed(studio, "View").Items.OfType<MenuItem>().Single(static entry => MenuHeader.Of(entry.Header) == "Status Bar");
 		var bar = (ContentPresenter)studio.View.FindName("StatusBarHost");
 
 		Assert.IsTrue(item.IsChecked, "The status bar is on by default.");

@@ -130,8 +130,8 @@ public class PartCycleTests
 
 		WpfTestHost.Flush();
 
-		MenuItem view = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "View");
-		string[] entries = [.. view.Items.OfType<MenuItem>().Select(static item => (string)item.Header)];
+		MenuItem view = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "View");
+		string[] entries = [.. view.Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header))];
 
 		CollectionAssert.IsSubsetOf(new[] { "Focus Next Part", "Focus Previous Part" }, entries);
 	});

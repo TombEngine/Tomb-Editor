@@ -112,7 +112,7 @@ public class LayoutTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		MenuItem layout = LayoutMenu(studio);
-		string[] headers = layout.Items.OfType<MenuItem>().Select(static item => (string)item.Header).ToArray();
+		string[] headers = layout.Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header)).ToArray();
 
 		CollectionAssert.AreEqual(new[] { "Default", "Classic", "Reset Layout", "Save Layout As...", "Delete Layout" }, headers);
 		Assert.IsTrue(layout.Items.OfType<MenuItem>().First().IsChecked, "The default layout is in force at the first start.");
@@ -165,7 +165,7 @@ public class LayoutTests
 
 		CollectionAssert.AreEqual(new[] { "My layout" }, store.UserNames.ToArray());
 		Assert.AreEqual("My layout", store.ActiveName);
-		CollectionAssert.AreEqual(new[] { "Default", "Classic", "My layout", "Reset Layout", "Save Layout As...", "Delete Layout" }, LayoutMenu(studio).Items.OfType<MenuItem>().Select(static item => (string)item.Header).ToArray());
+		CollectionAssert.AreEqual(new[] { "Default", "Classic", "My layout", "Reset Layout", "Save Layout As...", "Delete Layout" }, LayoutMenu(studio).Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header)).ToArray());
 
 		// A built-in name is refused with a message and saves nothing.
 		messages.Text = "classic";
@@ -440,9 +440,9 @@ public class LayoutTests
 
 	private static MenuItem LayoutMenu(StudioHarness studio)
 	{
-		MenuItem view = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "View");
+		MenuItem view = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "View");
 
-		return view.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "Layout");
+		return view.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Layout");
 	}
 
 	private sealed class ScriptedMessages : IMessageBoxService

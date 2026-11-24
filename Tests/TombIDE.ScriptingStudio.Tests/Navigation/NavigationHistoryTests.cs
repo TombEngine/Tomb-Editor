@@ -177,14 +177,14 @@ public class NavigationHistoryTests
 	{
 		await using StudioHarness studio = await StartAsync();
 
-		MenuItem edit = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "Edit");
+		MenuItem edit = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "Edit");
 
 		// The navigation commands follow the editing commands of the core (they register later), and Edit comes before View.
-		string[] headers = [.. edit.Items.OfType<MenuItem>().Select(static item => (string)item.Header)];
+		string[] headers = [.. edit.Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header))];
 
 		CollectionAssert.AreEqual(new[] { "Navigate Back", "Navigate Forward", "Go to Last Edit Location" }, headers[^3..]);
 
-		string[] menus = [.. studio.View.Menu.Items.OfType<MenuItem>().Select(static item => (string)item.Header)];
+		string[] menus = [.. studio.View.Menu.Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header))];
 
 		Assert.IsTrue(Array.IndexOf(menus, "Edit") < Array.IndexOf(menus, "View"), "Edit comes before View.");
 

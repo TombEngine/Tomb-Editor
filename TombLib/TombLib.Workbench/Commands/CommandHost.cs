@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -85,7 +86,7 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(contributor);
 
-        return Catalog.Register(commands, contributor);
+        return Catalog.Register(WithAccessKeys(commands), contributor);
     }
 
     /// <summary>
@@ -186,6 +187,14 @@ public sealed partial class CommandHost : ICommandStateNotifier, IDisposable
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The command {Request} failed.")]
     private static partial void LogCommandFailed(ILogger logger, Exception? exception, string request);
+
+    // A command that declares no access key gets the one that the table of the host gives its id.
+    private CommandDescriptor[] WithAccessKeys(IEnumerable<CommandDescriptor> commands)
+    {
+        Func<string, char?>? getAccessKey = _options.GetAccessKey;
+
+        return [.. commands.Select(command => getAccessKey is not null && command.AccessKey is null && getAccessKey(command.Id) is { } key ? command.WithAccessKey(key) : command)];
+    }
 
     private IDisposable? OpenUndoGroups(CommandDescriptor descriptor)
     {

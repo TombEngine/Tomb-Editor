@@ -14,6 +14,10 @@ namespace TombIDE.ScriptingStudio.Commands;
 /// <c>~TombIDE.Categories.&lt;area&gt;</c> where the area is the part of the id before the dot.
 /// </para>
 /// <para>
+/// The access key of a menu is a string of the table too (<c>~TombIDE.MenuKeys.&lt;name&gt;</c>, one character), because the title of another language needs another letter. The
+/// keys of the items are in <see cref="StudioAccessKeys"/>.
+/// </para>
+/// <para>
 /// A missing text is answered as <see langword="null"/> (found with <see cref="ILocalizationService.TryGet"/>, not guessed from the fallback
 /// text of the indexer), so a command that carries its own title (the palette commands) keeps it. A test lists every command of the studio
 /// against the table.
@@ -31,7 +35,7 @@ internal sealed class StudioCommandText(ILocalizationService localization) : ICo
 
 	/// <inheritdoc/>
 	public char? GetMenuAccessKey(string menuPath)
-		=> null;
+		=> Translate("~TombIDE.MenuKeys." + menuPath[(menuPath.LastIndexOf('/') + 1)..]) is { Length: > 0 } key ? key[0] : null;
 
 	/// <inheritdoc/>
 	public string? GetCategory(CommandDescriptor command)

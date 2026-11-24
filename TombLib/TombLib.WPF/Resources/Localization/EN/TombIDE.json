@@ -480,6 +480,16 @@
 		"Layout": "Layout",
 		"View": "View"
 	},
+	"MenuKeys": {
+		"Build": "B",
+		"Document": "D",
+		"Edit": "E",
+		"File": "F",
+		"Help": "H",
+		"Layout": "y",
+		"Options": "O",
+		"View": "V"
+	},
 	"Agent": {
 		"Approval": {
 			"AllowForSession": "Allow for this session",

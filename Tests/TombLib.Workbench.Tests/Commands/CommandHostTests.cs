@@ -29,6 +29,26 @@ public class CommandHostTests
     }
 
     [TestMethod]
+    public void Register_GivesACommandTheAccessKeyOfTheTable_UnlessItDeclaresItsOwn()
+    {
+        using var host = new CommandHost(new CommandHostOptions { GetAccessKey = static id => id == "file.save" ? 'S' : id == "file.open" ? 'O' : null });
+
+        host.Register(
+            "file",
+            [
+                Action("file.save", () => { }).WithTitle("Save"),
+                Action("file.open", () => { }).WithTitle("Open").WithAccessKey('p'),
+                Action("file.close", () => { }).WithTitle("Close")
+            ]);
+
+        CommandDescriptor[] commands = [.. host.Catalog.Descriptors];
+
+        Assert.AreEqual('S', commands.Single(static command => command.Id == "file.save").AccessKey, "The table gives the key.");
+        Assert.AreEqual('p', commands.Single(static command => command.Id == "file.open").AccessKey, "A key that the command declares is kept.");
+        Assert.IsNull(commands.Single(static command => command.Id == "file.close").AccessKey, "A command that the table does not know has none.");
+    }
+
+    [TestMethod]
     public async Task Run_SaysWhyACommandDidNotRun()
     {
         using var host = new CommandHost();

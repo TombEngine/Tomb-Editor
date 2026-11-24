@@ -31,10 +31,10 @@ public class CoreCommandsTests
 		=> (await Commands(studio).RunAsync(new CommandRunRequest(id))).Outcome;
 
 	private static string[] Headers(ItemsControl menu)
-		=> [.. menu.Items.OfType<MenuItem>().Select(static item => (string)item.Header)];
+		=> [.. menu.Items.OfType<MenuItem>().Select(static item => MenuHeader.Of(item.Header))];
 
 	private static MenuItem MenuNamed(StudioHarness studio, string header)
-		=> studio.View.Menu.Items.OfType<MenuItem>().Single(item => (string)item.Header == header);
+		=> studio.View.Menu.Items.OfType<MenuItem>().Single(item => MenuHeader.Of(item.Header) == header);
 
 	[TestMethod]
 	public void TheMenusFollowWinForms_FileEditDocumentOptionsView() => WpfTestHost.RunAsync(async () =>
@@ -340,7 +340,7 @@ public class CoreCommandsTests
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		string id = StudioCommandIds.ViewPanePrefix + "problems";
-		MenuItem item = MenuNamed(studio, "View").Items.OfType<MenuItem>().Single(static entry => (string)entry.Header == "Problems");
+		MenuItem item = MenuNamed(studio, "View").Items.OfType<MenuItem>().Single(static entry => MenuHeader.Of(entry.Header) == "Problems");
 
 		Assert.IsTrue(item.IsChecked, "The pane is visible in the default layout.");
 

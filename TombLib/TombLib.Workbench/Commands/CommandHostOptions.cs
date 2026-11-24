@@ -22,4 +22,11 @@ public sealed record CommandHostOptions
     /// threw, or <see langword="null"/> to drop them.
     /// </summary>
     public Action<Exception>? ReportFault { get; init; }
+
+    /// <summary>
+    /// Gets the table of the access keys of the catalog, or <see langword="null"/> for none: it answers the character of the title that a menu marks as the access key of a command
+    /// by the id of the command, or <see langword="null"/> when the command has none. A command that declares its own access key keeps it.
+    /// </summary>
+    /// <remarks>The keys of a menu are one table that can be checked for clashes, instead of a letter in each of the many places that declare a command.</remarks>
+    public Func<string, char?>? GetAccessKey { get; init; }
 }

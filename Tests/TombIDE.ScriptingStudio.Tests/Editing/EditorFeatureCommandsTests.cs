@@ -238,10 +238,10 @@ public class EditorFeatureCommandsTests
 
 		ScriptEditorView view = await OpenAsync(studio, "Brackets.txt");
 		var settings = studio.Services.GetRequiredService<ISettings>();
-		MenuItem viewMenu = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "View");
+		MenuItem viewMenu = studio.View.Menu.Items.OfType<MenuItem>().Single(static item => MenuHeader.Of(item.Header) == "View");
 
 		bool IsChecked(string header)
-			=> viewMenu.Items.OfType<MenuItem>().Single(item => (string?)item.Header == header).IsChecked;
+			=> viewMenu.Items.OfType<MenuItem>().Single(item => MenuHeader.Of(item.Header) == header).IsChecked;
 
 		Assert.IsFalse(view.Editor.WordWrap);
 		Assert.IsFalse(IsChecked("Word Wrap"));

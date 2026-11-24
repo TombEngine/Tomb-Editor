@@ -126,7 +126,7 @@ public class ParityDump
 	{
 		string indent = new(' ', depth * 2);
 
-		_ = text.AppendLine($"{indent}- {item.Header} [{item.InputGestureText}] checkable={item.IsCheckable} checked={item.IsChecked} enabled={item.IsEnabled}");
+		_ = text.AppendLine($"{indent}- {MenuHeader.Of(item.Header)} [{item.InputGestureText}] checkable={item.IsCheckable} checked={item.IsChecked} enabled={item.IsEnabled} access={MenuHeader.KeyOf(item.Header)}");
 
 		foreach (object child in item.Items)
 		{
