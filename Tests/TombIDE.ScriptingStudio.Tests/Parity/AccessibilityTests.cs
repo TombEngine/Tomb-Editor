@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
@@ -214,5 +215,33 @@ public class AccessibilityTests
 
 		Assert.IsTrue(dock.Presenter.IsPanelVisible(StudioPaneIds.Explorer));
 		Assert.IsTrue(PaneOf(dock, StudioPaneIds.Explorer).IsSelected);
+	});
+
+	[TestMethod]
+	public void ANewFile_BringsAnExplorerThatSitsBehindAnotherPaneToTheFront_AndTheFocusStaysInTheNameBox() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		// The Explorer is visible, but another tab of its group is in front of it.
+		Assert.IsTrue(dock.Presenter.IsPanelVisible(StudioPaneIds.Explorer));
+		Assert.IsNotNull(dock.SelectPane(StudioPaneIds.Outline));
+		WpfTestHost.Flush();
+
+		LayoutAnchorable explorer = PaneOf(dock, StudioPaneIds.Explorer);
+
+		Assert.IsFalse(explorer.IsSelected, "The Outline is in front of the Explorer.");
+		Assert.IsTrue(PaneOf(dock, StudioPaneIds.Outline).IsSelected);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ExplorerNewFile))).Outcome);
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(explorer.IsSelected, "New File brings the Explorer to the front, so the name box can be seen.");
+		Assert.IsFalse(PaneOf(dock, StudioPaneIds.Outline).IsSelected);
+
+		// The box takes the focus itself, which is why the pane is selected and not focused: a move of the focus into the pane would take it from the box.
+		await WpfTestHost.WaitUntilAsync(() => Keyboard.FocusedElement is TextBox box && ((UIElement)explorer.Content).IsAncestorOf(box), "the name box of the new file has the keyboard focus");
 	});
 }
