@@ -1,5 +1,6 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
+using ICSharpCode.AvalonEdit.Editing;
 using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.Editor.LineStatus;
 using Nickelony.CodeKit.Editor.Notifications;
@@ -10,9 +11,11 @@ using Nickelony.CodeKit.LanguageFeatures.Controllers.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.Toolkit.Theming.Wpf;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace TombLib.Scripting.Wpf.Features;
 
@@ -24,6 +27,11 @@ namespace TombLib.Scripting.Wpf.Features;
 /// <para>
 /// The colours are the keys of the editor theme: the ruler resolves its own (<c>OverviewRuler*</c>), and the three tracks of this feature take the colour of the
 /// change marker, the bookmark flag and the selection, so a switch of the theme repaints them (the tracks are added again with the new brushes). Nothing here writes a colour.
+/// </para>
+/// <para>
+/// The ruler maps every track again whenever one of them changes, so the changes that come in bursts are coalesced: the three brushes of one switch of the theme rebuild the
+/// tracks once, and the selection, which changes with every mouse move of a drag, tells the ruler once while the dispatcher is idle and only when the lines of the selection
+/// differ from those the ruler holds. The lines of the selection are a range that is read as the ruler maps it, not a list of every line.
 /// </para>
 /// <para>
 /// The diagnostics come from the controller of the session, which a rebuilt session replaces, so the view calls <see cref="FollowDiagnostics"/> after each build. The
@@ -42,6 +50,8 @@ internal sealed class OverviewFeature : IDisposable
 	private readonly ThemeResourceSource<Brush> _bookmarkBrush;
 	private readonly ThemeResourceSource<Brush> _selectionBrush;
 
+	private readonly DeferredAction _rebuildTracks;
+
 	private DiagnosticsController? _diagnostics;
 	private bool _isDisposed;
 
@@ -58,6 +68,7 @@ internal sealed class OverviewFeature : IDisposable
 		_changes = changes;
 		_bookmarks = bookmarks;
 		_selection = new SelectionLineSource(editor);
+		_rebuildTracks = new DeferredAction(editor.Dispatcher, RebuildTracks);
 
 		Ruler = new OverviewRuler(editor) { FindMatches = findMatches };
 
@@ -76,6 +87,16 @@ internal sealed class OverviewFeature : IDisposable
 	/// Gets the ruler, which the view places in a column beside the editor.
 	/// </summary>
 	public OverviewRuler Ruler { get; }
+
+	/// <summary>
+	/// Gets how many times the tracks were added again after a change of the theme, for the tests.
+	/// </summary>
+	internal int TrackRebuilds { get; private set; }
+
+	/// <summary>
+	/// Gets the track of the selection, for the tests.
+	/// </summary>
+	internal ILineStatusSource SelectionTrack => _selection;
 
 	/// <summary>
 	/// Shows or hides the ruler and its minimap.
@@ -127,6 +148,8 @@ internal sealed class OverviewFeature : IDisposable
 		_bookmarkBrush.Changed -= HandleBrushChanged;
 		_selectionBrush.Changed -= HandleBrushChanged;
 
+		_rebuildTracks.Cancel();
+
 		FollowDiagnostics(null);
 
 		Ruler.ColorSource = null;
@@ -144,9 +167,18 @@ internal sealed class OverviewFeature : IDisposable
 		Ruler.AddTrack(_selection, _selectionBrush.Value);
 	}
 
-	// The ruler takes the brush of a track when the track is added, so a new theme adds the tracks again.
+	// The ruler takes the brush of a track when the track is added, so a new theme adds the tracks again. The three brushes of a theme change one after the other, and every
+	// rebuild maps all the tracks again, so the rebuild waits until they all arrived.
 	private void HandleBrushChanged(object? sender, EventArgs e)
+		=> _rebuildTracks.Request();
+
+	private void RebuildTracks()
 	{
+		if (_isDisposed)
+			return;
+
+		TrackRebuilds++;
+
 		Ruler.ClearTracks();
 
 		AddTracks();
@@ -158,13 +190,23 @@ internal sealed class OverviewFeature : IDisposable
 	/// <summary>
 	/// The lines of the selection of an editor, as a track of the ruler.
 	/// </summary>
+	/// <remarks>
+	/// A drag selection raises the selection event with every mouse move, and the ruler maps all its tracks again for each change this source reports. The source therefore
+	/// reports at most once while the dispatcher is idle, and only when the first or the last line differs from the ones it reported last. The lines are answered as a range.
+	/// </remarks>
 	private sealed class SelectionLineSource : ILineStatusSource, IChangeNotificationSource, IDisposable
 	{
 		private readonly TextEditor _editor;
+		private readonly DeferredAction _notify;
+
+		private LineRange _reported;
+		private bool _isDisposed;
 
 		public SelectionLineSource(TextEditor editor)
 		{
 			_editor = editor;
+			_notify = new DeferredAction(editor.Dispatcher, Notify);
+			_reported = Read();
 
 			editor.TextArea.SelectionChanged += HandleSelectionChanged;
 		}
@@ -172,27 +214,101 @@ internal sealed class OverviewFeature : IDisposable
 		public event EventHandler? Changed;
 
 		public IReadOnlyList<int> GetMarkedLineNumbers()
-		{
-			TextDocument? document = _editor.Document;
-			ISegment? selection = _editor.TextArea.Selection.IsEmpty ? null : _editor.TextArea.Selection.SurroundingSegment;
-
-			if (document is null || selection is null || document.TextLength == 0)
-				return [];
-
-			int first = document.GetLineByOffset(Math.Min(selection.Offset, document.TextLength)).LineNumber;
-			int last = document.GetLineByOffset(Math.Min(selection.EndOffset, document.TextLength)).LineNumber;
-			var lines = new List<int>(last - first + 1);
-
-			for (int line = first; line <= last; line++)
-				lines.Add(line);
-
-			return lines;
-		}
+			=> Read();
 
 		public void Dispose()
-			=> _editor.TextArea.SelectionChanged -= HandleSelectionChanged;
+		{
+			_isDisposed = true;
+
+			_notify.Cancel();
+			_editor.TextArea.SelectionChanged -= HandleSelectionChanged;
+		}
+
+		private LineRange Read()
+		{
+			TextDocument? document = _editor.Document;
+			Selection selection = _editor.TextArea.Selection;
+
+			if (document is null || selection.IsEmpty || document.TextLength == 0)
+				return default;
+
+			ISegment segment = selection.SurroundingSegment;
+			int start = Math.Min(segment.Offset, document.TextLength);
+			int end = Math.Min(segment.EndOffset, document.TextLength);
+			int first = document.GetLineByOffset(start).LineNumber;
+			DocumentLine lastLine = document.GetLineByOffset(end);
+			int last = lastLine.LineNumber;
+
+			// A selection that ends where a line begins (whole lines, picked from their margin) does not touch that line.
+			if (end > start && end == lastLine.Offset && last > first)
+				last--;
+
+			return new LineRange(first, last);
+		}
 
 		private void HandleSelectionChanged(object? sender, EventArgs e)
-			=> Changed?.Invoke(this, EventArgs.Empty);
+			=> _notify.Request();
+
+		private void Notify()
+		{
+			LineRange now = Read();
+
+			if (_isDisposed || now == _reported)
+				return;
+
+			_reported = now;
+
+			Changed?.Invoke(this, EventArgs.Empty);
+		}
+	}
+
+	/// <summary>
+	/// The numbers of the lines from the first to the last, which is read as the ruler maps them and holds no list; the default value holds no line.
+	/// </summary>
+	private readonly record struct LineRange(int First, int Last) : IReadOnlyList<int>
+	{
+		public int Count => First <= 0 ? 0 : Last - First + 1;
+
+		public int this[int index]
+			=> (uint)index < (uint)Count ? First + index : throw new ArgumentOutOfRangeException(nameof(index));
+
+		public IEnumerator<int> GetEnumerator()
+		{
+			for (int line = First; First > 0 && line <= Last; line++)
+				yield return line;
+		}
+
+		IEnumerator IEnumerable.GetEnumerator()
+			=> GetEnumerator();
+	}
+
+	/// <summary>
+	/// An action that is asked for many times and runs once, when the dispatcher is idle.
+	/// </summary>
+	private sealed class DeferredAction(Dispatcher dispatcher, Action action)
+	{
+		private bool _isPending;
+		private bool _isCanceled;
+
+		public void Request()
+		{
+			if (_isPending || _isCanceled)
+				return;
+
+			_isPending = true;
+
+			_ = dispatcher.BeginInvoke(DispatcherPriority.Background, Run);
+		}
+
+		public void Cancel()
+			=> _isCanceled = true;
+
+		private void Run()
+		{
+			_isPending = false;
+
+			if (!_isCanceled)
+				action();
+		}
 	}
 }

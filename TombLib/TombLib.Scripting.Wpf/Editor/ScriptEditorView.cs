@@ -346,6 +346,8 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 	internal AdornmentsFeature Adornments => _adornments;
 
+	internal OverviewFeature OverviewTracks => _overview;
+
 	/// <summary>
 	/// Colours a text with the syntax highlighting of this editor, so a hint outside the editor (the argument hint of the status bar) reads like the code.
 	/// </summary>

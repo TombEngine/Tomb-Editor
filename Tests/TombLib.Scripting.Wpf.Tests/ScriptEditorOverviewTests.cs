@@ -1,4 +1,7 @@
+using ICSharpCode.AvalonEdit.Document;
 using Moq;
+using Nickelony.CodeKit.Editor.LineStatus;
+using Nickelony.CodeKit.Editor.Notifications;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text.Diagnostics;
@@ -223,6 +226,116 @@ public class ScriptEditorOverviewTests
 		await LetItRenderAsync();
 
 		Assert.IsFalse(HasColor(Capture(view, out width, out height), width, height, selectionColor, 0.0, 1.0));
+	});
+
+	[TestMethod]
+	public void TheSelectionTrack_ReportsOnceForABurstOfSelections_AndOnlyWhenItsLinesChange() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = CreateShownView(fixture);
+
+		await LetItRenderAsync();
+
+		IChangeNotificationSource track = (IChangeNotificationSource)view.OverviewTracks.SelectionTrack;
+		int reports = 0;
+
+		track.Changed += (_, _) => reports++;
+
+		// A drag raises the event with every mouse move: fifty moves along lines 20 to 30.
+		int start = view.Editor.Document.GetLineByNumber(20).Offset;
+
+		for (int step = 1; step <= 50; step++)
+			view.Editor.Select(start, view.Editor.Document.GetLineByNumber(20 + (step % 11)).Offset - start + 1);
+
+		Assert.AreEqual(0, reports, "Nothing is reported while the burst goes on.");
+
+		await LetItRenderAsync();
+
+		Assert.AreEqual(1, reports, "The burst is reported once.");
+
+		// The same lines again, with other columns: the ruler has nothing to map again.
+		view.Editor.Select(start + 2, 3);
+		view.Editor.Select(start, view.Editor.Document.GetLineByNumber(20 + (50 % 11)).Offset - start + 5);
+
+		await LetItRenderAsync();
+
+		Assert.AreEqual(1, reports, "A selection of the lines that are marked already is no change.");
+
+		view.Editor.Select(start, view.Editor.Document.GetLineByNumber(40).Offset - start + 1);
+
+		await LetItRenderAsync();
+
+		Assert.AreEqual(2, reports);
+	});
+
+	[TestMethod]
+	public void TheSelectionTrack_AnswersTheLinesAsARange_AndLeavesTheLineWhereTheSelectionEndsAlone() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = CreateShownView(fixture);
+
+		await LetItRenderAsync();
+
+		ILineStatusSource track = view.OverviewTracks.SelectionTrack;
+		TextDocument document = view.Editor.Document;
+
+		view.Editor.Select(document.GetLineByNumber(10).Offset + 3, 5);
+
+		CollectionAssert.AreEqual(new[] { 10 }, track.GetMarkedLineNumbers().ToArray());
+
+		// Whole lines 10 to 12 end where line 13 begins: line 13 is not selected.
+		view.Editor.Select(document.GetLineByNumber(10).Offset, document.GetLineByNumber(13).Offset - document.GetLineByNumber(10).Offset);
+
+		CollectionAssert.AreEqual(new[] { 10, 11, 12 }, track.GetMarkedLineNumbers().ToArray());
+
+		view.Editor.SelectAll();
+
+		IReadOnlyList<int> all = track.GetMarkedLineNumbers();
+
+		Assert.AreEqual(200, all.Count);
+		Assert.AreEqual(1, all[0]);
+		Assert.AreEqual(200, all[^1]);
+		Assert.IsNotInstanceOfType(all, typeof(List<int>), "A selection of the whole file holds no list of its lines.");
+
+		view.Editor.Select(0, 0);
+
+		Assert.AreEqual(0, track.GetMarkedLineNumbers().Count);
+	});
+
+	[TestMethod]
+	public void ASwitchOfTheTheme_MapsTheTracksAgainOnce_NotOnceForEachBrush() => WpfTest.Run(async () =>
+	{
+		Color first = Color.FromRgb(0x12, 0xAB, 0x34);
+		Color second = Color.FromRgb(0x34, 0x12, 0xAB);
+
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = CreateShownView(
+			fixture,
+			resources: resources =>
+			{
+				resources[EditorResourceKeys.EditorSurfaceSelectionBrush] = new SolidColorBrush(first);
+				resources[EditorResourceKeys.BookmarkMarginIconBrush] = new SolidColorBrush(first);
+				resources[EditorResourceKeys.ChangeMarkerMarginMarkerBrush] = new SolidColorBrush(first);
+			});
+
+		await LetItRenderAsync();
+
+		int before = view.OverviewTracks.TrackRebuilds;
+		ResourceDictionary theme = Window.GetWindow(view)!.Resources;
+
+		theme[EditorResourceKeys.EditorSurfaceSelectionBrush] = new SolidColorBrush(second);
+		theme[EditorResourceKeys.BookmarkMarginIconBrush] = new SolidColorBrush(second);
+		theme[EditorResourceKeys.ChangeMarkerMarginMarkerBrush] = new SolidColorBrush(second);
+
+		await LetItRenderAsync();
+
+		Assert.AreEqual(before + 1, view.OverviewTracks.TrackRebuilds, "The three brushes of the new theme rebuild the tracks once.");
+
+		view.Editor.Select(view.Editor.Document.GetLineByNumber(100).Offset, view.Editor.Document.GetLineByNumber(120).Offset - view.Editor.Document.GetLineByNumber(100).Offset);
+
+		await LetItRenderAsync();
+
+		Assert.IsTrue(HasColor(Capture(view, out int width, out int height), width, height, second, 0.45, 0.65), "The selection takes the colour of the new theme.");
 	});
 
 	[TestMethod]
