@@ -4,9 +4,12 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Text.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Output;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Scripting.Building;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
@@ -32,6 +35,17 @@ public class OutputViewTests
 
 	private static Color ColorOf(Brush? brush)
 		=> ((SolidColorBrush)brush!).Color;
+
+	private sealed class RecordingShell : IFileShell
+	{
+		public List<string> Revealed { get; } = [];
+
+		public void OpenContainingFolder(string path)
+			=> Revealed.Add(path);
+
+		public void Open(string path)
+			=> throw new NotSupportedException();
+	}
 
 	[TestMethod]
 	public void TheErrorAndWarningColours_AreTheEditorThemeBrushes_AndFollowAChangeOfTheTheme() => WpfTestHost.RunAsync(async () =>
@@ -89,12 +103,30 @@ public class OutputViewTests
 		Assert.AreEqual(5, output.Lines.Count, "A text with a line break is one line of the list for each row.");
 		Assert.AreEqual("one\ntwo\nthree\n\nfive", view.Editor.Document.Text);
 
+		output.Clear();
+
 		for (int i = 0; i < OutputService.MaxLines; i++)
 			output.Append("line " + i);
 
-		Assert.AreEqual(OutputService.MaxLines, output.Lines.Count);
-		Assert.AreEqual(OutputService.MaxLines, view.Editor.Document.LineCount, "The oldest rows were cut off the top, so a row is still a line.");
-		Assert.AreEqual("line 0", view.Editor.Document.GetText(view.Editor.Document.Lines[0].Offset, view.Editor.Document.Lines[0].Length));
+		Assert.AreEqual(OutputService.MaxLines, output.Lines.Count, "The cap is a safety limit: nothing is dropped below it.");
+
+		// One more line is over the cap: the oldest go in one block, so the document is edited once for them (not once for each row).
+		int removals = 0;
+
+		view.Editor.Document.Changed += (_, e) =>
+		{
+			if (e.RemovalLength > 0)
+				removals++;
+		};
+
+		output.Append("line " + OutputService.MaxLines);
+
+		Assert.AreEqual(1, removals, "The trim is one change of the document.");
+		Assert.AreEqual(OutputService.MaxLines - OutputService.TrimSlack, output.Lines.Count);
+		Assert.AreEqual(output.Lines.Count, view.Editor.Document.LineCount, "The oldest rows were cut off the top, so a row is still a line.");
+		Assert.AreEqual(string.Join("\n", output.Lines.Select(static line => line.Text)), view.Editor.Document.Text);
+		Assert.AreEqual("line " + (OutputService.MaxLines + 1 - output.Lines.Count), output.Lines[0].Text);
+		Assert.AreEqual("line " + OutputService.MaxLines, output.Lines[^1].Text);
 
 		output.Clear();
 
@@ -104,21 +136,165 @@ public class OutputViewTests
 	});
 
 	[TestMethod]
-	public void ABuild_StartsWithASeparatorThatCarriesItsTime_AndTheEarlierBuildStaysAbove() => WpfTestHost.RunAsync(async () =>
+	public void ABuild_ClearsTheEarlierOne_AndStartsWithTheHeaderThatCarriesItsTime() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var output = studio.Services.GetRequiredService<OutputService>();
+		var view = new OutputView(studio.Services.GetRequiredService<OutputViewModel>());
+
+		output.BeginBuild("Build started at 10:00:00");
+		output.Append("first");
+
+		CollectionAssert.AreEqual(new[] { "-- Build started at 10:00:00 --", "first" }, output.Lines.Select(static line => line.Text).ToArray());
+		Assert.IsTrue(output.Lines[0].IsSeparator);
+		Assert.IsFalse(output.Lines[1].IsSeparator);
+
+		output.BeginBuild("Build started at 10:05:00");
+
+		CollectionAssert.AreEqual(new[] { "-- Build started at 10:05:00 --" }, output.Lines.Select(static line => line.Text).ToArray(), "The output belongs to the latest build.");
+		Assert.AreEqual("-- Build started at 10:05:00 --", view.Editor.Document.Text);
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void Undo_AndRedo_KeepNoHistory_AndNeverChangeTheDocument() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var output = studio.Services.GetRequiredService<OutputService>();
+		var view = new OutputView(studio.Services.GetRequiredService<OutputViewModel>());
+		var window = new Window { Content = view, Width = 600, Height = 300 };
+
+		window.Show();
+
+		try
+		{
+			output.Append("one");
+			output.Append("two");
+			output.Append("three");
+
+			Assert.IsFalse(view.Editor.Document.UndoStack.CanUndo, "The document keeps no history: it would hold every line that was ever written.");
+
+			foreach (RoutedCommand command in new[] { ApplicationCommands.Undo, ApplicationCommands.Redo })
+			{
+				Assert.IsFalse(command.CanExecute(null, view.Editor.TextArea), "AvalonEdit has nothing to undo or redo here.");
+
+				command.Execute(null, view.Editor.TextArea);
+			}
+
+			Assert.AreEqual("one\ntwo\nthree", view.Editor.Document.Text, "Row n of the document is still line n of the list.");
+			Assert.AreEqual(3, output.Lines.Count);
+		}
+		finally
+		{
+			window.Close();
+		}
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void ACompilerLine_WithItsSourceFile_LinksTheWordsThatNameThePlace_OfAPathWithSpaces() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var output = studio.Services.GetRequiredService<OutputService>();
+		var view = new OutputView(studio.Services.GetRequiredService<OutputViewModel>());
+		string folder = Path.Combine(studio.ScriptFolder, "My Level");
+
+		Directory.CreateDirectory(folder);
+
+		string extra = Path.Combine(folder, "extra.txt");
+
+		File.WriteAllText(extra, "a\r\nb\r\nc\r\n");
+
+		// The line of IrisScript: the text has a bare name, and the place is given apart from it.
+		output.Append(new ScriptBuildOutputLine("ERROR: Line 3 of extra.txt: unknown command", DiagnosticSeverity.Error, extra, 3));
+
+		OutputLine line = output.Lines[0];
+
+		Assert.IsNotNull(line.Target);
+		Assert.AreEqual(extra, line.Target.DocumentUri.LocalPath, ignoreCase: true);
+		Assert.AreEqual(2, line.Target.Position!.Value.Line, "The line of the compiler is one-based; the target is zero-based.");
+		Assert.AreEqual("ERROR: ".Length, line.LinkStart);
+		Assert.AreEqual("Line 3 of extra.txt".Length, line.LinkLength);
+		Assert.IsNotNull(view.GetLinkAt(1, line.LinkStart + 2));
+		Assert.IsNull(view.GetLinkAt(1, 3));
+
+		// A path with spaces in the text is given by the builder: it is linked whole.
+		output.Append(new ScriptBuildOutputLine($"WARNING: {extra}: odd", DiagnosticSeverity.Warning, extra, 1));
+
+		OutputLine warning = output.Lines[1];
+
+		Assert.AreEqual(extra.Length, warning.LinkLength);
+		Assert.AreEqual("WARNING: ".Length, warning.LinkStart);
+
+		// A file that is not there is no link, and the text is not scanned for another.
+		output.Append(new ScriptBuildOutputLine("ERROR: Line 1 of gone.txt: x", DiagnosticSeverity.Error, Path.Combine(folder, "gone.txt"), 1));
+
+		Assert.IsFalse(output.Lines[2].HasLink);
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void ABinaryFile_IsNeverLinkedAsText_AndShowsInItsFolder() => WpfTestHost.RunAsync(async () =>
+	{
+		var shell = new RecordingShell();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IFileShell>(shell));
+
+		var output = studio.Services.GetRequiredService<OutputService>();
+		var model = studio.Services.GetRequiredService<OutputViewModel>();
+		string folder = Path.Combine(studio.ScriptFolder, "Engine Folder");
+
+		Directory.CreateDirectory(folder);
+
+		string dat = Path.Combine(folder, "Script.dat");
+
+		File.WriteAllBytes(dat, [0, 1, 2, 3]);
+
+		// What a builder reports as produced: a path with spaces, linked whole, and never opened as text.
+		output.Append(new ScriptBuildOutputLine($"Published {dat}", OutputFile: dat));
+
+		OutputLine published = output.Lines[0];
+
+		Assert.IsNull(published.Target, "A binary file is not a document.");
+		Assert.AreEqual(dat, published.RevealPath);
+		Assert.AreEqual("Published ".Length, published.LinkStart);
+		Assert.AreEqual(dat.Length, published.LinkLength);
+
+		// A line of plain text that names a binary file without spaces is the same.
+		string tr4 = Path.Combine(studio.ScriptFolder, "level.tr4");
+
+		File.WriteAllBytes(tr4, [0, 1]);
+		output.Append($"Wrote {tr4}");
+
+		Assert.IsNull(output.Lines[1].Target);
+		Assert.AreEqual(tr4, output.Lines[1].RevealPath, ignoreCase: true);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		int tabs = documents.Layout.Groups.SelectMany(static group => group.Tabs).Count();
+
+		await model.OpenAsync(published);
+
+		CollectionAssert.AreEqual(new[] { dat }, shell.Revealed);
+		Assert.AreEqual(tabs, documents.Layout.Groups.SelectMany(static group => group.Tabs).Count(), "No document was opened for the binary file.");
+	});
+
+	[TestMethod]
+	public void ARelativePath_IsLookedForInTheScriptFolder() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var output = studio.Services.GetRequiredService<OutputService>();
 
-		output.BeginSection("Build started at 10:00:00");
-		output.Append("first");
-		output.BeginSection("Build started at 10:05:00");
+		output.Append("Script.txt:1: error: something");
 
-		CollectionAssert.AreEqual(
-			new[] { "-- Build started at 10:00:00 --", "first", string.Empty, "-- Build started at 10:05:00 --" },
-			output.Lines.Select(static line => line.Text).ToArray());
-		Assert.IsTrue(output.Lines[0].IsSeparator);
-		Assert.IsFalse(output.Lines[1].IsSeparator);
+		Assert.IsNotNull(output.Lines[0].Target, "The path of the compiler is relative to the script folder, not to the folder of the process.");
+		Assert.AreEqual(Path.Combine(studio.ScriptFolder, "Script.txt"), output.Lines[0].Target!.DocumentUri.LocalPath, ignoreCase: true);
 
 		await Task.CompletedTask;
 	});

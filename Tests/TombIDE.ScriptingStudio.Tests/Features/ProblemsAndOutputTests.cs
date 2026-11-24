@@ -96,7 +96,7 @@ public class ProblemsAndOutputTests
 		for (int i = 0; i < OutputService.MaxLines + 10; i++)
 			output.Append("line " + i);
 
-		Assert.AreEqual(OutputService.MaxLines, output.Lines.Count);
+		Assert.IsTrue(output.Lines.Count is <= OutputService.MaxLines and > OutputService.MaxLines - OutputService.TrimSlack - 1, "The cap is a safety limit: the oldest lines go in blocks.");
 		Assert.AreEqual("line " + (OutputService.MaxLines + 9), output.Lines[^1].Text);
 
 		output.Clear();

@@ -32,6 +32,7 @@
 			"FailedIn": "Build failed in {0} ms.",
 			"NoBuilder": "No builder '{0}' is available.",
 			"NotSaved": "Not saved: {0} ({1}).",
+			"Started": "Build started at {0}",
 			"Succeeded": "Build succeeded in {0} ms."
 		}
 	},
@@ -809,6 +810,7 @@
 		"AutoScroll": "Follow the end",
 		"Clear": "Clear",
 		"Copy": "Copy",
+		"CopyAll": "Copy all",
 		"Empty": "The output of a build appears here.",
 		"WordWrap": "Word wrap"
 	},

@@ -92,7 +92,7 @@ public class ResultPanesPaletteTests
 				var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
 				var references = studio.Services.GetRequiredService<ReferencesViewModel>();
 
-				output.BeginSection("Build started at 10:00:00");
+				output.BeginBuild("Build started at 10:00:00");
 				output.Append("Analyzing the script...");
 				output.Append(Path.Combine(studio.ScriptFolder, "Script.txt") + "(31): warning IRIS5009: Replace IGNORE", DiagnosticSeverity.Warning);
 				output.Append("The script has an error", DiagnosticSeverity.Error);

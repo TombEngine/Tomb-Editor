@@ -17,8 +17,12 @@ namespace TombIDE.ScriptingStudio.Features.Output;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A line that is added is appended, a line that the cap drops is cut off the top, and a clear empties the document. Any other change reads the whole list again. The colours are
-/// read from the resources each time a row is drawn, so a palette change shows after a redraw of the text view, which <see cref="Refresh"/> asks for.
+/// A line that is added is appended, the lines that the cap drops are cut off the top in one edit, and a clear empties the document. Any other change reads the whole list again.
+/// The colours are read from the resources each time a row is drawn, so a palette change shows after a redraw of the text view, which <see cref="Refresh"/> asks for.
+/// </para>
+/// <para>
+/// The surface is read-only for undo too: the document keeps no undo history (it would hold every line ever written, and an undo would take a row out of the document that the
+/// list still has, so row n would no longer be line n), which leaves AvalonEdit's Undo and Redo commands with nothing to do.
 /// </para>
 /// </remarks>
 internal sealed class OutputSurface : IDisposable
@@ -37,6 +41,10 @@ internal sealed class OutputSurface : IDisposable
 		_editor = editor;
 		_output = output;
 		_colorizer = new Colorizer(output);
+
+		// With no history, AvalonEdit's own Undo and Redo are commands that cannot run, so Ctrl+Z and Ctrl+Y do nothing here. The surface is not marked as an editor of the studio
+		// (EditorKeyScope), because the studio's undo is the undo of the active document, which is another one.
+		editor.Document.UndoStack.SizeLimit = 0;
 
 		editor.TextArea.TextView.LineTransformers.Add(_colorizer);
 		output.Lines.CollectionChanged += HandleLinesChanged;
@@ -62,7 +70,7 @@ internal sealed class OutputSurface : IDisposable
 	{
 		OutputLine? line = GetLine(lineNumber);
 
-		return line is { Target: not null, LinkLength: > 0 } && column - 1 >= line.LinkStart && column - 1 < line.LinkStart + line.LinkLength ? line : null;
+		return line is { HasLink: true } && column - 1 >= line.LinkStart && column - 1 < line.LinkStart + line.LinkLength ? line : null;
 	}
 
 	/// <summary>
@@ -94,10 +102,9 @@ internal sealed class OutputSurface : IDisposable
 
 				break;
 
-			case NotifyCollectionChangedAction.Remove when e.OldStartingIndex == 0 && e.OldItems?.Count == 1:
-				DocumentLine first = document.GetLineByNumber(1);
-
-				document.Remove(first.Offset, first.TotalLength);
+			case NotifyCollectionChangedAction.Remove when e.OldStartingIndex == 0 && e.OldItems is { Count: > 0 } removed:
+				// The oldest lines go in one edit: up to the start of the first row that stays.
+				document.Remove(0, removed.Count >= document.LineCount ? document.TextLength : document.GetLineByNumber(removed.Count + 1).Offset);
 				break;
 
 			case NotifyCollectionChangedAction.Reset when _output.Lines.Count == 0:
@@ -148,7 +155,7 @@ internal sealed class OutputSurface : IDisposable
 			if (severity is not null)
 				ChangeLinePart(line.Offset, line.EndOffset, element => element.TextRunProperties.SetForegroundBrush(severity));
 
-			if (entry.Target is not null && entry.LinkLength > 0 && entry.LinkStart + entry.LinkLength <= line.Length)
+			if (entry.HasLink && entry.LinkStart + entry.LinkLength <= line.Length)
 			{
 				Brush? link = Find(EditorResourceKeys.EditorSurfaceLinkForeground);
 

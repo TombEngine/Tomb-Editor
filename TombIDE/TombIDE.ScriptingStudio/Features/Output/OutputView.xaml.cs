@@ -105,7 +105,7 @@ internal sealed partial class OutputView : UserControl
 		if (e.Key != Key.Enter)
 			return;
 
-		if (_surface.GetLine(Surface.TextArea.Caret.Line) is { Target: not null } line)
+		if (_surface.GetLine(Surface.TextArea.Caret.Line) is { HasLink: true } line)
 		{
 			_viewModel.OpenCommand.Execute(line);
 			e.Handled = true;

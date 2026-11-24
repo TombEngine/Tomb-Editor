@@ -88,6 +88,34 @@ public class NgScripterBuilderTests
 	}
 
 	[TestMethod]
+	public async Task BuildAsync_ADiagnosticLine_CarriesItsSourceFileAndLine_AndAPublishedLineItsOutputFile()
+	{
+		using var project = new NgProjectFixture();
+		var progress = new CollectingProgress();
+		var builder = new NgScripterBuilder(project.CreateWorkspace());
+
+		_ = await builder.BuildAsync(CreateRequest(), progress, CancellationToken.None);
+
+		ScriptBuildOutputLine published = progress.Lines.First(line => line.Text.StartsWith("Published ", StringComparison.Ordinal) && line.Text.EndsWith("Script.dat", StringComparison.OrdinalIgnoreCase));
+
+		Assert.AreEqual(Path.Combine(project.EngineFolder, "Script.dat"), published.OutputFile, ignoreCase: true, "A produced file is named by its own field, not scanned out of the text.");
+		Assert.IsNull(published.SourceFile);
+
+		project.WriteScript(NgProjectFixture.ValidScript.Replace("LoadCamera= 0,0,0,0,0,0,0\r\n", "NoSuchCommand= 1\r\nLoadCamera= 0,0,0,0,0,0,0\r\n", StringComparison.Ordinal));
+
+		var failing = new CollectingProgress();
+
+		_ = await builder.BuildAsync(CreateRequest(), failing, CancellationToken.None);
+
+		ScriptBuildOutputLine error = failing.Lines.First(line => line.Severity == DiagnosticSeverity.Error && line.SourceFile is not null);
+		int line = File.ReadAllLines(project.ScriptPath).ToList().FindIndex(static text => text.Contains("NoSuchCommand", StringComparison.Ordinal)) + 1;
+
+		Assert.AreEqual(project.ScriptPath, error.SourceFile, ignoreCase: true, "The line is about the full path of the file, whatever the text says.");
+		Assert.AreEqual(line, error.LineNumber);
+		Assert.IsNull(error.OutputFile);
+	}
+
+	[TestMethod]
 	public async Task BuildAsync_MissingScriptFolder_FailsWithAProjectLevelProblem()
 	{
 		using var project = new NgProjectFixture();
