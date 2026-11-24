@@ -78,12 +78,17 @@ internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts
 		{
 			string paneId = id;
 
+			// A command whose context does not apply is not there at all, as in VS Code: a language that has no catalog shows no Script Catalog in the View menu and the palette (the
+			// Outline takes its place in the layout).
+			if (paneId == StudioPaneIds.ScriptCatalog && !catalogs.IsAvailable)
+				continue;
+
 			yield return CommandDescriptor
 				.CreateWithoutResult(StudioCommandIds.ViewPanePrefix + paneId, CommandKind.Action, (_, _) => Toggle(paneId))
 				.WithTitle(localization["~TombIDE.Panes." + paneId + ".Title"])
 				.WithMenuPlacement("View", beginsGroup: first)
 				.WithChecked(() => _dock?.Presenter.IsPanelVisible(paneId) == true)
-				.WithAvailability(() => _dock is null ? localization["~TombIDE.Layouts.NotReady"] : paneId == StudioPaneIds.ScriptCatalog && !catalogs.IsAvailable ? localization["~TombIDE.ScriptCatalog.NoCatalogForLanguage"] : null);
+				.WithAvailability(() => _dock is null ? localization["~TombIDE.Layouts.NotReady"] : null);
 
 			first = false;
 		}

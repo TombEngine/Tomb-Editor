@@ -20,6 +20,7 @@
 	<Color x:Key="Color_Background_Disabled">#2F2C2C</Color>
 	<Color x:Key="Color_Background_High">#444444</Color>
 	<Color x:Key="Color_Background_Low">#0A0A0A</Color>
+	<Color x:Key="Color_Background_ColumnHeader">#0A0A0A</Color>
 
 	<Color x:Key="Color_Border">#444444</Color>
 	<Color x:Key="Color_Border_High">#CCCCCC</Color>

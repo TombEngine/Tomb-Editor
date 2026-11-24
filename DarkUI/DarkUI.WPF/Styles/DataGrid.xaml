@@ -373,7 +373,7 @@
 		<!--  Brushes  -->
 		<Setter Property="Background">
 			<Setter.Value>
-				<SolidColorBrush Color="{DynamicResource Color_Background_Low}" />
+				<SolidColorBrush Color="{DynamicResource Color_Background_ColumnHeader}" />
 			</Setter.Value>
 		</Setter>
 

@@ -20,6 +20,7 @@
 	<Color x:Key="Color_Background_Disabled">#F1EDED</Color>
 	<Color x:Key="Color_Background_High">#A0A0A0</Color>
 	<Color x:Key="Color_Background_Low">#DEDEDE</Color>
+	<Color x:Key="Color_Background_ColumnHeader">#DEDEDE</Color>
 
 	<Color x:Key="Color_Border">#A0A0A0</Color>
 	<Color x:Key="Color_Border_High">#333333</Color>

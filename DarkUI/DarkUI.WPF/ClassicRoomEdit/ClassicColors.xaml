@@ -26,6 +26,8 @@
 	<Color x:Key="Color_Background_Disabled">#888888</Color>
 	<Color x:Key="Color_Background_High">White</Color>
 	<Color x:Key="Color_Background_Low">#7C7C7C</Color>
+	<!--  The header of a grid column is the button face of the classic skin: the thin glyphs of a small text keep their contrast on it (the darkest pixel of black text on #7C7C7C read 2.7:1 in the Strings Editor).  -->
+	<Color x:Key="Color_Background_ColumnHeader">#C0C0C0</Color>
 
 	<Color x:Key="Color_Border">Black</Color>
 	<Color x:Key="Color_Border_High">White</Color>

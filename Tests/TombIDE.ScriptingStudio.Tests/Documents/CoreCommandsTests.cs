@@ -322,6 +322,30 @@ public class CoreCommandsTests
 	});
 
 	[TestMethod]
+	public void TheScriptCatalogEntry_IsInTheViewMenuAndThePalette_OnlyForALanguageWithACatalog() => WpfTestHost.RunAsync(async () =>
+	{
+		string id = StudioCommandIds.ViewPanePrefix + "scriptCatalog";
+
+		// A TR4 project has a catalog: the entry is in the View menu and the catalog of the commands (which the palette lists).
+		await using (StudioHarness withCatalog = await StudioHarness.StartAsync())
+		{
+			Assert.IsTrue(Headers(MenuNamed(withCatalog, "View")).Contains("Script Catalog"));
+			Assert.IsTrue(Commands(withCatalog).Catalog.Descriptors.Any(descriptor => descriptor.Id == id));
+		}
+
+		// A TombEngine project has none: the entry is not unavailable, it is not there, as VS Code hides a command whose context does not apply.
+		await using StudioHarness withoutCatalog = await StudioHarness.StartAsync(
+			seed: static studio => File.WriteAllText(Path.Combine(studio.ScriptFolder, "Gameflow.lua"), "-- gameflow\r\n"),
+			gameVersion: TombLib.LevelData.TRVersion.Game.TombEngine,
+			mainScriptName: "Gameflow.lua",
+			hasLanguageFile: false);
+
+		Assert.IsFalse(Headers(MenuNamed(withoutCatalog, "View")).Contains("Script Catalog"), "The View menu has no Script Catalog.");
+		Assert.IsFalse(Commands(withoutCatalog).Catalog.Descriptors.Any(descriptor => descriptor.Id == id), "The palette has no Script Catalog command.");
+		Assert.IsTrue(Headers(MenuNamed(withoutCatalog, "View")).Contains("Problems"), "The other panes are still there.");
+	});
+
+	[TestMethod]
 	public void TheLanguageCommands_AreUnavailableForPlainText_AndRunWhenTheLanguageHasTheFeature() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

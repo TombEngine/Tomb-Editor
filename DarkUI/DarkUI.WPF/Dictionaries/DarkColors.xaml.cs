@@ -27,6 +27,7 @@ public partial class DarkColors : ResourceDictionary
         SetColor("Color_Background_Disabled", Colors.DarkGreySelection);
         SetColor("Color_Background_High", Colors.LighterBackground);
         SetColor("Color_Background_Low", Colors.MediumBackground);
+        SetColor("Color_Background_ColumnHeader", Colors.MediumBackground);
 
         SetColor("Color_Border", Colors.GreySelection);
         SetColor("Color_Border_High", Colors.LightestBackground);

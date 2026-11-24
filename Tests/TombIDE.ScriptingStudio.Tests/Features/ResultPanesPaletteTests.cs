@@ -5,6 +5,7 @@ using Nickelony.CodeKit.Text.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
@@ -40,6 +41,16 @@ public class ResultPanesPaletteTests
 
 			foreach (T inner in Descendants<T>(child))
 				yield return inner;
+		}
+	}
+
+	private static IEnumerable<T> Ancestors<T>(DependencyObject start)
+		where T : DependencyObject
+	{
+		for (DependencyObject? parent = VisualTreeHelper.GetParent(start); parent is not null; parent = VisualTreeHelper.GetParent(parent))
+		{
+			if (parent is T match)
+				yield return match;
 		}
 	}
 
@@ -298,8 +309,11 @@ public class ResultPanesPaletteTests
 
 						measured.Add($"{where} text '{text.Text}' {ink:0.0}");
 
-						if (ink < 2.5)
-							failures.Add($"{where}: the text '{text.Text}' has ink at {ink:0.0}:1 only");
+						// The text of a column header of the grid is held to the contrast of body text: the Classic header read 2.7:1 (phase 10, visual pass).
+						double required = Ancestors<DataGridColumnHeader>(text).Any() ? 4.5 : 2.5;
+
+						if (ink < required)
+							failures.Add($"{where}: the text '{text.Text}' has ink at {ink:0.0}:1, under {required:0.0}:1");
 					}
 
 					BitmapSource headerImage = ThemeTestKit.Render(host, 420, 28, "group-header", palette, dpi);
