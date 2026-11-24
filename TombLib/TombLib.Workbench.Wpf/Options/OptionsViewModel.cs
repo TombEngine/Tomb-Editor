@@ -359,13 +359,17 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
                 .Select(static item => item.Descriptor)
                 .Where(descriptor => descriptor.Scopes.HasFlag(scope))];
 
-            foreach (SettingDescriptor descriptor in descriptors)
-            {
-                _ = _drafts.Remove((descriptor.Id, scope));
-                _ = _removals.Remove((descriptor.Id, scope));
-            }
+            SettingsWriteResult result = await ResetValuesAsync(page, descriptors, scope, cancellationToken).ConfigureAwait(true);
 
-            SettingsWriteResult result = await _settings.ResetValuesAsync(descriptors, scope, cancellationToken).ConfigureAwait(true);
+            // The staged edits of the page go with the values only once the write succeeded: a refused reset leaves the page as the user left it.
+            if (result.Succeeded)
+            {
+                foreach (SettingDescriptor descriptor in descriptors)
+                {
+                    _ = _drafts.Remove((descriptor.Id, scope));
+                    _ = _removals.Remove((descriptor.Id, scope));
+                }
+            }
 
             reason = result.Succeeded ? null : result.Reason ?? result.Outcome.ToString();
         }
@@ -379,6 +383,25 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
         RefreshAll();
 
         return reason is null;
+    }
+
+    // The boundary of the reset: a store may refuse a batch by an exception (the account and installation files cannot take one batch), which reaches the user as a message, not as an unhandled error.
+    private async Task<SettingsWriteResult> ResetValuesAsync(OptionsPageViewModel page, SettingDescriptor[] descriptors, SettingScopes scope, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _settings.ResetValuesAsync(descriptors, scope, cancellationToken).ConfigureAwait(true);
+        }
+        catch (ArgumentException exception)
+        {
+            _logger.LogError(exception, "The settings of the page {Page} were refused as one batch.", page.Id);
+
+            // The sentence only: the exception adds the name of the parameter after it.
+            string suffix = $" (Parameter '{exception.ParamName}')";
+            string message = exception.ParamName is not null && exception.Message.EndsWith(suffix, StringComparison.Ordinal) ? exception.Message[..^suffix.Length] : exception.Message;
+
+            return new SettingsWriteResult(SettingsWriteOutcome.Failed, message);
+        }
     }
 
     /// <inheritdoc/>

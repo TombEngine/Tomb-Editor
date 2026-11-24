@@ -345,6 +345,54 @@ public class OptionsViewModelTests
     });
 
     [TestMethod]
+    public void ResetToDefaults_OfARefusedBatch_ShowsAMessage_LogsIt_AndKeepsTheStagedEdits() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true, "editor.undoStackSize": 64 }""");
+
+        var registry = new SettingsRegistry();
+
+        _ = registry.Register([s_wrap, s_undo, s_family, s_autoSave]);
+
+        var user = new CountingStore(new JsonSettingsStore(Path.Combine(_folder, "user", "settings.json")));
+
+        WpfTestHost.Await(user.LoadAsync());
+
+        using var settings = new SettingsService(registry, user);
+        var logger = new CapturingLogger<OptionsViewModel>();
+        var model = new OptionsViewModel(registry, settings, new LocalizationService(), new OptionsViewModelOptions { ConfirmReset = static _ => Task.FromResult(true) }, logger);
+
+        model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+        model.FindItem("editor.fontFamily")!.TextValue = "Courier New";
+
+        // A store that refuses the batch by an exception, as the one of the studio does for a batch that names two files.
+        user.ThrowOnBatch = new ArgumentException("The batch names the account file and the installation file.", "values");
+
+        Assert.IsFalse(WpfTestHost.Await(model.ResetPageAsync()), "The exception does not reach the caller.");
+        StringAssert.Contains(model.Status, "The batch names the account file and the installation file.");
+        Assert.IsFalse(model.Status.Contains("Parameter", StringComparison.Ordinal), "Only the sentence of the reason is shown.");
+        Assert.AreEqual("Courier New", model.FindItem("editor.fontFamily")!.TextValue, "The draft was not dropped, because the write did not happen.");
+        Assert.IsTrue(model.HasChanges);
+        StringAssert.Contains(File.ReadAllText(user.FilePath), "editor.wordWrap");
+        Assert.IsTrue(logger.Warnings.Any(static text => text.Contains("refused as one batch", StringComparison.Ordinal)), "The refusal is logged.");
+
+        // A result that says failed (a read-only folder) keeps the drafts too.
+        user.ThrowOnBatch = null;
+        user.RefuseBatch = new SettingsWriteResult(SettingsWriteOutcome.Failed, "The file is read-only.");
+
+        Assert.IsFalse(WpfTestHost.Await(model.ResetPageAsync()));
+        StringAssert.Contains(model.Status, "The file is read-only.");
+        Assert.AreEqual("Courier New", model.FindItem("editor.fontFamily")!.TextValue);
+
+        // Once the write works, the page is reset and the drafts go.
+        user.RefuseBatch = null;
+
+        Assert.IsTrue(WpfTestHost.Await(model.ResetPageAsync()));
+        Assert.AreEqual("Consolas", model.FindItem("editor.fontFamily")!.TextValue);
+        Assert.IsFalse(model.HasChanges);
+        model.Dispose();
+    });
+
+    [TestMethod]
     public void ResetToDefaults_IsAvailableForAPageWithSettings_AndNotForOneWithNone() => WpfTestHost.Run(() =>
     {
         using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
@@ -567,6 +615,12 @@ public class OptionsViewModelTests
     {
         public int Writes { get; private set; }
 
+        /// <summary>Gets or sets an exception that a batch write throws, as a store that refuses a batch does.</summary>
+        public Exception? ThrowOnBatch { get; set; }
+
+        /// <summary>Gets or sets a result that a batch write returns instead of writing.</summary>
+        public SettingsWriteResult? RefuseBatch { get; set; }
+
         public event EventHandler? Changed
         {
             add => inner.Changed += value;
@@ -594,6 +648,12 @@ public class OptionsViewModelTests
 
         public Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<KeyValuePair<string, System.Text.Json.JsonElement?>> values, CancellationToken cancellationToken = default)
         {
+            if (ThrowOnBatch is not null)
+                throw ThrowOnBatch;
+
+            if (RefuseBatch is not null)
+                return Task.FromResult(RefuseBatch);
+
             Writes++;
 
             return inner.SetValuesAsync(values, cancellationToken);
