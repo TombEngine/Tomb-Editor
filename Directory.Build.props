@@ -19,7 +19,7 @@
 
   <PropertyGroup>
     <Version>2.1</Version>
-    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.74</NickelonyVersion>
+    <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.75</NickelonyVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
     <!-- Every project copies into one shared output folder, so a package that two projects resolve to different versions
          is a race: the last writer wins. The rule is one version for each package, not one version for a whole family. NLog and the
