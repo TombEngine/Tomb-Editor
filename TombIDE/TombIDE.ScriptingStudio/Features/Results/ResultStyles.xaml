@@ -84,7 +84,7 @@
 							</Setter>
 						</Trigger>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource Brush_HoverHighlight}" />
+							<Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource Workbench_FlatHoverBrush}" />
 						</Trigger>
 						<Trigger Property="IsKeyboardFocused" Value="True">
 							<Setter TargetName="HeaderBorder" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
@@ -112,7 +112,7 @@
 					</Border>
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource Brush_HoverHighlight}" />
+							<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource Workbench_FlatHoverBrush}" />
 						</Trigger>
 						<Trigger Property="IsSelected" Value="True">
 							<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />

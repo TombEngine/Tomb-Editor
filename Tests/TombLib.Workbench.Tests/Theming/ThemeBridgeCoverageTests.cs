@@ -298,4 +298,55 @@ public class ThemeBridgeCoverageTests
             }
         });
     }
+
+    // The hover fill lies over the surface that is hovered, so it is a translucent tint of the palette. The studio used the opaque brush of DarkUI for it
+    // (Brush_HoverHighlight is solid white on Dark), which painted a hovered row white with the text of the row unreadable on it.
+    [TestMethod]
+    public void TheFlatHoverBrush_IsATranslucentTintWhoseTextReadsOnEveryTheme()
+    {
+        WpfTestHost.Run(() =>
+        {
+            NickelonyThemeBridge.Install();
+
+            try
+            {
+                var failures = new List<string>();
+
+                foreach (Theme theme in ThemeTestKit.Themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    Color surface = ThemeTestKit.Resolve("Brush_Background");
+
+                    foreach (string key in new[] { "Workbench_FlatHoverBrush" })
+                    {
+                        var brush = (SolidColorBrush)Application.Current.FindResource(key);
+                        double alpha = brush.Color.A / 255.0 * brush.Opacity;
+
+                        if (alpha is <= 0.0 or >= 0.6)
+                            failures.Add($"{theme}: {key} paints at an alpha of {alpha:0.00}, which is no tint of the surface");
+
+                        Color tinted = ThemeTestKit.Resolve(key, surface);
+                        double ratio = ThemeTestKit.ContrastRatio(ThemeTestKit.Resolve("Brush_Text"), tinted);
+
+                        if (ratio < ThemeTestKit.MinimumContrast)
+                            failures.Add($"{theme}: the text on {key} is {ratio:0.0}:1");
+                    }
+
+                    // The opaque brush of DarkUI is what a hover must not use.
+                    var opaque = (SolidColorBrush)Application.Current.FindResource("Brush_HoverHighlight");
+
+                    if (opaque.Color.A * opaque.Opacity < 255)
+                        failures.Add($"{theme}: Brush_HoverHighlight is translucent now, so the studio could use it again");
+                }
+
+                Assert.AreEqual(0, failures.Count, string.Join(Environment.NewLine, failures));
+            }
+            finally
+            {
+                NickelonyThemeBridge.Uninstall();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
 }

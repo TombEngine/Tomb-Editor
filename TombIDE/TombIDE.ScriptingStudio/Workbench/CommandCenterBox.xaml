@@ -64,7 +64,7 @@
 			</Border>
 			<ControlTemplate.Triggers>
 				<Trigger Property="IsMouseOver" Value="True">
-					<Setter TargetName="Frame" Property="Background" Value="{DynamicResource Brush_HoverHighlight}" />
+					<Setter TargetName="Frame" Property="Background" Value="{DynamicResource Workbench_FlatHoverBrush}" />
 				</Trigger>
 				<Trigger Property="IsKeyboardFocused" Value="True">
 					<Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
