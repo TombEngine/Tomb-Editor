@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Draws the Dark A/B gallery of DarkUI.WPF to PNG files, for Tests/DarkUI.WPF.Tests/Scripts/Compare-DarkRender.ps1. It is not part of the solution:
+       the script builds it twice, once in a worktree of the baseline commit and once in this tree, so that both sides draw the same gallery with
+       their own DarkUI.WPF. The gallery sources are linked from the test project, which has no test framework dependency in those files. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseSharedOutputPath>false</UseSharedOutputPath>
+    <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\AbGallery.cs" Link="Gallery\AbGallery.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\DarkUiTestHost.cs" Link="Gallery\DarkUiTestHost.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\ElementKit.cs" Link="Gallery\ElementKit.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\ImageFiles.cs" Link="Gallery\ImageFiles.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\PixelSheet.cs" Link="Gallery\PixelSheet.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\Primitive.cs" Link="Gallery\Primitive.cs" />
+    <Compile Include="..\..\Tests\DarkUI.WPF.Tests\Infrastructure\PrimitiveCatalog.cs" Link="Gallery\PrimitiveCatalog.cs" />
+  </ItemGroup>
+
+</Project>

@@ -5,10 +5,19 @@ using System.Windows.Media.Imaging;
 
 namespace DarkUI.WPF.Tests.Infrastructure;
 
+internal enum PixelMode
+{
+    /// <summary>The content of the pixel golden: text-free, so the pixels do not depend on the text rendering of the machine.</summary>
+    TextFree,
+
+    /// <summary>The content of the A/B gallery: the text "Ag" wherever a primitive takes text. Only ever compared with another render from the same machine.</summary>
+    WithText
+}
+
 /// <summary>
 /// Draws every primitive of the <see cref="PrimitiveCatalog"/> in each of its states, offscreen, into one image per theme: a row for each
-/// primitive, and a column for the normal state and for each forced state. The content is text-free, so the pixels do not depend on the
-/// font rasterization of the machine.
+/// primitive, and a column for the normal state and for each forced state. Drawn text-free it is the pixel golden; drawn with text it is the
+/// gallery of the Dark A/B render.
 /// </summary>
 internal sealed class PixelSheet
 {
@@ -50,7 +59,7 @@ internal sealed class PixelSheet
     /// <summary>
     /// Draws the sheet on the palette that is applied now. Run it on the dispatcher thread of <see cref="DarkUiTestHost"/>.
     /// </summary>
-    public static PixelSheet Draw()
+    public static PixelSheet Draw(PixelMode mode = PixelMode.TextFree)
     {
         Primitive[] primitives = [.. Drawn];
         int columns = 1 + primitives.Max(static primitive => primitive.States.Length);
@@ -78,7 +87,7 @@ internal sealed class PixelSheet
             PrimitiveState[] states = [PrimitiveState.Normal, .. primitive.States];
 
             for (int column = 0; column < states.Length; column++)
-                Blit(pixels, stride, DrawCell(primitive, states[column]), column * ColumnWidth, top);
+                Blit(pixels, stride, DrawCell(primitive, states[column], mode), column * ColumnWidth, top);
 
             rows.Add((primitive, top, cellHeight));
             top += cellHeight;
@@ -92,9 +101,9 @@ internal sealed class PixelSheet
     }
 
     /// <summary>Draws one primitive in one state on the surface of the theme, at 96 dpi.</summary>
-    public static BitmapSource DrawCell(Primitive primitive, PrimitiveState state)
+    public static BitmapSource DrawCell(Primitive primitive, PrimitiveState state, PixelMode mode = PixelMode.TextFree)
     {
-        FrameworkElement element = primitive.Build(primitive.PixelContent);
+        FrameworkElement element = primitive.Build(ContentOf(primitive, mode));
 
         if (primitive.IsDetached)
             return DrawDetachedCell(primitive, element, state);
@@ -105,7 +114,7 @@ internal sealed class PixelSheet
 
         Layout(surface);
 
-        if (primitive.HidesTemplateText)
+        if (primitive.HidesTemplateText && mode == PixelMode.TextFree)
         {
             foreach (TextBlock text in ElementKit.Descendants(element).OfType<TextBlock>())
                 text.Visibility = Visibility.Hidden;
@@ -122,6 +131,17 @@ internal sealed class PixelSheet
         bitmap.Render(surface);
 
         return bitmap;
+    }
+
+    private static ContentKind ContentOf(Primitive primitive, PixelMode mode)
+    {
+        if (mode == PixelMode.TextFree)
+            return primitive.PixelContent;
+
+        if (primitive.Contents.Contains(ContentKind.IconAndText))
+            return ContentKind.IconAndText;
+
+        return primitive.Contents.Contains(ContentKind.Text) ? ContentKind.Text : primitive.PixelContent;
     }
 
     // A context menu and a tool tip refuse a parent, so they are laid out alone and drawn through a brush over the surface.

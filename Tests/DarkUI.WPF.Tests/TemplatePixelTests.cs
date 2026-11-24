@@ -50,8 +50,8 @@ public class TemplatePixelTests
                 {
                     DarkUiTestHost.WithTheme(theme, () =>
                     {
-                        byte[] normal = GoldenFiles.ReadPixels(PixelSheet.DrawCell(primitive, PrimitiveState.Normal));
-                        byte[] forced = GoldenFiles.ReadPixels(PixelSheet.DrawCell(primitive, state));
+                        byte[] normal = ImageFiles.ReadPixels(PixelSheet.DrawCell(primitive, PrimitiveState.Normal));
+                        byte[] forced = ImageFiles.ReadPixels(PixelSheet.DrawCell(primitive, state));
 
                         changed |= !normal.AsSpan().SequenceEqual(forced);
                     });

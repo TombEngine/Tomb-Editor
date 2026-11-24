@@ -405,6 +405,15 @@ These are written in phase 0, before anything changes. They run on the GPU-free 
   Instead, a gallery window (every primitive, state and new control, with text) is rendered under Dark
   twice in the same CI job: once from the phase 0 baseline commit and once from the change. The two
   must be byte-identical. This is the smoke-test harness pattern (baseline against patched build).
+  - **How to run it (phase 0).** `./Tests/DarkUI.WPF.Tests/Scripts/Compare-DarkRender.ps1 -Baseline <commit>`
+    creates a detached git worktree of the baseline commit, copies the gallery code of this tree into it
+    (`Tools/DarkUiAbRender` and `Tests/DarkUI.WPF.Tests/Infrastructure`), builds `DarkUiAbRender.exe` there and
+    in this tree, draws the gallery on both (`artifacts/ab/baseline/Dark.png` and `artifacts/ab/current/Dark.png`),
+    compares the two files byte by byte, and removes the worktree. It exits with 1 on any difference. `-Baseline HEAD`
+    compares the working tree with its last commit; `-Themes Dark,Black,Light,WinRoomEdit` draws more themes.
+    CI runs it on pull requests against the base commit (`.github/workflows/job_build.yml`). The same gallery is
+    `DarkAbRenderTests` in the test project, which proves it is repeatable in one process. Its mutation check: a
+    changed button padding in the working tree makes the script report the difference and exit with 1.
 - **Rule from phase 0 on:** a change that moves a size golden is rejected unless the owner approved
   that specific size change.
 
@@ -945,7 +954,7 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 - [x] `PaletteValueSnapshotTests`: every key and value per palette, including the brush-to-colour
       bindings. Appendix B is the expected starting table.
 - [x] `TemplatePixelTests`: forced states, text-free content, tolerance 0, per theme.
-- [ ] Dark A/B render job: the gallery window under Dark, baseline commit against change, byte-identical.
+- [x] Dark A/B render job: the gallery window under Dark, baseline commit against change, byte-identical.
 - [ ] `KeyExistenceTests`: source scan of XAML and C#. It starts with an allow-list of the 5 phantom
       keys and 31 sites.
 - [ ] `OverlayUseTests`: source scan. It starts with an allow-list of the 4 sites.

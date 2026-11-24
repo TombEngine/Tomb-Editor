@@ -69,7 +69,7 @@ internal static class GoldenFiles
         if (Regenerating)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            SavePng(actual, path);
+            ImageFiles.SavePng(actual, path);
 
             return;
         }
@@ -78,22 +78,22 @@ internal static class GoldenFiles
 
         if (!File.Exists(path))
         {
-            SavePng(actual, actualPath);
+            ImageFiles.SavePng(actual, actualPath);
             Assert.Fail($"The golden image {RepoPaths.Relative(path)} does not exist. {HowToRegenerate(testClass)}");
         }
 
-        BitmapSource expected = LoadPng(path);
+        BitmapSource expected = ImageFiles.LoadPng(path);
 
         if (expected.PixelWidth != actual.PixelWidth || expected.PixelHeight != actual.PixelHeight)
         {
-            SavePng(actual, actualPath);
+            ImageFiles.SavePng(actual, actualPath);
             Assert.Fail(
                 $"{RepoPaths.Relative(path)} is {expected.PixelWidth}x{expected.PixelHeight} but {actual.PixelWidth}x{actual.PixelHeight} was drawn "
                 + $"(the drawn image is {RepoPaths.Relative(actualPath)}). {HowToRegenerate(testClass)}");
         }
 
-        byte[] expectedPixels = ReadPixels(expected);
-        byte[] actualPixels = ReadPixels(actual);
+        byte[] expectedPixels = ImageFiles.ReadPixels(expected);
+        byte[] actualPixels = ImageFiles.ReadPixels(actual);
 
         if (expectedPixels.AsSpan().SequenceEqual(actualPixels))
             return;
@@ -132,47 +132,15 @@ internal static class GoldenFiles
             }
         }
 
-        SavePng(actual, actualPath);
+        ImageFiles.SavePng(actual, actualPath);
 
         string differencePath = Path.ChangeExtension(actualPath, ".diff.png");
 
-        SavePng(BitmapSource.Create(actual.PixelWidth, actual.PixelHeight, 96, 96, PixelFormats.Bgra32, null, difference, stride), differencePath);
+        ImageFiles.SavePng(BitmapSource.Create(actual.PixelWidth, actual.PixelHeight, 96, 96, PixelFormats.Bgra32, null, difference, stride), differencePath);
 
         Assert.Fail(
             $"{RepoPaths.Relative(path)} differs in {cells.Count} cell(s): {string.Join(", ", cells.Take(40))}{(cells.Count > 40 ? ", ..." : string.Empty)}. "
             + $"The drawn image is {RepoPaths.Relative(actualPath)} and the difference is {RepoPaths.Relative(differencePath)}. {HowToRegenerate(testClass)}");
-    }
-
-    public static byte[] ReadPixels(BitmapSource bitmap)
-    {
-        var converted = new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
-        var pixels = new byte[converted.PixelWidth * converted.PixelHeight * 4];
-
-        converted.CopyPixels(pixels, converted.PixelWidth * 4, 0);
-
-        return pixels;
-    }
-
-    public static void SavePng(BitmapSource bitmap, string path)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-
-        var encoder = new PngBitmapEncoder();
-
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-
-        using FileStream stream = File.Create(path);
-
-        encoder.Save(stream);
-    }
-
-    public static BitmapSource LoadPng(string path)
-    {
-        using FileStream stream = File.OpenRead(path);
-
-        var decoder = new PngBitmapDecoder(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-
-        return decoder.Frames[0];
     }
 
     private static string Normalize(string text)
