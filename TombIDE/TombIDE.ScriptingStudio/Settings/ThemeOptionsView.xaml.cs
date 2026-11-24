@@ -1,3 +1,4 @@
+using Nickelony.CodeKit.Editor.Wpf.Themes;
 using System;
 using System.Collections.Generic;
 using System.Windows.Controls;
@@ -12,6 +13,8 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 {
 	private readonly ThemePageViewModel _model;
 	private readonly List<ScriptEditorView> _previews = [];
+
+	private IDisposable? _colors;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ThemeOptionsView"/> class.
@@ -31,6 +34,8 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 			Previews.Items.Add(new TabItem { Header = title, Content = view });
 		}
 
+		ApplyColors();
+
 		model.SelectionChanged += HandleSelectionChanged;
 	}
 
@@ -38,6 +43,9 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 	public void Dispose()
 	{
 		_model.SelectionChanged -= HandleSelectionChanged;
+
+		_colors?.Dispose();
+		_colors = null;
 
 		foreach (ScriptEditorView view in _previews)
 			view.Dispose();
@@ -47,7 +55,17 @@ internal sealed partial class ThemeOptionsView : UserControl, IDisposable
 
 	private void HandleSelectionChanged(object? sender, EventArgs e)
 	{
+		ApplyColors();
+
 		foreach (ScriptEditorView view in _previews)
 			view.Theme = _model.PreviewTheme?.Theme;
+	}
+
+	// The view of a theme sets the colours of the text (Theme), and the colours of the editor itself (background, selection, margins) come from the resources: the application's
+	// hold the theme that is applied, so the previews read the colours of the chosen theme from the resources of their own tab control, which the editors below it find first.
+	private void ApplyColors()
+	{
+		_colors?.Dispose();
+		_colors = _model.PreviewTheme is { } theme ? EditorThemeColorApplier.Apply(Previews.Resources, theme.Theme.Colors) : null;
 	}
 }
