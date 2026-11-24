@@ -62,7 +62,24 @@ namespace TombIDE
 			// ProjectMaster reaches the studio of the opened project through this relay (plan T27).
 			services.AddStudioRequestRelay();
 
-			ServiceLocator.Configure(services.BuildServiceProvider());
+			ServiceProvider provider = services.BuildServiceProvider();
+
+			ServiceLocator.Configure(provider);
+
+			try
+			{
+				return RunApplication(args, log, out relaunch);
+			}
+			finally
+			{
+				// The services that hold something unwritten (the named layouts) flush it here, after the last window is gone.
+				provider.DisposeAtExit();
+			}
+		}
+
+		private static int RunApplication(string[] args, Logging log, out ProcessStartInfo? relaunch)
+		{
+			relaunch = null;
 
 			Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 

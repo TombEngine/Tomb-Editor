@@ -27,11 +27,15 @@ namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 /// project (<c>.tide\state\layout.json</c>), not to this file.
 /// </para>
 /// <para>
-/// A singleton that belongs to the UI thread (a layout is made from a layout model, which is a WPF object); the file is written in the
-/// background and one write follows another.
+/// A singleton that belongs to the UI thread (a layout is made from a layout model, which is a WPF object). A change starts a write of the file at once, on the thread
+/// of the change, which carries on off that thread at its first real wait; one write follows another, and <see cref="DisposeAsync"/> waits for the last of them.
+/// </para>
+/// <para>
+/// The store is disposable both ways, as the agent bridge host is, because a container refuses to dispose a service that is only <see cref="IAsyncDisposable"/> when the provider
+/// is disposed synchronously. Prefer <see cref="DisposeAsync"/>, which is what the exit of TombIDE runs: <see cref="Dispose"/> only refuses the writes that come after it.
 /// </para>
 /// </remarks>
-internal sealed class NamedLayoutStore : IAsyncDisposable
+internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 {
 	private static readonly JsonSerializerOptions s_options = new() { WriteIndented = true, TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
@@ -218,6 +222,13 @@ internal sealed class NamedLayoutStore : IAsyncDisposable
 		await _writes.ConfigureAwait(true);
 	}
 
+	/// <summary>
+	/// Refuses the writes that are asked for after this call, for a container that is disposed synchronously. It does not wait for a write that is under way; prefer
+	/// <see cref="DisposeAsync"/>.
+	/// </summary>
+	public void Dispose()
+		=> _isDisposed = true;
+
 	private IReadOnlyDictionary<string, string> CreateTitles()
 		=> StudioPaneIds.All.ToDictionary(static id => id, id => _localization["~TombIDE.Panes." + id + ".Title"]);
 
@@ -228,8 +239,14 @@ internal sealed class NamedLayoutStore : IAsyncDisposable
 
 		Changed?.Invoke(this, EventArgs.Empty);
 
-		if (!_isDisposed)
-			_writes = WriteAsync(_writes, Capture());
+		if (_isDisposed)
+		{
+			_logger.LogDebug("A change of the layouts after the store was disposed is not written to {File}.", _file.FilePath);
+
+			return;
+		}
+
+		_writes = WriteAsync(_writes, Capture());
 	}
 
 	private LayoutsDocument Capture()
