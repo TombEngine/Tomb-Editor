@@ -6,6 +6,8 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
@@ -133,5 +135,84 @@ public class AccessibilityTests
 
 			Assert.IsFalse(dock.Presenter.IsPanelVisible(id));
 		}
+	});
+
+	private static LayoutAnchorable PaneOf(StudioDock dock, string id)
+		=> dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(candidate => candidate.ContentId == id);
+
+	[TestMethod]
+	public void FindInFiles_ShowsThePaneThatWasBehindAnotherTab_AndPutsTheFocusOnTheBox_EachTimeItIsAsked() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		dock.Presenter.ShowPanel(StudioPaneIds.FindInFiles);
+
+		for (int round = 0; round < 2; round++)
+		{
+			// The Problems come to the front, so the Find in Files pane is unloaded: the request that shows it comes before it is loaded again.
+			_ = dock.SelectPane(StudioPaneIds.Problems);
+			WpfTestHost.Flush();
+
+			Assert.IsFalse(PaneOf(dock, StudioPaneIds.FindInFiles).IsSelected);
+			Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.SearchFindInFiles))).Outcome);
+			WpfTestHost.Flush();
+
+			LayoutAnchorable pane = PaneOf(dock, StudioPaneIds.FindInFiles);
+			TextBox box = (TextBox)Descendants<FindInFilesView>(studio.View).Single().FindName("FindBox");
+
+			Assert.IsTrue(pane.IsSelected && pane.IsActive, $"Round {round}: the pane is in front and active.");
+			Assert.IsTrue(box.IsKeyboardFocusWithin, $"Round {round}: the focus is on the find box.");
+		}
+	});
+
+	[TestMethod]
+	public void TheClickOnTheErrorCountOfTheStatusBar_ShowsTheProblemsAndMovesTheFocusIntoThem() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+
+		dock.Presenter.HidePanel(StudioPaneIds.Problems);
+
+		studio.Services.GetRequiredService<ProblemsViewModel>().ShowOnly(Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Error);
+		WpfTestHost.Flush();
+
+		LayoutAnchorable pane = PaneOf(dock, StudioPaneIds.Problems);
+
+		Assert.IsTrue(pane.IsSelected && pane.IsActive);
+		Assert.IsTrue(((UIElement)pane.Content).IsKeyboardFocusWithin);
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void RevealInTheExplorer_ShowsThePaneAndMovesTheFocusIntoIt_AndANewFileOnlyBringsItToTheFront() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		StudioDock dock = studio.Services.GetRequiredService<StudioLayoutService>().Dock!;
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		dock.Presenter.HidePanel(StudioPaneIds.Explorer);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ExplorerRevealActiveFile))).Outcome);
+		WpfTestHost.Flush();
+
+		LayoutAnchorable pane = PaneOf(dock, StudioPaneIds.Explorer);
+
+		Assert.IsTrue(pane.IsSelected && pane.IsActive, "Reveal shows the pane and activates it.");
+		Assert.IsTrue(((UIElement)pane.Content).IsKeyboardFocusWithin);
+
+		// The box of a new file takes the focus itself: the pane is shown and in front, and nothing queues a move of the focus that would take the box's focus away.
+		dock.Presenter.HidePanel(StudioPaneIds.Explorer);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ExplorerNewFile))).Outcome);
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(dock.Presenter.IsPanelVisible(StudioPaneIds.Explorer));
+		Assert.IsTrue(PaneOf(dock, StudioPaneIds.Explorer).IsSelected);
 	});
 }

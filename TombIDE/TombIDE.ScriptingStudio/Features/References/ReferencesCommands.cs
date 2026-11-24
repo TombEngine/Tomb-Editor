@@ -73,7 +73,7 @@ internal sealed class ReferencesCommands(CommandHost host, ReferencesViewModel r
 	private void HandleShowRequested(object? sender, EventArgs e)
 	{
 		if (layouts.Dock is { } dock)
-			dock.Presenter.ShowPanel(StudioPaneIds.References);
+			dock.ShowAndFocusPane(StudioPaneIds.References);
 	}
 }
 

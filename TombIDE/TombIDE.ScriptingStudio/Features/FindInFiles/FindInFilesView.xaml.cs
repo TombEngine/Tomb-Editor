@@ -1,6 +1,7 @@
 using System;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 
@@ -22,16 +23,19 @@ internal sealed partial class FindInFilesView : UserControl
 		_viewModel = viewModel;
 		DataContext = viewModel;
 
+		// For the life of the pane, not between a Loaded and an Unloaded: a tab that is behind another one is unloaded, and the request that shows it comes before it is loaded again.
 		viewModel.FocusRequested += HandleFocusRequested;
-		Unloaded += (_, _) => viewModel.FocusRequested -= HandleFocusRequested;
 	}
 
+	// The pane can be a tab that was behind another one: its tree is built after the tab is selected, so the focus is taken once the layout ran, after the focus that the dock moves
+	// into the pane (the dock queues its own first at the same priority).
 	private void HandleFocusRequested(object? sender, EventArgs e)
-	{
-		_ = FindBox.Focus();
+		=> _ = Dispatcher.BeginInvoke(() =>
+		{
+			_ = FindBox.Focus();
 
-		FindBox.SelectAll();
-	}
+			FindBox.SelectAll();
+		}, DispatcherPriority.Input);
 
 	// Enter in the find box runs the search.
 	private void HandleFindKeyDown(object sender, KeyEventArgs e)

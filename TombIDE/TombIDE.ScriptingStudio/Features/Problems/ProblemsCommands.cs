@@ -61,6 +61,6 @@ internal sealed class ProblemsCommands(CommandHost host, ProblemsViewModel probl
 	private void HandleShowRequested(object? sender, EventArgs e)
 	{
 		if (layouts.Dock is { } dock)
-			dock.Presenter.ShowPanel(StudioPaneIds.Problems);
+			dock.ShowAndFocusPane(StudioPaneIds.Problems);
 	}
 }

@@ -1,3 +1,4 @@
+using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
@@ -12,6 +13,8 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.References;
 using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.LevelData;
 using TombLib.Scripting.Tests;
 using TombLib.Workbench.Commands;
@@ -75,6 +78,13 @@ public class ReferencesTests
 		await references.FindAsync(view);
 
 		Assert.IsTrue(shown, "The pane is shown.");
+
+		WpfTestHost.Flush();
+
+		LayoutAnchorable pane = studio.Services.GetRequiredService<StudioLayoutService>().Dock!.Manager.Layout.Descendents().OfType<LayoutAnchorable>()
+			.Single(static candidate => candidate.ContentId == StudioPaneIds.References);
+
+		Assert.IsTrue(pane.IsSelected && pane.IsActive, "The command that shows the references moves the focus into the pane.");
 		CollectionAssert.AreEqual(new[] { "Level.lua", "Strings.lua" }, references.Tree.Roots.Select(static root => root.Label).ToArray());
 		Assert.AreEqual("1: local x = OnStart", references.Tree.Roots[0].Children[0].Label);
 		Assert.AreEqual("2", references.Tree.Roots[1].Badge);

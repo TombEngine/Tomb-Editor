@@ -84,8 +84,9 @@ internal sealed class SearchCommands(CommandHost host, FindInFilesViewModel sear
 
 	private Task Open(bool replace)
 	{
+		// The pane is shown and selected (it can be a tab behind the Problems) and takes the focus; the view then puts the focus on the box and selects its text.
 		if (layouts.Dock is { } dock)
-			dock.Presenter.ShowPanel(StudioPaneIds.FindInFiles);
+			dock.ShowAndFocusPane(StudioPaneIds.FindInFiles);
 
 		string? selected = documents.ActiveView?.Editor.SelectedText;
 

@@ -112,8 +112,14 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 
 	private void HandleShowRequested(object? sender, EventArgs e)
 	{
-		if (layouts.Dock is { } dock && !dock.Presenter.IsPanelVisible(StudioPaneIds.Explorer))
+		// The box of a new file or folder takes the focus itself, so the pane is shown and brought to the front and the focus is left alone.
+		if (layouts.Dock is not { } dock)
+			return;
+
+		if (!dock.Presenter.IsPanelVisible(StudioPaneIds.Explorer))
 			dock.Presenter.ShowPanel(StudioPaneIds.Explorer);
+
+		_ = dock.SelectPane(StudioPaneIds.Explorer);
 	}
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
@@ -124,7 +130,7 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 		yield return Toolbar(Create(StudioCommandIds.ExplorerCollapseAll, () => Run(explorer.CollapseAll)), "General/collapse-all", beginsGroup: false);
 
 		yield return Toolbar(
-			Create(StudioCommandIds.ExplorerRevealActiveFile, () => explorer.RevealActiveFileAsync())
+			Create(StudioCommandIds.ExplorerRevealActiveFile, RevealAsync)
 				.WithAvailability(() => explorer.ActiveFilePath is null ? localization["~TombIDE.Explorer.NoActiveFile"] : null),
 			"General/target",
 			beginsGroup: true);
@@ -156,6 +162,13 @@ internal sealed class ExplorerCommands(CommandHost host, ExplorerViewModel explo
 
 	private static CommandDescriptor Create(string id, Func<Task> run, CommandKind kind = CommandKind.Action)
 		=> CommandDescriptor.CreateWithoutResult(id, kind, (_, _) => run());
+
+	// The command that reveals the file of the active tab moves the focus into the pane, as every command that shows a pane does.
+	private async Task RevealAsync()
+	{
+		if (await explorer.RevealActiveFileAsync().ConfigureAwait(true) && layouts.Dock is { } dock)
+			dock.FocusPane(StudioPaneIds.Explorer);
+	}
 
 	private static Task Run(Action action)
 	{
