@@ -33,16 +33,11 @@ public class OverlayUseTests
     private static readonly Regex s_cSharpReference = new(@"""(?<key>" + string.Join('|', s_overlayKeys) + @")""", RegexOptions.Compiled);
 
     /// <summary>
-    /// The uses of an overlay brush without the opacity of an overlay, as they are in this tree: <c>path|key|property</c> with the number of
-    /// places. The parallel bug-fix work moved the four white hover sites (the result lists and group headers of Find in Files, References
-    /// and Problems, and the Command Center hover) to <c>Workbench_FlatHoverBrush</c>; the black press of the Command Center box is still
-    /// here. The list may only shrink.
+    /// The uses of an overlay brush without the opacity of an overlay: <c>path|key|property</c> with the number of places. The list is empty
+    /// since phase 1: the white hover sites use <c>Workbench_FlatHoverBrush</c> and the Command Center box paints its press as an overlay.
+    /// An entry may only be added with a cause that names what fixes it.
     /// </summary>
-    private static readonly Dictionary<string, (int Count, string Cause)> AllowedMisuse = new(StringComparer.Ordinal)
-    {
-        ["TombIDE/TombIDE.ScriptingStudio/Workbench/CommandCenterBox.xaml|Brush_PressHighlight|Background"] =
-            (1, "The pressed state of the Command Center box paints solid black (finding D1). It is restyled with the SearchBox chrome in phase 4a; the hover was fixed on the other branch.")
-    };
+    private static readonly Dictionary<string, (int Count, string Cause)> AllowedMisuse = new(StringComparer.Ordinal);
 
     [TestMethod]
     public void NoOverlayBrush_IsPaintedWithoutTheOpacityOfAnOverlay_ExceptTheAllowList()

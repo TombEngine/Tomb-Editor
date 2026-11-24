@@ -1100,8 +1100,13 @@ re-check D1 and D4.
   `LevelSettingsWindow.xaml:29`, TE `OptionsWindow.xaml:28`, WT `OptionsWindow.xaml:28`) close in phase 4c with
   the sidebar tab key. The FlatControls items, the `CommandCenterBox` radius and the white-hover re-check wait for the
   find widget to land.
-- [ ] If the parallel fix did not cover it, the white hover sites use `Workbench_FlatHoverBrush`
+- [x] If the parallel fix did not cover it, the white hover sites use `Workbench_FlatHoverBrush`
       (`FlatControls.xaml:10`). The `OverlayUseTests` allow-list is now empty.
+      (Done. The re-check found no white or solid hover: every hover fill of the studio and the Workbench is
+      `Workbench_FlatHoverBrush`. The last entry of the allow-list, the solid black press of the Command Center
+      box, is now an overlay rectangle that paints `Brush_PressHighlight` at `Opacity_PressedHighlight`, as the
+      DarkUI `Button` does, and the allow-list is empty. `CommandCenterBoxChromeTests` pins the square frame
+      and the overlay.)
 
 | | |
 |---|---|
