@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Security.Principal;
 
 namespace TombIDE.ScriptingStudio.Tests.Infrastructure;
 
@@ -31,5 +32,35 @@ internal static class JunctionHelper
 	{
 		if (Directory.Exists(link))
 			Directory.Delete(link, recursive: false);
+	}
+
+	/// <summary>
+	/// Denies the current account every access to a junction itself (not to what it leads to), so the reparse data cannot be read.
+	/// </summary>
+	/// <param name="link">The path of the junction.</param>
+	public static void Deny(string link)
+		=> RunIcacls($"\"{link}\" /deny *{CurrentSid}:(F) /L");
+
+	/// <summary>
+	/// Removes the entry that <see cref="Deny"/> made, so the junction can be deleted.
+	/// </summary>
+	/// <param name="link">The path of the junction.</param>
+	public static void ClearDeny(string link)
+	{
+		if (Directory.Exists(link))
+			RunIcacls($"\"{link}\" /remove:d *{CurrentSid} /L");
+	}
+
+	private static string CurrentSid
+		=> WindowsIdentity.GetCurrent().User!.Value;
+
+	private static void RunIcacls(string arguments)
+	{
+		using Process process = Process.Start(new ProcessStartInfo("icacls.exe", arguments) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true })!;
+
+		_ = process.StandardOutput.ReadToEnd();
+		process.WaitForExit();
+
+		Assert.AreEqual(0, process.ExitCode, "icacls failed.");
 	}
 }

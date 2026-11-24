@@ -27,7 +27,10 @@ public class LinkGuardTests
 	[TestCleanup]
 	public void Cleanup()
 	{
+		JunctionHelper.ClearDeny(Path.Combine(_root, "Script", "Denied"));
+		JunctionHelper.Delete(Path.Combine(_root, "Script", "Denied"));
 		JunctionHelper.Delete(Path.Combine(_root, "Script", "Link"));
+		JunctionHelper.Delete(Path.Combine(_root, "Script", "Dangling"));
 		JunctionHelper.Delete(Path.Combine(_root, "Alias"));
 
 		if (Directory.Exists(_root))
@@ -80,5 +83,45 @@ public class LinkGuardTests
 		Assert.IsTrue(LinkGuard.IsInside(alias, Path.Combine(alias, "Sub", "a.txt")), "The folder is resolved too.");
 		Assert.IsTrue(LinkGuard.IsInside(alias, Path.Combine(folder, "Sub", "a.txt")), "The real path of a file of the folder is inside the resolved folder.");
 		Assert.IsFalse(LinkGuard.IsInside(alias, Path.Combine(_root, "Outside", "b.txt")));
+	}
+
+	[TestMethod]
+	public void AJunctionWhoseReparseDataCannotBeRead_IsOutside_NotTakenForAnOrdinaryFolder()
+	{
+		// Phase 10 review finding 1: with a deny entry on the junction, DirectoryInfo.LinkTarget is null although Windows still follows the link.
+		string folder = Path.Combine(_root, "Script");
+		string link = Path.Combine(folder, "Denied");
+
+		JunctionHelper.Create(link, Path.Combine(_root, "Outside"));
+		JunctionHelper.Deny(link);
+
+		Assert.IsFalse(LinkGuard.IsInside(folder, Path.Combine(link, "b.txt")));
+		Assert.IsFalse(LinkGuard.IsInside(folder, Path.Combine(link, "New", "c.txt")));
+		Assert.IsFalse(LinkGuard.IsInside(folder, link));
+		Assert.IsTrue(LinkGuard.IsInside(folder, Path.Combine(folder, "Sub", "a.txt")));
+	}
+
+	[TestMethod]
+	public void ADanglingJunction_IsOutside()
+	{
+		string folder = Path.Combine(_root, "Script");
+		string target = Path.Combine(_root, "Gone");
+		string link = Path.Combine(folder, "Dangling");
+
+		_ = Directory.CreateDirectory(target);
+		JunctionHelper.Create(link, target);
+		Directory.Delete(target);
+
+		Assert.IsFalse(LinkGuard.IsInside(folder, Path.Combine(link, "x.txt")));
+		Assert.IsFalse(LinkGuard.IsInside(folder, link));
+	}
+
+	[TestMethod]
+	public void APathThatCannotBeResolved_IsOutside_AndNeverThrows()
+	{
+		string folder = Path.Combine(_root, "Script");
+
+		Assert.IsFalse(LinkGuard.IsInside(folder, Path.Combine(folder, "bad|name", "x.txt")));
+		Assert.IsFalse(LinkGuard.IsInside(folder, "a\u0000b"));
 	}
 }
