@@ -38,19 +38,12 @@ public class KeyExistenceTests
 
     private static readonly Regex s_definition = new(@"x:Key\s*=\s*""(?<key>[^""]+)""", RegexOptions.Compiled);
 
-    private const string TextLow = "Brush_Text_Low is defined by no palette (finding D7); the muted text shows at full strength. Phase 1 maps it to Brush_Text_Muted.";
-    private const string SlightlyDark = "Brush_BackgroundSlightlyDark is defined by no palette (finding D7); the header band is invisible. Phase 1 maps it to Brush_Background_Alternative.";
-    private const string Highlight = "Brush_Highlight is defined by no palette (finding D7); the selected tile has no border. Phase 1 maps it to Brush_FocusHighlight.";
-    private const string Accent = "Brush_Accent is defined by no palette (finding D6); the dot or text is invisible. Phase 1 maps it to Brush_Text_Info.";
-    private const string Error = "Brush_Error is defined by no palette (finding D6); the error text takes the normal colour. Phase 1 maps it to Brush_Text_Error.";
+    private const string Accent = "Brush_Accent is defined by no palette (finding D6); the dot is invisible. Phase 1 maps it to Brush_Text_Info; this one site was skipped because the find widget work on another branch edits Find in Files, and it is fixed when that lands.";
 
     private const string DarkUiPhantom =
         "Found by this test, not by the first audit: a key of DarkUI.WPF itself that no palette defines, so the trigger sets nothing. Fixing it changes a DarkUI "
         + "primitive (the focused border of the ColorPickerButton, the pressed state of a menu scroll button), which is a decision for the owner and a regeneration "
         + "of the pixel goldens on purpose, so it is not part of phase 1.";
-
-    private const string LegacyReader =
-        "Reads a legacy WinForms-era colour that only Dark and Classic define (finding D18), so Black and Light use the hard-coded fallback. Phase 1 moves the reader to a token.";
 
     /// <summary>
     /// The references to keys that exist on no theme or not on every theme, and are not defined by an <c>x:Key</c> of the product, as they are
@@ -64,11 +57,6 @@ public class KeyExistenceTests
         ["DarkUI/DarkUI.WPF/Styles/Menu.xaml|Brush_Background_Pressed"] = (1, DarkUiPhantom),
         ["DarkUI/DarkUI.WPF/Styles/Menu.xaml|Brush_Border_Focused"] = (1, DarkUiPhantom),
         ["TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml|Brush_Accent"] = (1, Accent),
-        ["WadTool/Controls/BezierCurveEditor.cs|DarkGreySelectionColor"] = (1, LegacyReader),
-        ["WadTool/Controls/BezierCurveEditor.cs|GreyBackgroundColor"] = (1, LegacyReader),
-        ["WadTool/Controls/BezierCurveEditor.cs|GreyHighlightColor"] = (1, LegacyReader),
-        ["WadTool/Controls/BezierCurveEditor.cs|LightBorderColor"] = (1, LegacyReader),
-        ["WadTool/Controls/BezierCurveEditor.cs|LightestBackgroundColor"] = (1, LegacyReader),
     };
 
     [TestMethod]
