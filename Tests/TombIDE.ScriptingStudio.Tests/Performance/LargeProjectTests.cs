@@ -4,6 +4,9 @@ using Nickelony.Toolkit.MessageBox;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Explorer;
@@ -33,7 +36,6 @@ public class LargeProjectTests
 	{
 		["analysis"] = 1500,
 		["fill"] = 1500,
-		["filter"] = 1500,
 		["open 30 files"] = 4000,
 		["burst"] = 300
 	};
@@ -241,15 +243,24 @@ public class LargeProjectTests
 		probe.Report("explorer: expand all folders", clock.Elapsed.TotalMilliseconds, $"{explorer.Controller.RowCount} rows");
 		double expandStall = probe.MaxMilliseconds;
 
-		// The filter: a word that few files have, and then none.
+		// The filter, typed into the box of the pane key by key as a user does (the handlers of the box, the pause of the debounce and then the filter of the tree): a word that few files
+		// have, and then none, and the clearing of the box. The stall was 662 to 774 ms with preview.75 and is the longest stall of any of these steps.
+		TextBox filterBox = FindFilterBox(studio.View);
+
 		probe.Reset();
 		clock.Restart();
 
-		explorer.Controller.SetFilterText("file042");
+		foreach (string typed in new[] { "f", "fi", "fil", "file", "file0", "file04", "file042" })
+		{
+			filterBox.Text = typed;
+			await Task.Delay(400);
+		}
+
+		Assert.IsTrue(explorer.Controller.RowCount < 500, $"The box filtered the tree ({explorer.Controller.RowCount} rows).");
+
+		filterBox.Text = "nothing like this";
 		await Task.Delay(1500);
-		explorer.Controller.SetFilterText("nothing like this");
-		await Task.Delay(1500);
-		explorer.Controller.SetFilterText(string.Empty);
+		filterBox.Text = string.Empty;
 		await Task.Delay(1500);
 
 		probe.Report("explorer: filter and clear the filter", clock.Elapsed.TotalMilliseconds, $"{explorer.Controller.RowCount} rows");
@@ -377,6 +388,25 @@ public class LargeProjectTests
 
 	// A busy machine (another test run, a build) holds the UI thread for a moment now and then: a scenario runs up to three times and an operation counts with its best run, so
 	// only a stall that every run shows is a stall of the code.
+	private static TextBox FindFilterBox(DependencyObject root)
+		=> FindExplorerView(root) is { } view ? (TextBox)view.FindName("Filter") : throw new InvalidOperationException("The Explorer pane is not in the window.");
+
+	private static ExplorerView? FindExplorerView(DependencyObject root)
+	{
+		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+			if (child is ExplorerView view)
+				return view;
+
+			if (FindExplorerView(child) is { } inner)
+				return inner;
+		}
+
+		return null;
+	}
+
 	private static void BestOfAsync(Func<Task<(string Operation, double Milliseconds)[]>> scenario)
 		=> WpfTestHost.RunAsync(async () =>
 		{
