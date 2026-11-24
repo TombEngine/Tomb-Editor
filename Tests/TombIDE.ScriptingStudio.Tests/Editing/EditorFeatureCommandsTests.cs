@@ -7,6 +7,7 @@ using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Settings;
@@ -474,6 +475,41 @@ public class EditorFeatureCommandsTests
 		view.Editor.IsReadOnly = false;
 
 		Assert.IsTrue(host.CanRun(EditorCommandIds.EditDeleteLine), "The same editor can use them again once it can be changed.");
+	});
+
+	[TestMethod]
+	public void TrimAndReindent_AreUnavailableOnAReadOnlyEditor_WithTheReasonOfTheLineCommands_AndChangeNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenLinesAsync(studio, "pear   \napple\t\npear\n", caretLine: 2);
+		var host = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.IsTrue(host.CanRun(StudioCommandIds.DocumentTrimTrailingWhitespace), "A text that can be changed is trimmed.");
+
+		view.Editor.IsReadOnly = true;
+
+		string before = view.Editor.Text;
+
+		foreach (string id in new[] { StudioCommandIds.DocumentTrimTrailingWhitespace, StudioCommandIds.DocumentReindent })
+		{
+			Assert.IsFalse(host.CanRun(id), $"{id} is off on a read-only editor.");
+
+			CommandRunResult result = await host.RunAsync(new CommandRunRequest(id));
+
+			Assert.AreEqual(CommandRunOutcome.Unavailable, result.Outcome, id);
+			StringAssert.Contains(result.Message, "read-only", id);
+			Assert.AreEqual(before, view.Editor.Text, $"{id} left the text alone.");
+		}
+
+		view.Editor.IsReadOnly = false;
+
+		Assert.IsTrue(host.CanRun(StudioCommandIds.DocumentTrimTrailingWhitespace), "The same editor is trimmed again once it can be changed.");
+
+		CommandRunResult trimmed = await host.RunAsync(new CommandRunRequest(StudioCommandIds.DocumentTrimTrailingWhitespace));
+
+		Assert.AreEqual(CommandRunOutcome.Completed, trimmed.Outcome);
+		Assert.AreEqual("pear\napple\npear\n", view.Editor.Text.Replace("\r\n", "\n", StringComparison.Ordinal));
 	});
 
 	[TestMethod]

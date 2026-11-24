@@ -37,7 +37,7 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// <see cref="CoreKeyBindings"/>. The Edit menu holds these commands before the navigation commands of the history, because this slice registers first.
 /// </para>
 /// </remarks>
-internal sealed class EditCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, IEnumerable<IDefinitionFallback> fallbacks) : IStudioStartupStep, IDisposable
+internal sealed class EditCommands(CommandHost host, DocumentSession documents, ILocalizationService localization, IEnumerable<IDefinitionFallback> fallbacks, EditorAvailability availability) : IStudioStartupStep, IDisposable
 {
 	private const string EditMenu = "Edit";
 	private const string DocumentMenu = "Document";
@@ -188,17 +188,18 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			.WithMenuPlacement(EditMenu)
 			.WithAvailability(() => FeatureReason(static features => features.DocumentLinks is not null));
 
-		// Reindent is the formatting provider of the language, so a language that has none (plain text) has no such command (T47e).
+		// Reindent is the formatting provider of the language, so a language that has none (plain text) has no such command (T47e). It changes the text, so a read-only editor and the
+		// find box refuse it (EditorAvailability).
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentReindent, CommandKind.Action, (_, _) => RunAsync(static view => view.FormatDocumentAsync()))
 			.WithMenuPlacement(DocumentMenu)
-			.WithAvailability(() => FeatureReason(static features => features.Formatting is not null));
+			.WithAvailability(() => availability.Edit() ?? FeatureReason(static features => features.Formatting is not null));
 
-		// The whitespace at the end of the lines goes in every language, as WinForms did (T47e); the editor makes it one undo step.
+		// The whitespace at the end of the lines goes in every language, as WinForms did (T47e); the editor makes it one undo step. A read-only editor keeps its text.
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.DocumentTrimTrailingWhitespace, CommandKind.Action, (_, _) => Run(static view => view.TrimTrailingWhitespace()))
 			.WithMenuPlacement(DocumentMenu)
-			.WithAvailability(NoEditorReason);
+			.WithAvailability(availability.Edit);
 
 		// The line comment of the language configuration; a plain text file has none, so the commands say so (WinForms listed them for the script languages only).
 		yield return CommandDescriptor
