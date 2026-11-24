@@ -5,9 +5,6 @@
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
 	<Style TargetType="{x:Type controls:SearchableComboBox}">
-		<!--  Control properties  -->
-		<Setter Property="Focusable" Value="False" />
-
 		<!--  Layout  -->
 		<Setter Property="Height" Value="{x:Static local:Defaults.InputControl_Height}" />
 		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />

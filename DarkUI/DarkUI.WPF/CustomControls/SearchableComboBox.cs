@@ -129,6 +129,13 @@ public class SearchableComboBox : ComboBox
 				Dispatcher.BeginInvoke(() => textBox.Focus(), DispatcherPriority.Loaded);
 		}
 
+		// The control is the tab stop (its arrow button is not), so Space opens the list as it did on the button; the focus goes to the search box above.
+		if (e.Key is Key.Space && !IsDropDownOpen && ReferenceEquals(e.OriginalSource, this) && Keyboard.Modifiers is ModifierKeys.None)
+		{
+			IsDropDownOpen = true;
+			e.Handled = true;
+		}
+
 		base.OnKeyDown(e);
 	}
 
