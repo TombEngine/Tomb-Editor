@@ -5,7 +5,8 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:avalon="http://icsharpcode.net/sharpdevelop/avalonedit"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
-	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
 	<!--
 		The compiler output (owner feedback 18, in the style of the Output view of VS Code): a read-only editor in the font and the theme of the code editors, error and warning
@@ -55,6 +56,7 @@
 
 		<avalon:TextEditor
 			x:Name="Surface"
+			workbench:PaneFocus.IsTarget="True"
 			Grid.Row="1"
 			IsReadOnly="True"
 			ShowLineNumbers="False"

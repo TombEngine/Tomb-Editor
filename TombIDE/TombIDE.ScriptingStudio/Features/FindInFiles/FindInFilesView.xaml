@@ -7,7 +7,8 @@
 	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:results="clr-namespace:TombIDE.ScriptingStudio.Features.Results"
-	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
 	<!--
 		Find in Files (owner feedback 18, in the style of the Search view of VS Code): the find box with the three toggles of the find bar and a switch for the details (the include and
@@ -37,6 +38,7 @@
 
 			<TextBox
 				x:Name="FindBox"
+				workbench:PaneFocus.IsTarget="True"
 				Grid.Column="0"
 				Text="{Binding FindText, UpdateSourceTrigger=PropertyChanged}"
 				darkUI:WatermarkService.Watermark="{tombLib:Localize ~TombIDE.FindInFiles.FindPlaceholder}"

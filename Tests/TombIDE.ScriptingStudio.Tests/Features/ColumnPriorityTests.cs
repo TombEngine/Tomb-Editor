@@ -100,4 +100,48 @@ public class ColumnPriorityTests
 
 		return Task.CompletedTask;
 	});
+
+	[TestMethod]
+	public void TheValueOfAHiddenColumn_InTheDetailsOfTheSelectedRow_IsNamedByItsColumn_ForAScreenReader() => WpfTestHost.RunAsync(() =>
+	{
+		DataGrid grid = CreateGrid();
+		var window = new Window { Content = grid, Width = 300, Height = 300 };
+
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+			DataGridColumnPriority.Update(grid);
+
+			grid.SelectedIndex = 0;
+			window.UpdateLayout();
+			WpfTestHost.Flush();
+
+			System.Windows.Controls.TextBox[] boxes = [.. FindAll<System.Windows.Controls.TextBox>(grid)];
+
+			CollectionAssert.AreEqual(new[] { "Hexadecimal Value", "Sounds" }, boxes.Select(static box => System.Windows.Automation.AutomationProperties.GetName(box)).ToArray());
+		}
+		finally
+		{
+			window.Close();
+		}
+
+		return Task.CompletedTask;
+	});
+
+	private static IEnumerable<T> FindAll<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T inner in FindAll<T>(child))
+				yield return inner;
+		}
+	}
 }

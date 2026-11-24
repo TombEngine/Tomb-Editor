@@ -36,6 +36,8 @@ internal sealed partial class ExplorerView : UserControl
 			IconGlyphs = static key => key is null ? null : key == "folder" ? "\U0001F4C1" : "\U0001F4C4"
 		};
 
+		PaneFocus.SetIsTarget(tree, true);
+
 		ThemedTreeIcons.Follow(tree, ExplorerIcons.Create);
 
 		tree.ContextMenu = surfaces.CreateContextMenu(static () => ExplorerCommands.ContextMenu);

@@ -225,6 +225,10 @@
 	<Style TargetType="{x:Type ToolBar}">
 		<Setter Property="Background" Value="Transparent" />
 
+		<!--  Keyboard: the toolbar is one tab stop and the arrow keys move between its buttons, as the default style of WPF has it, so Tab goes on to the controls after it  -->
+		<Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
+		<Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle" />
+
 		<!--
 		<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
 		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
@@ -252,7 +256,7 @@
 								<ColumnDefinition Width="Auto" />
 							</Grid.ColumnDefinitions>
 
-							<DockPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
+							<DockPanel KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Once">
 								<Thumb
 									x:Name="thumb"
 									Width="{x:Static local:Defaults.ToolBar_GripperSize}"

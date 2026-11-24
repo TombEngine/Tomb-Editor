@@ -1022,6 +1022,8 @@
 			"Source": "Source"
 		},
 		"Empty": "No problems.",
+		"RowName": "{0}: {1}. {2}, line {3}, column {4}.",
+		"RowNameNoLine": "{0}: {1}. {2}.",
 		"ErrorsToggle": "Errors: {0}",
 		"GroupByFile": "Group by file",
 		"MessagesToggle": "Messages: {0}",

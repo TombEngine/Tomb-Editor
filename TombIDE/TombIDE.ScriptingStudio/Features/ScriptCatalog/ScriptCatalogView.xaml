@@ -3,7 +3,8 @@
 	x:ClassModifier="internal"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:darkExt="clr-namespace:DarkUI.WPF.Extensions;assembly=DarkUI.WPF">
+	xmlns:darkExt="clr-namespace:DarkUI.WPF.Extensions;assembly=DarkUI.WPF"
+	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
 	<!--
 		The Script Catalog (plan T18): a category drop-down with counts, a search box with the Description and Open as table buttons, one read-only virtualized grid whose
@@ -36,7 +37,7 @@
 			</Grid.ColumnDefinitions>
 
 			<Grid Grid.Column="0">
-				<TextBox x:Name="Search" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SearchLabel}">
+				<TextBox x:Name="Search" workbench:PaneFocus.IsTarget="True" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding SearchLabel}">
 					<TextBox.InputBindings>
 						<KeyBinding Key="Down" Command="{Binding SelectNextRowCommand}" />
 						<KeyBinding Key="Up" Command="{Binding SelectPreviousRowCommand}" />

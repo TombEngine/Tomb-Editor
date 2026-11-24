@@ -45,6 +45,7 @@
 							FontFamily="Consolas"
 							FontSize="12"
 							Foreground="{DynamicResource Brush_Text}"
+							AutomationProperties.Name="{Binding Header}"
 							IsReadOnly="True"
 							Template="{StaticResource DetailValueBoxTemplate}"
 							Text="{Binding Value, Mode=OneWay}" />

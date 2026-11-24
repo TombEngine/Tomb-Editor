@@ -12,7 +12,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Forms.Integration;
-using System.Windows.Input;
 using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -146,8 +145,9 @@ internal sealed class StudioDock : IDisposable
 
 		anchorable.IsActive = true;
 
+		// The pane marks the control that takes the focus (the list, the tree, the search box); one that marks none gives it to its first control.
 		if (anchorable.Content is UIElement content)
-			_ = content.Dispatcher.BeginInvoke(() => _ = content.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)), DispatcherPriority.Input);
+			_ = content.Dispatcher.BeginInvoke(() => PaneFocus.FocusIn(content), DispatcherPriority.Input);
 	}
 
 	/// <summary>

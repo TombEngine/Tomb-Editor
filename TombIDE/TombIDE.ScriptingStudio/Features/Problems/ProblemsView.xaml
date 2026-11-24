@@ -6,7 +6,8 @@
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
 	xmlns:results="clr-namespace:TombIDE.ScriptingStudio.Features.Results"
-	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
 	<UserControl.Resources>
 		<ResourceDictionary Source="/TombIDE.ScriptingStudio;component/Features/Results/ResultStyles.xaml" />
@@ -66,6 +67,7 @@
 		<DataGrid
 			Grid.Row="1"
 			x:Name="Grid"
+			workbench:PaneFocus.IsTarget="True"
 			ItemsSource="{Binding Rows}"
 			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
 			AutoGenerateColumns="False"

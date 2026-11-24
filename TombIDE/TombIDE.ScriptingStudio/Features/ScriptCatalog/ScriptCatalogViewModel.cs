@@ -37,6 +37,13 @@ internal sealed record CatalogRowItem(ScriptCatalogRow Row, string SearchKey, st
 	/// Gets the identity cell with a break opportunity after each underscore, so a long macro wraps in a narrow cell; a copy uses the raw value.
 	/// </summary>
 	public string DisplayIdentity => Identity.Replace("_", "_\u200B", StringComparison.Ordinal);
+
+	/// <summary>
+	/// Returns the identity of the row, which is the name that a screen reader reads for it.
+	/// </summary>
+	/// <returns>The identity.</returns>
+	public override string ToString()
+		=> Identity;
 }
 
 /// <summary>

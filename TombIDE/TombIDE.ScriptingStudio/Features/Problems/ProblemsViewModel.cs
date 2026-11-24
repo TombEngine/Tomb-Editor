@@ -30,6 +30,18 @@ namespace TombIDE.ScriptingStudio.Features.Problems;
 internal sealed record ProblemRow(ProblemEntry Entry, string Severity, string File, int Row, int Column)
 {
 	/// <summary>
+	/// Gets the name that a screen reader reads for the row: the severity, the message, the file and the place, in the language of the studio.
+	/// </summary>
+	public string AccessibleName { get; init; } = string.Empty;
+
+	/// <summary>
+	/// Returns the name of the row, which is what a reader that takes the text of the item says.
+	/// </summary>
+	/// <returns>The name.</returns>
+	public override string ToString()
+		=> AccessibleName.Length > 0 ? AccessibleName : $"{Severity}: {Message}";
+
+	/// <summary>
 	/// Gets the icon of the severity.
 	/// </summary>
 	public StudioIcon Icon => SymbolIcons.For(Entry.Severity);
@@ -391,7 +403,17 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 
 		bool hasLine = entry.Range.Start.Line > 0 || entry.Range.Start.Character > 0 || entry.Range.End.Line > 0 || entry.Range.End.Character > 0;
 
-		return new ProblemRow(entry, SeverityText(entry.Severity), relative == "." ? Path.GetFileName(_scriptFolder) : relative, hasLine ? entry.Range.Start.Line + 1 : 0, hasLine ? entry.Range.Start.Character + 1 : 0);
+		string severity = SeverityText(entry.Severity);
+		string file = relative == "." ? Path.GetFileName(_scriptFolder) : relative;
+		int line = hasLine ? entry.Range.Start.Line + 1 : 0;
+		int column = hasLine ? entry.Range.Start.Character + 1 : 0;
+
+		return new ProblemRow(entry, severity, file, line, column)
+		{
+			AccessibleName = hasLine
+				? _localization.Format("~TombIDE.Problems.RowName", severity, entry.Message, file, line, column)
+				: _localization.Format("~TombIDE.Problems.RowNameNoLine", severity, entry.Message, file)
+		};
 	}
 
 	private string SeverityText(DiagnosticSeverity severity)

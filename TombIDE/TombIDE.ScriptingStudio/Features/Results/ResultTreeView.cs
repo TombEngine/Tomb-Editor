@@ -59,6 +59,8 @@ internal sealed class ResultTreeView : Grid
 
 		Tree = new TreeListView(model.Controller);
 
+		PaneFocus.SetIsTarget(Tree, true);
+
 		ThemedTreeIcons.Follow(Tree, ResultIcons.Create);
 
 		SetRow(Tree, 2);
