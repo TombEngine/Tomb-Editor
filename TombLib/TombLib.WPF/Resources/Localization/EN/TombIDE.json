@@ -601,11 +601,11 @@
 				"Title": "Completion"
 			},
 			"bracketPairColorization": {
-				"Description": "Gives each level of nested brackets its own colour, and an unmatched bracket the colour of an error.",
+				"Description": "Gives each level of nested brackets its own colour, and an unmatched bracket the colour of an error. A file of more than 200,000 characters gets no colours.",
 				"Title": "Colour the brackets by depth"
 			},
 			"bracketPairHighlight": {
-				"Description": "Marks the bracket next to the caret and its partner.",
+				"Description": "Marks the bracket next to the caret and its partner. A file of more than 200,000 characters gets no marks.",
 				"Title": "Highlight the matching bracket"
 			},
 			"characterMarks": {
@@ -705,7 +705,7 @@
 				"Title": "Zoom with Ctrl and the mouse wheel"
 			},
 			"wordHighlight": {
-				"Description": "Marks the other places of the word that the caret is in. A language that has a language server marks the symbol instead.",
+				"Description": "Marks the other places of the word that the caret is in. A language that has a language server marks the symbol instead. A file of more than 200,000 characters gets no marks.",
 				"Title": "Highlight the word at the caret"
 			},
 			"wordWrap": {

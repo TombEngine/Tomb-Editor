@@ -3,9 +3,11 @@ using Moq;
 using Nickelony.CodeKit.Editor.Wpf.CharacterMarks;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.CodeKit.LanguageFeatures.DocumentHighlights;
+using Nickelony.Toolkit.LocalPaths;
 using System.Windows;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Scripting.Wpf.Features;
 
 namespace TombLib.Scripting.Wpf.Tests;
 
@@ -193,6 +195,51 @@ public class ScriptEditorAdornmentsTests
 		view.ApplySettings(ScriptEditorFixture.Settings);
 
 		Assert.IsNotNull(view.RequireSession().Highlights);
+	});
+
+	[TestMethod]
+	public void TheWordsOfAVeryLongText_AreNotScanned_AsTheBracketColoursStopThere() => WpfTest.Run(async () =>
+	{
+		BoundedWordHighlightProvider provider = new(wordPattern: null, ignoreCase: false);
+		DocumentUri uri = DocumentUri.FromLocalPath(@"C:\Scripts\script.txt");
+
+		// "foo " repeated: the word at the caret is on every fourth character.
+		string atTheLimit = string.Concat(Enumerable.Repeat("foo ", BoundedWordHighlightProvider.MaxTextLength / 4));
+		string overTheLimit = atTheLimit + "x";
+
+		Assert.AreEqual(BoundedWordHighlightProvider.MaxTextLength, atTheLimit.Length);
+
+		IReadOnlyList<DocumentHighlight> marked = await provider.GetDocumentHighlightsAsync(new DocumentHighlightRequest(uri, atTheLimit, 1));
+		IReadOnlyList<DocumentHighlight> skipped = await provider.GetDocumentHighlightsAsync(new DocumentHighlightRequest(uri, overTheLimit, 1));
+
+		Assert.AreEqual(BoundedWordHighlightProvider.MaxTextLength / 4, marked.Count, "A text of the limit is scanned.");
+		Assert.AreEqual(0, skipped.Count, "One character more and no word is marked.");
+	});
+
+	[TestMethod]
+	public void TheSessionOfALanguageWithNoProvider_UsesTheBoundedProviderForTheWords() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		string filler = string.Concat(Enumerable.Repeat("filler line of text\n", BoundedWordHighlightProvider.MaxTextLength / 20 + 1));
+		using ScriptEditorView view = CreateShownView(fixture, "foo bar foo\nsecond line of text\n" + filler);
+
+		Assert.IsTrue(view.Editor.Document.TextLength > BoundedWordHighlightProvider.MaxTextLength);
+		Assert.IsNotNull(view.RequireSession().Highlights);
+
+		view.Editor.CaretOffset = 12;
+
+		await WpfTest.SettleAsync();
+		await LetItRenderAsync();
+
+		EditorRendering plain = EditorRendering.Capture(view.Editor);
+
+		// "foo" is twice in the text, so a scan would mark it; the text is over the limit, so nothing is marked however long the pause.
+		view.Editor.CaretOffset = 1;
+
+		await WpfTest.SettleAsync();
+		await LetItRenderAsync();
+
+		Assert.IsTrue(EditorRendering.Capture(view.Editor).GetDifference(plain).IsEmpty, "No word is marked in a text over the limit.");
 	});
 
 	[TestMethod]

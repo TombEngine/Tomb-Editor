@@ -389,7 +389,7 @@ internal sealed class ScriptEditorSession : IDisposable
 
 	private void CreateHighlights()
 	{
-		IDocumentHighlightProvider? provider = _features.DocumentHighlights ?? (_settings.WordHighlight ? new WordDocumentHighlightProvider(_wordPattern, ignoreCase: !_isCaseSensitive) : null);
+		IDocumentHighlightProvider? provider = _features.DocumentHighlights ?? (_settings.WordHighlight ? new BoundedWordHighlightProvider(_wordPattern, ignoreCase: !_isCaseSensitive) : null);
 
 		if (provider is not null)
 			Highlights = DocumentHighlightControllerFactory.Create(_editor.TextArea, _documentUri, provider, logger: _services.Logger);
