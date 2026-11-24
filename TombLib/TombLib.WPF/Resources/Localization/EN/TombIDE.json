@@ -160,6 +160,7 @@
 			"modes": "Show Palette Modes",
 			"openEditors": "Open Editors...",
 			"scriptCatalog": "Script Catalog...",
+			"tabSize": "Tab Size...",
 			"workspaceSymbols": "Symbols in Workspace..."
 		},
 		"problems": {
@@ -1015,6 +1016,12 @@
 		"Files": {
 			"Empty": "No matching files",
 			"Placeholder": "Type the name of a file to open"
+		},
+		"TabSize": {
+			"Current": "current",
+			"Empty": "No document is open",
+			"Name": "Tab Size",
+			"Placeholder": "Select the tab size of the current file"
 		},
 		"Unsaved": "unsaved"
 	},

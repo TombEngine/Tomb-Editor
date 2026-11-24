@@ -2,7 +2,10 @@ using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombLib.Scripting.Wpf.Editor;
 
@@ -14,9 +17,10 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// </summary>
 /// <remarks>
 /// The seed of a new document (the <c>.editorconfig</c>, the text, the settings) belongs to <see cref="ScriptEditorView.Indentation"/>; this service only keeps the
-/// editors of a document in step. A conversion edits the text once, and the store carries the edit to the other editors.
+/// editors of a document in step. A conversion edits the text once, and the store carries the edit to the other editors. It is a startup step of its own, so the editors that open
+/// (or come back with a restored session) follow each other whether or not the status bar or a command has asked for the service yet.
 /// </remarks>
-internal sealed class IndentationService : IDisposable
+internal sealed class IndentationService : IStudioStartupStep, IDisposable
 {
 	private readonly DocumentSession _documents;
 	private readonly EditorSettingsService _settings;
@@ -32,8 +36,18 @@ internal sealed class IndentationService : IDisposable
 	{
 		_documents = documents;
 		_settings = settings;
+	}
 
+	/// <inheritdoc/>
+	public StudioStage Stage => StudioStage.Services;
+
+	/// <inheritdoc/>
+	public Task StartAsync(CancellationToken cancellationToken)
+	{
+		// The editors that open from now on take the indentation of the editor that shows the file already, whatever else is on the screen.
 		_documents.ViewOpened += HandleViewOpened;
+
+		return Task.CompletedTask;
 	}
 
 	/// <inheritdoc/>

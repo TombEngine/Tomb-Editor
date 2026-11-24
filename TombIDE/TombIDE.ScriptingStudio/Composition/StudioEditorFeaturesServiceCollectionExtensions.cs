@@ -28,6 +28,7 @@ public static class StudioEditorFeaturesServiceCollectionExtensions
 
 		services.AddScoped<EditorAvailability>();
 		services.AddScoped<IndentationService>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<IndentationService>());
 		services.AddScoped<IndentationMenu>();
 		services.AddScoped<IndentationStatusContributor>();
 		services.AddScoped<IStatusBarContributor>(static provider => provider.GetRequiredService<IndentationStatusContributor>());

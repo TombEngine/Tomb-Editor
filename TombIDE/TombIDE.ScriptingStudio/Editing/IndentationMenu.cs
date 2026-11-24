@@ -47,22 +47,6 @@ internal sealed class IndentationMenu(IndentationService indentation, ILocalizat
 		return menu;
 	}
 
-	/// <summary>
-	/// Builds the menu that lists only the sizes, for the Change Tab Size command.
-	/// </summary>
-	/// <param name="view">The editor the entries act on.</param>
-	/// <param name="target">The element the menu opens above.</param>
-	/// <returns>The menu, closed.</returns>
-	public ContextMenu CreateSizeMenu(ScriptEditorView view, UIElement target)
-	{
-		var menu = new ContextMenu { PlacementTarget = target, Placement = PlacementMode.Top };
-
-		foreach (int size in Sizes)
-			_ = menu.Items.Add(CreateSize(view, size));
-
-		return menu;
-	}
-
 	private MenuItem CreateSizes(ScriptEditorView view)
 	{
 		var sizes = new MenuItem { Header = localization["~TombIDE.StatusBar.ChangeTabSize"] };

@@ -5,9 +5,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
-using TombIDE.ScriptingStudio.StatusBar;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Palette;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Editing;
 
@@ -17,19 +18,21 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// </summary>
 /// <remarks>
 /// Every command acts on the active editor and is unavailable, with the reason, while there is none or while the keyboard focus is in the find box of the editor
-/// (<see cref="EditorAvailability"/>). The two conversions change the text, so a read-only editor refuses them too. Change Tab Size opens the list of sizes above the status bar
-/// item, because the size is the one entry that needs an answer.
+/// (<see cref="EditorAvailability"/>). The two conversions change the text, so a read-only editor refuses them too. Change Tab Size opens the Tab Size mode of the palette, a quick
+/// pick of the sizes 1 to 8 (<see cref="TabSizeQuickPickProvider"/>), because the size is the one entry that needs an answer; the status bar item has its own menu of the sizes.
 /// </remarks>
 internal sealed class IndentationCommands(
 	CommandHost host,
 	DocumentSession documents,
 	IndentationService indentation,
-	IndentationStatusContributor statusItem,
-	EditorAvailability availability) : IStudioStartupStep, IDisposable
+	PaletteHost palette,
+	EditorAvailability availability,
+	ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
 	private const string DocumentMenu = "Document";
 
 	private IDisposable? _registration;
+	private IDisposable? _tabSizeMode;
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
@@ -39,6 +42,7 @@ internal sealed class IndentationCommands(
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
 		_registration = host.Register("studio.indentation", CreateCommands());
+		_tabSizeMode = palette.AddMode(PaletteModes.TabSize, new TabSizeQuickPickProvider(documents, indentation, localization));
 
 		return Task.CompletedTask;
 	}
@@ -51,6 +55,7 @@ internal sealed class IndentationCommands(
 
 		_isDisposed = true;
 
+		_tabSizeMode?.Dispose();
 		_registration?.Dispose();
 	}
 
@@ -58,7 +63,7 @@ internal sealed class IndentationCommands(
 	{
 		yield return Create(EditorCommandIds.DocumentIndentUsingSpaces, view => indentation.Use(view, insertSpaces: true, view.Indentation.Size), availability.Text, beginsGroup: true);
 		yield return Create(EditorCommandIds.DocumentIndentUsingTabs, view => indentation.Use(view, insertSpaces: false, view.Indentation.Size), availability.Text);
-		yield return Create(EditorCommandIds.DocumentChangeTabSize, _ => statusItem.ShowSizeMenu(), availability.Text);
+		yield return Create(EditorCommandIds.DocumentChangeTabSize, _ => palette.Open(PaletteModes.TabSize), availability.Text);
 		yield return Create(EditorCommandIds.DocumentDetectIndentation, indentation.Detect, availability.Text);
 
 		// A conversion changes the text, so a read-only editor refuses it.

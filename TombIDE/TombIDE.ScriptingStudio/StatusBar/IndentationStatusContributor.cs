@@ -65,15 +65,6 @@ internal sealed class IndentationStatusContributor : IStatusBarContributor, IDis
 			_menu.Create(_view, _button).IsOpen = true;
 	}
 
-	/// <summary>
-	/// Opens the list of tab sizes of the active editor above the item.
-	/// </summary>
-	public void ShowSizeMenu()
-	{
-		if (_view is not null)
-			_menu.CreateSizeMenu(_view, _button).IsOpen = true;
-	}
-
 	/// <inheritdoc/>
 	public void Dispose()
 	{

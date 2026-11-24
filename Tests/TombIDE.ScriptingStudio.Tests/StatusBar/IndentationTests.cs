@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.QuickPick;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,6 +13,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Wpf.Editing;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Palette;
 using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Tests.StatusBar;
@@ -167,6 +170,107 @@ public class IndentationTests
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.DocumentConvertIndentationToTabs));
 		Assert.AreEqual("a\r\n\tb\r\n\t\tc\r\n\td\r\n", view.Editor.Text);
 		Assert.AreEqual("Tab Size: 4", ItemOf(studio).Content);
+	});
+
+	[TestMethod]
+	public void ChangeTabSize_OpensAQuickPickOfOneToEight_MarksTheCurrentSize_AndAcceptingOneKeepsTheStyle() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenAsync(studio, "Spaces.txt");
+		var palette = studio.Provider.GetRequiredService<PaletteHost>();
+
+		Dictionary<string, QuickPickItem> Items()
+			=> palette.Controller.State.Rows.Where(static row => row.Item is not null).ToDictionary(static row => row.Item!.Key, static row => row.Item!);
+
+		Assert.AreEqual(2, view.Indentation.Size);
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.DocumentChangeTabSize));
+		Assert.IsTrue(palette.IsOpen, "The command opens the palette, not the menu of the status item.");
+		Assert.AreEqual(PaletteModes.TabSize.Prefix, palette.Controller.State.Text);
+
+		await WpfTestHost.WaitUntilAsync(() => Items().Count == 8, "the sizes");
+
+		CollectionAssert.AreEqual(new[] { "1", "2", "3", "4", "5", "6", "7", "8" }, Items().Values.Select(static item => item.Label).ToArray());
+		Assert.AreEqual("current", Items()["2"].Description, "The size of the editor is marked.");
+		Assert.IsNull(Items()["3"].Description);
+
+		palette.Controller.SetText(PaletteModes.TabSize.Prefix + "6");
+		await WpfTestHost.WaitUntilAsync(() => Items().Keys.SequenceEqual(["6"]), "the list to narrow to the size");
+
+		Assert.IsTrue(await palette.Controller.AcceptAsync());
+		await WpfTestHost.WaitUntilAsync(() => view.Indentation.Size == 6, "the size to change");
+
+		Assert.IsTrue(view.Indentation.InsertSpaces, "The style stays.");
+		Assert.AreEqual(ScriptIndentationSource.Chosen, view.Indentation.Source);
+		Assert.AreEqual("Spaces: 6", ItemOf(studio).Content);
+	});
+
+	[TestMethod]
+	public void TheTabSizeMode_ListsNothingWhileNoEditorIsOpen() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		_ = await studio.Services.GetRequiredService<DocumentSession>().Closer.CloseAllAsync();
+
+		var provider = new TabSizeQuickPickProvider(
+			studio.Services.GetRequiredService<DocumentSession>(),
+			studio.Services.GetRequiredService<IndentationService>(),
+			studio.Services.GetRequiredService<TombLib.WPF.Services.Abstract.ILocalizationService>());
+
+		Assert.AreEqual(0, (await provider.GetItemsAsync(new QuickPickRequest(string.Empty, []))).Count);
+		Assert.IsNull(provider.InitialActiveKey);
+	});
+
+	[TestMethod]
+	public void TheEditorsOfOneFile_FollowAChoiceOfEither_AndANewEditorFollowsTheOnesThatAreOpen() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.Root, "Spaces.txt");
+
+		// Two editors of the file: the first moves to a group of its own, and the file opens again in the group it left.
+		_ = await documents.OpenAsync(Path.Combine(studio.Root, "Plain.txt"));
+
+		EditorTab first = (await documents.OpenAsync(path))!;
+		EditorGroup original = first.Group!;
+
+		_ = documents.Layout.MoveToNewGroup(first, original, EditorSplitKind.Right);
+
+		EditorTab second = (await documents.OpenAsync(path, original))!;
+		ScriptEditorView firstView = DocumentSession.ViewOf(first)!;
+		ScriptEditorView secondView = DocumentSession.ViewOf(second)!;
+
+		Assert.AreNotSame(firstView, secondView);
+
+		// A choice in one reaches the other.
+		var indentation = studio.Services.GetRequiredService<IndentationService>();
+
+		indentation.Use(firstView, insertSpaces: false, size: 7);
+
+		Assert.IsFalse(secondView.Indentation.InsertSpaces);
+		Assert.AreEqual(7, secondView.Indentation.Size);
+		Assert.AreEqual(ScriptIndentationSource.Chosen, secondView.Indentation.Source);
+
+		// The conversion of the text and the detection are shared too.
+		indentation.Detect(secondView);
+
+		Assert.IsTrue(firstView.Indentation.InsertSpaces, "The text shows two spaces, and the first editor follows the detection of the second.");
+		Assert.AreEqual(2, firstView.Indentation.Size);
+
+		// An editor that opens later takes what the editor of the file shows, not what its own text says.
+		indentation.Use(secondView, insertSpaces: false, size: 5);
+
+		_ = documents.Layout.MoveToNewGroup(second, original, EditorSplitKind.Down);
+
+		EditorTab third = (await documents.OpenAsync(path, original))!;
+		ScriptEditorView thirdView = DocumentSession.ViewOf(third)!;
+
+		Assert.AreNotSame(firstView, thirdView);
+		Assert.AreNotSame(secondView, thirdView);
+		Assert.IsFalse(thirdView.Indentation.InsertSpaces);
+		Assert.AreEqual(5, thirdView.Indentation.Size);
+		Assert.AreEqual(ScriptIndentationSource.Chosen, thirdView.Indentation.Source);
 	});
 
 	[TestMethod]
