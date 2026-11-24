@@ -42,6 +42,7 @@ internal sealed class ExplorerFileOperations
 	private readonly IRecycleBin _recycleBin;
 	private readonly ILogger _logger;
 	private readonly string[] _requiredFiles;
+	private readonly HashSet<string> _requiredFileSet;
 
 	// The files of a folder are listed before the delete moves them away, because their bookmark entries go with them.
 	private readonly ConcurrentDictionary<string, string[]> _removing = new(StringComparer.OrdinalIgnoreCase);
@@ -77,6 +78,7 @@ internal sealed class ExplorerFileOperations
 		string scriptFolder = Path.GetFullPath(bindings.Workspace.ScriptFolder);
 
 		_requiredFiles = [.. bindings.Workspace.Profile.RequiredFiles.Select(file => Path.GetFullPath(Path.Combine(scriptFolder, file)))];
+		_requiredFileSet = new HashSet<string>(_requiredFiles, StringComparer.OrdinalIgnoreCase);
 
 		FileOperationMessages messages = strings.Fill(FileOperationMessages.Default);
 		DocumentFileOperationMessages documentMessages = strings.Fill(DocumentFileOperationMessages.Default);
@@ -125,7 +127,15 @@ internal sealed class ExplorerFileOperations
 	public FileOperationMessages Messages { get; }
 
 	/// <summary>
-	/// Lists the files the engine needs that lie at or below the given paths.
+	/// Tells whether a file is one that the engine needs; one set lookup, because the tree asks it for every row each time the filter changes.
+	/// </summary>
+	/// <param name="fullPath">The full path of a file.</param>
+	/// <returns><see langword="true"/> when the engine needs the file.</returns>
+	public bool IsRequiredFile(string fullPath)
+		=> _requiredFileSet.Contains(fullPath);
+
+	/// <summary>
+	/// Names the files that the engine needs among a selection (a file, or a folder that holds one).
 	/// </summary>
 	/// <param name="paths">The files and folders.</param>
 	/// <returns>The names of the required files, without duplicates.</returns>

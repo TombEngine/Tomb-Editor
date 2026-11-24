@@ -129,6 +129,12 @@ public class ExplorerOperationsTests
 		CollectionAssert.AreEquivalent(new[] { "Script.txt" }, operations.FindRequiredFiles([Path.Combine(studio.ScriptFolder, "Script.txt")]).ToArray());
 		CollectionAssert.AreEquivalent(new[] { "Script.txt", "English.txt" }, operations.FindRequiredFiles([studio.ScriptFolder]).ToArray(), "The folder that holds them.");
 		Assert.AreEqual(0, operations.FindRequiredFiles([Path.Combine(studio.ScriptFolder, "Extra.txt"), Path.Combine(studio.ScriptFolder, "Inc")]).Count);
+
+		// The tree asks a file at a time, for every row, each time the filter changes: one lookup, the same answer as the list above.
+		Assert.IsTrue(operations.IsRequiredFile(Path.Combine(studio.ScriptFolder, "Script.txt")));
+		Assert.IsTrue(operations.IsRequiredFile(Path.Combine(studio.ScriptFolder, "ENGLISH.txt")), "The comparison ignores the case, as the file system does.");
+		Assert.IsFalse(operations.IsRequiredFile(Path.Combine(studio.ScriptFolder, "Extra.txt")));
+		Assert.IsFalse(operations.IsRequiredFile(studio.ScriptFolder), "A folder is not a required file.");
 	});
 
 	[TestMethod]

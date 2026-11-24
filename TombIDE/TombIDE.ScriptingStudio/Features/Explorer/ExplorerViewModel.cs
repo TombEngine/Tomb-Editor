@@ -438,7 +438,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	{
 		TreeListItemDescriptor descriptor = item.Describe();
 
-		return !item.IsDirectory && _operations.FindRequiredFiles([item.FilePath]).Count > 0
+		return !item.IsDirectory && _operations.IsRequiredFile(item.FilePath)
 			? descriptor with { Tooltip = descriptor.Tooltip + Environment.NewLine + _localization["~TombIDE.Explorer.RequiredTip"] }
 			: descriptor;
 	}
