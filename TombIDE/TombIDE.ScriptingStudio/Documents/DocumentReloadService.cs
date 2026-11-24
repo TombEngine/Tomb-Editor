@@ -161,7 +161,10 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 			},
 			_loggers.CreateLogger<FileWatchSupervisor>());
 
-		await _supervisor.EnsureWatcherStartedAsync(_lifetime.Token).ConfigureAwait(true);
+		// The start ends with the studio (its own lifetime) and with the token of the startup (the studio is told to stop).
+		using CancellationTokenSource starting = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, cancellationToken);
+
+		await _supervisor.EnsureWatcherStartedAsync(starting.Token).ConfigureAwait(true);
 
 		if (!_supervisor.IsWatcherActive)
 			_logger.LogWarning("The script folder {Folder} could not be watched, so changes of its files on disk are not followed.", folder);

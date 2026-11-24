@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,8 +26,16 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	private readonly AsyncServiceScope _scope;
 	private readonly ProjectScope _projectScope;
 
+	/// <summary>
+	/// The longest that <see cref="StopAsync"/> waits for the startup steps after it told them to stop (phase 10 part A review, shutdown): a step that ignores its token, or a machine that
+	/// is starved, must not hold the close for ever.
+	/// </summary>
+	internal static readonly TimeSpan DefaultStartupStopLimit = TimeSpan.FromSeconds(10);
+
 	private readonly CancellationTokenSource _startupCancellation = new();
 
+	private ILogger? _logger;
+	private volatile string? _runningStep;
 	private ElementHost? _elementHost;
 	private Control? _container;
 	private bool _stopped;
@@ -55,6 +64,14 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 	/// <inheritdoc/>
 	public event EventHandler? ExternalContentChanged;
+
+	/// <summary>
+	/// Gets or sets how long <see cref="StopAsync"/> waits for the startup steps; the tests shorten it.
+	/// </summary>
+	internal TimeSpan StartupStopLimit { get; set; } = DefaultStartupStopLimit;
+
+	private ILogger Logger
+		=> _logger ??= _scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger<ScriptingStudioHost>() ?? (ILogger)NullLogger.Instance;
 
 	/// <inheritdoc/>
 	public IScriptingStudioRequests Requests => _scope.ServiceProvider.GetRequiredService<ScriptRequestRouter>();
@@ -101,9 +118,9 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		_projectScope.ExitRequested -= OnExitRequested;
 		_projectScope.ContentChanged -= OnContentChanged;
 
-		// The startup steps use services of the scope: they are told to stop and awaited before the scope goes.
+		// The startup steps use services of the scope: they are told to stop and awaited, for a limited time, before the scope goes.
 		await _startupCancellation.CancelAsync().ConfigureAwait(true);
-		await Startup.ConfigureAwait(true);
+		await WaitForStartupAsync().ConfigureAwait(true);
 
 		// What the studio remembers is saved while the window and the services are alive.
 		await RunStopStepsAsync().ConfigureAwait(true);
@@ -145,34 +162,94 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	public async ValueTask DisposeAsync()
 		=> await StopAsync().ConfigureAwait(true);
 
+	// Waits for the startup steps to end after they were told to stop. A step that is still running when the limit passes is named in a warning, and the stop goes on without it: the
+	// process ends right after, and what a step does late is logged. The stop steps (which write the session and the drafts) are not bounded.
+	private async Task WaitForStartupAsync()
+	{
+		if (Startup.IsCompleted)
+		{
+			await ObserveAsync(Startup).ConfigureAwait(true);
+
+			return;
+		}
+
+		var clock = Stopwatch.StartNew();
+		Task finished = await Task.WhenAny(Startup, Task.Delay(StartupStopLimit)).ConfigureAwait(true);
+
+		if (finished == Startup)
+		{
+			await ObserveAsync(Startup).ConfigureAwait(true);
+
+			return;
+		}
+
+		string step = _runningStep ?? "(none)";
+
+		Logger.LogWarning("The startup step {Step} was still running {Seconds:F1} s after the studio was told to stop, so the stop goes on without it.", step, clock.Elapsed.TotalSeconds);
+
+		// What the step does after this is logged and never thrown at the caller.
+		_ = Startup.ContinueWith(
+			task => Logger.LogWarning(task.Exception, "The startup step {Step} that the stop did not wait for ended with an error.", step),
+			CancellationToken.None,
+			TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+			TaskScheduler.Default);
+	}
+
+	private async Task ObserveAsync(Task startup)
+	{
+		try
+		{
+			await startup.ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OutOfMemoryException)
+		{
+			Logger.LogError(exception, "The startup of the studio ended with an error.");
+		}
+	}
+
 	private async Task RunStartupStepsAsync()
 	{
-		ILogger logger = _scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger<ScriptingStudioHost>() ?? (ILogger)NullLogger.Instance;
+		ILogger logger = Logger;
 
 		foreach (IStudioStartupStep step in StudioSteps.Order(_scope.ServiceProvider.GetServices<IStudioStartupStep>()))
 		{
+			string name = step.GetType().Name;
+			var clock = Stopwatch.StartNew();
+
+			_runningStep = name;
+
 			try
 			{
 				await step.StartAsync(_startupCancellation.Token).ConfigureAwait(true);
 			}
 			catch (OperationCanceledException) when (_startupCancellation.IsCancellationRequested)
 			{
+				logger.LogDebug("The startup step {Step} was canceled after {Milliseconds} ms.", name, clock.ElapsedMilliseconds);
+
 				return;
 			}
 			catch (Exception exception)
 			{
 				// One failing step must not leave the studio half started; the next steps run.
-				logger.LogError(exception, "The startup step {Step} failed.", step.GetType().Name);
+				logger.LogError(exception, "The startup step {Step} failed.", name);
 			}
+			finally
+			{
+				_runningStep = null;
+			}
+
+			logger.LogDebug("The startup step {Step} took {Milliseconds} ms.", name, clock.ElapsedMilliseconds);
 		}
 	}
 
 	private async Task RunStopStepsAsync()
 	{
-		ILogger logger = _scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger<ScriptingStudioHost>() ?? (ILogger)NullLogger.Instance;
+		ILogger logger = Logger;
 
 		foreach (IStudioStopStep step in StudioSteps.Order(_scope.ServiceProvider.GetServices<IStudioStopStep>()))
 		{
+			var clock = Stopwatch.StartNew();
+
 			try
 			{
 				await step.StopAsync(CancellationToken.None).ConfigureAwait(true);
@@ -182,6 +259,8 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 				// A failing save must not keep the application from closing; the next steps still run.
 				logger.LogError(exception, "The stop step {Step} failed.", step.GetType().Name);
 			}
+
+			logger.LogDebug("The stop step {Step} took {Milliseconds} ms.", step.GetType().Name, clock.ElapsedMilliseconds);
 		}
 	}
 
