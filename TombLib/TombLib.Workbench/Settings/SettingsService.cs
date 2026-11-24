@@ -130,6 +130,52 @@ public sealed class SettingsService : ISettings, IDisposable
         return WriteAsync(descriptor, scope, element, cancellationToken);
     }
 
+    /// <inheritdoc/>
+    public async Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<SettingValue> values, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default)
+    {
+        if (scope is not (SettingScopes.User or SettingScopes.Project))
+            return new SettingsWriteResult(SettingsWriteOutcome.ScopeNotAvailable, "A write needs exactly one scope, User or Project.");
+
+        ISettingsStore? store = GetStore(scope);
+
+        if (store is null)
+            return new SettingsWriteResult(SettingsWriteOutcome.ScopeNotAvailable, "There is no project file to write to.");
+
+        List<KeyValuePair<string, JsonElement?>> items = [];
+
+        // Every value is checked before the first is written, so a batch that has one bad value writes nothing.
+        foreach ((SettingDescriptor descriptor, object? value) in values)
+        {
+            if (!descriptor.Scopes.HasFlag(scope))
+                return new SettingsWriteResult(SettingsWriteOutcome.ScopeNotAvailable, $"The setting '{descriptor.Id}' does not allow the {scope} scope.");
+
+            if (descriptor.ValidateValue(value) is { } reason)
+                return new SettingsWriteResult(SettingsWriteOutcome.Invalid, reason);
+
+            try
+            {
+                items.Add(new KeyValuePair<string, JsonElement?>(descriptor.Id, JsonSerializer.SerializeToElement(value, descriptor.ValueType, s_valueOptions)));
+            }
+            catch (Exception exception) when (exception is NotSupportedException or JsonException)
+            {
+                return new SettingsWriteResult(SettingsWriteOutcome.Invalid, exception.Message);
+            }
+
+            Track(descriptor);
+        }
+
+        if (items.Count == 0)
+            return new SettingsWriteResult(SettingsWriteOutcome.Saved);
+
+        SettingsWriteResult result = await store.SetValuesAsync(items, cancellationToken).ConfigureAwait(false);
+
+        // The comparison runs once for the whole batch, so the listeners see every change of it together.
+        if (result.Succeeded)
+            Notify();
+
+        return result;
+    }
+
     public bool IsSet(SettingDescriptor descriptor, SettingScopes scope)
     {
         ArgumentNullException.ThrowIfNull(descriptor);

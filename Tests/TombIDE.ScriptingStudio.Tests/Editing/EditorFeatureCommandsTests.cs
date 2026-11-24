@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,9 +13,11 @@ using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
 using TombLib.WPF;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Tests.Editing;
 
@@ -270,6 +274,139 @@ public class EditorFeatureCommandsTests
 		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleWordWrap));
 		await WpfTestHost.WaitUntilAsync(() => !view.Editor.WordWrap, "the editor to stop wrapping");
 	});
+
+	[TestMethod]
+	public void AToggle_WritesTheScopeThatDefinesTheValue_TheProjectFileWhenTheProjectOverridesIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		Assert.IsTrue(settings.HasProjectScope);
+
+		// The project sets word wrap off (and says nothing of the guides): a toggle of the wrap changes the project file, a toggle of the guides the settings of the user.
+		_ = await settings.SetValueAsync(EditorSettings.WordWrap, false, SettingScopes.Project);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleWordWrap));
+		Assert.AreEqual(true, settings.GetStoredValue(EditorSettings.WordWrap, SettingScopes.Project), "The project file holds the new value.");
+		Assert.IsFalse(settings.IsSet(EditorSettings.WordWrap, SettingScopes.User), "The settings of the user are as they were.");
+		Assert.IsTrue(settings.Get(EditorSettings.WordWrap));
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleIndentationGuides));
+		Assert.AreEqual(false, settings.GetStoredValue(EditorSettings.IndentationGuides, SettingScopes.User), "The user has the value, since the project does not set it.");
+		Assert.IsFalse(settings.IsSet(EditorSettings.IndentationGuides, SettingScopes.Project), "The project file is not touched.");
+		Assert.IsFalse(settings.Get(EditorSettings.IndentationGuides));
+	});
+
+	[TestMethod]
+	public void RenderWhitespace_WritesItsTwoSettingsInOneWrite_AndTheEditorsApplyThemOnce() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenAsync(studio, "Brackets.txt");
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		var editorSettings = studio.Services.GetRequiredService<EditorSettingsService>();
+		int applied = 0;
+		int writes = 0;
+
+		editorSettings.Changed += (_, _) => applied++;
+		settings.SettingChanged += (_, e) =>
+		{
+			if (e.Id is "editor.visualSpaces" or "editor.visualTabs")
+				writes++;
+		};
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleRenderWhitespace));
+		await WpfTestHost.WaitUntilAsync(() => view.Editor.Options.ShowSpaces && view.Editor.Options.ShowTabs, "the whitespace to show");
+		await Task.Delay(200);
+
+		Assert.AreEqual(2, writes, "Both settings changed.");
+		Assert.AreEqual(1, applied, "The editors read the settings once: the two settings came in one write.");
+		Assert.IsTrue(settings.Get(EditorSettings.VisualSpaces) && settings.Get(EditorSettings.VisualTabs));
+	});
+
+	[TestMethod]
+	public void AToggleWhoseWriteFails_IsLoggedAndReportedToTheUser_AndChangesNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
+		var warnings = new CapturingLoggerProvider();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: Seed,
+			configure: services =>
+			{
+				services.AddSingleton<IMessageBoxService>(messages);
+				services.AddSingleton<ILoggerProvider>(warnings);
+			});
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		// The file of the settings exists, and another program holds it, so the write cannot replace it.
+		_ = await settings.SetValueAsync(EditorSettings.TabSize, 3);
+
+		string file = Path.Combine(studio.UserFolder, "settings.json");
+
+		using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleWordWrap));
+		}
+
+		Assert.IsFalse(settings.Get(EditorSettings.WordWrap), "Nothing changed.");
+		Assert.AreEqual(1, messages.Questions.Count, "The user was told.");
+		StringAssert.Contains(messages.Questions[0].Message, "Word wrap");
+		Assert.IsTrue(warnings.Warnings.Any(static warning => warning.Contains("editor.wordWrap", StringComparison.Ordinal)), "And the log has it.");
+	});
+
+	[TestMethod]
+	public void TheMinimapToggle_TurnsTheScrollMapOnToo_ForTheMinimapIsDrawnInFrontOfIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenAsync(studio, "Brackets.txt");
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleScrollMap));
+		await WpfTestHost.WaitUntilAsync(() => view.Overview.Visibility == Visibility.Collapsed, "the scroll map to go");
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleMinimap));
+		await WpfTestHost.WaitUntilAsync(() => view.Overview.IsMinimapShown, "the minimap to show");
+
+		Assert.IsTrue(settings.Get(EditorSettings.OverviewRuler), "The strip came back with the minimap.");
+		Assert.AreEqual(Visibility.Visible, view.Overview.Visibility);
+
+		// Off again: only the minimap goes.
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, EditorCommandIds.ViewToggleMinimap));
+		await WpfTestHost.WaitUntilAsync(() => !view.Overview.IsMinimapShown, "the minimap to go");
+
+		Assert.IsTrue(settings.Get(EditorSettings.OverviewRuler));
+	});
+
+	private sealed class CapturingLoggerProvider : ILoggerProvider
+	{
+		public List<string> Warnings { get; } = [];
+
+		public ILogger CreateLogger(string categoryName)
+			=> new CapturingLogger(Warnings);
+
+		public void Dispose()
+		{ }
+
+		private sealed class CapturingLogger(List<string> warnings) : ILogger
+		{
+			public IDisposable? BeginScope<TState>(TState state)
+				where TState : notnull
+				=> null;
+
+			public bool IsEnabled(LogLevel logLevel)
+				=> true;
+
+			public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+			{
+				if (logLevel >= LogLevel.Warning)
+					warnings.Add(formatter(state, exception));
+			}
+		}
+	}
 
 	private static readonly string[] s_lineCommands =
 	[

@@ -232,6 +232,51 @@ public class SettingsServiceTests
     }
 
     [TestMethod]
+    public async Task ABatchOfSettings_IsOneWrite_AndEachChangeIsRaisedOnce()
+    {
+        var writes = 0;
+        var store = new JsonSettingsStore(Fixture.UserFilePath(_folder), prepareWrite: _ =>
+        {
+            writes++;
+
+            return Task.CompletedTask;
+        });
+
+        await store.LoadAsync();
+
+        var settings = new SettingsService(new SettingsRegistry(), store);
+        var changed = new List<string>();
+
+        _ = settings.Get(s_autoSave);
+        _ = settings.Get(s_fontSize);
+        settings.SettingChanged += (_, e) => changed.Add(e.Id);
+
+        SettingsWriteResult result = await settings.SetValuesAsync([new SettingValue(s_autoSave, true), new SettingValue(s_fontSize, 20)]);
+
+        Assert.IsTrue(result.Succeeded);
+        Assert.AreEqual(1, writes, "The file is written once for the batch.");
+        CollectionAssert.AreEquivalent(new[] { "documents.autoSave", "editor.fontSize" }, changed);
+        Assert.IsTrue(settings.Get(s_autoSave));
+        Assert.AreEqual(20, settings.Get(s_fontSize));
+    }
+
+    [TestMethod]
+    public async Task ABatchWithOneBadValue_WritesNothing()
+    {
+        using Fixture fixture = await Fixture.CreateAsync(_folder);
+
+        SettingsWriteResult invalid = await fixture.Settings.SetValuesAsync([new SettingValue(s_autoSave, true), new SettingValue(s_fontSize, 1)]);
+        SettingsWriteResult notAllowed = await fixture.Settings.SetValuesAsync([new SettingValue(s_fontSize, 20), new SettingValue(s_autoSave, true)], SettingScopes.Project);
+
+        Assert.AreEqual(SettingsWriteOutcome.Invalid, invalid.Outcome);
+        Assert.AreEqual(SettingsWriteOutcome.ScopeNotAvailable, notAllowed.Outcome, "The setting that has no project scope refuses the batch.");
+        Assert.IsFalse(File.Exists(fixture.UserFile));
+        Assert.IsFalse(File.Exists(fixture.ProjectFile));
+        Assert.IsFalse(fixture.Settings.Get(s_autoSave));
+        Assert.AreEqual(14, fixture.Settings.Get(s_fontSize));
+    }
+
+    [TestMethod]
     public async Task WithoutAProjectStore_OnlyTheUserScopeExists()
     {
         var store = new JsonSettingsStore(Fixture.UserFilePath(_folder));

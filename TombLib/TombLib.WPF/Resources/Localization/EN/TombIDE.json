@@ -408,7 +408,9 @@
 		"NothingToRedo": "There is nothing to redo.",
 		"NothingToUndo": "There is nothing to undo.",
 		"ReadOnly": "This file is read-only.",
-		"TextFocus": "The keyboard focus is in the find box or another box of the editor, not in the text."
+		"TextFocus": "The keyboard focus is in the find box or another box of the editor, not in the text.",
+		"ViewOptionFailedCaption": "View",
+		"ViewOptionFailedPrompt": "The option \"{0}\" could not be changed: {1}"
 	},
 	"GameFlow": {
 		"ManualCaption": "Scripting documentation",
