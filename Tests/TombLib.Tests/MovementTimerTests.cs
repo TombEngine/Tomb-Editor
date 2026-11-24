@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows.Threading;
 using TombLib.Input;
+using TombLib.Utils;
 using TombLib.WPF.Controls.Rendering;
 
 namespace TombLib.Test;
@@ -33,18 +34,23 @@ public class MovementTimerTests
     public void AutomaticTransitionUsesSecondsForItsProgress()
     {
         StaTest.Run(() => {
+            // The clock is the test's own, so the time between the start and the first frame is what the test says, not what a loaded machine makes of it.
+            var clock = new ManualTimeProvider();
             float firstProgress = 0.0f;
             MovementTimer? observedMovement = null;
             using var movement = new MovementTimer((_, _) => {
                 if (observedMovement is not null && firstProgress == 0.0f)
                     firstProgress = observedMovement.MoveMultiplier;
-            });
+            }, timeProvider: clock);
             observedMovement = movement;
-            movement.Animate(AnimationMode.Snap, 1.0f);
+            movement.Animate(AnimationMode.Snap, 2.0f);
+            clock.Advance(TimeSpan.FromSeconds(0.5));
             PumpUntil(() => firstProgress > 0.0f);
 
             Assert.IsTrue(movement.Animating);
-            Assert.IsTrue(firstProgress > 0.0f && firstProgress < 0.005f);
+
+            // Half a second of a transition that lasts two seconds is a quarter of it, eased.
+            Assert.AreEqual((float)MathC.SmoothStep(0.0, 1.0, 0.25), firstProgress, 1e-6f, "The progress is the elapsed seconds over the duration in seconds.");
         });
     }
 
@@ -60,6 +66,17 @@ public class MovementTimerTests
             Assert.AreEqual(AnimationMode.Idle, movement.Mode);
             Assert.AreEqual(0.0f, movement.MoveMultiplier);
         });
+    }
+
+    private sealed class ManualTimeProvider : TimeProvider
+    {
+        private long _timestamp;
+
+        public override long TimestampFrequency => 1000;
+
+        public override long GetTimestamp() => _timestamp;
+
+        public void Advance(TimeSpan span) => _timestamp += (long)(span.TotalSeconds * TimestampFrequency);
     }
 
     private static void PumpUntil(Func<bool> condition)
