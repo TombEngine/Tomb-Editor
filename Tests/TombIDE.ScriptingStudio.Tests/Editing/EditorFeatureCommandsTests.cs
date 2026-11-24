@@ -384,14 +384,12 @@ public class EditorFeatureCommandsTests
 	[TestMethod]
 	public void ShiftAltAndAnArrow_CopiesALine_AndTheColumnSelectionIsLeftToTheEditorOnCtrlShiftAlt() => WpfTestHost.RunAsync(async () =>
 	{
-		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed, configure: static services => services.AddSingleton<IEditorFocusProbe>(new FixedFocus(isEditorFocused: true)));
 
 		ScriptEditorView view = await OpenLinesAsync(studio, "one\ntwo\n", caretLine: 1);
 		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 
-		Window.GetWindow(view)!.Activate();
-
-		Assert.IsTrue(view.Editor.TextArea.Focus());
+		// The focus is in an editor (the probe says so, as the system focus of a window cannot be had in every run of the tests).
 		Assert.IsTrue(studio.Provider.GetRequiredService<IEditorFocusProbe>().IsEditorFocused);
 
 		// The chord of VS Code for the column selection belongs to no command, so the editor gets it for its own commands (TombLib.Scripting.Wpf binds them there).
@@ -405,6 +403,11 @@ public class EditorFeatureCommandsTests
 
 		await WpfTestHost.WaitUntilAsync(() => TextOf(view) == "one\none\ntwo\n", "Shift+Alt+Down to copy the line");
 	});
+
+	private sealed class FixedFocus(bool isEditorFocused) : IEditorFocusProbe
+	{
+		public bool IsEditorFocused => isEditorFocused;
+	}
 
 	private sealed class CapturingLoggerProvider : ILoggerProvider
 	{
@@ -476,20 +479,20 @@ public class EditorFeatureCommandsTests
 	[TestMethod]
 	public void WhileTheFocusIsInTheFindBox_TheKeysOfTheTextBelongToTheBox_AndTheDocumentIsLeftAlone() => WpfTestHost.RunAsync(async () =>
 	{
-		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+		// The system focus of a window cannot be had in every run of the tests (a program in front of it keeps it), so the focus is read through the seams of the tests: the find box
+		// is the focused element, and the router sees an editor with the focus, as it does for the find bar (it is in the editor scope).
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed, configure: static services => services.AddSingleton<IEditorFocusProbe>(new FixedFocus(isEditorFocused: true)));
 
 		ScriptEditorView view = await OpenLinesAsync(studio, "one\ntwo\nthree\n", caretLine: 2);
 		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
 		var host = studio.Provider.GetRequiredService<CommandHost>();
+		var availability = studio.Services.GetRequiredService<EditorAvailability>();
 
 		view.OpenFindBar();
 
 		TextBox findBox = view.FindBar.FindVisualDescendant<TextBox>()!;
 
-		Window.GetWindow(view)!.Activate();
-
-		Assert.IsTrue(findBox.Focus(), "The find box takes the focus.");
-		Assert.IsTrue(studio.Provider.GetRequiredService<IEditorFocusProbe>().IsEditorFocused, "The find bar is in the editor scope, so the router would dispatch the stroke.");
+		availability.FocusedElement = () => findBox;
 
 		string before = view.Editor.Text;
 
@@ -518,7 +521,7 @@ public class EditorFeatureCommandsTests
 		Assert.IsTrue(host.CanRun(EditorCommandIds.ViewToggleWordWrap), "A toggle of the view is a setting and does not care.");
 
 		// The focus back in the text gives the stroke back to the editor.
-		Assert.IsTrue(view.Editor.TextArea.Focus());
+		availability.FocusedElement = () => view.Editor.TextArea;
 		Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(new KeyPress(KeyCode.Enter, null, KeyModifiers.Control)));
 
 		await WpfTestHost.WaitUntilAsync(() => TextOf(view) == "one\ntwo\n\nthree\n", "Ctrl+Enter to open a line below");

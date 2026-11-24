@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Input;
 using TombIDE.ScriptingStudio.Documents;
@@ -26,6 +27,12 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// <param name="localization">The texts of the reasons.</param>
 internal sealed class EditorAvailability(DocumentSession documents, ILocalizationService localization)
 {
+	/// <summary>
+	/// Gets or sets how the element that has the keyboard focus is read; the default is the keyboard focus of WPF. A test that cannot take the focus of the system (a window
+	/// behind another program never gets it) sets another reader.
+	/// </summary>
+	internal Func<IInputElement?> FocusedElement { get; set; } = static () => Keyboard.FocusedElement;
+
 	/// <summary>
 	/// Gets the reason that no editor is active, or <see langword="null"/> when one is.
 	/// </summary>
@@ -60,8 +67,8 @@ internal sealed class EditorAvailability(DocumentSession documents, ILocalizatio
 	private string? OutsideText()
 		=> documents.ActiveView is { } view && IsFocusOutsideText(view) ? localization["~TombIDE.Edit.TextFocus"] : null;
 
-	private static bool IsFocusOutsideText(ScriptEditorView view)
-		=> Keyboard.FocusedElement is DependencyObject focused
+	private bool IsFocusOutsideText(ScriptEditorView view)
+		=> FocusedElement() is DependencyObject focused
 			&& focused.IsDescendantOf(view)
 			&& !focused.IsDescendantOf(view.Editor.TextArea);
 }
