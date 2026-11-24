@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.MessageBox;
 using System.IO;
+using System.Reflection;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
@@ -99,6 +100,29 @@ public class FindInFilesTests
 
 		CollectionAssert.AreEqual(new[] { Path.Combine("EngineNot", "Mine.lua"), "Gameflow.lua" }, Files(search), "The engine's own files are not the user's script; a folder with a longer name is.");
 		StringAssert.Contains(search.Status, "2 results in 2 files");
+	});
+
+	[TestMethod]
+	public void TheViewsOfThePane_StopListeningToTheViewModel_WhenTheirContributorIsDisposed() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
+
+		int Handlers()
+			=> ((Delegate?)typeof(FindInFilesViewModel).GetField(nameof(FindInFilesViewModel.FocusRequested), BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(search))?.GetInvocationList().Length ?? 0;
+
+		int before = Handlers();
+		var contributor = new FindInFilesPaneContributor(search);
+
+		_ = contributor.CreateContent();
+		_ = contributor.CreateContent();
+
+		Assert.AreEqual(before + 2, Handlers(), "Each view listens for the request of a command to focus its find box.");
+
+		contributor.Dispose();
+
+		Assert.AreEqual(before, Handlers(), "A view that is gone is not asked to focus.");
 	});
 
 	[TestMethod]

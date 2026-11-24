@@ -8,7 +8,7 @@ namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 /// <summary>
 /// The Find in Files pane. The view model owns the search; the view moves the keyboard focus to the find box when a command asks, and runs the search on Enter.
 /// </summary>
-internal sealed partial class FindInFilesView : UserControl
+internal sealed partial class FindInFilesView : UserControl, IDisposable
 {
 	private readonly FindInFilesViewModel _viewModel;
 
@@ -26,6 +26,12 @@ internal sealed partial class FindInFilesView : UserControl
 		// For the life of the pane, not between a Loaded and an Unloaded: a tab that is behind another one is unloaded, and the request that shows it comes before it is loaded again.
 		viewModel.FocusRequested += HandleFocusRequested;
 	}
+
+	/// <summary>
+	/// Stops listening to the view model, which outlives the view when the pane is made again.
+	/// </summary>
+	public void Dispose()
+		=> _viewModel.FocusRequested -= HandleFocusRequested;
 
 	// The pane can be a tab that was behind another one: its tree is built after the tab is selected, so the focus is taken once the layout ran, after the focus that the dock moves
 	// into the pane (the dock queues its own first at the same priority).

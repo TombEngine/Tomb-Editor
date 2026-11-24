@@ -225,7 +225,7 @@
 	<Style TargetType="{x:Type ToolBar}">
 		<Setter Property="Background" Value="Transparent" />
 
-		<!--  Keyboard: the toolbar is one tab stop and the arrow keys move between its buttons, as the default style of WPF has it, so Tab goes on to the controls after it  -->
+		<!--  Keyboard: the toolbar is one tab stop and the arrow keys move between its buttons, as the default style of WPF has it, so Tab goes on to the controls after it. Not redundant with the template: without the two setters Tab walks every button (KeyboardNavigationTests)  -->
 		<Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />
 		<Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Cycle" />
 

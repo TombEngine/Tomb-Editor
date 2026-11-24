@@ -149,6 +149,77 @@ public class WorkbenchSurfaceEmitterTests
     }
 
     [TestMethod]
+    public void CreateToolbar_GivesTheReasonOfADisabledCommandAsItsHelpText_AndClearsItWhenTheCommandIsAvailable()
+    {
+        bool available = false;
+
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
+        {
+            ToolBar toolbar = emitter.CreateToolbar("Main");
+
+            using IDisposable module = kit.Host.Register("gate", [SurfaceTestKit.Cmd("gate.one", "Gated", "General/Import", "File", "Main").WithAvailability(() => available ? null : "Not yet.")]);
+
+            WpfTestHost.Flush();
+
+            ButtonBase Gated()
+                => toolbar.Items.OfType<ButtonBase>().Single(static button => AutomationProperties.GetName(button) == "Gated");
+
+            Assert.AreEqual("Not yet.", AutomationProperties.GetHelpText(Gated()), "A reader is told why the button is off.");
+            Assert.AreEqual(string.Empty, AutomationProperties.GetHelpText(toolbar.Items.OfType<ButtonBase>().First(static button => AutomationProperties.GetName(button) == "Import")), "A command that is available has no help text.");
+
+            available = true;
+            kit.Host.RaiseStateChanged("gate.one");
+            WpfTestHost.Flush();
+
+            Assert.AreEqual(string.Empty, AutomationProperties.GetHelpText(Gated()), "The reason goes when the command becomes available.");
+
+            available = false;
+            kit.Host.RaiseStateChanged("gate.one");
+            WpfTestHost.Flush();
+
+            Assert.AreEqual("Not yet.", AutomationProperties.GetHelpText(Gated()));
+        }));
+    }
+
+    [TestMethod]
+    public void CreateToolbar_DoesNotKeepTheButtonsThatARefillReplaced_AliveThroughTheirCommand()
+    {
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
+        {
+            ToolBar toolbar = emitter.CreateToolbar("Main");
+            WeakReference oldButton = ReferenceToFirstButton(toolbar);
+
+            // The command of the first button lives on while the test holds it, as the commands of the surface live on while a refill replaces the buttons.
+            SurfaceCommand command = surface.Surface.Toolbars.Single(static candidate => candidate.Name == "Main").Entries.OfType<SurfaceCommand>().First();
+
+            // The refill makes new buttons for the commands that stay; the old ones are dropped.
+            using IDisposable module = kit.Host.Register("late", [SurfaceTestKit.Cmd("late.one", "Late one", "General/Import", "File", "Main")]);
+
+            WpfTestHost.Flush();
+
+            Assert.IsFalse(IsIn(toolbar, oldButton), "The test needs a toolbar that was filled again.");
+
+            for (int i = 0; i < 5 && oldButton.IsAlive; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+            Assert.IsFalse(oldButton.IsAlive, "The command of the surface lives on, and must not hold a button that is gone.");
+            GC.KeepAlive(command);
+        }));
+    }
+
+    // The helpers keep the buttons out of the frame of the test: a debug build keeps every temporary of a method alive until it ends.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference ReferenceToFirstButton(ToolBar toolbar)
+        => new(toolbar.Items[0]);
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static bool IsIn(ToolBar toolbar, WeakReference button)
+        => toolbar.Items.Cast<object>().Any(item => ReferenceEquals(item, button.Target));
+
+    [TestMethod]
     public void CreateToolbar_ChangesTheNamesWithALanguageSwitch_AndTheAcceleratorWithARebinding()
     {
         var text = new SwitchableText { Language = "en" };

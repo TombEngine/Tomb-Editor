@@ -98,11 +98,28 @@ public sealed class WorkbenchSurfaceEmitter
             if (command is null || !s_namedButtons.TryAdd(button, command))
                 continue;
 
-            // The command raises Changed after a new title (a language switch) or new keys (a rebinding), so the name and the accelerator follow.
-            command.Changed += (_, _) => Name(button, command);
+            // The command raises Changed after a new title (a language switch) or new keys (a rebinding), so the name and the accelerator follow. The command outlives the buttons that a
+            // refill replaces, so the handler holds its button weakly and takes itself off once the button is gone.
+            Follow(button, command);
 
             Name(button, command);
         }
+    }
+
+    private static void Follow(ButtonBase button, SurfaceCommand command)
+    {
+        var weakButton = new WeakReference<ButtonBase>(button);
+        EventHandler? handler = null;
+
+        handler = (_, _) =>
+        {
+            if (weakButton.TryGetTarget(out ButtonBase? target))
+                Name(target, command);
+            else
+                command.Changed -= handler;
+        };
+
+        command.Changed += handler;
     }
 
     private static void Name(ButtonBase button, SurfaceCommand command)
