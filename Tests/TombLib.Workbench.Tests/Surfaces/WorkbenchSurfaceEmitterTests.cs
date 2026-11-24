@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -108,6 +109,67 @@ public class WorkbenchSurfaceEmitterTests
             Assert.IsInstanceOfType(toolbar.Items[2], typeof(Button));
             Assert.IsTrue(toggle.IsChecked == true, "A checked command shows as a pressed toggle.");
         }));
+    }
+
+    [TestMethod]
+    public void CreateToolbar_NamesEachButtonByTheTitleOfItsCommand_AndGivesTheKeysAsTheAccelerator()
+    {
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
+        {
+            ToolBar toolbar = emitter.CreateToolbar("Main");
+            var import = (Button)toolbar.Items[0];
+            var export = (Button)toolbar.Items[2];
+
+            Assert.AreEqual("Import", AutomationProperties.GetName(import), "The name is the title, without the keys that the tooltip adds.");
+            Assert.AreEqual("F10", AutomationProperties.GetAcceleratorKey(import));
+            Assert.AreEqual("Export", AutomationProperties.GetName(export));
+            Assert.AreEqual(string.Empty, AutomationProperties.GetAcceleratorKey(export), "A command with no key has no accelerator.");
+            Assert.AreEqual("Draw objects", AutomationProperties.GetName((ToggleButton)toolbar.Items[3]));
+        }));
+    }
+
+    [TestMethod]
+    public void CreateToolbar_NamesTheButtonOfACommandThatIsRegisteredAfterTheToolbar()
+    {
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
+        {
+            ToolBar toolbar = emitter.CreateToolbar("Main");
+
+            // The surface fills the toolbar again: the buttons are new controls, and the new one must have its name.
+            using IDisposable module = kit.Host.Register("late", [SurfaceTestKit.Cmd("late.one", "Late one", "General/Import", "File", "Main")]);
+
+            WpfTestHost.Flush();
+
+            ButtonBase[] buttons = [.. toolbar.Items.OfType<ButtonBase>()];
+
+            Assert.AreEqual(4, buttons.Length, "Import, Export, the toggle and the new one.");
+            Assert.IsTrue(buttons.Any(static button => AutomationProperties.GetName(button) == "Late one"), "The button that the refill added has its name.");
+            Assert.IsTrue(buttons.All(static button => AutomationProperties.GetName(button).Length > 0), "Every button of the new fill has a name.");
+        }));
+    }
+
+    [TestMethod]
+    public void CreateToolbar_ChangesTheNamesWithALanguageSwitch_AndTheAcceleratorWithARebinding()
+    {
+        var text = new SwitchableText { Language = "en" };
+
+        WpfTestHost.Run(() => SurfaceTestKit.WithEmitter((kit, surface, emitter) =>
+        {
+            ToolBar toolbar = emitter.CreateToolbar("Main");
+            var import = (Button)toolbar.Items[0];
+
+            Assert.AreEqual("Import (en)", AutomationProperties.GetName(import));
+
+            text.Language = "de";
+            surface.RefreshText();
+
+            Assert.AreEqual("Import (de)", AutomationProperties.GetName(import), "A language switch renames the button.");
+
+            WpfTestHost.Await(kit.Keys.Service.ApplyAsync("ui.import", [new KeyChord(KeyTestKit.F9)]));
+            WpfTestHost.Flush();
+
+            Assert.AreEqual("F9", AutomationProperties.GetAcceleratorKey(import), "A rebinding changes the accelerator.");
+        }, text));
     }
 
     [TestMethod]
@@ -332,5 +394,19 @@ public class WorkbenchSurfaceEmitterTests
                 ThemeManager.Apply(Theme.Dark);
             }
         });
+    }
+
+    private sealed class SwitchableText : ICommandTextProvider
+    {
+        public string Language { get; set; } = string.Empty;
+
+        public string? GetTitle(CommandDescriptor command)
+            => $"{command.Title} ({Language})";
+
+        public string? GetMenuTitle(string menuPath)
+            => null;
+
+        public char? GetMenuAccessKey(string menuPath)
+            => null;
     }
 }

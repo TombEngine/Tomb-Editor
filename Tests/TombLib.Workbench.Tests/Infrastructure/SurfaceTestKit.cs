@@ -41,7 +41,7 @@ internal static class SurfaceTestKit
         return descriptor;
     }
 
-    public static void WithEmitter(Action<KeyTestKit, WorkbenchSurface, WorkbenchSurfaceEmitter> test)
+    public static void WithEmitter(Action<KeyTestKit, WorkbenchSurface, WorkbenchSurfaceEmitter> test, ICommandTextProvider? text = null)
     {
         var kit = new KeyTestKit();
 
@@ -68,7 +68,7 @@ internal static class SurfaceTestKit
 
         kit.Keys = keys;
 
-        using var surface = new WorkbenchSurface(kit.Host, keys);
+        using var surface = new WorkbenchSurface(kit.Host, keys, text);
 
         test(kit, surface, new WorkbenchSurfaceEmitter(surface, new WorkbenchIconFactory()));
     }

@@ -38,12 +38,13 @@ public class AccessibilityTests
 	}
 
 	[TestMethod]
-	public void EveryButtonOfTheToolbars_HasAName_ThatIsItsTooltip() => WpfTestHost.RunAsync(async () =>
+	public void EveryButtonOfTheToolbars_HasTheTitleOfItsCommandAsItsName_AndTheKeysAsItsAccelerator() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
 		var surfaces = studio.Services.GetRequiredService<StudioSurfaceHost>();
 		int checkedButtons = 0;
+		int withKeys = 0;
 
 		foreach (string name in new[] { "Main", "Document" })
 		{
@@ -51,12 +52,21 @@ public class AccessibilityTests
 			{
 				checkedButtons++;
 
-				Assert.IsTrue(AutomationProperties.GetName(button).Length > 0, $"A button of the toolbar {name} has no name: {button.ToolTip}");
-				Assert.AreEqual((string?)button.ToolTip, AutomationProperties.GetName(button));
+				string title = AutomationProperties.GetName(button);
+				string keys = AutomationProperties.GetAcceleratorKey(button);
+
+				Assert.IsTrue(title.Length > 0, $"A button of the toolbar {name} has no name: {button.ToolTip}");
+
+				// The tooltip is the title and the keys, so a name that is only the title is what the tooltip says first, and the keys are not read as a part of the name.
+				Assert.AreEqual(keys.Length == 0 ? title : $"{title} ({keys})", (string?)button.ToolTip);
+
+				if (keys.Length > 0)
+					withKeys++;
 			}
 		}
 
 		Assert.IsTrue(checkedButtons >= 15, "The buttons of the two toolbars were checked.");
+		Assert.IsTrue(withKeys >= 8, "Most of the commands have a key.");
 	});
 
 	[TestMethod]
