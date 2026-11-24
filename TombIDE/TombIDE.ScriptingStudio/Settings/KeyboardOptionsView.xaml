@@ -35,7 +35,7 @@
             <TextBlock
                 Grid.Row="1"
                 Margin="0,4,0,0"
-                Foreground="{DynamicResource Brush_Accent}"
+                Foreground="{DynamicResource Brush_Text_Info}"
                 Text="{Binding Note}"
                 TextWrapping="Wrap"
                 Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
@@ -104,7 +104,7 @@
                             <Ellipse
                                 Width="6"
                                 Height="6"
-                                Fill="{DynamicResource Brush_Accent}"
+                                Fill="{DynamicResource Brush_Text_Info}"
                                 Visibility="{Binding IsChanged, Converter={StaticResource BoolToVisibility}}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
