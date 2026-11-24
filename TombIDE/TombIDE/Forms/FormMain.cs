@@ -197,18 +197,25 @@ namespace TombIDE
 		{
 			base.OnShown(e);
 
-			if (_tenApiPending)
+			// An exception that leaves an async void method is raised on the context of the form, where it ends the process; the start of the window ends here, whatever happens.
+			try
 			{
-				await EnsureTenApiAsync(_ide.Project);
+				// The window can close while the TEN API files are generated: the studio is then stopped and is not mounted afterwards (phase 10 part A review 4).
+				bool goOn = await DeferredStudioMount.RunAsync(_tenApiPending, () => EnsureTenApiAsync(_ide.Project), MountScriptingStudio, () => IsDisposed || _closeGate.IsClosing);
 
 				_tenApiPending = false;
 
-				if (IsDisposed)
-					return;
-
-				MountScriptingStudio();
+				if (goOn)
+					ShowLoadingAndInitialize();
 			}
+			catch (Exception ex)
+			{
+				s_logger.Error(ex, "The start of the main window failed.");
+			}
+		}
 
+		private void ShowLoadingAndInitialize()
+		{
 			using var form = new FormLoading(_ide);
 
 			if (form.ShowDialog(this) == DialogResult.OK)

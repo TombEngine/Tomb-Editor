@@ -273,6 +273,36 @@ public class MainFormCloseTests
 	}
 
 	[TestMethod]
+	public void TheGate_ReportsAClosingWhileTheQuestionIsOpenAndAfterTheStop_ButNotAfterARefusal()
+	{
+		var refusal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+		int asked = 0;
+		GateForm? opened = null;
+
+		var form = new FormSpec(confirm: () => ++asked == 1 ? refusal.Task : Task.FromResult(true));
+
+		_ = ShowDialog(form, async f =>
+		{
+			opened = f;
+
+			Assert.IsFalse(f.Gate.IsClosing, "An open window is not closing.");
+
+			Task<bool> question = f.Gate.ConfirmAsync();
+
+			Assert.IsTrue(f.Gate.IsClosing, "Work that finishes while the question is open must not start anything.");
+
+			refusal.SetResult(false);
+
+			Assert.IsFalse(await question);
+			Assert.IsFalse(f.Gate.IsClosing, "The user refused, so the window stays.");
+
+			f.Close();
+		});
+
+		Assert.IsTrue(opened!.Gate.IsClosing, "After the stop the window is closing for good.");
+	}
+
+	[TestMethod]
 	public void TheRelaunch_StartsTheNewProcessWithTheSwitch_AndTheNewProcessWaitsForTheOldOne()
 	{
 		ProcessStartInfo info = ApplicationRelaunch.CreateStartInfo(@"C:\Tools\TombIDE\TombIDE.exe", @"C:\My Projects\Game\game.trproj", 4242);

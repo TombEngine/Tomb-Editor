@@ -31,6 +31,7 @@
   <ItemGroup>
     <Compile Include="..\..\TombIDE\TombIDE\Forms\AsyncCloseGate.cs" Link="Hosting\Linked\AsyncCloseGate.cs" />
     <Compile Include="..\..\TombIDE\TombIDE\Hosting\ApplicationRelaunch.cs" Link="Hosting\Linked\ApplicationRelaunch.cs" />
+    <Compile Include="..\..\TombIDE\TombIDE\Hosting\DeferredStudioMount.cs" Link="Hosting\Linked\DeferredStudioMount.cs" />
     <Compile Include="..\..\TombIDE\TombIDE\Hosting\HostKeyMap.cs" Link="Hosting\Linked\HostKeyMap.cs" />
     <!-- The services of ProjectMaster that the phase 9 tests run against real projects (the TEN API on project open, the release archive). -->
     <Compile Include="..\..\TombIDE\TombIDE.ProjectMaster\Services\TenApi\TenApiProvisioningService.cs" Link="Projects\Linked\TenApiProvisioningService.cs" />

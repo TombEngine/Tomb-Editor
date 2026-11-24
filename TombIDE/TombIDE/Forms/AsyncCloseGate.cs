@@ -57,6 +57,12 @@ namespace TombIDE
 		public bool IsStopped => _isStopped;
 
 		/// <summary>
+		/// Gets a value indicating whether a close is under way: its question is open or it was agreed and the stop ran. A close that the user refused is over, so this is
+		/// <see langword="false"/> again. Work that finishes while this is <see langword="true"/> must not start anything that the stop would have to undo.
+		/// </summary>
+		public bool IsClosing => _isBusy || _isStopped;
+
+		/// <summary>
 		/// Decides what a close of the form does; call it from the closing handler.
 		/// </summary>
 		/// <param name="e">The arguments of the close; cancelled when the form must stay open for now.</param>
