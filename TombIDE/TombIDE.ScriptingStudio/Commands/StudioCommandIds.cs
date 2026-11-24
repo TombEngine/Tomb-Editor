@@ -109,6 +109,9 @@ public static class StudioCommandIds
 	/// <summary>Opens the settings of the text editor.</summary>
 	public const string OptionsOpen = "options.open";
 
+	/// <summary>Shows the About dialog.</summary>
+	public const string HelpAbout = "help.about";
+
 	/// <summary>Makes the text of the active editor larger.</summary>
 	public const string ViewZoomIn = "view.zoomIn";
 
@@ -161,6 +164,9 @@ public static class StudioCommandIds
 	public const string BuildRun = "build.run";
 
 	public const string ViewToolbar = "view.toolbar";
+
+	/// <summary>Shows or hides the status bar.</summary>
+	public const string ViewStatusBar = "view.statusBar";
 
 	/// <summary>Switches to the built-in default layout.</summary>
 	public const string ViewLayoutDefault = "view.layout.default";

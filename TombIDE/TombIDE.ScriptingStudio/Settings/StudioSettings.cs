@@ -33,6 +33,26 @@ public static class StudioSettings
 		new LocalizedText("~TombIDE.Settings.workbench.toolbar.visible.Description", "Shows the toolbar row under the menu. View > Toolbar changes it too."));
 
 	/// <summary>
+	/// Whether the status bar is shown under the docked content (the Status Strip of the WinForms View menu). On by default.
+	/// </summary>
+	public static SettingDescriptor<bool> WorkbenchStatusBarVisible { get; } = new(
+		"workbench.statusBar.visible",
+		"Workbench",
+		defaultValue: true,
+		new LocalizedText("~TombIDE.Settings.workbench.statusBar.visible.Title", "Show the status bar"),
+		new LocalizedText("~TombIDE.Settings.workbench.statusBar.visible.Description", "Shows the status bar at the bottom of the window. View > Status Bar changes it too."));
+
+	/// <summary>
+	/// Whether the Compiler Output is shown after every build, as the option Show Logs After Build of WinForms did (on by default). A build that failed shows it whatever this says.
+	/// </summary>
+	public static SettingDescriptor<bool> BuildShowOutput { get; } = new(
+		"build.showOutput",
+		"Build",
+		defaultValue: true,
+		new LocalizedText("~TombIDE.Settings.build.showOutput.Title", "Show the output after a build"),
+		new LocalizedText("~TombIDE.Settings.build.showOutput.Description", "Shows the Compiler Output pane after every build. A build that failed always shows it."));
+
+	/// <summary>
 	/// Gets the colour theme of the editors: the id of a theme, or an empty text for the default of the palette (a dark theme on the dark palettes, a light one on the light ones).
 	/// The Options window sets it on its own page of themes, not as a text box.
 	/// </summary>
@@ -46,5 +66,5 @@ public static class StudioSettings
 	/// <summary>
 	/// Gets every setting of the studio core, in the order of the Options window.
 	/// </summary>
-	public static IReadOnlyList<SettingDescriptor> All { get; } = [DocumentsAutoSave, WorkbenchToolbarVisible, EditorTheme];
+	public static IReadOnlyList<SettingDescriptor> All { get; } = [DocumentsAutoSave, WorkbenchToolbarVisible, WorkbenchStatusBarVisible, BuildShowOutput, EditorTheme];
 }

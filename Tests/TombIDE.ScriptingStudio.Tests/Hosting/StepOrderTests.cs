@@ -29,7 +29,7 @@ public class StepOrderTests
 			// Window, then the modules (their menus come after the core menus), then the restore, then the drafts.
 			"WorkbenchStartup", "PaneCommands",
 			"BuildOnSaveService",
-			"LanguageActivationStep", "AgentBridgeController",
+			"LanguageActivationStep", "HelpCommands", "AgentBridgeController",
 			"SessionPersistence",
 			"DocumentDraftService", "DocumentAutosaveService"
 		];

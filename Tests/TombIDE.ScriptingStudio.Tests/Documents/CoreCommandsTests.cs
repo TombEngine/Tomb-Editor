@@ -58,7 +58,7 @@ public class CoreCommandsTests
 
 		string[] view = Headers(MenuNamed(studio, "View"));
 
-		CollectionAssert.AreEqual(new[] { "Toolbar", "Zoom In", "Zoom Out", "Reset Zoom" }, view[..4]);
+		CollectionAssert.AreEqual(new[] { "Toolbar", "Status Bar", "Zoom In", "Zoom Out", "Reset Zoom" }, view[..5]);
 		CollectionAssert.IsSubsetOf(new[] { "File Explorer", "Problems", "Compiler Output", "Find in Files" }, view);
 	});
 

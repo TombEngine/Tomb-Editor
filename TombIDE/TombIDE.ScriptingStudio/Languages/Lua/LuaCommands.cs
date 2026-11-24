@@ -20,9 +20,15 @@ namespace TombIDE.ScriptingStudio.Languages.Lua;
 /// turns the server on or off again, and gives the open Lua files the new providers. A binding whose server never started has nothing to restart.
 /// </para>
 /// </remarks>
-internal sealed class LuaCommands(IReadOnlyList<ActiveBinding> bindings, DocumentSession documents, ILocalizationService localization, ILogger<LuaCommands> logger)
+internal sealed class LuaCommands(IReadOnlyList<ActiveBinding> bindings, DocumentSession documents, IFileShell shell, ILocalizationService localization, ILogger<LuaCommands> logger)
 {
+	/// <summary>
+	/// The page of the TombEngine wiki that the Help menu of WinForms opened.
+	/// </summary>
+	internal const string BasicsAddress = "https://github.com/MontyTRC89/TombEngine/wiki/Basics-of-Lua-Programming";
+
 	private const string OptionsMenu = "Options";
+	private const string HelpMenu = "Help";
 
 	/// <summary>
 	/// Creates the command descriptors.
@@ -34,6 +40,17 @@ internal sealed class LuaCommands(IReadOnlyList<ActiveBinding> bindings, Documen
 			.CreateWithoutResult(LuaCommandIds.RestartServer, CommandKind.Action, (_, cancellationToken) => RestartAsync(cancellationToken))
 			.WithMenuPlacement(OptionsMenu, beginsGroup: true)
 			.WithAvailability(() => bindings.Any(static binding => binding.HasFeatures) ? null : localization["~TombIDE.Lua.NoServerRunning"]);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(LuaCommandIds.OpenBasics, CommandKind.Action, (_, _) => OpenBasics())
+			.WithMenuPlacement(HelpMenu);
+	}
+
+	private Task OpenBasics()
+	{
+		shell.Open(BasicsAddress);
+
+		return Task.CompletedTask;
 	}
 
 	private async Task RestartAsync(CancellationToken cancellationToken)

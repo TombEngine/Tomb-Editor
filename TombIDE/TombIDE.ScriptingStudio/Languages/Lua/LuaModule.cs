@@ -63,7 +63,7 @@ internal sealed class LuaModule : IStudioLanguageModule
 		return DisposableList.Create(registrations =>
 		{
 			_ = registrations.Add(context.Settings.Register(LuaSettings.All));
-			_ = registrations.Add(context.Commands.Register("studio.lua", new LuaCommands(context.Bindings, _services.GetRequiredService<DocumentSession>(), _services.GetRequiredService<ILocalizationService>(), _services.GetRequiredService<ILoggerFactory>().CreateLogger<LuaCommands>()).Create()));
+			_ = registrations.Add(context.Commands.Register("studio.lua", new LuaCommands(context.Bindings, _services.GetRequiredService<DocumentSession>(), _services.GetRequiredService<IFileShell>(), _services.GetRequiredService<ILocalizationService>(), _services.GetRequiredService<ILoggerFactory>().CreateLogger<LuaCommands>()).Create()));
 		});
 	}
 

@@ -9,6 +9,7 @@ using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Languages.GameFlow;
 using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.Languages.Trx;
+using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.Engines.Languages;
@@ -74,6 +75,11 @@ public static class StudioLanguagesServiceCollectionExtensions
 
 		services.AddScoped<LanguageActivationStep>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<LanguageActivationStep>());
+
+		// The About entry comes behind the manuals that the modules add to the Help menu.
+		services.AddSingleton<IAboutDialog, AboutDialog>();
+		services.AddScoped<HelpCommands>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<HelpCommands>());
 
 		return services;
 	}

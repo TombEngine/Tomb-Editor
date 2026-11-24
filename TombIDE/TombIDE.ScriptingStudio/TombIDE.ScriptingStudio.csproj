@@ -47,6 +47,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Resources\AboutScreen_800.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="TombIDE.ScriptingStudio.Tests" />
   </ItemGroup>
 

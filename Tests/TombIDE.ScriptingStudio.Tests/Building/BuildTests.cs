@@ -56,6 +56,34 @@ public class BuildTests
 	});
 
 	[TestMethod]
+	public void AfterABuild_TheOutputIsShown_UnlessTheUserTurnedThatOff() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var build = studio.Services.GetRequiredService<BuildService>();
+		var settings = studio.Services.GetRequiredService<ISettings>();
+		var dock = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Workbench.Layouts.StudioLayoutService>().Dock!;
+
+		// The default (the option Show Logs After Build of WinForms is on): a build that worked shows the output.
+		dock.Presenter.HidePanel(TombIDE.ScriptingStudio.Workbench.Panes.StudioPaneIds.Output);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, "build.run"));
+		await build.WaitAsync();
+
+		Assert.AreEqual(BuildState.Succeeded, build.State);
+		Assert.IsTrue(dock.Presenter.IsPanelVisible(TombIDE.ScriptingStudio.Workbench.Panes.StudioPaneIds.Output), "The output is shown after a build.");
+
+		// Turned off: a build that worked leaves the pane closed.
+		_ = await settings.SetAsync(TombIDE.ScriptingStudio.Settings.StudioSettings.BuildShowOutput, false);
+		dock.Presenter.HidePanel(TombIDE.ScriptingStudio.Workbench.Panes.StudioPaneIds.Output);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, "build.run"));
+		await build.WaitAsync();
+
+		Assert.AreEqual(BuildState.Succeeded, build.State);
+		Assert.IsFalse(dock.Presenter.IsPanelVisible(TombIDE.ScriptingStudio.Workbench.Panes.StudioPaneIds.Output), "The user asked not to see it.");
+	});
+	[TestMethod]
 	public void TheOutputOfABuild_BelongsToThatBuild_HasTheTimedHeader_AndLinksTheErrorToItsLineAndTheScriptDatToItsFolder() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();

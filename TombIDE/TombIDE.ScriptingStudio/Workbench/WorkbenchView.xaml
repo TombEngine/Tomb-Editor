@@ -22,7 +22,7 @@
 			<ContentPresenter x:Name="CommandCenterHost" Grid.Column="1" VerticalAlignment="Center" Visibility="{Binding IsToolbarVisible, Converter={StaticResource VisibleIfTrue}}" />
 		</Grid>
 
-		<ContentPresenter x:Name="StatusBarHost" DockPanel.Dock="Bottom" />
+		<ContentPresenter x:Name="StatusBarHost" DockPanel.Dock="Bottom" Visibility="{Binding IsStatusBarVisible, Converter={StaticResource VisibleIfTrue}}" />
 
 		<ContentPresenter x:Name="DockHost" />
 	</DockPanel>

@@ -25,6 +25,7 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings, Documen
 {
 	private IDisposable? _registration;
 	private IDisposable? _toolbarSubscription;
+	private IDisposable? _statusBarSubscription;
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
@@ -37,6 +38,8 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings, Documen
 
 		// The check of the menu item follows the setting, whoever changed it.
 		_toolbarSubscription = settings.Subscribe(StudioSettings.WorkbenchToolbarVisible, _ => host.RaiseStateChanged(StudioCommandIds.ViewToolbar));
+
+		_statusBarSubscription = settings.Subscribe(StudioSettings.WorkbenchStatusBarVisible, _ => host.RaiseStateChanged(StudioCommandIds.ViewStatusBar));
 
 		documents.ActiveViewChanged += HandleActiveViewChanged;
 
@@ -53,6 +56,7 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings, Documen
 
 		documents.ActiveViewChanged -= HandleActiveViewChanged;
 		_toolbarSubscription?.Dispose();
+		_statusBarSubscription?.Dispose();
 		_registration?.Dispose();
 	}
 
@@ -69,6 +73,11 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings, Documen
 			.CreateWithoutResult(StudioCommandIds.ViewToolbar, CommandKind.Action, ToggleToolbarAsync)
 			.WithMenuPlacement("View")
 			.WithChecked(() => settings.Get(StudioSettings.WorkbenchToolbarVisible));
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.ViewStatusBar, CommandKind.Action, ToggleStatusBarAsync)
+			.WithMenuPlacement("View")
+			.WithChecked(() => settings.Get(StudioSettings.WorkbenchStatusBarVisible));
 
 		// The zoom of the active editor (the status bar shows it and resets it; Ctrl+wheel zooms too).
 		yield return CommandDescriptor
@@ -97,6 +106,13 @@ internal sealed class ViewCommands(CommandHost host, ISettings settings, Documen
 
 	private string? NoEditorReason()
 		=> documents.ActiveView is null ? localization["~TombIDE.Edit.NoEditor"] : null;
+
+	private async Task ToggleStatusBarAsync(CommandContext context, CancellationToken cancellationToken)
+	{
+		bool visible = settings.Get(StudioSettings.WorkbenchStatusBarVisible);
+
+		_ = await settings.SetAsync(StudioSettings.WorkbenchStatusBarVisible, !visible, SettingScopes.User, cancellationToken).ConfigureAwait(true);
+	}
 
 	private async Task ToggleToolbarAsync(CommandContext context, CancellationToken cancellationToken)
 	{
