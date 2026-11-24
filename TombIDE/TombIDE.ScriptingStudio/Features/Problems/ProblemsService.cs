@@ -14,6 +14,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
 using TombLib.Scripting.Building;
+using TombLib.Scripting.Profiles;
 using StudioProblemCounts = TombIDE.ScriptingStudio.StatusBar.ProblemCounts;
 
 namespace TombIDE.ScriptingStudio.Features.Problems;
@@ -32,6 +33,10 @@ namespace TombIDE.ScriptingStudio.Features.Problems;
 /// Diagnostics of a library file of a workspace (the API stubs of a project, for example the <c>.API</c> folder that a <c>.luarc.json</c> lists) are kept but listed only
 /// while the file is open in an editor, never in the workspace list, which is what LuaLS and VS Code do. The module of the language says which files are library files
 /// (<see cref="IStudioLanguageModule.GetLibraryFilter"/>); opening or closing such a file shows or hides its problems.
+/// </para>
+/// <para>
+/// A file in a folder that the profile leaves out in full (the <c>Engine</c> folder of a TombEngine script folder, the engine's own Lua files) is treated the same way: it is
+/// not the user's script, so the workspace list does not show its problems, and a file of it that the user opens has its own while it is open.
 /// </para>
 /// </remarks>
 internal sealed class ProblemsService : IDisposable
@@ -246,12 +251,17 @@ internal sealed class ProblemsService : IDisposable
 		/// </summary>
 		public void RefreshLibraryFiles()
 		{
-			if (_isDisposed || _binding.Module.GetLibraryFilter(_binding) is not { } isLibrary)
+			if (_isDisposed)
+				return;
+
+			Func<string, bool>? isHidden = CreateHiddenFilter();
+
+			if (isHidden is null)
 				return;
 
 			bool any = false;
 
-			foreach (DocumentUri uri in _byDocument.Keys.Where(uri => uri.LocalPath is { } path && isLibrary(path)))
+			foreach (DocumentUri uri in _byDocument.Keys.Where(uri => uri.LocalPath is { } path && isHidden(path)))
 				any |= _changed.Add(uri);
 
 			if (any)
@@ -343,13 +353,13 @@ internal sealed class ProblemsService : IDisposable
 			if (_changed.Count == 0)
 				return;
 
-			Func<string, bool>? isLibrary = _binding.Module.GetLibraryFilter(_binding);
+			Func<string, bool>? isHidden = CreateHiddenFilter();
 			long started = Stopwatch.GetTimestamp();
 			long entries = 0;
 
 			foreach (DocumentUri uri in _changed)
 			{
-				IReadOnlyList<ProblemEntry> problems = IsHiddenLibraryFile(uri, isLibrary) ? [] : _byDocument.GetValueOrDefault(uri) ?? [];
+				IReadOnlyList<ProblemEntry> problems = IsHiddenFile(uri, isHidden) ? [] : _byDocument.GetValueOrDefault(uri) ?? [];
 
 				entries += problems.Count;
 				_owner.Tracker.SetDocumentProblems(uri, problems);
@@ -362,8 +372,31 @@ internal sealed class ProblemsService : IDisposable
 			_ = Interlocked.Add(ref _owner._publishTicks, Stopwatch.GetElapsedTime(started).Ticks);
 		}
 
-		private bool IsHiddenLibraryFile(DocumentUri uri, Func<string, bool>? isLibrary)
-			=> isLibrary is not null && uri.LocalPath is { } path && isLibrary(path) && !_owner._documents.IsOpenInEditor(uri);
+		private bool IsHiddenFile(DocumentUri uri, Func<string, bool>? isHidden)
+			=> isHidden is not null && uri.LocalPath is { } path && isHidden(path) && !_owner._documents.IsOpenInEditor(uri);
+
+		// A file that the workspace list leaves out until it is opened: a library file of the language, and a file of a folder that the profile leaves out in full. The answer for a folder
+		// is kept for the length of one pass, because a publish asks it for every file of the project.
+		private Func<string, bool>? CreateHiddenFilter()
+		{
+			Func<string, bool>? isLibrary = _binding.Module.GetLibraryFilter(_binding);
+			ScriptEngineProfileMatcher matcher = _owner._bindings.Matcher;
+			Dictionary<string, bool> folders = new(StringComparer.OrdinalIgnoreCase);
+
+			return path =>
+			{
+				if (isLibrary is not null && isLibrary(path))
+					return true;
+
+				if (Path.GetDirectoryName(path) is not { } folder)
+					return false;
+
+				if (!folders.TryGetValue(folder, out bool isLeftOut))
+					folders[folder] = isLeftOut = matcher.IsFolderExcluded(folder);
+
+				return isLeftOut;
+			};
+		}
 
 		private ProblemEntry ToEntry(DocumentUri uri, Diagnostic diagnostic, TextLineMap? lines)
 		{

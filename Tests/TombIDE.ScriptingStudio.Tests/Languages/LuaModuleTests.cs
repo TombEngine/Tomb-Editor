@@ -493,6 +493,59 @@ public class LuaModuleTests
 	});
 
 	[TestMethod]
+	public void TheDiagnosticsOfTheEngineFolder_AreListedOnlyWhileAFileIsOpen_AndNeverInTheWorkspaceList() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(
+			created,
+			seed: static studio =>
+			{
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Engine", "Deep"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Engine", "Core.lua"), "local x\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Engine", "Deep", "Inner.lua"), "local y\r\n");
+			});
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+		string corePath = Path.Combine(studio.ScriptFolder, "Engine", "Core.lua");
+		DocumentUri core = DocumentUri.FromLocalPath(corePath);
+		DocumentUri inner = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Engine", "Deep", "Inner.lua"));
+		DocumentUri own = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Strings.lua"));
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		string[] Messages()
+			=> [.. problems.Tracker.Groups.SelectMany(static group => group.Entries.Concat(group.Children.SelectMany(static child => child.Entries))).Select(static entry => entry.Message)];
+
+		WorkspaceDiagnostic Report(string message)
+			=> new(DiagnosticSeverity.Warning, message, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)));
+
+		// The server reports the files of the engine, and a file of the project; only the file of the project is listed.
+		await Task.Run(() =>
+		{
+			created[0].RaiseWorkspaceDiagnosticsUpdated(core, [Report("problem in the engine file")]);
+			created[0].RaiseWorkspaceDiagnosticsUpdated(inner, [Report("problem in a deeper engine file")]);
+			created[0].RaiseWorkspaceDiagnosticsUpdated(own, [Report("own problem")]);
+		});
+
+		await WpfTestHost.WaitUntilAsync(() => Messages().Contains("own problem"), "the problem of a file of the project is listed");
+		CollectionAssert.DoesNotContain(Messages(), "problem in the engine file", "The workspace list does not show the engine's own files.");
+		CollectionAssert.DoesNotContain(Messages(), "problem in a deeper engine file");
+
+		// A file of the folder that the user opens has its own problems while it is open.
+		EditorTab tab = (await documents.OpenAsync(corePath))!;
+
+		await WpfTestHost.WaitUntilAsync(() => Messages().Contains("problem in the engine file"), "the problem of the open engine file is listed");
+		CollectionAssert.DoesNotContain(Messages(), "problem in a deeper engine file", "Only the file that is open lists its problems.");
+
+		// Closing the file hides them again.
+		_ = await documents.Closer.CloseAsync(tab);
+		await WpfTestHost.WaitUntilAsync(() => !Messages().Contains("problem in the engine file"), "the problems of the closed engine file are hidden");
+		CollectionAssert.Contains(Messages(), "own problem");
+	});
+
+	[TestMethod]
 	public void ABurstOfDocumentEvents_IsOnePublish_AndALaterEventHandsTheTrackerOnlyItsOwnDocument() => WpfTestHost.RunAsync(async () =>
 	{
 		var created = new List<ProbeProvider>();

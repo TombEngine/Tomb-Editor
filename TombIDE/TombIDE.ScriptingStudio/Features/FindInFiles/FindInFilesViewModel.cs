@@ -17,6 +17,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Results;
+using TombIDE.ScriptingStudio.Languages;
 using TombIDE.ScriptingStudio.Navigation;
 using TombLib.Scripting;
 using TombLib.Workbench.Dialogs;
@@ -33,7 +34,8 @@ namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 /// The search is the <see cref="FileSearchOperations"/> of the toolkit on a pool thread; the results arrive here on the UI thread and fill a
 /// <see cref="ResultListModel"/> (a node for each file with its number of matches, a child for each match). A newer search cancels the one that runs, and its late
 /// files never reach the list. The exclude globs start with <c>.tide</c> and <c>.API</c> (the state folder of the project and the stubs of the Lua server, T46).
-/// The text of an open document with unsaved changes is searched as the editor holds it.
+/// The text of an open document with unsaved changes is searched as the editor holds it. A file in a folder that the profile leaves out in full (the <c>Engine</c> folder of a
+/// TombEngine script folder, the engine's own Lua files) is not the user's script and never reaches the list, as it is not listed in the Explorer.
 /// </para>
 /// <para>
 /// Replace All replaces the results that the list shows now, and only those: a result that the user removed with Delete keeps its text, and the search is not run again
@@ -50,6 +52,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	private static readonly char[] s_globSeparators = [',', ';', '\n', '\r'];
 
 	private readonly ScriptWorkspace _workspace;
+	private readonly LanguageBindingRegistry _bindings;
 	private readonly DocumentSession _documents;
 	private readonly DocumentAccess _access;
 	private readonly INavigationService _navigation;
@@ -109,6 +112,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// Initializes a new instance of the <see cref="FindInFilesViewModel"/> class.
 	/// </summary>
 	/// <param name="workspace">The workspace, whose script folder is searched.</param>
+	/// <param name="bindings">The language bindings, whose profile says which folders the search leaves out.</param>
 	/// <param name="documents">The documents, which a replacement changes.</param>
 	/// <param name="access">The text of the open documents and of the files.</param>
 	/// <param name="navigation">The navigation service, which a row goes through.</param>
@@ -119,6 +123,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// <param name="logger">The logger.</param>
 	public FindInFilesViewModel(
 		ScriptWorkspace workspace,
+		LanguageBindingRegistry bindings,
 		DocumentSession documents,
 		DocumentAccess access,
 		INavigationService navigation,
@@ -128,6 +133,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		ILogger<FindInFilesViewModel> logger)
 	{
 		_workspace = workspace;
+		_bindings = bindings;
 		_documents = documents;
 		_access = access;
 		_navigation = navigation;
@@ -232,6 +238,9 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			{
 				// A canceled search shows nothing more: a file that was already on its way does not bring the list back.
 				cancellation.Token.ThrowIfCancellationRequested();
+
+				if (Path.GetDirectoryName(file.FilePath) is { } folder && _bindings.Matcher.IsFolderExcluded(folder))
+					continue;
 
 				found.Add(file);
 

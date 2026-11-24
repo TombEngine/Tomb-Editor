@@ -342,6 +342,10 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 		if (!Contains(full) || ProjectStateFolder.IsExcludedRelativePath(Path.GetRelativePath(RootPath, full)) || !File.Exists(full) && !Directory.Exists(full))
 			return false;
 
+		// A file of a folder that the profile leaves out is in no mode of the tree, so Show All Files would not bring it back: nothing is revealed and the mode stays.
+		if (IsLeftOut(full, Directory.Exists(full)))
+			return false;
+
 		// A file the current mode hides is shown by the other mode, as the VS Code explorer clears its filter to reveal.
 		if (!IsListed(full) && !ShowAllFiles)
 			ShowAllFiles = true;
@@ -449,6 +453,9 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 	private FileTreeEntryVisibility Decide(FileTreeEntry entry, string relativePath)
 		=> GetVisibility(entry.FilePath, entry.IsDirectory);
 
+	private bool IsLeftOut(string path, bool isDirectory)
+		=> (isDirectory ? path : Path.GetDirectoryName(path)) is { } folder && _bindings.Matcher.IsFolderExcluded(folder);
+
 	private FileTreeEntryVisibility GetVisibility(string path, bool isDirectory)
 	{
 		string relative = Path.GetRelativePath(RootPath, path);
@@ -458,7 +465,7 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 			return FileTreeEntryVisibility.Hidden;
 
 		// A folder that the profile leaves out in full (the Engine folder of a TombEngine project, which WinForms removed from its tree), and what is in it, is never listed, in either mode.
-		if ((isDirectory ? path : Path.GetDirectoryName(path)) is { } folder && _bindings.Matcher.IsFolderExcluded(folder))
+		if (IsLeftOut(path, isDirectory))
 			return FileTreeEntryVisibility.Hidden;
 
 		// A folder is listed so the files below it can be found; the engine may bind a root below the script folder.

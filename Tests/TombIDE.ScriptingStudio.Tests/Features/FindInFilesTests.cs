@@ -8,6 +8,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombIDE.ScriptingStudio.Features.Results;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.LevelData;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 
@@ -75,6 +76,29 @@ public class FindInFilesTests
 		Assert.AreEqual("2: needle one", english.Children[0].Label);
 		StringAssert.Contains(search.Status, "4 results in 3 files");
 		Assert.IsTrue(search.HasResults);
+	});
+
+	[TestMethod]
+	public void TheEngineFolderOfATombEngineProject_IsNeverSearched_AndAnotherEngineFolderIs() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Gameflow.lua"), "-- needle in the gameflow\r\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Engine", "Deep"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Engine", "Core.lua"), "-- needle in the engine\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Engine", "Deep", "Inner.lua"), "-- needle deeper in the engine\r\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "EngineNot"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "EngineNot", "Mine.lua"), "-- needle of the user\r\n");
+			},
+			gameVersion: TRVersion.Game.TombEngine,
+			mainScriptName: "Gameflow.lua",
+			hasLanguageFile: false);
+
+		FindInFilesViewModel search = await SearchAsync(studio, "needle");
+
+		CollectionAssert.AreEqual(new[] { Path.Combine("EngineNot", "Mine.lua"), "Gameflow.lua" }, Files(search), "The engine's own files are not the user's script; a folder with a longer name is.");
+		StringAssert.Contains(search.Status, "2 results in 2 files");
 	});
 
 	[TestMethod]

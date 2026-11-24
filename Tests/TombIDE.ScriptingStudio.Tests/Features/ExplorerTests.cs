@@ -82,6 +82,46 @@ public class ExplorerTests
 	});
 
 	[TestMethod]
+	public void RevealingAFileOfTheEngineFolder_RevealsNothing_AndDoesNotTurnShowAllFilesOn() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Gameflow.lua"), "x\r\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Engine", "Deep"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Engine", "Core.lua"), "x\r\n");
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Engine", "Deep", "Inner.lua"), "x\r\n");
+				_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Levels"));
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Levels", "Caves.lua"), "x\r\n");
+			},
+			gameVersion: TRVersion.Game.TombEngine,
+			mainScriptName: "Gameflow.lua",
+			hasLanguageFile: false);
+
+		var explorer = studio.Services.GetRequiredService<ExplorerViewModel>();
+		bool shown = false;
+
+		explorer.ShowRequested += (_, _) => shown = true;
+
+		await WpfTestHost.WaitUntilAsync(() => Labels(explorer).Contains("Levels"), "the tree is read");
+
+		Assert.IsFalse(explorer.ShowAllFiles);
+
+		// The folder is spelled in any case on Windows: the matcher compares as the file system does.
+		foreach (string path in new[] { Path.Combine(studio.ScriptFolder, "Engine", "Core.lua"), Path.Combine(studio.ScriptFolder, "engine", "Deep", "Inner.lua"), Path.Combine(studio.ScriptFolder, "ENGINE", "Deep") })
+		{
+			Assert.IsFalse(await explorer.RevealAsync(path), path + " is in no mode of the tree.");
+			Assert.IsFalse(explorer.ShowAllFiles, "The mode that the user chose stays: " + path);
+		}
+
+		Assert.IsFalse(shown, "Nothing is shown: the pane does not come to the front for a file that the tree cannot reveal.");
+
+		// A file of the project is still revealed.
+		Assert.IsTrue(await explorer.RevealAsync(Path.Combine(studio.ScriptFolder, "Levels", "Caves.lua")));
+		Assert.IsTrue(shown);
+	});
+
+	[TestMethod]
 	public void TheStateFolder_IsNeverListed_InEitherMode_EvenWhenTheScriptFolderIsTheProjectFolder() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync(scriptFolderIsRoot: true);
