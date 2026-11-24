@@ -15,9 +15,9 @@
 		<Border
 			x:Name="Root"
 			Padding="{TemplateBinding Padding}"
-			Background="Transparent"
-			BorderBrush="Transparent"
-			BorderThickness="1"
+			Background="{TemplateBinding Background}"
+			BorderBrush="{TemplateBinding BorderBrush}"
+			BorderThickness="{TemplateBinding BorderThickness}"
 			SnapsToDevicePixels="True"
 		>
 			<ContentPresenter
@@ -38,7 +38,7 @@
 				<Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
 			</Trigger>
 			<Trigger Property="IsEnabled" Value="False">
-				<Setter TargetName="Root" Property="Opacity" Value="0.5" />
+				<Setter TargetName="Root" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 			</Trigger>
 		</ControlTemplate.Triggers>
 	</ControlTemplate>
@@ -47,9 +47,9 @@
 		<Border
 			x:Name="Root"
 			Padding="{TemplateBinding Padding}"
-			Background="Transparent"
-			BorderBrush="Transparent"
-			BorderThickness="1"
+			Background="{TemplateBinding Background}"
+			BorderBrush="{TemplateBinding BorderBrush}"
+			BorderThickness="{TemplateBinding BorderThickness}"
 			SnapsToDevicePixels="True"
 		>
 			<ContentPresenter
@@ -65,7 +65,7 @@
 			</Trigger>
 			<Trigger Property="IsChecked" Value="True">
 				<Setter TargetName="Root" Property="Background" Value="{DynamicResource Workbench_FlatCheckedBrush}" />
-				<Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+				<Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Brush_CheckedHighlight}" />
 			</Trigger>
 			<Trigger Property="IsPressed" Value="True">
 				<Setter TargetName="Root" Property="Background" Value="{DynamicResource Workbench_FlatPressedBrush}" />
@@ -74,7 +74,7 @@
 				<Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
 			</Trigger>
 			<Trigger Property="IsEnabled" Value="False">
-				<Setter TargetName="Root" Property="Opacity" Value="0.5" />
+				<Setter TargetName="Root" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 			</Trigger>
 		</ControlTemplate.Triggers>
 	</ControlTemplate>
@@ -82,7 +82,8 @@
 	<Style x:Key="Workbench_FlatButton" TargetType="{x:Type Button}">
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 		<Setter Property="Background" Value="Transparent" />
-		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+		<Setter Property="BorderThickness" Value="1" />
 		<Setter Property="Padding" Value="6,1" />
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
@@ -94,7 +95,8 @@
 	<Style x:Key="Workbench_FlatToggleButton" TargetType="{x:Type ToggleButton}">
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 		<Setter Property="Background" Value="Transparent" />
-		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+		<Setter Property="BorderThickness" Value="1" />
 		<Setter Property="Padding" Value="6,1" />
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />

@@ -1082,10 +1082,16 @@ re-check D1 and D4.
       The package radius keys keep their values: they round frames, badges and the selection, which
       the rounded-corner rule in section 1 allows. (Done. The two flat templates and the Command Center box
       lost their `CornerRadius="3"`; the border thickness, the padding and the box sizes did not change.)
-- [ ] `FlatControls.xaml`:
+- [x] `FlatControls.xaml`:
   - the checked look differs from focus;
   - the template reads `BorderThickness` and `Background`;
   - disabled uses `Opacity_DisabledContent`.
+  - Done. The checked toggle takes the border of the DarkUI `ToggleButton` (`Brush_CheckedHighlight`) and
+    keeps `Brush_FocusHighlight` for focus, so on Dark, Black and Classic the two borders differ. On Light the two
+    tokens are the same colour in the palette, as they are for the DarkUI `ToggleButton`, and a checked toggle
+    differs from a focused one by its tint. The styles now set `BorderThickness` 1 and a transparent `BorderBrush`,
+    and the template binds the thickness, the border brush and the background, so the sizes are unchanged.
+    `FlatControlsTests` pins it.
 - [x] Legacy-key readers go to tokens: `NodeEditorView.xaml.cs:91`, `BezierCurveEditor.cs:105-109`.
       `OperationDialogWindow.xaml:57` uses `Brush_Text`. (Done. The node editor canvas takes
       `Color_Background_Low`; the Bezier editor takes `Color_Background`, `Color_Border`,
