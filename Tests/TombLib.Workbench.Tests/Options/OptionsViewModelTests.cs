@@ -313,6 +313,38 @@ public class OptionsViewModelTests
     });
 
     [TestMethod]
+    public void ResetToDefaults_LeavesWhatThePageDoesNotShow_AndWhatACustomPageOwns() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true, "editor.undoStackSize": 64, "editor.fontFamily": "Arial", "irisScript.build.useNgCenter": true, "irisScript.build.useNewIncludeMethod": true }""");
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel(new OptionsViewModelOptions
+        {
+            ConfirmReset = static _ => Task.FromResult(true),
+            CustomPages = [new OwnerPage("Fonts", [s_family.Id])],
+            GetAvailability = static (descriptor, _) => descriptor.Id == s_oldCompiler.Id ? new OptionAvailability { IsApplicable = false } : OptionAvailability.Available
+        });
+
+        model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+
+        Assert.IsTrue(WpfTestHost.Await(model.ResetPageAsync()));
+
+        string json = File.ReadAllText(fixture.UserFile);
+
+        Assert.IsFalse(json.Contains("wordWrap", StringComparison.Ordinal) || json.Contains("undoStackSize", StringComparison.Ordinal), "What the page shows is reset.");
+        StringAssert.Contains(json, "editor.fontFamily", "A setting that a custom page owns is reset by that page, not by this one.");
+        Assert.AreEqual("Arial", fixture.Settings.Get(s_family));
+
+        // The user-wide settings that the project does not use are hidden on the page, so the reset of the page leaves them (they are the user's choice for every other project).
+        model.SelectedPage = model.Pages.Single(static page => page.Id == "IrisScript");
+        Assert.IsFalse(model.FindItem("irisScript.build.useNgCenter")!.IsVisible, "The setting is hidden.");
+
+        Assert.IsTrue(WpfTestHost.Await(model.ResetPageAsync()));
+        Assert.IsTrue(fixture.Settings.Get(s_oldCompiler), "A setting that does not apply here survives the reset of its page.");
+        Assert.IsFalse(fixture.Settings.Get(s_include), "What the page shows is reset.");
+    });
+
+    [TestMethod]
     public void ResetToDefaults_IsAvailableForAPageWithSettings_AndNotForOneWithNone() => WpfTestHost.Run(() =>
     {
         using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
@@ -566,6 +598,32 @@ public class OptionsViewModelTests
 
             return inner.SetValuesAsync(values, cancellationToken);
         }
+    }
+
+    private sealed class OwnerPage(string id, IReadOnlyCollection<string> owned) : IOptionsCustomPage
+    {
+        public string Id => id;
+
+        public string Title => id;
+
+        public IReadOnlyList<string> Keywords => [];
+
+        public int Order => 5;
+
+        public bool HasChanges => false;
+
+        public IReadOnlyCollection<string> OwnedSettingIds => owned;
+
+        public FrameworkElement CreateContent(OptionsViewModel owner)
+            => new Border();
+
+        public bool Search(string text)
+            => false;
+
+        public Task<string?> ApplyAsync(CancellationToken cancellationToken)
+            => Task.FromResult<string?>(null);
+
+        public void Cancel() { }
     }
 
     private sealed class Fixture : IDisposable

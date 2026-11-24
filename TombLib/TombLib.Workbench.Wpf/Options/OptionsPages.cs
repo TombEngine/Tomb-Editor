@@ -109,6 +109,13 @@ public interface IOptionsCustomPage
     bool HasChanges { get; }
 
     /// <summary>
+    /// Gets the ids of the settings that the page owns: a generated page shows or hides them, but never resets them, because the reset of this page does (the theme belongs to the
+    /// page of the themes, not to the page of the editor).
+    /// </summary>
+    IReadOnlyCollection<string> OwnedSettingIds
+        => [];
+
+    /// <summary>
     /// Makes the content of the page.
     /// </summary>
     /// <param name="owner">The window, whose drafts the content can read.</param>

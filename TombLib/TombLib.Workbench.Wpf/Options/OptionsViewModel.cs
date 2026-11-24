@@ -351,7 +351,13 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
         else
         {
             SettingScopes scope = Scope == SettingScopes.Project ? SettingScopes.Project : SettingScopes.User;
-            SettingDescriptor[] descriptors = [.. page.Items.Select(static item => item.Descriptor).Where(descriptor => descriptor.Scopes.HasFlag(scope))];
+            HashSet<string> owned = [.. _allPages.Select(static other => other.Custom).OfType<IOptionsCustomPage>().SelectMany(static custom => custom.OwnedSettingIds)];
+
+            // Only what the page shows now: a setting that does not apply (another engine's, or a user-wide one of a language that this project does not use) and a setting that a custom page owns keep their values.
+            SettingDescriptor[] descriptors = [.. page.Items
+                .Where(item => item.IsApplicable && !owned.Contains(item.Descriptor.Id))
+                .Select(static item => item.Descriptor)
+                .Where(descriptor => descriptor.Scopes.HasFlag(scope))];
 
             foreach (SettingDescriptor descriptor in descriptors)
             {

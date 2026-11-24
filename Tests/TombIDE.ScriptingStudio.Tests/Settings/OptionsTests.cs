@@ -91,6 +91,49 @@ public class OptionsTests
 	});
 
 	[TestMethod]
+	public void ResetToDefaults_OnTheEditorPage_KeepsTheThemeThatTheThemePageOwns() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(new ScriptedMessageBox(MessageBoxOutcome.Yes)));
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		_ = await settings.SetAsync(StudioSettings.EditorTheme, "SomeTheme");
+		_ = await settings.SetValueAsync(EditorSettings.FontSize, 22.0);
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+
+		model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+
+		Assert.IsTrue(await model.ResetPageAsync());
+
+		Assert.AreEqual(EditorSettings.FontSize.DefaultValue, settings.Get(EditorSettings.FontSize), "What the Editor page shows is reset.");
+		Assert.AreEqual("SomeTheme", settings.Get(StudioSettings.EditorTheme), "The theme was chosen on the Theme page: the reset of another page leaves it.");
+	});
+
+	[TestMethod]
+	public void ResetToDefaults_OnTheIrisScriptPage_OfAProjectWithoutTrng_KeepsTheCompilerSettingsThatThePageHides() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(new ScriptedMessageBox(MessageBoxOutcome.Yes)));
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		_ = await settings.SetValueAsync(IrisScriptSettings.UseNgCenter, true);
+		_ = await settings.SetValueAsync(IrisScriptSettings.UseNewIncludeMethod, true);
+		_ = await settings.SetValueAsync(IrisScriptSettings.BuildOnSave, true);
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+
+		model.SelectedPage = model.Pages.Single(static page => page.Id == "IrisScript");
+
+		Assert.IsFalse(model.FindItem("irisScript.build.useNgCenter")!.IsVisible, "The page hides the compiler switch of another engine.");
+		Assert.IsTrue(await model.ResetPageAsync());
+
+		Assert.IsTrue(settings.Get(IrisScriptSettings.UseNgCenter), "The user-wide choice for the TRNG projects survives the reset from another project.");
+		Assert.IsTrue(settings.Get(IrisScriptSettings.UseNewIncludeMethod));
+		Assert.AreEqual(IrisScriptSettings.BuildOnSave.DefaultValue, settings.Get(IrisScriptSettings.BuildOnSave), "What the page shows is reset.");
+	});
+
+	[TestMethod]
 	public void ThePages_ListTheEditorTheDocumentsTheWindowAndTheLanguagesOfTheWorkspace_AndTheThemePageIsOwnedByItsOwnPage() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(gameVersion: TRVersion.Game.TRNG);

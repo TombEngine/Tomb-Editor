@@ -56,6 +56,9 @@ internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 	public int Order => 15;
 
 	/// <inheritdoc/>
+	public IReadOnlyCollection<string> OwnedSettingIds => [StudioSettings.EditorTheme.Id];
+
+	/// <inheritdoc/>
 	public bool HasChanges => _model?.HasChanges == true;
 
 	/// <summary>
