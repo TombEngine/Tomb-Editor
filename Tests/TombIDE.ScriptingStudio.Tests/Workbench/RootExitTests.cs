@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using System.IO;
 using TombIDE.ScriptingStudio.Composition;
@@ -87,6 +88,104 @@ public class RootExitTests
 
 		await Task.CompletedTask;
 	});
+
+	[TestMethod]
+	public void AServiceThatNeverEnds_IsLoggedAndGivenUpOn_WithinTheCap() => WpfTestHost.RunAsync(async () =>
+	{
+		string folder = NewFolder();
+		var log = new CapturingLoggerProvider();
+		ServiceProvider root = CreateRoot(folder, services =>
+		{
+			services.AddSingleton<ILoggerProvider>(log);
+			services.AddSingleton(_ => new HangingService());
+		});
+
+		try
+		{
+			_ = root.GetRequiredService<HangingService>();
+
+			var watch = System.Diagnostics.Stopwatch.StartNew();
+			bool ended = root.DisposeAtExit(TimeSpan.FromMilliseconds(200));
+
+			watch.Stop();
+
+			Assert.IsFalse(ended, "The service does not end, so the exit says that it gave up.");
+			Assert.IsTrue(watch.Elapsed < TimeSpan.FromSeconds(3), "The exit waits for the cap and not for the service: " + watch.Elapsed);
+			Assert.IsTrue(log.Entries.Any(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("did not end in time", StringComparison.Ordinal)), "The give-up is logged.");
+		}
+		finally
+		{
+			TryDelete(folder);
+		}
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void AServiceWhoseDisposalThrows_IsLoggedAndDoesNotReachTheCaller() => WpfTestHost.RunAsync(async () =>
+	{
+		string folder = NewFolder();
+		var log = new CapturingLoggerProvider();
+		ServiceProvider root = CreateRoot(folder, services =>
+		{
+			services.AddSingleton<ILoggerProvider>(log);
+			services.AddSingleton(_ => new ThrowingService());
+		});
+
+		try
+		{
+			_ = root.GetRequiredService<ThrowingService>();
+
+			bool ended = false;
+
+			try
+			{
+				ended = root.DisposeAtExit(TimeSpan.FromSeconds(5));
+			}
+			catch (Exception exception)
+			{
+				Assert.Fail("The exit must not throw: " + exception);
+			}
+
+			Assert.IsFalse(ended, "A service that failed to end is a failed exit.");
+			Assert.IsTrue(log.Entries.Any(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains("failed to end", StringComparison.Ordinal)), "The failure is logged.");
+		}
+		finally
+		{
+			TryDelete(folder);
+		}
+
+		await Task.CompletedTask;
+	});
+
+	private static void TryDelete(string folder)
+	{
+		try
+		{
+			if (Directory.Exists(folder))
+				Directory.Delete(folder, recursive: true);
+		}
+		catch (IOException)
+		{
+			// A layout write that outlives a give-up may still hold the folder; the temporary folder is left behind and the test does not fail for it.
+		}
+	}
+
+	private sealed class HangingService : IAsyncDisposable
+	{
+		public ValueTask DisposeAsync()
+			=> new(new TaskCompletionSource().Task);
+	}
+
+	private sealed class ThrowingService : IAsyncDisposable
+	{
+		public async ValueTask DisposeAsync()
+		{
+			await Task.Delay(10).ConfigureAwait(false);
+
+			throw new InvalidOperationException("The service cannot end.");
+		}
+	}
 
 	private sealed class SlowService : IAsyncDisposable
 	{
