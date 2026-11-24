@@ -635,8 +635,12 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	{
 		try
 		{
-			await ReleaseAsync(documentUri).ConfigureAwait(true);
-			TextDropped?.Invoke(this, new DocumentDroppedEventArgs(documentUri));
+			// The store releases only a document without unsaved changes (DocumentReleaseOutcome.UnsavedChanges), so the text is discarded first: a release alone
+			// left the dirty document tracked, and the exit of TombIDE asked about its text again. The discard tells that the text is dropped.
+			if (!await DiscardAsync(documentUri).ConfigureAwait(true))
+				_logger.LogWarning("The unsaved text of {Document} could not be discarded, so the document stays tracked.", documentUri);
+
+			_ = await ReleaseAsync(documentUri).ConfigureAwait(true);
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{

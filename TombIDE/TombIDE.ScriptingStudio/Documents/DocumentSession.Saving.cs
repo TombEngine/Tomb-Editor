@@ -298,12 +298,27 @@ internal sealed partial class DocumentSession
 	/// <returns><see langword="true"/> when the document holds the text of its file.</returns>
 	public async Task<bool> DiscardAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
 	{
-		if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
-			return false;
+		var applied = false;
 
-		var discarded = await _coordinator.DiscardAsync(new DocumentDiscardRequest(snapshot.Identity), cancellationToken).ConfigureAwait(true);
+		// A file operation can hold the document at that moment (the reload that the watcher starts for a file that was just written): the discard is asked again for
+		// a moment, as the release is.
+		_ = await StoreRetries.RunAsync(
+			static () => true,
+			async token =>
+			{
+				if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
+					return RetryAnswer.Failed;
 
-		if (!discarded.StoreResult.Applied)
+				var discarded = await _coordinator.DiscardAsync(new DocumentDiscardRequest(snapshot.Identity), token).ConfigureAwait(true);
+
+				applied = discarded.StoreResult.Applied;
+
+				return discarded.StoreResult.Outcome == DocumentMutationOutcome.OperationInProgress ? RetryAnswer.Busy : RetryAnswer.Done;
+			},
+			Task.Delay,
+			cancellationToken).ConfigureAwait(true);
+
+		if (!applied)
 			return false;
 
 		TextDropped?.Invoke(this, new DocumentDroppedEventArgs(documentUri));
