@@ -503,6 +503,7 @@
 		"Review": {
 			"Accept": "Apply the selected changes",
 			"Caption": "Review the change of an agent",
+			"ChangesName": "Proposed changes",
 			"DescriptionLabel": "The agent describes this change as:",
 			"DocumentChanged": "{0} changed while the change was under review, so nothing was applied.",
 			"DocumentNotOpened": "{0} could not be opened, so nothing was applied.",

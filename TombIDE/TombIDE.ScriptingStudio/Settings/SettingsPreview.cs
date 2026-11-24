@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Theming;
@@ -35,6 +36,11 @@ internal sealed class SettingsPreview : TabControl, IDisposable
 		foreach (IScriptLanguage language in languages)
 		{
 			ScriptEditorView view = previews.Create(language, EditorSettings.Create(owner.GetEffectiveValue), theme);
+
+			// A preview is looked at, not typed in, and an editor takes Tab as a character: with the preview in the tab order the focus never left it, and the settings and the buttons of
+			// the window could not be reached by Tab.
+			KeyboardNavigation.SetIsTabStop(view, false);
+			KeyboardNavigation.SetTabNavigation(view, KeyboardNavigationMode.None);
 
 			_views.Add(view);
 			Items.Add(new TabItem { Header = language.DisplayName, Content = view });

@@ -57,6 +57,7 @@
 		<ItemsControl
 			x:Name="ChangesList"
 			Grid.Row="1"
+			AutomationProperties.Name="{tombLib:Localize ~TombIDE.Agent.Review.ChangesName}"
 			ItemsSource="{Binding Rows, Mode=OneWay}"
 			ScrollViewer.CanContentScroll="True"
 			ScrollViewer.HorizontalScrollBarVisibility="Auto"

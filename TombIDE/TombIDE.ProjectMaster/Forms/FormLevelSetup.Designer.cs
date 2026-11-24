@@ -222,6 +222,7 @@
 			// 
 			// textBox_CustomFileName
 			// 
+			this.textBox_CustomFileName.AccessibleName = "Custom PRJ2 / DATA name";
 			this.textBox_CustomFileName.Dock = System.Windows.Forms.DockStyle.Fill;
 			this.textBox_CustomFileName.Enabled = false;
 			this.textBox_CustomFileName.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(238)));
@@ -246,6 +247,7 @@
 			// 
 			// textBox_LevelName
 			// 
+			this.textBox_LevelName.AccessibleName = "Level name";
 			this.textBox_LevelName.Dock = System.Windows.Forms.DockStyle.Fill;
 			this.textBox_LevelName.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(238)));
 			this.textBox_LevelName.Location = new System.Drawing.Point(0, 50);

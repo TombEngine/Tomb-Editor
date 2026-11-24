@@ -8,6 +8,9 @@
 	</ResourceDictionary.MergedDictionaries>
 
 	<Style x:Key="ComboBoxToggleButton" TargetType="{x:Type ToggleButton}">
+		<!--  Keyboard: the combo box is the tab stop, not the arrow button inside it (the default template of WPF has it so)  -->
+		<Setter Property="Focusable" Value="False" />
+
 		<!--  Layout  -->
 		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
 		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />

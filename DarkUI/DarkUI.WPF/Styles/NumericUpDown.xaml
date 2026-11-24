@@ -120,6 +120,7 @@
 							<TextBox
 								x:Name="PART_TextBox"
 								Grid.RowSpan="2"
+								AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"
 								Height="Auto"
 								BorderThickness="0"
 								ToolTip="{TemplateBinding ToolTip}" />

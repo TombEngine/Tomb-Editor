@@ -48,6 +48,7 @@
                     Text="{Binding Title}" />
                 <controls:NumericUpDown
                     Width="72"
+                    AutomationProperties.Name="{Binding Title}"
                     HorizontalAlignment="Left"
                     DecimalPlaces="{Binding DecimalPlaces}"
                     Increment="{Binding Step}"
@@ -64,7 +65,7 @@
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Title}" />
-                <TextBox Text="{Binding TextValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox AutomationProperties.Name="{Binding Title}" Text="{Binding TextValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             </DockPanel>
         </DataTemplate>
 
@@ -75,7 +76,7 @@
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Title}" />
-                <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding TextValue, Mode=TwoWay}" />
+                <ComboBox AutomationProperties.Name="{Binding Title}" ItemsSource="{Binding Choices}" SelectedItem="{Binding TextValue, Mode=TwoWay}" />
             </DockPanel>
         </DataTemplate>
 
@@ -86,7 +87,7 @@
                     VerticalAlignment="Center"
                     DockPanel.Dock="Left"
                     Text="{Binding Title}" />
-                <ComboBox ItemsSource="{Binding FontChoices}" SelectedItem="{Binding TextValue, Mode=TwoWay}" />
+                <ComboBox AutomationProperties.Name="{Binding Title}" ItemsSource="{Binding FontChoices}" SelectedItem="{Binding TextValue, Mode=TwoWay}" />
             </DockPanel>
         </DataTemplate>
 
@@ -120,7 +121,7 @@
                     Visibility="{Binding IsModified, Converter={StaticResource BoolToVis}}" />
 
                 <StackPanel Grid.Column="1">
-                    <ContentControl Content="{Binding}" ContentTemplateSelector="{StaticResource ControlSelector}" />
+                    <ContentControl Content="{Binding}" ContentTemplateSelector="{StaticResource ControlSelector}" Focusable="False" IsTabStop="False" />
                     <TextBlock
                         Margin="0,2,0,0"
                         Style="{StaticResource DimText}"
@@ -167,14 +168,14 @@
         </DataTemplate>
 
         <DataTemplate x:Key="GroupTemplate">
-            <ContentControl Content="{Binding}" Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}">
+            <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False" Visibility="{Binding IsVisible, Converter={StaticResource BoolToVis}}">
                 <ContentControl.Style>
                     <Style TargetType="ContentControl">
                         <Setter Property="ContentTemplate">
                             <Setter.Value>
                                 <DataTemplate>
                                     <GroupBox Margin="0,0,0,8" Header="{Binding Header}">
-                                        <ItemsControl ItemTemplate="{StaticResource ItemTemplate}" ItemsSource="{Binding Items}" />
+                                        <ItemsControl Focusable="False" IsTabStop="False" ItemTemplate="{StaticResource ItemTemplate}" ItemsSource="{Binding Items}" />
                                     </GroupBox>
                                 </DataTemplate>
                             </Setter.Value>
@@ -184,7 +185,7 @@
                                 <Setter Property="ContentTemplate">
                                     <Setter.Value>
                                         <DataTemplate>
-                                            <ItemsControl Margin="6,3,6,8" ItemTemplate="{StaticResource ItemTemplate}" ItemsSource="{Binding Items}" />
+                                            <ItemsControl Margin="6,3,6,8" Focusable="False" IsTabStop="False" ItemTemplate="{StaticResource ItemTemplate}" ItemsSource="{Binding Items}" />
                                         </DataTemplate>
                                     </Setter.Value>
                                 </Setter>
@@ -251,6 +252,7 @@
             </StackPanel>
             <TextBox
                 x:Name="SearchBox"
+                AutomationProperties.Name="{Binding Labels.SearchHint}"
                 ToolTip="{Binding Labels.SearchHint}"
                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
         </DockPanel>
@@ -294,7 +296,7 @@
                                     </ContentPresenter.Style>
                                 </ContentPresenter>
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
+                                    <ItemsControl Focusable="False" IsTabStop="False" ItemTemplate="{StaticResource GroupTemplate}" ItemsSource="{Binding Groups}" />
                                 </ScrollViewer>
                             </DockPanel>
                             <ContentPresenter Margin="{x:Static darkUI:Defaults.SmallThickness}" Content="{Binding CustomContent}" />
