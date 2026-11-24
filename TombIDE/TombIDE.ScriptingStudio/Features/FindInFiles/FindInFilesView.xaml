@@ -205,7 +205,7 @@
 			</StackPanel>
 		</Grid>
 
-		<results:ResultListView Grid.Row="4" Model="{Binding Results}" />
+		<results:ResultListView x:Name="ResultsView" Grid.Row="4" Model="{Binding Results}" />
 
 		<!-- The empty state, until a first search ran. -->
 		<TextBlock

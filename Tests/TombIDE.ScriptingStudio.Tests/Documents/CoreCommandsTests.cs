@@ -50,7 +50,7 @@ public class CoreCommandsTests
 		string[] edit = Headers(MenuNamed(studio, "Edit"));
 
 		CollectionAssert.AreEqual(
-			new[] { "Undo", "Redo", "Cut", "Copy", "Paste", "Find", "Replace", "Find Next", "Find Previous", "Select All", "Expand Selection", "Shrink Selection", "Go to Definition", "Go to Type Definition", "Go to Implementation", "Open Link" },
+			new[] { "Undo", "Redo", "Cut", "Copy", "Paste", "Find", "Replace", "Find Next", "Find Previous", "Find All", "Select All", "Expand Selection", "Shrink Selection", "Go to Definition", "Go to Type Definition", "Go to Implementation", "Open Link" },
 			edit[..16]);
 
 		// A project of the default harness is a TR4 project: its IrisScript module adds its commands to the Document menu, and the manual to a Help menu.

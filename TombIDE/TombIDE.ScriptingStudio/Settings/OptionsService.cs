@@ -70,6 +70,7 @@ internal sealed class OptionsService(
 				Labels = CreateLabels(),
 				ConfirmReset = title => messages.ConfirmAsync(localization.Format("~TombIDE.Options.ResetPageConfirm", title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
 				PageOrder = PageOrderOf,
+				IsPageAvailable = static page => !string.Equals(page, FindWidgetSettings.PageId, StringComparison.Ordinal),
 				CustomPages = [themePage, new KeyboardOptionsPage(keys, localization, KeyboardClassicPreset.Create(keys))],
 				GetAvailability = GetAvailability,
 				CreatePagePreview = (pageId, owner) => CreatePreview(pageId, owner)

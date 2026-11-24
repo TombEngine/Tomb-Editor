@@ -600,7 +600,7 @@ public class OptionsTests
 
 		(string CommandId, string Expected)[] standard =
 		[
-			("edit.find", "Ctrl+F"), ("edit.replace", "Ctrl+H"), ("edit.findNext", "F3"), ("edit.findPrevious", "Shift+F3"),
+			("edit.find", "Ctrl+F"), ("edit.replace", "Ctrl+H"), ("edit.findNext", "F3"), ("edit.findPrevious", "Shift+F3"), ("edit.findAll", "Alt+Enter"),
 			("search.findInFiles", "Ctrl+Shift+F"), ("edit.goToDefinition", "F12"), ("edit.findReferences", "Shift+F12"), ("edit.goToImplementation", "Ctrl+F12"),
 			("edit.rename", "F2"), ("build.run", "Ctrl+Shift+B / F7"), ("edit.toggleBookmark", "Ctrl+K, Ctrl+K"), ("file.closeAll", "Ctrl+K, Ctrl+W"),
 			("document.commentLines", "Ctrl+K, Ctrl+C"), ("document.uncommentLines", "Ctrl+K, Ctrl+U"), ("document.reindent", "Shift+Alt+F"),

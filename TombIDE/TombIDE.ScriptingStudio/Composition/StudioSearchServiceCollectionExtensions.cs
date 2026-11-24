@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombIDE.ScriptingStudio.Features.References;
 using TombIDE.ScriptingStudio.Features.Results;
@@ -25,6 +26,10 @@ public static class StudioSearchServiceCollectionExtensions
 
 		services.AddScoped<ResultNavigator>();
 		services.AddScoped<FindInFilesViewModel>();
+		services.AddScoped<FindScopeService>();
+		services.AddScoped<FindWidgetState>();
+		services.AddScoped<FindWidgetHosting>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<FindWidgetHosting>());
 		services.AddScoped<IStudioPaneContributor, FindInFilesPaneContributor>();
 
 		services.AddScoped<SearchCommands>();

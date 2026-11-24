@@ -1,9 +1,11 @@
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Editing;
+using ICSharpCode.AvalonEdit.Folding;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Wpf;
+using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.Editor.Formatting;
 using Nickelony.CodeKit.Editor.Languages;
 using Nickelony.CodeKit.Editor.LineEditing;
@@ -15,6 +17,7 @@ using Nickelony.CodeKit.Editor.Wpf.Navigation;
 using Nickelony.CodeKit.Editor.Wpf.Overview;
 using Nickelony.CodeKit.Editor.Wpf.Themes;
 using Nickelony.CodeKit.LanguageFeatures.DocumentColors;
+using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Formatting;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
@@ -24,6 +27,7 @@ using Nickelony.CodeKit.LanguageFeatures.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.Breadcrumbs;
 using Nickelony.CodeKit.LanguageFeatures.Wpf.SemanticTokens;
 using Nickelony.CodeKit.Markdown;
+using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Themes;
 using Nickelony.Toolkit.ColorSpaces;
 using Nickelony.Toolkit.LocalPaths;
@@ -714,6 +718,72 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	/// <inheritdoc/>
 	public void OpenFindBar(bool showReplace = false)
 		=> FindBar.Open(showReplace);
+
+	/// <summary>
+	/// Gets the innermost block of the text that holds an offset, which a find can be limited to: the section or the function of the document symbols of the language, else
+	/// the fold that holds the offset.
+	/// </summary>
+	/// <param name="offset">The offset in the text.</param>
+	/// <returns>The block with its name, or <see langword="null"/> when the language has no symbols or folds there.</returns>
+	/// <remarks>
+	/// A symbol is a block when it spans more than one line, so a variable or a command of one line is no scope. The symbols are those of the last pass of the language
+	/// service, and a range that an edit made longer than the text is cut to the text.
+	/// </remarks>
+	public FindBlock? GetBlockAt(int offset)
+	{
+		int length = Editor.Document?.TextLength ?? 0;
+
+		if (_session?.Symbols?.Symbols.Snapshot is { } snapshot && InnermostSymbolBlock(snapshot.Symbols, offset, snapshot.Lines, length) is { } block && block.Range.Offset <= length)
+			return block with { Range = new TextRange(block.Range.Offset, Math.Min(block.Range.Length, length - block.Range.Offset)) };
+
+		return FoldBlockAt(offset);
+	}
+
+	// A section or a module of a script runs to the next one, so the comments and the blank lines after its last statement belong to it; a function ends where the language says.
+	private static FindBlock? InnermostSymbolBlock(IReadOnlyList<DocumentSymbol> symbols, int offset, TextLineMap lines, int textLength)
+	{
+		for (int i = 0; i < symbols.Count; i++)
+		{
+			DocumentSymbol symbol = symbols[i];
+
+			if (symbol.Range is not { } declared)
+				continue;
+
+			int end = declared.EndOffset;
+
+			if (symbol.Kind == DocumentSymbolKind.Section || symbol.Kind == DocumentSymbolKind.Module)
+				end = i + 1 < symbols.Count && symbols[i + 1].Range is { } next ? Math.Max(end, next.Offset) : Math.Max(end, textLength);
+
+			if (offset < declared.Offset || offset > end)
+				continue;
+
+			if (InnermostSymbolBlock(symbol.Children, offset, lines, textLength) is { } inner)
+				return inner;
+
+			var range = TextRange.FromBounds(declared.Offset, end);
+
+			if (lines.GetPosition(range.Offset).Line != lines.GetPosition(range.EndOffset).Line)
+				return new FindBlock(symbol.Name, range);
+		}
+
+		return null;
+	}
+
+	// The fold that holds the offset and starts last is the innermost one; a fold has a title only when the language gives it one, so its first line names it otherwise.
+	private FindBlock? FoldBlockAt(int offset)
+	{
+		if (Editor.TextArea.TextView.Services.GetService(typeof(FoldingManager)) is not FoldingManager folds || Editor.Document is not { } document)
+			return null;
+
+		FoldingSection? fold = folds.GetFoldingsContaining(offset).LastOrDefault(static section => section.Length > 0);
+
+		if (fold is null)
+			return null;
+
+		string name = document.GetText(document.GetLineByOffset(fold.StartOffset)).Trim();
+
+		return new FindBlock(name.Length > 0 ? name : fold.Title ?? string.Empty, new TextRange(fold.StartOffset, fold.Length));
+	}
 
 	/// <summary>
 	/// Removes the view: it leaves the coordinator it was opened in, then removes the controllers, the margins and the document view.

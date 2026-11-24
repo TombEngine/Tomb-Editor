@@ -51,6 +51,7 @@ internal sealed class CoreKeyBindings : IKeyBindingContributor
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditReplace, KeyScope.Editor, primary.Stroke(KeyCode.H));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditFindNext, KeyScope.Editor, new KeyStroke(KeyCode.F3, KeyModifiers.None));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditFindPrevious, KeyScope.Editor, new KeyStroke(KeyCode.F3, KeyModifiers.Shift));
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.EditFindAll, KeyScope.Editor, new KeyStroke(KeyCode.Enter, KeyModifiers.Alt));
 
 		// Shift+Alt+R reveals the project folder, as in VS Code (owner rule of 2026-11-23: F3 is Find Next). The studio binds it itself: a key of the WPF window that carries Alt never reaches the
 		// form of the host (the real exe showed it), so the host key of FormMain serves the other tabs of TombIDE only.

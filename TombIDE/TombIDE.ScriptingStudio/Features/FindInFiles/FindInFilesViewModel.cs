@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -151,6 +152,11 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// Occurs when the pane should take the keyboard focus on its find box (a command opened it).
 	/// </summary>
 	public event EventHandler? FocusRequested;
+
+	/// <summary>
+	/// Occurs when the pane should take the keyboard focus on its results (the list of a Find All of the find widget of an editor).
+	/// </summary>
+	public event EventHandler? ResultsFocusRequested;
 
 	/// <summary>
 	/// Gets the tree of the results.
@@ -339,19 +345,47 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 		IsSearching = true;
 
+		_ = await RunReplacementAsync(query, preserveCase: false, cancellation).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Replaces the results that the list shows, as the find widget of an editor asks for a scope past its document: the list is what <see cref="ShowResults"/> put there, and the
+	/// replacement is the one that Replace All makes, with the same question and the same way of editing the open documents and the closed files.
+	/// </summary>
+	/// <param name="preserveCase">Whether each replacement takes the case shape of the match that it replaces.</param>
+	/// <returns>A task whose result is the number of matches that were replaced; zero when the user declined or nothing could be replaced.</returns>
+	internal async Task<int> ReplaceListedAsync(bool preserveCase)
+	{
+		if (IsSearching || !Results.HasResults || !TryCreateQuery(out FileSearchQuery? query) || query is null)
+			return 0;
+
+		using var cancellation = new CancellationTokenSource();
+
+		_search = cancellation;
+
+		IsSearching = true;
+
+		return await RunReplacementAsync(query, preserveCase, cancellation).ConfigureAwait(true);
+	}
+
+	private async Task<int> RunReplacementAsync(FileSearchQuery query, bool preserveCase, CancellationTokenSource cancellation)
+	{
 		try
 		{
-			await ReplaceCoreAsync(query, cancellation.Token).ConfigureAwait(true);
+			return await ReplaceCoreAsync(query, preserveCase, cancellation.Token).ConfigureAwait(true);
 		}
 		catch (OperationCanceledException)
 		{
 			// The replacement was canceled before it changed anything.
+			return 0;
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
 			_logger.LogWarning(exception, "The replacement of {Text} failed.", FindText);
 
 			Status = _localization.Format("~TombIDE.FindInFiles.ReplaceFailed", exception.Message);
+
+			return 0;
 		}
 		finally
 		{
@@ -363,14 +397,14 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		}
 	}
 
-	private async Task ReplaceCoreAsync(FileSearchQuery query, CancellationToken cancellationToken)
+	private async Task<int> ReplaceCoreAsync(FileSearchQuery query, bool preserveCase, CancellationToken cancellationToken)
 	{
 		// A search that stopped at its limit lists only the files it reached, so a replacement over them would leave the others as they were.
 		if (_isTruncated)
 		{
 			Status = _localization.Format("~TombIDE.FindInFiles.ReplaceTruncated", query.MaxMatches, query.MaxMatchedFiles);
 
-			return;
+			return 0;
 		}
 
 		// The places of the results that the list holds now, for each file.
@@ -392,7 +426,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			.ConfigureAwait(true);
 
 		if (answer != MessageBoxOutcome.Yes)
-			return;
+			return 0;
 
 		// The files no tab shows are read now (the awaits are here), the open documents in the planning step below.
 		var closedTexts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -417,7 +451,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 				continue;
 
 			// Only the places of the list: the edit of a match that the user removed from it is left out.
-			FileSearchEdit[] edits = [.. FileSearchOperations.PlanReplacement(text, query, ReplaceText).Where(edit => wanted[path].Contains((edit.Line, edit.Character)))];
+			FileSearchEdit[] edits = [.. PlanEdits(text, query, ReplaceText, preserveCase).Where(edit => wanted[path].Contains((edit.Line, edit.Character)))];
 
 			if (edits.Length > 0)
 			{
@@ -434,7 +468,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		{
 			Status = _localization.Format("~TombIDE.FindInFiles.ReplaceChanged", matches, replacements);
 
-			return;
+			return 0;
 		}
 
 		DocumentEditResult applied = await _documents.ApplyEditAsync(new WorkspaceEdit(documentEdits), _localization.Format("~TombIDE.FindInFiles.ReplaceDescription", query.Text, ReplaceText), cancellationToken: CancellationToken.None).ConfigureAwait(true);
@@ -448,6 +482,109 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			EmptyList();
 
 		Status = report;
+
+		return applied.Succeeded ? replacements : 0;
+	}
+
+	// The edits that replace the matches of a text. The case shape of a match is the matching of the find widget of the editors, so a replacement that keeps it plans with that matcher.
+	private static IReadOnlyList<FileSearchEdit> PlanEdits(string text, FileSearchQuery query, string replacement, bool preserveCase)
+	{
+		if (!preserveCase)
+			return FileSearchOperations.PlanReplacement(text, query, replacement);
+
+		var controller = new FindController { Text = text, Query = new FindQuery(query.Text, query.MatchCase, query.MatchWholeWord, query.UseRegex) };
+		var lines = TextLineMap.Build(text);
+
+		return
+		[
+			.. controller.GetReplaceAllEdits(replacement, preserveCase: true).Select(edit =>
+			{
+				TextPositionRange range = lines.GetPositionRange(edit.Range);
+
+				return new FileSearchEdit(range.Start.Line, range.Start.Character, range.End.Line, range.End.Character, edit.NewText);
+			}),
+		];
+	}
+
+	/// <summary>
+	/// Makes the query of a scope that is not the folder of the pane: the options of the find widget, no include globs, and the folders that the pane leaves out by default.
+	/// </summary>
+	/// <param name="query">The query of the find widget.</param>
+	/// <returns>The query, or <see langword="null"/> when it has no text or is not a valid pattern.</returns>
+	internal FileSearchQuery? CreateScopeQuery(FindQuery query)
+	{
+		var candidate = new FileSearchQuery(query.Text)
+		{
+			UseRegex = query.UseRegex,
+			MatchCase = query.MatchCase,
+			MatchWholeWord = query.MatchWholeWord,
+			ExcludeGlobs = ParseGlobs(DefaultExcludeText),
+			PathComparison = LocalPathComparisonPolicy.CaseInsensitive
+		};
+
+		return candidate.Validate() is null ? candidate : null;
+	}
+
+	/// <summary>
+	/// Searches the files of the project as the pane does, with the unsaved text of the open documents and the folders that the language bindings leave out, and returns every file
+	/// that has a match, sorted by path.
+	/// </summary>
+	/// <param name="query">The query, made by <see cref="CreateScopeQuery"/>.</param>
+	/// <param name="cancellationToken">A token that ends the search.</param>
+	/// <returns>The files, and whether the search stopped at its limit.</returns>
+	internal async Task<(List<FileSearchFileResult> Files, bool Truncated)> SearchProjectAsync(FileSearchQuery query, CancellationToken cancellationToken)
+	{
+		FileSearchHandle handle = FileSearchOperations.StartSearch(_workspace.ScriptFolder, query, CreateOptions(), cancellationToken);
+		List<FileSearchFileResult> found = [];
+
+		await foreach (FileSearchFileResult file in handle.Files.WithCancellation(cancellationToken))
+		{
+			if (Path.GetDirectoryName(file.FilePath) is { } folder && _bindings.Matcher.IsFolderExcluded(folder))
+				continue;
+
+			found.Add(file);
+		}
+
+		FileSearchResult result = await handle.Completion.ConfigureAwait(true);
+
+		found.Sort(static (left, right) => string.Compare(left.FilePath, right.FilePath, StringComparison.OrdinalIgnoreCase));
+
+		return (found, result.Truncated);
+	}
+
+	/// <summary>
+	/// Puts the matches that the find widget of an editor found into the list of the pane, as a search of the pane would, and gives the fields of the pane the query of the widget, so the
+	/// pane shows what was searched for. The list is the result of those fields, so a Replace All of the pane acts on it.
+	/// </summary>
+	/// <param name="state">The state of the find widget: the query, the replacement and the switches.</param>
+	/// <param name="files">The files with their matches, sorted by path.</param>
+	/// <param name="truncated">Whether the search stopped at its limit, which a replacement refuses.</param>
+	/// <param name="focusResults">Whether the pane takes the keyboard focus on its results.</param>
+	internal void ShowResults(FindBarState state, IReadOnlyList<FileSearchFileResult> files, bool truncated, bool focusResults)
+	{
+		_search?.Cancel();
+
+		FindText = state.Query.Text;
+		UseRegex = state.Query.UseRegex;
+		MatchCase = state.Query.MatchCase;
+		MatchWholeWord = state.Query.MatchWholeWord;
+		ReplaceText = state.ReplaceText;
+
+		string root = Path.GetFullPath(_workspace.ScriptFolder);
+
+		Results.SetRoots([.. files.Select(file => ToNode(file, root))]);
+
+		_isTruncated = truncated;
+		_listSignature = Signature();
+		HasResults = files.Count > 0;
+		IsSearching = false;
+		Status = HasResults ? Summarize() : _localization.Format("~TombIDE.FindInFiles.NoResults", FindText);
+
+		if (HasResults)
+			_navigator.Use(Results);
+
+		if (focusResults)
+			ResultsFocusRequested?.Invoke(this, EventArgs.Empty);
 	}
 
 	/// <summary>

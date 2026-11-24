@@ -145,12 +145,18 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 
 		// F3 with the bar closed opens it (there is no search to repeat yet).
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.EditFindNext, CommandKind.Action, (_, _) => Run(static view => FindStep(view, forward: true)))
+			.CreateWithoutResult(StudioCommandIds.EditFindNext, CommandKind.Action, (_, _) => RunAsync(static view => FindStepAsync(view, forward: true)))
 			.WithMenuPlacement(EditMenu)
 			.WithAvailability(NoEditorReason);
 
 		yield return CommandDescriptor
-			.CreateWithoutResult(StudioCommandIds.EditFindPrevious, CommandKind.Action, (_, _) => Run(static view => FindStep(view, forward: false)))
+			.CreateWithoutResult(StudioCommandIds.EditFindPrevious, CommandKind.Action, (_, _) => RunAsync(static view => FindStepAsync(view, forward: false)))
+			.WithMenuPlacement(EditMenu)
+			.WithAvailability(NoEditorReason);
+
+		// Lists the matches of the scope of the find widget in the Find in Files pane (Alt+Enter; the widget opens when it is closed, seeded as Ctrl+F seeds it).
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.EditFindAll, CommandKind.Action, (_, _) => RunAsync(static view => view.FindBar.FindAllAsync()))
 			.WithMenuPlacement(EditMenu)
 			.WithAvailability(NoEditorReason);
 
@@ -287,7 +293,8 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 		return Task.CompletedTask;
 	}
 
-	private static void FindStep(ScriptEditorView view, bool forward)
+	// A scope that spans documents goes on in the next document when no match follows in this one, so the step is awaited.
+	private static async Task FindStepAsync(ScriptEditorView view, bool forward)
 	{
 		if (view.FindBar.Visibility != Visibility.Visible)
 		{
@@ -296,7 +303,7 @@ internal sealed class EditCommands(CommandHost host, DocumentSession documents, 
 			return;
 		}
 
-		_ = forward ? view.FindBar.FindNext() : view.FindBar.FindPrevious();
+		_ = await (forward ? view.FindBar.FindNextAsync() : view.FindBar.FindPreviousAsync()).ConfigureAwait(true);
 	}
 
 	private Task Run(Action<ScriptEditorView> action)

@@ -4535,14 +4535,14 @@ checklist; the evidence is `../tomb-gate4-work/smoke-run/find-widget/`.
       primitives, `IFindHost`, both engines, the guards and the docs; `1.0.0-preview.81` packed.
 - [x] F3 Host, adopt `1.0.0-preview.81`: the labels of the string table, the bridge maps the style keys to the DarkUI styles (buttons `ButtonFlatIconOnly`, switches the toolbar switch, boxes `FlatDarkTextBox`, the
       list the combo box), bridge tests and render tests (no rounded primitive on the four palettes, heights of the primitives).
-- [ ] F4 Host, the scopes: `IFindHost` of an editor (current block from the document symbols with the folds as fallback, open documents, project files of Find in Files with its exclusions), and F3 and
+- [x] F4 Host, the scopes: `IFindHost` of an editor (current block from the document symbols with the folds as fallback, open documents, project files of Find in Files with its exclusions), and F3 and
       Shift+F3 that go on to the next or the previous document with a match (open documents in tab order, the project in path order, opening the file).
-- [ ] F5 Host, Find All sends the matches of any scope to the Find in Files pane and focuses its results; Replace All in a scope past the document asks with the counts, edits the open documents
+- [x] F5 Host, Find All sends the matches of any scope to the Find in Files pane and focuses its results; Replace All in a scope past the document asks with the counts, edits the open documents
       through their buffers (undoable) and the closed files as Replace in Files does.
-- [ ] F6 Host, keys and commands: Ctrl+F opens on the document (seeded with the selection or the word at the caret), Ctrl+H with the replace row, Enter, Shift+Enter, Escape, Alt+Down and F4 on the
+- [x] F6 Host, keys and commands: Ctrl+F opens on the document (seeded with the selection or the word at the caret), Ctrl+H with the replace row, Enter, Shift+Enter, Escape, Alt+Down and F4 on the
       lists; Find All in the catalog (palette and keyboard page) with Alt+Enter; every new key checked against the bindings and the access keys of the menus.
-- [ ] F7 Host, the last 20 search texts, the last 20 replace texts and the width of the widget are kept in the user settings (a page of the Options window that the user never sees).
-- [ ] F8 Tests: scopes (block of ClassicScript and Lua), steps across documents, Find All into the pane, undoable Replace All, history, width bounds, square primitives, tab order, each proved by a mutation.
+- [x] F7 Host, the last 20 search texts, the last 20 replace texts and the width of the widget are kept in the user settings (a page of the Options window that the user never sees).
+- [x] F8 Tests: scopes (block of ClassicScript and Lua), steps across documents, Find All into the pane, undoable Replace All, history, width bounds, square primitives, tab order, each proved by a mutation.
 - [ ] F9 Real exe check: captures of the collapsed and the expanded widget, the scope list, the split-button menu, a resized widget and Find All in the pane, on the Dark palette with a dark and a
       light editor theme.
 

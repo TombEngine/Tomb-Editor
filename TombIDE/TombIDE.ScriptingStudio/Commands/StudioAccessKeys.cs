@@ -41,6 +41,7 @@ internal static class StudioAccessKeys
 		["edit.replace"] = 'e',
 		["edit.findNext"] = 'N',
 		["edit.findPrevious"] = 'v',
+		["edit.findAll"] = 'l',
 		["edit.selectAll"] = 'A',
 		["edit.goToDefinition"] = 'D',
 

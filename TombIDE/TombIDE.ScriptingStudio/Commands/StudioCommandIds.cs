@@ -60,6 +60,9 @@ public static class StudioCommandIds
 	/// <summary>Selects the previous match of the find bar of the active editor.</summary>
 	public const string EditFindPrevious = "edit.findPrevious";
 
+	/// <summary>Lists the matches of the scope of the find bar of the active editor in the Find in Files pane.</summary>
+	public const string EditFindAll = "edit.findAll";
+
 	/// <summary>Makes the selection of the active editor larger, to the next enclosing construct.</summary>
 	public const string EditExpandSelection = "edit.expandSelection";
 
