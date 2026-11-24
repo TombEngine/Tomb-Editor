@@ -275,6 +275,48 @@ public class IrisScriptFeatureAdapterTests
 	}
 
 	[TestMethod]
+	public async Task TheSymbolFoldingAndLinkProviders_StopWhenTheRequestIsCanceledWhileTheyWork()
+	{
+		using var project = new NgProjectFixture();
+		project.WriteScript(Script);
+
+		var context = new GatedContext(project);
+		DocumentUri uri = Harness.Uri(project.ScriptPath);
+
+		// The request is replaced after the parse has begun: a superseded request must not go on to convert and return what nobody wants (it costs pool time, and the label of a link reads the disk).
+		await AssertCanceledWhileWorkingAsync(context, token => new IrisScriptSymbolProvider(context).GetDocumentSymbolsAsync(new DocumentSymbolRequest(uri, Script, string.Empty), token));
+		await AssertCanceledWhileWorkingAsync(context, token => new IrisScriptFoldingProvider(context).GetFoldingRangesAsync(new FoldingRangeRequest(uri, Script), token));
+		await AssertCanceledWhileWorkingAsync(context, token => new IrisScriptLinkProvider(context).GetDocumentLinksAsync(new DocumentLinkRequest(uri, Script), token));
+	}
+
+	private static async Task AssertCanceledWhileWorkingAsync(GatedContext context, Func<CancellationToken, Task> ask)
+	{
+		using var cancellation = new CancellationTokenSource();
+
+		context.Entered.Reset();
+		context.Release.Reset();
+		context.Returned.Reset();
+
+		Task work = ask(cancellation.Token);
+
+		Assert.IsTrue(context.Entered.Wait(s_timeout), "The provider did not begin to work.");
+
+		cancellation.Cancel();
+		context.Release.Set();
+
+		try
+		{
+			await work;
+
+			Assert.Fail("The request that was canceled while the provider worked still returned its result.");
+		}
+		catch (OperationCanceledException)
+		{
+			Assert.IsTrue(work.IsCanceled);
+		}
+	}
+
+	[TestMethod]
 	public async Task Symbols_ListSectionsWithTheirIncludesAndDefines()
 	{
 		using var harness = new Harness();

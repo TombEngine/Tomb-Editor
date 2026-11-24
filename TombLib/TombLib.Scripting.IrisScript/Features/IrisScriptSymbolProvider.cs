@@ -2,6 +2,7 @@ using IrisScript.LanguageService;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,7 +31,7 @@ internal sealed class IrisScriptSymbolProvider : IDocumentSymbolProvider
 		cancellationToken.ThrowIfCancellationRequested();
 
 		// The context reads the files of the project and parses them ("call it on a pool thread"), and this is asked on the UI thread: the first refresh of the Outline held it for the includes of a large script.
-		return Task.Run(() => GetDocumentSymbols(request.DocumentUri, request.DocumentText, request.FilterText), cancellationToken);
+		return Task.Run(() => GetDocumentSymbols(request.DocumentUri, request.DocumentText, request.FilterText, cancellationToken), cancellationToken);
 	}
 
 	/// <summary>
@@ -39,17 +40,25 @@ internal sealed class IrisScriptSymbolProvider : IDocumentSymbolProvider
 	/// <param name="documentUri">The document.</param>
 	/// <param name="text">The text of the document.</param>
 	/// <param name="filterText">The text that a symbol name must contain, or an empty text for all of them.</param>
+	/// <param name="cancellationToken">A token that ends the work between its steps (a request that a newer one replaced).</param>
 	/// <returns>The symbols; none when the document is not a file of the project.</returns>
-	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentUri documentUri, string text, string filterText)
+	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
+	public IReadOnlyList<DocumentSymbol> GetDocumentSymbols(DocumentUri documentUri, string text, string filterText, CancellationToken cancellationToken = default)
 	{
 		if (_context.GetDocument(documentUri, text) is not { } parsed)
 			return [];
+
+		cancellationToken.ThrowIfCancellationRequested();
 
 		IReadOnlyList<IrisScriptSymbol> symbols = _context.Service.GetDocumentSymbols(parsed.Document);
 		var result = new List<DocumentSymbol>(symbols.Count);
 
 		foreach (IrisScriptSymbol symbol in symbols)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+
 			result.Add(ToSymbol(parsed, symbol));
+		}
 
 		return DocumentSymbolFilter.FilterByName(result, filterText);
 	}

@@ -1,6 +1,7 @@
 using IrisScript.LanguageService;
 using Nickelony.CodeKit.LanguageFeatures.DocumentLinks;
 using Nickelony.Toolkit.LocalPaths;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
@@ -34,7 +35,7 @@ internal sealed class IrisScriptLinkProvider : IDocumentLinkProvider
 		cancellationToken.ThrowIfCancellationRequested();
 
 		// The context reads the files of the project and parses them: on the pool, not on the UI thread that asks.
-		return Task.Run(() => GetDocumentLinks(request.DocumentUri, request.DocumentText), cancellationToken);
+		return Task.Run(() => GetDocumentLinks(request.DocumentUri, request.DocumentText, cancellationToken), cancellationToken);
 	}
 
 	/// <summary>
@@ -42,17 +43,24 @@ internal sealed class IrisScriptLinkProvider : IDocumentLinkProvider
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
 	/// <param name="text">The text of the document.</param>
+	/// <param name="cancellationToken">A token that ends the work between its steps (a request that a newer one replaced).</param>
 	/// <returns>The links, or <see langword="null"/> when the document is not a file of the project.</returns>
-	public IReadOnlyList<DocumentLink>? GetDocumentLinks(DocumentUri documentUri, string text)
+	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
+	public IReadOnlyList<DocumentLink>? GetDocumentLinks(DocumentUri documentUri, string text, CancellationToken cancellationToken = default)
 	{
 		if (documentUri.LocalPath is not { } path || _context.GetDocument(documentUri, text) is not { } parsed)
 			return null;
+
+		// The parse is done and the link targets are resolved against the disk next: a request that was replaced meanwhile stops here.
+		cancellationToken.ThrowIfCancellationRequested();
 
 		IReadOnlyList<IrisScriptDocumentLink> links = _context.GetLinks(parsed, path);
 		var result = new List<DocumentLink>(links.Count);
 
 		foreach (IrisScriptDocumentLink link in links)
 		{
+			cancellationToken.ThrowIfCancellationRequested();
+
 			var range = parsed.GetRange(link.Range);
 
 			if (range.IsEmpty)
