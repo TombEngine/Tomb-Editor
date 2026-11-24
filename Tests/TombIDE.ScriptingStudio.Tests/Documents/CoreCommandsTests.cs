@@ -51,7 +51,7 @@ public class CoreCommandsTests
 
 		CollectionAssert.AreEqual(
 			new[] { "Undo", "Redo", "Cut", "Copy", "Paste", "Find", "Replace", "Find Next", "Find Previous", "Find All", "Select All", "Expand Selection", "Shrink Selection", "Go to Definition", "Go to Type Definition", "Go to Implementation", "Open Link" },
-			edit[..16]);
+			edit[..17]);
 
 		// A project of the default harness is a TR4 project: its IrisScript module adds its commands to the Document menu, and the manual to a Help menu.
 		CollectionAssert.AreEqual(new[] { "Reindent Code", "Trim Ending Whitespace", "Comment out Selected Lines", "Uncomment Selected Lines", "Toggle Bookmark", "Previous Bookmark", "Next Bookmark", "Clear Bookmarks", "Indent Using Spaces", "Indent Using Tabs", "Change Tab Size", "Detect Indentation from Content", "Convert Indentation to Spaces", "Convert Indentation to Tabs", "Type First Available ID", "New File at Caret Position...", "View Code", "View as String Table" }, Headers(MenuNamed(studio, "Document")));

@@ -326,13 +326,12 @@ public class FindScopeTests
 
 			grip.RaiseEvent(new System.Windows.Controls.Primitives.DragCompletedEventArgs(0.0, 0.0, canceled: false) { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragCompletedEvent });
 
-			var settings = studio.Services.GetRequiredService<ISettings>();
-			var probe = await settings.SetAsync(FindWidgetSettings.Width, 640.0);
-			Assert.IsTrue(probe.Succeeded, "probe " + probe.Outcome + " " + probe.Reason);
-			var probe2 = await settings.SetAsync(FindWidgetSettings.ReplaceHistory, ["gamma"]);
-			Assert.IsTrue(probe2.Succeeded, "probe2 " + probe2.Outcome + " " + probe2.Reason);
+			var settings = studio.Services.GetRequiredService<ISettings>();
 
-			await WpfTestHost.WaitUntilAsync(() => settings.Get(FindWidgetSettings.Width) == 640.0 && settings.Get(FindWidgetSettings.ReplaceHistory).Length == 1 && settings.Get(FindWidgetSettings.SearchHistory).Length == 2, "the settings are written", timeoutMilliseconds: 30000);
+			await WpfTestHost.WaitUntilAsync(
+				() => settings.Get(FindWidgetSettings.Width) == 640.0 && settings.Get(FindWidgetSettings.ReplaceHistory).Length == 1 && settings.Get(FindWidgetSettings.SearchHistory).Length == 2,
+				$"the settings are written (width {settings.Get(FindWidgetSettings.Width)}, search [{string.Join("|", settings.Get(FindWidgetSettings.SearchHistory))}], replace [{string.Join("|", settings.Get(FindWidgetSettings.ReplaceHistory))}], the bar holds [{string.Join("|", script.FindBar.SearchHistory.Items)}])",
+				timeoutMilliseconds: 30000);
 
 			AssertSequence(["beta", "alpha"], settings.Get(FindWidgetSettings.SearchHistory));
 			AssertSequence(["gamma"], settings.Get(FindWidgetSettings.ReplaceHistory));

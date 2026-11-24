@@ -1190,6 +1190,7 @@ fine today and may be refined too.
 
 ### Phase 5. Upstream package fixes (alongside phase 4, after phase 2a)
 
+- [x] Find bar part (2026-11-24, owner feedback 3): its buttons, switches, boxes and list are square and its inner styles are the keys `FindBarButtonStyle`, `FindBarToggleButtonStyle`, `FindBarInputStyle`, `FindBarComboBoxStyle` and `FindBarSplitButtonStyle`, which the bridge maps to DarkUI: package `08fb37945`, `9df64bafd`, `2937bb3d8`, `08240ae2a`, host `ca15c8e41`.
 - [ ] QuickPick:
   - a `QuickPickBoxCornerRadius` key in place of the literal (`QuickPickBox.xaml:120`), keeping
     today's radius of 6 as its default: a popup frame may be rounded;
