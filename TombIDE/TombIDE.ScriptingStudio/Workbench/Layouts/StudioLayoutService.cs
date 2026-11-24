@@ -5,6 +5,7 @@ using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
@@ -28,11 +29,13 @@ namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 /// </remarks>
 internal sealed class StudioLayoutService(
 	NamedLayoutStore layouts,
+	ScriptCatalogCapability catalogs,
 	IMessageBoxService messages,
 	ILocalizationService localization,
 	ILogger<StudioLayoutService> logger)
 {
 	private StudioDock? _dock;
+	private CatalogSlotUndo? _slotUndo;
 
 	/// <summary>
 	/// Occurs when the layout in force changed or a layout was saved or deleted.
@@ -137,7 +140,7 @@ internal sealed class StudioLayoutService(
 			return false;
 		}
 
-		(EditorLayoutState editors, string panels) = _dock.Capture();
+		(EditorLayoutState editors, string panels) = Capture(_dock);
 
 		// Saving makes the new layout the one in force, and the layout that was in force keeps what the user arranged until now.
 		KeepActive();
@@ -199,7 +202,22 @@ internal sealed class StudioLayoutService(
 
 		try
 		{
-			_dock.Apply(editors, panels);
+			// A language with no catalog has no pane for it: the catalog leaves the layout (the Outline takes its slot when it is not shown elsewhere).
+			_slotUndo = null;
+
+			if (catalogs.IsAvailable)
+			{
+				_dock.Apply(editors, panels);
+			}
+			else
+			{
+				CatalogSlotRewrite rewrite = CatalogSlotLayout.ReplaceCatalogWithOutline(panels, localization["~TombIDE.Panes.outline.Title"]);
+
+				_dock.Apply(editors, rewrite.Panels);
+
+				// A text that has no catalog already (a layout of the project that an older build saved) is put back into its canonical shape from the layout in force.
+				_slotUndo = rewrite.Undo ?? FindCanonicalUndo();
+			}
 
 			return true;
 		}
@@ -211,14 +229,34 @@ internal sealed class StudioLayoutService(
 		}
 	}
 
+	/// <summary>
+	/// Captures the arrangement that stands now in the shape it has for a language with a catalog: the change made for this project is undone first. This is what a layout of the
+	/// user and the saved session of the project keep.
+	/// </summary>
+	/// <returns>The arrangement, or <see langword="null"/> before the window is built.</returns>
+	public (EditorLayoutState Editors, string Panels)? Capture()
+		=> _dock is null ? null : Capture(_dock);
+
+	// What puts the catalog back into a text that has none: the catalog of the layout in force, in its place.
+	private CatalogSlotUndo? FindCanonicalUndo()
+		=> layouts.Find(layouts.ActiveName) is { } active ? CatalogSlotLayout.CreateUndo(active.Panels, localization["~TombIDE.Panes.outline.Title"]) : null;
+
 	// A layout of the user in force takes what the user arranged since it was applied; a built-in layout takes nothing.
 	private void KeepActive()
 	{
 		if (_dock is null || StudioLayoutPresets.IsBuiltIn(layouts.ActiveName))
 			return;
 
-		(EditorLayoutState editors, string panels) = _dock.Capture();
+		(EditorLayoutState editors, string panels) = Capture(_dock);
 
 		layouts.KeepActive(editors, panels);
+	}
+
+	// A layout of the user is kept for every project, so what is saved has the shape it has for a language with a catalog: the change made for this project is undone first.
+	private (EditorLayoutState Editors, string Panels) Capture(StudioDock dock)
+	{
+		(EditorLayoutState editors, string panels) = dock.Capture();
+
+		return (editors, _slotUndo is { } undo ? CatalogSlotLayout.Restore(panels, undo) : panels);
 	}
 }

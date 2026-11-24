@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -154,6 +155,9 @@ internal sealed class BuildService : IDisposable
 		// WinForms saved everything before it compiled. These saves are part of the build, so build on save ignores them.
 		IsSavingForBuild = true;
 
+		// What the saves have to say goes into the output of this build, below its header.
+		List<string> notSaved = [];
+
 		try
 		{
 			foreach (var document in _documents.GetModifiedDocuments())
@@ -161,7 +165,7 @@ internal sealed class BuildService : IDisposable
 				DocumentSaveResult saved = await _documents.SaveAsync(document, DocumentSaveOrigin.User, cancellationToken).ConfigureAwait(true);
 
 				if (saved.Outcome is not DocumentSaveOutcome.Saved and not DocumentSaveOutcome.NotTracked)
-					_output.Append(_localization.Format("~TombIDE.Build.Output.NotSaved", _documents.NameOf(document), saved.Reason ?? string.Empty), DiagnosticSeverity.Warning);
+					notSaved.Add(_localization.Format("~TombIDE.Build.Output.NotSaved", _documents.NameOf(document), saved.Reason ?? string.Empty));
 			}
 		}
 		finally
@@ -169,7 +173,7 @@ internal sealed class BuildService : IDisposable
 			IsSavingForBuild = false;
 		}
 
-		return await RunAsync(_workspace.Profile.Builders, ScriptBuildTrigger.Command, null, cancellationToken).ConfigureAwait(true);
+		return await RunAsync(_workspace.Profile.Builders, ScriptBuildTrigger.Command, null, cancellationToken, notSaved).ConfigureAwait(true);
 	}
 
 	/// <summary>
@@ -200,7 +204,7 @@ internal sealed class BuildService : IDisposable
 		_current?.Dispose();
 	}
 
-	private async Task<BuildOutcome?> RunAsync(IReadOnlyList<BuilderBinding> builders, ScriptBuildTrigger trigger, string? savedFilePath, CancellationToken cancellationToken)
+	private async Task<BuildOutcome?> RunAsync(IReadOnlyList<BuilderBinding> builders, ScriptBuildTrigger trigger, string? savedFilePath, CancellationToken cancellationToken, IReadOnlyList<string>? warnings = null)
 	{
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
@@ -211,14 +215,14 @@ internal sealed class BuildService : IDisposable
 
 		_current = source;
 
-		Task<BuildOutcome?> run = RunCoreAsync(builders, trigger, savedFilePath, source);
+		Task<BuildOutcome?> run = RunCoreAsync(builders, trigger, savedFilePath, source, warnings ?? []);
 
 		_running = run;
 
 		return await run.ConfigureAwait(true);
 	}
 
-	private async Task<BuildOutcome?> RunCoreAsync(IReadOnlyList<BuilderBinding> builders, ScriptBuildTrigger trigger, string? savedFilePath, CancellationTokenSource source)
+	private async Task<BuildOutcome?> RunCoreAsync(IReadOnlyList<BuilderBinding> builders, ScriptBuildTrigger trigger, string? savedFilePath, CancellationTokenSource source, IReadOnlyList<string> warnings)
 	{
 		CancellationToken token = source.Token;
 		var problems = new List<ScriptProblem>();
@@ -226,11 +230,15 @@ internal sealed class BuildService : IDisposable
 		bool succeeded = true;
 
 		SetState(BuildState.Running);
-		_output.Clear();
+		_output.BeginBuild(_localization.Format("~TombIDE.Build.Output.Started", DateTime.Now.ToString("T", CultureInfo.CurrentCulture)));
+
+		foreach (string warning in warnings)
+			_output.Append(warning, DiagnosticSeverity.Warning);
+
 		_output.Append(trigger == ScriptBuildTrigger.Save ? _localization.Format("~TombIDE.Build.Output.BuildingAfterSave", Path.GetFileName(savedFilePath) ?? string.Empty) : _localization["~TombIDE.Build.Output.Building"]);
 
 		// Progress reports reach the output on the UI thread, where this run started.
-		var progress = new Progress<ScriptBuildOutputLine>(line => _output.Append(line.Text, line.Severity));
+		var progress = new Progress<ScriptBuildOutputLine>(_output.Append);
 
 		try
 		{

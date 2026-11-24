@@ -31,18 +31,22 @@ namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 /// <remarks>
 /// <para>
 /// The search is the <see cref="FileSearchOperations"/> of the toolkit on a pool thread; the results arrive here on the UI thread and fill a
-/// <see cref="ResultTreeModel"/> (a node for each file with its number of matches, a child for each match). A newer search cancels the one that runs, and its late
+/// <see cref="ResultListModel"/> (a node for each file with its number of matches, a child for each match). A newer search cancels the one that runs, and its late
 /// files never reach the list. The exclude globs start with <c>.tide</c> and <c>.API</c> (the state folder of the project and the stubs of the Lua server, T46).
 /// The text of an open document with unsaved changes is searched as the editor holds it.
 /// </para>
 /// <para>
-/// Replace All shows the number of files and matches and asks (there is no preview in release 1, T47g), refuses a search that stopped at its limit (the files it did
-/// not reach would keep their text), and applies one workspace edit over every file through the document session: one undo step, the open documents stay unsaved
-/// for the user to look at, and the files no tab shows are written.
+/// Replace All replaces the results that the list shows now, and only those: a result that the user removed with Delete keeps its text, and the search is not run again
+/// behind the user (a list that is not the result of the fields, because none was made or the text changed, is made first by the same search as Find). It shows the number of
+/// files and results and asks (there is no preview in release 1, T47g), refuses a search that stopped at its limit (the files it did not reach would keep their text), and
+/// applies one workspace edit over every file through the document session: one undo step, the open documents stay unsaved for the user to look at, and the files no tab shows
+/// are written. The places are planned again on the current text, so a place that moved or went since the search stops the replacement.
 /// </para>
 /// </remarks>
 internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposable
 {
+	private const string DefaultExcludeText = ".tide, .API";
+
 	private static readonly char[] s_globSeparators = [',', ';', '\n', '\r'];
 
 	private readonly ScriptWorkspace _workspace;
@@ -52,8 +56,11 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	private readonly IMessageBoxService _messages;
 	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
+	private readonly ResultNavigator _navigator;
 
 	private CancellationTokenSource? _search;
+	private SearchSignature? _listSignature;
+	private bool _isTruncated;
 	private bool _isDisposed;
 
 	[ObservableProperty]
@@ -63,10 +70,12 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	private string _replaceText = string.Empty;
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(HasActiveFilters))]
 	private string _includeText = string.Empty;
 
 	[ObservableProperty]
-	private string _excludeText = ".tide, .API";
+	[NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+	private string _excludeText = DefaultExcludeText;
 
 	[ObservableProperty]
 	private bool _useRegex;
@@ -76,6 +85,9 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 	[ObservableProperty]
 	private bool _matchWholeWord;
+
+	[ObservableProperty]
+	private bool _showFilters;
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(CanReplace))]
@@ -103,6 +115,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// <param name="messages">The message boxes of the confirmation.</param>
 	/// <param name="localization">The localization service.</param>
 	/// <param name="dispatcher">The UI dispatcher.</param>
+	/// <param name="navigator">Tells the next-result commands which list to walk.</param>
 	/// <param name="logger">The logger.</param>
 	public FindInFilesViewModel(
 		ScriptWorkspace workspace,
@@ -111,7 +124,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		INavigationService navigation,
 		IMessageBoxService messages,
 		ILocalizationService localization,
-		IUiDispatcher dispatcher,
+		ResultNavigator navigator,
 		ILogger<FindInFilesViewModel> logger)
 	{
 		_workspace = workspace;
@@ -121,9 +134,11 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		_messages = messages;
 		_localization = localization;
 		_logger = logger;
+		_navigator = navigator;
 
-		Results = new ResultTreeModel(dispatcher, exception => logger.LogWarning(exception, "The Find in Files results contained a fault."));
+		Results = new ResultListModel();
 		Results.Activated += HandleActivated;
+		Results.Dismissed += HandleDismissed;
 	}
 
 	/// <summary>
@@ -134,7 +149,12 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	/// <summary>
 	/// Gets the tree of the results.
 	/// </summary>
-	public ResultTreeModel Results { get; }
+	public ResultListModel Results { get; }
+
+	/// <summary>
+	/// Gets a value indicating whether the files to include or to leave out are not the defaults, so a closed details row still says that the search is narrowed.
+	/// </summary>
+	public bool HasActiveFilters => !string.IsNullOrWhiteSpace(IncludeText) || !string.Equals(ExcludeText.Trim(), DefaultExcludeText, StringComparison.Ordinal);
 
 	/// <summary>
 	/// Gets a value indicating whether Replace All can run: the replace row is shown and no search runs.
@@ -153,7 +173,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 	/// <summary>
 	/// Gets or sets how long a search that runs waits before it shows the files found so far for the first time; each later show waits twice as long as the one before (phase 10 part A
-	/// review 8 and 9; the tests shorten it). The tree list of the toolkit has no change that adds roots, so every show reloads all rows and costs more the more files there are.
+	/// review 8 and 9; the tests shorten it). A show replaces the roots of the list, which rebuilds and resets all its rows, so it costs more the more files there are.
 	/// </summary>
 	internal TimeSpan ProgressInterval { get; set; } = TimeSpan.FromMilliseconds(300);
 
@@ -203,10 +223,13 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 			await foreach (FileSearchFileResult file in handle.Files.WithCancellation(cancellation.Token))
 			{
+				// A canceled search shows nothing more: a file that was already on its way does not bring the list back.
+				cancellation.Token.ThrowIfCancellationRequested();
+
 				found.Add(file);
 
-				// The list grows as files arrive, without a rebuild for each one. Each show makes only the nodes of the files that arrived since the last one, but the tree list reloads
-				// every row (it has no change that adds roots), so the cost of a search that finds many files grows with the square of their number if each batch shows: the list is
+				// The list grows as files arrive, without a rebuild for each one. Each show makes only the nodes of the files that arrived since the last one, but the list resets
+				// every row (SetRoots has no change that adds roots), so the cost of a search that finds many files grows with the square of their number if each batch shows: the list is
 				// shown at most every 300 ms and each wait is twice the one before (a stall of the UI thread over 100 ms in the performance pass of phase 10, with 500 files and 6000
 				// matches), and the end of the search shows the whole list once.
 				if (found.Count % 25 == 0 && sinceShown.Elapsed >= interval)
@@ -220,13 +243,17 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 			FileSearchResult result = await handle.Completion.ConfigureAwait(true);
 
-			Show(found, nodes, final: true);
-			await Results.ExpandRootsAsync().ConfigureAwait(true);
+			cancellation.Token.ThrowIfCancellationRequested();
 
+			Show(found, nodes, final: true);
+
+			_isTruncated = result.Truncated;
+			_listSignature = Signature();
 			HasResults = found.Count > 0;
-			Status = found.Count == 0
-				? _localization.Format("~TombIDE.FindInFiles.NoResults", FindText)
-				: _localization.Format(result.Truncated ? "~TombIDE.FindInFiles.ResultsTruncated" : "~TombIDE.FindInFiles.Results", result.Progress.Matches, result.Progress.MatchedFiles);
+			Status = found.Count == 0 ? _localization.Format("~TombIDE.FindInFiles.NoResults", FindText) : Summarize();
+
+			if (HasResults)
+				_navigator.Use(Results);
 		}
 		catch (OperationCanceledException)
 		{
@@ -236,6 +263,8 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		{
 			_logger.LogWarning(exception, "The search for {Text} failed.", FindText);
 
+			// What arrived before the failure is part of an answer, not the answer: no key walks it and no replacement acts on it.
+			EmptyList();
 			Status = _localization.Format("~TombIDE.FindInFiles.Failed", exception.Message);
 		}
 		finally
@@ -254,6 +283,10 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	[RelayCommand]
 	public void Cancel()
 	{
+		// The files that arrived are part of an answer that was not finished: the list is emptied, so no key walks it and no replacement acts on it.
+		if (_search is not null)
+			EmptyList();
+
 		_search?.Cancel();
 
 		IsSearching = false;
@@ -261,21 +294,28 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 	}
 
 	/// <summary>
-	/// Replaces every match of the last search, after the user confirmed the counts.
+	/// Replaces the results that the list shows, after the user confirmed the counts.
 	/// </summary>
 	/// <returns>A task that completes when the files were changed or the user declined.</returns>
 	/// <remarks>
-	/// A search that runs is canceled first (it would overwrite the list after the replacement). The text of the closed files is read first, and the edits are planned in
-	/// one step on the UI thread right after, from the editor text of the open documents, so no typing, reload or server edit can change a text between its reading and
-	/// its planning; when the planned count differs from the confirmed one the replacement is not applied.
+	/// A result that the user removed from the list keeps its text. A list that is not the result of the fields (no search was made, or a field changed since) is made first
+	/// by the search of Find; a search that runs is left alone. The text of the closed files is read first, and the edits are planned in one step on the UI thread right
+	/// after, from the editor text of the open documents, so no typing, reload or server edit can change a text between its reading and its planning; when the planned count
+	/// differs from the confirmed one the replacement is not applied.
 	/// </remarks>
 	[RelayCommand]
 	public async Task ReplaceAllAsync()
 	{
-		if (!TryCreateQuery(out FileSearchQuery? query) || query is null)
+		if (IsSearching || !TryCreateQuery(out FileSearchQuery? query) || query is null)
 			return;
 
-		_search?.Cancel();
+		if (!Results.HasResults || _listSignature != Signature())
+		{
+			await FindAsync().ConfigureAwait(true);
+
+			if (!Results.HasResults || _listSignature != Signature())
+				return;
+		}
 
 		using var cancellation = new CancellationTokenSource();
 
@@ -309,35 +349,26 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 	private async Task ReplaceCoreAsync(FileSearchQuery query, CancellationToken cancellationToken)
 	{
-		FileSearchHandle handle = FileSearchOperations.StartSearch(_workspace.ScriptFolder, query, CreateOptions(), cancellationToken);
-		List<FileSearchFileResult> found = [];
-
-		await foreach (FileSearchFileResult file in handle.Files.WithCancellation(cancellationToken))
-			found.Add(file);
-
-		FileSearchResult result = await handle.Completion.ConfigureAwait(true);
-
 		// A search that stopped at its limit lists only the files it reached, so a replacement over them would leave the others as they were.
-		if (result.Truncated)
+		if (_isTruncated)
 		{
 			Status = _localization.Format("~TombIDE.FindInFiles.ReplaceTruncated", query.MaxMatches, query.MaxMatchedFiles);
 
 			return;
 		}
 
-		FileSearchFileResult[] files = [.. found.OrderBy(static file => file.FilePath, StringComparer.OrdinalIgnoreCase)];
-		int matches = files.Sum(static file => file.Matches.Count);
+		// The places of the results that the list holds now, for each file.
+		var wanted = new Dictionary<string, HashSet<(int Line, int Character)>>(StringComparer.OrdinalIgnoreCase);
 
-		if (files.Length == 0)
-		{
-			Status = _localization.Format("~TombIDE.FindInFiles.NoResults", FindText);
+		foreach (ResultNode file in Results.Roots)
+			wanted[PathOf(file)] = [.. file.Children.Select(StartOf)];
 
-			return;
-		}
+		string[] paths = [.. wanted.Keys.OrderBy(static path => path, StringComparer.OrdinalIgnoreCase)];
+		int matches = Results.MatchCount;
 
 		MessageBoxOutcome answer = await _messages
 			.ShowAsync(
-				_localization.Format("~TombIDE.FindInFiles.ReplacePrompt", matches, files.Length, FindText, ReplaceText),
+				_localization.Format("~TombIDE.FindInFiles.ReplacePrompt", matches, paths.Length, query.Text, ReplaceText),
 				_localization["~TombIDE.FindInFiles.ReplaceCaption"],
 				MessageBoxButtons.YesNo,
 				MessageBoxIcon.Question,
@@ -350,31 +381,32 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		// The files no tab shows are read now (the awaits are here), the open documents in the planning step below.
 		var closedTexts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-		foreach (FileSearchFileResult file in files)
+		foreach (string path in paths)
 		{
-			if (_access.TryGetOpenText(DocumentUri.FromLocalPath(file.FilePath)) is not null)
+			if (_access.TryGetOpenText(DocumentUri.FromLocalPath(path)) is not null)
 				continue;
 
-			if (await _access.GetSnapshotAsync(file.FilePath, cancellationToken).ConfigureAwait(true) is { } snapshot)
-				closedTexts[file.FilePath] = snapshot.GetText(0, snapshot.TextLength);
+			if (await _access.GetSnapshotAsync(path, cancellationToken).ConfigureAwait(true) is { } snapshot)
+				closedTexts[path] = snapshot.GetText(0, snapshot.TextLength);
 		}
 
 		// One step with no await: the texts are the ones the edits are planned on, and the apply starts from them at once.
 		var documentEdits = new List<TextDocumentEdit>();
 
-		foreach (FileSearchFileResult file in files)
+		foreach (string path in paths)
 		{
-			string? text = _access.TryGetOpenText(DocumentUri.FromLocalPath(file.FilePath)) ?? closedTexts.GetValueOrDefault(file.FilePath);
+			string? text = _access.TryGetOpenText(DocumentUri.FromLocalPath(path)) ?? closedTexts.GetValueOrDefault(path);
 
 			if (text is null)
 				continue;
 
-			IReadOnlyList<FileSearchEdit> edits = FileSearchOperations.PlanReplacement(text, query, ReplaceText);
+			// Only the places of the list: the edit of a match that the user removed from it is left out.
+			FileSearchEdit[] edits = [.. FileSearchOperations.PlanReplacement(text, query, ReplaceText).Where(edit => wanted[path].Contains((edit.Line, edit.Character)))];
 
-			if (edits.Count > 0)
+			if (edits.Length > 0)
 			{
 				documentEdits.Add(new TextDocumentEdit(
-					DocumentUri.FromLocalPath(file.FilePath),
+					DocumentUri.FromLocalPath(path),
 					[.. edits.Select(static edit => new TextEdit(new TextPositionRange(new TextPosition(edit.Line, edit.Character), new TextPosition(edit.EndLine, edit.EndCharacter)), edit.NewText))]));
 			}
 		}
@@ -389,20 +421,15 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 			return;
 		}
 
-		DocumentEditResult applied = await _documents.ApplyEditAsync(new WorkspaceEdit(documentEdits), _localization.Format("~TombIDE.FindInFiles.ReplaceDescription", FindText, ReplaceText), cancellationToken: CancellationToken.None).ConfigureAwait(true);
+		DocumentEditResult applied = await _documents.ApplyEditAsync(new WorkspaceEdit(documentEdits), _localization.Format("~TombIDE.FindInFiles.ReplaceDescription", query.Text, ReplaceText), cancellationToken: CancellationToken.None).ConfigureAwait(true);
 
 		string report = applied.Succeeded
 			? _localization.Format("~TombIDE.FindInFiles.Replaced", replacements, applied.ChangedDocuments)
 			: _localization.Format("~TombIDE.FindInFiles.ReplaceFailed", applied.Failure ?? string.Empty);
 
-		// The matches are gone (or changed): the list is read again, and what the replacement did stays in the status line.
+		// The results that were replaced are no results any more; the ones the user removed were never changed and are not searched for again. The report stays in the status line.
 		if (applied.Succeeded)
-		{
-			_search = null;
-			IsSearching = false;
-
-			await FindAsync().ConfigureAwait(true);
-		}
+			EmptyList();
 
 		Status = report;
 	}
@@ -429,16 +456,42 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		_search?.Cancel();
 
 		Results.Activated -= HandleActivated;
-		Results.Dispose();
+		Results.Dismissed -= HandleDismissed;
 	}
 
-	// A search that cannot run leaves no list of the search before it, which no longer answers what the boxes say.
-	private void ClearResults()
+	/// <summary>
+	/// Removes the results and the summary, as they were before the first search.
+	/// </summary>
+	[RelayCommand]
+	public void ClearResults()
+	{
+		_search?.Cancel();
+
+		EmptyList();
+
+		IsSearching = false;
+		Status = string.Empty;
+	}
+
+	// The list holds nothing, and no search made it.
+	private void EmptyList()
 	{
 		Results.SetRoots([]);
 
+		_listSignature = null;
 		HasResults = false;
 	}
+
+	// What the fields ask now: the list is the result of a search that had the same.
+	private SearchSignature Signature()
+		=> new(FindText, UseRegex, MatchCase, MatchWholeWord, IncludeText, ExcludeText);
+
+	// The key of a file row is "file:" and its full path.
+	private static string PathOf(ResultNode file)
+		=> file.Key["file:".Length..];
+
+	private static (int Line, int Character) StartOf(ResultNode match)
+		=> match.Payload is NavigationTarget { Range: { } range } ? (range.Start.Line, range.Start.Character) : (-1, -1);
 
 	private static string[] ParseGlobs(string text)
 		=> [.. text.Split(s_globSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
@@ -497,30 +550,59 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		Results.SetRoots(final ? [.. nodes.OrderBy(static node => node.Tooltip, StringComparer.OrdinalIgnoreCase)] : [.. nodes]);
 	}
 
-	private static ResultNode ToNode(FileSearchFileResult file, string root)
+	private ResultNode ToNode(FileSearchFileResult file, string root)
 	{
 		string key = "file:" + file.FilePath;
 		string relative = Path.GetRelativePath(root, file.FilePath);
+		string label = relative.StartsWith("..", StringComparison.Ordinal) ? file.FilePath : relative;
 
 		return new ResultNode(
 			key,
-			relative.StartsWith("..", StringComparison.Ordinal) ? file.FilePath : relative,
-			[.. file.Matches.Select(match => new ResultNode(
-				key + ":" + match.Offset.ToString(CultureInfo.InvariantCulture),
-				(match.Line + 1).ToString(CultureInfo.InvariantCulture) + ": " + match.Preview.Trim(),
-				[])
-			{
-				Tooltip = match.Preview,
-				Payload = NavigationTarget.ForFile(file.FilePath, new TextPositionRange(new TextPosition(match.Line, match.Character), new TextPosition(match.EndLine, match.EndCharacter)))
-			})])
+			label,
+			[.. file.Matches.Select(match => ToMatchNode(key, label, file.FilePath, match))])
 		{
 			Tooltip = file.FilePath,
 			IconKey = ResultIcons.ForFile(file.FilePath),
 			Badge = file.Matches.Count.ToString(CultureInfo.CurrentCulture),
+			AccessibleName = _localization.Format("~TombIDE.Results.GroupName", label, file.Matches.Count),
 			Payload = NavigationTarget.ForFile(file.FilePath)
 		};
 	}
 
+	private ResultNode ToMatchNode(string fileKey, string fileLabel, string filePath, FileSearchMatch match)
+	{
+		var text = ResultMatchText.Create(match.Line + 1, match.Preview, match.PreviewMatchStart, match.PreviewMatchLength);
+
+		return new ResultNode(fileKey + ":" + match.Offset.ToString(CultureInfo.InvariantCulture), text.Line.ToString(CultureInfo.InvariantCulture) + ": " + match.Preview.Trim(), [])
+		{
+			Tooltip = match.Preview,
+			AccessibleName = _localization.Format("~TombIDE.Results.MatchName", fileLabel, text.Line, text.Text),
+			MatchText = text,
+			Payload = NavigationTarget.ForFile(filePath, new TextPositionRange(new TextPosition(match.Line, match.Character), new TextPosition(match.EndLine, match.EndCharacter)))
+		};
+	}
+
+	// "12 results in 3 files", with the singular where it applies; a search that stopped at its limit says so.
+	private string Summarize()
+	{
+		int matches = Results.MatchCount;
+		int files = Results.GroupCount;
+		string key = matches == 1 ? "~TombIDE.FindInFiles.SummaryOne" : files == 1 ? "~TombIDE.FindInFiles.SummaryOneFile" : "~TombIDE.FindInFiles.Summary";
+		string text = matches == 1 ? _localization[key] : files == 1 ? _localization.Format(key, matches) : _localization.Format(key, matches, files);
+
+		return _isTruncated ? _localization.Format("~TombIDE.FindInFiles.Truncated", text) : text;
+	}
+
 	private void HandleActivated(object? sender, ResultActivatedEventArgs e)
 		=> _ = NavigateAsync(e.Nodes[0]);
+
+	// The user removed a result or a file from the list: the summary counts what is left.
+	private void HandleDismissed(object? sender, EventArgs e)
+	{
+		HasResults = Results.HasResults;
+		Status = HasResults ? Summarize() : _localization.Format("~TombIDE.FindInFiles.NoResults", FindText);
+	}
+
+	// The fields that decide what a search finds.
+	private readonly record struct SearchSignature(string Find, bool UseRegex, bool MatchCase, bool MatchWholeWord, string Include, string Exclude);
 }

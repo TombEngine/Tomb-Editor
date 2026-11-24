@@ -62,7 +62,7 @@ internal sealed partial class ScriptCatalogView : UserControl
 			return;
 
 		// The columns are the shown ones of the catalog; the value of a column is the value at its place in the row, which includes the hidden long texts.
-		foreach (CatalogGridColumn column in CatalogGridColumns.Create(category, includeLongText: false))
+		foreach (CatalogGridColumn column in CatalogGridColumns.Create(category, includeLongText: false, _viewModel.GetShortHeader))
 		{
 			Grid.Columns.Add(column.Column);
 			_indexes[column.Column] = column.Index;

@@ -279,7 +279,7 @@ public class LargeProjectTests
 
 		await using StudioHarness studio = await StudioHarness.StartAsync();
 
-		ResultTreeModel model = studio.Services.GetRequiredService<FindInFilesViewModel>().Results;
+		ResultListModel model = studio.Services.GetRequiredService<FindInFilesViewModel>().Results;
 
 		ResultNode[] roots =
 		[
@@ -299,13 +299,17 @@ public class LargeProjectTests
 		probe.Report("result list: fill with 500 files and 6000 matches", clock.Elapsed.TotalMilliseconds);
 		double fillStall = probe.MaxMilliseconds;
 
+		// The list shows every file open, so the rows of the matches are all there after the fill. Closing and opening every file again rebuilds the 6500 rows twice.
+		model.CollapseAll();
+		await Task.Delay(500);
+
 		probe.Reset();
 		clock.Restart();
 
-		await model.ExpandRootsAsync();
+		model.ExpandAll();
 		await Task.Delay(500);
 
-		probe.Report("result list: open every file", clock.Elapsed.TotalMilliseconds, $"{model.Controller.RowCount} rows");
+		probe.Report("result list: open every file", clock.Elapsed.TotalMilliseconds, $"{model.Rows.Count} rows");
 
 		return [("fill", fillStall), ("open every file", probe.MaxMilliseconds)];
 	});

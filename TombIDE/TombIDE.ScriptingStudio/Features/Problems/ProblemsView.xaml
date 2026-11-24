@@ -5,7 +5,12 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:results="clr-namespace:TombIDE.ScriptingStudio.Features.Results"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
+
+	<UserControl.Resources>
+		<ResourceDictionary Source="/TombIDE.ScriptingStudio;component/Features/Results/ResultStyles.xaml" />
+	</UserControl.Resources>
 
 	<!-- The Problems list (plan T20): the filters of the Error List (scope, Errors / Warnings / Messages with their counts, source, text, group by file), then a sortable, virtualized grid; Enter or a double-click goes to the place of the problem. -->
 	<Grid>
@@ -81,15 +86,21 @@
 							<Setter Property="Template">
 								<Setter.Value>
 									<ControlTemplate TargetType="GroupItem">
-										<Expander IsExpanded="True">
-											<Expander.Header>
-												<StackPanel Orientation="Horizontal">
-													<TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-													<TextBlock Text="{Binding ItemCount, StringFormat=' ({0})'}" Opacity="0.7" />
-												</StackPanel>
-											</Expander.Header>
-											<ItemsPresenter />
-										</Expander>
+										<StackPanel>
+											<results:ResultGroupHeader x:Name="HeaderToggle" IsChecked="True" FilePath="{Binding Name}" Count="{Binding ItemCount}" />
+											<ItemsPresenter>
+												<ItemsPresenter.Style>
+													<Style TargetType="ItemsPresenter">
+														<Setter Property="Visibility" Value="Collapsed" />
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding IsChecked, ElementName=HeaderToggle}" Value="True">
+																<Setter Property="Visibility" Value="Visible" />
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</ItemsPresenter.Style>
+											</ItemsPresenter>
+										</StackPanel>
 									</ControlTemplate>
 								</Setter.Value>
 							</Setter>

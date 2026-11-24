@@ -1,10 +1,15 @@
+using AvalonDock.Layout;
+using Microsoft.Extensions.DependencyInjection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using System.Windows.Interop;
 using TombIDE.Hosting;
+using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombIDE.ScriptingStudio.Workbench.Panes;
+using WpfListBox = System.Windows.Controls.ListBox;
 using WpfTextBox = System.Windows.Controls.TextBox;
 
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
@@ -19,9 +24,16 @@ namespace TombIDE.ScriptingStudio.Tests.Hosting;
 public class HostKeyRoutingTests
 {
 	private const int WmKeyDown = 0x0100;
+	private const int WmKeyUp = 0x0101;
 	private const int WmSysKeyDown = 0x0104;
 	private const int VkShift = 0x10;
 	private const int VkMenu = 0x12;
+
+	// The lParam of a key press carries its scan code, which the key bindings of the studio read the position of the key from (0x3E is F4).
+	private static readonly IntPtr F4LParam = (IntPtr)((0x3E << 16) | 1);
+
+	[DllImport("user32.dll")]
+	private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
 	[DllImport("user32.dll")]
 	private static extern bool GetKeyboardState(byte[] keyState);
@@ -101,6 +113,52 @@ public class HostKeyRoutingTests
 	});
 
 	[TestMethod]
+	public void F4WithTheFocusInTheResultList_IsTheStudiosOnlyWhileThereAreResults_AndTheHostsOtherwise() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(show: false);
+
+		// The real route: the workbench is the child of the host, the key goes through the pre-processing of the message loop, the router of the studio, and then ProcessCmdKey of the form.
+		using var form = new KeyForm(studio.View);
+
+		studio.View.Dock.Presenter.ShowPanel(StudioPaneIds.FindInFiles);
+
+		// The pane is a tab behind Problems: its content has no visual tree until the tab is selected.
+		studio.View.Dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Single(static anchorable => anchorable.ContentId == StudioPaneIds.FindInFiles).IsSelected = true;
+		WpfTestHost.Flush();
+
+		WpfListBox list = FindList(studio.View);
+
+		Assert.IsTrue(list.Focus());
+		WpfTestHost.Flush();
+		Assert.IsTrue(list.IsKeyboardFocusWithin, "The focus is in the list of the Find in Files pane.");
+
+		// No result: the empty list does not take the key, so it goes on to the form and launches the game.
+		Assert.IsTrue(PressF4(form));
+		CollectionAssert.AreEqual(new[] { "game" }, form.Calls);
+
+		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
+
+		search.FindText = "Language";
+
+		await search.FindAsync();
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(list.Focus());
+
+		// With a result the studio walks it, and the game is not launched.
+		Assert.IsTrue(PressF4(form));
+		CollectionAssert.AreEqual(new[] { "game" }, form.Calls, "The key was the studio's.");
+		Assert.IsNotNull(search.Results.SelectedRow, "The first result is selected.");
+
+		search.ClearResultsCommand.Execute(null);
+		WpfTestHost.Flush();
+		Assert.IsTrue(list.Focus());
+
+		Assert.IsTrue(PressF4(form));
+		CollectionAssert.AreEqual(new[] { "game", "game" }, form.Calls, "A cleared list gives the key back to the host.");
+	});
+
+	[TestMethod]
 	public void WithoutTheProcessCmdKeyRoute_TheKeyOfAWpfWindowNeverReachesKeyDown_WhichIsWhyTheOldHandlerOfTheFormSawNothing() => WpfTestHost.Run(() =>
 	{
 		// The handler of the form before the fix: only OnKeyDown, key preview on.
@@ -122,6 +180,46 @@ public class HostKeyRoutingTests
 			SetKeyboardState(saved);
 		}
 	});
+
+	private static WpfListBox FindList(DependencyObject root)
+		=> FindListOrNull(root) ?? throw new InvalidOperationException("The result list was not found.");
+
+	private static WpfListBox? FindListOrNull(DependencyObject root)
+	{
+		if (root is WpfListBox list && list.Name == "List" && IsInResultList(list))
+			return list;
+
+		for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			if (FindListOrNull(System.Windows.Media.VisualTreeHelper.GetChild(root, i)) is { } found)
+				return found;
+		}
+
+		return null;
+	}
+
+	private static bool IsInResultList(DependencyObject element)
+	{
+		for (DependencyObject? node = element; node is not null; node = System.Windows.Media.VisualTreeHelper.GetParent(node))
+		{
+			if (node is TombIDE.ScriptingStudio.Features.Results.ResultListView)
+				return true;
+		}
+
+		return false;
+	}
+
+	// A press and a release: a second press with no release in between is an auto-repeat to WPF, which the key bindings ignore.
+	private static bool PressF4(KeyForm form)
+	{
+		var down = Message.Create(form.Source.Handle, WmKeyDown, (IntPtr)(int)Keys.F4, F4LParam);
+		bool handled = form.Host.PreProcessMessage(ref down);
+
+		// The release goes to the window of WPF, as the message loop delivers it (the host only pre-processes a press).
+		_ = SendMessage(form.Source.Handle, WmKeyUp, (IntPtr)(int)Keys.F4, unchecked((IntPtr)(int)0xC03E0001));
+
+		return handled;
+	}
 
 	private static byte[] FakeModifiers(bool shift, bool alt)
 	{
@@ -149,6 +247,11 @@ public class HostKeyRoutingTests
 		private readonly bool _routeProcessCmdKey;
 
 		public KeyForm(bool routeProcessCmdKey = true)
+			: this(new WpfTextBox(), routeProcessCmdKey)
+		{
+		}
+
+		public KeyForm(UIElement child, bool routeProcessCmdKey = true)
 		{
 			_routeProcessCmdKey = routeProcessCmdKey;
 			KeyPreview = true;
@@ -156,7 +259,7 @@ public class HostKeyRoutingTests
 			Trace = [];
 			_keys = new HostKeyMap(() => Calls.Add("folder"), () => Calls.Add("game"));
 
-			Host = new ElementHost { Dock = DockStyle.Fill, Child = new WpfTextBox() };
+			Host = new ElementHost { Dock = DockStyle.Fill, Child = child };
 			Controls.Add(Host);
 
 			ShowInTaskbar = false;

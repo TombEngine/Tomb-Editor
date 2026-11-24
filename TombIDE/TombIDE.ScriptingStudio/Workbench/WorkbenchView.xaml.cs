@@ -13,6 +13,8 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// </summary>
 internal sealed partial class WorkbenchView : UserControl, IDisposable
 {
+	private const double CommandCenterCompactBelow = 900.0;
+
 	private readonly List<IDisposable> _owned;
 
 	private bool _isDisposed;
@@ -26,7 +28,7 @@ internal sealed partial class WorkbenchView : UserControl, IDisposable
 	/// <param name="dock">The docking surface.</param>
 	/// <param name="statusBar">The status bar.</param>
 	/// <param name="owned">What the view disposes with itself, last first.</param>
-	public WorkbenchView(WorkbenchViewModel viewModel, Menu menu, ToolBarTray toolbars, StudioDock dock, UIElement statusBar, IEnumerable<IDisposable> owned)
+	public WorkbenchView(WorkbenchViewModel viewModel, Menu menu, ToolBarTray toolbars, StudioDock dock, UIElement statusBar, IEnumerable<IDisposable> owned, CommandCenterBox? commandCenter = null)
 	{
 		InitializeComponent();
 
@@ -42,6 +44,14 @@ internal sealed partial class WorkbenchView : UserControl, IDisposable
 		DockHost.Content = dock.Manager;
 		StatusBarHost.Content = statusBar;
 
+		// The command center shrinks to its icon when the window is too narrow for the toolbars and the box.
+		if (commandCenter is not null)
+		{
+			CommandCenterHost.Content = commandCenter;
+			CommandCenter = commandCenter;
+			SizeChanged += (_, e) => commandCenter.IsCompact = e.NewSize.Width < CommandCenterCompactBelow;
+		}
+
 		_owned = [.. owned];
 	}
 
@@ -49,6 +59,11 @@ internal sealed partial class WorkbenchView : UserControl, IDisposable
 	/// Gets the presentation state.
 	/// </summary>
 	public WorkbenchViewModel ViewModel { get; }
+
+	/// <summary>
+	/// Gets the command center at the right end of the toolbar row, or <see langword="null"/> when the window has none.
+	/// </summary>
+	public CommandCenterBox? CommandCenter { get; }
 
 	/// <summary>
 	/// Gets the menu row.

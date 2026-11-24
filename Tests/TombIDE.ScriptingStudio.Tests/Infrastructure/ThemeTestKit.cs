@@ -26,18 +26,19 @@ internal static class ThemeTestKit
 	}
 
 	/// <summary>Renders an element in the current theme to a bitmap and, when a name is given, to a PNG for a person to look at.</summary>
-	public static BitmapSource Render(FrameworkElement element, double width, double height, string? name = null, Theme? theme = null)
+	public static BitmapSource Render(FrameworkElement element, double width, double height, string? name = null, Theme? theme = null, double dpi = 96.0)
 	{
 		element.Measure(new Size(width, height));
 		element.Arrange(new Rect(0, 0, width, height));
 		element.UpdateLayout();
 
-		var bitmap = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
+		// A higher dpi draws the same layout with more pixels, as a monitor at 150 or 200 percent does.
+		var bitmap = new RenderTargetBitmap((int)(width * dpi / 96.0), (int)(height * dpi / 96.0), dpi, dpi, PixelFormats.Pbgra32);
 
 		bitmap.Render(element);
 
 		if (name is not null)
-			Save(bitmap, theme is null ? name : $"{theme}-{name}");
+			Save(bitmap, (theme is null ? name : $"{theme}-{name}") + (dpi == 96.0 ? string.Empty : $"-{dpi / 96.0 * 100:0}pct"));
 
 		return bitmap;
 	}

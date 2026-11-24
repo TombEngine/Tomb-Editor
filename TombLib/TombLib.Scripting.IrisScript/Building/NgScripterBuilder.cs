@@ -59,12 +59,12 @@ public sealed class NgScripterBuilder : IScriptBuilder
 
 		var compiler = new IrisScriptCompiler { ConciseLogging = true };
 
-		compiler.LogEntryProduced += (_, e) => progress.Report(new ScriptBuildOutputLine(e.Entry.FormattedMessage, ToSeverity(e.Entry.Severity)));
+		compiler.LogEntryProduced += (_, e) => progress.Report(new ScriptBuildOutputLine(e.Entry.FormattedMessage, ToSeverity(e.Entry.Severity), e.Entry.SourceFile, e.Entry.LineNumber));
 
 		CompileResult result = compiler.Compile(options, cancellationToken);
 
 		foreach (string publishedFile in result.PublishedFiles)
-			progress.Report(new ScriptBuildOutputLine($"Published {publishedFile}"));
+			progress.Report(new ScriptBuildOutputLine($"Published {publishedFile}", OutputFile: publishedFile));
 
 		_logger.LogDebug("IrisScript build finished: success {Success}, {Count} diagnostics.", result.Success, result.Diagnostics.Count);
 

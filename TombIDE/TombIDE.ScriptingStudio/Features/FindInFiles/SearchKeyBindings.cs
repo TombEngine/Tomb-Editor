@@ -15,5 +15,9 @@ internal sealed class SearchKeyBindings : IKeyBindingContributor
 	{
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.SearchFindInFiles, KeyScope.Global, primary.Stroke(KeyCode.F, KeyModifiers.Shift));
 		yield return WorkbenchKeyBinding.Create(StudioCommandIds.SearchReplaceInFiles, KeyScope.Global, primary.Stroke(KeyCode.H, KeyModifiers.Shift));
+
+		// F4 is also the host key that launches the game; the command is unavailable while the results do not take the key (ResultNavigator.TakesTheResultKeys), and then the key goes on to the host.
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.SearchNextResult, KeyScope.Global, new KeyStroke(KeyCode.F4, KeyModifiers.None));
+		yield return WorkbenchKeyBinding.Create(StudioCommandIds.SearchPreviousResult, KeyScope.Global, new KeyStroke(KeyCode.F4, KeyModifiers.Shift));
 	}
 }

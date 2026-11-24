@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using TombLib.Workbench.Wpf.Input;
 
 namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
@@ -42,7 +43,16 @@ internal sealed partial class StringTableEditorView : UserControl
 		CommandBindings.Add(new CommandBinding(ApplicationCommands.Paste, HandlePaste, HandleCanPaste));
 
 		viewModel.PropertyChanged += HandleViewModelPropertyChanged;
+		viewModel.RowRevealed += HandleRowRevealed;
 		PreviewMouseWheel += HandleMouseWheel;
+		PreviewKeyDown += HandlePreviewKeyDown;
+
+		Unloaded += (_, _) => viewModel.RowRevealed -= HandleRowRevealed;
+		Loaded += (_, _) =>
+		{
+			viewModel.RowRevealed -= HandleRowRevealed;
+			viewModel.RowRevealed += HandleRowRevealed;
+		};
 	}
 
 	/// <summary>
@@ -68,6 +78,73 @@ internal sealed partial class StringTableEditorView : UserControl
 			_viewModel.ZoomOutCommand.Execute(null);
 
 		e.Handled = true;
+	}
+
+	// The keys of a grid editor (the WinForms editor had Enter and typing; the rest follows VS Code and Visual Studio): F2 edits the string, Ctrl+F goes to the filter,
+	// Ctrl+Home and Ctrl+End go to the first and the last row, F8 and Shift+F8 to the next and the previous row with a diagnostic. Escape cancels an edit by itself.
+	private void HandlePreviewKeyDown(object sender, KeyEventArgs e)
+	{
+		if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+		{
+			_ = FilterBox.Focus();
+			FilterBox.SelectAll();
+			e.Handled = true;
+
+			return;
+		}
+
+		if (IsEditingCell || _viewModel.SelectedSection is not { } section)
+			return;
+
+		if (e.Key == Key.F2 && Keyboard.Modifiers == ModifierKeys.None && section.SelectedRow is not null)
+		{
+			RowsGrid.CurrentCell = new DataGridCellInfo(section.SelectedRow, RowsGrid.Columns[^1]);
+			_ = RowsGrid.BeginEdit();
+			e.Handled = true;
+		}
+		else if (e.Key is Key.Home or Key.End && Keyboard.Modifiers == ModifierKeys.Control && RowsGrid.Items.Count > 0)
+		{
+			SelectRow(section, (StringTableRowViewModel)RowsGrid.Items[e.Key == Key.Home ? 0 : RowsGrid.Items.Count - 1]);
+			e.Handled = true;
+		}
+		else if (e.Key == Key.F8)
+		{
+			int step = Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1;
+			int start = section.SelectedRow is { } selected ? RowsGrid.Items.IndexOf(selected) : -1;
+
+			for (int i = start + step; i >= 0 && i < RowsGrid.Items.Count; i += step)
+			{
+				if (RowsGrid.Items[i] is StringTableRowViewModel { HasDiagnostic: true } row)
+				{
+					SelectRow(section, row);
+					e.Handled = true;
+
+					return;
+				}
+			}
+		}
+	}
+
+	private void SelectRow(StringTableSectionViewModel section, StringTableRowViewModel row)
+	{
+		section.SelectedRow = row;
+		RowsGrid.ScrollIntoView(row);
+		RowsGrid.CurrentCell = new DataGridCellInfo(row, RowsGrid.Columns[^1]);
+	}
+
+	// A diagnostic that was followed from another pane: the row is selected, in view, and the string cell has the focus.
+	private void HandleRowRevealed(object? sender, RowRevealedEventArgs e)
+	{
+		_ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+		{
+			RowsGrid.UpdateLayout();
+			RowsGrid.ScrollIntoView(e.Row);
+			RowsGrid.CurrentCell = new DataGridCellInfo(e.Row, RowsGrid.Columns[^1]);
+
+			// A jump that was not asked to activate keeps the focus where it was.
+			if (e.Activate)
+				_ = RowsGrid.Focus();
+		});
 	}
 
 	// Enter commits a cell; Ctrl+Enter and Shift+Enter put a line break in it.

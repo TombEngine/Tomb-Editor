@@ -68,6 +68,9 @@ public static class NgScripterOptionsBuilder
 		return defaults with
 		{
 			PluginDirectory = pluginsFolder ?? defaults.PluginDirectory,
+
+			// A project without an Objects.h of its own is read with the stock one; a file in the engine folder wins, and nothing is copied into the project.
+			DefaultObjectsHeaderPath = ObjectsHeader.GetDefaultPath(programDirectory),
 			ConstantsFilePath = GetConstantsFilePath(programDirectory, options)
 		};
 	}

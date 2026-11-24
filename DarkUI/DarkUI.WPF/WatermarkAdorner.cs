@@ -25,6 +25,10 @@ public class WatermarkAdorner : Adorner
 	{
 		IsHitTestVisible = false;
 
+		// One crisp copy of the text: no snapping to a fractional position and no smoothing across the pixels of the control behind it.
+		SnapsToDevicePixels = true;
+		UseLayoutRounding = true;
+
 		contentPresenter = new ContentPresenter
 		{
 			Content = watermark,
@@ -45,6 +49,13 @@ public class WatermarkAdorner : Adorner
 
 		SetBinding(VisibilityProperty, binding);
 	}
+
+	/// <summary>
+	/// Replaces the watermark that the adorner shows.
+	/// </summary>
+	/// <param name="watermark">The new watermark.</param>
+	public void SetContent(object? watermark)
+		=> contentPresenter.Content = watermark;
 
 	/// <summary>
 	/// Gets the number of children for the <see cref="ContainerVisual"/>.

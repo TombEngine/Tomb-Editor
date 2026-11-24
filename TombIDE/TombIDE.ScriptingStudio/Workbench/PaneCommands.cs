@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -26,7 +27,7 @@ namespace TombIDE.ScriptingStudio.Workbench;
 /// scope.
 /// </para>
 /// </remarks>
-internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts, StudioPaneHost panes, ILocalizationService localization) : IStudioStartupStep, IDisposable
+internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts, StudioPaneHost panes, ScriptCatalogCapability catalogs, ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
 	private IDisposable? _registration;
 	private StudioDock? _dock;
@@ -82,7 +83,7 @@ internal sealed class PaneCommands(CommandHost host, StudioLayoutService layouts
 				.WithTitle(localization["~TombIDE.Panes." + paneId + ".Title"])
 				.WithMenuPlacement("View", beginsGroup: first)
 				.WithChecked(() => _dock?.Presenter.IsPanelVisible(paneId) == true)
-				.WithAvailability(() => _dock is null ? localization["~TombIDE.Layouts.NotReady"] : null);
+				.WithAvailability(() => _dock is null ? localization["~TombIDE.Layouts.NotReady"] : paneId == StudioPaneIds.ScriptCatalog && !catalogs.IsAvailable ? localization["~TombIDE.ScriptCatalog.NoCatalogForLanguage"] : null);
 
 			first = false;
 		}

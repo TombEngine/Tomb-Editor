@@ -56,6 +56,53 @@ public class BuildTests
 	});
 
 	[TestMethod]
+	public void TheOutputOfABuild_BelongsToThatBuild_HasTheTimedHeader_AndLinksTheErrorToItsLineAndTheScriptDatToItsFolder() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+		string original = File.ReadAllText(script);
+
+		File.AppendAllText(script, "\r\n[Level]\r\nNotACommand=1\r\n");
+
+		var build = studio.Services.GetRequiredService<BuildService>();
+		var output = studio.Services.GetRequiredService<OutputService>();
+
+		_ = await build.BuildAsync();
+
+		// The header is the localized text with the time of the build, not the last word of its key.
+		Assert.IsTrue(output.Lines[0].IsSeparator);
+		Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(output.Lines[0].Text, @"^-- Build started at .*\d.* --$"), output.Lines[0].Text);
+
+		// The error of the compiler links to its file and its line: the text only has the bare name of the file.
+		OutputLine error = output.Lines.First(static line => line.Severity == Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Error && line.Target is not null);
+
+		Assert.AreEqual(script, error.Target!.DocumentUri.LocalPath, ignoreCase: true);
+		Assert.IsNotNull(error.Target.Position);
+		StringAssert.Contains(error.Text.Substring(error.LinkStart, error.LinkLength), "Script.txt");
+
+		int earlierLines = output.Lines.Count;
+
+		// The next build starts the output again.
+		File.WriteAllText(script, original);
+
+		BuildOutcome? second = await build.BuildAsync();
+
+		Assert.IsTrue(second!.Succeeded, string.Join(" | ", output.Lines.Select(static line => line.Text)));
+		Assert.IsTrue(output.Lines[0].IsSeparator);
+		Assert.IsFalse(output.Lines.Any(static line => line.Severity == Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Error), "The errors of the earlier build are gone.");
+		Assert.AreEqual(1, output.Lines.Count(static line => line.IsSeparator));
+		Assert.IsTrue(earlierLines > 0);
+
+		// The file that the build produced is shown in its folder: it is a binary, never a document.
+		OutputLine published = output.Lines.Single(static line => line.Text.StartsWith("Published ", StringComparison.Ordinal) && line.Text.EndsWith("Script.dat", StringComparison.OrdinalIgnoreCase));
+
+		Assert.IsNull(published.Target);
+		Assert.AreEqual(ScriptDat(studio), published.RevealPath, ignoreCase: true);
+		Assert.IsTrue(published.HasLink);
+	});
+
+	[TestMethod]
 	public void ABuildWithAnError_FailsWithoutADialog_AndTheProblemIsInTheList() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();

@@ -1,9 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Rename;
-using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.MessageBox;
 using System;
@@ -44,6 +44,7 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	private readonly ILocalizationService _localization;
 	private readonly ILogger _logger;
 	private readonly string _scriptFolder;
+	private readonly ResultNavigator _navigator;
 
 	private bool _isDisposed;
 
@@ -52,6 +53,9 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 
 	[ObservableProperty]
 	private bool _isEmpty = true;
+
+	[ObservableProperty]
+	private string _symbol = string.Empty;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ReferencesViewModel"/> class.
@@ -62,7 +66,7 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	/// <param name="navigation">The navigation service, which a row goes through.</param>
 	/// <param name="messages">The message boxes of the rename.</param>
 	/// <param name="localization">The localization service.</param>
-	/// <param name="dispatcher">The UI dispatcher.</param>
+	/// <param name="navigator">Tells the next-result commands which list to walk.</param>
 	/// <param name="logger">The logger.</param>
 	public ReferencesViewModel(
 		ScriptWorkspace workspace,
@@ -71,7 +75,7 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		INavigationService navigation,
 		IMessageBoxService messages,
 		ILocalizationService localization,
-		IUiDispatcher dispatcher,
+		ResultNavigator navigator,
 		ILogger<ReferencesViewModel> logger)
 	{
 		_documents = documents;
@@ -81,9 +85,11 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		_localization = localization;
 		_logger = logger;
 		_scriptFolder = workspace.ScriptFolder;
+		_navigator = navigator;
 
-		Tree = new ResultTreeModel(dispatcher, exception => logger.LogWarning(exception, "The References results contained a fault."));
+		Tree = new ResultListModel();
 		Tree.Activated += HandleActivated;
+		Tree.Dismissed += HandleDismissed;
 	}
 
 	/// <summary>
@@ -94,7 +100,7 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	/// <summary>
 	/// Gets the tree of the references.
 	/// </summary>
-	public ResultTreeModel Tree { get; }
+	public ResultListModel Tree { get; }
 
 	/// <summary>
 	/// Gets the text of the empty state.
@@ -116,13 +122,14 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		{
 			IReadOnlyList<ReferenceLocation> references = await view.FindReferencesAsync().ConfigureAwait(true);
 
+			Symbol = word;
 			Tree.SetRoots(await BuildAsync(references).ConfigureAwait(true));
-			await Tree.ExpandRootsAsync().ConfigureAwait(true);
 
 			IsEmpty = references.Count == 0;
-			Status = references.Count == 0
-				? _localization.Format("~TombIDE.References.None", word)
-				: _localization.Format("~TombIDE.References.Found", references.Count, word, references.Select(static reference => reference.DocumentUri).Distinct().Count());
+			Status = references.Count == 0 ? _localization.Format("~TombIDE.References.None", word) : Summarize();
+
+			if (!IsEmpty)
+				_navigator.Use(Tree);
 		}
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
@@ -201,6 +208,19 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 	}
 
 	/// <summary>
+	/// Removes the references from the pane, as they were before the first search.
+	/// </summary>
+	[RelayCommand]
+	public void Clear()
+	{
+		Tree.SetRoots([]);
+
+		Symbol = string.Empty;
+		Status = string.Empty;
+		IsEmpty = true;
+	}
+
+	/// <summary>
 	/// Goes to the place of a reference.
 	/// </summary>
 	/// <param name="node">The row.</param>
@@ -220,7 +240,18 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		_isDisposed = true;
 
 		Tree.Activated -= HandleActivated;
-		Tree.Dispose();
+		Tree.Dismissed -= HandleDismissed;
+	}
+
+	// "3 references in 2 files", with the singular where it applies; the symbol is shown beside it.
+	private string Summarize()
+	{
+		int count = Tree.MatchCount;
+		int files = Tree.GroupCount;
+
+		return count == 1
+			? _localization["~TombIDE.References.FoundOne"]
+			: files == 1 ? _localization.Format("~TombIDE.References.FoundInOneFile", count) : _localization.Format("~TombIDE.References.Found", count, files);
 	}
 
 	private static string WordAt(ScriptEditorView view)
@@ -252,24 +283,32 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		{
 			string[] lines = await ReadLinesAsync(group.Key).ConfigureAwait(true);
 			string relative = Path.GetRelativePath(root, group.Key);
+			string label = relative.StartsWith("..", StringComparison.Ordinal) ? group.Key : relative;
 			string key = "file:" + group.Key;
 			var places = new List<ResultNode>();
 
 			foreach (ReferenceLocation reference in group.OrderBy(static reference => reference.Range.Start.Line).ThenBy(static reference => reference.Range.Start.Character))
 			{
 				int line = reference.Range.Start.Line;
-				string preview = line < lines.Length ? lines[line].Trim() : string.Empty;
+				string text = line < lines.Length ? lines[line] : string.Empty;
 
-				places.Add(new ResultNode(key + ":" + line.ToString(CultureInfo.InvariantCulture) + ":" + reference.Range.Start.Character.ToString(CultureInfo.InvariantCulture), (line + 1).ToString(CultureInfo.InvariantCulture) + ": " + preview, [])
+				// A reference that spans lines marks the rest of its first line.
+				int length = reference.Range.End.Line == line ? reference.Range.End.Character - reference.Range.Start.Character : text.Length - reference.Range.Start.Character;
+				var match = ResultMatchText.Create(line + 1, text, reference.Range.Start.Character, length);
+
+				places.Add(new ResultNode(key + ":" + line.ToString(CultureInfo.InvariantCulture) + ":" + reference.Range.Start.Character.ToString(CultureInfo.InvariantCulture), (line + 1).ToString(CultureInfo.InvariantCulture) + ": " + text.Trim(), [])
 				{
-					Tooltip = preview,
+					Tooltip = text.Trim(),
+					AccessibleName = _localization.Format("~TombIDE.Results.MatchName", label, line + 1, match.Text),
+					MatchText = match,
 					Payload = new NavigationTarget(reference.DocumentUri, reference.Range)
 				});
 			}
 
-			files.Add(new ResultNode(key, relative.StartsWith("..", StringComparison.Ordinal) ? group.Key : relative, places)
+			files.Add(new ResultNode(key, label, places)
 			{
 				Badge = places.Count.ToString(CultureInfo.CurrentCulture),
+				AccessibleName = _localization.Format("~TombIDE.Results.GroupName", label, places.Count),
 				Tooltip = group.Key,
 				IconKey = ResultIcons.ForFile(group.Key),
 				Payload = NavigationTarget.ForFile(group.Key)
@@ -292,6 +331,13 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		}
 
 		return [];
+	}
+
+	// The user removed a reference or a file from the list: the summary counts what is left.
+	private void HandleDismissed(object? sender, EventArgs e)
+	{
+		IsEmpty = !Tree.HasResults;
+		Status = IsEmpty ? _localization.Format("~TombIDE.References.None", Symbol) : Summarize();
 	}
 
 	private void HandleActivated(object? sender, ResultActivatedEventArgs e)

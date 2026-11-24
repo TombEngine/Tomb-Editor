@@ -18,8 +18,10 @@ public class MainToolbarTests
 	private static readonly string[] s_mainCommands =
 	[
 		StudioCommandIds.FileNew, StudioCommandIds.FileSave, StudioCommandIds.FileSaveAll, StudioCommandIds.EditUndo, StudioCommandIds.EditRedo, StudioCommandIds.EditCut,
-		StudioCommandIds.EditCopy, StudioCommandIds.EditPaste, StudioCommandIds.BuildRun, StudioCommandIds.NavigationBack, StudioCommandIds.NavigationForward
+		StudioCommandIds.EditCopy, StudioCommandIds.EditPaste, StudioCommandIds.BuildRun
 	];
+
+	private static readonly string[] s_navigationCommands = [StudioCommandIds.NavigationBack, StudioCommandIds.NavigationForward];
 
 	private static readonly string[] s_documentCommands =
 	[
@@ -38,10 +40,11 @@ public class MainToolbarTests
 		ToolBar main = surfaces.CreateToolbar("Main")!;
 		ToolBar document = surfaces.CreateToolbar("Document")!;
 
-		Assert.AreEqual(s_mainCommands.Length, CountItems(main), "New, Save, Save All, Undo, Redo, Cut, Copy, Paste, Build and the two navigation items.");
+		Assert.AreEqual(s_navigationCommands.Length + s_mainCommands.Length, CountItems(main), "Back and forward, then New, Save, Save All, Undo, Redo, Cut, Copy, Paste and Build.");
+		CollectionAssert.AreEqual(new[] { "Main", "Document" }, WorkbenchFactory.ToolbarNames.ToArray());
 		Assert.AreEqual(s_documentCommands.Length, CountItems(document), "Comment, Uncomment and the four bookmark commands.");
 
-		foreach (string id in s_mainCommands.Concat(s_documentCommands))
+		foreach (string id in s_navigationCommands.Concat(s_mainCommands).Concat(s_documentCommands))
 			Assert.IsTrue(host.Catalog.Descriptors.Any(descriptor => descriptor.Id == id), id + " is in the catalog (so the palette and the key table list it).");
 
 		await Task.CompletedTask;
@@ -49,4 +52,40 @@ public class MainToolbarTests
 
 	private static int CountItems(ToolBar toolbar)
 		=> toolbar.Items.OfType<Button>().Count() + toolbar.Items.OfType<ToggleButton>().Count();
+
+	private static IEnumerable<TextBlock> Labels(ToolBar toolbar)
+		=> toolbar.Items.OfType<ButtonBase>().Select(static button => button.Content).OfType<StackPanel>().SelectMany(static panel => panel.Children.OfType<TextBlock>());
+
+	[TestMethod]
+	public void OnlyTheBuildButtonOfTheMainToolbar_HasALabel_ThatFollowsTheButtonAndTheStringTable() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var surfaces = studio.Services.GetRequiredService<StudioSurfaceHost>();
+		TextBlock label = Labels(surfaces.CreateToolbar("Main")!).Single();
+
+		Assert.AreEqual("Build Script", label.Text, "The text is the one of the command, from the string table.");
+		Assert.IsNotNull(System.Windows.Data.BindingOperations.GetBindingExpression(label, TextBlock.TextProperty), "It is bound to the string table, so a language switch changes it.");
+		Assert.IsTrue(DarkUI.WPF.TextBlockForeground.GetInherit(label), "It takes the foreground of its button, so it dims with the button when the command is disabled.");
+		Assert.IsFalse(Labels(surfaces.CreateToolbar("Document")!).Any());
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void BackAndForward_LeadTheMainToolbar_ByThePlacementOrder_AndTheMenusKeepTheirOrder() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var surfaces = studio.Services.GetRequiredService<StudioSurfaceHost>();
+		ToolBar main = surfaces.CreateToolbar("Main")!;
+
+		string[] tips = [.. main.Items.OfType<ButtonBase>().Take(2).Select(static button => button.ToolTip?.ToString() ?? string.Empty)];
+
+		StringAssert.Contains(tips[0], "Back", "Back comes first.");
+		StringAssert.Contains(tips[1], "Forward", "Forward comes second.");
+		Assert.IsInstanceOfType(main.Items[2], typeof(Separator), "A separator sets them apart from the file buttons.");
+
+		await Task.CompletedTask;
+	});
 }

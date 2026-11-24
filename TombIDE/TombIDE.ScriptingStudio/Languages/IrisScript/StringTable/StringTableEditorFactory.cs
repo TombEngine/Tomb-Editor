@@ -4,6 +4,8 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Settings;
 using TombLib.Scripting.IrisScript;
 using TombLib.WPF.Services.Abstract;
 
@@ -13,7 +15,7 @@ namespace TombIDE.ScriptingStudio.Languages.IrisScript.StringTable;
 /// Makes the string table editor of a language file (plan phase 6, string table editor): a second view of the document of the file, attached to the
 /// coordinator that the text editors use.
 /// </summary>
-internal sealed class StringTableEditorFactory(IUiDispatcher dispatcher, ILocalizationService localization, ILogger<StringTableEditorFactory> logger) : IStudioEditorFactory
+internal sealed class StringTableEditorFactory(IUiDispatcher dispatcher, ILocalizationService localization, EditorSettingsService editor, ProblemsService problems, ILogger<StringTableEditorFactory> logger) : IStudioEditorFactory
 {
 	private int _count;
 
@@ -37,7 +39,8 @@ internal sealed class StringTableEditorFactory(IUiDispatcher dispatcher, ILocali
 		}
 
 		var history = new StringTableHistory(session.Undo, document, context.Snapshot.DocumentUri);
-		var viewModel = new StringTableViewModel(document, history, localization, () => ViewCodeAsync(session, document));
+		var diagnostics = new ProblemsStringTableDiagnostics(problems, context.Snapshot.DocumentUri, session.Identity.Comparer);
+		var viewModel = new StringTableViewModel(document, history, localization, () => ViewCodeAsync(session, document), diagnostics, editor, action => dispatcher.Post(action));
 
 		return new StringTableEditor(session.Coordinator, document, history, viewModel);
 	}

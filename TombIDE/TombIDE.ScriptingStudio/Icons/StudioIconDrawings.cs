@@ -49,6 +49,7 @@ internal static class StudioIconDrawings
 			StudioIcon.Module => [Outlined(color("Color_Text_Muted"), "M6,2.5 Q4.5,2.5 4.5,4.5 V6.5 Q4.5,8 3,8 Q4.5,8 4.5,9.5 V11.5 Q4.5,13.5 6,13.5 M10,2.5 Q11.5,2.5 11.5,4.5 V6.5 Q11.5,8 13,8 Q11.5,8 11.5,9.5 V11.5 Q11.5,13.5 10,13.5")],
 			StudioIcon.Keyword => [Outlined(color("Color_Text_Muted"), "M4,12.5 L8,3.5 L12,12.5 M5.7,9.5 H10.3")],
 			StudioIcon.Snippet => [Outlined(color("Color_Text_Info"), "M3,3 H13 V13 H3 Z", dashed: true)],
+			StudioIcon.File => [Outlined(color("Color_Text_Muted"), "M4,1.8 H9.5 L12.5,4.8 V14.2 H4 Z M9.5,1.8 V4.8 H12.5")],
 			_ => [Outlined(color("Color_Text_Muted"), "M3,4 H13 M3,8 H13 M3,12 H9")]
 		};
 

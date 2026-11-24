@@ -1,13 +1,16 @@
 using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Docking;
 using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.MessageBox;
 using System.IO;
+using System.Text.Json.Nodes;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
@@ -87,8 +90,15 @@ public class LayoutTests
 
 		var root = studio.View.Dock.Manager.Layout.RootPanel;
 
-		Assert.AreSame(PaneOf(studio, StudioPaneIds.Outline), root.Children[0]);
-		Assert.AreSame(PaneOf(studio, StudioPaneIds.Explorer), root.Children[^1]);
+		// The bottom group spans the full width, as in the WinForms studio: the root is a vertical split of the row (left dock, documents, right dock) and the bottom group.
+		Assert.AreEqual(Orientation.Vertical, root.Orientation);
+		Assert.AreSame(PaneOf(studio, StudioPaneIds.ScriptCatalog), root.Children[^1]);
+
+		var row = (LayoutPanel)root.Children[0];
+
+		Assert.AreEqual(Orientation.Horizontal, row.Orientation);
+		Assert.AreSame(PaneOf(studio, StudioPaneIds.Outline), row.Children[0]);
+		Assert.AreSame(PaneOf(studio, StudioPaneIds.Explorer), row.Children[^1]);
 
 		CollectionAssert.AreEqual(
 			new[] { StudioPaneIds.ScriptCatalog, StudioPaneIds.Output, StudioPaneIds.FindInFiles, StudioPaneIds.Problems, StudioPaneIds.References },
@@ -191,6 +201,72 @@ public class LayoutTests
 	});
 
 	[TestMethod]
+	public void ANamedLayoutThatWasInForceInAProjectWithoutACatalog_StillHasTheCatalogForTheNextProject() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessages { Text = "My layout" };
+
+		// A TEN project: its language has no Script Catalog, so the layouts that are applied to it have none.
+		StudioHarness ten = await StudioHarness.StartAsync(
+			configure: services => services.AddSingleton<IMessageBoxService>(messages),
+			gameVersion: TombLib.LevelData.TRVersion.Game.TombEngine,
+			mainScriptName: "NotThere.lua",
+			hasLanguageFile: false);
+
+		Assert.IsFalse(ten.Services.GetRequiredService<ScriptCatalogCapability>().IsAvailable, "The language of the project has no catalog.");
+		Assert.IsFalse(ten.View.Dock.Presenter.IsPanelVisible(StudioPaneIds.ScriptCatalog), "The pane is not shown for a language that has no catalog; the presenter does not put it back.");
+		Assert.IsTrue(ten.View.Dock.Presenter.IsPanelVisible(StudioPaneIds.Outline), "The Outline takes its slot.");
+
+		var commands = ten.Provider.GetRequiredService<CommandHost>();
+		NamedLayoutStore store = ten.Provider.GetRequiredService<NamedLayoutStore>();
+
+		// Save the arrangement that stands now, which is the default one without the catalog; then switch away, which keeps the layout of the user as it stands.
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutSave));
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutClassic));
+		WpfTestHost.Flush();
+
+		DockingNamedLayout stored = store.Find("My layout")!;
+
+		StringAssert.Contains(stored.Panels, StudioPaneIds.ScriptCatalog, "What is stored for a layout is its canonical shape: the catalog is in it.");
+
+		string root = await ten.StopAsync();
+
+		// The next project is a TRNG one, whose language has a catalog: the layout of the user applies with it.
+		await using StudioHarness trng = await StudioHarness.StartAsync(existingRoot: root);
+
+		Assert.IsTrue(trng.Services.GetRequiredService<ScriptCatalogCapability>().IsAvailable);
+
+		var trngCommands = trng.Provider.GetRequiredService<CommandHost>();
+
+		_ = await trngCommands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutUserPrefix + "1"));
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(trng.View.Dock.Presenter.IsPanelVisible(StudioPaneIds.ScriptCatalog), "The catalog is where the layout of the user put it.");
+	});
+
+	[TestMethod]
+	public void ALanguageWithoutACatalog_IsNotOfferedTheCatalogPane() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness ten = await StudioHarness.StartAsync(gameVersion: TombLib.LevelData.TRVersion.Game.TombEngine, mainScriptName: "NotThere.lua", hasLanguageFile: false);
+
+		Assert.IsFalse(ten.Services.GetRequiredService<StudioPaneCatalog>().CreatePanels().Any(static panel => panel.Id == StudioPaneIds.ScriptCatalog));
+		Assert.IsFalse(ten.View.Dock.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Any(static anchorable => anchorable.ContentId == StudioPaneIds.ScriptCatalog));
+
+		// Applying the stored Default layout, which holds the catalog, does not bring the pane back either.
+		Assert.IsTrue(ten.Services.GetRequiredService<StudioLayoutService>().Switch("Default"));
+		WpfTestHost.Flush();
+
+		Assert.IsFalse(ten.View.Dock.Presenter.IsPanelVisible(StudioPaneIds.ScriptCatalog));
+	});
+
+	[TestMethod]
+	public void AProjectWithoutACatalog_StoresTheCanonicalLayoutAgainInItsSecondSession()
+		=> RunTwoSessionsOfAProjectWithoutACatalog(stripTheCatalogFromTheSavedSession: false);
+
+	[TestMethod]
+	public void AProjectWhoseSavedSessionHasNoCatalog_StillStoresTheCanonicalLayout()
+		=> RunTwoSessionsOfAProjectWithoutACatalog(stripTheCatalogFromTheSavedSession: true);
+
+	[TestMethod]
 	public void TheLayoutsOfTheUserSurviveARestartAndTheBuiltInOnesAreSeededAgain() => WpfTestHost.RunAsync(async () =>
 	{
 		var messages = new ScriptedMessages { Text = "Wide" };
@@ -275,6 +351,72 @@ public class LayoutTests
 		Assert.AreEqual(DockedPanelRelationKind.Below, catalog.Relation);
 		Assert.AreEqual(StudioPaneIds.Problems, references.AnchorId);
 		Assert.AreEqual(DockedPanelRelationKind.TabbedWith, references.Relation);
+	});
+
+	// A TEN project (no catalog) is opened, closed and opened again; then a Switch and a Save As keep layouts of the user, and a TRNG project gets the catalog from them.
+	private static void RunTwoSessionsOfAProjectWithoutACatalog(bool stripTheCatalogFromTheSavedSession) => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessages { Text = "First" };
+
+		static Task<StudioHarness> StartTenAsync(ScriptedMessages messages, string? existingRoot)
+			=> StudioHarness.StartAsync(
+				configure: services => services.AddSingleton<IMessageBoxService>(messages),
+				existingRoot: existingRoot,
+				gameVersion: TombLib.LevelData.TRVersion.Game.TombEngine,
+				mainScriptName: "NotThere.lua",
+				hasLanguageFile: false);
+
+		// Session 1: the user saves an arrangement, so the layout of the project is theirs.
+		StudioHarness first = await StartTenAsync(messages, existingRoot: null);
+
+		_ = await first.Provider.GetRequiredService<CommandHost>().RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutSave));
+		WpfTestHost.Flush();
+
+		string root = await first.StopAsync();
+		string layoutFile = Path.Combine(root, ".tide", "state", "layout.json");
+
+		if (stripTheCatalogFromTheSavedSession)
+		{
+			// A session that an older build saved: the text has no catalog.
+			JsonNode node = JsonNode.Parse(File.ReadAllText(layoutFile))!;
+			string stripped = CatalogSlotLayout.ReplaceCatalogWithOutline((string)node["panels"]!, "Outline").Panels;
+
+			Assert.IsFalse(stripped.Contains(StudioPaneIds.ScriptCatalog, StringComparison.Ordinal), "The probe text has no catalog.");
+
+			node["panels"] = stripped;
+			File.WriteAllText(layoutFile, node.ToJsonString());
+		}
+		else
+		{
+			StringAssert.Contains(File.ReadAllText(layoutFile), StudioPaneIds.ScriptCatalog, "The saved session of the project has the canonical shape, with the catalog.");
+		}
+
+		// Session 2: the layout of the project is applied; a Save As and a Switch keep what stands, in the canonical shape.
+		await using StudioHarness second = await StartTenAsync(messages, root);
+
+		Assert.AreEqual("First", second.Services.GetRequiredService<StudioLayoutService>().ActiveName, "The layout of the project is in force.");
+		Assert.IsFalse(second.View.Dock.Presenter.IsPanelVisible(StudioPaneIds.ScriptCatalog), "The catalog is not shown in the project of a language that has none.");
+
+		var commands = second.Provider.GetRequiredService<CommandHost>();
+		NamedLayoutStore store = second.Provider.GetRequiredService<NamedLayoutStore>();
+
+		messages.Text = "Second";
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutSave));
+		_ = await commands.RunAsync(new CommandRunRequest(StudioCommandIds.ViewLayoutClassic));
+		WpfTestHost.Flush();
+
+		foreach (string name in new[] { "First", "Second" })
+			StringAssert.Contains(store.Find(name)!.Panels, StudioPaneIds.ScriptCatalog, $"The layout '{name}' that a language with no catalog kept is the canonical one: the catalog is in it.");
+
+		await second.StopAsync();
+
+		// The next project is a TRNG one: the layout of the user brings the catalog.
+		await using StudioHarness trng = await StudioHarness.StartAsync(existingRoot: root);
+
+		Assert.IsTrue(trng.Services.GetRequiredService<StudioLayoutService>().Switch("First"));
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(trng.View.Dock.Presenter.IsPanelVisible(StudioPaneIds.ScriptCatalog), "The catalog is where the layout of the user put it.");
 	});
 
 	private static bool TryRead(string path, out string text)

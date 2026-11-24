@@ -87,7 +87,7 @@ internal sealed class FileCommands(
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.FileNew, CommandKind.Interactive, async (_, cancellationToken) => await newFiles.CreateAsync(cancellationToken).ConfigureAwait(true))
 			.WithMenuPlacement(Menu)
-			.WithToolbarPlacement(Toolbar)
+			.WithToolbarPlacement(Toolbar, beginsGroup: true)
 			.WithIcon("General/create_new");
 
 		yield return CommandDescriptor

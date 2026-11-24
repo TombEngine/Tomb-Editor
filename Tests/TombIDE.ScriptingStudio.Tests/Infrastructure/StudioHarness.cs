@@ -187,8 +187,8 @@ internal sealed class StudioHarness : IAsyncDisposable
 	/// <param name="name">The file name without extension.</param>
 	/// <param name="theme">The palette, for the file name.</param>
 	/// <returns>The bitmap.</returns>
-	public System.Windows.Media.Imaging.BitmapSource Render(string name, DarkUI.WPF.Theme theme)
-		=> ThemeTestKit.Render(View, View.ActualWidth, View.ActualHeight, name, theme);
+	public System.Windows.Media.Imaging.BitmapSource Render(string name, DarkUI.WPF.Theme theme, double dpi = 96.0)
+		=> ThemeTestKit.Render(View, View.ActualWidth, View.ActualHeight, name, theme, dpi);
 
 	public async ValueTask DisposeAsync()
 	{

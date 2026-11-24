@@ -29,7 +29,8 @@ public class MovementTimer : IDisposable
     private float _autoMoveStep = 0.0f;
     private float _autoMoveDuration = 1.0f;
     private bool _autoMoveFinished;
-    private readonly System.Diagnostics.Stopwatch _autoMoveClock = new();
+    private readonly TimeProvider _time;
+    private long _autoMoveStart;
     private float _autoMoveCurrent = 0.0f;
 
     /// <summary>Gets the current eased progress or directional acceleration.</summary>
@@ -45,8 +46,12 @@ public class MovementTimer : IDisposable
     public bool Animating => Mode > AnimationMode.Spin;
 
     /// <summary>Creates a movement timer on the current UI dispatcher.</summary>
-    public MovementTimer(EventHandler moveEvent, float moveAcceleration = 0.02f)
+    /// <param name="moveEvent">Runs on every tick.</param>
+    /// <param name="moveAcceleration">How much a held direction key adds to the speed on every tick.</param>
+    /// <param name="timeProvider">The clock of an automatic transition, or <see langword="null"/> for the system clock; a test gives it a clock it controls.</param>
+    public MovementTimer(EventHandler moveEvent, float moveAcceleration = 0.02f, TimeProvider? timeProvider = null)
     {
+        _time = timeProvider ?? TimeProvider.System;
         _moveTimer.Tick += UpdateTimer;
 
         _moveEvent = moveEvent;
@@ -107,7 +112,7 @@ public class MovementTimer : IDisposable
         _autoMoveStep = (float)_moveTimer.Interval.TotalSeconds / timeInSeconds;
         _autoMoveDuration = timeInSeconds;
         _autoMoveFinished = false;
-        _autoMoveClock.Restart();
+        _autoMoveStart = _time.GetTimestamp();
         _moveTimer.IsEnabled = true;
     }
 
@@ -139,7 +144,7 @@ public class MovementTimer : IDisposable
             }
             else
             {
-                _autoMoveCurrent = (float)(_autoMoveClock.Elapsed.TotalSeconds / _autoMoveDuration);
+                _autoMoveCurrent = (float)(_time.GetElapsedTime(_autoMoveStart).TotalSeconds / _autoMoveDuration);
 
                 // The final 1.0 value is delivered for one more frame before stopping.
                 if (_autoMoveCurrent >= 1.0f)

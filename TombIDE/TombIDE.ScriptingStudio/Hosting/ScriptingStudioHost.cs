@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using TombIDE.ScriptingStudio.Automation;
+using TombLib.WPF;
 using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Hosting;
@@ -88,7 +89,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 		_projectScope.SetOwner(ownerForm.Handle);
 
-		_elementHost = new ElementHost
+		_elementHost = new StableElementHost
 		{
 			Dock = DockStyle.Fill,
 			Child = _scope.ServiceProvider.GetRequiredService<StudioPlaceholderView>()
@@ -126,6 +127,9 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		await RunStopStepsAsync().ConfigureAwait(true);
 
 		_projectScope.ExternalContentChanged -= OnExternalContentChanged;
+
+		// The dialogs that are shown from now on have no owner, as the form is going.
+		DialogOwner.Unregister(_projectScope.OwnerHandle);
 
 		// The workbench window owns the docking and the key hooks, so it goes before the scope that holds its services.
 		(_projectScope.Content as IDisposable)?.Dispose();

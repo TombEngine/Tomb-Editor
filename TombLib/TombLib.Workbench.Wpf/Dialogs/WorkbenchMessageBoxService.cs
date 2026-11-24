@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 using DarkUI.WPF;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.MessageBox.Wpf;
+using TombLib.Icons;
 using TombLib.Workbench.Dialogs;
+using TombLib.WPF;
 
 namespace TombLib.Workbench.Wpf.Dialogs;
 
@@ -38,6 +41,12 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
     /// <see cref="MessageBoxWindowOptions.WindowStyleOverrideKey"/> because an implicit window style never reaches the box's type.
     /// </summary>
     public const string WindowStyleKey = "CustomWindowStyle";
+
+    // The icons of Tomb Editor (TombLib.Icons) replace the system icons of the boxes: the old Windows question mark does not belong on a dark dialog.
+    private const string QuestionIcon = "Misc/DarkUI/question";
+    private const string ErrorIcon = "Misc/DarkUI/error";
+    private const string WarningIcon = "Misc/DarkUI/warning";
+    private const string InformationIcon = "Misc/DarkUI/info";
 
     private readonly WorkbenchMessageBoxServiceOptions _options;
 
@@ -108,6 +117,8 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         if (!dispatcher.CheckAccess())
             return await await dispatcher.InvokeAsync(() => ShowCoreAsync(show, cancellationToken));
 
+        DefineInputStyle();
+
         using var closer = new CancellationCloser(dispatcher, cancellationToken);
 
         Window? owner = _options.GetOwner?.Invoke();
@@ -119,6 +130,14 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         return result;
     }
 
+    // The package leaves the text box of a prompt in the look of the platform and asks the host for a style under a key; it is the DarkUI text box style, so the box follows the
+    // four palettes, its focus and its selection. The style is written when a box is shown, so it is the one of the palette that is on.
+    private static void DefineInputStyle()
+    {
+        if (Application.Current is { } application && application.TryFindResource(typeof(TextBox)) is Style textBox)
+            application.Resources[MessageBoxResourceKeys.MessageBoxContentInputStyle] = new Style(typeof(TextBox), textBox);
+    }
+
     private MessageBoxWindowOptions CreateOptions(Window? owner, CancellationCloser closer)
         => MessageBoxWindow.DefaultOptions with
         {
@@ -127,8 +146,12 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
             // A box that a token closes must be a window: the overlay lives inside the owner window, which the closer must never close.
             Presentation = closer.IsCancelable ? MessageBoxPresentationMode.Window : _options.Presentation,
 
-            OwnerHandle = owner is null ? _options.GetOwnerHandle?.Invoke() ?? 0 : 0,
+            OwnerHandle = owner is null ? _options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle : 0,
             WindowStyleOverrideKey = Application.Current?.TryFindResource(WindowStyleKey) is Style ? WindowStyleKey : null,
+            QuestionIconOverride = IconSources.Load(QuestionIcon),
+            ErrorIconOverride = IconSources.Load(ErrorIcon),
+            WarningIconOverride = IconSources.Load(WarningIcon),
+            InformationIconOverride = IconSources.Load(InformationIcon),
             ConfigureContent = closer.Attach
         };
 

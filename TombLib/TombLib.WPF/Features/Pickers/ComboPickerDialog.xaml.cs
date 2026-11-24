@@ -52,6 +52,8 @@ public static class ComboPickerBox
             dialog.Owner = window;
         else if (owner is IWindowOwner nativeOwner)
             dialog.SetOwner(nativeOwner);
+        else
+            _ = DialogOwner.Attach(dialog);
 
         dialog.ShowDialog();
         return viewModel.DialogResult == true && viewModel.SelectedIndex >= 0 ? viewModel.SelectedIndex : null;

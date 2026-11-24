@@ -20,6 +20,7 @@ using TombLib.Workbench.Wpf.Input;
 using TombLib.Workbench.Wpf.Palette;
 using TombLib.Workbench.Wpf.Surfaces;
 using TombLib.Workbench.Wpf.Theming;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -39,6 +40,7 @@ internal sealed class WorkbenchFactory(
 	CommandHost commands,
 	ICommandTextProvider text,
 	WorkbenchIconFactory icons,
+	ILocalizationService localization,
 	PaletteHost palette,
 	DocumentSession documents,
 	EditorContextMenus editorMenus,
@@ -52,7 +54,7 @@ internal sealed class WorkbenchFactory(
 	StudioDockOptions? dockOptions = null)
 {
 	/// <summary>
-	/// The names of the toolbars, in the order they are laid out: the studio's own and the one of the active document's language.
+	/// The names of the toolbars, in the order they are laid out: the studio's own (back and forward come first in it) and the one of the active document's language.
 	/// </summary>
 	public static IReadOnlyList<string> ToolbarNames { get; } = ["Main", "Document"];
 
@@ -70,7 +72,8 @@ internal sealed class WorkbenchFactory(
 
 		var router = new WorkbenchKeyRouter(keys);
 		var surface = new WorkbenchSurface(commands, keys, text, dispatcher: dispatcher);
-		var emitter = new WorkbenchSurfaceEmitter(surface, icons);
+		// The build button of the main toolbar shows its text beside the icon, as the WinForms toolbar does.
+		var emitter = new WorkbenchSurfaceEmitter(surface, icons, new Dictionary<(string Toolbar, string Icon), string> { [("Main", "Actions/play")] = "~TombIDE.Commands.build.run" });
 
 		// The panes that are created from now on take their toolbars and menus of catalog commands from the surface of this window.
 		surfaces.Attach(emitter);
@@ -100,13 +103,23 @@ internal sealed class WorkbenchFactory(
 		ToolBarTray toolbars = emitter.CreateToolbarTray([.. ToolbarNames]);
 		var statusBarView = new StatusBarView(statusBar);
 
+		// The command center of the toolbar row opens the files palette through its command, as Ctrl+P does, and shows the keys that are bound now.
+		var commandCenter = new CommandCenterBox(
+			localization["~TombIDE.CommandCenter.Placeholder"],
+			() => commands.Start(PaletteModes.Files.CommandId),
+			() => keys.GetDisplayText(PaletteModes.Files.CommandId),
+			() => localization.Format("~TombIDE.CommandCenter.Tooltip", keys.GetDisplayText(PaletteModes.Files.CommandId), keys.GetDisplayText(PaletteModes.Commands.CommandId)));
+
+		var commandCenterRefresh = new CommandCenterRefresh(keys, commandCenter);
+
 		var view = new WorkbenchView(
 			new WorkbenchViewModel(settings, dispatcher),
 			menu,
 			toolbars,
 			dock,
 			statusBarView,
-			[surface, router, dock]);
+			[surface, router, dock, commandCenterRefresh],
+			commandCenter);
 
 		// The router serves the whole window; the floating windows are served by the dock. The palette hangs from the window.
 		_ = router.Attach(view);

@@ -135,7 +135,7 @@ internal sealed class ReferenceDescriptionService : IStudioStartupStep, IDefinit
 	/// <returns>The reference tab.</returns>
 	public EditorTab OpenTable(CatalogCategory category)
 	{
-		var table = new CatalogTableView(category, _catalog.CopyTextToClipboard, index => _catalog.GetCopyLabel(category, index), _catalog.CopyRowLabel);
+		var table = new CatalogTableView(category, _catalog.CopyTextToClipboard, index => _catalog.GetCopyLabel(category, index), _catalog.CopyRowLabel, _catalog.GetShortHeader);
 
 		return _group.Open(ReferenceUri.Create(category.Catalog.Id, "table"), new ReferenceTabContent(table, category.Catalog.Title));
 	}

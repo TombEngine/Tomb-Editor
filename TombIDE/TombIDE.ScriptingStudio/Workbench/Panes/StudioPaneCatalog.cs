@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombLib.WPF.Services.Abstract;
 
@@ -17,7 +18,7 @@ namespace TombIDE.ScriptingStudio.Workbench.Panes;
 /// saved state looks like it; the layouts rearrange the same panes by their ids. The title is the string-table key
 /// <c>~TombIDE.Panes.&lt;id&gt;.Title</c> and the empty text <c>~TombIDE.Panes.&lt;id&gt;.Empty</c>.
 /// </remarks>
-internal sealed class StudioPaneCatalog(ILocalizationService localization, IEnumerable<IStudioPaneContributor> contributors)
+internal sealed class StudioPaneCatalog(ILocalizationService localization, IEnumerable<IStudioPaneContributor> contributors, ScriptCatalogCapability catalogs)
 {
 	private const double MinWidth = 160.0;
 	private const double MinHeight = 100.0;
@@ -25,11 +26,17 @@ internal sealed class StudioPaneCatalog(ILocalizationService localization, IEnum
 	private readonly IReadOnlyList<IStudioPaneContributor> _contributors = [.. contributors];
 
 	/// <summary>
-	/// Creates a panel for every pane, with the content of its contributor or the empty-state placeholder.
+	/// Creates a panel for every pane that the language of the project has, with the content of its contributor or the empty-state placeholder.
 	/// </summary>
+	/// <remarks>
+	/// A language with no Script Catalog is not offered the catalog pane, so the docking presenter, which recreates an offered panel that a restored text lacks, never puts it back.
+	/// </remarks>
 	/// <returns>The panels, in the order that a pane comes after the pane it stands beside.</returns>
 	public IReadOnlyList<DockedPanel> CreatePanels()
-		=> [.. StudioLayoutPresets.PlacementsOf(StudioLayoutPresets.DefaultName).Select(CreatePanel)];
+		=> [.. StudioLayoutPresets.PlacementsOf(StudioLayoutPresets.DefaultName).Where(IsOffered).Select(CreatePanel)];
+
+	private bool IsOffered(PanePlacement placement)
+		=> placement.Id != StudioPaneIds.ScriptCatalog || catalogs.IsAvailable;
 
 	private DockedPanel CreatePanel(PanePlacement placement)
 	{

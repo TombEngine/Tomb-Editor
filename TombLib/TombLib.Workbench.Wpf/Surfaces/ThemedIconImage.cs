@@ -11,7 +11,7 @@ namespace TombLib.Workbench.Wpf.Surfaces;
 /// </summary>
 /// <remarks>
 /// The icon follows <see cref="ThemeManager.ThemeChanged"/> only while it is in a window, so a closed menu does not stay alive through
-/// the static event. It takes the <c>ImageIcon</c> style of DarkUI, which reads the icon opacity of the palette.
+/// the static event. It takes the <c>SmallImageIcon</c> style of DarkUI, which bounds the icon to 16 by 16 units and reads the icon opacity of the palette.
 /// </remarks>
 internal sealed class ThemedIconImage : Image
 {
@@ -28,7 +28,7 @@ internal sealed class ThemedIconImage : Image
 
         Source = IconSources.Load(id);
 
-        SetResourceReference(StyleProperty, "ImageIcon");
+        SetResourceReference(StyleProperty, "SmallImageIcon");
 
         Loaded += HandleLoaded;
         Unloaded += HandleUnloaded;

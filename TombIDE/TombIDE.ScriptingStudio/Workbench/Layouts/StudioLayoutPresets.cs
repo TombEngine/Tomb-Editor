@@ -116,7 +116,10 @@ internal static class StudioLayoutPresets
 			foreach (PanePlacement placement in placements)
 				presenter.AddPanel(placement.ToPanel(titles.TryGetValue(placement.Id, out string? title) ? title : placement.Id, new Border()));
 
-			return presenter.CapturePanels();
+			string panels = presenter.CapturePanels();
+
+			// The WinForms studio has the bottom dock under the left and right docks too.
+			return string.Equals(name.Trim(), ClassicName, StringComparison.OrdinalIgnoreCase) ? FullWidthBottom.Apply(panels) : panels;
 		}
 		finally
 		{

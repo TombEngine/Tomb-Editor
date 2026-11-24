@@ -1,10 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Media;
+using TombIDE.ScriptingStudio.Settings;
 using TombLib.Scripting.IrisScript.StringTables;
 using TombLib.WPF.Services.Abstract;
 
@@ -40,6 +43,9 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 	private readonly StringTableHistory _history;
 	private readonly ILocalizationService _localization;
 	private readonly Func<Task> _viewCode;
+	private readonly IStringTableDiagnostics? _diagnostics;
+	private readonly EditorSettingsService? _editor;
+	private readonly Action<Action>? _post;
 
 	private IrisScriptStringTableText _table;
 	private bool _isDisposed;
@@ -56,6 +62,15 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 	[ObservableProperty]
 	private double _zoom = 1.0;
 
+	[ObservableProperty]
+	private string _filterText = string.Empty;
+
+	[ObservableProperty]
+	private FontFamily _fontFamily = new("Consolas");
+
+	[ObservableProperty]
+	private double _fontSize = 16.0;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="StringTableViewModel"/> class.
 	/// </summary>
@@ -63,17 +78,36 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 	/// <param name="history">Records the changes of the table in the history of the document.</param>
 	/// <param name="localization">The localization service.</param>
 	/// <param name="viewCode">Opens the text editor of the same document.</param>
-	public StringTableViewModel(StringTableDocumentView document, StringTableHistory history, ILocalizationService localization, Func<Task> viewCode)
+	public StringTableViewModel(
+		StringTableDocumentView document,
+		StringTableHistory history,
+		ILocalizationService localization,
+		Func<Task> viewCode,
+		IStringTableDiagnostics? diagnostics = null,
+		EditorSettingsService? editor = null,
+		Action<Action>? post = null)
 	{
 		_document = document;
 		_history = history;
 		_localization = localization;
 		_viewCode = viewCode;
+		_diagnostics = diagnostics;
+		_editor = editor;
+		_post = post;
 
 		_table = IrisScriptStringTableText.Parse(document.Text);
 
 		document.TextReplaced += HandleTextReplaced;
 		document.LeaseChanged += HandleLeaseChanged;
+
+		if (diagnostics is not null)
+			diagnostics.Changed += HandleDiagnosticsChanged;
+
+		if (editor is not null)
+		{
+			editor.Changed += HandleEditorChanged;
+			ReadEditorFont();
+		}
 
 		Sync();
 	}
@@ -126,6 +160,14 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 
 		_document.TextReplaced -= HandleTextReplaced;
 		_document.LeaseChanged -= HandleLeaseChanged;
+
+		if (_diagnostics is not null)
+			_diagnostics.Changed -= HandleDiagnosticsChanged;
+
+		(_diagnostics as IDisposable)?.Dispose();
+
+		if (_editor is not null)
+			_editor.Changed -= HandleEditorChanged;
 	}
 
 	[RelayCommand(CanExecute = nameof(CanAddString))]
@@ -163,6 +205,46 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 
 	private bool CanClearString()
 		=> !IsReadOnly && SelectedSection?.SelectedRow is not null;
+
+	/// <summary>
+	/// Occurs when a row was shown on request (a diagnostic was followed), so the grid scrolls to it and puts the focus on its string.
+	/// </summary>
+	public event EventHandler<RowRevealedEventArgs>? RowRevealed;
+
+	/// <summary>
+	/// Selects the row of a line of the document, as a jump from the Problems list does.
+	/// </summary>
+	/// <param name="line">The zero-based line of the text of the document.</param>
+	/// <param name="activate">Whether the grid takes the keyboard focus.</param>
+	/// <returns><see langword="true"/> when the line holds a row.</returns>
+	public bool TryReveal(int line, bool activate = true)
+	{
+		if (!_table.IsValid || !_table.TryFindRowAtLine(line, out int sectionIndex, out int rowIndex) || sectionIndex >= Sections.Count || rowIndex >= Sections[sectionIndex].Rows.Count)
+			return false;
+
+		StringTableSectionViewModel section = Sections[sectionIndex];
+		StringTableRowViewModel row = section.Rows[rowIndex];
+
+		// A filter that hides the row would hide the jump, so it goes.
+		if (FilterText.Length > 0)
+			FilterText = string.Empty;
+
+		SelectedSection = section;
+		section.SelectedRow = row;
+		RowRevealed?.Invoke(this, new RowRevealedEventArgs(row, activate));
+
+		return true;
+	}
+
+	[RelayCommand]
+	private void ClearFilter()
+		=> FilterText = string.Empty;
+
+	partial void OnFilterTextChanged(string value)
+	{
+		foreach (StringTableSectionViewModel section in Sections)
+			section.RefreshFilter();
+	}
 
 	[RelayCommand]
 	private void PreviousSection()
@@ -288,7 +370,64 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 			Message = _localization.Format("~TombIDE.StringTable.NotATable", first.Line, first.Message);
 		}
 
+		ApplyDiagnostics();
 		UpdateReadOnly();
+	}
+
+	private void ApplyDiagnostics()
+	{
+		IReadOnlyList<StringTableDiagnostic> diagnostics = _diagnostics?.Read() ?? [];
+		var byRow = new Dictionary<StringTableRowViewModel, List<StringTableDiagnostic>>();
+
+		if (_table.IsValid)
+		{
+			foreach (StringTableDiagnostic diagnostic in diagnostics)
+			{
+				if (_table.TryFindRowAtLine(diagnostic.Line, out int sectionIndex, out int rowIndex) && sectionIndex < Sections.Count && rowIndex < Sections[sectionIndex].Rows.Count)
+				{
+					StringTableRowViewModel row = Sections[sectionIndex].Rows[rowIndex];
+
+					if (!byRow.TryGetValue(row, out List<StringTableDiagnostic>? list))
+						byRow[row] = list = [];
+
+					list.Add(diagnostic);
+				}
+			}
+		}
+
+		foreach (StringTableSectionViewModel section in Sections)
+		{
+			foreach (StringTableRowViewModel row in section.Rows)
+				row.SetDiagnostics(byRow.TryGetValue(row, out List<StringTableDiagnostic>? found) ? found : []);
+
+			section.NotifyDiagnosticsChanged();
+		}
+	}
+
+	private void HandleDiagnosticsChanged(object? sender, EventArgs e)
+	{
+		if (_post is null)
+			ApplyDiagnostics();
+		else
+			_post(ApplyDiagnostics);
+	}
+
+	private void HandleEditorChanged(object? sender, EventArgs e)
+	{
+		if (_post is null)
+			ReadEditorFont();
+		else
+			_post(ReadEditorFont);
+	}
+
+	// The grid takes the font of the editors, live.
+	private void ReadEditorFont()
+	{
+		if (_editor is null)
+			return;
+
+		FontFamily = new FontFamily(_editor.Current.FontFamily);
+		FontSize = _editor.Current.FontSize;
 	}
 
 	private void UpdateReadOnly()
@@ -296,4 +435,22 @@ internal sealed partial class StringTableViewModel : ObservableObject, IDisposab
 		IsReadOnly = !_table.IsValid || _document.IsLeased;
 		NotifyEditCommands();
 	}
+}
+
+/// <summary>
+/// A row that was shown on request.
+/// </summary>
+/// <param name="row">The row.</param>
+/// <param name="activate">Whether the grid takes the keyboard focus.</param>
+internal sealed class RowRevealedEventArgs(StringTableRowViewModel row, bool activate) : EventArgs
+{
+	/// <summary>
+	/// Gets the row.
+	/// </summary>
+	public StringTableRowViewModel Row { get; } = row;
+
+	/// <summary>
+	/// Gets a value indicating whether the grid takes the keyboard focus.
+	/// </summary>
+	public bool Activate { get; } = activate;
 }

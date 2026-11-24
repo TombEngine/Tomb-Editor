@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Windows;
 using System.Windows.Controls;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
@@ -27,6 +28,9 @@ internal sealed class SettingsPreview : TabControl, IDisposable
 	public SettingsPreview(EditorPreviewFactory previews, IReadOnlyList<IScriptLanguage> languages, OptionsViewModel owner, ScriptTheme? theme)
 	{
 		_owner = owner;
+
+		// A control that derives from TabControl is not found by the implicit style of TabControl, so it showed the platform look: a white frame around the preview.
+		SetResourceReference(StyleProperty, typeof(TabControl));
 
 		foreach (IScriptLanguage language in languages)
 		{

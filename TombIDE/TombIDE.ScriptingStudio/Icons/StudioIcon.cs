@@ -39,5 +39,8 @@ internal enum StudioIcon
 	Snippet,
 
 	/// <summary>A plain text, a unit or anything else.</summary>
-	Text
+	Text,
+
+	/// <summary>A file, for the header of a group of results.</summary>
+	File
 }

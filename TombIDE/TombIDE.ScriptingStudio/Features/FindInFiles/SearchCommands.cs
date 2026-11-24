@@ -5,10 +5,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.Results;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Workbench.Commands;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 
@@ -16,7 +18,7 @@ namespace TombIDE.ScriptingStudio.Features.FindInFiles;
 /// The commands of the search over the files (plan phase 7): Find in Files and Replace in Files open the pane on the find box, seeded with the selection of the
 /// editor, and are in the Edit menu and the palette.
 /// </summary>
-internal sealed class SearchCommands(CommandHost host, FindInFilesViewModel search, DocumentSession documents, StudioLayoutService layouts) : IStudioStartupStep, IDisposable
+internal sealed class SearchCommands(CommandHost host, FindInFilesViewModel search, DocumentSession documents, StudioLayoutService layouts, ResultNavigator results, ILocalizationService localization) : IStudioStartupStep, IDisposable
 {
 	private IDisposable? _registration;
 
@@ -28,12 +30,18 @@ internal sealed class SearchCommands(CommandHost host, FindInFilesViewModel sear
 	{
 		_registration = host.Register("studio.search", CreateCommands());
 
+		results.Changed += HandleResultsChanged;
+
 		return Task.CompletedTask;
 	}
 
 	/// <inheritdoc/>
 	public void Dispose()
-		=> _registration?.Dispose();
+	{
+		results.Changed -= HandleResultsChanged;
+
+		_registration?.Dispose();
+	}
 
 	private IEnumerable<CommandDescriptor> CreateCommands()
 	{
@@ -44,6 +52,34 @@ internal sealed class SearchCommands(CommandHost host, FindInFilesViewModel sear
 		yield return CommandDescriptor
 			.CreateWithoutResult(StudioCommandIds.SearchReplaceInFiles, CommandKind.Action, (_, _) => Open(replace: true))
 			.WithMenuPlacement("Edit");
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.SearchNextResult, CommandKind.Action, (_, _) => Run(results.Next))
+			.WithMenuPlacement("Edit")
+			.WithAvailability(Availability);
+
+		yield return CommandDescriptor
+			.CreateWithoutResult(StudioCommandIds.SearchPreviousResult, CommandKind.Action, (_, _) => Run(results.Previous))
+			.WithMenuPlacement("Edit")
+			.WithAvailability(Availability);
+	}
+
+	private static Task Run(Action action)
+	{
+		action();
+
+		return Task.CompletedTask;
+	}
+
+	// When the results do not take the keys the command is unavailable and the key is left unhandled, so F4 reaches the host and launches the game.
+	private string? Availability()
+		=> results.TakesTheResultKeys ? null : localization["~TombIDE.FindInFiles.NoResultToGoTo"];
+
+	// Only these two commands depend on the results.
+	private void HandleResultsChanged(object? sender, EventArgs e)
+	{
+		host.RaiseStateChanged(StudioCommandIds.SearchNextResult);
+		host.RaiseStateChanged(StudioCommandIds.SearchPreviousResult);
 	}
 
 	private Task Open(bool replace)

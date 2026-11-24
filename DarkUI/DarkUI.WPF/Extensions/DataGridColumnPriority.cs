@@ -79,7 +79,14 @@ public static class ColumnPriorityFitter
 /// <param name="Header">The header of the column.</param>
 /// <param name="Value">The value of the row.</param>
 /// <param name="Column">The hidden column the value belongs to.</param>
-public sealed record HiddenColumnValue(string Header, string Value, DataGridColumn? Column = null);
+public sealed record HiddenColumnValue(string Header, string Value, DataGridColumn? Column = null)
+{
+	/// <summary>
+	/// Gets the short label of the column for the details of a row: the <see cref="DataGridColumnPriority.ShortHeaderProperty"/> of the column, else its header.
+	/// </summary>
+	public string ShortHeader
+		=> Column is not null && DataGridColumnPriority.GetShortHeader(Column) is { Length: > 0 } shortHeader ? shortHeader : Header;
+}
 
 /// <summary>
 /// Hides the columns of a <see cref="DataGrid"/> that do not fit its width, the lowest priority first, and shows what they hold in the details of the selected row.
@@ -123,6 +130,16 @@ public static class DataGridColumnPriority
 		typeof(double),
 		typeof(DataGridColumnPriority),
 		new PropertyMetadata(DefaultWidth));
+
+	/// <summary>
+	/// Identifies the attached property that holds the short label of a column, which the details of a row use for the column when it is hidden (<c>Hex</c> for a
+	/// hexadecimal value); a column without one is labelled with its header.
+	/// </summary>
+	public static readonly DependencyProperty ShortHeaderProperty = DependencyProperty.RegisterAttached(
+		"ShortHeader",
+		typeof(string),
+		typeof(DataGridColumnPriority),
+		new PropertyMetadata(null));
 
 	private static readonly DependencyPropertyKey HiddenColumnsPropertyKey = DependencyProperty.RegisterAttachedReadOnly(
 		"HiddenColumns",
@@ -182,6 +199,27 @@ public static class DataGridColumnPriority
 	/// <param name="value">The width in device-independent pixels.</param>
 	public static void SetPreferredWidth(DataGridColumn column, double value)
 		=> column.SetValue(PreferredWidthProperty, value);
+
+	/// <summary>
+	/// Gets the short label of a column.
+	/// </summary>
+	/// <param name="column">The column.</param>
+	/// <returns>The label, or <see langword="null"/> when the column is labelled with its header.</returns>
+	public static string? GetShortHeader(DataGridColumn column)
+		=> (string?)column.GetValue(ShortHeaderProperty);
+
+	/// <summary>
+	/// Sets the short label of a column.
+	/// </summary>
+	/// <param name="column">The column.</param>
+	/// <param name="value">The label.</param>
+	public static void SetShortHeader(DataGridColumn column, string? value)
+		=> column.SetValue(ShortHeaderProperty, value);
+
+	/// <summary>
+	/// Gets the converter that lists what the hidden columns hold for a row, for the template of the details (the grid, the row and the hidden columns are its values).
+	/// </summary>
+	public static IMultiValueConverter HiddenValuesConverter { get; } = new HiddenValuesConverterImpl();
 
 	/// <summary>
 	/// Gets the columns of a grid that are hidden now.
@@ -286,48 +324,29 @@ public static class DataGridColumnPriority
 	private static void HandleGridLoaded(object sender, RoutedEventArgs e)
 		=> Update((DataGrid)sender);
 
-	// The details of a row: a line for each hidden column, its header in bold and its value.
+	// The details of a row: one subtle line that lists the hidden columns as short labels and values (Styles/DataGridDetails.xaml), read once.
+	private static DataTemplate? s_detailsTemplate;
+
 	private static DataTemplate CreateDetailsTemplate()
 	{
-		var items = new FrameworkElementFactory(typeof(ItemsControl));
-		var binding = new MultiBinding { Converter = HiddenValuesConverter.Instance };
+		if (s_detailsTemplate is null)
+		{
+			var dictionary = new ResourceDictionary { Source = new Uri("/DarkUI.WPF;component/Styles/DataGridDetails.xaml", UriKind.Relative) };
+			var template = (DataTemplate)dictionary["HiddenColumnsDetailsTemplate"];
 
-		binding.Bindings.Add(new Binding { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(DataGrid), 1) });
-		binding.Bindings.Add(new Binding());
-		binding.Bindings.Add(new Binding { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(DataGrid), 1), Path = new PropertyPath(HiddenColumnsProperty) });
+			template.Seal();
+			s_detailsTemplate = template;
+		}
 
-		items.SetBinding(ItemsControl.ItemsSourceProperty, binding);
-		items.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 2, 6, 4));
-
-		var line = new FrameworkElementFactory(typeof(TextBlock));
-
-		line.SetValue(TextBlock.TextWrappingProperty, TextWrapping.Wrap);
-		line.SetBinding(TextBlock.TextProperty, new Binding(".") { Converter = HiddenLineConverter.Instance });
-
-		items.SetValue(ItemsControl.ItemTemplateProperty, new DataTemplate { VisualTree = line });
-
-		return new DataTemplate { VisualTree = items };
+		return s_detailsTemplate;
 	}
 
-	private sealed class HiddenValuesConverter : IMultiValueConverter
+	private sealed class HiddenValuesConverterImpl : IMultiValueConverter
 	{
-		public static readonly HiddenValuesConverter Instance = new();
-
 		public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
 			=> values is [DataGrid grid, { } item, ..] && item != DependencyProperty.UnsetValue ? GetHiddenValues(grid, item) : Array.Empty<HiddenColumnValue>();
 
 		public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
-			=> throw new NotSupportedException();
-	}
-
-	private sealed class HiddenLineConverter : IValueConverter
-	{
-		public static readonly HiddenLineConverter Instance = new();
-
-		public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-			=> value is HiddenColumnValue hidden ? hidden.Header + ": " + hidden.Value : string.Empty;
-
-		public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
 			=> throw new NotSupportedException();
 	}
 }

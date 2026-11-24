@@ -173,7 +173,7 @@ public class NavigationHistoryTests
 	});
 
 	[TestMethod]
-	public void TheCommandsAreInTheEditMenuAndTheLastTwoButtonsOfTheMainToolbar() => WpfTestHost.RunAsync(async () =>
+	public void TheCommandsAreInTheEditMenuAndTheFirstTwoButtonsOfTheToolbarRow() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 
@@ -190,12 +190,15 @@ public class NavigationHistoryTests
 
 		ToolBar main = studio.View.Toolbars.ToolBars[0];
 		Button[] buttons = main.Items.OfType<Button>().ToArray();
+		Button[] navigationButtons = buttons[..2];
 
-		// The buttons of the WinForms toolbar come first (new, save, save all, undo, redo, cut, copy, paste, build); the two navigation buttons close the toolbar.
+		// Back and forward come first in the main toolbar (by the placement order of the commands), and the buttons of the WinForms toolbar follow (new, save, save all, undo, redo, cut, copy, paste, build).
 		Assert.AreEqual(11, buttons.Length);
-		Assert.IsFalse(buttons[^2].IsEnabled && buttons[^1].IsEnabled, "Back and forward are grey while the history is empty.");
-		Assert.IsNotNull(buttons[^2].Content, "The button has its round arrow icon.");
-		Assert.IsNotNull(buttons[^1].Content);
+		StringAssert.Contains(navigationButtons[0].ToolTip?.ToString() ?? string.Empty, "Back");
+		StringAssert.Contains(navigationButtons[1].ToolTip?.ToString() ?? string.Empty, "Forward");
+		Assert.IsFalse(navigationButtons[0].IsEnabled && navigationButtons[1].IsEnabled, "Back and forward are grey while the history is empty.");
+		Assert.IsNotNull(navigationButtons[0].Content, "The button has its arrow icon.");
+		Assert.IsNotNull(navigationButtons[1].Content);
 	});
 
 	[TestMethod]

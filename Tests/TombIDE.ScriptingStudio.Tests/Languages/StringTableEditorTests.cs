@@ -492,4 +492,204 @@ public class StringTableEditorTests
 		public const string ViewCode = "irisScript.viewCode";
 		public const string OpenStringTable = "irisScript.openStringTable";
 	}
+
+	[TestMethod]
+	public void TheFilter_LetsThroughTheRowsWithThatTextIdOrHex_AndEveryRowComesBackWithoutIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		StringTableSectionViewModel section = table.ViewModel.Sections[0];
+
+		Assert.AreEqual(2, section.RowsView.Cast<object>().Count());
+
+		table.ViewModel.FilterText = "tw";
+
+		CollectionAssert.AreEqual(new[] { "Two" }, section.RowsView.Cast<StringTableRowViewModel>().Select(static row => row.Text).ToArray(), "The text, case insensitive.");
+
+		table.ViewModel.FilterText = "$0000";
+
+		CollectionAssert.AreEqual(new[] { "One" }, section.RowsView.Cast<StringTableRowViewModel>().Select(static row => row.Text).ToArray(), "The hex id.");
+
+		table.ViewModel.FilterText = "1";
+
+		CollectionAssert.AreEqual(new[] { "Two" }, section.RowsView.Cast<StringTableRowViewModel>().Select(static row => row.Text).ToArray(), "The id.");
+
+		table.ViewModel.ClearFilterCommand.Execute(null);
+
+		Assert.AreEqual(2, section.RowsView.Cast<object>().Count());
+	});
+
+	[TestMethod]
+	public void RevealingALine_SelectsTheRowOfThatLineInItsSection_AndAClearedFilterShowsIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+
+		// The lines of the text: 0 comment, 1 [Strings], 2 One, 3 Two, 4 blank, 5 [PSXStrings], 6 Three, 7 [ExtraNG], 8 0: Zero.
+		table.ViewModel.FilterText = "nothing matches";
+
+		Assert.IsTrue(table.Reveal(6, 0));
+		Assert.AreEqual("PSXStrings", table.ViewModel.SelectedSection!.Name);
+		Assert.AreEqual("Three", table.ViewModel.SelectedSection.SelectedRow!.Text);
+		Assert.AreEqual(string.Empty, table.ViewModel.FilterText);
+
+		Assert.IsTrue(table.Reveal(8, 0));
+		Assert.AreEqual("ExtraNG", table.ViewModel.SelectedSection.Name);
+
+		Assert.IsFalse(table.Reveal(1, 0), "A section header holds no row.");
+		Assert.IsFalse(table.Reveal(4, 0), "A blank line holds no row.");
+	});
+
+	[TestMethod]
+	public void GoingToALineOfALanguageFile_OpensTheTableOnTheRowOfTheLine() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var navigation = studio.Services.GetRequiredService<TombIDE.ScriptingStudio.Navigation.INavigationService>();
+
+		bool went = await navigation.GoToAsync(TombIDE.ScriptingStudio.Navigation.NavigationTarget.ForPosition(EnglishPath(studio), 3, 0));
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var table = (StringTableEditor)documents.ActiveEditor!;
+
+		Assert.IsTrue(went);
+		Assert.AreEqual("Two", table.ViewModel.SelectedSection!.SelectedRow!.Text);
+	});
+
+	private static void RaiseKey(System.Windows.FrameworkElement target, System.Windows.Input.Key key)
+	{
+		using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("key-test"));
+		var args = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = System.Windows.UIElement.PreviewKeyDownEvent };
+
+		target.RaiseEvent(args);
+	}
+
+	private static System.Windows.Controls.DataGrid Arrange(System.Windows.FrameworkElement view)
+	{
+		view.Measure(new System.Windows.Size(600, 400));
+		view.Arrange(new System.Windows.Rect(0, 0, 600, 400));
+		view.UpdateLayout();
+
+		return FindDescendant<System.Windows.Controls.DataGrid>(view)!;
+	}
+
+	[TestMethod]
+	public void F2InTheGrid_StartsTheEditOfTheString_ThroughTheKeyHandlerOfTheView() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		var view = (System.Windows.FrameworkElement)table.Element;
+		System.Windows.Controls.DataGrid grid = Arrange(view);
+
+		table.ViewModel.SelectedSection!.SelectedRow = table.ViewModel.SelectedSection.Rows[0];
+		view.UpdateLayout();
+
+		Assert.IsNull(FindDescendant<System.Windows.Controls.TextBox>(grid), "No cell is in edit mode before the key.");
+
+		RaiseKey(view, System.Windows.Input.Key.F2);
+		view.UpdateLayout();
+
+		Assert.IsNotNull(FindDescendant<System.Windows.Controls.TextBox>(grid), "F2 put the cell of the string in edit mode.");
+	});
+
+	[TestMethod]
+	public void ARevealedRow_IsScrolledIntoView_AndAJumpThatDidNotAskToActivateLeavesTheFocusAlone() => WpfTestHost.RunAsync(async () =>
+	{
+		string big = "[Strings]\r\n" + string.Join("\r\n", Enumerable.Range(0, 3000).Select(static i => "string " + i)) + "\r\n";
+
+		await using StudioHarness studio = await StartAsync(big);
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		var view = (System.Windows.FrameworkElement)table.Element;
+		System.Windows.Controls.DataGrid grid = Arrange(view);
+
+		// The text line 2900 is the row 2899 (line 0 is the header).
+		Assert.IsTrue(table.Reveal(2900, 0, activate: false));
+
+		await WpfTestHost.WaitUntilAsync(() =>
+		{
+			view.UpdateLayout();
+
+			return grid.ItemContainerGenerator.ContainerFromItem(table.ViewModel.SelectedSection!.Rows[2899]) is not null;
+		}, "the revealed row is realized, so the grid scrolled to it");
+
+		Assert.IsFalse(grid.IsKeyboardFocusWithin, "A jump that was not asked to activate did not take the keyboard focus.");
+	});
+
+	[TestMethod]
+	public void ARowWithDiagnosticsOfTwoSeverities_TakesTheWorstByARanking_NotByTheEnumValue()
+	{
+		Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity? worst = SeverityRanking.Worst(
+		[
+			Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.None,
+			Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Warning,
+			Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Error,
+			Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Hint
+		]);
+
+		Assert.AreEqual(Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Error, worst);
+		Assert.AreEqual(Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Hint, SeverityRanking.Worst([Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.None, Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity.Hint]), "None is the least.");
+		Assert.IsNull(SeverityRanking.Worst([]));
+	}
+
+	[TestMethod]
+	public void TheRowCountOfASection_FollowsTheRows_WhenAStringIsAddedOrRemoved() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+
+		StringTableSectionViewModel extra = table.ViewModel.Sections.Single(static section => section.Name == "ExtraNG");
+		var changed = new List<string?>();
+
+		extra.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+		table.ViewModel.SelectedSection = extra;
+
+		int before = extra.RowCount;
+
+		table.ViewModel.AddStringCommand.Execute(null);
+
+		Assert.AreEqual(before + 1, extra.RowCount);
+		CollectionAssert.Contains(changed, nameof(StringTableSectionViewModel.RowCount), "The list of sections is told that the count changed.");
+
+		changed.Clear();
+		table.ViewModel.RemoveLastStringCommand.Execute(null);
+
+		Assert.AreEqual(before, extra.RowCount);
+		CollectionAssert.Contains(changed, nameof(StringTableSectionViewModel.RowCount));
+	});
+
+	[TestMethod]
+	public void TheAddAndRemoveButtons_HaveTheIconsOfTheIconLibrary_BesideTheirText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		(StringTableEditor table, _) = await OpenTableAsync(studio);
+		table.ViewModel.SelectedSection = table.ViewModel.Sections.Single(static section => section.Name == "ExtraNG");
+
+		var view = (System.Windows.FrameworkElement)table.Element;
+		var window = new System.Windows.Window { Content = view, Width = 700, Height = 400 };
+
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+
+			System.Windows.Controls.Button[] buttons = [.. FindDescendants<System.Windows.Controls.Button>(view).Where(static button => button.Content is System.Windows.Controls.StackPanel)];
+			TombIDE.ScriptingStudio.Icons.SvgIconImage[] icons = [.. buttons.SelectMany(static button => ((System.Windows.Controls.StackPanel)button.Content).Children.OfType<TombIDE.ScriptingStudio.Icons.SvgIconImage>())];
+
+			CollectionAssert.AreEquivalent(new[] { "General/plus_math", "Misc/minus_math" }, icons.Select(static icon => icon.Icon).ToArray(), "Add and Remove each show an icon of TombLib.Icons.");
+			Assert.IsTrue(icons.All(static icon => icon.Source is not null), "The icons were loaded.");
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+
+		await Task.CompletedTask;
+	});
 }

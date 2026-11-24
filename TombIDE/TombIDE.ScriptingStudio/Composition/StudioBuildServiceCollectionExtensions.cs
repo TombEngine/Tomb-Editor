@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Editor.Output;
 using System;
 using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Editing;
@@ -57,11 +58,12 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<ProblemsCommands>());
 		services.AddScoped<IStudioPaneContributor, ProblemsPaneContributor>();
 
-		services.AddScoped<OutputService>();
+		services.AddScoped(static provider => new OutputService(new OutputLinkScannerOptions { Folders = [provider.GetRequiredService<IScriptingStudioProjectSource>().ScriptFolder] }));
 		services.AddScoped<OutputViewModel>();
 		services.AddScoped<IStudioPaneContributor, OutputPaneContributor>();
 
 		// The Script Catalog: the reference data of the engine profile.
+		services.AddScoped<ScriptCatalogCapability>();
 		services.AddScoped<ScriptCatalogViewModel>();
 		services.AddScoped<IStudioPaneContributor, ScriptCatalogPaneContributor>();
 		services.AddSingleton<ITextClipboard, WindowsTextClipboard>();
