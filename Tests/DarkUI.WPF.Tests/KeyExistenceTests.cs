@@ -40,11 +40,6 @@ public class KeyExistenceTests
 
     private const string Accent = "Brush_Accent is defined by no palette (finding D6); the dot is invisible. Phase 1 maps it to Brush_Text_Info; this one site was skipped because the find widget work on another branch edits Find in Files, and it is fixed when that lands.";
 
-    private const string DarkUiPhantom =
-        "Found by this test, not by the first audit: a key of DarkUI.WPF itself that no palette defines, so the trigger sets nothing. Fixing it changes a DarkUI "
-        + "primitive (the focused border of the ColorPickerButton, the pressed state of a menu scroll button), which is a decision for the owner and a regeneration "
-        + "of the pixel goldens on purpose, so it is not part of phase 1.";
-
     /// <summary>
     /// The references to keys that exist on no theme or not on every theme, and are not defined by an <c>x:Key</c> of the product, as they are
     /// today: <c>path|key</c> with the number of places in that file. The list may only shrink: a reference that is fixed must leave it, and
@@ -52,10 +47,6 @@ public class KeyExistenceTests
     /// </summary>
     private static readonly Dictionary<string, (int Count, string Cause)> AllowedPhantoms = new(StringComparer.Ordinal)
     {
-        ["DarkUI/DarkUI.WPF/ClassicRoomEdit/ColorPickerButton.xaml|Brush_Border_Focused"] = (1, DarkUiPhantom),
-        ["DarkUI/DarkUI.WPF/Styles/ColorPickerButton.xaml|Brush_Border_Focused"] = (1, DarkUiPhantom),
-        ["DarkUI/DarkUI.WPF/Styles/Menu.xaml|Brush_Background_Pressed"] = (1, DarkUiPhantom),
-        ["DarkUI/DarkUI.WPF/Styles/Menu.xaml|Brush_Border_Focused"] = (1, DarkUiPhantom),
         ["TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml|Brush_Accent"] = (1, Accent),
     };
 

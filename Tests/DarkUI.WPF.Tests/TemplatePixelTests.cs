@@ -13,10 +13,7 @@ namespace DarkUI.WPF.Tests;
 public class TemplatePixelTests
 {
     // States that are declared but draw nothing, with the cause. Each stays in the golden, so the fix of the cause shows up as a pixel change.
-    private static readonly Dictionary<string, string> s_knownInertStates = new(StringComparer.Ordinal)
-    {
-        ["ColorPickerButton/Focused"] = "The focus trigger reads Brush_Border_Focused, which no palette defines (see KeyExistenceTests), so the focused border never draws.",
-    };
+    private static readonly Dictionary<string, string> s_knownInertStates = new(StringComparer.Ordinal);
 
     [DataTestMethod]
     [DataRow(Theme.Dark)]

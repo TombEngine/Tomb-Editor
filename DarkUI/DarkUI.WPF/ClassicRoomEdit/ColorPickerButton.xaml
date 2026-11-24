@@ -46,7 +46,7 @@
 						</Trigger>
 
 						<Trigger Property="IsFocused" Value="True">
-							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Border_Focused}" />
+							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
 						</Trigger>
 
 						<MultiTrigger>

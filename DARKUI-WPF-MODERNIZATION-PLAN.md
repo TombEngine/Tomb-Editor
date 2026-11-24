@@ -1014,7 +1014,7 @@ protected `IsPressed` setter, the focus through `IsFocused`, and so on), on the 
 | `ComboBox` | 4 | disabled | the arrow, the popup |
 | `SearchableComboBox`, `AutoCompleteBox` | empty, text | disabled | the popup |
 | `NumericUpDown` | empty | hover and pressed on the up button, disabled | the up and down buttons |
-| `ColorPickerButton` | empty | hover, focused (inert, see below), disabled | |
+| `ColorPickerButton` | empty | hover, focused, disabled | |
 | `ProgressBar`, `ProgressBar.TombRaiderBar`, `Slider.Horizontal`, `Slider.Vertical` | empty | none (no state is drawn) | |
 | `ScrollBar.Vertical`, `ScrollBar.Horizontal` | empty | disabled | |
 | `ScrollViewer` | empty | none | |
@@ -1037,11 +1037,11 @@ pins `Defaults.TitleBar_*`), the AvalonDock chrome (phase 3d), the indeterminate
 text of a `NumericUpDown` (the pixel golden blanks it with a format of one space), and states that no template
 draws (the hover and focus of text inputs and combo boxes, the hover of a slider).
 
-**What phase 0 found** (nothing here was changed; each item is a decision or a later step):
+**What phase 0 found** (each item is a decision or a later step; the first was fixed after the owner's approval):
 
 | Finding | Where it goes |
 |---|---|
-| `Brush_Border_Focused` (3 sites: `ColorPickerButton.xaml` modern and Classic, `Menu.xaml`) and `Brush_Background_Pressed` (`Menu.xaml:106`) are phantom keys in DarkUI itself, which the audit missed. The focused `ColorPickerButton` therefore draws no focus border (its pixel cell is inert). | Fixing them changes DarkUI pixels, so it needs the owner's decision and a deliberate golden update; they stay on the `KeyExistenceTests` allow-list |
+| `Brush_Border_Focused` (3 sites: `ColorPickerButton.xaml` modern and Classic, `Menu.xaml`) and `Brush_Background_Pressed` (`Menu.xaml:106`) are phantom keys in DarkUI itself, which the audit missed. The focused `ColorPickerButton` therefore draws no focus border (its pixel cell is inert). | [x] Fixed with the owner's approval (2026-11-24): the focus border reads `Brush_FocusHighlight`, as the focused `Button` does, and the pressed menu scroll button reads `Brush_Background_Low`, the pressed fill of the flat buttons (`Brush_PressHighlight` is an overlay, so `OverlayUseTests` rejects it as a solid fill). The pixel goldens were regenerated on purpose, and only the `ColorPickerButton/Focused` cell changed, on all four themes. The four sites left the `KeyExistenceTests` allow-list. The pressed menu scroll button has no golden cell |
 | The `AlternatingTreeView` of `EventSetEditorWindow` and `FunctionListWindow` has no `Style`, and an implicit `TreeView` style does not reach a derived type. It draws the system default; its disabled state is near white on Dark (`TreeView.AlternatingUnstyled` in the pixel golden). | Phase 4c (give it the style, as `WadTreeView` and `MeshEditorWindow` do by hand) |
 | The audit counted 30 palette brushes and 87 `Defaults` members; the tests count 25 and 86. | Corrected in sections 2.2 and 3.9 |
 | `Window` is not measured, so the title bar sizes are pinned only as `Defaults` values. | Phase 3d adds a size golden of the window chrome |
@@ -1075,8 +1075,8 @@ re-check D1 and D4.
   - Status: 30 of the 31 sites are done (Tomb Editor 5, WadTool 18, studio 3, Workbench options 4), each
     commit listing its visible consumer change. One site is skipped because the find widget work on the
     `Toolkit-preview.50` branch edits that file: `SS/Features/FindInFiles/FindInFilesView.xaml:95`
-    (`Brush_Accent`). The allow-list holds that site and the four DarkUI phantom references that phase 0
-    found (see "What phase 0 found"), so it is not empty yet.
+    (`Brush_Accent`). The allow-list holds only that site; the four DarkUI phantom references that phase 0
+    found were fixed after the owner's approval (see "What phase 0 found").
 - [ ] Rounded primitives in the host go square: `FlatControls.xaml:21,54` and `CommandCenterBox.xaml:26`.
       The package radius keys keep their values: they round frames, badges and the selection, which
       the rounded-corner rule in section 1 allows.

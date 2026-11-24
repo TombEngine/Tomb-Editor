@@ -103,8 +103,8 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsPressed" Value="True">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Pressed}" />
-							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Border_Focused}" />
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
