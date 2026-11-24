@@ -116,6 +116,62 @@ public class ResultListModelTests
 	}
 
 	[TestMethod]
+	public void TheNavigator_FollowsTheLatestListThatHasResults_AndFallsBackWhenItIsCleared()
+	{
+		using var navigator = new ResultNavigator();
+		ResultListModel first = CreateModel(out List<ResultNode> firstActivated);
+		ResultListModel second = CreateModel(out List<ResultNode> secondActivated);
+		int changes = 0;
+
+		navigator.Changed += (_, _) => changes++;
+
+		Assert.IsFalse(navigator.TakesTheResultKeys, "No list was used: the keys are the host's.");
+
+		navigator.Use(first);
+		navigator.Use(second);
+		navigator.Next();
+
+		Assert.AreEqual(0, firstActivated.Count);
+		Assert.AreEqual(1, secondActivated.Count, "The latest list is walked.");
+
+		// The latest list is cleared while the other still has results: the keys walk the other.
+		second.SetRoots([]);
+
+		Assert.IsTrue(navigator.TakesTheResultKeys);
+
+		navigator.Next();
+
+		Assert.AreEqual(1, firstActivated.Count);
+
+		first.SetRoots([]);
+
+		Assert.IsFalse(navigator.TakesTheResultKeys, "Nothing to walk: the keys go to the host again.");
+		Assert.IsTrue(changes >= 4, "Using a list and clearing a list are each heard once.");
+	}
+
+	[TestMethod]
+	public void ARefreshThatKeepsTheResults_DoesNotAnnounceHasResultsAgain()
+	{
+		ResultListModel model = CreateModel(out _);
+		var heard = new List<string>();
+
+		model.PropertyChanged += (_, e) => heard.Add(e.PropertyName ?? string.Empty);
+
+		// A search that runs refreshes its list every few files; the commands and the keys depend on HasResults only, which did not change.
+		model.SetRoots(
+		[
+			File("A.txt", Match("A.txt", 1, "one needle"), Match("A.txt", 5, "two needle"), Match("A.txt", 9, "three needle"))
+		]);
+
+		CollectionAssert.DoesNotContain(heard, nameof(ResultListModel.HasResults));
+		CollectionAssert.Contains(heard, nameof(ResultListModel.MatchCount));
+
+		model.SetRoots([]);
+
+		CollectionAssert.Contains(heard, nameof(ResultListModel.HasResults), "A change of it is announced.");
+	}
+
+	[TestMethod]
 	public void NextResult_WalksTheMatchesInOrder_OpensAClosedFile_GoesThere_AndWrapsAround()
 	{
 		ResultListModel model = CreateModel(out List<ResultNode> activated);

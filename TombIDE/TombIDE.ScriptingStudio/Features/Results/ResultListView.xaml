@@ -46,6 +46,7 @@
 
 			<Style x:Key="Studio_ResultItem" TargetType="{x:Type ListBoxItem}" BasedOn="{StaticResource Studio_ResultListItem}">
 				<Setter Property="ToolTip" Value="{Binding Node.Tooltip}" />
+				<Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
 				<Style.Triggers>
 					<DataTrigger Binding="{Binding IsGroup}" Value="True">
 						<Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
@@ -73,8 +74,6 @@
 			<KeyBinding Key="Right" Command="{Binding Model.ExpandOrDescendCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
 			<KeyBinding Key="Left" Command="{Binding Model.CollapseOrAscendCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
 			<KeyBinding Key="Delete" Command="{Binding Model.DismissCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-			<KeyBinding Key="F4" Command="{Binding Model.NextResultCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-			<KeyBinding Key="F4" Modifiers="Shift" Command="{Binding Model.PreviousResultCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
 		</ListBox.InputBindings>
 	</ListBox>
 </UserControl>

@@ -159,6 +159,26 @@ public class OutputViewTests
 	});
 
 	[TestMethod]
+	public void ATextThatEndsWithALineBreak_IsOneRowLess_ThanTheBlankRowsItHasInside() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var output = studio.Services.GetRequiredService<OutputService>();
+		var view = new OutputView(studio.Services.GetRequiredService<OutputViewModel>());
+
+		output.Append("one\r\n");
+		output.Append("two\n");
+		output.Append("three\n\n");
+		output.Append(string.Empty);
+
+		// The break at the end of a text ends its last row, so a builder that writes "text\n" does not double its spacing; a blank row is an empty text or one more break.
+		CollectionAssert.AreEqual(new[] { "one", "two", "three", string.Empty, string.Empty }, output.Lines.Select(static line => line.Text).ToArray());
+		Assert.AreEqual("one\ntwo\nthree\n\n", view.Editor.Document.Text);
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
 	public void Undo_AndRedo_KeepNoHistory_AndNeverChangeTheDocument() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();

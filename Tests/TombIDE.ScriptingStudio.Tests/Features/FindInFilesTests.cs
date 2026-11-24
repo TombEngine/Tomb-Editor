@@ -150,7 +150,7 @@ public class FindInFilesTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		string english = Path.Combine(studio.ScriptFolder, "English.txt");
 		string more = Path.Combine(studio.ScriptFolder, "Inc", "More.txt");
-		var tab = await documents.OpenAsync(more);
+		var tab = (await documents.OpenAsync(more))!;
 
 		FindInFilesViewModel search = studio.Services.GetRequiredService<FindInFilesViewModel>();
 
@@ -160,7 +160,7 @@ public class FindInFilesTests
 
 		await search.ReplaceAllAsync();
 
-		StringAssert.Contains(messages.Questions[0].Message, "4 matches in 3 files");
+		StringAssert.Contains(messages.Questions[0].Message, "4 results in 3 files");
 		StringAssert.Contains(messages.Questions[0].Message, "'needle' becomes 'pin'");
 		Assert.AreEqual(MessageBoxDefaultButton.Button2, messages.Questions[0].DefaultButton, "The safe answer is the default.");
 		Assert.IsTrue(File.ReadAllText(english).Contains("needle", StringComparison.Ordinal), "No leaves every file as it was.");
@@ -171,7 +171,7 @@ public class FindInFilesTests
 		Assert.IsTrue(File.ReadAllText(more).Contains("needle", StringComparison.Ordinal), "The open document is changed in its editor and stays unsaved.");
 		Assert.IsTrue(DocumentSession.ViewOf(tab)!.Editor.Text.Contains("a pin here", StringComparison.Ordinal));
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri));
-		StringAssert.Contains(search.Status, "Replaced 4 matches in 3 files");
+		StringAssert.Contains(search.Status, "Replaced 4 results in 3 files");
 
 		// The call has settled the views: the step of the open document is there at once.
 		Assert.IsTrue(documents.Undo.GetHistory(tab.DocumentUri) is { CanUndo: true }, "The undo entry of the open document exists when the replacement is done.");
@@ -181,6 +181,136 @@ public class FindInFilesTests
 
 		Assert.IsTrue(DocumentSession.ViewOf(tab)!.Editor.Text.Contains("a needle here", StringComparison.Ordinal), "The open document is back.");
 		Assert.IsTrue(File.ReadAllText(english).Contains("needle one", StringComparison.Ordinal), "The written file is back too.");
+	});
+
+	[TestMethod]
+	public void ReplaceAll_ReplacesOnlyTheResultsThatAreInTheList_AndDoesNotSearchAgain() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.Yes);
+
+		await using StudioHarness studio = await StartAsync(messages);
+
+		string english = Path.Combine(studio.ScriptFolder, "English.txt");
+		string more = Path.Combine(studio.ScriptFolder, "Inc", "More.txt");
+
+		FindInFilesViewModel search = await SearchAsync(studio, "needle");
+
+		// The user removes the second result of English.txt ("NEEDLE two") and the whole file of Script.txt from the list.
+		ResultListModel list = search.Results;
+
+		list.Select(list.Rows.OfType<ResultMatchRow>().Single(static row => row.Text.Text == "NEEDLE two"));
+		list.DismissCommand.Execute(null);
+		list.Select(list.Rows.OfType<ResultGroupRow>().Single(static row => row.Path == "Script.txt"));
+		list.DismissCommand.Execute(null);
+
+		Assert.AreEqual(2, list.MatchCount);
+
+		search.ReplaceText = "pin";
+		search.ShowReplace = true;
+
+		await search.ReplaceAllAsync();
+
+		StringAssert.Contains(messages.Questions[0].Message, "2 results in 2 files", "The prompt counts what the list holds, not a new search.");
+
+		string englishText = File.ReadAllText(english);
+
+		Assert.IsTrue(englishText.Contains("pin one", StringComparison.Ordinal), "The result that stayed in the list is replaced.");
+		Assert.IsTrue(englishText.Contains("NEEDLE two", StringComparison.Ordinal), "A result that the user removed keeps its text.");
+		Assert.IsTrue(File.ReadAllText(Path.Combine(studio.ScriptFolder, "Script.txt")).Contains("needle in the script", StringComparison.Ordinal), "A file that the user removed is not touched.");
+		Assert.IsTrue(File.ReadAllText(more).Contains("a pin here", StringComparison.Ordinal));
+		StringAssert.Contains(search.Status, "Replaced 2 results in 2 files");
+		Assert.AreEqual(0, search.Results.Roots.Count, "The list is not read again: the replaced results are gone and the removed ones do not come back.");
+	});
+
+	[TestMethod]
+	public void ReplaceAll_WithNoSearchForTheFields_MakesTheListFirst_AndAChangedFieldMakesItAgain() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No, MessageBoxOutcome.No);
+
+		await using StudioHarness studio = await StartAsync(messages);
+
+		FindInFilesViewModel search = studio.Services.GetRequiredService<FindInFilesViewModel>();
+
+		search.FindText = "needle";
+		search.ReplaceText = "pin";
+
+		await search.ReplaceAllAsync();
+
+		Assert.AreEqual(4, search.Results.MatchCount, "No list yet: the list of these fields was made, and asked about.");
+
+		// The text of the find box changed since: the list is not the result of the fields, so it is made again before anything is replaced.
+		search.FindText = "hay";
+
+		await search.ReplaceAllAsync();
+
+		StringAssert.Contains(messages.Questions[1].Message, "'hay' becomes 'pin'");
+		Assert.AreEqual(1, search.Results.MatchCount);
+	});
+
+	[TestMethod]
+	public void TheFiltersToggle_SaysThatAFilterIsActive_WhileTheDetailsAreClosed() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var search = studio.Services.GetRequiredService<FindInFilesViewModel>();
+
+		Assert.IsFalse(search.HasActiveFilters, "The defaults leave out the state folder and the stubs, which is no choice of the user.");
+
+		search.IncludeText = "Inc/**";
+
+		Assert.IsTrue(search.HasActiveFilters);
+
+		search.IncludeText = "  ";
+
+		Assert.IsFalse(search.HasActiveFilters);
+
+		search.ExcludeText = ".tide";
+
+		Assert.IsTrue(search.HasActiveFilters, "A changed exclude list narrows or widens the search too.");
+
+		search.ExcludeText = ".tide, .API";
+
+		Assert.IsFalse(search.HasActiveFilters);
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void ACanceledSearch_EmptiesItsList_SoNoKeyWalksIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+		FindInFilesViewModel search = await SearchAsync(studio, "needle");
+
+		Assert.IsTrue(commands.CanRun(StudioCommandIds.SearchNextResult));
+
+		// A newer search starts, and the user cancels it before it answers.
+		Task running = search.FindAsync();
+
+		search.Cancel();
+
+		await running;
+
+		Assert.AreEqual(0, search.Results.Roots.Count, "The results of the earlier search do not stay as the answer of a search that was canceled.");
+		Assert.IsFalse(search.HasResults);
+		Assert.IsFalse(commands.CanRun(StudioCommandIds.SearchNextResult), "F4 is the host's again.");
+		StringAssert.Contains(search.Status, "canceled");
+	});
+
+	[TestMethod]
+	public void TheResultRows_HaveANameForAScreenReader_TheFileTheLineAndTheText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		FindInFilesViewModel search = await SearchAsync(studio, "needle");
+
+		ResultGroupRow group = search.Results.Rows.OfType<ResultGroupRow>().First();
+		ResultMatchRow match = search.Results.Rows.OfType<ResultMatchRow>().First();
+
+		Assert.AreEqual("English.txt, 2 results", group.AutomationName);
+		Assert.AreEqual("English.txt, line 2: needle one", match.AutomationName);
+		Assert.AreEqual(match.AutomationName, match.ToString(), "Even a reader that takes the text of the item says the same.");
 	});
 
 	[TestMethod]

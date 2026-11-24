@@ -28,6 +28,7 @@ internal sealed partial class ResultListModel : ObservableObject
 	private readonly Dictionary<string, ResultNode> _index = new(StringComparer.Ordinal);
 
 	private IReadOnlyList<ResultNode> _roots = [];
+	private bool _hadResults;
 
 	[ObservableProperty]
 	private ResultRow? _selectedRow;
@@ -81,7 +82,7 @@ internal sealed partial class ResultListModel : ObservableObject
 		=> _index.GetValueOrDefault(key);
 
 	/// <summary>
-	/// Gets the labels of the rows that are in the list, in order (for the tests and the accessibility text).
+	/// Gets the labels of the rows that are in the list, in order (for the tests).
 	/// </summary>
 	/// <returns>The labels.</returns>
 	public IReadOnlyList<string> GetVisibleLabels()
@@ -398,6 +399,13 @@ internal sealed partial class ResultListModel : ObservableObject
 		OnPropertyChanged(nameof(Roots));
 		OnPropertyChanged(nameof(GroupCount));
 		OnPropertyChanged(nameof(MatchCount));
+
+		// A list that is refreshed while a search runs changes its counts many times and its HasResults once: the commands and everyone who follows the property hear of that once.
+		if (_hadResults == HasResults)
+			return;
+
+		_hadResults = HasResults;
+
 		OnPropertyChanged(nameof(HasResults));
 		ExpandAllCommand.NotifyCanExecuteChanged();
 		CollapseAllCommand.NotifyCanExecuteChanged();

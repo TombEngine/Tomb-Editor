@@ -71,12 +71,16 @@ internal sealed class SearchCommands(CommandHost host, FindInFilesViewModel sear
 		return Task.CompletedTask;
 	}
 
-	// With no result the command is unavailable and the key is left unhandled, so F4 reaches the host and launches the game.
+	// When the results do not take the keys the command is unavailable and the key is left unhandled, so F4 reaches the host and launches the game.
 	private string? Availability()
-		=> results.HasResults ? null : localization["~TombIDE.FindInFiles.NoResultToGoTo"];
+		=> results.TakesTheResultKeys ? null : localization["~TombIDE.FindInFiles.NoResultToGoTo"];
 
+	// Only these two commands depend on the results.
 	private void HandleResultsChanged(object? sender, EventArgs e)
-		=> host.RaiseStateChanged();
+	{
+		host.RaiseStateChanged(StudioCommandIds.SearchNextResult);
+		host.RaiseStateChanged(StudioCommandIds.SearchPreviousResult);
+	}
 
 	private Task Open(bool replace)
 	{

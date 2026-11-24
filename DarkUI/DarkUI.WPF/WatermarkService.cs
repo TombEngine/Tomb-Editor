@@ -204,8 +204,15 @@ public static class WatermarkService
 			Remove(control);
 			Adorner = null;
 
-			// A move to another parent (a tab dragged in the dock) raises Unloaded after the Loaded of the new place, so the control looks again once the tree has settled.
-			_ = control.Dispatcher.BeginInvoke((Action)Update, DispatcherPriority.Loaded);
+			// A move to another parent (a tab dragged in the dock) raises Unloaded after the Loaded of the new place, so the control looks again once the tree has settled. The
+			// Unloaded took the subscription of the items source away, so a control that is in a tree again subscribes it again.
+			_ = control.Dispatcher.BeginInvoke(() =>
+			{
+				if (control is ItemsControl { IsLoaded: true } itemsControl)
+					SubscribeItemsSource(itemsControl);
+
+				Update();
+			}, DispatcherPriority.Loaded);
 		}
 
 		private void SubscribeItemsSource(ItemsControl itemsControl)

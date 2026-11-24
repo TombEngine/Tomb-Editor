@@ -156,8 +156,16 @@ internal sealed class OutputService
 	public string GetText()
 		=> string.Join("\r\n", _lines.Select(static line => line.Text));
 
+	// The line break that ends a text ends its last row; it does not start another, empty one. A blank row is a text that is empty, or one more break.
 	private static string[] SplitRows(string text)
-		=> text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
+	{
+		if (text.EndsWith("\r\n", StringComparison.Ordinal))
+			text = text[..^2];
+		else if (text.EndsWith('\n') || text.EndsWith('\r'))
+			text = text[..^1];
+
+		return text.Split(["\r\n", "\n", "\r"], StringSplitOptions.None);
+	}
 
 	private OutputLine CreateLine(string text, DiagnosticSeverity severity, ScriptBuildOutputLine? place)
 	{

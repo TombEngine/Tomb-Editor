@@ -165,6 +165,52 @@ public class WatermarkTests
 	});
 
 	[TestMethod]
+	public void AListThatIsMovedToAnotherParent_StillLooksAgainWhenItsItemsSourceIsReplaced() => WpfTestHost.RunAsync(async () =>
+	{
+		var list = new ListBox();
+		var first = new Grid();
+		var second = new Grid();
+		var host = new Grid();
+		var window = new Window { Content = host, Width = 300, Height = 200 };
+
+		host.Children.Add(first);
+		host.Children.Add(second);
+		first.Children.Add(list);
+		WatermarkService.SetWatermark(list, "Nothing here");
+		window.Show();
+
+		try
+		{
+			window.UpdateLayout();
+
+			// A move: the new parent loads the list and the old one unloads it, in the order that a dock gives them.
+			first.Children.Remove(list);
+			second.Children.Add(list);
+			window.UpdateLayout();
+			WpfTestHost.Flush();
+
+			// The watermark was drawn by an earlier look; take it away, and let only a change of the items source ask for another.
+			var layer = System.Windows.Documents.AdornerLayer.GetAdornerLayer(list)!;
+
+			foreach (System.Windows.Documents.Adorner adorner in layer.GetAdorners(list) ?? [])
+				layer.Remove(adorner);
+
+			Assert.AreEqual(0, WatermarkService.GetAdornerCount(list));
+
+			list.ItemsSource = Array.Empty<int>();
+			WpfTestHost.Flush();
+
+			Assert.AreEqual(1, WatermarkService.GetAdornerCount(list), "The replaced items source made the list look again.");
+		}
+		finally
+		{
+			window.Close();
+		}
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
 	public void ABoxThatMovesToAnotherWindow_LeavesTheLayerOfTheFirstOne_AndHasOneWatermarkInTheSecond() => WpfTestHost.RunAsync(async () =>
 	{
 		var box = new TextBox();

@@ -283,6 +283,7 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 		{
 			string[] lines = await ReadLinesAsync(group.Key).ConfigureAwait(true);
 			string relative = Path.GetRelativePath(root, group.Key);
+			string label = relative.StartsWith("..", StringComparison.Ordinal) ? group.Key : relative;
 			string key = "file:" + group.Key;
 			var places = new List<ResultNode>();
 
@@ -298,14 +299,16 @@ internal sealed partial class ReferencesViewModel : ObservableObject, IDisposabl
 				places.Add(new ResultNode(key + ":" + line.ToString(CultureInfo.InvariantCulture) + ":" + reference.Range.Start.Character.ToString(CultureInfo.InvariantCulture), (line + 1).ToString(CultureInfo.InvariantCulture) + ": " + text.Trim(), [])
 				{
 					Tooltip = text.Trim(),
+					AccessibleName = _localization.Format("~TombIDE.Results.MatchName", label, line + 1, match.Text),
 					MatchText = match,
 					Payload = new NavigationTarget(reference.DocumentUri, reference.Range)
 				});
 			}
 
-			files.Add(new ResultNode(key, relative.StartsWith("..", StringComparison.Ordinal) ? group.Key : relative, places)
+			files.Add(new ResultNode(key, label, places)
 			{
 				Badge = places.Count.ToString(CultureInfo.CurrentCulture),
+				AccessibleName = _localization.Format("~TombIDE.Results.GroupName", label, places.Count),
 				Tooltip = group.Key,
 				IconKey = ResultIcons.ForFile(group.Key),
 				Payload = NavigationTarget.ForFile(group.Key)

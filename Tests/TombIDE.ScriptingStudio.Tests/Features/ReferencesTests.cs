@@ -129,7 +129,7 @@ public class ReferencesTests
 
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
-		var strings = await documents.OpenAsync(Path_(studio, "Strings.lua"));
+		var strings = (await documents.OpenAsync(Path_(studio, "Strings.lua")))!;
 		var level = await documents.OpenAsync(Path_(studio, "Level.lua"));
 		var view = DocumentSession.ViewOf(strings)!;
 

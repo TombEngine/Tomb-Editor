@@ -16,6 +16,11 @@ internal sealed record ResultNode(string Key, string Label, IReadOnlyList<Result
 	public string? Tooltip { get; init; }
 
 	/// <summary>
+	/// Gets the name that a screen reader says for the row (a match: the file, the line and the text), or <see langword="null"/> to say the label.
+	/// </summary>
+	public string? AccessibleName { get; init; }
+
+	/// <summary>
 	/// Gets the key of the icon of the row (the glyph hook of the tree list).
 	/// </summary>
 	public string? IconKey { get; init; }

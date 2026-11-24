@@ -44,6 +44,11 @@ internal static class FullWidthBottom
 
 		// Every pane of the column that is not the documents goes to the bottom dock; two or more panes stand side by side, so none is lost.
 		XElement[] below = [.. column.Elements().Where(child => !ReferenceEquals(child, documents))];
+
+		// A column with nothing below its documents has no bottom dock to move.
+		if (below.Length == 0)
+			return panels;
+
 		XElement bottom = below.Length == 1 ? below[0] : new XElement("LayoutPanel", new XAttribute("Orientation", "Horizontal"), below);
 
 		// The presenter adds an empty documents group at the end of the root; the one of the column is the real one.

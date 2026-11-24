@@ -26,6 +26,15 @@ internal abstract class ResultRow(ResultNode node) : ObservableObject
 	/// Gets a value indicating whether the row is the header of a file.
 	/// </summary>
 	public bool IsGroup => this is ResultGroupRow;
+
+	/// <summary>
+	/// Gets the name that a screen reader says for the row: what the node names, else its label (not the name of the type).
+	/// </summary>
+	public string AutomationName => Node.AccessibleName ?? Node.Label;
+
+	/// <inheritdoc/>
+	public override string ToString()
+		=> AutomationName;
 }
 
 /// <summary>

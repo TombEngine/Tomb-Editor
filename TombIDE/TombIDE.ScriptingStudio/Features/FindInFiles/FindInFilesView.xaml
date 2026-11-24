@@ -81,7 +81,18 @@
 				IsChecked="{Binding ShowFilters}"
 				ToolTip="{tombLib:Localize ~TombIDE.FindInFiles.ToggleDetails}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.FindInFiles.ToggleDetails}">
-				<icons:SvgIconImage Icon="General/filter" />
+				<Grid>
+					<icons:SvgIconImage Icon="General/filter" />
+					<Ellipse
+						x:Name="ActiveFiltersDot"
+						Width="6"
+						Height="6"
+						Margin="0,-2,-2,0"
+						HorizontalAlignment="Right"
+						VerticalAlignment="Top"
+						Fill="{DynamicResource Brush_Accent}"
+						Visibility="{Binding HasActiveFilters, Converter={StaticResource VisibleIfTrue}}" />
+				</Grid>
 			</ToggleButton>
 		</Grid>
 

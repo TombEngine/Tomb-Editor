@@ -15,6 +15,8 @@ namespace TombIDE.ScriptingStudio.Icons;
 /// </remarks>
 internal sealed class SvgIconImage : Image
 {
+	private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
+
 	/// <summary>
 	/// Identifies the <see cref="Icon"/> property.
 	/// </summary>
@@ -59,6 +61,9 @@ internal sealed class SvgIconImage : Image
 		}
 		catch (Exception exception) when (exception is ArgumentException or System.IO.FileNotFoundException)
 		{
+			// A view with no icon still works, and the name that no icon has is in the log.
+			s_logger.Warn(exception, "The icon '{Icon}' could not be loaded.", Icon);
+
 			Source = null;
 		}
 	}
