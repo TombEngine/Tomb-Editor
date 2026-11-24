@@ -175,6 +175,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			BreadcrumbIconFor = static symbol => StudioIcons.Get(SymbolIcons.For(symbol.Kind)),
 			CreateHoverLink = (documentUri, information) => HoverLinkFactory?.Invoke(documentUri, information),
 			OpenHoverLinkAsync = (link, cancellationToken) => HoverLinkOpener?.Invoke(link, cancellationToken) ?? Task.FromResult(false),
+			ResolveGrammar = ResolveFenceGrammar,
 			Logger = logger
 		};
 
@@ -598,6 +599,10 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		await _coordinator.DisposeAsync().ConfigureAwait(true);
 		_openGate.Dispose();
 	}
+
+	// The grammar of the language that the fenced code of a popup names (lua), among the languages of the workspace, so the code is coloured as the editor of that language colours it.
+	internal string? ResolveFenceGrammar(string name)
+		=> _languages.Bindings.Select(static binding => binding.Language).FirstOrDefault(language => language.IsNamed(name))?.Assets.ResolveGrammar(_workspace.Resources);
 
 	private void HandleTabClosed(object? sender, TabClosedEventArgs e)
 	{

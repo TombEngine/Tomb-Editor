@@ -161,6 +161,9 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 		_highlighting = new SyntaxHighlightingFeature(Editor, _logger);
 		_highlighting.SetGrammar(language.Assets.ResolveGrammar(resources));
 
+		// The code of the Markdown in the popups takes the highlighter of the editor.
+		_presentation.CodeBlocks = new PopupCodeHighlighting(ResolveFenceGrammar, () => _highlighting.TokenTheme, _logger).Install;
+
 		// What the editor draws over the text for the reader of code: guides, bracket colours, boxes for invisible characters.
 		_adornments = new AdornmentsFeature(Editor, configuration.Configuration, _settings, language.HasNestedBrackets);
 
@@ -344,6 +347,11 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	internal ScriptEditorSession? Session => _session;
 
 	internal SyntaxHighlightingFeature Highlighting => _highlighting;
+
+	/// <summary>
+	/// Gets the look and the texts that the popups of the editor share, which a test renders Markdown with.
+	/// </summary>
+	internal ScriptEditorPresentation Presentation => _presentation;
 
 	internal AdornmentsFeature Adornments => _adornments;
 
@@ -752,6 +760,11 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 
 		return configuration;
 	}
+
+	// The grammar of the language that a fence names: an untagged fence is code of the document (VS Code does the same in a hover), and a tag names the language of the editor
+	// or one that the application knows.
+	private string? ResolveFenceGrammar(string fence)
+		=> fence.Length == 0 || ScriptLanguage.IsNamed(fence) ? ScriptLanguage.Assets.ResolveGrammar(_resources) : _services.ResolveGrammar?.Invoke(fence);
 
 	private void ApplyLanguage(IScriptLanguage language)
 	{

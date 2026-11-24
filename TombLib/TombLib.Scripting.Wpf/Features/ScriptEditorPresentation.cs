@@ -22,11 +22,16 @@ internal sealed class ScriptEditorPresentation(ScriptEditorLabels labels)
 	public MarkdownRenderTheme MarkdownTheme { get; set; } = MarkdownRenderTheme.Default;
 
 	/// <summary>
+	/// Gets or sets what colours the fenced code of the Markdown, or <see langword="null"/> to leave the code to the renderer.
+	/// </summary>
+	public CodeBlockHighlightingInstaller? CodeBlocks { get; set; }
+
+	/// <summary>
 	/// Renders Markdown for a popup with the current theme.
 	/// </summary>
 	/// <param name="markdown">The Markdown text.</param>
 	/// <param name="options">The render options, or <see langword="null"/> for the defaults.</param>
 	/// <returns>The element to show in the popup.</returns>
 	public FrameworkElement RenderMarkdown(string markdown, MarkdownRenderOptions? options = null)
-		=> MarkdownRenderer.CreateContent(markdown, MarkdownTheme, options);
+		=> MarkdownRenderer.CreateContent(markdown, MarkdownTheme, options, CodeBlocks);
 }
