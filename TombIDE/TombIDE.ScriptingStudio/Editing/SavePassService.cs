@@ -33,8 +33,8 @@ namespace TombIDE.ScriptingStudio.Editing;
 /// </para>
 /// <para>
 /// The trim spares the line of the caret of every editor of the document, so a user who is typing at the end of a line, in whichever of the editors, does not lose the space
-/// just typed, and the lines inside a multi-line string of the language (a Lua long string), whose whitespace is the text of the string. The library has no option for such lines
-/// yet; the host names them to the planner as carets (<c>ScriptSavePass</c> of the editor host).
+/// just typed, and the lines inside a multi-line string of the language (a Lua long string), whose whitespace is the text of the string. The library pass takes both as options
+/// (<c>SavePassOptions.ExtraCaretLines</c> and <c>LiteralLines</c>), which <c>ScriptEditingBehaviors.ApplySavePass</c> fills.
 /// </para>
 /// </remarks>
 internal sealed class SavePassService : IStudioStartupStep, IDisposable

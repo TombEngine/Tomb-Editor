@@ -12,6 +12,7 @@ using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.Editor.Wpf.AutoClosing;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.CodeKit.Editor.Wpf.Zoom;
+using Nickelony.CodeKit.Text;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -295,7 +296,23 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	/// <param name="literalLines">The one-based numbers of the lines that begin inside a string, or <see langword="null"/> when they are not known.</param>
 	/// <returns><see langword="true"/> when the text changed.</returns>
 	public bool ApplySavePass(SavePassOptions options, IReadOnlyList<int>? otherCaretOffsets = null, IReadOnlySet<int>? literalLines = null)
-		=> ScriptSavePass.Apply(_codeEditor, options, otherCaretOffsets, literalLines);
+	{
+		// The pass is the library's (SavePassPlanner); the host names the lines that it must spare: the carets of the other editors of the document, and the lines of the strings of the
+		// language, whose whitespace is the text of the string. A line that begins inside a string sits behind the end of the line before it, which ends inside the string too (the line that
+		// opens the string, whose trailing whitespace is the first characters of the string), so that line is spared as well.
+		if (otherCaretOffsets is { Count: > 0 } || literalLines is { Count: > 0 })
+		{
+			ITextSnapshot snapshot = _codeEditor.CreateSnapshot();
+
+			options = options with
+			{
+				ExtraCaretLines = otherCaretOffsets is null ? null : otherCaretOffsets.Select(offset => snapshot.GetLineByOffset(Math.Clamp(offset, 0, snapshot.TextLength)).LineNumber).ToHashSet(),
+				LiteralLines = literalLines is null ? null : literalLines.SelectMany(static line => new[] { line, line - 1 }).ToHashSet()
+			};
+		}
+
+		return _codeEditor.ApplySavePass(options, _codeEditor.EditTarget);
+	}
 
 	/// <inheritdoc/>
 	public void Dispose()
