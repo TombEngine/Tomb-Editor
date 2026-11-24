@@ -137,6 +137,19 @@ public class ProjectStateWriteQueueTests
 	}
 
 	[TestMethod]
+	public async Task AWriteAfterTheDisposal_IsNotWritten_AndAnswersFalse()
+	{
+		ProjectStateService service = Create();
+
+		await service.DisposeAsync();
+
+		Assert.IsFalse(await service.WriteAsync("tabs.json", new Slow { Name = "late" }));
+		await service.FlushAsync();
+
+		Assert.IsFalse(Directory.Exists(Path.Combine(_root, ".tide")), "Nothing is written behind the disposal.");
+	}
+
+	[TestMethod]
 	public async Task ACanceledWrite_IsNotWritten_AndAnswersFalse()
 	{
 		ProjectStateService service = Create();

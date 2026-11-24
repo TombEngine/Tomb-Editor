@@ -77,6 +77,7 @@ internal sealed class ProjectStateService : IAsyncDisposable
 
 	private Task _writer = Task.CompletedTask;
 	private bool _isWriting;
+	private bool _isDisposed;
 	private int _writeFailureLogged;
 	private int _readFailureLogged;
 
@@ -201,6 +202,10 @@ internal sealed class ProjectStateService : IAsyncDisposable
 
 		lock (_gate)
 		{
+			// The scope that owns the service is gone, and so may be the folder of the project (a test deletes it): a late write is dropped, not started behind the disposal.
+			if (_isDisposed)
+				return Task.FromResult(false);
+
 			if (!_pending.TryGetValue(fileName, out List<WriteRequest>? requests))
 			{
 				requests = [];
@@ -230,9 +235,20 @@ internal sealed class ProjectStateService : IAsyncDisposable
 			return _writer;
 	}
 
-	/// <inheritdoc/>
+	/// <summary>
+	/// Waits until every write that was asked for is on disk, and refuses the writes that are asked for after that.
+	/// </summary>
+	/// <returns>A task that completes when the queue of the writes is empty.</returns>
 	public async ValueTask DisposeAsync()
-		=> await FlushAsync().ConfigureAwait(false);
+	{
+		await FlushAsync().ConfigureAwait(false);
+
+		lock (_gate)
+			_isDisposed = true;
+
+		// A write that was queued between the first wait and the flag.
+		await FlushAsync().ConfigureAwait(false);
+	}
 
 	/// <summary>
 	/// Maps the path of a file to the key that a state document stores: relative to the project root with slashes when it lies below the root, else the full path.
