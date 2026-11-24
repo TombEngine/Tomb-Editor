@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using System.IO;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Workbench.Settings;
 
 namespace TombIDE.ScriptingStudio.Tests.Agent;
@@ -23,6 +25,8 @@ public class AgentAccountSettingsTests
 	[TestCleanup]
 	public void Cleanup()
 	{
+		_provider?.Dispose();
+
 		if (Directory.Exists(_folder))
 			Directory.Delete(_folder, recursive: true);
 	}
@@ -32,8 +36,8 @@ public class AgentAccountSettingsTests
 	{
 		string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
-		StringAssert.StartsWith(StudioSettingsOptions.Default.AccountFile, appData);
-		Assert.AreNotEqual(Path.GetDirectoryName(StudioSettingsOptions.Default.UserSettingsFile), Path.GetDirectoryName(StudioSettingsOptions.Default.AccountFile), "The two files are in different folders.");
+		StringAssert.StartsWith(StudioSettingsOptions.Default.AccountSettingsFile, appData);
+		Assert.AreNotEqual(Path.GetDirectoryName(StudioSettingsOptions.Default.UserSettingsFile), Path.GetDirectoryName(StudioSettingsOptions.Default.AccountSettingsFile), "The two files are in different folders.");
 	}
 
 	[TestMethod]
@@ -79,6 +83,70 @@ public class AgentAccountSettingsTests
 	}
 
 	[TestMethod]
+	public async Task WithNoAccountFile_TheAgentBridgeCannotBeTurnedOn_AndNothingIsWrittenBesideTheInstallation()
+	{
+		(SettingsService settings, string user, string _) = await CreateAsync(accountFile: null);
+
+		using (settings)
+		{
+			SettingsWriteResult result = await settings.SetAsync(AgentSettings.Enabled, true);
+			SettingsWriteResult permission = await settings.SetAsync(AgentSettings.AllowBuild, true);
+
+			Assert.IsFalse(result.Succeeded, "The write is refused.");
+			Assert.IsFalse(permission.Succeeded);
+			Assert.IsFalse(settings.Get(AgentSettings.Enabled), "The bridge stays off.");
+			Assert.AreEqual(0, AgentSettings.CreateRule(settings).CommandIds.Count);
+			Assert.IsFalse(File.Exists(Path.Combine(Path.GetDirectoryName(user)!, StudioSettingsOptions.AccountFileName)), "The installation folder never gets the account file.");
+
+			_ = await settings.SetAsync(StudioSettings.DocumentsAutoSave, true);
+
+			Assert.IsTrue(settings.Get(StudioSettings.DocumentsAutoSave), "Every other setting is kept as before.");
+		}
+	}
+
+	[TestMethod]
+	public void TheDefaultOptions_NeverFallBackToTheInstallation_WhenThereIsNoApplicationDataFolder()
+	{
+		var options = new StudioSettingsOptions(Path.Combine(_folder, "Configs", StudioSettingsOptions.UserFileName));
+
+		Assert.IsNull(options.AccountSettingsFile, "No account path is made up from the path of the user file.");
+	}
+
+	[TestMethod]
+	public async Task ACorruptAccountFile_ReadsAsAllOff_AndKeepsTheReasonForTheUser()
+	{
+		(SettingsService settings, string _, string account) = await CreateAsync();
+
+		using (settings)
+		{
+			_ = Directory.CreateDirectory(Path.GetDirectoryName(account)!);
+			File.WriteAllText(account, "{ \"version\": 1, \"agent.enabled\": tru");
+
+			await settings.ReloadAsync();
+
+			Assert.IsFalse(settings.Get(AgentSettings.Enabled), "A file that cannot be read turns nothing on.");
+			Assert.AreEqual(0, AgentSettings.CreateRule(settings).CommandIds.Count);
+			Assert.IsNotNull(_provider!.GetRequiredService<AccountRoutedSettingsStore>().RejectionReason, "The reason is kept, so the user is told why the settings are off.");
+		}
+	}
+
+	[TestMethod]
+	public async Task AnAgentSettingThatAPersonAddedToTheFileOfTheInstallation_IsIgnoredWithAWarningThatNamesIt()
+	{
+		var capture = new CapturingLoggerProvider();
+
+		(SettingsService settings, string user, string _) = await CreateAsync(userContent: "{ \"version\": 1, \"agent.enabled\": true }", capture: capture);
+
+		using (settings)
+		{
+			Assert.IsFalse(settings.Get(AgentSettings.Enabled));
+			Assert.IsTrue(
+				capture.Entries.Any(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("agent.enabled", StringComparison.Ordinal) && entry.Message.Contains(user, StringComparison.OrdinalIgnoreCase)),
+				"The log names the setting and the file: " + string.Join(" | ", capture.Entries.Select(static entry => entry.Message)));
+		}
+	}
+
+	[TestMethod]
 	public async Task TheAccountFile_IsReadAgain_WhenItChangesOnDisk()
 	{
 		(SettingsService settings, string _, string account) = await CreateAsync();
@@ -94,10 +162,16 @@ public class AgentAccountSettingsTests
 		}
 	}
 
-	private async Task<(SettingsService Settings, string User, string Account)> CreateAsync(string? userContent = null)
+	private ServiceProvider? _provider;
+
+	private async Task<(SettingsService Settings, string User, string Account)> CreateAsync(string? userContent = null, string? accountFile = "", CapturingLoggerProvider? capture = null)
 	{
 		string user = Path.Combine(_folder, "Configs", StudioSettingsOptions.UserFileName);
-		string account = Path.Combine(_folder, "Account", StudioSettingsOptions.AccountFileName);
+		string account = accountFile ?? string.Empty;
+
+		// An empty name stands for the usual account file; null for an account that has none.
+		if (accountFile == string.Empty)
+			account = Path.Combine(_folder, "Account", StudioSettingsOptions.AccountFileName);
 
 		if (userContent is not null)
 		{
@@ -107,12 +181,16 @@ public class AgentAccountSettingsTests
 
 		var services = new ServiceCollection();
 
-		services.AddLogging();
+		services.AddLogging(builder =>
+		{
+			if (capture is not null)
+				_ = builder.AddProvider(capture);
+		});
 		services.AddSingleton<TombLib.WPF.Services.Abstract.ILocalizationService, StubLocalization>();
-		services.AddSingleton(new StudioSettingsOptions(user, AccountSettingsFile: account));
+		services.AddSingleton(new StudioSettingsOptions(user, AccountSettingsFile: accountFile is null ? null : account));
 		services.AddStudioHosting().AddStudioProjectState().AddStudioSettings();
 
-		ServiceProvider provider = services.BuildServiceProvider();
+		ServiceProvider provider = _provider = services.BuildServiceProvider();
 		var settings = new SettingsService(provider.GetRequiredService<ISettingsRegistry>(), provider.GetRequiredService<AccountRoutedSettingsStore>());
 
 		await settings.ReloadAsync();

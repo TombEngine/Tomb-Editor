@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System.Windows.Forms;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
 
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
 
@@ -274,43 +275,6 @@ public class StartupStepTests
 			stopped.Add("stopped");
 
 			return Task.CompletedTask;
-		}
-	}
-
-	private sealed class CapturingLoggerProvider : ILoggerProvider
-	{
-		private readonly List<(LogLevel Level, string Message)> _entries = [];
-
-		public IReadOnlyList<(LogLevel Level, string Message)> Entries
-		{
-			get
-			{
-				lock (_entries)
-					return [.. _entries];
-			}
-		}
-
-		public ILogger CreateLogger(string categoryName)
-			=> new CapturingLogger(this);
-
-		public void Dispose()
-		{
-		}
-
-		private sealed class CapturingLogger(CapturingLoggerProvider owner) : ILogger
-		{
-			public IDisposable? BeginScope<TState>(TState state)
-				where TState : notnull
-				=> null;
-
-			public bool IsEnabled(LogLevel logLevel)
-				=> true;
-
-			public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-			{
-				lock (owner._entries)
-					owner._entries.Add((logLevel, formatter(state, exception)));
-			}
 		}
 	}
 }

@@ -46,15 +46,15 @@ public static class StudioSettingsServiceCollectionExtensions
 			provider.GetRequiredService<StudioSettingsOptions>().UserSettingsFile,
 			provider.GetRequiredService<ILoggerFactory>().CreateLogger<UserSettingsStore>()));
 
-		services.AddSingleton(static provider => new AccountSettingsStore(
-			provider.GetRequiredService<StudioSettingsOptions>().AccountFile,
-			provider.GetRequiredService<ILoggerFactory>().CreateLogger<AccountSettingsStore>()));
-
-		// The user scope is one store to the settings service; the settings of the Windows account go to their own file through it.
+		// The user scope is one store to the settings service; the settings of the Windows account go to their own file through it. An account with no file for them (no application data
+		// folder) gets a store that holds nothing and refuses writes, so the settings stay off; they never fall back to the folder of the installation.
 		services.AddSingleton(static provider => new AccountRoutedSettingsStore(
 			provider.GetRequiredService<UserSettingsStore>(),
-			provider.GetRequiredService<AccountSettingsStore>(),
-			AgentSettings.IsAgentSetting));
+			provider.GetRequiredService<StudioSettingsOptions>().AccountSettingsFile is { } accountFile
+				? new AccountSettingsStore(accountFile, provider.GetRequiredService<ILoggerFactory>().CreateLogger<AccountSettingsStore>())
+				: new UnavailableSettingsStore(),
+			AgentSettings.IsAgentSetting,
+			provider.GetRequiredService<ILoggerFactory>().CreateLogger<AccountRoutedSettingsStore>()));
 
 		services.AddScoped(static provider => new ProjectSettingsStore(
 			provider.GetRequiredService<ProjectStateService>().SettingsFilePath,

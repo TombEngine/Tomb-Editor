@@ -24,9 +24,6 @@ public static class ThemedTreeIcons
     /// <param name="factory">Makes the icon of a row, as <see cref="TreeListView.IconFactory"/> does.</param>
     public static void Follow(TreeListView tree, Func<TreeListRow, object?> factory)
     {
-        ArgumentNullException.ThrowIfNull(tree);
-        ArgumentNullException.ThrowIfNull(factory);
-
         var follower = new Follower(tree, factory);
 
         follower.Apply();

@@ -1,5 +1,7 @@
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -23,9 +25,11 @@ internal sealed class AccountRoutedSettingsStore : ISettingsStore, IDisposable
 	private readonly ISettingsStore _installation;
 	private readonly ISettingsStore _account;
 	private readonly Func<string, bool> _isAccountSetting;
+	private readonly ILogger? _logger;
 	private readonly object _gate = new();
 
 	private IReadOnlyDictionary<string, JsonElement>? _values;
+	private bool _hasWarnedAboutIgnoredValues;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="AccountRoutedSettingsStore"/> class.
@@ -33,11 +37,13 @@ internal sealed class AccountRoutedSettingsStore : ISettingsStore, IDisposable
 	/// <param name="installation">The user file of the installation.</param>
 	/// <param name="account">The file of the Windows account.</param>
 	/// <param name="isAccountSetting">Tells whether a setting id belongs to the account file.</param>
-	public AccountRoutedSettingsStore(ISettingsStore installation, ISettingsStore account, Func<string, bool> isAccountSetting)
+	/// <param name="logger">The log that names an account setting that the user file of the installation holds and that is ignored, or <see langword="null"/>.</param>
+	public AccountRoutedSettingsStore(ISettingsStore installation, ISettingsStore account, Func<string, bool> isAccountSetting, ILogger? logger = null)
 	{
 		_installation = installation;
 		_account = account;
 		_isAccountSetting = isAccountSetting;
+		_logger = logger;
 
 		_installation.Changed += HandleStoreChanged;
 		_account.Changed += HandleStoreChanged;
@@ -105,11 +111,21 @@ internal sealed class AccountRoutedSettingsStore : ISettingsStore, IDisposable
 	private Dictionary<string, JsonElement> Merge()
 	{
 		var merged = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+		var ignored = new List<string>();
 
 		foreach (KeyValuePair<string, JsonElement> pair in _installation.Values)
 		{
-			if (!_isAccountSetting(pair.Key))
+			if (_isAccountSetting(pair.Key))
+				ignored.Add(pair.Key);
+			else
 				merged[pair.Key] = pair.Value;
+		}
+
+		// A person who adds agent.enabled to the file of the installation by hand sees it ignored; the log says why, once.
+		if (ignored.Count > 0 && !_hasWarnedAboutIgnoredValues)
+		{
+			_hasWarnedAboutIgnoredValues = true;
+			_logger?.LogWarning("The settings file {File} holds {Settings}, which belong to the Windows account and are ignored there; they are read from {AccountFile} only.", _installation.FilePath, string.Join(", ", ignored.Order(StringComparer.Ordinal)), _account.FilePath);
 		}
 
 		foreach (KeyValuePair<string, JsonElement> pair in _account.Values)

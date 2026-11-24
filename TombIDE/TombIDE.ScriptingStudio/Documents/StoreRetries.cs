@@ -63,10 +63,6 @@ internal static class StoreRetries
 	/// <returns>How the series ended.</returns>
 	public static async Task<RetryResult> RunAsync(Func<bool> stillValid, Func<CancellationToken, Task<RetryAnswer>> attempt, Func<TimeSpan, CancellationToken, Task> wait, CancellationToken cancellationToken)
 	{
-		ArgumentNullException.ThrowIfNull(stillValid);
-		ArgumentNullException.ThrowIfNull(attempt);
-		ArgumentNullException.ThrowIfNull(wait);
-
 		for (int i = 0; i < MaxAttempts; i++)
 		{
 			if (!stillValid())
