@@ -233,4 +233,35 @@ public class ReferencesTests
 		public override ValueTask DisposeAsync()
 			=> ValueTask.CompletedTask;
 	}
+
+	[TestMethod]
+	public void TheHeader_NamesTheSymbolAndCountsThePlaces_WithTheSingularForms_AndClearEmptiesIt() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<LanguageProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var references = studio.Services.GetRequiredService<ReferencesViewModel>();
+		var view = DocumentSession.ViewOf(await documents.OpenAsync(Path_(studio, "Strings.lua")))!;
+
+		view.Editor.CaretOffset = 10;
+
+		await references.FindAsync(view);
+
+		Assert.AreEqual("OnStart", references.Symbol);
+		Assert.AreEqual("3 references in 2 files", references.Status);
+
+		// Delete removes a place, and the header counts what is left.
+		references.Tree.Select(references.Tree.Rows[1]);
+		references.Tree.DismissCommand.Execute(null);
+
+		Assert.AreEqual("2 references in 1 file", references.Status, "Level.lua had one place, so the file goes with it.");
+
+		references.ClearCommand.Execute(null);
+
+		Assert.IsTrue(references.IsEmpty);
+		Assert.AreEqual(string.Empty, references.Symbol);
+		Assert.AreEqual(0, references.Tree.Rows.Count);
+	});
 }

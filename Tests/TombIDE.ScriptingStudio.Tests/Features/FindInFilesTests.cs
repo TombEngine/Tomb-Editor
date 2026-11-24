@@ -219,4 +219,82 @@ public class FindInFilesTests
 		Assert.AreEqual(0, search.Results.Roots.Count);
 		StringAssert.Contains(search.Status, "nothing to find");
 	});
+
+	[TestMethod]
+	public void TheSummary_SaysResultsAndFiles_WithTheSingularForms_AndFollowsADismissedResult() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		FindInFilesViewModel one = await SearchAsync(studio, "a needle here");
+
+		Assert.AreEqual("1 result in 1 file", one.Status);
+
+		FindInFilesViewModel twoInOne = await SearchAsync(studio, "needle", static search => search.IncludeText = "English.txt");
+
+		Assert.AreEqual("2 results in 1 file", twoInOne.Status);
+
+		FindInFilesViewModel many = await SearchAsync(studio, "needle");
+
+		Assert.AreEqual("4 results in 3 files", many.Status);
+
+		// Delete removes a result from the list, and the summary counts what is left.
+		many.Results.Select(many.Results.Rows[1]);
+		many.Results.DismissCommand.Execute(null);
+
+		Assert.AreEqual("3 results in 3 files", many.Status);
+	});
+
+	[TestMethod]
+	public void TheToolbarCommands_ClearTheResults_CollapseAndExpandThem_AndRefreshRunsTheSearchAgain() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		FindInFilesViewModel search = await SearchAsync(studio, "needle");
+
+		Assert.AreEqual(7, search.Results.Rows.Count, "Three files and their four matches.");
+
+		search.Results.CollapseAllCommand.Execute(null);
+
+		Assert.AreEqual(3, search.Results.Rows.Count);
+
+		search.Results.ExpandAllCommand.Execute(null);
+
+		Assert.AreEqual(7, search.Results.Rows.Count);
+
+		search.Results.CollapseAllCommand.Execute(null);
+		await search.FindCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(3, search.Results.Rows.Count, "A refresh keeps the files that the user closed.");
+
+		search.ClearResultsCommand.Execute(null);
+
+		Assert.AreEqual(0, search.Results.Rows.Count);
+		Assert.IsTrue(search.IsEmpty, "The pane is as it was before the first search.");
+		Assert.IsFalse(search.Results.CollapseAllCommand.CanExecute(null));
+	});
+
+	[TestMethod]
+	public void F4AndShiftF4_WalkTheResults_AreUnavailableWithNone_AndLeaveTheKeyToTheHostThen() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		var commands = studio.Provider.GetRequiredService<CommandHost>();
+
+		Assert.IsFalse(commands.CanRun(StudioCommandIds.SearchNextResult), "With no result the key is not taken: F4 reaches the host and launches the game.");
+		Assert.IsFalse(commands.CanRun(StudioCommandIds.SearchPreviousResult));
+
+		FindInFilesViewModel search = await SearchAsync(studio, "needle");
+
+		Assert.IsTrue(commands.CanRun(StudioCommandIds.SearchNextResult));
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.SearchNextResult))).Outcome);
+		Assert.AreEqual(2, ((ResultMatchRow)search.Results.SelectedRow!).Text.Line, "The first match of the first file (English.txt, line 2) is selected.");
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.SearchPreviousResult))).Outcome);
+		Assert.AreEqual(3, ((ResultMatchRow)search.Results.SelectedRow!).Text.Line, "Previous from the first match wraps to the last (Script.txt line 3).");
+
+		search.ClearResultsCommand.Execute(null);
+
+		Assert.IsFalse(commands.CanRun(StudioCommandIds.SearchNextResult), "A cleared list gives the key back to the host.");
+	});
 }
