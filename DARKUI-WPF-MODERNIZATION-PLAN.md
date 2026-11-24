@@ -1098,15 +1098,15 @@ re-check D1 and D4.
       `Color_Background_Disabled`, `Color_Border_High` and `Color_Text_Muted`. Dark changes are in the commit messages.)
 - Not in phase 1, listed for later: the three windows that override `Brush_Selection` as `#5C5C5C` (D8:
   `LevelSettingsWindow.xaml:29`, TE `OptionsWindow.xaml:28`, WT `OptionsWindow.xaml:28`) close in phase 4c with
-  the sidebar tab key. The FlatControls items, the `CommandCenterBox` radius and the white-hover re-check wait for the
-  find widget to land.
+  the sidebar tab key.
 - [x] If the parallel fix did not cover it, the white hover sites use `Workbench_FlatHoverBrush`
       (`FlatControls.xaml:10`). The `OverlayUseTests` allow-list is now empty.
-      (Done. The re-check found no white or solid hover: every hover fill of the studio and the Workbench is
-      `Workbench_FlatHoverBrush`. The last entry of the allow-list, the solid black press of the Command Center
-      box, is now an overlay rectangle that paints `Brush_PressHighlight` at `Opacity_PressedHighlight`, as the
-      DarkUI `Button` does, and the allow-list is empty. `CommandCenterBoxChromeTests` pins the square frame
-      and the overlay.)
+      (Done. The re-check after the find widget work found no white or solid hover: every hover fill of the
+      studio and the Workbench is `Workbench_FlatHoverBrush`. The last entry of the allow-list, the solid
+      black press of the Command Center box, is now an overlay rectangle that paints `Brush_PressHighlight` at
+      `Opacity_PressedHighlight` between the frame and the content, as the pressRect of the DarkUI `Button`,
+      and the allow-list is empty. `CommandCenterBoxChromeTests` pins the square frame, the overlay and its
+      place under the content.)
 
 | | |
 |---|---|
@@ -1114,6 +1114,16 @@ re-check D1 and D4.
 | Consumers | IDE, TE, WT. Keep each PORT-touching diff small and separate. |
 | Size | S to M |
 | Model | Haiku for the key and radius replacements; Sonnet for FlatControls. |
+
+**Phase 1 status: done (2026-11-24).** Every box above is ticked.
+- Both allow-lists (`AllowedPhantoms`, `AllowedMisuse`) are empty.
+- The size goldens and the DarkUI primitive pixel goldens are unchanged (`DarkUI.WPF.Tests` passes without a
+  regenerated cell), and `Compare-DarkRender.ps1` against `b18e4a592` reports the Dark gallery byte-identical.
+- The host changes were checked in the real TombIDE, before and after, in the states normal, hover, pressed,
+  focused and checked: the Problems severity toggles and Group by file, a status bar button and the Command
+  Center box. Only corners, the checked border colour and the Command Center press changed.
+- Not reachable in the real studio, and so checked only by the template tests: the disabled state of the flat
+  buttons and toggles (none of the checked items could be disabled in a session), the Light and Classic palettes (TombIDE starts Dark).
 
 ### Phase 2a. Colour token layer (no visual change)
 
