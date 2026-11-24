@@ -112,6 +112,9 @@ public static class StudioCommandIds
 	/// <summary>Shows the About dialog.</summary>
 	public const string HelpAbout = "help.about";
 
+	/// <summary>Opens the page about Lua programming of the TombEngine wiki, for a TombEngine project.</summary>
+	public const string HelpLuaBasics = "help.luaBasics";
+
 	/// <summary>Makes the text of the active editor larger.</summary>
 	public const string ViewZoomIn = "view.zoomIn";
 

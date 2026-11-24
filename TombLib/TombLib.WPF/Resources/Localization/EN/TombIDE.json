@@ -139,10 +139,10 @@
 			"openManual": "Scripting Documentation..."
 		},
 		"help": {
-			"about": "About..."
+			"about": "About...",
+			"luaBasics": "Lua Basics..."
 		},
 		"lua": {
-			"openBasics": "Lua Basics...",
 			"restartServer": "Restart Lua Language Server"
 		},
 		"navigation": {

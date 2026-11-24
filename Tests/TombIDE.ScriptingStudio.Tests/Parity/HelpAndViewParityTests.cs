@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
-using TombIDE.ScriptingStudio.Languages.Lua;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombIDE.ScriptingStudio.Workbench;
@@ -64,8 +63,8 @@ public class HelpAndViewParityTests
 
 		CollectionAssert.AreEqual(new[] { "Lua Basics...", "-", "About..." }, Entries(MenuNamed(studio, "Help")));
 
-		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, LuaCommandIds.OpenBasics));
-		CollectionAssert.AreEqual(new[] { LuaCommands.BasicsAddress }, shell.Opened);
+		Assert.AreEqual(CommandRunOutcome.Completed, await RunAsync(studio, StudioCommandIds.HelpLuaBasics));
+		CollectionAssert.AreEqual(new[] { HelpCommands.LuaBasicsAddress }, shell.Opened);
 	});
 
 	[TestMethod]
