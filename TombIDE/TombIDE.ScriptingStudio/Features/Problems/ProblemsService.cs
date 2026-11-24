@@ -6,8 +6,10 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages;
 using TombLib.Scripting;
@@ -44,6 +46,9 @@ internal sealed class ProblemsService : IDisposable
 	private readonly Dictionary<ActiveBinding, BindingFeed> _feeds = [];
 
 	private bool _isDisposed;
+	private int _publishes;
+	private long _publishedEntries;
+	private long _publishTicks;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ProblemsService"/> class and attaches to the bindings of the project.
@@ -83,6 +88,12 @@ internal sealed class ProblemsService : IDisposable
 	/// Gets the tracker that holds the problems.
 	/// </summary>
 	public ProblemTracker Tracker { get; }
+
+	/// <summary>
+	/// Gets how many times the feeds published (once for a burst of document events, phase 10 part A review 9), how many entries they handed to the tracker, and the time that took; the tests
+	/// and the performance pass read them.
+	/// </summary>
+	internal (int Publishes, long Entries, TimeSpan Time) PublishStatistics => (Volatile.Read(ref _publishes), Interlocked.Read(ref _publishedEntries), TimeSpan.FromTicks(Interlocked.Read(ref _publishTicks)));
 
 	/// <summary>
 	/// Replaces the problems of a source, such as a build or the project problems of a language.
@@ -148,8 +159,6 @@ internal sealed class ProblemsService : IDisposable
 
 		if (_feeds.Remove(binding, out BindingFeed? feed))
 			feed.Dispose();
-
-		Tracker.SetSourceProblems(SourceOf(binding), []);
 	}
 
 	private void Attach(ActiveBinding binding)
@@ -182,6 +191,13 @@ internal sealed class ProblemsService : IDisposable
 	/// <summary>
 	/// Keeps the problems of one source of one binding: the per-document diagnostics of the source and its workspace diagnostics.
 	/// </summary>
+	/// <remarks>
+	/// <para>
+	/// A document event stores the problems of that document and marks it changed; one publish for the burst runs at background priority and hands the tracker the changed documents only
+	/// (phase 10 part A review 9: a first analysis of a project of 26,000 lines reported its documents one event each, and every event rebuilt the whole list: 41 rebuilds of 4,000
+	/// problems, 122,000 entries, in the stall of the window).
+	/// </para>
+	/// </remarks>
 	private sealed class BindingFeed : IDisposable
 	{
 		private readonly ProblemsService _owner;
@@ -190,8 +206,10 @@ internal sealed class ProblemsService : IDisposable
 		private readonly IDiagnosticsSource? _diagnostics;
 		private readonly IWorkspaceDiagnosticsSource? _workspace;
 		private readonly Dictionary<DocumentUri, IReadOnlyList<ProblemEntry>> _byDocument;
+		private readonly HashSet<DocumentUri> _changed;
 
 		private bool _isDisposed;
+		private bool _isPublishQueued;
 
 		public BindingFeed(ProblemsService owner, ActiveBinding binding, string source)
 		{
@@ -199,6 +217,7 @@ internal sealed class ProblemsService : IDisposable
 			_binding = binding;
 			_source = source;
 			_byDocument = new Dictionary<DocumentUri, IReadOnlyList<ProblemEntry>>(owner._identity.Comparer);
+			_changed = new HashSet<DocumentUri>(owner._identity.Comparer);
 
 			TombLib.Scripting.Languages.LanguageFeatures features = binding.GetFeatures().Features;
 
@@ -213,7 +232,10 @@ internal sealed class ProblemsService : IDisposable
 				_workspace.WorkspaceDiagnosticsUpdated += HandleWorkspaceDiagnostics;
 
 				foreach ((DocumentUri uri, IReadOnlyList<WorkspaceDiagnostic> list) in _workspace.GetWorkspaceDiagnostics())
+				{
 					_byDocument[uri] = [.. list.Select(diagnostic => ToEntry(uri, diagnostic, _source))];
+					_ = _changed.Add(uri);
+				}
 
 				Publish();
 			}
@@ -227,7 +249,12 @@ internal sealed class ProblemsService : IDisposable
 			if (_isDisposed || _binding.Module.GetLibraryFilter(_binding) is not { } isLibrary)
 				return;
 
-			if (_byDocument.Keys.Any(uri => uri.LocalPath is { } path && isLibrary(path)))
+			bool any = false;
+
+			foreach (DocumentUri uri in _byDocument.Keys.Where(uri => uri.LocalPath is { } path && isLibrary(path)))
+				any |= _changed.Add(uri);
+
+			if (any)
 				Publish();
 		}
 
@@ -240,6 +267,13 @@ internal sealed class ProblemsService : IDisposable
 
 			if (_workspace is not null)
 				_workspace.WorkspaceDiagnosticsUpdated -= HandleWorkspaceDiagnostics;
+
+			// What the feed listed goes with it.
+			foreach (DocumentUri uri in _byDocument.Keys)
+				_ = _owner.Tracker.RemoveDocument(uri);
+
+			_byDocument.Clear();
+			_changed.Clear();
 		}
 
 		private void HandleDiagnostics(object? sender, DiagnosticsUpdatedEventArgs e)
@@ -247,8 +281,11 @@ internal sealed class ProblemsService : IDisposable
 			{
 				string? text = _owner._documents.TryGetOpenText(e.DocumentUri);
 
-				_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic, text))];
-				Publish();
+				// One line index serves every diagnostic of the document; the scan from the start of the text that the static overload does for each is quadratic in a large file.
+				TextLineMap? lines = text is null ? null : TextLineMap.Build(text);
+
+				_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic, lines))];
+				MarkChanged(e.DocumentUri);
 			});
 
 		private void HandleWorkspaceDiagnostics(object? sender, WorkspaceDiagnosticsUpdatedEventArgs e)
@@ -259,7 +296,7 @@ internal sealed class ProblemsService : IDisposable
 					return;
 
 				_byDocument[e.DocumentUri] = [.. e.Diagnostics.Select(diagnostic => ToEntry(e.DocumentUri, diagnostic, _source))];
-				Publish();
+				MarkChanged(e.DocumentUri);
 			});
 
 		// A language server reports from a thread of its own, and the tracker, the counts and the editors belong to the UI thread: the work is posted there, and dropped when the feed ended meanwhile.
@@ -280,21 +317,58 @@ internal sealed class ProblemsService : IDisposable
 			});
 		}
 
-		// The problems of a library file stay in the dictionary, so opening the file shows them without a new analysis, and only an open file lists them.
+		// One publish for a burst of events, after the input of the user.
+		private void MarkChanged(DocumentUri uri)
+		{
+			_ = _changed.Add(uri);
+
+			if (_isPublishQueued)
+				return;
+
+			_isPublishQueued = true;
+
+			_owner._dispatcher.Post(() =>
+			{
+				_isPublishQueued = false;
+
+				if (!_isDisposed)
+					Publish();
+			}, UiDispatcherPriority.Background);
+		}
+
+		// The problems of a library file stay in the dictionary, so opening the file shows them without a new analysis, and only an open file lists them. Only the documents that changed
+		// since the last publish are handed to the tracker.
 		private void Publish()
 		{
-			Func<string, bool>? isLibrary = _binding.Module.GetLibraryFilter(_binding);
+			if (_changed.Count == 0)
+				return;
 
-			_owner.Tracker.SetSourceProblems(_source, [.. _byDocument.Where(pair => !IsHiddenLibraryFile(pair.Key, isLibrary)).SelectMany(static pair => pair.Value)]);
+			Func<string, bool>? isLibrary = _binding.Module.GetLibraryFilter(_binding);
+			long started = Stopwatch.GetTimestamp();
+			long entries = 0;
+
+			foreach (DocumentUri uri in _changed)
+			{
+				IReadOnlyList<ProblemEntry> problems = IsHiddenLibraryFile(uri, isLibrary) ? [] : _byDocument.GetValueOrDefault(uri) ?? [];
+
+				entries += problems.Count;
+				_owner.Tracker.SetDocumentProblems(uri, problems);
+			}
+
+			_changed.Clear();
+
+			_ = Interlocked.Increment(ref _owner._publishes);
+			_ = Interlocked.Add(ref _owner._publishedEntries, entries);
+			_ = Interlocked.Add(ref _owner._publishTicks, Stopwatch.GetElapsedTime(started).Ticks);
 		}
 
 		private bool IsHiddenLibraryFile(DocumentUri uri, Func<string, bool>? isLibrary)
 			=> isLibrary is not null && uri.LocalPath is { } path && isLibrary(path) && !_owner._documents.IsOpenInEditor(uri);
 
-		private ProblemEntry ToEntry(DocumentUri uri, Diagnostic diagnostic, string? text)
+		private ProblemEntry ToEntry(DocumentUri uri, Diagnostic diagnostic, TextLineMap? lines)
 		{
-			TextPositionRange range = text is not null && diagnostic.Range.FitsWithin(text.Length)
-				? TextLineMap.GetPositionRange(text.AsSpan(), diagnostic.Range)
+			TextPositionRange range = lines is not null && diagnostic.Range.FitsWithin(lines.TextLength)
+				? lines.GetPositionRange(diagnostic.Range)
 				: new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 0));
 
 			return new ProblemEntry(uri, diagnostic.Severity, diagnostic.Message, range) { Code = diagnostic.Code, Source = _source };

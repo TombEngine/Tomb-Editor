@@ -51,9 +51,10 @@ public class ProblemsAndOutputTests
 		// A source that reports nothing removes its list.
 		problems.SetProblems("Build", []);
 
-		await WpfTestHost.WaitUntilAsync(() => viewModel.Rows.Count == 0, "the list is empty");
-		Assert.IsTrue(viewModel.IsEmpty);
-		Assert.AreEqual(0, counts.Errors);
+		// The analysis of the harness project reports its own project problems (the engine folder is missing) at a time of its own, so the list is checked for the source that was emptied.
+		await WpfTestHost.WaitUntilAsync(() => viewModel.Rows.All(static row => row.Entry.Source != "Build"), "the Build list is gone");
+		await WpfTestHost.WaitUntilAsync(() => counts.Errors == problems.Tracker.TotalCounts.Errors, "the status bar follows the tracker");
+		Assert.AreEqual(0, viewModel.Rows.Count(static row => row.Entry.Source == "Build"));
 	});
 
 	[TestMethod]

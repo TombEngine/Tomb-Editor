@@ -21,6 +21,7 @@ internal sealed class UiStallProbe : IDisposable
 	private readonly Stopwatch _clock = Stopwatch.StartNew();
 
 	private readonly List<string> _operations = [];
+	private readonly Dictionary<string, (int Count, double Milliseconds)> _totals = [];
 	private readonly Stopwatch _operation = new();
 
 	private volatile bool _stopped;
@@ -65,6 +66,16 @@ internal sealed class UiStallProbe : IDisposable
 		}
 	}
 
+	/// <summary>Gets the operations that took the most time in all since the last <see cref="Reset"/> (those of 0.1 ms or more), as text: the total, the count and what they ran.</summary>
+	public string TopOperations
+	{
+		get
+		{
+			lock (_gate)
+				return string.Join(" | ", _totals.OrderByDescending(static pair => pair.Value.Milliseconds).Take(5).Select(static pair => $"{pair.Value.Milliseconds:F0} ms in {pair.Value.Count} x {pair.Key}"));
+		}
+	}
+
 	/// <summary>
 	/// Starts a probe on a dispatcher.
 	/// </summary>
@@ -83,6 +94,7 @@ internal sealed class UiStallProbe : IDisposable
 			_max = 0;
 			_stalls.Clear();
 			_operations.Clear();
+			_totals.Clear();
 		}
 	}
 
@@ -98,6 +110,9 @@ internal sealed class UiStallProbe : IDisposable
 
 		if (LongOperations.Count > 0)
 			line += Environment.NewLine + "    long operations: " + string.Join(" | ", LongOperations);
+
+		if (TopOperations.Length > 0)
+			line += Environment.NewLine + "    top operations by total time: " + TopOperations;
 
 		_ = Directory.CreateDirectory(Path.GetDirectoryName(s_timingsFile)!);
 		File.AppendAllText(s_timingsFile, line + Environment.NewLine);
@@ -121,16 +136,35 @@ internal sealed class UiStallProbe : IDisposable
 	{
 		double milliseconds = _operation.Elapsed.TotalMilliseconds;
 
+		// The sum of the short operations, by what they ran, so a stall made of many operations that each take a few milliseconds (a queue of them at normal priority holds back the ping
+		// at input priority) can be attributed.
+		if (milliseconds >= 0.1)
+		{
+			string key = NameOf(e.Operation);
+
+			lock (_gate)
+				_totals[key] = _totals.TryGetValue(key, out (int Count, double Milliseconds) total) ? (total.Count + 1, total.Milliseconds + milliseconds) : (1, milliseconds);
+		}
+
 		if (milliseconds < 80)
 			return;
 
+		string name = NameOf(e.Operation);
+
+		lock (_gate)
+			_operations.Add($"{milliseconds:F0} ms {name}");
+	}
+
+	// The code that an operation ran: the method of its delegate, or the method that an async continuation resumes.
+	private static string NameOf(DispatcherOperation operation)
+	{
 		// The operation holds the delegate that it ran; its method names the code.
-		string name = typeof(DispatcherOperation).GetField("_method", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(e.Operation) is Delegate callback
+		string name = typeof(DispatcherOperation).GetField("_method", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(operation) is Delegate callback
 			? $"{callback.Method.DeclaringType?.FullName}.{callback.Method.Name} on {callback.Target?.GetType().FullName}"
-			: e.Operation.Priority.ToString();
+			: operation.Priority.ToString();
 
 		// A continuation of an async method is posted through the context of the dispatcher: the box of its state machine names the method that resumed.
-		if (typeof(DispatcherOperation).GetField("_args", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(e.Operation) is { } continuation)
+		if (typeof(DispatcherOperation).GetField("_args", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(operation) is { } continuation)
 		{
 			object? action = continuation.GetType().GetField("m_action", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy)?.GetValue(continuation)
 				?? continuation.GetType().BaseType?.GetField("m_action", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(continuation);
@@ -139,8 +173,7 @@ internal sealed class UiStallProbe : IDisposable
 				name = "resumes " + (box.IsGenericType ? string.Join(",", box.GetGenericArguments().Select(static type => type.FullName)) : box.FullName);
 		}
 
-		lock (_gate)
-			_operations.Add($"{milliseconds:F0} ms {name}");
+		return name;
 	}
 
 	private void Run()

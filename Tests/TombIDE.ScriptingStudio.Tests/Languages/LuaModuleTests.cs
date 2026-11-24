@@ -432,6 +432,94 @@ public class LuaModuleTests
 		CollectionAssert.Contains(Messages(), "own problem");
 	});
 
+	[TestMethod]
+	public void ABurstOfDocumentEvents_IsOnePublish_AndALaterEventHandsTheTrackerOnlyItsOwnDocument() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+
+		// The server of the binding starts with the first Lua file that opens.
+		_ = await studio.Services.GetRequiredService<DocumentSession>().OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+
+		DocumentUri[] documents = [.. Enumerable.Range(0, 200).Select(i => DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, $"Many{i:D3}.lua")))];
+
+		int Count()
+			=> problems.Tracker.TotalCounts.Warnings;
+
+		WorkspaceDiagnostic Report(string message)
+			=> new(DiagnosticSeverity.Warning, message, new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 5)));
+
+		(int publishesBefore, long entriesBefore, _) = problems.PublishStatistics;
+
+		// An analysis of a whole project reports its documents one event each (a first analysis: 41 events for 4,000 problems); each document has two problems.
+		await Task.Run(() =>
+		{
+			foreach (DocumentUri uri in documents)
+				created[0].RaiseWorkspaceDiagnosticsUpdated(uri, [Report("first " + uri.LocalPath), Report("second " + uri.LocalPath)]);
+		});
+
+		await WpfTestHost.WaitUntilAsync(() => Count() == 400, "every problem of the burst is listed");
+
+		(int publishes, long entries, _) = problems.PublishStatistics;
+
+		Assert.IsTrue(publishes - publishesBefore <= 5, $"{publishes - publishesBefore} publishes for 200 events: every event rebuilt the list.");
+		Assert.AreEqual(400, entries - entriesBefore, "Each document was handed to the tracker once.");
+
+		// One document is analysed again: only its problems go to the tracker, the rest stay as they were.
+		(publishesBefore, entriesBefore, _) = problems.PublishStatistics;
+
+		await Task.Run(() => created[0].RaiseWorkspaceDiagnosticsUpdated(documents[7], [Report("again")]));
+		await WpfTestHost.WaitUntilAsync(() => Count() == 399, "the document has its new problem");
+
+		(publishes, entries, _) = problems.PublishStatistics;
+
+		Assert.AreEqual(1, publishes - publishesBefore);
+		Assert.AreEqual(1, entries - entriesBefore, "The 398 problems of the other documents are not handed over again.");
+
+		// A document that is no longer reported is emptied.
+		await Task.Run(() => created[0].RaiseWorkspaceDiagnosticsUpdated(documents[7], []));
+		await WpfTestHost.WaitUntilAsync(() => Count() == 398, "the document has no problem");
+	});
+
+	[TestMethod]
+	public void ManyDiagnosticsOfALargeOpenFile_AreLocatedThroughOneLineIndex() => WpfTestHost.RunAsync(async () =>
+	{
+		var created = new List<ProbeProvider>();
+
+		await using StudioHarness studio = await StartAsync(created);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+		string path = Path.Combine(studio.ScriptFolder, "Large.lua");
+		string[] lines = [.. Enumerable.Range(0, 40000).Select(static i => $"local value{i:D5} = {i:D5} -- a line of a large file")];
+		string text = string.Join("\r\n", lines) + "\r\n";
+
+		File.WriteAllText(path, text);
+
+		_ = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Level.lua"));
+		_ = await documents.OpenAsync(path);
+
+		DocumentUri uri = DocumentUri.FromLocalPath(path);
+		int lineLength = lines[0].Length + 2;
+
+		// 5,000 diagnostics, one at the start of every 8th line; the text of an open document is what places them.
+		Diagnostic[] diagnostics = [.. Enumerable.Range(0, 5000).Select(i => new Diagnostic(DiagnosticSeverity.Warning, "w" + i, new TextRange(i * 8 * lineLength + 6, 5)))];
+		var clock = System.Diagnostics.Stopwatch.StartNew();
+
+		await Task.Run(() => created[0].RaiseDiagnosticsUpdated(uri, diagnostics));
+		await WpfTestHost.WaitUntilAsync(() => problems.Tracker.TotalCounts.Warnings == 5000, "the diagnostics are listed", 30000);
+
+		TimeSpan elapsed = clock.Elapsed;
+		Nickelony.CodeKit.Editor.Problems.ProblemEntry last = problems.Tracker.Groups.SelectMany(static group => group.Entries.Concat(group.Children.SelectMany(static child => child.Entries))).Single(static entry => entry.Message == "w4999");
+
+		Assert.AreEqual(4999 * 8, last.Range.Start.Line, "The offset became the line of the text.");
+		Assert.AreEqual(6, last.Range.Start.Character);
+		Assert.IsTrue(elapsed < TimeSpan.FromSeconds(1.5), $"Placing 5,000 diagnostics in a file of 40,000 lines took {elapsed.TotalSeconds:F1} s: a scan from the start of the text for each of them.");
+	});
+
 	/// <summary>A provider that records what the module does to it.</summary>
 	internal sealed class ProbeProvider(string root) : FakeLanguageServerFeatureProvider
 	{

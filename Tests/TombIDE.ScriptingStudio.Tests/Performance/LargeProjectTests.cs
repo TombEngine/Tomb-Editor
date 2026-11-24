@@ -76,10 +76,16 @@ public class LargeProjectTests
 		probe.Reset();
 		clock.Restart();
 
+		TimeSpan pauseBefore = GC.GetTotalPauseDuration();
+		int gen2Before = GC.CollectionCount(2);
+
 		await WpfTestHost.WaitUntilAsync(() => problems.Tracker.TotalCounts.Errors >= 0 && documents.Views.Any(), "the script is open", 30000);
 		await Task.Delay(4000);
 
-		probe.Report("large script: the analysis after the open", clock.Elapsed.TotalMilliseconds);
+		string collections = $"{GC.CollectionCount(2) - gen2Before} gen 2 collection(s) paused the process for {(GC.GetTotalPauseDuration() - pauseBefore).TotalMilliseconds:F0} ms";
+		(int publishes, long entries, TimeSpan publishTime) = problems.PublishStatistics;
+
+		probe.Report("large script: the analysis after the open", clock.Elapsed.TotalMilliseconds, $"{publishes} publish(es) of the problems feed, {entries} entries handed to the tracker in {publishTime.TotalMilliseconds:F0} ms (SetSourceProblems with the regroup), {problems.Tracker.TotalCounts.Errors} error(s); {collections}; {Environment.ProcessorCount} logical processors");
 		double analysisStall = probe.MaxMilliseconds;
 
 		// An edit at the top: the analysis of the whole project starts again.
