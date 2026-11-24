@@ -129,7 +129,7 @@
 			this.panel_ScriptSettings.Name = "panel_ScriptSettings";
 			this.panel_ScriptSettings.Padding = new System.Windows.Forms.Padding(20);
 			this.panel_ScriptSettings.Size = new System.Drawing.Size(520, 140);
-			this.panel_ScriptSettings.TabIndex = 1;
+			this.panel_ScriptSettings.TabIndex = 5;
 			// 
 			// tableLayoutPanel_Script
 			// 
@@ -149,7 +149,7 @@
 			this.tableLayoutPanel_Script.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
 			this.tableLayoutPanel_Script.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 50F));
 			this.tableLayoutPanel_Script.Size = new System.Drawing.Size(478, 98);
-			this.tableLayoutPanel_Script.TabIndex = 4;
+			this.tableLayoutPanel_Script.TabIndex = 0;
 			// 
 			// tableLayoutPanel_Main
 			// 
@@ -216,7 +216,7 @@
 			this.checkBox_GenerateSection.Margin = new System.Windows.Forms.Padding(0, 0, 0, 6);
 			this.checkBox_GenerateSection.Name = "checkBox_GenerateSection";
 			this.checkBox_GenerateSection.Size = new System.Drawing.Size(520, 20);
-			this.checkBox_GenerateSection.TabIndex = 0;
+			this.checkBox_GenerateSection.TabIndex = 4;
 			this.checkBox_GenerateSection.Text = "Generate a new [Level] section for this level in the project\'s Script.txt file";
 			this.checkBox_GenerateSection.CheckedChanged += new System.EventHandler(this.checkBox_GenerateSection_CheckedChanged);
 			// 
@@ -230,7 +230,7 @@
 			this.textBox_CustomFileName.Margin = new System.Windows.Forms.Padding(0);
 			this.textBox_CustomFileName.Name = "textBox_CustomFileName";
 			this.textBox_CustomFileName.Size = new System.Drawing.Size(520, 25);
-			this.textBox_CustomFileName.TabIndex = 5;
+			this.textBox_CustomFileName.TabIndex = 3;
 			this.textBox_CustomFileName.TextChanged += new System.EventHandler(this.textBox_CustomFileName_TextChanged);
 			// 
 			// label_01
@@ -271,7 +271,7 @@
 			this.tableLayoutPanel_Buttons01.RowCount = 1;
 			this.tableLayoutPanel_Buttons01.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
 			this.tableLayoutPanel_Buttons01.Size = new System.Drawing.Size(204, 416);
-			this.tableLayoutPanel_Buttons01.TabIndex = 3;
+			this.tableLayoutPanel_Buttons01.TabIndex = 1;
 			// 
 			// button_Create
 			// 
@@ -282,7 +282,7 @@
 			this.button_Create.Margin = new System.Windows.Forms.Padding(0);
 			this.button_Create.Name = "button_Create";
 			this.button_Create.Size = new System.Drawing.Size(75, 25);
-			this.button_Create.TabIndex = 13;
+			this.button_Create.TabIndex = 0;
 			this.button_Create.Text = "Create";
 			this.button_Create.Click += new System.EventHandler(this.button_Create_Click);
 			// 
@@ -295,7 +295,7 @@
 			this.button_Cancel.Margin = new System.Windows.Forms.Padding(0);
 			this.button_Cancel.Name = "button_Cancel";
 			this.button_Cancel.Size = new System.Drawing.Size(75, 25);
-			this.button_Cancel.TabIndex = 12;
+			this.button_Cancel.TabIndex = 1;
 			this.button_Cancel.Text = "Cancel";
 			// 
 			// FormLevelSetup
