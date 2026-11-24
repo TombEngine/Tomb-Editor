@@ -1,11 +1,15 @@
+using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Rendering;
 using Moq;
 using Nickelony.CodeKit.Editor.Wpf.CharacterMarks;
 using Nickelony.CodeKit.Editor.Wpf.Indentation;
 using Nickelony.CodeKit.LanguageFeatures.DocumentHighlights;
 using Nickelony.Toolkit.LocalPaths;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Input;
 using TombLib.Scripting.Languages;
+using TombLib.Scripting.Wpf.Editing;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Features;
 
@@ -241,6 +245,74 @@ public class ScriptEditorAdornmentsTests
 
 		Assert.IsTrue(EditorRendering.Capture(view.Editor).GetDifference(plain).IsEmpty, "No word is marked in a text over the limit.");
 	});
+
+	[TestMethod]
+	public void TheKeyboardColumnSelection_IsOnCtrlShiftAltAndTheArrows_AsInVisualStudioCode() => WpfTest.Run(async () =>
+	{
+		using ScriptEditorFixture fixture = new();
+		using ScriptEditorView view = CreateShownView(fixture, "abcd\nefgh\nijkl\n");
+
+		IReadOnlyList<KeyGesture> gestures = ScriptEditingBehaviors.ColumnSelectionGestures;
+
+		CollectionAssert.AreEquivalent(new[] { Key.Up, Key.Down, Key.Left, Key.Right }, gestures.Select(static gesture => gesture.Key).ToArray());
+		Assert.IsTrue(gestures.All(static gesture => gesture.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt)), "Shift+Alt and the arrows belong to the commands of the studio.");
+
+		foreach (KeyGesture gesture in gestures)
+			Assert.IsTrue(view.Editor.TextArea.InputBindings.OfType<KeyBinding>().Any(binding => binding.Key == gesture.Key && binding.Modifiers == gesture.Modifiers), $"{gesture.Key} is bound.");
+
+		view.Editor.TextArea.Focus();
+		view.Editor.CaretOffset = 2;
+
+		byte[] saved = FakeModifiers(control: true, shift: true, alt: true);
+
+		try
+		{
+			Assert.IsTrue(EditorInput.Press(view.Editor, Key.Down), "The key reaches the command of AvalonEdit.");
+		}
+		finally
+		{
+			_ = SetKeyboardState(saved);
+		}
+
+		await LetItRenderAsync();
+
+		Assert.IsInstanceOfType(view.Editor.TextArea.Selection, typeof(RectangleSelection), "The selection is a box.");
+		Assert.AreEqual(2, view.Editor.TextArea.Caret.Line, "It grew one line down.");
+	});
+
+	// WPF reads the left and the right key of each modifier, Windows Forms the one of both.
+	private static readonly int[] s_shiftKeys = [0x10, 0xA0];
+	private static readonly int[] s_controlKeys = [0x11, 0xA2];
+	private static readonly int[] s_altKeys = [0x12, 0xA4];
+
+	[DllImport("user32.dll")]
+	private static extern bool GetKeyboardState(byte[] keyState);
+
+	[DllImport("user32.dll")]
+	private static extern bool SetKeyboardState(byte[] keyState);
+
+	// The modifier keys of the thread are faked, as a keyboard that has them down; the state before is returned, to put it back.
+	private static byte[] FakeModifiers(bool control, bool shift, bool alt)
+	{
+		byte[] state = new byte[256];
+
+		_ = GetKeyboardState(state);
+
+		byte[] saved = (byte[])state.Clone();
+
+		foreach ((bool isDown, int[] keys) in new[] { (control, s_controlKeys), (shift, s_shiftKeys), (alt, s_altKeys) })
+		{
+			if (!isDown)
+				continue;
+
+			foreach (int key in keys)
+				state[key] = 0x80;
+		}
+
+		_ = SetKeyboardState(state);
+
+		return saved;
+	}
 
 	[TestMethod]
 	public void ALanguageWithAProviderOfItsOwn_KeepsItWhateverTheSettingSays() => WpfTest.Run(() =>

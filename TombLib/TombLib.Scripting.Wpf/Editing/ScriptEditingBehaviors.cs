@@ -1,4 +1,5 @@
 using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.Editing;
 using Nickelony.CodeKit.Editor;
 using Nickelony.CodeKit.Editor.AutoClosing;
 using Nickelony.CodeKit.Editor.Brackets;
@@ -41,6 +42,16 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	// A WPF mouse wheel reports 120 for one notch, which is what the zoom subscription counts steps in.
 	private const double WheelNotch = 120.0;
 
+	private const ModifierKeys ColumnSelectionModifiers = ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt;
+
+	private static readonly (Key Key, RoutedCommand Command)[] s_columnSelection =
+	[
+		(Key.Up, RectangleSelection.BoxSelectUpByLine),
+		(Key.Down, RectangleSelection.BoxSelectDownByLine),
+		(Key.Left, RectangleSelection.BoxSelectLeftByCharacter),
+		(Key.Right, RectangleSelection.BoxSelectRightByCharacter)
+	];
+
 	private readonly TextEditor _editor;
 	private readonly CodeEditor _codeEditor;
 	private readonly AutoClosingService _autoClosing = new();
@@ -49,6 +60,7 @@ public sealed class ScriptEditingBehaviors : IDisposable
 	private readonly DocumentFormatterService _formatter = new();
 	private readonly PasteReindentSubscription _pasteReindent;
 	private readonly WheelZoomSubscription _zoom;
+	private readonly KeyBinding[] _columnSelectionKeys;
 
 	private LanguageConfiguration _configuration;
 	private AutoClosingOptions _autoClosingOptions;
@@ -70,6 +82,10 @@ public sealed class ScriptEditingBehaviors : IDisposable
 		_pasteReindent = new PasteReindentSubscription(editor);
 		_zoom = new WheelZoomSubscription(editor);
 		_baseFontSize = editor.FontSize;
+		_columnSelectionKeys = CreateColumnSelectionKeys();
+
+		foreach (KeyBinding binding in _columnSelectionKeys)
+			editor.TextArea.InputBindings.Add(binding);
 
 		_zoom.FontSizeChanged += HandleFontSizeChanged;
 		_editor.TextArea.TextEntering += HandleTextEntering;
@@ -77,6 +93,15 @@ public sealed class ScriptEditingBehaviors : IDisposable
 
 		Apply(configuration);
 	}
+
+	/// <summary>
+	/// The keys of the column selection with the keyboard: Ctrl+Shift+Alt and an arrow key, as in VS Code.
+	/// </summary>
+	/// <remarks>
+	/// AvalonEdit binds its keyboard rectangle selection to Shift+Alt and the arrow keys, which the studio uses for the commands of VS Code on the same chords (Shift+Alt+Up and
+	/// Down copy a line, Shift+Alt+Left and Right shrink and expand the selection). The commands of AvalonEdit stay available on the chord that VS Code gives to the column selection.
+	/// </remarks>
+	internal static IReadOnlyList<KeyGesture> ColumnSelectionGestures { get; } = [.. s_columnSelection.Select(static entry => new KeyGesture(entry.Key, ColumnSelectionModifiers))];
 
 	/// <summary>
 	/// Occurs when the zoom level of the editor changed: Ctrl and the mouse wheel, <see cref="ZoomIn"/>, <see cref="ZoomOut"/> or
@@ -280,6 +305,9 @@ public sealed class ScriptEditingBehaviors : IDisposable
 
 		_isDisposed = true;
 
+		foreach (KeyBinding binding in _columnSelectionKeys)
+			_editor.TextArea.InputBindings.Remove(binding);
+
 		_zoom.FontSizeChanged -= HandleFontSizeChanged;
 		_editor.TextArea.TextEntering -= HandleTextEntering;
 		_editor.PreviewKeyDown -= HandlePreviewKeyDown;
@@ -297,6 +325,9 @@ public sealed class ScriptEditingBehaviors : IDisposable
 
 	private void UpdateAutoClosingOptions()
 		=> _autoClosingOptions = CreateAutoClosingOptions(_configuration, _autoClosingSwitches);
+
+	private static KeyBinding[] CreateColumnSelectionKeys()
+		=> [.. s_columnSelection.Select(static entry => new KeyBinding(entry.Command, entry.Key, ColumnSelectionModifiers))];
 
 	private void HandleFontSizeChanged(object? sender, EventArgs e)
 		=> ZoomChanged?.Invoke(this, EventArgs.Empty);

@@ -381,6 +381,31 @@ public class EditorFeatureCommandsTests
 		Assert.IsTrue(settings.Get(EditorSettings.OverviewRuler));
 	});
 
+	[TestMethod]
+	public void ShiftAltAndAnArrow_CopiesALine_AndTheColumnSelectionIsLeftToTheEditorOnCtrlShiftAlt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(seed: Seed);
+
+		ScriptEditorView view = await OpenLinesAsync(studio, "one\ntwo\n", caretLine: 1);
+		var keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+
+		Window.GetWindow(view)!.Activate();
+
+		Assert.IsTrue(view.Editor.TextArea.Focus());
+		Assert.IsTrue(studio.Provider.GetRequiredService<IEditorFocusProbe>().IsEditorFocused);
+
+		// The chord of VS Code for the column selection belongs to no command, so the editor gets it for its own commands (TombLib.Scripting.Wpf binds them there).
+		foreach (KeyCode key in new[] { KeyCode.Up, KeyCode.Down, KeyCode.Left, KeyCode.Right })
+		{
+			Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(new KeyPress(key, null, KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt)), $"Ctrl+Shift+Alt+{key}");
+		}
+
+		// Shift+Alt and the arrow keys are the copy of a line, as in VS Code.
+		Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(new KeyPress(KeyCode.Down, null, KeyModifiers.Shift | KeyModifiers.Alt)));
+
+		await WpfTestHost.WaitUntilAsync(() => TextOf(view) == "one\none\ntwo\n", "Shift+Alt+Down to copy the line");
+	});
+
 	private sealed class CapturingLoggerProvider : ILoggerProvider
 	{
 		public List<string> Warnings { get; } = [];
