@@ -4232,6 +4232,26 @@ Flaky tests of a full parallel run:
 - [x] T1 `AutomaticTransitionUsesSecondsForItsProgress` (TombLib) no longer depends on the speed of the machine: `MovementTimer` takes a `TimeProvider` and the test moves its own clock.
 - [x] T2 The `WithTheFilesClosed...` variants (and `WithTheFilesOpenAndClean...` TEN) of `FinishingRulesTests`: the cause was a file operation of the store (the reload that the watcher starts for a file that was just written) that holds the document when the studio releases it or commits a created file; the three commits of the main line that fix it are on this branch.
 
+Palette and DPI sweep (`ResultPanesPaletteTests`, renders in `../tomb-gate4-work/feedback1/sweep/`): the Output, Find in Files and References panes with their toolbars, the Strings Editor, the command center and the group header of Problems, in Dark, Black, Light and Classic (WinRoomEdit), each drawn at 100, 150 and 200 percent. The numbers are the lowest contrast between the ink of a text or an icon and its surface in the region of the control (a render on the colour of the palette; a muted text is drawn at 70 percent opacity). The tests fail below 2.5:1 for text and 2.0:1 for an icon; the colours of a selected row, of a match and of a count badge are held to 3:1 by arithmetic, and the Find in Files pane must fit 260 pixels.
+
+| Palette | Scale | Panes text | Panes icon | Strings Editor and command center text | Group header text |
+|---|---|---|---|---|---|
+| Dark | 100% | 4.9 | 10.1 | 3.9 | 4.9 |
+| Dark | 150% | 4.9 | 10.6 | 3.9 | 4.9 |
+| Dark | 200% | 4.9 | 10.6 | 3.9 | 4.9 |
+| Black | 100% | 7.3 | 19.6 | 5.8 | 7.3 |
+| Black | 150% | 7.3 | 21.0 | 5.8 | 7.3 |
+| Black | 200% | 7.3 | 21.0 | 5.8 | 7.3 |
+| Light | 100% | 8.2 | 20.0 | 6.4 | 8.2 |
+| Light | 150% | 8.2 | 21.0 | 6.4 | 8.2 |
+| Light | 200% | 8.2 | 21.0 | 6.4 | 8.2 |
+| Classic | 100% | 4.7 | 7.1 | 2.7 | 4.7 |
+| Classic | 150% | 4.7 | 7.3 | 2.7 | 4.7 |
+| Classic | 200% | 4.7 | 7.3 | 2.7 | 4.7 |
+
+- [x] S1 Every pane, toolbar icon, header and the Strings Editor reads on the four palettes at the three scales (table above); the sweep found that the first version of the test measured on a transparent background (white text on nothing passes by accident) and that the Light and Classic palettes need `IconSources.InvertColors`, which the application sets when it swaps a palette.
+- [ ] S2 Known, not fixed: the column headers of the Strings Editor grid (DarkUI `DataGrid` header) read at 2.7:1 on the Classic palette; they are the header of every grid of the studio on that palette, a palette decision of DarkUI that this round does not change.
+
 ### Decision log of owner feedback 1
 
 | Date | Decision | Why |
