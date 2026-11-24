@@ -2,7 +2,9 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.WorkspaceState;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading;
@@ -27,12 +29,18 @@ namespace TombIDE.ScriptingStudio.State;
 /// persisted state. A state file that cannot be read is ignored and logged once, and the next write replaces it.
 /// </para>
 /// <para>
+/// The writes never run on the thread that asks for them (the trace of 30 tab opens in phase 10 put 1.05 s of UI time into the atomic writer of the state files). A write is
+/// queued and a writer on the thread pool takes the queue in order, one file at a time. A file that is written again while an older write of it still waits keeps only the newest
+/// document, so a burst of changes costs one write, and the last document always wins. <see cref="FlushAsync"/> and the disposal of the service wait until the queue is empty,
+/// so what was asked before the studio closes is on disk.
+/// </para>
+/// <para>
 /// A <c>.tide</c> folder can arrive inside someone else's archive, so its content is data, never a command: a restored path is accepted only when it lies below the
 /// project root or the script folder (which may lie outside the root), is not a network path unless the project itself lives on a network share, and is not
 /// inside <c>.tide</c> itself (plan T46).
 /// </para>
 /// </remarks>
-internal sealed class ProjectStateService
+internal sealed class ProjectStateService : IAsyncDisposable
 {
 	/// <summary>
 	/// The name of the state subfolder inside <c>.tide</c>.
@@ -63,6 +71,12 @@ internal sealed class ProjectStateService
 	private readonly string _root;
 	private readonly string _scriptFolder;
 
+	private readonly object _gate = new();
+	private readonly Dictionary<string, List<WriteRequest>> _pending = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Queue<string> _order = new();
+
+	private Task _writer = Task.CompletedTask;
+	private bool _isWriting;
 	private int _writeFailureLogged;
 	private int _readFailureLogged;
 
@@ -167,33 +181,58 @@ internal sealed class ProjectStateService
 	}
 
 	/// <summary>
-	/// Writes a state document, which creates <c>.tide</c> and <c>state\</c> with their marks when they do not exist.
+	/// Writes a state document, which creates <c>.tide</c> and <c>state\</c> with their marks when they do not exist. The file work runs on the thread pool, in the order of the calls.
 	/// </summary>
 	/// <typeparam name="T">The type of the document.</typeparam>
 	/// <param name="fileName">The name of the file in <c>state\</c>.</param>
-	/// <param name="document">The document.</param>
-	/// <param name="cancellationToken">A token that cancels the write.</param>
-	/// <returns><see langword="true"/> when the file is current; <see langword="false"/> when the write failed (logged once) or was canceled.</returns>
-	public async Task<bool> WriteAsync<T>(string fileName, T document, CancellationToken cancellationToken = default)
+	/// <param name="document">The document. It is serialized on the thread pool, so the caller must not change it after the call.</param>
+	/// <param name="cancellationToken">A token that cancels the write while it waits in the queue; a write that has started is not interrupted.</param>
+	/// <returns>
+	/// A task that completes when the file is current: <see langword="true"/> when it is (a newer document of the same file that was queued meanwhile counts), <see langword="false"/>
+	/// when the write failed (logged once) or was canceled.
+	/// </returns>
+	public Task<bool> WriteAsync<T>(string fileName, T document, CancellationToken cancellationToken = default)
 		where T : class
 	{
-		WorkspaceStateWriteResult result = await _store.WriteAsync(fileName, document, GetTypeInfo<T>(), cancellationToken).ConfigureAwait(false);
+		if (cancellationToken.IsCancellationRequested)
+			return Task.FromResult(false);
 
-		switch (result.Outcome)
+		var request = new WriteRequest(token => _store.WriteAsync(fileName, document, GetTypeInfo<T>(), token), cancellationToken);
+
+		lock (_gate)
 		{
-			case WorkspaceStateWriteOutcome.Written or WorkspaceStateWriteOutcome.Unchanged:
-				return true;
+			if (!_pending.TryGetValue(fileName, out List<WriteRequest>? requests))
+			{
+				requests = [];
+				_pending[fileName] = requests;
+				_order.Enqueue(fileName);
+			}
 
-			case WorkspaceStateWriteOutcome.Canceled:
-				return false;
+			requests.Add(request);
 
-			default:
-				if (Interlocked.Exchange(ref _writeFailureLogged, 1) == 0)
-					_logger.LogWarning(result.Exception, "The project state cannot be saved to {Folder} ({Outcome}); the studio carries on without it.", StateFolderPath, result.Outcome);
-
-				return false;
+			if (!_isWriting)
+			{
+				_isWriting = true;
+				_writer = Task.Run(WriteQueueAsync);
+			}
 		}
+
+		return request.Completion.Task;
 	}
+
+	/// <summary>
+	/// Waits until every write that was asked for is on disk (or has failed).
+	/// </summary>
+	/// <returns>A task that completes when the queue of the writes is empty.</returns>
+	public Task FlushAsync()
+	{
+		lock (_gate)
+			return _writer;
+	}
+
+	/// <inheritdoc/>
+	public async ValueTask DisposeAsync()
+		=> await FlushAsync().ConfigureAwait(false);
 
 	/// <summary>
 	/// Maps the path of a file to the key that a state document stores: relative to the project root with slashes when it lies below the root, else the full path.
@@ -252,9 +291,79 @@ internal sealed class ProjectStateService
 		return belongs && !ProjectStateFolder.IsInStateFolder(normalized, _root);
 	}
 
+	// The writer: takes the files in the order that they were first asked for, writes the newest document of each and answers every request that waited for it.
+	private async Task WriteQueueAsync()
+	{
+		while (true)
+		{
+			List<WriteRequest> batch;
+
+			lock (_gate)
+			{
+				if (_order.Count == 0)
+				{
+					_isWriting = false;
+
+					return;
+				}
+
+				string fileName = _order.Dequeue();
+
+				batch = _pending[fileName];
+				_ = _pending.Remove(fileName);
+			}
+
+			WriteRequest? newest = batch.LastOrDefault(static request => !request.Token.IsCancellationRequested);
+
+			try
+			{
+				bool written = newest is not null && await WriteCoreAsync(newest).ConfigureAwait(false);
+
+				foreach (WriteRequest request in batch)
+					_ = request.Completion.TrySetResult(written && !request.Token.IsCancellationRequested);
+			}
+			catch (Exception exception) when (exception is not OutOfMemoryException)
+			{
+				// A document that cannot be written (it cannot be serialized, say) fails the requests that waited for it; the files behind it are still written.
+				foreach (WriteRequest request in batch)
+					_ = request.Completion.TrySetException(exception);
+			}
+		}
+	}
+
+	private async Task<bool> WriteCoreAsync(WriteRequest request)
+	{
+		WorkspaceStateWriteResult result = await request.Write(CancellationToken.None).ConfigureAwait(false);
+
+		switch (result.Outcome)
+		{
+			case WorkspaceStateWriteOutcome.Written or WorkspaceStateWriteOutcome.Unchanged:
+				return true;
+
+			case WorkspaceStateWriteOutcome.Canceled:
+				return false;
+
+			default:
+				if (Interlocked.Exchange(ref _writeFailureLogged, 1) == 0)
+					_logger.LogWarning(result.Exception, "The project state cannot be saved to {Folder} ({Outcome}); the studio carries on without it.", StateFolderPath, result.Outcome);
+
+				return false;
+		}
+	}
+
 	private static bool IsNetworkPath(string path)
 		=> path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal);
 
 	private static JsonTypeInfo<T> GetTypeInfo<T>()
 		=> (JsonTypeInfo<T>)s_options.GetTypeInfo(typeof(T));
+
+	// A write that waits in the queue: how to write its document, the token that cancels it before it starts, and the task that the caller awaits.
+	private sealed class WriteRequest(Func<CancellationToken, Task<WorkspaceStateWriteResult>> write, CancellationToken token)
+	{
+		public Func<CancellationToken, Task<WorkspaceStateWriteResult>> Write { get; } = write;
+
+		public CancellationToken Token { get; } = token;
+
+		public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	}
 }
