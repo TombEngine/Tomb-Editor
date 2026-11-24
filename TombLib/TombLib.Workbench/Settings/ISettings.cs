@@ -103,6 +103,16 @@ public interface ISettings
     Task<SettingsWriteResult> ResetAsync(SettingDescriptor descriptor, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Removes the values of several settings from the file of one scope in one write, so the next scope or the default takes over for each: the file is written once, and the
+    /// change events are raised once for the whole batch. A setting that has no value in the file stays as it is.
+    /// </summary>
+    /// <param name="descriptors">The settings to reset; every one has to allow the scope.</param>
+    /// <param name="scope"><see cref="SettingScopes.User"/> or <see cref="SettingScopes.Project"/>.</param>
+    /// <param name="cancellationToken">A token that cancels the write.</param>
+    /// <returns>How the write ended; nothing is in force unless it <see cref="SettingsWriteResult.Succeeded"/>.</returns>
+    Task<SettingsWriteResult> ResetValuesAsync(IReadOnlyList<SettingDescriptor> descriptors, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads the files again, which picks up hand edits, and raises <see cref="SettingChanged"/> for each setting that changed.
     /// </summary>
     /// <param name="cancellationToken">A token that cancels the read.</param>

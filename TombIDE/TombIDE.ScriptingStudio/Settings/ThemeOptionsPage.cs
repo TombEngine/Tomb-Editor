@@ -16,7 +16,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 /// The page "Colour theme" of the Options window (plan T31, phase 8): the themes grouped by where they come from, with a live preview of the chosen one in a short script of
 /// each language of the workspace, and the problems that the theme files of the user have.
 /// </summary>
-internal sealed class ThemeOptionsPage : IOptionsCustomPage, IDisposable
+internal sealed class ThemeOptionsPage : IOptionsResettablePage, IDisposable
 {
 	private readonly EditorThemeService _themes;
 	private readonly ISettings _settings;
@@ -94,6 +94,19 @@ internal sealed class ThemeOptionsPage : IOptionsCustomPage, IDisposable
 			return result.Reason ?? result.Outcome.ToString();
 
 		model.Rebase(model.SelectedId);
+
+		return null;
+	}
+
+	/// <inheritdoc/>
+	public async Task<string?> ResetToDefaultsAsync(CancellationToken cancellationToken)
+	{
+		SettingsWriteResult result = await _settings.ResetAsync(StudioSettings.EditorTheme, SettingScopes.User, cancellationToken).ConfigureAwait(true);
+
+		if (!result.Succeeded)
+			return result.Reason ?? result.Outcome.ToString();
+
+		Cancel();
 
 		return null;
 	}

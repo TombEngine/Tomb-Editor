@@ -13,7 +13,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 /// The page "Keyboard shortcuts" of the Options window (plan phase 8): every command with its keys, a box that records the keys that are pressed, assign, remove and reset for one
 /// command and for all, the notes about a command that already has the keys, and the preset with the keys of the classic TombIDE.
 /// </summary>
-internal sealed class KeyboardOptionsPage : IOptionsCustomPage
+internal sealed class KeyboardOptionsPage : IOptionsResettablePage
 {
 	private readonly ILocalizationService _localization;
 	private readonly KeyboardPageViewModel _model;
@@ -49,6 +49,15 @@ internal sealed class KeyboardOptionsPage : IOptionsCustomPage
 	/// Gets the model of the page.
 	/// </summary>
 	internal KeyboardPageViewModel Model => _model;
+
+	/// <inheritdoc/>
+	public Task<string?> ResetToDefaultsAsync(CancellationToken cancellationToken)
+	{
+		// Every command gets its default keys back and the file of the overrides goes with the change.
+		_model.ResetAll();
+
+		return _model.ApplyAsync(cancellationToken);
+	}
 
 	/// <inheritdoc/>
 	public FrameworkElement CreateContent(OptionsViewModel owner)

@@ -214,10 +214,12 @@ public class OptionsViewModelTests
         Assert.IsFalse(wrap.IsModified);
 
         model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
-        model.ResetPage();
+
+        Assert.IsTrue(WpfTestHost.Await(model.ResetPageAsync()));
 
         Assert.AreEqual(256, (int)model.FindItem("editor.undoStackSize")!.NumberValue);
         Assert.IsTrue(model.FindItem("documents.autoSave")!.ToggleValue, "Another page keeps its values.");
+        Assert.IsFalse(File.ReadAllText(fixture.UserFile).Contains("undoStackSize", StringComparison.Ordinal), "The page was reset in the file at once, not staged.");
 
         Assert.IsTrue(WpfTestHost.Await(model.ApplyAsync()));
 
@@ -225,6 +227,106 @@ public class OptionsViewModelTests
 
         Assert.IsFalse(json.Contains("wordWrap", StringComparison.Ordinal) || json.Contains("undoStackSize", StringComparison.Ordinal));
         StringAssert.Contains(json, "documents.autoSave");
+    });
+
+    [TestMethod]
+    public void ResetToDefaults_AsksFirst_AndANoLeavesTheFileAndTheDraftsAlone() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true, "editor.undoStackSize": 64, "documents.autoSave": true }""");
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        var asked = new List<string>();
+        bool answer = false;
+        OptionsViewModel model = fixture.CreateModel(new OptionsViewModelOptions { ConfirmReset = title => { asked.Add(title); return Task.FromResult(answer); } });
+
+        model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+        model.FindItem("editor.undoStackSize")!.NumberValue = 99;
+
+        Assert.IsFalse(WpfTestHost.Await(model.ResetPageAsync()));
+        CollectionAssert.AreEqual(new[] { "Editor" }, asked, "The question names the page.");
+        StringAssert.Contains(File.ReadAllText(fixture.UserFile), "editor.wordWrap");
+        Assert.AreEqual(99, (int)model.FindItem("editor.undoStackSize")!.NumberValue, "No: the draft stays.");
+
+        answer = true;
+
+        Assert.IsTrue(WpfTestHost.Await(model.ResetPageAsync()));
+        Assert.AreEqual(2, asked.Count);
+        Assert.AreEqual(256, (int)model.FindItem("editor.undoStackSize")!.NumberValue, "Yes: the draft goes with the values.");
+        Assert.IsFalse(model.HasChanges);
+        StringAssert.Contains(File.ReadAllText(fixture.UserFile), "documents.autoSave");
+        Assert.IsFalse(File.ReadAllText(fixture.UserFile).Contains("editor.", StringComparison.Ordinal), "Every setting of the page left the file.");
+    });
+
+    [TestMethod]
+    public void ResetToDefaults_WritesTheFileOnce_ForTheWholePage() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true, "editor.undoStackSize": 64, "editor.fontFamily": "Arial", "documents.autoSave": true }""");
+
+        var registry = new SettingsRegistry();
+
+        _ = registry.Register([s_wrap, s_undo, s_family, s_autoSave]);
+
+        var user = new CountingStore(new JsonSettingsStore(Path.Combine(_folder, "user", "settings.json")));
+
+        WpfTestHost.Await(user.LoadAsync());
+
+        using var settings = new SettingsService(registry, user);
+        var model = new OptionsViewModel(registry, settings, new LocalizationService());
+
+        model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+
+        int changes = 0;
+
+        settings.SettingChanged += (_, _) => changes++;
+
+        Assert.IsTrue(WpfTestHost.Await(model.ResetPageAsync()));
+        Assert.AreEqual(1, user.Writes, "Three settings of the page left the file in one write.");
+        Assert.AreEqual(3, changes, "Each setting that changed is announced once.");
+        model.Dispose();
+    });
+
+    [TestMethod]
+    public void ResetToDefaults_InTheProjectScope_RemovesTheProjectValuesOfThePageOnly_AndTheUserValuesStay() => WpfTestHost.Run(() =>
+    {
+        Fixture.WriteUser(_folder, """{ "editor.wordWrap": true, "editor.undoStackSize": 64 }""");
+
+        string project = Path.Combine(_folder, "project", ".tide", "settings.json");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(project) ?? string.Empty);
+        File.WriteAllText(project, """{ "editor.wordWrap": false, "editor.fontFamily": "Arial", "irisScript.build.useNgCenter": true }""");
+
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+
+        model.IsProjectScope = true;
+        model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+
+        Assert.IsTrue(WpfTestHost.Await(model.ResetPageAsync()));
+
+        string projectJson = File.ReadAllText(project);
+
+        Assert.IsFalse(projectJson.Contains("editor.", StringComparison.Ordinal), "The project values of the page are gone.");
+        StringAssert.Contains(projectJson, "irisScript.build.useNgCenter");
+        StringAssert.Contains(File.ReadAllText(fixture.UserFile), "editor.wordWrap");
+        Assert.IsTrue(model.FindItem("editor.wordWrap")!.ToggleValue, "The page inherits the value of the user again.");
+    });
+
+    [TestMethod]
+    public void ResetToDefaults_IsAvailableForAPageWithSettings_AndNotForOneWithNone() => WpfTestHost.Run(() =>
+    {
+        using Fixture fixture = WpfTestHost.Await(Fixture.CreateAsync(_folder));
+
+        OptionsViewModel model = fixture.CreateModel();
+
+        model.SelectedPage = model.Pages.First();
+
+        Assert.IsTrue(model.ResetPageCommand.CanExecute(null));
+
+        model.SelectedPage = null;
+
+        Assert.IsFalse(model.ResetPageCommand.CanExecute(null));
+        Assert.IsFalse(WpfTestHost.Await(model.ResetPageAsync()));
     });
 
     [TestMethod]
@@ -426,6 +528,43 @@ public class OptionsViewModelTests
 
             foreach (T inner in Descendants<T>(child))
                 yield return inner;
+        }
+    }
+
+    private sealed class CountingStore(ISettingsStore inner) : ISettingsStore
+    {
+        public int Writes { get; private set; }
+
+        public event EventHandler? Changed
+        {
+            add => inner.Changed += value;
+            remove => inner.Changed -= value;
+        }
+
+        public string FilePath => inner.FilePath;
+
+        public IReadOnlyDictionary<string, System.Text.Json.JsonElement> Values => inner.Values;
+
+        public string? RejectionReason => inner.RejectionReason;
+
+        public Task LoadAsync(CancellationToken cancellationToken = default)
+            => inner.LoadAsync(cancellationToken);
+
+        public Task ReloadAsync(CancellationToken cancellationToken = default)
+            => inner.ReloadAsync(cancellationToken);
+
+        public Task<SettingsWriteResult> SetValueAsync(string id, System.Text.Json.JsonElement? value, CancellationToken cancellationToken = default)
+        {
+            Writes++;
+
+            return inner.SetValueAsync(id, value, cancellationToken);
+        }
+
+        public Task<SettingsWriteResult> SetValuesAsync(IReadOnlyList<KeyValuePair<string, System.Text.Json.JsonElement?>> values, CancellationToken cancellationToken = default)
+        {
+            Writes++;
+
+            return inner.SetValuesAsync(values, cancellationToken);
         }
     }
 

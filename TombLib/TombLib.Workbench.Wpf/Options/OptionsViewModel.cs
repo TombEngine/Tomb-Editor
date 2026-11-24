@@ -32,6 +32,11 @@ public sealed record OptionsViewModelOptions
     /// <summary>Gets what tells where a generated page stands in the list; pages with the same number are sorted by name.</summary>
     public Func<string, int> PageOrder { get; init; } = static _ => 0;
 
+    /// <summary>
+    /// Gets what asks the user before a page is reset to its defaults, with the title of the page; it answers <see langword="true"/> to go on. The default asks nobody.
+    /// </summary>
+    public Func<string, Task<bool>> ConfirmReset { get; init; } = static _ => Task.FromResult(true);
+
     /// <summary>Gets the custom pages.</summary>
     public IReadOnlyList<IOptionsCustomPage> CustomPages { get; init; } = [];
 
@@ -109,7 +114,7 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
         ApplyCommand = new AsyncRelayCommand(() => ApplyAsync());
         OkCommand = new AsyncRelayCommand(OkAsync);
         CancelCommand = new RelayCommand(Cancel);
-        ResetPageCommand = new RelayCommand(ResetPage);
+        ResetPageCommand = new AsyncRelayCommand(() => ResetPageAsync(), () => SelectedPage is { } page && CanResetPage(page));
 
         Build();
         UpdateAvailability();
@@ -201,7 +206,7 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Gets the command that resets every setting of the selected page.
     /// </summary>
-    public IRelayCommand ResetPageCommand { get; }
+    public IAsyncRelayCommand ResetPageCommand { get; }
 
     /// <summary>
     /// Gets every page, searched or not.
@@ -321,15 +326,53 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Resets every setting of the selected page: to the default in the user scope, to the value of the user in the project scope.
+    /// Resets the settings of the selected page, after the user said yes: the values leave the file of the scope that the window edits (the user file, or the file of the project) in
+    /// one write, so the default takes over in the user scope and the value of the user in the project scope, and the drafts of the page are dropped. A page that the application
+    /// builds itself resets what it holds when it implements <see cref="IOptionsResettablePage"/>.
     /// </summary>
-    public void ResetPage()
+    /// <param name="cancellationToken">A token that cancels the write.</param>
+    /// <returns><see langword="true"/> when the page was reset; <see langword="false"/> when the user said no, the page cannot be reset or the write was refused (<see cref="Status"/> says why).</returns>
+    public async Task<bool> ResetPageAsync(CancellationToken cancellationToken = default)
     {
-        if (SelectedPage is not { } page)
-            return;
+        if (SelectedPage is not { } page || !CanResetPage(page))
+            return false;
 
-        foreach (OptionItemViewModel item in page.Items.Where(static item => item.IsVisible))
-            ResetItem(item);
+        if (!await _options.ConfirmReset(page.Title).ConfigureAwait(true))
+            return false;
+
+        Status = string.Empty;
+
+        string? reason;
+
+        if (page.Custom is IOptionsResettablePage resettable)
+        {
+            reason = await resettable.ResetToDefaultsAsync(cancellationToken).ConfigureAwait(true);
+        }
+        else
+        {
+            SettingScopes scope = Scope == SettingScopes.Project ? SettingScopes.Project : SettingScopes.User;
+            SettingDescriptor[] descriptors = [.. page.Items.Select(static item => item.Descriptor).Where(descriptor => descriptor.Scopes.HasFlag(scope))];
+
+            foreach (SettingDescriptor descriptor in descriptors)
+            {
+                _ = _drafts.Remove((descriptor.Id, scope));
+                _ = _removals.Remove((descriptor.Id, scope));
+            }
+
+            SettingsWriteResult result = await _settings.ResetValuesAsync(descriptors, scope, cancellationToken).ConfigureAwait(true);
+
+            reason = result.Succeeded ? null : result.Reason ?? result.Outcome.ToString();
+        }
+
+        if (reason is not null)
+        {
+            _logger.LogWarning("The page {Page} was not reset: {Reason}", page.Id, reason);
+            Status = string.Format(CultureInfo.CurrentCulture, Labels.SaveFailedFormat, reason);
+        }
+
+        RefreshAll();
+
+        return reason is null;
     }
 
     /// <inheritdoc/>
@@ -412,6 +455,9 @@ public sealed partial class OptionsViewModel : ObservableObject, IDisposable
 
         return _drafts.TryGetValue((descriptor.Id, EditScope(descriptor)), out object? draft) && descriptor.ValidateValue(draft) is { } reason ? reason : string.Empty;
     }
+
+    private static bool CanResetPage(OptionsPageViewModel page)
+        => page.Custom is null ? page.Items.Any() : page.Custom is IOptionsResettablePage;
 
     private SettingScopes EditScope(SettingDescriptor descriptor)
         => Scope == SettingScopes.Project && descriptor.Scopes.HasFlag(SettingScopes.Project) ? SettingScopes.Project : SettingScopes.User;

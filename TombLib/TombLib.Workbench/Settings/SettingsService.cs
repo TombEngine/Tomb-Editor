@@ -216,6 +216,45 @@ public sealed class SettingsService : ISettings, IDisposable
     }
 
     /// <inheritdoc/>
+    public async Task<SettingsWriteResult> ResetValuesAsync(IReadOnlyList<SettingDescriptor> descriptors, SettingScopes scope = SettingScopes.User, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(descriptors);
+
+        if (scope is not (SettingScopes.User or SettingScopes.Project))
+            return new SettingsWriteResult(SettingsWriteOutcome.ScopeNotAvailable, "A write needs exactly one scope, User or Project.");
+
+        ISettingsStore? store = GetStore(scope);
+
+        if (store is null)
+            return new SettingsWriteResult(SettingsWriteOutcome.ScopeNotAvailable, "There is no project file to write to.");
+
+        List<KeyValuePair<string, JsonElement?>> items = [];
+
+        foreach (SettingDescriptor descriptor in descriptors)
+        {
+            if (!descriptor.Scopes.HasFlag(scope))
+                return new SettingsWriteResult(SettingsWriteOutcome.ScopeNotAvailable, $"The setting '{descriptor.Id}' does not allow the {scope} scope.");
+
+            // A setting with no value in the file has nothing to remove, and the file is not written for it.
+            if (TryRead(descriptor, store, out _))
+            {
+                items.Add(new KeyValuePair<string, JsonElement?>(descriptor.Id, null));
+                Track(descriptor);
+            }
+        }
+
+        if (items.Count == 0)
+            return new SettingsWriteResult(SettingsWriteOutcome.Saved);
+
+        SettingsWriteResult result = await store.SetValuesAsync(items, cancellationToken).ConfigureAwait(false);
+
+        if (result.Succeeded)
+            Notify();
+
+        return result;
+    }
+
+    /// <inheritdoc/>
     public async Task ReloadAsync(CancellationToken cancellationToken = default)
     {
         // The stores raise Changed after each reload, which compares and notifies; two reloads give two comparisons, each with its own changes.

@@ -14,6 +14,7 @@ using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Workbench;
 using TombLib.Scripting;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Options;
@@ -29,6 +30,7 @@ namespace TombIDE.ScriptingStudio.Settings;
 internal sealed class OptionsService(
 	ISettingsRegistry registry,
 	ISettings settings,
+	IMessageBoxService messages,
 	ILocalizationService localization,
 	ScriptWorkspace workspace,
 	EditorThemeService themes,
@@ -66,6 +68,7 @@ internal sealed class OptionsService(
 			new OptionsViewModelOptions
 			{
 				Labels = CreateLabels(),
+				ConfirmReset = title => messages.ConfirmAsync(localization.Format("~TombIDE.Options.ResetPageConfirm", title), localization["~TombIDE.Options.ResetPageCaption"], isRisky: true),
 				PageOrder = PageOrderOf,
 				CustomPages = [themePage, new KeyboardOptionsPage(keys, localization, KeyboardClassicPreset.Create(keys))],
 				GetAvailability = GetAvailability,

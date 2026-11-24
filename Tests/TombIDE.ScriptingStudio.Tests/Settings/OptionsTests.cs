@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.KeyBindings;
 using System.IO;
+using Nickelony.Toolkit.MessageBox;
+using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Languages.IrisScript;
 using TombIDE.ScriptingStudio.Settings;
@@ -8,6 +10,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Scripting.Wpf.Theming;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Options;
@@ -27,6 +30,65 @@ public class OptionsTests
 
 		return studio.Services.GetRequiredService<OptionsService>().CreateModel(keys);
 	}
+
+	[TestMethod]
+	public void ResetToDefaults_AsksInTheWordsOfTheStringTable_ThenWritesTheDefaultsOfThePageToTheUserFileAtOnce() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.No, MessageBoxOutcome.Yes);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		_ = await settings.SetValueAsync(EditorSettings.FontSize, 22.0);
+		_ = await settings.SetValueAsync(EditorSettings.WordWrap, true);
+
+		OptionsViewModel model = await CreateModelAsync(studio);
+
+		model.SelectedPage = model.Pages.Single(static page => page.Id == "Editor");
+
+		Assert.IsFalse(await model.ResetPageAsync(), "No leaves the settings alone.");
+		Assert.AreEqual(22.0, settings.Get(EditorSettings.FontSize));
+
+		Assert.IsTrue(await model.ResetPageAsync());
+
+		Assert.AreEqual(EditorSettings.FontSize.DefaultValue, settings.Get(EditorSettings.FontSize));
+		Assert.AreEqual(EditorSettings.WordWrap.DefaultValue, settings.Get(EditorSettings.WordWrap));
+
+		Assert.AreEqual(2, messages.Questions.Count);
+		Assert.AreEqual("Reset?", messages.Questions[0].Caption);
+		StringAssert.Contains(messages.Questions[0].Message, "\"Editor\"");
+		StringAssert.Contains(messages.Questions[0].Message, "to their defaults");
+		Assert.AreEqual("Reset to defaults", model.Labels.ResetPage);
+	});
+
+	[TestMethod]
+	public void ResetToDefaults_OnTheKeyboardPage_PutsTheDefaultKeysBack_AndOnTheThemePage_TheDefaultTheme() => WpfTestHost.RunAsync(async () =>
+	{
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.Yes, MessageBoxOutcome.Yes);
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddSingleton<IMessageBoxService>(messages));
+
+		WorkbenchKeyBindings keys = await studio.Provider.GetRequiredService<WorkbenchKeyBindingsFactory>().GetAsync();
+		var settings = studio.Services.GetRequiredService<ISettings>();
+
+		KeyChord[] defaults = [.. keys.Service.GetBindings(StudioCommandIds.FileNew)];
+
+		_ = await keys.Service.ApplyAsync(StudioCommandIds.FileNew, [new KeyChord(new KeyStroke(KeyCode.F9, KeyModifiers.Control))], KeyBindingConflictPolicy.Replace);
+		_ = await settings.SetAsync(StudioSettings.EditorTheme, "SomeTheme");
+
+		OptionsViewModel model = studio.Services.GetRequiredService<OptionsService>().CreateModel(keys);
+
+		model.SelectedPage = model.Pages.Single(static page => page.Id == "Keyboard");
+
+		Assert.IsTrue(await model.ResetPageAsync());
+		CollectionAssert.AreEqual(defaults, keys.Service.GetBindings(StudioCommandIds.FileNew).ToArray(), "The default keys of the command are back.");
+
+		model.SelectedPage = model.Pages.Single(static page => page.Id == "Theme");
+
+		Assert.IsTrue(await model.ResetPageAsync());
+		Assert.AreEqual(StudioSettings.EditorTheme.DefaultValue, settings.Get(StudioSettings.EditorTheme));
+	});
 
 	[TestMethod]
 	public void ThePages_ListTheEditorTheDocumentsTheWindowAndTheLanguagesOfTheWorkspace_AndTheThemePageIsOwnedByItsOwnPage() => WpfTestHost.RunAsync(async () =>

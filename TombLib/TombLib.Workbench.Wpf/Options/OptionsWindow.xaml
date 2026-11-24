@@ -201,12 +201,13 @@
         <!--  Buttons  -->
         <Grid Margin="0,6,0,0" DockPanel.Dock="Bottom">
             <Button
-                Width="110"
+                MinWidth="110"
+                Padding="12,0"
                 HorizontalAlignment="Left"
                 Command="{Binding ResetPageCommand}"
                 Content="{Binding Labels.ResetPage}" />
             <TextBlock
-                Margin="124,0,260,0"
+                Margin="150,0,260,0"
                 VerticalAlignment="Center"
                 Foreground="{DynamicResource Brush_Error}"
                 Text="{Binding Status}"

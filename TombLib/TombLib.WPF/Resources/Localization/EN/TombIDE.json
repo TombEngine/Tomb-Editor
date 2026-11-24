@@ -1193,7 +1193,9 @@
 		"OverriddenFormat": "This project sets {0}, which applies here.",
 		"ModifiedTip": "This setting is not at its default.",
 		"ResetTip": "Reset this setting",
-		"ResetPage": "Reset page",
+		"ResetPage": "Reset to defaults",
+		"ResetPageCaption": "Reset?",
+		"ResetPageConfirm": "Are you sure you want to reset all settings of \"{0}\" to their defaults?\n\nThe values that you chose on this page are removed at once, and the Cancel button does not bring them back.",
 		"On": "on",
 		"Off": "off",
 		"SaveFailedFormat": "The settings were not saved: {0}"

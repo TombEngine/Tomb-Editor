@@ -47,8 +47,8 @@ public sealed record OptionsLabels
     /// <summary>Gets the tooltip of the reset button of a setting.</summary>
     public string ResetTip { get; init; } = "Reset this setting";
 
-    /// <summary>Gets the caption of the button that resets the page.</summary>
-    public string ResetPage { get; init; } = "Reset page";
+    /// <summary>Gets the caption of the button that resets the page to its defaults.</summary>
+    public string ResetPage { get; init; } = "Reset to defaults";
 
     /// <summary>Gets the caption of the Apply button.</summary>
     public string Apply { get; init; } = "Apply";
@@ -133,6 +133,19 @@ public interface IOptionsCustomPage
     /// Drops what the page holds that was not applied.
     /// </summary>
     void Cancel();
+}
+
+/// <summary>
+/// A custom page that can put what it holds back to the defaults, for the button that resets a page.
+/// </summary>
+public interface IOptionsResettablePage : IOptionsCustomPage
+{
+    /// <summary>
+    /// Writes the defaults of the page: what the page holds goes back to what an installation without a choice of the user has, and what it staged and did not apply is dropped.
+    /// </summary>
+    /// <param name="cancellationToken">A token that cancels the write.</param>
+    /// <returns>The reason that something could not be written, or <see langword="null"/>.</returns>
+    Task<string?> ResetToDefaultsAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>
