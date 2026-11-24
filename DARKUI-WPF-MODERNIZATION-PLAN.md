@@ -196,7 +196,7 @@ go (O1).
 
 | Problem | Evidence |
 |---|---|
-| Every palette repeats all 30 `Brush_*` definitions. Each is just `{DynamicResource Color_*}`. | `DUI/Dictionaries/DarkColors.xaml:53-83`, the same in `BlackColors.xaml`, `LightColors.xaml`, `CL/ClassicColors.xaml:66-95` |
+| Every palette repeats all 25 `Brush_*` definitions (counted by `PaletteValueSnapshotTests`; the first audit said 30). Each is just `{DynamicResource Color_*}`. | `DUI/Dictionaries/DarkColors.xaml:53-83`, the same in `BlackColors.xaml`, `LightColors.xaml`, `CL/ClassicColors.xaml:66-95` |
 | A brush and its colour twin disagree on some palettes. A consumer that reads `Color_X`, as the bridge does, gets another value than `Brush_X`. | Light `Brush_Border_Low` reads `Color_Background_Low` (`LightColors.xaml:72`). Light `Brush_CheckedHighlight` reads `Color_Highlight` (`:80`; the others read `Color_Selection`). Classic `Brush_Background_ClickableControl` reads `Color_Background` (`CL/ClassicColors.xaml:77`), while `Color_Background_Control` is White. |
 | Names describe values or mechanics, not roles. | `High` and `Low` flip meaning between palettes: on Classic `Color_Background_High` is White. `Brush_FocusHighlight` reads `Color_Highlight`. `Brush_Text_Highlight` is yellow while `Color_Highlight` is the focus blue. The tokens mix "Hovered" and "Hover" spellings. `Color_Tab_Unselected` has 1 use. |
 | Transparency is the mechanism, so the raw tokens are unusable alone. | `Color_HoveredHighlight` is White (Dark, Black, Classic) or Black (Light), and `Color_PressedHighlight` is Black. They are meant only for an overlay at `Opacity_*` (`DarkColors.xaml:34-35,41-43`). Every direct use as a `Background` paints a solid block (D1, D4). |
@@ -209,7 +209,7 @@ go (O1).
 
 **Sizes and metrics**
 
-- `DUI/Defaults.cs` holds 87 public members: `const` doubles and bools, `static readonly` doubles,
+- `DUI/Defaults.cs` holds 86 public members (`metrics.json` counts them; the first audit said 87): `const` doubles and bools, `static readonly` doubles,
   `Thickness`, `GridLength` and `Rect` values, and one mutable public field, `CurrentTheme`.
 - XAML reads them through `{x:Static}` 1,064 times. The most used are `SmallThicknessWidth` (199),
   `MediumThicknessWidth` (141) and `BorderThicknessWidth` (114), mostly as panel spacing.
@@ -542,7 +542,7 @@ they can take it after phase 6 has shipped (O2, decided).
 |---|---|---|---|
 | Status | WPF native | Community Group format, not a W3C Recommendation; no .NET or WPF tooling (Style Dictionary is a Node tool) | De facto standard for editor themes; a reader already exists (`LS/CodeKit/Themes/`) |
 | Types and aliases | Typed (`Color`, `sys:Double`, `Thickness`); aliases through `DynamicResource` | Typed (`$type`), aliases (`{group.token}`), descriptions | Colours only in `colors`; the `darkui` section adds typed groups and DTCG-style `{Token}` aliases |
-| Authoring and review | Verbose; 30 brushes repeated per palette; diffs mix markup and values | Compact | Compact JSONC with comments; VS Code edits it with colour previews |
+| Authoring and review | Verbose; 25 brushes repeated per palette; diffs mix markup and values | Compact | Compact JSONC with comments; VS Code edits it with colour previews |
 | User themes | Unsafe: loading user XAML with `XamlReader` runs arbitrary object graphs | Possible, but no user has such files | Users already have these files; one reader for built-in and user themes |
 | Interop with phase 6 | None | None | The built-in file and a user VS Code theme have the same shape; phase 6 adds only the map |
 | Designer and load cost | Best: BAML, designer support | Needs a generator anyway | Needs a generator (section 3.6.3) |
@@ -828,7 +828,7 @@ mechanism change.
   it like any DarkUI resource.
 
 **Migration that keeps every size identical (phase 2c)**
-1. Generate `Metrics.xaml` from `Defaults` (87 members) with a one-off script. `MetricParityTests`
+1. Generate `Metrics.xaml` from `Defaults` (86 members) with a one-off script. `MetricParityTests`
    assert that each `Metric_*` resource equals its `Defaults` member and the phase 0 `metrics.json`.
 2. Replace `{x:Static local:Defaults.X}` with `{StaticResource Metric_X}` inside DarkUI, one style file
    per commit (36 files, 668 uses). The size goldens and the Dark A/B render must be unchanged after
@@ -941,8 +941,8 @@ phase 5 picker items. Phase 6 needs 2b, and phase 7 comes last.
 - [x] Create `Tests/DarkUI.WPF.Tests` (MSTest, net8.0-windows, GPU-free), add it to `Tomb Editor.sln`
       and CI.
 - [x] `PrimitiveSizeTests`: the matrix and golden file of section 3.3, including popup content sizes.
-- [ ] `metrics.json`: every `Defaults` member and value.
-- [ ] `PaletteValueSnapshotTests`: every key and value per palette, including the brush-to-colour
+- [x] `metrics.json`: every `Defaults` member and value.
+- [x] `PaletteValueSnapshotTests`: every key and value per palette, including the brush-to-colour
       bindings. Appendix B is the expected starting table.
 - [ ] `TemplatePixelTests`: forced states, text-free content, tolerance 0, per theme.
 - [ ] Dark A/B render job: the gallery window under Dark, baseline commit against change, byte-identical.
@@ -1427,7 +1427,7 @@ component's own hover or focus visuals.
 | SpacingSetter | `DUI/SpacingSetter.cs` | 0 | SpacedGrid | n/a | delete (phase 7) |
 | `Defaults` | `DUI/Defaults.cs` | 1,064 XAML uses, 7 C# uses outside DarkUI | none | mutable `CurrentTheme` field | Metrics dictionary (2c); facade until O1 |
 | Classic templates (6) | `CL/{Button,CheckBox,ColorPickerButton,ComboBox,TextBox,ToggleButton}.xaml` | Classic | the modern templates (92%) | two-tone borders | delete (phase 3a) |
-| Palettes | `DUI/Dictionaries/*Colors.xaml`, `CL/ClassicColors.xaml` | all | each other (30 brushes x 4) | 21 legacy keys, quirks (section 2.2) | Theme files (phase 2b) |
+| Palettes | `DUI/Dictionaries/*Colors.xaml`, `CL/ClassicColors.xaml` | all | each other (25 brushes x 4) | 21 legacy keys, quirks (section 2.2) | Theme files (phase 2b) |
 | Brightness copy of the WinForms colours | `DUI/Config/Colors.cs` | `DarkColors.xaml.cs` | `WF/Config/Colors.cs` | n/a | K; parity test (2b) |
 | AvalonDock theme | `DUI/Styles/AvalonDock/Theme.xaml` (2617 lines) | TE, IDE docks | Classic map copy | 1 hex literal, no radius | K; tokens |
 | Demo app | `DarkUI/DarkUI.WPF.Demo/App.xaml.cs:10-22` | n/a | bypasses ThemeManager | n/a | R (phase 7) |
