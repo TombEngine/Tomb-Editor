@@ -92,6 +92,37 @@ public class ScriptIndentationTests
 	});
 
 	[TestMethod]
+	[DataRow("indent_style = tab\nindent_size = 2\ntab_width = 6", false, 6, "A file that indents with tabs gets the width of a tab from tab_width.")]
+	[DataRow("indent_style = tab\nindent_size = 2", false, 2, "Without tab_width the tab is as wide as indent_size says.")]
+	[DataRow("indent_style = tab\ntab_width = 6", false, 6, "tab_width alone gives the width.")]
+	[DataRow("indent_style = space\nindent_size = 2\ntab_width = 6", true, 2, "For spaces a level is indent_size columns, and tab_width is the width of a tab in the text.")]
+	[DataRow("indent_style = space\ntab_width = 6", true, 6, "Without indent_size the spaces follow tab_width.")]
+	public void Seeding_TakesTheWidthOfATabFromTabWidthForTabs_AndTheSizeFromIndentSizeForSpaces(string settings, bool expectedSpaces, int expectedSize, string message) => WpfTest.Run(() =>
+	{
+		string folder = Path.Combine(Path.GetTempPath(), "TombLibScriptingWpfTests", Guid.NewGuid().ToString("N"));
+
+		Directory.CreateDirectory(folder);
+
+		try
+		{
+			File.WriteAllText(Path.Combine(folder, ".editorconfig"), "root = true\n[*.lua]\n" + settings + "\n");
+
+			using ScriptEditorFixture fixture = new();
+			using ScriptEditorView view = CreateView(fixture, "text");
+
+			view.Indentation.Seed(Path.Combine(folder, "level.lua"), ScriptEditorSettings.Default);
+
+			Assert.AreEqual(expectedSpaces, view.Indentation.InsertSpaces, message);
+			Assert.AreEqual(expectedSize, view.Indentation.Size, message);
+			Assert.AreEqual(expectedSize, view.Editor.Options.IndentationSize, "The editor draws a tab as wide as the size says.");
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
+	});
+
+	[TestMethod]
 	public void AChoice_IsKept_AndRaisesTheChange() => WpfTest.Run(() =>
 	{
 		using ScriptEditorFixture fixture = new();

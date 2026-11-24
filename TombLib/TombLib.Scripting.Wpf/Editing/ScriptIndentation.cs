@@ -105,7 +105,10 @@ public sealed class ScriptIndentation
 		if (filePath is not null && ReadConfiguration(filePath) is { } configured)
 		{
 			bool insertSpaces = configured.IndentStyle is { } style ? style == IndentStyle.Spaces : InsertSpaces;
-			int configuredSize = configured.IndentSize ?? configured.TabWidth ?? Size;
+
+			// The editor has one value for the width of a tab and the size of a level. A file that indents with tabs asks for the width of a tab (tab_width) first, and for spaces
+			// the size of a level (indent_size) first, as the editors that read .editorconfig do.
+			int configuredSize = (insertSpaces ? configured.IndentSize ?? configured.TabWidth : configured.TabWidth ?? configured.IndentSize) ?? Size;
 
 			if (configured.IndentStyle is not null || configured.IndentSize is not null || configured.TabWidth is not null)
 			{
