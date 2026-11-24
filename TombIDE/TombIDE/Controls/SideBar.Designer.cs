@@ -297,7 +297,7 @@
 			button_LaunchGame.Name = "button_LaunchGame";
 			button_LaunchGame.Size = new System.Drawing.Size(42, 42);
 			button_LaunchGame.TabIndex = 7;
-			toolTip.SetToolTip(button_LaunchGame, "Launch game (F4)");
+			toolTip.SetToolTip(button_LaunchGame, "Launch game (F4, while the Scripting Studio has no search results to walk)");
 			button_LaunchGame.Click += button_LaunchGame_Click;
 			// 
 			// button_OpenDirectory

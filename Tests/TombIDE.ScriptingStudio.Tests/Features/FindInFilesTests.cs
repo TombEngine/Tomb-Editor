@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.MessageBox;
 using System.IO;
+using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
@@ -337,6 +338,28 @@ public class FindInFilesTests
 
 		Assert.AreEqual(CommandRunOutcome.Completed, (await commands.RunAsync(new CommandRunRequest(StudioCommandIds.SearchReplaceInFiles))).Outcome);
 		Assert.IsTrue(search.ShowReplace);
+	});
+
+	[TestMethod]
+	public void F4_InTheEditMenu_WalksTheResultsWhileAnyExist_AndSaysThatItLaunchesTheGameWhenThereAreNone() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		WpfTestHost.Flush();
+
+		MenuItem Next()
+			=> studio.View.Menu.Items.OfType<MenuItem>().Single(static item => (string)item.Header == "Edit").Items.OfType<MenuItem>().Single(static item => (string)item.Header == "Go to Next Search Result");
+
+		// Owner decision of 2026-11-24 (as in VS Code): F4 walks the results while there are any, and otherwise it is the key of the host that launches the game.
+		Assert.AreEqual("F4", Next().InputGestureText);
+		Assert.IsFalse(Next().IsEnabled);
+		StringAssert.Contains((string)Next().ToolTip, "F4 launches the game");
+
+		_ = await SearchAsync(studio, "needle");
+		WpfTestHost.Flush();
+
+		Assert.IsTrue(Next().IsEnabled, "With results the key is the studio's.");
+		Assert.IsNull(Next().ToolTip);
 	});
 
 	[TestMethod]

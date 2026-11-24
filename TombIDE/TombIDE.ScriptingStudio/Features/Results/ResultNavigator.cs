@@ -10,7 +10,8 @@ namespace TombIDE.ScriptingStudio.Features.Results;
 /// latest search or reference search. When that list is cleared, the keys go to the list filled before it, if that one has results.
 /// </summary>
 /// <remarks>
-/// <see cref="TakesTheResultKeys"/> is the one place that decides whether F4 walks results or is left to the host (it launches the game there).
+/// <see cref="TakesTheResultKeys"/> is the one place that decides whether F4 walks results or is left to the host (it launches the game there). The owner decided the rule on
+/// 2026-11-24: F4 walks the results while any exist, as in Visual Studio Code, and otherwise launches the game.
 /// </remarks>
 internal sealed class ResultNavigator : IDisposable
 {
@@ -28,8 +29,8 @@ internal sealed class ResultNavigator : IDisposable
 	public bool HasResults => Active is not null;
 
 	/// <summary>
-	/// Gets a value indicating whether the keys of the next result (F4 and Shift+F4) are taken by the results. This is the one rule: the keys are the results' while any list has a
-	/// result, and the host's (it launches the game on F4) otherwise. Making F4 always the host's key is <c>false</c> here.
+	/// Gets a value indicating whether the keys of the next result (F4 and Shift+F4) are taken by the results. This is the one rule (the decision of the owner of 2026-11-24): the keys are the
+	/// results' while any list has a result, and the host's (it launches the game on F4) otherwise.
 	/// </summary>
 	public bool TakesTheResultKeys => HasResults;
 

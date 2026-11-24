@@ -917,7 +917,7 @@
 		"ExpandAll": "Expand all",
 		"FindPlaceholder": "Search",
 		"IncludePlaceholder": "Files to include",
-		"NoResultToGoTo": "There is no search result to go to.",
+		"NoResultToGoTo": "There is no search result to go to, so F4 launches the game.",
 		"Refresh": "Refresh results",
 		"ReplacePlaceholder": "Replace",
 		"ToggleDetails": "Toggle search details",
