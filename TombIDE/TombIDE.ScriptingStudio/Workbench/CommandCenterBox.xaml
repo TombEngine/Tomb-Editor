@@ -23,7 +23,6 @@
 				Background="{DynamicResource Brush_Background_TextControl}"
 				BorderBrush="{DynamicResource Brush_Border}"
 				BorderThickness="1"
-				CornerRadius="3"
 				Padding="{TemplateBinding Padding}"
 				SnapsToDevicePixels="True">
 				<Grid>

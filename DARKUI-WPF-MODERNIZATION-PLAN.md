@@ -1078,9 +1078,10 @@ re-check D1 and D4.
     on the filter button of Find in Files, which showed when filters were active but painted nothing, now
     paints `Brush_Text_Info`. The scan found no new phantom key from the find widget. The four DarkUI phantom
     references that phase 0 found were fixed after the owner's approval (see "What phase 0 found").
-- [ ] Rounded primitives in the host go square: `FlatControls.xaml:21,54` and `CommandCenterBox.xaml:26`.
+- [x] Rounded primitives in the host go square: `FlatControls.xaml:21,54` and `CommandCenterBox.xaml:26`.
       The package radius keys keep their values: they round frames, badges and the selection, which
-      the rounded-corner rule in section 1 allows.
+      the rounded-corner rule in section 1 allows. (Done. The two flat templates and the Command Center box
+      lost their `CornerRadius="3"`; the border thickness, the padding and the box sizes did not change.)
 - [ ] `FlatControls.xaml`:
   - the checked look differs from focus;
   - the template reads `BorderThickness` and `Background`;
