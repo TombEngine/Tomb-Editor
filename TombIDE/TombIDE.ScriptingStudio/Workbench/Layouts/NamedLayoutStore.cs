@@ -218,7 +218,9 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 	{
 		_isDisposed = true;
 
-		// The services that the container disposes after this one may belong to the UI thread, so the disposal resumes where it started.
+		// A container that is disposed from the UI thread resumes there, so the services after this one see their own thread. At exit it does not: StudioRootExit takes the UI context
+		// away first (its message loop has ended), so when a write is still under way the rest of the disposal continues on a pool thread. The root services that follow must end on any
+		// thread (the palette controller does: off its thread it posts its teardown to the context of the UI, which drops it when that thread is gone).
 		await _writes.ConfigureAwait(true);
 	}
 

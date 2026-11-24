@@ -21,8 +21,10 @@ public static class StudioRootExit
 	/// <returns><see langword="true"/> when every service was disposed in time.</returns>
 	/// <remarks>
 	/// <para>
-	/// The call comes from the UI thread after its last window is gone. The disposals resume where they started, and the message loop of that thread has ended, so the call
-	/// takes the synchronization context away while it waits and puts it back.
+	/// The call comes from the UI thread after its last window is gone. The message loop of that thread has ended, so a disposal that resumed on its synchronization context
+	/// would never run: the call takes the context away while it waits and puts it back. A disposal that has to wait for something (the writes of the layouts) therefore resumes
+	/// on a pool thread, and the services after it end there; they must not need the UI thread (the controller of the palette posts its teardown to the UI context, which is gone,
+	/// and the post is dropped).
 	/// </para>
 	/// </remarks>
 	public static bool DisposeAtExit(this ServiceProvider provider, TimeSpan? timeout = null)
