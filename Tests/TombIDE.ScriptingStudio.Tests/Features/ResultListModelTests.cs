@@ -54,6 +54,64 @@ public class ResultListModelTests
 	}
 
 	[TestMethod]
+	public void AppendedFiles_JoinTheRowsInPlace_AndKeepTheSelectionTheClosedGroupsAndTheCounts()
+	{
+		ResultListModel model = CreateModel(out _);
+		ResultRow headerOfA = model.Rows[0];
+		ResultRow matchOfB = model.Rows.Single(static row => row.Key == "B.txt:2");
+
+		model.Select(matchOfB);
+		model.SetExpanded((ResultGroupRow)model.Rows[3], expanded: false);
+
+		int resets = 0;
+		var added = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
+
+		model.Rows.CollectionChanged += (_, e) =>
+		{
+			if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+				resets++;
+			else
+				added.Add(e.Action);
+		};
+
+		model.AppendRoots([File("D.txt", Match("D.txt", 8, "needle d")), File("E.txt", Match("E.txt", 9, "needle e"), Match("E.txt", 10, "needle f"))]);
+
+		CollectionAssert.AreEqual(
+			new[] { "A.txt", "1: one needle", "5: two needle", "B.txt", "C.txt", "3: needle there", "4: needle again", "D.txt", "8: needle d", "E.txt", "9: needle e", "10: needle f" },
+			model.GetVisibleLabels().ToArray());
+		Assert.AreEqual(0, resets, "No row was reset.");
+		Assert.IsTrue(added.All(static action => action == System.Collections.Specialized.NotifyCollectionChangedAction.Add), "The rows were added one by one.");
+		Assert.AreSame(headerOfA, model.Rows[0], "The rows that were there are the same rows.");
+		Assert.AreEqual(5, model.GroupCount);
+		Assert.AreEqual(8, model.MatchCount);
+		Assert.IsNotNull(model.Find("E.txt:10"), "The index knows the new matches.");
+		Assert.AreEqual("file:B.txt", model.SelectedRow?.Key, "The group that took the selection when it closed keeps it.");
+
+		model.ExpandAll();
+
+		Assert.AreEqual(13, model.Rows.Count, "Five headers and eight matches once every group is open.");
+	}
+
+	[TestMethod]
+	public void AppendingAFileWithAKeyThatIsThere_RebuildsTheList_InsteadOfAppendingInPlace()
+	{
+		ResultListModel model = CreateModel(out _);
+
+		int resets = 0;
+
+		model.Rows.CollectionChanged += (_, e) =>
+		{
+			if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+				resets++;
+		};
+
+		model.AppendRoots([File("D.txt", Match("D.txt", 8, "needle d")), File("B.txt", Match("B.txt", 2, "needle here"))]);
+
+		Assert.AreEqual(1, resets, "The list was rebuilt once instead of appended.");
+		Assert.AreEqual(5, model.GroupCount);
+	}
+
+	[TestMethod]
 	public void AMatchRow_TrimsTheLeadingWhiteSpace_AndMarksTheMatch()
 	{
 		var text = ResultMatchText.Create(7, "\t   local x = needle + 1", start: 14, length: 6);

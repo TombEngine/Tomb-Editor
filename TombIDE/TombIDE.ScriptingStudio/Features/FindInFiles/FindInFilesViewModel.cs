@@ -173,7 +173,8 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 	/// <summary>
 	/// Gets or sets how long a search that runs waits before it shows the files found so far for the first time; each later show waits twice as long as the one before (phase 10 part A
-	/// review 8 and 9; the tests shorten it). A show replaces the roots of the list, which rebuilds and resets all its rows, so it costs more the more files there are.
+	/// review 8 and 9; the tests shorten it). A show appends the rows of the files that arrived since the last one to the list and leaves the rows in view alone, so it costs what
+	/// the new files cost; the wait still bounds how much layout work the UI thread takes while the search runs.
 	/// </summary>
 	internal TimeSpan ProgressInterval { get; set; } = TimeSpan.FromMilliseconds(300);
 
@@ -214,6 +215,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 		List<FileSearchFileResult> found = [];
 		List<ResultNode> nodes = [];
+		int shown = 0;
 		TimeSpan interval = ProgressInterval;
 		var sinceShown = Stopwatch.StartNew();
 
@@ -228,13 +230,13 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 				found.Add(file);
 
-				// The list grows as files arrive, without a rebuild for each one. Each show makes only the nodes of the files that arrived since the last one, but the list resets
-				// every row (SetRoots has no change that adds roots), so the cost of a search that finds many files grows with the square of their number if each batch shows: the list is
-				// shown at most every 300 ms and each wait is twice the one before (a stall of the UI thread over 100 ms in the performance pass of phase 10, with 500 files and 6000
-				// matches), and the end of the search shows the whole list once.
+				// The list grows as files arrive. Each show makes the nodes of the files that arrived since the last one and appends their rows (the first show replaces the list of the
+				// search before), so it costs what the new files cost and the rows in view stay put. It is still limited: the list is shown at most every 300 ms and each wait is twice
+				// the one before, so the layout of the new rows does not hold the UI thread while a search of thousands of files runs (a stall over 100 ms in the performance pass of
+				// phase 10, when every show reset every row). The end of the search sorts the files by path, which resets the rows once, and only when the order of arrival was not it.
 				if (found.Count % 25 == 0 && sinceShown.Elapsed >= interval)
 				{
-					Show(found, nodes);
+					Show(found, nodes, ref shown);
 					Status = _localization.Format("~TombIDE.FindInFiles.Progress", handle.Progress.Matches, handle.Progress.MatchedFiles, handle.Progress.FilesSearched);
 					interval *= 2;
 					sinceShown.Restart();
@@ -245,7 +247,7 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 
 			cancellation.Token.ThrowIfCancellationRequested();
 
-			Show(found, nodes, final: true);
+			Show(found, nodes, ref shown, final: true);
 
 			_isTruncated = result.Truncated;
 			_listSignature = Signature();
@@ -539,15 +541,34 @@ internal sealed partial class FindInFilesViewModel : ObservableObject, IDisposab
 		return new FileSearchOptions { UnsavedText = path => buffers.GetValueOrDefault(path), NoBomEncodings = DocumentFormats.Candidates };
 	}
 
-	// Makes the nodes of the files that came since the last show and sets the roots. The files come in the order of the walk; the end of the search sorts them by path.
-	private void Show(IReadOnlyList<FileSearchFileResult> files, List<ResultNode> nodes, bool final = false)
+	// Makes the nodes of the files that came since the last show and puts them in the list: the first show replaces the list that was there, a later one appends. The files come in the
+	// order of the walk; the end of the search sorts them by path, which replaces the list only when that is not the order that they came in.
+	private void Show(IReadOnlyList<FileSearchFileResult> files, List<ResultNode> nodes, ref int shown, bool final = false)
 	{
 		string root = Path.GetFullPath(_workspace.ScriptFolder);
 
 		for (int i = nodes.Count; i < files.Count; i++)
 			nodes.Add(ToNode(files[i], root));
 
-		Results.SetRoots(final ? [.. nodes.OrderBy(static node => node.Tooltip, StringComparer.OrdinalIgnoreCase)] : [.. nodes]);
+		if (final && !IsSortedByPath(nodes))
+			Results.SetRoots([.. nodes.OrderBy(static node => node.Tooltip, StringComparer.OrdinalIgnoreCase)]);
+		else if (shown == 0)
+			Results.SetRoots([.. nodes]);
+		else if (shown < nodes.Count)
+			Results.AppendRoots([.. nodes.Skip(shown)]);
+
+		shown = nodes.Count;
+	}
+
+	private static bool IsSortedByPath(List<ResultNode> nodes)
+	{
+		for (int i = 1; i < nodes.Count; i++)
+		{
+			if (string.Compare(nodes[i - 1].Tooltip, nodes[i].Tooltip, StringComparison.OrdinalIgnoreCase) > 0)
+				return false;
+		}
+
+		return true;
 	}
 
 	private ResultNode ToNode(FileSearchFileResult file, string root)

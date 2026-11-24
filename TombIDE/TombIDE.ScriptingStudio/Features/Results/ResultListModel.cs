@@ -108,6 +108,46 @@ internal sealed partial class ResultListModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Adds files behind the ones that the list has, without touching the rows that are there (a search that shows its files as they arrive).
+	/// </summary>
+	/// <param name="added">The new files, each with its matches. A key that the list already has makes the whole list be replaced instead.</param>
+	/// <remarks>
+	/// The rows of the new files are inserted at the end one by one, so the rows in view, the selection and the scroll position stay where they are and the cost follows the number of
+	/// new rows, not the size of the list. A group is open unless the user closed a group with its key before.
+	/// </remarks>
+	public void AppendRoots(IReadOnlyList<ResultNode> added)
+	{
+		ArgumentNullException.ThrowIfNull(added);
+
+		if (added.Count == 0)
+			return;
+
+		if (added.Any(root => _index.ContainsKey(root.Key) || root.Children.Any(child => _index.ContainsKey(child.Key))))
+		{
+			SetRoots([.. _roots, .. added]);
+
+			return;
+		}
+
+		_roots = [.. _roots, .. added];
+
+		foreach (ResultNode root in added)
+		{
+			_index[root.Key] = root;
+
+			foreach (ResultNode child in root.Children)
+				_index[child.Key] = child;
+
+			MatchCount += root.Children.Count;
+		}
+
+		foreach (ResultRow row in Flatten(added))
+			Rows.Add(row);
+
+		NotifyCounts();
+	}
+
+	/// <summary>
 	/// Opens or closes a group.
 	/// </summary>
 	/// <param name="group">The header row of the group.</param>
@@ -425,8 +465,11 @@ internal sealed partial class ResultListModel : ObservableObject
 	}
 
 	private IEnumerable<ResultRow> Flatten()
+		=> Flatten(_roots);
+
+	private IEnumerable<ResultRow> Flatten(IEnumerable<ResultNode> roots)
 	{
-		foreach (ResultNode root in _roots)
+		foreach (ResultNode root in roots)
 		{
 			bool expanded = !_collapsed.Contains(root.Key);
 
