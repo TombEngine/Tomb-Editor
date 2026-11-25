@@ -74,12 +74,6 @@ public class KeyExistenceTests
         ["WadTool/Controls/BezierCurveEditor.cs|GreyHighlightColor"] = (1, LegacyReader),
         ["WadTool/Controls/BezierCurveEditor.cs|LightBorderColor"] = (1, LegacyReader),
         ["WadTool/Controls/BezierCurveEditor.cs|LightestBackgroundColor"] = (1, LegacyReader),
-        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml|Brush_BackgroundSlightlyDark"] = (2, SlightlyDark),
-        ["WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml|Brush_Text_Low"] = (9, TextLow),
-        ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml|Brush_BackgroundSlightlyDark"] = (4, SlightlyDark),
-        ["WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml|Brush_Text_Low"] = (1, TextLow),
-        ["WadTool/Features/Dialogs/ReplaceAnimCommands/ReplaceAnimCommandsWindow.xaml|Brush_Text_Low"] = (1, TextLow),
-        ["WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindow.xaml|Brush_BackgroundSlightlyDark"] = (1, SlightlyDark)
     };
 
     [TestMethod]
