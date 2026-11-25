@@ -42,6 +42,8 @@ public static class WPFInitializer
         CMessageBox.WindowStyleOverride = (Style)wpfApp.Resources["CustomWindowStyle"];
         // The legacy DarkUI message box bitmaps, drawn exactly as WinForms shows them.
         CMessageBox.UsePathIconsByDefault = false;
+        MessageBoxEscapeHandler.Install();
+        ComboBoxWheelHandler.Install();
         CMessageBox.ErrorIconOverride = IconSources.Load("Misc/DarkUI/error");
         CMessageBox.InformationIconOverride = IconSources.Load("Misc/DarkUI/info");
         CMessageBox.QuestionIconOverride = IconSources.Load("Misc/DarkUI/question");
@@ -61,8 +63,5 @@ public static class WPFInitializer
         return services;
     }
 
-    private static void ApplyIconInversion(Theme theme)
-    {
-        IconSources.InvertColors = theme is Theme.Light or Theme.WinRoomEdit;
-    }
+    private static void ApplyIconInversion(Theme theme) => IconSources.InvertColors = theme is Theme.Light or Theme.WinRoomEdit;
 }

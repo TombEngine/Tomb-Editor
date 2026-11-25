@@ -18,6 +18,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using TombEditor.Controls.Panel3D;
+using TombEditor.Features.DockableViews;
 using TombEditor.Features.MenuSearch;
 using TombEditor.Features.MenuState;
 using TombEditor.Features.Panel3D.ObjectBrush;
@@ -80,7 +81,7 @@ public partial class MainWindow : Window
         FloatingWindowRescuer.Attach(editorDockManager);
 
         // After a docking splitter drag, stale pixels can remain around the hosted 3D view; repaint once the layout settles.
-        var redrawTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        var redrawTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         redrawTimer.Tick += (_, _) =>
         {
             redrawTimer.Stop();
@@ -115,7 +116,7 @@ public partial class MainWindow : Window
 
         _toolPaletteView = new ToolboxView();
         _objectBrushView = new ObjectBrushToolboxView();
-        _toolPalette = new FloatingToolbox(panel3DHost, _toolPaletteView) { IsShown = true };
+        _toolPalette = new FloatingToolbox(panel3DHost, _toolPaletteView, allowScrolling: false) { IsShown = true };
         _objectBrushToolbox = new FloatingToolbox(panel3DHost, _objectBrushView, horizontalGrip: false);
 
         _editor.EditorEventRaised += OnEditorEventRaised;
@@ -229,7 +230,20 @@ public partial class MainWindow : Window
         // Floating info/warning/error popup over the 3D viewport, mirroring MainView. Unless forced,
         // the toast is suppressed while another window is active; messages are dismissed when the level changes.
         if (obj is Editor.MessageEvent message)
-            PopUpInfo.Show(_popup, message.ForceInMainWindow ? null : this.GetWin32Window(), _panel3D, message.Message, message.Type);
+        {
+            // The 3D view is hidden while the 2D map is shown; both occupy the same area, so anchor the toast to the visible one.
+            void ShowToast()
+            {
+                FrameworkElement toastAnchor = _editor.Mode == EditorMode.Map2D ? panel2DMap : _panel3D;
+                PopUpInfo.Show(_popup, message.ForceInMainWindow ? null : this.GetWin32Window(), toastAnchor, message.Message, message.Type);
+            }
+
+            // Right after switching to the 2D map it is not laid out yet and the toast is sized from its anchor, so wait for the layout.
+            if (_editor.Mode == EditorMode.Map2D && panel2DMap.ActualWidth <= 0.0)
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(ShowToast));
+            else
+                ShowToast();
+        }
 
         if (obj is Editor.AutosaveEvent { Exception: not null } autosave)
         {
@@ -443,6 +457,7 @@ public partial class MainWindow : Window
         {
             if (anchorable.IsHidden)
             {
+                DockMinimums.Clear(dockManager);
                 anchorable.Show();
 
                 // A pane that last floated on a monitor that is gone would show up off screen.
@@ -452,6 +467,8 @@ public partial class MainWindow : Window
             {
                 anchorable.Hide();
             }
+
+            ScheduleDockMinimums();
         }
         else if (contentId == "itemProperties")
         {
@@ -466,6 +483,7 @@ public partial class MainWindow : Window
                 IconSource = TombLib.Icons.IconSources.Load("General/edit"),
                 Content = itemPropertiesView,
             }.AddToLayout(dockManager, AnchorableShowStrategy.Left | AnchorableShowStrategy.Most);
+            ScheduleDockMinimums();
         }
     }
 
@@ -493,28 +511,13 @@ public partial class MainWindow : Window
 
     private void ApplyDockMinimums()
     {
-        const double TabStripHeight = 22;
+        DockMinimums.Apply(dockManager);
 
-        foreach (var pane in dockManager.Layout.Descendents().OfType<LayoutAnchorablePane>())
+        // Remember what each pane asks for: once it is auto-hidden its content is not measured any more.
+        foreach (var anchorable in dockManager.Layout.Descendents().OfType<LayoutAnchorablePane>().SelectMany(pane => pane.Children.OfType<LayoutAnchorable>()))
         {
-            var views = pane.Children.OfType<LayoutAnchorable>()
-                .Select(anchorable => anchorable.Content)
-                .OfType<FrameworkElement>()
-                .Where(view => view.DesiredSize.Width > 0 || view.DesiredSize.Height > 0)
-                .ToList();
-            if (views.Count == 0)
-                continue;
-
-            var tabStrip = pane.ChildrenCount > 1 ? TabStripHeight : 0;
-            pane.DockMinWidth = Math.Ceiling(views.Max(view => view.DesiredSize.Width));
-            pane.DockMinHeight = Math.Ceiling(views.Max(view => view.DesiredSize.Height) + DockCaptionHeight + tabStrip);
-
-            // Remember what each pane asks for: once it is auto-hidden its content is not measured any more.
-            foreach (var anchorable in pane.Children.OfType<LayoutAnchorable>())
-            {
-                if (anchorable.Content is FrameworkElement view && HasDesiredSize(view))
-                    _flyoutMinimums[anchorable.ContentId] = GetFlyoutMinimum(view);
-            }
+            if (anchorable.Content is FrameworkElement view && HasDesiredSize(view))
+                _flyoutMinimums[anchorable.ContentId] = GetFlyoutMinimum(view);
         }
 
         ApplyFlyoutSizes();
@@ -590,6 +593,7 @@ public partial class MainWindow : Window
             };
             anchorable.AddToLayout(dockManager, AnchorableShowStrategy.Bottom | AnchorableShowStrategy.Most);
             HookFlybyTimelineAnchorable(anchorable);
+            ScheduleDockMinimums();
             return;
         }
 
@@ -606,6 +610,8 @@ public partial class MainWindow : Window
                 dockManager.Layout.Hidden.Remove(anchorable);
                 anchorable.AddToLayout(dockManager, AnchorableShowStrategy.Bottom | AnchorableShowStrategy.Most);
             }
+
+            ScheduleDockMinimums();
         }
         else if (!shouldBeVisible && !anchorable.IsHidden)
         {
@@ -661,7 +667,10 @@ public partial class MainWindow : Window
             return;
 
         if (anchorable.IsHidden)
+        {
             anchorable.Show();
+            ScheduleDockMinimums();
+        }
 
         anchorable.IsActive = true;
         focusSearch();
@@ -673,7 +682,10 @@ public partial class MainWindow : Window
             return;
 
         if (anchorable.IsHidden)
+        {
             anchorable.Show();
+            ScheduleDockMinimums();
+        }
 
         anchorable.IsActive = true;
     }

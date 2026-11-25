@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 
 using CommunityToolkit.Mvvm.Input;
 using LevelFileDialog = TombLib.WPF.Services.LevelFileDialog;
@@ -47,7 +47,7 @@ public partial class AnimationEditorWindowViewModel
 
         if (!int.TryParse(input, out int framesCount) || framesCount <= 0)
         {
-            ShowPopup("You must insert a number greater than 1", PopupType.Error);
+            ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
@@ -71,7 +71,7 @@ public partial class AnimationEditorWindowViewModel
 
         if (!int.TryParse(input, out int step) || step <= 1)
         {
-            ShowPopup("You must insert a number greater than 1", PopupType.Error);
+            ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
@@ -116,7 +116,7 @@ public partial class AnimationEditorWindowViewModel
 
         if (!int.TryParse(input, out int multiplier) || multiplier <= 1)
         {
-            ShowPopup("You must insert a number greater than 1", PopupType.Error);
+            ShowPopup(L("MsgNumberGreaterThanOne"), PopupType.Error);
             return;
         }
 
@@ -134,7 +134,7 @@ public partial class AnimationEditorWindowViewModel
 
         if (animation.FrameRate < 2)
         {
-            ShowPopup("Animation is already at framerate 1. You need other framerate to resample.", PopupType.Error);
+            ShowPopup(L("MsgAlreadyFramerateOne"), PopupType.Error);
             return;
         }
 
@@ -298,7 +298,7 @@ public partial class AnimationEditorWindowViewModel
             ShowPopup((importCount == 0 ? "No animations were imported.\n" : "Successfully imported " + importCount + " animations.\n") +
                 errorCount + " animations were ignored. Check log file for details.", PopupType.Warning);
         else
-            ShowPopup("Successfully imported " + importCount + " animations.", PopupType.Info);
+            ShowPopup(L("MsgImported", importCount), PopupType.Info);
 
         RebuildAnimationsList();
         SetSaved(false);
@@ -321,7 +321,7 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.Animations.Count == 0)
         {
-            ShowPopup("No animations present. Nothing to export.", PopupType.Error);
+            ShowPopup(L("MsgNoAnimationsToExport"), PopupType.Error);
             return;
         }
 
@@ -352,9 +352,9 @@ public partial class AnimationEditorWindowViewModel
         }
 
         if (errorCount > 0)
-            ShowPopup("Successfully exported " + exportCount + " animations.\n" + errorCount + " animations were ignored. Check log file for details.", PopupType.Warning);
+            ShowPopup(L("MsgExportedWithErrors", exportCount, errorCount), PopupType.Warning);
         else
-            ShowPopup("Successfully exported " + exportCount + " animations.", PopupType.Info);
+            ShowPopup(L("MsgExported", exportCount), PopupType.Info);
     }
 
     // ---- Timeline context menu ----

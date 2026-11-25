@@ -35,15 +35,17 @@ public partial class AnimationEditorWindowViewModel
 
         try
         {
-            Animations.Clear();
+            var matches = new List<AnimListItem>();
 
             for (int i = 0; i < _editor.Animations.Count; i++)
             {
                 var node = _editor.Animations[i];
 
                 if (filter.IsMatch(i, node.WadAnimation))
-                    Animations.Add(new AnimListItem(node, "(" + node.Index + ") " + node.WadAnimation.Name));
+                    matches.Add(new AnimListItem(node, "(" + node.Index + ") " + node.WadAnimation.Name));
             }
+
+            Animations.ReplaceAll(matches);
         }
         finally
         {
@@ -145,7 +147,7 @@ public partial class AnimationEditorWindowViewModel
         if (_selectedAnimItems.Count == 0)
             return;
 
-        if (UserDialogs.Show(Owner, "Do you really want to delete all selected animations?", "Confirm", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
+        if (UserDialogs.Show(Owner, L("MsgConfirmDeleteSelected"), "Confirm", DialogButtons.YesNo, DialogIcon.Question) == DialogChoice.No)
             return;
 
         var nodes = _selectedAnimItems.Select(item => item.Node).ToList();

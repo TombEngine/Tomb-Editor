@@ -4,6 +4,7 @@ using Keys = TombLib.Input.EditorKey;
 using System;
 using System.Linq;
 using System.Windows.Interop;
+using TombEditor.Features.FlybyTimeline.UI;
 using TombLib.WPF;
 using TombLib.WPF.Input;
 
@@ -63,6 +64,10 @@ namespace TombEditor
             if (FocusedControlSupportsTextInput(keyData))
                 return false;
 
+            // The flyby timeline has its own Delete, Space and Select all shortcuts (renumbering, single undo, playback).
+            if (FocusedTimelineHandlesKey(keyData))
+                return false;
+
             CommandHandler.ExecuteHotkey(new CommandArgs
             {
                 Editor = _editor,
@@ -76,6 +81,10 @@ namespace TombEditor
 
             return false;
         }
+
+        private static bool FocusedTimelineHandlesKey(Keys keyData)
+            => System.Windows.Input.Keyboard.FocusedElement is FlybyTimelineControl
+                && keyData is Keys.Delete or Keys.Back or Keys.Space or (Keys.Control | Keys.A);
 
         /// <summary>
         /// Returns <see langword="true"/> when a floating dock window (a toolbox pulled out of the main
@@ -102,18 +111,11 @@ namespace TombEditor
             if (!textRelevantKey)
                 return false;
 
-            // WPF-focused text controls
-            var wpfFocused = System.Windows.Input.Keyboard.FocusedElement;
-            if (wpfFocused is System.Windows.Controls.Primitives.TextBoxBase ||
-                wpfFocused is System.Windows.Controls.PasswordBox ||
-                wpfFocused is System.Windows.Controls.ComboBox ||
-                wpfFocused is System.Windows.Controls.ListBox ||
-                wpfFocused is System.Windows.Controls.ListBoxItem ||
-                wpfFocused is System.Windows.Controls.DataGrid ||
-                wpfFocused is System.Windows.Controls.DataGridCell)
-                return true;
-
-            return false;
+            // Lists and grids do not block hotkeys: the legacy DarkListView panels (Objects in room, Trigger list) did not either.
+            return System.Windows.Input.Keyboard.FocusedElement is
+                System.Windows.Controls.Primitives.TextBoxBase or
+                System.Windows.Controls.PasswordBox or
+                System.Windows.Controls.ComboBox;
         }
 
     }

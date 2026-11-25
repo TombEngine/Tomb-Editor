@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -66,6 +67,28 @@ public static class DependencyObjectExtensions
 		}
 
 		return null;
+	}
+
+	/// <summary>
+	/// Returns every visual descendant of the given type, in tree order. The element itself is not included.
+	/// </summary>
+	public static IEnumerable<T> FindVisualDescendants<T>(this DependencyObject? dependencyObject) where T : DependencyObject
+	{
+		if (dependencyObject is null || !HasVisualChildren(dependencyObject))
+			yield break;
+
+		int childCount = VisualTreeHelper.GetChildrenCount(dependencyObject);
+
+		for (int i = 0; i < childCount; i++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(dependencyObject, i);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T descendant in child.FindVisualDescendants<T>())
+				yield return descendant;
+		}
 	}
 
 	public static bool IsDescendantOf(this DependencyObject? dependencyObject, DependencyObject? ancestor)
