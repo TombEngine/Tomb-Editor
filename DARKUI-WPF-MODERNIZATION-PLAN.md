@@ -1285,6 +1285,16 @@ fine today and may be refined too.
 
 ### Phase 4. Generic controls and consumer migration
 
+- [ ] **Combo box wheel on hover becomes DarkUI behaviour** (added 2026-11-25, after the NEW-WPF merge).
+      NEW-WPF added `TombLib.WPF/ComboBoxWheelHandler`: a class handler, installed app-wide by
+      `WPFInitializer`, that steps a closed combo box through its items with the wheel on hover, with an
+      attached `IsEnabled` opt-out (the node editor combos use it). It reaches every `ComboBox` of the
+      process, including the non-DarkUI ones of the Nickelony packages (the find bar scope list). Move it
+      to DarkUI.WPF as an attached property, set to on by the DarkUI `ComboBox` and `SearchableComboBox`
+      styles and turned off per control by a local value, so the behaviour belongs to the DarkUI control.
+      Keep the current rule (closed combo only; an open list scrolls normally). Owner question: a combo
+      inside a scrolling panel takes the wheel, so the panel stops scrolling under the cursor. Keep that,
+      or step only when the combo has focus?
 - [ ] **4a, IDE and Workbench.** Closes D1 (restyle), D3, D4, D5, D13 (host side), D15 (IDE sites),
       D19 and D20.
   - Add `FlatButton` and `FlatToggleButton`, `SearchBox`, `EmptyState`, `MutedText` and `CaptionText`,
