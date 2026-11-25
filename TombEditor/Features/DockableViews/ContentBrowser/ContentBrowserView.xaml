@@ -160,11 +160,11 @@
                 <!--  Selection always wins (declared last = highest priority)  -->
                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                     <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Brush_Selection}" />
-                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_Highlight}" />
+                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsRubberBandSelected}" Value="True">
                     <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Brush_Selection}" />
-                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_Highlight}" />
+                    <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
