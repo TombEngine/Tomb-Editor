@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tombide:trproj:3",
+  "title": "TombIDE project file, format version 3",
+  "description": "A .trproj file. Paths are relative to the folder of the project file, with forward slashes; a folder outside of the project folder is an absolute path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [ "formatVersion", "name", "engine", "levelsFolder", "defaultLanguage", "languages", "levels" ],
+  "properties": {
+    "formatVersion": {
+      "description": "The format of the file. 1 was the XML format of the older releases; 2 was never released.",
+      "const": 3
+    },
+    "name": {
+      "description": "The name of the project, as the user typed it.",
+      "$ref": "#/$defs/text"
+    },
+    "engine": {
+      "description": "The id of the engine of the project.",
+      "enum": [ "ten", "trle", "trng", "tr1x", "tr2x", "tr3x", "tr2main", "tomb3" ]
+    },
+    "levelsFolder": {
+      "description": "The folder of the levels.",
+      "$ref": "#/$defs/path"
+    },
+    "scriptFolder": {
+      "description": "The script folder of an engine whose script folder the user chooses. Left out for the default folder, and for an engine with a fixed script folder.",
+      "$ref": "#/$defs/path"
+    },
+    "pluginsFolder": {
+      "description": "The plugins folder of an engine with plugins. Left out for the default folder.",
+      "$ref": "#/$defs/path"
+    },
+    "defaultLanguage": {
+      "description": "The language of the default strings.",
+      "$ref": "#/$defs/text"
+    },
+    "languages": {
+      "description": "The languages of the project.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/text" }
+    },
+    "launchFile": {
+      "description": "The file that launches the game, as the project had it when it was migrated.",
+      "$ref": "#/$defs/path"
+    },
+    "levels": {
+      "description": "The levels of the project, in order.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/level" }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "\\S",
+      "not": { "pattern": "\\\\" }
+    },
+    "level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "name", "folder" ],
+      "properties": {
+        "name": {
+          "description": "The name of the level.",
+          "$ref": "#/$defs/text"
+        },
+        "folder": {
+          "description": "The folder of the level.",
+          "$ref": "#/$defs/path"
+        },
+        "startupFile": {
+          "description": "The .prj2 file that the level opens. Left out for the file that was changed last.",
+          "type": "string",
+          "pattern": "\\S",
+          "not": { "pattern": "[\\\\/]" }
+        }
+      }
+    }
+  }
+}

@@ -17,6 +17,8 @@
     <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
     <!-- The architecture tests read source files as syntax (the SourceScanner of the studio architecture tests). -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
+    <!-- Validates the project files that Core writes against the JSON Schema that ships with it (plan step 1.4). -->
+    <PackageReference Include="JsonSchema.Net" Version="7.3.4" />
   </ItemGroup>
 
   <ItemGroup>

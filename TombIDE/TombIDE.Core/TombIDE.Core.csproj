@@ -14,7 +14,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="TombIDE.Core.Tests" />
+  </ItemGroup>
+
+  <!-- The JSON Schema of the .trproj file, next to the code that reads and writes it. It is embedded so that the tests and the IDE can validate against the file that ships. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Projects\Persistence\trproj.schema.json" LogicalName="TombIDE.Core.trproj.schema.json" />
   </ItemGroup>
 
 </Project>
