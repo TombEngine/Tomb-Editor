@@ -50,5 +50,11 @@ public enum DetectionIssue
 	MainScriptMissing,
 
 	/// <summary>The project has no levels folder.</summary>
-	LevelsFolderNotFound
+	LevelsFolderNotFound,
+
+	/// <summary>
+	/// A folder of the project is there and cannot be read (access is denied, or the disk reports an error), so what the detection did not find in it may be there. It is not
+	/// an error of the detection: the project is reported with what could be read.
+	/// </summary>
+	FolderUnreadable
 }

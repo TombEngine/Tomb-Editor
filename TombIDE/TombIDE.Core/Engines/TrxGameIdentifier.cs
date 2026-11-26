@@ -47,10 +47,10 @@ public static class TrxGameIdentifier
 
 		string gameFolder = Path.Combine(scriptRoot, identity.GameFolder);
 
-		if (Directory.Exists(gameFolder) && Directory.EnumerateFiles(gameFolder, "*gameflow.json5", SearchOption.TopDirectoryOnly).Any())
+		if (FolderReader.GetFiles(gameFolder, "*gameflow.json5").Length > 0)
 			return true;
 
-		return Directory.EnumerateFiles(scriptRoot, "*gameflow.json5", SearchOption.TopDirectoryOnly)
+		return FolderReader.GetFiles(scriptRoot, "*gameflow.json5")
 			.Select(static file => Path.GetFileName(file))
 			.Any(name => identity.GameflowPrefixes.Any(prefix => name.StartsWith(prefix + "_", StringComparison.OrdinalIgnoreCase)));
 	}
@@ -66,7 +66,7 @@ public static class TrxGameIdentifier
 		var counts = candidates
 			.Select(static candidate => candidate.DataFileExtension)
 			.Distinct(StringComparer.OrdinalIgnoreCase)
-			.ToDictionary(static extension => extension, extension => Directory.GetFiles(dataFolder, "*" + extension, SearchOption.TopDirectoryOnly).Length, StringComparer.OrdinalIgnoreCase);
+			.ToDictionary(static extension => extension, extension => FolderReader.GetFiles(dataFolder, "*" + extension).Length, StringComparer.OrdinalIgnoreCase);
 
 		int most = counts.Values.Max();
 

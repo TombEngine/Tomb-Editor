@@ -97,7 +97,7 @@ public sealed class EngineDetector
 	// The first executable that has the name of an engine, with the engines and their names in priority order.
 	private string? FindExecutableIn(string folder)
 	{
-		string[] files = [.. Directory.EnumerateFiles(folder, "*.exe", SearchOption.TopDirectoryOnly)];
+		string[] files = FolderReader.GetFiles(folder, "*.exe");
 
 		foreach (string name in _catalog.Engines.SelectMany(static engine => engine.Executables.Names))
 		{

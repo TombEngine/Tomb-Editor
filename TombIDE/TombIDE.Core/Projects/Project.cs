@@ -108,9 +108,7 @@ public sealed class Project
 			return File.Exists(path) ? path : null;
 		}
 
-		SearchOption search = rule.SearchesSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-
-		return Directory.EnumerateFiles(scriptDirectory, rule.Pattern, search)
+		return FolderReader.GetFiles(scriptDirectory, rule.Pattern, rule.SearchesSubfolders)
 			.OrderBy(file => Path.GetRelativePath(scriptDirectory, file).Count(static character => character == Path.DirectorySeparatorChar))
 			.ThenBy(static file => file, StringComparer.OrdinalIgnoreCase)
 			.FirstOrDefault();
@@ -193,7 +191,7 @@ public sealed class Project
 
 		var listed = new HashSet<string>(levels.Select(static level => level.Directory), StringComparer.OrdinalIgnoreCase);
 
-		foreach (string directory in Directory.EnumerateDirectories(levelsDirectory).Order(StringComparer.OrdinalIgnoreCase))
+		foreach (string directory in FolderReader.GetFolders(levelsDirectory).Order(StringComparer.OrdinalIgnoreCase))
 		{
 			if (listed.Contains(Path.TrimEndingDirectorySeparator(directory)) || TryReadLevelFile(directory) is not { } file)
 				continue;
@@ -209,7 +207,7 @@ public sealed class Project
 
 	private static LevelFile? TryReadLevelFile(string directory)
 	{
-		string[] files = Directory.GetFiles(directory, "*.trlvl", SearchOption.TopDirectoryOnly);
+		string[] files = FolderReader.GetFiles(directory, "*.trlvl");
 
 		if (files.Length != 1)
 			return null;

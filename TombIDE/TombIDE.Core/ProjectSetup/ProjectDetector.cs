@@ -38,6 +38,10 @@ public sealed class ProjectDetector
 		EngineDetection engine = _engines.DetectFromFolder(root);
 		var issues = new List<DetectionIssue>();
 
+		// A folder that is there but cannot be listed gives nothing below, and the user is told why, not only that nothing was found.
+		if (Directory.Exists(root) && !FolderReader.TryGetFolders(root, out _))
+			issues.Add(DetectionIssue.FolderUnreadable);
+
 		if (engine.Outcome == DetectionOutcome.NotFound)
 			issues.Add(DetectionIssue.EngineNotFound);
 		else if (engine.Outcome == DetectionOutcome.Ambiguous)
@@ -124,9 +128,17 @@ public sealed class ProjectDetector
 	private static void ReportMissingMainScript(EngineDefinition engine, string folder, List<DetectionIssue> issues)
 	{
 		MainScriptRule rule = engine.Script.MainScript;
-		SearchOption search = rule.SearchesSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
 
-		if (!Directory.EnumerateFiles(folder, rule.Pattern, search).Any())
+		if (!FolderReader.TryGetFiles(folder, rule.Pattern, rule.SearchesSubfolders, out string[] files))
+		{
+			// The script folder is there and cannot be read: that is not the same as a main script that is missing.
+			if (!issues.Contains(DetectionIssue.FolderUnreadable))
+				issues.Add(DetectionIssue.FolderUnreadable);
+
+			return;
+		}
+
+		if (files.Length == 0)
 			issues.Add(DetectionIssue.MainScriptMissing);
 	}
 
@@ -144,9 +156,9 @@ public sealed class ProjectDetector
 		string mainScript = engine.Script.MainScript.Pattern;
 		string[] withMainScript =
 		[
-			.. Directory.EnumerateDirectories(structure.Root)
+			.. FolderReader.GetFolders(structure.Root)
 				.Where(folder => !string.Equals(Path.GetFileName(folder), ProjectFolderNames.Engine, StringComparison.OrdinalIgnoreCase))
-				.Where(folder => Directory.EnumerateFiles(folder, mainScript, SearchOption.TopDirectoryOnly).Any())
+				.Where(folder => FolderReader.GetFiles(folder, mainScript).Length > 0)
 		];
 
 		if (withMainScript.Length == 1)

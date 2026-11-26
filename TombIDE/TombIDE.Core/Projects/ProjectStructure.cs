@@ -75,9 +75,22 @@ public sealed record ProjectStructure(string Root, bool HasEngineFolder, string?
 
 	private static string? FindLauncher(string root)
 	{
-		string[] executables = [.. Directory.EnumerateFiles(root, "*.exe", SearchOption.TopDirectoryOnly)];
+		string[] executables = FolderReader.GetFiles(root, "*.exe");
 
 		return executables.FirstOrDefault(static file => string.Equals(Path.GetFileName(file), LauncherFileName, StringComparison.OrdinalIgnoreCase))
-			?? executables.FirstOrDefault(static file => FileVersionInfo.GetVersionInfo(file).OriginalFilename == LauncherOriginalFileName);
+			?? executables.FirstOrDefault(static file => HasOriginalFileName(file, LauncherOriginalFileName));
+	}
+
+	// An executable that cannot be read (it was deleted since the listing, or the user may not open it) is not the launcher.
+	private static bool HasOriginalFileName(string file, string originalFileName)
+	{
+		try
+		{
+			return FileVersionInfo.GetVersionInfo(file).OriginalFilename == originalFileName;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return false;
+		}
 	}
 }
