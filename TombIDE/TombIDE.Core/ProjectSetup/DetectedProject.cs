@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TombIDE.Core.Engines;
+using TombIDE.Core.Projects;
 
 namespace TombIDE.Core.ProjectSetup;
 
@@ -13,6 +14,10 @@ namespace TombIDE.Core.ProjectSetup;
 /// <param name="Launcher">The file that launches the game: the launcher, or the engine executable when there is none.</param>
 /// <param name="LevelsDirectory">The levels folder, or <see langword="null"/> when there is none.</param>
 /// <param name="ScriptDirectory">The script folder, or <see langword="null"/> when none was found.</param>
+/// <param name="ScriptFolder">
+/// The script folder in the form that the project file stores (see <see cref="StoredPath"/>), for an engine whose script folder the user chooses: always set when a folder was
+/// found, also when it is the default one. <see langword="null"/> for an engine with a fixed script folder, which the project file does not store, and when none was found.
+/// </param>
 /// <param name="PluginsDirectory">The plugins folder of an engine with plugins, or <see langword="null"/>.</param>
 /// <param name="Issues">What the user has to look at.</param>
 public sealed record DetectedProject(
@@ -23,6 +28,7 @@ public sealed record DetectedProject(
 	string? Launcher,
 	string? LevelsDirectory,
 	string? ScriptDirectory,
+	string? ScriptFolder,
 	string? PluginsDirectory,
 	IReadOnlyList<DetectionIssue> Issues);
 

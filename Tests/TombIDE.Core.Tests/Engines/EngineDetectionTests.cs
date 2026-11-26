@@ -113,6 +113,119 @@ public class EngineDetectionTests
 	}
 
 	[TestMethod]
+	[DataRow(EngineIds.Trle, "Script")]
+	[DataRow(EngineIds.Trng, "Script")]
+	[DataRow(EngineIds.Tr2Main, "Script")]
+	[DataRow(EngineIds.Tomb3, "Script")]
+	public void ADetectedScriptFolderOfAClassicEngineIsAlwaysStoredEvenWhenItIsTheDefaultOne(string engine, string expected)
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(engine);
+
+		DetectedProject detected = s_projects.Detect(fixture.Root);
+
+		Assert.AreEqual(expected, detected.ScriptFolder);
+		Assert.AreEqual(Path.Combine(fixture.Root, expected), detected.ScriptDirectory);
+	}
+
+	[TestMethod]
+	public void ACustomScriptFolderIsStoredAsFound()
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle, new FixtureOptions { CustomScriptFolder = "Custom Scripts" });
+
+		Assert.AreEqual("Custom Scripts", s_projects.Detect(fixture.Root).ScriptFolder);
+	}
+
+	[TestMethod]
+	[DataRow(EngineIds.Ten)]
+	[DataRow(EngineIds.Tr1x)]
+	[DataRow(EngineIds.Tr2x)]
+	[DataRow(EngineIds.Tr3x)]
+	public void AnEngineThatFixesItsScriptFolderStoresNoScriptFolder(string engine)
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(engine);
+
+		DetectedProject detected = s_projects.Detect(fixture.Root);
+
+		Assert.IsNotNull(detected.ScriptDirectory);
+		Assert.IsNull(detected.ScriptFolder);
+	}
+
+	[TestMethod]
+	public void TheDefaultScriptFolderInTheEngineFolderIsFoundStoredAndResolvedByTheProjectToo()
+	{
+		// The detection and Project.ScriptDirectory used to disagree: the detection looked in the engine folder as well, and a project without a stored folder only looked in
+		// the project folder. Both ask ProjectStructure now.
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
+
+		Directory.Move(fixture.Absolute("Script"), fixture.Absolute("Engine/Script"));
+
+		DetectedProject detected = s_projects.Detect(fixture.Root);
+		EngineDefinition engine = EngineCatalog.BuiltIn.Get(EngineIds.Trle);
+
+		Assert.AreEqual("Engine/Script", detected.ScriptFolder);
+		Assert.AreEqual(fixture.Absolute("Engine/Script"), detected.ScriptDirectory);
+
+		// With the stored folder, and without it.
+		var withFolder = new Project(fixture.Absolute("X.trproj"), new ProjectDocument { Name = "X", Engine = EngineIds.Trle, ScriptFolder = detected.ScriptFolder }, engine);
+		var withoutFolder = new Project(fixture.Absolute("X.trproj"), new ProjectDocument { Name = "X", Engine = EngineIds.Trle }, engine);
+
+		Assert.AreEqual(fixture.Absolute("Engine/Script"), withFolder.ScriptDirectory);
+		Assert.AreEqual(fixture.Absolute("Engine/Script"), withoutFolder.ScriptDirectory);
+		Assert.IsNull(withoutFolder.FindProblem(), "The folder that the detection found is a project that opens");
+	}
+
+	[TestMethod]
+	public void TheDefaultScriptFolderInTheProjectFolderWinsOverTheOneInTheEngineFolderForBoth()
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
+
+		FixtureProjects.WriteText(fixture.Root, "Engine/Script/Script.txt");
+
+		DetectedProject detected = s_projects.Detect(fixture.Root);
+		var project = new Project(fixture.Absolute("X.trproj"), new ProjectDocument { Name = "X", Engine = EngineIds.Trle }, EngineCatalog.BuiltIn.Get(EngineIds.Trle));
+
+		Assert.AreEqual(fixture.Absolute("Script"), detected.ScriptDirectory);
+		Assert.AreEqual(fixture.Absolute("Script"), project.ScriptDirectory);
+	}
+
+	[TestMethod]
+	public void AProjectWithNoDefaultScriptFolderAnywhereExpectsItInTheProjectFolder()
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
+
+		Directory.Delete(fixture.Absolute("Script"), recursive: true);
+
+		var project = new Project(fixture.Absolute("X.trproj"), new ProjectDocument { Name = "X", Engine = EngineIds.Trle }, EngineCatalog.BuiltIn.Get(EngineIds.Trle));
+
+		Assert.AreEqual(fixture.Absolute("Script"), project.ScriptDirectory);
+		Assert.AreEqual(ProjectProblem.ScriptFolderMissing, project.FindProblem());
+	}
+
+	[TestMethod]
+	[DataRow(EngineIds.Trle, "Script/Script.txt")]
+	[DataRow(EngineIds.Tr2Main, "Script/Script.txt")]
+	[DataRow(EngineIds.Ten, "Engine/Scripts/Gameflow.lua")]
+	[DataRow(EngineIds.Tr1x, "Engine/cfg/TR1X_gameflow.json5")]
+	public void AScriptFolderWithoutTheMainScriptIsReportedTheSameWayWhetherTheEngineFixesTheFolderOrNot(string engine, string mainScript)
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(engine);
+
+		File.Delete(fixture.Absolute(mainScript));
+
+		DetectedProject detected = s_projects.Detect(fixture.Root);
+
+		Assert.IsNotNull(detected.ScriptDirectory, "The folder is still the script folder");
+		CollectionAssert.AreEqual(new[] { DetectionIssue.MainScriptMissing }, detected.Issues.ToArray());
+	}
+
+	[TestMethod]
 	public void AnEmptyFolderIsNotFoundAndDoesNotThrow()
 	{
 		// Supersedes GameProjectIdentifierTests.AnEmptyFolderFailsWithANullReferenceException_KnownGap.

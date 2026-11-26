@@ -51,6 +51,10 @@ public sealed class ProjectDetector
 
 		string? scripts = engines.Length == 0 ? null : FindScriptDirectory(engines, structure, issues);
 
+		// The project stores the folder that was found, also when it is the default one: a project that names none resolves the default folder by the same rule, but only the
+		// stored folder is certain to be the one that the user saw.
+		string? scriptFolder = scripts is not null && engines.All(static candidate => candidate.Script.AllowsCustomFolder) ? StoredPath.From(scripts, root) : null;
+
 		return new DetectedProject(
 			Path.GetFileName(root),
 			root,
@@ -59,6 +63,7 @@ public sealed class ProjectDetector
 			structure.Launcher ?? engine.ExecutablePath,
 			levels,
 			scripts,
+			scriptFolder,
 			engines.Length == 1 ? FindPluginsDirectory(engines[0], root) : null,
 			issues);
 	}
@@ -111,30 +116,29 @@ public sealed class ProjectDetector
 			return null;
 		}
 
+		ReportMissingMainScript(engine, folder, issues);
+
+		return folder;
+	}
+
+	private static void ReportMissingMainScript(EngineDefinition engine, string folder, List<DetectionIssue> issues)
+	{
 		MainScriptRule rule = engine.Script.MainScript;
 		SearchOption search = rule.SearchesSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
 
 		if (!Directory.EnumerateFiles(folder, rule.Pattern, search).Any())
 			issues.Add(DetectionIssue.MainScriptMissing);
-
-		return folder;
 	}
 
-	// A classic engine lets the user choose the script folder. The default folder is taken as it is, in the project folder before the engine folder. Another folder is found
-	// by its main script, when exactly one of the folders of the project has it.
+	// A classic engine lets the user choose the script folder. The default folder is taken where a project looks for it (ProjectStructure.FindDefaultScriptFolder), as it is,
+	// and like a fixed folder it is reported when it lacks the main script. Another folder is found by its main script, when exactly one of the folders of the project has it.
 	private static string? FindCustomScriptDirectory(EngineDefinition engine, ProjectStructure structure, List<DetectionIssue> issues)
 	{
-		string? defaultName = engine.Script.DefaultCustomFolder;
-
-		if (defaultName is not null)
+		if (structure.FindDefaultScriptFolder(engine.Script) is { } defaultFolder)
 		{
-			foreach (string parent in new[] { structure.Root, structure.EngineRoot }.Distinct())
-			{
-				string folder = Path.Combine(parent, defaultName);
+			ReportMissingMainScript(engine, defaultFolder, issues);
 
-				if (Directory.Exists(folder))
-					return folder;
-			}
+			return defaultFolder;
 		}
 
 		string mainScript = engine.Script.MainScript.Pattern;

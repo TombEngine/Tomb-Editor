@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using TombIDE.Core.Engines;
 
 namespace TombIDE.Core.Projects;
 
@@ -24,6 +25,40 @@ public sealed record ProjectStructure(string Root, bool HasEngineFolder, string?
 
 	/// <summary>The folder of the engine files: the <c>Engine</c> folder, or the project folder when there is none.</summary>
 	public string EngineRoot => HasEngineFolder ? Path.Combine(Root, ProjectFolderNames.Engine) : Root;
+
+	/// <summary>
+	/// Finds the default script folder of an engine whose script folder the user chooses. This is the one rule for it: a project whose file does not name a script folder
+	/// uses it (see <see cref="Project.ScriptDirectory"/>), and the detection of a project looks where it looks.
+	/// </summary>
+	/// <param name="script">The script layout of the engine.</param>
+	/// <returns>
+	/// The folder of the default name in the project folder, or in the engine folder when the project folder has none; <see langword="null"/> when neither exists or the
+	/// engine has no default folder.
+	/// </returns>
+	public string? FindDefaultScriptFolder(ScriptLayout script)
+	{
+		if (script.DefaultCustomFolder is not { } name)
+			return null;
+
+		foreach (string parent in new[] { Root, EngineRoot }.Distinct())
+		{
+			string folder = Path.Combine(parent, name);
+
+			if (Directory.Exists(folder))
+				return folder;
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Resolves the default script folder: the one that <see cref="FindDefaultScriptFolder"/> finds, or the folder of the default name in the project folder, which is where a
+	/// missing one is expected.
+	/// </summary>
+	/// <param name="script">The script layout of the engine.</param>
+	/// <returns>The folder, or <see langword="null"/> when the engine has no default script folder.</returns>
+	public string? ResolveDefaultScriptFolder(ScriptLayout script)
+		=> FindDefaultScriptFolder(script) ?? (script.DefaultCustomFolder is { } name ? Path.Combine(Root, name) : null);
 
 	/// <summary>
 	/// Reads the layout of a project folder.

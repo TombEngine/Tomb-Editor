@@ -53,7 +53,10 @@ public sealed class Project
 	/// <summary>The levels folder.</summary>
 	public string LevelsDirectory => StoredPath.Resolve(Document.LevelsFolder, Root);
 
-	/// <summary>The script folder: the fixed one of the engine, or the one that the project file names, or the default one.</summary>
+	/// <summary>
+	/// The script folder: the fixed one of the engine, or the one that the project file names, or the default one, which is found where
+	/// <see cref="ProjectStructure.FindDefaultScriptFolder"/> looks (the detection of a project looks there too).
+	/// </summary>
 	public string ScriptDirectory
 	{
 		get
@@ -61,7 +64,10 @@ public sealed class Project
 			if (Engine.Script.FixedFolder is { } fixedFolder)
 				return StoredPath.Resolve(fixedFolder, EngineRoot);
 
-			return StoredPath.Resolve(Document.ScriptFolder ?? Engine.Script.DefaultCustomFolder ?? string.Empty, Root);
+			if (Document.ScriptFolder is { } stored)
+				return StoredPath.Resolve(stored, Root);
+
+			return Structure.ResolveDefaultScriptFolder(Engine.Script) is { } defaultFolder ? StoredPath.Resolve(defaultFolder, Root) : StoredPath.Resolve(string.Empty, Root);
 		}
 	}
 
