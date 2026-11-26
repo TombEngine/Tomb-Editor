@@ -30,7 +30,10 @@ public sealed class ProjectFileWriter
 	/// <param name="path">The path of the project file. A file that is there is replaced.</param>
 	/// <param name="document">The document.</param>
 	/// <param name="cancellationToken">A token that cancels the write before the file is replaced.</param>
-	/// <exception cref="ProjectFileException">The file could not be written; the old file, if there was one, is unchanged.</exception>
+	/// <exception cref="ProjectFileException">
+	/// The file could not be written. The old file, if there was one, is unchanged for <see cref="ProjectFileProblem.WriteFailed"/>; for
+	/// <see cref="ProjectFileProblem.WriteStateUnknown"/> the file has to be read to tell what it holds.
+	/// </exception>
 	public async Task WriteAsync(string path, ProjectDocument document, CancellationToken cancellationToken = default)
 	{
 		byte[] content = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(ToJson(document) + Environment.NewLine);
@@ -44,8 +47,14 @@ public sealed class ProjectFileWriter
 
 		string staged = result.StagedFilePath is null ? string.Empty : " The new content is in " + result.StagedFilePath + ".";
 
+		// Only a failed or rejected write is known not to have taken effect. A publish that raised an error without saying whether it went through (and an outcome that
+		// says nothing) may have replaced the file.
+		ProjectFileProblem problem = result.Outcome is AtomicWriteOutcome.Failed or AtomicWriteOutcome.Rejected
+			? ProjectFileProblem.WriteFailed
+			: ProjectFileProblem.WriteStateUnknown;
+
 		throw new ProjectFileException(
-			ProjectFileProblem.WriteFailed,
+			problem,
 			path,
 			"The project file " + Path.GetFileName(path) + " could not be written (" + result.Outcome + ")." + staged,
 			innerException: result.Exception);

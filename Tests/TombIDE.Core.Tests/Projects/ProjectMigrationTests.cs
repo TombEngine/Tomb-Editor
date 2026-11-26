@@ -437,6 +437,130 @@ public class ProjectMigrationTests
 	}
 
 	[TestMethod]
+	public async Task AReadOnlyOriginalThatIsRenamedIsAnnouncedAndTheNextMigrationOpensTheMigratedProject()
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
+
+		File.SetAttributes(fixture.TrprojPath, FileAttributes.ReadOnly);
+
+		try
+		{
+			ProjectMigrationResult first = await s_migrator.MigrateAsync(fixture.TrprojPath);
+
+			Assert.IsFalse(first.IsAlreadyMigrated);
+			CollectionAssert.Contains(first.Changes.ToArray(), new MigrationChange(MigrationChangeKind.OriginalNotRemoved, fixture.TrprojPath));
+			Assert.IsTrue(File.Exists(fixture.TrprojPath), "The read-only file could not be removed");
+			Assert.AreEqual(ProjectFileFormat.Json, s_reader.Read(first.ProjectFilePath).Format);
+			Assert.IsFalse(File.GetAttributes(first.BackupFilePath!).HasFlag(FileAttributes.ReadOnly), "The backup is a new file: it is not read-only like the original");
+
+			// The next time the user opens the old file the project file is there: the answer is that project, and nothing is written, so there is no dead end.
+			string[] before = Scenarios.Snapshot(workspace.Root);
+
+			ProjectMigrationResult second = await s_migrator.MigrateAsync(fixture.TrprojPath);
+
+			Assert.IsTrue(second.IsAlreadyMigrated);
+			Assert.AreEqual(first.ProjectFilePath, second.ProjectFilePath);
+			Assert.IsNull(second.BackupFilePath);
+			Assert.AreEqual(first.Document, second.Document);
+			CollectionAssert.AreEqual(new[] { new MigrationChange(MigrationChangeKind.AlreadyMigrated, "tomb4.trproj", "Fixture Project.trproj") }, second.Changes.ToArray());
+			CollectionAssert.AreEqual(before, Scenarios.Snapshot(workspace.Root));
+		}
+		finally
+		{
+			File.SetAttributes(fixture.TrprojPath, FileAttributes.Normal);
+		}
+	}
+
+	[TestMethod]
+	public async Task AReadOnlyOriginalThatKeepsItsNameIsNotReplacedAndLeavesNoBackup()
+	{
+		// The file already has the name of the project, so the new file would replace it. A read-only file is not replaced; the user is told and the folder is as it was.
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle, name: "tomb4");
+
+		File.SetAttributes(fixture.TrprojPath, FileAttributes.ReadOnly);
+
+		try
+		{
+			string[] before = Scenarios.Snapshot(workspace.Root);
+
+			ProjectFileException exception = await Assert.ThrowsExceptionAsync<ProjectFileException>(() => s_migrator.MigrateAsync(fixture.TrprojPath));
+
+			Assert.AreEqual(ProjectFileProblem.WriteFailed, exception.Problem);
+			CollectionAssert.AreEqual(before, Scenarios.Snapshot(workspace.Root), "The backup that was written is removed again");
+			Assert.AreEqual(ProjectFileFormat.LegacyXml, s_reader.Read(fixture.TrprojPath).Format);
+		}
+		finally
+		{
+			File.SetAttributes(fixture.TrprojPath, FileAttributes.Normal);
+		}
+	}
+
+	[TestMethod]
+	public async Task AProjectFileInTheWayThatIsNotInTheCurrentFormatIsNotTreatedAsMigrated()
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
+
+		File.WriteAllText(fixture.Absolute("Fixture Project.trproj"), "<Project><Name>X</Name><GameVersion>TR4</GameVersion></Project>");
+
+		string[] before = Scenarios.Snapshot(workspace.Root);
+
+		ProjectFileException exception = await Assert.ThrowsExceptionAsync<ProjectFileException>(() => s_migrator.MigrateAsync(fixture.TrprojPath));
+
+		Assert.AreEqual(ProjectFileProblem.TargetExists, exception.Problem);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(workspace.Root));
+	}
+
+	[TestMethod]
+	public async Task AWriteThatMayHaveTakenEffectKeepsTheBackupAndAWriteThatDidNotRemovesIt()
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle, name: "tomb4");
+		byte[] original = File.ReadAllBytes(fixture.TrprojPath);
+		string backup = fixture.TrprojPath + ".v1.bak";
+
+		// The outcome that does not say whether the publish went through: the new file may be the one that is there now, so the backup is all that is certain to hold the
+		// old content.
+		var unknown = new ProjectMigrator(EngineCatalog.BuiltIn, static (path, _, _) => throw new ProjectFileException(ProjectFileProblem.WriteStateUnknown, path, "unknown"));
+
+		ProjectFileException exception = await Assert.ThrowsExceptionAsync<ProjectFileException>(() => unknown.MigrateAsync(fixture.TrprojPath));
+
+		Assert.AreEqual(ProjectFileProblem.WriteStateUnknown, exception.Problem);
+		CollectionAssert.AreEqual(original, File.ReadAllBytes(backup));
+
+		File.Delete(backup);
+
+		var failed = new ProjectMigrator(EngineCatalog.BuiltIn, static (path, _, _) => throw new ProjectFileException(ProjectFileProblem.WriteFailed, path, "failed"));
+
+		_ = await Assert.ThrowsExceptionAsync<ProjectFileException>(() => failed.MigrateAsync(fixture.TrprojPath));
+
+		Assert.IsFalse(File.Exists(backup));
+
+		var canceled = new ProjectMigrator(EngineCatalog.BuiltIn, static (_, _, token) => throw new OperationCanceledException(token));
+
+		_ = await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => canceled.MigrateAsync(fixture.TrprojPath));
+
+		Assert.IsFalse(File.Exists(backup));
+	}
+
+	[TestMethod]
+	public async Task ACanceledMigrationLeavesTheFolderAsItWas()
+	{
+		using var workspace = new FixtureWorkspace();
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Trle);
+		string[] before = Scenarios.Snapshot(workspace.Root);
+		using var cancelled = new CancellationTokenSource();
+
+		await cancelled.CancelAsync();
+
+		_ = await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => s_migrator.MigrateAsync(fixture.TrprojPath, cancelled.Token));
+
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(workspace.Root));
+	}
+
+	[TestMethod]
 	public async Task OnlyAV1FileCanBeMigrated()
 	{
 		using var workspace = new FixtureWorkspace();

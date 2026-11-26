@@ -35,5 +35,11 @@ public enum MigrationChangeKind
 	UnknownValueIgnored,
 
 	/// <summary>The old project file could not be removed after the migration. <c>From</c> is its path.</summary>
-	OriginalNotRemoved
+	OriginalNotRemoved,
+
+	/// <summary>
+	/// The project was migrated before: the project file of the new format is already there, so nothing was written, and the old file that is still there (it could not be
+	/// removed) is left alone. <c>From</c> is the name of the old file and <c>To</c> is the name of the project file to open.
+	/// </summary>
+	AlreadyMigrated
 }

@@ -54,6 +54,12 @@ public enum ProjectFileProblem
 	/// <summary>The file could not be written. The old file is still there.</summary>
 	WriteFailed,
 
+	/// <summary>
+	/// The write raised an error that does not say whether the new file took effect, so the file may hold the new content or the old one. Whoever reacts to the error must
+	/// not discard what is needed to recover the old content.
+	/// </summary>
+	WriteStateUnknown,
+
 	/// <summary>A migration would write a project file over a file that is not the project file that is migrated.</summary>
 	TargetExists
 }
