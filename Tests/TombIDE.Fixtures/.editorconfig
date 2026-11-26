@@ -1,0 +1,19 @@
+root = true
+
+# The shared TombIDE fixtures follow the tab rule of the TombIDE* projects (AGENTS.md; TombIDE/.editorconfig). This file
+# sits outside the TombIDE folder, so it repeats the settings that matter for formatting.
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.cs]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+# Usings are sorted alphabetically as a single group (AGENTS.md), not system-first.
+dotnet_sort_system_directives_first = false
+dotnet_separate_import_directive_groups = false

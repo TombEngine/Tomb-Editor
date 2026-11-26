@@ -122,7 +122,7 @@ after 4, because the level and plugin flows send script requests to the studio. 
       (`FormProjectSetup.ExtractEntries` and its music loops, `TRNGPluginInitializationService` `.parc` entries,
       `TombEngineUpdateService` direct `ExtractToFile`), reject any entry whose full path leaves the target folder,
       and test that one method.
-- [ ] 0.3 `Tests/TombIDE.Fixtures`: fixture projects generated in code (no checked-in placeholder exes), each test
+- [x] 0.3 `Tests/TombIDE.Fixtures`: fixture projects generated in code (no checked-in placeholder exes), each test
       working on its own temp copy. Expected results are JSON with engine-id strings and fixture-relative paths. The
       fixtures are linked into both the characterization tests and `TombIDE.Core.Tests`.
 - [ ] 0.4 `Tests/TombIDE.Characterization.Tests` against the legacy code, GPU-free, no UI:

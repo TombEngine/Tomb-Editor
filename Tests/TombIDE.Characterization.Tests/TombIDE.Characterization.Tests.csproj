@@ -23,6 +23,12 @@
     <ProjectReference Include="..\..\TombIDE\TombIDE.Shared\TombIDE.Shared.csproj" />
   </ItemGroup>
 
+  <!-- The fixtures and their expected results are shared with TombIDE.Core.Tests (plan step 0.3). -->
+  <ItemGroup>
+    <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
+    <None Include="..\TombIDE.Fixtures\Expected\*.json" Link="Fixtures\Expected\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
