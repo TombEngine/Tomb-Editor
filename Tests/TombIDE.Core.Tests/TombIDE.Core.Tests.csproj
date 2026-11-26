@@ -15,10 +15,19 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.5.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="2.2.10" />
     <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
+    <!-- The architecture tests read source files as syntax (the SourceScanner of the studio architecture tests). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.11.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
+    <!-- Referenced so that the assembly is built and copied next to the tests: the architecture tests read its references. Not the WPF app: its rules read the sources. -->
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+  </ItemGroup>
+
+  <!-- The syntax-aware source scanner of the studio architecture tests is linked, not copied; SourceScanner.NewTombIde.cs adds the rules of the new projects to it. -->
+  <ItemGroup>
+    <Compile Include="..\TombLib.Scripting.Tests\Architecture\SourceScanner.cs" Link="Architecture\Linked\SourceScanner.cs" />
   </ItemGroup>
 
   <!-- The fixtures and their expected results are shared with TombIDE.Characterization.Tests (plan step 0.3). -->

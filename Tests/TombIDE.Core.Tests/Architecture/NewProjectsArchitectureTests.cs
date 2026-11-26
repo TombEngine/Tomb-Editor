@@ -1,0 +1,171 @@
+using System.Reflection;
+using TombLib.Scripting.Tests.Architecture;
+
+namespace TombIDE.Core.Tests.Architecture;
+
+/// <summary>
+/// The architecture of the new TombIDE projects (rewrite plan, step 0.6 and section 2). The rules read the project files, the sources (as syntax, through the
+/// <c>SourceScanner</c> of the studio architecture tests) and the compiled assemblies, so they hold from the first line of code in the new projects.
+/// <para>
+/// UI-free is not a property of the target framework: Core and Presentation are net8.0-windows like TombLib. When TombLib is referenced (phase 1), WPF and
+/// WinForms types become reachable through it, and the source scan below is the guard; the project file and assembly rules look at the own references of
+/// each project, not at the ones that TombLib brings along.
+/// </para>
+/// </summary>
+[TestClass]
+public class NewProjectsArchitectureTests
+{
+	// Assemblies and packages of the UI frameworks and of the UI libraries of the repository.
+	private static readonly string[] s_uiAssemblies =
+	[
+		"PresentationFramework", "PresentationCore", "WindowsBase", "System.Windows.Forms", "System.Xaml", "UIAutomationClient", "UIAutomationTypes",
+		"DarkUI", "DarkUI.WPF", "TombLib.Forms", "TombLib.WPF"
+	];
+
+	// The legacy TombIDE projects, by assembly name.
+	private static readonly string[] s_legacyAssemblies = ["TombIDE", "TombIDE.Shared", "TombIDE.ProjectMaster"];
+
+	public static IEnumerable<object[]> UiFreeProjects
+		=> NewProjects.UiFree.Select(static project => new object[] { project });
+
+	public static IEnumerable<object[]> AppProjects
+		=> NewProjects.App.Select(static project => new object[] { project });
+
+	[TestMethod]
+	[DynamicData(nameof(AppProjects))]
+	public void TheProjectsAndTheirSourcesAreWhereTheRulesLook(string project)
+	{
+		// A rule over an empty or missing folder passes for the wrong reason, so the rules start by proving that they are looking at the project.
+		Assert.IsTrue(File.Exists(NewProjects.ProjectFileOf(project)), project);
+		Assert.IsTrue(Directory.Exists(NewProjects.FolderOf(project)), project);
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(UiFreeProjects))]
+	public void AUiFreeProjectUsesNoUiFrameworkNamespace(string project)
+	{
+		var findings = new List<string>();
+
+		foreach ((string path, string source) in NewProjects.SourcesOf(project))
+			findings.AddRange(SourceScanner.FindUiFrameworkUses(source).Select(name => path + ": " + name));
+
+		CollectionAssert.AreEqual(Array.Empty<string>(), findings, project + " must not use WPF or WinForms namespaces");
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(UiFreeProjects))]
+	public void AUiFreeProjectDoesNotEnableWpfOrWinFormsInItsProjectFile(string project)
+	{
+		string projectFile = NewProjects.ProjectFileOf(project);
+
+		Assert.IsFalse(NewProjects.IsSet(projectFile, "UseWPF"), "UseWPF");
+		Assert.IsFalse(NewProjects.IsSet(projectFile, "UseWindowsForms"), "UseWindowsForms");
+		Assert.AreEqual(0, NewProjects.ItemsOf(projectFile, "FrameworkReference").Count, "FrameworkReference");
+		Assert.AreEqual(0, NewProjects.ItemsOf(projectFile, "Reference").Count, "Reference");
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(UiFreeProjects))]
+	public void AUiFreeProjectReferencesNoUiProjectOrPackage(string project)
+	{
+		string projectFile = NewProjects.ProjectFileOf(project);
+		IEnumerable<string> references = NewProjects.ProjectReferencesOf(projectFile)
+			.Concat(NewProjects.ItemsOf(projectFile, "PackageReference"));
+
+		string[] offending = [.. references.Where(IsUiLibrary)];
+
+		CollectionAssert.AreEqual(Array.Empty<string>(), offending, project);
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(UiFreeProjects))]
+	public void ACompiledUiFreeAssemblyReferencesNoUiAssembly(string project)
+	{
+		string path = Path.Combine(AppContext.BaseDirectory, project + ".dll");
+
+		Assert.IsTrue(File.Exists(path), "The assembly was not copied next to the tests: " + path);
+
+		string[] referenced = [.. Assembly.LoadFrom(path).GetReferencedAssemblies().Select(static name => name.Name ?? string.Empty)];
+
+		CollectionAssert.AreEqual(Array.Empty<string>(), referenced.Where(name => s_uiAssemblies.Contains(name)).ToArray(), project + " references a UI assembly");
+	}
+
+	[TestMethod]
+	public void TheLayersReferenceEachOtherInOneDirection()
+	{
+		CollectionAssert.AreEqual(Array.Empty<string>(), NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Core)).ToArray(), "Core references no app project");
+		CollectionAssert.AreEqual(new[] { NewProjects.Core }, NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Presentation)).ToArray(), "Presentation references Core only");
+
+		string[] wpfReferences = [.. NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Wpf))];
+
+		CollectionAssert.IsSubsetOf(wpfReferences, new[] { NewProjects.Core, NewProjects.Presentation }, "Wpf references the layers below it only");
+	}
+
+	[TestMethod]
+	public void TheNewProjectsNeverReferenceTheLegacyTombIdeProjects()
+	{
+		string[] projectFiles = [.. NewProjects.App.Select(NewProjects.ProjectFileOf), NewProjects.TestProjectFile];
+
+		foreach (string projectFile in projectFiles)
+		{
+			string[] offending = [.. NewProjects.ProjectReferencesOf(projectFile).Where(reference => s_legacyAssemblies.Contains(reference))];
+
+			CollectionAssert.AreEqual(Array.Empty<string>(), offending, Path.GetFileName(projectFile));
+		}
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(AppProjects))]
+	public void TheSourcesOfTheNewProjectsUseNoNamespaceOfTheLegacyTombIdeProjects(string project)
+	{
+		var findings = new List<string>();
+
+		foreach ((string path, string source) in NewProjects.SourcesOf(project))
+			findings.AddRange(SourceScanner.FindLegacyTombIdeUses(source).Select(name => path + ": " + name));
+
+		CollectionAssert.AreEqual(Array.Empty<string>(), findings, project);
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(UiFreeProjects))]
+	public void ACompiledNewAssemblyReferencesNoLegacyTombIdeAssembly(string project)
+	{
+		string path = Path.Combine(AppContext.BaseDirectory, project + ".dll");
+
+		string[] referenced = [.. Assembly.LoadFrom(path).GetReferencedAssemblies().Select(static name => name.Name ?? string.Empty)];
+
+		CollectionAssert.AreEqual(Array.Empty<string>(), referenced.Where(name => s_legacyAssemblies.Contains(name)).ToArray(), project);
+	}
+
+	[TestMethod]
+	[DynamicData(nameof(AppProjects))]
+	public void NothingOutsideTheEnginesFolderBranchesOnAnEngine(string project)
+	{
+		// The engine catalog and the quirk services live in the Engines folder of Core (plan section 2). Everything else asks the engine definition
+		// (what it supports), never which engine it is.
+		var findings = new List<string>();
+
+		foreach ((string path, string source) in NewProjects.SourcesOf(project))
+		{
+			if (IsInEnginesFolder(path))
+				continue;
+
+			findings.AddRange(SourceScanner.FindEngineBranching(source).Select(finding => path + ": " + finding));
+		}
+
+		CollectionAssert.AreEqual(Array.Empty<string>(), findings, project + " branches on an engine outside the Engines folder");
+	}
+
+	private static bool IsInEnginesFolder(string relativePath)
+		=> relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Contains("Engines", StringComparer.OrdinalIgnoreCase);
+
+	private static bool IsUiLibrary(string reference)
+	{
+		string name = Path.GetFileNameWithoutExtension(reference.Replace('\\', '/'));
+
+		return s_uiAssemblies.Contains(name, StringComparer.OrdinalIgnoreCase)
+			|| name.EndsWith(".Wpf", StringComparison.OrdinalIgnoreCase)
+			|| name.EndsWith(".WPF", StringComparison.OrdinalIgnoreCase)
+			|| name.StartsWith("Microsoft.WindowsDesktop", StringComparison.OrdinalIgnoreCase);
+	}
+}

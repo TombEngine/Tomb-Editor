@@ -141,7 +141,7 @@ after 4, because the level and plugin flows send script requests to the studio. 
   Also fix the stale test project entries in `job_build.yml`.
 - [x] 0.5 Create empty `TombIDE.Core`, `TombIDE.Presentation`, `TombIDE.Wpf` and `Tests/TombIDE.Core.Tests`, and
       add them to the solution and the workflow.
-- [ ] 0.6 Architecture tests, reusing `SourceScanner` (`Tests/TombLib.Scripting.Tests/Architecture`): Core and
+- [x] 0.6 Architecture tests, reusing `SourceScanner` (`Tests/TombLib.Scripting.Tests/Architecture`): Core and
       Presentation use no `System.Windows*` namespaces and reference no WPF or WinForms assembly of their own;
       nothing outside the engine catalog and quirk services branches on an engine id; new projects never reference
       `TombIDE.Shared`, `TombIDE.ProjectMaster` or `TombIDE`.
