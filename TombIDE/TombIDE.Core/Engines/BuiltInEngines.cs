@@ -171,7 +171,7 @@ public static class BuiltInEngines
 		".tr2",
 		ambientSoundId: 34,
 		listOrder: 4,
-		executableNames: ["TRX.exe", "TR3X.exe"], // The legacy project class only knew TRX.exe; TR3X.exe is an older name like TR2X.exe (fixed gap).
+		executableNames: ["TRX.exe"],
 		new("tr3", ["TR3X"]),
 		legacyVersionPrefix: null,
 		musicPackUrl: null,

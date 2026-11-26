@@ -26,8 +26,6 @@ internal sealed class TrprojFile
 
 	public required List<string?>? Languages { get; init; }
 
-	public string? LaunchFile { get; init; }
-
 	public required List<TrprojLevel?>? Levels { get; init; }
 
 	/// <summary>
@@ -43,7 +41,6 @@ internal sealed class TrprojFile
 		PluginsFolder = document.PluginsFolder,
 		DefaultLanguage = document.DefaultLanguage,
 		Languages = [.. document.Languages],
-		LaunchFile = document.LaunchFile,
 		Levels = [.. document.Levels.Select(static level => new TrprojLevel { Name = level.Name, Folder = level.Folder, StartupFile = level.StartupFile })]
 	};
 
@@ -79,7 +76,6 @@ internal sealed class TrprojFile
 			PluginsFolder = PluginsFolder,
 			DefaultLanguage = DefaultLanguage,
 			Languages = languages,
-			LaunchFile = LaunchFile,
 			Levels = levels
 		};
 	}

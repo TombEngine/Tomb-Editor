@@ -78,7 +78,10 @@ public class GameProjectIdentifierTests
 	{
 		// TR3X.exe is a name of TR3XGameProject, but not one of the names that the detection searches for.
 		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = workspace.CreateProject(EngineIds.Tr3x, new FixtureOptions { LegacyExecutableName = true });
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Tr3x);
+
+		// The rewrite does not know this name (all presets ship TRX.exe), so the fixture has no option for it: the executable is renamed here.
+		File.Move(fixture.Absolute("Engine/TRX.exe"), fixture.Absolute("Engine/TR3X.exe"));
 
 		_ = Assert.ThrowsException<NullReferenceException>(() => GameProjectIdentifier.GetProjectFromDirectory(fixture.Root));
 		Assert.IsFalse(GameProjectIdentifier.IsValidEngineExecutable(fixture.Absolute("Engine/TR3X.exe")));

@@ -28,9 +28,6 @@ public enum MigrationChangeKind
 	/// <summary>The file had a script folder for an engine that fixes its script folder. The value was never used and is not kept. <c>From</c> is the value.</summary>
 	ScriptFolderIgnored,
 
-	/// <summary>A level had a data file name, a value of the oldest files that is not used by any release. It is not kept. <c>From</c> is the level, <c>To</c> is the value.</summary>
-	LevelDataFileNameDropped,
-
 	/// <summary>A level had no folder, or a folder that is not a valid path, so it cannot be kept. <c>From</c> is the name of the level.</summary>
 	LevelDropped,
 

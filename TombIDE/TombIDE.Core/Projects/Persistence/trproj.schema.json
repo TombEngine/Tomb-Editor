@@ -42,10 +42,6 @@
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/text" }
     },
-    "launchFile": {
-      "description": "The file that launches the game, as the project had it when it was migrated.",
-      "$ref": "#/$defs/path"
-    },
     "levels": {
       "description": "The levels of the project, in order.",
       "type": "array",

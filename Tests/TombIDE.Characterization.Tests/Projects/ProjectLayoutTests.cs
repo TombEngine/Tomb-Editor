@@ -59,7 +59,10 @@ public class ProjectLayoutTests
 	{
 		// TR3XGameProject has no list of names like the other TRX projects: an old TR3X.exe is not an engine executable.
 		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = workspace.CreateProject(EngineIds.Tr3x, new FixtureOptions { LegacyExecutableName = true });
+		FixtureProject fixture = workspace.CreateProject(EngineIds.Tr3x);
+
+		// The rewrite does not know this name (all presets ship TRX.exe), so the fixture has no option for it: the executable is renamed here.
+		File.Move(fixture.Absolute("Engine/TRX.exe"), fixture.Absolute("Engine/TR3X.exe"));
 		IGameProject project = LegacyProjects.Open(fixture);
 
 		Assert.AreEqual("TRX.exe", project.EngineExecutableFileName);

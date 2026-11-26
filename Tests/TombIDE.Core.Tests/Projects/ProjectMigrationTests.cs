@@ -221,7 +221,6 @@ public class ProjectMigrationTests
 		Assert.AreEqual("Maps", document.LevelsFolder);
 		Assert.IsNull(document.ScriptFolder, "A TRX project fixes its script folder");
 		Assert.IsNull(document.PluginsFolder);
-		Assert.AreEqual("Start.exe", document.LaunchFile);
 		Assert.AreEqual("English", document.DefaultLanguage);
 		CollectionAssert.AreEqual(new[] { "English" }, document.Languages.ToArray());
 
@@ -243,7 +242,6 @@ public class ProjectMigrationTests
 				new MigrationChange(MigrationChangeKind.NameTakenFromFolder, null, Path.GetFileName(root)),
 				new MigrationChange(MigrationChangeKind.ScriptFolderIgnored, "Engine/cfg", null),
 				new MigrationChange(MigrationChangeKind.UnknownValueIgnored, "Colour"),
-				new MigrationChange(MigrationChangeKind.LevelDataFileNameDropped, "Absolute Inside", "deep"),
 				new MigrationChange(MigrationChangeKind.UnknownValueIgnored, "Extra"),
 				new MigrationChange(MigrationChangeKind.LevelDropped, "No Folder")
 			},
@@ -303,7 +301,6 @@ public class ProjectMigrationTests
 		Assert.AreEqual("Custom Scripts", document.ScriptFolder);
 		Assert.AreEqual("Plugins", document.PluginsFolder);
 		Assert.AreEqual(".", document.LevelsFolder, "The key alone is the project folder");
-		Assert.IsNull(document.LaunchFile);
 		Assert.AreEqual(0, document.Levels.Count);
 	}
 

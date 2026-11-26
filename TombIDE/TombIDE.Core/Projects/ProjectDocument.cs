@@ -31,9 +31,6 @@ public sealed record ProjectDocument
 	/// <summary>The languages of the project.</summary>
 	public IReadOnlyList<string> Languages { get; init; } = ["English"];
 
-	/// <summary>The file that launches the game, or <see langword="null"/> when the file does not say.</summary>
-	public string? LaunchFile { get; init; }
-
 	/// <summary>The levels of the project, in order.</summary>
 	public IReadOnlyList<LevelEntry> Levels { get; init; } = [];
 
@@ -46,7 +43,6 @@ public sealed record ProjectDocument
 			&& ScriptFolder == other.ScriptFolder
 			&& PluginsFolder == other.PluginsFolder
 			&& DefaultLanguage == other.DefaultLanguage
-			&& LaunchFile == other.LaunchFile
 			&& Languages.SequenceEqual(other.Languages)
 			&& Levels.SequenceEqual(other.Levels);
 

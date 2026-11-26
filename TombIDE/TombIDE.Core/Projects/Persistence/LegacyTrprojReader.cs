@@ -15,7 +15,8 @@ namespace TombIDE.Core.Projects.Persistence;
 /// <remarks>
 /// The V1 file has the elements <c>Name</c>, <c>GameVersion</c>, <c>LevelsPath</c>, <c>ScriptPath</c>, <c>LaunchFilePath</c> and a list of <c>ProjectLevel</c> with
 /// <c>Name</c>, <c>DataFileName</c>, <c>FolderPath</c> and <c>SpecificFile</c>. A path in it starts with <c>$(ProjectDirectory)</c> when it is inside the project folder
-/// and is absolute otherwise.
+/// and is absolute otherwise. <c>LaunchFilePath</c> and <c>DataFileName</c> are known and not kept: the launcher of a project is always derived from its files, and no release uses a
+/// data file name, so the migration says nothing about either.
 /// </remarks>
 internal static class LegacyTrprojReader
 {
@@ -85,7 +86,6 @@ internal static class LegacyTrprojReader
 			LevelsFolder = ConvertPath(root.Element("LevelsPath")?.Value, projectFolder, path) ?? ProjectFolderNames.Levels,
 			ScriptFolder = scriptPath,
 			PluginsFolder = engine.Features.PluginsFolder,
-			LaunchFile = ConvertPath(root.Element("LaunchFilePath")?.Value, projectFolder, path),
 			Levels = ReadLevels(root, projectFolder, changes)
 		};
 
@@ -122,9 +122,6 @@ internal static class LegacyTrprojReader
 				changes.Add(new(MigrationChangeKind.LevelDropped, name, null));
 				continue;
 			}
-
-			if (level.Element("DataFileName")?.Value is { } dataFileName && !string.IsNullOrWhiteSpace(dataFileName))
-				changes.Add(new(MigrationChangeKind.LevelDataFileNameDropped, name, dataFileName.Trim()));
 
 			changes.AddRange(UnknownElements(level, s_levelElements));
 

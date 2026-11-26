@@ -11,7 +11,7 @@ public sealed record FixtureOptions
 	public bool LegacyStructure { get; init; }
 
 	/// <summary>
-	/// The engine executable has the name of an older release (<c>Tomb1Main.exe</c>, <c>TR2X.exe</c> or <c>TR3X.exe</c>). Only the TRX engines have one.
+	/// The engine executable has the name of an older release (<c>Tomb1Main.exe</c> or <c>TR2X.exe</c>). Only the TR1X and TR2X engines have one.
 	/// </summary>
 	public bool LegacyExecutableName { get; init; }
 

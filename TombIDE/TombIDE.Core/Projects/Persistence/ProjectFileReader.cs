@@ -122,7 +122,7 @@ public sealed class ProjectFileReader
 		if (document.Languages.Count == 0 || document.Languages.Any(string.IsNullOrWhiteSpace) || string.IsNullOrWhiteSpace(document.DefaultLanguage))
 			throw new ProjectFileException(ProjectFileProblem.InvalidContent, path, "The project file " + fileName + " has no languages.");
 
-		string?[] paths = [document.LevelsFolder, document.ScriptFolder, document.PluginsFolder, document.LaunchFile, .. document.Levels.Select(static level => level.Folder)];
+		string?[] paths = [document.LevelsFolder, document.ScriptFolder, document.PluginsFolder, .. document.Levels.Select(static level => level.Folder)];
 
 		if (paths.Any(static stored => stored is not null && string.IsNullOrWhiteSpace(stored)) || document.Levels.Any(static level => string.IsNullOrWhiteSpace(level.Name)))
 			throw new ProjectFileException(ProjectFileProblem.InvalidContent, path, "The project file " + fileName + " has an empty name or path.");

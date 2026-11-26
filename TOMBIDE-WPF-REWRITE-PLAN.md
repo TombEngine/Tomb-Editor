@@ -335,6 +335,9 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | `.trproj` file name | Project name instead of the exe name, renamed with the project | Approved |
 | TR3X detection | `TRX.exe` can now be identified as TR3X (bug fix) | Fix, to confirm |
 | TR1 engine id | V1 `TR1` projects become `tr1x`; one engine in the catalog | Approved |
+| Level `DataFileName` | Dropped on migration and not announced: no release uses it and the user cannot act on it | Approved (2026-11-26) |
+| `launchFile` | Not part of format 3; V1 `LaunchFilePath` is ignored and the launcher is always derived from the files | Approved (2026-11-26) |
+| `TR3X.exe` | Not an engine executable and not in the release lists: all presets ship `Engine/TRX.exe` and no evidence shows that the name existed | Approved (2026-11-26) |
 
 ## 7. Open questions for the owner
 

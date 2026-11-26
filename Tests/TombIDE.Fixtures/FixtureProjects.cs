@@ -16,7 +16,7 @@ public static class FixtureProjects
 	/// <summary>The <c>ProductVersion</c> of an executable of the old single-game engine (<c>Tomb1Main.exe</c>), which has its own prefix.</summary>
 	public const string OldSingleGameProductVersion = "TR1X 4.8.0.0";
 
-	/// <summary>The <c>ProductVersion</c> of the old executables <c>TR2X.exe</c> and <c>TR3X.exe</c>, which have no prefix.</summary>
+	/// <summary>The <c>ProductVersion</c> of the old executable <c>TR2X.exe</c>, which has no prefix.</summary>
 	public const string OldUnprefixedProductVersion = "2.3.0";
 
 	public const string TenFileVersion = "1.7.2.0";
@@ -119,7 +119,7 @@ public static class FixtureProjects
 		EngineIds.Tomb3 => (engineRoot + "tomb3.exe", options.CustomScriptFolder ?? "Script"),
 		EngineIds.Tr1x => (engineRoot + (options.LegacyExecutableName ? "Tomb1Main.exe" : "TRX.exe"), engineRoot + "cfg"),
 		EngineIds.Tr2x => (engineRoot + (options.LegacyExecutableName ? "TR2X.exe" : "TRX.exe"), engineRoot + "cfg"),
-		EngineIds.Tr3x => (engineRoot + (options.LegacyExecutableName ? "TR3X.exe" : "TRX.exe"), engineRoot + "cfg"),
+		EngineIds.Tr3x => (engineRoot + "TRX.exe", engineRoot + "cfg"),
 		_ => throw new ArgumentOutOfRangeException(nameof(engineId), engineId, "Unknown engine id.")
 	};
 
@@ -178,7 +178,7 @@ public static class FixtureProjects
 		string productVersion = engineId switch
 		{
 			EngineIds.Tr1x when options.LegacyExecutableName => OldSingleGameProductVersion,
-			EngineIds.Tr2x or EngineIds.Tr3x when options.LegacyExecutableName => OldUnprefixedProductVersion,
+			EngineIds.Tr2x when options.LegacyExecutableName => OldUnprefixedProductVersion,
 			_ => TrxProductVersion
 		};
 

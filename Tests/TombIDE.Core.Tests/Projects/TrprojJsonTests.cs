@@ -32,7 +32,6 @@ public class TrprojJsonTests
 			Engine = EngineIds.Trng,
 			ScriptFolder = "Script",
 			PluginsFolder = "Plugins",
-			LaunchFile = "PLAY.exe",
 			Levels = [new("Moss Garden", "Levels/Moss Garden", "Moss Garden.prj2"), new("Harbor Vault", "D:/Maps/Harbor Vault", null)]
 		};
 
@@ -49,7 +48,6 @@ public class TrprojJsonTests
 			"  \"languages\": [",
 			"    \"English\"",
 			"  ],",
-			"  \"launchFile\": \"PLAY.exe\",",
 			"  \"levels\": [",
 			"    {",
 			"      \"name\": \"Moss Garden\",",
@@ -76,7 +74,6 @@ public class TrprojJsonTests
 
 		Assert.IsFalse(json.Contains("scriptFolder", StringComparison.Ordinal));
 		Assert.IsFalse(json.Contains("pluginsFolder", StringComparison.Ordinal));
-		Assert.IsFalse(json.Contains("launchFile", StringComparison.Ordinal));
 		Assert.IsFalse(json.Contains("null", StringComparison.Ordinal));
 		Assert.IsTrue(IsValid(json));
 	}
@@ -221,6 +218,7 @@ public class TrprojJsonTests
 	[DataRow("not json at all", "text")]
 	[DataRow("{ \"formatVersion\": 3, \"name\": \"X\" }", "no engine")]
 	[DataRow("{ \"formatVersion\": 3, \"name\": \"X\", \"engine\": \"ten\", \"colour\": \"red\" }", "a member that the format does not have")]
+	[DataRow("{ \"formatVersion\": 3, \"name\": \"X\", \"engine\": \"ten\", \"levelsFolder\": \"Levels\", \"defaultLanguage\": \"English\", \"languages\": [ \"English\" ], \"launchFile\": \"PLAY.exe\", \"levels\": [] }", "a launch file, which format 3 does not have")]
 	[DataRow("{ \"formatVersion\": 3, \"name\": \"X\", \"engine\": \"ten\", \"levels\": [ { \"name\": \"A\" } ] }", "a level without a folder")]
 	[DataRow("{ \"formatVersion\": 3, \"name\": \"X\", \"engine\": \"ten\", \"languages\": [] }", "no languages")]
 	[DataRow("{ \"formatVersion\": 3, \"name\": \" \", \"engine\": \"ten\" }", "a blank name")]

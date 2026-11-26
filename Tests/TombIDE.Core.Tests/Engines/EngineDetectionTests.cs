@@ -62,17 +62,16 @@ public class EngineDetectionTests
 	}
 
 	[TestMethod]
-	public void AnOldTr3xExecutableNameIsAnEngineExecutable()
+	public void ATr3xProjectHasTheTrxExecutableAndNoOtherName()
 	{
-		// Supersedes GameProjectIdentifierTests.AnOldTr3xExecutableNameIsNotAnEngineExecutable_KnownGap and ProjectLayoutTests.ATr3xProjectOnlyKnowsTheTrxExecutableName_KnownGap.
+		// As in the legacy code (GameProjectIdentifierTests.AnOldTr3xExecutableNameIsNotAnEngineExecutable_KnownGap): all presets ship Engine/TRX.exe and there is no
+		// evidence that a TR3X.exe ever existed, so the name is not made up (owner, 2026-11-26).
 		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = workspace.CreateProject(EngineIds.Tr3x, new FixtureOptions { LegacyExecutableName = true });
+		string executable = workspace.PathOf("TR3X.exe");
 
-		EngineDetection detection = s_engines.DetectFromFolder(fixture.Root);
-
-		Assert.AreEqual(EngineIds.Tr3x, detection.Engine);
-		Assert.AreEqual("Engine/TR3X.exe", fixture.Relative(detection.ExecutablePath!));
-		Assert.AreEqual("0.2.3.0", InstalledVersionReader.Read(EngineCatalog.BuiltIn.Get(EngineIds.Tr3x), fixture.Absolute("Engine")).ToString());
+		Assert.AreEqual(0, EngineCatalog.BuiltIn.WithExecutable("TR3X.exe").Count);
+		Assert.AreEqual(DetectionOutcome.NotFound, s_engines.DetectFromExecutable(executable).Outcome);
+		CollectionAssert.AreEqual(new[] { "TRX.exe" }, EngineCatalog.BuiltIn.Get(EngineIds.Tr3x).Executables.Names.ToArray());
 	}
 
 	[TestMethod]
@@ -148,7 +147,6 @@ public class EngineDetectionTests
 	[DataRow("Tomb1Main.exe", EngineIds.Tr1x)]
 	[DataRow("TR1X.exe", EngineIds.Tr1x)]
 	[DataRow("TR2X.exe", EngineIds.Tr2x)]
-	[DataRow("TR3X.exe", EngineIds.Tr3x)]
 	[DataRow("Tomb2.exe", EngineIds.Tr2Main)]
 	[DataRow("tomb3.exe", EngineIds.Tomb3)]
 	[DataRow("tomb4.exe", EngineIds.Trle)]

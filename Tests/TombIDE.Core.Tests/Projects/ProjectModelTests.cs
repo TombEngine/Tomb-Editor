@@ -366,6 +366,5 @@ public class ProjectModelTests
 		Assert.AreEqual(first.GetHashCode(), second.GetHashCode());
 		Assert.AreNotEqual(first, second with { Levels = [new("L", "Levels/L", "x.prj2")] });
 		Assert.AreNotEqual(first, second with { Languages = ["English"] });
-		Assert.AreNotEqual(first, second with { LaunchFile = "PLAY.exe" });
 	}
 }

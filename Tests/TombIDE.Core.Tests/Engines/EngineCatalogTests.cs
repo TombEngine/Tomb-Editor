@@ -60,7 +60,7 @@ public class EngineCatalogTests
 	{
 		CollectionAssert.AreEqual(new[] { "TRX.exe", "TR1X.exe", "Tomb1Main.exe" }, s_catalog.Get(EngineIds.Tr1x).Executables.Names.ToArray());
 		CollectionAssert.AreEqual(new[] { "TRX.exe", "TR2X.exe" }, s_catalog.Get(EngineIds.Tr2x).Executables.Names.ToArray());
-		CollectionAssert.AreEqual(new[] { "TRX.exe", "TR3X.exe" }, s_catalog.Get(EngineIds.Tr3x).Executables.Names.ToArray(), "TR3X.exe was unknown to the legacy code");
+		CollectionAssert.AreEqual(new[] { "TRX.exe" }, s_catalog.Get(EngineIds.Tr3x).Executables.Names.ToArray());
 		CollectionAssert.AreEqual(new[] { "Tomb2.exe" }, s_catalog.Get(EngineIds.Tr2Main).Executables.Names.ToArray());
 		CollectionAssert.AreEqual(new[] { "tomb3.exe" }, s_catalog.Get(EngineIds.Tomb3).Executables.Names.ToArray());
 		CollectionAssert.AreEqual(new[] { "tomb4.exe" }, s_catalog.Get(EngineIds.Trle).Executables.Names.ToArray());
