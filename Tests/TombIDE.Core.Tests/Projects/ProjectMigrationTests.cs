@@ -29,7 +29,7 @@ public class ProjectMigrationTests
 	public void ReadingAV1ProjectGivesTheExpectedModel(string key)
 	{
 		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = Scenarios.Create(workspace, key);
+		FixtureProject fixture = Scenarios.CreateFromGolden(workspace, key);
 
 		ProjectFileContent content = s_reader.Read(fixture.TrprojPath);
 		var project = new Project(fixture.TrprojPath, content.Document, EngineCatalog.BuiltIn.Get(Scenarios.EngineOf(key)));
@@ -53,7 +53,7 @@ public class ProjectMigrationTests
 	public void TheDocumentOfAV1ProjectIsTheOneThatTheFixtureDescribes(string key)
 	{
 		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = Scenarios.Create(workspace, key);
+		FixtureProject fixture = Scenarios.CreateFromGolden(workspace, key);
 
 		Assert.AreEqual(Documents.From(fixture), s_reader.Read(fixture.TrprojPath).Document);
 	}
@@ -64,7 +64,7 @@ public class ProjectMigrationTests
 	{
 		// Supersedes TrprojV1Tests.ReadingAV1Project_WritesAProjectTrlvlForEveryLevel: the legacy read wrote project.trlvl into every listed level folder.
 		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = Scenarios.Create(workspace, key);
+		FixtureProject fixture = Scenarios.CreateFromGolden(workspace, key);
 
 		foreach (FixtureLevel level in fixture.Levels)
 			File.Delete(Path.Combine(fixture.Absolute(level.Folder), "project.trlvl"));
@@ -291,6 +291,75 @@ public class ProjectMigrationTests
 	}
 
 	[TestMethod]
+	public async Task TheGoldenFileWithUnusualPathsMigratesToTheFoldersThatTheLegacyCodeDecodes()
+	{
+		// unusual-paths.trproj is what the legacy writer wrote (the characterization tests regenerate it, and pin the folders that the legacy decoding gives): a level on
+		// another drive, one on a share, one in a folder that only starts like the project folder, one in "<project folder> Assets", and a data file name.
+		using var workspace = new FixtureWorkspace();
+		string root = workspace.PathOf(FixtureProjects.DefaultName);
+		string parent = workspace.Root.Replace('\\', '/');
+
+		Directory.CreateDirectory(root);
+
+		string path = Path.Combine(root, "tomb4.trproj");
+
+		File.WriteAllText(path, GoldenFiles.Read("unusual-paths.trproj", workspace.Root));
+
+		ProjectMigrationResult result = await s_migrator.MigrateAsync(path);
+
+		CollectionAssert.AreEqual(
+			new[]
+			{
+				new LevelEntry("Moss Garden", "Levels/Moss Garden", "Moss Garden.prj2"),
+				new LevelEntry("Salt Cellar", "Levels/Salt Cellar", null),
+				new LevelEntry("Other Drive", "D:/Elsewhere/Harbor Vault", null),
+				new LevelEntry("Share", "//fileserver/share/Levels/Vault", null),
+				new LevelEntry("Sibling", parent + "/Fixture Project2/Levels/Sibling Level", null),
+				new LevelEntry("Spaced", parent + "/Fixture Project Assets/Cave", null)
+			},
+			result.Document.Levels.ToArray());
+
+		Assert.AreEqual("Custom Scripts", result.Document.ScriptFolder);
+		Assert.AreEqual("Levels", result.Document.LevelsFolder);
+
+		// The data file name is dropped without a word: the user cannot act on it.
+		CollectionAssert.AreEqual(
+			new[]
+			{
+				new MigrationChange(MigrationChangeKind.FormatConverted, "1", "3"),
+				new MigrationChange(MigrationChangeKind.FileRenamed, "tomb4.trproj", "Fixture Project.trproj"),
+				new MigrationChange(MigrationChangeKind.EngineMapped, "TR4", EngineIds.Trle)
+			},
+			result.Changes.ToArray());
+
+		// The paths of the new file read back, and a level that is in no folder of this machine still resolves to the path that the file says.
+		ProjectDocument read = s_reader.Read(result.ProjectFilePath).Document;
+
+		Assert.AreEqual(result.Document, read);
+		Assert.AreEqual(@"\\fileserver\share\Levels\Vault", StoredPath.Resolve(read.Levels[3].Folder, root));
+		Assert.AreEqual(@"D:\Elsewhere\Harbor Vault", StoredPath.Resolve(read.Levels[2].Folder, root));
+		Assert.AreEqual(Path.Combine(workspace.Root, "Fixture Project2", "Levels", "Sibling Level"), StoredPath.Resolve(read.Levels[4].Folder, root));
+	}
+
+	[TestMethod]
+	public async Task TheGoldenFileWhoseProjectFolderOccursTwiceInAValueDropsThatLevelAndKeepsTheRest()
+	{
+		using var workspace = new FixtureWorkspace();
+		string root = workspace.PathOf(FixtureProjects.DefaultName);
+
+		Directory.CreateDirectory(root);
+
+		string path = Path.Combine(root, "tomb4.trproj");
+
+		File.WriteAllText(path, GoldenFiles.Read("project-folder-twice.trproj", workspace.Root));
+
+		ProjectMigrationResult result = await s_migrator.MigrateAsync(path);
+
+		CollectionAssert.AreEqual(new[] { new LevelEntry("Moss Garden", "Levels/Moss Garden", null) }, result.Document.Levels.ToArray());
+		CollectionAssert.Contains(result.Changes.ToArray(), new MigrationChange(MigrationChangeKind.LevelDropped, "Twice", null));
+	}
+
+	[TestMethod]
 	[DataRow(EngineIds.Ten, @"$(ProjectDirectory)\Engine\Scripts")]
 	[DataRow(EngineIds.Ten, @"$(ProjectDirectory)\Scripts")]
 	[DataRow(EngineIds.Tr1x, @"$(ProjectDirectory)\Engine\cfg")]
@@ -377,7 +446,7 @@ public class ProjectMigrationTests
 	public async Task MigratingAV1ProjectWritesTheJsonFileAndKeepsTheOriginalAsABackup(string key)
 	{
 		using var workspace = new FixtureWorkspace();
-		FixtureProject fixture = Scenarios.Create(workspace, key);
+		FixtureProject fixture = Scenarios.CreateFromGolden(workspace, key);
 		byte[] original = File.ReadAllBytes(fixture.TrprojPath);
 		string[] others = SnapshotWithoutProjectFiles(workspace.Root);
 

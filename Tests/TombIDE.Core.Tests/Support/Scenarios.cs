@@ -33,6 +33,18 @@ internal static class Scenarios
 		=> workspace.CreateProject(EngineOf(key), OptionsOf(key));
 
 	/// <summary>
+	/// The fixture project of a scenario, with the V1 project file that the legacy code wrote (the golden file of the scenario) in place of the one that the fixture generates.
+	/// </summary>
+	public static FixtureProject CreateFromGolden(FixtureWorkspace workspace, string key)
+	{
+		FixtureProject fixture = Create(workspace, key);
+
+		File.WriteAllText(fixture.TrprojPath, GoldenFiles.Read(GoldenFiles.FileNameOf(key), workspace.Root));
+
+		return fixture;
+	}
+
+	/// <summary>
 	/// The paths of all files and folders below a folder, relative to it, so that a test can show that something did not write.
 	/// </summary>
 	public static string[] Snapshot(string root)

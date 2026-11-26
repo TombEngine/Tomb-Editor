@@ -36,6 +36,7 @@
   <ItemGroup>
     <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
     <None Include="..\TombIDE.Fixtures\Expected\*.json" Link="Fixtures\Expected\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TombIDE.Fixtures\Expected\V1\*.trproj" Link="Fixtures\Expected\V1\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
