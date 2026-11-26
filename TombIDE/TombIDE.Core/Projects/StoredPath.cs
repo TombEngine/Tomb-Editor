@@ -33,10 +33,4 @@ public static class StoredPath
 	/// <returns>The absolute path, with the separators of the platform.</returns>
 	public static string Resolve(string stored, string projectRoot)
 		=> Path.TrimEndingDirectorySeparator(Path.GetFullPath(stored, Path.GetFullPath(projectRoot)));
-
-	/// <summary>
-	/// Whether a stored path is relative to the project folder.
-	/// </summary>
-	public static bool IsRelative(string stored)
-		=> !Path.IsPathRooted(stored);
 }

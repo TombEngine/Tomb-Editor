@@ -24,7 +24,19 @@ public class FileExtractionServiceTests
 
 	[TestCleanup]
 	public void DeleteFolders()
-		=> Directory.Delete(_root, recursive: true);
+	{
+		try
+		{
+			Directory.Delete(_root, recursive: true);
+		}
+		catch (IOException)
+		{
+			// A scanner can hold a file for a moment. A leftover temp folder is not a test failure (the same as in FixtureWorkspace).
+		}
+		catch (UnauthorizedAccessException)
+		{
+		}
+	}
 
 	private static ZipArchive CreateArchive(params string[] entryNames)
 	{
@@ -152,5 +164,115 @@ public class FileExtractionServiceTests
 		new FileExtractionService().ExtractEntries(archive.Entries, Target);
 
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "b.txt")));
+	}
+
+	[TestMethod]
+	public void ResolveConfinedPath_AcceptsATargetThatIsTheRootOfADrive()
+	{
+		// Nothing is written: the root of the drive of the temp folder is only a string here.
+		string driveRoot = Path.GetPathRoot(Path.GetFullPath(_root))!;
+
+		Assert.AreEqual(Path.Combine(driveRoot, "Engine", "game.exe"), FileExtractionService.ResolveConfinedPath(driveRoot, "Engine/game.exe"));
+		Assert.AreEqual(Path.Combine(driveRoot, "readme.txt"), FileExtractionService.ResolveConfinedPath(driveRoot, "readme.txt"));
+		Assert.AreEqual(Path.Combine(driveRoot, "x"), FileExtractionService.ResolveConfinedPath(driveRoot, "../x"), "A drive root has no parent to climb to, so the path stays in it");
+	}
+
+	[TestMethod]
+	public void ResolveConfinedPath_ConfinesATargetOnAShare()
+	{
+		const string target = @"\\server\share\target";
+
+		Assert.AreEqual(@"\\server\share\target\Engine\game.exe", FileExtractionService.ResolveConfinedPath(target, "Engine/game.exe"));
+		Assert.AreEqual(@"\\server\share\target\b.txt", FileExtractionService.ResolveConfinedPath(target, "a/../b.txt"));
+		Assert.AreEqual(@"\\server\share\target\b.txt", FileExtractionService.ResolveConfinedPath(target + @"\", "b.txt"));
+
+		foreach (string escaping in new[] { "../outside.txt", @"..\outside.txt", "../target-sibling/x.txt", "../../other/x.txt", "a/../../x.txt" })
+			_ = Assert.ThrowsException<InvalidDataException>(() => FileExtractionService.ResolveConfinedPath(target, escaping), escaping);
+	}
+
+	[TestMethod]
+	public void ResolveConfinedPath_AcceptsATargetThatIsTheRootOfAShare()
+	{
+		Assert.AreEqual(@"\\server\share\Engine\game.exe", FileExtractionService.ResolveConfinedPath(@"\\server\share\", "Engine/game.exe"));
+		Assert.AreEqual(@"\\server\share\Engine\game.exe", FileExtractionService.ResolveConfinedPath(@"\\server\share", "Engine/game.exe"));
+		Assert.AreEqual(@"\\server\share\x", FileExtractionService.ResolveConfinedPath(@"\\server\share\", "../x"), "A share root has no parent to climb to, so the path stays in it");
+	}
+
+	[TestMethod]
+	[DataRow(@"\abs.txt")]
+	[DataRow("/abs.txt")]
+	[DataRow(@"\Engine\abs.txt")]
+	[DataRow("C:rel.txt")]
+	[DataRow(@"C:\abs.txt")]
+	[DataRow("c:/abs.txt")]
+	[DataRow(@"\\server\share\x.txt")]
+	[DataRow("//server/share/x.txt")]
+	public void ResolveConfinedPath_RejectsEveryRootedEntryWhateverTheTargetIs(string entry)
+	{
+		string driveRoot = Path.GetPathRoot(Path.GetFullPath(_root))!;
+
+		// The target that is a drive root is the one where "\abs.txt" and "C:rel.txt" would otherwise land inside it.
+		foreach (string target in new[] { driveRoot, Target, @"\\server\share", @"\\server\share\target" })
+			_ = Assert.ThrowsException<InvalidDataException>(() => FileExtractionService.ResolveConfinedPath(target, entry), target + " " + entry);
+	}
+
+	[TestMethod]
+	[DataRow(@"\abs.txt")]
+	[DataRow("C:rel.txt")]
+	[DataRow(@"\\server\share\x.txt")]
+	public void ExtractEntries_RejectsARootedEntryAndExtractsNothing(string entryName)
+	{
+		using ZipArchive archive = CreateArchive("good.txt", entryName);
+
+		_ = Assert.ThrowsException<InvalidDataException>(() => new FileExtractionService().ExtractEntries(archive.Entries, Target));
+
+		Assert.IsFalse(File.Exists(Path.Combine(Target, "good.txt")));
+		Assert.AreEqual(0, Directory.GetFileSystemEntries(Target).Length);
+	}
+
+	[TestMethod]
+	[DataRow("a/..")]
+	[DataRow("..")]
+	[DataRow(".")]
+	[DataRow("a/b/../..")]
+	public void ExtractEntries_RejectsAFileEntryThatIsTheTargetFolderItselfBeforeWritingAnything(string entryName)
+	{
+		using ZipArchive archive = CreateArchive("good.txt", "Engine/also-good.txt", entryName);
+
+		_ = Assert.ThrowsException<InvalidDataException>(() => new FileExtractionService().ExtractEntries(archive.Entries, Target));
+
+		Assert.AreEqual(0, Directory.GetFileSystemEntries(Target).Length, "The entries before the bad one are not extracted");
+	}
+
+	[TestMethod]
+	public void ExtractEntries_AcceptsADirectoryEntryThatIsTheTargetFolderItself()
+	{
+		using ZipArchive archive = CreateArchive("./", "a/../", "x.txt");
+
+		new FileExtractionService().ExtractEntries(archive.Entries, Target);
+
+		Assert.IsTrue(File.Exists(Path.Combine(Target, "x.txt")));
+	}
+
+	[TestMethod]
+	public void ExtractEntries_CreatesNeitherTheTargetFolderNorAnythingElseForARejectedArchive()
+	{
+		string missing = Path.Combine(_root, "not-created", "target");
+		using ZipArchive archive = CreateArchive("good.txt", "../bad.txt");
+
+		_ = Assert.ThrowsException<InvalidDataException>(() => new FileExtractionService().ExtractEntries(archive.Entries, missing));
+
+		Assert.IsFalse(Directory.Exists(Path.GetDirectoryName(missing)));
+	}
+
+	[TestMethod]
+	public void ExtractEntries_StillCreatesTheTargetFolderForAnArchiveWithNothingToExtract()
+	{
+		string missing = Path.Combine(_root, "empty-archive-target");
+		using ZipArchive archive = CreateArchive();
+
+		new FileExtractionService().ExtractEntries(archive.Entries, missing);
+
+		Assert.IsTrue(Directory.Exists(missing));
 	}
 }

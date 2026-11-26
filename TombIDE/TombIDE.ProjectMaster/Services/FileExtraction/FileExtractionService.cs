@@ -10,17 +10,17 @@ public sealed class FileExtractionService : IFileExtractionService
 	public void ExtractEntries(IEnumerable<ZipArchiveEntry> entries, string targetDirectoryPath, bool overwrite = true, string? subPathToTrim = null,
 		Action? entryProcessed = null)
 	{
-		Directory.CreateDirectory(targetDirectoryPath);
-
-		// Resolve every target path first, so that an archive with an escaping entry extracts nothing at all.
+		// Resolve every target path first, so that an archive with an escaping entry extracts nothing at all: not even the target folder is created for it.
 		var plannedEntries = new List<(ZipArchiveEntry Entry, string? TargetPath)>();
 
 		foreach (ZipArchiveEntry entry in entries)
 		{
 			string relativePath = GetRelativePath(entry.FullName, subPathToTrim);
 
-			plannedEntries.Add((entry, string.IsNullOrEmpty(relativePath) ? null : ResolveConfinedPath(targetDirectoryPath, relativePath)));
+			plannedEntries.Add((entry, string.IsNullOrEmpty(relativePath) ? null : PlanEntry(entry, targetDirectoryPath, relativePath)));
 		}
+
+		Directory.CreateDirectory(targetDirectoryPath);
 
 		foreach ((ZipArchiveEntry entry, string? targetPath) in plannedEntries)
 		{
@@ -37,26 +37,54 @@ public sealed class FileExtractionService : IFileExtractionService
 	/// <param name="targetDirectoryPath">The directory that everything must stay inside.</param>
 	/// <param name="relativePath">The archive-relative path of an entry.</param>
 	/// <returns>The full path of the entry inside the target directory.</returns>
-	/// <exception cref="InvalidDataException">The path is rooted, or climbs out of the target directory.</exception>
+	/// <exception cref="InvalidDataException">
+	/// The path is rooted (<c>\abs</c>, <c>C:rel</c>, <c>C:\abs</c>, <c>\\server\share\x</c>), or climbs out of the target directory.
+	/// </exception>
 	public static string ResolveConfinedPath(string targetDirectoryPath, string relativePath)
 	{
-		string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(targetDirectoryPath));
-		string fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
-		string comparablePath = Path.TrimEndingDirectorySeparator(fullPath);
+		string target = Path.GetFullPath(targetDirectoryPath);
 
-		bool isInside = comparablePath.Equals(root, StringComparison.OrdinalIgnoreCase)
-			|| comparablePath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+		// A rooted path replaces the target in Path.Combine. Even one that would land inside the target is not an archive-relative path, and "\abs" and "C:rel" are inside a
+		// target that is the root of a drive, so no rooted entry is accepted.
+		if (Path.IsPathRooted(relativePath))
+			throw new InvalidDataException("The archive entry \"" + relativePath + "\" has a rooted path and would be extracted outside of \"" + target + "\".");
 
-		if (!isInside)
-			throw new InvalidDataException("The archive entry \"" + relativePath + "\" would be extracted outside of \"" + root + "\".");
+		string fullPath = Path.GetFullPath(Path.Combine(target, relativePath));
+
+		if (!IsTargetOrInside(fullPath, target))
+			throw new InvalidDataException("The archive entry \"" + relativePath + "\" would be extracted outside of \"" + target + "\".");
 
 		return fullPath;
 	}
 
+	// The root of a drive or a share (C:\, \\server\share\) ends in a separator, so the prefix of the paths inside it is the root itself, not the root and one more separator.
+	private static bool IsTargetOrInside(string fullPath, string target)
+	{
+		string comparablePath = Path.TrimEndingDirectorySeparator(fullPath);
+		string comparableTarget = Path.TrimEndingDirectorySeparator(target);
+		string prefix = Path.EndsInDirectorySeparator(comparableTarget) ? comparableTarget : comparableTarget + Path.DirectorySeparatorChar;
+
+		return comparablePath.Equals(comparableTarget, StringComparison.OrdinalIgnoreCase) || comparablePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+	}
+
+	// A directory entry can be the target folder itself ("./"); a file entry cannot (it would replace the folder), and it is rejected before anything is written.
+	private static string PlanEntry(ZipArchiveEntry entry, string targetDirectoryPath, string relativePath)
+	{
+		string fullPath = ResolveConfinedPath(targetDirectoryPath, relativePath);
+		string target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(targetDirectoryPath));
+
+		if (!IsDirectoryEntry(entry) && Path.TrimEndingDirectorySeparator(fullPath).Equals(target, StringComparison.OrdinalIgnoreCase))
+			throw new InvalidDataException("The archive entry \"" + relativePath + "\" is a file that would replace the target folder \"" + target + "\".");
+
+		return fullPath;
+	}
+
+	private static bool IsDirectoryEntry(ZipArchiveEntry entry)
+		=> entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\');
+
 	private static void ExtractEntry(ZipArchiveEntry entry, string targetPath, bool overwrite)
 	{
-		// Check if this is a directory entry
-		if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
+		if (IsDirectoryEntry(entry))
 		{
 			Directory.CreateDirectory(targetPath);
 			return;

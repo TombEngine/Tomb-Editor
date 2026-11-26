@@ -352,8 +352,6 @@ public class ProjectModelTests
 		Assert.AreEqual(root, StoredPath.Resolve(".", root));
 		Assert.AreEqual(Path.GetFullPath(outside), StoredPath.Resolve(outside.Replace('\\', '/'), root));
 		Assert.AreEqual(Path.GetFullPath(outside), StoredPath.Resolve(StoredPath.From(outside, root), root));
-		Assert.IsTrue(StoredPath.IsRelative("Levels/Moss Garden"));
-		Assert.IsFalse(StoredPath.IsRelative(outside.Replace('\\', '/')));
 	}
 
 	[TestMethod]
