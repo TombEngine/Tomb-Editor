@@ -1,0 +1,307 @@
+using System;
+using System.Collections.Generic;
+
+namespace TombIDE.Core.Engines;
+
+/// <summary>
+/// The data of the built-in engines. Each value has its source in the legacy code. The item numbers in the comments are the rows of the inventory of the
+/// per-engine behaviours that the rewrite plan was made from.
+/// </summary>
+public static class BuiltInEngines
+{
+	// The common files of every release archive (item 54).
+	private static readonly string[] s_commonReleaseFiles = ["splash.bmp", "splash.xml"];
+
+	// The 32-bit and 64-bit executable folders of the Tomb Engine (item 5).
+	private static readonly PlatformFolders s_tenPlatform = new("Bin/x64", "Bin/x86");
+
+	/// <summary>All built-in engines, in the order of <see cref="EngineIds.All"/>.</summary>
+	public static readonly IReadOnlyList<EngineDefinition> All =
+	[
+		CreateTombEngine(),
+		CreateTrle(),
+		CreateTrng(),
+		CreateTr1x(),
+		CreateTr2x(),
+		CreateTr3x(),
+		CreateTr2Main(),
+		CreateTomb3()
+	];
+
+	private static EngineDefinition CreateTombEngine() => new()
+	{
+		Id = EngineIds.Ten,
+		DisplayName = "Tomb Engine",
+		Family = EngineFamily.TombEngine,
+		LevelFormat = "TombEngine",
+		ScriptProfile = "ten",
+		DataFileExtension = ".ten",
+		ListOrder = 8,
+		Executables = new(["TombEngine.exe"], s_tenPlatform),
+		Script = new()
+		{
+			FixedFolder = "Scripts",
+			MainScript = new("Gameflow.lua"),
+			LanguageFile = new(LanguageFileKind.Fixed, "Strings.lua")
+		},
+		InstalledVersion = new() { Field = VersionField.FileVersion },
+		Features = new()
+		{
+			HorizonSetting = true,
+			DebugLaunchArgument = "-debug",
+			OpensScriptFolderInCodeEditor = true
+		},
+		Levels = new()
+		{
+			AmbientSoundId = 110,
+			ScriptTarget = LevelScriptTarget.LuaFile,
+			RenameEntries = LevelRenameEntries.Language,
+			AudioFolder = "audio",
+			DefaultWad = "Assets/Wads/TombEngine.wad2",
+			LuaScriptFile = "$(ScriptDirectory)\\Levels\\$(LevelName).lua"
+		},
+		Release = new(
+			["Audio", "Bin", "Data", "FMV", "Screens", "Scripts", "Shaders", "Textures"],
+			[.. s_commonReleaseFiles, "TombEngine.exe"],
+			["*.dll"]),
+		Update = new(
+			new Version(1, 0, 9),
+			UpdateBlockReason.VersionTooOld,
+			[
+				new("Bin", "Engine/Bin/"),
+				new("Shaders", "Engine/Shaders/", DeleteFirst: "Shaders/Bin"),
+				new("Scripts/Engine", "Engine/Scripts/Engine/", DeleteFirst: "Scripts/Engine"),
+				new("Scripts/SystemStrings.lua", "Engine/Scripts/SystemStrings.lua"),
+				new("Scripts/Settings.lua", "Engine/Scripts/Settings.lua", WhenCrossing: new Version(1, 6))
+			],
+			AddsMissingResources: true)
+	};
+
+	private static EngineDefinition CreateTrle() => new()
+	{
+		Id = EngineIds.Trle,
+		DisplayName = "TRLE",
+		Family = EngineFamily.Classic,
+		LevelFormat = "TR4",
+		ScriptProfile = "tr4",
+		DataFileExtension = ".tr4",
+		ListOrder = 6,
+		Executables = new(["tomb4.exe"]),
+		Script = ClassicScript(),
+		InstalledVersion = new() { Constant = new Version(1, 0) },
+		Features = new()
+		{
+			HorizonSetting = true,
+			StartupImage = true,
+			InGameLogo = true,
+			ShowsVersionNumber = false,
+			CompiledScriptFile = "script.dat"
+		},
+		Levels = new()
+		{
+			AmbientSoundId = 110,
+			ScriptTarget = LevelScriptTarget.ClassicScript,
+			RenameEntries = LevelRenameEntries.Both,
+			AudioFolder = "audio"
+		},
+		Release = Tr4Release()
+	};
+
+	private static EngineDefinition CreateTrng() => new()
+	{
+		Id = EngineIds.Trng,
+		DisplayName = "TRNG",
+		Family = EngineFamily.Classic,
+		LevelFormat = "TRNG",
+		ScriptProfile = "trng",
+		DataFileExtension = ".tr4",
+		ListOrder = 7,
+		Executables = new(["tomb4.exe"], CompanionFile: "Tomb_NextGeneration.dll"),
+		Script = ClassicScript(),
+		InstalledVersion = new() { FileName = "Tomb_NextGeneration.dll", Format = VersionFormat.SeparatorsNormalized },
+		Features = new()
+		{
+			PluginsFolder = "Plugins",
+			HorizonSetting = true,
+			StartupImage = true,
+			InGameLogo = true,
+			Flep = true,
+			CompiledScriptFile = "script.dat"
+		},
+		Levels = new()
+		{
+			AmbientSoundId = 110,
+			ScriptTarget = LevelScriptTarget.ClassicScript,
+			RenameEntries = LevelRenameEntries.Both,
+			AudioFolder = "audio"
+		},
+		Release = Tr4Release()
+	};
+
+	private static EngineDefinition CreateTr1x() => CreateTrx(
+		EngineIds.Tr1x,
+		"TR1X",
+		"TR1X",
+		".phd",
+		ambientSoundId: 57,
+		listOrder: 1,
+		executableNames: ["TRX.exe", "TR1X.exe", "Tomb1Main.exe"], // TR1X.exe and Tomb1Main.exe are the names of older releases (item 4).
+		new("tr1", ["TR1X", "Tomb1Main"]),
+		legacyVersionPrefix: "TR1X ",
+		musicPackUrl: "https://lostartefacts.dev/aux/tr1x/music.zip", // Hard-coded on purpose (item 28).
+		originalAudioFiles: []);
+
+	private static EngineDefinition CreateTr2x() => CreateTrx(
+		EngineIds.Tr2x,
+		"TR2X",
+		"TR2X",
+		".tr2",
+		ambientSoundId: 29,
+		listOrder: 2,
+		executableNames: ["TRX.exe", "TR2X.exe"],
+		new("tr2", ["TR2X"]),
+		legacyVersionPrefix: null,
+		musicPackUrl: "https://lostartefacts.dev/aux/tr2x/music.zip",
+		originalAudioFiles: []);
+
+	private static EngineDefinition CreateTr3x() => CreateTrx(
+		EngineIds.Tr3x,
+		"TR3X",
+		"TR3X",
+		".tr2",
+		ambientSoundId: 34,
+		listOrder: 4,
+		executableNames: ["TRX.exe", "TR3X.exe"], // The legacy project class only knew TRX.exe; TR3X.exe is an older name like TR2X.exe (fixed gap).
+		new("tr3", ["TR3X"]),
+		legacyVersionPrefix: null,
+		musicPackUrl: null,
+		originalAudioFiles: ["cdaudio.wad"]); // Item 29.
+
+	private static EngineDefinition CreateTr2Main() => new()
+	{
+		Id = EngineIds.Tr2Main,
+		DisplayName = "TR2Main",
+		Family = EngineFamily.Classic,
+		LevelFormat = "TR2",
+		ScriptProfile = "tr2",
+		DataFileExtension = ".tr2",
+		ListOrder = 3,
+		OfferedForNewProjects = false, // Existing projects keep working; new ones are not created (plan section 2).
+		Executables = new(["Tomb2.exe"]),
+		Script = ClassicScript(),
+		InstalledVersion = new() { FileName = "TR2Main.dll" },
+		Features = new() { CompiledScriptFile = "data/tombpc.dat" },
+		Levels = new()
+		{
+			AmbientSoundId = 33,
+			ScriptTarget = LevelScriptTarget.ClassicScript,
+			RenameEntries = LevelRenameEntries.Script,
+			AudioFolder = "audio",
+			TexturePacking = new(true, 1)
+		},
+		OriginalAudioFiles = ["cdaudio.dat", "cdaudio.mp3"],
+		Release = new(
+			["audio", "data", "ExtraOptions", "music", "pix"],
+			[.. s_commonReleaseFiles, "COPYING.txt", "Tomb2.exe", "TR2Main.json"],
+			["*.dll"])
+	};
+
+	private static EngineDefinition CreateTomb3() => new()
+	{
+		Id = EngineIds.Tomb3,
+		DisplayName = "tomb3",
+		Family = EngineFamily.Classic,
+		LevelFormat = "TR3",
+		ScriptProfile = "tr3",
+		DataFileExtension = ".tr2",
+		ListOrder = 5,
+		OfferedForNewProjects = false,
+		Executables = new(["tomb3.exe"]),
+		Script = ClassicScript(),
+		InstalledVersion = new(),
+		Features = new() { CompiledScriptFile = "data/tombpc.dat" },
+		Levels = new()
+		{
+			AmbientSoundId = 28,
+			ScriptTarget = LevelScriptTarget.ClassicScript,
+			RenameEntries = LevelRenameEntries.Script,
+			AudioFolder = "audio",
+			TexturePacking = new(true, 1)
+		},
+		OriginalAudioFiles = ["cdaudio.wad"],
+		Release = new(
+			["data", "pix"],
+			[.. s_commonReleaseFiles, "audio/cdaudio.wad", "data.bin", "tomb3.exe", "tomb3_ConfigTool.exe"],
+			["*.dll"],
+			EmptySavesFolder: true)
+	};
+
+	// The three games of the TRX engine are one executable with a different game folder (items 4, 6, 8, 9, 13, 14, 49, 52, 53, 56, 57, 58).
+	private static EngineDefinition CreateTrx(
+		string id,
+		string displayName,
+		string levelFormat,
+		string dataFileExtension,
+		int ambientSoundId,
+		int listOrder,
+		string[] executableNames,
+		TrxIdentity identity,
+		string? legacyVersionPrefix,
+		string? musicPackUrl,
+		string[] originalAudioFiles) => new()
+		{
+			Id = id,
+			DisplayName = displayName,
+			Family = EngineFamily.Trx,
+			LevelFormat = levelFormat,
+			ScriptProfile = "trx",
+			DataFileExtension = dataFileExtension,
+			ListOrder = listOrder,
+			MusicPackUrl = musicPackUrl,
+			OriginalAudioFiles = originalAudioFiles,
+			Trx = identity,
+			Executables = new(executableNames),
+			Script = new()
+			{
+				FixedFolder = "cfg",
+				MainScript = new("*gameflow.json5", SearchesSubfolders: true),
+				LanguageFile = new(LanguageFileKind.MainScript)
+			},
+			InstalledVersion = new() { Format = VersionFormat.Trx, LegacyPrefix = legacyVersionPrefix },
+			Levels = new()
+			{
+				AmbientSoundId = ambientSoundId,
+				ScriptTarget = LevelScriptTarget.GameflowFile,
+				RenameEntries = LevelRenameEntries.Script,
+				AudioFolder = "music",
+				TexturePacking = new(true, 1)
+			},
+			Release = new(
+				["audio", "music", "cfg", "data", "shaders", "game", "modules", "scripts"],
+				[
+					.. s_commonReleaseFiles,
+					"TRX.exe", "TR1X.exe", "Tomb1Main.exe", "TR1X_ConfigTool.exe", "Tomb1Main_ConfigTool.exe", "TR2X.exe", "TR2X_ConfigTool.exe"
+				],
+				[]),
+			Update = new(
+				new Version(1, 12, 0),
+				UpdateBlockReason.BreakingChanges,
+				[
+					new("cfg/shaders", "Engine/cfg/shaders/"),
+					new("*.exe", "Engine/TRX.exe")
+				])
+		};
+
+	// The script layout of the classic engines: a script folder that the user chooses, Script.txt, and one file per language (items 6, 7, 8, 9).
+	private static ScriptLayout ClassicScript() => new()
+	{
+		DefaultCustomFolder = "Script",
+		MainScript = new("Script.txt"),
+		LanguageFile = new(LanguageFileKind.PerLanguage, "{0}.txt")
+	};
+
+	private static ReleaseLayout Tr4Release() => new(
+		["audio", "data", "pix", "patches"],
+		[.. s_commonReleaseFiles, "load.bmp", "patches.bin", "patches.fpd", "tomb4.exe"],
+		["*.dll", "*.dat"]);
+}

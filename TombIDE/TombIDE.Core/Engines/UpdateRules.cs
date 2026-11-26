@@ -1,0 +1,61 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace TombIDE.Core.Engines;
+
+/// <summary>
+/// How an engine of a project is updated from a newer package: what is replaced, what is kept, and from which version on it can be done.
+/// </summary>
+/// <param name="MinimumAutoUpdateVersion">The oldest installed version that can be updated automatically.</param>
+/// <param name="BelowMinimumReason">Why an older version cannot be updated.</param>
+/// <param name="Paths">What the update replaces.</param>
+/// <param name="AddsMissingResources">Whether the resources of the package are added when the project does not have them yet, and never replace a file.</param>
+public sealed record UpdateRules(Version MinimumAutoUpdateVersion, UpdateBlockReason BelowMinimumReason, IReadOnlyList<UpdatePath> Paths, bool AddsMissingResources = false)
+{
+	/// <summary>
+	/// Whether an installed version can be updated automatically.
+	/// </summary>
+	/// <param name="installed">The installed version.</param>
+	/// <returns><see langword="true"/> when <paramref name="installed"/> is at least <see cref="MinimumAutoUpdateVersion"/>.</returns>
+	public bool CanUpdateFrom(Version installed)
+		=> installed >= MinimumAutoUpdateVersion;
+
+	/// <summary>
+	/// The paths that an update from one version to another replaces, as they are listed in the confirmation: a path with a version gate is listed only when the update
+	/// crosses that version.
+	/// </summary>
+	/// <param name="installed">The installed version.</param>
+	/// <param name="latest">The version of the package.</param>
+	/// <returns>The listed paths, relative to the project folder.</returns>
+	public IReadOnlyList<string> ListReplacedPaths(Version installed, Version latest)
+		=> [.. Paths.Where(path => path.AppliesTo(installed, latest)).Select(static path => path.Listed)];
+}
+
+/// <summary>
+/// A folder or file that an update replaces.
+/// </summary>
+/// <param name="Pattern">The path or pattern in the engine folder (<c>cfg/shaders</c>, <c>*.exe</c>).</param>
+/// <param name="Listed">How the path is listed in the confirmation, relative to the project folder.</param>
+/// <param name="DeleteFirst">A path in the engine folder that is deleted before the new files are extracted, or <see langword="null"/>.</param>
+/// <param name="WhenCrossing">A version: the path is replaced only when the update crosses it, or <see langword="null"/> when it is always replaced.</param>
+public sealed record UpdatePath(string Pattern, string Listed, string? DeleteFirst = null, Version? WhenCrossing = null)
+{
+	/// <summary>
+	/// Whether an update from <paramref name="installed"/> to <paramref name="latest"/> replaces the path.
+	/// </summary>
+	public bool AppliesTo(Version installed, Version latest)
+		=> WhenCrossing is null || (latest >= WhenCrossing && installed < WhenCrossing);
+}
+
+/// <summary>
+/// Why an installed version cannot be updated automatically.
+/// </summary>
+public enum UpdateBlockReason
+{
+	/// <summary>The installed version is too old to be updated.</summary>
+	VersionTooOld,
+
+	/// <summary>The release after the installed version changed the project layout and needs a manual migration.</summary>
+	BreakingChanges
+}

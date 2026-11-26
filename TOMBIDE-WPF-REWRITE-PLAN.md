@@ -153,7 +153,7 @@ after 4, because the level and plugin flows send script requests to the studio. 
 
 ### Phase 1. Core: engines, project model, persistence
 
-- [ ] 1.1 `EngineDefinition` records and the catalog for TombEngine, TRLE, TRNG, TR1X, TR2X, TR3X, TR2Main and
+- [x] 1.1 `EngineDefinition` records and the catalog for TombEngine, TRLE, TRNG, TR1X, TR2X, TR3X, TR2Main and
       tomb3, with the ids the phase 0 fixtures use (`ten`, `trle`, `trng`, `tr1x`, `tr2x`, `tr3x`, `tr2main`, `tomb3`), from the research inventory (categories A and B). A test checks each record's values against the
       inventory rows.
 - [ ] 1.2 The quirks the fixtures need: the V1 `TR1` value read as the `tr1x` engine (today it is stored as `TR1`
