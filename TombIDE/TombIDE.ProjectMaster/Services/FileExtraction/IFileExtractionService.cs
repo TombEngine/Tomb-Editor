@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -19,7 +20,12 @@ public interface IFileExtractionService
 	/// Optional sub-path prefix to trim from entry names.
 	/// <para>For example, <c>"Engine/bin/x64/TombEngine.exe"</c> with sub-path <c>"Engine/bin/"</c> becomes <c>"x64/TombEngine.exe"</c>.</para>
 	/// </param>
-	void ExtractEntries(IEnumerable<ZipArchiveEntry> entries, string targetDirectoryPath, bool overwrite = true, string? subPathToTrim = null);
+	/// <param name="entryProcessed">Optional callback that runs after each entry, for progress reporting.</param>
+	/// <exception cref="InvalidDataException">
+	/// An entry would be extracted outside of <paramref name="targetDirectoryPath"/>. Nothing is extracted in that case.
+	/// </exception>
+	void ExtractEntries(IEnumerable<ZipArchiveEntry> entries, string targetDirectoryPath, bool overwrite = true, string? subPathToTrim = null,
+		Action? entryProcessed = null);
 
 	/// <summary>
 	/// Copies files from a source directory to a target directory, optionally trimming a sub-path prefix from file paths.

@@ -118,7 +118,7 @@ after 4, because the level and plugin flows send script requests to the studio. 
 
 - [x] 0.1 Create the worktree and branch, commit this plan there, and mark the seed "superseded by
       TOMBIDE-WPF-REWRITE-PLAN.md" at its top.
-- [ ] 0.2 Zip-slip fix in the shipping code: route every extraction site through `FileExtractionService.ExtractEntries`
+- [x] 0.2 Zip-slip fix in the shipping code: route every extraction site through `FileExtractionService.ExtractEntries`
       (`FormProjectSetup.ExtractEntries` and its music loops, `TRNGPluginInitializationService` `.parc` entries,
       `TombEngineUpdateService` direct `ExtractToFile`), reject any entry whose full path leaves the target folder,
       and test that one method.

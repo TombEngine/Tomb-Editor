@@ -112,13 +112,15 @@ public sealed class TombEngineUpdateService : IEngineUpdateService
 			_fileExtractionService.ExtractEntries(scriptsEngine, project.DirectoryPath);
 
 			ZipArchiveEntry? systemStrings = engineArchive.Entries.FirstOrDefault(entry => entry.Name.Equals("SystemStrings.lua"));
-			systemStrings?.ExtractToFile(Path.Combine(project.DirectoryPath, systemStrings.FullName), true);
+			if (systemStrings is not null)
+				_fileExtractionService.ExtractEntries([systemStrings], project.DirectoryPath);
 
 			// Version-specific file updates.
 			if (settingsUpdate16)
 			{
 				ZipArchiveEntry? settings = engineArchive.Entries.FirstOrDefault(entry => entry.Name.Equals("Settings.lua"));
-				settings?.ExtractToFile(Path.Combine(project.DirectoryPath, settings.FullName), true);
+				if (settings is not null)
+					_fileExtractionService.ExtractEntries([settings], project.DirectoryPath);
 			}
 
 			// Extract resources, but don't overwrite

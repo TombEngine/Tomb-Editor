@@ -1,6 +1,7 @@
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using TombIDE.ProjectMaster.Services.FileExtraction;
 using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.SharedClasses;
 
@@ -9,6 +10,8 @@ namespace TombIDE.ProjectMaster.Services.Plugins.Initialization;
 public sealed class TRNGPluginInitializationService : IPluginInitializationService
 {
 	private const string PluginDllPattern = "plugin_*.dll";
+
+	private static readonly FileExtractionService s_fileExtractionService = new();
 
 	public void InitializePluginDirectory(IGameProject project)
 	{
@@ -58,19 +61,10 @@ public sealed class TRNGPluginInitializationService : IPluginInitializationServi
 		{
 			string pluginName = Path.GetFileNameWithoutExtension(pluginFile);
 
-			foreach (ZipArchiveEntry entry in parc.Entries)
-			{
-				if (entry.FullName.Split('\\')[0].Equals(pluginName, System.StringComparison.OrdinalIgnoreCase))
-				{
-					string destPath = Path.Combine(pluginsDirectory.FullName, entry.FullName);
-					string? dirName = Path.GetDirectoryName(destPath);
+			var pluginEntries = parc.Entries.Where(entry =>
+				entry.FullName.Split('\\')[0].Equals(pluginName, System.StringComparison.OrdinalIgnoreCase));
 
-					if (dirName is not null && !Directory.Exists(dirName))
-						Directory.CreateDirectory(dirName);
-
-					entry.ExtractToFile(destPath, true);
-				}
-			}
+			s_fileExtractionService.ExtractEntries(pluginEntries, pluginsDirectory.FullName);
 		}
 	}
 }

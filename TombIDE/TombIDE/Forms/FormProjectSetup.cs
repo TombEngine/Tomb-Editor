@@ -7,6 +7,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Windows.Forms;
 using TombIDE.Forms;
+using TombIDE.ProjectMaster.Services.FileExtraction;
 using TombIDE.Shared.NewStructure;
 using TombIDE.Shared.SharedClasses;
 using TombLib.LevelData;
@@ -17,6 +18,8 @@ namespace TombIDE
 	public partial class FormProjectSetup : DarkForm
 	{
 		public IGameProject CreatedProject { get; private set; }
+
+		private readonly IFileExtractionService _fileExtractionService = new FileExtractionService();
 
 		public string _musicZipFilePath;
 
@@ -393,13 +396,7 @@ namespace TombIDE
 			{
 				using var musicArchive = new ZipArchive(File.OpenRead(_musicZipFilePath));
 
-				foreach (ZipArchiveEntry entry in musicArchive.Entries)
-				{
-					if (entry.FullName.EndsWith("/"))
-						Directory.CreateDirectory(Path.Combine(engineRootDirectory, entry.FullName));
-					else
-						entry.ExtractToFile(Path.Combine(engineRootDirectory, entry.FullName));
-				}
+				_fileExtractionService.ExtractEntries(musicArchive.Entries, engineRootDirectory);
 			}
 
 			targetProject.Save();
@@ -433,13 +430,7 @@ namespace TombIDE
 			{
 				using var musicArchive = new ZipArchive(File.OpenRead(_musicZipFilePath));
 
-				foreach (ZipArchiveEntry entry in musicArchive.Entries)
-				{
-					if (entry.FullName.EndsWith("/"))
-						Directory.CreateDirectory(Path.Combine(engineRootDirectory, entry.FullName));
-					else
-						entry.ExtractToFile(Path.Combine(engineRootDirectory, entry.FullName), true);
-				}
+				_fileExtractionService.ExtractEntries(musicArchive.Entries, engineRootDirectory);
 			}
 
 			targetProject.Save();
@@ -644,20 +635,7 @@ namespace TombIDE
 		{
 			progressBar.Maximum += entries.Count;
 
-			foreach (ZipArchiveEntry entry in entries)
-			{
-				if (entry.FullName.EndsWith("/"))
-				{
-					string dirPath = Path.Combine(targetProject.DirectoryPath, entry.FullName);
-
-					if (!Directory.Exists(dirPath))
-						Directory.CreateDirectory(dirPath);
-				}
-				else
-					entry.ExtractToFile(Path.Combine(targetProject.DirectoryPath, entry.FullName), true);
-
-				progressBar.Increment(1);
-			}
+			_fileExtractionService.ExtractEntries(entries, targetProject.DirectoryPath, entryProcessed: () => progressBar.Increment(1));
 		}
 
 		#endregion Methods
