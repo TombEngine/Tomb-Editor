@@ -159,7 +159,7 @@ after 4, because the level and plugin flows send script requests to the studio. 
 - [x] 1.2 The quirks the fixtures need: the V1 `TR1` value read as the `tr1x` engine (today it is stored as `TR1`
       in the `.trproj` and written as `TR1X` into the `.prj2`); the TRX version mapping; TRX exe identification
       (fix the TR3X gap and flag it).
-- [ ] 1.3 Project model: project, levels (`.trlvl` read as today), languages, folders, relative paths.
+- [x] 1.3 Project model: project, levels (`.trlvl` read as today), languages, folders, relative paths.
 - [ ] 1.4 JSON `.trproj` with `formatVersion`, schema file, source-generated serializer, atomic save
       (`Nickelony.Toolkit.AtomicFiles`).
 - [ ] 1.5 V1 reader and one-way migration: `<name>.trproj.v1.bak`, a migration result the UI can announce, the file

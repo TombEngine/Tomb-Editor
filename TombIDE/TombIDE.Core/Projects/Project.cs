@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Xml;
+using TombIDE.Core.Engines;
+
+namespace TombIDE.Core.Projects;
+
+/// <summary>
+/// A project: its <see cref="ProjectDocument"/>, the engine it runs on, and where its files are. The layout of the project folder (<see cref="Structure"/>) is read when
+/// the project is created; the files that the methods look for are looked for when they are asked for. Nothing here writes to disk.
+/// </summary>
+public sealed class Project
+{
+	/// <summary>
+	/// Creates a project.
+	/// </summary>
+	/// <param name="filePath">The path of the project file. The folder of the file is the project folder.</param>
+	/// <param name="document">What the file says.</param>
+	/// <param name="engine">The engine of the project, which is the engine that <paramref name="document"/> names.</param>
+	public Project(string filePath, ProjectDocument document, EngineDefinition engine)
+	{
+		FilePath = Path.GetFullPath(filePath);
+		Document = document;
+		Engine = engine;
+		Root = Path.GetDirectoryName(FilePath) ?? throw new ArgumentException("The project file has no folder.", nameof(filePath));
+		Structure = ProjectStructure.Read(Root);
+	}
+
+	/// <summary>The path of the project file.</summary>
+	public string FilePath { get; }
+
+	/// <summary>What the project file says.</summary>
+	public ProjectDocument Document { get; }
+
+	/// <summary>The engine of the project.</summary>
+	public EngineDefinition Engine { get; }
+
+	/// <summary>The project folder.</summary>
+	public string Root { get; }
+
+	/// <summary>The name of the project.</summary>
+	public string Name => Document.Name;
+
+	/// <summary>The layout of the project folder.</summary>
+	public ProjectStructure Structure { get; }
+
+	/// <summary>The folder of the engine files.</summary>
+	public string EngineRoot => Structure.EngineRoot;
+
+	/// <summary>The levels folder.</summary>
+	public string LevelsDirectory => StoredPath.Resolve(Document.LevelsFolder, Root);
+
+	/// <summary>The script folder: the fixed one of the engine, or the one that the project file names, or the default one.</summary>
+	public string ScriptDirectory
+	{
+		get
+		{
+			if (Engine.Script.FixedFolder is { } fixedFolder)
+				return StoredPath.Resolve(fixedFolder, EngineRoot);
+
+			return StoredPath.Resolve(Document.ScriptFolder ?? Engine.Script.DefaultCustomFolder ?? string.Empty, Root);
+		}
+	}
+
+	/// <summary>The plugins folder of an engine with plugins; otherwise <see langword="null"/>.</summary>
+	public string? PluginsDirectory
+		=> Engine.Features.PluginsFolder is { } defaultFolder ? StoredPath.Resolve(Document.PluginsFolder ?? defaultFolder, Root) : null;
+
+	/// <summary>
+	/// Finds the executable of the engine.
+	/// </summary>
+	/// <returns>The path, or <see langword="null"/> when the engine folder has none.</returns>
+	public string? FindEngineExecutable()
+		=> EngineExecutables.Find(Engine, EngineRoot);
+
+	/// <summary>
+	/// Finds the file that launches the game: the launcher of the project, or the executable of the engine when there is none.
+	/// </summary>
+	/// <returns>The path, or <see langword="null"/> when there is neither.</returns>
+	public string? FindLauncher()
+		=> Structure.Launcher ?? FindEngineExecutable();
+
+	/// <summary>
+	/// Finds the main script of the project. For a pattern with <c>*</c> the first match counts, the ones nearest to the script folder first.
+	/// </summary>
+	/// <returns>The path, or <see langword="null"/> when the script folder does not have it.</returns>
+	public string? FindMainScript()
+	{
+		string scriptDirectory = ScriptDirectory;
+		MainScriptRule rule = Engine.Script.MainScript;
+
+		if (!Directory.Exists(scriptDirectory))
+			return null;
+
+		if (!rule.Pattern.Contains('*'))
+		{
+			string path = Path.Combine(scriptDirectory, rule.Pattern);
+
+			return File.Exists(path) ? path : null;
+		}
+
+		SearchOption search = rule.SearchesSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
+
+		return Directory.EnumerateFiles(scriptDirectory, rule.Pattern, search)
+			.OrderBy(file => Path.GetRelativePath(scriptDirectory, file).Count(static character => character == Path.DirectorySeparatorChar))
+			.ThenBy(static file => file, StringComparer.OrdinalIgnoreCase)
+			.FirstOrDefault();
+	}
+
+	/// <summary>
+	/// Finds the file with the strings of the default language.
+	/// </summary>
+	/// <returns>The path, or <see langword="null"/> when the script folder does not have it.</returns>
+	public string? FindDefaultLanguageFile()
+	{
+		LanguageFileRule rule = Engine.Script.LanguageFile;
+
+		if (rule.Kind == LanguageFileKind.MainScript)
+			return FindMainScript();
+
+		string name = rule.Kind == LanguageFileKind.PerLanguage
+			? string.Format(CultureInfo.InvariantCulture, rule.Name ?? string.Empty, Document.DefaultLanguage)
+			: rule.Name ?? string.Empty;
+
+		string path = Path.Combine(ScriptDirectory, name);
+
+		return File.Exists(path) ? path : null;
+	}
+
+	/// <summary>
+	/// Reads the installed version of the engine.
+	/// </summary>
+	/// <returns>The version; <see cref="InstalledVersionReader.Unknown"/> when it cannot be read.</returns>
+	public Version ReadInstalledVersion()
+		=> InstalledVersionReader.Read(Engine, EngineRoot);
+
+	/// <summary>
+	/// Finds what keeps the project from opening, in the order of the checks: the project folder, its name, the script and levels folders, the engine executable, the main
+	/// script and the language file.
+	/// </summary>
+	/// <returns>The first problem, or <see langword="null"/> when there is none.</returns>
+	public ProjectProblem? FindProblem()
+	{
+		if (!Directory.Exists(Root))
+			return ProjectProblem.ProjectFolderMissing;
+
+		if (string.Equals(Path.GetFileName(Root), ProjectFolderNames.Engine, StringComparison.OrdinalIgnoreCase))
+			return ProjectProblem.ProjectFolderNamedEngine;
+
+		if (!Directory.Exists(ScriptDirectory))
+			return ProjectProblem.ScriptFolderMissing;
+
+		if (!Directory.Exists(LevelsDirectory))
+			return ProjectProblem.LevelsFolderMissing;
+
+		if (FindEngineExecutable() is null)
+			return ProjectProblem.EngineExecutableMissing;
+
+		if (FindMainScript() is null)
+			return ProjectProblem.MainScriptMissing;
+
+		return FindDefaultLanguageFile() is null ? ProjectProblem.LanguageFileMissing : null;
+	}
+
+	/// <summary>
+	/// Lists the levels of the project: the levels that the project file lists, in order, then the levels that the levels folder has and the file does not list. A level
+	/// folder is one with exactly one <c>.trlvl</c> file; a folder with none or several is skipped, and so is a <c>.trlvl</c> file that cannot be read. The files are only read.
+	/// </summary>
+	/// <returns>The levels.</returns>
+	public IReadOnlyList<ProjectLevel> ListLevels()
+	{
+		string levelsDirectory = LevelsDirectory;
+		var levels = new List<ProjectLevel>();
+
+		foreach (LevelEntry entry in Document.Levels)
+		{
+			string directory = StoredPath.Resolve(entry.Folder, Root);
+
+			levels.Add(new(entry.Name, directory, entry.StartupFile, IsListed: true, IsExternal: IsOutside(directory, levelsDirectory)));
+		}
+
+		if (!Directory.Exists(levelsDirectory))
+			return levels;
+
+		var listed = new HashSet<string>(levels.Select(static level => level.Directory), StringComparer.OrdinalIgnoreCase);
+
+		foreach (string directory in Directory.EnumerateDirectories(levelsDirectory).Order(StringComparer.OrdinalIgnoreCase))
+		{
+			if (listed.Contains(Path.TrimEndingDirectorySeparator(directory)) || TryReadLevelFile(directory) is not { } file)
+				continue;
+
+			levels.Add(new(file.Name, Path.TrimEndingDirectorySeparator(directory), file.StartupFile, IsListed: false, IsExternal: false));
+		}
+
+		return levels;
+	}
+
+	private static bool IsOutside(string directory, string levelsDirectory)
+		=> !directory.StartsWith(levelsDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+	private static LevelFile? TryReadLevelFile(string directory)
+	{
+		string[] files = Directory.GetFiles(directory, "*.trlvl", SearchOption.TopDirectoryOnly);
+
+		if (files.Length != 1)
+			return null;
+
+		try
+		{
+			return LevelFile.Read(files[0]);
+		}
+		catch (Exception exception) when (exception is IOException or XmlException or UnauthorizedAccessException)
+		{
+			return null;
+		}
+	}
+}
