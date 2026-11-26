@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The view models of the new TombIDE, one folder per slice, on CommunityToolkit.Mvvm (rewrite plan, section 2). No WPF types, so that a later port
+       to another UI framework reuses them; the rule is enforced by the architecture tests of TombIDE.Core.Tests. -->
+  <PropertyGroup>
+    <Product>TombIDE Presentation</Product>
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>TombIDE.Presentation</RootNamespace>
+    <AssemblyName>TombIDE.Presentation</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
+  </ItemGroup>
+
+</Project>

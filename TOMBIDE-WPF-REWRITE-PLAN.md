@@ -139,7 +139,7 @@ after 4, because the level and plugin flows send script requests to the studio. 
   - Project rename: record today's behaviour (the `.trproj` keeps the exe-based name) as the expected value.
   - The other items the research asks to pin (its section 6.1: items 8-11, 13, 16, 37, 47-50, 53-57).
   Also fix the stale test project entries in `job_build.yml`.
-- [ ] 0.5 Create empty `TombIDE.Core`, `TombIDE.Presentation`, `TombIDE.Wpf` and `Tests/TombIDE.Core.Tests`, and
+- [x] 0.5 Create empty `TombIDE.Core`, `TombIDE.Presentation`, `TombIDE.Wpf` and `Tests/TombIDE.Core.Tests`, and
       add them to the solution and the workflow.
 - [ ] 0.6 Architecture tests, reusing `SourceScanner` (`Tests/TombLib.Scripting.Tests/Architecture`): Core and
       Presentation use no `System.Windows*` namespaces and reference no WPF or WinForms assembly of their own;
