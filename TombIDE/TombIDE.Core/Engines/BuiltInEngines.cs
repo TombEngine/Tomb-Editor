@@ -32,7 +32,6 @@ public static class BuiltInEngines
 	{
 		Id = EngineIds.Ten,
 		DisplayName = "Tomb Engine",
-		Family = EngineFamily.TombEngine,
 		LevelFormat = "TombEngine",
 		ScriptProfile = "ten",
 		DataFileExtension = ".ten",
@@ -81,7 +80,6 @@ public static class BuiltInEngines
 	{
 		Id = EngineIds.Trle,
 		DisplayName = "TRLE",
-		Family = EngineFamily.Classic,
 		LevelFormat = "TR4",
 		ScriptProfile = "tr4",
 		DataFileExtension = ".tr4",
@@ -111,7 +109,6 @@ public static class BuiltInEngines
 	{
 		Id = EngineIds.Trng,
 		DisplayName = "TRNG",
-		Family = EngineFamily.Classic,
 		LevelFormat = "TRNG",
 		ScriptProfile = "trng",
 		DataFileExtension = ".tr4",
@@ -181,7 +178,6 @@ public static class BuiltInEngines
 	{
 		Id = EngineIds.Tr2Main,
 		DisplayName = "TR2Main",
-		Family = EngineFamily.Classic,
 		LevelFormat = "TR2",
 		ScriptProfile = "tr2",
 		DataFileExtension = ".tr2",
@@ -210,7 +206,6 @@ public static class BuiltInEngines
 	{
 		Id = EngineIds.Tomb3,
 		DisplayName = "tomb3",
-		Family = EngineFamily.Classic,
 		LevelFormat = "TR3",
 		ScriptProfile = "tr3",
 		DataFileExtension = ".tr2",
@@ -252,8 +247,7 @@ public static class BuiltInEngines
 		{
 			Id = id,
 			DisplayName = displayName,
-			Family = EngineFamily.Trx,
-			LevelFormat = levelFormat,
+				LevelFormat = levelFormat,
 			ScriptProfile = "trx",
 			DataFileExtension = dataFileExtension,
 			ListOrder = listOrder,

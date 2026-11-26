@@ -200,7 +200,7 @@ public class EngineCatalogTests
 
 		Assert.AreEqual(expected.AmbientSoundId, engine.Levels.AmbientSoundId);
 		Assert.AreEqual(expected.HorizonSetting, engine.Features.HorizonSetting);
-		Assert.AreEqual(expected.IsTrxProject, engine.Family == EngineFamily.Trx);
+		Assert.AreEqual(expected.IsTrxProject, engine.Trx is not null);
 		Assert.AreEqual(expected.ScriptGeneration, Enum.IsDefined(engine.Levels.ScriptTarget), "Item 44: every engine registers its levels in a script");
 	}
 
@@ -368,7 +368,6 @@ public class EngineCatalogTests
 			Assert.IsTrue(engine.DataFileExtension.StartsWith('.'), engine.Id);
 			Assert.IsTrue(engine.Executables.Names.Count > 0, engine.Id);
 			Assert.IsTrue(engine.Release.Folders.Count > 0 && engine.Release.Files.Count > 0, engine.Id);
-			Assert.AreEqual(engine.Family == EngineFamily.Trx, engine.Trx is not null, engine.Id);
 			Assert.AreEqual(engine.Script.AllowsCustomFolder, engine.Script.DefaultCustomFolder is not null, engine.Id);
 		}
 

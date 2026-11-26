@@ -147,17 +147,51 @@ public class NewProjectsArchitectureTests
 
 		foreach ((string path, string source) in NewProjects.SourcesOf(project))
 		{
-			if (IsInEnginesFolder(path))
+			if (NewProjects.IsEngineCatalogFile(project, path))
 				continue;
 
 			findings.AddRange(SourceScanner.FindEngineBranching(source).Select(finding => path + ": " + finding));
 		}
 
-		CollectionAssert.AreEqual(Array.Empty<string>(), findings, project + " branches on an engine outside the Engines folder");
+		Assert.AreEqual(0, findings.Count, project + " branches on an engine outside the Engines folder:" + Environment.NewLine + string.Join(Environment.NewLine, findings));
 	}
 
-	private static bool IsInEnginesFolder(string relativePath)
-		=> relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Contains("Engines", StringComparer.OrdinalIgnoreCase);
+	[TestMethod]
+	[DynamicData(nameof(AppProjects))]
+	public void NothingOutsideTheEnginesFolderNamesAnEngineId(string project)
+	{
+		// The ids are the keys of the catalog: outside of it an id is only ever passed to Get or TryGet. A table keyed by id, or a constant that is compared later, is a
+		// switch on the engine written as data.
+		var findings = new List<string>();
+
+		foreach ((string path, string source) in NewProjects.SourcesOf(project))
+		{
+			if (NewProjects.IsEngineCatalogFile(project, path))
+				continue;
+
+			findings.AddRange(SourceScanner.FindEngineIdUses(source).Select(finding => path + ": " + finding));
+		}
+
+		Assert.AreEqual(0, findings.Count, project + " names an engine id outside the Engines folder:" + Environment.NewLine + string.Join(Environment.NewLine, findings));
+	}
+
+	[TestMethod]
+	[DataRow("TombIDE.Core", @"Engines\BuiltInEngines.cs", true)]
+	[DataRow("TombIDE.Core", "Engines/EngineCatalog.cs", true)]
+	[DataRow("TombIDE.Core", @"Engines\Sub\Quirk.cs", true)]
+	[DataRow("TombIDE.Core", @"Projects\Engines\Quirk.cs", false)]
+	[DataRow("TombIDE.Core", @"ProjectSetup\Engines\Quirk.cs", false)]
+	[DataRow("TombIDE.Core", @"Engines.cs", false)]
+	[DataRow("TombIDE.Core", @"EnginesExtra\Quirk.cs", false)]
+	[DataRow("TombIDE.Core", @"engines\Quirk.cs", false)]
+	[DataRow("TombIDE.Core", @"Projects\Project.cs", false)]
+	[DataRow("TombIDE.Presentation", @"Engines\Quirk.cs", false)]
+	[DataRow("TombIDE.Presentation", @"StartPage\Engines\Quirk.cs", false)]
+	[DataRow("TombIDE.Wpf", @"Engines\Quirk.cs", false)]
+	public void OnlyTheEnginesFolderOfCoreIsExemptFromTheEngineRules(string project, string relativePath, bool expected)
+	{
+		Assert.AreEqual(expected, NewProjects.IsEngineCatalogFile(project, relativePath), project + " " + relativePath);
+	}
 
 	private static bool IsUiLibrary(string reference)
 	{

@@ -14,9 +14,6 @@ public sealed record EngineDefinition
 	/// <summary>The name of the engine.</summary>
 	public required string DisplayName { get; init; }
 
-	/// <summary>The kind of project layout.</summary>
-	public required EngineFamily Family { get; init; }
-
 	/// <summary>
 	/// The level format that the level editor compiles for, as the name of the level editor's game version (<c>TR1X</c>, not <c>TR1</c>): it is written into the
 	/// level project.

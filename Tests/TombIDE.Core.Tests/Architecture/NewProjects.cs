@@ -27,6 +27,19 @@ internal static class NewProjects
 		=> Path.Combine(FolderOf(project), project + ".csproj");
 
 	/// <summary>
+	/// Whether a source file is part of the engine catalog and the services that know which engine a project has: the files below <c>TombIDE.Core/Engines</c>, and nothing
+	/// else. A folder of that name anywhere else, or in another project, does not count.
+	/// </summary>
+	/// <param name="project">The project that the file is in.</param>
+	/// <param name="relativePath">The path of the file relative to the folder of the project.</param>
+	public static bool IsEngineCatalogFile(string project, string relativePath)
+	{
+		string[] segments = relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+
+		return project == Core && segments.Length > 1 && segments[0] == "Engines";
+	}
+
+	/// <summary>
 	/// The test project of the new projects, whose own project file follows the same reference rules.
 	/// </summary>
 	public static string TestProjectFile
