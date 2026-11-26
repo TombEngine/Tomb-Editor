@@ -1,0 +1,347 @@
+# TombIDE WPF rewrite plan
+
+Written 2026-11-25 at `tomb-gate4` HEAD `74631b030` (`Nickelony/Toolkit-preview.50`, NEW-WPF merged), then
+revised after an Opus checkpoint review the same day. This plan turns `TOMBIDE-PROJECT-REDESIGN-SEED.md` into
+phases and supersedes it where they differ.
+
+## 1. Inputs and authority
+
+| Source | What it decides |
+|---|---|
+| Design, revision 10: https://claude.ai/artifact/NZi6YdgdtCx7XUFVVyT9ER (source `tomb-gate4-work\design\tombide-wpf\tombide-wpf-design.html`) | Every view, flow and layout. The newest revision box wins over older notes. |
+| Owner decisions (2026-11-25), restated in section 2 | Data format, engines, architecture, multi-project, dialogs. |
+| `C:\Users\Nicke\Desktop\Spec.md` (April 2026) | Feature parity checklist and requirement IDs, minus the deltas in section 3. |
+| `tomb-gate4-work\design\engine-spec-research.md` | Inventory of the 72 per-engine behaviours (38 data, 23 parameterised, 11 code quirks), with file:line references. Its "derived manifest" option is rejected. |
+| `AGENTS.md` | Coding rules. |
+
+Old TombIDE code (`TombIDE`, `TombIDE.ProjectMaster`, `TombIDE.Shared`) is a feature-parity baseline only. Read it
+to learn behaviour, then write new code; do not port class layouts.
+
+## 2. Decisions this plan builds on
+
+**Data**
+- The new `.trproj` is JSON with `formatVersion`, a JSON Schema and System.Text.Json source generation. The
+  extension stays. A file whose first non-blank character is `<` is the XML V1 format.
+- V1 migrates one way: the original is kept as `<name>.trproj.v1.bak`, and the user is told clearly. The JSON file is
+  the save target after migration. The never-shipped V2 classes are deleted in phase 9 (V1 loads through them today:
+  `TrprojFile.FromFile` and `FromLegacy`).
+- The project file is `<sanitized project name>.trproj` and is renamed with the project. The display name is kept
+  as typed. (Today the file is named after the engine exe and is not renamed.)
+- `.trproj` stores the engine id, not a `TRVersion.Game` number.
+- TR1 and TR1X are one engine (owner, 2026-11-25): in TombIDE, TR1 always meant TR1X. The catalog has a single
+  `tr1x` id. Migration maps a V1 `TR1` project to `tr1x` without checking the exe, and new projects get `tr1x`.
+  Very old Tomb1Main projects are still `tr1x`: their old file names (`Tomb1Main.exe`, `Tomb1Main_ConfigTool.exe`,
+  `Tomb1Main_gameflow.json5`) are kept as extra names in the `tr1x` record, with no code of their own. If one ever
+  needs special code, support is dropped instead.
+- A "legacy project structure" is a project with no `Engine` folder and no `PLAY.exe` or `launch.exe` launcher
+  (owner, 2026-11-25). It is a project layout, not an engine age: it gets its own notice, and has nothing to do with
+  old engine versions such as Tomb1Main.
+- App-wide XML configs (`TombIDEProjects.xml`, Tomb Editor configs) stay as they are.
+
+**Engines**
+- An in-code catalog: one plain-data `EngineDefinition` record per engine (names, folders, executables, script
+  languages, feature flags, update rules). The 11 true quirks live in small services keyed by engine. No
+  scattered switches on the engine outside the catalog and those services.
+- No community engine spec files, and no design shaped for them.
+- Only TombEngine and TRLE are always bundled; the rest are packages. A package source abstraction exists from the
+  start: bundled source now, "Install from file..." now, a remote source (HTTPS, SHA-256 per package in the index)
+  later. A package manifest holds only id, version, hash and the "About this engine" Markdown.
+- New projects always get the latest engine version; updates are always on. TR2Main and tomb3 leave New project but
+  existing projects keep working.
+- Zip extraction is always confined to its target folder.
+
+**Architecture**
+- `TombIDE.Core`: domain, persistence, engine catalog, packages, sessions, services. No UI types.
+- `TombIDE.Presentation`: view models per slice on CommunityToolkit.Mvvm, no WPF types, so the Avalonia port
+  reuses them.
+- `TombIDE.Wpf`: the app, views, DI composition. Views only.
+- Core and Presentation keep the repository's `net8.0-windows` target, because `.prj2` access, exe version reading
+  and the TEN API builder come from TombLib, which is `net8.0-windows`. "UI-free" is enforced by architecture tests
+  on namespaces and references, not by the target framework. The Avalonia port is a UI port on Windows, so this
+  does not block it; splitting TombLib is not part of this plan.
+- Vertical slices as matching folders in the three projects (`StartPage`, `ProjectSetup`, `LevelManager`,
+  `PluginManager`, `Publish`, `EngineUpdate`, `Shell`, `Utilities`).
+- DI everywhere; `IDE.Instance` disappears with `TombIDE.Shared`.
+- Several projects open at once from day 1: one session per project, switched with the logo button.
+- Dialogs come from `Nickelony.Toolkit.Dialogs` (phase 2), not MvvmDialogs. Rename is a dialog; multi-section forms
+  (New Level, Import Level, Update Engine, Publish, project setup) are pages.
+- No menu strip outside the Scripting Studio (revision 10).
+- The Scripting Studio is reused as is through its hosting contract. Utilities is hosted unchanged at first.
+
+## 3. Spec deltas (Spec.md sections superseded)
+
+| Spec ID | Now |
+|---|---|
+| [EXEC-NONGOALS] multi-project not required | Required on day 1. |
+| [ARCH-BOUNDARY], [ARCH-SHAPE] | The studio and `TombLib.Scripting.*` are reused, not rewritten; projects are named as in section 2. |
+| [ARCH-STACK], [ARCH-LOCALIZATION] MvvmDialogs, CMessageBox | `Nickelony.Toolkit.Dialogs` and its MessageBox. |
+| [DATA] V1 stays the save target | JSON is the save target after a one-way migration with a backup. |
+| [SCRIPT-*], [EDITOR-*], [FLOW-NG-STATUS], [FLOW-REFERENCE-INFO], [FLOW-FILE-CREATE], [FLOW-FOLDER-CREATE], [FLOW-ITEM-RENAME] | Out of scope: Scripting Studio features, done and hosted. |
+| [SHELL-MENU], [SHELL-TOOLBAR] | No menu strip outside the studio; commands move as in the design's chrome table. |
+| [SHELL-DOCKING] | The studio docks; the shell uses sidebar modes and pages. |
+| [LEVEL-BANNER] | Status bar engine item plus an inline notice (design V09). |
+| [UTIL-*] and the matching [DONE-GATES] rows | Met by hosting the current Utilities; a redesign is a later plan. |
+| [TASK-FLOWS] | Pages and dialogs as in the design (start host pages, Level Manager sub-pages, rename dialog). |
+
+Everything else in Spec.md stays a parity requirement. Each slice records the IDs it covers in its commit.
+
+## 4. Working rules
+
+- Branch `Nickelony/TombIDE-Rewrite` (the older `Nickelony/TombIDE-WPF` and `-02` branches are earlier owner work, left
+  untouched) in the worktree `C:\Users\Nicke\source\repos\tomb-gate4-ide`, from `74631b030`.
+  Upstream Toolkit work happens in `LanguageServer-ck` (`src/Toolkit`) on its own branch.
+- Commit per step with the plan tick in the same commit. Never push.
+- The old TombIDE keeps building and running until phase 9. The new app builds next to it as `TombIDE.Wpf`.
+- Both apps build into the shared `Build` folder and would share `Configs/TombIDEProjects.xml`. The old app drops
+  projects it cannot read and rewrites that file. Until phase 9 the new app takes a config folder override, and
+  migration runs only on copies of test projects.
+- Steps build and test only the projects they touch (`dotnet build` / `dotnet test` on the test project). A full
+  solution build runs at each checkpoint:
+  `MSBuild "Tomb Editor.sln" -p:Configuration=Debug -p:Platform=x64 -p:StanzaRepoRoot=none -restore -m -nr:false`.
+  Tests: `StanzaRepoRoot=none`, `dotnet test <proj> -p:Platform=x64 --no-build`. Tests stay GPU-free.
+- New test projects are added to `.github/workflows/job_build.yml`; since nothing is pushed, the check is running
+  the same commands locally. (That workflow also lists test projects missing on this branch: fix it in 0.4.)
+- Models: Sonnet executes, Haiku for mechanical work, an Opus checkpoint after each phase (not per step).
+- UI: existing DarkUI.WPF primitives only; never invent a look-alike. Margins and padding get the most care. Any
+  removed or reshaped old feature is flagged in the commit and in section 6, never dropped silently.
+- No franchise names anywhere, including test data.
+
+Sizes: S is up to 1 agent-day, M is 2 to 4, L is 1 to 2 weeks.
+
+## 5. Phases
+
+Dependencies: 0, then 1. Phase 2 can run beside 1. Phase 3 needs 1. Phase 4 needs 1 and 2. Phase 8.1 runs right
+after 4, because the level and plugin flows send script requests to the studio. Phases 5, 6 and 7 need 3, 4 and
+8.1 and can run in parallel. Phase 8.2 needs 4. Phase 9 comes last.
+
+### Phase 0. Groundwork and characterization tests
+
+- [x] 0.1 Create the worktree and branch, commit this plan there, and mark the seed "superseded by
+      TOMBIDE-WPF-REWRITE-PLAN.md" at its top.
+- [ ] 0.2 Zip-slip fix in the shipping code: route every extraction site through `FileExtractionService.ExtractEntries`
+      (`FormProjectSetup.ExtractEntries` and its music loops, `TRNGPluginInitializationService` `.parc` entries,
+      `TombEngineUpdateService` direct `ExtractToFile`), reject any entry whose full path leaves the target folder,
+      and test that one method.
+- [ ] 0.3 `Tests/TombIDE.Fixtures`: fixture projects generated in code (no checked-in placeholder exes), each test
+      working on its own temp copy. Expected results are JSON with engine-id strings and fixture-relative paths. The
+      fixtures are linked into both the characterization tests and `TombIDE.Core.Tests`.
+- [ ] 0.4 `Tests/TombIDE.Characterization.Tests` against the legacy code, GPU-free, no UI:
+  - V1 `.trproj` read and write round trip through `TrprojFile.FromFile` / `FromLegacy` (all eight engine project
+    types, custom script folder, external levels).
+  - Engine detection (`GameProjectIdentifier`), including `TRX.exe` by `.phd`/`.tr2` count; the TR3X gap
+    (`GameProjectIdentifier.cs:327`) is recorded as the expected value and flagged.
+  - Version string parsing (`TRXVersionHelper`, the `0.x` mapping), plus one case that reads a real exe taken out of
+    a tracked preset zip.
+  - Engine update file rules: first extract an internal `ApplyUpdate(project, presetsDir)` seam from
+    `TombEngineUpdateService` and `TRXUpdateService` (their `UpdateEngine` opens a MessageBox first), then test it.
+  - Level rename: `LevelRenameService` renames the folder only; the script and language entries are already pinned
+    by the studio's `FinishingRulesTests`, so reference those.
+  - Project rename: record today's behaviour (the `.trproj` keeps the exe-based name) as the expected value.
+  - The other items the research asks to pin (its section 6.1: items 8-11, 13, 16, 37, 47-50, 53-57).
+  Also fix the stale test project entries in `job_build.yml`.
+- [ ] 0.5 Create empty `TombIDE.Core`, `TombIDE.Presentation`, `TombIDE.Wpf` and `Tests/TombIDE.Core.Tests`, and
+      add them to the solution and the workflow.
+- [ ] 0.6 Architecture tests, reusing `SourceScanner` (`Tests/TombLib.Scripting.Tests/Architecture`): Core and
+      Presentation use no `System.Windows*` namespaces and reference no WPF or WinForms assembly of their own;
+      nothing outside the engine catalog and quirk services branches on an engine id; new projects never reference
+      `TombIDE.Shared`, `TombIDE.ProjectMaster` or `TombIDE`.
+
+| | |
+|---|---|
+| Exit | Characterization tests pass on legacy code in Debug and Release x64; the empty projects build; architecture tests pass; the full solution builds. |
+| Size | S |
+
+### Phase 1. Core: engines, project model, persistence
+
+- [ ] 1.1 `EngineDefinition` records and the catalog for TombEngine, TRLE, TRNG, TR1X, TR2X, TR3X, TR2Main and
+      tomb3, from the research inventory (categories A and B). A test checks each record's values against the
+      inventory rows.
+- [ ] 1.2 The quirks the fixtures need: the V1 `TR1` value read as the `tr1x` engine (today it is stored as `TR1`
+      in the `.trproj` and written as `TR1X` into the `.prj2`); the TRX version mapping; TRX exe identification
+      (fix the TR3X gap and flag it).
+- [ ] 1.3 Project model: project, levels (`.trlvl` read as today), languages, folders, relative paths.
+- [ ] 1.4 JSON `.trproj` with `formatVersion`, schema file, source-generated serializer, atomic save
+      (`Nickelony.Toolkit.AtomicFiles`).
+- [ ] 1.5 V1 reader and one-way migration: `<name>.trproj.v1.bak`, a migration result the UI can announce, the file
+      renamed to the sanitized project name. Copies of test projects only (section 4).
+
+| | |
+|---|---|
+| Exit | The `.trproj`, detection and version fixtures give the same result through Core as through legacy, or a flagged intended fix. Core tests pass; no UI. |
+| Size | M |
+
+### Phase 2. Toolkit Dialogs (upstream, `LanguageServer-ck`)
+
+- [ ] 2.1 `Nickelony.Toolkit.Dialogs` (UI-free): button roles, outcomes, presentation mode, validation contract,
+      `IDialogService` that shows a dialog view model and returns its result.
+- [ ] 2.2 `Nickelony.Toolkit.Dialogs.Wpf`, lookless: window and in-window overlay hosts, focus trap and restore,
+      Enter and Esc by role, async result, owner choice, screen fit through `Toolkit.Windowing.Wpf`, view by
+      DataTemplate.
+- [ ] 2.3 `Nickelony.Toolkit.Dialogs.Avalonia` with the same mechanics, so no upstream debt remains.
+- [ ] 2.4 Move `Nickelony.Toolkit.MessageBox(.Wpf, .Avalonia)` onto the hosts; the public MessageBox API stays the same.
+- [ ] 2.5 `QuickPickBox` template: move the local `PART_Input` padding and brushes and the placeholder margin into
+      styleable values; radius default 0; shadow as a plain setter.
+- [ ] 2.6 Pack a new preview, bump `NickelonyVersion` on the TombIDE branch, DarkUI styles for the dialog host.
+
+| | |
+|---|---|
+| Exit | Upstream tests pass for WPF and Avalonia; existing MessageBox callers in tomb-gate4 unchanged and green. |
+| Size | M |
+
+### Phase 3. Core services
+
+- [ ] 3.1 Extraction and packages: the path-confined extraction service (async, progress, cancellation),
+      `IEnginePackageSource`, the bundled source over `TIDE/Templates/Presets`, an "Install from file..." source,
+      the index format with SHA-256 (remote source itself deferred).
+- [ ] 3.2a Project creation: engine install steps per engine, music and sounds step, FLEP as today, TEN post-install
+      fixups, TEN API stubs and `.luarc.json` (generate missing ones on open, never overwrite).
+- [ ] 3.2b Project import: detection, suggested levels folder, `.prj2` backup and game setting change.
+- [ ] 3.3 Project open and rename: missing folder handling, Browse, nearest existing folder; script and levels
+      folder rebinding ([SHELL-PATH-REBIND]); the start-up level folder scan and the stray `.prj2` warning
+      ([SHELL-STARTUP-LOAD]).
+- [ ] 3.4a Level create (template plus the script generator section per engine) and import (copy with progress).
+- [ ] 3.4b Level rename, remove, reorder, main `.prj2` selection, resources.
+- [ ] 3.5 Build: Tomb Editor batch build with stdout reporting and exit codes (approved change in Tomb Editor), the
+      output stream, cancel. Fix the batch-build "A wad must be loaded" dialog hang first.
+- [ ] 3.6 Engine update service: rules as data, quirks, backup, game-running check, TEN API regeneration.
+- [ ] 3.7 Plugin services (TRNG): install from zip or folder, deploy, remove, script references, display names,
+      the PARC migration, the plugin pipeline quirks.
+- [ ] 3.8 Publish (archive) service; `.tide` never ships.
+
+| | |
+|---|---|
+| Exit | Each service has tests on generated fixtures; the matching phase 0 behaviours hold through Core, or a flagged intended fix. |
+| Size | L |
+
+### Phase 4. Shell
+
+- [ ] 4.1 `TombIDE.Wpf` app, DI composition, localization (`TombIDE.json` sections), single instance, file
+      association ([START-CLI]), taskbar jump list by project name, config folder override (section 4).
+- [ ] 4.2a Title bar: logo switcher button (projects, New, Open, Close Project, Start Page, Exit), Launch Game with
+      the launch gate and TEN `-debug`, Help button.
+- [ ] 4.2b Centred Command Center (QuickPick, popup over the box) and global Back and Forward over the session's
+      navigation history (50 entries, merge nearby, truncate Forward; rules in design V07b).
+- [ ] 4.3 Sidebar modes, sidebar shortcuts and the FLEP button ([SHELL-SHORTCUTS]), VS Code discovery, mode and
+      extension prompt ([SHELL-VSCODE]), status bar with the engine item, mode headings, sub-page heading and
+      breadcrumb pattern, the 33 px header bands.
+- [ ] 4.4 Sessions and multi-project: `ProjectSession` per open project and the session manager (open, switch,
+      close, missing folder), background projects, Close Projects review dialog, and a check that two studios
+      run in one process.
+- [ ] 4.5 Recent projects store over `TombIDEProjects.xml` with today's de-duplication rules ([START-PERSISTENCE]).
+- [ ] 4.6 Global hotkeys and the shortcut infrastructure ([SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]).
+- [ ] 4.7 Loading view (exe icon), external change and reload prompt, launcher auto-update
+      ([START-LAUNCHER-UPDATE]).
+- [ ] 4.8 Host plumbing: agent relay, application relaunch, deferred studio mount, async close gate (today in
+      `Program.cs` and `FormMain`).
+
+| | |
+|---|---|
+| Exit | The shell opens and switches several migrated test projects, with empty mode pages; every primary action is keyboard reachable; two studio instances coexist. |
+| Size | L |
+
+### Phase 5. Start host
+
+- [ ] 5.1 Start page: recents with groups, search, inline row actions, context menu, missing projects, three tiles,
+      first-run empty state.
+- [ ] 5.2 New project, steps 1 and 2 (engine list with About panel, offline and Retry, Install from file).
+- [ ] 5.3 Import project, with the conversion notice.
+- [ ] 5.4 Rename Project dialog (shared rename dialog view).
+
+| | |
+|---|---|
+| Exit | Create, import, open and rename a project of every engine in the new app; the spec IDs of each step recorded. |
+| Size | M |
+
+### Phase 6. Level Manager
+
+- [ ] 6.1 List pane: band toolbar, search, drag reorder (disabled while filtered), Alt+Up/Down, inline actions,
+      action row with icons, empty-state tiles.
+- [ ] 6.2 Details pane: `.prj2` selection grid, Resources tab.
+- [ ] 6.3 New Level and Import Level pages with the shared script generator section.
+- [ ] 6.4 Rename Level dialog.
+- [ ] 6.5 Build output pane, Re-build Level, Re-build All Levels.
+- [ ] 6.6 Update Engine page and the engine status item and notice states.
+- [ ] 6.7 Publish page (README in the CodeKit editor with the studio's settings).
+
+| | |
+|---|---|
+| Exit | Every Level Manager flow works on a TombEngine, a TRNG and a TRX test project, including the script requests to the studio. |
+| Size | L |
+
+### Phase 7. Plugin Manager
+
+- [ ] 7.1 List with display names, band toolbar, install progress, banner and horizontal splitter, Markdown
+      description, Download More Plugins link.
+
+| | |
+|---|---|
+| Exit | Install, deploy and remove a plugin on a TRNG test project, with its script references. |
+| Size | M |
+
+### Phase 8. Studio and Utilities hosting
+
+- [ ] 8.1 Studio hosting contract (runs right after phase 4): a WPF mount next to the WinForms one, the engine id
+      instead of `TRVersion.Game`, `IScriptingStudioProjectSource` over a `ProjectSession`, and studio requests per
+      session (today one relay is resolved globally in `FormMain`).
+- [ ] 8.2 Utilities: `Miscellaneous.cs` and `Sections/Settings Sections/*` move into a small temporary project.
+      About 60 uses of `_ide.Project` and `_ide.IDEConfiguration` are re-plumbed onto a Core adapter; hosted in
+      `WindowsFormsHost`.
+
+| | |
+|---|---|
+| Exit | 8.1: the studio opens, edits and saves in two sessions at once. 8.2: every Utilities section works on a migrated project with no `TombIDE.Shared` reference. |
+| Size | 8.1 M, 8.2 M |
+
+### Phase 9. Swap and cleanup
+
+- [ ] 9.1 `TombIDE.Wpf` becomes `TombIDE.exe`; installer and build output updated; the config folder override
+      removed.
+- [ ] 9.2 Delete `TombIDE` (WinForms), `TombIDE.ProjectMaster` (except the temporary Utilities project) and
+      `TombIDE.Shared` with the V2 classes; update `TombIDE.REGSVR` and `Tests/TombLib.Tests`.
+- [ ] 9.3 Retire the characterization tests against legacy code; keep their fixtures on Core.
+- [ ] 9.4 Validation checklist: migration, localization coverage, keyboard paths, destructive actions, recovery; Spec
+      ID checklist complete; Opus final review.
+
+| | |
+|---|---|
+| Exit | The full solution builds with no reference to the deleted projects; all tests pass; the checklists are complete. |
+| Size | M |
+
+## 6. Flagged deviations
+
+Record here every old feature that is removed or reshaped, with the reason and the owner's answer.
+
+| Item | Change | Owner |
+|---|---|---|
+| New project engine list | TR2Main and tomb3 removed; existing projects supported | Approved |
+| Engine version picker | Removed; always latest | Approved |
+| Menu strip outside the studio | Removed; commands moved (design chrome table) | Approved |
+| `.trproj` file name | Project name instead of the exe name, renamed with the project | Approved |
+| TR3X detection | `TRX.exe` can now be identified as TR3X (bug fix) | Fix, to confirm |
+| TR1 engine id | V1 `TR1` projects become `tr1x`; one engine in the catalog | Approved |
+
+## 7. Open questions for the owner
+
+- Is FLEP part of the TRNG package or a separate download?
+- Is the TRNG plugins folder choosable on New project step 2?
+- Dialog button order: Cancel then OK (current rule), or OK first?
+- Should level rename also rename the `.prj2` and the compiled level? Today it does not.
+- Session restore on start, background projects, publish target, Remove from List without a prompt, conversion
+  notice wording (the earlier list on the design page).
+
+## 8. Budget plan for the week of 2026-11-23
+
+Weekly usage is at 79% (21% left) on 2026-11-25, and it resets on Sunday 2026-11-29 at 07:00 local time. The
+estimates are rough; phase 1 was cut to fit after the checkpoint review.
+
+| Work | Estimate |
+|---|---|
+| Phase 0 | 3-4% |
+| Phase 1 (cut scope above) | 5-7% |
+| Opus checkpoint of 0 and 1, and fixes | 2% |
+| Phase 2 (stretch) | 4-6% |
+
+- Friday and Saturday: phase 0, then phase 1, then the checkpoint and its fixes.
+- Start phase 2 only if at least 8% is left after the checkpoint.
+- Stop and park at 99% used (owner, 2026-11-25).
+- Phases 3 to 9 start next week.

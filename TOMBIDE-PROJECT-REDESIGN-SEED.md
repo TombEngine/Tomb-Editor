@@ -1,5 +1,7 @@
 # TombIDE project and template redesign (seed)
 
+> Superseded by `TOMBIDE-WPF-REWRITE-PLAN.md` (2026-11-26). Where they differ, the plan wins.
+
 Status: seed for a future plan, not a plan. Written 2026-11-20 next to `SCRIPTING-STUDIO-REDESIGN-PLAN.md`
 (decision T25 there). The next step is to turn this into a phase plan with checkboxes, in the same style.
 
