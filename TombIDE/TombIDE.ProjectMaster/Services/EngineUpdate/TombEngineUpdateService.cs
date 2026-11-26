@@ -80,51 +80,7 @@ public sealed class TombEngineUpdateService : IEngineUpdateService
 
 		try
 		{
-			string enginePresetPath = Path.Combine(DefaultPaths.PresetsDirectory, "TEN.zip");
-			string libsPath = Path.Combine(DefaultPaths.TemplatesDirectory, "Shared", "TEN External DLLs.zip");
-			string resourcesPath = Path.Combine(DefaultPaths.TemplatesDirectory, "Shared", "TEN Resources.zip");
-
-			using var engineArchive = new ZipArchive(File.OpenRead(enginePresetPath));
-			using var libsArchive = new ZipArchive(File.OpenRead(libsPath));
-			using var resourcesArchive = new ZipArchive(File.OpenRead(resourcesPath));
-
-			var bin = engineArchive.Entries.Where(entry => entry.FullName.StartsWith("Engine/Bin")).ToList();
-			bin.AddRange(libsArchive.Entries);
-
-			_fileExtractionService.ExtractEntries(bin, project.DirectoryPath);
-
-			// Delete the "Engine/Shaders/Bin" directory before extracting new shaders
-			string compiledShadersPath = Path.Combine(project.DirectoryPath, "Engine/Shaders/Bin");
-
-			if (Directory.Exists(compiledShadersPath))
-				Directory.Delete(compiledShadersPath, true);
-
-			var shaders = engineArchive.Entries.Where(entry => entry.FullName.StartsWith("Engine/Shaders")).ToList();
-			_fileExtractionService.ExtractEntries(shaders, project.DirectoryPath);
-
-			// Delete the "Engine/Scripts/Engine" directory before extracting new scripts
-			string engineScriptsPath = Path.Combine(project.DirectoryPath, "Engine/Scripts/Engine");
-
-			if (Directory.Exists(engineScriptsPath))
-				Directory.Delete(engineScriptsPath, true);
-
-			var scriptsEngine = engineArchive.Entries.Where(entry => entry.FullName.StartsWith("Engine/Scripts/Engine")).ToList();
-			_fileExtractionService.ExtractEntries(scriptsEngine, project.DirectoryPath);
-
-			ZipArchiveEntry? systemStrings = engineArchive.Entries.FirstOrDefault(entry => entry.Name.Equals("SystemStrings.lua"));
-			if (systemStrings is not null)
-				_fileExtractionService.ExtractEntries([systemStrings], project.DirectoryPath);
-
-			// Version-specific file updates.
-			if (settingsUpdate16)
-			{
-				ZipArchiveEntry? settings = engineArchive.Entries.FirstOrDefault(entry => entry.Name.Equals("Settings.lua"));
-				if (settings is not null)
-					_fileExtractionService.ExtractEntries([settings], project.DirectoryPath);
-			}
-
-			// Extract resources, but don't overwrite
-			_fileExtractionService.ExtractEntries(resourcesArchive.Entries, project.DirectoryPath, false);
+			ApplyUpdate(project, settingsUpdate16, DefaultPaths.PresetsDirectory, Path.Combine(DefaultPaths.TemplatesDirectory, "Shared"));
 
 			UpdateTENApi(project, latestVersion, owner);
 
@@ -140,6 +96,65 @@ public sealed class TombEngineUpdateService : IEngineUpdateService
 
 			return false;
 		}
+	}
+
+	/// <summary>
+	/// Replaces the owned folders and files of the project with the ones of the preset archives. Everything that <see cref="UpdateEngine"/> does except the
+	/// dialogs and the TEN API, so that the file rules can be tested.
+	/// </summary>
+	/// <param name="project">The project to update.</param>
+	/// <param name="settingsUpdate16">Whether the update crosses version 1.6, which also replaces <c>Settings.lua</c>.</param>
+	/// <param name="presetsDirectory">The folder that holds <c>TEN.zip</c>.</param>
+	/// <param name="sharedDirectory">The folder that holds <c>TEN External DLLs.zip</c> and <c>TEN Resources.zip</c>.</param>
+	internal void ApplyUpdate(IGameProject project, bool settingsUpdate16, string presetsDirectory, string sharedDirectory)
+	{
+		string enginePresetPath = Path.Combine(presetsDirectory, "TEN.zip");
+		string libsPath = Path.Combine(sharedDirectory, "TEN External DLLs.zip");
+		string resourcesPath = Path.Combine(sharedDirectory, "TEN Resources.zip");
+
+		using var engineArchive = new ZipArchive(File.OpenRead(enginePresetPath));
+		using var libsArchive = new ZipArchive(File.OpenRead(libsPath));
+		using var resourcesArchive = new ZipArchive(File.OpenRead(resourcesPath));
+
+		var bin = engineArchive.Entries.Where(entry => entry.FullName.StartsWith("Engine/Bin")).ToList();
+		bin.AddRange(libsArchive.Entries);
+
+		_fileExtractionService.ExtractEntries(bin, project.DirectoryPath);
+
+		// Delete the "Engine/Shaders/Bin" directory before extracting new shaders
+		string compiledShadersPath = Path.Combine(project.DirectoryPath, "Engine/Shaders/Bin");
+
+		if (Directory.Exists(compiledShadersPath))
+			Directory.Delete(compiledShadersPath, true);
+
+		var shaders = engineArchive.Entries.Where(entry => entry.FullName.StartsWith("Engine/Shaders")).ToList();
+		_fileExtractionService.ExtractEntries(shaders, project.DirectoryPath);
+
+		// Delete the "Engine/Scripts/Engine" directory before extracting new scripts
+		string engineScriptsPath = Path.Combine(project.DirectoryPath, "Engine/Scripts/Engine");
+
+		if (Directory.Exists(engineScriptsPath))
+			Directory.Delete(engineScriptsPath, true);
+
+		var scriptsEngine = engineArchive.Entries.Where(entry => entry.FullName.StartsWith("Engine/Scripts/Engine")).ToList();
+		_fileExtractionService.ExtractEntries(scriptsEngine, project.DirectoryPath);
+
+		ZipArchiveEntry? systemStrings = engineArchive.Entries.FirstOrDefault(entry => entry.Name.Equals("SystemStrings.lua"));
+
+		if (systemStrings is not null)
+			_fileExtractionService.ExtractEntries([systemStrings], project.DirectoryPath);
+
+		// Version-specific file updates.
+		if (settingsUpdate16)
+		{
+			ZipArchiveEntry? settings = engineArchive.Entries.FirstOrDefault(entry => entry.Name.Equals("Settings.lua"));
+
+			if (settings is not null)
+				_fileExtractionService.ExtractEntries([settings], project.DirectoryPath);
+		}
+
+		// Extract resources, but don't overwrite
+		_fileExtractionService.ExtractEntries(resourcesArchive.Entries, project.DirectoryPath, false);
 	}
 
 	private static void UpdateTENApi(IGameProject project, Version currentEngineVersion, IWin32Window owner)

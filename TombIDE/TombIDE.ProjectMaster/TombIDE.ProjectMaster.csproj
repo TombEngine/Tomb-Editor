@@ -55,6 +55,10 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
+    <!-- The characterization tests of the legacy code (plan phase 0) reach the update seams (ApplyUpdate). -->
+    <InternalsVisibleTo Include="TombIDE.Characterization.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\TombLib\TombLib.Forms\TombLib.Forms.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting.IrisScript\TombLib.Scripting.IrisScript.csproj" />
     <ProjectReference Include="..\TombIDE.ScriptingStudio.Hosting\TombIDE.ScriptingStudio.Hosting.csproj" />

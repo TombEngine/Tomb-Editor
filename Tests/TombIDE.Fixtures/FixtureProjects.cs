@@ -22,6 +22,7 @@ public static class FixtureProjects
 	public const string TenFileVersion = "1.7.2.0";
 	public const string TrngProductVersion = "1, 3, 0, 5";
 	public const string Tr2MainProductVersion = "2.4.1";
+	public const string Tomb3ProductVersion = "3.1.0";
 
 	private const string ProjectDirectoryKey = "$(ProjectDirectory)";
 
@@ -154,7 +155,7 @@ public static class FixtureProjects
 				break;
 
 			case EngineIds.Tomb3:
-				WriteText(root, executable, "executable");
+				VersionResource.WriteStampedFile(executablePath, productVersion: Tomb3ProductVersion);
 				WriteClassicScripts(root, options);
 				break;
 

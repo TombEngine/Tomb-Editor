@@ -36,6 +36,13 @@ public sealed class FixtureProject
 	public string Absolute(string relativePath)
 		=> Path.GetFullPath(Path.Combine(Root, relativePath));
 
+	/// <summary>
+	/// The path relative to <see cref="Root"/>, with forward slashes; the empty string for <see cref="Root"/> itself.
+	/// </summary>
 	public string Relative(string absolutePath)
-		=> Path.GetRelativePath(Root, absolutePath).Replace('\\', '/');
+	{
+		string relative = Path.GetRelativePath(Root, absolutePath).Replace('\\', '/');
+
+		return relative == "." ? string.Empty : relative;
+	}
 }

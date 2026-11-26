@@ -92,15 +92,7 @@ public sealed class TRXUpdateService : IEngineUpdateService
 
 		try
 		{
-			string presetArchiveName = PresetArchiveNames[_gameVersion];
-			string enginePresetPath = Path.Combine(DefaultPaths.PresetsDirectory, presetArchiveName);
-			using var engineArchive = new ZipArchive(File.OpenRead(enginePresetPath));
-
-			var shaders = engineArchive.Entries.Where(entry => entry.FullName.StartsWith("Engine/cfg/shaders")).ToList();
-			_fileExtractionService.ExtractEntries(shaders, project.DirectoryPath);
-
-			var executables = engineArchive.Entries.Where(entry => entry.FullName.EndsWith(".exe")).ToList();
-			_fileExtractionService.ExtractEntries(executables, project.DirectoryPath);
+			ApplyUpdate(project, DefaultPaths.PresetsDirectory);
 
 			DarkMessageBox.Show(owner, "Engine has been updated successfully!", "Done.",
 				MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -114,5 +106,24 @@ public sealed class TRXUpdateService : IEngineUpdateService
 
 			return false;
 		}
+	}
+
+	/// <summary>
+	/// Replaces the shaders and the executables of the project with the ones of the preset archive. Everything that <see cref="UpdateEngine"/> does except
+	/// the dialogs, so that the file rules can be tested.
+	/// </summary>
+	/// <param name="project">The project to update.</param>
+	/// <param name="presetsDirectory">The folder that holds the preset archives (<c>TR1.zip</c>, <c>TR2X.zip</c>, <c>TR3X.zip</c>).</param>
+	internal void ApplyUpdate(IGameProject project, string presetsDirectory)
+	{
+		string presetArchiveName = PresetArchiveNames[_gameVersion];
+		string enginePresetPath = Path.Combine(presetsDirectory, presetArchiveName);
+		using var engineArchive = new ZipArchive(File.OpenRead(enginePresetPath));
+
+		var shaders = engineArchive.Entries.Where(entry => entry.FullName.StartsWith("Engine/cfg/shaders")).ToList();
+		_fileExtractionService.ExtractEntries(shaders, project.DirectoryPath);
+
+		var executables = engineArchive.Entries.Where(entry => entry.FullName.EndsWith(".exe")).ToList();
+		_fileExtractionService.ExtractEntries(executables, project.DirectoryPath);
 	}
 }

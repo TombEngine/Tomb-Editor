@@ -1,0 +1,82 @@
+{
+  "ten": {
+    "files": {
+      "Engine/Bin/x64/TombEngine.exe": "new",
+      "Engine/Bin/x64/lib.dll": "new",
+      "Engine/Bin/x64/external.dll": "new",
+      "Engine/Bin/x64/stale.dll": "old",
+      "Engine/Shaders/Bin/compiled.bin": null,
+      "Engine/Shaders/Common.hlsl": "new",
+      "Engine/Shaders/New.hlsl": "new",
+      "Engine/Shaders/Stale.hlsl": "old",
+      "Engine/Scripts/Engine/Core.lua": "new",
+      "Engine/Scripts/Engine/Added.lua": "new",
+      "Engine/Scripts/Engine/Removed.lua": null,
+      "Engine/Scripts/SystemStrings.lua": "new",
+      "Engine/Scripts/Settings.lua": "old",
+      "Engine/Scripts/Gameflow.lua": "mine",
+      "Engine/Scripts/Strings.lua": "mine",
+      "Engine/Audio/Existing.wav": "mine",
+      "Engine/Audio/Added.wav": "new",
+      "Engine/Textures/default.png": "new"
+    }
+  },
+  "ten:crossing-1.6": {
+    "files": {
+      "Engine/Bin/x64/TombEngine.exe": "new",
+      "Engine/Bin/x64/lib.dll": "new",
+      "Engine/Bin/x64/external.dll": "new",
+      "Engine/Bin/x64/stale.dll": "old",
+      "Engine/Shaders/Bin/compiled.bin": null,
+      "Engine/Shaders/Common.hlsl": "new",
+      "Engine/Shaders/New.hlsl": "new",
+      "Engine/Shaders/Stale.hlsl": "old",
+      "Engine/Scripts/Engine/Core.lua": "new",
+      "Engine/Scripts/Engine/Added.lua": "new",
+      "Engine/Scripts/Engine/Removed.lua": null,
+      "Engine/Scripts/SystemStrings.lua": "new",
+      "Engine/Scripts/Settings.lua": "new",
+      "Engine/Scripts/Gameflow.lua": "mine",
+      "Engine/Scripts/Strings.lua": "mine",
+      "Engine/Audio/Existing.wav": "mine",
+      "Engine/Audio/Added.wav": "new",
+      "Engine/Textures/default.png": "new"
+    }
+  },
+  "tr1x": {
+    "files": {
+      "Engine/TRX.exe": "new",
+      "Engine/Helper.exe": "new",
+      "Engine/Other.exe": "new",
+      "Engine/cfg/shaders/s.glsl": "new",
+      "Engine/cfg/shaders/new.glsl": "new",
+      "Engine/cfg/shaders/stale.glsl": "old",
+      "Engine/cfg/TR1X_gameflow.json5": "mine",
+      "Engine/data/level1.phd": "mine"
+    }
+  },
+  "tr2x": {
+    "files": {
+      "Engine/TRX.exe": "new",
+      "Engine/Helper.exe": "new",
+      "Engine/Other.exe": "new",
+      "Engine/cfg/shaders/s.glsl": "new",
+      "Engine/cfg/shaders/new.glsl": "new",
+      "Engine/cfg/shaders/stale.glsl": "old",
+      "Engine/cfg/TR1X_gameflow.json5": "mine",
+      "Engine/data/level1.phd": "mine"
+    }
+  },
+  "tr3x": {
+    "files": {
+      "Engine/TRX.exe": "new",
+      "Engine/Helper.exe": "new",
+      "Engine/Other.exe": "new",
+      "Engine/cfg/shaders/s.glsl": "new",
+      "Engine/cfg/shaders/new.glsl": "new",
+      "Engine/cfg/shaders/stale.glsl": "old",
+      "Engine/cfg/TR1X_gameflow.json5": "mine",
+      "Engine/data/level1.phd": "mine"
+    }
+  }
+}

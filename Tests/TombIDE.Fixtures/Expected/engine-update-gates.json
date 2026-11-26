@@ -1,0 +1,26 @@
+{
+  "ten": {
+    "minimum": "1.0.9",
+    "belowMinimum": "1.0.8",
+    "blockReason": "Cannot Auto-Update engine. Current version is too old."
+  },
+  "tr1x": {
+    "minimum": "1.12.0",
+    "belowMinimum": "1.11.9",
+    "blockReason": "Cannot Auto-Update engine. TRX 1.12 introduced breaking changes, which require manual migration."
+  },
+  "tr2x": {
+    "minimum": "1.12.0",
+    "belowMinimum": "1.11.9",
+    "blockReason": "Cannot Auto-Update engine. TRX 1.12 introduced breaking changes, which require manual migration."
+  },
+  "tr3x": {
+    "minimum": "1.12.0",
+    "belowMinimum": "1.11.9",
+    "blockReason": "Cannot Auto-Update engine. TRX 1.12 introduced breaking changes, which require manual migration."
+  },
+  "trle": null,
+  "trng": null,
+  "tr2main": null,
+  "tomb3": null
+}

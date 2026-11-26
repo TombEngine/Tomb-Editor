@@ -85,16 +85,24 @@ jobs:
       # A failing test fails the job, so nothing downstream packages or publishes.
       - name: Test TombLib
         run: >
-          dotnet test "TombLib/TombLib.Test/TombLib.Test.csproj"
+          dotnet test "Tests/TombLib.Tests/TombLib.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
-          --logger "trx;LogFileName=TombLib.Test.trx"
+          --logger "trx;LogFileName=TombLib.Tests.trx"
           --results-directory TestResults
 
       - name: Test TombEditor
         run: >
-          dotnet test "TombEditor.Tests/TombEditor.Tests.csproj"
+          dotnet test "Tests/TombEditor.Tests/TombEditor.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
           --logger "trx;LogFileName=TombEditor.Tests.trx"
+          --results-directory TestResults
+
+      # The characterization tests pin what the legacy TombIDE does today (rewrite plan, phase 0). They run on fixtures generated in code: no GPU, no UI.
+      - name: Test TombIDE legacy behaviour
+        run: >
+          dotnet test "Tests/TombIDE.Characterization.Tests/TombIDE.Characterization.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombIDE.Characterization.Tests.trx"
           --results-directory TestResults
 
       # Uploaded even when a test step fails, so failures can be inspected

@@ -1,0 +1,50 @@
+{
+  "ten": {
+    "ambientSoundId": 110,
+    "horizonSetting": true,
+    "scriptGeneration": true,
+    "isTrxProject": false
+  },
+  "trle": {
+    "ambientSoundId": 110,
+    "horizonSetting": true,
+    "scriptGeneration": true,
+    "isTrxProject": false
+  },
+  "trng": {
+    "ambientSoundId": 110,
+    "horizonSetting": true,
+    "scriptGeneration": true,
+    "isTrxProject": false
+  },
+  "tr1x": {
+    "ambientSoundId": 57,
+    "horizonSetting": false,
+    "scriptGeneration": true,
+    "isTrxProject": true
+  },
+  "tr2x": {
+    "ambientSoundId": 29,
+    "horizonSetting": false,
+    "scriptGeneration": true,
+    "isTrxProject": true
+  },
+  "tr3x": {
+    "ambientSoundId": 34,
+    "horizonSetting": false,
+    "scriptGeneration": true,
+    "isTrxProject": true
+  },
+  "tr2main": {
+    "ambientSoundId": 33,
+    "horizonSetting": false,
+    "scriptGeneration": true,
+    "isTrxProject": false
+  },
+  "tomb3": {
+    "ambientSoundId": 28,
+    "horizonSetting": false,
+    "scriptGeneration": true,
+    "isTrxProject": false
+  }
+}
