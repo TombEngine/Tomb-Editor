@@ -52,5 +52,8 @@ public enum ProjectFileProblem
 	UnknownEngine,
 
 	/// <summary>The file could not be written. The old file is still there.</summary>
-	WriteFailed
+	WriteFailed,
+
+	/// <summary>A migration would write a project file over a file that is not the project file that is migrated.</summary>
+	TargetExists
 }

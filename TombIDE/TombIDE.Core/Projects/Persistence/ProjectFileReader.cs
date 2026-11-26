@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -7,7 +8,8 @@ using TombIDE.Core.Engines;
 namespace TombIDE.Core.Projects.Persistence;
 
 /// <summary>
-/// Reads a <c>.trproj</c> file. It only reads: nothing is written to disk.
+/// Reads a <c>.trproj</c> file of either format. It only reads: a file of the XML format of the older releases is turned into a document in memory and nothing is written
+/// to disk, so reading a project never changes it (see <see cref="ProjectMigrator"/> for the migration).
 /// </summary>
 public sealed class ProjectFileReader
 {
@@ -31,15 +33,9 @@ public sealed class ProjectFileReader
 		string text = ReadText(path);
 
 		if (TrprojFormat.DetectFormat(text) == ProjectFileFormat.LegacyXml)
-		{
-			throw new ProjectFileException(
-				ProjectFileProblem.UnsupportedFormatVersion,
-				path,
-				"The project file " + Path.GetFileName(path) + " is in the XML format of the older releases, which is not read yet.",
-				TrprojFormat.LegacyXmlVersion);
-		}
+			return LegacyTrprojReader.Read(path, text, _catalog);
 
-		return new(ReadJson(path, text), ProjectFileFormat.Json, TrprojFormat.CurrentVersion);
+		return new(ReadJson(path, text), ProjectFileFormat.Json, TrprojFormat.CurrentVersion, []);
 	}
 
 	private static string ReadText(string path)
@@ -137,6 +133,7 @@ public sealed class ProjectFileReader
 /// What a project file holds, and in which format it was.
 /// </summary>
 /// <param name="Document">The project.</param>
-/// <param name="Format">The format of the file that was read.</param>
+/// <param name="Format">The format of the file that was read. A <see cref="ProjectFileFormat.LegacyXml"/> file is migrated before it is saved (see <see cref="ProjectMigrator"/>).</param>
 /// <param name="FormatVersion">The format version of the file that was read.</param>
-public sealed record ProjectFileContent(ProjectDocument Document, ProjectFileFormat Format, int FormatVersion);
+/// <param name="Changes">What turning the old format into a document changed or could not keep; empty for a file of the current format.</param>
+public sealed record ProjectFileContent(ProjectDocument Document, ProjectFileFormat Format, int FormatVersion, IReadOnlyList<MigrationChange> Changes);

@@ -162,7 +162,7 @@ after 4, because the level and plugin flows send script requests to the studio. 
 - [x] 1.3 Project model: project, levels (`.trlvl` read as today), languages, folders, relative paths.
 - [x] 1.4 JSON `.trproj` with `formatVersion`, schema file, source-generated serializer, atomic save
       (`Nickelony.Toolkit.AtomicFiles`).
-- [ ] 1.5 V1 reader and one-way migration: `<name>.trproj.v1.bak`, a migration result the UI can announce, the file
+- [x] 1.5 V1 reader and one-way migration: `<name>.trproj.v1.bak`, a migration result the UI can announce, the file
       renamed to the sanitized project name. Copies of test projects only (section 4). Reading must not write to
       disk: the legacy V1 read writes `project.trlvl` into every listed level folder (pinned in phase 0); the Core
       reader does not, and migration writes only the new `.trproj` and the backup.
