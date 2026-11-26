@@ -110,7 +110,7 @@ Sizes: S is up to 1 agent-day, M is 2 to 4, L is 1 to 2 weeks.
 
 ## 5. Phases
 
-Dependencies: 0, then 1. Phase 2 can run beside 1. Phase 3 needs 1. Phase 4 needs 1 and 2. Phase 8.1 runs right
+Dependencies: 0, then 1. Phase 2 can run beside 1 and 3. Phase 3 needs 1. Phase 4 needs 1 and 2. Phase 8.1 runs right
 after 4, because the level and plugin flows send script requests to the studio. Phases 5, 6 and 7 need 3, 4 and
 8.1 and can run in parallel. Phase 8.2 needs 4. Phase 9 comes last.
 
@@ -154,7 +154,7 @@ after 4, because the level and plugin flows send script requests to the studio. 
 ### Phase 1. Core: engines, project model, persistence
 
 - [ ] 1.1 `EngineDefinition` records and the catalog for TombEngine, TRLE, TRNG, TR1X, TR2X, TR3X, TR2Main and
-      tomb3, from the research inventory (categories A and B). A test checks each record's values against the
+      tomb3, with the ids the phase 0 fixtures use (`ten`, `trle`, `trng`, `tr1x`, `tr2x`, `tr3x`, `tr2main`, `tomb3`), from the research inventory (categories A and B). A test checks each record's values against the
       inventory rows.
 - [ ] 1.2 The quirks the fixtures need: the V1 `TR1` value read as the `tr1x` engine (today it is stored as `TR1`
       in the `.trproj` and written as `TR1X` into the `.prj2`); the TRX version mapping; TRX exe identification
@@ -163,30 +163,46 @@ after 4, because the level and plugin flows send script requests to the studio. 
 - [ ] 1.4 JSON `.trproj` with `formatVersion`, schema file, source-generated serializer, atomic save
       (`Nickelony.Toolkit.AtomicFiles`).
 - [ ] 1.5 V1 reader and one-way migration: `<name>.trproj.v1.bak`, a migration result the UI can announce, the file
-      renamed to the sanitized project name. Copies of test projects only (section 4).
+      renamed to the sanitized project name. Copies of test projects only (section 4). Reading must not write to
+      disk: the legacy V1 read writes `project.trlvl` into every listed level folder (pinned in phase 0); the Core
+      reader does not, and migration writes only the new `.trproj` and the backup.
 
 | | |
 |---|---|
 | Exit | The `.trproj`, detection and version fixtures give the same result through Core as through legacy, or a flagged intended fix. Core tests pass; no UI. |
 | Size | M |
 
-### Phase 2. Toolkit Dialogs (upstream, `LanguageServer-ck`)
+### Phase 2. Toolkit Modal and Dialogs (upstream, `LanguageServer-ck`)
 
-- [ ] 2.1 `Nickelony.Toolkit.Dialogs` (UI-free): button roles, outcomes, presentation mode, validation contract,
-      `IDialogService` that shows a dialog view model and returns its result.
-- [ ] 2.2 `Nickelony.Toolkit.Dialogs.Wpf`, lookless: window and in-window overlay hosts, focus trap and restore,
-      Enter and Esc by role, async result, owner choice, screen fit through `Toolkit.Windowing.Wpf`, view by
-      DataTemplate.
-- [ ] 2.3 `Nickelony.Toolkit.Dialogs.Avalonia` with the same mechanics, so no upstream debt remains.
-- [ ] 2.4 Move `Nickelony.Toolkit.MessageBox(.Wpf, .Avalonia)` onto the hosts; the public MessageBox API stays the same.
-- [ ] 2.5 `QuickPickBox` template: move the local `PART_Input` padding and brushes and the placeholder margin into
+Decided 2026-11-26 after `tomb-gate4-work\design\dialogs-audit.md`: build our own, designed for WPF and Avalonia
+equally. MvvmDialogs 9.x references WinForms (folder browser), has no async, no Avalonia and no net8 build; the
+HanumanInstitute fork's WPF package targets only net462 and net10.0-windows. Neither has overlays, focus handling by
+role, a dialog view model base, validation or a frame. Keep the API close to the HanumanInstitute fork (async show,
+view locator, lifecycle interfaces) so a later switch stays cheap. Nothing has shipped, so public APIs may break when
+that is justified.
+
+- [ ] 2.1 `Nickelony.Toolkit.Modal` (UI-free core): button roles, outcome, presentation mode.
+- [ ] 2.2 `Nickelony.Toolkit.Modal.Wpf` and `.Avalonia`, seeded from the MessageBox host code: window and in-window
+      overlay hosts, focus trap and restore, Enter and Esc by role, owner choice, screen fit (`Toolkit.Windowing`).
+      One shared behaviour test suite runs on both.
+- [ ] 2.3 `Nickelony.Toolkit.MessageBox(.Wpf, .Avalonia)` on Modal only: its own role and presentation types are
+      dropped for Modal's, and every caller in tomb-gate4 is updated.
+- [ ] 2.4 `Nickelony.Toolkit.Dialogs` (UI-free core, depends on Modal): `IDialogService` (view-model-first, async
+      result), dialog view model base (title, typed result, accept and cancel, can-accept tied to validation, busy
+      state with only Cancel live), picker settings (open, save, folder), modeless windows owned by a view model.
+- [ ] 2.5 `Nickelony.Toolkit.Dialogs.Wpf` and `.Avalonia`: service, view locator (registry and DataTemplate),
+      lookless dialog window frame (content and a role-ordered button row), pickers (`Microsoft.Win32` on WPF, no
+      WinForms; StorageProvider on Avalonia).
+- [ ] 2.6 `QuickPickBox` template: move the local `PART_Input` padding and brushes and the placeholder margin into
       styleable values; radius default 0; shadow as a plain setter.
-- [ ] 2.6 Pack a new preview, bump `NickelonyVersion` on the TombIDE branch, DarkUI styles for the dialog host.
+- [ ] 2.7 Swap `TombLib.WPF.Dialogs` for Toolkit Dialogs in Tomb Editor, SoundTool and WadTool (about 15 view models
+      and their tests), then delete `TombLib.WPF.Dialogs`. No adapter.
+- [ ] 2.8 Pack a new preview, bump `NickelonyVersion`, DarkUI styles for the modal host and the dialog frame.
 
 | | |
 |---|---|
-| Exit | Upstream tests pass for WPF and Avalonia; existing MessageBox callers in tomb-gate4 unchanged and green. |
-| Size | M |
+| Exit | Upstream tests pass on WPF and Avalonia; the dependency audit finds no WinForms reference; Tomb Editor, SoundTool and WadTool dialogs work on Toolkit Dialogs. |
+| Size | L (estimate 14 to 19 agent-days for all six packages, about 6,000 production lines of which 1,500 move from MessageBox) |
 
 ### Phase 3. Core services
 
@@ -336,12 +352,13 @@ estimates are rough; phase 1 was cut to fit after the checkpoint review.
 
 | Work | Estimate |
 |---|---|
-| Phase 0 | 3-4% |
+| Phase 0 | 3-4% (actual: about 1%) |
 | Phase 1 (cut scope above) | 5-7% |
 | Opus checkpoint of 0 and 1, and fixes | 2% |
-| Phase 2 (stretch) | 4-6% |
+| Phase 2, first steps (stretch) | as far as the budget goes |
 
-- Friday and Saturday: phase 0, then phase 1, then the checkpoint and its fixes.
-- Start phase 2 only if at least 8% is left after the checkpoint.
+- Started early on Thursday 2026-11-26: phase 0, then phase 1, then the checkpoint and its fixes.
+- With budget left after the checkpoint, continue phase 2 in step order (2.1 Modal core first), committing per
+  step, and park cleanly at the stop line.
 - Stop and park at 99% used (owner, 2026-11-25).
 - Phases 3 to 9 start next week.
