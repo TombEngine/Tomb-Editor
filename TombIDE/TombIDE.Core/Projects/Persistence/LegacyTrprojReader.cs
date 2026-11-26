@@ -73,7 +73,10 @@ internal static class LegacyTrprojReader
 
 		if (!engine.Script.AllowsCustomFolder && scriptPath is not null)
 		{
-			changes.Add(new(MigrationChangeKind.ScriptFolderIgnored, scriptPath, null));
+			// The legacy Save always wrote the script folder, so for an engine that fixes it the value is the fixed folder itself. It is only worth a message when it is not.
+			if (!IsFixedScriptFolder(scriptPath, engine.Script))
+				changes.Add(new(MigrationChangeKind.ScriptFolderIgnored, scriptPath, null));
+
 			scriptPath = null;
 		}
 
@@ -85,12 +88,17 @@ internal static class LegacyTrprojReader
 			Engine = engine.Id,
 			LevelsFolder = ConvertPath(root.Element("LevelsPath")?.Value, projectFolder, path) ?? ProjectFolderNames.Levels,
 			ScriptFolder = scriptPath,
-			PluginsFolder = engine.Features.PluginsFolder,
 			Levels = ReadLevels(root, projectFolder, changes)
 		};
 
 		return new(document, ProjectFileFormat.LegacyXml, TrprojFormat.LegacyXmlVersion, changes);
 	}
+
+	// The fixed script folder is in the engine folder: Engine/cfg in a project with an Engine folder, and cfg in one without.
+	private static bool IsFixedScriptFolder(string stored, ScriptLayout script)
+		=> script.FixedFolder is { } fixedFolder
+			&& (string.Equals(stored, fixedFolder, StringComparison.OrdinalIgnoreCase)
+				|| string.Equals(stored, ProjectFolderNames.Engine + "/" + fixedFolder, StringComparison.OrdinalIgnoreCase));
 
 	private static XElement Parse(string path, string text)
 	{

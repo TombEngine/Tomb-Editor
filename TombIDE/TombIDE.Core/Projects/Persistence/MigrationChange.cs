@@ -25,7 +25,7 @@ public enum MigrationChangeKind
 	/// <summary>The file had no project name, so the name of the project folder is the name of the project. <c>To</c> is the name.</summary>
 	NameTakenFromFolder,
 
-	/// <summary>The file had a script folder for an engine that fixes its script folder. The value was never used and is not kept. <c>From</c> is the value.</summary>
+	/// <summary>The file had a script folder for an engine that fixes its script folder, and it is not the fixed folder itself (the legacy code always wrote that one). The value was never used and is not kept. <c>From</c> is the value.</summary>
 	ScriptFolderIgnored,
 
 	/// <summary>A level had no folder, or a folder that is not a valid path, so it cannot be kept. <c>From</c> is the name of the level.</summary>

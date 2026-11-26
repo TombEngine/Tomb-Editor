@@ -179,7 +179,7 @@ public class ProjectMigrationTests
 				<Name>  </Name>
 				<GameVersion>TR2X</GameVersion>
 				<LevelsPath>$(ProjectDirectory)\Maps</LevelsPath>
-				<ScriptPath>$(ProjectDirectory)\Engine\cfg</ScriptPath>
+				<ScriptPath>$(ProjectDirectory)\Engine\scripts</ScriptPath>
 				<LaunchFilePath>$(ProjectDirectory)\Start.exe</LaunchFilePath>
 				<Colour>red</Colour>
 				<Levels>
@@ -240,7 +240,7 @@ public class ProjectMigrationTests
 			{
 				new MigrationChange(MigrationChangeKind.EngineMapped, "TR2X", EngineIds.Tr2x),
 				new MigrationChange(MigrationChangeKind.NameTakenFromFolder, null, Path.GetFileName(root)),
-				new MigrationChange(MigrationChangeKind.ScriptFolderIgnored, "Engine/cfg", null),
+				new MigrationChange(MigrationChangeKind.ScriptFolderIgnored, "Engine/scripts", null),
 				new MigrationChange(MigrationChangeKind.UnknownValueIgnored, "Colour"),
 				new MigrationChange(MigrationChangeKind.UnknownValueIgnored, "Extra"),
 				new MigrationChange(MigrationChangeKind.LevelDropped, "No Folder")
@@ -291,6 +291,38 @@ public class ProjectMigrationTests
 	}
 
 	[TestMethod]
+	[DataRow(EngineIds.Ten, @"$(ProjectDirectory)\Engine\Scripts")]
+	[DataRow(EngineIds.Ten, @"$(ProjectDirectory)\Scripts")]
+	[DataRow(EngineIds.Tr1x, @"$(ProjectDirectory)\Engine\cfg")]
+	[DataRow(EngineIds.Tr2x, @"$(ProjectDirectory)\cfg")]
+	[DataRow(EngineIds.Tr3x, @"$(ProjectDirectory)\Engine\CFG")]
+	public void TheFixedScriptFolderThatTheLegacyCodeAlwaysWroteIsNotReported(string engine, string scriptPath)
+	{
+		using var workspace = new FixtureWorkspace();
+		string gameVersion = FixtureProjects.V1GameVersion(engine);
+
+		ProjectFileContent content = s_reader.Read(WriteV1(workspace, $"<Project><Name>X</Name><GameVersion>{gameVersion}</GameVersion><ScriptPath>{scriptPath}</ScriptPath></Project>"));
+
+		Assert.IsNull(content.Document.ScriptFolder);
+		Assert.IsFalse(content.Changes.Any(static change => change.Kind == MigrationChangeKind.ScriptFolderIgnored));
+	}
+
+	[TestMethod]
+	[DataRow(EngineIds.Ten, @"$(ProjectDirectory)\Engine\Lua", "Engine/Lua")]
+	[DataRow(EngineIds.Tr1x, @"$(ProjectDirectory)\Engine\cfg\sub", "Engine/cfg/sub")]
+	[DataRow(EngineIds.Tr2x, @"$(ProjectDirectory)\Script", "Script")]
+	public void AScriptFolderThatIsNotTheFixedOneIsReportedAndNotKept(string engine, string scriptPath, string reported)
+	{
+		using var workspace = new FixtureWorkspace();
+		string gameVersion = FixtureProjects.V1GameVersion(engine);
+
+		ProjectFileContent content = s_reader.Read(WriteV1(workspace, $"<Project><Name>X</Name><GameVersion>{gameVersion}</GameVersion><ScriptPath>{scriptPath}</ScriptPath></Project>"));
+
+		Assert.IsNull(content.Document.ScriptFolder);
+		CollectionAssert.Contains(content.Changes.ToArray(), new MigrationChange(MigrationChangeKind.ScriptFolderIgnored, reported, null));
+	}
+
+	[TestMethod]
 	public void AClassicProjectKeepsItsScriptFolderAndATrngProjectGetsItsPluginsFolder()
 	{
 		using var workspace = new FixtureWorkspace();
@@ -299,7 +331,8 @@ public class ProjectMigrationTests
 		ProjectDocument document = s_reader.Read(path).Document;
 
 		Assert.AreEqual("Custom Scripts", document.ScriptFolder);
-		Assert.AreEqual("Plugins", document.PluginsFolder);
+		Assert.IsNull(document.PluginsFolder, "The default plugins folder is not written");
+		Assert.AreEqual(Path.Combine(workspace.Root, "Plugins"), new Project(path, document, EngineCatalog.BuiltIn.Get(EngineIds.Trng)).PluginsDirectory, "A project without the value has the default folder");
 		Assert.AreEqual(".", document.LevelsFolder, "The key alone is the project folder");
 		Assert.AreEqual(0, document.Levels.Count);
 	}
@@ -347,8 +380,7 @@ public class ProjectMigrationTests
 			{
 				new MigrationChange(MigrationChangeKind.FormatConverted, "1", "3"),
 				new MigrationChange(MigrationChangeKind.FileRenamed, "TRX.trproj", "Fixture Project.trproj"),
-				new MigrationChange(MigrationChangeKind.EngineMapped, "TR1", EngineIds.Tr1x),
-				new MigrationChange(MigrationChangeKind.ScriptFolderIgnored, "Engine/cfg", null)
+				new MigrationChange(MigrationChangeKind.EngineMapped, "TR1", EngineIds.Tr1x)
 			},
 			result.Changes.ToArray());
 	}

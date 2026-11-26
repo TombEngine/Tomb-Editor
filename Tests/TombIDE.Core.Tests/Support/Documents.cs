@@ -22,7 +22,6 @@ internal static class Documents
 			Engine = fixture.EngineId,
 			LevelsFolder = fixture.Options.LevelsFolderName,
 			ScriptFolder = engine.Script.AllowsCustomFolder ? fixture.ScriptFolder : null,
-			PluginsFolder = engine.Features.PluginsFolder,
 			Levels = [.. fixture.Levels.Select(level => new LevelEntry(level.Name, StoredPath.From(fixture.Absolute(level.Folder), fixture.Root), level.StartupFile))]
 		};
 	}
