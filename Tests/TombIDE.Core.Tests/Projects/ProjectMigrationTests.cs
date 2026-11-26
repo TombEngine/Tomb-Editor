@@ -251,6 +251,48 @@ public class ProjectMigrationTests
 	}
 
 	[TestMethod]
+	[DataRow(@"$(ProjectDirectory)\Levels", "Levels")]
+	[DataRow("$(ProjectDirectory)/Levels", "Levels")]
+	[DataRow(@"$(ProjectDirectory)\Levels\", "Levels")]
+	[DataRow("$(ProjectDirectory)", ".")]
+	[DataRow(@"$(ProjectDirectory) Levels", "{parent}/{name} Levels")]
+	[DataRow(@"$(ProjectDirectory) Assets\Cave", "{parent}/{name} Assets/Cave")]
+	[DataRow(@"$(ProjectDirectory)2\x", "{parent}/{name}2/x")]
+	[DataRow(@"$(ProjectDirectory)_old", "{parent}/{name}_old")]
+	public void AKeyThatIsFollowedByTextIsAPrefixOfTheFolderNameAsTheLegacyCodeDecodesIt(string value, string expected)
+	{
+		// The legacy writer replaced the text of the project folder by the key, so a folder that only starts like the project folder is the key and then the rest of its
+		// name: it is a sibling of the project folder, not a folder inside it, so the new file stores it as an absolute path.
+		using var workspace = new FixtureWorkspace();
+		string name = Path.GetFileName(workspace.Root);
+		string parent = Path.GetDirectoryName(workspace.Root)!.Replace('\\', '/');
+		string stored = expected.Replace("{parent}", parent, StringComparison.Ordinal).Replace("{name}", name, StringComparison.Ordinal);
+
+		ProjectDocument document = s_reader.Read(WriteV1(workspace, $"<Project><Name>X</Name><GameVersion>TR4</GameVersion><LevelsPath>{value}</LevelsPath><Levels><ProjectLevel><Name>L</Name><FolderPath>{value}</FolderPath></ProjectLevel></Levels></Project>")).Document;
+
+		Assert.AreEqual(stored, document.LevelsFolder);
+		CollectionAssert.AreEqual(new[] { new LevelEntry("L", stored, null) }, document.Levels.ToArray());
+	}
+
+	[TestMethod]
+	public void EveryKeyInAValueIsReplacedAndAValueThatThenIsNotAPathIsNotKept()
+	{
+		// The legacy decoding replaces all occurrences. The key twice in a value gives a second drive letter in the middle of the path, which is not a path.
+		using var workspace = new FixtureWorkspace();
+		const string twice = @"$(ProjectDirectory)\Nested\$(ProjectDirectory)";
+
+		ProjectFileContent level = s_reader.Read(WriteV1(workspace, $"<Project><Name>X</Name><GameVersion>TR4</GameVersion><Levels><ProjectLevel><Name>Twice</Name><FolderPath>{twice}</FolderPath></ProjectLevel></Levels></Project>"));
+
+		Assert.AreEqual(0, level.Document.Levels.Count);
+		CollectionAssert.Contains(level.Changes.ToArray(), new MigrationChange(MigrationChangeKind.LevelDropped, "Twice", null));
+
+		ProjectFileException exception = Assert.ThrowsException<ProjectFileException>(() => s_reader.Read(WriteV1(workspace, $"<Project><Name>X</Name><GameVersion>TR4</GameVersion><LevelsPath>{twice}</LevelsPath></Project>")));
+
+		Assert.AreEqual(ProjectFileProblem.InvalidContent, exception.Problem);
+		StringAssert.Contains(exception.Message, "not a valid path");
+	}
+
+	[TestMethod]
 	public void AClassicProjectKeepsItsScriptFolderAndATrngProjectGetsItsPluginsFolder()
 	{
 		using var workspace = new FixtureWorkspace();

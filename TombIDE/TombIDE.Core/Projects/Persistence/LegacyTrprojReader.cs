@@ -25,6 +25,9 @@ internal static class LegacyTrprojReader
 	private static readonly string[] s_projectElements = ["Name", "GameVersion", "LevelsPath", "ScriptPath", "LaunchFilePath", "Levels"];
 	private static readonly string[] s_levelElements = ["Name", "DataFileName", "FolderPath", "SpecificFile"];
 
+	// The characters that a file or folder name cannot have, without the separators.
+	private static readonly char[] s_invalidNameCharacters = [.. Path.GetInvalidFileNameChars().Where(static character => character is not ('\\' or '/'))];
+
 	public static ProjectFileContent Read(string path, string text, IEngineCatalog catalog)
 	{
 		string fileName = Path.GetFileName(path);
@@ -65,7 +68,7 @@ internal static class LegacyTrprojReader
 			changes.Add(new(MigrationChangeKind.NameTakenFromFolder, null, name));
 		}
 
-		string? scriptPath = ConvertPath(root.Element("ScriptPath")?.Value, projectFolder);
+		string? scriptPath = ConvertPath(root.Element("ScriptPath")?.Value, projectFolder, path);
 
 		if (!engine.Script.AllowsCustomFolder && scriptPath is not null)
 		{
@@ -79,10 +82,10 @@ internal static class LegacyTrprojReader
 		{
 			Name = name,
 			Engine = engine.Id,
-			LevelsFolder = ConvertPath(root.Element("LevelsPath")?.Value, projectFolder) ?? ProjectFolderNames.Levels,
+			LevelsFolder = ConvertPath(root.Element("LevelsPath")?.Value, projectFolder, path) ?? ProjectFolderNames.Levels,
 			ScriptFolder = scriptPath,
 			PluginsFolder = engine.Features.PluginsFolder,
-			LaunchFile = ConvertPath(root.Element("LaunchFilePath")?.Value, projectFolder),
+			LaunchFile = ConvertPath(root.Element("LaunchFilePath")?.Value, projectFolder, path),
 			Levels = ReadLevels(root, projectFolder, changes)
 		};
 
@@ -113,7 +116,8 @@ internal static class LegacyTrprojReader
 		{
 			string name = level.Element("Name")?.Value.Trim() ?? string.Empty;
 
-			if (ConvertPath(level.Element("FolderPath")?.Value, projectFolder) is not { } folder)
+			// A level with no folder, or with one that cannot be a path, is not kept.
+			if (!TryConvertPath(level.Element("FolderPath")?.Value, projectFolder, out string? stored) || stored is not { } folder)
 			{
 				changes.Add(new(MigrationChangeKind.LevelDropped, name, null));
 				continue;
@@ -138,20 +142,52 @@ internal static class LegacyTrprojReader
 	private static IEnumerable<MigrationChange> UnknownElements(XElement element, string[] known)
 		=> element.Elements().Where(child => !known.Contains(child.Name.LocalName)).Select(static child => new MigrationChange(MigrationChangeKind.UnknownValueIgnored, child.Name.LocalName));
 
-	// A path of the V1 file is $(ProjectDirectory) and a relative path, or an absolute path. Both become the stored form of the new file.
-	private static string? ConvertPath(string? value, string projectFolder)
+	// A path of the V1 file is decoded the way that the legacy code decodes it: a value that starts with $(ProjectDirectory) has every $(ProjectDirectory) in it replaced
+	// by the project folder, with nothing trimmed and nothing added. The legacy writer encoded the project folder as a text prefix, so "$(ProjectDirectory) Assets" is the
+	// folder "<project folder> Assets" next to the project folder and "$(ProjectDirectory)2\x" is "<project folder>2\x"; a separator after the key is not a rule. A value
+	// without the key is an absolute path (a relative one is taken relative to the project folder). The result becomes the stored form of the new file.
+	private static bool TryConvertPath(string? value, string projectFolder, out string? stored)
 	{
 		string path = value?.Trim() ?? string.Empty;
 
-		if (path.Length == 0)
-			return null;
-
-		if (path.StartsWith(ProjectDirectoryKey, StringComparison.Ordinal))
-			path = path[ProjectDirectoryKey.Length..].TrimStart('\\', '/');
+		stored = null;
 
 		if (path.Length == 0)
-			path = ".";
+			return true;
 
-		return StoredPath.From(Path.GetFullPath(path, projectFolder), projectFolder);
+		string decoded = path.StartsWith(ProjectDirectoryKey, StringComparison.Ordinal) ? path.Replace(ProjectDirectoryKey, projectFolder, StringComparison.Ordinal) : path;
+
+		try
+		{
+			string full = Path.GetFullPath(decoded, projectFolder);
+
+			if (!HasOnlyUsableNames(full))
+				return false;
+
+			stored = StoredPath.From(full, projectFolder);
+
+			return true;
+		}
+		catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+		{
+			return false;
+		}
 	}
+
+	// GetFullPath accepts a second drive letter in the middle of a path (the key twice in a value), which no file system does.
+	private static bool HasOnlyUsableNames(string fullPath)
+	{
+		string names = fullPath[(Path.GetPathRoot(fullPath)?.Length ?? 0)..];
+
+		return names.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).All(static name => name.IndexOfAny(s_invalidNameCharacters) < 0);
+	}
+
+	// A value that cannot be a path (the key twice in a value, which decodes to a second drive letter in the middle of the path) makes the whole file invalid.
+	private static string? ConvertPath(string? value, string projectFolder, string filePath)
+		=> TryConvertPath(value, projectFolder, out string? stored)
+			? stored
+			: throw new ProjectFileException(
+				ProjectFileProblem.InvalidContent,
+				filePath,
+				"The project file " + Path.GetFileName(filePath) + " has the path '" + value?.Trim() + "', which is not a valid path.");
 }
