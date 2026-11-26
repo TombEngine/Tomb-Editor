@@ -24,12 +24,12 @@
       "$ref": "#/$defs/path"
     },
     "scriptFolder": {
-      "description": "The script folder of an engine whose script folder the user chooses. Left out for the default folder, and for an engine with a fixed script folder.",
-      "$ref": "#/$defs/path"
+      "description": "The script folder of an engine whose script folder the user chooses. Left out (or null) for the default folder, and for an engine with a fixed script folder.",
+      "$ref": "#/$defs/optionalPath"
     },
     "pluginsFolder": {
-      "description": "The plugins folder of an engine with plugins. Left out for the default folder.",
-      "$ref": "#/$defs/path"
+      "description": "The plugins folder of an engine with plugins. Left out (or null) for the default folder.",
+      "$ref": "#/$defs/optionalPath"
     },
     "defaultLanguage": {
       "description": "The language of the default strings.",
@@ -50,13 +50,22 @@
   },
   "$defs": {
     "text": {
+      "description": "A text with at least one character that is not white space. The white space characters are listed, because \\S does not mean the same in every validator: some take only the ASCII ones.",
       "type": "string",
-      "pattern": "\\S"
+      "pattern": "[^\\t\\n\\v\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
     },
     "path": {
-      "type": "string",
-      "pattern": "\\S",
+      "description": "A path with forward slashes.",
+      "$ref": "#/$defs/text",
       "not": { "pattern": "\\\\" }
+    },
+    "fileName": {
+      "description": "A file name: no folder in it.",
+      "$ref": "#/$defs/text",
+      "not": { "pattern": "[\\\\/]" }
+    },
+    "optionalPath": {
+      "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/path" } ]
     },
     "level": {
       "type": "object",
@@ -72,10 +81,8 @@
           "$ref": "#/$defs/path"
         },
         "startupFile": {
-          "description": "The .prj2 file that the level opens. Left out for the file that was changed last.",
-          "type": "string",
-          "pattern": "\\S",
-          "not": { "pattern": "[\\\\/]" }
+          "description": "The .prj2 file that the level opens: the name of a file in the level folder, with no folder in it. Left out (or null) for the file that was changed last.",
+          "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/fileName" } ]
         }
       }
     }

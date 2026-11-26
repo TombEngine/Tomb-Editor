@@ -10,7 +10,8 @@ namespace TombIDE.Core.Projects.Persistence;
 /// </summary>
 internal sealed class TrprojFile
 {
-	public required int FormatVersion { get; init; }
+	// A decimal, so that a file that writes the version as 3.0 reads like one that writes 3 (the schema says they are the same number).
+	public required decimal FormatVersion { get; init; }
 
 	public required string? Name { get; init; }
 

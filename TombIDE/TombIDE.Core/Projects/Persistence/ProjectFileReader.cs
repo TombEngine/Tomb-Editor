@@ -33,7 +33,14 @@ public sealed class ProjectFileReader
 		string text = ReadText(path);
 
 		if (TrprojFormat.DetectFormat(text) == ProjectFileFormat.LegacyXml)
-			return LegacyTrprojReader.Read(path, text, _catalog);
+		{
+			ProjectFileContent legacy = LegacyTrprojReader.Read(path, text, _catalog);
+
+			// A migration writes what the reader returns, so what the reader would reject in a JSON file it must not return from an XML one either.
+			Validate(path, legacy.Document);
+
+			return legacy;
+		}
 
 		return new(ReadJson(path, text), ProjectFileFormat.Json, TrprojFormat.CurrentVersion, []);
 	}
@@ -96,9 +103,11 @@ public sealed class ProjectFileReader
 			if (json.RootElement.ValueKind == JsonValueKind.Object
 				&& json.RootElement.TryGetProperty("formatVersion", out JsonElement version)
 				&& version.ValueKind == JsonValueKind.Number
-				&& version.TryGetInt32(out int number))
+				&& version.TryGetDecimal(out decimal number)
+				&& number == decimal.Truncate(number)
+				&& number is >= int.MinValue and <= int.MaxValue)
 			{
-				return number;
+				return (int)number;
 			}
 
 			throw new ProjectFileException(ProjectFileProblem.InvalidContent, path, "The project file " + Path.GetFileName(path) + " has no format version.");
@@ -122,10 +131,21 @@ public sealed class ProjectFileReader
 		if (document.Languages.Count == 0 || document.Languages.Any(string.IsNullOrWhiteSpace) || string.IsNullOrWhiteSpace(document.DefaultLanguage))
 			throw new ProjectFileException(ProjectFileProblem.InvalidContent, path, "The project file " + fileName + " has no languages.");
 
+		if (document.Languages.Distinct(StringComparer.Ordinal).Count() != document.Languages.Count)
+			throw new ProjectFileException(ProjectFileProblem.InvalidContent, path, "The project file " + fileName + " lists a language twice.");
+
 		string?[] paths = [document.LevelsFolder, document.ScriptFolder, document.PluginsFolder, .. document.Levels.Select(static level => level.Folder)];
 
 		if (paths.Any(static stored => stored is not null && string.IsNullOrWhiteSpace(stored)) || document.Levels.Any(static level => string.IsNullOrWhiteSpace(level.Name)))
 			throw new ProjectFileException(ProjectFileProblem.InvalidContent, path, "The project file " + fileName + " has an empty name or path.");
+
+		// The paths of the file have forward slashes, so that it reads the same everywhere (StoredPath).
+		if (paths.Any(static stored => stored is not null && stored.Contains('\\', StringComparison.Ordinal)))
+			throw new ProjectFileException(ProjectFileProblem.InvalidContent, path, "The project file " + fileName + " has a path with a backslash; the paths of the format have forward slashes.");
+
+		// The startup file is the name of a file in the level folder, not a path.
+		if (document.Levels.Any(static level => level.StartupFile is { } startupFile && (string.IsNullOrWhiteSpace(startupFile) || startupFile.AsSpan().IndexOfAny('/', '\\') >= 0)))
+			throw new ProjectFileException(ProjectFileProblem.InvalidContent, path, "The project file " + fileName + " has a startup file that is empty or has a folder in it.");
 	}
 }
 

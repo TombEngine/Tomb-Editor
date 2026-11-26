@@ -338,6 +338,41 @@ public class ProjectMigrationTests
 	}
 
 	[TestMethod]
+	[DataRow(@"sub\a.prj2", "a.prj2")]
+	[DataRow("sub/a.prj2", "a.prj2")]
+	[DataRow(@"C:\Levels\Moss Garden\a.prj2", "a.prj2")]
+	[DataRow(@"sub\", null)]
+	public async Task AStartupFileWithAFolderInItIsReducedToItsFileNameAndTheFileThatIsWrittenIsValid(string specificFile, string? expected)
+	{
+		// The startup file of the new format is a file in the level folder, so a hand-edited V1 value with a folder in it is normalised, and it is announced.
+		using var workspace = new FixtureWorkspace();
+		string path = WriteV1(workspace, $"<Project><Name>X</Name><GameVersion>TR4</GameVersion><Levels><ProjectLevel><Name>L</Name><FolderPath>$(ProjectDirectory)\\Levels\\L</FolderPath><SpecificFile>{specificFile}</SpecificFile></ProjectLevel></Levels></Project>");
+
+		ProjectMigrationResult result = await s_migrator.MigrateAsync(path);
+
+		Assert.AreEqual(expected, result.Document.Levels.Single().StartupFile);
+		CollectionAssert.Contains(result.Changes.ToArray(), new MigrationChange(MigrationChangeKind.LevelStartupFileNormalized, specificFile, expected));
+
+		string json = File.ReadAllText(result.ProjectFilePath);
+
+		Assert.IsTrue(s_schema.Evaluate(System.Text.Json.Nodes.JsonNode.Parse(json), new EvaluationOptions { OutputFormat = OutputFormat.List }).IsValid, json);
+		Assert.AreEqual(result.Document, s_reader.Read(result.ProjectFilePath).Document);
+	}
+
+	[TestMethod]
+	public void AProjectAndALevelWithNoNameAreNamedAfterTheirFolders()
+	{
+		// The name comes from the folder, and a folder with no name of its own (the root of a drive) still gives a name, so that the file that the migration writes can be read.
+		using var workspace = new FixtureWorkspace();
+		string path = WriteV1(workspace, "<Project><GameVersion>TR4</GameVersion><Levels><ProjectLevel><FolderPath>$(ProjectDirectory)</FolderPath></ProjectLevel></Levels></Project>");
+
+		ProjectDocument document = s_reader.Read(path).Document;
+
+		Assert.AreEqual(Path.GetFileName(workspace.Root), document.Name);
+		Assert.AreEqual(Path.GetFileName(workspace.Root), document.Levels.Single().Name);
+	}
+
+	[TestMethod]
 	[DynamicData(nameof(ScenarioKeys))]
 	public async Task MigratingAV1ProjectWritesTheJsonFileAndKeepsTheOriginalAsABackup(string key)
 	{

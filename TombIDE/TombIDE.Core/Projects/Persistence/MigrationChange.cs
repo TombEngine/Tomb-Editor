@@ -31,6 +31,12 @@ public enum MigrationChangeKind
 	/// <summary>A level had no folder, or a folder that is not a valid path, so it cannot be kept. <c>From</c> is the name of the level.</summary>
 	LevelDropped,
 
+	/// <summary>
+	/// A level had a startup file with a folder in it, which the format cannot store: it is a file name in the level folder. Only the file name is kept (<see langword="null"/>
+	/// when there is none, which is the file that was changed last). <c>From</c> is the old value and <c>To</c> is the new one.
+	/// </summary>
+	LevelStartupFileNormalized,
+
 	/// <summary>The file had a value that this version does not know, and it is not kept. <c>From</c> is the name of the element.</summary>
 	UnknownValueIgnored,
 

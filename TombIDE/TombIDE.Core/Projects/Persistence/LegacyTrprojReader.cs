@@ -66,6 +66,10 @@ internal static class LegacyTrprojReader
 		if (name.Length == 0)
 		{
 			name = Path.GetFileName(projectFolder);
+
+			if (name.Length == 0)
+				name = ProjectFileNames.FallbackName;
+
 			changes.Add(new(MigrationChangeKind.NameTakenFromFolder, null, name));
 		}
 
@@ -133,15 +137,36 @@ internal static class LegacyTrprojReader
 
 			changes.AddRange(UnknownElements(level, s_levelElements));
 
-			string? specificFile = level.Element("SpecificFile")?.Value.Trim();
+			if (name.Length == 0)
+			{
+				string folderName = Path.GetFileName(StoredPath.Resolve(folder, projectFolder));
 
-			levels.Add(new(
-				name.Length == 0 ? Path.GetFileName(folder) : name,
-				folder,
-				string.IsNullOrEmpty(specificFile) || specificFile == LatestFileKey ? null : specificFile));
+				name = folderName.Length > 0 ? folderName : folder;
+			}
+
+			levels.Add(new(name, folder, ConvertStartupFile(level.Element("SpecificFile")?.Value, changes)));
 		}
 
 		return levels;
+	}
+
+	// The latest file is no value in the new format. A name with a folder in it (a hand-edited file) cannot be stored, since the startup file is a file in the level folder:
+	// only its file name is kept, and the change is announced.
+	private static string? ConvertStartupFile(string? value, List<MigrationChange> changes)
+	{
+		string? specificFile = value?.Trim();
+
+		if (string.IsNullOrEmpty(specificFile) || specificFile == LatestFileKey)
+			return null;
+
+		if (specificFile.AsSpan().IndexOfAny('/', '\\') < 0)
+			return specificFile;
+
+		string fileName = specificFile[(specificFile.LastIndexOfAny(['/', '\\']) + 1)..].Trim();
+
+		changes.Add(new(MigrationChangeKind.LevelStartupFileNormalized, specificFile, fileName.Length == 0 ? null : fileName));
+
+		return fileName.Length == 0 ? null : fileName;
 	}
 
 	private static IEnumerable<MigrationChange> UnknownElements(XElement element, string[] known)
