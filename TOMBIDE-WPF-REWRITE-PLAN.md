@@ -181,11 +181,11 @@ role, a dialog view model base, validation or a frame. Keep the API close to the
 view locator, lifecycle interfaces) so a later switch stays cheap. Nothing has shipped, so public APIs may break when
 that is justified.
 
-- [ ] 2.1 `Nickelony.Toolkit.Modal` (UI-free core): button roles, outcome, presentation mode.
-- [ ] 2.2 `Nickelony.Toolkit.Modal.Wpf` and `.Avalonia`, seeded from the MessageBox host code: window and in-window
+- [x] 2.1 `Nickelony.Toolkit.Modal` (UI-free core): button roles, outcome, presentation mode.
+- [x] 2.2 `Nickelony.Toolkit.Modal.Wpf` and `.Avalonia`, seeded from the MessageBox host code: window and in-window
       overlay hosts, focus trap and restore, Enter and Esc by role, owner choice, screen fit (`Toolkit.Windowing`).
       One shared behaviour test suite runs on both.
-- [ ] 2.3 `Nickelony.Toolkit.MessageBox(.Wpf, .Avalonia)` on Modal only: its own role and presentation types are
+- [x] 2.3 `Nickelony.Toolkit.MessageBox(.Wpf, .Avalonia)` on Modal only: its own role and presentation types are
       dropped for Modal's, and every caller in tomb-gate4 is updated.
 - [ ] 2.4 `Nickelony.Toolkit.Dialogs` (UI-free core, depends on Modal): `IDialogService` (view-model-first, async
       result), dialog view model base (title, typed result, accept and cancel, can-accept tied to validation, busy
@@ -356,6 +356,8 @@ estimates are rough; phase 1 was cut to fit after the checkpoint review.
 | Work | Estimate |
 |---|---|
 | Phase 0 | 3-4% (actual: about 1%) |
+| Phase 1, its checkpoint and fixes | actual: about 1% |
+| Phase 2.1-2.3, its review and fixes (upstream `toolkit/modal-dialogs`, adc900f08..e146294da) | actual: about 1% |
 | Phase 1 (cut scope above) | 5-7% |
 | Opus checkpoint of 0 and 1, and fixes | 2% |
 | Phase 2, first steps (stretch) | as far as the budget goes |
