@@ -283,6 +283,8 @@ public class TwoRunningStudiosTests
 				await container.DisposeAsync();
 			}
 
+			// The content goes before the window, as the harness of the other studio tests does: a window that is closed with a layout root still in it can get a size message afterwards that the root cannot take.
+			Window.Content = null;
 			Window.Close();
 
 			await _containers.DisposeAsync();

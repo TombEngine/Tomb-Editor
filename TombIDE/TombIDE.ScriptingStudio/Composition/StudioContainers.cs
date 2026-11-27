@@ -42,8 +42,6 @@ public sealed class StudioContainers : IAsyncDisposable
 	/// </param>
 	public StudioContainers(Action<IServiceCollection> configure)
 	{
-		ArgumentNullException.ThrowIfNull(configure);
-
 		_configure = configure;
 		_user = Build(shareUserServices: false);
 		_settings = _user.GetRequiredService<AccountRoutedSettingsStore>();

@@ -1,4 +1,3 @@
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.LevelManager;
@@ -29,8 +28,6 @@ public sealed class StudioRequestMapper(IScriptingStudioRequests requests) : ISe
 	/// <inheritdoc/>
 	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(registration);
-
 		return requests.RegisterLevelAsync(new StudioLevelRegistration(registration.LevelName, registration.DataFileName, registration.AmbientSoundId, registration.Horizon), cancellationToken);
 	}
 
@@ -41,8 +38,6 @@ public sealed class StudioRequestMapper(IScriptingStudioRequests requests) : ISe
 	/// <inheritdoc/>
 	public async Task AddPluginAsync(PluginScriptRequest plugin, CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(plugin);
-
 		// The plugin is named in the script (Plugin=) and has its string in the language file, as the old plugin manager asked for both.
 		await requests.AddPluginEntryAsync(plugin.PluginName, cancellationToken).ConfigureAwait(true);
 		await requests.AddNgStringAsync(plugin.PluginName, cancellationToken).ConfigureAwait(true);

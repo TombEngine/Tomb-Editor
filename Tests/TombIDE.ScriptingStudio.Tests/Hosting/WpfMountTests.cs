@@ -405,6 +405,7 @@ public class WpfMountTests
 		{
 			await Host.StopAsync();
 			await _provider.DisposeAsync();
+			Window.Content = null;
 			Window.Close();
 		}
 

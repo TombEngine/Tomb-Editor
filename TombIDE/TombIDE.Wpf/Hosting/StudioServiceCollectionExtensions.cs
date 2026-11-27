@@ -38,8 +38,6 @@ public static class StudioServiceCollectionExtensions
 	/// </remarks>
 	public static IServiceCollection AddTombIdeStudio(this IServiceCollection services, AppEnvironment environment)
 	{
-		ArgumentNullException.ThrowIfNull(environment);
-
 		string configs = environment.ConfigDirectory;
 
 		var settings = new StudioSettingsOptions(
