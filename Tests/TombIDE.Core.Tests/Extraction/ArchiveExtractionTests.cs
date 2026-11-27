@@ -47,6 +47,16 @@ public class ArchiveExtractionTests
 	}
 
 	[TestMethod]
+	public async Task AnEntryWhoseNameIsNotAPathIsRefusedAsUnsafeBeforeAnythingIsWritten()
+	{
+		using ZipArchive archive = Zips.InMemory("readme.txt", "   ");
+
+		_ = await Assert.ThrowsExceptionAsync<InvalidDataException>(() => _extractor.ExtractAsync(archive.Entries, Target));
+
+		Assert.AreEqual(0, Directory.GetFileSystemEntries(Target).Length);
+	}
+
+	[TestMethod]
 	public async Task ASubPathToTrimIsRemovedFromTheEntries()
 	{
 		using ZipArchive archive = Zips.InMemory("Engine/Bin/x64/game.exe", "outside.txt");

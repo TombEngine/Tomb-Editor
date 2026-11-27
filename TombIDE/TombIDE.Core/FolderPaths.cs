@@ -44,7 +44,19 @@ public static class FolderPaths
 	/// </summary>
 	/// <param name="path">The path.</param>
 	/// <param name="folder">The folder.</param>
-	/// <returns><see langword="true"/> when <paramref name="path"/> is <paramref name="folder"/> or below it; a sibling that starts with the same letters is not inside, and the root of a drive holds everything on it.</returns>
+	/// <returns>
+	/// <see langword="true"/> when <paramref name="path"/> is <paramref name="folder"/> or below it; a sibling that starts with the same letters is not inside, and the root of a drive holds
+	/// everything on it. A string that is not a path (empty, a device, a colon after the drive) is inside nothing and holds nothing, so a guard that asks never throws.
+	/// </returns>
 	public static bool IsSameOrInside(string path, string folder)
-		=> LocalPath.IsFolderOrDescendant(Normalize(path), Normalize(folder), LocalPathComparisonPolicy.CaseInsensitive);
+	{
+		try
+		{
+			return LocalPath.IsFolderOrDescendant(Normalize(path), Normalize(folder), LocalPathComparisonPolicy.CaseInsensitive);
+		}
+		catch (Exception exception) when (exception is ArgumentException or NotSupportedException or IOException)
+		{
+			return false;
+		}
+	}
 }

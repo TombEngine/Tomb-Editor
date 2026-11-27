@@ -56,6 +56,13 @@ public class FolderPathsTests
 	}
 
 	[TestMethod]
+	[DataRow("", @"C:\Projects")]
+	[DataRow(@"C:\Projects\Amber:b", @"C:\Projects")]
+	[DataRow(@"C:\Projects\Amber", "")]
+	public void AStringThatIsNotAPathIsInsideNothingAndHoldsNothing(string path, string folder)
+		=> Assert.IsFalse(FolderPaths.IsSameOrInside(path, folder));
+
+	[TestMethod]
 	public void ANormalizedPathHasNoTrailingSeparatorExceptOnTheRootOfADrive()
 	{
 		Assert.AreEqual(@"C:\Projects\Amber", FolderPaths.Normalize(@"C:\Projects\Amber\"));

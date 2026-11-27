@@ -90,7 +90,7 @@ internal sealed class RecycleBinDocumentFileSystem(IDocumentFileSystem inner, IR
 
 			return new FileDeleteResult(FileDeleteOutcome.Deleted);
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or OperationCanceledException)
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or OperationCanceledException or (ArgumentException and not ArgumentNullException))
 		{
 			return new FileDeleteResult(
 				FileDeleteOutcome.DeleteFailed,
