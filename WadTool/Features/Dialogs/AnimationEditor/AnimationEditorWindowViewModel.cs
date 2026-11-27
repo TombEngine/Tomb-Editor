@@ -60,8 +60,6 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
     private int _overallPlaybackCount = 30 * 3;
     private int _currentMaterialIndex;
 
-    [ObservableProperty] private string _title;
-
     private bool _isSaved = true;
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private bool _isPlaying;
@@ -133,7 +131,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         _deviceManager = deviceManager;
         _moveableId = id;
         _editor = new AnimationEditor(tool, wad, id);
-        _title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
+        Title = "Animation editor - " + _editor.Moveable.Id.ToString(_editor.Wad.GameVersion);
 
         // Max state value in TR5 was 137 but just in case.
         for (uint i = 0; i < MaxStateId; i++)

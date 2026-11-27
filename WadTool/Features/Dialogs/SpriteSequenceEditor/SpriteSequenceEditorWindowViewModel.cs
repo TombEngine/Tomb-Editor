@@ -50,8 +50,6 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
     public IReadOnlyList<WadSprite.VerticalAlignment> VerticalAlignments { get; } =
         (WadSprite.VerticalAlignment[])Enum.GetValues(typeof(WadSprite.VerticalAlignment));
 
-    [ObservableProperty] private string _title = string.Empty;
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
