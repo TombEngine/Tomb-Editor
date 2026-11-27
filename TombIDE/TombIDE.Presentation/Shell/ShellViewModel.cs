@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
@@ -221,7 +222,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <returns>How opening ended, or <see langword="null"/> when the user canceled the picker.</returns>
 	public async Task<ShellOpenOutcome?> BrowseForMissingProjectAsync(string missingProjectFile, string? startFolder = null, CancellationToken cancellationToken = default)
 	{
-		string? initial = startFolder ?? Core.Projects.ProjectRelocation.FindNearestExistingFolder(Path.GetDirectoryName(Path.GetFullPath(missingProjectFile)) ?? string.Empty);
+		string? initial = startFolder ?? ProjectRelocation.FindNearestExistingFolder(Path.GetDirectoryName(Path.GetFullPath(missingProjectFile)) ?? string.Empty);
 		PickerResult picked = await _dialogs.PickFolderAsync(this, FolderPickerOptions.Default with { Title = _text["Shell.Browse.Title"], InitialFolderPath = initial });
 
 		return picked.FirstPath is { } folder ? await RelocateProjectAsync(missingProjectFile, folder, cancellationToken: cancellationToken) : null;

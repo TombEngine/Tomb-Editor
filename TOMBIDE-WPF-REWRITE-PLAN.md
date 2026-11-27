@@ -393,6 +393,22 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
 | Exit | The shell opens and switches several migrated test projects, with empty mode pages; every primary action is keyboard reachable; two studio instances coexist. |
 | Size | L |
 
+Phase 4 foundation (4.1, 4.4, 4.5 and 4.8 are done; the seams for 4.2, 4.3, 4.6 and 4.7):
+
+- Regions: `ShellViewModel` has `TitleBar`, `Sidebar` and `StatusBar` (empty view models for the steps to fill) and `MainContent`, which is the current page of the front
+  session or `StartPage` (the host of the phase 5 pages). `Views/ShellWindow.xaml` has the rows; `Views/ShellTemplates.xaml` maps each view model to its view.
+- A mode page or sub-page: a `ShellPageViewModel`, its view and data template, and an `ISessionPageFactory` registered in `AddTombIdeShell` (the first one registered is the page
+  that a new session starts on). `ProjectSessionViewModel.NavigateTo(id)` and its `Navigation` (`SessionNavigation`: 50 entries, going somewhere drops Forward) feed Back and Forward.
+- A dialog: a Toolkit `DialogViewModelBase` view model in Presentation (the Close Projects review is the example), its view under `Views/`, and `ShellDialogs.Register`.
+  `ShellViewModel` is the owner that is passed to `IDialogService`.
+- Texts: view models read `ILocalizer` keys, which are the `Shell` section of `TombLib.WPF/Resources/Localization/EN/TombIDE.json`; views use `LocalizeExtension` with an absolute
+  key (`~TombIDE.Shell...`).
+- Services: `AddTombIdeCore` registers every Core service as a singleton over one write gate; a service that changes a project takes the `Project` of the session as input and
+  changes the document through `IProjectDocumentWriter` (or `ProjectSession.UpdateDocumentAsync`), never from a copy of its own.
+- Config folder override: `--config-dir <folder>`, then `TOMBIDE_WPF_CONFIG_DIR`, then `%APPDATA%\TombIDE\WpfPreview`; a run that is not the real thing (a test, a smoke run) gives a
+  temp folder. The `Configs` folder of the program is refused.
+- Studio: `ISessionStudioFactory` (step 8.1 registers the real one) and `ProjectSessionViewModel.AttachStudioContainer` (the view of the studio region calls it).
+
 ### Phase 5. Start host
 
 - [ ] 5.1 Start page: recents with groups, search, inline row actions, context menu, missing projects, three tiles,
