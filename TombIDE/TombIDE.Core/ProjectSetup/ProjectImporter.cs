@@ -75,8 +75,9 @@ public sealed class ProjectImporter : IProjectImporter
 		string? plugins = ResolvePlugins(engine, request, root);
 		string file = Path.Combine(root, ProjectFileNames.FileNameFor(name));
 
-		if (File.Exists(file))
-			throw new ProjectSetupException(ProjectSetupProblem.ProjectFileExists, file, "The project file " + Path.GetFileName(file) + " is already in the folder.");
+		// A folder that has a project file (of any name, of this format or of TombIDE 1.x, readable or not) is a project already: it is opened, never imported a second time.
+		if (FolderReader.GetFiles(root, "*" + TrprojFormat.Extension).Order(StringComparer.OrdinalIgnoreCase).FirstOrDefault() is { } existing)
+			throw new ProjectSetupException(ProjectSetupProblem.ProjectFileExists, existing, "The project file " + Path.GetFileName(existing) + " is already in the folder.");
 
 		var document = new ProjectDocument
 		{

@@ -52,7 +52,8 @@ public static class ImportFolderResolver
 			}
 			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 			{
-				// A file that cannot be read now is not offered; the import goes on without it.
+				// A file that cannot be read now is a project file all the same: the folder is a project and is opened (which says why the file cannot be read), never imported again.
+				files.Add(new ExistingProjectFile(file, ProjectFileFormat.Json));
 			}
 		}
 

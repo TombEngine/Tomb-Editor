@@ -496,6 +496,33 @@ public class ProjectImportTests
 	}
 
 	[TestMethod]
+	public async Task AFolderThatHasAProjectFileOfAnotherNameIsNotImportedASecondTime()
+	{
+		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
+		string other = fixture.Absolute("Older Name.trproj");
+
+		File.WriteAllText(other, "mine");
+
+		ProjectSetupException exception = await Assert.ThrowsExceptionAsync<ProjectSetupException>(() => _importer.ImportAsync(RequestFor(_importer.Plan(fixture.Root))));
+
+		Assert.AreEqual(ProjectSetupProblem.ProjectFileExists, exception.Problem);
+		Assert.AreEqual(other, exception.Detail);
+		CollectionAssert.AreEqual(new[] { other }, Directory.GetFiles(fixture.Root, "*.trproj"), "No second project file is written.");
+	}
+
+	[TestMethod]
+	public void AProjectFileThatCannotBeReadIsFoundAllTheSame()
+	{
+		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
+		string file = fixture.Absolute("Locked.trproj");
+
+		File.WriteAllText(file, "{}");
+
+		using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+			Assert.AreEqual(file, ImportFolderResolver.FindProjectFiles(fixture.Root).Single().Path, "The folder is a project; the page opens it instead of importing it again.");
+	}
+
+	[TestMethod]
 	public async Task AFolderThatIsGoneCannotBeImported()
 	{
 		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
