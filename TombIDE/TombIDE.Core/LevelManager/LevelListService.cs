@@ -67,7 +67,7 @@ public sealed class LevelListService : ILevelList
 			}
 			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 			{
-				throw new LevelOperationException(LevelProblem.FolderLocked, level.Directory, "The level folder cannot be moved into the recycle bin (a file in it is in use?): " + exception.Message, exception);
+				throw new LevelOperationException(LevelProblem.FolderLocked, level.Directory, "The level folder cannot be moved into the recycle bin: " + exception.Message, exception);
 			}
 		}
 

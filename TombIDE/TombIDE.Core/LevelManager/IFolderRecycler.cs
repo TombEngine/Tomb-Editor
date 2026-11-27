@@ -1,4 +1,3 @@
-using Microsoft.VisualBasic.FileIO;
 using System.IO;
 
 namespace TombIDE.Core.LevelManager;
@@ -9,30 +8,16 @@ namespace TombIDE.Core.LevelManager;
 public interface IFolderRecycler
 {
 	/// <summary>
-	/// Moves a folder with everything in it into the recycle bin.
+	/// Moves a folder with everything in it into the recycle bin. A folder that cannot go into the recycle bin is left as it is: it is never deleted for good instead.
 	/// </summary>
 	/// <param name="folder">The folder.</param>
-	/// <exception cref="IOException">The folder cannot be moved: a file in it is in use.</exception>
+	/// <exception cref="IOException">The folder cannot be moved: a file in it is in use, or its drive has no recycle bin that can take it.</exception>
 	void Recycle(string folder);
 
 	/// <summary>
-	/// Moves a file into the recycle bin.
+	/// Moves a file into the recycle bin. A file that cannot go into the recycle bin is left as it is: it is never deleted for good instead.
 	/// </summary>
 	/// <param name="file">The file.</param>
-	/// <exception cref="IOException">The file cannot be moved: it is in use.</exception>
+	/// <exception cref="IOException">The file cannot be moved: it is in use, or its drive has no recycle bin that can take it.</exception>
 	void RecycleFile(string file);
-}
-
-/// <summary>
-/// The recycle bin of Windows. A failure is reported as an error and is not shown as a dialog of the shell: what the user sees is the business of the user interface.
-/// </summary>
-public sealed class ShellFolderRecycler : IFolderRecycler
-{
-	/// <inheritdoc/>
-	public void Recycle(string folder)
-		=> FileSystem.DeleteDirectory(folder, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
-
-	/// <inheritdoc/>
-	public void RecycleFile(string file)
-		=> FileSystem.DeleteFile(file, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
 }
