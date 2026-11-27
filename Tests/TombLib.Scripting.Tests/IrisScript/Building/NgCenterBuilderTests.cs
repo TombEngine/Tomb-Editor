@@ -1,4 +1,6 @@
 using Nickelony.Toolkit.Subprocess;
+using System.Security.Cryptography;
+using System.Text;
 using TombLib.Scripting.Building;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.IrisScript.Building;
@@ -359,6 +361,21 @@ public class NgCenterBuilderTests
 		release.Set();
 
 		Assert.IsTrue((await first).Succeeded, "The turn is given back: the build that held it finishes.");
+	}
+
+	[TestMethod]
+	[DataRow(@"C:\Program Files\TombIDE\TIDE\NGC")]
+	[DataRow(@"c:\program files\tombide\tide\ngc\")]
+	[DataRow(@"C:\Program Files\TombIDE\TIDE\..\TIDE\NGC")]
+	public void NgCenter_TheNameOfTheTurnIsTheOneThatTheOldIdeAndEarlierBuildsUse(string folder)
+	{
+		// The old IDE and every build of the new one meet on this name, so it must never change: "Local\TombIDE.NgCenter." and the SHA-256 of the full path of the folder,
+		// without a trailing separator, in upper case.
+		string normalized = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)).ToUpperInvariant();
+		string expected = @"Local\TombIDE.NgCenter." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)));
+
+		Assert.AreEqual(expected, NgCenterGate.NameFor(folder));
+		Assert.AreEqual(NgCenterGate.NameFor(@"C:\Program Files\TombIDE\TIDE\NGC"), NgCenterGate.NameFor(folder));
 	}
 
 	[TestMethod]
