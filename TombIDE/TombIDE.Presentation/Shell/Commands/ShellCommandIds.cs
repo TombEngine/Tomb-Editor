@@ -1,0 +1,68 @@
+namespace TombIDE.Presentation.Shell.Commands;
+
+/// <summary>
+/// The ids of the commands of the shell, <c>area.action</c>: what a key, the Command Center and the user's own key bindings name. An id never changes once it ships, because the file of
+/// the user's key bindings refers to it.
+/// </summary>
+public static class ShellCommandIds
+{
+	/// <summary>Launches the game of the project in front (F4).</summary>
+	public const string LaunchGame = "shell.launchGame";
+
+	/// <summary>Shows the folder of the project in front in the file explorer (F3).</summary>
+	public const string OpenProjectFolder = "shell.openProjectFolder";
+
+	/// <summary>Opens the list of projects of the logo button (Ctrl+Alt+P).</summary>
+	public const string SwitchProject = "shell.switchProject";
+
+	/// <summary>Shows the start page; every project stays open.</summary>
+	public const string ShowStartPage = "shell.showStartPage";
+
+	/// <summary>Shows the page that creates a new project.</summary>
+	public const string NewProject = "shell.newProject";
+
+	/// <summary>Asks for a project file and opens it (Ctrl+O).</summary>
+	public const string OpenProjectFile = "shell.openProjectFile";
+
+	/// <summary>Shows the page that imports a game folder as a project.</summary>
+	public const string ImportProject = "shell.importProject";
+
+	/// <summary>Closes the project in front.</summary>
+	public const string CloseProject = "shell.closeProject";
+
+	/// <summary>Closes TombIDE.</summary>
+	public const string Exit = "shell.exit";
+
+	/// <summary>Goes back in the navigation history of the project in front (Alt+Left).</summary>
+	public const string NavigateBack = "shell.navigateBack";
+
+	/// <summary>Goes forward in the navigation history of the project in front (Alt+Right).</summary>
+	public const string NavigateForward = "shell.navigateForward";
+
+	/// <summary>Shows the Level Manager.</summary>
+	public const string GoToLevels = "shell.goToLevels";
+
+	/// <summary>Shows the Scripting Studio.</summary>
+	public const string GoToScript = "shell.goToScript";
+
+	/// <summary>Shows the Plugin Manager of an engine that has plugins.</summary>
+	public const string GoToPlugins = "shell.goToPlugins";
+
+	/// <summary>Shows the Utilities.</summary>
+	public const string GoToUtilities = "shell.goToUtilities";
+
+	/// <summary>Opens the script folder of the project in Visual Studio Code.</summary>
+	public const string OpenInCodeEditor = "shell.openInCodeEditor";
+
+	/// <summary>Starts FLEP, the editor of the TRNG engine.</summary>
+	public const string LaunchFlep = "shell.launchFlep";
+
+	/// <summary>Checks for a newer release of TombIDE.</summary>
+	public const string CheckForUpdates = "shell.checkForUpdates";
+
+	/// <summary>Shows the About box.</summary>
+	public const string About = "shell.about";
+
+	/// <summary>Shows the list of keyboard shortcuts of the shell.</summary>
+	public const string ShowShortcuts = "shell.showShortcuts";
+}

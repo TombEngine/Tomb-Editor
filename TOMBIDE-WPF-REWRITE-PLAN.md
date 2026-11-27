@@ -337,8 +337,18 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
       new app never reads or writes the shared `TombIDEProjects.xml`; phase 9 removes the override. The log file is `TombIDE(WPF)Log.txt`, not the one of the old IDE. The main
       window has the DarkUI window style and shows the empty shell (start page host, status bar with the engine of the project in front), and a session shows the empty page. The
       `.trproj` file association stays with the old executable until phase 9 (the installer registers `TombIDE.exe`).
-- [ ] 4.2a Title bar: logo switcher button (projects, New, Open, Close Project, Start Page, Exit), Launch Game with
+- [x] 4.2a Title bar: logo switcher button (projects, New, Open, Close Project, Start Page, Exit), Launch Game with
       the launch gate and TEN `-debug`, Help button.
+      Done as the title bar content of the main window (design R1, R10: a 40 px bar over the Low surface with the caption buttons on its right edge). DarkUI.WPF got the generic slot that revision 2 asked for
+      (`WindowOptions.TitleBarContent` and `TitleBarHeight`: the content replaces the icon and the title text and spans the bar, the caption buttons sit over it); a window that does not set it is
+      unchanged. `TitleBarView` has the logo button (the logo over the 48 px sidebar column, the project name, its engine badge, the unsaved dot, the chevron), the list it opens (a popup under
+      the bar: Start Page, the open projects with a tick, "Active" mark, state and close button, the recent projects, Create, Open (Ctrl+O), Import, Close Project, Exit, the key hint; a filter box
+      above five open projects; the arrow keys, Enter and Esc walk it, and it opens focused on the project in front), Launch Game, Open Project Folder, and the Help button (Check for Updates, About).
+      The first and last column of the bar share one width, so the Command Center of 4.2b stays on the axis of the window. View models (`SwitcherViewModel` with flat `SwitcherEntry` rows,
+      `TitleBarViewModel`, `ProjectActions` on each session, `StartPageHostViewModel.Kind` for the New and Import placeholders) are in Presentation; the regions are injected into `ShellViewModel`
+      and attached to it. Core: `GameLauncher` (`TombIDE.Core.Launching`: the launch gate, `IProgramStarter` to start the program) reads the engine data only: `EngineFeatures.DebugLaunchArgument`
+      (the Tomb Engine `-debug`) and `CompiledScriptFile` (the file that the classic engines need before the game starts: [SHELL-HOTKEYS]); `RecentProjectSummaryReader` gives a recent project its name
+      and engine without opening it; `EngineDefinition.LevelBadge` names the badge picture of an engine. TombLib.Icons got the `General/help` glyph (SVG and the four bitmap buckets).
 - [ ] 4.2b Centred Command Center (QuickPick, popup over the box) and global Back and Forward over the session's
       navigation history (50 entries, merge nearby, truncate Forward; rules in design V07b).
 - [ ] 4.3 Sidebar modes, sidebar shortcuts and the FLEP button ([SHELL-SHORTCUTS]), VS Code discovery, mode and
@@ -528,6 +538,11 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Single instance | New: a second start of the IDE on the same configuration folder hands its command line (a project file) to the running window and exits; the legacy IDE had no single instance, and opening a `.trproj` file started another process | New |
 | Remembered project at start | Not part of 4.1: the legacy "Remember" check box on the start page (`RememberedProject`) opened the project at the next start; whether the new shell restores the projects of the last run is open question 5 of section 7 | To decide |
 | Back to start, restart after a path change | The legacy IDE ended its process and started it again for "Back to start" (back to the project list) and after a change of the script or levels folder. With several projects open at once, Back to start is the start pages in front with every project in the background (`ShowStartPage`), and a path change needs no restart (3.3 rebinds in the session). The relaunch itself is kept (`RestartAsync`) for what needs a new process | Follows from multi-project |
+| Window title bar | The title bar of the main window is 40 px and holds the shell (logo button, Command Center, project actions, Help); the window title is no longer drawn there (it stays for the taskbar). The window needs 1000 px of width (it was 800), so that the bar keeps its parts; DarkUI.WPF has the generic title bar content slot (`WindowOptions.TitleBarContent`) | Follows from the design (R1, R2) |
+| Launch Game | A game that runs already is not started a second time (the status bar says so; the legacy button started a second one); a launcher that cannot be started is an error box (the legacy code swallowed the exception). The compiled script message and the switch to the Scripting Studio are the legacy ones, and the data of each engine says which file it needs | Follows from the design (V25) |
+| Sidebar logo menu | Back to Start Window, Create Archive, Reapply Engine Update and Exit leave the sidebar logo: the logo button list has Start Page and Exit, Publish and Reapply Engine Update are Level Manager commands (phase 6), as the design chrome table says | Follows from the design (C2) |
+| Help button | Check for TombIDE Updates opens the releases page in the browser (TombIDE has no updater of its own); About TombIDE is a message box with the version, until the About dialog of the suite is shared | To confirm |
+| Recent projects in the list | A recent project is shown with its name and engine badge, read from its project file when the list opens (a file that cannot be read shows the name of the file); the legacy start page read the whole project. Reading writes nothing, so an XML project is migrated only when it is opened | New |
 
 ## 7. Open questions for the owner
 

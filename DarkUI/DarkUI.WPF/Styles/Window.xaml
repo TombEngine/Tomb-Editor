@@ -45,16 +45,18 @@
 							BorderBrush="{TemplateBinding BorderBrush}"
 							BorderThickness="{TemplateBinding BorderThickness}">
 							<Grid>
-								<AdornerDecorator>
-									<AdornerDecorator.Margin>
-										<Thickness Top="{x:Static local:Defaults.TitleBar_Height}" />
-									</AdornerDecorator.Margin>
+								<Grid.RowDefinitions>
+									<RowDefinition Height="Auto" />
+									<RowDefinition />
+								</Grid.RowDefinitions>
 
+								<AdornerDecorator Grid.Row="1">
 									<ContentPresenter />
 								</AdornerDecorator>
 								<Grid
 									x:Name="titleBar"
-									Height="{x:Static local:Defaults.TitleBar_Height}"
+									Grid.Row="0"
+									Height="{Binding Path=(local:WindowOptions.TitleBarHeight), RelativeSource={RelativeSource TemplatedParent}}"
 									VerticalAlignment="Top"
 									Background="{TemplateBinding BorderBrush}">
 									<Grid>
@@ -75,6 +77,7 @@
 											</Image.Margin>
 										</Image>
 										<TextBlock
+											x:Name="titleText"
 											Grid.Column="1"
 											HorizontalAlignment="Stretch"
 											VerticalAlignment="Center"
@@ -86,6 +89,10 @@
 											</TextBlock.Margin>
 										</TextBlock>
 									</Grid>
+									<!--  The generic title bar content slot (WindowOptions.TitleBarContent): it spans the bar under the caption buttons and replaces the icon and the title text.  -->
+									<ContentPresenter
+										x:Name="titleBarContent"
+										Content="{Binding Path=(local:WindowOptions.TitleBarContent), RelativeSource={RelativeSource TemplatedParent}}" />
 									<StackPanel
 										Grid.Column="0"
 										HorizontalAlignment="Right"
@@ -182,6 +189,11 @@
 						<Trigger Property="ResizeMode" Value="NoResize">
 							<Setter TargetName="btnMinimize" Property="Visibility" Value="Collapsed" />
 							<Setter TargetName="btnRestore" Property="Visibility" Value="Collapsed" />
+						</Trigger>
+
+						<Trigger Property="local:WindowOptions.HasTitleBarContent" Value="True">
+							<Setter TargetName="titleIcon" Property="Visibility" Value="Collapsed" />
+							<Setter TargetName="titleText" Property="Visibility" Value="Collapsed" />
 						</Trigger>
 
 						<Trigger Property="Icon" Value="{x:Null}">

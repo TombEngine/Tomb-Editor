@@ -1,0 +1,45 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging">
+
+    <!--
+        The shared look of the chrome of the shell: converters for the picture keys of the view models, and the flat buttons of the bars. The buttons are the DarkUI ToolBar button (no frame, hover
+        fill only) with the padding of the design; nothing here draws a control of its own.
+    -->
+
+    <imaging:ShellImageConverter x:Key="IconImage" Kind="Icon" />
+    <imaging:ShellImageConverter x:Key="BadgeImage" Kind="Badge" />
+    <imaging:ShellImageConverter x:Key="ModeImage" Kind="Mode" />
+
+    <!--  A toolbar button with an icon and a text (Launch Game): the 24 px bar height of DarkUI, 6 px at each side.  -->
+    <Style
+        x:Key="ShellBarButton"
+        BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+        TargetType="{x:Type Button}">
+        <Setter Property="Padding">
+            <Setter.Value>
+                <Thickness Left="{x:Static darkUI:Defaults.InputControl_LargePaddingWidth}" Right="{x:Static darkUI:Defaults.InputControl_LargePaddingWidth}" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+    </Style>
+
+    <!--  A toolbar button with an icon only: 24 by 24.  -->
+    <Style
+        x:Key="ShellBarIconButton"
+        BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+        TargetType="{x:Type Button}">
+        <Setter Property="Width" Value="{x:Static darkUI:Defaults.InputControl_Height}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+    </Style>
+
+    <!--  The picture inside a bar button.  -->
+    <Style x:Key="ShellBarIcon" TargetType="{x:Type Image}">
+        <Setter Property="Width" Value="{x:Static darkUI:Defaults.Image_MaxIconWidth}" />
+        <Setter Property="Height" Value="{x:Static darkUI:Defaults.Image_MaxIconHeight}" />
+        <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+    </Style>
+</ResourceDictionary>

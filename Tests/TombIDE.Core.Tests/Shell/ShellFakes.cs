@@ -2,6 +2,8 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Dialogs;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using TombIDE.Core.EngineUpdate;
+using TombIDE.Core.Processes;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
@@ -94,6 +96,8 @@ internal sealed class FakeDialogService : IDialogService
 
 	public string? PickedFolder { get; set; }
 
+	public string? PickedFile { get; set; }
+
 	public List<CloseProjectsReviewViewModel> Reviews { get; } = [];
 
 	public Task<TResult> ShowDialogAsync<TResult>(INotifyPropertyChanged? owner, IDialogViewModel<TResult> viewModel, DialogOptions? options = null)
@@ -121,7 +125,7 @@ internal sealed class FakeDialogService : IDialogService
 		=> 0;
 
 	public Task<PickerResult> PickOpenFilesAsync(INotifyPropertyChanged? owner, OpenFilePickerOptions? options = null)
-		=> Task.FromResult(PickerResult.Canceled);
+		=> Task.FromResult(PickedFile is null ? PickerResult.Canceled : new PickerResult([PickedFile]));
 
 	public Task<PickerResult> PickSaveFileAsync(INotifyPropertyChanged? owner, SaveFilePickerOptions? options = null)
 		=> Task.FromResult(PickerResult.Canceled);
@@ -214,4 +218,49 @@ internal sealed class FakePreparation : IProjectPreparation
 		if (Failure is { } failure)
 			throw failure;
 	}
+}
+
+/// <summary>Records the programs, folders and addresses that the shell starts, and starts nothing.</summary>
+internal sealed class FakeProgramStarter : IProgramStarter
+{
+	public List<(string FileName, string[] Arguments, string? WorkingDirectory)> Programs { get; } = [];
+
+	public List<string> Folders { get; } = [];
+
+	public List<string> Addresses { get; } = [];
+
+	public Exception? Failure { get; set; }
+
+	public void Start(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null)
+	{
+		if (Failure is { } failure)
+			throw new ProcessStartException(fileName, failure);
+
+		Programs.Add((fileName, [.. arguments], workingDirectory));
+	}
+
+	public void OpenFolder(string folder)
+	{
+		if (Failure is { } failure)
+			throw new ProcessStartException(folder, failure);
+
+		Folders.Add(folder);
+	}
+
+	public void OpenAddress(string address)
+	{
+		if (Failure is { } failure)
+			throw new ProcessStartException(address, failure);
+
+		Addresses.Add(address);
+	}
+}
+
+/// <summary>Finds the programs of a project that the test says run.</summary>
+internal sealed class FakeGameProbe : IGameProcessProbe
+{
+	public List<string> Running { get; } = [];
+
+	public IReadOnlyList<string> FindRunning(string folder)
+		=> [.. Running];
 }

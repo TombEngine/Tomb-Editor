@@ -15,36 +15,33 @@ namespace TombIDE.Core.Tests.Shell;
 [TestClass]
 public class ShellViewModelTests
 {
-	private readonly RecordingPrompts _prompts = new();
-	private readonly FakeDialogService _dialogs = new();
-	private readonly FakeStudioFactory _studios = new();
-	private readonly ProjectLockService _locks = new();
-	private readonly FakeApplicationHost _host = new();
-	private readonly FakePreparation _preparation = new();
+	private ShellParts _parts = null!;
 
-	private FixtureWorkspace _workspace = null!;
-	private ProjectSessionManager _manager = null!;
-	private RecentProjectsStore _recents = null!;
-	private ShellViewModel _shell = null!;
+	private RecordingPrompts _prompts => _parts.Prompts;
+
+	private FakeDialogService _dialogs => _parts.Dialogs;
+
+	private FakeStudioFactory _studios => _parts.Studios;
+
+	private FakeApplicationHost _host => _parts.Host;
+
+	private FakePreparation _preparation => _parts.Preparation;
+
+	private FixtureWorkspace _workspace => _parts.Workspace;
+
+	private ProjectSessionManager _manager => _parts.Manager;
+
+	private RecentProjectsStore _recents => _parts.Recents;
+
+	private ShellViewModel _shell => _parts.Shell;
 
 	[TestInitialize]
 	public void CreateShell()
-	{
-		_workspace = new FixtureWorkspace();
-		_recents = new RecentProjectsStore(Path.Combine(_workspace.Root, "config"));
-		_manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), _locks, new ProjectDocumentWriter(EngineCatalog.BuiltIn));
-
-		var factory = new ProjectSessionViewModelFactory(_studios, _preparation, [new EmptySessionPageFactory()], new ImmediateDispatcher());
-
-		_shell = new ShellViewModel(_manager, _recents, factory, _dialogs, _prompts, new KeyLocalizer(), _host);
-	}
+		=> _parts = new ShellParts();
 
 	[TestCleanup]
 	public void DeleteShell()
-	{
-		_manager.DisposeAsync().AsTask().GetAwaiter().GetResult();
-		_workspace.Dispose();
-	}
+		=> _parts.Dispose();
 
 	private string CreateProject(string name, string engineId = EngineIds.Trle)
 		=> _workspace.CreateProject(engineId, name: name).TrprojPath;
@@ -325,7 +322,7 @@ public class ShellViewModelTests
 	{
 		string file = CreateProject("Held Project");
 
-		using ProjectLock other = _locks.TryAcquire(Path.GetDirectoryName(file) ?? string.Empty).Lock ?? throw new AssertFailedException("The lock was not acquired.");
+		using ProjectLock other = _parts.Locks.TryAcquire(Path.GetDirectoryName(file) ?? string.Empty).Lock ?? throw new AssertFailedException("The lock was not acquired.");
 
 		ShellOpenOutcome outcome = await _shell.OpenProjectAsync(file);
 

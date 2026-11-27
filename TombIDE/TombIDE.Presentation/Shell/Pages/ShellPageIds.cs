@@ -1,0 +1,20 @@
+namespace TombIDE.Presentation.Shell.Pages;
+
+/// <summary>
+/// The ids of the mode pages of a session: what <see cref="Navigation.NavigationEntry.PageId"/> holds for a mode of the sidebar. A page of a later phase takes its own id from the slice
+/// that builds it.
+/// </summary>
+public static class ShellPageIds
+{
+	/// <summary>The Level Manager, the page that a new session starts on.</summary>
+	public const string Levels = "levels";
+
+	/// <summary>The Scripting Studio.</summary>
+	public const string Script = "script";
+
+	/// <summary>The Plugin Manager of the engines that have plugins.</summary>
+	public const string Plugins = "plugins";
+
+	/// <summary>The Utilities.</summary>
+	public const string Utilities = "utilities";
+}

@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Engines;
 using TombIDE.Core.Sessions;
+using TombIDE.Presentation.Shell.Actions;
 using TombIDE.Presentation.Shell.Navigation;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Studio;
@@ -35,9 +37,17 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <param name="preparation">Makes the files that the studio needs before it mounts.</param>
 	/// <param name="pageFactories">The factories of the pages that the session can show; the first one is the page that a new session starts on.</param>
 	/// <param name="dispatcher">Brings the changes of the session, which can come from any thread, to the UI thread.</param>
-	public ProjectSessionViewModel(ProjectSession session, ISessionStudio? studio, IProjectPreparation preparation, IEnumerable<ISessionPageFactory> pageFactories, IUiDispatcher dispatcher)
+	/// <param name="createActions">Makes the actions of the project (launch the game, show the folder) for this session.</param>
+	public ProjectSessionViewModel(
+		ProjectSession session,
+		ISessionStudio? studio,
+		IProjectPreparation preparation,
+		IEnumerable<ISessionPageFactory> pageFactories,
+		IUiDispatcher dispatcher,
+		Func<ProjectSessionViewModel, ProjectActions> createActions)
 	{
 		Session = session;
+		Actions = createActions(this);
 		Studio = studio;
 		StudioMount = new StudioMount(studio, () => preparation.PrepareAsync(session), () => _isClosing || session.IsClosed);
 		_dispatcher = dispatcher;
@@ -59,6 +69,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <summary>Gets the mount point of the studio: the view of the session offers its container here (<see cref="AttachStudioContainer"/>), and the studio mounts when its files are ready.</summary>
 	public StudioMount StudioMount { get; }
 
+	/// <summary>Gets the actions of the project: launch the game, show the folder.</summary>
+	public ProjectActions Actions { get; }
+
 	/// <summary>Gets the navigation history of the session.</summary>
 	public SessionNavigation Navigation { get; } = new();
 
@@ -73,6 +86,12 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	/// <summary>Gets the display name of the engine of the project.</summary>
 	public string EngineName => Session.Project.Engine.DisplayName;
+
+	/// <summary>Gets the name of the picture of the level badge of the engine of the project.</summary>
+	public string EngineBadge => Session.Project.Engine.LevelBadge;
+
+	/// <summary>Gets the optional features of the engine of the project: what the sidebar offers for it.</summary>
+	public EngineFeatures Features => Session.Project.Engine.Features;
 
 	/// <summary>Gets a value indicating whether the session is still making what it needs to show its project: the loading view (step 4.7) is shown while this is <see langword="true"/>.</summary>
 	public bool IsStarting

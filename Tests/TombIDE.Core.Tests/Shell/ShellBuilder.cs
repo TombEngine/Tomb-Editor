@@ -1,0 +1,88 @@
+using TombIDE.Core.Engines;
+using TombIDE.Core.Launching;
+using TombIDE.Core.Projects;
+using TombIDE.Core.Recents;
+using TombIDE.Core.Sessions;
+using TombIDE.Fixtures;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Presentation.Shell.Switcher;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.Shell;
+
+/// <summary>
+/// A whole shell on fakes: the real session manager and recent projects store on a folder of their own, and the fakes for what starts programs, asks the user and hosts the studio.
+/// </summary>
+internal sealed class ShellParts : IDisposable
+{
+	public ShellParts(IEnumerable<ISessionPageFactory>? pages = null)
+	{
+		Workspace = new FixtureWorkspace();
+		Recents = new RecentProjectsStore(Path.Combine(Workspace.Root, "config"));
+		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, new ProjectDocumentWriter(EngineCatalog.BuiltIn));
+		StatusBar = new StatusBarViewModel(Text);
+		Launcher = new GameLauncher(Probe, Starter);
+
+		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, pages ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
+
+		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
+		TitleBar = new TitleBarViewModel(Switcher, Starter, Prompts, Text, Shortcuts);
+		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, new SidebarViewModel(), StatusBar);
+	}
+
+	public FixtureWorkspace Workspace { get; }
+
+	public ProjectLockService Locks { get; } = new();
+
+	public RecentProjectsStore Recents { get; }
+
+	public ProjectSessionManager Manager { get; }
+
+	public GameLauncher Launcher { get; }
+
+	public StatusBarViewModel StatusBar { get; }
+
+	public SwitcherViewModel Switcher { get; }
+
+	public TitleBarViewModel TitleBar { get; }
+
+	public ShellViewModel Shell { get; }
+
+	public RecordingPrompts Prompts { get; } = new();
+
+	public FakeDialogService Dialogs { get; } = new();
+
+	public FakeStudioFactory Studios { get; } = new();
+
+	public FakeApplicationHost Host { get; } = new();
+
+	public FakePreparation Preparation { get; } = new();
+
+	public FakeProgramStarter Starter { get; } = new();
+
+	public FakeGameProbe Probe { get; } = new();
+
+	public DefaultShortcutTexts Shortcuts { get; } = new();
+
+	public KeyLocalizer Text { get; } = new();
+
+	public string CreateProject(string name, string engineId = EngineIds.Trle)
+		=> Workspace.CreateProject(engineId, name: name).TrprojPath;
+
+	public async Task<ProjectSessionViewModel> OpenAsync(string name, string engineId = EngineIds.Trle)
+	{
+		ShellOpenOutcome outcome = await Shell.OpenProjectAsync(CreateProject(name, engineId));
+
+		Assert.IsTrue(outcome.IsOpen, outcome.Status.ToString());
+
+		return outcome.Session ?? throw new AssertFailedException("No session.");
+	}
+
+	public void Dispose()
+	{
+		Manager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+		Workspace.Dispose();
+	}
+}

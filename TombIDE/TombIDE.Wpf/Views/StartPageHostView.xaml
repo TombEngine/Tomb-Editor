@@ -3,15 +3,29 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
     xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
 
-    <!-- The empty shell: nothing is open and the start pages (phase 5) are not built yet. -->
+    <!-- The start host: the start pages (phase 5) are not built yet, so each page of the host shows its heading over the placeholder. -->
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
         <TextBlock
             HorizontalAlignment="Center"
-            FontSize="20"
+            FontSize="{x:Static darkUI:Defaults.H1FontSize}"
             Foreground="{DynamicResource Brush_Text}"
-            Text="{tomb:Localize ~TombIDE.Shell.EmptyShell.Heading}" />
+            Text="{tomb:Localize ~TombIDE.Shell.EmptyShell.Heading}">
+            <TextBlock.Style>
+                <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static shell:StartPageKind.NewProject}">
+                            <Setter Property="Text" Value="{tomb:Localize ~TombIDE.Shell.StartPage.NewProject.Heading}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static shell:StartPageKind.ImportProject}">
+                            <Setter Property="Text" Value="{tomb:Localize ~TombIDE.Shell.StartPage.ImportProject.Heading}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
         <TextBlock
             HorizontalAlignment="Center"
             Foreground="{DynamicResource Brush_Text_Muted}"

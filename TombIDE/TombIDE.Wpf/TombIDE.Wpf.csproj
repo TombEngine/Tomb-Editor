@@ -37,4 +37,20 @@
     <Resource Include="..\TombIDE\TIDE.ico" Link="TIDE.ico" />
   </ItemGroup>
 
+  <!-- The pictures of the old TombIDE that the new shell shows as they are: the level badges of the engines (after the name of a project) and the pictures of the modes of the sidebar.
+       They are linked, not copied, so that the old and the new IDE show one picture until phase 9 retires the old project. -->
+  <ItemGroup>
+    <Resource Include="..\TombIDE\Resources\TEN_LVL.png" Link="Resources\Badges\TEN_LVL.png" />
+    <Resource Include="..\TombIDE\Resources\TRNG_LVL.png" Link="Resources\Badges\TRNG_LVL.png" />
+    <Resource Include="..\TombIDE\Resources\TR1_LVL.png" Link="Resources\Badges\TR1_LVL.png" />
+    <Resource Include="..\TombIDE\Resources\TR2_LVL.png" Link="Resources\Badges\TR2_LVL.png" />
+    <Resource Include="..\TombIDE\Resources\TR3_LVL.png" Link="Resources\Badges\TR3_LVL.png" />
+    <Resource Include="..\TombIDE\Resources\TR4_LVL.png" Link="Resources\Badges\TR4_LVL.png" />
+    <Resource Include="..\TombIDE\Resources\ide-master-30.png" Link="Resources\Modes\ide-master-30.png" />
+    <Resource Include="..\TombIDE\Resources\ide-script-30.png" Link="Resources\Modes\ide-script-30.png" />
+    <Resource Include="..\TombIDE\Resources\ide-vscode-30.png" Link="Resources\Modes\ide-vscode-30.png" />
+    <Resource Include="..\TombIDE\Resources\ide-plugin-30.png" Link="Resources\Modes\ide-plugin-30.png" />
+    <Resource Include="..\TombIDE\Resources\ide_projectmanager.png" Link="Resources\Modes\ide-projectmanager.png" />
+  </ItemGroup>
+
 </Project>

@@ -7,6 +7,7 @@ using TombIDE.Core.Build;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
+using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
 using TombIDE.Core.Processes;
@@ -17,8 +18,10 @@ using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Studio;
+using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Wpf.Views;
 
 namespace TombIDE.Wpf.Hosting;
@@ -50,6 +53,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IArchiveExtractor, ArchiveExtractor>();
 		services.AddSingleton<IFolderRecycler, ShellFolderRecycler>();
 		services.AddSingleton<IProcessRunner, ProcessRunner>();
+		services.AddSingleton<IProgramStarter, ProgramStarter>();
 		services.AddSingleton<IGameProcessProbe, GameProcessProbe>();
 		services.AddSingleton<IInstalledVersionSource, InstalledVersionSource>();
 
@@ -59,6 +63,8 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IProjectDocumentWriter, ProjectDocumentWriter>();
 		services.AddSingleton<IProjectSessionManager, ProjectSessionManager>();
 		services.AddSingleton<IRecentProjectsStore>(_ => new RecentProjectsStore(environment.ConfigDirectory));
+		services.AddSingleton<IRecentProjectSummaryReader, RecentProjectSummaryReader>();
+		services.AddSingleton<IGameLauncher, GameLauncher>();
 		services.AddSingleton<IProjectRenamer, ProjectRenamer>();
 		services.AddSingleton<ProjectFolderService>();
 		services.AddSingleton<IProjectCreator, ProjectCreator>();
@@ -109,6 +115,15 @@ public static class TombIdeServiceCollectionExtensions
 
 		services.AddSingleton<ISessionPageFactory, EmptySessionPageFactory>();
 		services.AddSingleton<IProjectSessionViewModelFactory, ProjectSessionViewModelFactory>();
+
+		// The regions of the window; the status bar is where the actions of a project report what they did.
+		services.TryAddSingleton<IShortcutTexts, DefaultShortcutTexts>();
+		services.AddSingleton<SwitcherViewModel>();
+		services.AddSingleton<TitleBarViewModel>();
+		services.AddSingleton<SidebarViewModel>();
+		services.AddSingleton<StatusBarViewModel>();
+		services.AddSingleton<IShellStatus>(provider => provider.GetRequiredService<StatusBarViewModel>());
+
 		services.AddSingleton<ShellViewModel>();
 
 		services.AddSingleton<ShellWindow>();

@@ -61,6 +61,9 @@ public sealed class ShellViewModel : ObservableObject
 	/// <param name="prompts">Tells the user what went wrong.</param>
 	/// <param name="text">The texts of the shell.</param>
 	/// <param name="host">The application that hosts the shell: it ends, and starts again.</param>
+	/// <param name="titleBar">The region of the title bar.</param>
+	/// <param name="sidebar">The region of the sidebar.</param>
+	/// <param name="statusBar">The region of the status bar.</param>
 	public ShellViewModel(
 		IProjectSessionManager manager,
 		IRecentProjectsStore recents,
@@ -68,7 +71,10 @@ public sealed class ShellViewModel : ObservableObject
 		IDialogService dialogs,
 		IShellPrompts prompts,
 		ILocalizer text,
-		IApplicationHost host)
+		IApplicationHost host,
+		TitleBarViewModel titleBar,
+		SidebarViewModel sidebar,
+		StatusBarViewModel statusBar)
 	{
 		_manager = manager;
 		_recents = recents;
@@ -80,7 +86,9 @@ public sealed class ShellViewModel : ObservableObject
 
 		Sessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_sessions);
 		BackgroundSessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_background);
-		TitleBar = new TitleBarViewModel(this);
+		TitleBar = titleBar;
+		Sidebar = sidebar;
+		StatusBar = statusBar;
 
 		OpenProjectCommand = new AsyncRelayCommand<string>(path => path is null ? Task.CompletedTask : OpenProjectAsync(path));
 		SwitchToCommand = new RelayCommand<ProjectSessionViewModel>(session =>
@@ -92,6 +100,16 @@ public sealed class ShellViewModel : ObservableObject
 		CloseSessionCommand = new AsyncRelayCommand<ProjectSessionViewModel>(session => session is null ? Task.CompletedTask : CloseSessionAsync(session));
 		CloseActiveSessionCommand = new AsyncRelayCommand(() => ActiveSession is { } active ? CloseSessionAsync(active) : Task.CompletedTask);
 		ExitCommand = new RelayCommand(_host.Exit);
+		LaunchGameCommand = new AsyncRelayCommand(LaunchGameAsync, CanRunProjectActions);
+		OpenProjectFolderCommand = new AsyncRelayCommand(OpenProjectFolderAsync, CanRunProjectActions);
+		NewProjectCommand = new RelayCommand(ShowNewProject);
+		ImportProjectCommand = new RelayCommand(ShowImportProject);
+		OpenProjectFileCommand = new AsyncRelayCommand(OpenProjectFileAsync);
+
+		// The regions read the shell, so they are given the shell once it exists.
+		titleBar.Attach(this);
+		sidebar.Attach(this);
+		statusBar.Attach(this);
 	}
 
 	/// <summary>Gets the open projects, in the order they were opened.</summary>
@@ -109,14 +127,14 @@ public sealed class ShellViewModel : ObservableObject
 	/// </summary>
 	public object MainContent => (object?)_activeSession?.CurrentPage ?? StartPage;
 
-	/// <summary>Gets the region of the title bar (steps 4.2a and 4.2b).</summary>
+	/// <summary>Gets the region of the title bar: the logo button with the list of projects, the Command Center, Back and Forward, and the project actions.</summary>
 	public TitleBarViewModel TitleBar { get; }
 
-	/// <summary>Gets the region of the sidebar (step 4.3).</summary>
-	public SidebarViewModel Sidebar { get; } = new();
+	/// <summary>Gets the region of the sidebar: the modes of the project in front, and the shortcuts.</summary>
+	public SidebarViewModel Sidebar { get; }
 
-	/// <summary>Gets the region of the status bar (step 4.3).</summary>
-	public StatusBarViewModel StatusBar { get; } = new();
+	/// <summary>Gets the region of the status bar: the message, and the engine of the project in front.</summary>
+	public StatusBarViewModel StatusBar { get; }
 
 	/// <summary>Gets the session in front, or <see langword="null"/> when the start page is shown. This is the only pointer to the front session in the application.</summary>
 	public ProjectSessionViewModel? ActiveSession
@@ -138,6 +156,7 @@ public sealed class ShellViewModel : ObservableObject
 			OnPropertyChanged(nameof(IsStartPageShown));
 			OnPropertyChanged(nameof(WindowTitle));
 			OnPropertyChanged(nameof(MainContent));
+			NotifyProjectActionsChanged();
 		}
 	}
 
@@ -164,6 +183,21 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Closes the window, which asks the shell to close every project first and ends the application when they all close.</summary>
 	public ICommand ExitCommand { get; }
+
+	/// <summary>Launches the game of the project in front, as the launch gate allows ([SHELL-HOTKEYS]).</summary>
+	public IAsyncRelayCommand LaunchGameCommand { get; }
+
+	/// <summary>Shows the folder of the project in front in the file explorer.</summary>
+	public IAsyncRelayCommand OpenProjectFolderCommand { get; }
+
+	/// <summary>Shows the page that creates a new project; every project stays open in the background.</summary>
+	public ICommand NewProjectCommand { get; }
+
+	/// <summary>Shows the page that imports a game folder as a project; every project stays open in the background.</summary>
+	public ICommand ImportProjectCommand { get; }
+
+	/// <summary>Asks for a project file and opens it.</summary>
+	public IAsyncRelayCommand OpenProjectFileCommand { get; }
 
 	/// <summary>
 	/// Tells whether a path is a project file: the IDE opens <c>.trproj</c> files only ([START-CLI]).
@@ -244,7 +278,47 @@ public sealed class ShellViewModel : ObservableObject
 	/// Shows the start page. Every project stays open in the background.
 	/// </summary>
 	public void ShowStartPage()
-		=> Activate(null);
+	{
+		StartPage.Show(StartPageKind.Home);
+		Activate(null);
+	}
+
+	/// <summary>
+	/// Shows the page that creates a new project. Every project stays open in the background.
+	/// </summary>
+	public void ShowNewProject()
+	{
+		StartPage.Show(StartPageKind.NewProject);
+		Activate(null);
+	}
+
+	/// <summary>
+	/// Shows the page that imports a game folder as a project. Every project stays open in the background.
+	/// </summary>
+	public void ShowImportProject()
+	{
+		StartPage.Show(StartPageKind.ImportProject);
+		Activate(null);
+	}
+
+	/// <summary>
+	/// Asks the user for a project file and opens it.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the migration before the new project file is written.</param>
+	/// <returns>How opening ended, or <see langword="null"/> when the user canceled the picker.</returns>
+	public async Task<ShellOpenOutcome?> OpenProjectFileAsync(CancellationToken cancellationToken = default)
+	{
+		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
+		{
+			Title = _text["Shell.OpenFile.Title"],
+			InitialFolderPath = _activeSession?.Root,
+			Filters = [new FilePickerFilter(_text["Shell.OpenFile.Filter"], ["*" + ProjectExtension])]
+		};
+
+		PickerResult picked = await _dialogs.PickOpenFilesAsync(this, options);
+
+		return picked.FirstPath is { } file ? await OpenProjectAsync(file, cancellationToken: cancellationToken) : null;
+	}
 
 	/// <summary>
 	/// Closes a session: the studio is asked about its unsaved documents, and when it agrees it is stopped and the session ends. When the session was in front, the project that
@@ -469,7 +543,24 @@ public sealed class ShellViewModel : ObservableObject
 			OnPropertyChanged(nameof(MainContent));
 		else if (e.PropertyName == nameof(ProjectSessionViewModel.Name))
 			OnPropertyChanged(nameof(WindowTitle));
+		else if (e.PropertyName == nameof(ProjectSessionViewModel.IsStarting))
+			NotifyProjectActionsChanged();
 	}
+
+	private bool CanRunProjectActions()
+		=> _activeSession is { } session && session.Actions.CanRun;
+
+	private void NotifyProjectActionsChanged()
+	{
+		LaunchGameCommand.NotifyCanExecuteChanged();
+		OpenProjectFolderCommand.NotifyCanExecuteChanged();
+	}
+
+	private Task LaunchGameAsync()
+		=> _activeSession is { } session ? session.Actions.LaunchGameAsync() : Task.CompletedTask;
+
+	private Task OpenProjectFolderAsync()
+		=> _activeSession is { } session ? session.Actions.OpenProjectFolderAsync() : Task.CompletedTask;
 
 	private void SynchronizeBackground()
 	{

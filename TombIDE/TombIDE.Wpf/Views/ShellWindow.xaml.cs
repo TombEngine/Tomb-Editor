@@ -1,3 +1,4 @@
+using DarkUI.WPF;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.ComponentModel;
 using System.Threading.Tasks;
@@ -26,6 +27,9 @@ public partial class ShellWindow : Window
 		InitializeComponent();
 
 		DataContext = shell;
+
+		// The content of the title bar is not in the logical tree of the window, so it is given its own data context.
+		WindowOptions.SetTitleBarContent(this, new TitleBarView { DataContext = shell.TitleBar });
 
 		// The question is the shell's (the review and the studio of every project); the stop is part of closing the projects, so there is nothing left to stop afterwards.
 		_closeGate = new AsyncCloseGate(shell.CloseAllAsync, static () => Task.CompletedTask, shell.HasUnsavedWork, action => dispatcher.Post(action), Close);

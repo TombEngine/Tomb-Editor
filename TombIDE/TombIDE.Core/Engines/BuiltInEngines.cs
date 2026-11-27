@@ -35,6 +35,7 @@ public static class BuiltInEngines
 	{
 		Id = EngineIds.Ten,
 		DisplayName = "Tomb Engine",
+		LevelBadge = "TEN_LVL",
 		LevelFormat = "TombEngine",
 		ScriptProfile = "ten",
 		DataFileExtension = ".ten",
@@ -92,6 +93,7 @@ public static class BuiltInEngines
 	{
 		Id = EngineIds.Trle,
 		DisplayName = "TRLE",
+		LevelBadge = "TR4_LVL",
 		LevelFormat = "TR4",
 		ScriptProfile = "tr4",
 		DataFileExtension = ".tr4",
@@ -122,6 +124,7 @@ public static class BuiltInEngines
 	{
 		Id = EngineIds.Trng,
 		DisplayName = "TRNG",
+		LevelBadge = "TRNG_LVL",
 		LevelFormat = "TRNG",
 		ScriptProfile = "trng",
 		DataFileExtension = ".tr4",
@@ -170,6 +173,7 @@ public static class BuiltInEngines
 		legacyVersionPrefix: "TR1X ",
 		musicPackUrl: "https://lostartefacts.dev/aux/tr1x/music.zip", // Hard-coded on purpose (item 28).
 		originalAudioFiles: [],
+		levelBadge: "TR1_LVL",
 		install: new() { PresetArchive = "TR1.zip", Layers = ["Sounds/TR1.zip"], LauncherIcon = "Defaults/Game Icons/TR1.ico", CreatedFolders = ["music"] }); // The legacy icon is named after the game version, which is TR1 for a TR1X project.
 
 	private static EngineDefinition CreateTr2x() => CreateTrx(
@@ -184,6 +188,7 @@ public static class BuiltInEngines
 		legacyVersionPrefix: null,
 		musicPackUrl: "https://lostartefacts.dev/aux/tr2x/music.zip",
 		originalAudioFiles: [],
+		levelBadge: "TR2_LVL",
 		install: new() { PresetArchive = "TR2X.zip", Layers = ["Sounds/TR2.zip"], LauncherIcon = "Defaults/Game Icons/TR2X.ico", CreatedFolders = ["music"] });
 
 	private static EngineDefinition CreateTr3x() => CreateTrx(
@@ -198,12 +203,14 @@ public static class BuiltInEngines
 		legacyVersionPrefix: null,
 		musicPackUrl: null,
 		originalAudioFiles: ["cdaudio.wad"], // Item 29.
+		levelBadge: "TR3_LVL",
 		install: new() { PresetArchive = "TR3X.zip", Layers = ["Sounds/TR3.zip"], LauncherIcon = "Defaults/Game Icons/TR3X.ico", CreatedFolders = ["audio"] });
 
 	private static EngineDefinition CreateTr2Main() => new()
 	{
 		Id = EngineIds.Tr2Main,
 		DisplayName = "TR2Main",
+		LevelBadge = "TR2_LVL",
 		LevelFormat = "TR2",
 		ScriptProfile = "tr2",
 		DataFileExtension = ".tr2",
@@ -233,6 +240,7 @@ public static class BuiltInEngines
 	{
 		Id = EngineIds.Tomb3,
 		DisplayName = "tomb3",
+		LevelBadge = "TR3_LVL",
 		LevelFormat = "TR3",
 		ScriptProfile = "tr3",
 		DataFileExtension = ".tr2",
@@ -272,11 +280,13 @@ public static class BuiltInEngines
 		string? legacyVersionPrefix,
 		string? musicPackUrl,
 		string[] originalAudioFiles,
+		string levelBadge,
 		InstallLayout install) => new()
 		{
 			Install = install,
 			Id = id,
 			DisplayName = displayName,
+			LevelBadge = levelBadge,
 				LevelFormat = levelFormat,
 			ScriptProfile = "trx",
 			DataFileExtension = dataFileExtension,

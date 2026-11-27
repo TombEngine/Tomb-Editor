@@ -10,18 +10,28 @@
     Title="{Binding WindowTitle}"
     Width="1280"
     Height="800"
-    MinWidth="800"
+    MinWidth="1000"
     MinHeight="500"
     Background="{DynamicResource Brush_Background}"
     Icon="pack://application:,,,/TombIDE.Wpf;component/TIDE.ico"
     Style="{DynamicResource CustomWindowStyle}"
     UseLayoutRounding="True"
     WindowStartupLocation="CenterScreen"
+    darkUI:WindowOptions.TitleBarHeight="40"
     mc:Ignorable="d">
 
+    <!-- The title bar is 40 px tall (design R1) and holds the content of the shell (TitleBarView, set in the code behind). The caption area of the chrome is 5 px shorter than the bar, as the DarkUI window style has it. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome
+            CaptionHeight="35"
+            GlassFrameThickness="{x:Static darkUI:Defaults.MediumThickness}"
+            ResizeBorderThickness="{x:Static darkUI:Defaults.SmallThickness}"
+            UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
     <!--
-        The regions of the shell: the title bar (4.2a, 4.2b), the main region and the status bar (4.3). The window has the title bar of the DarkUI window style until 4.2a replaces
-        it; the main region shows MainContent, whose type picks the view through the data templates of ShellTemplates.xaml; the status bar item is the engine of the project in front.
+        The regions of the shell: the title bar (the content slot of the DarkUI window style, filled in the code behind), the main region and the status bar. The main region shows MainContent, whose type
+        picks the view through the data templates of ShellTemplates.xaml; the status bar item is the engine of the project in front.
     -->
     <Grid>
         <Grid.RowDefinitions>

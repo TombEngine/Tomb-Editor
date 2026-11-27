@@ -20,6 +20,12 @@ public sealed record EngineDefinition
 	/// </summary>
 	public required string LevelFormat { get; init; }
 
+	/// <summary>
+	/// The name of the picture of the level badge of the engine (<c>TEN_LVL</c>), the small mark that a list of projects shows after the name of a project. Engines of one game family
+	/// can share a badge.
+	/// </summary>
+	public required string LevelBadge { get; init; }
+
 	/// <summary>The id of the script profile of the Scripting Studio.</summary>
 	public required string ScriptProfile { get; init; }
 

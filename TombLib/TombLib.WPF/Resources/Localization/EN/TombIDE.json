@@ -1276,6 +1276,60 @@
 		},
 		"JumpList": {
 			"Category": "Recent projects"
+		},
+		"Launch": {
+			"Failed": "The game of {0} could not be started: {1}",
+			"Started": "Started {0}",
+			"AlreadyRunning": "The game of {0} is running already.",
+			"NeedsCompiledScript": "Before launching the game, you must compile your first script using the Scripting Studio.",
+			"NoLauncher": "{0} has no program that starts the game."
+		},
+		"OpenFolder": {
+			"Failed": "The folder {0} could not be opened: {1}"
+		},
+		"OpenFile": {
+			"Title": "Open a TombIDE project",
+			"Filter": "TombIDE projects (*.trproj)"
+		},
+		"Switcher": {
+			"StartPage": "Start Page",
+			"UnsavedWork": "Unsaved changes",
+			"Active": "Active",
+			"CloseProject": "Close Project",
+			"Tooltip": "Switch project ({0})",
+			"FilterHint": "Search open and recent projects",
+			"OpenProjects": "Open projects ({0})",
+			"RecentProjects": "Recent projects",
+			"NoMatch": "No project matches the search.",
+			"NewProject": "Create a New Project...",
+			"OpenProjectFile": "Open a .trproj File...",
+			"ImportProject": "Import Project Using a .exe File...",
+			"Exit": "Exit TombIDE",
+			"ExitShortcut": "Alt+F4",
+			"Hint": "{0} opens this list - # in the Command Center searches projects, > runs any command"
+		},
+		"TitleBar": {
+			"LaunchGame": "Launch Game",
+			"LaunchGameTooltip": "Launch the game of {0} ({1})",
+			"OpenFolderTooltip": "Open Project Folder: {0} ({1})",
+			"HelpTooltip": "Help and About",
+			"CheckForUpdates": "Check for TombIDE Updates...",
+			"About": "About TombIDE"
+		},
+		"About": {
+			"Title": "About TombIDE",
+			"Text": "TombIDE {0}\n\nReleases and downloads:\n{1}"
+		},
+		"StatusBar": {
+			"Ready": "Ready"
+		},
+		"StartPage": {
+			"NewProject": {
+				"Heading": "Create a New Project"
+			},
+			"ImportProject": {
+				"Heading": "Import Project"
+			}
 		}
 	}
 }
