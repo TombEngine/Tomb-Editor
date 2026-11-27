@@ -130,8 +130,8 @@
 
     <!--
         A row of a list that opens as a menu (the list of the logo button): the DarkUI list box item with the hover fill of the DarkUI menu items on top (Brush_HoverHighlight at
-        Opacity_HoveredHighlight), so that the row under the pointer is always marked. The DarkUI list box item has no hover look of its own. The fill is drawn over the selection too, so the
-        selected row stays selected and still reacts to the pointer.
+        Opacity_HoveredHighlight), so that the row under the pointer is marked. The DarkUI list box item has no hover look of its own. The fill is not drawn on the selected row: as in the DarkUI
+        list and tree items, a selected row shows only its selection colour, and the menu items have no selection to compete with.
     -->
     <Style
         x:Key="ShellMenuListItem"
@@ -167,9 +167,14 @@
                             <Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
                         </Trigger>
 
-                        <Trigger Property="IsMouseOver" Value="True">
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsSelected" Value="False" />
+                            </MultiTrigger.Conditions>
+
                             <Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
-                        </Trigger>
+                        </MultiTrigger>
 
                         <MultiTrigger>
                             <MultiTrigger.Conditions>

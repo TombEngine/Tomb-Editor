@@ -6,9 +6,9 @@
 
     <!--
         The row of the quick pick list: the container style of the Toolkit (not focusable, its automation name, the selected row in the selection colours of the bridge) with the hover fill of the
-        DarkUI menu items added (Brush_HoverHighlight at Opacity_HoveredHighlight). The Toolkit draws no hover. The fill is drawn over the selected row too, which is the keyboard row and keeps its
-        own colours; only an item that can be accepted reacts to the pointer (not a heading, a message or a disabled item). The row model is not reachable by a data trigger inside the template, so a
-        data trigger of the style marks such a row with the Tag "Hover" and the template reacts to the mark.
+        DarkUI menu items added (Brush_HoverHighlight at Opacity_HoveredHighlight). The Toolkit draws no hover. The fill is not drawn on the selected row, which is the keyboard row and shows only its
+        selected colours, as the DarkUI list and tree items do; only an item that can be accepted reacts to the pointer (not a heading, a message or a disabled item). The row model is not reachable
+        by a data trigger inside the template, so a data trigger of the style marks such a row with the Tag "Hover" and the template reacts to the mark.
     -->
     <Style
         x:Key="QuickPickRowItem"
@@ -41,6 +41,7 @@
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsSelected" Value="False" />
                                 <Condition Property="Tag" Value="Hover" />
                             </MultiTrigger.Conditions>
 
