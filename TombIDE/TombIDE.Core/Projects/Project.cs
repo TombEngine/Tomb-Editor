@@ -200,7 +200,7 @@ public sealed class Project
 		{
 			string directory = StoredPath.Resolve(entry.Folder, Root);
 
-			levels.Add(new(entry.Name, directory, entry.StartupFile, IsListed: true, IsExternal: IsOutside(directory, levelsDirectory)));
+			levels.Add(new(entry.Name, directory, entry.StartupFile, IsListed: true, IsExternal: IsExternal(directory)));
 		}
 
 		if (!Directory.Exists(levelsDirectory))
@@ -217,10 +217,16 @@ public sealed class Project
 		}
 
 		return levels;
-	}
 
-	private static bool IsOutside(string directory, string levelsDirectory)
-		=> !directory.StartsWith(levelsDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+	}
+	/// <summary>
+	/// Tells whether the folder of a level is outside of the levels folder of the project: such a level is an external level. The levels folder itself is outside too, because a
+	/// level lives in a folder below it.
+	/// </summary>
+	/// <param name="levelFolder">The absolute path of the level folder.</param>
+	/// <returns><see langword="true"/> for an external level.</returns>
+	public bool IsExternal(string levelFolder)
+		=> !levelFolder.StartsWith(LevelsDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
 	private static LevelFile? TryReadLevelFile(string directory)
 	{

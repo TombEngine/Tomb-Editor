@@ -34,6 +34,16 @@ internal static class Prj2Fixtures
 	}
 
 	/// <summary>
+	/// Reads the settings of a <c>.prj2</c> file the way the resource list of the Level Manager does: the settings alone, with the lists of the wads and textures that they name.
+	/// </summary>
+	public static LevelSettings ReadSettingsOnly(string path)
+	{
+		using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+		return Prj2Loader.LoadFromPrj2OnlySettings(path, stream);
+	}
+
+	/// <summary>
 	/// Reads the settings of a <c>.prj2</c> file, without its wads and textures.
 	/// </summary>
 	public static LevelSettings ReadSettings(string path)

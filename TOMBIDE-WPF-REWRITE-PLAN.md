@@ -243,7 +243,12 @@ that is justified.
       shown for the one confirmation, applying returns the new `Project` and nothing restarts), `ProjectRenamer` (name, folder and file renamed
       together, rebased paths, rollback of the folder move) and `LevelFolderScanner` (`TombIDE.Core.LevelManager`: new level folders, game settings,
       stray `.prj2` files).
-- [ ] 3.4a Level create (template plus the script generator section per engine) and import (copy with progress).
+- [x] 3.4a Level create (template plus the script generator section per engine) and import (copy with progress).
+      Done as `LevelCreator` (folder, `.prj2` from `Prj2Template`, `project.trlvl`, entry in the `.trproj`; a failed or canceled creation is undone) and
+      `LevelImporter` (copy the named file, copy the selected files, or keep in place; progress, cancellation, the folder of a copy that does not finish
+      is removed). The script generator section is `LevelScriptSection` (what the page offers for an engine: target, default ambient sound, horizon,
+      audio folder) plus a `ScriptRegistration` in the result when the user asked for it: the studio writes the entries (the legacy `ScriptGenerator` is
+      dead code and is not ported). `LevelNames` keeps the legacy rules. The `.prj2` settings for all eight engines are the shared `level-setup.json`.
 - [ ] 3.4b Level rename, remove, reorder, main `.prj2` selection, resources.
 - [ ] 3.5 Build: Tomb Editor batch build with stdout reporting and exit codes (approved change in Tomb Editor), the
       output stream, cancel. Fix the batch-build "A wad must be loaded" dialog hang first.
@@ -374,6 +379,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Levels folder change | The levels that the project lists inside the old levels folder leave the list; levels outside of it, and levels that are inside the new folder too, stay (the legacy change cleared the whole list, external levels included) | To confirm |
 | Start-up scan | A new folder that has a level file (`.trlvl`) keeps the name in it (the legacy scan overwrote it with the folder name); a level that is listed and whose folder or files are gone stays listed and is marked (3.4b), where the legacy list dropped it from the project file on every load | To confirm |
 | Project folder name | A renamed project folder is named after the sanitized name, as the project file is (the legacy rename removed the illegal characters and kept the rest) | Follows from the file name decision |
+| New and imported level, same name | A level whose name (without regard to case) is the name of a level that the project lists is refused; the legacy code only refused a folder that had files | To confirm |
+| Import level, audio folder | The audio folder of an engine comes from its record for both pages (`music` for the TRX engines); the legacy import page always opened `audio` (research item 47) | Fix, to confirm |
 
 ## 7. Open questions for the owner
 
