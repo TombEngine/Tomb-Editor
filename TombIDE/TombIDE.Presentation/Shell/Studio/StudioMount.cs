@@ -64,6 +64,10 @@ public sealed class StudioMount
 		{
 			await _prepareAsync();
 		}
+		catch (OperationCanceledException)
+		{
+			// The user canceled the start; the shell closes the session, and the studio is not mounted.
+		}
 		catch (Exception exception)
 		{
 			// The project opens without what could not be made; nothing else depends on the files.

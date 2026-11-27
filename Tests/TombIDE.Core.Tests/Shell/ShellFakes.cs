@@ -4,11 +4,14 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using TombIDE.Core.CodeEditors;
 using TombIDE.Core.EngineUpdate;
+using TombIDE.Core.Launching;
 using TombIDE.Core.Processes;
+using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Studio;
 
 namespace TombIDE.Core.Tests.Shell;
@@ -104,6 +107,10 @@ internal sealed class FakeDialogService : IDialogService
 
 	public List<ShortcutsViewModel> ShortcutLists { get; } = [];
 
+	public bool ReloadAnswer { get; set; }
+
+	public List<ReloadProjectViewModel> Reloads { get; } = [];
+
 	public Task<TResult> ShowDialogAsync<TResult>(INotifyPropertyChanged? owner, IDialogViewModel<TResult> viewModel, DialogOptions? options = null)
 	{
 		if (viewModel is CloseProjectsReviewViewModel review)
@@ -111,6 +118,13 @@ internal sealed class FakeDialogService : IDialogService
 			Reviews.Add(review);
 
 			return Task.FromResult((TResult)(object)AcceptReview);
+		}
+
+		if (viewModel is ReloadProjectViewModel reload)
+		{
+			Reloads.Add(reload);
+
+			return Task.FromResult((TResult)(object)ReloadAnswer);
 		}
 
 		if (viewModel is ShortcutsViewModel shortcuts)
@@ -158,6 +172,8 @@ internal sealed class FakeStudio : ISessionStudio
 
 	public int Stops { get; private set; }
 
+	public int Activations { get; private set; }
+
 	public object? MountedInto { get; private set; }
 
 	public Task<bool> RequestCloseAsync(CancellationToken cancellationToken = default)
@@ -176,6 +192,9 @@ internal sealed class FakeStudio : ISessionStudio
 
 	public void Mount(object container)
 		=> MountedInto = container;
+
+	public void NotifyWindowActivated()
+		=> Activations++;
 }
 
 /// <summary>Makes the studio of each session from a function, and keeps the studios by project name.</summary>
@@ -384,5 +403,20 @@ internal sealed class InMemoryShortcutBindings : IShortcutBindings
 		Changed?.Invoke(this, EventArgs.Empty);
 
 		return Task.CompletedTask;
+	}
+}
+
+/// <summary>A launcher update that the test controls: it reports the status that the test sets, and may wait for the test.</summary>
+internal sealed class FakeLauncherUpdater : ILauncherUpdater
+{
+	public LauncherUpdateResult Result { get; set; } = new(LauncherUpdateStatus.NotManaged);
+
+	public List<string> Checked { get; } = [];
+
+	public Task<LauncherUpdateResult> UpdateAsync(Project project, CancellationToken cancellationToken = default)
+	{
+		Checked.Add(project.Name);
+
+		return Task.FromResult(Result);
 	}
 }

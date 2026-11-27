@@ -11,6 +11,7 @@ using TombIDE.Presentation.Shell.CodeEditors;
 using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Switcher;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -32,11 +33,11 @@ internal sealed class ShellParts : IDisposable
 		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);
 		Launcher = new GameLauncher(Probe, Starter);
 
-		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, pages ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
+		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
-		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts);
+		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, new ExternalChangeReview(Dialogs, StatusBar, Text));
 	}
 
 	public FixtureWorkspace Workspace { get; }
@@ -76,6 +77,8 @@ internal sealed class ShellParts : IDisposable
 	public FakeApplicationHost Host { get; } = new();
 
 	public FakePreparation Preparation { get; } = new();
+
+	public FakeLauncherUpdater LauncherUpdates { get; } = new();
 
 	public FakeProgramStarter Starter { get; } = new();
 

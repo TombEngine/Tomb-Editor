@@ -80,6 +80,49 @@ public sealed class ProjectSession : IAsyncDisposable
 	}
 
 	/// <summary>
+	/// Compares the project file on the disk with the project that the session holds: the file may have been edited by something else while TombIDE was in the background.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the wait for the turn.</param>
+	/// <returns>How they compare, with the document that the file holds when it changed.</returns>
+	public Task<ProjectDiskCheck> CheckDiskAsync(CancellationToken cancellationToken = default)
+	{
+		ThrowIfClosed();
+
+		return _documents.CheckDiskAsync(Project, cancellationToken);
+	}
+
+	/// <summary>
+	/// Takes what the project file holds now as the project of the session ("Reload"): the levels, the folders and the name that the file names are what every page shows from now on.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the wait for the turn.</param>
+	/// <returns><see langword="true"/> when the file was different and the session took it.</returns>
+	public async Task<bool> ReloadFromDiskAsync(CancellationToken cancellationToken = default)
+	{
+		ProjectDiskCheck check = await CheckDiskAsync(cancellationToken).ConfigureAwait(false);
+
+		if (check is not { Status: ProjectDiskStatus.Changed, Document: { } document })
+			return false;
+
+		ApplyDocument(document);
+
+		return true;
+	}
+
+	/// <summary>
+	/// Writes the project of the session over what the project file holds ("Keep Mine"): the edit on the disk is dropped, and the file is the project that is open again.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the wait for the turn.</param>
+	/// <returns>A task that ends when the file is written.</returns>
+	public async Task KeepOpenProjectAsync(CancellationToken cancellationToken = default)
+	{
+		ThrowIfClosed();
+
+		ProjectDocument mine = Project.Document;
+
+		_ = await _documents.UpdateAsync(Project, _ => mine, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
 	/// Renames the project, and its folder when asked to. The rename has the project file to itself, and the lock is let go while the project folder moves (a folder with a file
 	/// open in it cannot be renamed) and taken again in the new folder.
 	/// </summary>

@@ -5,6 +5,7 @@ using TombIDE.Core.Processes;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Actions;
+using TombIDE.Presentation.Shell.Loading;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Studio;
 
@@ -30,6 +31,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 {
 	private readonly ISessionStudioFactory _studios;
 	private readonly IProjectPreparation _preparation;
+	private readonly ILauncherUpdater _launcherUpdater;
 	private readonly IReadOnlyList<ISessionPageFactory> _pages;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly IGameLauncher _launcher;
@@ -43,6 +45,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 	/// </summary>
 	/// <param name="studios">Makes the studio of a session.</param>
 	/// <param name="preparation">Makes the files that a studio needs before it mounts.</param>
+	/// <param name="launcherUpdater">Keeps the launcher of a project as new as the bundled one.</param>
 	/// <param name="pages">The factories of the pages that a session can show, in order; the first is the page that a session starts on.</param>
 	/// <param name="dispatcher">Brings the changes of a session to the UI thread.</param>
 	/// <param name="launcher">The launch gate and the start of the game.</param>
@@ -53,6 +56,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 	public ProjectSessionViewModelFactory(
 		ISessionStudioFactory studios,
 		IProjectPreparation preparation,
+		ILauncherUpdater launcherUpdater,
 		IEnumerable<ISessionPageFactory> pages,
 		IUiDispatcher dispatcher,
 		IGameLauncher launcher,
@@ -63,6 +67,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 	{
 		_studios = studios;
 		_preparation = preparation;
+		_launcherUpdater = launcherUpdater;
 		_pages = [.. pages];
 		_dispatcher = dispatcher;
 		_launcher = launcher;
@@ -74,5 +79,15 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 
 	/// <inheritdoc/>
 	public ProjectSessionViewModel Create(ProjectSession session)
-		=> new(session, _studios.Create(session), _preparation, _pages, _dispatcher, model => new ProjectActions(model, _launcher, _starter, _prompts, _status, _text));
+	{
+		ISessionStudio? studio = _studios.Create(session);
+
+		return new(
+			session,
+			studio,
+			model => new SessionStartup(session, studio is not null, _preparation, _launcherUpdater, _starter, _status, _text),
+			_pages,
+			_dispatcher,
+			model => new ProjectActions(model, _launcher, _starter, _prompts, _status, _text));
+	}
 }

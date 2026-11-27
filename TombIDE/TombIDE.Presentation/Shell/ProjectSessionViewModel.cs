@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Shell.Actions;
+using TombIDE.Presentation.Shell.Loading;
 using TombIDE.Presentation.Shell.Navigation;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Studio;
@@ -42,7 +43,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	public ProjectSessionViewModel(
 		ProjectSession session,
 		ISessionStudio? studio,
-		IProjectPreparation preparation,
+		Func<ProjectSessionViewModel, SessionStartup> createStartup,
 		IEnumerable<ISessionPageFactory> pageFactories,
 		IUiDispatcher dispatcher,
 		Func<ProjectSessionViewModel, ProjectActions> createActions)
@@ -50,7 +51,8 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Session = session;
 		Actions = createActions(this);
 		Studio = studio;
-		StudioMount = new StudioMount(studio, () => preparation.PrepareAsync(session), () => _isClosing || session.IsClosed);
+		Startup = createStartup(this);
+		StudioMount = new StudioMount(studio, Startup.RunAsync, () => _isClosing || session.IsClosed || Startup.IsCanceled);
 		_dispatcher = dispatcher;
 		_pageFactories = [.. pageFactories];
 
@@ -69,6 +71,12 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	/// <summary>Gets the mount point of the studio: the view of the session offers its container here (<see cref="AttachStudioContainer"/>), and the studio mounts when its files are ready.</summary>
 	public StudioMount StudioMount { get; }
+
+	/// <summary>Gets the steps that the project goes through before it can be used (design V08).</summary>
+	public SessionStartup Startup { get; }
+
+	/// <summary>Gets the loading surface, which the content area shows while <see cref="IsStarting"/>.</summary>
+	public LoadingViewModel Loading => Startup.Loading;
 
 	/// <summary>Gets the actions of the project: launch the game, show the folder.</summary>
 	public ProjectActions Actions { get; }

@@ -16,6 +16,7 @@ using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Reload;
 
 namespace TombIDE.Presentation.Shell;
 
@@ -47,6 +48,7 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly ILocalizer _text;
 	private readonly IApplicationHost _host;
 	private readonly IShortcutBindings _bindings;
+	private readonly ExternalChangeReview _externalChanges;
 	private readonly ObservableCollection<ProjectSessionViewModel> _sessions = [];
 	private readonly ObservableCollection<ProjectSessionViewModel> _background = [];
 	private readonly List<ProjectSessionViewModel> _recentlyActive = [];
@@ -67,6 +69,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <param name="sidebar">The region of the sidebar.</param>
 	/// <param name="statusBar">The region of the status bar.</param>
 	/// <param name="bindings">The registry of the keyboard shortcuts.</param>
+	/// <param name="externalChanges">Looks for projects that changed on the disk, when the window comes to the front.</param>
 	public ShellViewModel(
 		IProjectSessionManager manager,
 		IRecentProjectsStore recents,
@@ -78,9 +81,11 @@ public sealed class ShellViewModel : ObservableObject
 		TitleBarViewModel titleBar,
 		SidebarViewModel sidebar,
 		StatusBarViewModel statusBar,
-		IShortcutBindings bindings)
+		IShortcutBindings bindings,
+		ExternalChangeReview externalChanges)
 	{
 		_bindings = bindings;
+		_externalChanges = externalChanges;
 		_manager = manager;
 		_recents = recents;
 		_sessionFactory = sessionFactory;
@@ -135,7 +140,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// Gets what the main region shows: the current page of the session in front, or the host of the start pages when none is in front. The view maps the type of each page to a
 	/// view with a data template.
 	/// </summary>
-	public object MainContent => (object?)_activeSession?.CurrentPage ?? StartPage;
+	public object MainContent => _activeSession is { IsStarting: true } starting ? starting.Loading : (object?)_activeSession?.CurrentPage ?? StartPage;
 
 	/// <summary>Gets the commands of the shell in one list: what the Command Center lists and the key bindings bind.</summary>
 	public ShellCommandCatalog Commands { get; }
@@ -434,14 +439,14 @@ public sealed class ShellViewModel : ObservableObject
 				ProjectSessionViewModel session = _sessionFactory.Create(opened);
 
 				_sessions.Add(session);
+
+				session.Startup.CancelRequested += (_, _) => _ = CancelStartAsync(session);
+
 				Activate(session);
 
 				_ = StartSessionAsync(session);
 
 				await TryRecentAsync(() => _recents.RecordOpenedAsync(opened.Project.FilePath));
-
-				if (opened.Migration is { } migration && reportProblems)
-					await _prompts.ShowInformationAsync(_text["Shell.Title"], _text.Format("Shell.Open.Migrated", opened.DisplayName, Path.GetFileName(migration.BackupFilePath ?? string.Empty)));
 
 				return new ShellOpenOutcome(ShellOpenStatus.Opened, session, result);
 			}
@@ -464,6 +469,23 @@ public sealed class ShellViewModel : ObservableObject
 				return new ShellOpenOutcome(ToShellStatus(result.Status), null, result);
 		}
 	}
+
+	// Cancel on the loading surface: the start stops, the project closes, and the start page comes back.
+	private async Task CancelStartAsync(ProjectSessionViewModel session)
+	{
+		session.Startup.Cancel();
+
+		if (await CloseSessionAsync(session))
+			ShowStartPage();
+	}
+
+	/// <summary>
+	/// Tells the shell that its window came to the front: the project files of the open projects are compared with the projects (a file that something else edited is offered for Reload or Keep Mine),
+	/// and the studios are told, so that they can review their changed documents.
+	/// </summary>
+	/// <returns>A task that ends when every open project was looked at.</returns>
+	public Task NotifyWindowActivatedAsync()
+		=> _externalChanges.RunAsync(this, [.. _sessions]);
 
 	// The start of a session makes files on a pool thread behind the loading view; whatever happens there never ends the shell.
 	private static async Task StartSessionAsync(ProjectSessionViewModel session)
@@ -576,7 +598,10 @@ public sealed class ShellViewModel : ObservableObject
 		else if (e.PropertyName == nameof(ProjectSessionViewModel.Name))
 			OnPropertyChanged(nameof(WindowTitle));
 		else if (e.PropertyName == nameof(ProjectSessionViewModel.IsStarting))
+		{
+			OnPropertyChanged(nameof(MainContent));
 			NotifyProjectActionsChanged();
+		}
 	}
 
 	private async Task ShowShortcutsAsync()

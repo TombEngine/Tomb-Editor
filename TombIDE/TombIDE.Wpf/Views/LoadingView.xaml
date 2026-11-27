@@ -1,0 +1,151 @@
+<UserControl
+    x:Class="TombIDE.Wpf.Views.LoadingView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging"
+    xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=loading:LoadingViewModel}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ShellStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <imaging:ExecutableIconConverter x:Key="ExecutableIcon" />
+            <BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+
+            <sys:String x:Key="TickIcon">Misc/tick</sys:String>
+            <sys:String x:Key="CurrentIcon">General/angle_right</sys:String>
+            <sys:String x:Key="InfoIcon">Misc/DarkUI/info</sys:String>
+            <sys:String x:Key="FolderIcon">General/folder</sys:String>
+
+            <!--  One line of the list of steps: the tick, the angle or nothing at 14 px, then the name and what the step found. Pending steps are muted, the one that runs is bold.  -->
+            <DataTemplate x:Key="StepTemplate" DataType="{x:Type loading:StartupStepViewModel}">
+                <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                    <Grid Width="14" Height="14" VerticalAlignment="Center">
+                        <Image
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            Source="{Binding Source={StaticResource TickIcon}, Converter={StaticResource IconImage}}"
+                            Visibility="{Binding IsDone, Converter={StaticResource VisibleIfTrue}}" />
+                        <Image
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            Source="{Binding Source={StaticResource CurrentIcon}, Converter={StaticResource IconImage}}"
+                            Visibility="{Binding IsCurrent, Converter={StaticResource VisibleIfTrue}}" />
+                    </Grid>
+                    <TextBlock
+                        x:Name="name"
+                        Margin="8,0,0,0"
+                        Text="{Binding Text}" />
+                    <TextBlock
+                        Margin="4,0,0,0"
+                        Foreground="{DynamicResource Brush_Text_Muted}"
+                        Text="{Binding Detail, StringFormat='({0})'}"
+                        Visibility="{Binding HasDetail, Converter={StaticResource VisibleIfTrue}}" />
+                </StackPanel>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                        <Setter TargetName="name" Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsPending}" Value="True">
+                        <Setter TargetName="name" Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!--
+        The loading surface (design V08, R3): centred in the content area, 480 px wide. The game executable and the engine are back on it because it is a focal moment, not a page header. The sidebar and
+        the project buttons of the title bar are disabled by the shell while this is shown.
+    -->
+    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Width="480">
+            <StackPanel Orientation="Horizontal">
+                <Image
+                    Width="32"
+                    Height="32"
+                    VerticalAlignment="Center"
+                    RenderOptions.BitmapScalingMode="HighQuality"
+                    Source="{Binding ExecutablePath, Converter={StaticResource ExecutableIcon}}" />
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="{x:Static darkUI:Defaults.H2FontSize}"
+                        FontWeight="SemiBold"
+                        Text="{Binding Title}" />
+                    <TextBlock
+                        Margin="0,2,0,0"
+                        Foreground="{DynamicResource Brush_Text_Muted}"
+                        Text="{Binding Subtitle}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </StackPanel>
+
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ProgressBar
+                    Maximum="100"
+                    Value="{Binding Progress, Mode=OneWay}" />
+                <Button
+                    Grid.Column="1"
+                    MinWidth="75"
+                    Margin="8,0,0,0"
+                    Command="{Binding CancelCommand}"
+                    Content="{tomb:Localize ~TombIDE.Shell.Loading.Cancel}"
+                    IsCancel="True" />
+            </Grid>
+
+            <TextBlock
+                Margin="0,12,0,0"
+                Text="{Binding CurrentText}"
+                TextTrimming="CharacterEllipsis" />
+
+            <ItemsControl
+                Margin="0,12,0,0"
+                Focusable="False"
+                ItemTemplate="{StaticResource StepTemplate}"
+                ItemsSource="{Binding Steps}" />
+
+            <StackPanel Visibility="{Binding HasNotice, Converter={StaticResource VisibleIfTrue}}">
+                <Separator Margin="0,8,0,12" />
+                <StackPanel DataContext="{Binding Notice}" Orientation="Horizontal">
+                    <Image
+                        Width="16"
+                        Height="16"
+                        VerticalAlignment="Top"
+                        RenderOptions.BitmapScalingMode="HighQuality"
+                        Source="{Binding Source={StaticResource InfoIcon}, Converter={StaticResource IconImage}}" />
+                    <StackPanel Width="448" Margin="8,0,0,0">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                        <TextBlock
+                            Margin="0,4,0,0"
+                            Text="{Binding Body}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Margin="0,8,0,0"
+                            HorizontalAlignment="Left"
+                            Command="{Binding ShowBackupCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <Image
+                                    Width="16"
+                                    Height="16"
+                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                    Source="{Binding Source={StaticResource FolderIcon}, Converter={StaticResource IconImage}}" />
+                                <TextBlock Margin="6,0,0,0" Text="{Binding ShowBackupText}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>

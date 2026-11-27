@@ -7,6 +7,7 @@ using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Headings;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
@@ -170,6 +171,46 @@ public class ShellViewsTests
 			_ = WpfTestHost.Render(view, 680, 600, "shortcuts");
 
 			Assert.AreEqual(list.Rows.Count, FindAll<TextBox>(view).Count(), "Each command has a box for its shortcut.");
+		});
+	}
+
+	[TestMethod]
+	public void TheLoadingSurfaceShowsTheStepsTheProgressAndTheNotice()
+	{
+		TaskCompletionSource gate = new();
+
+		using ShellParts parts = CreateParts();
+
+		parts.Preparation.Gate = gate;
+
+		WpfTestHost.Run(() =>
+		{
+			ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Sunken Archive", EngineIds.Trng));
+			var view = new LoadingView { DataContext = session.Loading };
+
+			_ = WpfTestHost.Render(view, 700, 420, "loading");
+
+			Assert.AreEqual(session.Loading.Steps.Count, FindAll<TextBlock>(view).Count(block => session.Loading.Steps.Any(step => step.Text == block.Text)), "Each step is a line.");
+			Assert.IsNotNull(Find<ProgressBar>(view));
+			Assert.IsNotNull(Find<Button>(view, static button => button.Command is not null), "Cancel and Show Backup in Explorer are buttons.");
+
+			gate.SetResult();
+		});
+	}
+
+	[TestMethod]
+	public void TheQuestionAboutAChangedProjectFileLoads()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			var question = new ReloadProjectViewModel("Sunken Archive", "Sunken Archive.trproj", parts.Text);
+			var view = new ReloadProjectView { DataContext = question };
+
+			_ = WpfTestHost.Render(view, 460, 140, "reload-project");
+
+			Assert.AreEqual(3, FindAll<TextBlock>(view).Count());
 		});
 	}
 

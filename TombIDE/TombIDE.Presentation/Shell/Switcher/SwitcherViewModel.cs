@@ -204,6 +204,14 @@ public sealed class SwitcherViewModel : ObservableObject
 
 	private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
+		// The title changes when the project in front is renamed or reloaded from its file.
+		if (e.PropertyName == nameof(ShellViewModel.WindowTitle))
+		{
+			OnPropertyChanged(nameof(Label));
+
+			return;
+		}
+
 		if (e.PropertyName != nameof(ShellViewModel.ActiveSession))
 			return;
 

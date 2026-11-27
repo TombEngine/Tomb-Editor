@@ -63,6 +63,43 @@ public sealed class ProjectDocumentWriter : IProjectDocumentWriter
 	}
 
 	/// <inheritdoc/>
+	/// <inheritdoc/>
+	public async Task<ProjectDiskCheck> CheckDiskAsync(Project project, CancellationToken cancellationToken = default)
+	{
+		SemaphoreSlim turn = TurnOf(project.FilePath);
+
+		await turn.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			if (!File.Exists(project.FilePath))
+				return new ProjectDiskCheck(ProjectDiskStatus.Missing, null);
+
+			try
+			{
+				ProjectFileContent content = _reader.Read(project.FilePath);
+
+				// A file of the XML format of the older releases is not an edit of this project: the next write replaces it.
+				if (content.Format != ProjectFileFormat.Json)
+					return new ProjectDiskCheck(ProjectDiskStatus.Unreadable, null);
+
+				return content.Document.Equals(project.Document)
+					? new ProjectDiskCheck(ProjectDiskStatus.Unchanged, null)
+					: new ProjectDiskCheck(ProjectDiskStatus.Changed, content.Document);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or ProjectFileException)
+			{
+				s_logger.Warn(exception, "The project file {0} could not be read to compare it with the open project.", project.FilePath);
+
+				return new ProjectDiskCheck(ProjectDiskStatus.Unreadable, null);
+			}
+		}
+		finally
+		{
+			_ = turn.Release();
+		}
+	}
+
 	public async Task<T> RunExclusiveAsync<T>(Project project, Func<Project, Task<T>> operation, CancellationToken cancellationToken = default)
 	{
 		SemaphoreSlim turn = TurnOf(project.FilePath);

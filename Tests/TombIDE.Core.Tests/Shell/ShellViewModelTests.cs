@@ -80,8 +80,7 @@ public class ShellViewModelTests
 		Assert.AreEqual(1, recents.Length);
 		Assert.AreEqual(session.ProjectFile, recents[0].ProjectFile);
 		Assert.IsNotNull(recents[0].LastOpenedUtc);
-		Assert.AreEqual(1, _prompts.Information.Count, "The project of the XML format was converted, and the user is told.");
-		StringAssert.StartsWith(_prompts.Information[0], "Shell.Open.Migrated");
+		Assert.AreEqual(0, _prompts.Information.Count, "The conversion of the project file is a notice on the loading surface and a message in the status bar, not a question.");
 	}
 
 	[TestMethod]

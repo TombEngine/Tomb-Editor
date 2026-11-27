@@ -38,6 +38,13 @@ public interface ISessionStudio
 	/// </summary>
 	/// <param name="container">The container that shows the studio.</param>
 	void Mount(object container);
+
+	/// <summary>
+	/// Tells the studio that the window came to the front, so that it can look for documents that changed on the disk meanwhile and open its Changed on Disk pane ([SHELL-RELOAD]).
+	/// </summary>
+	void NotifyWindowActivated()
+	{
+	}
 }
 
 /// <summary>

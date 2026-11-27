@@ -40,6 +40,14 @@ public interface IProjectDocumentWriter
 	/// <param name="operation">The operation. It gets the project with the document that the file holds now.</param>
 	/// <param name="cancellationToken">A token that cancels the wait for the turn.</param>
 	/// <returns>What the operation gave.</returns>
+	/// <summary>
+	/// Reads the project file as it is on the disk now and compares it with the project that the caller holds, one turn at a time with the writes.
+	/// </summary>
+	/// <param name="project">The project as the caller holds it.</param>
+	/// <param name="cancellationToken">A token that cancels the wait for the turn.</param>
+	/// <returns>Whether the file is the same, changed, gone or unreadable, with the document it holds when it changed.</returns>
+	Task<ProjectDiskCheck> CheckDiskAsync(Project project, CancellationToken cancellationToken = default);
+
 	Task<T> RunExclusiveAsync<T>(Project project, Func<Project, Task<T>> operation, CancellationToken cancellationToken = default);
 }
 

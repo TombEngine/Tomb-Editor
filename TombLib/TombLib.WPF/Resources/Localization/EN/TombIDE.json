@@ -1257,8 +1257,7 @@
 			"Locked": "The project {0} is open in another TombIDE ({1}). Close it there first.",
 			"UnknownHolder": "another program",
 			"NotFoundInFolder": "The folder has no project file that can be told from the others ({0} found).",
-			"Failed": "The project {0} could not be opened.",
-			"Migrated": "The project {0} was converted to the new project format. The old file was kept as {1}."
+			"Failed": "The project {0} could not be opened."
 		},
 		"Close": {
 			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}"
@@ -1463,6 +1462,48 @@
 			"NotSaved": "The shortcut could not be saved.",
 			"Conflict": "Already used by {0}.",
 			"Done": "Done"
+		},
+		"Loading": {
+			"Title": "Opening {0}",
+			"Subtitle": "{0} \u00b7 {1}",
+			"Cancel": "Cancel",
+			"Steps": {
+				"Read": "Reading the project file",
+				"Convert": "Converting the project file to the new format",
+				"ConvertDetail": "one time",
+				"Launcher": "Checking the launcher",
+				"Files": "Completing the project files",
+				"Studio": "Preparing the Scripting Studio",
+				"StudioDetail": "continues in the background"
+			},
+			"Current": {
+				"Read": "Reading the project file...",
+				"Launcher": "Checking the launcher...",
+				"Files": "Completing the project files..."
+			},
+			"Launcher": {
+				"Updated": "updated to the bundled version, icons kept",
+				"UpToDate": "up to date",
+				"Failed": "could not be updated, the current launcher is kept",
+				"UpdatedStatus": "The launcher of {0} was updated to the bundled version.",
+				"FailedStatus": "The launcher of {0} could not be updated: {1}"
+			},
+			"Converted": {
+				"Title": "This project was converted to the new project format",
+				"Body": "It was saved by TombIDE 1.x. The original file is kept as {0} in the project folder. TombIDE 1.x cannot open the converted file; to go back, restore the backup.",
+				"ShowBackup": "Show Backup in Explorer",
+				"Status": "{0} was converted to the new project format. The original is kept as {1}."
+			}
+		},
+		"Reload": {
+			"Title": "Project Changed on Disk",
+			"Message": "The project file of {0} was changed outside TombIDE.",
+			"Question": "Reload takes what the file holds now. Keep Mine writes the open project over the file.",
+			"Reload": "Reload",
+			"Keep": "Keep Mine",
+			"Reloaded": "{0} was reloaded from its project file.",
+			"Kept": "{0} was kept as it is open; its project file was written again.",
+			"Missing": "The project file {0} is gone. It is written again with the next change."
 		}
 	}
 }

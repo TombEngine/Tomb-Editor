@@ -7,10 +7,10 @@ using Nickelony.Toolkit.Settings.QuickPick;
 using System.IO;
 using TombIDE.Core;
 using TombIDE.Core.Build;
+using TombIDE.Core.CodeEditors;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
-using TombIDE.Core.CodeEditors;
 using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
@@ -27,14 +27,15 @@ using TombIDE.Presentation.Shell.CodeEditors;
 using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Wpf.Views;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.DependencyInjection;
-using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.Dialogs;
 
 namespace TombIDE.Wpf.Hosting;
@@ -81,6 +82,8 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IRecentProjectsStore>(_ => new RecentProjectsStore(environment.ConfigDirectory));
 		services.AddSingleton<IRecentProjectSummaryReader, RecentProjectSummaryReader>();
 		services.AddSingleton<IGameLauncher, GameLauncher>();
+		services.AddSingleton<ILauncherFiles, WindowsLauncherFiles>();
+		services.AddSingleton<ILauncherUpdater, LauncherUpdater>();
 		services.AddSingleton<IProjectRenamer, ProjectRenamer>();
 		services.AddSingleton<ProjectFolderService>();
 		services.AddSingleton<IProjectCreator, ProjectCreator>();
@@ -130,6 +133,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<WpfApplicationHost>();
 		services.AddSingleton<IApplicationHost>(provider => provider.GetRequiredService<WpfApplicationHost>());
 		services.AddSingleton<IProjectPreparation, EngineProjectPreparation>();
+		services.AddSingleton<ExternalChangeReview>();
 
 		services.TryAddSingleton<ISessionStudioFactory, NoSessionStudioFactory>();
 

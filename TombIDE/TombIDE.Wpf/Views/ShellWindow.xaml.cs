@@ -1,5 +1,7 @@
 using DarkUI.WPF;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using NLog;
+using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows;
@@ -13,6 +15,8 @@ namespace TombIDE.Wpf.Views;
 /// </summary>
 public partial class ShellWindow : Window
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 	private readonly AsyncCloseGate _closeGate;
 
 	private bool _isSessionEnding;
@@ -35,6 +39,9 @@ public partial class ShellWindow : Window
 		_closeGate = new AsyncCloseGate(shell.CloseAllAsync, static () => Task.CompletedTask, shell.HasUnsavedWork, action => dispatcher.Post(action), Close);
 
 		Closing += OnClosing;
+
+		// A project file that something else edited while the IDE was in the background is found when the window comes to the front.
+		Activated += (_, _) => _ = NotifyActivatedAsync(shell);
 	}
 
 	/// <summary>Gets a value indicating whether the window is closing for good, or a close is under way and its question is open.</summary>
@@ -45,6 +52,18 @@ public partial class ShellWindow : Window
 	/// </summary>
 	public void NotifySessionEnding()
 		=> _isSessionEnding = true;
+
+	private static async Task NotifyActivatedAsync(ShellViewModel shell)
+	{
+		try
+		{
+			await shell.NotifyWindowActivatedAsync();
+		}
+		catch (Exception exception)
+		{
+			s_logger.Error(exception, "The check for projects that changed on the disk failed.");
+		}
+	}
 
 	// The close prompt of the studios is asynchronous, so the gate cancels the first close and closes the window again once the shell agreed.
 	private void OnClosing(object? sender, CancelEventArgs e)

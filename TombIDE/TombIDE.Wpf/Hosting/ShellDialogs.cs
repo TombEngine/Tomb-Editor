@@ -1,5 +1,6 @@
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Wpf.Views;
 using TombLib.WPF.Dialogs;
 
@@ -19,5 +20,6 @@ public static class ShellDialogs
 	{
 		_ = catalog.Locator.Register<CloseProjectsReviewViewModel, CloseProjectsReviewView>(framed: true);
 		_ = catalog.Locator.Register<ShortcutsViewModel, ShortcutsView>(framed: true);
+		_ = catalog.Locator.Register<ReloadProjectViewModel, ReloadProjectView>(framed: true);
 	}
 }

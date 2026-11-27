@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.Core.Launching;
+using TombIDE.Core.Processes;
+using TombIDE.Core.Projects;
+using TombIDE.Core.Sessions;
+using TombIDE.Presentation.Localization;
+using TombIDE.Presentation.Shell.Studio;
+
+namespace TombIDE.Presentation.Shell.Loading;
+
+/// <summary>
+/// What a project does before it can be used (design V08, [SHELL-STARTUP-LOAD], [START-LAUNCHER-UPDATE]): it checks the launcher, completes the files that the engine needs, and lets the studio
+/// start, one step after another, and tells the loading surface where it is. What it found (a launcher that was updated, a project file that was converted) goes to the status bar and never
+/// interrupts. A step that fails is logged and the project opens without it; only Cancel stops the start.
+/// </summary>
+public sealed class SessionStartup
+{
+	private const string ReadStepId = "read";
+	private const string ConvertStepId = "convert";
+	private const string LauncherStepId = "launcher";
+	private const string FilesStepId = "files";
+	private const string StudioStepId = "studio";
+
+	private readonly ProjectSession _session;
+	private readonly IProjectPreparation _preparation;
+	private readonly ILauncherUpdater _launcher;
+	private readonly IShellStatus _status;
+	private readonly ILocalizer _text;
+	private readonly CancellationTokenSource _cancellation = new();
+
+	/// <summary>
+	/// Creates the start of a session.
+	/// </summary>
+	/// <param name="session">The session.</param>
+	/// <param name="hasStudio">Whether the project starts a studio, which is the last step.</param>
+	/// <param name="preparation">Completes the files that the engine needs.</param>
+	/// <param name="launcher">Keeps the launcher of the project as new as the bundled one.</param>
+	/// <param name="starter">Starts the file explorer, for the backup of a converted project file.</param>
+	/// <param name="status">The status bar, which the reports go to.</param>
+	/// <param name="text">The texts.</param>
+	public SessionStartup(ProjectSession session, bool hasStudio, IProjectPreparation preparation, ILauncherUpdater launcher, IProgramStarter starter, IShellStatus status, ILocalizer text)
+	{
+		_session = session;
+		_preparation = preparation;
+		_launcher = launcher;
+		_status = status;
+		_text = text;
+
+		string? backup = session.Migration is { IsAlreadyMigrated: false, BackupFilePath: { } file } ? file : null;
+		ConversionNoticeViewModel? notice = backup is null
+			? null
+			: new ConversionNoticeViewModel(
+				text["Shell.Loading.Converted.Title"],
+				text.Format("Shell.Loading.Converted.Body", Path.GetFileName(backup)),
+				text["Shell.Loading.Converted.ShowBackup"],
+				() => starter.Start("explorer.exe", ["/select,\"" + backup + "\""]));
+
+		List<StartupStepViewModel> steps = [new(ReadStepId, text["Shell.Loading.Steps.Read"])];
+
+		if (notice is not null)
+			steps.Add(new(ConvertStepId, text["Shell.Loading.Steps.Convert"], text["Shell.Loading.Steps.ConvertDetail"]));
+
+		steps.Add(new(LauncherStepId, text["Shell.Loading.Steps.Launcher"]));
+		steps.Add(new(FilesStepId, text["Shell.Loading.Steps.Files"]));
+
+		if (hasStudio)
+			steps.Add(new(StudioStepId, text["Shell.Loading.Steps.Studio"], text["Shell.Loading.Steps.StudioDetail"]));
+
+		Project project = session.Project;
+
+		Loading = new LoadingViewModel(
+			text.Format("Shell.Loading.Title", project.Name),
+			text.Format("Shell.Loading.Subtitle", project.Root, project.Engine.DisplayName),
+			project.FindLauncher() ?? project.FindEngineExecutable(),
+			steps,
+			text["Shell.Loading.Current.Read"],
+			notice,
+			() => CancelRequested?.Invoke(this, EventArgs.Empty));
+	}
+
+	/// <summary>Raised when the user asks to cancel the start. The shell closes the project and goes back to the start page.</summary>
+	public event EventHandler? CancelRequested;
+
+	/// <summary>Gets the loading surface.</summary>
+	public LoadingViewModel Loading { get; }
+
+	/// <summary>Gets a value indicating whether the start was canceled.</summary>
+	public bool IsCanceled => _cancellation.IsCancellationRequested;
+
+	/// <summary>
+	/// Stops the steps that have not run yet.
+	/// </summary>
+	public void Cancel()
+		=> _cancellation.Cancel();
+
+	/// <summary>
+	/// Runs the steps.
+	/// </summary>
+	/// <returns>A task that ends when the files are ready; a canceled start ends it early.</returns>
+	public async Task RunAsync()
+	{
+		Complete(ReadStepId);
+
+		if (Find(ConvertStepId) is { } convert)
+		{
+			Complete(convert.Id);
+
+			_status.Report(_text.Format("Shell.Loading.Converted.Status", _session.DisplayName, Path.GetFileName(_session.Migration?.BackupFilePath ?? string.Empty)));
+		}
+
+		_cancellation.Token.ThrowIfCancellationRequested();
+
+		await CheckLauncherAsync();
+
+		_cancellation.Token.ThrowIfCancellationRequested();
+
+		Begin(FilesStepId, "Shell.Loading.Current.Files");
+
+		await _preparation.PrepareAsync(_session, _cancellation.Token);
+
+		Complete(FilesStepId);
+
+		// The studio is started by the view when its region exists, and it continues in the background; the step is done when the files that it needs are.
+		if (Find(StudioStepId) is { } studio)
+			Complete(studio.Id);
+	}
+
+	private async Task CheckLauncherAsync()
+	{
+		Begin(LauncherStepId, "Shell.Loading.Current.Launcher");
+
+		LauncherUpdateResult result = await _launcher.UpdateAsync(_session.Project, _cancellation.Token);
+
+		string name = _session.DisplayName;
+
+		switch (result.Status)
+		{
+			case LauncherUpdateStatus.Updated:
+				_status.Report(_text.Format("Shell.Loading.Launcher.UpdatedStatus", name));
+				Complete(LauncherStepId, _text["Shell.Loading.Launcher.Updated"]);
+				break;
+
+			case LauncherUpdateStatus.Failed:
+				_status.Report(_text.Format("Shell.Loading.Launcher.FailedStatus", name, result.Error?.Message ?? string.Empty));
+				Complete(LauncherStepId, _text["Shell.Loading.Launcher.Failed"]);
+				break;
+
+			case LauncherUpdateStatus.UpToDate:
+				Complete(LauncherStepId, _text["Shell.Loading.Launcher.UpToDate"]);
+				break;
+
+			default:
+				Complete(LauncherStepId);
+				break;
+		}
+	}
+
+	private StartupStepViewModel? Find(string id)
+		=> Loading.Steps.FirstOrDefault(step => step.Id == id);
+
+	private void Begin(string id, string currentTextKey)
+	{
+		if (Find(id) is { } step)
+			Loading.Begin(step, _text[currentTextKey]);
+	}
+
+	private void Complete(string id, string? detail = null)
+	{
+		if (Find(id) is { } step)
+			Loading.Complete(step, detail ?? step.Detail);
+	}
+}

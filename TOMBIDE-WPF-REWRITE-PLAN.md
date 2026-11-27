@@ -414,8 +414,22 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
       (`ShortcutsViewModel`, one row per command: type a shortcut, Set or Enter, Reset, Reset All to Defaults; a shortcut that another command has is refused and names that command). Tests: the
       hotkey table (no duplicates, every default is a catalog command, the design's keys), the dialog's view model, the real key bindings over a temporary file (defaults, a rebind kept for the
       next start, a reset, a conflict) and the dialog's XAML.
-- [ ] 4.7 Loading view (exe icon), external change and reload prompt, launcher auto-update
+- [x] 4.7 Loading view (exe icon), external change and reload prompt, launcher auto-update
       ([START-LAUNCHER-UPDATE]).
+      Done as the steps that a project goes through when it opens (`SessionStartup`, `Shell/Loading/`) and the surface that shows them (design V08, `Views/LoadingView`): the content area shows it
+      while `IsStarting` (the sidebar and the project buttons are disabled, as 4.3 left them), 480 px wide in the middle with the game executable's icon, "Opening <name>", the folder and the engine, the
+      progress bar with Cancel, the line of the step that runs, and the steps with a tick, an angle for the current one and muted pending ones: reading the project file, converting it (only for a project
+      of the older formats, "one time"), checking the launcher, completing the project files (the engine quirk of 4.8) and, for a project with a studio, preparing the Scripting Studio. Cancel stops the
+      start, closes the project and shows the start page. The notice that the project file was converted sits under a separator with Show Backup in Explorer; nothing has to be confirmed. What the steps
+      find goes to the status bar and never interrupts. Launcher auto-update: `LauncherUpdater` (`TombIDE.Core.Launching`) replaces a `PLAY.exe` whose original file name is `launch.exe` and whose product
+      version is older than the bundled one, and keeps its 16, 32, 48 and 256 px icons (`WindowsLauncherFiles`: the version resource, and the icons through `IconUtilities` and FreeImage, as the legacy
+      `FormStart` did); a launcher of the user's own, a missing bundled launcher or an unreadable version changes nothing, and a launcher that cannot be replaced is reported and left as it is. External
+      changes: when the window comes to the front, `ExternalChangeReview` compares the project file of each open project (the one in front and the ones in the background) with the project that the
+      session holds (`ProjectSession.CheckDiskAsync`, one turn with the writes, so a write of the session itself is never an edit from outside) and asks once for a changed file: Reload takes what the
+      file holds, Keep Mine writes the open project over it; a deleted file is a status message. Every studio is told (`ISessionStudio.NotifyWindowActivated`, a default member) so that the Changed on
+      Disk pane of step 8.x has its trigger; the pane and the review of the documents are the studio's (V20). Tests: the update rules over a fake of the files, the real `PLAY.exe` (version facts and the
+      icon that survives a replacement), the disk comparison, the steps and the surface, Cancel, the review, and the XAML of both views. Not done: the mini progress bar in the status bar during the start
+      (the status bar has no progress item yet, 6.x), and the "Updating the project's level list" and "Loading plugins" steps, which join the list with the slices that own them (6.x, 7.x).
 - [x] 4.8 Host plumbing: agent relay, application relaunch, deferred studio mount, async close gate (today in
       `Program.cs` and `FormMain`).
       Done as five ports of the old `Program.cs` and `FormMain`, each UI-free where it can be. Agent relay (`Hosting/AgentRelay`, the check at the top of `Program.Main`, before any WPF
@@ -580,6 +594,9 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Sidebar settings | The sidebar shortcuts and the verified Visual Studio Code are kept in `IdeSettings.json` of the configuration folder (the legacy IDE kept them in its XML configuration); they are not copied from the old configuration, so a user starts with the tools of the suite and the code editor is found again | To confirm |
 | Visual Studio Code | The flow of the legacy `VSCodeUtils` is kept (find it, offer the download, select `Code.exe`, offer the Lua extension, "Don't Ask Again"); the answers are buttons of one question each (the legacy box had them too) and a path that does not start Visual Studio Code is an error box, as before | Same behaviour |
 | Mode pages | Each mode shows its heading over an empty state until its slice is built; the Scripting Studio has the heading until step 8.1 mounts it, and the Command Center lists the pages meanwhile | Until the later phases |
+| Conversion notice | The shell of step 4.4 told the user about a converted project file in a message box; it is now a notice on the loading surface (design V08, Q11) and a message in the status bar, and asks nothing because the original is kept | Follows from the design |
+| Launcher update | The check of the launcher runs as a step of opening the project, and reports to the status bar; the legacy `FormStart` did it silently and swallowed every failure (a launcher that cannot be replaced is now reported) | Follows from the spec ([START-LAUNCHER-UPDATE]) |
+| Project file changed on disk | The legacy IDE had no check of the project file against the open project; the new shell asks Reload or Keep Mine when the window comes to the front | New in the spec ([SHELL-RELOAD]) |
 | Keyboard shortcuts | The shell's shortcuts are one registry with a file of overrides (`ShellKeyBindings.json`) and a dialog to change them; the old IDE had fixed keys and no way to change them | New in the spec ([SHELL-SHORTCUT-INFRA]) |
 | Shortcut keys | Alt+F4 (the window's own close) and the mouse back and forward buttons are not mapped; "Keyboard Shortcuts..." has no default key | The first is the system's, the others can be bound in the dialog |
 
