@@ -1,5 +1,6 @@
 using DarkUI.WPF;
 using Nickelony.Toolkit.Modal;
+using Nickelony.Toolkit.Windowing.Wpf;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -205,7 +206,7 @@ public class DialogView : UserControl, IModalContent
 
         ApplySize(host);
 
-        nint nativeOwner = host.Owner is null ? DialogWindowPlacement.GetVisibleOwner(host) : 0;
+        nint nativeOwner = host.Owner is null ? host.GetVisibleOwner()?.Handle ?? 0 : 0;
         bool isOwned = host.Owner is not null || nativeOwner != 0;
 
         // A dialog that nothing owns, as in batch mode, can only be reached through a taskbar button of its own.
@@ -227,7 +228,13 @@ public class DialogView : UserControl, IModalContent
         if (DialogHost.GetPlacement(DataContext) is { } placement)
             WindowConfiguration.ConfigureWindow(host, placement.Configuration, placement.Key);
 
-        DialogWindowPlacement.Center(host, host.WindowStartupLocation);
+        // The window of the dialog service learns its size only once it is on screen, after the start location was applied with another size, so it is centered again now.
+        _ = host.WindowStartupLocation switch
+        {
+            WindowStartupLocation.CenterOwner => host.CenterOverOwner(),
+            WindowStartupLocation.CenterScreen => host.CenterOnCursorScreen(),
+            _ => false
+        };
     }
 
     private void ApplySize(Window host)

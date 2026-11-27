@@ -1,3 +1,5 @@
+using Nickelony.Toolkit.Windowing;
+using Nickelony.Toolkit.Windowing.Wpf;
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -61,7 +63,7 @@ public static class DialogOwner
         if (helper.Owner != IntPtr.Zero)
             return false;
 
-        helper.Owner = owner;
+        window.SetOwner(new NativeWindow(owner, NativeWindowKind.Win32));
         window.ShowInTaskbar = false;
 
         // A dialog with an owner opens over it; one that has none keeps the start location of its XAML (the centre of the screen).

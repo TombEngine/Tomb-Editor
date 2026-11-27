@@ -1,3 +1,5 @@
+using Nickelony.Toolkit.Windowing;
+using Nickelony.Toolkit.Windowing.Wpf;
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -19,15 +21,15 @@ public static class WindowExtensions
     }
 
     /// <summary>Assigns native ownership to a WPF window.</summary>
-    public static WindowInteropHelper SetOwner(this Window window, IWindowOwner owner)
+    public static void SetOwner(this Window window, IWindowOwner owner)
     {
-        var helper = new WindowInteropHelper(window) { Owner = owner.Handle };
+        // The Toolkit refuses a handle of zero, which a caller that found no window passes: such a window stays as it is.
+        if (owner.Handle != IntPtr.Zero)
+            window.SetOwner(new NativeWindow(owner.Handle, NativeWindowKind.Win32));
 
         // A native owner alone is ignored by WindowStartupLocation.CenterOwner, so link the WPF owner when there is one.
         if (WPFUtils.GetOwnerWindow(owner.Handle) is { IsVisible: true } ownerWindow && !ReferenceEquals(ownerWindow, window) && new WindowInteropHelper(ownerWindow).Handle == owner.Handle)
             window.Owner = ownerWindow;
-
-        return helper;
     }
 
     /// <summary>Gets the native owner contract for a WPF window, creating its handle if necessary.</summary>

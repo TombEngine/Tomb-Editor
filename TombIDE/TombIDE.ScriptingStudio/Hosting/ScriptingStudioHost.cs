@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nickelony.Toolkit.Windowing.Wpf;
 using System;
 using System.Diagnostics;
 using System.Linq;
@@ -10,7 +11,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
-using System.Windows.Interop;
 using TombIDE.ScriptingStudio.Automation;
 using TombLib.WPF.Theming;
 
@@ -151,7 +151,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		ReleaseDecorator();
 
 		// The window is the host's to make the owner of the dialogs of the process (the studios of several projects share it), so only the handle is recorded here.
-		_projectScope.SetOwner(new WindowInteropHelper(ownerWindow).EnsureHandle(), registerAsDialogOwner: false);
+		_projectScope.SetOwner(ownerWindow.GetNativeWindow().Handle, registerAsDialogOwner: false);
 
 		_decorator = hostContainer;
 

@@ -1,9 +1,10 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Windowing;
+using Nickelony.Toolkit.Windowing.Wpf;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Interop;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.WPF.Services.Abstract;
 
@@ -29,7 +30,7 @@ internal sealed class WpfAgentChangePrompt(IUiDispatcher dispatcher, ProjectScop
 		var window = new AgentChangeReviewWindow(model, localization["~TombIDE.Agent.Review.Caption"]);
 
 		if (scope.OwnerHandle != IntPtr.Zero)
-			new WindowInteropHelper(window).Owner = scope.OwnerHandle;
+			window.SetOwner(new NativeWindow(scope.OwnerHandle, NativeWindowKind.Win32));
 		else
 			window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
