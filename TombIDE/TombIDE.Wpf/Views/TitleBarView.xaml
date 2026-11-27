@@ -23,18 +23,9 @@
             <BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 
             <!--  The rows of the list of the logo button: one template for each kind of row (design V23).  -->
+            <!--  A separator is the DarkUI menu separator: the width of the popup with the same small gap at both sides.  -->
             <DataTemplate DataType="{x:Type switcher:SwitcherSeparatorEntry}">
-                <Border
-                    Height="{x:Static darkUI:Defaults.BorderThicknessWidth}"
-                    Background="{DynamicResource Brush_Border}">
-                    <Border.Margin>
-                        <Thickness
-                            Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}"
-                            Left="30"
-                            Right="{x:Static darkUI:Defaults.TinyThicknessWidth}"
-                            Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
-                    </Border.Margin>
-                </Border>
+                <Separator Style="{StaticResource {x:Static MenuItem.SeparatorStyleKey}}" />
             </DataTemplate>
 
             <DataTemplate DataType="{x:Type switcher:SwitcherHeadingEntry}">
