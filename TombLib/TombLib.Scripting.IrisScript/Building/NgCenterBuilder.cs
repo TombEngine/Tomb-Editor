@@ -76,11 +76,18 @@ public sealed class NgCenterBuilder : IScriptBuilder
 		cancellationToken.ThrowIfCancellationRequested();
 
 		var stopwatch = Stopwatch.StartNew();
+
+		// NG Center works inside one folder of the IDE, shared by every project: one build runs at a time in the process, and the turn lasts until the log is read.
+		using IDisposable turn = NgCenterGate.Enter(cancellationToken);
+
 		bool succeeded;
 
 		try
 		{
 			NGCompiler.ThrowIfLibrariesNotRegistered(NGCompiler.AreLibrariesRegistered(_paths, _processRunner, _logger));
+
+			// The plugin scripts that NG Center finds next to itself are those of this project, not of the project that deployed last.
+			_ = PluginScriptStaging.Stage(_workspace.PluginsFolder, _paths.InternalNGCDirectory, _logger);
 
 			succeeded = NGCompiler.CompileCore(
 				_workspace.GetBindingRoot(IrisScriptIds.Language),

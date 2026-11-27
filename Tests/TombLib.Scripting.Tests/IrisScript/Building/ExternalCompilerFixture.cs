@@ -51,6 +51,12 @@ internal sealed class ExternalCompilerDirectories : IDisposable
 
 	public ScriptWorkspace Workspace { get; }
 
+	/// <summary>Makes a workspace of the same project that has a plugins folder, as a project of an engine with plugins does.</summary>
+	/// <param name="pluginsFolder">The plugins folder.</param>
+	/// <returns>The workspace.</returns>
+	public ScriptWorkspace CreateWorkspace(string? pluginsFolder)
+		=> new(Root, ScriptFolder, EngineFolder, Workspace.Profile, Workspace.Resources) { PluginsFolder = pluginsFolder };
+
 	// The library registration check runs the registration program first when the system files are missing; the tests answer that call alike.
 	public FakeProcessRunner CreateRunner(Func<ProcessRunRequest, ProcessRunResult> run)
 		=> new(request => request.FileName == Paths.LibraryRegistrationExecutable ? new ProcessRunResult { Outcome = ProcessRunOutcome.Exited } : run(request));

@@ -234,4 +234,131 @@ public class NgCenterBuilderTests
 			() => builder.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), cancellation.Token));
 		Assert.IsFalse(runner.RunCalled);
 	}
+
+	// The folder of NG Center is shared by every project of the IDE (plan step 8.1): a build sees the plugin scripts of its own project, and builds take turns.
+
+	[TestMethod]
+	public async Task NgCenter_SeesThePluginScriptsOfItsOwnProjectOnly_NotThoseThatAnotherProjectLeft()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		string ngCenter = directories.Paths.InternalNGCDirectory;
+		string plugins = Path.Combine(directories.Root, "Plugins");
+
+		_ = Directory.CreateDirectory(Path.Combine(plugins, "Sound"));
+		File.WriteAllText(Path.Combine(ngCenter, "plugin_other.script"), "left by another project");
+		File.WriteAllText(Path.Combine(ngCenter, "NG_Center.exe"), "the compiler");
+		File.WriteAllText(Path.Combine(plugins, "Sound", "plugin_sound.script"), "sound");
+		File.WriteAllText(Path.Combine(plugins, "plugin_video.script"), "video");
+		File.WriteAllText(Path.Combine(plugins, "Sound", "readme.txt"), "not a script");
+
+		string[] seen = [];
+		var runner = directories.CreateRunner(_ =>
+		{
+			seen = [.. Directory.GetFiles(ngCenter).Select(Path.GetFileName).Order()!];
+			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "Script.dat"), "script data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		var builder = new NgCenterBuilder(directories.CreateWorkspace(plugins), useNewIncludeMethod: false, directories.Paths, runner);
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsTrue(result.Succeeded);
+		CollectionAssert.AreEqual(new[] { "NG_Center.exe", "plugin_sound.script", "plugin_video.script" }, seen, "The scripts of the other project are gone; the compiler and the plugins of this project are there.");
+	}
+
+	[TestMethod]
+	public async Task NgCenter_AProjectWithoutPlugins_SeesNoPluginScript()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		string ngCenter = directories.Paths.InternalNGCDirectory;
+
+		File.WriteAllText(Path.Combine(ngCenter, "plugin_other.script"), "left by another project");
+
+		string[] seen = ["not run"];
+		var runner = directories.CreateRunner(_ =>
+		{
+			seen = [.. Directory.GetFiles(ngCenter, "plugin_*.script").Select(Path.GetFileName)!];
+			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "Script.dat"), "script data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		var builder = new NgCenterBuilder(directories.CreateWorkspace(pluginsFolder: null), useNewIncludeMethod: false, directories.Paths, runner);
+		ScriptBuildResult result = await builder.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsTrue(result.Succeeded);
+		Assert.AreEqual(0, seen.Length);
+	}
+
+	[TestMethod]
+	public async Task NgCenter_TwoBuildsAtOnce_NeverRunTogether()
+	{
+		using var first = ExternalCompilerDirectories.Create();
+		using var second = ExternalCompilerDirectories.Create();
+		int running = 0;
+		int overlapped = 0;
+
+		Func<ExternalCompilerDirectories, FakeProcessRunner> runnerOf = directories => directories.CreateRunner(request =>
+		{
+			if (Interlocked.Increment(ref running) > 1)
+				_ = Interlocked.Increment(ref overlapped);
+
+			Thread.Sleep(150);
+			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "Script.dat"), "script data");
+			_ = Interlocked.Decrement(ref running);
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		var firstBuilder = new NgCenterBuilder(first.Workspace, useNewIncludeMethod: false, first.Paths, runnerOf(first));
+		var secondBuilder = new NgCenterBuilder(second.Workspace, useNewIncludeMethod: false, second.Paths, runnerOf(second));
+
+		ScriptBuildResult[] results = await Task.WhenAll(
+			firstBuilder.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None),
+			secondBuilder.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None));
+
+		Assert.IsTrue(results.All(static result => result.Succeeded));
+		Assert.AreEqual(0, overlapped, "NG Center works inside one folder: two builds at once would clear each other's copy and read each other's log.");
+	}
+
+	[TestMethod]
+	public async Task NgCenter_ABuildThatWaitsForTheTurn_CanBeCanceledWithoutRunningAProcess()
+	{
+		using var running = ExternalCompilerDirectories.Create();
+		using var waiting = ExternalCompilerDirectories.Create();
+		using var started = new ManualResetEventSlim();
+		using var release = new ManualResetEventSlim();
+
+		var runningRunner = running.CreateRunner(request =>
+		{
+			started.Set();
+			_ = release.Wait(TimeSpan.FromSeconds(30));
+			File.WriteAllText(Path.Combine(running.Paths.VGEDirectory, "Script.dat"), "script data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+		var waitingRunner = waiting.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
+
+		Task<ScriptBuildResult> first = new NgCenterBuilder(running.Workspace, useNewIncludeMethod: false, running.Paths, runningRunner)
+			.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		Assert.IsTrue(started.Wait(TimeSpan.FromSeconds(30)), "The first build runs.");
+
+		using var cancellation = new CancellationTokenSource();
+		Task<ScriptBuildResult> second = new NgCenterBuilder(waiting.Workspace, useNewIncludeMethod: false, waiting.Paths, waitingRunner)
+			.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), cancellation.Token);
+
+		await Task.Delay(100);
+		Assert.IsFalse(second.IsCompleted, "The second build waits for the turn.");
+
+		await cancellation.CancelAsync();
+
+		await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => second);
+		Assert.IsFalse(waitingRunner.RunCalled);
+
+		release.Set();
+
+		Assert.IsTrue((await first).Succeeded, "The turn is given back: the build that held it finishes.");
+	}
 }
