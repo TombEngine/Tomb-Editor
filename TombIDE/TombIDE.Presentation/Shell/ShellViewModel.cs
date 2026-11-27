@@ -485,7 +485,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// </summary>
 	/// <returns>A task that ends when every open project was looked at.</returns>
 	public Task NotifyWindowActivatedAsync()
-		=> _externalChanges.RunAsync(this, [.. _sessions]);
+		=> _externalChanges.RunAsync([.. _sessions]);
 
 	// The start of a session makes files on a pool thread behind the loading view; whatever happens there never ends the shell.
 	private static async Task StartSessionAsync(ProjectSessionViewModel session)

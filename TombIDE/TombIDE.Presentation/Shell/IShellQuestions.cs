@@ -33,7 +33,22 @@ public enum LuaExtensionChoice
 }
 
 /// <summary>
-/// The questions with their own answers that the shell asks ([SHELL-VSCODE]): more than yes and no, so they are not <see cref="IShellPrompts"/>. The WPF layer shows them in the message box of the
+/// What the user answers when the project file of an open project was changed by something else ([SHELL-RELOAD]).
+/// </summary>
+public enum ProjectChangedChoice
+{
+	/// <summary>Take what the file holds as the open project.</summary>
+	Reload,
+
+	/// <summary>Write the open project over the file.</summary>
+	KeepMine,
+
+	/// <summary>Change nothing: the file and the open project stay as they are, and the question comes again when the file changes again.</summary>
+	NotNow
+}
+
+/// <summary>
+/// The questions with their own answers that the shell asks ([SHELL-VSCODE], [SHELL-RELOAD]): more than yes and no, so they are not <see cref="IShellPrompts"/>. The WPF layer shows them in the message box of the
 /// Toolkit with the buttons of the answers; a test answers them without a window.
 /// </summary>
 public interface IShellQuestions
@@ -49,4 +64,12 @@ public interface IShellQuestions
 	/// </summary>
 	/// <returns>The choice of the user; closing the box is <see cref="LuaExtensionChoice.NotNow"/>.</returns>
 	Task<LuaExtensionChoice> AskInstallLuaExtensionAsync();
+
+	/// <summary>
+	/// Tells the user that the project file of an open project was changed outside TombIDE and asks which version to keep.
+	/// </summary>
+	/// <param name="projectName">The name of the open project.</param>
+	/// <param name="projectFile">The project file that changed.</param>
+	/// <returns>The choice of the user; closing the box is <see cref="ProjectChangedChoice.NotNow"/>, which never writes the file.</returns>
+	Task<ProjectChangedChoice> AskProjectChangedAsync(string projectName, string projectFile);
 }

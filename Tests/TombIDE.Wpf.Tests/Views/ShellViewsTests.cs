@@ -7,7 +7,6 @@ using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Headings;
 using TombIDE.Presentation.Shell.Pages;
-using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using EngineIds = TombIDE.Fixtures.EngineIds;
@@ -195,22 +194,6 @@ public class ShellViewsTests
 			Assert.IsNotNull(Find<Button>(view, static button => button.Command is not null), "Cancel and Show Backup in Explorer are buttons.");
 
 			gate.SetResult();
-		});
-	}
-
-	[TestMethod]
-	public void TheQuestionAboutAChangedProjectFileLoads()
-	{
-		using ShellParts parts = CreateParts();
-
-		WpfTestHost.Run(() =>
-		{
-			var question = new ReloadProjectViewModel("Sunken Archive", "Sunken Archive.trproj", parts.Text);
-			var view = new ReloadProjectView { DataContext = question };
-
-			_ = WpfTestHost.Render(view, 460, 140, "reload-project");
-
-			Assert.AreEqual(3, FindAll<TextBlock>(view).Count());
 		});
 	}
 

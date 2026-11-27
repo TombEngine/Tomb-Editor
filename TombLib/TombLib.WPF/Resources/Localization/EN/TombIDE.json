@@ -1498,9 +1498,10 @@
 		"Reload": {
 			"Title": "Project Changed on Disk",
 			"Message": "The project file of {0} was changed outside TombIDE.",
-			"Question": "Reload takes what the file holds now. Keep Mine writes the open project over the file.",
+			"Question": "Reload takes what the file holds now. Keep Mine writes the open project over the file. Not Now changes neither and asks again when the file changes again.",
 			"Reload": "Reload",
 			"Keep": "Keep Mine",
+			"NotNow": "Not Now",
 			"Reloaded": "{0} was reloaded from its project file.",
 			"Kept": "{0} was kept as it is open; its project file was written again.",
 			"Missing": "The project file {0} is gone. It is written again with the next change."

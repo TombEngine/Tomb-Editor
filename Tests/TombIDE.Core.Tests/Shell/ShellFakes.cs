@@ -11,7 +11,6 @@ using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
-using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Studio;
 
 namespace TombIDE.Core.Tests.Shell;
@@ -107,10 +106,6 @@ internal sealed class FakeDialogService : IDialogService
 
 	public List<ShortcutsViewModel> ShortcutLists { get; } = [];
 
-	public bool ReloadAnswer { get; set; }
-
-	public List<ReloadProjectViewModel> Reloads { get; } = [];
-
 	public Task<TResult> ShowDialogAsync<TResult>(INotifyPropertyChanged? owner, IDialogViewModel<TResult> viewModel, DialogOptions? options = null)
 	{
 		if (viewModel is CloseProjectsReviewViewModel review)
@@ -118,13 +113,6 @@ internal sealed class FakeDialogService : IDialogService
 			Reviews.Add(review);
 
 			return Task.FromResult((TResult)(object)AcceptReview);
-		}
-
-		if (viewModel is ReloadProjectViewModel reload)
-		{
-			Reloads.Add(reload);
-
-			return Task.FromResult((TResult)(object)ReloadAnswer);
 		}
 
 		if (viewModel is ShortcutsViewModel shortcuts)
@@ -297,6 +285,10 @@ internal sealed class FakeShellQuestions : IShellQuestions
 
 	public int LuaAsked { get; private set; }
 
+	public ProjectChangedChoice ProjectChangedChoice { get; set; } = ProjectChangedChoice.NotNow;
+
+	public List<string> ProjectChangedAsked { get; } = [];
+
 	public Task<VsCodeMissingChoice> AskVsCodeMissingAsync()
 	{
 		MissingAsked++;
@@ -309,6 +301,13 @@ internal sealed class FakeShellQuestions : IShellQuestions
 		LuaAsked++;
 
 		return Task.FromResult(LuaChoice);
+	}
+
+	public Task<ProjectChangedChoice> AskProjectChangedAsync(string projectName, string projectFile)
+	{
+		ProjectChangedAsked.Add(projectName);
+
+		return Task.FromResult(ProjectChangedChoice);
 	}
 }
 

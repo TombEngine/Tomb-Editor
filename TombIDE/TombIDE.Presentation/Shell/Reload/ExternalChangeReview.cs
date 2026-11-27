@@ -1,10 +1,9 @@
-using Nickelony.Toolkit.Dialogs;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.IO;
 using System.Threading.Tasks;
+using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 
@@ -15,25 +14,29 @@ namespace TombIDE.Presentation.Shell.Reload;
 /// compared with the project that the session holds, and the user is asked once for each that was edited from outside. The studios are told too, so that their own review of changed documents
 /// (the Changed on Disk pane) can open. Projects in the background are reviewed like the one in front.
 /// </summary>
+/// <remarks>
+/// Only an explicit Keep Mine writes the project file. Closing the question (Not Now) changes nothing, and the same edit is not asked about again; an edit after it is.
+/// </remarks>
 public sealed class ExternalChangeReview
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly IDialogService _dialogs;
+	private readonly IShellQuestions _questions;
 	private readonly IShellStatus _status;
 	private readonly ILocalizer _text;
+	private readonly Dictionary<Guid, ProjectDocument> _postponed = [];
 
 	private bool _isReviewing;
 
 	/// <summary>
 	/// Creates the review.
 	/// </summary>
-	/// <param name="dialogs">Shows the question.</param>
+	/// <param name="questions">Asks which version to keep.</param>
 	/// <param name="status">The status bar, which a project file that is gone is reported to.</param>
 	/// <param name="text">The texts.</param>
-	public ExternalChangeReview(IDialogService dialogs, IShellStatus status, ILocalizer text)
+	public ExternalChangeReview(IShellQuestions questions, IShellStatus status, ILocalizer text)
 	{
-		_dialogs = dialogs;
+		_questions = questions;
 		_status = status;
 		_text = text;
 	}
@@ -41,10 +44,9 @@ public sealed class ExternalChangeReview
 	/// <summary>
 	/// Reviews the open projects. A review that is under way (the question is on the screen, and its closing brings the window to the front again) is not started a second time.
 	/// </summary>
-	/// <param name="owner">The owner of the question.</param>
 	/// <param name="sessions">The open projects.</param>
 	/// <returns>A task that ends when every project was looked at.</returns>
-	public async Task RunAsync(INotifyPropertyChanged owner, IEnumerable<ProjectSessionViewModel> sessions)
+	public async Task RunAsync(IEnumerable<ProjectSessionViewModel> sessions)
 	{
 		if (_isReviewing)
 			return;
@@ -60,7 +62,7 @@ public sealed class ExternalChangeReview
 
 				session.Studio?.NotifyWindowActivated();
 
-				await ReviewAsync(owner, session);
+				await ReviewAsync(session);
 			}
 		}
 		finally
@@ -69,21 +71,28 @@ public sealed class ExternalChangeReview
 		}
 	}
 
-	private async Task ReviewAsync(INotifyPropertyChanged owner, ProjectSessionViewModel session)
+	private async Task ReviewAsync(ProjectSessionViewModel session)
 	{
 		try
 		{
 			ProjectDiskCheck check = await session.Session.CheckDiskAsync();
 
-			switch (check.Status)
+			if (check is { Status: ProjectDiskStatus.Changed, Document: { } onDisk })
 			{
-				case ProjectDiskStatus.Changed:
-					await AskAsync(owner, session);
-					break;
+				// The user said Not Now to this very edit; a later edit of the file is asked about again.
+				if (_postponed.TryGetValue(session.Session.Id, out ProjectDocument? postponed) && postponed.Equals(onDisk))
+					return;
 
-				case ProjectDiskStatus.Missing:
+				_ = _postponed.Remove(session.Session.Id);
+
+				await AskAsync(session, onDisk);
+			}
+			else
+			{
+				_ = _postponed.Remove(session.Session.Id);
+
+				if (check.Status == ProjectDiskStatus.Missing)
 					_status.Report(_text.Format("Shell.Reload.Missing", Path.GetFileName(session.ProjectFile)));
-					break;
 			}
 		}
 		catch (ObjectDisposedException)
@@ -96,20 +105,25 @@ public sealed class ExternalChangeReview
 		}
 	}
 
-	private async Task AskAsync(INotifyPropertyChanged owner, ProjectSessionViewModel session)
+	private async Task AskAsync(ProjectSessionViewModel session, ProjectDocument onDisk)
 	{
-		bool reload = await _dialogs.ShowDialogAsync(owner, new ReloadProjectViewModel(session.Name, session.ProjectFile, _text), DialogOptions.Default);
-
-		if (reload)
+		switch (await _questions.AskProjectChangedAsync(session.Name, session.ProjectFile))
 		{
-			if (await session.Session.ReloadFromDiskAsync())
-				_status.Report(_text.Format("Shell.Reload.Reloaded", session.Name));
-		}
-		else
-		{
-			await session.Session.KeepOpenProjectAsync();
+			case ProjectChangedChoice.Reload:
+				if (await session.Session.ReloadFromDiskAsync())
+					_status.Report(_text.Format("Shell.Reload.Reloaded", session.Name));
 
-			_status.Report(_text.Format("Shell.Reload.Kept", session.Name));
+				break;
+
+			case ProjectChangedChoice.KeepMine:
+				await session.Session.KeepOpenProjectAsync();
+
+				_status.Report(_text.Format("Shell.Reload.Kept", session.Name));
+				break;
+
+			default:
+				_postponed[session.Session.Id] = onDisk;
+				break;
 		}
 	}
 }

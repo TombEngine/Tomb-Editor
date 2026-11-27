@@ -5,7 +5,7 @@ namespace TombIDE.Core.Tests.Shell;
 
 /// <summary>
 /// The review of projects that changed on the disk when the window comes to the front (plan step 4.7, [SHELL-RELOAD]): a project file that something else edited is offered for Reload or Keep Mine,
-/// the studios are told, and nothing is asked when nothing changed.
+/// the studios are told, nothing is asked when nothing changed, and closing the question (Not Now) never writes the file.
 /// </summary>
 [TestClass]
 public class ExternalChangeTests
@@ -41,7 +41,7 @@ public class ExternalChangeTests
 		await WaitForStartAsync(session);
 		await _parts.Shell.NotifyWindowActivatedAsync();
 
-		Assert.AreEqual(0, _parts.Dialogs.Reloads.Count);
+		Assert.AreEqual(0, _parts.Questions.ProjectChangedAsked.Count);
 	}
 
 	[TestMethod]
@@ -67,16 +67,16 @@ public class ExternalChangeTests
 
 		EditOnDisk(session, "Edited elsewhere");
 
-		_parts.Dialogs.ReloadAnswer = true;
+		_parts.Questions.ProjectChangedChoice = ProjectChangedChoice.Reload;
 
 		await _parts.Shell.NotifyWindowActivatedAsync();
 
-		Assert.AreEqual(1, _parts.Dialogs.Reloads.Count);
+		Assert.AreEqual(1, _parts.Questions.ProjectChangedAsked.Count);
 		Assert.AreEqual("Edited elsewhere", session.Session.Project.Name);
 
 		await _parts.Shell.NotifyWindowActivatedAsync();
 
-		Assert.AreEqual(1, _parts.Dialogs.Reloads.Count, "Once reloaded, the file is the project, and nothing is asked again.");
+		Assert.AreEqual(1, _parts.Questions.ProjectChangedAsked.Count, "Once reloaded, the file is the project, and nothing is asked again.");
 	}
 
 	[TestMethod]
@@ -88,7 +88,7 @@ public class ExternalChangeTests
 
 		EditOnDisk(session, "Edited elsewhere");
 
-		_parts.Dialogs.ReloadAnswer = false;
+		_parts.Questions.ProjectChangedChoice = ProjectChangedChoice.KeepMine;
 
 		await _parts.Shell.NotifyWindowActivatedAsync();
 
@@ -97,7 +97,35 @@ public class ExternalChangeTests
 
 		await _parts.Shell.NotifyWindowActivatedAsync();
 
-		Assert.AreEqual(1, _parts.Dialogs.Reloads.Count, "Kept, so the file matches again.");
+		Assert.AreEqual(1, _parts.Questions.ProjectChangedAsked.Count, "Kept, so the file matches again.");
+	}
+
+	[TestMethod]
+	public async Task NotNowLeavesTheFileAndAsksAgainOnlyForANewEdit()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+
+		await WaitForStartAsync(session);
+
+		EditOnDisk(session, "Edited elsewhere");
+
+		_parts.Questions.ProjectChangedChoice = ProjectChangedChoice.NotNow;
+
+		await _parts.Shell.NotifyWindowActivatedAsync();
+
+		Assert.AreEqual(1, _parts.Questions.ProjectChangedAsked.Count);
+		Assert.AreEqual("Sunken Archive", session.Session.Project.Name, "The open project is not replaced.");
+		StringAssert.Contains(File.ReadAllText(session.ProjectFile), "Edited elsewhere", "Closing the question must never write the open project over the edit.");
+
+		await _parts.Shell.NotifyWindowActivatedAsync();
+
+		Assert.AreEqual(1, _parts.Questions.ProjectChangedAsked.Count, "The same edit is not asked about at every activation.");
+
+		File.WriteAllText(session.ProjectFile, File.ReadAllText(session.ProjectFile).Replace("\"Edited elsewhere\"", "\"Edited again\"", StringComparison.Ordinal));
+
+		await _parts.Shell.NotifyWindowActivatedAsync();
+
+		Assert.AreEqual(2, _parts.Questions.ProjectChangedAsked.Count, "A new edit is asked about.");
 	}
 
 	[TestMethod]
@@ -113,7 +141,7 @@ public class ExternalChangeTests
 
 		await _parts.Shell.NotifyWindowActivatedAsync();
 
-		Assert.AreEqual(0, _parts.Dialogs.Reloads.Count);
+		Assert.AreEqual(0, _parts.Questions.ProjectChangedAsked.Count);
 
 		gate.SetResult();
 

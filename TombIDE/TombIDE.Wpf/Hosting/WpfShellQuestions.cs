@@ -50,4 +50,16 @@ public sealed class WpfShellQuestions : IShellQuestions
 				new MessageBoxButton<LuaExtensionChoice>(_text["Shell.VsCode.Lua.NotNow"], LuaExtensionChoice.NotNow, ModalButtonRoles.Default | ModalButtonRoles.Cancel),
 				new MessageBoxButton<LuaExtensionChoice>(_text["Shell.VsCode.Lua.Never"], LuaExtensionChoice.DontAskAgain)
 			]);
+
+	/// <inheritdoc/>
+	public Task<ProjectChangedChoice> AskProjectChangedAsync(string projectName, string projectFile)
+		=> _messages.ShowAsync(
+			_text.Format("Shell.Reload.Message", projectName) + "\n\n" + projectFile + "\n\n" + _text["Shell.Reload.Question"],
+			_text["Shell.Reload.Title"],
+			MessageBoxIcon.Question,
+			[
+				new MessageBoxButton<ProjectChangedChoice>(_text["Shell.Reload.Reload"], ProjectChangedChoice.Reload, ModalButtonRoles.Default),
+				new MessageBoxButton<ProjectChangedChoice>(_text["Shell.Reload.Keep"], ProjectChangedChoice.KeepMine),
+				new MessageBoxButton<ProjectChangedChoice>(_text["Shell.Reload.NotNow"], ProjectChangedChoice.NotNow, ModalButtonRoles.Cancel)
+			]);
 }
