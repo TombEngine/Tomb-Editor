@@ -166,7 +166,7 @@ public class ArchiveExtractorTests
 		using ZipArchive archive = Zips.InMemory("Engine/", "Engine/a.txt", "b.txt");
 		var reports = new List<ExtractionProgress>();
 
-		_ = await _extractor.ExtractAsync(archive.Entries, Target, progress: new SynchronousProgress<ExtractionProgress>(reports.Add));
+		_ = await _extractor.ExtractAsync(archive.Entries, Target, progress: new ImmediateProgress<ExtractionProgress>(reports.Add));
 
 		Assert.AreEqual(3, reports.Count);
 		Assert.AreEqual(new ExtractionProgress(3, 3, "b.txt"), reports[^1]);
@@ -407,7 +407,7 @@ public class ArchiveExtractorTests
 	{
 		using ZipArchive archive = Zips.InMemory("a.txt", "b.txt", "c.txt");
 		using var cancellation = new CancellationTokenSource();
-		var progress = new SynchronousProgress<ExtractionProgress>(report =>
+		var progress = new ImmediateProgress<ExtractionProgress>(report =>
 		{
 			if (report.Processed == 1)
 				cancellation.Cancel();

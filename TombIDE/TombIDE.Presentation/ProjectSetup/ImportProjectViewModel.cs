@@ -12,6 +12,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using TombIDE.Core;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Processes;
@@ -559,7 +560,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 
 		try
 		{
-			ProjectImportResult result = await _importer.ImportAsync(request, new DispatchedProgress(this), token);
+			ProjectImportResult result = await _importer.ImportAsync(request, new ImmediateProgress<ProjectImportProgress>(ReportProgress), token);
 
 			ShellOpenOutcome outcome = await Shell.OpenProjectAsync(result.Project.FilePath);
 
@@ -593,12 +594,6 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 			Progress = progress.Total == 0 ? 0.0 : (double)progress.Processed / progress.Total;
 			ProgressText = Text.Format("TombIDE.Shell.ImportProject.Progress", progress.Processed, progress.Total);
 		});
-
-	private sealed class DispatchedProgress(ImportProjectViewModel page) : IProgress<ProjectImportProgress>
-	{
-		public void Report(ProjectImportProgress value)
-			=> page.ReportProgress(value);
-	}
 }
 
 /// <summary>

@@ -166,7 +166,7 @@ public class PluginServiceTests
 		string zip = MakeZip("lanterns", ("plugin_lanterns.dll", "dll v1"), ("plugin_lanterns.btn", "NAME#Lantern Light Effects"), ("plugin_lanterns.script", "mnemonics"), ("docs/readme.txt", "docs"));
 		var steps = new List<PluginProgress>();
 
-		PluginInstallResult result = await _service.InstallAsync(_project, new PluginSource(zip, PluginSourceKind.Archive), new SynchronousProgress<PluginProgress>(steps.Add));
+		PluginInstallResult result = await _service.InstallAsync(_project, new PluginSource(zip, PluginSourceKind.Archive), new ImmediateProgress<PluginProgress>(steps.Add));
 
 		Assert.AreEqual("Lantern Light Effects", result.Plugin.Name);
 		Assert.AreEqual(Path.Combine(PluginsFolder, "plugin_lanterns"), result.Plugin.FolderPath);
@@ -326,7 +326,7 @@ public class PluginServiceTests
 		string zip = MakeZip("cancel", ("plugin_cancel.dll", "dll"), ("a.txt", "a"));
 		string[] before = Scenarios.Snapshot(_fixture.Root);
 		using var cancel = new CancellationTokenSource();
-		var progress = new SynchronousProgress<PluginProgress>(step =>
+		var progress = new ImmediateProgress<PluginProgress>(step =>
 		{
 			if (step is { Step: PluginStep.Copying, Fraction: >= 0.8 })
 				cancel.Cancel();

@@ -11,6 +11,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using TombIDE.Core;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Processes;
@@ -538,7 +539,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 
 		try
 		{
-			var progress = new DispatchedProgress(this);
+			var progress = new ImmediateProgress<ProjectCreationProgress>(ReportProgress);
 			ProjectCreationResult result = await _creator.CreateAsync(request, progress, token);
 
 			ShellOpenOutcome outcome = await Shell.OpenProjectAsync(result.Project.FilePath);
@@ -583,10 +584,4 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 			Progress = progress.Fraction;
 			ProgressText = Text.Format("TombIDE.Shell.NewProject.Progress." + progress.Step, (int)Math.Round(progress.Fraction * 100.0));
 		});
-
-	private sealed class DispatchedProgress(NewProjectViewModel page) : IProgress<ProjectCreationProgress>
-	{
-		public void Report(ProjectCreationProgress value)
-			=> page.ReportProgress(value);
-	}
 }

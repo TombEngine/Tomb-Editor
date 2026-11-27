@@ -399,7 +399,7 @@ public class EngineUpdateServiceTests
 		EngineUpdateStatus status = await StatusAsync(service, project, source, _versions.Installed, new Version(1, 13, 0));
 		Dictionary<string, string> before = Contents(fixture.Root);
 		using var cancel = new CancellationTokenSource();
-		var progress = new SynchronousProgress<EngineUpdateProgress>(step =>
+		var progress = new ImmediateProgress<EngineUpdateProgress>(step =>
 		{
 			if (step.Step == EngineUpdateStep.BackingUp)
 				cancel.Cancel();
@@ -424,7 +424,7 @@ public class EngineUpdateServiceTests
 		EngineUpdateStatus status = await StatusAsync(service, project, source, _versions.Installed);
 		var steps = new List<EngineUpdateProgress>();
 
-		_ = await service.UpdateAsync(project, status, source, new SynchronousProgress<EngineUpdateProgress>(steps.Add));
+		_ = await service.UpdateAsync(project, status, source, new ImmediateProgress<EngineUpdateProgress>(steps.Add));
 
 		CollectionAssert.AreEqual(
 			new[] { EngineUpdateStep.Checking, EngineUpdateStep.Acquiring, EngineUpdateStep.BackingUp, EngineUpdateStep.Replacing, EngineUpdateStep.Finishing },

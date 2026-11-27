@@ -378,7 +378,7 @@ public class ProjectImportTests
 		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
 		var reports = new List<ProjectImportProgress>();
 
-		_ = await _importer.ImportAsync(RequestFor(_importer.Plan(fixture.Root)), new SynchronousProgress<ProjectImportProgress>(reports.Add));
+		_ = await _importer.ImportAsync(RequestFor(_importer.Plan(fixture.Root)), new ImmediateProgress<ProjectImportProgress>(reports.Add));
 
 		Assert.AreEqual(new ProjectImportProgress(0, 2, null), reports[0]);
 		Assert.AreEqual(2, reports[^1].Processed);
@@ -391,7 +391,7 @@ public class ProjectImportTests
 	{
 		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
 		using var cancellation = new CancellationTokenSource();
-		var progress = new SynchronousProgress<ProjectImportProgress>(report =>
+		var progress = new ImmediateProgress<ProjectImportProgress>(report =>
 		{
 			if (report.Processed == 1)
 				cancellation.Cancel();

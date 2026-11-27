@@ -355,7 +355,7 @@ public class ProjectCreationTests
 		NewProjectRequest request = await RequestAsync(EngineIds.Ten);
 		var reports = new List<ProjectCreationProgress>();
 
-		_ = await _creator.CreateAsync(request, new SynchronousProgress<ProjectCreationProgress>(reports.Add));
+		_ = await _creator.CreateAsync(request, new ImmediateProgress<ProjectCreationProgress>(reports.Add));
 
 		Assert.AreEqual(ProjectCreationStep.Preparing, reports[0].Step);
 		Assert.AreEqual(new ProjectCreationProgress(ProjectCreationStep.Saving, 1.0), reports[^1]);
@@ -600,7 +600,7 @@ public class ProjectCreationTests
 	{
 		NewProjectRequest request = await RequestAsync(EngineIds.Ten);
 		using var cancellation = new CancellationTokenSource();
-		var progress = new SynchronousProgress<ProjectCreationProgress>(report =>
+		var progress = new ImmediateProgress<ProjectCreationProgress>(report =>
 		{
 			if (report.Step == ProjectCreationStep.Extracting)
 				cancellation.Cancel();

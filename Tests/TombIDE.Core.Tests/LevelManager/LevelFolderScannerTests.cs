@@ -244,7 +244,7 @@ public class LevelFolderScannerTests
 
 		_ = Prj2Fixtures.Write(fixture.Absolute("Levels/Fresh Cave/Fresh Cave.prj2"));
 
-		_ = await _scanner.ScanAsync(project, progress: new SynchronousProgress<LevelScanProgress>(reports.Add));
+		_ = await _scanner.ScanAsync(project, progress: new ImmediateProgress<LevelScanProgress>(reports.Add));
 
 		Assert.AreEqual(new LevelScanProgress(0, 3, null), reports[0]);
 		Assert.AreEqual(3, reports[^1].Processed);

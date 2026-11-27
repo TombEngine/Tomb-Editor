@@ -57,7 +57,7 @@ public class BuildServiceTests
 
 		var events = new List<BuildEvent>();
 
-		BuildResult result = await _service.BuildAsync(RequestOf(@"C:\L\a.prj2", @"C:\L\b.prj2"), new SynchronousProgress<BuildEvent>(events.Add));
+		BuildResult result = await _service.BuildAsync(RequestOf(@"C:\L\a.prj2", @"C:\L\b.prj2"), new ImmediateProgress<BuildEvent>(events.Add));
 
 		Assert.AreEqual(BuildOutcome.Succeeded, result.Outcome);
 		Assert.IsTrue(result.IsSuccess);
@@ -196,7 +196,7 @@ public class BuildServiceTests
 
 		Task<BuildResult> build = _service.BuildAsync(
 			RequestOf(@"C:\L\a.prj2", @"C:\L\b.prj2"),
-			new SynchronousProgress<BuildEvent>(buildEvent =>
+			new ImmediateProgress<BuildEvent>(buildEvent =>
 			{
 				events.Add(buildEvent);
 
@@ -280,7 +280,7 @@ public class BuildServiceTests
 			_ = _runner.Writes("TEB\tINFO\t0\tnote " + i, isError: i % 2 == 0);
 
 		var count = 0;
-		BuildResult result = await _service.BuildAsync(RequestOf(@"C:\L\a.prj2"), new SynchronousProgress<BuildEvent>(_ => count++));
+		BuildResult result = await _service.BuildAsync(RequestOf(@"C:\L\a.prj2"), new ImmediateProgress<BuildEvent>(_ => count++));
 
 		Assert.AreEqual(200, count);
 		Assert.AreEqual(BuildOutcome.Crashed, result.Outcome);

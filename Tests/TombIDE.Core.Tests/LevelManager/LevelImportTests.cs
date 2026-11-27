@@ -202,7 +202,7 @@ public class LevelImportTests
 		var reports = new List<LevelImportProgress>();
 		ImportLevelRequest request = Request(source, LevelImportMode.CopySelectedFiles) with { SelectedFiles = [Path.Combine(source, "Main.prj2"), Path.Combine(source, "Alternative.prj2")] };
 
-		_ = await _importer.ImportAsync(project, request, new SynchronousProgress<LevelImportProgress>(reports.Add));
+		_ = await _importer.ImportAsync(project, request, new ImmediateProgress<LevelImportProgress>(reports.Add));
 
 		Assert.AreEqual(new LevelImportProgress(0, 4, null), reports[0]);
 		Assert.AreEqual(4, reports[^1].Processed);
@@ -216,7 +216,7 @@ public class LevelImportTests
 		(FixtureProject fixture, Project project) = CreateProject();
 		string source = CreateExternalLevel();
 		using var cancellation = new CancellationTokenSource();
-		var progress = new SynchronousProgress<LevelImportProgress>(report =>
+		var progress = new ImmediateProgress<LevelImportProgress>(report =>
 		{
 			if (report.Processed == 1)
 				cancellation.Cancel();

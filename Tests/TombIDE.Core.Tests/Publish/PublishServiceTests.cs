@@ -225,7 +225,7 @@ public class PublishServiceTests
 		File.WriteAllText(zip, "the archive of the last release");
 
 		using var cancel = new CancellationTokenSource();
-		var progress = new SynchronousProgress<PublishProgress>(step =>
+		var progress = new ImmediateProgress<PublishProgress>(step =>
 		{
 			if (step.Processed == 3)
 				cancel.Cancel();
@@ -258,7 +258,7 @@ public class PublishServiceTests
 		var steps = new List<PublishProgress>();
 
 		_ = Directory.CreateDirectory(_workspace.PathOf("out"));
-		PublishResult result = await _service.PublishAsync(project, new PublishRequest(OutputPath(), "readme"), new SynchronousProgress<PublishProgress>(steps.Add));
+		PublishResult result = await _service.PublishAsync(project, new PublishRequest(OutputPath(), "readme"), new ImmediateProgress<PublishProgress>(steps.Add));
 
 		Assert.IsNull(steps[0].CurrentFile);
 		Assert.AreEqual(0, steps[0].Processed);
