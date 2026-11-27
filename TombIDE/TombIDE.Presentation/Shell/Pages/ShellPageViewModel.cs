@@ -1,0 +1,19 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace TombIDE.Presentation.Shell.Pages;
+
+/// <summary>
+/// The view model of a page of the shell: what the main region shows for a session (a mode page of the sidebar, a sub-page of the Level Manager). A page is one view model; the
+/// WPF layer maps its type to a view with a <c>DataTemplate</c>.
+/// </summary>
+public abstract class ShellPageViewModel : ObservableObject
+{
+	private string _title = string.Empty;
+
+	/// <summary>Gets or sets the heading of the page.</summary>
+	public string Title
+	{
+		get => _title;
+		set => SetProperty(ref _title, value);
+	}
+}

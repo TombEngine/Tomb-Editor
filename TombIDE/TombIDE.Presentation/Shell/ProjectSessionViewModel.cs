@@ -1,0 +1,167 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.Core.Sessions;
+using TombIDE.Presentation.Shell.Navigation;
+using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Presentation.Shell.Studio;
+
+namespace TombIDE.Presentation.Shell;
+
+/// <summary>
+/// One open project in the shell (plan step 4.4): the <see cref="ProjectSession"/> of Core with what the interface adds to it, which is the studio of the session, its
+/// navigation history and its pages. The shell holds the pointer to the session in front; a background session is one that is open and not in front.
+/// </summary>
+public sealed class ProjectSessionViewModel : ObservableObject
+{
+	private readonly IUiDispatcher _dispatcher;
+	private readonly IReadOnlyList<ISessionPageFactory> _pageFactories;
+	private readonly Dictionary<string, ShellPageViewModel> _pages = new(StringComparer.Ordinal);
+
+	private bool _isActive;
+	private ShellPageViewModel? _currentPage;
+
+	/// <summary>
+	/// Creates the view model.
+	/// </summary>
+	/// <param name="session">The session of Core.</param>
+	/// <param name="studio">The studio of the session, or <see langword="null"/> when it has none.</param>
+	/// <param name="pageFactories">The factories of the pages that the session can show; the first one is the page that a new session starts on.</param>
+	/// <param name="dispatcher">Brings the changes of the session, which can come from any thread, to the UI thread.</param>
+	public ProjectSessionViewModel(ProjectSession session, ISessionStudio? studio, IEnumerable<ISessionPageFactory> pageFactories, IUiDispatcher dispatcher)
+	{
+		Session = session;
+		Studio = studio;
+		_dispatcher = dispatcher;
+		_pageFactories = [.. pageFactories];
+
+		session.Changed += OnSessionChanged;
+		Navigation.Changed += OnNavigationChanged;
+
+		if (_pageFactories.Count > 0)
+			Navigation.NavigateTo(new NavigationEntry(_pageFactories[0].Id));
+	}
+
+	/// <summary>Gets the session of Core.</summary>
+	public ProjectSession Session { get; }
+
+	/// <summary>Gets the studio of the session, or <see langword="null"/> when it has none.</summary>
+	public ISessionStudio? Studio { get; }
+
+	/// <summary>Gets the navigation history of the session.</summary>
+	public SessionNavigation Navigation { get; } = new();
+
+	/// <summary>Gets the name of the project, as the user typed it.</summary>
+	public string Name => Session.DisplayName;
+
+	/// <summary>Gets the full path of the project file.</summary>
+	public string ProjectFile => Session.Project.FilePath;
+
+	/// <summary>Gets the project folder.</summary>
+	public string Root => Session.Project.Root;
+
+	/// <summary>Gets the display name of the engine of the project.</summary>
+	public string EngineName => Session.Project.Engine.DisplayName;
+
+	/// <summary>Gets a value indicating whether closing the session would lose work.</summary>
+	public bool HasUnsavedWork => Studio?.HasUnsavedWork == true;
+
+	/// <summary>Gets a value indicating whether the session is the one in front; set by the shell.</summary>
+	public bool IsActive
+	{
+		get => _isActive;
+		internal set
+		{
+			if (SetProperty(ref _isActive, value))
+				OnPropertyChanged(nameof(IsBackground));
+		}
+	}
+
+	/// <summary>Gets a value indicating whether the session is open but not in front.</summary>
+	public bool IsBackground => !_isActive;
+
+	/// <summary>Gets the page that the navigation history is at, made when it is first needed.</summary>
+	public ShellPageViewModel? CurrentPage
+	{
+		get
+		{
+			if (_currentPage is null && Navigation.Current is { } entry)
+				_currentPage = PageFor(entry.PageId);
+
+			return _currentPage;
+		}
+	}
+
+	/// <summary>
+	/// Goes to a page.
+	/// </summary>
+	/// <param name="pageId">The id of the page; a page that no factory makes is not shown.</param>
+	/// <param name="argument">What the page shows, or <see langword="null"/>.</param>
+	/// <returns><see langword="true"/> when a factory makes the page.</returns>
+	public bool NavigateTo(string pageId, string? argument = null)
+	{
+		if (_pageFactories.All(factory => factory.Id != pageId))
+			return false;
+
+		Navigation.NavigateTo(new NavigationEntry(pageId, argument));
+
+		return true;
+	}
+
+	/// <summary>
+	/// Asks whether the session can close: the studio asks for its unsaved documents.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> when the session can close.</returns>
+	public Task<bool> RequestCloseAsync(CancellationToken cancellationToken = default)
+		=> Studio is null ? Task.FromResult(true) : Studio.RequestCloseAsync(cancellationToken);
+
+	/// <summary>
+	/// Stops the studio and lets go of the session. The session leaves the list of open projects through the shell.
+	/// </summary>
+	/// <returns>A task that is complete when the studio has stopped.</returns>
+	public async Task StopAsync()
+	{
+		Session.Changed -= OnSessionChanged;
+		Navigation.Changed -= OnNavigationChanged;
+
+		if (Studio is not null)
+			await Studio.StopAsync().ConfigureAwait(false);
+	}
+
+	private ShellPageViewModel? PageFor(string pageId)
+	{
+		if (_pages.TryGetValue(pageId, out ShellPageViewModel? page))
+			return page;
+
+		ISessionPageFactory? factory = _pageFactories.FirstOrDefault(candidate => candidate.Id == pageId);
+
+		if (factory is null)
+			return null;
+
+		page = factory.Create(this);
+		_pages[pageId] = page;
+
+		return page;
+	}
+
+	private void OnNavigationChanged(object? sender, EventArgs e)
+	{
+		_currentPage = null;
+		OnPropertyChanged(nameof(CurrentPage));
+	}
+
+	// The session changes on whichever thread wrote the project file; the properties change on the UI thread.
+	private void OnSessionChanged(object? sender, EventArgs e)
+		=> _dispatcher.Post(() =>
+		{
+			OnPropertyChanged(nameof(Name));
+			OnPropertyChanged(nameof(ProjectFile));
+			OnPropertyChanged(nameof(Root));
+			OnPropertyChanged(nameof(EngineName));
+		});
+}

@@ -59,6 +59,42 @@ internal static class LevelRecords
 	}
 
 	/// <summary>
+	/// Adds a level to the document that the project file holds when the change has its turn: a level of that name, or of that folder, that was listed since the checks ran refuses
+	/// the change, so that two creations of one name cannot both be listed.
+	/// </summary>
+	/// <exception cref="LevelOperationException">The document lists a level of that name or folder.</exception>
+	public static ProjectDocument AddEntry(ProjectDocument document, string projectRoot, LevelEntry entry)
+	{
+		if (document.Levels.Any(level => string.Equals(level.Name, entry.Name, StringComparison.OrdinalIgnoreCase)))
+			throw new LevelOperationException(LevelProblem.NameInUse, entry.Name, "The project has a level called " + entry.Name + " already.");
+
+		if (IsListed(document, projectRoot, entry.Folder))
+			throw new LevelOperationException(LevelProblem.AlreadyListed, StoredPath.Resolve(entry.Folder, projectRoot), "The project lists the level in " + StoredPath.Resolve(entry.Folder, projectRoot) + " already.");
+
+		return document with { Levels = [.. document.Levels, entry] };
+	}
+
+	/// <summary>
+	/// Tells whether a document lists a level folder.
+	/// </summary>
+	public static bool IsListed(ProjectDocument document, string projectRoot, string storedFolder)
+		=> IndexOfFolder(document, projectRoot, StoredPath.Resolve(storedFolder, projectRoot)) >= 0;
+
+	/// <summary>
+	/// Finds the position of a level folder in the list of a document, or <c>-1</c>.
+	/// </summary>
+	public static int IndexOfFolder(ProjectDocument document, string projectRoot, string folder)
+	{
+		for (int index = 0; index < document.Levels.Count; index++)
+		{
+			if (string.Equals(StoredPath.Resolve(document.Levels[index].Folder, projectRoot), folder, StringComparison.OrdinalIgnoreCase))
+				return index;
+		}
+
+		return -1;
+	}
+
+	/// <summary>
 	/// Finds the position of a level in the list of the project file.
 	/// </summary>
 	/// <exception cref="LevelOperationException">The project file does not list the level.</exception>

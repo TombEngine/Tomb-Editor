@@ -1,0 +1,418 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Dialogs;
+using NLog;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Input;
+using TombIDE.Core.Recents;
+using TombIDE.Core.Sessions;
+using TombIDE.Presentation.Localization;
+
+namespace TombIDE.Presentation.Shell;
+
+/// <summary>
+/// The shell of the new TombIDE (plan step 4.4): the open projects, the one in front, and what the window shows for them. It is the only place that knows which session is in
+/// front; the services of Core and the slices below take the session or the project as input.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The regions of the window are properties: <see cref="TitleBar"/>, <see cref="Sidebar"/>, <see cref="StatusBar"/> and, for the main region, <see cref="ActiveSession"/> (its
+/// <see cref="ProjectSessionViewModel.CurrentPage"/>) or the start page when no session is in front. The steps that build the title bar, the sidebar and the status bar fill the
+/// region view models in; the pages of the main region come from <see cref="Pages.ISessionPageFactory"/> registrations.
+/// </para>
+/// <para>
+/// The methods are meant for the UI thread. Opening a project asks Core to read and lock it on a pool thread and continues here.
+/// </para>
+/// </remarks>
+public sealed class ShellViewModel : ObservableObject
+{
+	private const string ProjectExtension = ".trproj";
+
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	private readonly IProjectSessionManager _manager;
+	private readonly IRecentProjectsStore _recents;
+	private readonly IProjectSessionViewModelFactory _sessionFactory;
+	private readonly IDialogService _dialogs;
+	private readonly IShellPrompts _prompts;
+	private readonly ILocalizer _text;
+	private readonly ObservableCollection<ProjectSessionViewModel> _sessions = [];
+	private readonly ObservableCollection<ProjectSessionViewModel> _background = [];
+	private readonly List<ProjectSessionViewModel> _recentlyActive = [];
+
+	private ProjectSessionViewModel? _activeSession;
+
+	/// <summary>
+	/// Creates the shell.
+	/// </summary>
+	/// <param name="manager">The open projects.</param>
+	/// <param name="recents">The list of projects of the start page.</param>
+	/// <param name="sessionFactory">Makes the view model of a session.</param>
+	/// <param name="dialogs">Shows the dialogs of the shell.</param>
+	/// <param name="prompts">Tells the user what went wrong.</param>
+	/// <param name="text">The texts of the shell.</param>
+	public ShellViewModel(
+		IProjectSessionManager manager,
+		IRecentProjectsStore recents,
+		IProjectSessionViewModelFactory sessionFactory,
+		IDialogService dialogs,
+		IShellPrompts prompts,
+		ILocalizer text)
+	{
+		_manager = manager;
+		_recents = recents;
+		_sessionFactory = sessionFactory;
+		_dialogs = dialogs;
+		_prompts = prompts;
+		_text = text;
+
+		Sessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_sessions);
+		BackgroundSessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_background);
+		TitleBar = new TitleBarViewModel(this);
+
+		OpenProjectCommand = new AsyncRelayCommand<string>(path => path is null ? Task.CompletedTask : OpenProjectAsync(path));
+		SwitchToCommand = new RelayCommand<ProjectSessionViewModel>(session =>
+		{
+			if (session is not null)
+				SwitchTo(session);
+		});
+		ShowStartPageCommand = new RelayCommand(ShowStartPage);
+		CloseSessionCommand = new AsyncRelayCommand<ProjectSessionViewModel>(session => session is null ? Task.CompletedTask : CloseSessionAsync(session));
+		CloseActiveSessionCommand = new AsyncRelayCommand(() => ActiveSession is { } active ? CloseSessionAsync(active) : Task.CompletedTask);
+	}
+
+	/// <summary>Gets the open projects, in the order they were opened.</summary>
+	public ReadOnlyObservableCollection<ProjectSessionViewModel> Sessions { get; }
+
+	/// <summary>Gets the open projects that are not in front: the background projects.</summary>
+	public ReadOnlyObservableCollection<ProjectSessionViewModel> BackgroundSessions { get; }
+
+	/// <summary>Gets the region of the title bar (steps 4.2a and 4.2b).</summary>
+	public TitleBarViewModel TitleBar { get; }
+
+	/// <summary>Gets the region of the sidebar (step 4.3).</summary>
+	public SidebarViewModel Sidebar { get; } = new();
+
+	/// <summary>Gets the region of the status bar (step 4.3).</summary>
+	public StatusBarViewModel StatusBar { get; } = new();
+
+	/// <summary>Gets the session in front, or <see langword="null"/> when the start page is shown. This is the only pointer to the front session in the application.</summary>
+	public ProjectSessionViewModel? ActiveSession
+	{
+		get => _activeSession;
+		private set
+		{
+			if (!SetProperty(ref _activeSession, value))
+				return;
+
+			OnPropertyChanged(nameof(IsStartPageShown));
+			OnPropertyChanged(nameof(WindowTitle));
+		}
+	}
+
+	/// <summary>Gets a value indicating whether the start page is shown: no project is in front.</summary>
+	public bool IsStartPageShown => _activeSession is null;
+
+	/// <summary>Gets the title of the window: the name of the project in front and the name of the application, or the name of the application alone.</summary>
+	public string WindowTitle => _activeSession is null ? _text["Shell.Title"] : _activeSession.Name + " - " + _text["Shell.Title"];
+
+	/// <summary>Opens the project file that the parameter names.</summary>
+	public ICommand OpenProjectCommand { get; }
+
+	/// <summary>Brings the session that the parameter is to the front.</summary>
+	public ICommand SwitchToCommand { get; }
+
+	/// <summary>Shows the start page and leaves every project open in the background.</summary>
+	public ICommand ShowStartPageCommand { get; }
+
+	/// <summary>Closes the session that the parameter is.</summary>
+	public ICommand CloseSessionCommand { get; }
+
+	/// <summary>Closes the session in front.</summary>
+	public ICommand CloseActiveSessionCommand { get; }
+
+	/// <summary>
+	/// Tells whether a path is a project file: the IDE opens <c>.trproj</c> files only ([START-CLI]).
+	/// </summary>
+	/// <param name="path">The path.</param>
+	/// <returns><see langword="true"/> for a path with the extension of a project file.</returns>
+	public static bool IsProjectFile(string path)
+		=> string.Equals(Path.GetExtension(path), ProjectExtension, StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Opens a project and brings it to the front. A project that is open already is only brought to the front; the project is noted in the list of the start page.
+	/// </summary>
+	/// <param name="projectFile">The path of the project file.</param>
+	/// <param name="reportProblems">Whether a project that cannot be opened is explained to the user in a box. The start page, which has its own way to show a missing project, passes <see langword="false"/>.</param>
+	/// <param name="cancellationToken">A token that cancels the migration before the new project file is written.</param>
+	/// <returns>How opening ended.</returns>
+	public async Task<ShellOpenOutcome> OpenProjectAsync(string projectFile, bool reportProblems = true, CancellationToken cancellationToken = default)
+	{
+		if (!IsProjectFile(projectFile))
+		{
+			if (reportProblems)
+				await _prompts.ShowErrorAsync(_text["Shell.Title"], _text["Shell.Open.InvalidFileType"]);
+
+			return new ShellOpenOutcome(ShellOpenStatus.InvalidFileType, null, null);
+		}
+
+		SessionOpenResult result = await _manager.OpenAsync(projectFile, cancellationToken);
+
+		return await CompleteOpenAsync(result, reportProblems);
+	}
+
+	/// <summary>
+	/// Opens a project that was moved: looks for its project file in the folder that the user picked.
+	/// </summary>
+	/// <param name="missingProjectFile">The path that the project file had.</param>
+	/// <param name="folder">The folder that the user picked.</param>
+	/// <param name="reportProblems">Whether a project that cannot be opened is explained to the user in a box.</param>
+	/// <param name="cancellationToken">A token that cancels the migration before the new project file is written.</param>
+	/// <returns>How opening ended. The entry of the missing project in the list of the start page is replaced by the project file that was found.</returns>
+	public async Task<ShellOpenOutcome> RelocateProjectAsync(string missingProjectFile, string folder, bool reportProblems = true, CancellationToken cancellationToken = default)
+	{
+		SessionOpenResult result = await _manager.RelocateAsync(missingProjectFile, folder, cancellationToken);
+
+		if (result.Status is SessionOpenStatus.Opened or SessionOpenStatus.AlreadyOpen && !string.Equals(Path.GetFullPath(missingProjectFile), result.ProjectFile, StringComparison.OrdinalIgnoreCase))
+			await TryRecentAsync(() => _recents.ReplaceAsync(missingProjectFile, result.ProjectFile, cancellationToken));
+
+		return await CompleteOpenAsync(result, reportProblems);
+	}
+
+	/// <summary>
+	/// Asks the user for the folder that a missing project was moved to and opens the project from there.
+	/// </summary>
+	/// <param name="missingProjectFile">The path that the project file had.</param>
+	/// <param name="startFolder">The folder that the picker opens in, or <see langword="null"/> for the nearest folder of the missing project that exists.</param>
+	/// <param name="cancellationToken">A token that cancels the migration before the new project file is written.</param>
+	/// <returns>How opening ended, or <see langword="null"/> when the user canceled the picker.</returns>
+	public async Task<ShellOpenOutcome?> BrowseForMissingProjectAsync(string missingProjectFile, string? startFolder = null, CancellationToken cancellationToken = default)
+	{
+		string? initial = startFolder ?? Core.Projects.ProjectRelocation.FindNearestExistingFolder(Path.GetDirectoryName(Path.GetFullPath(missingProjectFile)) ?? string.Empty);
+		PickerResult picked = await _dialogs.PickFolderAsync(this, FolderPickerOptions.Default with { Title = _text["Shell.Browse.Title"], InitialFolderPath = initial });
+
+		return picked.FirstPath is { } folder ? await RelocateProjectAsync(missingProjectFile, folder, cancellationToken: cancellationToken) : null;
+	}
+
+	/// <summary>
+	/// Brings a session to the front. The session that was in front becomes a background project.
+	/// </summary>
+	/// <param name="session">The session.</param>
+	public void SwitchTo(ProjectSessionViewModel session)
+	{
+		if (!_sessions.Contains(session))
+			throw new ArgumentException("The session is not open.", nameof(session));
+
+		Activate(session);
+	}
+
+	/// <summary>
+	/// Shows the start page. Every project stays open in the background.
+	/// </summary>
+	public void ShowStartPage()
+		=> Activate(null);
+
+	/// <summary>
+	/// Closes a session: the studio is asked about its unsaved documents, and when it agrees it is stopped and the session ends. When the session was in front, the project that
+	/// was in front before it comes to the front, or the start page when there is none.
+	/// </summary>
+	/// <param name="session">The session.</param>
+	/// <returns><see langword="true"/> when the session is closed; <see langword="false"/> when the user canceled.</returns>
+	public async Task<bool> CloseSessionAsync(ProjectSessionViewModel session)
+	{
+		if (!_sessions.Contains(session))
+			return true;
+
+		if (!await AskToCloseAsync(session))
+			return false;
+
+		await StopAndRemoveAsync(session);
+
+		return true;
+	}
+
+	/// <summary>
+	/// Closes every project, for the IDE to exit. With more than one project open, or with unsaved work in one, the Close Projects review is shown first; every studio is asked in
+	/// turn, and the first that cancels keeps the IDE open (the projects that closed before stay closed).
+	/// </summary>
+	/// <returns><see langword="true"/> when no project is open any more and the IDE can exit.</returns>
+	public async Task<bool> CloseAllAsync()
+	{
+		ProjectSessionViewModel[] open = [.. _sessions];
+
+		if (open.Length == 0)
+			return true;
+
+		if (open.Length > 1 || open.Any(static session => session.HasUnsavedWork))
+		{
+			bool accepted = await _dialogs.ShowDialogAsync(this, new CloseProjectsReviewViewModel(open, _text), DialogOptions.Default);
+
+			if (!accepted)
+				return false;
+		}
+
+		// The projects in the background are asked first, so that the one in front stays on screen for the last question.
+		foreach (ProjectSessionViewModel session in open.OrderBy(static session => session.IsActive))
+		{
+			if (!await CloseSessionAsync(session))
+				return false;
+		}
+
+		return true;
+	}
+
+	/// <summary>
+	/// Tells whether closing the IDE now would lose work, without asking anybody (the system ending the session).
+	/// </summary>
+	/// <returns><see langword="true"/> when a studio has unsaved documents.</returns>
+	public bool HasUnsavedWork()
+		=> _sessions.Any(static session => session.HasUnsavedWork);
+
+	private async Task<ShellOpenOutcome> CompleteOpenAsync(SessionOpenResult result, bool reportProblems)
+	{
+		switch (result.Status)
+		{
+			case SessionOpenStatus.Opened when result.Session is { } opened:
+			{
+				ProjectSessionViewModel session = _sessionFactory.Create(opened);
+
+				_sessions.Add(session);
+				Activate(session);
+
+				await TryRecentAsync(() => _recents.RecordOpenedAsync(opened.Project.FilePath));
+
+				if (opened.Migration is { } migration && reportProblems)
+					await _prompts.ShowInformationAsync(_text["Shell.Title"], _text.Format("Shell.Open.Migrated", opened.DisplayName, Path.GetFileName(migration.BackupFilePath ?? string.Empty)));
+
+				return new ShellOpenOutcome(ShellOpenStatus.Opened, session, result);
+			}
+
+			case SessionOpenStatus.AlreadyOpen when result.Session is { } existing:
+			{
+				ProjectSessionViewModel session = _sessions.First(candidate => candidate.Session == existing);
+
+				Activate(session);
+
+				await TryRecentAsync(() => _recents.RecordOpenedAsync(existing.Project.FilePath));
+
+				return new ShellOpenOutcome(ShellOpenStatus.AlreadyOpen, session, result);
+			}
+
+			default:
+				if (reportProblems)
+					await _prompts.ShowErrorAsync(_text["Shell.Title"], Describe(result));
+
+				return new ShellOpenOutcome(ToShellStatus(result.Status), null, result);
+		}
+	}
+
+	private string Describe(SessionOpenResult result) => result.Status switch
+	{
+		SessionOpenStatus.FileMissing => _text.Format("Shell.Open.FileMissing", result.ProjectFile),
+		SessionOpenStatus.Unreadable => _text.Format("Shell.Open.Unreadable", result.ProjectFile, result.FileError?.Message ?? string.Empty),
+		SessionOpenStatus.LockedByAnotherProcess => _text.Format("Shell.Open.Locked", result.ProjectFile, result.Holder?.ToString() ?? _text["Shell.Open.UnknownHolder"]),
+		SessionOpenStatus.NotFoundInFolder => _text.Format("Shell.Open.NotFoundInFolder", result.Candidates.Count),
+		_ => _text.Format("Shell.Open.Failed", result.ProjectFile)
+	};
+
+	private static ShellOpenStatus ToShellStatus(SessionOpenStatus status) => status switch
+	{
+		SessionOpenStatus.FileMissing => ShellOpenStatus.FileMissing,
+		SessionOpenStatus.Unreadable => ShellOpenStatus.Unreadable,
+		SessionOpenStatus.LockedByAnotherProcess => ShellOpenStatus.LockedByAnotherProcess,
+		SessionOpenStatus.NotFoundInFolder => ShellOpenStatus.NotFoundInFolder,
+		SessionOpenStatus.AlreadyOpen => ShellOpenStatus.AlreadyOpen,
+		_ => ShellOpenStatus.Opened
+	};
+
+	// The list of the start page is a convenience: a list that cannot be written is logged and never fails the open.
+	private static async Task TryRecentAsync<T>(Func<Task<T>> change)
+	{
+		try
+		{
+			_ = await change();
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The list of projects could not be updated.");
+		}
+	}
+
+	private async Task<bool> AskToCloseAsync(ProjectSessionViewModel session)
+	{
+		try
+		{
+			return await session.RequestCloseAsync();
+		}
+		catch (Exception exception)
+		{
+			// A question that fails counts as a refusal, so unsaved work is never lost to an error.
+			s_logger.Error(exception, "The studio of {0} could not answer the close request.", session.Name);
+
+			await _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.Close.StudioFailed", session.Name, exception.Message));
+
+			return false;
+		}
+	}
+
+	private async Task StopAndRemoveAsync(ProjectSessionViewModel session)
+	{
+		try
+		{
+			await session.StopAsync();
+		}
+		catch (Exception exception)
+		{
+			// The session ends anyway; a studio that stops badly must not keep a project open.
+			s_logger.Error(exception, "The studio of {0} did not stop cleanly.", session.Name);
+		}
+
+		bool wasActive = ReferenceEquals(_activeSession, session);
+
+		_ = _recentlyActive.Remove(session);
+		_ = _sessions.Remove(session);
+		_ = _background.Remove(session);
+
+		await _manager.CloseAsync(session.Session);
+
+		if (wasActive)
+			Activate(_recentlyActive.LastOrDefault());
+	}
+
+	private void Activate(ProjectSessionViewModel? session)
+	{
+		if (_activeSession is { } previous)
+			previous.IsActive = false;
+
+		if (session is not null)
+		{
+			session.IsActive = true;
+
+			_ = _recentlyActive.Remove(session);
+			_recentlyActive.Add(session);
+		}
+
+		ActiveSession = session;
+
+		SynchronizeBackground();
+	}
+
+	private void SynchronizeBackground()
+	{
+		ProjectSessionViewModel[] wanted = [.. _sessions.Where(session => !ReferenceEquals(session, _activeSession))];
+
+		if (wanted.SequenceEqual(_background))
+			return;
+
+		_background.Clear();
+
+		foreach (ProjectSessionViewModel session in wanted)
+			_background.Add(session);
+	}
+}

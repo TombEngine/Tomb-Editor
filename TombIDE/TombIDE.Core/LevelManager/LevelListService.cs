@@ -4,8 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Engines;
 using TombIDE.Core.Projects;
-using TombIDE.Core.Projects.Persistence;
+using TombIDE.Core.Sessions;
 
 namespace TombIDE.Core.LevelManager;
 
@@ -16,14 +17,26 @@ namespace TombIDE.Core.LevelManager;
 public sealed class LevelListService : ILevelList
 {
 	private readonly IFolderRecycler _recycler;
-	private readonly ProjectFileWriter _writer = new();
+	private readonly IProjectDocumentWriter _documents;
+
+	/// <summary>
+	/// Creates the service with a write gate of its own. The dependency injection container gives every service the same gate instead.
+	/// </summary>
+	/// <param name="recycler">Moves the folder of a removed level into the recycle bin.</param>
+	public LevelListService(IFolderRecycler recycler)
+		: this(recycler, new ProjectDocumentWriter(EngineCatalog.BuiltIn))
+	{ }
 
 	/// <summary>
 	/// Creates the service.
 	/// </summary>
 	/// <param name="recycler">Moves the folder of a removed level into the recycle bin.</param>
-	public LevelListService(IFolderRecycler recycler)
-		=> _recycler = recycler;
+	/// <param name="documents">The writer that every change of a project file goes through.</param>
+	public LevelListService(IFolderRecycler recycler, IProjectDocumentWriter documents)
+	{
+		_recycler = recycler;
+		_documents = documents;
+	}
 
 	/// <inheritdoc/>
 	public async Task<Project> MoveAsync(Project project, ProjectLevel level, int newIndex, CancellationToken cancellationToken = default)
@@ -34,13 +47,21 @@ public sealed class LevelListService : ILevelList
 		if (target == index)
 			return project;
 
-		var levels = project.Document.Levels.ToList();
-		LevelEntry entry = levels[index];
+		// The list is changed as the file holds it when this move has its turn: the entry is found by its folder, not by the position that the project had.
+		return await SaveAsync(
+			project,
+			current =>
+			{
+				int from = RequireIndex(current, project, level);
+				List<LevelEntry> levels = [.. current.Levels];
+				LevelEntry entry = levels[from];
 
-		levels.RemoveAt(index);
-		levels.Insert(target, entry);
+				levels.RemoveAt(from);
+				levels.Insert(Math.Clamp(target, 0, levels.Count), entry);
 
-		return await SaveAsync(project, levels, cancellationToken).ConfigureAwait(false);
+				return current with { Levels = levels };
+			},
+			cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <inheritdoc/>
@@ -73,7 +94,15 @@ public sealed class LevelListService : ILevelList
 		}
 
 		// Once the folder is in the recycle bin the level must leave the list: a cancel does not stop the save then.
-		Project changed = await SaveAsync(project, [.. project.Document.Levels.Where((_, position) => position != index)], recycled ? CancellationToken.None : cancellationToken).ConfigureAwait(false);
+		Project changed = await SaveAsync(
+			project,
+			current =>
+			{
+				int position = RequireIndex(current, project, level);
+
+				return current with { Levels = [.. current.Levels.Where((_, other) => other != position)] };
+			},
+			recycled ? CancellationToken.None : cancellationToken).ConfigureAwait(false);
 
 		return new LevelRemovalResult(changed, recycled);
 	}
@@ -87,7 +116,15 @@ public sealed class LevelListService : ILevelList
 			throw new LevelOperationException(LevelProblem.FileNotInLevel, fileName, "The file " + fileName + " is not a .prj2 file in the folder of the level.");
 
 		LevelEntry changedEntry = project.Document.Levels[index] with { StartupFile = fileName };
-		Project changed = await SaveAsync(project, [.. project.Document.Levels.Select((entry, position) => position == index ? changedEntry : entry)], cancellationToken).ConfigureAwait(false);
+		Project changed = await SaveAsync(
+			project,
+			current =>
+			{
+				int position = RequireIndex(current, project, level);
+
+				return current with { Levels = [.. current.Levels.Select((entry, other) => other == position ? entry with { StartupFile = fileName } : entry)] };
+			},
+			cancellationToken).ConfigureAwait(false);
 
 		try
 		{
@@ -101,13 +138,18 @@ public sealed class LevelListService : ILevelList
 		return new LevelFileChange(changed, LevelRecords.ToLevel(changed, changedEntry));
 	}
 
-	private async Task<Project> SaveAsync(Project project, IReadOnlyList<LevelEntry> levels, CancellationToken cancellationToken)
+	private async Task<Project> SaveAsync(Project project, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken)
 	{
-		ProjectDocument document = project.Document with { Levels = levels };
-
-		await _writer.WriteAsync(project.FilePath, document, cancellationToken).ConfigureAwait(false);
+		ProjectDocument document = await _documents.UpdateAsync(project, change, cancellationToken).ConfigureAwait(false);
 
 		return project.WithDocument(document);
+	}
+
+	private static int RequireIndex(ProjectDocument document, Project project, ProjectLevel level)
+	{
+		int index = LevelRecords.IndexOfFolder(document, project.Root, Path.GetFullPath(level.Directory));
+
+		return index >= 0 ? index : throw new LevelOperationException(LevelProblem.NotListed, level.Directory, "The project does not list the level in " + level.Directory + ".");
 	}
 }
 

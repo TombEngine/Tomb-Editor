@@ -5,9 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Engines;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
-using TombIDE.Core.Projects.Persistence;
+using TombIDE.Core.Sessions;
 
 namespace TombIDE.Core.LevelManager;
 
@@ -20,7 +21,21 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly ProjectFileWriter _writer = new();
+	private readonly IProjectDocumentWriter _documents;
+
+	/// <summary>
+	/// Creates the service with a write gate of its own. The dependency injection container gives every service the same gate instead.
+	/// </summary>
+	public LevelFolderScanner()
+		: this(new ProjectDocumentWriter(EngineCatalog.BuiltIn))
+	{ }
+
+	/// <summary>
+	/// Creates the service.
+	/// </summary>
+	/// <param name="documents">The writer that every change of a project file goes through.</param>
+	public LevelFolderScanner(IProjectDocumentWriter documents)
+		=> _documents = documents;
 
 	/// <inheritdoc/>
 	public async Task<LevelScanResult> ScanAsync(Project project, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
@@ -35,9 +50,11 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		if (scan.Added.Count == 0)
 			return new LevelScanResult(project, [], scan.StrayFiles, scan.Failures);
 
-		ProjectDocument document = project.Document with { Levels = [.. project.Document.Levels, .. scan.Added] };
-
-		await _writer.WriteAsync(project.FilePath, document, cancellationToken).ConfigureAwait(false);
+		// What was listed since the scan started is not listed twice.
+		ProjectDocument document = await _documents.UpdateAsync(
+			project,
+			current => current with { Levels = [.. current.Levels, .. scan.Added.Where(added => !LevelRecords.IsListed(current, project.Root, added.Folder))] },
+			cancellationToken).ConfigureAwait(false);
 
 		return new LevelScanResult(project.WithDocument(document), scan.Added, scan.StrayFiles, scan.Failures);
 	}

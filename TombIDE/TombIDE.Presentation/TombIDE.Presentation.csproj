@@ -13,6 +13,9 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <!-- The UI-free parts of the Toolkit: the dialog service and the dialog view model base, and the dispatcher interface. Their WPF halves are in TombIDE.Wpf. -->
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
   <ItemGroup>

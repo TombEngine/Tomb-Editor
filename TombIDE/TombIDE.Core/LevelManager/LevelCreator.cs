@@ -3,8 +3,9 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Engines;
 using TombIDE.Core.Projects;
-using TombIDE.Core.Projects.Persistence;
+using TombIDE.Core.Sessions;
 
 namespace TombIDE.Core.LevelManager;
 
@@ -16,10 +17,41 @@ public sealed class LevelCreator : ILevelCreator
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly ProjectFileWriter _writer = new();
+	private readonly IProjectDocumentWriter _documents;
+
+	// Two creations take turns, so that a creation that fails cannot remove the folder of another one that made it first.
+	private readonly SemaphoreSlim _creating = new(1, 1);
+
+	/// <summary>
+	/// Creates the service with a write gate of its own. The dependency injection container gives every service the same gate instead.
+	/// </summary>
+	public LevelCreator()
+		: this(new ProjectDocumentWriter(EngineCatalog.BuiltIn))
+	{ }
+
+	/// <summary>
+	/// Creates the service.
+	/// </summary>
+	/// <param name="documents">The writer that every change of a project file goes through.</param>
+	public LevelCreator(IProjectDocumentWriter documents)
+		=> _documents = documents;
 
 	/// <inheritdoc/>
 	public async Task<LevelCreationResult> CreateAsync(Project project, NewLevelRequest request, CancellationToken cancellationToken = default)
+	{
+		await _creating.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			return await CreateCoreAsync(project, request, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			_ = _creating.Release();
+		}
+	}
+
+	private async Task<LevelCreationResult> CreateCoreAsync(Project project, NewLevelRequest request, CancellationToken cancellationToken)
 	{
 		(string name, string dataFileName) = LevelRecords.RequireNames(project, request.Name, request.DataFileName);
 		string folder = Path.Combine(project.LevelsDirectory, name);
@@ -40,9 +72,7 @@ public sealed class LevelCreator : ILevelCreator
 			LevelFile.Write(Path.Combine(folder, LevelFile.DefaultFileName), name, null);
 
 			var entry = new LevelEntry(name, StoredPath.From(folder, project.Root), null);
-			ProjectDocument document = project.Document with { Levels = [.. project.Document.Levels, entry] };
-
-			await _writer.WriteAsync(project.FilePath, document, cancellationToken).ConfigureAwait(false);
+			ProjectDocument document = await _documents.UpdateAsync(project, current => LevelRecords.AddEntry(current, project.Root, entry), cancellationToken).ConfigureAwait(false);
 
 			Project changed = project.WithDocument(document);
 			LevelScriptSection section = LevelScriptSection.For(project.Engine);

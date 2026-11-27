@@ -328,9 +328,26 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
 - [ ] 4.3 Sidebar modes, sidebar shortcuts and the FLEP button ([SHELL-SHORTCUTS]), VS Code discovery, mode and
       extension prompt ([SHELL-VSCODE]), status bar with the engine item, mode headings, sub-page heading and
       breadcrumb pattern, the 33 px header bands.
-- [ ] 4.4 Sessions and multi-project: `ProjectSession` per open project and the session manager (open, switch,
+- [x] 4.4 Sessions and multi-project: `ProjectSession` per open project and the session manager (open, switch,
       close, missing folder), background projects, Close Projects review dialog, and a check that two studios
       run in one process.
+      Done in Core (`TombIDE.Core.Sessions`) and Presentation (`TombIDE.Presentation.Shell`), with two studios checked in one process.
+      `ProjectSession` is one open project: the `Project` that every service takes as input, the lock, `UpdateDocumentAsync`, `RenameAsync` (the project folder cannot be
+      renamed with the lock file open in it, so the rename has the file to itself, lets go of the lock and takes it again in the new folder). `ProjectSessionManager` opens
+      (lock first, so a second process is refused before anything is migrated; then `ProjectOpener`, which migrates the XML format), finds a session by project file or by
+      folder (an open project is never opened twice), `RelocateAsync` (a moved project: `ProjectRelocation.Locate` in the folder that the user picked), and closes. It does not
+      know which session is in front: the shell holds that pointer (plan section 2). The write gate: `IProjectDocumentWriter` / `ProjectDocumentWriter` is the one writer of the
+      `.trproj` of a session. A service hands over a change function; the writer takes the turn of that file, reads the file as it is, applies the change, writes atomically and
+      raises `DocumentChanged`, which the manager gives to the session, so a service that writes through the shared writer updates `session.Project` without being told. The six
+      services that wrote the file from their own copy of the project (`LevelCreator`, `LevelImporter`, `LevelFolderScanner`, `LevelListService`, `LevelRenamer`,
+      `ProjectFolderService`) use it now (a default constructor keeps a gate of its own, the container gives all of them one); each finds its level by folder in the current
+      document, a name that was taken meanwhile is refused inside the turn, and two creations or imports take turns so that a failed one cannot remove the folder of the one that
+      won. Cross-process: `ProjectLockService` holds `.tide/project.lock` open without sharing for as long as the session lives (the file system is the lock, so a killed process
+      leaves none; a test kills a real process), and the second opener gets `LockedByAnotherProcess` with the holder (process, computer, user, time). A project folder that cannot
+      hold the lock file opens unlocked. Presentation: `ShellViewModel` (open, switch, close, background sessions, `CloseAllAsync`), `ProjectSessionViewModel` (studio, navigation
+      history, pages), `CloseProjectsReviewViewModel` (a Toolkit `DialogViewModelBase`; the view is step 4.2 or the app), `SessionNavigation`, `ISessionPageFactory`,
+      `ISessionStudio`, the region view models (`TitleBar`, `Sidebar`, `StatusBar`) and `ILocalizer`. The tests are in `TombIDE.Core.Tests` (Sessions, Shell) and
+      `TombIDE.ScriptingStudio.Tests` (`TwoStudiosTests`).
 - [x] 4.5 Recent projects store over `TombIDEProjects.xml` with today's de-duplication rules ([START-PERSISTENCE]).
       Done as `TombIDE.Core.Recents` (`IRecentProjectsStore` / `RecentProjectsStore`) over the folder that the app was given (the config override of 4.1): the file is the
       list of strings that the old IDE reads and writes (`TombIDEProjects.xml`), written atomically, and a test reads it back with the legacy XML utilities. The rules are the
@@ -464,6 +481,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Old TombIDE, Re-build | The old TombIDE launches the batch build with a shell start and never read its output; it used to see the "Open level" and "Build level" windows of the editor, and now sees nothing until the build is done. The new IDE shows the output pane instead (phase 6.5). `BuildLevel` and `OpenLevel` lose their batch-only `silent` parameters | Follows from the approved change |
 | Project list, missing projects | An entry whose project file is gone stays on the list and is shown as missing; the legacy start page dropped it and rewrote `TombIDEProjects.xml` with the valid projects only (spec START-PERSISTENCE: "avoid silently deleting recent projects just because a drive or network path is temporarily unavailable") | Follows from the spec |
 | Project list, last opened time | `TombIDEProjects.opened.json` beside the list holds the time of the last opening for the start page groups (Today, Yesterday); the XML list itself is unchanged and an old release ignores the new file | New |
+| Two processes, one project | New: a project that another process has open is refused with who holds it (the `.tide/project.lock` file, held open for as long as the project is open); the legacy IDE had no lock and two IDEs could write one project. Not read-only: a read-only session would need every service and the studio to respect it. A project folder that cannot hold the file (read-only) opens without the lock. The old IDE does not take the lock, so it is not kept away by it | Follows from the phase 3 checkpoint |
+| Changes of the project file | The services that wrote the `.trproj` from their own copy of the project now change it through one gate that reads the file when its turn comes; two operations from an old project no longer take each other's level back. A name that is taken while a creation or rename runs is refused inside the turn (`NameInUse`) | Fix, from the phase 3 checkpoint |
 
 ## 7. Open questions for the owner
 

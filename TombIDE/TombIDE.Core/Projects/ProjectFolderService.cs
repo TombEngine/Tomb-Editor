@@ -4,8 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
-using TombIDE.Core.Projects.Persistence;
+using TombIDE.Core.Sessions;
 
 namespace TombIDE.Core.Projects;
 
@@ -16,7 +17,21 @@ namespace TombIDE.Core.Projects;
 /// </summary>
 public sealed class ProjectFolderService
 {
-	private readonly ProjectFileWriter _writer = new();
+	private readonly IProjectDocumentWriter _documents;
+
+	/// <summary>
+	/// Creates the service with a write gate of its own. The dependency injection container gives every service the same gate instead.
+	/// </summary>
+	public ProjectFolderService()
+		: this(new ProjectDocumentWriter(EngineCatalog.BuiltIn))
+	{ }
+
+	/// <summary>
+	/// Creates the service.
+	/// </summary>
+	/// <param name="documents">The writer that every change of a project file goes through.</param>
+	public ProjectFolderService(IProjectDocumentWriter documents)
+		=> _documents = documents;
 
 	/// <summary>
 	/// Plans a change of the script folder of an engine whose script folder the user chooses. The new folder has to have the main script of the engine and the file of the default
@@ -121,10 +136,19 @@ public sealed class ProjectFolderService
 		if (change.CreatesFolder)
 			_ = Directory.CreateDirectory(change.NewFolder);
 
-		await _writer.WriteAsync(project.FilePath, change.NewDocument, cancellationToken).ConfigureAwait(false);
+		// Only what the change is about is written to the file as it is when this change has its turn: the folder, and for the levels folder the levels that leave the list.
+		ProjectDocument document = await _documents.UpdateAsync(project, current => Apply(current, change), cancellationToken).ConfigureAwait(false);
 
-		return project.WithDocument(change.NewDocument);
+		return project.WithDocument(document);
 	}
+
+	private static ProjectDocument Apply(ProjectDocument current, ProjectFolderChange change)
+		=> change.Kind switch
+		{
+			ProjectFolderKind.Script => current with { ScriptFolder = change.NewDocument.ScriptFolder },
+			ProjectFolderKind.Plugins => current with { PluginsFolder = change.NewDocument.PluginsFolder },
+			_ => current with { LevelsFolder = change.NewDocument.LevelsFolder, Levels = [.. current.Levels.Where(level => !change.DroppedLevels.Contains(level))] }
+		};
 
 	private static string RequireExisting(string folder)
 	{

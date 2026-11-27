@@ -5,9 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Engines;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
-using TombIDE.Core.Projects.Persistence;
+using TombIDE.Core.Sessions;
 
 namespace TombIDE.Core.LevelManager;
 
@@ -19,10 +20,41 @@ public sealed class LevelImporter : ILevelImporter
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly ProjectFileWriter _writer = new();
+	private readonly IProjectDocumentWriter _documents;
+
+	// Two imports take turns, so that an import that fails cannot remove the folder of another one that made it first.
+	private readonly SemaphoreSlim _importing = new(1, 1);
+
+	/// <summary>
+	/// Creates the service with a write gate of its own. The dependency injection container gives every service the same gate instead.
+	/// </summary>
+	public LevelImporter()
+		: this(new ProjectDocumentWriter(EngineCatalog.BuiltIn))
+	{ }
+
+	/// <summary>
+	/// Creates the service.
+	/// </summary>
+	/// <param name="documents">The writer that every change of a project file goes through.</param>
+	public LevelImporter(IProjectDocumentWriter documents)
+		=> _documents = documents;
 
 	/// <inheritdoc/>
 	public async Task<LevelImportResult> ImportAsync(Project project, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default)
+	{
+		await _importing.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			return await ImportCoreAsync(project, request, progress, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			_ = _importing.Release();
+		}
+	}
+
+	private async Task<LevelImportResult> ImportCoreAsync(Project project, ImportLevelRequest request, IProgress<LevelImportProgress>? progress, CancellationToken cancellationToken)
 	{
 		(string name, string dataFileName) = LevelRecords.RequireNames(project, request.Name, request.DataFileName);
 		string source = Path.GetFullPath(request.SourcePrj2File);
@@ -134,9 +166,7 @@ public sealed class LevelImporter : ILevelImporter
 		LevelRecords.WriteLevelFile(folder, names.Name, startupFile);
 
 		var entry = new LevelEntry(names.Name, StoredPath.From(folder, project.Root), startupFile);
-		ProjectDocument document = project.Document with { Levels = [.. project.Document.Levels, entry] };
-
-		await _writer.WriteAsync(project.FilePath, document, cancellationToken).ConfigureAwait(false);
+		ProjectDocument document = await _documents.UpdateAsync(project, current => LevelRecords.AddEntry(current, project.Root, entry), cancellationToken).ConfigureAwait(false);
 
 		Project changed = project.WithDocument(document);
 		ScriptRegistration? registration = request.GenerateScript

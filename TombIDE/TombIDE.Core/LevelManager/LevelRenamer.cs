@@ -3,8 +3,9 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Engines;
 using TombIDE.Core.Projects;
-using TombIDE.Core.Projects.Persistence;
+using TombIDE.Core.Sessions;
 
 namespace TombIDE.Core.LevelManager;
 
@@ -15,7 +16,21 @@ namespace TombIDE.Core.LevelManager;
 /// </summary>
 public sealed class LevelRenamer : ILevelRenamer
 {
-	private readonly ProjectFileWriter _writer = new();
+	private readonly IProjectDocumentWriter _documents;
+
+	/// <summary>
+	/// Creates the service with a write gate of its own. The dependency injection container gives every service the same gate instead.
+	/// </summary>
+	public LevelRenamer()
+		: this(new ProjectDocumentWriter(EngineCatalog.BuiltIn))
+	{ }
+
+	/// <summary>
+	/// Creates the service.
+	/// </summary>
+	/// <param name="documents">The writer that every change of a project file goes through.</param>
+	public LevelRenamer(IProjectDocumentWriter documents)
+		=> _documents = documents;
 
 	/// <inheritdoc/>
 	public async Task<LevelRenameResult> RenameAsync(Project project, ProjectLevel level, LevelRenameRequest request, CancellationToken cancellationToken = default)
@@ -54,16 +69,33 @@ public sealed class LevelRenamer : ILevelRenamer
 		{
 			LevelEntry entry = project.Document.Levels[index];
 			LevelEntry renamed = entry with { Name = newName, Folder = folderChanged ? StoredPath.From(newFolder, project.Root) : entry.Folder };
-			ProjectDocument document = project.Document with { Levels = [.. project.Document.Levels.Select((existing, position) => position == index ? renamed : existing)] };
 
-			await _writer.WriteAsync(project.FilePath, document, cancellationToken).ConfigureAwait(false);
+			// The list is changed as the file holds it when this rename has its turn: the entry is found by its folder, and a name that was taken meanwhile refuses the change.
+			ProjectDocument document = await _documents.UpdateAsync(
+				project,
+				current =>
+				{
+					int position = LevelRecords.IndexOfFolder(current, project.Root, Path.GetFullPath(level.Directory));
+
+					if (position < 0)
+						throw new LevelOperationException(LevelProblem.NotListed, level.Directory, "The project does not list the level in " + level.Directory + ".");
+
+					if (nameChanged && current.Levels.Where((_, other) => other != position).Any(other => string.Equals(other.Name, newName, StringComparison.OrdinalIgnoreCase)))
+						throw new LevelOperationException(LevelProblem.NameInUse, newName, "The project has a level called " + newName + " already.");
+
+					return current with { Levels = [.. current.Levels.Select((existing, other) => other == position ? existing with { Name = renamed.Name, Folder = renamed.Folder } : existing)] };
+				},
+				cancellationToken).ConfigureAwait(false);
+
+			int written = LevelRecords.IndexOfFolder(document, project.Root, folder);
+			LevelEntry result = written >= 0 ? document.Levels[written] : renamed;
 
 			// The level file in the folder names the level too (the older releases read it, and the scan of the levels folder does).
-			TryWriteLevelFile(folder, newName, renamed.StartupFile);
+			TryWriteLevelFile(folder, newName, result.StartupFile);
 
 			Project changed = project.WithDocument(document);
 
-			return new LevelRenameResult(changed, LevelRecords.ToLevel(changed, renamed), ChangesMade: true, ScriptRenameNeeded: nameChanged && request.RenameScriptEntries, oldName, newName);
+			return new LevelRenameResult(changed, LevelRecords.ToLevel(changed, result), ChangesMade: true, ScriptRenameNeeded: nameChanged && request.RenameScriptEntries, oldName, newName);
 		}
 		catch (Exception exception)
 		{

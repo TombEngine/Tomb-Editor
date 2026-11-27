@@ -1,0 +1,26 @@
+using System.Threading.Tasks;
+
+namespace TombIDE.Presentation.Shell;
+
+/// <summary>
+/// The questions and announcements that the shell makes to the user outside of a dialog of its own: a project that cannot be opened, a project that was converted. The WPF layer
+/// shows them with the message box of the Toolkit; a test records them.
+/// </summary>
+public interface IShellPrompts
+{
+	/// <summary>
+	/// Tells the user that something did not work.
+	/// </summary>
+	/// <param name="title">The title of the box.</param>
+	/// <param name="message">What happened and what the user can do about it.</param>
+	/// <returns>A task that is complete when the user closed the box.</returns>
+	Task ShowErrorAsync(string title, string message);
+
+	/// <summary>
+	/// Tells the user something that needs no answer.
+	/// </summary>
+	/// <param name="title">The title of the box.</param>
+	/// <param name="message">What happened.</param>
+	/// <returns>A task that is complete when the user closed the box.</returns>
+	Task ShowInformationAsync(string title, string message);
+}

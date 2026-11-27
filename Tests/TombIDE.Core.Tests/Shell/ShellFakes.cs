@@ -1,0 +1,182 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Dialogs;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using TombIDE.Core.Sessions;
+using TombIDE.Presentation.Localization;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Studio;
+
+namespace TombIDE.Core.Tests.Shell;
+
+/// <summary>Runs the work that is brought to the UI thread at once, on the calling thread.</summary>
+internal sealed class ImmediateDispatcher : IUiDispatcher
+{
+	public bool CheckAccess()
+		=> true;
+
+	public void VerifyAccess()
+	{ }
+
+	public void Invoke(Action callback)
+		=> callback();
+
+	public T Invoke<T>(Func<T> callback)
+		=> callback();
+
+	public Task InvokeAsync(Action callback)
+	{
+		callback();
+
+		return Task.CompletedTask;
+	}
+
+	public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
+		=> callback();
+
+	public IDisposable Schedule(TimeSpan delay, Action callback)
+	{
+		callback();
+
+		return new NoDisposable();
+	}
+
+	private sealed class NoDisposable : IDisposable
+	{
+		public void Dispose()
+		{ }
+	}
+}
+
+/// <summary>Gives the key back as the text, with the arguments after it, so a test can tell which text a view model asked for.</summary>
+internal sealed class KeyLocalizer : ILocalizer
+{
+	public string this[string key]
+		=> key;
+
+	public bool TryGet(string key, [NotNullWhen(true)] out string? value)
+	{
+		value = key;
+
+		return true;
+	}
+
+	public string Format(string key, params object[] args)
+		=> key + (args.Length == 0 ? string.Empty : "(" + string.Join("|", args) + ")");
+}
+
+/// <summary>Records what the shell tells the user.</summary>
+internal sealed class RecordingPrompts : IShellPrompts
+{
+	public List<string> Errors { get; } = [];
+
+	public List<string> Information { get; } = [];
+
+	public Task ShowErrorAsync(string title, string message)
+	{
+		Errors.Add(message);
+
+		return Task.CompletedTask;
+	}
+
+	public Task ShowInformationAsync(string title, string message)
+	{
+		Information.Add(message);
+
+		return Task.CompletedTask;
+	}
+}
+
+/// <summary>A dialog service that answers the Close Projects review and the folder picker as the test says, and records the dialogs.</summary>
+internal sealed class FakeDialogService : IDialogService
+{
+	public bool AcceptReview { get; set; } = true;
+
+	public string? PickedFolder { get; set; }
+
+	public List<CloseProjectsReviewViewModel> Reviews { get; } = [];
+
+	public Task<TResult> ShowDialogAsync<TResult>(INotifyPropertyChanged? owner, IDialogViewModel<TResult> viewModel, DialogOptions? options = null)
+	{
+		if (viewModel is CloseProjectsReviewViewModel review)
+		{
+			Reviews.Add(review);
+
+			return Task.FromResult((TResult)(object)AcceptReview);
+		}
+
+		throw new NotSupportedException("The test did not expect this dialog: " + viewModel.GetType().Name);
+	}
+
+	public Task<TResult> ShowAsync<TResult>(INotifyPropertyChanged? owner, IDialogViewModel<TResult> viewModel, DialogOptions? options = null)
+		=> throw new NotSupportedException();
+
+	public bool Activate(INotifyPropertyChanged viewModel)
+		=> false;
+
+	public bool Close(INotifyPropertyChanged viewModel)
+		=> false;
+
+	public int CloseAll(INotifyPropertyChanged? owner = null)
+		=> 0;
+
+	public Task<PickerResult> PickOpenFilesAsync(INotifyPropertyChanged? owner, OpenFilePickerOptions? options = null)
+		=> Task.FromResult(PickerResult.Canceled);
+
+	public Task<PickerResult> PickSaveFileAsync(INotifyPropertyChanged? owner, SaveFilePickerOptions? options = null)
+		=> Task.FromResult(PickerResult.Canceled);
+
+	public Task<PickerResult> PickFolderAsync(INotifyPropertyChanged? owner, FolderPickerOptions? options = null)
+		=> Task.FromResult(PickedFolder is null ? PickerResult.Canceled : new PickerResult([PickedFolder]));
+}
+
+/// <summary>A studio that the test controls: whether it has unsaved work, what it answers when asked to close, and what it was asked.</summary>
+internal sealed class FakeStudio : ISessionStudio
+{
+	public bool HasUnsavedWork { get; set; }
+
+	public bool AgreesToClose { get; set; } = true;
+
+	public Exception? ThrowOnClose { get; set; }
+
+	public int CloseRequests { get; private set; }
+
+	public int Stops { get; private set; }
+
+	public object? MountedInto { get; private set; }
+
+	public Task<bool> RequestCloseAsync(CancellationToken cancellationToken = default)
+	{
+		CloseRequests++;
+
+		return ThrowOnClose is { } exception ? Task.FromException<bool>(exception) : Task.FromResult(AgreesToClose);
+	}
+
+	public Task StopAsync()
+	{
+		Stops++;
+
+		return Task.CompletedTask;
+	}
+
+	public void Mount(object container)
+		=> MountedInto = container;
+}
+
+/// <summary>Makes the studio of each session from a function, and keeps the studios by project name.</summary>
+internal sealed class FakeStudioFactory : ISessionStudioFactory
+{
+	public Dictionary<string, FakeStudio> Studios { get; } = [];
+
+	public Action<FakeStudio>? Configure { get; set; }
+
+	public ISessionStudio? Create(ProjectSession session)
+	{
+		var studio = new FakeStudio();
+
+		Configure?.Invoke(studio);
+		Studios[session.DisplayName] = studio;
+
+		return studio;
+	}
+}
