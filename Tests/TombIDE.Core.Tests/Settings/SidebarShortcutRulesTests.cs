@@ -127,6 +127,26 @@ public class IdeSettingsStoreTests
 	}
 
 	[TestMethod]
+	public async Task AFileThatIsNotJsonAndCannotBeSetAsideRefusesAChangeWithAnIoExceptionAndIsKept()
+	{
+		Directory.CreateDirectory(_folder);
+		string file = Path.Combine(_folder, IdeSettingsStore.FileName);
+		File.WriteAllText(file, "{ not json");
+
+		// A folder where the set-aside copy would go makes the move fail.
+		Directory.CreateDirectory(file + ".corrupt");
+
+		var store = new IdeSettingsStore(_folder);
+
+		Assert.IsNull((await store.LoadAsync()).VsCodePath, "The defaults apply.");
+
+		IOException exception = await Assert.ThrowsExceptionAsync<IOException>(() => store.UpdateAsync(static settings => settings with { VsCodePath = "code" }));
+
+		Assert.IsNotNull(exception.InnerException, "The cause is kept inside.");
+		Assert.AreEqual("{ not json", File.ReadAllText(file), "The file of the user is not written over.");
+	}
+
+	[TestMethod]
 	public async Task AFileThatAnEditorSavedWithAByteOrderMarkIsRead()
 	{
 		Directory.CreateDirectory(_folder);

@@ -140,12 +140,14 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 		return await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
 	}
 
+	// The callers catch IOException and UnauthorizedAccessException: an I/O error keeps its type, and anything else (a file that is not valid JSON and could not be set aside) becomes an
+	// IOException with the cause inside, so that the change is refused like any other file that cannot be read now.
 	private static void Rethrow(Exception? exception, string message)
 	{
-		if (exception is not null)
+		if (exception is IOException or UnauthorizedAccessException)
 			ExceptionDispatchInfo.Capture(exception).Throw();
 
-		throw new IOException(message);
+		throw new IOException(message, exception);
 	}
 
 	private void TryKeepCorrupt()
