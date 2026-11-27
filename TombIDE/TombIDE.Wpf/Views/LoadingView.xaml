@@ -67,25 +67,29 @@
     -->
     <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
         <StackPanel Width="480">
-            <StackPanel Orientation="Horizontal">
+            <!--  A dock panel, not a horizontal stack panel, so that the text has the width that is left and a long folder ends in an ellipsis; the tooltip has the whole line.  -->
+            <DockPanel>
                 <Image
                     Width="32"
                     Height="32"
                     VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
                     RenderOptions.BitmapScalingMode="HighQuality"
                     Source="{Binding ExecutablePath, Converter={StaticResource ExecutableIcon}}" />
                 <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBlock
                         FontSize="{x:Static darkUI:Defaults.H2FontSize}"
                         FontWeight="SemiBold"
-                        Text="{Binding Title}" />
+                        Text="{Binding Title}"
+                        TextTrimming="CharacterEllipsis" />
                     <TextBlock
                         Margin="0,2,0,0"
                         Foreground="{DynamicResource Brush_Text_Muted}"
                         Text="{Binding Subtitle}"
-                        TextTrimming="CharacterEllipsis" />
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip="{Binding Subtitle}" />
                 </StackPanel>
-            </StackPanel>
+            </DockPanel>
 
             <Grid Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
