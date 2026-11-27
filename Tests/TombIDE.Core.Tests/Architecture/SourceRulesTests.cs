@@ -272,4 +272,46 @@ public class SourceRulesTests
 
 		CollectionAssert.AreEqual(new[] { "line 5: EngineIds.Ten" }, SourceScanner.FindEngineIdUses(source).ToArray());
 	}
+
+	[TestMethod]
+	[DataRow("class C { static Project s_current; }", "the static field s_current holds a project or a session (Project)")]
+	[DataRow("class C { public static int Count; }", "the static field Count is not readonly")]
+	[DataRow("class C { public static string Current { get; set; } }", "the static property Current has a setter")]
+	[DataRow("class C { public static string Name { get; private set; } }", "the static property Name has a setter")]
+	[DataRow("class C { public static Project Current { get; set; } }", "the static property Current holds a project or a session (Project)")]
+	[DataRow("class C { static readonly Dictionary<string, int> s_open = new(); }", "the static field s_open holds mutable state (Dictionary)")]
+	[DataRow("class C { static readonly Dictionary<string, int> s_open = new Dictionary<string, int>(); }", "the static field s_open holds mutable state (Dictionary)")]
+	[DataRow("class C { static readonly ConcurrentDictionary<string, int> s_open = new() { [\"a\"] = 1 }; }", "the static field s_open holds mutable state (ConcurrentDictionary)")]
+	[DataRow("class C { static readonly List<int> s_items = []; }", "the static field s_items holds mutable state (List)")]
+	[DataRow("class C { public static readonly HashSet<int> Items; }", "the static field Items holds mutable state (HashSet)")]
+	[DataRow("class C { static readonly AsyncLocal<string> s_scope = new(); }", "the static field s_scope holds mutable state (AsyncLocal)")]
+	[DataRow("class C { [ThreadStatic] static readonly string t_name = \"x\"; }", "the static field t_name is thread-static")]
+	[DataRow("class C { public static ProjectSession Front { get; } = new(); }", "the static property Front holds a project or a session (ProjectSession)")]
+	[DataRow("class C { static readonly Project? s_only = null; }", "the static field s_only holds a project or a session (Project)")]
+	[DataRow("class C { public static string CurrentProject { get; } = \"\"; }", "the static property CurrentProject is a global current-project accessor")]
+	[DataRow("class C { static readonly string s_activeSession = \"\"; }", "the static field s_activeSession is a global current-project accessor")]
+	[DataRow("class C { public static string GetSelectedProject() => \"\"; }", "the static method GetSelectedProject is a global current-project accessor")]
+	public void StaticProjectOrSessionStateIsFound(string source, string expectedWhat)
+	{
+		string[] findings = [.. SourceScanner.FindAmbientProjectState(source)];
+
+		Assert.AreEqual(1, findings.Length, string.Join(" | ", findings));
+		StringAssert.EndsWith(findings[0], expectedWhat);
+	}
+
+	[TestMethod]
+	[DataRow("class C { static readonly Logger s_logger = LogManager.GetCurrentClassLogger(); }")]
+	[DataRow("class C { public static EngineCatalog BuiltIn { get; } = new(); }")]
+	[DataRow("class C { const string Name = \"x\"; static readonly string[] s_names = [\"a\"]; }")]
+	[DataRow("class C { public static readonly IReadOnlyList<int> All = [1]; }")]
+	[DataRow("class C { static readonly Dictionary<string, int> s_ids = new(StringComparer.Ordinal) { [\"a\"] = 1 }; }")]
+	[DataRow("class C { static readonly List<int> s_known = [1, 2]; }")]
+	[DataRow("class C { private Project _project; public Project Project => _project; }")]
+	[DataRow("class C { private ProjectSession? _frontSession; public ProjectSession? FrontSession { get; set; } }")]
+	[DataRow("class C { public static ProjectOpenResult Open(string path) => null; public static BuildRequest ForProject(Project project) => null; }")]
+	[DataRow("class C { public static bool IsProjectFile(string path) => true; static string SessionFolder(string root) => root; }")]
+	public void StaticHelpersAndInstanceStateAreNotFindings(string source)
+	{
+		CollectionAssert.AreEqual(Array.Empty<string>(), SourceScanner.FindAmbientProjectState(source).ToArray());
+	}
 }

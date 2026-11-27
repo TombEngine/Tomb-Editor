@@ -62,6 +62,9 @@ to learn behaviour, then write new code; do not port class layouts.
 - Vertical slices as matching folders in the three projects (`StartPage`, `ProjectSetup`, `LevelManager`,
   `PluginManager`, `Publish`, `EngineUpdate`, `Shell`, `Utilities`).
 - DI everywhere; `IDE.Instance` disappears with `TombIDE.Shared`.
+- No active-project singleton: Core and Presentation services take the session or project as input; only the shell holds the
+  front-session pointer. An architecture test fails on static mutable project or session state and on a global
+  current-project accessor in Core and Presentation.
 - Several projects open at once from day 1: one session per project, switched with the logo button.
 - Dialogs come from `Nickelony.Toolkit.Dialogs` (phase 2), not MvvmDialogs. Rename is a dialog; multi-section forms
   (New Level, Import Level, Update Engine, Publish, project setup) are pages.

@@ -179,6 +179,19 @@ public class NewProjectsArchitectureTests
 	}
 
 	[TestMethod]
+	[DynamicData(nameof(UiFreeProjects))]
+	public void NoActiveProjectSingletonExists(string project)
+	{
+		// Core and Presentation services take the session or the project as input; only the shell holds the pointer to the front session (plan section 2).
+		var findings = new List<string>();
+
+		foreach ((string path, string source) in NewProjects.SourcesOf(project))
+			findings.AddRange(SourceScanner.FindAmbientProjectState(source).Select(finding => path + ": " + finding));
+
+		Assert.AreEqual(0, findings.Count, project + " has static project or session state:" + Environment.NewLine + string.Join(Environment.NewLine, findings));
+	}
+
+	[TestMethod]
 	[DataRow("TombIDE.Core", @"Engines\BuiltInEngines.cs", true)]
 	[DataRow("TombIDE.Core", "Engines/EngineCatalog.cs", true)]
 	[DataRow("TombIDE.Core", @"Engines\Sub\Quirk.cs", true)]
