@@ -48,6 +48,14 @@ public interface IProjectDocumentWriter
 	/// <returns>Whether the file is the same, changed, gone or unreadable, with the document it holds when it changed.</returns>
 	Task<ProjectDiskCheck> CheckDiskAsync(Project project, CancellationToken cancellationToken = default);
 
+	/// <summary>
+	/// Runs an operation that must have the project file to itself (a rename): it has the turn of the file for as long as it runs, so no write and no comparison comes between.
+	/// </summary>
+	/// <typeparam name="T">The result of the operation.</typeparam>
+	/// <param name="project">The project as the caller holds it.</param>
+	/// <param name="operation">The operation, which gets the project with the document that the file holds now.</param>
+	/// <param name="cancellationToken">A token that cancels the wait for the turn.</param>
+	/// <returns>The result of the operation.</returns>
 	Task<T> RunExclusiveAsync<T>(Project project, Func<Project, Task<T>> operation, CancellationToken cancellationToken = default);
 }
 

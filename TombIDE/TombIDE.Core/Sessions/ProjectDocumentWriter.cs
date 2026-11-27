@@ -2,6 +2,7 @@ using NLog;
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Engines;
@@ -63,7 +64,6 @@ public sealed class ProjectDocumentWriter : IProjectDocumentWriter
 	}
 
 	/// <inheritdoc/>
-	/// <inheritdoc/>
 	public async Task<ProjectDiskCheck> CheckDiskAsync(Project project, CancellationToken cancellationToken = default)
 	{
 		SemaphoreSlim turn = TurnOf(project.FilePath);
@@ -87,7 +87,7 @@ public sealed class ProjectDocumentWriter : IProjectDocumentWriter
 					? new ProjectDiskCheck(ProjectDiskStatus.Unchanged, null)
 					: new ProjectDiskCheck(ProjectDiskStatus.Changed, content.Document);
 			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or ProjectFileException)
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or ProjectFileException)
 			{
 				s_logger.Warn(exception, "The project file {0} could not be read to compare it with the open project.", project.FilePath);
 
@@ -100,6 +100,7 @@ public sealed class ProjectDocumentWriter : IProjectDocumentWriter
 		}
 	}
 
+	/// <inheritdoc/>
 	public async Task<T> RunExclusiveAsync<T>(Project project, Func<Project, Task<T>> operation, CancellationToken cancellationToken = default)
 	{
 		SemaphoreSlim turn = TurnOf(project.FilePath);

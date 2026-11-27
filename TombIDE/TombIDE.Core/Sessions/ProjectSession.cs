@@ -1,5 +1,7 @@
 using NLog;
 using System;
+using System.IO;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Projects;
@@ -98,14 +100,30 @@ public sealed class ProjectSession : IAsyncDisposable
 	/// <returns><see langword="true"/> when the file was different and the session took it.</returns>
 	public async Task<bool> ReloadFromDiskAsync(CancellationToken cancellationToken = default)
 	{
-		ProjectDiskCheck check = await CheckDiskAsync(cancellationToken).ConfigureAwait(false);
+		ThrowIfClosed();
 
-		if (check is not { Status: ProjectDiskStatus.Changed, Document: { } document })
+		try
+		{
+			// The file is read and taken in one turn, so a write of the session cannot land between the two and be replaced by the older document.
+			return await _documents.RunExclusiveAsync(
+				Project,
+				fresh =>
+				{
+					if (fresh.Document.Equals(Project.Document))
+						return Task.FromResult(false);
+
+					ApplyDocument(fresh.Document);
+
+					return Task.FromResult(true);
+				},
+				cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or ProjectFileException)
+		{
+			s_logger.Warn(exception, "The project file {0} could not be read to reload it; the open project is kept.", Project.FilePath);
+
 			return false;
-
-		ApplyDocument(document);
-
-		return true;
+		}
 	}
 
 	/// <summary>
