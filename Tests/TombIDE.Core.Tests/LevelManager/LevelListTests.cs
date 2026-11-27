@@ -156,6 +156,32 @@ public class LevelListTests
 	}
 
 	[TestMethod]
+	public async Task AnExternalLevelThatTheCallerCallsInternalIsStillNeverDeleted()
+	{
+		(_, Project project) = CreateProject();
+		ProjectLevel external = Find(project, "Harbor Vault") with { IsExternal = false };
+
+		LevelOperationException exception = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.RemoveAsync(project, external, deleteFiles: true));
+
+		Assert.AreEqual(LevelProblem.ExternalFolder, exception.Problem);
+		Assert.AreEqual(0, _recycler.Recycled.Count);
+	}
+
+	[TestMethod]
+	public async Task ACancelAfterTheFolderIsRecycledStillRemovesTheLevelFromTheList()
+	{
+		(_, Project project) = CreateProject();
+		using var cancellation = new CancellationTokenSource();
+
+		_recycler.OnRecycled = cancellation.Cancel;
+
+		LevelRemovalResult result = await _list.RemoveAsync(project, Find(project, "Moss Garden"), deleteFiles: true, cancellation.Token);
+
+		Assert.IsTrue(result.FolderRecycled);
+		CollectionAssert.AreEqual(new[] { "Salt Cellar", "Harbor Vault" }, Names(result.Project, new ProjectFileReader(EngineCatalog.BuiltIn)));
+	}
+
+	[TestMethod]
 	public async Task ALevelWhoseFolderCannotBeRecycledStaysInTheList()
 	{
 		(_, Project project) = CreateProject();
@@ -318,6 +344,8 @@ public class LevelListTests
 
 		public bool Fail { get; set; }
 
+		public Action? OnRecycled { get; set; }
+
 		public void Recycle(string folder)
 		{
 			if (Fail)
@@ -325,6 +353,7 @@ public class LevelListTests
 
 			Recycled.Add(folder);
 			Directory.Delete(folder, recursive: true);
+			OnRecycled?.Invoke();
 		}
 
 		public void RecycleFile(string file)

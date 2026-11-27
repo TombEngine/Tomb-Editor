@@ -30,7 +30,7 @@ public sealed class LevelRenamer : ILevelRenamer
 		string newFolder = Path.Combine(parent, newName);
 		bool folderChanged = request.RenameFolder && Path.GetFileName(level.Directory) != newName;
 
-		if (folderChanged && level.IsExternal)
+		if (folderChanged && project.IsExternal(Path.GetFullPath(level.Directory)))
 			throw new LevelOperationException(LevelProblem.ExternalFolder, level.Directory, "The folder of an external level cannot be renamed.");
 
 		// A folder that only differs in case from the old one is the old one: it is renamed, not refused.

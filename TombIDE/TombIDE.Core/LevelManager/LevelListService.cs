@@ -52,7 +52,8 @@ public sealed class LevelListService : ILevelList
 	{
 		int index = LevelRecords.IndexOf(project, level);
 
-		if (deleteFiles && level.IsExternal)
+		// The project decides what is external, not the level that the caller holds: the folder that goes into the recycle bin must be below the levels folder.
+		if (deleteFiles && project.IsExternal(Path.GetFullPath(level.Directory)))
 			throw new LevelOperationException(LevelProblem.ExternalFolder, level.Directory, "The folder of an external level is never deleted; the level can only be removed from the list.");
 
 		bool recycled = false;
@@ -71,7 +72,8 @@ public sealed class LevelListService : ILevelList
 			}
 		}
 
-		Project changed = await SaveAsync(project, [.. project.Document.Levels.Where((_, position) => position != index)], cancellationToken).ConfigureAwait(false);
+		// Once the folder is in the recycle bin the level must leave the list: a cancel does not stop the save then.
+		Project changed = await SaveAsync(project, [.. project.Document.Levels.Where((_, position) => position != index)], recycled ? CancellationToken.None : cancellationToken).ConfigureAwait(false);
 
 		return new LevelRemovalResult(changed, recycled);
 	}
