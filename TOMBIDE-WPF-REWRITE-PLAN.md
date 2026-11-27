@@ -197,7 +197,9 @@ that is justified.
       styleable values; radius default 0; shadow as a plain setter.
 - [ ] 2.7 Swap `TombLib.WPF.Dialogs` for Toolkit Dialogs in Tomb Editor, SoundTool and WadTool (about 15 view models
       and their tests), then delete `TombLib.WPF.Dialogs`. No adapter.
-- [ ] 2.8 Pack a new preview, bump `NickelonyVersion`, DarkUI styles for the modal host and the dialog frame.
+- [x] 2.8 Pack a new preview, bump `NickelonyVersion`, DarkUI styles for the modal host and the dialog frame.
+      Packed as `1.0.0-preview.81.1` (104 packages), `NickelonyVersion` bumped, and the Modal overlay and window style and the
+      Dialogs frame keys are mapped in the theme bridge.
 
 | | |
 |---|---|

@@ -4,11 +4,13 @@
 	xmlns:sys="clr-namespace:System;assembly=System.Runtime"
 	xmlns:darkui="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:dock="clr-namespace:Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;assembly=Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf"
+	xmlns:dlg="clr-namespace:Nickelony.Toolkit.Dialogs.Wpf;assembly=Nickelony.Toolkit.Dialogs.Wpf"
 	xmlns:docviews="clr-namespace:Nickelony.CodeKit.Documents.Views.Wpf;assembly=Nickelony.CodeKit.Documents.Views.Wpf"
 	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:find="clr-namespace:Nickelony.CodeKit.Editor.Wpf.FindReplace;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:lf="clr-namespace:Nickelony.CodeKit.LanguageFeatures.Wpf;assembly=Nickelony.CodeKit.LanguageFeatures.Wpf"
 	xmlns:mb="clr-namespace:Nickelony.Toolkit.MessageBox.Wpf;assembly=Nickelony.Toolkit.MessageBox.Wpf"
+	xmlns:modal="clr-namespace:Nickelony.Toolkit.Modal.Wpf;assembly=Nickelony.Toolkit.Modal.Wpf"
 	xmlns:md="clr-namespace:Nickelony.CodeKit.Markdown.Wpf;assembly=Nickelony.CodeKit.Markdown.Wpf"
 	xmlns:qp="clr-namespace:Nickelony.Toolkit.QuickPick.Wpf;assembly=Nickelony.Toolkit.QuickPick.Wpf"
 	xmlns:tl="clr-namespace:Nickelony.Toolkit.TreeList.Wpf;assembly=Nickelony.Toolkit.TreeList.Wpf"
@@ -59,9 +61,21 @@
 	<SolidColorBrush x:Key="{x:Static mb:MessageBoxResourceKeys.MessageBoxContentInputErrorForeground}" Color="{DynamicResource Color_Text_Error}" />
 	<SolidColorBrush x:Key="{x:Static mb:MessageBoxResourceKeys.MessageBoxContentInputPlaceholderForeground}" Color="{DynamicResource Color_Text_Muted}" />
 	<SolidColorBrush x:Key="{x:Static mb:MessageBoxResourceKeys.MessageBoxContentBorderBrush}" Color="Transparent" />
-	<SolidColorBrush x:Key="{x:Static mb:MessageBoxResourceKeys.MessageBoxOverlayFrameBackground}" Color="{DynamicResource Color_Background}" />
-	<SolidColorBrush x:Key="{x:Static mb:MessageBoxResourceKeys.MessageBoxOverlayFrameBorderBrush}" Color="{DynamicResource Color_WindowBorder}" />
-	<SolidColorBrush x:Key="{x:Static mb:MessageBoxResourceKeys.MessageBoxOverlayCaptionForeground}" Color="{DynamicResource Color_Text}" />
+
+	<!--
+		Modal (the host of the message box and of the dialogs): the in-window overlay is a square frame without a shadow, the DarkUI look of a popup
+		surface with the window border. The dimming layer (ModalOverlayBackground) is a translucent black that is right on every palette, so the
+		library default stays. The window style key is mapped in NickelonyThemeBridge.MapModalWindowStyle.
+	-->
+	<SolidColorBrush x:Key="{x:Static modal:ModalResourceKeys.ModalOverlayFrameBackground}" Color="{DynamicResource Color_Background}" />
+	<SolidColorBrush x:Key="{x:Static modal:ModalResourceKeys.ModalOverlayFrameBorderBrush}" Color="{DynamicResource Color_WindowBorder}" />
+	<SolidColorBrush x:Key="{x:Static modal:ModalResourceKeys.ModalOverlayCaptionForeground}" Color="{DynamicResource Color_Text}" />
+
+	<!-- Dialogs (the frame of a dialog window: the content above a button row that is one step off the surface, divided by the border colour). -->
+	<SolidColorBrush x:Key="{x:Static dlg:DialogsResourceKeys.DialogFrameBackground}" Color="{DynamicResource Color_Background}" />
+	<SolidColorBrush x:Key="{x:Static dlg:DialogsResourceKeys.DialogFrameForeground}" Color="{DynamicResource Color_Text}" />
+	<SolidColorBrush x:Key="{x:Static dlg:DialogsResourceKeys.DialogFrameButtonRowBackground}" Color="{DynamicResource Color_Background_Alternative}" />
+	<SolidColorBrush x:Key="{x:Static dlg:DialogsResourceKeys.DialogFrameButtonRowBorderBrush}" Color="{DynamicResource Color_Border}" />
 
 	<!-- FindBar (Editor package): the inputs follow the DarkUI TextBox (Color_Background_TextControl). -->
 	<!-- The colours of an error and a warning where no theme sets them: a theme of the editor writes these keys into the application resources and wins. They are literal

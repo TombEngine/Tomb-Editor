@@ -6,7 +6,9 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using DarkUI.WPF;
 using Nickelony.CodeKit.Editor.Wpf;
+using Nickelony.Toolkit.Dialogs.Wpf;
 using Nickelony.Toolkit.MessageBox.Wpf;
+using Nickelony.Toolkit.Modal.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
 using TombLib.Workbench.Tests.Infrastructure;
@@ -98,6 +100,34 @@ public class NickelonyThemeBridgeTests
     }
 
     [TestMethod]
+    public void Install_MapsTheWindowStyleOfTheModalHostToTheWindowStyleOfDarkUIOnEveryTheme()
+    {
+        WpfTestHost.Run(() =>
+        {
+            NickelonyThemeBridge.Install();
+
+            try
+            {
+                foreach (Theme theme in s_themes)
+                {
+                    ThemeManager.Apply(theme);
+
+                    var style = Application.Current.TryFindResource(ModalResourceKeys.ModalWindowStyle) as Style;
+
+                    Assert.IsNotNull(style, $"{theme}: the modal window style is not mapped.");
+                    Assert.AreEqual(typeof(Window), style.TargetType, $"{theme}: the modal window style.");
+                    Assert.AreSame(Application.Current.FindResource("CustomWindowStyle"), style.BasedOn, $"{theme}: the modal window style is not based on the DarkUI window style.");
+                }
+            }
+            finally
+            {
+                NickelonyThemeBridge.Uninstall();
+                ThemeManager.Apply(Theme.Dark);
+            }
+        });
+    }
+
+    [TestMethod]
     public void Install_FollowsTheNextPaletteSwapWithoutReinstalling()
     {
         WpfTestHost.Run(() =>
@@ -114,6 +144,10 @@ public class NickelonyThemeBridgeTests
                     AssertBrushIsToken(TreeListResourceKeys.TreeListRowElementForegroundSelected, "Color_Text_OnHighlight", theme);
                     AssertBrushIsToken(QuickPickResourceKeys.QuickPickBoxBackground, "Color_Background", theme);
                     AssertBrushIsToken(MessageBoxResourceKeys.MessageBoxContentErrorIconBrush, "Color_Text_Error", theme);
+                    AssertBrushIsToken(ModalResourceKeys.ModalOverlayFrameBackground, "Color_Background", theme);
+                    AssertBrushIsToken(ModalResourceKeys.ModalOverlayFrameBorderBrush, "Color_WindowBorder", theme);
+                    AssertBrushIsToken(DialogsResourceKeys.DialogFrameBackground, "Color_Background", theme);
+                    AssertBrushIsToken(DialogsResourceKeys.DialogFrameButtonRowBackground, "Color_Background_Alternative", theme);
                     AssertBrushIsToken(EditorResourceKeys.FindBarSummaryForegroundProblem, "Color_Text_Error", theme);
                     AssertBrushIsToken(TreeListResourceKeys.TreeListViewEditBackground, "Color_Background_TextControl", theme);
                     AssertBrushIsToken(EditorResourceKeys.FindBarInputBackground, "Color_Background_TextControl", theme);

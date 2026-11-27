@@ -9,15 +9,17 @@ using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Wpf;
 using Nickelony.CodeKit.Markdown.Wpf;
+using Nickelony.Toolkit.Dialogs.Wpf;
 using Nickelony.Toolkit.DragAndDrop.Wpf;
 using Nickelony.Toolkit.MessageBox.Wpf;
+using Nickelony.Toolkit.Modal.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
 
 namespace TombLib.Workbench.Wpf.Theming;
 
 /// <summary>
-/// Maps the colour keys of the Nickelony controls (QuickPick, TreeList, MessageBox, FindBar, the language feature popups, the Markdown
+/// Maps the colour keys of the Nickelony controls (QuickPick, TreeList, MessageBox, Modal, Dialogs, FindBar, the language feature popups, the Markdown
 /// renderer, the change review panel and the docking presenter) onto the DarkUI palette, so every Nickelony control follows the DarkUI
 /// theme (Dark, Black, Light and Classic).
 /// </summary>
@@ -47,6 +49,9 @@ public static class NickelonyThemeBridge
     /// <summary>Gets the location of the dictionary of the flat button and toggle styles of the bars.</summary>
     public static Uri FlatControlsUri { get; } = new("pack://application:,,,/TombLib.Workbench.Wpf;component/Theming/FlatControls.xaml", UriKind.Absolute);
 
+    // The key of the DarkUI window style (DarkUI.WPF Window.xaml).
+    private const string WindowStyleKey = "CustomWindowStyle";
+
     private static readonly List<ResourceDictionary> s_packageDictionaries = [];
 
     private static ResourceDictionary? s_dictionary;
@@ -63,6 +68,7 @@ public static class NickelonyThemeBridge
         => IsDark(palette)
             ?
             [
+                DialogsResourceKeys.DarkThemeUri,
                 DragAndDropResourceKeys.DarkThemeUri,
                 EditorAvalonDockResourceKeys.DarkThemeUri,
                 DocumentViewsResourceKeys.DarkThemeUri,
@@ -70,11 +76,13 @@ public static class NickelonyThemeBridge
                 LanguageFeaturesResourceKeys.DarkThemeUri,
                 MarkdownResourceKeys.DarkThemeUri,
                 MessageBoxResourceKeys.DarkThemeUri,
+                ModalResourceKeys.DarkThemeUri,
                 QuickPickResourceKeys.DarkThemeUri,
                 TreeListResourceKeys.DarkThemeUri
             ]
             :
             [
+                DialogsResourceKeys.LightThemeUri,
                 DragAndDropResourceKeys.LightThemeUri,
                 EditorAvalonDockResourceKeys.LightThemeUri,
                 DocumentViewsResourceKeys.LightThemeUri,
@@ -82,6 +90,7 @@ public static class NickelonyThemeBridge
                 LanguageFeaturesResourceKeys.LightThemeUri,
                 MarkdownResourceKeys.LightThemeUri,
                 MessageBoxResourceKeys.LightThemeUri,
+                ModalResourceKeys.LightThemeUri,
                 QuickPickResourceKeys.LightThemeUri,
                 TreeListResourceKeys.LightThemeUri
             ];
@@ -115,6 +124,7 @@ public static class NickelonyThemeBridge
         application.Resources.MergedDictionaries.Add(s_dictionary);
 
         MapFindBarStyles(application, s_dictionary);
+        MapModalWindowStyle(application, s_dictionary);
 
         // Its brushes read palette tokens, so it is merged again on each swap like the bridge.
         s_flatDictionary = new ResourceDictionary { Source = FlatControlsUri };
@@ -157,6 +167,15 @@ public static class NickelonyThemeBridge
         Map(application, target, EditorResourceKeys.FindBarInputStyle, typeof(TextBox), "FlatDarkTextBox");
         Map(application, target, EditorResourceKeys.FindBarComboBoxStyle, typeof(ComboBox), typeof(ComboBox));
     }
+
+    /// <summary>
+    /// Gives the window of a modal (a message box or a dialog window) the DarkUI window style through <see cref="ModalResourceKeys.ModalWindowStyle"/>, so the window
+    /// has the frame of the suite and no system chrome, whichever package opened it.
+    /// </summary>
+    /// <param name="application">The application whose resources hold the styles of DarkUI.</param>
+    /// <param name="target">The dictionary that receives the style; it is the copy that a swap of the palette replaces.</param>
+    private static void MapModalWindowStyle(Application application, ResourceDictionary target)
+        => Map(application, target, ModalResourceKeys.ModalWindowStyle, typeof(Window), WindowStyleKey);
 
     // A style of DarkUI that the application does not hold leaves the key to the default style of the package.
     private static void Map(Application application, ResourceDictionary target, object key, Type targetType, object darkUiKey)

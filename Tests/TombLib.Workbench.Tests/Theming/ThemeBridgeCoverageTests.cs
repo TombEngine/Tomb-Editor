@@ -8,7 +8,9 @@ using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Wpf;
 using Nickelony.CodeKit.Markdown.Wpf;
+using Nickelony.Toolkit.Dialogs.Wpf;
 using Nickelony.Toolkit.MessageBox.Wpf;
+using Nickelony.Toolkit.Modal.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
 using TombLib.Workbench.Tests.Infrastructure;
@@ -24,6 +26,8 @@ public class ThemeBridgeCoverageTests
         typeof(QuickPickResourceKeys),
         typeof(TreeListResourceKeys),
         typeof(MessageBoxResourceKeys),
+        typeof(ModalResourceKeys),
+        typeof(DialogsResourceKeys),
         typeof(EditorResourceKeys),
         typeof(DocumentViewsResourceKeys),
         typeof(LanguageFeaturesResourceKeys),
@@ -66,7 +70,7 @@ public class ThemeBridgeCoverageTests
     // The library default is right on every palette: a translucent dimming layer, and transparent row chrome.
     private static readonly string[] s_libraryDefaultIsRight =
     [
-        "MessageBoxOverlayBackground",
+        "ModalOverlayBackground",
         "TreeListRowElementBackground",
         "TreeListRowElementBorderBrush"
     ];
@@ -92,7 +96,10 @@ public class ThemeBridgeCoverageTests
         (MessageBoxResourceKeys.MessageBoxContentWarningIconBrush, MessageBoxResourceKeys.MessageBoxContentBackground, null, "MessageBox warning icon"),
         (MessageBoxResourceKeys.MessageBoxContentErrorIconBrush, MessageBoxResourceKeys.MessageBoxContentBackground, null, "MessageBox error icon"),
         (MessageBoxResourceKeys.MessageBoxContentInputErrorForeground, MessageBoxResourceKeys.MessageBoxContentBackground, null, "MessageBox input error"),
-        (MessageBoxResourceKeys.MessageBoxOverlayCaptionForeground, MessageBoxResourceKeys.MessageBoxOverlayFrameBackground, null, "MessageBox overlay caption"),
+        (ModalResourceKeys.ModalOverlayCaptionForeground, ModalResourceKeys.ModalOverlayFrameBackground, null, "Modal overlay caption"),
+
+        (DialogsResourceKeys.DialogFrameForeground, DialogsResourceKeys.DialogFrameBackground, null, "Dialog frame text"),
+        (DialogsResourceKeys.DialogFrameForeground, DialogsResourceKeys.DialogFrameButtonRowBackground, null, "Dialog button row"),
 
         (EditorResourceKeys.FindBarForeground, EditorResourceKeys.FindBarBackground, null, "FindBar text"),
         (EditorResourceKeys.FindBarInputForeground, EditorResourceKeys.FindBarInputBackground, null, "FindBar input"),
