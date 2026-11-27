@@ -4,16 +4,16 @@ using System;
 using System.Windows;
 using TombLib.LevelData;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 
 namespace TombEditor.Features.Dialogs.ImportedGeometryEditor;
 
-public partial class ImportedGeometryWindow : Window
+public partial class ImportedGeometryWindow : DialogView
 {
     public ImportedGeometryWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += (_, _) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormImportedGeometry");
         DataContextChanged += OnDataContextChanged;
         Closed += (_, _) => (DataContext as IDisposable)?.Dispose();
@@ -30,6 +30,6 @@ public partial class ImportedGeometryWindow : Window
 
     private void OnEditMaterialsRequested(object? sender, ImportedGeometry model)
     {
-        MaterialEditorDialog.Show(model.Textures, Editor.Instance.Configuration);
+        MaterialEditorDialog.Show(model.Textures);
     }
 }

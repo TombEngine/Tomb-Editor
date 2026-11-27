@@ -1,27 +1,20 @@
-<Window
+<dialogs:DialogView
     x:Class="WadTool.Features.Dialogs.StaticEditor.StaticEditorWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.StaticEditor"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="{Binding Title}"
-    Width="900"
-    Height="765"
-    MinWidth="900"
-    MinHeight="765"
     d:DataContext="{d:DesignInstance Type=local:StaticEditorWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    ShowInTaskbar="False"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <Style BasedOn="{StaticResource {x:Type controls:NumericUpDown}}" TargetType="controls:NumericUpDown">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Minimum" Value="-65535" />
@@ -33,7 +26,7 @@
             <Setter Property="Margin" Value="0,2,0,2" />
             <Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
         </Style>
-    </Window.Resources>
+    </UserControl.Resources>
 
     <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
 
@@ -341,4 +334,4 @@
             <Border x:Name="renderingHost" />
         </Border>
     </DockPanel>
-</Window>
+</dialogs:DialogView>

@@ -1,17 +1,16 @@
 #nullable enable
 
 using System;
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.FindTextures;
 
-public partial class FindTexturesWindow : Window
+public partial class FindTexturesWindow : DialogView
 {
     public FindTexturesWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += (_, _) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormFindTextures");
         Closed += OnClosed;
     }

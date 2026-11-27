@@ -1,7 +1,8 @@
-<Window
+<dialogs:DialogView
     x:Class="TombLib.WPF.Views.GeometryIOSettingsWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -10,20 +11,13 @@
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF"
     xmlns:viewModels="clr-namespace:TombLib.WPF.ViewModels"
-    Title="{Binding WindowTitle}"
-    Width="400"
     d:DataContext="{d:DesignInstance Type=viewModels:GeometryIOSettingsWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    ResizeMode="CanMinimize"
-    ShowInTaskbar="False"
-    SizeToContent="Height"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
-    </Window.Resources>
+    </UserControl.Resources>
 
     <sg:SpacedGrid Margin="{x:Static darkUI:Defaults.MediumThickness}" RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
         <Grid.RowDefinitions>
@@ -201,4 +195,4 @@
                 IsCancel="True" />
         </controls:SpacedStack>
     </sg:SpacedGrid>
-</Window>
+</dialogs:DialogView>

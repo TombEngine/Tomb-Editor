@@ -1,7 +1,8 @@
-<Window
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -10,19 +11,11 @@
 
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    Title="{tombLib:Localize Title}"
-    Width="1000"
-    Height="560"
-    MinWidth="720"
-    MinHeight="420"
     d:DataContext="{d:DesignInstance Type=local:LevelSettingsWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    ShowInTaskbar="False"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
         <!--  The WinForms page list highlights its selection in grey  -->
@@ -150,7 +143,7 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-    </Window.Resources>
+    </UserControl.Resources>
 
     <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
 
@@ -903,4 +896,4 @@
 
         </TabControl>
     </DockPanel>
-</Window>
+</dialogs:DialogView>

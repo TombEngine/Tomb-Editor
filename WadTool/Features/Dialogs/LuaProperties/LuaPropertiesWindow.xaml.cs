@@ -1,16 +1,15 @@
 #nullable enable
 
 using System.Windows;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs.LuaProperties;
 
-public partial class LuaPropertiesWindow : Window
+public partial class LuaPropertiesWindow : DialogView
 {
     public LuaPropertiesWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
     }
 

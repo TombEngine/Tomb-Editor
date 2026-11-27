@@ -10,10 +10,9 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.SelectRoomByTags;
 
-public partial class SelectRoomByTagsWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class SelectRoomByTagsWindowViewModel : DialogViewModel
 {
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _tagSearchText = string.Empty;
     [ObservableProperty] private bool _findAllTags;
 
@@ -37,12 +36,12 @@ public partial class SelectRoomByTagsWindowViewModel : ObservableObject, IModalD
     [RelayCommand]
     private void Confirm()
     {
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
     {
-        DialogResult = false;
+        RequestClose(false);
     }
 }

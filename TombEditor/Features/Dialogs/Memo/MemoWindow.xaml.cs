@@ -2,15 +2,15 @@
 
 using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Memo;
 
-public partial class MemoWindow : Window
+public partial class MemoWindow : DialogView
 {
     public MemoWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
     }
 

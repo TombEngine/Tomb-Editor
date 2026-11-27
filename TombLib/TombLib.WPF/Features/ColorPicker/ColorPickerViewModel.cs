@@ -8,11 +8,10 @@ using TombLib.WPF.Dialogs;
 namespace TombLib.WPF.Features.ColorPicker;
 
 /// <summary>Maintains the selected color and a working copy of reusable custom slots.</summary>
-public partial class ColorPickerViewModel : ObservableObject, IModalDialogViewModel
+public partial class ColorPickerViewModel : DialogViewModel
 {
     [ObservableProperty] private Color _selectedColor;
     [ObservableProperty] private int _selectedSlot = -1;
-    [ObservableProperty] private bool? _dialogResult;
 
     public ObservableCollection<SolidColorBrush> CustomColors { get; } = new();
 
@@ -24,7 +23,7 @@ public partial class ColorPickerViewModel : ObservableObject, IModalDialogViewMo
     }
 
     [RelayCommand]
-    private void Accept() => DialogResult = true;
+    private void Accept() => RequestClose(true);
 
     [RelayCommand]
     private void SaveCustom()

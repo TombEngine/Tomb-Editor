@@ -26,7 +26,7 @@ namespace WadTool.Features.Dialogs.StaticEditor;
 /// (visibility / collision boxes, transform, lights, shatter attributes) using the WPF
 /// <see cref="PanelRenderingStaticEditor"/> 3D view, committing back to the wad on OK.
 /// </summary>
-public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class StaticEditorWindowViewModel : DialogViewModel
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -39,7 +39,6 @@ public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialo
     private bool _initializing = true;
     private bool _suppressLightSelectionSync;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     // Transform
     [ObservableProperty] private double _positionX;
@@ -83,7 +82,6 @@ public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialo
     public ObservableCollection<StaticLightItem> Lights { get; } = new();
     public ObservableCollection<string> SoundIds { get; } = new();
 
-    public string Title { get; }
 
     /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
     public event Action<string, PopupType>? MessageRaised;
@@ -491,11 +489,11 @@ public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialo
 
         _tool.ToggleUnsavedChanges();
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 
     [RelayCommand]
     private void CalculateVisibilityBox()
@@ -606,9 +604,7 @@ public partial class StaticEditorWindowViewModel : ObservableObject, IModalDialo
             return;
 
         var meshViewModel = new MeshEditorWindowViewModel(_tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad, _static.Mesh.Clone());
-        var meshDialog = new MeshEditorWindow { DataContext = meshViewModel };
-        meshDialog.SetOwner(Owner);
-        meshDialog.ShowDialog();
+        DialogHost.Show(meshViewModel, Owner);
         if (meshViewModel.DialogResult != true || meshViewModel.SelectedMesh is null)
             return;
 

@@ -1,15 +1,15 @@
 using System.Windows;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.WPF;
 
 namespace TombEditor.Features.Dialogs.ReplaceObject;
 
-public partial class ReplaceObjectWindow : Window
+public partial class ReplaceObjectWindow : DialogView
 {
 	public ReplaceObjectWindow()
 	{
 		InitializeComponent();
-		this.HookModalAutoClose();
 		Loaded += (_, _) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormReplaceObject");
 		Closed += (_, _) =>
 		{

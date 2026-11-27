@@ -2,18 +2,17 @@
 
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using TombLib.Utils;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using WadTool.Controls;
 
 namespace WadTool.Features.Dialogs.MeshEditor;
 
 /// <summary>Native WPF MeshEditor view with a Direct3D viewport and MVVM editing tools.</summary>
-public partial class MeshEditorWindow : Window
+public partial class MeshEditorWindow : DialogView
 {
     private readonly PanelRenderingMesh _panelMesh;
     private readonly PanelTextureMap _panelTextureMap;
@@ -23,7 +22,6 @@ public partial class MeshEditorWindow : Window
     public MeshEditorWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
 
         _panelMesh = new PanelRenderingMesh();
         _panelTextureMap = textureMap;
@@ -43,7 +41,6 @@ public partial class MeshEditorWindow : Window
             Dispatcher.BeginInvoke(() => _panelTextureMap.ResetVisibleTexture(_vm?.SelectedTexture, true), System.Windows.Threading.DispatcherPriority.Loaded);
         };
         PreviewKeyDown += OnPreviewKeyDown;
-        Closing += OnClosingHandler;
         Closed += OnClosed;
     }
 
@@ -77,12 +74,6 @@ public partial class MeshEditorWindow : Window
             colEdit.Width = new GridLength(0.0);
             colEditSplit.Width = new GridLength(0.0);
         }
-    }
-
-    private void OnClosingHandler(object? sender, CancelEventArgs e)
-    {
-        if (_vm is not null && !_vm.HandleClosing())
-            e.Cancel = true;
     }
 
     private void OnClosed(object? sender, EventArgs e)

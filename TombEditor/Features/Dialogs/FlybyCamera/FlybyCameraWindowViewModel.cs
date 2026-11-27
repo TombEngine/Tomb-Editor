@@ -16,7 +16,7 @@ namespace TombEditor.Features.Dialogs.FlybyCamera;
 
 public sealed record DofModeItem(DofMode Mode, string DisplayName);
 
-public partial class FlybyCameraWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class FlybyCameraWindowViewModel : DialogViewModel
 {
     private const float ChangeComparisonEpsilon = 0.0001f;
     private const int FlagBitCount = 16;
@@ -44,7 +44,6 @@ public partial class FlybyCameraWindowViewModel : ObservableObject, IModalDialog
     private bool _ownedPreview;
     private bool _restoreOriginalValues;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private decimal _sequence;
     [ObservableProperty] private decimal _number;
     [ObservableProperty] private decimal _timer;
@@ -231,13 +230,15 @@ public partial class FlybyCameraWindowViewModel : ObservableObject, IModalDialog
     /// Invoked by the view when the window is being closed without an explicit OK/Cancel.
     /// The legacy form accepts pending changes when the user closes via the window chrome.
     /// </summary>
-    public void OnWindowClosing()
+    public override bool CanClose()
     {
         if (_restoreOriginalValues || DialogResult is true)
-            return;
+            return true;
 
         AcceptPendingChanges();
-        DialogResult = true;
+        RecordResult(true);
+
+        return true;
     }
 
     private void AcceptPendingChanges()
@@ -314,13 +315,13 @@ public partial class FlybyCameraWindowViewModel : ObservableObject, IModalDialog
     private void Confirm()
     {
         AcceptPendingChanges();
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
     {
         _restoreOriginalValues = true;
-        DialogResult = false;
+        RequestClose(false);
     }
 }

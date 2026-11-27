@@ -17,6 +17,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -944,19 +945,7 @@ namespace TombEditor
 
             AddCommand("Search", "Search...", CommandType.Edit, delegate (CommandArgs args)
             {
-                foreach (System.Windows.Window w in System.Windows.Application.Current.Windows)
-                {
-                    if (w is TombEditor.Features.Dialogs.Search.SearchWindow existing)
-                    {
-                        existing.Activate();
-                        return;
-                    }
-                }
-
-                var searchVm = new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor);
-                var searchWindow = new TombEditor.Features.Dialogs.Search.SearchWindow { DataContext = searchVm };
-                searchWindow.Owner = System.Windows.Application.Current.MainWindow;
-                searchWindow.Show();
+                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(args.Editor));
             });
 
             AddCommand("EditVolumeEventSets", "Edit volume event sets...", CommandType.Edit, delegate (CommandArgs args)
@@ -1129,19 +1118,7 @@ namespace TombEditor
             AddCommand("ApplyRoomProperties", "Apply room properties...", CommandType.Rooms, delegate (CommandArgs args)
             {
                 // Surface the existing window if one is already open instead of stacking duplicates.
-                foreach (System.Windows.Window w in System.Windows.Application.Current.Windows)
-                {
-                    if (w is TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindow existing)
-                    {
-                        existing.Activate();
-                        return;
-                    }
-                }
-
-                var vm = new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel();
-                var dialog = new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindow { DataContext = vm };
-                dialog.Owner = System.Windows.Application.Current.MainWindow;
-                dialog.Show();
+                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.RoomProperties.RoomPropertiesWindowViewModel());
             });
 
             AddCommand("AddWad", "Add wad...", CommandType.Objects, delegate (CommandArgs args)
@@ -1398,31 +1375,13 @@ namespace TombEditor
             {
                 {
                     var vm = new TombEditor.Features.Dialogs.TextureRemap.TextureRemapWindowViewModel(args.Editor);
-                    var dialog = new TombEditor.Features.Dialogs.TextureRemap.TextureRemapWindow { DataContext = vm };
-                    if (args.Window is not null)
-                        dialog.SetOwner(args.Window);
-                    dialog.ShowDialog();
+                    DialogHost.Show(vm, args.Window);
                 }
             });
 
             AddCommand("SearchTextures", "Search textures...", CommandType.Textures, delegate (CommandArgs args)
             {
-                var existingWpfWindow = System.Windows.Application.Current?.Windows
-                    .OfType<TombEditor.Features.Dialogs.FindTextures.FindTexturesWindow>()
-                    .FirstOrDefault();
-
-                if (existingWpfWindow is null)
-                {
-                    var vm = new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor);
-                    var dialog = new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindow { DataContext = vm };
-                    if (args.Window is not null)
-                        dialog.SetOwner(args.Window);
-                    dialog.Show();
-                }
-                else
-                {
-                    existingWpfWindow.Activate();
-                }
+                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.FindTextures.FindTexturesWindowViewModel(args.Editor), args.Window);
             });
 
             AddCommand("TextureFloor", "Texture floor", CommandType.Textures, delegate (CommandArgs args)
@@ -1455,24 +1414,18 @@ namespace TombEditor
 
             AddCommand("EditAnimationRanges", "Edit animation ranges...", CommandType.Textures, delegate (CommandArgs args)
             {
-                foreach (System.Windows.Window w in System.Windows.Application.Current.Windows)
+                TombEditorAnimatedTexturesContext context = null;
+
+                DialogHost.Current.ShowOrActivateTool(() =>
                 {
-                    if (w is TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindow existing)
-                    {
-                        existing.Activate();
-                        return;
-                    }
-                }
+                    context = new TombEditorAnimatedTexturesContext(args.Editor);
 
-                var context = new TombEditorAnimatedTexturesContext(args.Editor);
-                var textureMap = new Controls.WpfAnimatedTextureMapView();
-                var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
-                var window = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindow { DataContext = viewModel };
+                    var textureMap = new Controls.WpfAnimatedTextureMapView();
 
+                    return new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
+                },
                 // The window is modeless; the context listens to editor events and must be released on close.
-                window.Closed += (_, _) => context.Dispose();
-                window.Owner = System.Windows.Application.Current.MainWindow;
-                window.Show();
+                closed: () => context?.Dispose());
             });
 
             AddCommand("SmoothRandomFloorUp", "Smooth random floor up", CommandType.Geometry, delegate (CommandArgs args)
@@ -1628,23 +1581,13 @@ namespace TombEditor
             AddCommand("EditLevelSettings", "Level settings...", CommandType.Settings, delegate (CommandArgs args)
             {
                 var levelSettingsViewModel = new TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindowViewModel(args.Editor);
-                var levelSettingsWindow = new TombEditor.Features.Dialogs.LevelSettings.LevelSettingsWindow { DataContext = levelSettingsViewModel };
-
-                if (args.Window is not null)
-                    levelSettingsWindow.SetOwner(args.Window);
-
-                levelSettingsWindow.ShowDialog();
+                DialogHost.Show(levelSettingsViewModel, args.Window);
             });
 
             AddCommand("EditOptions", "Editor options...", CommandType.Settings, delegate (CommandArgs args)
             {
                 var optionsViewModel = new TombEditor.Features.Dialogs.Options.OptionsWindowViewModel(args.Editor);
-                var optionsWindow = new TombEditor.Features.Dialogs.Options.OptionsWindow { DataContext = optionsViewModel };
-
-                if (args.Window is not null)
-                    optionsWindow.SetOwner(args.Window);
-
-                optionsWindow.ShowDialog();
+                DialogHost.Show(optionsViewModel, args.Window);
             });
 
             AddCommand("StartWadTool", "Start Wad Tool...", CommandType.Settings, delegate (CommandArgs args)
@@ -1682,10 +1625,7 @@ namespace TombEditor
             AddCommand("EditKeyboardLayout", "Edit keyboard layout...", CommandType.Settings, delegate (CommandArgs args)
             {
                 var kbVm = new TombEditor.Features.Dialogs.KeyboardLayout.KeyboardLayoutWindowViewModel(args.Editor);
-                var kbDialog = new TombEditor.Features.Dialogs.KeyboardLayout.KeyboardLayoutWindow { DataContext = kbVm };
-                if (args.Window is not null)
-                    kbDialog.SetOwner(args.Window);
-                kbDialog.ShowDialog();
+                DialogHost.Show(kbVm, args.Window);
             });
 
             AddCommand("SwitchTool1", "Switch tool 1", CommandType.General, delegate (CommandArgs args)
@@ -2006,12 +1946,7 @@ namespace TombEditor
                         (PositionBasedObjectInstance)args.Editor.SelectedObject,
                         args.Editor);
 
-                    var transformDialog = new TombEditor.Features.Dialogs.Transform.TransformWindow { DataContext = transformViewModel };
-
-                    if (args.Window is not null)
-                        transformDialog.SetOwner(args.Window);
-
-                    transformDialog.ShowDialog();
+                    DialogHost.Show(transformViewModel, args.Window);
 
                     if (transformViewModel.DialogResult != true)
                         return;

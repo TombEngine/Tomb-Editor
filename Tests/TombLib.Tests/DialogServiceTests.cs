@@ -1,5 +1,7 @@
-using System;
+using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Dialogs.Wpf;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using TombLib.WPF;
@@ -14,72 +16,109 @@ namespace TombLib.Test;
 public class DialogServiceTests
 {
     [TestMethod]
-    public void RegistryCreatesSharedAndApplicationViews()
+    public void CatalogLocatesSharedAndApplicationViews()
     {
         StaTest.Run(() => {
-            var registry = new DialogViewRegistry();
-            var applicationView = CreateWindow();
-            registry.Register<ModalModel>(() => applicationView);
-            var input = ConfigureOffscreen(registry.Create(typeof(InputBoxWindowViewModel)));
-            var geometry = ConfigureOffscreen(registry.Create(typeof(GeometryIOSettingsWindowViewModel)));
+            var catalog = new DialogCatalog();
+            var applicationView = new TestView();
 
-            Assert.IsInstanceOfType(input, typeof(InputBoxWindow));
-            Assert.IsInstanceOfType(geometry, typeof(GeometryIOSettingsWindow));
-            Assert.AreSame(applicationView, registry.Create(typeof(ModalModel)));
-            input.Close();
-            geometry.Close();
-            applicationView.Close();
+            _ = catalog.Locator.Register<TestDialog>(() => applicationView, framed: false);
+
+            Assert.IsInstanceOfType(catalog.Locator.Locate(CreateUninitialized<InputBoxWindowViewModel>()), typeof(InputBoxWindow));
+            Assert.IsInstanceOfType(catalog.Locator.Locate(CreateUninitialized<GeometryIOSettingsWindowViewModel>()), typeof(GeometryIOSettingsWindow));
+            Assert.AreSame(applicationView, catalog.Locator.Locate(new TestDialog()));
+            Assert.IsFalse(catalog.Locator.IsFramed(typeof(TestDialog)));
         });
     }
 
     [TestMethod]
-    public void ModalResultClosesOnceAndReleasesNotifications()
+    public void CatalogGivesTheRegisteredOptionsAndTheDefaultsToTheOthers()
     {
         StaTest.Run(() => {
-            var model = new ModalModel();
-            var registry = new DialogViewRegistry();
-            int subscriptionsWhileOpen = 0;
-            registry.Register<ModalModel>(() => {
-                var window = CreateWindow();
-                window.HookModalAutoClose();
-                window.Loaded += (_, _) => window.Dispatcher.BeginInvoke(new Action(() => {
-                    subscriptionsWhileOpen = model.SubscriberCount;
-                    model.DialogResult = true;
-                }));
-                return window;
+            var catalog = new DialogCatalog();
+            var options = new DialogOptions { CanResize = true, MinWidth = 300.0, MinHeight = 200.0 };
+
+            _ = catalog.Add<TestDialog, TestView>(options);
+
+            Assert.AreSame(options, catalog.OptionsFor(new TestDialog()));
+            Assert.AreSame(DialogOptions.Default, catalog.OptionsFor(new OtherDialog()));
+            Assert.IsTrue(catalog.OptionsFor(CreateUninitialized<GeometryIOSettingsWindowViewModel>()).CanResize);
+        });
+    }
+
+    [TestMethod]
+    public void ModalResultClosesOnceAndTellsTheViewModel()
+    {
+        StaTest.Run(() => {
+            var model = new TestDialog();
+            var service = CreateService(view => view.Loaded += (_, _) => view.Dispatcher.BeginInvoke(new Action(model.Complete)));
+
+            Assert.IsTrue(service.ShowDialog(null, model));
+            Assert.AreEqual(true, model.DialogResult);
+            Assert.AreEqual(1, model.ClosedCount);
+        });
+    }
+
+    [TestMethod]
+    public void ClosingTheWindowOfADialogThatRefusesKeepsItOpenUntilItAllows()
+    {
+        StaTest.Run(() => {
+            var model = new TestDialog { AllowClose = false };
+            var wasOpenAfterRefusal = false;
+            var service = CreateService(view => view.Loaded += (_, _) => view.Dispatcher.BeginInvoke(new Action(() => {
+                var window = Window.GetWindow(view)!;
+
+                window.Close();
+                wasOpenAfterRefusal = window.IsVisible;
+                model.AllowClose = true;
+                window.Close();
+            })));
+
+            Assert.IsFalse(service.ShowDialog(null, model));
+            Assert.IsTrue(wasOpenAfterRefusal);
+            Assert.IsNull(model.DialogResult);
+            Assert.AreEqual(2, model.CanCloseCount);
+        });
+    }
+
+    [TestMethod]
+    public void ViewReportsTheEndOfItsWindow()
+    {
+        StaTest.Run(() => {
+            var model = new TestDialog();
+            var closedCount = 0;
+            var service = CreateService(view => {
+                view.Closed += (_, _) => closedCount++;
+                view.Loaded += (_, _) => view.Dispatcher.BeginInvoke(new Action(model.Complete));
             });
-            var service = new DialogService(registry);
 
-            Assert.AreEqual(true, service.ShowDialog(new ModalModel(), model));
-            Assert.AreEqual(1, subscriptionsWhileOpen);
-            Assert.AreEqual(0, model.SubscriberCount);
+            _ = service.ShowDialog(null, model);
+
+            Assert.AreEqual(1, closedCount);
         });
     }
 
     [TestMethod]
-    public void ModalOwnerIsResolvedThroughDockedViewDataContext()
+    public void ModalOwnerIsTheWindowThatTheResolverFindsForTheOwnerViewModel()
     {
         StaTest.Run(() => {
-            var ownerModel = new ModalModel();
+            var ownerModel = new TestDialog();
             var owner = CreateWindow();
             owner.Content = new Grid { Children = { new UserControl { DataContext = ownerModel } } };
             owner.Show();
 
             try
             {
-                var model = new ModalModel();
-                var registry = new DialogViewRegistry();
+                var model = new TestDialog();
                 Window? observedOwner = null;
-                registry.Register<ModalModel>(() => {
-                    var window = CreateWindow();
-                    window.Loaded += (_, _) => window.Dispatcher.BeginInvoke(new Action(() => {
-                        observedOwner = window.Owner;
-                        model.DialogResult = true;
-                    }));
-                    return window;
-                });
+                var service = CreateService(
+                    view => view.Loaded += (_, _) => view.Dispatcher.BeginInvoke(new Action(() => {
+                        observedOwner = Window.GetWindow(view)!.Owner;
+                        model.Complete();
+                    })),
+                    new FixedOwnerResolver(ownerModel, owner));
 
-                Assert.AreEqual(true, new DialogService(registry).ShowDialog(ownerModel, model));
+                Assert.IsTrue(service.ShowDialog(ownerModel, model));
                 Assert.AreSame(owner, observedOwner);
             }
             finally
@@ -90,43 +129,17 @@ public class DialogServiceTests
     }
 
     [TestMethod]
-    public void ReplacingDataContextDetachesPreviousModalModel()
+    public void ServiceCloseEndsItsDialogWithTheDismissedResult()
     {
         StaTest.Run(() => {
-            var previous = new ModalModel();
-            var current = new ModalModel();
-            var window = CreateWindow();
-            window.DataContext = previous;
-            window.HookModalAutoClose();
-            window.Show();
-            window.DataContext = new object();
+            var model = new TestDialog();
+            DialogService? service = null;
 
-            Assert.AreEqual(0, previous.SubscriberCount);
-            previous.DialogResult = true;
-            Assert.IsTrue(window.IsVisible);
-            window.DataContext = current;
-            Assert.AreEqual(1, current.SubscriberCount);
-            current.DialogResult = false;
-            Assert.IsFalse(window.IsVisible);
-            Assert.AreEqual(0, current.SubscriberCount);
-        });
-    }
+            service = CreateService(view => view.Loaded += (_, _) => view.Dispatcher.BeginInvoke(new Action(() => Assert.IsTrue(service!.Close(model)))));
 
-    [TestMethod]
-    public void ServiceCloseClosesItsModalWindow()
-    {
-        StaTest.Run(() => {
-            var model = new ModalModel();
-            var registry = new DialogViewRegistry();
-            var service = new DialogService(registry);
-            registry.Register<ModalModel>(() => {
-                var window = CreateWindow();
-                window.Loaded += (_, _) => window.Dispatcher.BeginInvoke(new Action(() => service.Close(model)));
-                return window;
-            });
-
-            Assert.AreEqual(false, service.ShowDialog(new ModalModel(), model));
-            Assert.AreEqual(0, model.SubscriberCount);
+            Assert.IsFalse(service.ShowDialog(null, model));
+            Assert.IsNull(model.DialogResult);
+            Assert.AreEqual(1, model.ClosedCount);
         });
     }
 
@@ -135,12 +148,12 @@ public class DialogServiceTests
     {
         StaTest.Run(() => {
             var owner = CreateWindow();
-            owner.DataContext = new ModalModel();
+            owner.DataContext = new TestDialog();
             owner.Show();
 
             try
             {
-                new DialogService(new DialogViewRegistry()).Close(new ModalModel());
+                Assert.IsFalse(new DialogService(new DialogViewLocator()).Close(new TestDialog()));
                 Assert.IsTrue(owner.IsVisible);
             }
             finally
@@ -170,6 +183,22 @@ public class DialogServiceTests
         });
     }
 
+    private static DialogService CreateService(Action<TestView> configure, IDialogOwnerResolver<Window>? ownerResolver = null)
+    {
+        var view = new TestView();
+
+        configure(view);
+
+        var locator = new DialogViewLocator().Register<TestDialog>(() => view, framed: false);
+
+        return new DialogService(locator, ownerResolver, DialogHost.ServiceOptions);
+    }
+
+    // The view models of the shared dialogs resolve services in their constructors, which a unit test has not registered.
+    private static T CreateUninitialized<T>()
+        where T : class
+        => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
+
     private static Window CreateWindow() => ConfigureOffscreen(new Window { Width = 100.0, Height = 80.0 });
 
     private static Window ConfigureOffscreen(Window window)
@@ -182,27 +211,40 @@ public class DialogServiceTests
         return window;
     }
 
-    private sealed class ModalModel : IModalDialogViewModel
+    private sealed class TestView : DialogView
     {
-        private PropertyChangedEventHandler? _propertyChanged;
-        private bool? _dialogResult;
+        public TestView()
+            => Width = 120.0;
+    }
 
-        public int SubscriberCount { get; private set; }
+    private sealed class TestDialog : DialogViewModel
+    {
+        public bool AllowClose { get; set; } = true;
 
-        public event PropertyChangedEventHandler? PropertyChanged
+        public int CanCloseCount { get; private set; }
+
+        public int ClosedCount { get; private set; }
+
+        public void Complete()
+            => RequestClose(true);
+
+        public override bool CanClose()
         {
-            add { _propertyChanged += value; SubscriberCount++; }
-            remove { _propertyChanged -= value; SubscriberCount--; }
+            CanCloseCount++;
+
+            return AllowClose;
         }
 
-        public bool? DialogResult
-        {
-            get => _dialogResult;
-            set
-            {
-                _dialogResult = value;
-                _propertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DialogResult)));
-            }
-        }
+        public override void OnClosed()
+            => ClosedCount++;
+    }
+
+    private sealed class OtherDialog : DialogViewModel;
+
+    // The application of a unit test has no windows to search, so the resolver answers for one view model.
+    private sealed class FixedOwnerResolver(INotifyPropertyChanged viewModel, Window window) : IDialogOwnerResolver<Window>
+    {
+        public Window? Find(INotifyPropertyChanged candidate)
+            => ReferenceEquals(candidate, viewModel) ? window : null;
     }
 }

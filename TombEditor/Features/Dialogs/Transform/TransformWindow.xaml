@@ -1,7 +1,8 @@
-<Window
+<dialogs:DialogView Width="380"
     x:Class="TombEditor.Features.Dialogs.Transform.TransformWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -9,15 +10,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    Title="{tombLib:Localize Title}"
-    Width="380"
     d:DataContext="{d:DesignInstance Type=vm:TransformWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    ResizeMode="NoResize"
-    ShowInTaskbar="False"
-    SizeToContent="Height"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
     <controls:SpacedGrid
@@ -152,4 +146,4 @@
                 IsCancel="True" />
         </controls:SpacedStack>
     </controls:SpacedGrid>
-</Window>
+</dialogs:DialogView>

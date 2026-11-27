@@ -1,22 +1,16 @@
-<Window
+<dialogs:DialogView Width="340"
 	x:Class="TombLib.WPF.Features.AnimatedTextures.InputDialog"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:local="clr-namespace:TombLib.WPF.Features.AnimatedTextures"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tombLib="clr-namespace:TombLib.WPF"
-	Title="{Binding Title}"
-	Width="340"
 	d:DataContext="{d:DesignInstance Type=local:InputDialogViewModel}"
 	Background="{DynamicResource Brush_Background}"
-	ResizeMode="NoResize"
-	ShowInTaskbar="False"
-	SizeToContent="Height"
-	Style="{DynamicResource CustomWindowStyle}"
-	WindowStartupLocation="CenterOwner"
 	mc:Ignorable="d">
 	<StackPanel Margin="{x:Static darkUI:Defaults.MediumThickness}">
 		<TextBlock Margin="0,0,0,6" Text="{Binding Label}" />
@@ -37,4 +31,4 @@
 				IsCancel="True" />
 		</controls:SpacedStack>
 	</StackPanel>
-</Window>
+</dialogs:DialogView>

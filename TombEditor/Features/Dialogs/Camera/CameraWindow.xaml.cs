@@ -1,15 +1,14 @@
 #nullable enable
 
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Camera;
 
-public partial class CameraWindow : Window
+public partial class CameraWindow : DialogView
 {
     public CameraWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
     }
 }

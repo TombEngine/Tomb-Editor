@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.KeyboardLayout;
 
-public partial class KeyboardLayoutWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class KeyboardLayoutWindowViewModel : DialogViewModel
 {
     public partial class HotkeyRow : ObservableObject
     {
@@ -34,7 +34,6 @@ public partial class KeyboardLayoutWindowViewModel : ObservableObject, IModalDia
     private bool _listeningClearAfterwards;
     private Keys _listeningKeys = Keys.None;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private HotkeyRow? _selectedRow;
     [ObservableProperty] private bool _isListening;
@@ -224,9 +223,9 @@ public partial class KeyboardLayoutWindowViewModel : ObservableObject, IModalDia
     {
         _editor.Configuration.UI_Hotkeys = _currConfig;
         _editor.ConfigurationChange(true);
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

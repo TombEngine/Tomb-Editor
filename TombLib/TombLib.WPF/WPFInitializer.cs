@@ -1,6 +1,8 @@
 using CustomMessageBox.WPF;
 using DarkUI.WPF;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Dialogs.Wpf;
 using System;
 using System.Windows;
 using System.Windows.Media;
@@ -58,8 +60,6 @@ public static class WPFInitializer
         // Set up dependency injection.
         var services = new ServiceCollection();
 
-        services.AddSingleton<DialogViewRegistry>();
-        services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton(_ =>
         {
             var catalog = new DialogCatalog();
@@ -68,8 +68,8 @@ public static class WPFInitializer
 
             return catalog;
         });
-        services.AddSingleton(provider => new Nickelony.Toolkit.Dialogs.Wpf.DialogService(provider.GetRequiredService<DialogCatalog>().Locator, options: DialogHost.ServiceOptions));
-        services.AddSingleton<Nickelony.Toolkit.Dialogs.IDialogService>(provider => provider.GetRequiredService<Nickelony.Toolkit.Dialogs.Wpf.DialogService>());
+        services.AddSingleton(provider => new DialogService(provider.GetRequiredService<DialogCatalog>().Locator, options: DialogHost.ServiceOptions));
+        services.AddSingleton<IDialogService>(provider => provider.GetRequiredService<DialogService>());
         services.AddSingleton<DialogHost>();
         services.AddSingleton<IMessageService, MessageBoxService>();
         services.AddTransient<ILocalizationService, LocalizationService>();

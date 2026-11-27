@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Dialogs;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 using static TombLib.LevelData.TRVersion;
 using System;
@@ -12,7 +13,6 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
@@ -22,7 +22,6 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using TombLib.WPF.ViewModels;
 using WpfColor = System.Windows.Media.Color;
 
 namespace TombEditor.Features.Dialogs.LevelSettings
@@ -33,7 +32,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
     /// on Apply/OK, mirroring the previous form. The remaining tabs (Textures, Objects, sounds,
     /// imported geometry, static meshes, sky/font, misc) are ported in later phases.
     /// </summary>
-    public partial class LevelSettingsWindowViewModel : ObservableObject, IModalDialogViewModel, IDisposable
+    public partial class LevelSettingsWindowViewModel : DialogViewModel, IDisposable
     {
         private readonly Editor _editor;
         private readonly ImportedGeometryListEditor _importedGeometryEditor;
@@ -42,7 +41,6 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
-        [ObservableProperty] private bool? _dialogResult;
 
         public IReadOnlyList<Game> GameVersions { get; } = AllVersions.ToList();
         public IReadOnlyList<PathVariableRow> PathVariables { get; }
@@ -580,7 +578,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public bool HasSelectedImportedGeometry => SelectedImportedGeometries is { Count: > 0 };
 
         [RelayCommand]
-        private void AddImportedGeometry() => _importedGeometryEditor.Add(this);
+        private Task AddImportedGeometryAsync() => _importedGeometryEditor.AddAsync(this);
 
         [RelayCommand(CanExecute = nameof(HasSelectedImportedGeometry))]
         private void DeleteImportedGeometry() => _importedGeometryEditor.Delete(SelectedImportedGeometries);
@@ -720,11 +718,11 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         {
             CommitCollections();
             _editor.UpdateLevelSettings(_settings.Clone());
-            DialogResult = true;
+            RequestClose(true);
         }
 
         [RelayCommand]
-        private void Cancel() => DialogResult = false;
+        private void Cancel() => RequestClose(false);
 
         // Helpers.
 

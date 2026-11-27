@@ -1,15 +1,14 @@
 #nullable enable
 
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs.Options;
 
-public partial class OptionsWindow : Window
+public partial class OptionsWindow : DialogView
 {
     public OptionsWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
     }
 }

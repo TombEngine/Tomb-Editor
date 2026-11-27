@@ -1,6 +1,6 @@
 #nullable enable
 
-using System.Windows;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.WPF;
 
@@ -10,7 +10,7 @@ namespace WadTool.Features.Dialogs.ReplaceAnimCommands;
 /// WPF port of the legacy <c>FormReplaceAnimCommands</c>, using two WPF
 /// <see cref="AnimCommandEditor"/> controls.
 /// </summary>
-public partial class ReplaceAnimCommandsWindow : Window
+public partial class ReplaceAnimCommandsWindow : DialogView
 {
     private readonly AnimCommandEditor _aceFind;
     private readonly AnimCommandEditor _aceReplace;
@@ -18,7 +18,6 @@ public partial class ReplaceAnimCommandsWindow : Window
     public ReplaceAnimCommandsWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
 
         _aceFind = findCommandEditor;
         _aceReplace = replaceCommandEditor;

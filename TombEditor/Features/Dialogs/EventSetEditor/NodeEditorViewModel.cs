@@ -3,18 +3,19 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NLog;
+using Nickelony.Toolkit.Dialogs;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
-using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
@@ -453,13 +454,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         // Node-action toolbar commands (operate on the last selected node unless stated otherwise).
 
         [RelayCommand(CanExecute = nameof(HasSelectedNode))]
-        private void RenameSelected()
+        private async Task RenameSelectedAsync()
         {
             if (SelectedNode is not { } node)
                 return;
 
             var inputBox = new InputBoxWindowViewModel(title: _localizationService["RenameNodeTitle"], label: _localizationService["RenameNodeLabel"], initialValue: node.Title);
-            if (_dialogService.ShowDialog(this, inputBox) == true)
+            if (await _dialogService.ShowDialogAsync(this, inputBox))
                 node.Title = inputBox.Value;
         }
 
@@ -543,10 +544,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         /// <summary>Finds a node by its (case-insensitive) name (the "Find" toolbar action) and brings it into view.</summary>
         [RelayCommand]
-        private void FindNode()
+        private async Task FindNodeAsync()
         {
             var inputBox = new InputBoxWindowViewModel(title: _localizationService["FindNodeTitle"], label: _localizationService["FindNodeLabel"], initialValue: SelectedNode?.Title ?? string.Empty);
-            if (_dialogService.ShowDialog(this, inputBox) != true)
+            if (!await _dialogService.ShowDialogAsync(this, inputBox))
                 return;
 
             // Nothing happens when no node matches, like the previous editor.

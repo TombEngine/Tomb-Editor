@@ -30,9 +30,8 @@ namespace TombLib.WPF.Features.AnimatedTextures
     }
 
     /// <summary>View-model for <see cref="InputDialog"/>: title, label and the editable value.</summary>
-    public partial class InputDialogViewModel : ObservableObject, IModalDialogViewModel
+    public partial class InputDialogViewModel : DialogViewModel
     {
-        [ObservableProperty] private bool? _dialogResult;
         [ObservableProperty] private string _value;
 
         public InputDialogViewModel(string title, string label, string value)
@@ -42,10 +41,9 @@ namespace TombLib.WPF.Features.AnimatedTextures
             _value = value ?? string.Empty;
         }
 
-        public string Title { get; }
         public string Label { get; }
 
         [RelayCommand]
-        private void Ok() => DialogResult = true;
+        private void Ok() => RequestClose(true);
     }
 }

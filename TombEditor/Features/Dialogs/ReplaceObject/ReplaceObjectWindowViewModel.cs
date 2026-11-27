@@ -19,7 +19,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.ReplaceObject;
 
-public partial class ReplaceObjectWindowViewModel : ObservableObject, IModalDialogViewModel, IDisposable
+public partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposable
 {
     public enum ObjectSelectionType { None, Source, Destination }
 
@@ -33,7 +33,6 @@ public partial class ReplaceObjectWindowViewModel : ObservableObject, IModalDial
     private PositionBasedObjectInstance? _source;
     private PositionBasedObjectInstance? _dest;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _sourceText = string.Empty;
     [ObservableProperty] private string _destText = string.Empty;
     [ObservableProperty] private ObjectSelectionType _selectionType = ObjectSelectionType.Source;
@@ -405,7 +404,7 @@ public partial class ReplaceObjectWindowViewModel : ObservableObject, IModalDial
     }
 
     [RelayCommand]
-    private void Close() => DialogResult = false;
+    private void Close() => RequestClose(false);
 
     public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
 }

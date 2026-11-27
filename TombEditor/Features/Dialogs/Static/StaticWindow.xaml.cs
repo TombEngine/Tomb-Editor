@@ -1,17 +1,16 @@
 #nullable enable
 
 using System.Linq;
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Static;
 
-public partial class StaticWindow : Window
+public partial class StaticWindow : DialogView
 {
     public StaticWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += (_, _) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormStatic");
     }
 

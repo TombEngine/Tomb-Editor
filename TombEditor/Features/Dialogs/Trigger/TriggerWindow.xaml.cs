@@ -7,37 +7,23 @@ using System.Windows.Controls;
 using TombLib.LevelData;
 using TombLib.NG;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Trigger;
 
-public partial class TriggerWindow : Window
+public partial class TriggerWindow : DialogView
 {
-    private readonly Level _level;
-    private readonly TriggerInstance _trigger;
+    private Level? _level;
 
     private bool _dialogIsUpdating;
     private TriggerWindowViewModel? _vm;
 
-    public TriggerWindow(TriggerInstance trigger, Level level,
-        Action<ObjectInstance> selectObject, Action<Room> selectRoom)
+    public TriggerWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
-
-        _level = level;
-        _trigger = trigger;
-
-        // Without the NG plugin box the trigger type uses the full row, like the previous form.
-        if (!level.IsNG)
-            Grid.SetColumnSpan(paramTriggerType, 7);
 
         foreach (var ctl in new[] { paramTriggerType, paramPlugin, paramTargetType, paramTarget, paramTimer, paramExtra })
-        {
-            ctl.Level = level;
-            ctl.ViewObject += selectObject;
-            ctl.ViewRoom += selectRoom;
             ctl.ParameterChanged += (_, _) => UpdateDialog();
-        }
 
         Loaded += OnLoaded;
         DataContextChanged += OnDataContextChanged;
@@ -45,11 +31,18 @@ public partial class TriggerWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        if (_vm is null)
+            return;
+
         WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormTrigger");
-        Initialize(_trigger);
+        Initialize(_vm.Trigger);
 
         // The previous form locked the height; only the width can be changed.
-        Dispatcher.BeginInvoke(new Action(() => MinHeight = MaxHeight = ActualHeight), System.Windows.Threading.DispatcherPriority.Loaded);
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (HostWindow is { } host)
+                host.MinHeight = host.MaxHeight = host.ActualHeight;
+        }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -63,6 +56,19 @@ public partial class TriggerWindow : Window
         _vm = e.NewValue as TriggerWindowViewModel;
         if (_vm is null)
             return;
+
+        _level = _vm.Level;
+
+        // Without the NG plugin box the trigger type uses the full row, like the previous form.
+        if (!_level.IsNG)
+            Grid.SetColumnSpan(paramTriggerType, 7);
+
+        foreach (var ctl in new[] { paramTriggerType, paramPlugin, paramTargetType, paramTarget, paramTimer, paramExtra })
+        {
+            ctl.Level = _level;
+            ctl.ViewObject += _vm.SelectObject;
+            ctl.ViewRoom += _vm.SelectRoom;
+        }
 
         _vm.PropertyChanged += OnVmPropertyChanged;
         _vm.TriggerImported += Initialize;
@@ -118,7 +124,7 @@ public partial class TriggerWindow : Window
 
     private void UpdateDialog()
     {
-        if (_dialogIsUpdating)
+        if (_dialogIsUpdating || _level is null)
             return;
 
         _dialogIsUpdating = true;

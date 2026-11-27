@@ -2,20 +2,19 @@
 
 using DarkUI.WPF.AvalonDock;
 using System;
-using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using TombLib.WPF;
 using TombLib.WPF.CustomControls;
+using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
 /// <summary>Native WPF AnimationEditor view with a Direct3D viewport and MVVM editing tools.</summary>
-public partial class AnimationEditorWindow : Window
+public partial class AnimationEditorWindow : DialogView
 {
     private readonly PanelRenderingAnimationEditor _panel;
     private readonly AnimationTrackBar _timeline;
@@ -26,7 +25,6 @@ public partial class AnimationEditorWindow : Window
     public AnimationEditorWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
 
         _panel = new PanelRenderingAnimationEditor();
         _timeline = timelinePanel.Track;
@@ -46,7 +44,6 @@ public partial class AnimationEditorWindow : Window
             if (_vm is not null)
                 TombLib.WPF.WindowConfiguration.ConfigureWindow(this, _vm.Configuration, key: "FormAnimationEditor");
         };
-        Closing += OnClosingHandler;
         Closed += OnClosed;
     }
 
@@ -157,20 +154,11 @@ public partial class AnimationEditorWindow : Window
 
     private void OnPanelPointerDragged(object? sender, EventArgs e) => _vm?.RefreshTransformUI();
 
-    private void OnClosingHandler(object? sender, CancelEventArgs e)
-    {
-        if (_vm is not null && !_vm.HandleClosing())
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        if (_vm is not null)
-            _vm.Configuration.AnimationEditor_DockLayout = _dock.Serialize();
-    }
-
     private void OnClosed(object? sender, EventArgs e)
     {
+        if (_vm is not null)
+            _vm.Configuration.AnimationEditor_DockLayout = _dock.Serialize();
+
         _panel.Dispose();
 
         _bezier.ValueChanged -= OnBezierValueChanged;

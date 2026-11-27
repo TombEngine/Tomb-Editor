@@ -5,6 +5,7 @@ using System;
 using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.WPF;
 using WadTool.Features.Dialogs.AnimCommandsEditor;
@@ -233,9 +234,7 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.CurrentAnim is null) return;
         var vm = new AnimCommandsEditorWindowViewModel(_editor, _editor.CurrentAnim, command);
-        var dialog = new AnimCommandsEditorWindow { DataContext = vm };
-        dialog.SetOwner(Owner);
-        dialog.ShowDialog();
+        DialogHost.Show(vm, Owner);
         _editor.Tool.AnimationEditorAnimationChanged(_editor.CurrentAnim, false);
     }
 
@@ -246,9 +245,7 @@ public partial class AnimationEditorWindowViewModel
     {
         if (_editor.CurrentAnim is null) return;
         var vm = new StateChangesEditorWindowViewModel(_editor, _editor.CurrentAnim, newStateChange);
-        var dialog = new StateChangesEditorWindow { DataContext = vm };
-        dialog.SetOwner(Owner);
-        dialog.ShowDialog();
+        DialogHost.Show(vm, Owner);
     }
 
     [RelayCommand]

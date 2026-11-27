@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Moveable;
 
-public partial class MoveableWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class MoveableWindowViewModel : DialogViewModel
 {
     private readonly MoveableInstance _moveable;
     private readonly Editor _editor;
@@ -21,7 +21,6 @@ public partial class MoveableWindowViewModel : ObservableObject, IModalDialogVie
 
     private readonly Vector3 _originalColor;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _ocbText;
     [ObservableProperty] private bool _bit1;
     [ObservableProperty] private bool _bit2;
@@ -105,14 +104,14 @@ public partial class MoveableWindowViewModel : ObservableObject, IModalDialogVie
         _moveable.ClearBody = ClearBody;
         _moveable.Ocb = ocb;
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
     {
         _moveable.Color = _originalColor;
-        DialogResult = false;
+        RequestClose(false);
     }
 
     private static Color Vector3ToColor(Vector3 value)

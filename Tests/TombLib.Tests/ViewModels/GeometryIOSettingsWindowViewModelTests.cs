@@ -1,9 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Nickelony.Toolkit.Dialogs;
 using System.ComponentModel;
 using TombLib.GeometryIO;
 using TombLib.Services.Abstract;
-using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
@@ -131,7 +131,7 @@ public class GeometryIOSettingsWindowViewModelTests
 		var viewModel = CreateViewModel(internalSettings: _exportSettings);
 
 		// Assert
-		Assert.AreEqual("TitleExport", viewModel.WindowTitle);
+		Assert.AreEqual("TitleExport", viewModel.Title);
 		Assert.IsTrue(viewModel.CanPackTextures);
 	}
 
@@ -142,7 +142,7 @@ public class GeometryIOSettingsWindowViewModelTests
 		var viewModel = CreateViewModel(internalSettings: _importSettings);
 
 		// Assert
-		Assert.AreEqual("TitleImport", viewModel.WindowTitle);
+		Assert.AreEqual("TitleImport", viewModel.Title);
 		Assert.IsTrue(viewModel.CanProcessTextures);
 		Assert.IsTrue(viewModel.CanSortByName);
 	}
@@ -426,17 +426,17 @@ public class GeometryIOSettingsWindowViewModelTests
 		var viewModel = CreateViewModel();
 		var originalCount = viewModel.AvailablePresets.Count;
 
-		_mockDialogService.Setup(x => x.ShowDialog(viewModel, It.IsAny<InputBoxWindowViewModel>()))
-			.Callback<object, object>((_, vm) =>
+		_mockDialogService.Setup(x => x.ShowDialogAsync(viewModel, It.IsAny<IDialogViewModel<bool>>(), It.IsAny<DialogOptions?>()))
+			.Callback<INotifyPropertyChanged?, IDialogViewModel<bool>, DialogOptions?>((_, vm, _) =>
 				// Simulate user entering a valid name
-				(vm as InputBoxWindowViewModel)!.Value = "New Preset")
-			.Returns(true);
+				((InputBoxWindowViewModel)vm).Value = "New Preset")
+			.ReturnsAsync(true);
 
 		// Act
 		viewModel.SavePresetCommand.Execute(null);
 
 		// Assert
-		_mockDialogService.Verify(x => x.ShowDialog(viewModel, It.IsAny<InputBoxWindowViewModel>()), Times.Once);
+		_mockDialogService.Verify(x => x.ShowDialogAsync(viewModel, It.IsAny<IDialogViewModel<bool>>(), It.IsAny<DialogOptions?>()), Times.Once);
 		Assert.AreEqual(originalCount + 1, viewModel.AvailablePresets.Count);
 		Assert.IsTrue(viewModel.AvailablePresets.Any(p => p.Name == "New Preset" && p.IsCustom));
 		_mockPresetIOService.Verify(x => x.SavePresets(TestCustomPresetPath, It.IsAny<IEnumerable<IOGeometrySettingsPreset>>()), Times.Once);
@@ -448,8 +448,8 @@ public class GeometryIOSettingsWindowViewModelTests
 		// Arrange
 		var viewModel = CreateViewModel();
 
-		_mockDialogService.Setup(x => x.ShowDialog(viewModel, It.IsAny<InputBoxWindowViewModel>()))
-			.Returns(false);
+		_mockDialogService.Setup(x => x.ShowDialogAsync(viewModel, It.IsAny<IDialogViewModel<bool>>(), It.IsAny<DialogOptions?>()))
+			.ReturnsAsync(false);
 
 		var originalCount = viewModel.AvailablePresets.Count;
 

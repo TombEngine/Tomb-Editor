@@ -45,6 +45,7 @@ using TombLib.LevelData.VisualScripting;
 using TombLib.Rendering;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -53,7 +54,6 @@ using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.Threading;
 using TombLib.WPF.ViewModels;
-using TombLib.WPF.Views;
 
 #nullable restore
 
@@ -813,15 +813,13 @@ namespace TombEditor
 
             // Display dialog for additional root trigger setup.
             {
-                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(trigger, _editor.Level);
-                var triggerDialog = new TombEditor.Features.Dialogs.Trigger.TriggerWindow(
-                    trigger, _editor.Level,
-                    obj => _editor.ShowObject(obj),
-                    r => _editor.SelectRoom(r))
-                { DataContext = triggerVm };
-                if (owner is not null)
-                    triggerDialog.SetOwner(owner);
-                triggerDialog.ShowDialog();
+                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(trigger, _editor.Level)
+                {
+                    SelectObject = obj => _editor.ShowObject(obj),
+                    SelectRoom = r => _editor.SelectRoom(r)
+                };
+
+                DialogHost.Show(triggerVm, owner);
 
                 if (triggerVm.DialogResult != true)
                     return;
@@ -1144,12 +1142,7 @@ namespace TombEditor
                 {
                     var moveableViewModel = new MoveableWindowViewModel((MoveableInstance)instance);
 
-                    var moveableDialog = new MoveableWindow { DataContext = moveableViewModel };
-
-                    if (owner is not null)
-                        moveableDialog.SetOwner(owner);
-
-                    moveableDialog.ShowDialog();
+                    DialogHost.Show(moveableViewModel, owner);
 
                     if (moveableViewModel.DialogResult != true)
                         return;
@@ -1168,12 +1161,7 @@ namespace TombEditor
                 {
                     var staticViewModel = new StaticWindowViewModel((StaticInstance)instance);
 
-                    var staticDialog = new StaticWindow { DataContext = staticViewModel };
-
-                    if (owner is not null)
-                        staticDialog.SetOwner(owner);
-
-                    staticDialog.ShowDialog();
+                    DialogHost.Show(staticViewModel, owner);
 
                     if (staticViewModel.DialogResult != true)
                         return;
@@ -1191,12 +1179,7 @@ namespace TombEditor
                 {
                     var flybyViewModel = new FlybyCameraWindowViewModel(flybyCamera);
 
-                    var flybyDialog = new FlybyCameraWindow { DataContext = flybyViewModel };
-
-                    if (owner is not null)
-                        flybyDialog.SetOwner(owner);
-
-                    flybyDialog.ShowDialog();
+                    DialogHost.Show(flybyViewModel, owner);
 
                     if (flybyViewModel.DialogResult != true)
                         return;
@@ -1214,12 +1197,7 @@ namespace TombEditor
             {
                 var viewModel = new CameraWindowViewModel(cameraInstance);
 
-                var cameraDialog = new CameraWindow { DataContext = viewModel };
-
-                if (owner is not null)
-                    cameraDialog.SetOwner(owner);
-
-                cameraDialog.ShowDialog();
+                DialogHost.Show(viewModel, owner);
 
                 if (viewModel.DialogResult != true)
                     return;
@@ -1232,12 +1210,7 @@ namespace TombEditor
                     return;
 
                 var spriteViewModel = new TombEditor.Features.Dialogs.Sprite.SpriteWindowViewModel(spriteInstance);
-                var spriteDialog = new TombEditor.Features.Dialogs.Sprite.SpriteWindow { DataContext = spriteViewModel };
-
-                if (owner is not null)
-                    spriteDialog.SetOwner(owner);
-
-                spriteDialog.ShowDialog();
+                DialogHost.Show(spriteViewModel, owner);
 
                 if (spriteViewModel.DialogResult != true)
                     return;
@@ -1248,12 +1221,7 @@ namespace TombEditor
             {
                 var sinkViewModel = new SinkWindowViewModel(sinkInstance);
 
-                var sinkDialog = new SinkWindow { DataContext = sinkViewModel };
-
-                if (owner is not null)
-                    sinkDialog.SetOwner(owner);
-
-                sinkDialog.ShowDialog();
+                DialogHost.Show(sinkViewModel, owner);
 
                 if (sinkViewModel.DialogResult != true)
                     return;
@@ -1264,12 +1232,7 @@ namespace TombEditor
             {
                 var soundSourceViewModel = new SoundSourceWindowViewModel(soundSourceInstance);
 
-                var soundSourceDialog = new SoundSourceWindow { DataContext = soundSourceViewModel };
-
-                if (owner is not null)
-                    soundSourceDialog.SetOwner(owner);
-
-                soundSourceDialog.ShowDialog();
+                DialogHost.Show(soundSourceViewModel, owner);
 
                 if (soundSourceViewModel.DialogResult != true)
                     return;
@@ -1278,15 +1241,13 @@ namespace TombEditor
             }
             else if (instance is TriggerInstance triggerInstance)
             {
-                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(triggerInstance, _editor.Level);
-                var triggerDialog = new TombEditor.Features.Dialogs.Trigger.TriggerWindow(
-                    triggerInstance, _editor.Level,
-                    obj => _editor.ShowObject(obj),
-                    r => _editor.SelectRoom(r))
-                { DataContext = triggerVm };
-                if (owner is not null)
-                    triggerDialog.SetOwner(owner);
-                triggerDialog.ShowDialog();
+                var triggerVm = new TombEditor.Features.Dialogs.Trigger.TriggerWindowViewModel(triggerInstance, _editor.Level)
+                {
+                    SelectObject = obj => _editor.ShowObject(obj),
+                    SelectRoom = r => _editor.SelectRoom(r)
+                };
+
+                DialogHost.Show(triggerVm, owner);
 
                 if (triggerVm.DialogResult != true)
                     return;
@@ -1299,12 +1260,7 @@ namespace TombEditor
                 else
                 {
                     var geometryViewModel = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindowViewModel((ImportedGeometryInstance)instance, _editor.Level.Settings);
-                    var geometryWindow = new TombEditor.Features.Dialogs.ImportedGeometryEditor.ImportedGeometryWindow { DataContext = geometryViewModel };
-
-                    if (owner is not null)
-                        geometryWindow.SetOwner(owner);
-
-                    geometryWindow.ShowDialog();
+                    DialogHost.Show(geometryViewModel, owner);
 
                     if (geometryViewModel.DialogResult != true)
                         return;
@@ -1327,12 +1283,7 @@ namespace TombEditor
             {
                 var memoViewModel = new MemoWindowViewModel(memoInstance);
 
-                var memoDialog = new MemoWindow { DataContext = memoViewModel };
-
-                if (owner is not null)
-                    memoDialog.SetOwner(owner);
-
-                memoDialog.ShowDialog();
+                DialogHost.Show(memoViewModel, owner);
 
                 if (memoViewModel.DialogResult != true)
                     return;
@@ -1346,12 +1297,7 @@ namespace TombEditor
 
                 var portalViewModel = new PortalWindowViewModel(portalInstance);
 
-                var portalDialog = new PortalWindow { DataContext = portalViewModel };
-
-                if (owner is not null)
-                    portalDialog.SetOwner(owner);
-
-                portalDialog.ShowDialog();
+                DialogHost.Show(portalViewModel, owner);
 
                 if (portalViewModel.DialogResult != true)
                     return;
@@ -1501,33 +1447,24 @@ namespace TombEditor
             }
         }
 
-        private static TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindow _eventSetEditorWindow;
-
         public static void EditEventSets(IWindowOwner owner, bool global, VolumeInstance targetVolume = null)
         {
-            if (_eventSetEditorWindow != null)
+            var dialogs = DialogHost.Current;
+
+            if (dialogs.FindTool<TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel>() is { } open)
             {
-                if (((TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel)_eventSetEditorWindow.DataContext).GlobalMode != global)
+                if (open.GlobalMode != global)
                 {
-                    _eventSetEditorWindow.Close();
-                    _eventSetEditorWindow = null;
+                    dialogs.CloseTool(open);
                 }
                 else
                 {
-                    _eventSetEditorWindow.Activate();
+                    dialogs.ActivateTool(open);
                     return;
                 }
             }
 
-            var viewModel = new TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel(_editor, global, targetVolume);
-            var window = new TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindow { DataContext = viewModel };
-
-            if (owner != null)
-                window.SetOwner(owner);
-
-            window.Closed += (s, e) => { if (_eventSetEditorWindow == window) _eventSetEditorWindow = null; };
-            _eventSetEditorWindow = window;
-            window.Show();
+            dialogs.ShowTool(new TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindowViewModel(_editor, global, targetVolume), owner);
         }
 
         public static void DeleteEventSet(EventSet eventSet)
@@ -2814,12 +2751,7 @@ namespace TombEditor
             {
                 var resizeViewModel = new ResizeRoomWindowViewModel(_editor, room, newArea);
 
-                var resizeDialog = new ResizeRoomWindow { DataContext = resizeViewModel };
-
-                if (owner is not null)
-                    resizeDialog.SetOwner(owner);
-
-                resizeDialog.ShowDialog();
+                DialogHost.Show(resizeViewModel, owner);
 
                 if (resizeViewModel.DialogResult != true)
                     return;
@@ -3324,12 +3256,7 @@ namespace TombEditor
                     candidates.Select(candidate => candidate.Item2),
                     selectedRoom => _editor.SelectedRoom = selectedRoom);
 
-                var chooseRoomDialog = new ChooseRoomWindow { DataContext = chooseRoomViewModel };
-
-                if (owner is not null)
-                    chooseRoomDialog.SetOwner(owner);
-
-                chooseRoomDialog.ShowDialog();
+                DialogHost.Show(chooseRoomViewModel, owner);
 
                 if (chooseRoomViewModel.DialogResult != true || chooseRoomViewModel.SelectedRoom is null)
                     return;
@@ -4472,17 +4399,7 @@ namespace TombEditor
                         GC.Collect();
                     });
 
-                var operationDialog = new TombEditor.Features.Dialogs.Operation.OperationDialogWindow { DataContext = operationVm };
-
-                if (owner is null)
-                {
-                    operationDialog.WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen;
-                    operationDialog.ShowInTaskbar = true;
-                }
-                else
-                    operationDialog.SetOwner(owner);
-
-                operationDialog.ShowDialog();
+                DialogHost.Show(operationVm, owner);
                 return operationVm.DialogResult == true;
             }
         }
@@ -4618,9 +4535,7 @@ namespace TombEditor
             var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
             viewModel.SelectPreset(config?.GeometryIO_LastUsedGeometryImportPresetName);
 
-            var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-            settingsDialog.SetOwner(owner);
-            settingsDialog.ShowDialog();
+            DialogHost.Show(viewModel, owner);
 
             if (viewModel.DialogResult != true)
                 return null;
@@ -5315,20 +5230,7 @@ namespace TombEditor
 
         public static void ReplaceObject(IWindowOwner owner, bool fromContext = false)
         {
-            foreach (System.Windows.Window w in System.Windows.Application.Current.Windows)
-            {
-                if (w is TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindow existing)
-                {
-                    existing.Activate();
-                    return;
-                }
-            }
-
-            var vm = new TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindowViewModel(_editor, fromContext);
-            var dialog = new TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindow { DataContext = vm };
-            if (owner is not null)
-                dialog.SetOwner(owner);
-            dialog.Show();
+            DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindowViewModel(_editor, fromContext), owner);
         }
 
         public static void ExportCurrentRoom(IWindowOwner owner)
@@ -5364,9 +5266,7 @@ namespace TombEditor
 
             viewModel.SelectPreset(config?.GeometryIO_LastUsedGeometryExportPresetName);
 
-            var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-            settingsDialog.SetOwner(owner);
-            settingsDialog.ShowDialog();
+            DialogHost.Show(viewModel, owner);
 
             if (viewModel.DialogResult != true)
                 return;
@@ -5525,10 +5425,7 @@ namespace TombEditor
             {
                 var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("TombEngine level converter", false, true, (progressReporter, cancelToken) =>
                     newLevel = TombEngineConverter.Start(fileName, progressReporter, cancelToken));
-                var operationDialog = new TombEditor.Features.Dialogs.Operation.OperationDialogWindow { DataContext = operationVm };
-                if (owner is not null)
-                    operationDialog.SetOwner(owner);
-                operationDialog.ShowDialog();
+                DialogHost.Show(operationVm, owner);
 
                 if (operationVm.DialogResult != true || string.IsNullOrEmpty(newLevel))
                     return false;
@@ -5556,17 +5453,7 @@ namespace TombEditor
                 {
                     var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("Open level", true, true, (progressReporter, cancelToken) =>
                         newLevel = Prj2Loader.LoadFromPrj2(fileName, progressReporter, cancelToken, new Prj2Loader.Settings()));
-                    var operationDialog = new TombEditor.Features.Dialogs.Operation.OperationDialogWindow { DataContext = operationVm };
-
-                    if (owner is null)
-                    {
-                        operationDialog.WindowStartupLocation = System.Windows.WindowStartupLocation.CenterScreen;
-                        operationDialog.ShowInTaskbar = true;
-                    }
-                    else
-                        operationDialog.SetOwner(owner);
-
-                    operationDialog.ShowDialog();
+                    DialogHost.Show(operationVm, owner);
 
                     if (operationVm.DialogResult != true || newLevel == null)
                         return false;
@@ -5654,12 +5541,7 @@ namespace TombEditor
                 _editor.Configuration.Editor_RespectFlybyPatchOnPrjImport,
                 _editor.Configuration.Editor_UseHalfPixelCorrectionOnPrjImport);
 
-            var importDialog = new ImportPrjWindow { DataContext = importViewModel };
-
-            if (owner is not null)
-                importDialog.SetOwner(owner);
-
-            importDialog.ShowDialog();
+            DialogHost.Show(importViewModel, owner);
 
             if (importViewModel.DialogResult != true)
                 return;
@@ -5672,10 +5554,7 @@ namespace TombEditor
                             importViewModel.RespectMousepatchOnFlybyHandling,
                             importViewModel.UseHalfPixelCorrection,
                             progressReporter, cancelToken));
-                    var operationDialog = new TombEditor.Features.Dialogs.Operation.OperationDialogWindow { DataContext = operationVm };
-                    if (owner is not null)
-                        operationDialog.SetOwner(owner);
-                    operationDialog.ShowDialog();
+                    DialogHost.Show(operationVm, owner);
 
                     if (operationVm.DialogResult != true || newLevel == null)
                         return;
@@ -5925,12 +5804,7 @@ namespace TombEditor
         {
             var tagsViewModel = new SelectRoomByTagsWindowViewModel(_editor);
 
-            var tagsDialog = new SelectRoomByTagsWindow { DataContext = tagsViewModel };
-
-            if (owner is not null)
-                tagsDialog.SetOwner(owner);
-
-            tagsDialog.ShowDialog();
+            DialogHost.Show(tagsViewModel, owner);
 
             if (tagsViewModel.DialogResult != true)
                 return;
@@ -6002,12 +5876,7 @@ namespace TombEditor
             if (items.Count <= 1)
             {
                 var vm = new QuickItemGroupWindowViewModel(_editor);
-                var dialog = new QuickItemGroupWindow { DataContext = vm };
-
-                if (owner is not null)
-                    dialog.SetOwner(owner);
-
-                dialog.ShowDialog();
+                DialogHost.Show(vm, owner);
 
                 if (vm.DialogResult != true || vm.SelectedValue is null)
                     return;

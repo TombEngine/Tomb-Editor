@@ -12,6 +12,7 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
+using TombEditor.Features.Dialogs;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.NG;
@@ -47,7 +48,7 @@ public static class Program
         configuration.EnsureDefaults();
         Colors.Brightness = configuration.UI_FormColor_Brightness / 100.0f;
 
-        var services = WPFInitializer.InitializeWPF(configuration.UI_WpfTheme);
+        var services = WPFInitializer.InitializeWPF(configuration.UI_WpfTheme, EditorDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService>(_ => new ColorPickerService(() => configuration.UI_ColorScheme));
         ServiceLocator.Configure(services.BuildServiceProvider());

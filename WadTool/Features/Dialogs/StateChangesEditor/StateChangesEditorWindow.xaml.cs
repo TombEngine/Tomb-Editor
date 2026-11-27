@@ -8,11 +8,12 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using WadTool.Features.Dialogs.BlendCurveEditor;
 
 namespace WadTool.Features.Dialogs.StateChangesEditor;
 
-public partial class StateChangesEditorWindow : Window
+public partial class StateChangesEditorWindow : DialogView
 {
     private StateChangesEditorWindowViewModel? _vm;
 
@@ -20,7 +21,6 @@ public partial class StateChangesEditorWindow : Window
     {
         InitializeComponent();
         dataGrid.AddHandler(PreviewTextInputEvent, new TextCompositionEventHandler(OnGridPreviewTextInput), true);
-        this.HookModalAutoClose();
 
         DataContextChanged += OnDataContextChanged;
         Loaded += OnLoaded;
@@ -107,10 +107,7 @@ public partial class StateChangesEditorWindow : Window
     {
         // Legacy ShowBlendCurveEditor, now via the already-migrated WPF BlendCurveEditor dialog.
         var viewModel = new BlendCurveEditorWindowViewModel(row.BlendCurve);
-        var dialog = new BlendCurveEditorWindow { DataContext = viewModel, Owner = this };
-        dialog.ShowDialog();
-
-        if (viewModel.DialogResult == true)
+        if (DialogHost.Show(viewModel, HostWindow))
             _vm?.ApplyBlendCurve(row, viewModel.ResultCurve);
     }
 }

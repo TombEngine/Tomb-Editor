@@ -78,7 +78,7 @@ public class WpfLightingRegressionTests
         Assert.IsFalse(light.Room.PendingRelight);
 
         viewModel.ConfirmCommand.Execute(null);
-        viewModel.OnClosing();
+        viewModel.OnClosed();
 
         Assert.AreEqual(128.0f, light.Position.X);
         Assert.IsTrue(light.Room.PendingRelight);
@@ -99,7 +99,7 @@ public class WpfLightingRegressionTests
         viewModel.TranslationY += 64;
         viewModel.RotationX = 45;
         viewModel.RotationY = 90;
-        viewModel.OnClosing();
+        viewModel.OnClosed();
 
         Assert.AreEqual(new Vector3(128.0f, 256.0f, 512.0f), light.Position);
         Assert.AreEqual(15.0f, light.RotationX);
@@ -123,7 +123,7 @@ public class WpfLightingRegressionTests
         };
 
         viewModel.CancelCommand.Execute(null);
-        viewModel.OnClosing();
+        viewModel.OnClosed();
 
         Assert.AreEqual(Vector3.Zero, light.Position);
         Assert.AreEqual(1, lightingEvents);
@@ -139,7 +139,7 @@ public class WpfLightingRegressionTests
         editor.HasUnsavedChanges = false;
 
         viewModel.ConfirmCommand.Execute(null);
-        viewModel.OnClosing();
+        viewModel.OnClosed();
 
         Assert.IsFalse(editor.UndoManager.UndoPossible);
         Assert.IsFalse(editor.HasUnsavedChanges);
@@ -157,7 +157,7 @@ public class WpfLightingRegressionTests
         Assert.IsFalse(light.Room.PendingRelight);
 
         editor.Mode = EditorMode.Geometry;
-        viewModel.OnClosing();
+        viewModel.OnClosed();
 
         // Like WinForms FormTransform, relighting follows the editor mode: nothing is relit outside Lighting mode.
         Assert.AreEqual(Vector3.Zero, light.Position);
@@ -196,7 +196,7 @@ public class WpfLightingRegressionTests
         if (useCancel)
             viewModel.CancelCommand.Execute(null);
 
-        viewModel.OnClosing();
+        viewModel.OnClosed();
 
         Assert.IsFalse(editor.HasUnsavedChanges);
         Assert.IsFalse(editor.UndoManager.UndoPossible);
@@ -221,7 +221,7 @@ public class WpfLightingRegressionTests
         if (useCancel)
             viewModel.CancelCommand.Execute(null);
 
-        viewModel.OnClosing();
+        viewModel.OnClosed();
 
         // Like WinForms FormTransform, relighting follows the editor mode: nothing is relit outside Lighting mode.
         Assert.AreEqual(Vector3.Zero, light.Position);

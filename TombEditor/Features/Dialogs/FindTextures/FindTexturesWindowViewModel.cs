@@ -22,7 +22,7 @@ public sealed record FindTextureResult(Room Room, VectorInt2 Position)
     public string Coordinates => $"{Position.X}, {Position.Y}";
 }
 
-public partial class FindTexturesWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class FindTexturesWindowViewModel : DialogViewModel
 {
     private const uint MaxEntries = 1000;
 
@@ -31,7 +31,6 @@ public partial class FindTexturesWindowViewModel : ObservableObject, IModalDialo
     private bool _suppressNavigation = true;
     private bool _disposed;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private TextureSearchTypeItem _selectedSearchType;
     [ObservableProperty] private bool _onlySelectedRooms = true;
     [ObservableProperty] private string _statusText = string.Empty;
@@ -66,7 +65,7 @@ public partial class FindTexturesWindowViewModel : ObservableObject, IModalDialo
     }
 
     [RelayCommand]
-    private void Close() => DialogResult = false;
+    private void Close() => RequestClose(false);
 
     public void Cleanup()
     {

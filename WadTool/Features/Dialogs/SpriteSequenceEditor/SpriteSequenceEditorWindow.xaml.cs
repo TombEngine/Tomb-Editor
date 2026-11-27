@@ -3,16 +3,15 @@
 using System;
 using System.ComponentModel;
 using System.Windows;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 
-public partial class SpriteSequenceEditorWindow : Window
+public partial class SpriteSequenceEditorWindow : DialogView
 {
     public SpriteSequenceEditorWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
         Closed += OnClosed;
     }

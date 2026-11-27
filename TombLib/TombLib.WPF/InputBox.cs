@@ -1,7 +1,6 @@
 #nullable enable
 
-using System.Windows;
-using TombLib.Services;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.AnimatedTextures;
 
 namespace TombLib.WPF;
@@ -16,16 +15,9 @@ public static class InputBox
     public static string? Show(object? owner, string title, string message, string startValue = "")
     {
         var viewModel = new InputDialogViewModel(title, message, startValue);
-        var dialog = new InputDialog { DataContext = viewModel };
 
-        if (owner is Window window)
-            dialog.Owner = window;
-        else if (owner is IWindowOwner nativeOwner)
-            dialog.SetOwner(nativeOwner);
-        else
-            _ = DialogOwner.Attach(dialog);
+        DialogHost.Show(viewModel, owner);
 
-        dialog.ShowDialog();
         return viewModel.DialogResult == true ? viewModel.Value : null;
     }
 }

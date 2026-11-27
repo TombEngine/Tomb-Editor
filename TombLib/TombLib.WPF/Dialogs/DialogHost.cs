@@ -8,7 +8,6 @@ using System.Windows;
 using System.Windows.Interop;
 using TombLib.Services;
 using TombLib.WPF.Services;
-using ToolkitDialogService = Nickelony.Toolkit.Dialogs.Wpf.DialogService;
 
 namespace TombLib.WPF.Dialogs;
 
@@ -22,12 +21,12 @@ public sealed class DialogHost
 {
     private readonly Dictionary<Type, IDialogViewModel<bool>> _tools = [];
     private readonly DialogCatalog _catalog;
-    private readonly ToolkitDialogService _service;
+    private readonly DialogService _service;
 
     /// <summary>Creates a host over a catalog.</summary>
     /// <param name="catalog">The views and the options of the dialogs.</param>
     /// <param name="service">The service that shows the dialogs, which finds its views in the locator of <paramref name="catalog"/>.</param>
-    public DialogHost(DialogCatalog catalog, ToolkitDialogService service)
+    public DialogHost(DialogCatalog catalog, DialogService service)
     {
         _catalog = catalog;
         _service = service;

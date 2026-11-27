@@ -10,11 +10,10 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Sink;
 
-public partial class SinkWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class SinkWindowViewModel : DialogViewModel
 {
     private readonly SinkInstance _sink;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private short _strength;
 
     public SinkWindowViewModel(SinkInstance sink, ILocalizationService? localizationService = null)
@@ -30,9 +29,9 @@ public partial class SinkWindowViewModel : ObservableObject, IModalDialogViewMod
     private void Confirm()
     {
         _sink.Strength = (short)(Strength - 1);
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

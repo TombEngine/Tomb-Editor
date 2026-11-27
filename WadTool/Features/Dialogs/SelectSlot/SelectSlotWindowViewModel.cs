@@ -17,12 +17,11 @@ namespace WadTool.Features.Dialogs.SelectSlot;
 
 public sealed record SlotEntry(uint Id, string DisplayName);
 
-public partial class SelectSlotWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class SelectSlotWindowViewModel : DialogViewModel
 {
     /// <summary>All catalog slots eligible for this wad (free, allowed and not hidden), before search filtering.</summary>
     private readonly List<KeyValuePair<uint, string>> _slotSuggestions;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private uint _chosenId;
     [ObservableProperty] private SlotEntry? _selectedSlot;
@@ -129,9 +128,9 @@ public partial class SelectSlotWindowViewModel : ObservableObject, IModalDialogV
         else
             throw new NotImplementedException("The " + TypeClass + " is not implemented yet.");
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

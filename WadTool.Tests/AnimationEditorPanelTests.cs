@@ -5,6 +5,8 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using TombLib.WPF.Dialogs;
+using WadTool.Features.Dialogs;
 using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.DockableViews.AnimationEditor;
 
@@ -55,7 +57,24 @@ public class AnimationEditorPanelTests
     }
 
     [TestMethod]
-    public void EveryDialogWindowLoadsItsXaml()
+    public void EveryDialogViewModelHasARegisteredView()
+    {
+        var catalog = new DialogCatalog();
+
+        WadToolDialogs.Register(catalog);
+
+        string[] unregistered =
+        [
+            .. typeof(WadToolClass).Assembly.GetTypes()
+                .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DialogViewModel)) && !catalog.Locator.CanLocate(type))
+                .Select(type => type.FullName!)
+        ];
+
+        Assert.AreEqual(0, unregistered.Length, "No dialog view is registered for: " + string.Join(", ", unregistered));
+    }
+
+    [TestMethod]
+    public void EveryDialogViewLoadsItsXaml()
     {
         var failures = new System.Collections.Generic.List<string>();
 
@@ -65,7 +84,7 @@ public class AnimationEditorPanelTests
             {
                 try
                 {
-                    Assert.IsInstanceOfType(Activator.CreateInstance(type), typeof(Window));
+                    Assert.IsInstanceOfType(Activator.CreateInstance(type), typeof(DialogView));
                 }
                 catch (Exception exception)
                 {

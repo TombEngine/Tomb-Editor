@@ -1,7 +1,8 @@
-<Window
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.Trigger.TriggerWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -11,22 +12,14 @@
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.Trigger"
-    Title="{Binding Title}"
-    Width="716"
-    MinWidth="600"
     d:DataContext="{d:DesignInstance Type=vm:TriggerWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
     FocusManager.FocusedElement="{Binding ElementName=okButton}"
-    ResizeMode="CanResize"
-    ShowInTaskbar="False"
-    SizeToContent="Height"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
-    </Window.Resources>
+    </UserControl.Resources>
 
     <controls:SpacedGrid
         Margin="{x:Static darkUI:Defaults.MediumThickness}"
@@ -295,4 +288,4 @@
                 KeyboardNavigation.TabIndex="16" />
         </controls:SpacedStack>
     </controls:SpacedGrid>
-</Window>
+</dialogs:DialogView>

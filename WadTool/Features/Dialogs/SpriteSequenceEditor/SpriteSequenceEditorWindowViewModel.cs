@@ -29,7 +29,7 @@ namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 /// on OK they are written back to <see cref="SpriteSequence"/> and unsaved changes are flagged
 /// on the tool, mirroring the dialog. The caller raises <c>WadChanged</c> afterwards.
 /// </summary>
-public partial class SpriteSequenceEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
 {
     private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -50,7 +50,6 @@ public partial class SpriteSequenceEditorWindowViewModel : ObservableObject, IMo
     public IReadOnlyList<WadSprite.VerticalAlignment> VerticalAlignments { get; } =
         (WadSprite.VerticalAlignment[])Enum.GetValues(typeof(WadSprite.VerticalAlignment));
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _title = string.Empty;
 
     [ObservableProperty]
@@ -248,11 +247,11 @@ public partial class SpriteSequenceEditorWindowViewModel : ObservableObject, IMo
 
         _tool.ToggleUnsavedChanges();
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 
     /// <summary>Ports the legacy <c>newObject()</c> callback, including the retry/ignore/abort loop.</summary>
     private List<WadSprite>? AskForSpriteFiles()

@@ -6,11 +6,11 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Shell;
 using TombLib.Utils;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Operation;
 
-public partial class OperationDialogWindow : Window
+public partial class OperationDialogWindow : DialogView
 {
     // Taskbar progress is a View concern: the VM only exposes Progress/State and this window
     // mirrors them onto the owning window's taskbar button, like the legacy FormOperationDialog
@@ -21,9 +21,7 @@ public partial class OperationDialogWindow : Window
     public OperationDialogWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
-        Closing += OnClosing;
         Closed += OnClosed;
     }
 
@@ -46,9 +44,9 @@ public partial class OperationDialogWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (DataContext is OperationDialogWindowViewModel vm)
+        if (DataContext is OperationDialogWindowViewModel vm && HostWindow is { } host)
         {
-            var interop = new WindowInteropHelper(this);
+            var interop = new WindowInteropHelper(host);
             vm.SetWindowHandle(interop.Handle);
 
             // The dialog is hidden from the taskbar, so build/open progress must be shown on the
@@ -68,15 +66,6 @@ public partial class OperationDialogWindow : Window
                 SetTaskbarState(TaskbarItemProgressState.Normal);
 
             vm.Start();
-        }
-    }
-
-    private void OnClosing(object sender, CancelEventArgs e)
-    {
-        if (DataContext is OperationDialogWindowViewModel vm)
-        {
-            if (!vm.TryRequestClose())
-                e.Cancel = true;
         }
     }
 

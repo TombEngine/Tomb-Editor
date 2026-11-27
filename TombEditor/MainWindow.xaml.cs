@@ -6,10 +6,10 @@ using AvalonDock.Serializer.Xml;
 using DarkUI.WPF.AvalonDock;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Extensions;
+using TombLib.WPF.Dialogs;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -31,7 +31,6 @@ using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
-using TombLib.WPF.Views;
 
 namespace TombEditor;
 
@@ -1037,22 +1036,7 @@ public partial class MainWindow : Window
             invalidNames: config.Window_CustomLayouts.Select(l => l.Name).ToArray());
 
         // Own this dialog directly because MainWindow is not its own DataContext.
-        var win = new InputBoxWindow
-        {
-            DataContext = vm,
-            Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        };
-        void onVmChanged(object _, PropertyChangedEventArgs args)
-        {
-            if (args.PropertyName == nameof(vm.DialogResult) && vm.DialogResult is not null)
-                win.Close();
-        }
-        vm.PropertyChanged += onVmChanged;
-        try { win.ShowDialog(); }
-        finally { vm.PropertyChanged -= onVmChanged; }
-
-        if (vm.DialogResult is not true)
+        if (!DialogHost.Show(vm, this))
             return;
 
         var name = vm.Value.Trim();

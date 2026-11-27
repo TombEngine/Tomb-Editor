@@ -1,7 +1,8 @@
-<Window
+<dialogs:DialogView
     x:Class="WadTool.Features.Dialogs.AnimEditor.AnimationEditorWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:avalonDock="https://github.com/Dirkster99/AvalonDock"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -14,19 +15,11 @@
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
     xmlns:wadControls="clr-namespace:WadTool.Controls"
-    Title="{Binding Title}"
-    Width="1055"
-    Height="834"
-    MinWidth="906"
-    MinHeight="699"
     d:DataContext="{d:DesignInstance Type=local:AnimationEditorWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    ShowInTaskbar="False"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
-    <Window.Resources><ResourceDictionary>
+    <UserControl.Resources><ResourceDictionary>
         <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/WadTool;component/Features/DockableViews/AnimationEditor/PanelStyles.xaml" /></ResourceDictionary.MergedDictionaries>
         <Style x:Key="Lbl" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
@@ -53,7 +46,7 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-        </Style>    </ResourceDictionary></Window.Resources>
+        </Style>    </ResourceDictionary></UserControl.Resources>
 
     <DockPanel LastChildFill="True">
 
@@ -245,4 +238,4 @@
 </avalonDock:DockingManager>
         </DockPanel>
     </DockPanel>
-</Window>
+</dialogs:DialogView>

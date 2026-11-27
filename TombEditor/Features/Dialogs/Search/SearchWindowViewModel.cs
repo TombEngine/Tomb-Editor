@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Search;
 
-public partial class SearchWindowViewModel : ObservableObject, IModalDialogViewModel, IDisposable
+public partial class SearchWindowViewModel : DialogViewModel, IDisposable
 {
     public enum ScopeMode
     {
@@ -45,7 +45,6 @@ public partial class SearchWindowViewModel : ObservableObject, IModalDialogViewM
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private ScopeMode _scope = ScopeMode.Everything;
     [ObservableProperty] private string _keyword = string.Empty;
     [ObservableProperty]
@@ -332,7 +331,7 @@ public partial class SearchWindowViewModel : ObservableObject, IModalDialogViewM
             _messageService.ShowInformation(_localizationService["MapOnlyDeleteMessage"]);
     }
     [RelayCommand]
-    private void Close() => DialogResult = false;
+    private void Close() => RequestClose(false);
 
     public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
 }

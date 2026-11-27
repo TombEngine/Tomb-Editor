@@ -26,9 +26,8 @@ namespace WadTool.Features.Dialogs.StateChangesEditor;
 /// committed cell edit straight back to the animation (with an undo entry, raising
 /// <c>AnimationEditorAnimationChanged</c>), and restores the backed-up state changes on Cancel.
 /// </summary>
-public partial class StateChangesEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class StateChangesEditorWindowViewModel : DialogViewModel
 {
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private StateChangeRow? _selectedRow;
     [ObservableProperty] private string _stateChangeAnnouncement = string.Empty;
     [ObservableProperty] private bool _isStateChangeAnnouncementVisible;
@@ -219,14 +218,14 @@ public partial class StateChangesEditorWindowViewModel : ObservableObject, IModa
     private void Confirm()
     {
         SaveChanges();
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
     {
         DiscardChanges();
-        DialogResult = false;
+        RequestClose(false);
     }
 
     [RelayCommand]

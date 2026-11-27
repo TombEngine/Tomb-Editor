@@ -4,6 +4,7 @@ using DarkUI.WPF.Config;
 using Microsoft.Extensions.DependencyInjection;
 using SoundTool.Services;
 using SoundTool.ViewModels;
+using SoundTool.Views;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -63,7 +64,7 @@ internal static class Program
     {
         Colors.Brightness = configuration.UI_FormColor_Brightness / 100.0f;
         using var logging = new Logging(configuration.Log_MinLevel, configuration.Log_WriteToFile, configuration.Log_ArchiveN, []);
-        var services = WPFInitializer.InitializeWPF();
+        var services = WPFInitializer.InitializeWPF(registerDialogs: catalog => catalog.Add<OptionsViewModel, OptionsWindow>());
         Localizer.Instance.LoadFile("SoundTool");
         services.AddSingleton(configuration);
         services.AddSingleton<ISoundToolDialogs, SoundToolDialogs>();

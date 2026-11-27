@@ -1,15 +1,14 @@
 #nullable enable
 
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Sink;
 
-public partial class SinkWindow : Window
+public partial class SinkWindow : DialogView
 {
     public SinkWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
     }
 }

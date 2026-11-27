@@ -20,12 +20,12 @@ using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.ViewModels;
-using TombLib.WPF.Views;
 using WadTool.Features.Dialogs.AnimEditor;
 using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.Features.Dialogs.NewWad2;
@@ -199,12 +199,7 @@ namespace WadTool
         public static void CreateNewWad(WadToolClass tool, IWindowOwner owner)
         {
             var viewModel = new NewWad2WindowViewModel();
-            var dialog = new NewWad2Window { DataContext = viewModel };
-
-            if (owner is not null)
-                dialog.SetOwner(owner);
-
-            dialog.ShowDialog();
+            DialogHost.Show(viewModel, owner);
 
             if (viewModel.DialogResult != true)
                 return;
@@ -257,12 +252,7 @@ namespace WadTool
 
             // Ask for the new slot
             var slotViewModel = new SelectSlotWindowViewModel(tool.DestinationWad, wadObject.Id);
-            var slotDialog = new SelectSlotWindow { DataContext = slotViewModel };
-
-            if (owner is not null)
-                slotDialog.SetOwner(owner);
-
-            slotDialog.ShowDialog();
+            DialogHost.Show(slotViewModel, owner);
 
             if (slotViewModel.DialogResult != true)
                 return null;
@@ -526,9 +516,7 @@ namespace WadTool
             var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets, new() { ImportWadMesh = true });
             viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
 
-            var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-            settingsDialog.SetOwner(owner);
-            settingsDialog.ShowDialog();
+            DialogHost.Show(viewModel, owner);
 
             if (viewModel.DialogResult != true)
                 return;
@@ -850,12 +838,7 @@ namespace WadTool
                             allowedSlots = filteredSlots;
 
                         var slotViewModel = new SelectSlotWindowViewModel(destinationWad, newIds[i], listInProgress, allowedSlots);
-                        var slotDialog = new SelectSlotWindow { DataContext = slotViewModel };
-
-                        if (owner is not null)
-                            slotDialog.SetOwner(owner);
-
-                        slotDialog.ShowDialog();
+                        DialogHost.Show(slotViewModel, owner);
 
                         if (slotViewModel.DialogResult != true)
                             return null;
@@ -974,12 +957,7 @@ namespace WadTool
             if (wadObject is WadStatic)
             {
                 var staticViewModel = new StaticEditorWindowViewModel(tool, deviceManager, wad, (WadStatic)wadObject);
-                var staticDialog = new StaticEditorWindow { DataContext = staticViewModel };
-
-                if (owner is not null)
-                    staticDialog.SetOwner(owner);
-
-                staticDialog.ShowDialog();
+                DialogHost.Show(staticViewModel, owner);
 
                 if (staticViewModel.DialogResult != true)
                     return;
@@ -989,12 +967,7 @@ namespace WadTool
             else if (wadObject is WadMoveable)
             {
                 var animViewModel = new AnimationEditorWindowViewModel(tool, deviceManager, wad, ((WadMoveable)wadObject).Id);
-                var animDialog = new AnimationEditorWindow { DataContext = animViewModel };
-
-                if (owner is not null)
-                    animDialog.SetOwner(owner);
-
-                animDialog.ShowDialog();
+                DialogHost.Show(animViewModel, owner);
 
                 if (animViewModel.DialogResult != true)
                     return;
@@ -1004,12 +977,7 @@ namespace WadTool
             else if (wadObject is WadSpriteSequence)
             {
                 var spriteViewModel = new SpriteSequenceEditorWindowViewModel(tool, wad, (WadSpriteSequence)wadObject);
-                var spriteDialog = new SpriteSequenceEditorWindow { DataContext = spriteViewModel };
-
-                if (owner is not null)
-                    spriteDialog.SetOwner(owner);
-
-                spriteDialog.ShowDialog();
+                DialogHost.Show(spriteViewModel, owner);
 
                 if (spriteViewModel.DialogResult != true)
                     return;
@@ -1027,12 +995,7 @@ namespace WadTool
             }
 
             var luaViewModel = new LuaPropertiesWindowViewModel(tool, tool.DestinationWad, focusObjectId);
-            var luaDialog = new LuaPropertiesWindow { DataContext = luaViewModel };
-
-            if (owner is not null)
-                luaDialog.SetOwner(owner);
-
-            luaDialog.ShowDialog();
+            DialogHost.Show(luaViewModel, owner);
         }
 
         public static void DeleteObjects(WadToolClass tool, IWindowOwner owner, WadArea wadArea, List<IWadObjectId> ObjectIdsToDelete)
@@ -1067,12 +1030,7 @@ namespace WadTool
             IWadObjectId result;
 
             var slotViewModel = new SelectSlotWindowViewModel(tool.DestinationWad, initialWadObject.Id);
-            var slotDialog = new SelectSlotWindow { DataContext = slotViewModel };
-
-            if (owner is not null)
-                slotDialog.SetOwner(owner);
-
-            slotDialog.ShowDialog();
+            DialogHost.Show(slotViewModel, owner);
 
             if (slotViewModel.DialogResult != true)
                 return null;
@@ -1466,9 +1424,7 @@ namespace WadTool
 
                 string resultingExtension = Path.GetExtension(fileName).ToLowerInvariant();
 
-                var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-                settingsDialog.SetOwner(owner);
-                settingsDialog.ShowDialog();
+                DialogHost.Show(viewModel, owner);
 
                 if (viewModel.DialogResult != true)
                     return null;
@@ -1567,12 +1523,7 @@ namespace WadTool
             Wad2 wad = tool.GetWad(tool.MainSelection.Value.WadArea);
             var moveableId = (WadMoveableId)tool.MainSelection.Value.Id;
             var skeletonViewModel = new SkeletonEditorWindowViewModel(tool, DeviceManager.DefaultDeviceManager, wad, moveableId);
-            var skeletonDialog = new SkeletonEditorWindow { DataContext = skeletonViewModel };
-
-            if (owner is not null)
-                skeletonDialog.SetOwner(owner);
-
-            skeletonDialog.ShowDialog();
+            DialogHost.Show(skeletonViewModel, owner);
 
             if (skeletonViewModel.DialogResult != true)
                 return;
@@ -1627,9 +1578,7 @@ namespace WadTool
 
                 viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryExportPresetName);
 
-                var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-                settingsDialog.SetOwner(owner);
-                settingsDialog.ShowDialog();
+                DialogHost.Show(viewModel, owner);
 
                 if (viewModel.DialogResult != true)
                     return;
@@ -1687,9 +1636,7 @@ namespace WadTool
                 var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets, new() { ImportWadMesh = true });
                 viewModel.SelectPreset(tool.Configuration.GeometryIO_LastUsedGeometryImportPresetName);
 
-                var settingsDialog = new GeometryIOSettingsWindow { DataContext = viewModel };
-                settingsDialog.SetOwner(owner);
-                settingsDialog.ShowDialog();
+                DialogHost.Show(viewModel, owner);
 
                 if (viewModel.DialogResult != true)
                     return null;

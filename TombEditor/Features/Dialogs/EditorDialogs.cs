@@ -1,0 +1,47 @@
+#nullable enable
+
+using Nickelony.Toolkit.Dialogs;
+using TombLib.WPF.Dialogs;
+
+namespace TombEditor.Features.Dialogs;
+
+/// <summary>Registers the views of the dialogs of Tomb Editor, with the size that each window needs.</summary>
+public static class EditorDialogs
+{
+    /// <summary>Adds the dialogs of the application to a catalog.</summary>
+    /// <param name="catalog">The catalog that the dialog service finds its views in.</param>
+    public static void Register(DialogCatalog catalog)
+    {
+        _ = catalog
+            .Add<BumpMaps.BumpMapsWindowViewModel, BumpMaps.BumpMapsWindow>(new DialogOptions { CanResize = true, MinWidth = 440.0, MinHeight = 600.0 })
+            .Add<Camera.CameraWindowViewModel, Camera.CameraWindow>()
+            .Add<ChooseRoom.ChooseRoomWindowViewModel, ChooseRoom.ChooseRoomWindow>(new DialogOptions { CanResize = true, MinWidth = 411.0, MinHeight = 279.0 })
+            .Add<EventSetEditor.EventSetEditorWindowViewModel, EventSetEditor.EventSetEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 930.0, MinHeight = 500.0 })
+            .Add<FindTextures.FindTexturesWindowViewModel, FindTextures.FindTexturesWindow>(new DialogOptions { CanResize = true, MinWidth = 330.0, MinHeight = 450.0 })
+            .Add<FlybyCamera.FlybyCameraWindowViewModel, FlybyCamera.FlybyCameraWindow>()
+            .Add<FootStepSounds.FootStepSoundsWindowViewModel, FootStepSounds.FootStepSoundsWindow>(new DialogOptions { CanResize = true, MinWidth = 440.0, MinHeight = 600.0 })
+            .Add<ImportedGeometryEditor.ImportedGeometryWindowViewModel, ImportedGeometryEditor.ImportedGeometryWindow>(new DialogOptions { CanResize = true, MinWidth = 920.0, MinHeight = 520.0 })
+            .Add<ImportPrj.ImportPrjWindowViewModel, ImportPrj.ImportPrjWindow>()
+            .Add<KeyboardLayout.KeyboardLayoutWindowViewModel, KeyboardLayout.KeyboardLayoutWindow>(new DialogOptions { CanResize = true, MinWidth = 620.0, MinHeight = 540.0 })
+            .Add<LevelSettings.LevelSettingsWindowViewModel, LevelSettings.LevelSettingsWindow>(new DialogOptions { CanResize = true, MinWidth = 1000.0, MinHeight = 560.0 })
+            .Add<Memo.MemoWindowViewModel, Memo.MemoWindow>(new DialogOptions { CanResize = true, MinWidth = 560.0, MinHeight = 300.0 })
+            .Add<Moveable.MoveableWindowViewModel, Moveable.MoveableWindow>()
+            .Add<Operation.OperationDialogWindowViewModel, Operation.OperationDialogWindow>(new DialogOptions { CanResize = true, MinWidth = 600.0, MinHeight = 420.0 })
+            .Add<Options.OptionsWindowViewModel, Options.OptionsWindow>(new DialogOptions { CanResize = true, MinWidth = 642.0, MinHeight = 605.0 })
+            .Add<Portal.PortalWindowViewModel, Portal.PortalWindow>()
+            .Add<QuickItemGroup.QuickItemGroupWindowViewModel, QuickItemGroup.QuickItemGroupWindow>()
+            .Add<ReplaceObject.ReplaceObjectWindowViewModel, ReplaceObject.ReplaceObjectWindow>(new DialogOptions { CanResize = true, MinWidth = 600.0 })
+            .Add<ResizeRoom.ResizeRoomWindowViewModel, ResizeRoom.ResizeRoomWindow>(new DialogOptions { CanResize = true, MinWidth = 540.0, MinHeight = 356.0 })
+            .Add<RoomProperties.RoomPropertiesWindowViewModel, RoomProperties.RoomPropertiesWindow>(new DialogOptions { CanResize = true, MinWidth = 320.0, MinHeight = 450.0 })
+            .Add<Search.SearchWindowViewModel, Search.SearchWindow>(new DialogOptions { CanResize = true, MinWidth = 650.0, MinHeight = 350.0 })
+            .Add<SelectRoomByTags.SelectRoomByTagsWindowViewModel, SelectRoomByTags.SelectRoomByTagsWindow>()
+            .Add<Sink.SinkWindowViewModel, Sink.SinkWindow>()
+            .Add<SoundSource.SoundSourceWindowViewModel, SoundSource.SoundSourceWindow>(new DialogOptions { CanResize = true, MinWidth = 500.0, MinHeight = 609.0 })
+            .Add<Sprite.SpriteWindowViewModel, Sprite.SpriteWindow>(new DialogOptions { CanResize = true, MinWidth = 350.0, MinHeight = 370.0 })
+            .Add<Static.StaticWindowViewModel, Static.StaticWindow>()
+            .Add<TextureRemap.TextureRemapWindowViewModel, TextureRemap.TextureRemapWindow>(new DialogOptions { CanResize = true, MinWidth = 720.0, MinHeight = 740.0 })
+            .Add<ToolBarLayout.ToolBarLayoutWindowViewModel, ToolBarLayout.ToolBarLayoutWindow>(new DialogOptions { CanResize = true, MinHeight = 440.0 })
+            .Add<Transform.TransformWindowViewModel, Transform.TransformWindow>()
+            .Add<Trigger.TriggerWindowViewModel, Trigger.TriggerWindow>(new DialogOptions { CanResize = true, MinWidth = 716.0 });
+    }
+}

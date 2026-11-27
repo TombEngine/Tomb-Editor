@@ -3,15 +3,11 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using TombLib.Services;
-using TombLib.WPF.Dialogs;
 
 namespace TombLib.WPF;
 
 public static class WindowExtensions
 {
-    private static readonly DependencyProperty ModalBindingProperty = DependencyProperty.RegisterAttached(
-        "ModalBinding", typeof(ModalDialogBinding), typeof(WindowExtensions));
-
     private sealed class Win32WindowWrapper : IWindowOwner
     {
         public IntPtr Handle { get; }
@@ -47,13 +43,6 @@ public static class WindowExtensions
 
     /// <summary>Validates a native window owner before invoking an editor command.</summary>
     public static bool IsValid(this IWindowOwner? owner) => owner is not null && owner.Handle != IntPtr.Zero && IsWindow(owner.Handle);
-
-    /// <summary>Connects modal result notifications once and releases them when the window closes.</summary>
-    public static void HookModalAutoClose(this Window window)
-    {
-        if (window.GetValue(ModalBindingProperty) is not ModalDialogBinding)
-            window.SetValue(ModalBindingProperty, new ModalDialogBinding(window));
-    }
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

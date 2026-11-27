@@ -4,14 +4,13 @@ using DarkUI.WPF;
 using DarkUI.WPF.Config;
 using Microsoft.Win32;
 using SoundTool.ViewModels;
-using SoundTool.Views;
 using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Services;
-using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
 using TombLib.WPF.Features.AnimatedTextures;
 using TombLib.WPF.Services;
@@ -57,16 +56,14 @@ public sealed class SoundToolDialogs : ISoundToolDialogs
     public string? Prompt(string title, string label, string value = "")
     {
         var viewModel = new InputDialogViewModel(title, label, value);
-        var dialog = new InputDialog { Owner = Owner, DataContext = viewModel };
-        return dialog.ShowDialog() == true ? viewModel.Value : null;
+        return DialogHost.Show(viewModel, Owner) ? viewModel.Value : null;
     }
 
     public void ShowOptions(Configuration configuration)
     {
         var viewModel = new OptionsViewModel(configuration);
         viewModel.Applied += (_, _) => ApplyOptions(configuration, viewModel);
-        var dialog = new OptionsWindow { Owner = Owner, DataContext = viewModel };
-        dialog.ShowDialog();
+        DialogHost.Show(viewModel, Owner);
     }
 
     private static void ApplyOptions(Configuration configuration, OptionsViewModel viewModel)

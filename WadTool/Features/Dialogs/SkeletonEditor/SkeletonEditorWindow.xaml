@@ -1,26 +1,19 @@
-<Window
+<dialogs:DialogView
     x:Class="WadTool.Features.Dialogs.SkeletonEditor.SkeletonEditorWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:local="clr-namespace:WadTool.Features.Dialogs.SkeletonEditor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="{Binding Title}"
-    Width="820"
-    Height="700"
-    MinWidth="700"
-    MinHeight="500"
     d:DataContext="{d:DesignInstance Type=local:SkeletonEditorWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    ShowInTaskbar="False"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <Style x:Key="AxisLabel" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -43,14 +36,14 @@
                 </Setter.Value>
             </Setter>
         </Style>
-    </Window.Resources>
+    </UserControl.Resources>
 
-    <Window.InputBindings>
+    <UserControl.InputBindings>
         <KeyBinding Key="Up" Modifiers="Control" Command="{Binding MoveBoneUpCommand}" />
         <KeyBinding Key="Down" Modifiers="Control" Command="{Binding MoveBoneDownCommand}" />
         <KeyBinding Key="O" Modifiers="Control" Command="{Binding TogglePopCommand}" />
         <KeyBinding Key="P" Modifiers="Control" Command="{Binding TogglePushCommand}" />
-    </Window.InputBindings>
+    </UserControl.InputBindings>
 
 
     <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
@@ -238,4 +231,4 @@
             <Border x:Name="renderingHost" />
         </Border>
     </DockPanel>
-</Window>
+</dialogs:DialogView>

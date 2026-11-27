@@ -30,13 +30,12 @@ public enum AnimationFixerOutcome
     Fixed
 }
 
-public partial class AnimationFixerWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class AnimationFixerWindowViewModel : DialogViewModel
 {
     private readonly AnimationEditor _editor;
     private readonly List<AnimationNode> _animations;
     private readonly ILocalizationService _localization;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty] private bool _fixEndFrame;
     [ObservableProperty] private bool _fixNextAnimation;
@@ -164,18 +163,18 @@ public partial class AnimationFixerWindowViewModel : ObservableObject, IModalDia
             {
                 _editor.Tool.UndoManager.Push(undoList);
                 Outcome = AnimationFixerOutcome.Fixed;
-                DialogResult = true;
+                RequestClose(true);
             }
             else
             {
                 Outcome = AnimationFixerOutcome.NothingFixed;
-                DialogResult = false;
+                RequestClose(false);
             }
         }
         else
         {
             Outcome = AnimationFixerOutcome.Cancelled;
-            DialogResult = false;
+            RequestClose(false);
         }
     }
 
@@ -183,6 +182,6 @@ public partial class AnimationFixerWindowViewModel : ObservableObject, IModalDia
     private void Cancel()
     {
         Outcome = AnimationFixerOutcome.Cancelled;
-        DialogResult = false;
+        RequestClose(false);
     }
 }

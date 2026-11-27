@@ -4,15 +4,15 @@ using System;
 using System.Windows;
 using System.Windows.Threading;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.BumpMaps;
 
-public partial class BumpMapsWindow : Window
+public partial class BumpMapsWindow : DialogView
 {
     public BumpMapsWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += (_, _) =>
         {
             WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormBumpMaps");

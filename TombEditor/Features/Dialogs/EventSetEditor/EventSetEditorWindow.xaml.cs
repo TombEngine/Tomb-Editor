@@ -8,10 +8,11 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.EventSetEditor
 {
-    public partial class EventSetEditorWindow : Window
+    public partial class EventSetEditorWindow : DialogView
     {
         private EventSetEditorWindowViewModel? Vm => DataContext as EventSetEditorWindowViewModel;
 
@@ -23,9 +24,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         {
             InitializeComponent();
             PreviewKeyDown += Window_PreviewKeyDown;
-            // This window is shown modeless, so the hook falls back to Close() when the
-            // view-model sets DialogResult (OK/Cancel buttons, level switch).
-            this.HookModalAutoClose();
             Loaded += OnLoaded;
             Closed += OnClosed;
         }
@@ -129,14 +127,14 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 vm.SelectedNode = e.NewValue as SetTreeNode;
         }
 
-        private void SetsTree_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        private async void SetsTree_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
             // Double-click renames folders (mirrors the previous editor). The expansion toggle
             // the double-click also caused is undone so the rename does not visually jump.
             if (NodeFromPoint(e.OriginalSource) is { IsFolder: true } node && Vm is { } vm)
             {
                 node.IsExpanded = !node.IsExpanded;
-                vm.RenameFolder(node);
+                await vm.RenameFolderAsync(node);
             }
         }
 

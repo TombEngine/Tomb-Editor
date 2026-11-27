@@ -11,11 +11,10 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.QuickItemGroup;
 
-public partial class QuickItemGroupWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class QuickItemGroupWindowViewModel : DialogViewModel
 {
     public sealed record QuickItem(IWadObjectId Id, string DisplayText);
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
@@ -51,12 +50,12 @@ public partial class QuickItemGroupWindowViewModel : ObservableObject, IModalDia
     [RelayCommand(CanExecute = nameof(CanConfirm))]
     private void Confirm()
     {
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
     {
-        DialogResult = false;
+        RequestClose(false);
     }
 }

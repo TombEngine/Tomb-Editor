@@ -19,7 +19,6 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
-using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
 using TombLib.WPF.Services;
@@ -32,7 +31,7 @@ namespace WadTool.Features.Dialogs.MeshEditor;
 /// Edits geometry, UV selections and materials through native WPF controls.
 /// The Direct3D mesh viewport retains its rendering surface for picking and gizmos.
 /// </summary>
-public partial class MeshEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class MeshEditorWindowViewModel : DialogViewModel
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -58,7 +57,6 @@ public partial class MeshEditorWindowViewModel : ObservableObject, IModalDialogV
     // User-loaded textures kept until the editor closes.
     private readonly List<WadTexture> _userTextures = new();
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CancelVisible))]
@@ -72,7 +70,6 @@ public partial class MeshEditorWindowViewModel : ObservableObject, IModalDialogV
     [ObservableProperty] private bool _showTextureTools = true;
     [ObservableProperty] private bool _showAllTexturesButton = true;
     [ObservableProperty] private string _statusText = string.Empty;
-    [ObservableProperty] private string _title = "Mesh editor";
     [ObservableProperty] private string _searchText = string.Empty;
 
     [ObservableProperty] private int _editingModeIndex;
@@ -1388,7 +1385,7 @@ public partial class MeshEditorWindowViewModel : ObservableObject, IModalDialogV
     {
         var texture = SelectedTexture as WadTexture;
         var list = Textures.Where(t => !string.IsNullOrEmpty(t.AbsolutePath));
-        var result = MaterialEditorDialog.Show(list, _tool.Configuration, texture);
+        var result = MaterialEditorDialog.Show(list, texture);
         if (result.MaterialChanged)
             MessageRaised?.Invoke("Material settings for current texture were saved to " + result.MaterialFileName + ".", PopupType.Info);
     }
@@ -1399,10 +1396,7 @@ public partial class MeshEditorWindowViewModel : ObservableObject, IModalDialogV
         var context = new WadToolAnimatedTexturesContext(_tool, _userTextures);
         var textureMap = new WpfAnimatedTextureMapView(_tool);
         var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
-        var window = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindow { DataContext = viewModel };
-        TombLib.WPF.WindowConfiguration.ConfigureWindow(window, _tool.Configuration, "FormAnimatedTextures");
-        window.SetOwner(Owner);
-        window.ShowDialog();
+        DialogHost.Show(viewModel, Owner);
     }
 
     [RelayCommand]
@@ -1439,13 +1433,18 @@ public partial class MeshEditorWindowViewModel : ObservableObject, IModalDialogV
     // ---- Close ----
 
     [RelayCommand]
-    private void Ok() => DialogResult = true;
+    private void Ok() => RequestClose(true);
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel()
+    {
+        // Like closing the window, cancel asks what to do with unsaved changes.
+        if (CanClose())
+            RequestClose(DialogResult == true);
+    }
 
-    /// <summary>Replicates the legacy OnClosing. Returns false to cancel the close.</summary>
-    public bool HandleClosing()
+    /// <summary>Replicates the legacy OnClosing: asks about unsaved changes, and returns false to keep the window open.</summary>
+    public override bool CanClose()
     {
         bool ok = DialogResult == true;
 
@@ -1461,10 +1460,16 @@ public partial class MeshEditorWindowViewModel : ObservableObject, IModalDialogV
             }
         }
 
-        // Make the resolved decision visible to callers that read DialogResult after ShowDialog.
-        DialogResult = ok;
+        // Make the resolved decision visible to callers that read DialogResult after the dialog.
+        RecordResult(ok);
 
-        if (TreeMode || ok)
+        return true;
+    }
+
+    /// <summary>Saves the mesh of an accepted editor, whichever way the window closed.</summary>
+    public override void OnClosed()
+    {
+        if (TreeMode || DialogResult == true)
         {
             SaveCurrentMesh();
             SelectedMesh = _panelMesh?.Mesh;
@@ -1473,7 +1478,6 @@ public partial class MeshEditorWindowViewModel : ObservableObject, IModalDialogV
         }
 
         _tool.UndoManager.ClearAll();
-        return true;
     }
 
     private static IWindowOwner Owner => WPFUtils.GetWindowOwner();

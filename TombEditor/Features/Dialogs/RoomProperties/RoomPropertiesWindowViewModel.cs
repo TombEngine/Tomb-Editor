@@ -14,7 +14,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.RoomProperties;
 
-public partial class RoomPropertiesWindowViewModel : ObservableObject, IModalDialogViewModel, IDisposable
+public partial class RoomPropertiesWindowViewModel : DialogViewModel, IDisposable
 {
     public partial class PropertyRow : ObservableObject
     {
@@ -28,7 +28,6 @@ public partial class RoomPropertiesWindowViewModel : ObservableObject, IModalDia
 
     public ObservableCollection<PropertyRow> Rows { get; } = new();
 
-    [ObservableProperty] private bool? _dialogResult;
 
     public RoomPropertiesWindowViewModel(
         Editor? editor = null,
@@ -113,7 +112,7 @@ public partial class RoomPropertiesWindowViewModel : ObservableObject, IModalDia
     }
 
     [RelayCommand]
-    private void Close() => DialogResult = false;
+    private void Close() => RequestClose(false);
 
     public void Dispose()
     {

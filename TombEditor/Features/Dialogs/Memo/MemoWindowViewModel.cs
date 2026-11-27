@@ -9,11 +9,10 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Memo;
 
-public partial class MemoWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class MemoWindowViewModel : DialogViewModel
 {
     private readonly MemoInstance _memo;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _text;
     [ObservableProperty] private bool _alwaysDisplay;
 
@@ -31,9 +30,9 @@ public partial class MemoWindowViewModel : ObservableObject, IModalDialogViewMod
     {
         _memo.Text = Text;
         _memo.AlwaysDisplay = AlwaysDisplay;
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

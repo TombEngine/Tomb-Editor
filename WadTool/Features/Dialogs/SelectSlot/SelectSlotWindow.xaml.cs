@@ -3,16 +3,15 @@
 using System;
 using System.ComponentModel;
 using System.Windows;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs.SelectSlot;
 
-public partial class SelectSlotWindow : Window
+public partial class SelectSlotWindow : DialogView
 {
     public SelectSlotWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
         Closed += OnClosed;
     }

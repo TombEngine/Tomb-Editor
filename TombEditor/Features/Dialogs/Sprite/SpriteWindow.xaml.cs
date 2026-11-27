@@ -3,15 +3,15 @@
 using System;
 using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Sprite;
 
-public partial class SpriteWindow : Window
+public partial class SpriteWindow : DialogView
 {
     public SpriteWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += OnLoaded;
         Closed += OnClosed;
     }

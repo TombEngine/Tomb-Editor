@@ -10,6 +10,7 @@ using System.Windows.Input;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 
 namespace TombEditor.Features.DockableViews.TexturePanel;
@@ -361,9 +362,7 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
 
         var vm = new TombEditor.Features.Dialogs.FootStepSounds.FootStepSoundsWindowViewModel(tex, _editor);
-        var dialog = new TombEditor.Features.Dialogs.FootStepSounds.FootStepSoundsWindow { DataContext = vm };
-        dialog.SetOwner(WPFUtils.GetWindowOwner());
-        dialog.ShowDialog();
+        DialogHost.Show(vm, WPFUtils.GetWindowOwner());
     }
 
     private void OpenBumpMaps()
@@ -372,9 +371,7 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
 
         var vm = new TombEditor.Features.Dialogs.BumpMaps.BumpMapsWindowViewModel(tex, _editor);
-        var dialog = new TombEditor.Features.Dialogs.BumpMaps.BumpMapsWindow { DataContext = vm };
-        dialog.SetOwner(WPFUtils.GetWindowOwner());
-        dialog.ShowDialog();
+        DialogHost.Show(vm, WPFUtils.GetWindowOwner());
     }
 
     private void OpenMaterialEditor()
@@ -383,7 +380,7 @@ public partial class TexturePanelViewModel : ObservableObject
             return;
 
         var list = Textures.Cast<Texture>();
-        var result = MaterialEditorDialog.Show(list, _editor.Configuration, SelectedTexture);
+        var result = MaterialEditorDialog.Show(list, SelectedTexture);
         if (result.MaterialChanged && !string.IsNullOrEmpty(result.MaterialFileName))
         {
             _editor.SendMessage(

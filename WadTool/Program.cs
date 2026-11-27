@@ -17,6 +17,7 @@ using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using WadTool.Features.Dialogs;
 
 namespace WadTool;
 
@@ -31,7 +32,7 @@ internal static class Program
         var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
         Colors.Brightness = configuration.UI_FormColor_Brightness / 100.0f;
 
-        var services = WPFInitializer.InitializeWPF();
+        var services = WPFInitializer.InitializeWPF(registerDialogs: WadToolDialogs.Register);
         services.AddSingleton<ICustomGeometrySettingsPresetIOService, CustomGeometrySettingsPresetIOService>();
         services.AddSingleton<IColorPickerService, ColorPickerService>();
         using var provider = services.BuildServiceProvider();

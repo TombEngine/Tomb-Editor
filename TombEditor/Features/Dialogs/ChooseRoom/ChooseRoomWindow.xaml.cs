@@ -1,15 +1,14 @@
 #nullable enable
 
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.ChooseRoom;
 
-public partial class ChooseRoomWindow : Window
+public partial class ChooseRoomWindow : DialogView
 {
     public ChooseRoomWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
     }
 }

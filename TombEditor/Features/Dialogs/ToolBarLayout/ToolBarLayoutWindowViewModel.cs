@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.ToolBarLayout;
 
-public partial class ToolBarLayoutWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class ToolBarLayoutWindowViewModel : DialogViewModel
 {
     public const string SeparatorMarker = "|";
     public string SeparatorDisplay { get; }
@@ -19,7 +19,6 @@ public partial class ToolBarLayoutWindowViewModel : ObservableObject, IModalDial
     private readonly Editor _editor;
     private readonly IReadOnlyList<string> _universe;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
@@ -143,9 +142,9 @@ public partial class ToolBarLayoutWindowViewModel : ObservableObject, IModalDial
     private void Ok()
     {
         Apply();
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

@@ -2,11 +2,13 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Dialogs;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
@@ -15,14 +17,13 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.BumpMaps;
 
-public partial class BumpMapsWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class BumpMapsWindowViewModel : DialogViewModel
 {
     private readonly Editor _editor;
     private readonly IDialogService _dialogService;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustomMapped))]
@@ -79,7 +80,7 @@ public partial class BumpMapsWindowViewModel : ObservableObject, IModalDialogVie
     }
 
     [RelayCommand]
-    private void ToggleCustomFile()
+    private async Task ToggleCustomFileAsync()
     {
         if (SelectedTexture is not { } texture)
             return;
@@ -90,24 +91,22 @@ public partial class BumpMapsWindowViewModel : ObservableObject, IModalDialogVie
         }
         else
         {
-            var settings = new OpenFileDialogSettings
+            var options = OpenFilePickerOptions.Default with
             {
-                Multiselect = false,
                 Title = _localizationService["BrowseCustomTitle"],
-                Filter = ImageC.FileExtensions.GetFilter(),
-                CheckFileExists = true
+                Filters = FilePickerFilter.Parse(ImageC.FileExtensions.GetFilter()),
+                InitialFolderPath = string.IsNullOrWhiteSpace(texture.Path) ? null : _editor.Level.Settings.MakeAbsolute(texture.Path) ?? texture.Path
             };
 
-            if (!string.IsNullOrWhiteSpace(texture.Path))
-                settings.InitialDirectory = _editor.Level.Settings.MakeAbsolute(texture.Path) ?? texture.Path;
+            var picked = await _dialogService.PickOpenFilesAsync(this, options);
 
-            if (_dialogService.ShowOpenFileDialog(this, settings) != true)
+            if (picked.FirstPath is not { } fileName)
             {
                 texture.BumpPath = null;
             }
             else
             {
-                var tempImage = ImageC.FromFile(settings.FileName);
+                var tempImage = ImageC.FromFile(fileName);
 
                 if (tempImage.Size != texture.Image.Size)
                 {
@@ -116,7 +115,7 @@ public partial class BumpMapsWindowViewModel : ObservableObject, IModalDialogVie
                 }
                 else
                 {
-                    texture.BumpPath = _editor.Level?.Settings?.MakeRelative(settings.FileName, VariableType.LevelDirectory);
+                    texture.BumpPath = _editor.Level?.Settings?.MakeRelative(fileName, VariableType.LevelDirectory);
                 }
             }
         }
@@ -157,6 +156,6 @@ public partial class BumpMapsWindowViewModel : ObservableObject, IModalDialogVie
     [RelayCommand]
     private void Confirm()
     {
-        DialogResult = true;
+        RequestClose(true);
     }
 }

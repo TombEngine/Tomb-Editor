@@ -1,15 +1,16 @@
 #nullable enable
 
+using Nickelony.Toolkit.Dialogs;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading.Tasks;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
@@ -28,7 +29,7 @@ public sealed class ImportedGeometryListEditor(
     private static string GetText(string key) => Localizer.Instance["TombEditor.ImportedGeometry." + key];
 
     /// <summary>Asks for 3D files and presets, then adds the chosen files as new imported geometries.</summary>
-    public void Add(INotifyPropertyChanged ownerViewModel)
+    public async Task AddAsync(INotifyPropertyChanged ownerViewModel)
     {
         var owner = WPFUtils.GetWindowOwner();
         string initialDirectory = PathC.GetDirectoryNameTry(settings.LevelFilePath);
@@ -48,7 +49,7 @@ public sealed class ImportedGeometryListEditor(
             var ioViewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
             ioViewModel.SelectPreset(configuration?.GeometryIO_LastUsedGeometryImportPresetName);
 
-            if (dialogService.ShowDialog(ownerViewModel, ioViewModel) != true)
+            if (!await dialogService.ShowDialogAsync(ownerViewModel, ioViewModel))
                 continue;
 
             if (configuration is not null)

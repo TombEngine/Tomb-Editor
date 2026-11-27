@@ -1,9 +1,7 @@
 #nullable enable
 
-using ContextMenu = System.Windows.Controls.ContextMenu;
 using MenuItem = System.Windows.Controls.MenuItem;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
-using Separator = System.Windows.Controls.Separator;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +9,7 @@ using System.Windows;
 using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
@@ -112,9 +111,7 @@ public partial class MainWindow
         var context = new WadToolAnimatedTexturesContext(_tool, new List<WadTexture>());
         var textureMap = new WpfAnimatedTextureMapView(_tool);
         var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
-        var window = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindow { DataContext = viewModel, Owner = this };
-        WindowConfiguration.ConfigureWindow(window, _tool.Configuration, "FormAnimatedTextures");
-        window.ShowDialog();
+        DialogHost.Show(viewModel, this);
     }
 
     private void MeshEditorMenu_Click(object? sender, RoutedEventArgs? e) => MeshEditorMenu_ClickHandler(null, null);
@@ -126,8 +123,7 @@ public partial class MainWindow
 
         var meshViewModel = new Features.Dialogs.MeshEditor.MeshEditorWindowViewModel(
             _tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad, focusObjectId: _tool.MainSelection?.Id);
-        var meshDialog = new Features.Dialogs.MeshEditor.MeshEditorWindow { DataContext = meshViewModel, Owner = this };
-        meshDialog.ShowDialog();
+        DialogHost.Show(meshViewModel, this);
     }
 
     private void ItemPropertiesMenu_Click(object? sender, RoutedEventArgs? e)
@@ -152,12 +148,7 @@ public partial class MainWindow
 
     private void OptionsMenu_Click(object? sender, RoutedEventArgs? e)
     {
-        var dialog = new Features.Dialogs.Options.OptionsWindow
-        {
-            DataContext = new Features.Dialogs.Options.OptionsWindowViewModel(_tool),
-            Owner = this
-        };
-        dialog.ShowDialog();
+        DialogHost.Show(new Features.Dialogs.Options.OptionsWindowViewModel(_tool), this);
 
         // FIXME: Later, when WT bloats up, move this to events
 
@@ -186,8 +177,7 @@ public partial class MainWindow
     {
         var meshViewModel = new Features.Dialogs.MeshEditor.MeshEditorWindowViewModel(
             _tool, DeviceManager.DefaultDeviceManager, _tool.DestinationWad);
-        var meshDialog = new Features.Dialogs.MeshEditor.MeshEditorWindow { DataContext = meshViewModel, Owner = this };
-        meshDialog.ShowDialog();
+        DialogHost.Show(meshViewModel, this);
     }
 
     private void EditItemButton_Click(object? sender, RoutedEventArgs? e)

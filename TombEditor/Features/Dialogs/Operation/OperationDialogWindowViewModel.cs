@@ -27,7 +27,7 @@ public enum OperationState
     Failed
 }
 
-public partial class OperationDialogWindowViewModel : ObservableObject, IModalDialogViewModel, IProgressReporter
+public partial class OperationDialogWindowViewModel : DialogViewModel, IProgressReporter
 {
     public sealed class LogEntry
     {
@@ -62,8 +62,6 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
     private Task? _task;
     private IntPtr _hwnd = IntPtr.Zero;
 
-    [ObservableProperty] private bool? _dialogResult;
-    [ObservableProperty] private string _title = string.Empty;
     [ObservableProperty] private bool _isProgressVisible = true;
     [ObservableProperty] private int _progress;
     [ObservableProperty] private OperationState _state = OperationState.Running;
@@ -145,7 +143,7 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
         LogBackground = SuccessLogBrush;
 
         if (_autoCloseWhenDone)
-            DialogResult = true;
+            RequestClose(true);
     }
 
     private void AddMessage(float? progress, string message, bool isWarning)
@@ -192,16 +190,14 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
     }
 
     [RelayCommand(CanExecute = nameof(IsOkEnabled))]
-    private void Ok() => DialogResult = true;
+    private void Ok() => RequestClose(true);
 
     [RelayCommand(CanExecute = nameof(IsCancelEnabled))]
     private void Cancel()
     {
         if (_task is not null && _task.Status >= TaskStatus.RanToCompletion)
         {
-            // Reset first so assigning false raises a change even if a veto left it at false before.
-            DialogResult = null;
-            DialogResult = false;
+            RequestClose(false);
             return;
         }
         EndThread();
@@ -213,8 +209,8 @@ public partial class OperationDialogWindowViewModel : ObservableObject, IModalDi
         AppendLine(_localizationService["StoppingProcess"], ErrorRowBrush);
     }
 
-    /// <summary>Called by the View when the user attempts to close while running.</summary>
-    public bool TryRequestClose()
+    /// <summary>Asks to end the operation when the user closes the window while it runs, which keeps the window open until it has stopped.</summary>
+    public override bool CanClose()
     {
         if (_task is null)
             return true;

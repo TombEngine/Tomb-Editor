@@ -2,6 +2,11 @@ using Nickelony.Toolkit.Dialogs;
 using Nickelony.Toolkit.Dialogs.Wpf;
 using System;
 using System.Collections.Generic;
+using TombLib.WPF.Features.AnimatedTextures;
+using TombLib.WPF.Features.ColorPicker;
+using TombLib.WPF.Features.Pickers;
+using TombLib.WPF.ViewModels;
+using TombLib.WPF.Views;
 
 namespace TombLib.WPF.Dialogs;
 
@@ -13,6 +18,18 @@ namespace TombLib.WPF.Dialogs;
 public sealed class DialogCatalog
 {
     private readonly Dictionary<Type, DialogOptions> _options = [];
+
+    /// <summary>Creates a catalog that holds the shared editor dialogs.</summary>
+    public DialogCatalog()
+    {
+        _ = Add<InputBoxWindowViewModel, InputBoxWindow>()
+            .Add<InputDialogViewModel, InputDialog>()
+            .Add<ComboPickerDialogViewModel, ComboPickerDialog>()
+            .Add<ColorPickerViewModel, ColorPickerWindow>()
+            .Add<GeometryIOSettingsWindowViewModel, GeometryIOSettingsWindow>(new DialogOptions { CanResize = true, MinWidth = 400.0 })
+            .Add<MaterialEditorWindowViewModel, MaterialEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 537.0, MinHeight = 724.0 })
+            .Add<AnimatedTexturesWindowViewModel, AnimatedTexturesWindow>(new DialogOptions { CanResize = true, MinWidth = 880.0, MinHeight = 680.0 });
+    }
 
     /// <summary>Gets the locator that finds the view of a view model.</summary>
     public DialogViewLocator Locator { get; } = new();

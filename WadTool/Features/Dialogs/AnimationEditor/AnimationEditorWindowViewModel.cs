@@ -21,7 +21,7 @@ using WadTool.Controls;
 namespace WadTool.Features.Dialogs.AnimEditor;
 
 /// <summary>Coordinates animation editing, playback and native WPF viewport tools.</summary>
-public partial class AnimationEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class AnimationEditorWindowViewModel : DialogViewModel
 {
     private static string L(string key) => Localizer.Instance["WadTool.AnimationEditor." + key];
 
@@ -60,7 +60,6 @@ public partial class AnimationEditorWindowViewModel : ObservableObject, IModalDi
     private int _overallPlaybackCount = 30 * 3;
     private int _currentMaterialIndex;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private string _title;
 
     private bool _isSaved = true;
@@ -462,51 +461,49 @@ public partial class AnimationEditorWindowViewModel : ObservableObject, IModalDi
 
     [RelayCommand]
     private void Ok()
-    {
-        DialogResult = null;
-        DialogResult = true;
-    }
+        => RequestClose(true);
 
     [RelayCommand]
     private void Cancel()
     {
-        DialogResult = null;
-        DialogResult = false;
+        // Like closing the window, cancel asks what to do with unsaved changes.
+        if (CanClose())
+            RequestClose(DialogResult == true);
     }
 
     /// <summary>
-    /// Asks what to do with unsaved changes (like the previous form) and saves on OK. Returns false to keep the window open.
+    /// Asks what to do with unsaved changes (like the previous form) and keeps the window open when the user chooses to continue editing.
     /// </summary>
-    public bool HandleClosing()
+    public override bool CanClose()
     {
-        if (!_isSaved && DialogResult != true)
+        if (_isSaved || DialogResult == true)
+            return true;
+
+        var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),
+            "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
+
+        switch (result)
         {
-            var result = UserDialogs.Show(Owner, L("MsgUnsavedChanges"),
-                "Confirm", DialogButtons.YesNoCancel, DialogIcon.Question);
+            case DialogChoice.Yes:
+                RecordResult(true);
+                return true;
 
-            switch (result)
-            {
-                case DialogChoice.Yes:
-                    DialogResult = true;
-                    break;
+            case DialogChoice.No:
+                RecordResult(false);
+                return true;
 
-                case DialogChoice.No:
-                    DialogResult = false;
-                    break;
-
-                default:
-                    // Reset, otherwise the next Cancel sets the same value again and the window never closes.
-                    DialogResult = null;
-                    return false;
-            }
+            default:
+                return false;
         }
+    }
 
+    /// <summary>Stops the playback and saves the changes of an accepted editor, whichever way the window closed.</summary>
+    public override void OnClosed()
+    {
         if (_playTimer is not null)
             _playTimer.Stop();
 
         if (DialogResult == true)
             _editor.SaveChanges();
-
-        return true;
     }
 }

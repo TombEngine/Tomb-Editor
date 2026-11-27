@@ -26,7 +26,7 @@ namespace TombEditor.Features.Dialogs.Options
     /// (the same convention the previous control <c>Tag</c> used), including the <c>UI_ColorScheme</c>
     /// sub-fields for the color options.
     /// </summary>
-    public partial class OptionsWindowViewModel : ObservableObject, IModalDialogViewModel, IDisposable
+    public partial class OptionsWindowViewModel : DialogViewModel, IDisposable
     {
         private const string ColorSchemeProperty = "UI_ColorScheme";
 
@@ -40,7 +40,6 @@ namespace TombEditor.Features.Dialogs.Options
         public ObservableCollection<OptionTab> Tabs { get; } = new();
 
         [ObservableProperty] private OptionTab? _selectedTab;
-        [ObservableProperty] private bool? _dialogResult;
         [ObservableProperty] private string _searchText = string.Empty;
 
         public OptionsWindowViewModel(Editor editor, IColorPickerService? colorPickerService = null, ILocalizationService? localizationService = null)
@@ -81,11 +80,11 @@ namespace TombEditor.Features.Dialogs.Options
         {
             WriteConfigFromItems();
             _editor.ConfigurationChange();
-            DialogResult = true;
+            RequestClose(true);
         }
 
         [RelayCommand]
-        private void Cancel() => DialogResult = false;
+        private void Cancel() => RequestClose(false);
 
         [RelayCommand]
         private void PickColor(OptionItem item)

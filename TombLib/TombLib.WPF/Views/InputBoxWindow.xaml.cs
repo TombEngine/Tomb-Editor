@@ -1,10 +1,11 @@
 #nullable enable
 
 using System.Windows;
+using TombLib.WPF.Dialogs;
 
 namespace TombLib.WPF.Views;
 
-public partial class InputBoxWindow : Window
+public partial class InputBoxWindow : DialogView
 {
     public InputBoxWindow()
     {

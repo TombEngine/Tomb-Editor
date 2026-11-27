@@ -13,6 +13,7 @@ using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 
 namespace TombEditor
@@ -677,19 +678,7 @@ namespace TombEditor
 
             AddCommand("Search", "Search...", CommandType.Edit, delegate ()
             {
-                foreach (System.Windows.Window w in System.Windows.Application.Current.Windows)
-                {
-                    if (w is TombEditor.Features.Dialogs.Search.SearchWindow existing)
-                    {
-                        existing.Activate();
-                        return;
-                    }
-                }
-
-                var searchVm = new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(_editor);
-                var searchWindow = new TombEditor.Features.Dialogs.Search.SearchWindow { DataContext = searchVm };
-                searchWindow.Owner = System.Windows.Application.Current.MainWindow;
-                searchWindow.Show();
+                DialogHost.Current.ShowOrActivateTool(() => new TombEditor.Features.Dialogs.Search.SearchWindowViewModel(_editor));
             });
 
             AddCommand("DeleteRooms", "Delete", CommandType.Rooms, delegate ()
@@ -882,10 +871,7 @@ namespace TombEditor
             AddCommand("RemapTexture", "Remap texture...", CommandType.Textures, delegate ()
             {
                 var vm = new ViewModels.TextureRemapWindowViewModel(_editor);
-                var dialog = new Views.TextureRemapWindow { DataContext = vm };
-                if (_editorWindow is not null)
-                    dialog.SetOwner(_editorWindow);
-                dialog.ShowDialog();
+                DialogHost.Show(vm, _editorWindow);
             });
 
             AddCommand("TextureFloor", "Texture floor", CommandType.Textures, delegate ()
@@ -1025,10 +1011,7 @@ namespace TombEditor
             AddCommand("EditKeyboardLayout", "Edit keyboard layout...", CommandType.Settings, delegate ()
             {
                 var kbVm = new TombEditor.Features.Dialogs.KeyboardLayout.KeyboardLayoutWindowViewModel(_editor);
-                var kbDialog = new TombEditor.Features.Dialogs.KeyboardLayout.KeyboardLayoutWindow { DataContext = kbVm };
-                if (_editorWindow is not null)
-                    kbDialog.SetOwner(_editorWindow);
-                kbDialog.ShowDialog();
+                DialogHost.Show(kbVm, _editorWindow);
             });
 
             AddCommand("SwitchTool1", "Switch tool 1", CommandType.General, delegate ()

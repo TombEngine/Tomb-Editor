@@ -13,12 +13,11 @@ namespace TombEditor.Features.Dialogs.Camera;
 
 public sealed record CameraModeItem(CameraInstanceMode Mode, string DisplayName);
 
-public partial class CameraWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class CameraWindowViewModel : DialogViewModel
 {
     private readonly CameraInstance _instance;
     private readonly ILocalizationService _localizationService;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty] private CameraModeItem _selectedMode;
     [ObservableProperty] private byte _moveTimer;
@@ -66,9 +65,9 @@ public partial class CameraWindowViewModel : ObservableObject, IModalDialogViewM
         _instance.CameraMode = SelectedMode.Mode;
         _instance.MoveTimer = MoveTimer;
         _instance.GlideOut = GlideOut;
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

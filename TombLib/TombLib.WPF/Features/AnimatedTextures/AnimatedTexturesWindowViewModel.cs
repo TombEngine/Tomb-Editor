@@ -23,7 +23,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
     /// Edits the host's live <see cref="AnimatedTextureSet"/> list; Cancel restores a backup clone.
     /// Procedural-animation generation and the animated preview follow in later steps.
     /// </summary>
-    public partial class AnimatedTexturesWindowViewModel : ObservableObject, IModalDialogViewModel
+    public partial class AnimatedTexturesWindowViewModel : DialogViewModel
     {
         private readonly IAnimatedTexturesContext _context;
         private readonly TextureMapBase _textureMap;
@@ -49,9 +49,6 @@ namespace TombLib.WPF.Features.AnimatedTextures
     [NotifyCanExecuteChangedFor(nameof(UpdateFrameCommand), nameof(ShowSelectedFrameCommand))]
     private AnimatedTextureFrameViewModel? _selectedFrame;
 
-        // Closes the window via HookModalAutoClose once set (true = keep edits, false = cancel).
-        [ObservableProperty] private bool? _dialogResult;
-
         /// <summary>Raised when the view should show a text prompt (see <see cref="TextInputRequest"/>).</summary>
         public event EventHandler<TextInputRequest>? InputRequested;
 
@@ -74,7 +71,7 @@ namespace TombLib.WPF.Features.AnimatedTextures
                 _backupSets.Add(set.Clone());
 
             context.OnAnimatedTexturesChanged = OnAnimatedTexturesChanged;
-            context.OnContextInvalidated = () => DialogResult = true; // Close keeping the edits, like the OK button.
+            context.OnContextInvalidated = () => RequestClose(true); // Close keeping the edits, like the OK button.
 
             Frames.CollectionChanged += OnFramesCollectionChanged;
 
@@ -423,10 +420,10 @@ namespace TombLib.WPF.Features.AnimatedTextures
         }
 
         [RelayCommand]
-        private void Ok() => DialogResult = true;
+        private void Ok() => RequestClose(true);
 
         [RelayCommand]
-        private void Cancel() => DialogResult = false;
+        private void Cancel() => RequestClose(false);
 
         /// <summary>
         /// Final cleanup once the window has closed. Cancel (DialogResult == false) restores the backup;

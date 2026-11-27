@@ -3,8 +3,8 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using System.Windows;
 using System.Windows.Media;
+using TombLib.WPF.Dialogs;
 using TombLib.Rendering;
 using TombLib.WPF.Features.ColorPicker;
 using TombLib.WPF.Services.Abstract;
@@ -25,19 +25,12 @@ public class ColorPickerService : IColorPickerService
         var colors = scheme?.CustomColors.Select(color => ToColor(new Vector3(color.X, color.Y, color.Z)))
             ?? Enumerable.Repeat(Colors.White, 16);
         var viewModel = new ColorPickerViewModel(ToColor(initialColor), colors);
-        var dialog = new ColorPickerWindow { DataContext = viewModel };
-        var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive);
-        if (owner is not null)
-            dialog.Owner = owner;
-        else
-            _ = DialogOwner.Attach(dialog);
-
         viewModel.PropertyChanged += (_, e) => {
             if (e.PropertyName == nameof(ColorPickerViewModel.SelectedColor))
                 onColorChanged?.Invoke(ToVector(viewModel.SelectedColor));
         };
 
-        if (dialog.ShowDialog() != true)
+        if (!DialogHost.Show(viewModel))
         {
             onColorChanged?.Invoke(initialColor);
             return null;

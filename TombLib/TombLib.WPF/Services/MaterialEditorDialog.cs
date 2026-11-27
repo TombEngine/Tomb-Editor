@@ -1,29 +1,20 @@
 #nullable enable
 
 using System.Collections.Generic;
-using System.Linq;
-using System.Windows;
 using TombLib.Utils;
-using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.ViewModels;
-using TombLib.WPF.Views;
 
 namespace TombLib.WPF.Services;
 
-/// <summary>Opens the shared WPF material editor with the application's active window as owner.</summary>
+/// <summary>Opens the shared WPF material editor over the active window of the application.</summary>
 public static class MaterialEditorDialog
 {
     /// <summary>Edits sidecars and reports persisted changes, including saves made before cancellation.</summary>
-    public static MaterialEditorResult Show(IEnumerable<Texture> textures, ConfigurationBase configuration, Texture? selectedTexture = null)
+    public static MaterialEditorResult Show(IEnumerable<Texture> textures, Texture? selectedTexture = null)
     {
         var viewModel = new MaterialEditorWindowViewModel(textures, selectedTexture);
-        var window = new MaterialEditorWindow { DataContext = viewModel };
-        var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(candidate => candidate.IsActive);
-        if (owner is not null)
-            window.Owner = owner;
-
-        WindowConfiguration.ConfigureWindow(window, configuration, "FormMaterialEditor");
-        bool accepted = window.ShowDialog() is true;
+        bool accepted = DialogHost.Show(viewModel);
         return new MaterialEditorResult(accepted, viewModel.MaterialChanged, viewModel.MaterialFileName);
     }
 }

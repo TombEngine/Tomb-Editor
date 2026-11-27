@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using TombLib.Graphics;
-using TombLib.Services;
 using TombLib.Wad;
 using TombLib.WPF.Dialogs;
 
@@ -19,7 +18,7 @@ namespace WadTool.Features.Dialogs.AnimCommandsEditor;
 /// list is kept in sync with the grid on every change (raising <c>AnimationEditorAnimcommandChanged</c>),
 /// a backup is taken on open and restored on Cancel, and OK/Apply commit through the undo manager.
 /// </summary>
-public partial class AnimCommandsEditorWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
 {
     private readonly AnimationEditor _editor;
     private AnimationNode _animation;
@@ -27,7 +26,6 @@ public partial class AnimCommandsEditorWindowViewModel : ObservableObject, IModa
     private bool _initializing;
     private bool _closed;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
@@ -210,14 +208,14 @@ public partial class AnimCommandsEditorWindowViewModel : ObservableObject, IModa
     private void Confirm()
     {
         ApplyChanges();
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
     private void Cancel()
     {
         DiscardChanges();
-        DialogResult = false;
+        RequestClose(false);
     }
 
     [RelayCommand]

@@ -1,7 +1,8 @@
-<Window
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.EventSetEditor.EventSetEditorWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
@@ -10,22 +11,14 @@
 
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    Title="{Binding Title}"
-    Width="930"
-    Height="500"
-    MinWidth="930"
-    MinHeight="460"
     d:DataContext="{d:DesignInstance Type=local:EventSetEditorWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    ShowInTaskbar="False"
-    Style="{DynamicResource CustomWindowStyle}"
-    WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <local:EventTypeDisplayConverter x:Key="EventTypeDisplay" />
-    </Window.Resources>
+    </UserControl.Resources>
 
     <DockPanel Margin="{x:Static darkUI:Defaults.MediumThickness}" LastChildFill="True">
 
@@ -207,7 +200,7 @@
                         x:Name="nodeEditorView"
                         Grid.Row="1"
                         DataContext="{Binding NodeEditor}"
-                        Visibility="{Binding DataContext.IsNodeEditorShown, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+                        Visibility="{Binding DataContext.IsNodeEditorShown, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}, Converter={StaticResource BoolToVis}}" />
 
                     <!--  Level script mode  -->
                     <Border
@@ -221,4 +214,4 @@
             </DockPanel>
         </Grid>
     </DockPanel>
-</Window>
+</dialogs:DialogView>

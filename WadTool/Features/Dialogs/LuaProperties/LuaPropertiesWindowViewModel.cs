@@ -18,7 +18,7 @@ namespace WadTool.Features.Dialogs.LuaProperties;
 /// <summary>A wad object entry in the dialog's object list.</summary>
 public sealed record ObjectEntry(IWadObjectId Id, string Name);
 
-public partial class LuaPropertiesWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class LuaPropertiesWindowViewModel : DialogViewModel
 {
     private readonly WadToolClass _tool;
     private readonly Wad2 _wad;
@@ -30,7 +30,6 @@ public partial class LuaPropertiesWindowViewModel : ObservableObject, IModalDial
     // Track whether any property value was actually modified.
     private bool _anyChanges;
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private ObjectEntry? _selectedObject;
 
     /// <summary>All moveables and statics of the wad.</summary>
@@ -134,7 +133,7 @@ public partial class LuaPropertiesWindowViewModel : ObservableObject, IModalDial
         if (_anyChanges)
             _tool.ToggleUnsavedChanges();
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
@@ -156,7 +155,7 @@ public partial class LuaPropertiesWindowViewModel : ObservableObject, IModalDial
             }
         }
 
-        DialogResult = false;
+        RequestClose(false);
     }
 
     [RelayCommand]

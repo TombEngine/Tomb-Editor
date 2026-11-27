@@ -2,6 +2,7 @@
 
 using System;
 using System.Windows;
+using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 using TombLib.WPF;
 
@@ -12,7 +13,7 @@ namespace WadTool.Features.Dialogs.AnimCommandsEditor;
 /// the <see cref="AnimCommandEditor"/> control; edits made in the editor are pushed back into the
 /// view model.
 /// </summary>
-public partial class AnimCommandsEditorWindow : Window
+public partial class AnimCommandsEditorWindow : DialogView
 {
     private readonly AnimCommandEditor _commandEditor;
     private AnimCommandsEditorWindowViewModel? _vm;
@@ -20,7 +21,6 @@ public partial class AnimCommandsEditorWindow : Window
     public AnimCommandsEditorWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
 
         _commandEditor = commandEditor;
         _commandEditor.AnimCommandChanged += OnCommandEditorChanged;

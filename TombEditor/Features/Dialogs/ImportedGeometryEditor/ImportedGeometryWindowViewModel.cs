@@ -2,6 +2,8 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Dialogs;
+using System.Threading.Tasks;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 using System;
 using System.Collections;
@@ -16,7 +18,6 @@ using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using TombLib.WPF.ViewModels;
 using WpfColor = System.Windows.Media.Color;
 
 namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
@@ -29,7 +30,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
     /// </summary>
     public sealed record LightingModelOption(ImportedGeometryLightingModel Value, string Name);
 
-    public partial class ImportedGeometryWindowViewModel : ObservableObject, IModalDialogViewModel, IDisposable
+    public partial class ImportedGeometryWindowViewModel : DialogViewModel, IDisposable
     {
         private readonly ImportedGeometryInstance _instance;
         private readonly Editor _editor;
@@ -52,7 +53,6 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             new(ImportedGeometryLightingModel.TintAsAmbient, "Specified tint only")
         ];
 
-        [ObservableProperty] private bool? _dialogResult;
         [ObservableProperty] private ImportedGeometryRow? _selectedGeometry;
         [ObservableProperty] private string _assignedModelDisplay = string.Empty;
         [ObservableProperty] private ImportedGeometryLightingModel _lightingModel;
@@ -139,7 +139,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
         }
 
         [RelayCommand]
-        private void AddImportedGeometry() => _geometryListEditor.Add(this);
+        private Task AddImportedGeometryAsync() => _geometryListEditor.AddAsync(this);
 
         [RelayCommand]
         private void DeleteImportedGeometry() => _geometryListEditor.Delete(SelectedGeometries);
@@ -175,14 +175,14 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             _instance.SharpEdges = SharpEdges;
             _instance.Hidden = Hidden;
             _instance.UseAlphaTestInsteadOfAlphaBlend = UseAlphaTest;
-            DialogResult = true;
+            RequestClose(true);
         }
 
         [RelayCommand]
         private void Cancel()
         {
             _instance.Color = _oldColor;
-            DialogResult = false;
+            RequestClose(false);
         }
 
         private static IWindowOwner Owner => WPFUtils.GetWindowOwner();

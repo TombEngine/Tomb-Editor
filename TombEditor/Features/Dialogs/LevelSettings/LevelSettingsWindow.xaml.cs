@@ -7,17 +7,17 @@ using System.Windows.Input;
 using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.Features.Dialogs.WadPreview;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.LevelSettings;
 
-public partial class LevelSettingsWindow : Window
+public partial class LevelSettingsWindow : DialogView
 {
     private Window? _preview;
 
     public LevelSettingsWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
         Loaded += (_, _) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormLevelSettings");
         Closed += (_, _) =>
         {
@@ -91,7 +91,7 @@ public partial class LevelSettingsWindow : Window
         var origin = ((FrameworkElement)anchor).PointToScreen(new Point(0, 0));
         var scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
 
-        preview.Owner = this;
+        preview.Owner = HostWindow;
         preview.WindowStartupLocation = WindowStartupLocation.Manual;
         preview.Left = origin.X * scale;
         preview.Top = origin.Y * scale;

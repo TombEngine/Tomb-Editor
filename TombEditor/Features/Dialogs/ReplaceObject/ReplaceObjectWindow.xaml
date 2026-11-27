@@ -1,32 +1,24 @@
-<WindowdarkUI:WindowOptions.ShowMinMaxButtons="False" 
+<dialogs:DialogView Height="270" 
 	x:Class="TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindow"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.ReplaceObject"
-	Title="{tombLib:Localize Title}"
-	Width="600"
-	Height="270"
-	MinWidth="540"
-	MinHeight="270"
-	MaxHeight="270"
 	AllowDrop="True"
 	d:DataContext="{d:DesignInstance Type=vm:ReplaceObjectWindowViewModel}"
 	Background="{DynamicResource Brush_Background}"
 	DragEnter="OnDragEnter"
 	Drop="OnDrop"
-	ShowInTaskbar="False"
-	Style="{DynamicResource CustomWindowStyle}"
-	WindowStartupLocation="CenterOwner"
 	mc:Ignorable="d">
 
-	<Window.Resources>
+	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="BoolToVis" />
-	</Window.Resources>
+	</UserControl.Resources>
 
 	<DockPanel>
 		<StatusBar DockPanel.Dock="Bottom">
@@ -216,4 +208,4 @@
 			</controls:SpacedGrid>
 		</controls:SpacedGrid>
 	</DockPanel>
-</Window>
+</dialogs:DialogView>

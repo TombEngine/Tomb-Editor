@@ -15,11 +15,10 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.FootStepSounds;
 
-public partial class FootStepSoundsWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class FootStepSoundsWindowViewModel : DialogViewModel
 {
     private readonly Editor _editor;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAssign))]
@@ -96,6 +95,6 @@ public partial class FootStepSoundsWindowViewModel : ObservableObject, IModalDia
     [RelayCommand]
     private void Confirm()
     {
-        DialogResult = true;
+        RequestClose(true);
     }
 }

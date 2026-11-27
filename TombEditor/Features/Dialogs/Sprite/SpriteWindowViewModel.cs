@@ -16,13 +16,12 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Sprite;
 
-public partial class SpriteWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class SpriteWindowViewModel : DialogViewModel
 {
     private readonly Editor _editor;
     private readonly SpriteInstance _instance;
     private List<WadSprite> _previewSprites = [];
 
-    [ObservableProperty] private bool? _dialogResult;
     [ObservableProperty] private ImageSource? _previewImage;
     [ObservableProperty] private Brush _previewBackground;
     [ObservableProperty] private int _selectedSpriteIndex = -1;
@@ -82,9 +81,9 @@ public partial class SpriteWindowViewModel : ObservableObject, IModalDialogViewM
         if (SelectedSpriteIndex >= 0)
             _instance.SetSequenceAndFrame(SelectedSpriteIndex);
 
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

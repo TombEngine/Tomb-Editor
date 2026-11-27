@@ -12,11 +12,10 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.ChooseRoom;
 
-public partial class ChooseRoomWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class ChooseRoomWindowViewModel : DialogViewModel
 {
     private readonly Action<Room>? _roomSelectionChanged;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
@@ -47,8 +46,8 @@ public partial class ChooseRoomWindowViewModel : ObservableObject, IModalDialogV
     private bool CanConfirm() => SelectedRoom is not null;
 
     [RelayCommand(CanExecute = nameof(CanConfirm))]
-    private void Confirm() => DialogResult = true;
+    private void Confirm() => RequestClose(true);
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

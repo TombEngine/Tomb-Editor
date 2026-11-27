@@ -20,12 +20,11 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.TextureRemap;
 
-public partial class TextureRemapWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class TextureRemapWindowViewModel : DialogViewModel
 {
     private readonly Editor _editor;
     private readonly ILocalizationService _localizationService;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SourceImageSize))]
@@ -338,6 +337,6 @@ public partial class TextureRemapWindowViewModel : ObservableObject, IModalDialo
     [RelayCommand]
     private void Close()
     {
-        DialogResult = false;
+        RequestClose(false);
     }
 }

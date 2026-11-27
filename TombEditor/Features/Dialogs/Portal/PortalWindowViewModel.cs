@@ -14,12 +14,11 @@ namespace TombEditor.Features.Dialogs.Portal;
 
 public sealed record PortalEffectItem(PortalEffectType Effect, string DisplayName);
 
-public partial class PortalWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class PortalWindowViewModel : DialogViewModel
 {
     private readonly PortalInstance _instance;
     private readonly ILocalizationService _localizationService;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsClassicMirror))]
@@ -59,9 +58,9 @@ public partial class PortalWindowViewModel : ObservableObject, IModalDialogViewM
         _instance.Properties.ReflectStatics = ReflectStatics;
         _instance.Properties.ReflectSprites = ReflectSprites;
         _instance.Properties.ReflectLights = ReflectLights;
-        DialogResult = true;
+        RequestClose(true);
     }
 
     [RelayCommand]
-    private void Cancel() => DialogResult = false;
+    private void Cancel() => RequestClose(false);
 }

@@ -1,10 +1,9 @@
-<Window x:Class="TombLib.WPF.Features.ColorPicker.ColorPickerWindow"
+<dialogs:DialogView Width="390" x:Class="TombLib.WPF.Features.ColorPicker.ColorPickerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs"
         xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
-        xmlns:tomb="clr-namespace:TombLib.WPF"
-        Title="{tomb:Localize Title}" Width="390" SizeToContent="Height" ResizeMode="NoResize"
-        ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="{DynamicResource Brush_Background}" Style="{DynamicResource CustomWindowStyle}">
+        xmlns:tomb="clr-namespace:TombLib.WPF" Background="{DynamicResource Brush_Background}">
     <StackPanel Margin="16">
         <controls:ColorPicker SelectedColor="{Binding SelectedColor}" />
         <GroupBox Header="{tomb:Localize CustomColors}" Margin="0,16,0,12">
@@ -21,4 +20,4 @@
             <Button Content="{tomb:Localize ~Common.Cancel}" IsCancel="True" Width="80" />
         </StackPanel>
     </StackPanel>
-</Window>
+</dialogs:DialogView>

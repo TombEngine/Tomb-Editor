@@ -20,7 +20,7 @@ namespace WadTool.Features.Dialogs.Options
     /// read from / written to <see cref="Configuration"/> by reflection on each option's
     /// <see cref="OptionItem.ConfigName"/> (the same convention the control <c>Tag</c> used).
     /// </summary>
-    public partial class OptionsWindowViewModel : ObservableObject, IModalDialogViewModel
+    public partial class OptionsWindowViewModel : DialogViewModel
     {
         private readonly Configuration _config;
         private readonly IColorPickerService _colorPickerService;
@@ -29,7 +29,6 @@ namespace WadTool.Features.Dialogs.Options
         public ObservableCollection<OptionTab> Tabs { get; } = new();
 
         [ObservableProperty] private OptionTab? _selectedTab;
-        [ObservableProperty] private bool? _dialogResult;
         [ObservableProperty] private string _searchText = string.Empty;
 
         public OptionsWindowViewModel(WadToolClass tool, IColorPickerService? colorPickerService = null, ILocalizationService? localizationService = null)
@@ -52,11 +51,11 @@ namespace WadTool.Features.Dialogs.Options
         private void Ok()
         {
             WriteConfigFromItems();
-            DialogResult = true;
+            RequestClose(true);
         }
 
         [RelayCommand]
-        private void Cancel() => DialogResult = false;
+        private void Cancel() => RequestClose(false);
 
         [RelayCommand]
         private void PickColor(OptionItem item)

@@ -1,17 +1,15 @@
 #nullable enable
 
-using System.Windows;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Transform;
 
-public partial class TransformWindow : Window
+public partial class TransformWindow : DialogView
 {
     public TransformWindow()
     {
         InitializeComponent();
-        this.HookModalAutoClose();
-        Closing += (_, _) => (DataContext as TransformWindowViewModel)?.OnClosing();
         Loaded += (_, _) => WindowConfiguration.ConfigureWindow(this, Editor.Instance.Configuration, "FormTransform");
     }
 }

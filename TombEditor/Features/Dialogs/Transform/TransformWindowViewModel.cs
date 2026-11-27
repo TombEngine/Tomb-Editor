@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Transform;
 
-public partial class TransformWindowViewModel : ObservableObject, IModalDialogViewModel
+public partial class TransformWindowViewModel : DialogViewModel
 {
     private readonly PositionBasedObjectInstance _instance;
     private readonly Editor _editor;
@@ -26,7 +26,6 @@ public partial class TransformWindowViewModel : ObservableObject, IModalDialogVi
     private bool _lightingUpdatePending;
     private bool _dataRestored;
 
-    [ObservableProperty] private bool? _dialogResult;
 
     [ObservableProperty] private decimal _translationX;
     [ObservableProperty] private decimal _translationY;
@@ -210,13 +209,13 @@ public partial class TransformWindowViewModel : ObservableObject, IModalDialogVi
             EditorActions.RebuildLightsForObject(_instance);
 
         _lightingUpdatePending = false;
-        DialogResult = true;
+        RequestClose(true);
     }
 
     /// <summary>
     /// Restores the original transform when the window closes without confirmation.
     /// </summary>
-    public void OnClosing()
+    public override void OnClosed()
     {
         if (DialogResult is not true)
             RestoreData();
@@ -226,7 +225,7 @@ public partial class TransformWindowViewModel : ObservableObject, IModalDialogVi
     private void Cancel()
     {
         RestoreData();
-        DialogResult = false;
+        RequestClose(false);
     }
 
     private void RestoreData()

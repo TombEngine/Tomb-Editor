@@ -42,9 +42,12 @@ public class StudioArchitectureTests
 		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(assets));
 		string[] libraries = [.. document.RootElement.GetProperty("libraries").EnumerateObject().Select(static library => library.Name[..library.Name.IndexOf('/')])];
 
-		string[] wpfScripting = [.. libraries.Where(static name => name == "AvalonEdit"
+		// The dialog host of TombLib.WPF (Dialogs, Modal, and the packages they draw on) is no scripting assembly, and every application that shows an editor dialog resolves it.
+		string[] dialogHost = ["Nickelony.Toolkit.Dialogs.Wpf", "Nickelony.Toolkit.Modal.Wpf", "Nickelony.Toolkit.Theming.Wpf", "Nickelony.Toolkit.Windowing.Wpf"];
+
+		string[] wpfScripting = [.. libraries.Where(name => name == "AvalonEdit"
 			|| name.StartsWith("TextMateSharp", StringComparison.Ordinal)
-			|| (name.StartsWith("Nickelony.", StringComparison.Ordinal) && name.EndsWith(".Wpf", StringComparison.Ordinal)))];
+			|| (name.StartsWith("Nickelony.", StringComparison.Ordinal) && name.EndsWith(".Wpf", StringComparison.Ordinal) && !dialogHost.Contains(name)))];
 
 		Assert.AreEqual(0, wpfScripting.Length, "ProjectMaster resolves WPF scripting assemblies: " + string.Join(", ", wpfScripting));
 		CollectionAssert.Contains(libraries, "TombLib.Scripting.IrisScript");
