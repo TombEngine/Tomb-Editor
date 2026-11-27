@@ -1,10 +1,12 @@
 using LuaApiBuilder;
+using Nickelony.Toolkit.AtomicFiles;
 using NLog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -297,31 +299,36 @@ public static class TenApiStubs
 		}
 	}
 
+	// The swap is the replacer of the Toolkit: the old folder is set aside, the new one is moved in (a sharing violation is retried for a short time, because a scanner or an indexer holds
+	// a folder briefly), and a failed swap puts the old folder back. The old folder is kept, so that the files of the author in it can be carried over.
 	private static void SwapIn(string temporaryPath, string outputPath, IReadOnlyList<string> manifest)
 	{
-		string? replaced = null;
+		string replaced = Path.Combine(Path.GetDirectoryName(outputPath) ?? string.Empty, ReplacedFolderPrefix + Guid.NewGuid().ToString("N"));
 
-		if (Directory.Exists(outputPath))
+		// The replacer never waits for the UI thread, so the wait on its task cannot deadlock.
+		AtomicFolderReplaceResult result = new AtomicFolderReplacer()
+			.ReplaceAsync(new AtomicFolderReplaceRequest { StagedFolderPath = temporaryPath, DestinationFolderPath = outputPath, BackupFolderPath = replaced, KeepBackup = true })
+			.GetAwaiter()
+			.GetResult();
+
+		switch (result.Outcome)
 		{
-			replaced = outputPath + ReplacedFolderPrefix[ApiFolderName.Length..] + Guid.NewGuid().ToString("N");
-			Directory.Move(outputPath, replaced);
-		}
+			case AtomicFolderReplaceOutcome.Replaced:
+				if (result.BackupFolderPath is not null)
+					RetireReplaced(result.BackupFolderPath, outputPath, manifest);
 
-		try
-		{
-			Directory.Move(temporaryPath, outputPath);
-		}
-		catch
-		{
-			// The old folder goes back, so a swap that fails leaves what was there.
-			if (replaced is not null)
-				Directory.Move(replaced, outputPath);
+				break;
+			case AtomicFolderReplaceOutcome.RollbackFailed:
+				s_logger.Error(result.Exception, "The new API folder could not be moved in and the old one could not be put back; it is kept as {0}.", result.BackupFolderPath);
 
-			throw;
-		}
+				throw new IOException("The API folder could not be replaced, and the old folder is kept as '" + result.BackupFolderPath + "'.", result.Exception);
+			default:
+				// Failed or rolled back: the old folder is where it was.
+				if (result.Exception is IOException or UnauthorizedAccessException)
+					ExceptionDispatchInfo.Capture(result.Exception).Throw();
 
-		if (replaced is not null)
-			RetireReplaced(replaced, outputPath, manifest);
+				throw new IOException("The API folder could not be replaced (" + result.Outcome + ").", result.Exception);
+		}
 	}
 
 	// The files of the author in the old folder (the ones that its manifest does not list) go into the new folder, and what is left of the old folder is deleted. A file that cannot be

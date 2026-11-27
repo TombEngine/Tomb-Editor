@@ -108,6 +108,30 @@ public class TenApiStubTests
 	}
 
 	[TestMethod]
+	public async Task AFolderThatCannotBeSetAside_KeepsTheOldFolderAsItWasAndLeavesNoTemporaryFolder()
+	{
+		Project project = OpenTenProject(out _);
+		string api = Path.Combine(project.ScriptDirectory, ".API");
+
+		_ = FixtureProjects.WriteText(api, TenApiStubs.StampFileName, "{ \"engineVersion\": \"1.7.2\", \"files\": [ \"Partial.lua\" ] }");
+		string held = FixtureProjects.WriteText(api, "Mine.lua", "mine");
+
+		// An open file keeps Windows from renaming the folder that holds it, as an editor or a language server does.
+		using (var open = new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.Read))
+		{
+			await Assert.ThrowsExceptionAsync<IOException>(() => CompleteAsync(project));
+
+			Assert.AreEqual("mine", File.ReadAllText(Path.Combine(api, "Mine.lua")), "The old folder is where it was.");
+			Assert.AreEqual(0, Directory.GetDirectories(project.ScriptDirectory, ".API.tmp-*").Length, "The generated folder is deleted.");
+			Assert.AreEqual(0, Directory.GetDirectories(project.ScriptDirectory, ".API.old-*").Length);
+		}
+
+		_ = await CompleteAsync(project);
+
+		Assert.IsTrue(File.Exists(Path.Combine(api, "TEN.lua")), "The next open generates them.");
+	}
+
+	[TestMethod]
 	public async Task StubsThatWereMadeWithoutAKnownEngineVersionAreMadeAgainOnceItIsKnown()
 	{
 		Project project = OpenTenProject(out _);
