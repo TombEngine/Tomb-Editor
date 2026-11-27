@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
@@ -20,6 +22,16 @@ namespace TombIDE.Wpf.Tests.Studio;
 [TestClass]
 public class ScriptPageViewTests
 {
+	private static DependencyObject FindVisualRoot(DependencyObject element)
+	{
+		DependencyObject current = element;
+
+		while (VisualTreeHelper.GetParent(current) is { } parent)
+			current = parent;
+
+		return current;
+	}
+
 	[TestMethod]
 	public void LoadingTheView_OffersItsSurfaceAndItsWindow_AndUnloadingItTakesTheStudioOut() => WpfTestHost.Run(() =>
 	{
@@ -189,6 +201,32 @@ public class ScriptPageViewTests
 	});
 
 	[TestMethod]
+	public void TheFocusInAPopupOfAStudio_IsInTheStudio() => WpfTestHost.Run(() =>
+	{
+		// A popup of the studio (a palette, a list) is a window of its own: its elements have no visual parent above the popup, and the focus in it is still in the studio.
+		var editor = new TextBox();
+		var popup = new Popup { Child = editor, StaysOpen = true, Placement = PlacementMode.Absolute, HorizontalOffset = -10000, VerticalOffset = -10000 };
+		var surface = new StudioSurface { Child = new Grid { Children = { popup } } };
+		var window = new Window { Content = surface, Width = 300, Height = 200, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		try
+		{
+			window.Show();
+			popup.IsOpen = true;
+			WpfTestHost.WaitUntil(() => popup.IsOpen && PresentationSource.FromVisual(editor) is not null, "The popup is open");
+
+			Assert.AreNotSame(window, FindVisualRoot(editor), "The editor is in the window of the popup.");
+			Assert.AreSame(surface, StudioSurface.FindAbove(editor));
+			Assert.IsTrue(StudioFocus.Over(() => editor).IsInStudio);
+		}
+		finally
+		{
+			popup.IsOpen = false;
+			window.Close();
+		}
+	});
+
+	[TestMethod]
 	public void WithTheFocusInAStudio_TheKeysThatItBindsAreNotTheShells_AndTheOthersStillWork() => WpfTestHost.Run(() =>
 	{
 		var editor = new TextBox();
@@ -204,9 +242,14 @@ public class ScriptPageViewTests
 			Assert.IsTrue(elsewhere.IsKeyAvailable(commandId), commandId);
 		}
 
-		// The studio has no key for these: they work from everywhere, the studio included.
-		Assert.IsTrue(inStudio.IsKeyAvailable(ShellCommandIds.LaunchGame));
-		Assert.IsTrue(inStudio.IsKeyAvailable(ShellCommandIds.SwitchProject));
+		// These work from everywhere, the studio included, but after the studio had the key: F4 walks the results of a search in the studio.
+		Assert.IsFalse(inStudio.IsKeyAvailable(ShellCommandIds.LaunchGame));
+		Assert.IsFalse(inStudio.IsKeyAvailable(ShellCommandIds.SwitchProject));
+		Assert.IsTrue(inStudio.AfterStudio(() => inStudio.IsKeyAvailable(ShellCommandIds.LaunchGame)));
+		Assert.IsTrue(inStudio.AfterStudio(() => inStudio.IsKeyAvailable(ShellCommandIds.SwitchProject)));
+		Assert.IsFalse(inStudio.AfterStudio(() => inStudio.IsKeyAvailable(ShellCommandIds.OpenProjectFolder)), "F3 is the studio's even when it has no match to find.");
+		Assert.IsFalse(inStudio.IsKeyAvailable(ShellCommandIds.LaunchGame), "The phase after the studio ends with its dispatch.");
+		Assert.IsTrue(elsewhere.IsKeyAvailable(ShellCommandIds.LaunchGame));
 		GC.KeepAlive(surface);
 	});
 
@@ -230,7 +273,7 @@ public class ScriptPageViewTests
 		focused = editor;
 
 		Assert.IsFalse(host.CanRun(ShellCommandIds.GoToAnything), "The studio has the key while the focus is in it, and the key falls through to the editor.");
-		Assert.AreEqual(parts.Shell.LaunchGameCommand.CanExecute(null), host.CanRun(ShellCommandIds.LaunchGame), "A key that the studio does not bind is not affected.");
+		Assert.IsFalse(host.CanRun(ShellCommandIds.LaunchGame), "The studio has F4 first; the fall-through gives the shell what it lets through.");
 
 		GC.KeepAlive(surface);
 	});

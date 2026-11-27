@@ -3,6 +3,7 @@ using NLog;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using TombIDE.Wpf.Studio;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Input;
 
@@ -33,8 +34,12 @@ public static class ShellKeys
 			var router = new WorkbenchKeyRouter(keys);
 			IDisposable attachment = router.Attach(window);
 
+			// While the focus is in a Scripting Studio the studio has the keys first; Launch Game and the project switcher take what it lets through.
+			IDisposable? fallThrough = provider.GetService<StudioFocus>() is { } studioFocus ? StudioKeyFallThrough.Attach(window, keys, studioFocus) : null;
+
 			window.Closed += (_, _) =>
 			{
+				fallThrough?.Dispose();
 				attachment.Dispose();
 				router.Dispose();
 			};
