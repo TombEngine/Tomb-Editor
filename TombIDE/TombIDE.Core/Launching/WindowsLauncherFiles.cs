@@ -25,21 +25,42 @@ public sealed class WindowsLauncherFiles : ILauncherFiles
 		=> TryGetVersionInfo(file)?.ProductVersion is { } text && Version.TryParse(text, out Version? version) ? version : null;
 
 	/// <inheritdoc/>
+	/// <remarks>
+	/// The new launcher is made beside the old one (the bundled file and the icons) and then takes its place in one rename, so the launcher of the user is never a half-written or
+	/// icon-less file: a copy or an icon that fails, or a launcher that is in use, leaves the old launcher whole.
+	/// </remarks>
 	public void ReplaceKeepingIcons(string launcher, string bundled)
 	{
 		string? icons = TryMakeIconFile(launcher);
+		string staged = launcher + "." + Path.GetRandomFileName() + ".new";
 
 		try
 		{
-			File.Copy(bundled, launcher, overwrite: true);
+			File.Copy(bundled, staged, overwrite: false);
 
 			if (icons is not null)
-				IconUtilities.InjectIcon(launcher, icons);
+				IconUtilities.InjectIcon(staged, icons);
+
+			File.Move(staged, launcher, overwrite: true);
 		}
 		finally
 		{
+			TryDelete(staged);
+
 			if (icons is not null)
-				File.Delete(icons);
+				TryDelete(icons);
+		}
+	}
+
+	private static void TryDelete(string file)
+	{
+		try
+		{
+			File.Delete(file);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The temporary file {0} of a launcher update could not be deleted.", file);
 		}
 	}
 

@@ -91,4 +91,37 @@ public class WindowsLauncherFilesTests
 		CollectionAssert.AreEqual(before, Pixels(launcher, IconSize.Large), "The icon that the user chose is still the icon of the launcher.");
 		CollectionAssert.AreNotEqual(Pixels(bundled, IconSize.Large), Pixels(launcher, IconSize.Large), "The launcher is not the bundled one with its own icon.");
 	}
+
+	[TestMethod]
+	public void ALauncherThatIsInUseIsLeftWhole()
+	{
+		string templates = FindTemplates();
+		string bundled = Path.Combine(templates, "Shared", "PLAY.exe");
+		string launcher = Path.Combine(_folder, "PLAY.exe");
+
+		File.Copy(bundled, launcher);
+		IconUtilities.InjectIcon(launcher, Path.Combine(templates, "Defaults", "Game Icons", "TR2.ico"));
+
+		byte[] before = File.ReadAllBytes(launcher);
+
+		// A running game holds its launcher open; a replacement must fail without touching it.
+		Exception? failure = null;
+
+		using (new FileStream(launcher, FileMode.Open, FileAccess.Read, FileShare.Read))
+		{
+			try
+			{
+				new WindowsLauncherFiles().ReplaceKeepingIcons(launcher, bundled);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				failure = exception;
+			}
+		}
+
+		Assert.IsNotNull(failure, "A launcher in use cannot be replaced.");
+
+		CollectionAssert.AreEqual(before, File.ReadAllBytes(launcher), "The launcher of the user is unchanged.");
+		CollectionAssert.AreEqual(new[] { launcher }, Directory.GetFiles(_folder), "Nothing of the update is left beside the launcher.");
+	}
 }
