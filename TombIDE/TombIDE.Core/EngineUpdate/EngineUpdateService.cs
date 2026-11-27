@@ -229,7 +229,9 @@ public sealed class EngineUpdateService : IEngineUpdateService
 			string target = Path.Combine(engineFolder, path.Pattern);
 
 			if (File.Exists(target))
+			{
 				yield return target;
+			}
 			else if (Directory.Exists(target))
 			{
 				foreach (string file in FolderReader.GetFiles(target, "*", includeSubfolders: true))
