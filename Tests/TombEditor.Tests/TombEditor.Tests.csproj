@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombEditor\TombEditor.csproj" />
+    <!-- The batch build contract test feeds the real report writer of Tomb Editor to the parser of the IDE (plan step 3.5). -->
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
   </ItemGroup>
 
 

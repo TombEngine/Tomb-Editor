@@ -255,8 +255,22 @@ that is justified.
       remove with the recycle bin only for a level inside the levels folder, choose the main `.prj2` file), `LevelFiles` and `LevelChecks` (files of a
       level without backups, the latest file, the check of a level), `LevelResources` (textures, wads and geometry of the main `.prj2`, settings only)
       and `IFolderRecycler`. The rename options of all eight engines are the shared `level-rename.json`.
-- [ ] 3.5 Build: Tomb Editor batch build with stdout reporting and exit codes (approved change in Tomb Editor), the
+- [x] 3.5 Build: Tomb Editor batch build with stdout reporting and exit codes (approved change in Tomb Editor), the
       output stream, cancel. Fix the batch-build "A wad must be loaded" dialog hang first.
+      Done in two commits. Tomb Editor (`TombEditor/BatchBuild`): batch mode shows no window of any kind (the legacy path opened the
+      "Open level" and "Build level" operation dialogs, and a level without a wad reached the compiler, which threw into a dialog that stayed
+      open); levels build on a worker thread with the application dispatcher kept alive, unloadable resources are warnings, startup failures
+      and unhandled exceptions end the run with the report. The standard output is a tab separated report (`TEB START`, `LEVEL`, `PROGRESS`,
+      `INFO`, `WARN`, `RESULT`, `ERROR`, `END`; documented on `BatchReport`; the console log and the compiler's console output are switched
+      off in batch mode, so that only report lines remain). Exit codes: 0 success, 1 unexpected error, 2 invalid arguments, 3 at least one level
+      not built, 4 canceled, 5 startup failed. The batch list format, the custom output folder and the deletion of the list after a finished
+      run are unchanged. Core (`TombIDE.Core.Build`, `TombIDE.Core.Processes`): `BuildOutputParser` (never throws; unknown or unreadable
+      lines are kept as text), `IBuildService` / `BuildService` over `IProcessRunner` (`ProcessRunner` starts the program with no window and
+      kills the process tree on cancel), `BuildRequest.ForLevel` and `ForProject` (the file a level opens, the levels that are there, in list
+      order), a batch list file per build in the temp folder, and a result per level with its warnings. A canceled, failed or unstartable
+      build gives a result; it does not throw. A contract test in `TombEditor.Tests` feeds the real report writer to the Core parser and
+      compares the exit codes. Verified with the real exe on generated projects (a good level, no wad, broken file, missing file, not a
+      `.prj2`, empty list, unreadable list): no window, only report lines on stdout, the documented exit codes.
 - [ ] 3.6 Engine update service: rules as data, quirks, backup, game-running check, TEN API regeneration.
 - [ ] 3.7 Plugin services (TRNG): install from zip or folder, deploy, remove, script references, display names,
       the PARC migration, the plugin pipeline quirks.
@@ -388,6 +402,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Import level, audio folder | The audio folder of an engine comes from its record for both pages (`music` for the TRX engines); the legacy import page always opened `audio` (research item 47) | Fix, to confirm |
 | Invalid level in the list | A listed level whose folder, main `.prj2` file or level files are gone stays in the list and is checked (`LevelChecks`: folder missing, no level file, main file missing); the legacy list dropped it from the project file on every load, and a folder with only backups made its validity check throw | Fix, to confirm |
 | Level rename, level file | The `.trlvl` is rewritten with the rename (the legacy rename left it to the next save of the project, with the same end state); the folder option is off when the folder cannot be renamed (the legacy page had it switched on) | Follows from the legacy end state |
+| Batch build in Tomb Editor | A first argument that ends in `.xml` is always batch mode: an empty or unreadable list is exit code 2 with an error line (the legacy code started the full editor window); a list entry that is not a `.prj2` file is reported as skipped and is not a failure; a level project without a wad fails with `NO_WAD` instead of opening a dialog | Fix, to confirm |
+| Old TombIDE, Re-build | The old TombIDE launches the batch build with a shell start and never read its output; it used to see the "Open level" and "Build level" windows of the editor, and now sees nothing until the build is done. The new IDE shows the output pane instead (phase 6.5). `BuildLevel` and `OpenLevel` lose their batch-only `silent` parameters | Follows from the approved change |
 
 ## 7. Open questions for the owner
 

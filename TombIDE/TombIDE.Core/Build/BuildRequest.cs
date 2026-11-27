@@ -1,0 +1,57 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TombIDE.Core.LevelManager;
+using TombIDE.Core.Projects;
+using TombLib.LevelData;
+
+namespace TombIDE.Core.Build;
+
+/// <summary>
+/// What to build: the <c>.prj2</c> files of the levels, in the order they are built, and optionally a folder that receives the compiled levels instead of the folders that the level
+/// projects name.
+/// </summary>
+/// <param name="Prj2Files">The full paths of the <c>.prj2</c> files.</param>
+/// <param name="OutputFolder">The folder for the compiled levels, or <see langword="null"/> for the folder of each level project.</param>
+public sealed record BuildRequest(IReadOnlyList<string> Prj2Files, string? OutputFolder = null)
+{
+	/// <summary>
+	/// Makes the request that rebuilds one level: the <c>.prj2</c> file that the level opens (the one that the user chose, or else the one that was changed last).
+	/// </summary>
+	/// <param name="level">The level.</param>
+	/// <returns>The request, or <see langword="null"/> when the file of the level is not there.</returns>
+	public static BuildRequest? ForLevel(ProjectLevel level)
+		=> LevelFiles.ResolveMain(level) is { } file ? new([file]) : null;
+
+	/// <summary>
+	/// Makes the request that rebuilds every level of a project in the order of the list. A level that is not there (its folder or its <c>.prj2</c> file is missing) is left out.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <returns>The request, or <see langword="null"/> when the project has no level that can be built.</returns>
+	public static BuildRequest? ForProject(Project project)
+	{
+		string[] files =
+		[
+			.. project.ListLevels()
+				.Where(static level => LevelChecks.Check(level) == LevelHealth.Ok)
+				.Select(LevelFiles.ResolveMain)
+				.OfType<string>()
+		];
+
+		return files.Length == 0 ? null : new(files);
+	}
+
+	/// <summary>
+	/// Writes the batch list file that Tomb Editor is started with.
+	/// </summary>
+	/// <param name="listFile">The path of the file to write.</param>
+	/// <exception cref="IOException">The file cannot be written.</exception>
+	internal void Write(string listFile)
+	{
+		var list = new BatchCompileList { Location = OutputFolder };
+
+		list.Files.AddRange(Prj2Files.Select(Path.GetFullPath));
+
+		_ = BatchCompileList.SaveToXml(listFile, list);
+	}
+}
