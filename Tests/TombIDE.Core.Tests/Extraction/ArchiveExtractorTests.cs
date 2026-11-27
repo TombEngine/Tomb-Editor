@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using TombIDE.Core.Extraction;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
@@ -52,6 +53,86 @@ public class ArchiveExtractorTests
 
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "x64", "game.exe")));
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "outside.txt")), "An entry outside of the prefix keeps its file name");
+	}
+
+	[TestMethod]
+	public async Task AHiddenFileThatIsThereIsReplaced()
+	{
+		string existing = Path.Combine(Target, "readme.txt");
+
+		File.WriteAllText(existing, "old");
+		File.SetAttributes(existing, FileAttributes.Hidden);
+
+		using ZipArchive archive = Zips.InMemory("readme.txt");
+
+		ExtractionResult result = await _extractor.ExtractAsync(archive.Entries, Target);
+
+		Assert.AreEqual(1, result.FilesWritten);
+		Assert.AreNotEqual("old", File.ReadAllText(existing));
+		CollectionAssert.AreEqual(new[] { existing }, Directory.GetFiles(Target));
+	}
+
+	[TestMethod]
+	public async Task AnEntryThatFailsHalfWayLeavesTheFileThatWasThere()
+	{
+		string existing = Path.Combine(Target, "notes.txt");
+
+		File.WriteAllText(existing, "old");
+
+		using var stream = new FailingReadStream(ArchiveWithLargeEntry("notes.txt"));
+		using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+
+		// The central directory is read; from here on, a read past the middle of the archive fails, after the first part of the entry was written.
+		stream.FailReadsFrom = stream.Length / 2;
+
+		_ = await Assert.ThrowsExceptionAsync<IOException>(() => _extractor.ExtractAsync(archive.Entries, Target));
+
+		Assert.AreEqual("old", File.ReadAllText(existing), "The file is not replaced by a part of the entry");
+		CollectionAssert.AreEqual(new[] { existing }, Directory.GetFiles(Target), "No partial file is left");
+	}
+
+	// An entry that does not compress much, so that its data fills most of the archive.
+	private static byte[] ArchiveWithLargeEntry(string entryName)
+	{
+		var text = new StringBuilder();
+		uint seed = 12345;
+
+		for (int i = 0; i < 400000; i++)
+		{
+			seed = (seed * 1103515245) + 12345;
+			_ = text.Append((char)('a' + ((seed >> 16) % 16)));
+		}
+
+		using var memory = new MemoryStream();
+
+		using (var archive = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
+		{
+			using Stream entry = archive.CreateEntry(entryName).Open();
+			entry.Write(Encoding.ASCII.GetBytes(text.ToString()));
+		}
+
+		return memory.ToArray();
+	}
+
+	private sealed class FailingReadStream(byte[] content) : MemoryStream(content, writable: false)
+	{
+		public long FailReadsFrom { get; set; } = long.MaxValue;
+
+		public override int Read(byte[] buffer, int offset, int count)
+		{
+			if (Position + count > FailReadsFrom)
+				throw new IOException("The archive cannot be read any more.");
+
+			return base.Read(buffer, offset, count);
+		}
+
+		public override int Read(Span<byte> buffer)
+		{
+			if (Position + buffer.Length > FailReadsFrom)
+				throw new IOException("The archive cannot be read any more.");
+
+			return base.Read(buffer);
+		}
 	}
 
 	[TestMethod]

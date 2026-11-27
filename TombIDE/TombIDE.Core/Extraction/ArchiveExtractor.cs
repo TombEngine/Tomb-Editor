@@ -14,6 +14,7 @@ namespace TombIDE.Core.Extraction;
 public sealed class ArchiveExtractor : IArchiveExtractor
 {
 	private const int BufferSize = 81920;
+	private const string StagingExtension = ".tide-partial";
 
 	/// <inheritdoc/>
 	public async Task<ExtractionResult> ExtractAsync(
@@ -148,7 +149,9 @@ public sealed class ArchiveExtractor : IArchiveExtractor
 		return Path.GetFileName(fullPath);
 	}
 
-	// Returns false when the file was left alone. A file that was cut short by a cancellation or an error is deleted, so that no half-written file stays behind.
+	// Returns false when the file was left alone. The entry is written to a file of its own beside the target and moved over it only when it is complete, so that a cancellation or an
+	// error (a damaged entry, a full disk) leaves the file that was there, or no file, and never a half-written one. The move also replaces a hidden or system file, which a file
+	// opened with FileMode.Create cannot.
 	private static async Task<bool> ExtractFileAsync(ZipArchiveEntry entry, string targetPath, bool overwrite, CancellationToken cancellationToken)
 	{
 		if (!overwrite && File.Exists(targetPath))
@@ -159,23 +162,24 @@ public sealed class ArchiveExtractor : IArchiveExtractor
 		if (!string.IsNullOrEmpty(folder))
 			_ = Directory.CreateDirectory(folder);
 
-		bool isComplete = false;
+		string staging = targetPath + "." + Guid.NewGuid().ToString("N") + StagingExtension;
+		bool isMoved = false;
 
 		try
 		{
 			using (Stream source = entry.Open())
-			using (var destination = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None, BufferSize, useAsync: true))
+			using (var destination = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None, BufferSize, useAsync: true))
 				await source.CopyToAsync(destination, BufferSize, cancellationToken).ConfigureAwait(false);
 
-			isComplete = true;
+			File.SetLastWriteTimeUtc(staging, entry.LastWriteTime.UtcDateTime);
+			File.Move(staging, targetPath, overwrite: true);
+			isMoved = true;
 		}
 		finally
 		{
-			if (!isComplete)
-				TryDelete(targetPath);
+			if (!isMoved)
+				TryDelete(staging);
 		}
-
-		File.SetLastWriteTimeUtc(targetPath, entry.LastWriteTime.UtcDateTime);
 
 		return true;
 	}
