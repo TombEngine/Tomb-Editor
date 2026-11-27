@@ -1,8 +1,10 @@
-using Nickelony.Toolkit.AtomicFiles;
+using Nickelony.Toolkit.Settings;
 using NLog;
 using System;
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -31,9 +33,14 @@ public interface IIdeSettingsStore
 }
 
 /// <summary>
-/// The settings of the IDE in <c>IdeSettings.json</c> of the configuration folder, written atomically, and safe for two processes: a change takes the turn on the file (<see cref="CrossProcessFileLock"/>) and is applied to what the file holds then. A file that cannot be read is kept beside the new one as <c>.corrupt</c> and the
-/// settings start from the defaults, so that a broken file never stops the IDE from starting.
+/// The settings of the IDE in <c>IdeSettings.json</c> of the configuration folder, over <see cref="JsonDocumentStore{T}"/> of the Toolkit (the parse, the defaults and the atomic write), and safe for two
+/// processes: a change takes the turn on the file (<see cref="CrossProcessFileLock"/>) and is applied to what the file holds then.
 /// </summary>
+/// <remarks>
+/// The rule for a file that cannot be read is the one of the IDE, not the one of the store of the Toolkit (which keeps such a file where it is and refuses every save until it reads): only a
+/// file that is not valid settings JSON is set aside as <c>.corrupt</c>, the settings start from the defaults, and a broken file never stops the IDE from starting; a file that cannot be
+/// read now (in use, access denied) is transient: the defaults apply for the moment, a change throws, and the file is left as it is.
+/// </remarks>
 public sealed class IdeSettingsStore : IIdeSettingsStore
 {
 	/// <summary>The name of the file.</summary>
@@ -41,10 +48,10 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private static readonly JsonSerializerOptions s_options = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+	private static readonly JsonSerializerOptions s_options = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
 	private readonly string _file;
-	private readonly AtomicFileWriter _writer = new();
+	private readonly JsonDocumentStore<IdeSettings> _store;
 	private readonly SemaphoreSlim _gate = new(1, 1);
 
 	/// <summary>
@@ -52,7 +59,10 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 	/// </summary>
 	/// <param name="configDirectory">The configuration folder.</param>
 	public IdeSettingsStore(string configDirectory)
-		=> _file = Path.Combine(configDirectory, FileName);
+	{
+		_file = Path.Combine(configDirectory, FileName);
+		_store = new JsonDocumentStore<IdeSettings>(_file, (JsonTypeInfo<IdeSettings>)s_options.GetTypeInfo(typeof(IdeSettings)), static () => new IdeSettings());
+	}
 
 	/// <inheritdoc/>
 	public async Task<IdeSettings> LoadAsync(CancellationToken cancellationToken = default)
@@ -61,14 +71,13 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 
 		try
 		{
-			return Read();
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// The file is there but cannot be read now: the defaults apply for the moment and the file is left as it is.
-			s_logger.Warn(exception, "The settings file {0} cannot be read now; the defaults apply.", _file);
+			JsonDocumentLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
 
-			return new IdeSettings();
+			// The file is there but cannot be read now: the defaults apply for the moment and the file is left as it is.
+			if (load.Outcome == JsonDocumentLoadOutcome.Rejected)
+				s_logger.Warn(load.Exception, "The settings file {0} cannot be read now; the defaults apply.", _file);
+
+			return load.Value;
 		}
 		finally
 		{
@@ -86,18 +95,25 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 			// The other TombIDE may change the settings at the same moment: the turn is taken first, so that the change is applied to the file as it is when the turn is mine.
 			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_file, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-			IdeSettings updated = change(Read());
+			JsonDocumentLoadResult<IdeSettings> load = await ReadAsync(cancellationToken).ConfigureAwait(false);
 
-			_ = Directory.CreateDirectory(Path.GetDirectoryName(_file) ?? string.Empty);
-			AtomicWriteResult result = await _writer.WriteAsync(_file, JsonSerializer.SerializeToUtf8Bytes(updated, s_options), AtomicWriteOptions.Default, cancellationToken).ConfigureAwait(false);
+			// A change is never written over a file that cannot be read now.
+			if (load.Outcome == JsonDocumentLoadOutcome.Rejected)
+				Rethrow(load.Exception, "The settings file " + _file + " cannot be read now.");
 
-			if (result.Outcome == AtomicWriteOutcome.Canceled)
-				throw new OperationCanceledException(cancellationToken);
+			IdeSettings updated = change(load.Value);
+			JsonDocumentSaveResult result = await _store.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
 
-			if (result.Outcome != AtomicWriteOutcome.Written)
-				throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + ").", result.Exception);
-
-			return updated;
+			switch (result.Outcome)
+			{
+				case JsonDocumentSaveOutcome.Saved:
+				case JsonDocumentSaveOutcome.Merged:
+					return updated;
+				case JsonDocumentSaveOutcome.Canceled:
+					throw new OperationCanceledException(cancellationToken);
+				default:
+					throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + ").", result.Exception);
+			}
 		}
 		finally
 		{
@@ -105,26 +121,31 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 		}
 	}
 
-	// A file that is not valid JSON is set aside and the defaults apply. A file that cannot be read now (in use, access denied) throws, so that a change is never written over it.
-	private IdeSettings Read()
+	// Reads the file through the store. A file that is not valid settings JSON is set aside and the defaults apply (the outcome is then Missing); a file that cannot be read now (in use, access
+	// denied) stays rejected, with its I/O error, and is never set aside or written over.
+	private async Task<JsonDocumentLoadResult<IdeSettings>> ReadAsync(CancellationToken cancellationToken)
 	{
-		if (!File.Exists(_file))
-			return new IdeSettings();
+		JsonDocumentLoadResult<IdeSettings> load = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
 
-		string text = File.ReadAllText(_file);
+		if (load.Outcome == JsonDocumentLoadOutcome.Canceled)
+			throw new OperationCanceledException(cancellationToken);
 
-		try
-		{
-			return JsonSerializer.Deserialize<IdeSettings>(text, s_options) ?? new IdeSettings();
-		}
-		catch (JsonException exception)
-		{
-			s_logger.Warn(exception, "The settings file {0} could not be read; the defaults apply.", _file);
+		if (load.Outcome != JsonDocumentLoadOutcome.Rejected || load.Exception is IOException or UnauthorizedAccessException)
+			return load;
 
-			TryKeepCorrupt();
+		s_logger.Warn(load.Exception, "The settings file {0} could not be read ({1}); the defaults apply.", _file, load.RejectionReason);
 
-			return new IdeSettings();
-		}
+		TryKeepCorrupt();
+
+		return await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
+	}
+
+	private static void Rethrow(Exception? exception, string message)
+	{
+		if (exception is not null)
+			ExceptionDispatchInfo.Capture(exception).Throw();
+
+		throw new IOException(message);
 	}
 
 	private void TryKeepCorrupt()

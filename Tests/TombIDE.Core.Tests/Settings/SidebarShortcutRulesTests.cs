@@ -101,6 +101,41 @@ public class IdeSettingsStoreTests
 	}
 
 	[TestMethod]
+	public async Task AFileWithAValueOfTheWrongKindIsSetAsideLikeAFileThatIsNotJson()
+	{
+		Directory.CreateDirectory(_folder);
+		File.WriteAllText(Path.Combine(_folder, IdeSettingsStore.FileName), "{ \"doNotAskToInstallLuaExtension\": \"yes\" }");
+
+		IdeSettings settings = await new IdeSettingsStore(_folder).LoadAsync();
+
+		Assert.IsFalse(settings.DoNotAskToInstallLuaExtension);
+		Assert.IsTrue(File.Exists(Path.Combine(_folder, IdeSettingsStore.FileName + ".corrupt")));
+	}
+
+	[TestMethod]
+	public async Task AChangeAfterAFileThatIsNotJsonWritesTheNewFileAndKeepsTheOldOne()
+	{
+		Directory.CreateDirectory(_folder);
+		string file = Path.Combine(_folder, IdeSettingsStore.FileName);
+		File.WriteAllText(file, "{ not json");
+
+		IdeSettings updated = await new IdeSettingsStore(_folder).UpdateAsync(static settings => settings with { VsCodePath = "code" });
+
+		Assert.AreEqual("code", updated.VsCodePath);
+		Assert.AreEqual("{ not json", File.ReadAllText(file + ".corrupt"), "The file of the user is kept beside the new one.");
+		Assert.AreEqual("code", (await new IdeSettingsStore(_folder).LoadAsync()).VsCodePath);
+	}
+
+	[TestMethod]
+	public async Task AFileThatAnEditorSavedWithAByteOrderMarkIsRead()
+	{
+		Directory.CreateDirectory(_folder);
+		File.WriteAllText(Path.Combine(_folder, IdeSettingsStore.FileName), "{ \"vsCodePath\": \"code\" }", new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+		Assert.AreEqual("code", (await new IdeSettingsStore(_folder).LoadAsync()).VsCodePath);
+	}
+
+	[TestMethod]
 	public async Task AFileThatIsInUseIsNeitherSetAsideNorWrittenOver()
 	{
 		var store = new IdeSettingsStore(_folder);
