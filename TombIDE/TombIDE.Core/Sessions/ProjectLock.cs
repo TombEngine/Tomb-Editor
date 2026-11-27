@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using NLog;
 using System;
 using System.IO;
@@ -12,8 +13,8 @@ namespace TombIDE.Core.Sessions;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The operating system is the lock: the file is open without sharing for writing, so a second process cannot open it (the share violation is the answer "in use"), and the
-/// handle goes away with the process, so a process that was killed or that crashed leaves no lock behind. The file is deleted when the lock is released; if it stays (a
+/// The operating system is the lock (<see cref="ExclusiveFileLock"/> of the Toolkit): the file is open without sharing for writing, so a second process cannot open it (the share
+/// violation is the answer "in use"), and the handle goes away with the process, so a process that was killed or that crashed leaves no lock behind. The file is deleted when the lock is released; if it stays (a
 /// crash), nothing can see it as held, because nobody has it open.
 /// </para>
 /// <para>
@@ -24,12 +25,12 @@ public sealed class ProjectLock : IDisposable
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private FileStream? _stream;
+	private ExclusiveFileLock? _lock;
 
-	internal ProjectLock(string path, FileStream stream, ProjectLockInfo info)
+	internal ProjectLock(string path, ExclusiveFileLock fileLock, ProjectLockInfo info)
 	{
 		Path = path;
-		_stream = stream;
+		_lock = fileLock;
 		Info = info;
 	}
 
@@ -40,21 +41,21 @@ public sealed class ProjectLock : IDisposable
 	public ProjectLockInfo Info { get; }
 
 	/// <summary>Whether the lock is still held.</summary>
-	public bool IsHeld => _stream is not null;
+	public bool IsHeld => _lock is not null;
 
 	/// <summary>
 	/// Releases the lock: the file is closed and deleted. Releasing twice is harmless.
 	/// </summary>
 	public void Dispose()
 	{
-		FileStream? stream = Interlocked.Exchange(ref _stream, null);
+		ExclusiveFileLock? fileLock = Interlocked.Exchange(ref _lock, null);
 
-		if (stream is null)
+		if (fileLock is null)
 			return;
 
 		try
 		{
-			stream.Dispose();
+			fileLock.Dispose();
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

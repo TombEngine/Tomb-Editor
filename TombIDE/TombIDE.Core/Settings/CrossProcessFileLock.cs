@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using System;
 using System.IO;
 using System.Threading;
@@ -12,9 +13,10 @@ namespace TombIDE.Core.Settings;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The lock is a file beside the one that it guards (<c>name.lock</c>) that the holder keeps open without sharing and that goes away when the holder closes it. A file system is the lock, as it
-/// is for the project lock (<see cref="Sessions.ProjectLockService"/>), so a process that is killed gives the turn back and no cleanup is needed. A named mutex would also work across
-/// processes, but it belongs to the thread that took it and these writes wait on files between the read and the write; a file has no such owner.
+/// The lock is a file beside the one that it guards (<c>name.lock</c>) that the holder keeps open without sharing and that goes away when the holder closes it: an
+/// <see cref="ExclusiveFileLock"/> of the Toolkit, as for the project lock (<see cref="Sessions.ProjectLockService"/>), so a process that is killed gives the turn back and no cleanup is needed. The
+/// Toolkit lock answers at once whether another process holds it, so the wait here is the IDE's: a retry with an asynchronous delay, which never blocks the thread that asks. A named mutex
+/// (<c>CrossProcessGate</c>) would wait on a thread and belongs to the thread that took it, and these writes wait on files between the read and the write on whichever thread comes back; a file has no such owner.
 /// </para>
 /// <para>
 /// A writer waits for the turn for a few seconds; a file that stays locked for longer is an <see cref="IOException"/> (the stores treat it as a file that cannot be written now).
@@ -44,36 +46,27 @@ public static class CrossProcessFileLock
 		string lockFile = guardedFile + Suffix;
 		DateTime deadline = DateTime.UtcNow + (timeout ?? DefaultTimeout);
 
+		// A folder that cannot be made is an error at once, not a turn to wait for.
 		_ = Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(lockFile)) ?? ".");
 
 		while (true)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			try
-			{
-				return new Turn(new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose));
-			}
-			catch (IOException) when (DateTime.UtcNow < deadline)
-			{
-				// Another writer has the turn; the next try comes in a moment. (A sharing violation is an IOException, and so is a file that is being deleted as its holder lets go.)
-				await Task.Delay(s_retryDelay, cancellationToken).ConfigureAwait(false);
-			}
-			catch (IOException exception)
-			{
-				throw new IOException("The file " + Path.GetFileName(guardedFile) + " is being changed by another TombIDE and did not become free in time.", exception);
-			}
-			catch (UnauthorizedAccessException) when (DateTime.UtcNow < deadline)
-			{
-				// A lock file that is being deleted can answer "access denied" for a moment.
-				await Task.Delay(s_retryDelay, cancellationToken).ConfigureAwait(false);
-			}
-		}
-	}
+			ExclusiveFileLockResult result = ExclusiveFileLock.Acquire(lockFile);
 
-	private sealed class Turn(FileStream stream) : IDisposable
-	{
-		public void Dispose()
-			=> stream.Dispose();
+			if (result.Lock is { } fileLock)
+				return fileLock;
+
+			// Another writer has the turn (a sharing violation), or the lock file is being deleted as its holder lets go (an error that clears in a moment): the next try comes in a moment.
+			if (DateTime.UtcNow < deadline)
+			{
+				await Task.Delay(s_retryDelay, cancellationToken).ConfigureAwait(false);
+
+				continue;
+			}
+
+			throw new IOException("The file " + Path.GetFileName(guardedFile) + " is being changed by another TombIDE and did not become free in time.", result.Exception);
+		}
 	}
 }

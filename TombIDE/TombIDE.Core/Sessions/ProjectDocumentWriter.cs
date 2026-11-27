@@ -1,6 +1,6 @@
+using Nickelony.Toolkit.AsyncCoordination.Requests;
 using NLog;
 using System;
-using System.Collections.Concurrent;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
@@ -24,7 +24,7 @@ public sealed class ProjectDocumentWriter : IProjectDocumentWriter
 
 	private readonly ProjectFileReader _reader;
 	private readonly ProjectFileWriter _writer = new();
-	private readonly ConcurrentDictionary<string, SemaphoreSlim> _turns = new(StringComparer.OrdinalIgnoreCase);
+	private readonly KeyedTurnGate<string> _turns = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// Creates the writer.
@@ -39,86 +39,59 @@ public sealed class ProjectDocumentWriter : IProjectDocumentWriter
 	/// <inheritdoc/>
 	public async Task<ProjectDocument> UpdateAsync(Project project, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken = default)
 	{
-		SemaphoreSlim turn = TurnOf(project.FilePath);
+		using IDisposable turn = await EnterTurnAsync(project.FilePath, cancellationToken).ConfigureAwait(false);
 
-		await turn.WaitAsync(cancellationToken).ConfigureAwait(false);
+		ProjectDocument current = ReadCurrent(project);
+		ProjectDocument updated = change(current);
 
-		try
-		{
-			ProjectDocument current = ReadCurrent(project);
-			ProjectDocument updated = change(current);
+		if (updated.Equals(current) && File.Exists(project.FilePath))
+			return current;
 
-			if (updated.Equals(current) && File.Exists(project.FilePath))
-				return current;
+		await _writer.WriteAsync(project.FilePath, updated, cancellationToken).ConfigureAwait(false);
 
-			await _writer.WriteAsync(project.FilePath, updated, cancellationToken).ConfigureAwait(false);
+		Raise(project.FilePath, updated);
 
-			Raise(project.FilePath, updated);
-
-			return updated;
-		}
-		finally
-		{
-			_ = turn.Release();
-		}
+		return updated;
 	}
 
 	/// <inheritdoc/>
 	public async Task<ProjectDiskCheck> CheckDiskAsync(Project project, CancellationToken cancellationToken = default)
 	{
-		SemaphoreSlim turn = TurnOf(project.FilePath);
+		using IDisposable turn = await EnterTurnAsync(project.FilePath, cancellationToken).ConfigureAwait(false);
 
-		await turn.WaitAsync(cancellationToken).ConfigureAwait(false);
+		if (!File.Exists(project.FilePath))
+			return new ProjectDiskCheck(ProjectDiskStatus.Missing, null);
 
 		try
 		{
-			if (!File.Exists(project.FilePath))
-				return new ProjectDiskCheck(ProjectDiskStatus.Missing, null);
+			ProjectFileContent content = _reader.Read(project.FilePath);
 
-			try
-			{
-				ProjectFileContent content = _reader.Read(project.FilePath);
-
-				// A file of the XML format of the older releases is not an edit of this project: the next write replaces it.
-				if (content.Format != ProjectFileFormat.Json)
-					return new ProjectDiskCheck(ProjectDiskStatus.Unreadable, null);
-
-				return content.Document.Equals(project.Document)
-					? new ProjectDiskCheck(ProjectDiskStatus.Unchanged, null)
-					: new ProjectDiskCheck(ProjectDiskStatus.Changed, content.Document);
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or ProjectFileException)
-			{
-				s_logger.Warn(exception, "The project file {0} could not be read to compare it with the open project.", project.FilePath);
-
+			// A file of the XML format of the older releases is not an edit of this project: the next write replaces it.
+			if (content.Format != ProjectFileFormat.Json)
 				return new ProjectDiskCheck(ProjectDiskStatus.Unreadable, null);
-			}
+
+			return content.Document.Equals(project.Document)
+				? new ProjectDiskCheck(ProjectDiskStatus.Unchanged, null)
+				: new ProjectDiskCheck(ProjectDiskStatus.Changed, content.Document);
 		}
-		finally
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or ProjectFileException)
 		{
-			_ = turn.Release();
+			s_logger.Warn(exception, "The project file {0} could not be read to compare it with the open project.", project.FilePath);
+
+			return new ProjectDiskCheck(ProjectDiskStatus.Unreadable, null);
 		}
 	}
 
 	/// <inheritdoc/>
 	public async Task<T> RunExclusiveAsync<T>(Project project, Func<Project, Task<T>> operation, CancellationToken cancellationToken = default)
 	{
-		SemaphoreSlim turn = TurnOf(project.FilePath);
+		using IDisposable turn = await EnterTurnAsync(project.FilePath, cancellationToken).ConfigureAwait(false);
 
-		await turn.WaitAsync(cancellationToken).ConfigureAwait(false);
-
-		try
-		{
-			return await operation(project.WithDocument(ReadCurrent(project))).ConfigureAwait(false);
-		}
-		finally
-		{
-			_ = turn.Release();
-		}
+		return await operation(project.WithDocument(ReadCurrent(project))).ConfigureAwait(false);
 	}
 
-	private SemaphoreSlim TurnOf(string projectFile)
-		=> _turns.GetOrAdd(Path.GetFullPath(projectFile), static _ => new SemaphoreSlim(1, 1));
+	private Task<IDisposable> EnterTurnAsync(string projectFile, CancellationToken cancellationToken)
+		=> _turns.EnterAsync(Path.GetFullPath(projectFile), cancellationToken);
 
 	// What the file holds now. A file that is not there, or that is still of the XML format of the older releases, has nothing newer than the project that the caller holds.
 	private ProjectDocument ReadCurrent(Project project)

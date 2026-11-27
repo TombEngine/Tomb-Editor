@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using NLog;
 using System;
 using System.Diagnostics;
@@ -46,42 +47,27 @@ public sealed class ProjectLockService : IProjectLockService
 	public ProjectLockResult TryAcquire(string projectRoot)
 	{
 		string path = LockFileOf(projectRoot);
+		ProjectLockInfo info = DescribeThisProcess();
 
-		try
+		// The holder is written into the file when the lock is taken, so a second process can say who has the project.
+		ExclusiveFileLockResult result = ExclusiveFileLock.Acquire(path, JsonSerializer.SerializeToUtf8Bytes(info, ProjectLockJsonContext.Default.ProjectLockInfo));
+
+		switch (result.Outcome)
 		{
-			_ = Directory.CreateDirectory(Path.GetDirectoryName(path) ?? projectRoot);
+			case ExclusiveFileLockOutcome.Acquired when result.Lock is { } fileLock:
+				return ProjectLockResult.Acquired(new ProjectLock(path, fileLock, info));
 
-			// No sharing for writing, and the file goes away when the handle does: another process cannot open it while this one holds it.
-			var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read, 1, FileOptions.DeleteOnClose);
+			case ExclusiveFileLockOutcome.HeldByOther:
+				s_logger.Info("The project {0} is held by another process.", projectRoot);
 
-			try
-			{
-				ProjectLockInfo info = DescribeThisProcess();
+				return ProjectLockResult.HeldByOther(ReadHolder(result.HolderInformation));
 
-				stream.SetLength(0);
-				stream.Write(JsonSerializer.SerializeToUtf8Bytes(info, ProjectLockJsonContext.Default.ProjectLockInfo));
-				stream.Flush();
+			default:
+				string problem = result.Exception?.Message ?? "The lock file could not be made.";
 
-				return ProjectLockResult.Acquired(new ProjectLock(path, stream, info));
-			}
-			catch
-			{
-				stream.Dispose();
+				s_logger.Warn(result.Exception, "The project {0} cannot be locked: {1}", projectRoot, problem);
 
-				throw;
-			}
-		}
-		catch (IOException exception) when (IsSharingViolation(exception))
-		{
-			s_logger.Info("The project {0} is held by another process.", projectRoot);
-
-			return ProjectLockResult.HeldByOther(ReadHolder(path));
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
-		{
-			s_logger.Warn(exception, "The project {0} cannot be locked: {1}", projectRoot, exception.Message);
-
-			return ProjectLockResult.Unavailable(exception.Message);
+				return ProjectLockResult.Unavailable(problem);
 		}
 	}
 
@@ -92,21 +78,18 @@ public sealed class ProjectLockService : IProjectLockService
 		return new ProjectLockInfo(process.Id, process.ProcessName, Environment.MachineName, Environment.UserName, DateTime.UtcNow);
 	}
 
-	// The error of a file that another handle holds without sharing: HRESULT 0x80070020 (the file is in use by another process) or 0x80070021 (a part of it is locked).
-	private static bool IsSharingViolation(IOException exception)
-		=> (exception.HResult & 0xFFFF) is 32 or 33;
-
-	private static ProjectLockInfo? ReadHolder(string path)
+	private static ProjectLockInfo? ReadHolder(ReadOnlyMemory<byte>? holder)
 	{
+		if (holder is not { Length: > 0 } bytes)
+			return null;
+
 		try
 		{
-			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-
-			return JsonSerializer.Deserialize(stream, ProjectLockJsonContext.Default.ProjectLockInfo);
+			return JsonSerializer.Deserialize(bytes.Span, ProjectLockJsonContext.Default.ProjectLockInfo);
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+		catch (JsonException)
 		{
-			// The holder has the file but has not written yet (or the file is being deleted): the project is held all the same.
+			// The holder has the file but has not written all of it yet: the project is held all the same.
 			return null;
 		}
 	}
