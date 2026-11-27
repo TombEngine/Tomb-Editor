@@ -506,7 +506,14 @@ public sealed class ShellViewModel : ObservableObject
 
 			case SessionOpenStatus.AlreadyOpen when result.Session is { } existing:
 			{
-				ProjectSessionViewModel session = _sessions.First(candidate => candidate.Session == existing);
+				// A session without a view model is the one that renames a project which is only on the list: the project opens when the rename is done.
+				if (_sessions.FirstOrDefault(candidate => candidate.Session == existing) is not { } session)
+				{
+					if (reportProblems)
+						await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Open.Busy", existing.Project.FilePath));
+
+					return new ShellOpenOutcome(ShellOpenStatus.Busy, null, result);
+				}
 
 				Activate(session);
 

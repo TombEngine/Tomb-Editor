@@ -224,6 +224,30 @@ public class RenameProjectTests
 	}
 
 	[TestMethod]
+	public async Task ARenameWhoseFolderKeepsItsNameLeavesTheStudioRunning()
+	{
+		ProjectSessionViewModel session = await OpenAsync("Sunken Archive");
+		FakeStudio studio = _parts.Studios.Created.Single();
+		string root = session.Root;
+
+		// The trailing dot is not part of a folder name, so the folder already has the name that it would get.
+		_dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "Sunken Archive.";
+
+			return true;
+		};
+
+		Assert.IsTrue(await _parts.Shell.RenameProjectAsync(session.ProjectFile));
+
+		Assert.AreEqual("Sunken Archive.", session.Name);
+		Assert.AreEqual(root, session.Root);
+		Assert.AreEqual(0, studio.CloseRequests, "Nothing that the studio has open moves.");
+		Assert.AreEqual(0, studio.Stops);
+		Assert.AreSame(studio, session.Studio);
+	}
+
+	[TestMethod]
 	public async Task TheNewStudioMountsIntoTheContainerThatTheViewOffered()
 	{
 		ProjectSessionViewModel session = await OpenAsync("Sunken Archive");
@@ -376,6 +400,45 @@ public class RenameProjectTests
 		// Nothing holds the folder any more: the lock ended with the session.
 		Directory.Move(newRoot, oldRoot);
 		Assert.IsTrue(Directory.Exists(oldRoot));
+	}
+
+	[TestMethod]
+	public async Task ARenameThatChangesOnlyTheCaseIsFollowedByTheList()
+	{
+		string file = _parts.CreateProject("Quiet Harbor");
+
+		_ = await _parts.Recents.AddAsync(file);
+
+		_dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "quiet harbor";
+
+			return true;
+		};
+
+		Assert.IsTrue(await _parts.Shell.RenameProjectAsync(file));
+
+		string listed = (await _parts.Recents.LoadAsync()).Single().ProjectFile;
+
+		Assert.AreEqual("quiet harbor.trproj", Path.GetFileName(listed));
+		Assert.AreEqual("quiet harbor", Path.GetFileName(Path.GetDirectoryName(listed)));
+	}
+
+	[TestMethod]
+	public async Task OpeningAProjectWhileItIsRenamedWithoutAWindowSaysThatItIsBusy()
+	{
+		string file = _parts.CreateProject("Busy Archive");
+
+		// The rename of a project that is only on the list holds a session without a window for as long as it runs.
+		_ = await _parts.Manager.OpenAsync(file);
+
+		ShellOpenOutcome outcome = await _parts.Shell.OpenProjectAsync(file);
+
+		Assert.AreEqual(ShellOpenStatus.Busy, outcome.Status);
+		Assert.IsFalse(outcome.IsOpen);
+		Assert.AreEqual(0, _parts.Shell.Sessions.Count);
+		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
+		StringAssert.StartsWith(_parts.Prompts.Errors[0], "TombIDE.Shell.Open.Busy");
 	}
 
 	[TestMethod]

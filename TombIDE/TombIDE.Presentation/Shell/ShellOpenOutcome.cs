@@ -26,7 +26,10 @@ public enum ShellOpenStatus
 	LockedByAnotherProcess,
 
 	/// <summary>The folder that the user picked for a missing project has no project file that can be told from the others.</summary>
-	NotFoundInFolder
+	NotFoundInFolder,
+
+	/// <summary>The project is open in this process without a window of its own (the rename of a project that is only on the list); it can be opened when that is done.</summary>
+	Busy
 }
 
 /// <summary>

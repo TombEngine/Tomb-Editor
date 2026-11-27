@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Projects;
+using TombIDE.Core.Projects.Persistence;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Shell.Actions;
 using TombIDE.Presentation.Shell.Loading;
@@ -186,7 +187,10 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <exception cref="ProjectChangeException">The rename cannot be made.</exception>
 	public async Task<ProjectRenameResult?> RenameAsync(IProjectRenamer renamer, string newName, bool renameFolder, CancellationToken cancellationToken = default)
 	{
-		if (!renameFolder || _studio is not { } studio)
+		// The folder moves only when its name changes (in case too): a folder that has the name already keeps every path of the studio, so the studio is neither asked nor stopped.
+		bool folderMoves = renameFolder && !string.Equals(Path.GetFileName(Session.Project.Root), ProjectFileNames.Sanitize(newName.Trim()), StringComparison.Ordinal);
+
+		if (!folderMoves || _studio is not { } studio)
 			return await Session.RenameAsync(renamer, newName, renameFolder, cancellationToken);
 
 		if (!await studio.RequestCloseAsync(cancellationToken))

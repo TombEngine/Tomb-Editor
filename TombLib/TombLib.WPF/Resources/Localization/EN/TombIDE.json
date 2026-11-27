@@ -1257,7 +1257,8 @@
 			"Locked": "The project {0} is open in another TombIDE ({1}). Close it there first.",
 			"UnknownHolder": "another program",
 			"NotFoundInFolder": "The folder has no project file that can be told from the others ({0} found).",
-			"Failed": "The project {0} could not be opened."
+			"Failed": "The project {0} could not be opened.",
+			"Busy": "The project {0} is being renamed. Open it again when the rename is done."
 		},
 		"Close": {
 			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}"
@@ -1647,6 +1648,7 @@
 				"ErrorFolderExists": "A folder named \"{0}\" already exists in {1}.",
 				"ErrorLocked": "The project folder {0} cannot be renamed. A file in it may be in use; close the program that uses it and try again.",
 				"ErrorFailed": "The project {0} could not be renamed: {1}",
+				"ErrorOpenedMeanwhile": "The project {0} was opened while the dialog was shown. Rename it again.",
 				"Done": "Renamed {0} to {1}.",
 				"DoneLeftBehind": "Renamed {0} to {1}. The old project file {2} could not be removed."
 			}

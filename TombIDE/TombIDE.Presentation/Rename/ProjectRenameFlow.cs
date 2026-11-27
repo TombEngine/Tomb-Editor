@@ -143,7 +143,8 @@ public sealed class ProjectRenameFlow
 	{
 		string newFile = result.Project.FilePath;
 
-		if (!string.Equals(oldFile, newFile, StringComparison.OrdinalIgnoreCase))
+		// Ordinal: a rename that changes only the case of the file or the folder is followed too, so that the list shows the new spelling.
+		if (!string.Equals(oldFile, newFile, StringComparison.Ordinal))
 		{
 			try
 			{
@@ -172,6 +173,7 @@ public sealed class ProjectRenameFlow
 	{
 		SessionOpenStatus.LockedByAnotherProcess => _text.Format("TombIDE.Shell.Open.Locked", result.ProjectFile, result.Holder?.ToString() ?? _text["TombIDE.Shell.Open.UnknownHolder"]),
 		SessionOpenStatus.FileMissing => _text.Format("TombIDE.Shell.Open.FileMissing", result.ProjectFile),
+		SessionOpenStatus.AlreadyOpen => _text.Format("TombIDE.Shell.Rename.Project.ErrorOpenedMeanwhile", result.ProjectFile),
 		_ => _text.Format("TombIDE.Shell.Open.Unreadable", result.ProjectFile, result.FileError?.Message ?? string.Empty)
 	};
 }
