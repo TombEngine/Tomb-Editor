@@ -1,16 +1,15 @@
-using FreeImageAPI;
+using Nickelony.Toolkit.NativeIcons;
 using NLog;
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.IO;
 
 namespace TombIDE.Core.Launching;
 
 /// <summary>
-/// The files of a launcher on Windows: the facts come from the version resource of the executable, and a replacement keeps the icons that the user chose by reading the four sizes of the icon of
-/// the old launcher into one <c>.ico</c> and writing it into the new one.
+/// The files of a launcher on Windows: the facts come from the version resource of the executable, and a replacement keeps the icons that the user chose by reading the images of the icon of
+/// the old launcher (every size that it has, with its alpha channel) into one <c>.ico</c> and writing it into the new one.
 /// </summary>
 public sealed class WindowsLauncherFiles : ILauncherFiles
 {
@@ -27,7 +26,8 @@ public sealed class WindowsLauncherFiles : ILauncherFiles
 	/// <inheritdoc/>
 	/// <remarks>
 	/// The new launcher is made beside the old one (the bundled file and the icons) and then takes its place in one rename, so the launcher of the user is never a half-written or
-	/// icon-less file: a copy or an icon that fails, or a launcher that is in use, leaves the old launcher whole.
+	/// icon-less file: a copy or an icon that fails, or a launcher that is in use, leaves the old launcher whole. The icons are read before the file is replaced; a launcher whose icons
+	/// cannot be read (or that has none) gets the icon of the bundled one.
 	/// </remarks>
 	public void ReplaceKeepingIcons(string launcher, string bundled)
 	{
@@ -38,6 +38,8 @@ public sealed class WindowsLauncherFiles : ILauncherFiles
 		{
 			File.Copy(bundled, staged, overwrite: false);
 
+			// The icon writer of the Toolkit cannot give this launcher an icon: its section headers have no room for the section that a resource of this size needs, so the
+			// resource is updated by the system, as the old IDE did (IconUtilities).
 			if (icons is not null)
 				IconUtilities.InjectIcon(staged, icons);
 
@@ -76,52 +78,28 @@ public sealed class WindowsLauncherFiles : ILauncherFiles
 		}
 	}
 
-	// The icons are read before the file is replaced. A launcher whose icons cannot be read gets the icon of the bundled one.
+	// The images of the icon of the old launcher, as the resource has them (every size, with the alpha channel), written into one .ico file. They are read before the file is replaced. A
+	// launcher that has no icon, or whose icon cannot be read, gets the icon of the bundled one.
 	private static string? TryMakeIconFile(string launcher)
 	{
 		string icon = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".ico");
-		string stem = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-		string[] pictures = [stem + "_16.png", stem + "_32.png", stem + "_48.png", stem + "_256.png"];
-		IconSize[] sizes = [IconSize.Small, IconSize.Large, IconSize.ExtraLarge, IconSize.Jumbo];
 
 		try
 		{
-			for (int i = 0; i < sizes.Length; i++)
-			{
-				using Icon extracted = IconUtilities.ExtractIcon(launcher, sizes[i]);
-				using Bitmap bitmap = extracted.ToBitmap();
+			if (ExecutableIconReader.Read(launcher) is not { Count: > 0 } images)
+				return null;
 
-				bitmap.Save(pictures[i], ImageFormat.Bmp);
-			}
-
-			for (int i = 0; i < pictures.Length; i++)
-			{
-				using var picture = new FreeImageBitmap(pictures[i]);
-
-				if (i == 0)
-					picture.Save(icon);
-				else
-					picture.SaveAdd(icon);
-			}
+			File.WriteAllBytes(icon, IconFileCodec.Encode(images));
 
 			return icon;
 		}
-		catch (Exception exception)
+		catch (Exception exception) when (exception is InvalidDataException or ArgumentException or IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "The icons of the launcher {0} could not be read; the new launcher keeps its own.", launcher);
 
-			if (File.Exists(icon))
-				File.Delete(icon);
+			TryDelete(icon);
 
 			return null;
-		}
-		finally
-		{
-			foreach (string picture in pictures)
-			{
-				if (File.Exists(picture))
-					File.Delete(picture);
-			}
 		}
 	}
 }

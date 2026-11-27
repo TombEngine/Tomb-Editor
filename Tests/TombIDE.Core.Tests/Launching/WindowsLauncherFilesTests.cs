@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.NativeIcons;
 using System.Drawing;
 using TombIDE.Core.Launching;
 
@@ -39,21 +40,13 @@ public class WindowsLauncherFilesTests
 		return string.Empty;
 	}
 
-	private static int[] Pixels(string file, IconSize size)
-	{
-		using Icon icon = IconUtilities.ExtractIcon(file, size);
-		using Bitmap bitmap = icon.ToBitmap();
+	// The images of the icon of a program: the size, the colour depth and the bytes of each.
+	private static string[] Images(string file)
+		=> [.. (ExecutableIconReader.Read(file) ?? throw new AssertFailedException("The program has no icon.")).Select(static image => image.Width + "x" + image.Height + "@" + image.BitsPerPixel + ":" + Convert.ToHexString(image.Data.Span))];
 
-		var pixels = new int[bitmap.Width * bitmap.Height];
-
-		for (int y = 0; y < bitmap.Height; y++)
-		{
-			for (int x = 0; x < bitmap.Width; x++)
-				pixels[y * bitmap.Width + x] = bitmap.GetPixel(x, y).ToArgb();
-		}
-
-		return pixels;
-	}
+	// The icon of the launcher as the old IDE gave it. The icon writer of the Toolkit cannot grow the resource section of the bundled launcher (its headers are full).
+	private static void InjectIcon(string program, string iconFile)
+		=> IconUtilities.InjectIcon(program, iconFile);
 
 	[TestMethod]
 	public void TheBundledLauncherIsOneThatTombIdeMade()
@@ -82,14 +75,46 @@ public class WindowsLauncherFilesTests
 		string launcher = Path.Combine(_folder, "PLAY.exe");
 
 		File.Copy(bundled, launcher);
-		IconUtilities.InjectIcon(launcher, Path.Combine(templates, "Defaults", "Game Icons", "TR2.ico"));
+		InjectIcon(launcher, Path.Combine(templates, "Defaults", "Game Icons", "TR2.ico"));
 
-		int[] before = Pixels(launcher, IconSize.Large);
+		string[] before = Images(launcher);
 
 		new WindowsLauncherFiles().ReplaceKeepingIcons(launcher, bundled);
 
-		CollectionAssert.AreEqual(before, Pixels(launcher, IconSize.Large), "The icon that the user chose is still the icon of the launcher.");
-		CollectionAssert.AreNotEqual(Pixels(bundled, IconSize.Large), Pixels(launcher, IconSize.Large), "The launcher is not the bundled one with its own icon.");
+		CollectionAssert.AreEqual(before, Images(launcher), "The icon that the user chose is still the icon of the launcher, every size of it, byte for byte.");
+		CollectionAssert.AreNotEqual(File.ReadAllBytes(bundled), File.ReadAllBytes(launcher), "The launcher is not the bundled one, which has no icon of its own.");
+	}
+
+	[TestMethod]
+	public void TheIconOfTheOldLauncherHasTheFourSizesThatTheIdeKeeps()
+	{
+		string templates = FindTemplates();
+		string bundled = Path.Combine(templates, "Shared", "PLAY.exe");
+		string launcher = Path.Combine(_folder, "PLAY.exe");
+
+		File.Copy(bundled, launcher);
+		InjectIcon(launcher, Path.Combine(templates, "Defaults", "Game Icons", "TR2.ico"));
+
+		new WindowsLauncherFiles().ReplaceKeepingIcons(launcher, bundled);
+
+		int[] sizes = [.. ExecutableIconReader.Read(launcher)!.Select(static image => image.Width).Distinct().Order()];
+
+		foreach (int size in new[] { 16, 32, 48, 256 })
+			CollectionAssert.Contains(sizes, size);
+	}
+
+	[TestMethod]
+	public void ALauncherWhoseIconCannotBeReadIsReplacedByTheBundledOneAsItIs()
+	{
+		string bundled = Path.Combine(FindTemplates(), "Shared", "PLAY.exe");
+		string launcher = Path.Combine(_folder, "PLAY.exe");
+
+		// Not a program: its icon cannot be read, so the new launcher is the bundled one as it is.
+		File.WriteAllText(launcher, "not a program");
+
+		new WindowsLauncherFiles().ReplaceKeepingIcons(launcher, bundled);
+
+		CollectionAssert.AreEqual(File.ReadAllBytes(bundled), File.ReadAllBytes(launcher));
 	}
 
 	[TestMethod]
@@ -100,7 +125,7 @@ public class WindowsLauncherFilesTests
 		string launcher = Path.Combine(_folder, "PLAY.exe");
 
 		File.Copy(bundled, launcher);
-		IconUtilities.InjectIcon(launcher, Path.Combine(templates, "Defaults", "Game Icons", "TR2.ico"));
+		InjectIcon(launcher, Path.Combine(templates, "Defaults", "Game Icons", "TR2.ico"));
 
 		byte[] before = File.ReadAllBytes(launcher);
 

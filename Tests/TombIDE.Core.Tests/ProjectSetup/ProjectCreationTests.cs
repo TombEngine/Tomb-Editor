@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.NativeIcons;
 using System.IO.Compression;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
@@ -117,10 +118,16 @@ public class ProjectCreationTests
 		NewProjectRequest request = await RequestAsync(engineId);
 		ProjectCreationResult result = await _creator.CreateAsync(request);
 
+		EngineDefinition engine = EngineCatalog.BuiltIn.Get(engineId);
 		string launcher = Path.Combine(result.Project.Root, "PLAY.exe");
 		string original = Path.Combine(_installation.Resources.TemplatesDirectory, "Shared", "PLAY.exe");
+		IconImageSet expected = IconFileCodec.Decode(File.ReadAllBytes(Path.Combine(_installation.Resources.TemplatesDirectory, engine.Install.LauncherIcon)));
 
-		Assert.AreNotEqual(new FileInfo(original).Length, new FileInfo(launcher).Length, "The icon is part of the launcher after the install");
+		string[] Images(IconImageSet? icon)
+			=> [.. (icon ?? throw new AssertFailedException("The launcher has no icon.")).Select(static image => image.Width + "x" + image.Height + ":" + Convert.ToHexString(image.Data.Span))];
+
+		CollectionAssert.AreEqual(Images(expected), Images(ExecutableIconReader.Read(launcher)), "The icon of the engine is the icon of the launcher after the install");
+		CollectionAssert.AreNotEqual(File.ReadAllBytes(original), File.ReadAllBytes(launcher), "The launcher that is bundled has no icon of its own.");
 	}
 
 	[TestMethod]
