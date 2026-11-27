@@ -613,6 +613,22 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Keyboard shortcuts | The shell's shortcuts are one registry with a file of overrides (`ShellKeyBindings.json`) and a dialog to change them; the old IDE had fixed keys and no way to change them. Every command has a category (Project, Navigation, Game, Help; data of `ShellCommandCatalog`), which the Command Center rows show after the title, as the studio's palette does, and the dialog groups by it (a heading per category, commands by title, a filter over all groups) | New in the spec ([SHELL-SHORTCUT-INFRA]); categories and filter from owner review (2026-11-27) |
 | Shortcut keys | Alt+F4 (the window's own close) and the mouse back and forward buttons are not mapped; "Keyboard Shortcuts..." has no default key | The first is the system's, the others can be bound in the dialog |
 
+## 6a. Later, only if users ask for it
+
+Owner, 2026-11-27: build these only on demand; add no machinery for them now.
+
+- Several TombIDE windows, option A (cheaper, about a day): allow more than one process. The project lock already
+  refuses a project open elsewhere. Needed: the recent projects, `IdeSettings.json` and `ShellKeyBindings.json`
+  stores re-read and merge inside their writes; opening a project held by another window brings that window to the
+  front instead of refusing; the single-instance check stays the default, with a setting or switch for more windows.
+  Cost: one process, studio and language servers per window; app-wide prompts and settings are per window.
+- Several TombIDE windows, option B (a few agent-days, shell only): pop a project out into a second window of the
+  same process. One `ShellViewModel` per window over the shared session manager; per-window title bar, Command
+  Center, history and key routing; exit and the Close Projects review across windows. The studio moves between
+  windows; Utilities (WinForms) is rebuilt rather than re-parented.
+- Rules that keep both cheap, and are good practice anyway: a studio mount can be detached and re-attached (8.1),
+  and new shell code makes no global main-window lookups (owners are passed in).
+
 ## 7. Open questions for the owner
 
 - Is FLEP part of the TRNG package or a separate download?
