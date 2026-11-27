@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -14,7 +15,6 @@ using System.Windows.Input;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 
 namespace TombIDE.Presentation.StartPage;
@@ -42,7 +42,7 @@ public sealed class StartPageViewModel : ObservableObject
 	private readonly IProgramStarter _starter;
 	private readonly IShellStatus _status;
 	private readonly IShellPrompts _prompts;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly TimeProvider _clock;
 	private readonly ObservableCollection<StartPageListItem> _items = [];
@@ -73,7 +73,7 @@ public sealed class StartPageViewModel : ObservableObject
 		IProgramStarter starter,
 		IShellStatus status,
 		IShellPrompts prompts,
-		ILocalizer text,
+		Localizer text,
 		IUiDispatcher dispatcher,
 		TimeProvider clock)
 	{
@@ -149,15 +149,15 @@ public sealed class StartPageViewModel : ObservableObject
 			if (!_hasProjects)
 				return string.Empty;
 
-			string total = _totalCount == 1 ? _text["Shell.StartPage.OneProject"] : _text.Format("Shell.StartPage.ProjectCount", _totalCount);
+			string total = _totalCount == 1 ? _text["TombIDE.Shell.StartPage.OneProject"] : _text.Format("TombIDE.Shell.StartPage.ProjectCount", _totalCount);
 
-			return _openCount > 0 ? _text.Format("Shell.StartPage.OpenAndTotal", _openCount, total) : total;
+			return _openCount > 0 ? _text.Format("TombIDE.Shell.StartPage.OpenAndTotal", _openCount, total) : total;
 		}
 	}
 
 	/// <summary>Gets the text of the button under the list: "Switch to Selected Project" when the selected project is open, otherwise "Open Selected Project".</summary>
 	public string PrimaryActionText
-		=> _text[_selected is { IsOpen: true } ? "Shell.StartPage.SwitchSelected" : "Shell.StartPage.OpenSelected"];
+		=> _text[_selected is { IsOpen: true } ? "TombIDE.Shell.StartPage.SwitchSelected" : "TombIDE.Shell.StartPage.OpenSelected"];
 
 	/// <summary>Opens the selected project, or switches to it when it is open; for a missing project it asks for its new folder.</summary>
 	public IAsyncRelayCommand OpenSelectedCommand { get; }
@@ -185,9 +185,9 @@ public sealed class StartPageViewModel : ObservableObject
 		_shell = shell;
 		_tiles =
 		[
-			new ShellTileViewModel(_text["Shell.StartPage.Tile.New.Title"], _text["Shell.StartPage.Tile.New.Text"], "add-48", shell.NewProjectCommand, "TileNewProject"),
-			new ShellTileViewModel(_text["Shell.StartPage.Tile.Open.Title"], _text["Shell.StartPage.Tile.Open.Text"], "open-48", shell.OpenProjectFileCommand, "TileOpenProject"),
-			new ShellTileViewModel(_text["Shell.StartPage.Tile.Import.Title"], _text["Shell.StartPage.Tile.Import.Text"], "import-48", shell.ImportProjectCommand, "TileImportProject")
+			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.New.Title"], _text["TombIDE.Shell.StartPage.Tile.New.Text"], "add-48", shell.NewProjectCommand, "TileNewProject"),
+			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.Open.Title"], _text["TombIDE.Shell.StartPage.Tile.Open.Text"], "open-48", shell.OpenProjectFileCommand, "TileOpenProject"),
+			new ShellTileViewModel(_text["TombIDE.Shell.StartPage.Tile.Import.Title"], _text["TombIDE.Shell.StartPage.Tile.Import.Text"], "import-48", shell.ImportProjectCommand, "TileImportProject")
 		];
 
 		((INotifyCollectionChanged)shell.Sessions).CollectionChanged += (_, _) => _ = RefreshAsync();
@@ -274,7 +274,7 @@ public sealed class StartPageViewModel : ObservableObject
 
 		if (shownOpen.Length > 0)
 		{
-			items.Add(new StartPageGroupHeading(_text["Shell.StartPage.Group.Open"]));
+			items.Add(new StartPageGroupHeading(_text["TombIDE.Shell.StartPage.Group.Open"]));
 			items.AddRange(shownOpen);
 		}
 
@@ -287,7 +287,7 @@ public sealed class StartPageViewModel : ObservableObject
 			.GroupBy(row => StartPageGrouping.GroupOf(row.LastOpenedUtc, now, _clock.LocalTimeZone))
 			.OrderBy(static group => group.Key))
 		{
-			items.Add(new StartPageGroupHeading(_text["Shell.StartPage.Group." + group.Key]));
+			items.Add(new StartPageGroupHeading(_text["TombIDE.Shell.StartPage.Group." + group.Key]));
 			items.AddRange(group);
 		}
 
@@ -322,25 +322,25 @@ public sealed class StartPageViewModel : ObservableObject
 			LauncherPath = missing ? null : summary.LauncherPath,
 			IsMissing = missing,
 			IsLegacyStructure = !missing && summary.IsLegacyStructure,
-			Detail = missing ? _text.Format("Shell.StartPage.MissingDetail", project.Folder) : project.Folder,
-			ChipText = missing ? _text["Shell.StartPage.Missing"] : summary.IsLegacyStructure ? _text["Shell.StartPage.Legacy"] : string.Empty,
-			ChipTooltip = missing ? _text["Shell.StartPage.MissingTooltip"] : summary.IsLegacyStructure ? _text["Shell.StartPage.LegacyTooltip"] : string.Empty,
-			OpenMenuText = _text[missing ? "Shell.StartPage.Menu.Browse" : "Shell.StartPage.Menu.Open"],
+			Detail = missing ? _text.Format("TombIDE.Shell.StartPage.MissingDetail", project.Folder) : project.Folder,
+			ChipText = missing ? _text["TombIDE.Shell.StartPage.Missing"] : summary.IsLegacyStructure ? _text["TombIDE.Shell.StartPage.Legacy"] : string.Empty,
+			ChipTooltip = missing ? _text["TombIDE.Shell.StartPage.MissingTooltip"] : summary.IsLegacyStructure ? _text["TombIDE.Shell.StartPage.LegacyTooltip"] : string.Empty,
+			OpenMenuText = _text[missing ? "TombIDE.Shell.StartPage.Menu.Browse" : "TombIDE.Shell.StartPage.Menu.Open"],
 			OpenCommand = new AsyncRelayCommand(() => OpenFromRowAsync(project.ProjectFile)),
 			RenameCommand = new AsyncRelayCommand(() => RenameFromRowAsync(project.ProjectFile), () => !missing),
 			OpenFolderCommand = new RelayCommand(() => OpenFolder(project.Folder)),
 			RemoveCommand = new AsyncRelayCommand(() => RemoveFromRowAsync(project.ProjectFile)),
 			BrowseCommand = new AsyncRelayCommand(() => BrowseAsync(project.ProjectFile)),
-			RenameTooltip = _text["Shell.StartPage.RenameTooltip"],
-			OpenFolderTooltip = missing ? _text["Shell.StartPage.OpenFolderMissingTooltip"] : _text["Shell.StartPage.OpenFolder"],
-			RemoveTooltip = _text["Shell.StartPage.RemoveTooltip"],
-			BrowseTooltip = _text["Shell.StartPage.BrowseTooltip"]
+			RenameTooltip = _text["TombIDE.Shell.StartPage.RenameTooltip"],
+			OpenFolderTooltip = missing ? _text["TombIDE.Shell.StartPage.OpenFolderMissingTooltip"] : _text["TombIDE.Shell.StartPage.OpenFolder"],
+			RemoveTooltip = _text["TombIDE.Shell.StartPage.RemoveTooltip"],
+			BrowseTooltip = _text["TombIDE.Shell.StartPage.BrowseTooltip"]
 		};
 	}
 
 	private StartPageProjectRow CreateOpenRow(ProjectSessionViewModel session)
 	{
-		string state = session.HasUnsavedWork ? _text["Shell.StartPage.UnsavedWork"] + " - " : string.Empty;
+		string state = session.HasUnsavedWork ? _text["TombIDE.Shell.StartPage.UnsavedWork"] + " - " : string.Empty;
 		string file = session.ProjectFile;
 
 		return new StartPageProjectRow(file, session.Name, session.Root, null)
@@ -351,16 +351,16 @@ public sealed class StartPageViewModel : ObservableObject
 			IsOpen = true,
 			IsActive = session.IsActive,
 			HasUnsavedWork = session.HasUnsavedWork,
-			ActiveText = session.IsActive ? _text["Shell.StartPage.Active"] : string.Empty,
+			ActiveText = session.IsActive ? _text["TombIDE.Shell.StartPage.Active"] : string.Empty,
 			Detail = state + session.Root,
-			OpenMenuText = _text["Shell.StartPage.Menu.Switch"],
+			OpenMenuText = _text["TombIDE.Shell.StartPage.Menu.Switch"],
 			OpenCommand = new RelayCommand(() => Shell.SwitchTo(session)),
 			RenameCommand = new AsyncRelayCommand(() => RenameFromRowAsync(file)),
 			OpenFolderCommand = new RelayCommand(() => OpenFolder(session.Root)),
 			RemoveCommand = new AsyncRelayCommand(() => RemoveFromRowAsync(file)),
-			RenameTooltip = _text["Shell.StartPage.RenameTooltip"],
-			OpenFolderTooltip = _text["Shell.StartPage.OpenFolder"],
-			RemoveTooltip = _text["Shell.StartPage.RemoveTooltip"]
+			RenameTooltip = _text["TombIDE.Shell.StartPage.RenameTooltip"],
+			OpenFolderTooltip = _text["TombIDE.Shell.StartPage.OpenFolder"],
+			RemoveTooltip = _text["TombIDE.Shell.StartPage.RemoveTooltip"]
 		};
 	}
 
@@ -408,7 +408,7 @@ public sealed class StartPageViewModel : ObservableObject
 		RecentProject entry = before[index];
 		string name = _summaries.Read(projectFile).Name;
 
-		_status.Report(_text.Format("Shell.StartPage.Removed", name), _text["Shell.StartPage.Undo"], () => _ = RestoreAsync(entry, index));
+		_status.Report(_text.Format("TombIDE.Shell.StartPage.Removed", name), _text["TombIDE.Shell.StartPage.Undo"], () => _ = RestoreAsync(entry, index));
 	}
 
 	private async Task RestoreAsync(RecentProject entry, int index)
@@ -429,7 +429,7 @@ public sealed class StartPageViewModel : ObservableObject
 
 		if (target is null)
 		{
-			_status.Report(_text.Format("Shell.StartPage.NoFolder", folder));
+			_status.Report(_text.Format("TombIDE.Shell.StartPage.NoFolder", folder));
 
 			return;
 		}
@@ -442,7 +442,7 @@ public sealed class StartPageViewModel : ObservableObject
 		{
 			s_logger.Warn(exception, "The folder {0} could not be shown.", target);
 
-			_ = _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.StartPage.OpenFolderFailed", target, exception.Message));
+			_ = _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.StartPage.OpenFolderFailed", target, exception.Message));
 		}
 	}
 }

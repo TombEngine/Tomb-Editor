@@ -326,7 +326,7 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
       configuration system, background services or logging pipeline beyond NLog, and the container is built with `ValidateOnBuild`. There is no `App.xaml`: `WPFInitializer`
       makes the `Application`, as it does in SoundTool. `AddTombIdeCore` registers the Core services (one write gate, one lock service, one session manager, the level, plugin,
       build, update and publish services), `AddTombIdeShell` the shell (`ShellViewModel`, the page factories, `ISessionStudioFactory`, the window); a slice adds its
-      registrations there. Texts: `ILocalizer` (Presentation) over `ILocalizationService`, keys are the `Shell` section of `TombIDE.json`; dialogs: `ShellDialogs` registers the
+      registrations there. Texts: `Localizer` of `Toolkit.Localization` (Presentation and views; `ShellLocalization` makes it over the files of TombLib.WPF, in the language that its service loaded), keys are the `Shell` section of `TombIDE.json` (`TombIDE.Shell.*`); dialogs: `ShellDialogs` registers the
       framed Close Projects review. Command line ([START-CLI], `CommandLineOptions`): the first file is the project that opens at once, a file that is not a `.trproj` is refused with the old
       message and a start that began with it exits; `--config-dir`, `--mcp-relay` and `--wait-for-exit` are switches. Single instance (`IdeInstance` over `Toolkit.SingleInstance`, `StartupCommandGate`): the first start owns a lock and a pipe of the user that are named after the configuration folder, a later start hands the files of its command line over (as full paths, resolved in the folder of the second start) and exits without a window, the running window comes to the front; commands that arrive before the window is ready wait in the gate (the hand-over itself is acknowledged when the owner has received it).
       Jump list (`JumpListPlanner`, `JumpListService`): the recent projects by project name, the one opened last first, at most ten, written at start and whenever the list
@@ -391,7 +391,7 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
       leaves none; a test kills a real process), and the second opener gets `LockedByAnotherProcess` with the holder (process, computer, user, time). A project folder that cannot
       hold the lock file opens unlocked. Presentation: `ShellViewModel` (open, switch, close, background sessions, `CloseAllAsync`), `ProjectSessionViewModel` (studio, navigation
       history, pages), `CloseProjectsReviewViewModel` (a Toolkit `DialogViewModelBase`; the view is step 4.2 or the app), `SessionNavigation`, `ISessionPageFactory`,
-      `ISessionStudio`, the region view models (`TitleBar`, `Sidebar`, `StatusBar`) and `ILocalizer`. The tests are in `TombIDE.Core.Tests` (Sessions, Shell) and
+      `ISessionStudio`, the region view models (`TitleBar`, `Sidebar`, `StatusBar`) and the `Localizer`. The tests are in `TombIDE.Core.Tests` (Sessions, Shell) and
       `TombIDE.ScriptingStudio.Tests` (`TwoStudiosTests`).
 - [x] 4.5 Recent projects store over `TombIDEProjects.xml` with today's de-duplication rules ([START-PERSISTENCE]).
       Done as `TombIDE.Core.Recents` (`IRecentProjectsStore` / `RecentProjectsStore`) over the folder that the app was given (the config override of 4.1): the file is the
@@ -462,8 +462,9 @@ Phase 4 foundation (4.1, 4.4, 4.5 and 4.8 are done; the seams for 4.2, 4.3, 4.6 
   that a new session starts on). `ProjectSessionViewModel.NavigateTo(id)` and its `Navigation` (`SessionNavigation`: 50 entries, going somewhere drops Forward) feed Back and Forward.
 - A dialog: a Toolkit `DialogViewModelBase` view model in Presentation (the Close Projects review is the example), its view under `Views/`, and `ShellDialogs.Register`.
   `ShellViewModel` is the owner that is passed to `IDialogService`.
-- Texts: view models read `ILocalizer` keys, which are the `Shell` section of `TombLib.WPF/Resources/Localization/EN/TombIDE.json`; views use `LocalizeExtension` with an absolute
-  key (`~TombIDE.Shell...`).
+- Texts: view models read `Localizer` keys (`TombIDE.Shell...`), which are the `Shell` section of `TombLib.WPF/Resources/Localization/EN/TombIDE.json`; views use the `Localize` extension of
+  `Toolkit.Localization.Wpf` with an absolute key (`~TombIDE.Shell...`). The tests give the view models a real `Localizer` over an echo of that file (`EchoLocalizer`), and `LocalizationKeyTests` checks every key
+  of the code and the views against the real file.
 - Services: `AddTombIdeCore` registers every Core service as a singleton over one write gate; a service that changes a project takes the `Project` of the session as input and
   changes the document through `IProjectDocumentWriter` (or `ProjectSession.UpdateDocumentAsync`), never from a copy of its own.
 - Config folder override: `--config-dir <folder>`, then `TOMBIDE_WPF_CONFIG_DIR`, then `%APPDATA%\TombIDE\WpfPreview`; a run that is not the real thing (a test, a smoke run) gives a

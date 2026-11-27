@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -11,7 +12,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Core.Recents;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Commands;
 
 namespace TombIDE.Presentation.Shell.Switcher;
@@ -31,7 +31,7 @@ public sealed class SwitcherViewModel : ObservableObject
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly IRecentProjectsStore _recents;
 	private readonly IRecentProjectSummaryReader _summaries;
 	private readonly IShortcutTexts _shortcuts;
@@ -50,7 +50,7 @@ public sealed class SwitcherViewModel : ObservableObject
 	/// <param name="recents">The list of projects of the start page.</param>
 	/// <param name="summaries">Reads the name and the engine of a recent project.</param>
 	/// <param name="shortcuts">The shortcuts that the list names.</param>
-	public SwitcherViewModel(ILocalizer text, IRecentProjectsStore recents, IRecentProjectSummaryReader summaries, IShortcutTexts shortcuts)
+	public SwitcherViewModel(Localizer text, IRecentProjectsStore recents, IRecentProjectSummaryReader summaries, IShortcutTexts shortcuts)
 	{
 		_text = text;
 		_recents = recents;
@@ -74,7 +74,7 @@ public sealed class SwitcherViewModel : ObservableObject
 	public bool HasActiveProject => ActiveSession is not null;
 
 	/// <summary>Gets what the button reads: the name of the project in front, or "Start Page".</summary>
-	public string Label => ActiveSession?.Name ?? _text["Shell.Switcher.StartPage"];
+	public string Label => ActiveSession?.Name ?? _text["TombIDE.Shell.Switcher.StartPage"];
 
 	/// <summary>Gets the name of the picture of the badge of the engine of the project in front, or <see langword="null"/> on the start page.</summary>
 	public string? ActiveBadge => ActiveSession?.EngineBadge;
@@ -86,7 +86,7 @@ public sealed class SwitcherViewModel : ObservableObject
 	public bool ActiveHasUnsavedWork => ActiveSession?.HasUnsavedWork == true;
 
 	/// <summary>Gets the tooltip of the button.</summary>
-	public string Tooltip => _text.Format("Shell.Switcher.Tooltip", _shortcuts.Get(ShellCommandIds.SwitchProject));
+	public string Tooltip => _text.Format("TombIDE.Shell.Switcher.Tooltip", _shortcuts.Get(ShellCommandIds.SwitchProject));
 
 	/// <summary>Gets or sets a value indicating whether the list is open.</summary>
 	public bool IsOpen
@@ -125,7 +125,7 @@ public sealed class SwitcherViewModel : ObservableObject
 	public bool HasFilter => _allOpenProjects.Count > FilterThreshold;
 
 	/// <summary>Gets the hint of the filter box.</summary>
-	public string FilterHint => _text["Shell.Switcher.FilterHint"];
+	public string FilterHint => _text["TombIDE.Shell.Switcher.FilterHint"];
 
 	/// <summary>Opens the list.</summary>
 	public ICommand OpenCommand { get; }
@@ -250,13 +250,13 @@ public sealed class SwitcherViewModel : ObservableObject
 		SwitcherRecentViewModel[] recent = [.. _allRecentProjects.Where(row => !openFiles.Contains(Path.GetFullPath(row.ProjectFile)) && Matches(row.Name, row.Folder, filter))];
 		var entries = new List<SwitcherEntry>
 		{
-			new SwitcherCommandEntry(_text["Shell.Switcher.StartPage"], "ide.logo", Shell.ShowStartPageCommand),
+			new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.StartPage"], "ide.logo", Shell.ShowStartPageCommand),
 			new SwitcherSeparatorEntry()
 		};
 
 		if (_allOpenProjects.Count > 0 && open.Length > 0)
 		{
-			entries.Add(new SwitcherHeadingEntry(_text.Format("Shell.Switcher.OpenProjects", _allOpenProjects.Count)));
+			entries.Add(new SwitcherHeadingEntry(_text.Format("TombIDE.Shell.Switcher.OpenProjects", _allOpenProjects.Count)));
 			entries.AddRange(open);
 		}
 
@@ -265,25 +265,25 @@ public sealed class SwitcherViewModel : ObservableObject
 			if (entries.Count > 2)
 				entries.Add(new SwitcherSeparatorEntry());
 
-			entries.Add(new SwitcherHeadingEntry(_text["Shell.Switcher.RecentProjects"]));
+			entries.Add(new SwitcherHeadingEntry(_text["TombIDE.Shell.Switcher.RecentProjects"]));
 			entries.AddRange(recent);
 		}
 
 		if (filter.Length > 0 && open.Length == 0 && recent.Length == 0)
-			entries.Add(new SwitcherHintEntry(_text["Shell.Switcher.NoMatch"]));
+			entries.Add(new SwitcherHintEntry(_text["TombIDE.Shell.Switcher.NoMatch"]));
 
 		entries.Add(new SwitcherSeparatorEntry());
-		entries.Add(new SwitcherCommandEntry(_text["Shell.Switcher.NewProject"], "General/plus_math", Shell.NewProjectCommand));
-		entries.Add(new SwitcherCommandEntry(_text["Shell.Switcher.OpenProjectFile"], "General/Open", Shell.OpenProjectFileCommand, _shortcuts.Get(ShellCommandIds.OpenProjectFile)));
-		entries.Add(new SwitcherCommandEntry(_text["Shell.Switcher.ImportProject"], "General/Import", Shell.ImportProjectCommand));
+		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.NewProject"], "General/plus_math", Shell.NewProjectCommand));
+		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.OpenProjectFile"], "General/Open", Shell.OpenProjectFileCommand, _shortcuts.Get(ShellCommandIds.OpenProjectFile)));
+		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.ImportProject"], "General/Import", Shell.ImportProjectCommand));
 		entries.Add(new SwitcherSeparatorEntry());
 
 		if (ActiveSession is { } active)
-			entries.Add(new SwitcherCommandEntry(_text["Shell.Switcher.CloseProject"], "Misc/Close_16xLG", Shell.CloseActiveSessionCommand, detail: active.Name));
+			entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.CloseProject"], "Misc/Close_16xLG", Shell.CloseActiveSessionCommand, detail: active.Name));
 
-		entries.Add(new SwitcherCommandEntry(_text["Shell.Switcher.Exit"], "Misc/exit", Shell.ExitCommand, _text["Shell.Switcher.ExitShortcut"]));
+		entries.Add(new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.Exit"], "Misc/exit", Shell.ExitCommand, _text["TombIDE.Shell.Switcher.ExitShortcut"]));
 		entries.Add(new SwitcherSeparatorEntry());
-		entries.Add(new SwitcherHintEntry(_text.Format("Shell.Switcher.Hint", _shortcuts.Get(ShellCommandIds.SwitchProject))));
+		entries.Add(new SwitcherHintEntry(_text.Format("TombIDE.Shell.Switcher.Hint", _shortcuts.Get(ShellCommandIds.SwitchProject))));
 
 		_entries.Clear();
 

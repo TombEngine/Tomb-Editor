@@ -52,7 +52,7 @@ public class CommandCenterTests
 	{
 		CommandCenterViewModel center = _parts.TitleBar.CommandCenter;
 
-		Assert.AreEqual("Shell.CommandCenter.Placeholder", center.Placeholder);
+		Assert.AreEqual("TombIDE.Shell.CommandCenter.Placeholder", center.Placeholder);
 		Assert.AreEqual("Ctrl+P", center.Hint);
 		StringAssert.Contains(center.Tooltip, "Ctrl+P");
 		StringAssert.Contains(center.Tooltip, "Ctrl+Shift+P");
@@ -63,7 +63,7 @@ public class CommandCenterTests
 	{
 		IReadOnlyList<QuickPickItem> items = await ListAsync(GoTo());
 
-		CollectionAssert.AreEqual(new[] { "Shell.Switcher.StartPage" }, items.Select(static item => item.Label).ToArray());
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.Switcher.StartPage" }, items.Select(static item => item.Label).ToArray());
 	}
 
 	[TestMethod]
@@ -96,8 +96,8 @@ public class CommandCenterTests
 		QuickPickItem launch = items.Single(static item => item.Key == ShellCommandIds.LaunchGame);
 
 		Assert.AreEqual("F4", launch.TrailingText);
-		Assert.AreEqual("Shell.Commands.Categories.Game", launch.Description, "The category follows the title.");
-		Assert.AreEqual("Shell.Commands.Categories.Navigation", items.Single(static item => item.Key == ShellCommandIds.GoToAnything).Description);
+		Assert.AreEqual("TombIDE.Shell.Commands.Categories.Game", launch.Description, "The category follows the title.");
+		Assert.AreEqual("TombIDE.Shell.Commands.Categories.Navigation", items.Single(static item => item.Key == ShellCommandIds.GoToAnything).Description);
 		Assert.IsFalse(launch.IsEnabled, "Launch Game cannot run with no project in front; the row is dimmed.");
 		Assert.IsTrue(items.Single(static item => item.Key == ShellCommandIds.NewProject).IsEnabled);
 

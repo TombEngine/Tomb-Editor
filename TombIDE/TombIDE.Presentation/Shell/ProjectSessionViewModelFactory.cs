@@ -1,9 +1,9 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Localization;
 using System.Collections.Generic;
 using TombIDE.Core.Launching;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Sessions;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Actions;
 using TombIDE.Presentation.Shell.Loading;
 using TombIDE.Presentation.Shell.Pages;
@@ -38,7 +38,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 	private readonly IProgramStarter _starter;
 	private readonly IShellPrompts _prompts;
 	private readonly IShellStatus _status;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the factory.
@@ -63,7 +63,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 		IProgramStarter starter,
 		IShellPrompts prompts,
 		IShellStatus status,
-		ILocalizer text)
+		Localizer text)
 	{
 		_studios = studios;
 		_preparation = preparation;

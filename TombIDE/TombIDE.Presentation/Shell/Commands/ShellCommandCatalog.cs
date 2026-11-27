@@ -1,8 +1,8 @@
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Shell.Commands;
 
@@ -12,7 +12,7 @@ namespace TombIDE.Presentation.Shell.Commands;
 /// </summary>
 public sealed class ShellCommandCatalog
 {
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly List<ShellCommand> _commands = [];
 
 	/// <summary>
@@ -20,7 +20,7 @@ public sealed class ShellCommandCatalog
 	/// </summary>
 	/// <param name="shell">The shell.</param>
 	/// <param name="text">The texts.</param>
-	internal ShellCommandCatalog(ShellViewModel shell, ILocalizer text)
+	internal ShellCommandCatalog(ShellViewModel shell, Localizer text)
 	{
 		_text = text;
 
@@ -74,11 +74,11 @@ public sealed class ShellCommandCatalog
 	/// <param name="command">The command.</param>
 	/// <returns>The localized category.</returns>
 	public string GetCategory(ShellCommand command)
-		=> _text["Shell.Commands.Categories." + command.Category];
+		=> _text["TombIDE.Shell.Commands.Categories." + command.Category];
 
 	private void Add(string id, string name, string category, string? iconKey, ICommand command)
 	{
-		_commands.Add(new ShellCommand(id, "Shell.Commands." + name, category, iconKey, command));
+		_commands.Add(new ShellCommand(id, "TombIDE.Shell.Commands." + name, category, iconKey, command));
 
 		command.CanExecuteChanged += (_, _) => AvailabilityChanged?.Invoke(this, EventArgs.Empty);
 	}

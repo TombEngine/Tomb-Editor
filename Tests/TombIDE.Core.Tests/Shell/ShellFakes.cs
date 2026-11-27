@@ -1,7 +1,6 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Dialogs;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using TombIDE.Core.CodeEditors;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Launching;
@@ -10,7 +9,6 @@ using TombIDE.Core.PluginManager;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
@@ -55,23 +53,6 @@ internal sealed class ImmediateDispatcher : IUiDispatcher
 		public void Dispose()
 		{ }
 	}
-}
-
-/// <summary>Gives the key back as the text, with the arguments after it, so a test can tell which text a view model asked for.</summary>
-internal sealed class KeyLocalizer : ILocalizer
-{
-	public string this[string key]
-		=> key;
-
-	public bool TryGet(string key, [NotNullWhen(true)] out string? value)
-	{
-		value = key;
-
-		return true;
-	}
-
-	public string Format(string key, params object[] args)
-		=> key + (args.Length == 0 ? string.Empty : "(" + string.Join("|", args) + ")");
 }
 
 /// <summary>Records what the shell tells the user.</summary>

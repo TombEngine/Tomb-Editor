@@ -101,10 +101,10 @@ public class StartPageTests
 		CollectionAssert.AreEqual(
 			new[]
 			{
-				"# Shell.StartPage.Group.Today", "Today Late", "Today Early",
-				"# Shell.StartPage.Group.Yesterday", "Yesterday One",
-				"# Shell.StartPage.Group.ThisWeek", "This Week One",
-				"# Shell.StartPage.Group.Older", "Older Project", "Never Opened"
+				"# TombIDE.Shell.StartPage.Group.Today", "Today Late", "Today Early",
+				"# TombIDE.Shell.StartPage.Group.Yesterday", "Yesterday One",
+				"# TombIDE.Shell.StartPage.Group.ThisWeek", "This Week One",
+				"# TombIDE.Shell.StartPage.Group.Older", "Older Project", "Never Opened"
 			},
 			Shown());
 	}
@@ -116,7 +116,7 @@ public class StartPageTests
 
 		await Page.RefreshAsync();
 
-		CollectionAssert.AreEqual(new[] { "# Shell.StartPage.Group.Yesterday", "Only One" }, Shown());
+		CollectionAssert.AreEqual(new[] { "# TombIDE.Shell.StartPage.Group.Yesterday", "Only One" }, Shown());
 		Assert.IsFalse(Page.Items[0].IsSelectable, "A heading cannot be chosen.");
 	}
 
@@ -130,13 +130,13 @@ public class StartPageTests
 		_ = await AddRecentAsync("One", DateTime.UtcNow);
 		await Page.RefreshAsync();
 
-		Assert.AreEqual("Shell.StartPage.OneProject", Page.HeadingContext);
+		Assert.AreEqual("TombIDE.Shell.StartPage.OneProject", Page.HeadingContext);
 
 		_ = await AddRecentAsync("Two", DateTime.UtcNow);
 		_ = await AddRecentAsync("Three", DateTime.UtcNow);
 		await Page.RefreshAsync();
 
-		Assert.AreEqual("Shell.StartPage.ProjectCount(3)", Page.HeadingContext);
+		Assert.AreEqual("TombIDE.Shell.StartPage.ProjectCount(3)", Page.HeadingContext);
 	}
 
 	[TestMethod]
@@ -151,13 +151,13 @@ public class StartPageTests
 		Page.SearchText = "verdant";
 		await Page.RefreshAsync();
 
-		CollectionAssert.AreEqual(new[] { "# Shell.StartPage.Group.Today", "Verdant Temple" }, Shown());
+		CollectionAssert.AreEqual(new[] { "# TombIDE.Shell.StartPage.Group.Today", "Verdant Temple" }, Shown());
 
 		// The folder counts too: every project folder is below the workspace, and each is named like the project.
 		Page.SearchText = "MINES";
 		await Page.RefreshAsync();
 
-		CollectionAssert.AreEqual(new[] { "# Shell.StartPage.Group.Older", "Copper Mines" }, Shown());
+		CollectionAssert.AreEqual(new[] { "# TombIDE.Shell.StartPage.Group.Older", "Copper Mines" }, Shown());
 
 		Page.SearchText = "no such project";
 		await Page.RefreshAsync();
@@ -196,7 +196,7 @@ public class StartPageTests
 		await Page.RefreshAsync();
 
 		CollectionAssert.AreEqual(
-			new[] { "Shell.StartPage.Tile.New.Title", "Shell.StartPage.Tile.Open.Title", "Shell.StartPage.Tile.Import.Title" },
+			new[] { "TombIDE.Shell.StartPage.Tile.New.Title", "TombIDE.Shell.StartPage.Tile.Open.Title", "TombIDE.Shell.StartPage.Tile.Import.Title" },
 			Page.Tiles.Select(static tile => tile.Title).ToArray());
 		CollectionAssert.AreEqual(new[] { "add-48", "open-48", "import-48" }, Page.Tiles.Select(static tile => tile.IconKey).ToArray());
 
@@ -249,7 +249,7 @@ public class StartPageTests
 		await Page.RefreshAsync();
 
 		CollectionAssert.AreEqual(
-			new[] { "# Shell.StartPage.Group.Open", "Sunken Archive", "# Shell.StartPage.Group.Today", "Copper Mines" },
+			new[] { "# TombIDE.Shell.StartPage.Group.Open", "Sunken Archive", "# TombIDE.Shell.StartPage.Group.Today", "Copper Mines" },
 			Shown());
 
 		var row = (StartPageProjectRow)Page.Items[1];
@@ -257,12 +257,12 @@ public class StartPageTests
 		Assert.IsTrue(row.IsOpen);
 		Assert.IsFalse(row.IsActive, "The start page is in front: no project is.");
 		Assert.IsTrue(row.HasUnsavedWork);
-		StringAssert.StartsWith(row.Detail, "Shell.StartPage.UnsavedWork - ");
-		Assert.AreEqual("Shell.StartPage.OpenAndTotal(1|Shell.StartPage.ProjectCount(2))", Page.HeadingContext);
+		StringAssert.StartsWith(row.Detail, "TombIDE.Shell.StartPage.UnsavedWork - ");
+		Assert.AreEqual("TombIDE.Shell.StartPage.OpenAndTotal(1|TombIDE.Shell.StartPage.ProjectCount(2))", Page.HeadingContext);
 
 		Page.SelectedProject = row;
 
-		Assert.AreEqual("Shell.StartPage.SwitchSelected", Page.PrimaryActionText);
+		Assert.AreEqual("TombIDE.Shell.StartPage.SwitchSelected", Page.PrimaryActionText);
 
 		await RunAsync(Page.OpenSelectedCommand);
 
@@ -280,9 +280,9 @@ public class StartPageTests
 		var row = Page.Items.OfType<StartPageProjectRow>().Single();
 
 		Assert.IsTrue(row.IsActive);
-		Assert.AreEqual("Shell.StartPage.Active", row.ActiveText);
+		Assert.AreEqual("TombIDE.Shell.StartPage.Active", row.ActiveText);
 		Assert.AreEqual(open.EngineBadge, row.EngineBadge);
-		Assert.AreEqual("Shell.StartPage.Menu.Switch", row.OpenMenuText);
+		Assert.AreEqual("TombIDE.Shell.StartPage.Menu.Switch", row.OpenMenuText);
 	}
 
 	[TestMethod]
@@ -298,12 +298,12 @@ public class StartPageTests
 		var row = Page.Items.OfType<StartPageProjectRow>().Single();
 
 		Assert.IsTrue(row.IsMissing);
-		Assert.AreEqual("Shell.StartPage.Missing", row.ChipText);
-		Assert.AreEqual("Shell.StartPage.MissingDetail(" + folder + ")", row.Detail);
+		Assert.AreEqual("TombIDE.Shell.StartPage.Missing", row.ChipText);
+		Assert.AreEqual("TombIDE.Shell.StartPage.MissingDetail(" + folder + ")", row.Detail);
 		Assert.IsNull(row.LauncherPath, "There is no icon to show.");
 		Assert.IsFalse(row.HasRenameButton, "A project that is not there cannot be renamed.");
-		Assert.AreEqual("Shell.StartPage.Menu.Browse", row.OpenMenuText);
-		Assert.AreEqual("Shell.StartPage.OpenFolderMissingTooltip", row.OpenFolderTooltip);
+		Assert.AreEqual("TombIDE.Shell.StartPage.Menu.Browse", row.OpenMenuText);
+		Assert.AreEqual("TombIDE.Shell.StartPage.OpenFolderMissingTooltip", row.OpenFolderTooltip);
 		Assert.IsTrue(File.Exists(Path.Combine(_parts.Workspace.Root, "config", RecentProjectsStore.FileName)), "The entry was not dropped from the list.");
 		Assert.AreEqual(1, (await _parts.Recents.LoadAsync()).Count);
 
@@ -355,9 +355,9 @@ public class StartPageTests
 		await RunAsync(row.RemoveCommand);
 
 		CollectionAssert.AreEqual(new[] { first, third }, (await _parts.Recents.LoadAsync()).Select(static entry => entry.ProjectFile).ToArray());
-		Assert.AreEqual("Shell.StartPage.Removed(Second)", _parts.StatusBar.Message);
+		Assert.AreEqual("TombIDE.Shell.StartPage.Removed(Second)", _parts.StatusBar.Message);
 		Assert.IsTrue(_parts.StatusBar.HasAction);
-		Assert.AreEqual("Shell.StartPage.Undo", _parts.StatusBar.ActionText);
+		Assert.AreEqual("TombIDE.Shell.StartPage.Undo", _parts.StatusBar.ActionText);
 		Assert.IsTrue(File.Exists(second), "The files of the project are not touched.");
 
 		_parts.StatusBar.ActionCommand.Execute(null);
@@ -394,7 +394,7 @@ public class StartPageTests
 
 		StartPageProjectRow[] rows = [.. Page.Items.OfType<StartPageProjectRow>()];
 
-		Assert.AreEqual("Shell.StartPage.Legacy", rows.Single(static row => row.Name == "Old Layout").ChipText);
+		Assert.AreEqual("TombIDE.Shell.StartPage.Legacy", rows.Single(static row => row.Name == "Old Layout").ChipText);
 		Assert.AreEqual(string.Empty, rows.Single(static row => row.Name == "New Layout").ChipText);
 		Assert.IsFalse(rows.Single(static row => row.Name == "Old Layout").IsMissing, "It opens normally.");
 	}

@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
 using System;
 using System.Collections.Generic;
@@ -6,7 +7,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Recents;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Shell.CommandCenter;
 
@@ -22,7 +22,7 @@ public sealed class ProjectsQuickPickProvider : IQuickPickProvider
 	private readonly ShellViewModel _shell;
 	private readonly IRecentProjectsStore _recents;
 	private readonly IRecentProjectSummaryReader _summaries;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the provider.
@@ -31,7 +31,7 @@ public sealed class ProjectsQuickPickProvider : IQuickPickProvider
 	/// <param name="recents">The recent projects.</param>
 	/// <param name="summaries">Reads the name and the engine of a recent project.</param>
 	/// <param name="text">The texts.</param>
-	public ProjectsQuickPickProvider(ShellViewModel shell, IRecentProjectsStore recents, IRecentProjectSummaryReader summaries, ILocalizer text)
+	public ProjectsQuickPickProvider(ShellViewModel shell, IRecentProjectsStore recents, IRecentProjectSummaryReader summaries, Localizer text)
 	{
 		_shell = shell;
 		_recents = recents;
@@ -43,13 +43,13 @@ public sealed class ProjectsQuickPickProvider : IQuickPickProvider
 	public string Prefix => CommandCenterModes.Projects;
 
 	/// <inheritdoc/>
-	public string Name => _text["Shell.CommandCenter.Projects.Name"];
+	public string Name => _text["TombIDE.Shell.CommandCenter.Projects.Name"];
 
 	/// <inheritdoc/>
-	public string Placeholder => _text["Shell.CommandCenter.Projects.Placeholder"];
+	public string Placeholder => _text["TombIDE.Shell.CommandCenter.Projects.Placeholder"];
 
 	/// <inheritdoc/>
-	public string EmptyText => _text["Shell.CommandCenter.Projects.Empty"];
+	public string EmptyText => _text["TombIDE.Shell.CommandCenter.Projects.Empty"];
 
 	/// <inheritdoc/>
 	public string? InitialActiveKey => _shell.ActiveSession is { } active ? OpenPrefix + active.ProjectFile : null;
@@ -57,15 +57,15 @@ public sealed class ProjectsQuickPickProvider : IQuickPickProvider
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<QuickPickItem>> GetItemsAsync(QuickPickRequest request, CancellationToken cancellationToken = default)
 	{
-		var openGroup = new QuickPickGroup("open", _text["Shell.CommandCenter.Projects.Open"], false, 0);
-		var recentGroup = new QuickPickGroup("recent", _text["Shell.CommandCenter.Projects.Recent"], false, 1);
+		var openGroup = new QuickPickGroup("open", _text["TombIDE.Shell.CommandCenter.Projects.Open"], false, 0);
+		var recentGroup = new QuickPickGroup("recent", _text["TombIDE.Shell.CommandCenter.Projects.Recent"], false, 1);
 		var items = new List<QuickPickItem>();
 
 		foreach (ProjectSessionViewModel session in _shell.Sessions)
 		{
 			items.Add(new QuickPickItem(OpenPrefix + session.ProjectFile, session.Name)
 			{
-				Description = session.IsActive ? _text["Shell.Switcher.Active"] : session.EngineName,
+				Description = session.IsActive ? _text["TombIDE.Shell.Switcher.Active"] : session.EngineName,
 				Detail = session.Root,
 				IconKey = "Actions/play",
 				Group = openGroup,

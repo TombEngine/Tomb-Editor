@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Threading;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Headings;
@@ -29,7 +29,7 @@ public abstract class SetupPageViewModelBase : ObservableObject
 	/// <param name="text">The texts.</param>
 	/// <param name="shortcuts">The shortcut that the tooltip of Back names.</param>
 	/// <param name="crumbs">The title of the page, which is the breadcrumb of its heading.</param>
-	protected SetupPageViewModelBase(ILocalizer text, IShortcutTexts shortcuts, string[] crumbs)
+	protected SetupPageViewModelBase(Localizer text, IShortcutTexts shortcuts, string[] crumbs)
 	{
 		Text = text;
 
@@ -40,7 +40,7 @@ public abstract class SetupPageViewModelBase : ObservableObject
 	public SubPageHeadingViewModel Heading { get; }
 
 	/// <summary>Gets the texts.</summary>
-	protected ILocalizer Text { get; }
+	protected Localizer Text { get; }
 
 	/// <summary>Gets the shell that the page leaves for the start page, and opens projects in.</summary>
 	protected ShellViewModel Shell => _shell ?? throw new InvalidOperationException("The page is not attached to the shell.");

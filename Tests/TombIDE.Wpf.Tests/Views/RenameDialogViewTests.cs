@@ -51,7 +51,7 @@ public class RenameDialogViewTests
 
 		WpfTestHost.Run(() =>
 		{
-			var dialog = new ProjectRenameDialogViewModel(new KeyLocalizer(), "Sunken Archive", file);
+			var dialog = new ProjectRenameDialogViewModel(EchoLocalizer.Create(), "Sunken Archive", file);
 			var view = new RenameDialogView { DataContext = dialog };
 
 			dialog.Name = "Sunken Vault";
@@ -79,7 +79,7 @@ public class RenameDialogViewTests
 
 		WpfTestHost.Run(() =>
 		{
-			var dialog = new ProjectRenameDialogViewModel(new KeyLocalizer(), "Sunken Archive", file);
+			var dialog = new ProjectRenameDialogViewModel(EchoLocalizer.Create(), "Sunken Archive", file);
 			var view = new RenameDialogView { DataContext = dialog };
 
 			dialog.Name = "Sunken Vault";
@@ -95,7 +95,7 @@ public class RenameDialogViewTests
 			TextBlock error = Find<TextBlock>(view, static block => System.Windows.Automation.AutomationProperties.GetAutomationId(block) == "RenameError") ?? throw new AssertFailedException("The error line.");
 
 			Assert.AreEqual(Visibility.Visible, ((FrameworkElement)error.Parent).Visibility, "The error line is shown.");
-			Assert.AreEqual("Shell.Rename.Project.ErrorReserved(Engine)", error.Text);
+			Assert.AreEqual("TombIDE.Shell.Rename.Project.ErrorReserved(Engine)", error.Text);
 			Assert.AreEqual(validHeight, view.DesiredSize.Height, "The dialog does not change its height while the user types.");
 			Assert.IsFalse(dialog.CanAccept);
 		});

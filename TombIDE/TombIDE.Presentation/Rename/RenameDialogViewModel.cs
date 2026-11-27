@@ -1,8 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Collections.Generic;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Rename;
 
@@ -36,7 +36,7 @@ public abstract class RenameDialogViewModel : DialogViewModelBase<bool>
 	/// <param name="title">The title of the dialog window.</param>
 	/// <param name="initialName">The name that the dialog opens with (the current name), which the view selects.</param>
 	/// <param name="help">The muted line under the name box while the name is valid.</param>
-	protected RenameDialogViewModel(ILocalizer text, string title, string initialName, string help)
+	protected RenameDialogViewModel(Localizer text, string title, string initialName, string help)
 		: base(dismissedResult: false)
 	{
 		_initialName = initialName;
@@ -44,9 +44,9 @@ public abstract class RenameDialogViewModel : DialogViewModelBase<bool>
 		_help = help;
 
 		Title = title;
-		AcceptText = text["Shell.Rename.Accept"];
-		CancelText = text["Shell.Rename.Cancel"];
-		NameLabel = text["Shell.Rename.NameLabel"];
+		AcceptText = text["TombIDE.Shell.Rename.Accept"];
+		CancelText = text["TombIDE.Shell.Rename.Cancel"];
+		NameLabel = text["TombIDE.Shell.Rename.NameLabel"];
 	}
 
 	/// <summary>Gets the label of the name box.</summary>

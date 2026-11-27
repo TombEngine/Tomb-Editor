@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Specialized;
@@ -7,7 +8,6 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows.Input;
 using TombIDE.Core.EngineUpdate;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.Shell;
@@ -21,7 +21,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly IInstalledVersionSource _versions;
 
 	private ShellViewModel? _shell;
@@ -36,7 +36,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// </summary>
 	/// <param name="text">The texts.</param>
 	/// <param name="versions">Reads the version of the engine that a project has installed.</param>
-	public StatusBarViewModel(ILocalizer text, IInstalledVersionSource versions)
+	public StatusBarViewModel(Localizer text, IInstalledVersionSource versions)
 	{
 		_text = text;
 		_versions = versions;
@@ -46,13 +46,13 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	}
 
 	/// <summary>Gets the message at the left of the bar: what the shell reported last, or "Ready".</summary>
-	public string Message => _message ?? _text["Shell.StatusBar.Ready"];
+	public string Message => _message ?? _text["TombIDE.Shell.StatusBar.Ready"];
 
 	/// <summary>Gets a value indicating whether more than one project is open, so that the bar says how many.</summary>
 	public bool HasProjectCount => (_shell?.Sessions.Count ?? 0) > 1;
 
 	/// <summary>Gets the number of open projects: "3 projects open".</summary>
-	public string ProjectCountText => _text.Format("Shell.StatusBar.ProjectsOpen", _shell?.Sessions.Count ?? 0);
+	public string ProjectCountText => _text.Format("TombIDE.Shell.StatusBar.ProjectsOpen", _shell?.Sessions.Count ?? 0);
 
 	/// <summary>Gets a value indicating whether a project is in front, so that the bar shows its engine.</summary>
 	public bool HasEngine => _shell?.ActiveSession is not null;
@@ -150,7 +150,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 			}
 
 			_engineText = session.EngineName + version;
-			_engineTooltip = _text["Shell.StatusBar.EngineTooltip"];
+			_engineTooltip = _text["TombIDE.Shell.StatusBar.EngineTooltip"];
 		}
 		else
 		{

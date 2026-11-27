@@ -30,7 +30,7 @@ public class SwitcherTests
 	[TestMethod]
 	public void WithNoProjectOpenTheButtonReadsStartPage()
 	{
-		Assert.AreEqual("Shell.Switcher.StartPage", Switcher.Label);
+		Assert.AreEqual("TombIDE.Shell.Switcher.StartPage", Switcher.Label);
 		Assert.IsFalse(Switcher.HasActiveProject);
 		Assert.IsNull(Switcher.ActiveBadge);
 		Assert.IsFalse(Switcher.HasFilter);
@@ -43,7 +43,7 @@ public class SwitcherTests
 
 		Assert.IsInstanceOfType(entries[0], typeof(SwitcherCommandEntry), "Start Page is the first entry.");
 		CollectionAssert.AreEqual(
-			new[] { "Shell.Switcher.StartPage", "Shell.Switcher.NewProject", "Shell.Switcher.OpenProjectFile", "Shell.Switcher.ImportProject", "Shell.Switcher.Exit" },
+			new[] { "TombIDE.Shell.Switcher.StartPage", "TombIDE.Shell.Switcher.NewProject", "TombIDE.Shell.Switcher.OpenProjectFile", "TombIDE.Shell.Switcher.ImportProject", "TombIDE.Shell.Switcher.Exit" },
 			Titles(entries),
 			"With no project there is nothing to close.");
 		Assert.IsInstanceOfType(entries[^1], typeof(SwitcherHintEntry));
@@ -62,9 +62,9 @@ public class SwitcherTests
 
 		Assert.IsTrue(row.IsActive);
 		Assert.AreEqual(session.Root, row.Detail, "The second line is the folder until the project has something to say.");
-		StringAssert.Contains(Switcher.Entries.OfType<SwitcherHeadingEntry>().First().Text, "Shell.Switcher.OpenProjects(1)");
+		StringAssert.Contains(Switcher.Entries.OfType<SwitcherHeadingEntry>().First().Text, "TombIDE.Shell.Switcher.OpenProjects(1)");
 
-		SwitcherCommandEntry close = Switcher.Entries.OfType<SwitcherCommandEntry>().Single(static entry => entry.Title == "Shell.Switcher.CloseProject");
+		SwitcherCommandEntry close = Switcher.Entries.OfType<SwitcherCommandEntry>().Single(static entry => entry.Title == "TombIDE.Shell.Switcher.CloseProject");
 
 		Assert.AreEqual("Verdant Temple", close.Detail, "The entry names the project that it closes.");
 	}
@@ -96,7 +96,7 @@ public class SwitcherTests
 		Switcher.Entries.OfType<SwitcherCommandEntry>().First().Command!.Execute(null);
 
 		Assert.IsFalse(Switcher.IsOpen, "The start page came to the front, so the choice is made.");
-		Assert.AreEqual("Shell.Switcher.StartPage", Switcher.Label);
+		Assert.AreEqual("TombIDE.Shell.Switcher.StartPage", Switcher.Label);
 	}
 
 	[TestMethod]
@@ -130,7 +130,7 @@ public class SwitcherTests
 		Switcher.FilterText = "nothing like this";
 
 		Assert.AreEqual(0, Switcher.Entries.OfType<SwitcherProjectViewModel>().Count());
-		Assert.IsTrue(Switcher.Entries.OfType<SwitcherHintEntry>().Any(static entry => entry.Text == "Shell.Switcher.NoMatch"));
+		Assert.IsTrue(Switcher.Entries.OfType<SwitcherHintEntry>().Any(static entry => entry.Text == "TombIDE.Shell.Switcher.NoMatch"));
 
 		Switcher.ClearFilterCommand.Execute(null);
 
@@ -165,9 +165,9 @@ public class SwitcherTests
 	[TestMethod]
 	public void TheCommandsOfTheListRunTheCommandsOfTheShell()
 	{
-		SwitcherCommandEntry newProject = Switcher.Entries.OfType<SwitcherCommandEntry>().Single(static entry => entry.Title == "Shell.Switcher.NewProject");
-		SwitcherCommandEntry import = Switcher.Entries.OfType<SwitcherCommandEntry>().Single(static entry => entry.Title == "Shell.Switcher.ImportProject");
-		SwitcherCommandEntry exit = Switcher.Entries.OfType<SwitcherCommandEntry>().Single(static entry => entry.Title == "Shell.Switcher.Exit");
+		SwitcherCommandEntry newProject = Switcher.Entries.OfType<SwitcherCommandEntry>().Single(static entry => entry.Title == "TombIDE.Shell.Switcher.NewProject");
+		SwitcherCommandEntry import = Switcher.Entries.OfType<SwitcherCommandEntry>().Single(static entry => entry.Title == "TombIDE.Shell.Switcher.ImportProject");
+		SwitcherCommandEntry exit = Switcher.Entries.OfType<SwitcherCommandEntry>().Single(static entry => entry.Title == "TombIDE.Shell.Switcher.Exit");
 
 		newProject.Command!.Execute(null);
 

@@ -1,8 +1,8 @@
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Sessions;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.ScriptingStudio.Hosting;
@@ -25,7 +25,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	private readonly ISessionScriptRequests _requests;
 	private readonly IApplicationHost _application;
 	private readonly IShellStatus _status;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	private StudioHostTarget? _mountedInto;
 	private bool _isStopped;
@@ -39,7 +39,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	/// <param name="application">The application, which File &gt; Exit of the studio closes.</param>
 	/// <param name="status">Where the studio's silent changes are reported.</param>
 	/// <param name="text">The texts.</param>
-	public ScriptingSessionStudio(ProjectSession session, IAsyncDisposable services, IScriptingStudioHost host, IApplicationHost application, IShellStatus status, ILocalizer text)
+	public ScriptingSessionStudio(ProjectSession session, IAsyncDisposable services, IScriptingStudioHost host, IApplicationHost application, IShellStatus status, Localizer text)
 	{
 		_session = session;
 		_services = services;
@@ -134,5 +134,5 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 
 	// The studio changed script files that nobody was working in (a level was registered): the Script mode is not on screen, so the status bar says so.
 	private void OnExternalContentChanged(object? sender, EventArgs e)
-		=> _status.Report(_text.Format("Shell.Studio.ExternalChange", _session.DisplayName));
+		=> _status.Report(_text.Format("TombIDE.Shell.Studio.ExternalChange", _session.DisplayName));
 }

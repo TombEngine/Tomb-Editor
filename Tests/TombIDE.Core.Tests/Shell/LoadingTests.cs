@@ -53,7 +53,7 @@ public class LoadingTests
 
 		LoadingViewModel loading = session.Loading;
 
-		Assert.AreEqual("Shell.Loading.Title(Sunken Archive)", loading.Title);
+		Assert.AreEqual("TombIDE.Shell.Loading.Title(Sunken Archive)", loading.Title);
 		StringAssert.Contains(loading.Subtitle, session.Root);
 		StringAssert.Contains(loading.Subtitle, session.EngineName);
 	}
@@ -112,7 +112,7 @@ public class LoadingTests
 		Assert.IsNotNull(notice);
 		Assert.IsFalse(notice.IsDismissed, "The notice stays until the user dismisses it.");
 		StringAssert.Contains(notice.Body, Path.GetFileName(session.Session.Migration.BackupFilePath));
-		StringAssert.Contains(_parts.StatusBar.Message, "Shell.Loading.Converted.Status");
+		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.Loading.Converted.Status");
 		Assert.IsTrue(session.Loading.Steps.Any(static step => step.Id == "convert"), "The conversion is a step of the loading surface; the notice is not part of it.");
 		Assert.AreEqual(0, _parts.Prompts.Information.Count, "Nothing has to be confirmed before the project opens: the original is kept.");
 
@@ -168,9 +168,9 @@ public class LoadingTests
 
 		StartupStepViewModel step = session.Loading.Steps.Single(static step => step.Id == "launcher");
 
-		Assert.AreEqual("Shell.Loading.Launcher.Updated", step.Detail);
+		Assert.AreEqual("TombIDE.Shell.Loading.Launcher.Updated", step.Detail);
 		Assert.IsTrue(step.HasDetail);
-		StringAssert.Contains(_parts.StatusBar.Message, "Shell.Loading");
+		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.Loading");
 	}
 
 	[TestMethod]

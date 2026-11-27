@@ -161,6 +161,9 @@ internal static class Program
 		// The composition boundary of TombLib.WPF, which its own services still resolve through.
 		ServiceLocator.Configure(provider);
 
+		// The texts of the views: the markup extension of the Toolkit reads this localizer, which the view models read as well.
+		ShellLocalization.Install(provider.GetRequiredService<Nickelony.Toolkit.Localization.Localizer>());
+
 		Application application = Application.Current;
 
 		application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE.Wpf;component/Views/ShellTemplates.xaml") });

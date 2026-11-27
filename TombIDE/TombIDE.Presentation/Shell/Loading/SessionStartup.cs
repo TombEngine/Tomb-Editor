@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,7 +9,6 @@ using TombIDE.Core.Launching;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Studio;
 
 namespace TombIDE.Presentation.Shell.Loading;
@@ -30,7 +30,7 @@ public sealed class SessionStartup
 	private readonly IProjectPreparation _preparation;
 	private readonly ILauncherUpdater _launcher;
 	private readonly IShellStatus _status;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly CancellationTokenSource _cancellation = new();
 
 	/// <summary>
@@ -43,7 +43,7 @@ public sealed class SessionStartup
 	/// <param name="starter">Starts the file explorer, for the backup of a converted project file.</param>
 	/// <param name="status">The status bar, which the reports go to.</param>
 	/// <param name="text">The texts.</param>
-	public SessionStartup(ProjectSession session, bool hasStudio, IProjectPreparation preparation, ILauncherUpdater launcher, IProgramStarter starter, IShellStatus status, ILocalizer text)
+	public SessionStartup(ProjectSession session, bool hasStudio, IProjectPreparation preparation, ILauncherUpdater launcher, IProgramStarter starter, IShellStatus status, Localizer text)
 	{
 		_session = session;
 		_preparation = preparation;
@@ -56,32 +56,32 @@ public sealed class SessionStartup
 		if (backup is not null)
 		{
 			Notice = new ConversionNoticeViewModel(
-				text["Shell.Loading.Converted.Title"],
-				text.Format("Shell.Loading.Converted.Body", Path.GetFileName(backup)),
-				text["Shell.Loading.Converted.ShowBackup"],
-				text["Shell.Loading.Converted.Dismiss"],
+				text["TombIDE.Shell.Loading.Converted.Title"],
+				text.Format("TombIDE.Shell.Loading.Converted.Body", Path.GetFileName(backup)),
+				text["TombIDE.Shell.Loading.Converted.ShowBackup"],
+				text["TombIDE.Shell.Loading.Converted.Dismiss"],
 				() => starter.Start("explorer.exe", ["/select,\"" + backup + "\""]));
 		}
 
-		List<StartupStepViewModel> steps = [new(ReadStepId, text["Shell.Loading.Steps.Read"])];
+		List<StartupStepViewModel> steps = [new(ReadStepId, text["TombIDE.Shell.Loading.Steps.Read"])];
 
 		if (Notice is not null)
-			steps.Add(new(ConvertStepId, text["Shell.Loading.Steps.Convert"], text["Shell.Loading.Steps.ConvertDetail"]));
+			steps.Add(new(ConvertStepId, text["TombIDE.Shell.Loading.Steps.Convert"], text["TombIDE.Shell.Loading.Steps.ConvertDetail"]));
 
-		steps.Add(new(LauncherStepId, text["Shell.Loading.Steps.Launcher"]));
-		steps.Add(new(FilesStepId, text["Shell.Loading.Steps.Files"]));
+		steps.Add(new(LauncherStepId, text["TombIDE.Shell.Loading.Steps.Launcher"]));
+		steps.Add(new(FilesStepId, text["TombIDE.Shell.Loading.Steps.Files"]));
 
 		if (hasStudio)
-			steps.Add(new(StudioStepId, text["Shell.Loading.Steps.Studio"], text["Shell.Loading.Steps.StudioDetail"]));
+			steps.Add(new(StudioStepId, text["TombIDE.Shell.Loading.Steps.Studio"], text["TombIDE.Shell.Loading.Steps.StudioDetail"]));
 
 		Project project = session.Project;
 
 		Loading = new LoadingViewModel(
-			text.Format("Shell.Loading.Title", project.Name),
-			text.Format("Shell.Loading.Subtitle", project.Root, project.Engine.DisplayName),
+			text.Format("TombIDE.Shell.Loading.Title", project.Name),
+			text.Format("TombIDE.Shell.Loading.Subtitle", project.Root, project.Engine.DisplayName),
 			project.FindLauncher() ?? project.FindEngineExecutable(),
 			steps,
-			text["Shell.Loading.Current.Read"],
+			text["TombIDE.Shell.Loading.Current.Read"],
 			() => CancelRequested?.Invoke(this, EventArgs.Empty));
 	}
 
@@ -118,7 +118,7 @@ public sealed class SessionStartup
 		{
 			Complete(convert.Id);
 
-			_status.Report(_text.Format("Shell.Loading.Converted.Status", _session.DisplayName, Path.GetFileName(_session.Migration?.BackupFilePath ?? string.Empty)));
+			_status.Report(_text.Format("TombIDE.Shell.Loading.Converted.Status", _session.DisplayName, Path.GetFileName(_session.Migration?.BackupFilePath ?? string.Empty)));
 		}
 
 		_cancellation.Token.ThrowIfCancellationRequested();
@@ -127,7 +127,7 @@ public sealed class SessionStartup
 
 		_cancellation.Token.ThrowIfCancellationRequested();
 
-		Begin(FilesStepId, "Shell.Loading.Current.Files");
+		Begin(FilesStepId, "TombIDE.Shell.Loading.Current.Files");
 
 		await _preparation.PrepareAsync(_session, _cancellation.Token);
 
@@ -140,7 +140,7 @@ public sealed class SessionStartup
 
 	private async Task CheckLauncherAsync()
 	{
-		Begin(LauncherStepId, "Shell.Loading.Current.Launcher");
+		Begin(LauncherStepId, "TombIDE.Shell.Loading.Current.Launcher");
 
 		LauncherUpdateResult result = await _launcher.UpdateAsync(_session.Project, _cancellation.Token);
 
@@ -149,17 +149,17 @@ public sealed class SessionStartup
 		switch (result.Status)
 		{
 			case LauncherUpdateStatus.Updated:
-				_status.Report(_text.Format("Shell.Loading.Launcher.UpdatedStatus", name));
-				Complete(LauncherStepId, _text["Shell.Loading.Launcher.Updated"]);
+				_status.Report(_text.Format("TombIDE.Shell.Loading.Launcher.UpdatedStatus", name));
+				Complete(LauncherStepId, _text["TombIDE.Shell.Loading.Launcher.Updated"]);
 				break;
 
 			case LauncherUpdateStatus.Failed:
-				_status.Report(_text.Format("Shell.Loading.Launcher.FailedStatus", name, result.Error?.Message ?? string.Empty));
-				Complete(LauncherStepId, _text["Shell.Loading.Launcher.Failed"]);
+				_status.Report(_text.Format("TombIDE.Shell.Loading.Launcher.FailedStatus", name, result.Error?.Message ?? string.Empty));
+				Complete(LauncherStepId, _text["TombIDE.Shell.Loading.Launcher.Failed"]);
 				break;
 
 			case LauncherUpdateStatus.UpToDate:
-				Complete(LauncherStepId, _text["Shell.Loading.Launcher.UpToDate"]);
+				Complete(LauncherStepId, _text["TombIDE.Shell.Loading.Launcher.UpToDate"]);
 				break;
 
 			default:

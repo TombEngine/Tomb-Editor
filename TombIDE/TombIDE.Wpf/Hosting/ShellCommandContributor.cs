@@ -1,9 +1,9 @@
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Wpf.Studio;
@@ -20,7 +20,7 @@ namespace TombIDE.Wpf.Hosting;
 public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingContributor
 {
 	private readonly ShellViewModel _shell;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly StudioFocus? _studioFocus;
 
 	/// <summary>
@@ -29,7 +29,7 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 	/// <param name="shell">The shell whose commands are contributed.</param>
 	/// <param name="text">The texts.</param>
 	/// <param name="studioFocus">Tells whether the keyboard focus is in a Scripting Studio, whose keys then take the place of the keys of the shell that it binds itself; <see langword="null"/> for none.</param>
-	public ShellCommandContributor(ShellViewModel shell, ILocalizer text, StudioFocus? studioFocus = null)
+	public ShellCommandContributor(ShellViewModel shell, Localizer text, StudioFocus? studioFocus = null)
 	{
 		_shell = shell;
 		_text = text;
@@ -67,9 +67,9 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 	private string? GetUnavailableReason(ShellCommand command)
 	{
 		if (!command.CanRun)
-			return _text["Shell.Commands.Unavailable"];
+			return _text["TombIDE.Shell.Commands.Unavailable"];
 
-		return _studioFocus is not null && !_studioFocus.IsKeyAvailable(command.Id) ? _text["Shell.Commands.InStudio"] : null;
+		return _studioFocus is not null && !_studioFocus.IsKeyAvailable(command.Id) ? _text["TombIDE.Shell.Commands.InStudio"] : null;
 	}
 
 	private CommandDescriptor CreateCommand(ShellCommandCatalog catalog, ShellCommand command)

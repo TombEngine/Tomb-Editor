@@ -31,7 +31,7 @@ public class ProjectActionsTests
 
 		Assert.AreEqual(GameLaunchStatus.Ready, decision.Status);
 		Assert.AreEqual(1, _parts.Starter.Programs.Count);
-		StringAssert.Contains(_parts.StatusBar.Message, "Shell.Launch.Started");
+		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.Launch.Started");
 		StringAssert.Contains(_parts.StatusBar.Message, "Verdant Temple");
 	}
 
@@ -44,7 +44,7 @@ public class ProjectActionsTests
 
 		Assert.AreEqual(GameLaunchStatus.NeedsCompiledScript, decision.Status);
 		Assert.AreEqual(0, _parts.Starter.Programs.Count);
-		CollectionAssert.Contains(_parts.Prompts.Information, "Shell.Launch.NeedsCompiledScript");
+		CollectionAssert.Contains(_parts.Prompts.Information, "TombIDE.Shell.Launch.NeedsCompiledScript");
 		Assert.AreEqual(ShellPageIds.Script, session.Navigation.Current?.PageId);
 	}
 
@@ -59,7 +59,7 @@ public class ProjectActionsTests
 
 		Assert.AreEqual(GameLaunchStatus.AlreadyRunning, decision.Status);
 		Assert.AreEqual(0, _parts.Starter.Programs.Count);
-		StringAssert.Contains(_parts.StatusBar.Message, "Shell.Launch.AlreadyRunning");
+		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.Launch.AlreadyRunning");
 	}
 
 	[TestMethod]
@@ -72,7 +72,7 @@ public class ProjectActionsTests
 		_ = await session.Actions.LaunchGameAsync();
 
 		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
-		StringAssert.Contains(_parts.Prompts.Errors[0], "Shell.Launch.Failed");
+		StringAssert.Contains(_parts.Prompts.Errors[0], "TombIDE.Shell.Launch.Failed");
 	}
 
 	[TestMethod]
@@ -123,7 +123,7 @@ internal sealed class TestPageFactory(string id) : ISessionPageFactory
 {
 	public string Id => id;
 
-	public string TitleKey => "Test.Page." + id;
+	public string TitleKey => "TombIDE.Shell.Modes." + char.ToUpperInvariant(id[0]) + id[1..] + ".Title";
 
 	public ShellPageViewModel Create(ProjectSessionViewModel session)
 		=> new EmptySessionPageViewModel(session);

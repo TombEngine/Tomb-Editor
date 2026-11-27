@@ -1,12 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Localization;
 using System;
 using System.ComponentModel;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Core.Processes;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Navigation;
@@ -22,7 +22,7 @@ public sealed class TitleBarViewModel : ObservableObject
 {
 	private readonly IProgramStarter _starter;
 	private readonly IShellPrompts _prompts;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly IShortcutTexts _shortcuts;
 
 	private ShellViewModel? _shell;
@@ -36,7 +36,7 @@ public sealed class TitleBarViewModel : ObservableObject
 	/// <param name="prompts">Shows the About box.</param>
 	/// <param name="text">The texts.</param>
 	/// <param name="shortcuts">The shortcuts that the tooltips name.</param>
-	public TitleBarViewModel(SwitcherViewModel switcher, CommandCenterViewModel commandCenter, IProgramStarter starter, IShellPrompts prompts, ILocalizer text, IShortcutTexts shortcuts)
+	public TitleBarViewModel(SwitcherViewModel switcher, CommandCenterViewModel commandCenter, IProgramStarter starter, IShellPrompts prompts, Localizer text, IShortcutTexts shortcuts)
 	{
 		Switcher = switcher;
 		CommandCenter = commandCenter;
@@ -73,10 +73,10 @@ public sealed class TitleBarViewModel : ObservableObject
 	public ICommand OpenProjectFolderCommand => Shell.OpenProjectFolderCommand;
 
 	/// <summary>Gets the tooltip of Launch Game: "Launch the game of Verdant Temple (F4)".</summary>
-	public string LaunchGameTooltip => _text.Format("Shell.TitleBar.LaunchGameTooltip", ActiveSession?.Name ?? string.Empty, _shortcuts.Get(ShellCommandIds.LaunchGame));
+	public string LaunchGameTooltip => _text.Format("TombIDE.Shell.TitleBar.LaunchGameTooltip", ActiveSession?.Name ?? string.Empty, _shortcuts.Get(ShellCommandIds.LaunchGame));
 
 	/// <summary>Gets the tooltip of Open Project Folder: "Open Project Folder: Verdant Temple (F3)".</summary>
-	public string OpenProjectFolderTooltip => _text.Format("Shell.TitleBar.OpenFolderTooltip", ActiveSession?.Name ?? string.Empty, _shortcuts.Get(ShellCommandIds.OpenProjectFolder));
+	public string OpenProjectFolderTooltip => _text.Format("TombIDE.Shell.TitleBar.OpenFolderTooltip", ActiveSession?.Name ?? string.Empty, _shortcuts.Get(ShellCommandIds.OpenProjectFolder));
 
 	/// <summary>Goes back in the navigation history of the project in front (design V07b); it cannot run without history.</summary>
 	public ICommand BackCommand => Shell.NavigateBackCommand;
@@ -85,13 +85,13 @@ public sealed class TitleBarViewModel : ObservableObject
 	public ICommand ForwardCommand => Shell.NavigateForwardCommand;
 
 	/// <summary>Gets the tooltip of Back: it names the place that Back goes to ("Back to Gameflow.lua:42 (Alt+Left)").</summary>
-	public string BackTooltip => GetNavigationTooltip("Shell.TitleBar.Back", ActiveSession?.Navigation.PeekBack(), ShellCommandIds.NavigateBack);
+	public string BackTooltip => GetNavigationTooltip("TombIDE.Shell.TitleBar.Back", ActiveSession?.Navigation.PeekBack(), ShellCommandIds.NavigateBack);
 
 	/// <summary>Gets the tooltip of Forward.</summary>
-	public string ForwardTooltip => GetNavigationTooltip("Shell.TitleBar.Forward", ActiveSession?.Navigation.PeekForward(), ShellCommandIds.NavigateForward);
+	public string ForwardTooltip => GetNavigationTooltip("TombIDE.Shell.TitleBar.Forward", ActiveSession?.Navigation.PeekForward(), ShellCommandIds.NavigateForward);
 
 	/// <summary>Gets the tooltip of the Help button.</summary>
-	public string HelpTooltip => _text["Shell.TitleBar.HelpTooltip"];
+	public string HelpTooltip => _text["TombIDE.Shell.TitleBar.HelpTooltip"];
 
 	/// <summary>Shows the list of keyboard shortcuts.</summary>
 	public ICommand ShowShortcutsCommand => Shell.ShowShortcutsCommand;
@@ -166,7 +166,7 @@ public sealed class TitleBarViewModel : ObservableObject
 	{
 		Version? version = typeof(TitleBarViewModel).Assembly.GetName().Version;
 
-		await _prompts.ShowInformationAsync(_text["Shell.About.Title"], _text.Format("Shell.About.Text", version?.ToString(2) ?? string.Empty, ShellLinks.Releases));
+		await _prompts.ShowInformationAsync(_text["TombIDE.Shell.About.Title"], _text.Format("TombIDE.Shell.About.Text", version?.ToString(2) ?? string.Empty, ShellLinks.Releases));
 	}
 
 	private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)

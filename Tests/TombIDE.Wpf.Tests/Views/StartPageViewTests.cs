@@ -54,6 +54,26 @@ public class StartPageViewTests
 	}
 
 	[TestMethod]
+	public void TheTextsOfTheViewComeFromTheLanguageFile_NotTheLastPartOfTheKey()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+
+			_ = WpfTestHost.Render(view, 1200, 700, "start-page-texts");
+
+			string[] texts = [.. FindAll<TextBlock>(view).Select(static block => block.Text)];
+
+			CollectionAssert.Contains(texts, "Start Page", "The heading is the text of Shell.StartPage.Title (the markup extension of the Toolkit reads Localizer.Default).");
+			Assert.IsFalse(texts.Contains("Title"), "A key that the file does not have shows as its last part.");
+		});
+	}
+
+	[TestMethod]
 	public void TheListTheTilesAndTheHeadingHaveTheSizesOfTheDesign()
 	{
 		using var parts = new ShellParts();

@@ -1,8 +1,8 @@
 using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Commands;
 using TombLib.Workbench.Keys;
 
@@ -15,7 +15,7 @@ namespace TombIDE.Wpf.Hosting;
 /// </summary>
 public sealed class WpfShortcutBindings : IShortcutBindings
 {
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	private WorkbenchKeyBindings? _keys;
 
@@ -23,7 +23,7 @@ public sealed class WpfShortcutBindings : IShortcutBindings
 	/// Creates the registry.
 	/// </summary>
 	/// <param name="text">The texts, for the problems that it reports.</param>
-	public WpfShortcutBindings(ILocalizer text)
+	public WpfShortcutBindings(Localizer text)
 		=> _text = text;
 
 	/// <inheritdoc/>
@@ -66,14 +66,14 @@ public sealed class WpfShortcutBindings : IShortcutBindings
 	public async Task<ShortcutChangeResult> ChangeAsync(string commandId, string text)
 	{
 		if (_keys is not { } keys)
-			return new ShortcutChangeResult(false, _text["Shell.Shortcuts.NotReady"]);
+			return new ShortcutChangeResult(false, _text["TombIDE.Shell.Shortcuts.NotReady"]);
 
 		KeyChord[] chords = [];
 
 		if (text.Trim().Length > 0)
 		{
 			if (!keys.Parser.TryParseChord(text, out KeyChord chord))
-				return new ShortcutChangeResult(false, _text["Shell.Shortcuts.NotAShortcut"]);
+				return new ShortcutChangeResult(false, _text["TombIDE.Shell.Shortcuts.NotAShortcut"]);
 
 			chords = [chord];
 		}
@@ -84,12 +84,12 @@ public sealed class WpfShortcutBindings : IShortcutBindings
 		{
 			return validation.ConflictingCommandId is { } other
 				? new ShortcutChangeResult(false, null, other)
-				: new ShortcutChangeResult(false, _text["Shell.Shortcuts.NotAShortcut"]);
+				: new ShortcutChangeResult(false, _text["TombIDE.Shell.Shortcuts.NotAShortcut"]);
 		}
 
 		KeyBindingOutcome outcome = await keys.Service.ApplyAsync(commandId, chords);
 
-		return outcome == KeyBindingOutcome.Succeeded ? ShortcutChangeResult.Applied : new ShortcutChangeResult(false, _text["Shell.Shortcuts.NotSaved"]);
+		return outcome == KeyBindingOutcome.Succeeded ? ShortcutChangeResult.Applied : new ShortcutChangeResult(false, _text["TombIDE.Shell.Shortcuts.NotSaved"]);
 	}
 
 	/// <inheritdoc/>

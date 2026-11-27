@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.ComponentModel;
@@ -7,7 +8,6 @@ using System.Threading.Tasks;
 using TombIDE.Core.CodeEditors;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Settings;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Shell.CodeEditors;
 
@@ -26,7 +26,7 @@ public sealed class CodeEditorWorkflow
 	private readonly IShellPrompts _prompts;
 	private readonly IDialogService _dialogs;
 	private readonly IProgramStarter _starter;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the workflow.
@@ -45,7 +45,7 @@ public sealed class CodeEditorWorkflow
 		IShellPrompts prompts,
 		IDialogService dialogs,
 		IProgramStarter starter,
-		ILocalizer text)
+		Localizer text)
 	{
 		_locator = locator;
 		_settings = settings;
@@ -86,7 +86,7 @@ public sealed class CodeEditorWorkflow
 		{
 			s_logger.Warn(exception, "Visual Studio Code could not open {0}.", folder);
 
-			await _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.VsCode.OpenFailed", folder, exception.Message));
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.VsCode.OpenFailed", folder, exception.Message));
 
 			return false;
 		}
@@ -123,9 +123,9 @@ public sealed class CodeEditorWorkflow
 			owner,
 			OpenFilePickerOptions.Default with
 			{
-				Title = _text["Shell.VsCode.Browse.Title"],
+				Title = _text["TombIDE.Shell.VsCode.Browse.Title"],
 				InitialFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-				Filters = [new FilePickerFilter(_text["Shell.VsCode.Browse.Filter"], ["*.exe"])]
+				Filters = [new FilePickerFilter(_text["TombIDE.Shell.VsCode.Browse.Filter"], ["*.exe"])]
 			});
 
 		if (picked.FirstPath is not { } codeExe)
@@ -134,7 +134,7 @@ public sealed class CodeEditorWorkflow
 		string? startFile = await _locator.FromCodeExecutableAsync(codeExe);
 
 		if (startFile is null)
-			await _prompts.ShowErrorAsync(_text["Shell.VsCode.Invalid.Title"], _text["Shell.VsCode.Invalid.Text"]);
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.VsCode.Invalid.Title"], _text["TombIDE.Shell.VsCode.Invalid.Text"]);
 
 		return startFile;
 	}

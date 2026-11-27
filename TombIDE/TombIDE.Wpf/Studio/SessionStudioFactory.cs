@@ -1,8 +1,8 @@
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Threading.Tasks;
 using TombIDE.Core.Sessions;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.ScriptingStudio.Composition;
@@ -18,7 +18,7 @@ namespace TombIDE.Wpf.Studio;
 /// <param name="application">The application that File &gt; Exit of a studio closes.</param>
 /// <param name="status">Where the studios report their silent changes.</param>
 /// <param name="text">The texts.</param>
-public sealed class SessionStudioFactory(StudioContainers containers, IApplicationHost application, IShellStatus status, ILocalizer text) : ISessionStudioFactory
+public sealed class SessionStudioFactory(StudioContainers containers, IApplicationHost application, IShellStatus status, Localizer text) : ISessionStudioFactory
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 

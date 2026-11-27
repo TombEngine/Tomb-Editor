@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -14,7 +15,6 @@ using System.Windows.Input;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
@@ -47,7 +47,7 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly IProjectSessionViewModelFactory _sessionFactory;
 	private readonly IDialogService _dialogs;
 	private readonly IShellPrompts _prompts;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly IApplicationHost _host;
 	private readonly IShortcutBindings _bindings;
 	private readonly ExternalChangeReview _externalChanges;
@@ -81,7 +81,7 @@ public sealed class ShellViewModel : ObservableObject
 		IProjectSessionViewModelFactory sessionFactory,
 		IDialogService dialogs,
 		IShellPrompts prompts,
-		ILocalizer text,
+		Localizer text,
 		IApplicationHost host,
 		TitleBarViewModel titleBar,
 		SidebarViewModel sidebar,
@@ -202,7 +202,7 @@ public sealed class ShellViewModel : ObservableObject
 	public bool IsStartPageShown => _activeSession is null;
 
 	/// <summary>Gets the title of the window: the name of the project in front and the name of the application, or the name of the application alone.</summary>
-	public string WindowTitle => _activeSession is null ? _text["Shell.Title"] : _activeSession.Name + " - " + _text["Shell.Title"];
+	public string WindowTitle => _activeSession is null ? _text["TombIDE.Shell.Title"] : _activeSession.Name + " - " + _text["TombIDE.Shell.Title"];
 
 	/// <summary>Opens the project file that the parameter names.</summary>
 	public ICommand OpenProjectCommand { get; }
@@ -272,7 +272,7 @@ public sealed class ShellViewModel : ObservableObject
 		if (!IsProjectFile(projectFile))
 		{
 			if (reportProblems)
-				await _prompts.ShowErrorAsync(_text["Shell.Title"], _text["Shell.Open.InvalidFileType"]);
+				await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text["TombIDE.Shell.Open.InvalidFileType"]);
 
 			return new ShellOpenOutcome(ShellOpenStatus.InvalidFileType, null, null);
 		}
@@ -310,7 +310,7 @@ public sealed class ShellViewModel : ObservableObject
 	public async Task<ShellOpenOutcome?> BrowseForMissingProjectAsync(string missingProjectFile, string? startFolder = null, CancellationToken cancellationToken = default)
 	{
 		string? initial = startFolder ?? ProjectRelocation.FindNearestExistingFolder(Path.GetDirectoryName(Path.GetFullPath(missingProjectFile)) ?? string.Empty);
-		PickerResult picked = await _dialogs.PickFolderAsync(this, FolderPickerOptions.Default with { Title = _text["Shell.Browse.Title"], InitialFolderPath = initial });
+		PickerResult picked = await _dialogs.PickFolderAsync(this, FolderPickerOptions.Default with { Title = _text["TombIDE.Shell.Browse.Title"], InitialFolderPath = initial });
 
 		return picked.FirstPath is { } folder ? await RelocateProjectAsync(missingProjectFile, folder, cancellationToken: cancellationToken) : null;
 	}
@@ -364,9 +364,9 @@ public sealed class ShellViewModel : ObservableObject
 	{
 		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
 		{
-			Title = _text["Shell.ImportProject.PickerTitle"],
+			Title = _text["TombIDE.Shell.ImportProject.PickerTitle"],
 			InitialFolderPath = _activeSession?.Root,
-			Filters = [new FilePickerFilter(_text["Shell.ImportProject.PickerFilter"], ["*.exe"])]
+			Filters = [new FilePickerFilter(_text["TombIDE.Shell.ImportProject.PickerFilter"], ["*.exe"])]
 		};
 
 		PickerResult picked = await _dialogs.PickOpenFilesAsync(this, options);
@@ -384,9 +384,9 @@ public sealed class ShellViewModel : ObservableObject
 	{
 		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
 		{
-			Title = _text["Shell.OpenFile.Title"],
+			Title = _text["TombIDE.Shell.OpenFile.Title"],
 			InitialFolderPath = _activeSession?.Root,
-			Filters = [new FilePickerFilter(_text["Shell.OpenFile.Filter"], ["*" + ProjectExtension])]
+			Filters = [new FilePickerFilter(_text["TombIDE.Shell.OpenFile.Filter"], ["*" + ProjectExtension])]
 		};
 
 		PickerResult picked = await _dialogs.PickOpenFilesAsync(this, options);
@@ -517,7 +517,7 @@ public sealed class ShellViewModel : ObservableObject
 
 			default:
 				if (reportProblems)
-					await _prompts.ShowErrorAsync(_text["Shell.Title"], Describe(result));
+					await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], Describe(result));
 
 				return new ShellOpenOutcome(ToShellStatus(result.Status), null, result);
 		}
@@ -565,11 +565,11 @@ public sealed class ShellViewModel : ObservableObject
 
 	private string Describe(SessionOpenResult result) => result.Status switch
 	{
-		SessionOpenStatus.FileMissing => _text.Format("Shell.Open.FileMissing", result.ProjectFile),
-		SessionOpenStatus.Unreadable => _text.Format("Shell.Open.Unreadable", result.ProjectFile, result.FileError?.Message ?? string.Empty),
-		SessionOpenStatus.LockedByAnotherProcess => _text.Format("Shell.Open.Locked", result.ProjectFile, result.Holder?.ToString() ?? _text["Shell.Open.UnknownHolder"]),
-		SessionOpenStatus.NotFoundInFolder => _text.Format("Shell.Open.NotFoundInFolder", result.Candidates.Count),
-		_ => _text.Format("Shell.Open.Failed", result.ProjectFile)
+		SessionOpenStatus.FileMissing => _text.Format("TombIDE.Shell.Open.FileMissing", result.ProjectFile),
+		SessionOpenStatus.Unreadable => _text.Format("TombIDE.Shell.Open.Unreadable", result.ProjectFile, result.FileError?.Message ?? string.Empty),
+		SessionOpenStatus.LockedByAnotherProcess => _text.Format("TombIDE.Shell.Open.Locked", result.ProjectFile, result.Holder?.ToString() ?? _text["TombIDE.Shell.Open.UnknownHolder"]),
+		SessionOpenStatus.NotFoundInFolder => _text.Format("TombIDE.Shell.Open.NotFoundInFolder", result.Candidates.Count),
+		_ => _text.Format("TombIDE.Shell.Open.Failed", result.ProjectFile)
 	};
 
 	private static ShellOpenStatus ToShellStatus(SessionOpenStatus status) => status switch
@@ -611,7 +611,7 @@ public sealed class ShellViewModel : ObservableObject
 			// A question that fails counts as a refusal, so unsaved work is never lost to an error.
 			s_logger.Error(exception, "The studio of {0} could not answer the close request.", session.Name);
 
-			await _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.Close.StudioFailed", session.Name, exception.Message));
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Close.StudioFailed", session.Name, exception.Message));
 
 			return false;
 		}

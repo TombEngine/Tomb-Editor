@@ -38,12 +38,12 @@ public class RenameProjectTests
 		ProjectRenameDialogViewModel dialog = _dialogs.RenameDialogs.Single();
 		RenameOptionViewModel folder = dialog.Sections.Single().Options.Single();
 
-		Assert.AreEqual("Shell.Rename.Project.Title", dialog.Title);
+		Assert.AreEqual("TombIDE.Shell.Rename.Project.Title", dialog.Title);
 		Assert.AreEqual("Sunken Archive", dialog.Name);
 		Assert.IsTrue(folder.IsChecked, "The folder is named after the project, so it follows the project.");
 		Assert.IsFalse(dialog.CanAccept, "Nothing would change.");
 		Assert.IsFalse(dialog.HasError);
-		Assert.AreEqual("Shell.Rename.Project.Help", dialog.Line);
+		Assert.AreEqual("TombIDE.Shell.Rename.Project.Help", dialog.Line);
 	}
 
 	[TestMethod]
@@ -69,9 +69,9 @@ public class RenameProjectTests
 			dialog.Name = "Sunken Vault";
 
 			Assert.IsTrue(dialog.CanAccept);
-			Assert.AreEqual("Shell.Rename.Project.FileLine(Sunken Archive.trproj|Sunken Vault.trproj)", dialog.Sections.Single().Lines.Single().Text);
+			Assert.AreEqual("TombIDE.Shell.Rename.Project.FileLine(Sunken Archive.trproj|Sunken Vault.trproj)", dialog.Sections.Single().Lines.Single().Text);
 			Assert.AreEqual(
-				"Shell.Rename.Project.FolderPreview(" + session.Root + "|" + Path.Combine(Path.GetDirectoryName(session.Root)!, "Sunken Vault") + ")",
+				"TombIDE.Shell.Rename.Project.FolderPreview(" + session.Root + "|" + Path.Combine(Path.GetDirectoryName(session.Root)!, "Sunken Vault") + ")",
 				dialog.Sections.Single().Options.Single().Preview);
 
 			return false;
@@ -81,10 +81,10 @@ public class RenameProjectTests
 	}
 
 	[TestMethod]
-	[DataRow("", "Shell.Rename.Project.ErrorEmpty")]
-	[DataRow("   ", "Shell.Rename.Project.ErrorEmpty")]
-	[DataRow("Engine", "Shell.Rename.Project.ErrorReserved(Engine)")]
-	[DataRow("engine", "Shell.Rename.Project.ErrorReserved(engine)")]
+	[DataRow("", "TombIDE.Shell.Rename.Project.ErrorEmpty")]
+	[DataRow("   ", "TombIDE.Shell.Rename.Project.ErrorEmpty")]
+	[DataRow("Engine", "TombIDE.Shell.Rename.Project.ErrorReserved(Engine)")]
+	[DataRow("engine", "TombIDE.Shell.Rename.Project.ErrorReserved(engine)")]
 	public async Task AnInvalidNameIsAnErrorInPlaceOfTheHelpAndOkIsDisabled(string name, string expectedError)
 	{
 		ProjectSessionViewModel session = await OpenAsync("Sunken Archive");
@@ -116,7 +116,7 @@ public class RenameProjectTests
 			dialog.Name = "Taken";
 
 			Assert.IsTrue(dialog.HasError);
-			Assert.AreEqual("Shell.Rename.Project.ErrorFolderExists(Taken|" + parent + ")", dialog.Line);
+			Assert.AreEqual("TombIDE.Shell.Rename.Project.ErrorFolderExists(Taken|" + parent + ")", dialog.Line);
 			Assert.IsFalse(dialog.CanAccept);
 
 			dialog.Sections.Single().Options.Single().IsChecked = false;
@@ -141,7 +141,7 @@ public class RenameProjectTests
 		{
 			dialog.Name = "Taken";
 
-			Assert.AreEqual("Shell.Rename.Project.ErrorFileExists(Taken.trproj)", dialog.Line);
+			Assert.AreEqual("TombIDE.Shell.Rename.Project.ErrorFileExists(Taken.trproj)", dialog.Line);
 			Assert.IsFalse(dialog.CanAccept);
 
 			return false;
@@ -188,7 +188,7 @@ public class RenameProjectTests
 		Assert.AreEqual(0, studio.CloseRequests, "No path of the studio changed.");
 		Assert.AreEqual(0, studio.Stops);
 		Assert.AreEqual(1, _parts.Studios.Created.Count);
-		Assert.AreEqual("Sunken Vault - Shell.Title", _parts.Shell.WindowTitle);
+		Assert.AreEqual("Sunken Vault - TombIDE.Shell.Title", _parts.Shell.WindowTitle);
 	}
 
 	[TestMethod]
@@ -320,7 +320,7 @@ public class RenameProjectTests
 
 		Assert.IsFalse(renamed);
 		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
-		StringAssert.StartsWith(_parts.Prompts.Errors[0], "Shell.Rename.Project.ErrorFolderExists");
+		StringAssert.StartsWith(_parts.Prompts.Errors[0], "TombIDE.Shell.Rename.Project.ErrorFolderExists");
 		Assert.AreEqual(oldRoot, session.Root);
 		Assert.AreEqual("Sunken Archive", session.Name);
 		Assert.AreEqual(2, _parts.Studios.Created.Count, "The project is not left without a studio.");
@@ -412,7 +412,7 @@ public class RenameProjectTests
 
 		ShellCommand command = _parts.Shell.Commands.Find(ShellCommandIds.RenameProject) ?? throw new AssertFailedException("The command is not in the catalog.");
 
-		Assert.AreEqual("Shell.Commands.RenameProject", command.TitleKey);
+		Assert.AreEqual("TombIDE.Shell.Commands.RenameProject", command.TitleKey);
 		Assert.AreEqual(ShellCommandCategories.Project, command.Category);
 
 		command.Command.Execute(null);

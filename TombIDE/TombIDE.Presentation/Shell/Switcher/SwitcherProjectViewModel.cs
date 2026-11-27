@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Localization;
 using System.ComponentModel;
 using System.Windows.Input;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Shell.Switcher;
 
@@ -11,7 +11,7 @@ namespace TombIDE.Presentation.Shell.Switcher;
 /// </summary>
 public sealed class SwitcherProjectViewModel : SwitcherEntry
 {
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the row.
@@ -19,7 +19,7 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 	/// <param name="session">The open project.</param>
 	/// <param name="shell">The shell that brings the project to the front and closes it.</param>
 	/// <param name="text">The texts.</param>
-	public SwitcherProjectViewModel(ProjectSessionViewModel session, ShellViewModel shell, ILocalizer text)
+	public SwitcherProjectViewModel(ProjectSessionViewModel session, ShellViewModel shell, Localizer text)
 	{
 		Session = session;
 		_text = text;
@@ -49,10 +49,10 @@ public sealed class SwitcherProjectViewModel : SwitcherEntry
 	public bool HasUnsavedWork => Session.HasUnsavedWork;
 
 	/// <summary>Gets the second line of the row: what is going on in the project (unsaved documents), or its folder.</summary>
-	public string Detail => HasUnsavedWork ? _text["Shell.Switcher.UnsavedWork"] : Session.Root;
+	public string Detail => HasUnsavedWork ? _text["TombIDE.Shell.Switcher.UnsavedWork"] : Session.Root;
 
 	/// <summary>Gets the tooltip of the close button.</summary>
-	public string CloseTooltip => _text["Shell.Switcher.CloseProject"];
+	public string CloseTooltip => _text["TombIDE.Shell.Switcher.CloseProject"];
 
 	/// <summary>Brings the project to the front.</summary>
 	public ICommand SwitchCommand { get; }

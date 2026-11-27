@@ -1,9 +1,9 @@
+using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Shell.CommandCenter;
 
@@ -17,14 +17,14 @@ public sealed class ShellGoToQuickPickProvider : IQuickPickProvider
 	private const string PagePrefix = "page:";
 
 	private readonly ShellViewModel _shell;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the provider.
 	/// </summary>
 	/// <param name="shell">The shell whose pages the mode lists.</param>
 	/// <param name="text">The texts.</param>
-	public ShellGoToQuickPickProvider(ShellViewModel shell, ILocalizer text)
+	public ShellGoToQuickPickProvider(ShellViewModel shell, Localizer text)
 	{
 		_shell = shell;
 		_text = text;
@@ -34,13 +34,13 @@ public sealed class ShellGoToQuickPickProvider : IQuickPickProvider
 	public string Prefix => CommandCenterModes.GoTo;
 
 	/// <inheritdoc/>
-	public string Name => _text["Shell.CommandCenter.GoTo.Name"];
+	public string Name => _text["TombIDE.Shell.CommandCenter.GoTo.Name"];
 
 	/// <inheritdoc/>
-	public string Placeholder => _text["Shell.CommandCenter.GoTo.Placeholder"];
+	public string Placeholder => _text["TombIDE.Shell.CommandCenter.GoTo.Placeholder"];
 
 	/// <inheritdoc/>
-	public string EmptyText => _text["Shell.CommandCenter.GoTo.Empty"];
+	public string EmptyText => _text["TombIDE.Shell.CommandCenter.GoTo.Empty"];
 
 	/// <inheritdoc/>
 	public Task<IReadOnlyList<QuickPickItem>> GetItemsAsync(QuickPickRequest request, CancellationToken cancellationToken = default)
@@ -53,7 +53,7 @@ public sealed class ShellGoToQuickPickProvider : IQuickPickProvider
 			{
 				string title = _text[session.GetPageTitleKey(pageId) ?? pageId];
 
-				items.Add(new QuickPickItem(PagePrefix + pageId, _text.Format("Shell.CommandCenter.GoTo.Page", title))
+				items.Add(new QuickPickItem(PagePrefix + pageId, _text.Format("TombIDE.Shell.CommandCenter.GoTo.Page", title))
 				{
 					Description = session.Name,
 					IconKey = session.GetPageIconKey(pageId),
@@ -62,7 +62,7 @@ public sealed class ShellGoToQuickPickProvider : IQuickPickProvider
 			}
 		}
 
-		items.Add(new QuickPickItem(StartPageKey, _text["Shell.Switcher.StartPage"]) { IconKey = "ide.logo" });
+		items.Add(new QuickPickItem(StartPageKey, _text["TombIDE.Shell.Switcher.StartPage"]) { IconKey = "ide.logo" });
 
 		return Task.FromResult<IReadOnlyList<QuickPickItem>>(items);
 	}

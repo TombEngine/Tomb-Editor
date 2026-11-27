@@ -7,7 +7,7 @@
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
-    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
     xmlns:views="clr-namespace:TombIDE.Wpf.Views"
     xmlns:workbench="clr-namespace:TombLib.Workbench.Wpf.Controls;assembly=TombLib.Workbench.Wpf"
     d:DataContext="{d:DesignInstance Type=setup:NewProjectViewModel}"
@@ -52,12 +52,12 @@
                     <Button
                         AutomationProperties.AutomationId="NewCancel"
                         Command="{Binding CancelCommand}"
-                        Content="{tomb:Localize ~TombIDE.Shell.NewProject.Cancel}" />
+                        Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}" />
                     <Button
                         Margin="8,0,0,0"
                         AutomationProperties.AutomationId="NewNext"
                         Command="{Binding NextCommand}"
-                        Content="{tomb:Localize ~TombIDE.Shell.NewProject.Next}"
+                        Content="{loc:Localize ~TombIDE.Shell.NewProject.Next}"
                         IsDefault="True" />
                 </StackPanel>
 
@@ -72,7 +72,7 @@
                     <Button
                         AutomationProperties.AutomationId="NewBack"
                         Command="{Binding BackCommand}"
-                        Content="{tomb:Localize ~TombIDE.Shell.NewProject.Back}"
+                        Content="{loc:Localize ~TombIDE.Shell.NewProject.Back}"
                         Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
 
                     <ContentControl
@@ -89,12 +89,12 @@
                         <Button
                             AutomationProperties.AutomationId="NewCancelCreate"
                             Command="{Binding CancelCommand}"
-                            Content="{tomb:Localize ~TombIDE.Shell.NewProject.Cancel}" />
+                            Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}" />
                         <Button
                             Margin="8,0,0,0"
                             AutomationProperties.AutomationId="NewCreate"
                             Command="{Binding CreateCommand}"
-                            Content="{tomb:Localize ~TombIDE.Shell.NewProject.Create}"
+                            Content="{loc:Localize ~TombIDE.Shell.NewProject.Create}"
                             IsDefault="True"
                             Visibility="{Binding IsIdle, Converter={StaticResource VisibleIfTrue}}" />
                     </StackPanel>
@@ -140,7 +140,7 @@
                                 AutomationProperties.AutomationId="EnginesRetry"
                                 Command="{Binding RetryCommand}"
                                 Style="{StaticResource ShellBarButton}"
-                                ToolTip="{tomb:Localize ~TombIDE.Shell.NewProject.RetryTooltip}"
+                                ToolTip="{loc:Localize ~TombIDE.Shell.NewProject.RetryTooltip}"
                                 Visibility="{Binding IsOffline, Converter={StaticResource VisibleIfTrue}}">
                                 <StackPanel Orientation="Horizontal">
                                     <Image
@@ -149,14 +149,14 @@
                                     <TextBlock
                                         Margin="6,0,0,0"
                                         VerticalAlignment="Center"
-                                        Text="{tomb:Localize ~TombIDE.Shell.NewProject.Retry}" />
+                                        Text="{loc:Localize ~TombIDE.Shell.NewProject.Retry}" />
                                 </StackPanel>
                             </Button>
                             <Button
                                 AutomationProperties.AutomationId="EnginesInstall"
                                 Command="{Binding InstallFromFileCommand}"
                                 Style="{StaticResource ShellBarButton}"
-                                ToolTip="{tomb:Localize ~TombIDE.Shell.NewProject.InstallTooltip}">
+                                ToolTip="{loc:Localize ~TombIDE.Shell.NewProject.InstallTooltip}">
                                 <StackPanel Orientation="Horizontal">
                                     <Image
                                         Source="{Binding Source=General/Import, Converter={StaticResource IconImage}}"
@@ -164,7 +164,7 @@
                                     <TextBlock
                                         Margin="6,0,0,0"
                                         VerticalAlignment="Center"
-                                        Text="{tomb:Localize ~TombIDE.Shell.NewProject.Install}" />
+                                        Text="{loc:Localize ~TombIDE.Shell.NewProject.Install}" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -205,7 +205,7 @@
                             Height="24"
                             VerticalAlignment="Center"
                             LineHeight="24"
-                            Text="{tomb:Localize ~TombIDE.Shell.NewProject.NameLabel}" />
+                            Text="{loc:Localize ~TombIDE.Shell.NewProject.NameLabel}" />
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -232,7 +232,7 @@
                             Height="24"
                             VerticalAlignment="Center"
                             LineHeight="24"
-                            Text="{tomb:Localize ~TombIDE.Shell.NewProject.LocationLabel}" />
+                            Text="{loc:Localize ~TombIDE.Shell.NewProject.LocationLabel}" />
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -246,7 +246,7 @@
                                 Grid.Column="2"
                                 AutomationProperties.AutomationId="NewBrowse"
                                 Command="{Binding BrowseLocationCommand}"
-                                Content="{tomb:Localize ~TombIDE.Shell.NewProject.Browse}" />
+                                Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
                         </Grid>
                         <ContentControl
                             Content="{Binding LocationError}"
@@ -257,7 +257,7 @@
                         <TextBlock
                             Margin="0,8,0,0"
                             Foreground="{DynamicResource Brush_Text_Muted}"
-                            Text="{tomb:Localize ~TombIDE.Shell.NewProject.LocationHelp}"
+                            Text="{loc:Localize ~TombIDE.Shell.NewProject.LocationHelp}"
                             TextWrapping="Wrap" />
                     </StackPanel>
 
@@ -324,10 +324,10 @@
                             <StackPanel>
                                 <TextBlock
                                     Style="{StaticResource SettingsTitle}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.NewProject.Script.Title}" />
+                                    Text="{loc:Localize ~TombIDE.Shell.NewProject.Script.Title}" />
                                 <TextBlock
                                     Style="{StaticResource SettingsDescription}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.NewProject.Script.FixedDescription}" />
+                                    Text="{loc:Localize ~TombIDE.Shell.NewProject.Script.FixedDescription}" />
                             </StackPanel>
                             <StackPanel
                                 Grid.Column="2"
@@ -364,20 +364,20 @@
                             <StackPanel>
                                 <TextBlock
                                     Style="{StaticResource SettingsTitle}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.NewProject.Flep.Title}" />
+                                    Text="{loc:Localize ~TombIDE.Shell.NewProject.Flep.Title}" />
                                 <TextBlock
                                     Style="{StaticResource SettingsDescription}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.NewProject.Flep.Description}" />
+                                    Text="{loc:Localize ~TombIDE.Shell.NewProject.Flep.Description}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <CheckBox
                                     AutomationProperties.AutomationId="NewFlep"
-                                    Content="{tomb:Localize ~TombIDE.Shell.NewProject.Flep.Option}"
+                                    Content="{loc:Localize ~TombIDE.Shell.NewProject.Flep.Option}"
                                     IsChecked="{Binding IncludeFlep, Mode=TwoWay}" />
                                 <TextBlock
                                     Margin="19,8,0,0"
                                     Foreground="{DynamicResource Brush_Text_Muted}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.NewProject.Flep.Note}"
+                                    Text="{loc:Localize ~TombIDE.Shell.NewProject.Flep.Note}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
@@ -396,10 +396,10 @@
                             <StackPanel>
                                 <TextBlock
                                     Style="{StaticResource SettingsTitle}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.NewProject.Music.Title}" />
+                                    Text="{loc:Localize ~TombIDE.Shell.NewProject.Music.Title}" />
                                 <TextBlock
                                     Style="{StaticResource SettingsDescription}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.NewProject.Music.Description}" />
+                                    Text="{loc:Localize ~TombIDE.Shell.NewProject.Music.Description}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock HorizontalAlignment="Left">
@@ -407,13 +407,13 @@
                                         AutomationProperties.AutomationId="NewMusicLink"
                                         Command="{Binding OpenMusicLinkCommand}"
                                         Foreground="{DynamicResource Brush_Text_Info}">
-                                        <Run Text="{tomb:Localize ~TombIDE.Shell.NewProject.Music.Link}" />
+                                        <Run Text="{loc:Localize ~TombIDE.Shell.NewProject.Music.Link}" />
                                     </Hyperlink>
                                 </TextBlock>
                                 <StackPanel Margin="0,8,0,0">
                                     <RadioButton
                                         AutomationProperties.AutomationId="NewMusicUse"
-                                        Content="{tomb:Localize ~TombIDE.Shell.NewProject.Music.Use}"
+                                        Content="{loc:Localize ~TombIDE.Shell.NewProject.Music.Use}"
                                         IsChecked="{Binding UseMusicPack, Mode=TwoWay}" />
                                     <Grid
                                         Margin="19,8,0,0"
@@ -429,7 +429,7 @@
                                         <Button
                                             Grid.Column="2"
                                             Command="{Binding BrowseMusicPackCommand}"
-                                            Content="{tomb:Localize ~TombIDE.Shell.NewProject.Browse}" />
+                                            Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
                                     </Grid>
                                     <ContentControl
                                         Margin="19,8,0,0"
@@ -440,7 +440,7 @@
                                     <RadioButton
                                         Margin="0,8,0,0"
                                         AutomationProperties.AutomationId="NewMusicNone"
-                                        Content="{tomb:Localize ~TombIDE.Shell.NewProject.Music.None}"
+                                        Content="{loc:Localize ~TombIDE.Shell.NewProject.Music.None}"
                                         IsChecked="{Binding InstallWithoutMusic, Mode=TwoWay}" />
                                 </StackPanel>
                             </StackPanel>
@@ -460,10 +460,10 @@
                             <StackPanel>
                                 <TextBlock
                                     Style="{StaticResource SettingsTitle}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.NewProject.Audio.Title}" />
+                                    Text="{loc:Localize ~TombIDE.Shell.NewProject.Audio.Title}" />
                                 <TextBlock
                                     Style="{StaticResource SettingsDescription}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.NewProject.Audio.Description}" />
+                                    Text="{loc:Localize ~TombIDE.Shell.NewProject.Audio.Description}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <Grid>
@@ -478,7 +478,7 @@
                                     <Button
                                         Grid.Column="2"
                                         Command="{Binding BrowseOriginalAudioCommand}"
-                                        Content="{tomb:Localize ~TombIDE.Shell.NewProject.Browse}" />
+                                        Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
                                 </Grid>
                                 <TextBlock
                                     Margin="0,8,0,0"

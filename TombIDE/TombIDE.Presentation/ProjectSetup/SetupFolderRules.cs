@@ -1,7 +1,7 @@
+using Nickelony.Toolkit.Localization;
 using System;
 using System.IO;
 using System.Linq;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.ProjectSetup;
 
@@ -17,7 +17,7 @@ public static class SetupFolderRules
 	/// <param name="path">The folder, as the user typed it.</param>
 	/// <param name="text">The texts.</param>
 	/// <returns>The text of the problem, or <see langword="null"/> when the folder can be used.</returns>
-	public static string? CheckNewFolder(string path, ILocalizer text)
+	public static string? CheckNewFolder(string path, Localizer text)
 	{
 		string trimmed = path.Trim();
 
@@ -25,16 +25,16 @@ public static class SetupFolderRules
 			return problem;
 
 		if (File.Exists(full))
-			return text.Format("Shell.Setup.FolderIsFile", full);
+			return text.Format("TombIDE.Shell.Setup.FolderIsFile", full);
 
 		try
 		{
 			if (Directory.Exists(full) && Directory.EnumerateFileSystemEntries(full).Any())
-				return text.Format("Shell.Setup.FolderNotEmpty", full);
+				return text.Format("TombIDE.Shell.Setup.FolderNotEmpty", full);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			return text.Format("Shell.Setup.FolderUnreadable", full);
+			return text.Format("TombIDE.Shell.Setup.FolderUnreadable", full);
 		}
 
 		return null;
@@ -46,33 +46,33 @@ public static class SetupFolderRules
 	/// <param name="path">The folder, as the user typed it.</param>
 	/// <param name="text">The texts.</param>
 	/// <returns>The text of the problem, or <see langword="null"/> when the folder can be used.</returns>
-	public static string? CheckFolderPath(string path, ILocalizer text)
+	public static string? CheckFolderPath(string path, Localizer text)
 	{
 		string trimmed = path.Trim();
 
 		if (CheckPath(trimmed, text, out string full) is { } problem)
 			return problem;
 
-		return File.Exists(full) ? text.Format("Shell.Setup.FolderIsFile", full) : null;
+		return File.Exists(full) ? text.Format("TombIDE.Shell.Setup.FolderIsFile", full) : null;
 	}
 
-	private static string? CheckPath(string path, ILocalizer text, out string full)
+	private static string? CheckPath(string path, Localizer text, out string full)
 	{
 		full = string.Empty;
 
 		if (path.Length == 0)
-			return text["Shell.Setup.FolderEmpty"];
+			return text["TombIDE.Shell.Setup.FolderEmpty"];
 
 		try
 		{
 			if (!Path.IsPathRooted(path) || path.StartsWith(@"\", StringComparison.Ordinal) && !path.StartsWith(@"\\", StringComparison.Ordinal))
-				return text["Shell.Setup.FolderNotFull"];
+				return text["TombIDE.Shell.Setup.FolderNotFull"];
 
 			full = Path.GetFullPath(path);
 		}
 		catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
 		{
-			return text["Shell.Setup.FolderInvalid"];
+			return text["TombIDE.Shell.Setup.FolderInvalid"];
 		}
 
 		return null;

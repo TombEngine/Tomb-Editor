@@ -96,7 +96,7 @@ public class CodeEditorWorkflowTests
 		_parts.VsCode.FromCodeExe = null;
 
 		Assert.IsFalse(await OpenAsync());
-		CollectionAssert.Contains(_parts.Prompts.Errors, "Shell.VsCode.Invalid.Text");
+		CollectionAssert.Contains(_parts.Prompts.Errors, "TombIDE.Shell.VsCode.Invalid.Text");
 		Assert.IsNull((await _parts.Settings.LoadAsync()).VsCodePath);
 	}
 

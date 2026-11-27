@@ -16,6 +16,8 @@
     <!-- The UI-free parts of the Toolkit: the dialog service and the dialog view model base, and the dispatcher interface. Their WPF halves are in TombIDE.Wpf. -->
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Dialogs" Version="$(NickelonyVersion)" />
+    <!-- The texts of the view models: the localizer reads the language files of TombIDE.json; its WPF half (the markup extension of the views) is in TombIDE.Wpf. -->
+    <PackageReference Include="Nickelony.Toolkit.Localization" Version="$(NickelonyVersion)" />
     <!-- The quick pick of the Command Center: the controller, the modes and the providers are UI-free; its WPF half (the popup) is in TombIDE.Wpf. -->
     <PackageReference Include="Nickelony.Toolkit.QuickPick" Version="$(NickelonyVersion)" />
   </ItemGroup>

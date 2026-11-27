@@ -7,7 +7,7 @@
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
-    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
     xmlns:views="clr-namespace:TombIDE.Wpf.Views"
     d:DataContext="{d:DesignInstance Type=setup:ImportProjectViewModel}"
     TextElement.Foreground="{DynamicResource Brush_Text}"
@@ -80,7 +80,7 @@
                     <Button
                         AutomationProperties.AutomationId="ImportCancel"
                         Command="{Binding CancelCommand}"
-                        Content="{tomb:Localize ~TombIDE.Shell.NewProject.Cancel}" />
+                        Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}" />
                     <Button
                         Margin="8,0,0,0"
                         AutomationProperties.AutomationId="ImportRun"
@@ -187,7 +187,7 @@
 
                     <TextBlock
                         Style="{StaticResource FormLabel}"
-                        Text="{tomb:Localize ~TombIDE.Shell.ImportProject.ExecutableLabel}" />
+                        Text="{loc:Localize ~TombIDE.Shell.ImportProject.ExecutableLabel}" />
                     <TextBlock
                         Grid.Column="1"
                         AutomationProperties.AutomationId="ImportExecutable"
@@ -197,7 +197,7 @@
                     <TextBlock
                         Grid.Row="1"
                         Style="{StaticResource FormLabel}"
-                        Text="{tomb:Localize ~TombIDE.Shell.ImportProject.LauncherLabel}" />
+                        Text="{loc:Localize ~TombIDE.Shell.ImportProject.LauncherLabel}" />
                     <TextBlock
                         Grid.Row="1"
                         Grid.Column="1"
@@ -208,7 +208,7 @@
                     <TextBlock
                         Grid.Row="2"
                         Style="{StaticResource FormLabel}"
-                        Text="{tomb:Localize ~TombIDE.Shell.ImportProject.EngineLabel}" />
+                        Text="{loc:Localize ~TombIDE.Shell.ImportProject.EngineLabel}" />
                     <StackPanel
                         Grid.Row="2"
                         Grid.Column="1"
@@ -247,7 +247,7 @@
                     <TextBlock
                         Grid.Row="3"
                         Style="{StaticResource FormLabel}"
-                        Text="{tomb:Localize ~TombIDE.Shell.ImportProject.NameLabel}" />
+                        Text="{loc:Localize ~TombIDE.Shell.ImportProject.NameLabel}" />
                     <StackPanel
                         Grid.Row="3"
                         Grid.Column="1"
@@ -267,7 +267,7 @@
                     <TextBlock
                         Grid.Row="4"
                         Style="{StaticResource FormLabel}"
-                        Text="{tomb:Localize ~TombIDE.Shell.ImportProject.ScriptLabel}" />
+                        Text="{loc:Localize ~TombIDE.Shell.ImportProject.ScriptLabel}" />
                     <StackPanel
                         Grid.Row="4"
                         Grid.Column="1"
@@ -298,7 +298,7 @@
                             <Button
                                 Grid.Column="2"
                                 Command="{Binding BrowseScriptCommand}"
-                                Content="{tomb:Localize ~TombIDE.Shell.NewProject.Browse}" />
+                                Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
                         </Grid>
                         <ContentControl
                             Content="{Binding ScriptError}"
@@ -316,7 +316,7 @@
                     <TextBlock
                         Grid.Row="5"
                         Style="{StaticResource FormLabel}"
-                        Text="{tomb:Localize ~TombIDE.Shell.ImportProject.LevelsLabel}" />
+                        Text="{loc:Localize ~TombIDE.Shell.ImportProject.LevelsLabel}" />
                     <StackPanel
                         Grid.Row="5"
                         Grid.Column="1"
@@ -334,7 +334,7 @@
                                 Grid.Column="2"
                                 AutomationProperties.AutomationId="ImportBrowseLevels"
                                 Command="{Binding BrowseLevelsCommand}"
-                                Content="{tomb:Localize ~TombIDE.Shell.NewProject.Browse}" />
+                                Content="{loc:Localize ~TombIDE.Shell.NewProject.Browse}" />
                         </Grid>
                         <ContentControl
                             Content="{Binding LevelsError}"
@@ -360,11 +360,11 @@
                         <TextBlock
                             FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
                             FontWeight="SemiBold"
-                            Text="{tomb:Localize ~TombIDE.Shell.ImportProject.BackupTitle}" />
+                            Text="{loc:Localize ~TombIDE.Shell.ImportProject.BackupTitle}" />
                         <CheckBox
                             Margin="0,8,0,0"
                             AutomationProperties.AutomationId="ImportBackup"
-                            Content="{tomb:Localize ~TombIDE.Shell.ImportProject.BackupOption}"
+                            Content="{loc:Localize ~TombIDE.Shell.ImportProject.BackupOption}"
                             IsChecked="{Binding BackupLevels, Mode=TwoWay}"
                             Visibility="{Binding HasLevelFiles, Converter={StaticResource VisibleIfTrue}}" />
                         <TextBlock

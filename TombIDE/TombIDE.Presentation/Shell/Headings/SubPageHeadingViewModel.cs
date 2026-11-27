@@ -1,10 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Commands;
 
 namespace TombIDE.Presentation.Shell.Headings;
@@ -16,7 +16,7 @@ namespace TombIDE.Presentation.Shell.Headings;
 /// </summary>
 public sealed class SubPageHeadingViewModel : ObservableObject
 {
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly IShortcutTexts _shortcuts;
 	private readonly string _backTooltipKey;
 
@@ -30,8 +30,8 @@ public sealed class SubPageHeadingViewModel : ObservableObject
 	/// <param name="text">The texts.</param>
 	/// <param name="shortcuts">The shortcut that the tooltip of Back names.</param>
 	/// <param name="crumbs">The titles of the breadcrumb, from the mode to the page; the last one is the title of the page.</param>
-	public SubPageHeadingViewModel(ProjectSessionViewModel session, ILocalizer text, IShortcutTexts shortcuts, IReadOnlyList<string> crumbs)
-		: this(text, shortcuts, crumbs, () => _ = session.GoBack(), () => session.Navigation.CanGoBack, "Shell.TitleBar.Back")
+	public SubPageHeadingViewModel(ProjectSessionViewModel session, Localizer text, IShortcutTexts shortcuts, IReadOnlyList<string> crumbs)
+		: this(text, shortcuts, crumbs, () => _ = session.GoBack(), () => session.Navigation.CanGoBack, "TombIDE.Shell.TitleBar.Back")
 		=> session.Navigation.Changed += (_, _) => BackCommand.NotifyCanExecuteChanged();
 
 	/// <summary>
@@ -41,11 +41,11 @@ public sealed class SubPageHeadingViewModel : ObservableObject
 	/// <param name="shortcuts">The shortcut that the tooltip of Back names.</param>
 	/// <param name="crumbs">The titles of the breadcrumb; the last one is the title of the page.</param>
 	/// <param name="back">What Back does: it leaves the page.</param>
-	public SubPageHeadingViewModel(ILocalizer text, IShortcutTexts shortcuts, IReadOnlyList<string> crumbs, Action back)
-		: this(text, shortcuts, crumbs, back, () => true, "Shell.StartPage.BackTooltip")
+	public SubPageHeadingViewModel(Localizer text, IShortcutTexts shortcuts, IReadOnlyList<string> crumbs, Action back)
+		: this(text, shortcuts, crumbs, back, () => true, "TombIDE.Shell.StartPage.BackTooltip")
 	{ }
 
-	private SubPageHeadingViewModel(ILocalizer text, IShortcutTexts shortcuts, IReadOnlyList<string> crumbs, Action back, Func<bool> canGoBack, string backTooltipKey)
+	private SubPageHeadingViewModel(Localizer text, IShortcutTexts shortcuts, IReadOnlyList<string> crumbs, Action back, Func<bool> canGoBack, string backTooltipKey)
 	{
 		_text = text;
 		_shortcuts = shortcuts;

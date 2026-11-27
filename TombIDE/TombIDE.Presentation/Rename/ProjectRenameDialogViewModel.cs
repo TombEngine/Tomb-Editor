@@ -1,8 +1,8 @@
+using Nickelony.Toolkit.Localization;
 using System;
 using System.IO;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects.Persistence;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Rename;
 
@@ -17,7 +17,7 @@ namespace TombIDE.Presentation.Rename;
 /// </remarks>
 public sealed class ProjectRenameDialogViewModel : RenameDialogViewModel
 {
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly string _root;
 	private readonly string _parent;
 	private readonly string _currentFileName;
@@ -31,8 +31,8 @@ public sealed class ProjectRenameDialogViewModel : RenameDialogViewModel
 	/// <param name="text">The texts.</param>
 	/// <param name="projectName">The current name of the project.</param>
 	/// <param name="projectFile">The full path of the project file, whose folder is the project folder.</param>
-	public ProjectRenameDialogViewModel(ILocalizer text, string projectName, string projectFile)
-		: base(text, text["Shell.Rename.Project.Title"], projectName, text["Shell.Rename.Project.Help"])
+	public ProjectRenameDialogViewModel(Localizer text, string projectName, string projectFile)
+		: base(text, text["TombIDE.Shell.Rename.Project.Title"], projectName, text["TombIDE.Shell.Rename.Project.Help"])
 	{
 		_text = text;
 		_root = Path.GetDirectoryName(Path.GetFullPath(projectFile)) ?? string.Empty;
@@ -40,10 +40,10 @@ public sealed class ProjectRenameDialogViewModel : RenameDialogViewModel
 		_currentFileName = Path.GetFileName(projectFile);
 		_currentFolderName = Path.GetFileName(_root);
 
-		var section = new RenameSectionViewModel(text["Shell.Rename.Project.Section"]);
+		var section = new RenameSectionViewModel(text["TombIDE.Shell.Rename.Project.Section"]);
 
-		_fileLine = section.Add(new RenameLineViewModel(string.Empty, text["Shell.Rename.Project.FileNote"]));
-		_folderOption = section.Add(new RenameOptionViewModel(text["Shell.Rename.Project.FolderOption"], isChecked: IsFolderInSync(projectName)));
+		_fileLine = section.Add(new RenameLineViewModel(string.Empty, text["TombIDE.Shell.Rename.Project.FileNote"]));
+		_folderOption = section.Add(new RenameOptionViewModel(text["TombIDE.Shell.Rename.Project.FolderOption"], isChecked: IsFolderInSync(projectName)));
 
 		AddSection(section);
 		Revalidate();
@@ -60,16 +60,16 @@ public sealed class ProjectRenameDialogViewModel : RenameDialogViewModel
 	protected override string? ValidateName(string name)
 	{
 		if (name.Length == 0)
-			return _text["Shell.Rename.Project.ErrorEmpty"];
+			return _text["TombIDE.Shell.Rename.Project.ErrorEmpty"];
 
 		if (ProjectNameRules.IsReserved(name))
-			return _text.Format("Shell.Rename.Project.ErrorReserved", name);
+			return _text.Format("TombIDE.Shell.Rename.Project.ErrorReserved", name);
 
 		string newFileName = ProjectFileNames.FileNameFor(name);
 
 		// A project file of that name in the folder would be replaced by this project and then lost; the file that this project has now is no obstacle (the name may change in case only).
 		if (!string.Equals(newFileName, _currentFileName, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(_root, newFileName)))
-			return _text.Format("Shell.Rename.Project.ErrorFileExists", newFileName);
+			return _text.Format("TombIDE.Shell.Rename.Project.ErrorFileExists", newFileName);
 
 		if (_folderOption.IsChecked)
 		{
@@ -78,7 +78,7 @@ public sealed class ProjectRenameDialogViewModel : RenameDialogViewModel
 
 			// A folder that differs from the old one in case only is the old one: it is renamed, not refused.
 			if (!string.Equals(folderName, _currentFolderName, StringComparison.OrdinalIgnoreCase) && (Directory.Exists(target) || File.Exists(target)))
-				return _text.Format("Shell.Rename.Project.ErrorFolderExists", folderName, _parent);
+				return _text.Format("TombIDE.Shell.Rename.Project.ErrorFolderExists", folderName, _parent);
 		}
 
 		return null;
@@ -89,8 +89,8 @@ public sealed class ProjectRenameDialogViewModel : RenameDialogViewModel
 	{
 		string shownName = name.Length > 0 ? name : _currentFolderName;
 
-		_fileLine.Text = _text.Format("Shell.Rename.Project.FileLine", _currentFileName, ProjectFileNames.FileNameFor(shownName));
-		_folderOption.Preview = _text.Format("Shell.Rename.Project.FolderPreview", _root, Path.Combine(_parent, FolderNameFor(shownName)));
+		_fileLine.Text = _text.Format("TombIDE.Shell.Rename.Project.FileLine", _currentFileName, ProjectFileNames.FileNameFor(shownName));
+		_folderOption.Preview = _text.Format("TombIDE.Shell.Rename.Project.FolderPreview", _root, Path.Combine(_parent, FolderNameFor(shownName)));
 	}
 
 	private bool IsFolderInSync(string projectName)

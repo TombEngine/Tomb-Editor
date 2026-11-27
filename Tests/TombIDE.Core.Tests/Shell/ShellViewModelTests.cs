@@ -62,7 +62,7 @@ public class ShellViewModelTests
 	{
 		Assert.IsNull(_shell.ActiveSession);
 		Assert.IsTrue(_shell.IsStartPageShown);
-		Assert.AreEqual("Shell.Title", _shell.WindowTitle);
+		Assert.AreEqual("TombIDE.Shell.Title", _shell.WindowTitle);
 		Assert.AreEqual(0, _shell.Sessions.Count);
 	}
 
@@ -74,8 +74,8 @@ public class ShellViewModelTests
 		Assert.AreSame(session, _shell.ActiveSession);
 		Assert.IsTrue(session.IsActive);
 		Assert.IsFalse(_shell.IsStartPageShown);
-		Assert.AreEqual("First Project - Shell.Title", _shell.WindowTitle);
-		Assert.AreEqual("First Project - Shell.Title", _shell.TitleBar.Title);
+		Assert.AreEqual("First Project - TombIDE.Shell.Title", _shell.WindowTitle);
+		Assert.AreEqual("First Project - TombIDE.Shell.Title", _shell.TitleBar.Title);
 
 		RecentProject[] recents = [.. await _recents.LoadAsync()];
 
@@ -268,7 +268,7 @@ public class ShellViewModelTests
 
 		Assert.AreEqual(1, _dialogs.Reviews.Count);
 		Assert.IsTrue(_dialogs.Reviews[0].Items[0].HasUnsavedWork);
-		Assert.AreEqual("Shell.CloseProjects.UnsavedNote", _dialogs.Reviews[0].UnsavedNote);
+		Assert.AreEqual("TombIDE.Shell.CloseProjects.UnsavedNote", _dialogs.Reviews[0].UnsavedNote);
 	}
 
 	[TestMethod]
@@ -290,7 +290,7 @@ public class ShellViewModelTests
 	[TestMethod]
 	public async Task AProjectWithUnsavedTextComesToTheFrontInTheScriptModeBeforeItsStudioAsks()
 	{
-		var text = new KeyLocalizer();
+		var text = EchoLocalizer.Create();
 		using var parts = new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text)]);
 
 		ProjectSessionViewModel background = await parts.OpenAsync("Background Project");
@@ -314,7 +314,7 @@ public class ShellViewModelTests
 	[TestMethod]
 	public async Task CancelingTheQuestionOfABackgroundProjectLeavesItInFrontWithItsUnsavedText()
 	{
-		var text = new KeyLocalizer();
+		var text = EchoLocalizer.Create();
 		using var parts = new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text)]);
 
 		ProjectSessionViewModel background = await parts.OpenAsync("Background Project");
@@ -339,7 +339,7 @@ public class ShellViewModelTests
 
 		Assert.AreEqual(ShellOpenStatus.InvalidFileType, outcome.Status);
 		Assert.IsNull(outcome.Result);
-		Assert.AreEqual("Shell.Open.InvalidFileType", _prompts.Errors.Single());
+		Assert.AreEqual("TombIDE.Shell.Open.InvalidFileType", _prompts.Errors.Single());
 		Assert.AreEqual(0, _shell.Sessions.Count);
 	}
 
@@ -349,7 +349,7 @@ public class ShellViewModelTests
 		ShellOpenOutcome outcome = await _shell.OpenProjectAsync(Path.Combine(_workspace.Root, "Gone", "Game.trproj"));
 
 		Assert.AreEqual(ShellOpenStatus.FileMissing, outcome.Status);
-		StringAssert.StartsWith(_prompts.Errors.Single(), "Shell.Open.FileMissing");
+		StringAssert.StartsWith(_prompts.Errors.Single(), "TombIDE.Shell.Open.FileMissing");
 		Assert.IsTrue(_shell.IsStartPageShown);
 	}
 
@@ -373,7 +373,7 @@ public class ShellViewModelTests
 		ShellOpenOutcome outcome = await _shell.OpenProjectAsync(file);
 
 		Assert.AreEqual(ShellOpenStatus.LockedByAnotherProcess, outcome.Status);
-		StringAssert.StartsWith(_prompts.Errors.Single(), "Shell.Open.Locked");
+		StringAssert.StartsWith(_prompts.Errors.Single(), "TombIDE.Shell.Open.Locked");
 		Assert.AreEqual(0, _shell.Sessions.Count);
 		Assert.AreEqual(0, (await _recents.LoadAsync()).Count, "A project that did not open is not noted in the list.");
 	}

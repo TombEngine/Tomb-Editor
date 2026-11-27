@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
     d:DataContext="{d:DesignInstance Type=commands:ShortcutsViewModel}"
     Width="680"
     mc:Ignorable="d">
@@ -48,12 +48,12 @@
                     <Button
                         MinWidth="0"
                         Command="{Binding ApplyCommand}"
-                        Content="{tomb:Localize ~TombIDE.Shell.Shortcuts.Set}" />
+                        Content="{loc:Localize ~TombIDE.Shell.Shortcuts.Set}" />
                     <Button
                         MinWidth="0"
                         Margin="4,0,0,0"
                         Command="{Binding ResetCommand}"
-                        Content="{tomb:Localize ~TombIDE.Shell.Shortcuts.Reset}"
+                        Content="{loc:Localize ~TombIDE.Shell.Shortcuts.Reset}"
                         IsEnabled="{Binding IsCustomized}" />
                 </StackPanel>
             </Grid>

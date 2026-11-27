@@ -1,12 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Shell.Commands;
 
@@ -28,21 +28,21 @@ public sealed class ShortcutsViewModel : DialogViewModelBase<bool>, IDialogViewM
 	/// <param name="commands">The commands of the shell.</param>
 	/// <param name="bindings">The registry of the shortcuts.</param>
 	/// <param name="text">The texts.</param>
-	public ShortcutsViewModel(ShellCommandCatalog commands, IShortcutBindings bindings, ILocalizer text)
+	public ShortcutsViewModel(ShellCommandCatalog commands, IShortcutBindings bindings, Localizer text)
 		: base(dismissedResult: true)
 	{
 		_bindings = bindings;
 		Rows = [.. commands.Commands.Select(command => new ShortcutRowViewModel(command.Id, commands.GetTitle(command), commands.GetCategory(command), ShellCommandCategories.GetOrder(command.Category), bindings, text, id => commands.Commands.FirstOrDefault(other => other.Id == id) is { } other ? commands.GetTitle(other) : id))];
 		_groups = BuildGroups();
 		ResetAllCommand = new AsyncRelayCommand(ResetAllAsync);
-		Hint = text["Shell.Shortcuts.Hint"];
-		FilterHint = text["Shell.Shortcuts.Filter"];
-		NoMatchesText = text["Shell.Shortcuts.NoMatches"];
-		ResetAllText = text["Shell.Shortcuts.ResetAll"];
+		Hint = text["TombIDE.Shell.Shortcuts.Hint"];
+		FilterHint = text["TombIDE.Shell.Shortcuts.Filter"];
+		NoMatchesText = text["TombIDE.Shell.Shortcuts.NoMatches"];
+		ResetAllText = text["TombIDE.Shell.Shortcuts.ResetAll"];
 
-		Title = text["Shell.Shortcuts.Title"];
+		Title = text["TombIDE.Shell.Shortcuts.Title"];
 		// A change is made and kept at once, so there is nothing to accept or cancel: the frame shows one Close button (Esc and the close button of the window too).
-		CancelText = text["Shell.Shortcuts.Close"];
+		CancelText = text["TombIDE.Shell.Shortcuts.Close"];
 	}
 
 	/// <summary>Gets the commands with their shortcuts, in the order of the Command Center.</summary>
@@ -138,7 +138,7 @@ public sealed record ShortcutGroupViewModel(string Title, IReadOnlyList<Shortcut
 public sealed class ShortcutRowViewModel : ObservableObject
 {
 	private readonly IShortcutBindings _bindings;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly Func<string, string> _titleOf;
 
 	private string _editText;
@@ -154,7 +154,7 @@ public sealed class ShortcutRowViewModel : ObservableObject
 	/// <param name="bindings">The registry of the shortcuts.</param>
 	/// <param name="text">The texts.</param>
 	/// <param name="titleOf">Gets the title of a command from its id, to name the command that has a shortcut already.</param>
-	public ShortcutRowViewModel(string commandId, string title, string category, int categoryOrder, IShortcutBindings bindings, ILocalizer text, Func<string, string> titleOf)
+	public ShortcutRowViewModel(string commandId, string title, string category, int categoryOrder, IShortcutBindings bindings, Localizer text, Func<string, string> titleOf)
 	{
 		CommandId = commandId;
 		Title = title;
@@ -238,7 +238,7 @@ public sealed class ShortcutRowViewModel : ObservableObject
 		if (result.IsApplied)
 			Refresh();
 		else
-			Problem = result.ConflictingCommandId is { } other ? _text.Format("Shell.Shortcuts.Conflict", _titleOf(other)) : result.Problem ?? _text["Shell.Shortcuts.NotAShortcut"];
+			Problem = result.ConflictingCommandId is { } other ? _text.Format("TombIDE.Shell.Shortcuts.Conflict", _titleOf(other)) : result.Problem ?? _text["TombIDE.Shell.Shortcuts.NotAShortcut"];
 	}
 
 	private async Task ResetAsync()

@@ -8,7 +8,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
     xmlns:start="clr-namespace:TombIDE.Presentation.StartPage;assembly=TombIDE.Presentation"
-    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
     d:DataContext="{d:DesignInstance Type=start:StartPageViewModel}"
     AllowDrop="True"
     DragOver="OnDragOver"
@@ -334,7 +334,7 @@
                 AutomationProperties.AutomationId="StartPageHeading"
                 FontSize="{x:Static darkUI:Defaults.H1FontSize}"
                 FontWeight="SemiBold"
-                Text="{tomb:Localize ~TombIDE.Shell.StartPage.Title}" />
+                Text="{loc:Localize ~TombIDE.Shell.StartPage.Title}" />
             <TextBlock
                 Margin="12,0,0,0"
                 VerticalAlignment="Center"
@@ -365,7 +365,7 @@
                         x:Name="SearchBox"
                         Padding="22,3,3,3"
                         AutomationProperties.AutomationId="StartPageSearch"
-                        AutomationProperties.Name="{tomb:Localize ~TombIDE.Shell.StartPage.SearchHint}"
+                        AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.StartPage.SearchHint}"
                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
 
                     <!--  The search icon (12 px) and the hint, which is drawn over the box while it is empty, after the icon.  -->
@@ -383,7 +383,7 @@
                         FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
                         Foreground="{DynamicResource Brush_Text_Muted}"
                         IsHitTestVisible="False"
-                        Text="{tomb:Localize ~TombIDE.Shell.StartPage.SearchHint}">
+                        Text="{loc:Localize ~TombIDE.Shell.StartPage.SearchHint}">
                         <TextBlock.Style>
                             <Style TargetType="{x:Type TextBlock}">
                                 <Setter Property="Visibility" Value="Visible" />
@@ -473,16 +473,16 @@
                                                             <Separator Visibility="{Binding HasRenameButton, Converter={StaticResource VisibleIfTrue}}" />
                                                             <MenuItem
                                                                 Command="{Binding RenameCommand}"
-                                                                Header="{tomb:Localize ~TombIDE.Shell.StartPage.Menu.Rename}"
+                                                                Header="{loc:Localize ~TombIDE.Shell.StartPage.Menu.Rename}"
                                                                 InputGestureText="F2"
                                                                 Visibility="{Binding HasRenameButton, Converter={StaticResource VisibleIfTrue}}" />
                                                             <MenuItem
                                                                 Command="{Binding OpenFolderCommand}"
-                                                                Header="{tomb:Localize ~TombIDE.Shell.StartPage.Menu.OpenFolder}" />
+                                                                Header="{loc:Localize ~TombIDE.Shell.StartPage.Menu.OpenFolder}" />
                                                             <Separator />
                                                             <MenuItem
                                                                 Command="{Binding RemoveCommand}"
-                                                                Header="{tomb:Localize ~TombIDE.Shell.StartPage.Menu.Remove}"
+                                                                Header="{loc:Localize ~TombIDE.Shell.StartPage.Menu.Remove}"
                                                                 InputGestureText="Del" />
                                                         </ContextMenu>
                                                     </Setter.Value>
@@ -498,7 +498,7 @@
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
                                 Foreground="{DynamicResource Brush_Text_Muted}"
-                                Text="{tomb:Localize ~TombIDE.Shell.StartPage.NoMatch}"
+                                Text="{loc:Localize ~TombIDE.Shell.StartPage.NoMatch}"
                                 Visibility="{Binding HasNoMatches, Converter={StaticResource VisibleIfTrue}}" />
                         </Grid>
                     </DockPanel>
@@ -529,13 +529,13 @@
                 AutomationProperties.AutomationId="FirstRunTitle"
                 FontSize="{x:Static darkUI:Defaults.H2FontSize}"
                 FontWeight="SemiBold"
-                Text="{tomb:Localize ~TombIDE.Shell.StartPage.FirstRun.Title}" />
+                Text="{loc:Localize ~TombIDE.Shell.StartPage.FirstRun.Title}" />
             <TextBlock
                 MaxWidth="460"
                 Margin="0,8,0,0"
                 HorizontalAlignment="Center"
                 Foreground="{DynamicResource Brush_Text_Muted}"
-                Text="{tomb:Localize ~TombIDE.Shell.StartPage.FirstRun.Text}"
+                Text="{loc:Localize ~TombIDE.Shell.StartPage.FirstRun.Text}"
                 TextAlignment="Center"
                 TextWrapping="Wrap" />
             <ItemsControl

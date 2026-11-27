@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.IO;
@@ -8,7 +9,6 @@ using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 
 namespace TombIDE.Presentation.Rename;
@@ -29,7 +29,7 @@ public sealed class ProjectRenameFlow
 	private readonly IRecentProjectSummaryReader _summaries;
 	private readonly IShellPrompts _prompts;
 	private readonly IShellStatus _status;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the flow.
@@ -50,7 +50,7 @@ public sealed class ProjectRenameFlow
 		IRecentProjectSummaryReader summaries,
 		IShellPrompts prompts,
 		IShellStatus status,
-		ILocalizer text)
+		Localizer text)
 	{
 		_dialogs = dialogs;
 		_renamer = renamer;
@@ -95,7 +95,7 @@ public sealed class ProjectRenameFlow
 		{
 			s_logger.Warn(exception, "The project {0} could not be renamed.", name);
 
-			await _prompts.ShowErrorAsync(_text["Shell.Title"], Describe(exception));
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], Describe(exception));
 
 			return false;
 		}
@@ -103,7 +103,7 @@ public sealed class ProjectRenameFlow
 		{
 			s_logger.Warn(exception, "The name {0} was refused for the project {1}.", dialog.TrimmedName, name);
 
-			await _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.Rename.Project.ErrorFailed", name, exception.Message));
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Rename.Project.ErrorFailed", name, exception.Message));
 
 			return false;
 		}
@@ -124,7 +124,7 @@ public sealed class ProjectRenameFlow
 
 		if (opened.Session is not { } session || opened.Status != SessionOpenStatus.Opened)
 		{
-			await _prompts.ShowErrorAsync(_text["Shell.Title"], Describe(opened));
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], Describe(opened));
 
 			return null;
 		}
@@ -156,22 +156,22 @@ public sealed class ProjectRenameFlow
 		}
 
 		_status.Report(result.OldFileLeftBehind is { } left
-			? _text.Format("Shell.Rename.Project.DoneLeftBehind", oldName, result.Project.Name, left)
-			: _text.Format("Shell.Rename.Project.Done", oldName, result.Project.Name));
+			? _text.Format("TombIDE.Shell.Rename.Project.DoneLeftBehind", oldName, result.Project.Name, left)
+			: _text.Format("TombIDE.Shell.Rename.Project.Done", oldName, result.Project.Name));
 	}
 
 	private string Describe(ProjectChangeException exception) => exception.Problem switch
 	{
-		ProjectChangeProblem.FolderExists => _text.Format("Shell.Rename.Project.ErrorFolderExists", Path.GetFileName(exception.Detail ?? string.Empty), Path.GetDirectoryName(exception.Detail ?? string.Empty) ?? string.Empty),
-		ProjectChangeProblem.FileExists => _text.Format("Shell.Rename.Project.ErrorFileExists", Path.GetFileName(exception.Detail ?? string.Empty)),
-		ProjectChangeProblem.FolderLocked => _text.Format("Shell.Rename.Project.ErrorLocked", exception.Detail ?? string.Empty),
-		_ => _text.Format("Shell.Rename.Project.ErrorFailed", exception.Detail ?? string.Empty, exception.Message)
+		ProjectChangeProblem.FolderExists => _text.Format("TombIDE.Shell.Rename.Project.ErrorFolderExists", Path.GetFileName(exception.Detail ?? string.Empty), Path.GetDirectoryName(exception.Detail ?? string.Empty) ?? string.Empty),
+		ProjectChangeProblem.FileExists => _text.Format("TombIDE.Shell.Rename.Project.ErrorFileExists", Path.GetFileName(exception.Detail ?? string.Empty)),
+		ProjectChangeProblem.FolderLocked => _text.Format("TombIDE.Shell.Rename.Project.ErrorLocked", exception.Detail ?? string.Empty),
+		_ => _text.Format("TombIDE.Shell.Rename.Project.ErrorFailed", exception.Detail ?? string.Empty, exception.Message)
 	};
 
 	private string Describe(SessionOpenResult result) => result.Status switch
 	{
-		SessionOpenStatus.LockedByAnotherProcess => _text.Format("Shell.Open.Locked", result.ProjectFile, result.Holder?.ToString() ?? _text["Shell.Open.UnknownHolder"]),
-		SessionOpenStatus.FileMissing => _text.Format("Shell.Open.FileMissing", result.ProjectFile),
-		_ => _text.Format("Shell.Open.Unreadable", result.ProjectFile, result.FileError?.Message ?? string.Empty)
+		SessionOpenStatus.LockedByAnotherProcess => _text.Format("TombIDE.Shell.Open.Locked", result.ProjectFile, result.Holder?.ToString() ?? _text["TombIDE.Shell.Open.UnknownHolder"]),
+		SessionOpenStatus.FileMissing => _text.Format("TombIDE.Shell.Open.FileMissing", result.ProjectFile),
+		_ => _text.Format("TombIDE.Shell.Open.Unreadable", result.ProjectFile, result.FileError?.Message ?? string.Empty)
 	};
 }

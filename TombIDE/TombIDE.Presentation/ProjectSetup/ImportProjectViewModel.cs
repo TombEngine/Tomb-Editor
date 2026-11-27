@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -17,7 +18,6 @@ using TombIDE.Core.Processes;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 
@@ -85,9 +85,9 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 		IShellPrompts prompts,
 		IShellStatus status,
 		IUiDispatcher dispatcher,
-		ILocalizer text,
+		Localizer text,
 		IShortcutTexts shortcuts)
-		: base(text, shortcuts, [text["Shell.ImportProject.Title"]])
+		: base(text, shortcuts, [text["TombIDE.Shell.ImportProject.Title"]])
 	{
 		_importer = importer;
 		_engines = engines;
@@ -196,7 +196,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 	}
 
 	/// <summary>Gets the muted line under the levels folder: it is suggested because none was found (it is made on import), or it is the folder that exists.</summary>
-	public string LevelsNote => _plan is null ? string.Empty : _plan.LevelsFolderIsSuggested ? Text["Shell.ImportProject.Levels.Suggested"] : Text["Shell.ImportProject.Levels.Found"];
+	public string LevelsNote => _plan is null ? string.Empty : _plan.LevelsFolderIsSuggested ? Text["TombIDE.Shell.ImportProject.Levels.Suggested"] : Text["TombIDE.Shell.ImportProject.Levels.Found"];
 
 	/// <summary>Gets what is wrong with the levels folder, or an empty text.</summary>
 	public string LevelsError
@@ -227,10 +227,10 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 	}
 
 	/// <summary>Gets the script folder as text: the folder that was found, which is fixed for the engine; or a statement that none was found.</summary>
-	public string ScriptText => _plan?.ScriptFolder ?? Text["Shell.ImportProject.Script.NotFound"];
+	public string ScriptText => _plan?.ScriptFolder ?? Text["TombIDE.Shell.ImportProject.Script.NotFound"];
 
 	/// <summary>Gets the muted line under the script folder.</summary>
-	public string ScriptNote => _plan is null ? string.Empty : _plan.ScriptFolderIsFixed ? Text.Format("Shell.ImportProject.Script.Fixed", EngineName) : Text["Shell.ImportProject.Script.Choose"];
+	public string ScriptNote => _plan is null ? string.Empty : _plan.ScriptFolderIsFixed ? Text.Format("TombIDE.Shell.ImportProject.Script.Fixed", EngineName) : Text["TombIDE.Shell.ImportProject.Script.Choose"];
 
 	/// <summary>Gets what is wrong with the script folder, or an empty text.</summary>
 	public string ScriptError
@@ -264,8 +264,8 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 	public string BackupNote => _plan is null
 		? string.Empty
 		: _plan.BackupFolder is { } folder
-			? Text.Format(_backupLevels ? "Shell.ImportProject.Backup.NoteOn" : "Shell.ImportProject.Backup.NoteOff", _plan.Prj2FileCount, EngineName, folder)
-			: Text["Shell.ImportProject.Backup.None"];
+			? Text.Format(_backupLevels ? "TombIDE.Shell.ImportProject.Backup.NoteOn" : "TombIDE.Shell.ImportProject.Backup.NoteOff", _plan.Prj2FileCount, EngineName, folder)
+			: Text["TombIDE.Shell.ImportProject.Backup.None"];
 
 	/// <summary>Gets the notice of a project file of TombIDE 1.x that the import converts (design V05), or <see langword="null"/>.</summary>
 	public ImportNoticeViewModel? Notice { get; private set; }
@@ -277,7 +277,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 	public bool CanEditProject => !HasExistingProject && _plan is not null;
 
 	/// <summary>Gets the text of the primary button: "Import TombEngine Project".</summary>
-	public string ImportButtonText => Text.Format(HasExistingProject ? "Shell.ImportProject.OpenButton" : "Shell.ImportProject.ImportButton", EngineName);
+	public string ImportButtonText => Text.Format(HasExistingProject ? "TombIDE.Shell.ImportProject.OpenButton" : "TombIDE.Shell.ImportProject.ImportButton", EngineName);
 
 	/// <summary>Gets a value indicating whether Import can run.</summary>
 	public bool CanImport => _plan is not null && !_isLoading && (HasExistingProject || FormIsValid());
@@ -372,12 +372,12 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 
 		// A folder without a levels folder is not a problem: the page suggests one, and says so.
 		foreach (DetectionIssue issue in plan.Detected.Issues.Where(static issue => issue != DetectionIssue.LevelsFolderNotFound))
-			_issues.Add(Text["Shell.ImportProject.Issue." + issue]);
+			_issues.Add(Text["TombIDE.Shell.ImportProject.Issue." + issue]);
 
 		UpdateEngineText(plan, offers);
 		Notice = existing is { Format: ProjectFileFormat.LegacyXml } legacy ? CreateNotice(legacy.Path) : null;
 
-		Heading.Detail = Text.Format("Shell.ImportProject.Detected", EngineText, plan.Detected.Root);
+		Heading.Detail = Text.Format("TombIDE.Shell.ImportProject.Detected", EngineText, plan.Detected.Root);
 	}
 
 	private void UpdateEngineText(ProjectImportPlan plan, EngineOffers offers)
@@ -386,7 +386,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 
 		if (engine is null)
 		{
-			EngineText = plan.Engines.Count > 1 ? Text["Shell.ImportProject.Engine.Choose"] : Text["Shell.ImportProject.Engine.None"];
+			EngineText = plan.Engines.Count > 1 ? Text["TombIDE.Shell.ImportProject.Engine.Choose"] : Text["TombIDE.Shell.ImportProject.Engine.None"];
 			EngineNote = string.Empty;
 
 			return;
@@ -400,7 +400,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 		// The page tells when the package that this IDE offers is newer; importing never updates the engine (the update is a page of its own).
 		Version? newest = offers.Offers.FirstOrDefault(offer => ReferenceEquals(offer.Engine, engine))?.Package?.Version;
 
-		EngineNote = known && newest is not null && newest > version ? Text.Format("Shell.ImportProject.Engine.Newer", newest) : string.Empty;
+		EngineNote = known && newest is not null && newest > version ? Text.Format("TombIDE.Shell.ImportProject.Engine.Newer", newest) : string.Empty;
 	}
 
 	private static Version ReadVersion(EngineDefinition engine, string root)
@@ -419,7 +419,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 	{
 		string name = Path.GetFileName(file);
 
-		return new ImportNoticeViewModel(Text["Shell.ImportProject.Notice.Title"], Text.Format("Shell.ImportProject.Notice.Body", name, name + ".v1.bak"), Text["Shell.ImportProject.Notice.Note"]);
+		return new ImportNoticeViewModel(Text["TombIDE.Shell.ImportProject.Notice.Title"], Text.Format("TombIDE.Shell.ImportProject.Notice.Body", name, name + ".v1.bak"), Text["TombIDE.Shell.ImportProject.Notice.Note"]);
 	}
 
 	private EngineDefinition? ChosenEngine()
@@ -444,18 +444,18 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 
 		string name = _projectName.Trim();
 
-		NameError = name.Length > 0 && ProjectNameRules.IsReserved(name) ? Text.Format("Shell.NewProject.Name.Reserved", name) : string.Empty;
+		NameError = name.Length > 0 && ProjectNameRules.IsReserved(name) ? Text.Format("TombIDE.Shell.NewProject.Name.Reserved", name) : string.Empty;
 
 		string? levelsProblem = SetupFolderRules.CheckFolderPath(_levelsFolder, Text);
 
 		if (levelsProblem is null && Project.LevelsFolderHoldsProject(_levelsFolder.Trim(), _plan.Detected.Root))
-			levelsProblem = Text["Shell.ImportProject.Levels.HoldsProject"];
+			levelsProblem = Text["TombIDE.Shell.ImportProject.Levels.HoldsProject"];
 
 		LevelsError = levelsProblem ?? string.Empty;
 
 		ScriptError = !CanChooseScript ? string.Empty
-			: _scriptFolder.Trim().Length == 0 ? Text["Shell.ImportProject.Script.Required"]
-			: !Directory.Exists(_scriptFolder.Trim()) ? Text.Format("Shell.Setup.Error.FolderMissing", _scriptFolder.Trim())
+			: _scriptFolder.Trim().Length == 0 ? Text["TombIDE.Shell.ImportProject.Script.Required"]
+			: !Directory.Exists(_scriptFolder.Trim()) ? Text.Format("TombIDE.Shell.Setup.Error.FolderMissing", _scriptFolder.Trim())
 			: string.Empty;
 
 		UpdateEngineTextForChoice();
@@ -482,14 +482,14 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 
 		if (_existing is { } existing)
 		{
-			ShowSummary(Text.Format(existing.Format == ProjectFileFormat.LegacyXml ? "Shell.ImportProject.Summary.Convert" : "Shell.ImportProject.Summary.Open", Path.GetFileName(existing.Path)), "Misc/tick");
+			ShowSummary(Text.Format(existing.Format == ProjectFileFormat.LegacyXml ? "TombIDE.Shell.ImportProject.Summary.Convert" : "TombIDE.Shell.ImportProject.Summary.Open", Path.GetFileName(existing.Path)), "Misc/tick");
 
 			return;
 		}
 
 		string file = Path.Combine(_plan.Detected.Root, ProjectFileNames.FileNameFor(_projectName.Trim().Length > 0 ? _projectName.Trim() : _plan.Name));
 
-		ShowSummary(Text.Format("Shell.ImportProject.Summary.Create", file), "Misc/tick");
+		ShowSummary(Text.Format("TombIDE.Shell.ImportProject.Summary.Create", file), "Misc/tick");
 	}
 
 	private void RefreshAll()
@@ -503,7 +503,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 
 	private async Task BrowseLevelsAsync()
 	{
-		string? folder = await PickFolderAsync(_levelsFolder, Text["Shell.ImportProject.Levels.PickerTitle"]);
+		string? folder = await PickFolderAsync(_levelsFolder, Text["TombIDE.Shell.ImportProject.Levels.PickerTitle"]);
 
 		if (folder is not null)
 			LevelsFolder = folder;
@@ -511,7 +511,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 
 	private async Task BrowseScriptAsync()
 	{
-		string? folder = await PickFolderAsync(_scriptFolder, Text["Shell.ImportProject.Script.PickerTitle"]);
+		string? folder = await PickFolderAsync(_scriptFolder, Text["TombIDE.Shell.ImportProject.Script.PickerTitle"]);
 
 		if (folder is not null)
 			ScriptFolder = folder;
@@ -555,7 +555,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 
 		CancellationToken token = BeginOperation();
 
-		_status.Report(Text.Format("Shell.ImportProject.Status.Importing", request.Name));
+		_status.Report(Text.Format("TombIDE.Shell.ImportProject.Status.Importing", request.Name));
 
 		try
 		{
@@ -564,21 +564,21 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 			ShellOpenOutcome outcome = await Shell.OpenProjectAsync(result.Project.FilePath);
 
 			if (outcome.IsOpen)
-				_status.Report(Text.Format("Shell.ImportProject.Status.Imported", result.Project.Name, result.Prj2FilesUpdated));
+				_status.Report(Text.Format("TombIDE.Shell.ImportProject.Status.Imported", result.Project.Name, result.Prj2FilesUpdated));
 
 			if (result.Failures.Count > 0)
-				await _prompts.ShowInformationAsync(Text["Shell.Title"], Text.Format("Shell.ImportProject.Failures", result.Failures.Count, string.Join(Environment.NewLine, result.Failures.Take(10).Select(static failure => Path.GetFileName(failure.FilePath)))));
+				await _prompts.ShowInformationAsync(Text["TombIDE.Shell.Title"], Text.Format("TombIDE.Shell.ImportProject.Failures", result.Failures.Count, string.Join(Environment.NewLine, result.Failures.Take(10).Select(static failure => Path.GetFileName(failure.FilePath)))));
 		}
 		catch (OperationCanceledException)
 		{
-			_status.Report(Text.Format("Shell.ImportProject.Status.Canceled", request.Name));
+			_status.Report(Text.Format("TombIDE.Shell.ImportProject.Status.Canceled", request.Name));
 			UpdateSummary();
 		}
 		catch (Exception exception) when (exception is ProjectSetupException or IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "Importing {0} failed.", request.Name);
 
-			_status.Report(Text.Format("Shell.ImportProject.Status.Failed", request.Name));
+			_status.Report(Text.Format("TombIDE.Shell.ImportProject.Status.Failed", request.Name));
 			ShowSummary(_errors.Describe(exception), string.Empty, isError: true);
 		}
 		finally
@@ -591,7 +591,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 		=> _dispatcher.Post(() =>
 		{
 			Progress = progress.Total == 0 ? 0.0 : (double)progress.Processed / progress.Total;
-			ProgressText = Text.Format("Shell.ImportProject.Progress", progress.Processed, progress.Total);
+			ProgressText = Text.Format("TombIDE.Shell.ImportProject.Progress", progress.Processed, progress.Total);
 		});
 
 	private sealed class DispatchedProgress(ImportProjectViewModel page) : IProgress<ProjectImportProgress>

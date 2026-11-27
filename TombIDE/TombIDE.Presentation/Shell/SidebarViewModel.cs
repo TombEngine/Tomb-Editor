@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -11,7 +12,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Settings;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.CodeEditors;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Sidebar;
@@ -29,7 +29,7 @@ public sealed class SidebarViewModel : ObservableObject
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly IIdeSettingsStore _settings;
 	private readonly SuiteTools _suite;
 	private readonly IProgramStarter _starter;
@@ -54,7 +54,7 @@ public sealed class SidebarViewModel : ObservableObject
 	/// <param name="dialogs">Shows the picker of a program to add.</param>
 	/// <param name="prompts">Tells the user what went wrong.</param>
 	public SidebarViewModel(
-		ILocalizer text,
+		Localizer text,
 		IIdeSettingsStore settings,
 		SuiteTools suite,
 		IProgramStarter starter,
@@ -88,7 +88,7 @@ public sealed class SidebarViewModel : ObservableObject
 	public bool IsEnabled => _shell?.ActiveSession?.IsStarting != true;
 
 	/// <summary>Gets the tooltip of the button that adds a shortcut.</summary>
-	public string AddShortcutTooltip => _text["Shell.Sidebar.AddShortcut"];
+	public string AddShortcutTooltip => _text["TombIDE.Shell.Sidebar.AddShortcut"];
 
 	/// <summary>Asks for a program and adds it to the shortcuts.</summary>
 	public IAsyncRelayCommand AddShortcutCommand { get; }
@@ -145,7 +145,7 @@ public sealed class SidebarViewModel : ObservableObject
 
 		if (!SidebarShortcutRules.TryAdd(_paths, path, out IReadOnlyList<string> added))
 		{
-			await _prompts.ShowErrorAsync(_text["Shell.Title"], _text["Shell.Sidebar.DuplicateShortcut"]);
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text["TombIDE.Shell.Sidebar.DuplicateShortcut"]);
 
 			return false;
 		}
@@ -165,8 +165,8 @@ public sealed class SidebarViewModel : ObservableObject
 			_shell,
 			OpenFilePickerOptions.Default with
 			{
-				Title = _text["Shell.Sidebar.AddShortcutTitle"],
-				Filters = [new FilePickerFilter(_text["Shell.Sidebar.AddShortcutFilter"], ["*.exe", "*.bat"])]
+				Title = _text["TombIDE.Shell.Sidebar.AddShortcutTitle"],
+				Filters = [new FilePickerFilter(_text["TombIDE.Shell.Sidebar.AddShortcutFilter"], ["*.exe", "*.bat"])]
 			});
 
 		if (picked.FirstPath is { } program)
@@ -247,8 +247,8 @@ public sealed class SidebarViewModel : ObservableObject
 	private SidebarModeViewModel CreateCodeEditorMode(ProjectSessionViewModel session)
 		=> new(
 			CodeEditorModeId,
-			_text["Shell.Modes.CodeEditor.Label"],
-			_text["Shell.Modes.CodeEditor.Tooltip"],
+			_text["TombIDE.Shell.Modes.CodeEditor.Label"],
+			_text["TombIDE.Shell.Modes.CodeEditor.Tooltip"],
 			"ide-vscode-30",
 			new AsyncRelayCommand(() => _shell is null ? Task.CompletedTask : _codeEditor.OpenFolderAsync(_shell, session.Session.Project.ScriptDirectory)));
 
@@ -282,7 +282,7 @@ public sealed class SidebarViewModel : ObservableObject
 		{
 			s_logger.Warn(exception, "The program {0} could not be started.", shortcut.Path);
 
-			_ = _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.Sidebar.StartFailed", shortcut.Name, exception.Message));
+			_ = _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Sidebar.StartFailed", shortcut.Name, exception.Message));
 		}
 	}
 

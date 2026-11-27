@@ -12,7 +12,7 @@ public sealed class EmptySessionPageFactory : ISessionPageFactory
 	public string Id => PageId;
 
 	/// <inheritdoc/>
-	public string TitleKey => "Shell.EmptyPage.Title";
+	public string TitleKey => "TombIDE.Shell.EmptyPage.Title";
 
 	/// <inheritdoc/>
 	public ShellPageViewModel Create(ProjectSessionViewModel session)

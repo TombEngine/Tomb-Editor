@@ -9,7 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
     xmlns:sidebar="clr-namespace:TombIDE.Presentation.Shell.Sidebar;assembly=TombIDE.Presentation"
-    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
     d:DataContext="{d:DesignInstance Type=shell:SidebarViewModel}"
     IsEnabled="{Binding IsEnabled}"
     mc:Ignorable="d">
@@ -111,7 +111,7 @@
                                         <ContextMenu>
                                             <MenuItem
                                                 Command="{Binding RemoveCommand}"
-                                                Header="{tomb:Localize ~TombIDE.Shell.Sidebar.RemoveShortcut}" />
+                                                Header="{loc:Localize ~TombIDE.Shell.Sidebar.RemoveShortcut}" />
                                         </ContextMenu>
                                     </Button.ContextMenu>
                                     <Image

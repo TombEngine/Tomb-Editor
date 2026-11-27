@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Localization;
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -9,7 +10,6 @@ using System.Windows.Input;
 using TombIDE.Core;
 using TombIDE.Core.Engines;
 using TombIDE.Core.ProjectSetup;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.ProjectSetup;
 
@@ -20,7 +20,7 @@ namespace TombIDE.Presentation.ProjectSetup;
 /// </summary>
 public sealed class NewProjectOptionsViewModel : ObservableObject
 {
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly EngineDefinition _engine;
 	private readonly Action _changed;
 	private readonly Action<string> _openAddress;
@@ -45,7 +45,7 @@ public sealed class NewProjectOptionsViewModel : ObservableObject
 	/// <param name="changed">Called when something on the sheet changed, so that the page checks it again.</param>
 	public NewProjectOptionsViewModel(
 		EngineDefinition engine,
-		ILocalizer text,
+		Localizer text,
 		Func<string, Task<string?>> pickFolderAsync,
 		Func<string, Task<string?>> pickMusicPackAsync,
 		Action<string> openAddress,
@@ -57,10 +57,10 @@ public sealed class NewProjectOptionsViewModel : ObservableObject
 		_openAddress = openAddress;
 
 		Levels = new FolderChoiceViewModel(
-			text["Shell.NewProject.Levels.Title"],
-			text["Shell.NewProject.Levels.Description"],
-			text["Shell.NewProject.Levels.Default"],
-			text["Shell.NewProject.Levels.Custom"],
+			text["TombIDE.Shell.NewProject.Levels.Title"],
+			text["TombIDE.Shell.NewProject.Levels.Description"],
+			text["TombIDE.Shell.NewProject.Levels.Default"],
+			text["TombIDE.Shell.NewProject.Levels.Custom"],
 			pickFolderAsync,
 			OnChanged);
 
@@ -69,25 +69,25 @@ public sealed class NewProjectOptionsViewModel : ObservableObject
 			string folderName = engine.Script.DefaultCustomFolder ?? "Script";
 
 			Script = new FolderChoiceViewModel(
-				text["Shell.NewProject.Script.Title"],
-				text["Shell.NewProject.Script.Description"],
-				text.Format("Shell.NewProject.Script.Default", folderName),
-				text.Format("Shell.NewProject.Script.Custom", folderName),
+				text["TombIDE.Shell.NewProject.Script.Title"],
+				text["TombIDE.Shell.NewProject.Script.Description"],
+				text.Format("TombIDE.Shell.NewProject.Script.Default", folderName),
+				text.Format("TombIDE.Shell.NewProject.Script.Custom", folderName),
 				pickFolderAsync,
 				OnChanged);
 		}
 		else
 		{
-			ScriptFixedText = text.Format("Shell.NewProject.Script.Fixed", "/" + ProjectFolderNames.Engine + "/" + engine.Script.FixedFolder + "/");
+			ScriptFixedText = text.Format("TombIDE.Shell.NewProject.Script.Fixed", "/" + ProjectFolderNames.Engine + "/" + engine.Script.FixedFolder + "/");
 		}
 
 		if (engine.Features.SupportsPlugins)
 		{
 			Plugins = new FolderChoiceViewModel(
-				text["Shell.NewProject.Plugins.Title"],
-				text["Shell.NewProject.Plugins.Description"],
-				text["Shell.NewProject.Plugins.Default"],
-				text["Shell.NewProject.Plugins.Custom"],
+				text["TombIDE.Shell.NewProject.Plugins.Title"],
+				text["TombIDE.Shell.NewProject.Plugins.Description"],
+				text["TombIDE.Shell.NewProject.Plugins.Default"],
+				text["TombIDE.Shell.NewProject.Plugins.Custom"],
 				pickFolderAsync,
 				OnChanged);
 		}
@@ -279,19 +279,19 @@ public sealed class NewProjectOptionsViewModel : ObservableObject
 		var parts = new System.Collections.Generic.List<string>();
 
 		if (Levels.Value is { } levels)
-			parts.Add(_text.Format("Shell.NewProject.Summary.LevelsIn", levels));
+			parts.Add(_text.Format("TombIDE.Shell.NewProject.Summary.LevelsIn", levels));
 
 		if (Script?.Value is { } script)
-			parts.Add(_text.Format("Shell.NewProject.Summary.ScriptIn", script));
+			parts.Add(_text.Format("TombIDE.Shell.NewProject.Summary.ScriptIn", script));
 
 		if (Plugins?.Value is { } plugins)
-			parts.Add(_text.Format("Shell.NewProject.Summary.PluginsIn", plugins));
+			parts.Add(_text.Format("TombIDE.Shell.NewProject.Summary.PluginsIn", plugins));
 
 		if (HasFlep && _includeFlep)
-			parts.Add(_text["Shell.NewProject.Summary.WithFlep"]);
+			parts.Add(_text["TombIDE.Shell.NewProject.Summary.WithFlep"]);
 
 		if (HasMusicPack)
-			parts.Add(_useMusicPack && _musicPackPath.Trim().Length > 0 ? _text.Format("Shell.NewProject.Summary.MusicFrom", Path.GetFileName(_musicPackPath.Trim())) : _text["Shell.NewProject.Summary.NoMusic"]);
+			parts.Add(_useMusicPack && _musicPackPath.Trim().Length > 0 ? _text.Format("TombIDE.Shell.NewProject.Summary.MusicFrom", Path.GetFileName(_musicPackPath.Trim())) : _text["TombIDE.Shell.NewProject.Summary.NoMusic"]);
 
 		return [.. parts];
 	}
@@ -311,7 +311,7 @@ public sealed class NewProjectOptionsViewModel : ObservableObject
 		string? problem = SetupFolderRules.CheckNewFolder(folder, _text);
 
 		if (problem is null && IsSameFolder(folder, projectFolder))
-			problem = _text["Shell.Setup.FolderIsProject"];
+			problem = _text["TombIDE.Shell.Setup.FolderIsProject"];
 
 		choice.Error = problem ?? string.Empty;
 
@@ -346,7 +346,7 @@ public sealed class NewProjectOptionsViewModel : ObservableObject
 		if (path.Length == 0)
 		{
 			// Nothing is chosen yet: Create waits, and the line says what to do (the legacy form required a pack or the choice to go without).
-			MusicStatus = _text["Shell.NewProject.Music.Choose"];
+			MusicStatus = _text["TombIDE.Shell.NewProject.Music.Choose"];
 
 			return false;
 		}
@@ -355,14 +355,14 @@ public sealed class NewProjectOptionsViewModel : ObservableObject
 		{
 			using ZipArchive archive = ZipFile.OpenRead(path);
 
-			MusicStatus = _text.Format("Shell.NewProject.Music.Valid", archive.Entries.Count(static entry => entry.Name.Length > 0));
+			MusicStatus = _text.Format("TombIDE.Shell.NewProject.Music.Valid", archive.Entries.Count(static entry => entry.Name.Length > 0));
 
 			return true;
 		}
 		catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
 		{
 			MusicStatusIsError = true;
-			MusicStatus = exception is InvalidDataException ? _text["Shell.NewProject.Music.NotZip"] : _text["Shell.NewProject.Music.Unreadable"];
+			MusicStatus = exception is InvalidDataException ? _text["TombIDE.Shell.NewProject.Music.NotZip"] : _text["TombIDE.Shell.NewProject.Music.Unreadable"];
 
 			return false;
 		}
@@ -386,12 +386,12 @@ public sealed class NewProjectOptionsViewModel : ObservableObject
 		if (missing is not null)
 		{
 			AudioStatusIsError = true;
-			AudioStatus = _text.Format("Shell.NewProject.Audio.Missing", missing);
+			AudioStatus = _text.Format("TombIDE.Shell.NewProject.Audio.Missing", missing);
 
 			return false;
 		}
 
-		AudioStatus = _text.Format("Shell.NewProject.Audio.Found", _engine.OriginalAudioFiles.Count);
+		AudioStatus = _text.Format("TombIDE.Shell.NewProject.Audio.Found", _engine.OriginalAudioFiles.Count);
 
 		return true;
 	}

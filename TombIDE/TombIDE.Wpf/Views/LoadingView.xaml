@@ -8,7 +8,7 @@
     xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
-    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
     d:DataContext="{d:DesignInstance Type=loading:LoadingViewModel}"
     mc:Ignorable="d">
 
@@ -102,7 +102,7 @@
                     MinWidth="75"
                     Margin="8,0,0,0"
                     Command="{Binding CancelCommand}"
-                    Content="{tomb:Localize ~TombIDE.Shell.Loading.Cancel}"
+                    Content="{loc:Localize ~TombIDE.Shell.Loading.Cancel}"
                     IsCancel="True" />
             </Grid>
 

@@ -72,7 +72,7 @@ public class ShortcutTests
 		foreach (ShellCommand command in _parts.Shell.Commands.Commands)
 		{
 			Assert.IsTrue(ShellCommandCategories.GetOrder(command.Category) >= 0, command.Id + " has the category " + command.Category + ", which is not in the order of the groups.");
-			Assert.AreEqual("Shell.Commands.Categories." + command.Category, _parts.Shell.Commands.GetCategory(command));
+			Assert.AreEqual("TombIDE.Shell.Commands.Categories." + command.Category, _parts.Shell.Commands.GetCategory(command));
 		}
 
 		Assert.AreEqual(
@@ -87,7 +87,7 @@ public class ShortcutTests
 		ShortcutsViewModel list = await ListAsync();
 
 		CollectionAssert.AreEqual(
-			new[] { "Shell.Commands.Categories.Project", "Shell.Commands.Categories.Navigation", "Shell.Commands.Categories.Game", "Shell.Commands.Categories.Help" },
+			new[] { "TombIDE.Shell.Commands.Categories.Project", "TombIDE.Shell.Commands.Categories.Navigation", "TombIDE.Shell.Commands.Categories.Game", "TombIDE.Shell.Commands.Categories.Help" },
 			list.Groups.Select(static group => group.Title).ToArray());
 		Assert.AreEqual(list.Rows.Count, list.Groups.Sum(static group => group.Rows.Count), "Every command is in a group.");
 
@@ -152,7 +152,7 @@ public class ShortcutTests
 		await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)row.ApplyCommand).ExecuteAsync(null);
 
 		Assert.IsTrue(row.HasProblem);
-		StringAssert.Contains(row.Problem, "Shell.Shortcuts.Conflict");
+		StringAssert.Contains(row.Problem, "TombIDE.Shell.Shortcuts.Conflict");
 		Assert.AreEqual("F4", _parts.Shortcuts.Get(ShellCommandIds.LaunchGame));
 	}
 

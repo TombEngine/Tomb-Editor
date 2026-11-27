@@ -26,7 +26,7 @@ public class ShellViewsTests
 {
 	private static ShellParts CreateParts()
 	{
-		var text = new KeyLocalizer();
+		var text = EchoLocalizer.Create();
 
 		return new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text), new PluginManagerPageFactory(text), new UtilitiesPageFactory(text)]);
 	}

@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.Localization;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
@@ -159,7 +160,7 @@ internal sealed class ShellParts : IDisposable
 
 	public InMemoryShortcutBindings Shortcuts { get; } = new();
 
-	public KeyLocalizer Text { get; } = new();
+	public Localizer Text { get; } = EchoLocalizer.Create();
 
 	public string CreateProject(string name, string engineId = EngineIds.Trle)
 		=> Workspace.CreateProject(engineId, name: name).TrprojPath;

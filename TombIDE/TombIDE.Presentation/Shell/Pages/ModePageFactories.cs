@@ -1,4 +1,5 @@
-using TombIDE.Presentation.Localization;
+using Nickelony.Toolkit.Localization;
+
 
 namespace TombIDE.Presentation.Shell.Pages;
 
@@ -8,13 +9,13 @@ namespace TombIDE.Presentation.Shell.Pages;
 /// </summary>
 public abstract class ModePageFactoryBase : ISessionPageFactory
 {
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the factory.
 	/// </summary>
 	/// <param name="text">The texts.</param>
-	protected ModePageFactoryBase(ILocalizer text)
+	protected ModePageFactoryBase(Localizer text)
 		=> _text = text;
 
 	/// <inheritdoc/>
@@ -34,7 +35,7 @@ public abstract class ModePageFactoryBase : ISessionPageFactory
 
 	/// <inheritdoc/>
 	public virtual ShellPageViewModel Create(ProjectSessionViewModel session)
-		=> new ModePageViewModel(session, _text[TitleKey], IconKey ?? string.Empty, GetContext(session), _text["Shell.ModePage.EmptyTitle"], _text["Shell.ModePage.EmptyText"])
+		=> new ModePageViewModel(session, _text[TitleKey], IconKey ?? string.Empty, GetContext(session), _text["TombIDE.Shell.ModePage.EmptyTitle"], _text["TombIDE.Shell.ModePage.EmptyText"])
 		{
 			HasHeading = HasHeading
 		};
@@ -55,20 +56,20 @@ public abstract class ModePageFactoryBase : ISessionPageFactory
 	/// <summary>
 	/// Gets the localizer of the factory, for the contexts of the modes.
 	/// </summary>
-	protected ILocalizer Text => _text;
+	protected Localizer Text => _text;
 }
 
 /// <summary>The Level Manager, the mode that a new session starts on ("Level Manager", "4 levels").</summary>
-public sealed class LevelManagerPageFactory(ILocalizer text) : ModePageFactoryBase(text)
+public sealed class LevelManagerPageFactory(Localizer text) : ModePageFactoryBase(text)
 {
 	/// <inheritdoc/>
 	public override string Id => ShellPageIds.Levels;
 
 	/// <inheritdoc/>
-	public override string TitleKey => "Shell.Modes.Levels.Title";
+	public override string TitleKey => "TombIDE.Shell.Modes.Levels.Title";
 
 	/// <inheritdoc/>
-	public override string? SidebarLabelKey => "Shell.Modes.Levels.Label";
+	public override string? SidebarLabelKey => "TombIDE.Shell.Modes.Levels.Label";
 
 	/// <inheritdoc/>
 	public override string? IconKey => "ide-master-30";
@@ -78,21 +79,21 @@ public sealed class LevelManagerPageFactory(ILocalizer text) : ModePageFactoryBa
 	{
 		int count = session.Session.Project.Document.Levels.Count;
 
-		return Text.Format(count == 1 ? "Shell.Modes.Levels.ContextOne" : "Shell.Modes.Levels.Context", count);
+		return Text.Format(count == 1 ? "TombIDE.Shell.Modes.Levels.ContextOne" : "TombIDE.Shell.Modes.Levels.Context", count);
 	}
 }
 
 /// <summary>The Scripting Studio: the page of a project that has a studio is the studio itself, and the page of a project that has none is the placeholder.</summary>
-public sealed class ScriptPageFactory(ILocalizer text) : ModePageFactoryBase(text)
+public sealed class ScriptPageFactory(Localizer text) : ModePageFactoryBase(text)
 {
 	/// <inheritdoc/>
 	public override string Id => ShellPageIds.Script;
 
 	/// <inheritdoc/>
-	public override string TitleKey => "Shell.Modes.Script.Title";
+	public override string TitleKey => "TombIDE.Shell.Modes.Script.Title";
 
 	/// <inheritdoc/>
-	public override string? SidebarLabelKey => "Shell.Modes.Script.Label";
+	public override string? SidebarLabelKey => "TombIDE.Shell.Modes.Script.Label";
 
 	/// <inheritdoc/>
 	public override string? IconKey => "ide-script-30";
@@ -106,16 +107,16 @@ public sealed class ScriptPageFactory(ILocalizer text) : ModePageFactoryBase(tex
 }
 
 /// <summary>The Plugin Manager, offered for the engines that have plugins.</summary>
-public sealed class PluginManagerPageFactory(ILocalizer text) : ModePageFactoryBase(text)
+public sealed class PluginManagerPageFactory(Localizer text) : ModePageFactoryBase(text)
 {
 	/// <inheritdoc/>
 	public override string Id => ShellPageIds.Plugins;
 
 	/// <inheritdoc/>
-	public override string TitleKey => "Shell.Modes.Plugins.Title";
+	public override string TitleKey => "TombIDE.Shell.Modes.Plugins.Title";
 
 	/// <inheritdoc/>
-	public override string? SidebarLabelKey => "Shell.Modes.Plugins.Label";
+	public override string? SidebarLabelKey => "TombIDE.Shell.Modes.Plugins.Label";
 
 	/// <inheritdoc/>
 	public override string? IconKey => "ide-plugin-30";
@@ -126,16 +127,16 @@ public sealed class PluginManagerPageFactory(ILocalizer text) : ModePageFactoryB
 }
 
 /// <summary>The Utilities.</summary>
-public sealed class UtilitiesPageFactory(ILocalizer text) : ModePageFactoryBase(text)
+public sealed class UtilitiesPageFactory(Localizer text) : ModePageFactoryBase(text)
 {
 	/// <inheritdoc/>
 	public override string Id => ShellPageIds.Utilities;
 
 	/// <inheritdoc/>
-	public override string TitleKey => "Shell.Modes.Utilities.Title";
+	public override string TitleKey => "TombIDE.Shell.Modes.Utilities.Title";
 
 	/// <inheritdoc/>
-	public override string? SidebarLabelKey => "Shell.Modes.Utilities.Label";
+	public override string? SidebarLabelKey => "TombIDE.Shell.Modes.Utilities.Label";
 
 	/// <inheritdoc/>
 	public override string? IconKey => "ide-projectmanager";

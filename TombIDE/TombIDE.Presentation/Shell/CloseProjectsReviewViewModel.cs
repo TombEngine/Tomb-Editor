@@ -1,7 +1,7 @@
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Localization;
 using System.Collections.Generic;
 using System.Linq;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Shell;
 
@@ -16,17 +16,17 @@ public sealed class CloseProjectsReviewViewModel : DialogViewModelBase<bool>
 	/// </summary>
 	/// <param name="projects">The open projects, in the order of the list.</param>
 	/// <param name="text">The texts of the dialog.</param>
-	public CloseProjectsReviewViewModel(IEnumerable<ProjectSessionViewModel> projects, ILocalizer text)
+	public CloseProjectsReviewViewModel(IEnumerable<ProjectSessionViewModel> projects, Localizer text)
 		: base(dismissedResult: false)
 	{
 		Items = [.. projects.Select(project => new CloseProjectItem(project.Name, project.Root, project.EngineName, project.HasUnsavedWork))];
-		Message = text["Shell.CloseProjects.Message"];
-		UnsavedLabel = text["Shell.CloseProjects.Unsaved"];
-		UnsavedNote = Items.Any(static item => item.HasUnsavedWork) ? text["Shell.CloseProjects.UnsavedNote"] : string.Empty;
+		Message = text["TombIDE.Shell.CloseProjects.Message"];
+		UnsavedLabel = text["TombIDE.Shell.CloseProjects.Unsaved"];
+		UnsavedNote = Items.Any(static item => item.HasUnsavedWork) ? text["TombIDE.Shell.CloseProjects.UnsavedNote"] : string.Empty;
 
-		Title = text["Shell.CloseProjects.Title"];
-		AcceptText = text["Shell.CloseProjects.Accept"];
-		CancelText = text["Shell.CloseProjects.Cancel"];
+		Title = text["TombIDE.Shell.CloseProjects.Title"];
+		AcceptText = text["TombIDE.Shell.CloseProjects.Accept"];
+		CancelText = text["TombIDE.Shell.CloseProjects.Cancel"];
 	}
 
 	/// <summary>Gets the open projects, in the order of the list.</summary>

@@ -1,7 +1,7 @@
+using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.Modal;
 using System.Threading.Tasks;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombLib.Workbench.Dialogs;
 
@@ -14,14 +14,14 @@ namespace TombIDE.Wpf.Hosting;
 public sealed class WpfShellQuestions : IShellQuestions
 {
 	private readonly IMessageBoxService _messages;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the questions.
 	/// </summary>
 	/// <param name="messages">The message box.</param>
 	/// <param name="text">The texts.</param>
-	public WpfShellQuestions(IMessageBoxService messages, ILocalizer text)
+	public WpfShellQuestions(IMessageBoxService messages, Localizer text)
 	{
 		_messages = messages;
 		_text = text;
@@ -30,36 +30,36 @@ public sealed class WpfShellQuestions : IShellQuestions
 	/// <inheritdoc/>
 	public Task<VsCodeMissingChoice> AskVsCodeMissingAsync()
 		=> _messages.ShowAsync(
-			_text["Shell.VsCode.Missing.Text"],
-			_text["Shell.VsCode.Missing.Title"],
+			_text["TombIDE.Shell.VsCode.Missing.Text"],
+			_text["TombIDE.Shell.VsCode.Missing.Title"],
 			MessageBoxIcon.Question,
 			[
-				new MessageBoxButton<VsCodeMissingChoice>(_text["Shell.VsCode.Missing.Download"], VsCodeMissingChoice.Download),
-				new MessageBoxButton<VsCodeMissingChoice>(_text["Shell.VsCode.Missing.Browse"], VsCodeMissingChoice.Browse),
-				new MessageBoxButton<VsCodeMissingChoice>(_text["Shell.VsCode.Missing.Cancel"], VsCodeMissingChoice.Cancel, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
+				new MessageBoxButton<VsCodeMissingChoice>(_text["TombIDE.Shell.VsCode.Missing.Download"], VsCodeMissingChoice.Download),
+				new MessageBoxButton<VsCodeMissingChoice>(_text["TombIDE.Shell.VsCode.Missing.Browse"], VsCodeMissingChoice.Browse),
+				new MessageBoxButton<VsCodeMissingChoice>(_text["TombIDE.Shell.VsCode.Missing.Cancel"], VsCodeMissingChoice.Cancel, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
 			]);
 
 	/// <inheritdoc/>
 	public Task<LuaExtensionChoice> AskInstallLuaExtensionAsync()
 		=> _messages.ShowAsync(
-			_text["Shell.VsCode.Lua.Text"],
-			_text["Shell.VsCode.Lua.Title"],
+			_text["TombIDE.Shell.VsCode.Lua.Text"],
+			_text["TombIDE.Shell.VsCode.Lua.Title"],
 			MessageBoxIcon.Question,
 			[
-				new MessageBoxButton<LuaExtensionChoice>(_text["Shell.VsCode.Lua.Install"], LuaExtensionChoice.Install),
-				new MessageBoxButton<LuaExtensionChoice>(_text["Shell.VsCode.Lua.NotNow"], LuaExtensionChoice.NotNow, ModalButtonRoles.Default | ModalButtonRoles.Cancel),
-				new MessageBoxButton<LuaExtensionChoice>(_text["Shell.VsCode.Lua.Never"], LuaExtensionChoice.DontAskAgain)
+				new MessageBoxButton<LuaExtensionChoice>(_text["TombIDE.Shell.VsCode.Lua.Install"], LuaExtensionChoice.Install),
+				new MessageBoxButton<LuaExtensionChoice>(_text["TombIDE.Shell.VsCode.Lua.NotNow"], LuaExtensionChoice.NotNow, ModalButtonRoles.Default | ModalButtonRoles.Cancel),
+				new MessageBoxButton<LuaExtensionChoice>(_text["TombIDE.Shell.VsCode.Lua.Never"], LuaExtensionChoice.DontAskAgain)
 			]);
 
 	/// <inheritdoc/>
 	public Task<ProjectChangedChoice> AskProjectChangedAsync(string projectName, string projectFile)
 		=> _messages.ShowAsync(
-			_text.Format("Shell.Reload.Message", projectName) + "\n\n" + projectFile + "\n\n" + _text["Shell.Reload.Question"],
-			_text["Shell.Reload.Title"],
+			_text.Format("TombIDE.Shell.Reload.Message", projectName) + "\n\n" + projectFile + "\n\n" + _text["TombIDE.Shell.Reload.Question"],
+			_text["TombIDE.Shell.Reload.Title"],
 			MessageBoxIcon.Question,
 			[
-				new MessageBoxButton<ProjectChangedChoice>(_text["Shell.Reload.Reload"], ProjectChangedChoice.Reload, ModalButtonRoles.Default),
-				new MessageBoxButton<ProjectChangedChoice>(_text["Shell.Reload.Keep"], ProjectChangedChoice.KeepMine),
-				new MessageBoxButton<ProjectChangedChoice>(_text["Shell.Reload.NotNow"], ProjectChangedChoice.NotNow, ModalButtonRoles.Cancel)
+				new MessageBoxButton<ProjectChangedChoice>(_text["TombIDE.Shell.Reload.Reload"], ProjectChangedChoice.Reload, ModalButtonRoles.Default),
+				new MessageBoxButton<ProjectChangedChoice>(_text["TombIDE.Shell.Reload.Keep"], ProjectChangedChoice.KeepMine),
+				new MessageBoxButton<ProjectChangedChoice>(_text["TombIDE.Shell.Reload.NotNow"], ProjectChangedChoice.NotNow, ModalButtonRoles.Cancel)
 			]);
 }

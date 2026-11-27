@@ -65,15 +65,15 @@ public class NewProjectTests
 			new[] { EngineIds.Ten, EngineIds.Trle, EngineIds.Trng, EngineIds.Tr1x, EngineIds.Tr2x, EngineIds.Tr3x },
 			page.Engines.Select(static row => row.Offer.Engine.Id).ToArray(),
 			"TR2Main and tomb3 are not offered for new projects.");
-		Assert.AreEqual("Shell.NewProject.EnginesHeader(6)", page.EnginesHeader);
-		Assert.AreEqual("Shell.NewProject.State.Bundled", Row(page, EngineIds.Ten).StateText);
-		Assert.AreEqual("Shell.NewProject.State.Bundled", Row(page, EngineIds.Trle).StateText);
-		Assert.AreEqual("Shell.NewProject.State.Offline", Row(page, EngineIds.Trng).StateText);
+		Assert.AreEqual("TombIDE.Shell.NewProject.EnginesHeader(6)", page.EnginesHeader);
+		Assert.AreEqual("TombIDE.Shell.NewProject.State.Bundled", Row(page, EngineIds.Ten).StateText);
+		Assert.AreEqual("TombIDE.Shell.NewProject.State.Bundled", Row(page, EngineIds.Trle).StateText);
+		Assert.AreEqual("TombIDE.Shell.NewProject.State.Offline", Row(page, EngineIds.Trng).StateText);
 		Assert.IsTrue(Row(page, EngineIds.Trng).IsUnavailable, "The identity of a row without a package is faded.");
 		Assert.IsFalse(Row(page, EngineIds.Ten).IsUnavailable);
 		Assert.IsTrue(page.IsOffline);
 		Assert.AreSame(Row(page, EngineIds.Ten), page.SelectedEngine, "The first engine that can be created is selected.");
-		Assert.AreEqual("Shell.NewProject.Engines.ten.Tagline", Row(page, EngineIds.Ten).Tagline);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Engines.ten.Tagline", Row(page, EngineIds.Ten).Tagline);
 	}
 
 	[TestMethod]
@@ -115,7 +115,7 @@ public class NewProjectTests
 		Assert.IsTrue(trng.IsDownload);
 		Assert.AreEqual("2 MB", trng.StateText);
 		Assert.IsFalse(trng.IsUnavailable);
-		Assert.AreEqual("Shell.NewProject.State.NotAvailable", Row(page, EngineIds.Tr1x).StateText, "The source was reached and has no package for it.");
+		Assert.AreEqual("TombIDE.Shell.NewProject.State.NotAvailable", Row(page, EngineIds.Tr1x).StateText, "The source was reached and has no package for it.");
 		Assert.IsTrue(_parts.Remote.ListCalls >= 2, "Retry asked the source again.");
 	}
 
@@ -142,11 +142,11 @@ public class NewProjectTests
 
 		EngineRowViewModel trng = Row(page, EngineIds.Trng);
 
-		Assert.AreEqual("Shell.NewProject.State.Installed", trng.StateText);
+		Assert.AreEqual("TombIDE.Shell.NewProject.State.Installed", trng.StateText);
 		Assert.IsFalse(trng.IsUnavailable);
 		Assert.AreSame(trng, page.SelectedEngine);
 		Assert.AreEqual("About trng", page.AboutMarkdown, "The text comes from the manifest of the package.");
-		Assert.AreEqual("Shell.NewProject.InstallDialog.Done(TRNG)", _parts.StatusBar.Message);
+		Assert.AreEqual("TombIDE.Shell.NewProject.InstallDialog.Done(TRNG)", _parts.StatusBar.Message);
 
 		// Another visit to the page finds it too: the package was kept in the configuration folder.
 		_parts.Shell.ShowStartPage();
@@ -156,7 +156,7 @@ public class NewProjectTests
 
 		await again.LoadAsync();
 
-		Assert.AreEqual("Shell.NewProject.State.Installed", Row(again, EngineIds.Trng).StateText);
+		Assert.AreEqual("TombIDE.Shell.NewProject.State.Installed", Row(again, EngineIds.Trng).StateText);
 	}
 
 	[TestMethod]
@@ -172,8 +172,8 @@ public class NewProjectTests
 		await page.InstallFromFileCommand.ExecuteAsync(null);
 
 		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
-		Assert.AreEqual("Shell.Setup.Package.NotAnArchive(readme.zip)", _parts.Prompts.Errors[0]);
-		Assert.AreEqual("Shell.NewProject.State.Offline", Row(page, EngineIds.Trng).StateText);
+		Assert.AreEqual("TombIDE.Shell.Setup.Package.NotAnArchive(readme.zip)", _parts.Prompts.Errors[0]);
+		Assert.AreEqual("TombIDE.Shell.NewProject.State.Offline", Row(page, EngineIds.Trng).StateText);
 
 		string noManifest = _parts.Workspace.PathOf("plain.zip");
 
@@ -184,7 +184,7 @@ public class NewProjectTests
 
 		await page.InstallFromFileCommand.ExecuteAsync(null);
 
-		Assert.AreEqual("Shell.Setup.Package.ManifestMissing(plain.zip)", _parts.Prompts.Errors[1]);
+		Assert.AreEqual("TombIDE.Shell.Setup.Package.ManifestMissing(plain.zip)", _parts.Prompts.Errors[1]);
 	}
 
 	[TestMethod]
@@ -197,7 +197,7 @@ public class NewProjectTests
 
 		await page.InstallFromFileCommand.ExecuteAsync(null);
 
-		Assert.AreEqual("Shell.Setup.Package.EngineNotOffered(" + Path.GetFileName(package) + ")", _parts.Prompts.Errors.Single());
+		Assert.AreEqual("TombIDE.Shell.Setup.Package.EngineNotOffered(" + Path.GetFileName(package) + ")", _parts.Prompts.Errors.Single());
 		Assert.IsFalse(Directory.Exists(Path.Combine(_parts.Workspace.Root, "config", "EnginePackages")) && Directory.EnumerateFiles(Path.Combine(_parts.Workspace.Root, "config", "EnginePackages")).Any());
 	}
 
@@ -210,7 +210,7 @@ public class NewProjectTests
 
 		page.SelectedEngine = Row(page, EngineIds.Trng);
 
-		Assert.AreEqual("Shell.NewProject.Engines.trng.About", page.AboutMarkdown, "An engine with no package has the text that ships with the IDE.");
+		Assert.AreEqual("TombIDE.Shell.NewProject.Engines.trng.About", page.AboutMarkdown, "An engine with no package has the text that ships with the IDE.");
 	}
 
 	[TestMethod]
@@ -224,7 +224,7 @@ public class NewProjectTests
 		page.ProjectName = "Engine";
 
 		Assert.IsTrue(page.HasNameError);
-		Assert.AreEqual("Shell.NewProject.Name.Reserved(Engine)", page.NameError);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Name.Reserved(Engine)", page.NameError);
 		Assert.IsFalse(page.NextCommand.CanExecute(null));
 
 		page.ProjectName = "Verdant Temple";
@@ -241,16 +241,16 @@ public class NewProjectTests
 		page.ProjectLocation = busy;
 
 		Assert.IsTrue(page.HasLocationError);
-		Assert.AreEqual("Shell.Setup.FolderNotEmpty(" + busy + ")", page.LocationError);
+		Assert.AreEqual("TombIDE.Shell.Setup.FolderNotEmpty(" + busy + ")", page.LocationError);
 		Assert.IsFalse(page.NextCommand.CanExecute(null));
 
 		page.ProjectLocation = "relative\\path";
 
-		Assert.AreEqual("Shell.Setup.FolderNotFull", page.LocationError);
+		Assert.AreEqual("TombIDE.Shell.Setup.FolderNotFull", page.LocationError);
 
 		page.ProjectLocation = string.Empty;
 
-		Assert.AreEqual("Shell.Setup.FolderEmpty", page.LocationError);
+		Assert.AreEqual("TombIDE.Shell.Setup.FolderEmpty", page.LocationError);
 	}
 
 	[TestMethod]
@@ -295,7 +295,7 @@ public class NewProjectTests
 
 		page.ProjectName = "Verdant Temple";
 
-		Assert.AreEqual("Shell.NewProject.Summary.WillCreate(" + Path.Combine(_parts.ProjectsFolder, "Verdant Temple") + "|Tomb Engine)", page.SummaryText);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Summary.WillCreate(" + Path.Combine(_parts.ProjectsFolder, "Verdant Temple") + "|Tomb Engine)", page.SummaryText);
 		Assert.AreEqual("Misc/tick", page.SummaryIconKey);
 
 		_parts.Remote.Online = true;
@@ -305,7 +305,7 @@ public class NewProjectTests
 
 		page.SelectedEngine = Row(page, EngineIds.Trng);
 
-		StringAssert.StartsWith(page.SummaryText, "Shell.NewProject.Summary.WillCreateDownload(");
+		StringAssert.StartsWith(page.SummaryText, "TombIDE.Shell.NewProject.Summary.WillCreateDownload(");
 		StringAssert.EndsWith(page.SummaryText, "|TRNG|2 MB)");
 		Assert.AreEqual("General/download", page.SummaryIconKey);
 	}
@@ -346,11 +346,11 @@ public class NewProjectTests
 	{
 		NewProjectViewModel page = await OpenPageAsync();
 
-		Assert.AreEqual("Shell.NewProject.Step1", page.Heading.Detail);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Step1", page.Heading.Detail);
 
 		await GoToStep2Async(page, EngineIds.Ten);
 
-		Assert.AreEqual("Shell.NewProject.Step2(Verdant Temple|Tomb Engine)", page.Heading.Detail);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Step2(Verdant Temple|Tomb Engine)", page.Heading.Detail);
 		Assert.IsTrue(page.BackCommand.CanExecute(null));
 
 		page.BackCommand.Execute(null);
@@ -379,7 +379,7 @@ public class NewProjectTests
 		sheet.Levels.CustomPath = busy;
 
 		Assert.IsTrue(sheet.Levels.HasError);
-		Assert.AreEqual("Shell.Setup.FolderNotEmpty(" + busy + ")", sheet.Levels.Error);
+		Assert.AreEqual("TombIDE.Shell.Setup.FolderNotEmpty(" + busy + ")", sheet.Levels.Error);
 		Assert.IsFalse(page.CreateCommand.CanExecute(null));
 
 		sheet.Levels.CustomPath = _parts.Workspace.PathOf("levels free");
@@ -389,7 +389,7 @@ public class NewProjectTests
 
 		sheet.Levels.CustomPath = Path.Combine(page.ProjectLocation, string.Empty);
 
-		Assert.AreEqual("Shell.Setup.FolderIsProject", sheet.Levels.Error, "The levels folder cannot be the project folder itself.");
+		Assert.AreEqual("TombIDE.Shell.Setup.FolderIsProject", sheet.Levels.Error, "The levels folder cannot be the project folder itself.");
 
 		sheet.Levels.UseDefault = true;
 
@@ -411,7 +411,7 @@ public class NewProjectTests
 
 		Assert.IsTrue(sheet.UseMusicPack);
 		Assert.IsFalse(page.CreateCommand.CanExecute(null), "The legacy form asked for a pack or the choice to go without.");
-		Assert.AreEqual("Shell.NewProject.Music.Choose", sheet.MusicStatus);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Music.Choose", sheet.MusicStatus);
 
 		sheet.InstallWithoutMusic = true;
 
@@ -425,7 +425,7 @@ public class NewProjectTests
 		sheet.MusicPackPath = notZip;
 
 		Assert.IsTrue(sheet.MusicStatusIsError);
-		Assert.AreEqual("Shell.NewProject.Music.NotZip", sheet.MusicStatus);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Music.NotZip", sheet.MusicStatus);
 		Assert.IsFalse(page.CreateCommand.CanExecute(null));
 
 		string music = _parts.Workspace.PathOf("music-good.zip");
@@ -439,7 +439,7 @@ public class NewProjectTests
 		sheet.MusicPackPath = music;
 
 		Assert.IsFalse(sheet.MusicStatusIsError);
-		Assert.AreEqual("Shell.NewProject.Music.Valid(2)", sheet.MusicStatus);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Music.Valid(2)", sheet.MusicStatus);
 		Assert.IsTrue(page.CreateCommand.CanExecute(null));
 
 		var package = new EnginePackage { Engine = EngineIds.Tr1x, FilePath = "package.zip", SourceName = "test" };
@@ -478,7 +478,7 @@ public class NewProjectTests
 		sheet.OriginalAudioPath = audio;
 
 		Assert.IsTrue(sheet.AudioStatusIsError);
-		StringAssert.StartsWith(sheet.AudioStatus, "Shell.NewProject.Audio.Missing(");
+		StringAssert.StartsWith(sheet.AudioStatus, "TombIDE.Shell.NewProject.Audio.Missing(");
 		Assert.IsFalse(page.CreateCommand.CanExecute(null));
 
 		foreach (string file in EngineCatalog.BuiltIn.Get(EngineIds.Tr3x).OriginalAudioFiles)
@@ -508,7 +508,7 @@ public class NewProjectTests
 		Assert.AreEqual(EngineCatalog.BuiltIn.Get(EngineIds.Ten).DisplayName, _parts.Shell.ActiveSession?.EngineName);
 		Assert.IsFalse(_parts.Shell.IsStartPageShown);
 		Assert.IsFalse(page.IsBusy);
-		Assert.AreEqual("Shell.NewProject.Status.Created(Verdant Temple)", _parts.StatusBar.Message);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Status.Created(Verdant Temple)", _parts.StatusBar.Message);
 		Assert.AreEqual(1, (await _parts.Recents.LoadAsync()).Count, "The project is on the list of the start page.");
 	}
 
@@ -529,8 +529,8 @@ public class NewProjectTests
 		page.Sheet.Script!.UseCustom = true;
 		page.Sheet.Script.CustomPath = script;
 
-		StringAssert.Contains(page.SummaryText, "Shell.NewProject.Summary.LevelsIn(" + levels + ")");
-		StringAssert.Contains(page.SummaryText, "Shell.NewProject.Summary.ScriptIn(" + script + ")");
+		StringAssert.Contains(page.SummaryText, "TombIDE.Shell.NewProject.Summary.LevelsIn(" + levels + ")");
+		StringAssert.Contains(page.SummaryText, "TombIDE.Shell.NewProject.Summary.ScriptIn(" + script + ")");
 
 		await page.CreateCommand.ExecuteAsync(null);
 
@@ -563,13 +563,13 @@ public class NewProjectTests
 		Assert.IsFalse(_parts.Shell.NavigateBackCommand.CanExecute(null), "Alt+Left does not leave a page that works.");
 		Assert.IsFalse(page.CreateCommand.CanExecute(null));
 		Assert.IsFalse(page.NextCommand.CanExecute(null));
-		Assert.AreEqual("Shell.NewProject.Status.Creating(Verdant Temple)", _parts.StatusBar.Message);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Status.Creating(Verdant Temple)", _parts.StatusBar.Message);
 
 		// A progress report of the creator reaches the bar.
 		gate.Progress?.Report(new ProjectCreationProgress(ProjectCreationStep.Extracting, 0.65));
 
 		Assert.AreEqual(0.65, page.Progress, 0.0001);
-		Assert.AreEqual("Shell.NewProject.Progress.Extracting(65)", page.ProgressText);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Progress.Extracting", page.ProgressText);
 
 		page.CancelCommand.Execute(null);
 
@@ -578,7 +578,7 @@ public class NewProjectTests
 		Assert.IsFalse(page.IsBusy);
 		Assert.IsTrue(page.IsStep2, "The sheet is as it was: the user can try again.");
 		Assert.IsFalse(page.SummaryIsError);
-		Assert.AreEqual("Shell.NewProject.Status.Canceled(Verdant Temple)", _parts.StatusBar.Message);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Status.Canceled(Verdant Temple)", _parts.StatusBar.Message);
 		Assert.AreEqual(0, _parts.Shell.Sessions.Count, "Nothing was opened.");
 		Assert.IsTrue(page.Heading.BackCommand.CanExecute(null));
 	}
@@ -595,7 +595,7 @@ public class NewProjectTests
 		await page.CreateCommand.ExecuteAsync(null);
 
 		Assert.IsTrue(page.SummaryIsError);
-		Assert.AreEqual("Shell.Setup.Error.InstallFailed(disk full)", page.SummaryText);
+		Assert.AreEqual("TombIDE.Shell.Setup.Error.InstallFailed(disk full)", page.SummaryText);
 		Assert.AreEqual("Misc/DarkUI/error", page.SummaryIconKey);
 		Assert.IsTrue(page.IsStep2);
 		Assert.IsFalse(page.IsBusy);

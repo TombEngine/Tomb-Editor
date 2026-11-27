@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.ObjectModel;
@@ -16,7 +17,6 @@ using TombIDE.Core.Processes;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 
@@ -85,10 +85,10 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 		IShellStatus status,
 		IProgramStarter starter,
 		IUiDispatcher dispatcher,
-		ILocalizer text,
+		Localizer text,
 		IShortcutTexts shortcuts,
 		NewProjectOptions options)
-		: base(text, shortcuts, [text["Shell.NewProject.Title"]])
+		: base(text, shortcuts, [text["TombIDE.Shell.NewProject.Title"]])
 	{
 		_packages = packages;
 		_creator = creator;
@@ -120,7 +120,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 	public ReadOnlyObservableCollection<EngineRowViewModel> Engines { get; }
 
 	/// <summary>Gets the header of the engine list: "Engines (6)".</summary>
-	public string EnginesHeader => Text.Format("Shell.NewProject.EnginesHeader", _engines.Count);
+	public string EnginesHeader => Text.Format("TombIDE.Shell.NewProject.EnginesHeader", _engines.Count);
 
 	/// <summary>Gets or sets the engine that is selected.</summary>
 	public EngineRowViewModel? SelectedEngine
@@ -139,7 +139,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 	}
 
 	/// <summary>Gets the title of the "About this engine" panel.</summary>
-	public string AboutTitle => Text["Shell.NewProject.AboutTitle"];
+	public string AboutTitle => Text["TombIDE.Shell.NewProject.AboutTitle"];
 
 	/// <summary>Gets the text of the "About this engine" panel in Markdown, for the engine that is selected.</summary>
 	public string AboutMarkdown => _selectedEngine?.AboutMarkdown ?? string.Empty;
@@ -333,18 +333,18 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 		string id = offer.Engine.Id;
 		string stateText = offer.Availability switch
 		{
-			EngineAvailability.Bundled => Text["Shell.NewProject.State.Bundled"],
-			EngineAvailability.Installed => Text["Shell.NewProject.State.Installed"],
-			EngineAvailability.Download => offer.DownloadSize is { } size ? FormatSize(size) : Text["Shell.NewProject.State.Download"],
-			EngineAvailability.UnavailableOffline => Text["Shell.NewProject.State.Offline"],
-			_ => Text["Shell.NewProject.State.NotAvailable"]
+			EngineAvailability.Bundled => Text["TombIDE.Shell.NewProject.State.Bundled"],
+			EngineAvailability.Installed => Text["TombIDE.Shell.NewProject.State.Installed"],
+			EngineAvailability.Download => offer.DownloadSize is { } size ? FormatSize(size) : Text["TombIDE.Shell.NewProject.State.Download"],
+			EngineAvailability.UnavailableOffline => Text["TombIDE.Shell.NewProject.State.Offline"],
+			_ => Text["TombIDE.Shell.NewProject.State.NotAvailable"]
 		};
 
 		// The tagline and the text of the engine ship with the IDE; a package that has its own About text (its manifest) wins over it.
-		string tagline = Text.TryGet("Shell.NewProject.Engines." + id + ".Tagline", out string? line) ? line : string.Empty;
+		string tagline = Text.TryGetValue("TombIDE.Shell.NewProject.Engines." + id + ".Tagline", out string? line) ? line : string.Empty;
 		string about = offer.Package?.AboutMarkdown is { Length: > 0 } manifest
 			? manifest
-			: Text.TryGet("Shell.NewProject.Engines." + id + ".About", out string? shipped) ? shipped : Text["Shell.NewProject.AboutNone"];
+			: Text.TryGetValue("TombIDE.Shell.NewProject.Engines." + id + ".About", out string? shipped) ? shipped : Text["TombIDE.Shell.NewProject.AboutNone"];
 
 		return new EngineRowViewModel(offer, tagline, stateText, about);
 	}
@@ -353,8 +353,8 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 	{
 		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
 		{
-			Title = Text["Shell.NewProject.InstallDialog.Title"],
-			Filters = [new FilePickerFilter(Text["Shell.NewProject.InstallDialog.Filter"], ["*.zip"])]
+			Title = Text["TombIDE.Shell.NewProject.InstallDialog.Title"],
+			Filters = [new FilePickerFilter(Text["TombIDE.Shell.NewProject.InstallDialog.Filter"], ["*.zip"])]
 		};
 
 		PickerResult picked = await _dialogs.PickOpenFilesAsync(Shell, options);
@@ -371,13 +371,13 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 
 			ShowOffers(offers, installed.Engine);
 
-			_status.Report(Text.Format("Shell.NewProject.InstallDialog.Done", installed.Engine.DisplayName));
+			_status.Report(Text.Format("TombIDE.Shell.NewProject.InstallDialog.Done", installed.Engine.DisplayName));
 		}
 		catch (PackageException exception)
 		{
 			s_logger.Warn(exception, "The package {0} could not be installed.", file);
 
-			await _prompts.ShowErrorAsync(Text["Shell.Title"], _errors.Describe(exception));
+			await _prompts.ShowErrorAsync(Text["TombIDE.Shell.Title"], _errors.Describe(exception));
 		}
 		finally
 		{
@@ -387,7 +387,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 
 	private async Task BrowseLocationAsync()
 	{
-		string? folder = await PickFolderAsync(_parentFolder, Text["Shell.NewProject.Location.PickerTitle"]);
+		string? folder = await PickFolderAsync(_parentFolder, Text["TombIDE.Shell.NewProject.Location.PickerTitle"]);
 
 		if (folder is null)
 			return;
@@ -412,8 +412,8 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 	{
 		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
 		{
-			Title = Text["Shell.NewProject.Music.PickerTitle"],
-			Filters = [new FilePickerFilter(Text["Shell.NewProject.Music.Filter"], ["*.zip"])],
+			Title = Text["TombIDE.Shell.NewProject.Music.PickerTitle"],
+			Filters = [new FilePickerFilter(Text["TombIDE.Shell.NewProject.Music.Filter"], ["*.zip"])],
 			InitialFolderPath = string.IsNullOrWhiteSpace(initial) ? null : Path.GetDirectoryName(initial)
 		};
 
@@ -441,7 +441,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 		if (_selectedEngine is not { } row)
 			return;
 
-		Sheet = new NewProjectOptionsViewModel(row.Offer.Engine, Text, folder => PickFolderAsync(folder, Text["Shell.NewProject.Folder.PickerTitle"]), PickMusicPackAsync, _starter.OpenAddress, Revalidate);
+		Sheet = new NewProjectOptionsViewModel(row.Offer.Engine, Text, folder => PickFolderAsync(folder, Text["TombIDE.Shell.NewProject.Folder.PickerTitle"]), PickMusicPackAsync, _starter.OpenAddress, Revalidate);
 
 		GoToStep(2);
 	}
@@ -457,8 +457,8 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 	private void UpdateHeading()
 	{
 		Heading.Detail = _step == 1
-			? Text["Shell.NewProject.Step1"]
-			: Text.Format("Shell.NewProject.Step2", _projectName.Trim(), _selectedEngine?.Name ?? string.Empty);
+			? Text["TombIDE.Shell.NewProject.Step1"]
+			: Text.Format("TombIDE.Shell.NewProject.Step2", _projectName.Trim(), _selectedEngine?.Name ?? string.Empty);
 	}
 
 	// Every change of the page ends here: the problem under each field, the summary line, and what the buttons can do.
@@ -466,7 +466,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 	{
 		string name = _projectName.Trim();
 
-		NameError = name.Length == 0 || !ProjectNameRules.IsReserved(name) ? string.Empty : Text.Format("Shell.NewProject.Name.Reserved", name);
+		NameError = name.Length == 0 || !ProjectNameRules.IsReserved(name) ? string.Empty : Text.Format("TombIDE.Shell.NewProject.Name.Reserved", name);
 		LocationError = _projectLocation.Trim().Length == 0 && name.Length == 0 ? string.Empty : SetupFolderRules.CheckNewFolder(_projectLocation, Text) ?? string.Empty;
 
 		// The name is checked for emptiness by the button, not by a message: nobody typed anything wrong yet.
@@ -500,8 +500,8 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 		if (_step == 1)
 		{
 			SummaryText = downloads
-				? Text.Format("Shell.NewProject.Summary.WillCreateDownload", folder, row.Name, size)
-				: Text.Format("Shell.NewProject.Summary.WillCreate", folder, row.Name);
+				? Text.Format("TombIDE.Shell.NewProject.Summary.WillCreateDownload", folder, row.Name, size)
+				: Text.Format("TombIDE.Shell.NewProject.Summary.WillCreate", folder, row.Name);
 			SummaryIconKey = iconKey;
 			SummaryIsError = false;
 
@@ -509,8 +509,8 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 		}
 
 		string head = downloads
-			? Text.Format("Shell.NewProject.Summary.DownloadsThenCreates", row.Name, size, folder)
-			: Text.Format("Shell.NewProject.Summary.WillCreate", folder, row.Name);
+			? Text.Format("TombIDE.Shell.NewProject.Summary.DownloadsThenCreates", row.Name, size, folder)
+			: Text.Format("TombIDE.Shell.NewProject.Summary.WillCreate", folder, row.Name);
 
 		SummaryText = string.Join(" \u00b7 ", new[] { head }.Concat(_sheet?.DescribeChoices() ?? []));
 		SummaryIconKey = iconKey;
@@ -533,7 +533,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 
 		CancellationToken token = BeginOperation();
 
-		_status.Report(Text.Format("Shell.NewProject.Status.Creating", request.Name));
+		_status.Report(Text.Format("TombIDE.Shell.NewProject.Status.Creating", request.Name));
 		UpdateSummary();
 
 		try
@@ -544,20 +544,20 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 			ShellOpenOutcome outcome = await Shell.OpenProjectAsync(result.Project.FilePath);
 
 			if (outcome.IsOpen)
-				_status.Report(Text.Format("Shell.NewProject.Status.Created", result.Project.Name));
+				_status.Report(Text.Format("TombIDE.Shell.NewProject.Status.Created", result.Project.Name));
 		}
 		catch (OperationCanceledException)
 		{
 			s_logger.Info("Creating the project {0} was canceled.", request.Name);
 
-			_status.Report(Text.Format("Shell.NewProject.Status.Canceled", request.Name));
+			_status.Report(Text.Format("TombIDE.Shell.NewProject.Status.Canceled", request.Name));
 			UpdateSummary();
 		}
 		catch (Exception exception) when (exception is ProjectSetupException or PackageException)
 		{
 			s_logger.Warn(exception, "Creating the project {0} failed.", request.Name);
 
-			_status.Report(Text.Format("Shell.NewProject.Status.Failed", request.Name));
+			_status.Report(Text.Format("TombIDE.Shell.NewProject.Status.Failed", request.Name));
 			ShowSummary(_errors.Describe(exception), string.Empty, isError: true);
 		}
 		finally
@@ -581,7 +581,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 		=> _dispatcher.Post(() =>
 		{
 			Progress = progress.Fraction;
-			ProgressText = Text.Format("Shell.NewProject.Progress." + progress.Step, (int)Math.Round(progress.Fraction * 100.0));
+			ProgressText = Text.Format("TombIDE.Shell.NewProject.Progress." + progress.Step, (int)Math.Round(progress.Fraction * 100.0));
 		});
 
 	private sealed class DispatchedProgress(NewProjectViewModel page) : IProgress<ProjectCreationProgress>

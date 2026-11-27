@@ -8,7 +8,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
     xmlns:switcher="clr-namespace:TombIDE.Presentation.Shell.Switcher;assembly=TombIDE.Presentation"
-    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
     d:DataContext="{d:DesignInstance Type=shell:TitleBarViewModel}"
     FontSize="12"
     mc:Ignorable="d">
@@ -148,7 +148,7 @@
                                     Margin="5,0"
                                     VerticalAlignment="Center"
                                     FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
-                                    Text="{tomb:Localize ~TombIDE.Shell.Switcher.Active}" />
+                                    Text="{loc:Localize ~TombIDE.Shell.Switcher.Active}" />
                             </Border>
                         </StackPanel>
                         <TextBlock
@@ -430,7 +430,7 @@
                             Style="{StaticResource ShellBarIcon}" />
                         <TextBlock
                             VerticalAlignment="Center"
-                            Text="{tomb:Localize ~TombIDE.Shell.TitleBar.LaunchGame}">
+                            Text="{loc:Localize ~TombIDE.Shell.TitleBar.LaunchGame}">
                             <TextBlock.Margin>
                                 <Thickness Left="{x:Static darkUI:Defaults.InputControl_LargePaddingWidth}" />
                             </TextBlock.Margin>
@@ -474,13 +474,13 @@
                         StaysOpen="False">
                         <MenuItem
                             Command="{Binding PlacementTarget.DataContext.CheckForUpdatesCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
-                            Header="{tomb:Localize ~TombIDE.Shell.TitleBar.CheckForUpdates}" />
+                            Header="{loc:Localize ~TombIDE.Shell.TitleBar.CheckForUpdates}" />
                         <MenuItem
                             Command="{Binding PlacementTarget.DataContext.ShowShortcutsCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
-                            Header="{tomb:Localize ~TombIDE.Shell.TitleBar.Shortcuts}" />
+                            Header="{loc:Localize ~TombIDE.Shell.TitleBar.Shortcuts}" />
                         <MenuItem
                             Command="{Binding PlacementTarget.DataContext.AboutCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
-                            Header="{tomb:Localize ~TombIDE.Shell.TitleBar.About}" />
+                            Header="{loc:Localize ~TombIDE.Shell.TitleBar.About}" />
                     </ContextMenu>
                 </ToggleButton.ContextMenu>
             </ToggleButton>

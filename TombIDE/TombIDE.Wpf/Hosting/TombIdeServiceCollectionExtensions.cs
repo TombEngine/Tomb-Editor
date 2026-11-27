@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
+using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.Settings.QuickPick;
 using Nickelony.Toolkit.Subprocess;
@@ -24,7 +25,6 @@ using TombIDE.Core.Publish;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
@@ -140,7 +140,7 @@ public static class TombIdeServiceCollectionExtensions
 	{
 		services.AddSingleton<IUiDispatcher>(_ => UiDispatcher.FromCurrent());
 		services.AddSingleton(TimeProvider.System);
-		services.AddSingleton<ILocalizer, WpfLocalizer>();
+		services.AddSingleton(_ => ShellLocalization.Create());
 		services.AddSingleton<IShellPrompts, WpfShellPrompts>();
 		services.AddSingleton<IMessageBoxService>(_ => new WorkbenchMessageBoxService());
 		services.AddSingleton<IShellQuestions, WpfShellQuestions>();

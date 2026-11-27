@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
 using NLog;
 using System;
@@ -8,7 +9,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Core.Recents;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Commands;
 
 namespace TombIDE.Presentation.Shell.CommandCenter;
@@ -22,7 +22,7 @@ public sealed class CommandCenterViewModel : ObservableObject
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly IShortcutTexts _shortcuts;
 	private readonly IRecentProjectsStore _recentProjects;
 	private readonly IRecentProjectSummaryReader _summaries;
@@ -40,7 +40,7 @@ public sealed class CommandCenterViewModel : ObservableObject
 	/// <param name="summaries">Reads the name and the engine of a recent project.</param>
 	/// <param name="recentItems">Keeps the items that were chosen last in each mode between runs, or <see langword="null"/> to keep them for the run.</param>
 	public CommandCenterViewModel(
-		ILocalizer text,
+		Localizer text,
 		IShortcutTexts shortcuts,
 		IRecentProjectsStore recentProjects,
 		IRecentProjectSummaryReader summaries,
@@ -64,13 +64,13 @@ public sealed class CommandCenterViewModel : ObservableObject
 	}
 
 	/// <summary>Gets the text of the box: "Go to file or command".</summary>
-	public string Placeholder => _text["Shell.CommandCenter.Placeholder"];
+	public string Placeholder => _text["TombIDE.Shell.CommandCenter.Placeholder"];
 
 	/// <summary>Gets the shortcut that the box shows at its right edge: the key that opens the first mode.</summary>
 	public string Hint => _shortcuts.Get(ShellCommandIds.GoToAnything);
 
 	/// <summary>Gets the tooltip of the box: it names the key of the first mode and of the commands mode.</summary>
-	public string Tooltip => _text.Format("Shell.CommandCenter.Tooltip", _shortcuts.Get(ShellCommandIds.GoToAnything), _shortcuts.Get(ShellCommandIds.ShowAllCommands));
+	public string Tooltip => _text.Format("TombIDE.Shell.CommandCenter.Tooltip", _shortcuts.Get(ShellCommandIds.GoToAnything), _shortcuts.Get(ShellCommandIds.ShowAllCommands));
 
 	/// <summary>Opens the quick pick in the first mode.</summary>
 	public ICommand OpenGoToCommand { get; }
@@ -122,9 +122,9 @@ public sealed class CommandCenterViewModel : ObservableObject
 		QuickPickControllerOptions options = QuickPickControllerOptions.Default with
 		{
 			EnableHelpMode = true,
-			HelpModeName = _text["Shell.CommandCenter.Modes.Name"],
-			HelpModePlaceholder = _text["Shell.CommandCenter.Modes.Placeholder"],
-			HelpModeEmptyText = _text["Shell.CommandCenter.Modes.Empty"]
+			HelpModeName = _text["TombIDE.Shell.CommandCenter.Modes.Name"],
+			HelpModePlaceholder = _text["TombIDE.Shell.CommandCenter.Modes.Placeholder"],
+			HelpModeEmptyText = _text["TombIDE.Shell.CommandCenter.Modes.Empty"]
 		};
 
 		var controller = new QuickPickController(modes, _recentItems, options, timeProvider: null, ReportFault);

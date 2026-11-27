@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DarkUI.WPF;
+using TombIDE.Wpf.Hosting;
 using TombLib.Workbench.Wpf.Theming;
 using TombLib.WPF;
 
@@ -152,6 +153,9 @@ internal static class WpfTestHost
 		var thread = new Thread(() =>
 		{
 			_ = WPFInitializer.InitializeWPF(Theme.Dark);
+
+			// The views read their texts through the Localize extension of the Toolkit, which reads this localizer.
+			ShellLocalization.Install(ShellLocalization.Create());
 
 			Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE.Wpf;component/Views/ShellTemplates.xaml") });
 			NickelonyThemeBridge.Install();

@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -5,7 +6,6 @@ using System.IO;
 using System.Threading.Tasks;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.Shell.Reload;
 
@@ -23,7 +23,7 @@ public sealed class ExternalChangeReview
 
 	private readonly IShellQuestions _questions;
 	private readonly IShellStatus _status;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly Dictionary<Guid, ProjectDocument> _postponed = [];
 
 	private bool _isReviewing;
@@ -34,7 +34,7 @@ public sealed class ExternalChangeReview
 	/// <param name="questions">Asks which version to keep.</param>
 	/// <param name="status">The status bar, which a project file that is gone is reported to.</param>
 	/// <param name="text">The texts.</param>
-	public ExternalChangeReview(IShellQuestions questions, IShellStatus status, ILocalizer text)
+	public ExternalChangeReview(IShellQuestions questions, IShellStatus status, Localizer text)
 	{
 		_questions = questions;
 		_status = status;
@@ -92,7 +92,7 @@ public sealed class ExternalChangeReview
 				_ = _postponed.Remove(session.Session.Id);
 
 				if (check.Status == ProjectDiskStatus.Missing)
-					_status.Report(_text.Format("Shell.Reload.Missing", Path.GetFileName(session.ProjectFile)));
+					_status.Report(_text.Format("TombIDE.Shell.Reload.Missing", Path.GetFileName(session.ProjectFile)));
 			}
 		}
 		catch (ObjectDisposedException)
@@ -111,14 +111,14 @@ public sealed class ExternalChangeReview
 		{
 			case ProjectChangedChoice.Reload:
 				if (await session.Session.ReloadFromDiskAsync())
-					_status.Report(_text.Format("Shell.Reload.Reloaded", session.Name));
+					_status.Report(_text.Format("TombIDE.Shell.Reload.Reloaded", session.Name));
 
 				break;
 
 			case ProjectChangedChoice.KeepMine:
 				await session.Session.KeepOpenProjectAsync();
 
-				_status.Report(_text.Format("Shell.Reload.Kept", session.Name));
+				_status.Report(_text.Format("TombIDE.Shell.Reload.Kept", session.Name));
 				break;
 
 			default:

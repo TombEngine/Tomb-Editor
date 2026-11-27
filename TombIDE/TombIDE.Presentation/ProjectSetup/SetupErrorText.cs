@@ -1,8 +1,8 @@
+using Nickelony.Toolkit.Localization;
 using System;
 using System.IO;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.ProjectSetup;
-using TombIDE.Presentation.Localization;
 
 namespace TombIDE.Presentation.ProjectSetup;
 
@@ -12,13 +12,13 @@ namespace TombIDE.Presentation.ProjectSetup;
 /// </summary>
 public sealed class SetupErrorText
 {
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the describer.
 	/// </summary>
 	/// <param name="text">The texts.</param>
-	public SetupErrorText(ILocalizer text)
+	public SetupErrorText(Localizer text)
 		=> _text = text;
 
 	/// <summary>
@@ -32,20 +32,20 @@ public sealed class SetupErrorText
 
 		return exception.Problem switch
 		{
-			ProjectSetupProblem.InvalidName => _text["Shell.Setup.Error.InvalidName"],
-			ProjectSetupProblem.ReservedName => _text["Shell.Setup.Error.ReservedName"],
-			ProjectSetupProblem.FolderNotEmpty => _text.Format("Shell.Setup.FolderNotEmpty", detail),
-			ProjectSetupProblem.FoldersOverlap => _text["Shell.Setup.Error.FoldersOverlap"],
-			ProjectSetupProblem.ArchiveMissing => _text.Format("Shell.Setup.Error.ArchiveMissing", Path.GetFileName(detail)),
-			ProjectSetupProblem.OriginalAudioIncomplete => _text.Format("Shell.Setup.Error.AudioIncomplete", Path.GetFileName(detail)),
-			ProjectSetupProblem.MusicPackInvalid => _text.Format("Shell.Setup.Error.MusicInvalid", Path.GetFileName(detail)),
-			ProjectSetupProblem.PackageIncomplete => _text.Format("Shell.Setup.Error.PackageIncomplete", detail),
-			ProjectSetupProblem.InstallFailed => _text.Format("Shell.Setup.Error.InstallFailed", exception.InnerException?.Message ?? exception.Message),
-			ProjectSetupProblem.EngineNotChosen => _text["Shell.Setup.Error.EngineNotChosen"],
-			ProjectSetupProblem.FolderMissing => _text.Format("Shell.Setup.Error.FolderMissing", detail),
-			ProjectSetupProblem.ProjectFileExists => _text.Format("Shell.Setup.Error.ProjectFileExists", Path.GetFileName(detail)),
-			ProjectSetupProblem.FolderNotNamed => _text["Shell.Setup.Error.FolderNotNamed"],
-			_ => _text.Format("Shell.Setup.Error.Other", exception.Message)
+			ProjectSetupProblem.InvalidName => _text["TombIDE.Shell.Setup.Error.InvalidName"],
+			ProjectSetupProblem.ReservedName => _text["TombIDE.Shell.Setup.Error.ReservedName"],
+			ProjectSetupProblem.FolderNotEmpty => _text.Format("TombIDE.Shell.Setup.FolderNotEmpty", detail),
+			ProjectSetupProblem.FoldersOverlap => _text["TombIDE.Shell.Setup.Error.FoldersOverlap"],
+			ProjectSetupProblem.ArchiveMissing => _text.Format("TombIDE.Shell.Setup.Error.ArchiveMissing", Path.GetFileName(detail)),
+			ProjectSetupProblem.OriginalAudioIncomplete => _text.Format("TombIDE.Shell.Setup.Error.AudioIncomplete", Path.GetFileName(detail)),
+			ProjectSetupProblem.MusicPackInvalid => _text.Format("TombIDE.Shell.Setup.Error.MusicInvalid", Path.GetFileName(detail)),
+			ProjectSetupProblem.PackageIncomplete => _text.Format("TombIDE.Shell.Setup.Error.PackageIncomplete", detail),
+			ProjectSetupProblem.InstallFailed => _text.Format("TombIDE.Shell.Setup.Error.InstallFailed", exception.InnerException?.Message ?? exception.Message),
+			ProjectSetupProblem.EngineNotChosen => _text["TombIDE.Shell.Setup.Error.EngineNotChosen"],
+			ProjectSetupProblem.FolderMissing => _text.Format("TombIDE.Shell.Setup.Error.FolderMissing", detail),
+			ProjectSetupProblem.ProjectFileExists => _text.Format("TombIDE.Shell.Setup.Error.ProjectFileExists", Path.GetFileName(detail)),
+			ProjectSetupProblem.FolderNotNamed => _text["TombIDE.Shell.Setup.Error.FolderNotNamed"],
+			_ => _text.Format("TombIDE.Shell.Setup.Error.Other", exception.Message)
 		};
 	}
 
@@ -60,14 +60,14 @@ public sealed class SetupErrorText
 
 		return exception.Problem switch
 		{
-			PackageProblem.NotAnArchive => _text.Format("Shell.Setup.Package.NotAnArchive", file),
-			PackageProblem.ManifestMissing => _text.Format("Shell.Setup.Package.ManifestMissing", file),
-			PackageProblem.ManifestInvalid => _text.Format("Shell.Setup.Package.ManifestInvalid", file),
-			PackageProblem.UnknownEngine => _text.Format("Shell.Setup.Package.UnknownEngine", file),
-			PackageProblem.EngineNotOffered => _text.Format("Shell.Setup.Package.EngineNotOffered", file),
-			PackageProblem.HashMismatch => _text.Format("Shell.Setup.Package.HashMismatch", file),
-			PackageProblem.SourceUnavailable => _text["Shell.Setup.Package.Offline"],
-			_ => _text.Format("Shell.Setup.Package.Unreadable", file)
+			PackageProblem.NotAnArchive => _text.Format("TombIDE.Shell.Setup.Package.NotAnArchive", file),
+			PackageProblem.ManifestMissing => _text.Format("TombIDE.Shell.Setup.Package.ManifestMissing", file),
+			PackageProblem.ManifestInvalid => _text.Format("TombIDE.Shell.Setup.Package.ManifestInvalid", file),
+			PackageProblem.UnknownEngine => _text.Format("TombIDE.Shell.Setup.Package.UnknownEngine", file),
+			PackageProblem.EngineNotOffered => _text.Format("TombIDE.Shell.Setup.Package.EngineNotOffered", file),
+			PackageProblem.HashMismatch => _text.Format("TombIDE.Shell.Setup.Package.HashMismatch", file),
+			PackageProblem.SourceUnavailable => _text["TombIDE.Shell.Setup.Package.Offline"],
+			_ => _text.Format("TombIDE.Shell.Setup.Package.Unreadable", file)
 		};
 	}
 
@@ -80,6 +80,6 @@ public sealed class SetupErrorText
 	{
 		ProjectSetupException setup => Describe(setup),
 		PackageException package => Describe(package),
-		_ => _text.Format("Shell.Setup.Error.Other", exception.Message)
+		_ => _text.Format("TombIDE.Shell.Setup.Error.Other", exception.Message)
 	};
 }

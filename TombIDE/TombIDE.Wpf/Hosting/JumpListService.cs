@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -9,7 +10,6 @@ using System.Windows.Shell;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Projects.Persistence;
 using TombIDE.Core.Recents;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 
 namespace TombIDE.Wpf.Hosting;
@@ -28,7 +28,7 @@ public sealed class JumpListService
 
 	private readonly IRecentProjectsStore _recents;
 	private readonly AppEnvironment _environment;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 	private readonly ProjectFileReader _reader;
 
 	/// <summary>
@@ -38,7 +38,7 @@ public sealed class JumpListService
 	/// <param name="catalog">The engines that a project can name.</param>
 	/// <param name="environment">Where this run of the IDE is.</param>
 	/// <param name="text">The texts of the shell.</param>
-	public JumpListService(IRecentProjectsStore recents, IEngineCatalog catalog, AppEnvironment environment, ILocalizer text)
+	public JumpListService(IRecentProjectsStore recents, IEngineCatalog catalog, AppEnvironment environment, Localizer text)
 	{
 		_recents = recents;
 		_environment = environment;
@@ -64,7 +64,7 @@ public sealed class JumpListService
 			IReadOnlyList<RecentProject> recents = await _recents.LoadAsync();
 			IReadOnlyList<JumpListEntry> entries = await Task.Run(() => JumpListPlanner.Plan(recents, ReadName));
 			var list = new JumpList { ShowFrequentCategory = false, ShowRecentCategory = false };
-			string category = _text["Shell.JumpList.Category"];
+			string category = _text["TombIDE.Shell.JumpList.Category"];
 
 			foreach (JumpListEntry entry in entries)
 			{

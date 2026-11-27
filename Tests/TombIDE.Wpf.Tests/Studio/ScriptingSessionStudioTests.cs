@@ -103,7 +103,7 @@ public class ScriptingSessionStudioTests
 
 		fixture.Host.RaiseExternalContentChanged();
 
-		StringAssert.Contains(parts.StatusBar.Message, "Shell.Studio.ExternalChange");
+		StringAssert.Contains(parts.StatusBar.Message, "TombIDE.Shell.Studio.ExternalChange");
 		StringAssert.Contains(parts.StatusBar.Message, fixture.Session.DisplayName);
 	});
 

@@ -18,7 +18,7 @@ public class SidebarTests
 
 	private static ISessionPageFactory[] Pages()
 	{
-		var text = new KeyLocalizer();
+		var text = EchoLocalizer.Create();
 
 		return [new LevelManagerPageFactory(text), new ScriptPageFactory(text), new PluginManagerPageFactory(text), new UtilitiesPageFactory(text)];
 	}
@@ -143,7 +143,7 @@ public class SidebarTests
 		Assert.IsTrue(await Sidebar.AddShortcutAsync(tool));
 		Assert.IsFalse(await Sidebar.AddShortcutAsync(tool.ToUpperInvariant()));
 		Assert.AreEqual(1, Sidebar.Shortcuts.Count);
-		CollectionAssert.Contains(_parts.Prompts.Errors, "Shell.Sidebar.DuplicateShortcut");
+		CollectionAssert.Contains(_parts.Prompts.Errors, "TombIDE.Shell.Sidebar.DuplicateShortcut");
 	}
 
 	[TestMethod]

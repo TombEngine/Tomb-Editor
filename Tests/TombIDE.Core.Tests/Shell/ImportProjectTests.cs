@@ -75,17 +75,17 @@ public class ImportProjectTests
 		Assert.AreEqual(LauncherOf(game), page.LauncherPath);
 		Assert.AreEqual("Amber Halls", page.ProjectName, "The name of the folder.");
 		StringAssert.StartsWith(page.EngineText, "Tomb Engine");
-		Assert.AreEqual("Shell.ImportProject.Detected(" + page.EngineText + "|" + game.Root + ")", page.Heading.Detail);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Detected(" + page.EngineText + "|" + game.Root + ")", page.Heading.Detail);
 		Assert.AreEqual(Path.Combine(game.Root, "Levels"), page.LevelsFolder);
-		Assert.AreEqual("Shell.ImportProject.Levels.Found", page.LevelsNote);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Levels.Found", page.LevelsNote);
 		Assert.IsFalse(page.CanChooseScript, "The script folder of the Tomb Engine is fixed.");
 		Assert.IsFalse(page.HasExistingProject);
 		Assert.IsNull(page.Notice);
 		Assert.IsTrue(page.HasLevelFiles);
 		Assert.IsTrue(page.BackupLevels, "The backup is on by default.");
-		StringAssert.StartsWith(page.BackupNote, "Shell.ImportProject.Backup.NoteOn(");
-		Assert.AreEqual("Shell.ImportProject.ImportButton(Tomb Engine)", page.ImportButtonText);
-		Assert.AreEqual("Shell.ImportProject.Summary.Create(" + Path.Combine(game.Root, "Amber Halls.trproj") + ")", page.SummaryText);
+		StringAssert.StartsWith(page.BackupNote, "TombIDE.Shell.ImportProject.Backup.NoteOn(");
+		Assert.AreEqual("TombIDE.Shell.ImportProject.ImportButton(Tomb Engine)", page.ImportButtonText);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Summary.Create(" + Path.Combine(game.Root, "Amber Halls.trproj") + ")", page.SummaryText);
 		Assert.IsTrue(page.CanImport);
 		Assert.IsFalse(page.HasIssues);
 	}
@@ -109,10 +109,10 @@ public class ImportProjectTests
 
 		ImportProjectViewModel page = await OpenPageAsync(LauncherOf(game));
 
-		Assert.AreEqual("Shell.ImportProject.Levels.Suggested", page.LevelsNote);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Levels.Suggested", page.LevelsNote);
 		Assert.AreEqual(Path.Combine(game.Root, "Levels"), page.LevelsFolder);
 		Assert.IsFalse(page.HasLevelFiles, "There is nothing to back up.");
-		Assert.AreEqual("Shell.ImportProject.Backup.None", page.BackupNote);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Backup.None", page.BackupNote);
 		Assert.IsFalse(page.HasIssues, "A missing levels folder is not an issue: the page suggests one.");
 
 		await page.ImportCommand.ExecuteAsync(null);
@@ -129,7 +129,7 @@ public class ImportProjectTests
 
 		Assert.IsTrue(page.CanChooseScript);
 		Assert.AreEqual(game.Absolute(game.ScriptFolder).TrimEnd('\\', '/'), page.ScriptFolder.TrimEnd('\\', '/'));
-		Assert.AreEqual("Shell.ImportProject.Script.Choose", page.ScriptNote);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Script.Choose", page.ScriptNote);
 
 		page.ScriptFolder = Path.Combine(game.Root, "no such folder");
 
@@ -138,7 +138,7 @@ public class ImportProjectTests
 
 		page.ScriptFolder = string.Empty;
 
-		Assert.AreEqual("Shell.ImportProject.Script.Required", page.ScriptError);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Script.Required", page.ScriptError);
 
 		page.ScriptFolder = game.Absolute(game.ScriptFolder);
 
@@ -156,7 +156,7 @@ public class ImportProjectTests
 
 		page.ProjectName = "Amber Vault";
 
-		Assert.AreEqual("Shell.ImportProject.Summary.Create(" + Path.Combine(game.Root, "Amber Vault.trproj") + ")", page.SummaryText);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Summary.Create(" + Path.Combine(game.Root, "Amber Vault.trproj") + ")", page.SummaryText);
 
 		await page.ImportCommand.ExecuteAsync(null);
 
@@ -166,7 +166,7 @@ public class ImportProjectTests
 		Assert.IsTrue(Directory.Exists(Path.Combine(game.Root, "Levels_BACKUP")), "The backup of the levels folder.");
 		Assert.IsTrue(Directory.EnumerateFiles(Path.Combine(game.Root, "Levels_BACKUP"), "*.prj2", SearchOption.AllDirectories).Any());
 		Assert.AreEqual(1, (await _parts.Recents.LoadAsync()).Count);
-		StringAssert.StartsWith(_parts.StatusBar.Message, "Shell.ImportProject.Status.Imported(Amber Vault|");
+		StringAssert.StartsWith(_parts.StatusBar.Message, "TombIDE.Shell.ImportProject.Status.Imported(Amber Vault|");
 		Assert.IsFalse(page.IsBusy);
 		Assert.IsNotNull(before);
 	}
@@ -179,7 +179,7 @@ public class ImportProjectTests
 
 		page.BackupLevels = false;
 
-		StringAssert.StartsWith(page.BackupNote, "Shell.ImportProject.Backup.NoteOff(");
+		StringAssert.StartsWith(page.BackupNote, "TombIDE.Shell.ImportProject.Backup.NoteOff(");
 
 		await page.ImportCommand.ExecuteAsync(null);
 
@@ -196,7 +196,7 @@ public class ImportProjectTests
 		page.ProjectName = "Engine";
 
 		Assert.IsTrue(page.HasNameError);
-		Assert.AreEqual("Shell.NewProject.Name.Reserved(Engine)", page.NameError);
+		Assert.AreEqual("TombIDE.Shell.NewProject.Name.Reserved(Engine)", page.NameError);
 		Assert.IsFalse(page.CanImport);
 
 		page.ProjectName = string.Empty;
@@ -210,12 +210,12 @@ public class ImportProjectTests
 		// A levels folder that holds the project folder would make every .prj2 file below it a level of this project.
 		page.LevelsFolder = Path.GetDirectoryName(game.Root)!;
 
-		Assert.AreEqual("Shell.ImportProject.Levels.HoldsProject", page.LevelsError);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Levels.HoldsProject", page.LevelsError);
 		Assert.IsFalse(page.CanImport);
 
 		page.LevelsFolder = "relative";
 
-		Assert.AreEqual("Shell.Setup.FolderNotFull", page.LevelsError);
+		Assert.AreEqual("TombIDE.Shell.Setup.FolderNotFull", page.LevelsError);
 
 		string picked = game.Absolute("Levels");
 
@@ -237,12 +237,12 @@ public class ImportProjectTests
 
 		Assert.IsTrue(page.HasExistingProject);
 		Assert.IsNotNull(page.Notice);
-		Assert.AreEqual("Shell.ImportProject.Notice.Title", page.Notice.Title);
-		Assert.AreEqual("Shell.ImportProject.Notice.Body(" + Path.GetFileName(legacyFile) + "|" + Path.GetFileName(legacyFile) + ".v1.bak)", page.Notice.Body);
-		Assert.AreEqual("Shell.ImportProject.Notice.Note", page.Notice.Note);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Notice.Title", page.Notice.Title);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Notice.Body(" + Path.GetFileName(legacyFile) + "|" + Path.GetFileName(legacyFile) + ".v1.bak)", page.Notice.Body);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Notice.Note", page.Notice.Note);
 		Assert.IsFalse(page.CanEditProject, "The form is read only: nothing is imported, the project is opened.");
-		Assert.AreEqual("Shell.ImportProject.OpenButton(Tomb Engine)", page.ImportButtonText);
-		Assert.AreEqual("Shell.ImportProject.Summary.Convert(" + Path.GetFileName(legacyFile) + ")", page.SummaryText);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.OpenButton(Tomb Engine)", page.ImportButtonText);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Summary.Convert(" + Path.GetFileName(legacyFile) + ")", page.SummaryText);
 		Assert.IsTrue(page.CanImport);
 
 		await page.ImportCommand.ExecuteAsync(null);
@@ -272,7 +272,7 @@ public class ImportProjectTests
 
 		Assert.IsTrue(page.HasExistingProject);
 		Assert.IsNull(page.Notice, "Nothing is converted.");
-		StringAssert.StartsWith(page.SummaryText, "Shell.ImportProject.Summary.Open(");
+		StringAssert.StartsWith(page.SummaryText, "TombIDE.Shell.ImportProject.Summary.Open(");
 
 		await page.ImportCommand.ExecuteAsync(null);
 
@@ -290,8 +290,8 @@ public class ImportProjectTests
 		ImportProjectViewModel page = await OpenPageAsync(Path.Combine(folder, "game.exe"));
 
 		Assert.IsTrue(page.HasIssues);
-		CollectionAssert.Contains(page.Issues.ToList(), "Shell.ImportProject.Issue.EngineNotFound");
-		Assert.AreEqual("Shell.ImportProject.Engine.None", page.EngineText);
+		CollectionAssert.Contains(page.Issues.ToList(), "TombIDE.Shell.ImportProject.Issue.EngineNotFound");
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Engine.None", page.EngineText);
 		Assert.IsFalse(page.CanImport);
 	}
 
@@ -306,14 +306,14 @@ public class ImportProjectTests
 
 		Assert.IsTrue(page.MustChooseEngine);
 		Assert.AreEqual(3, page.EngineChoices.Count);
-		Assert.AreEqual("Shell.ImportProject.Engine.Choose", page.EngineText);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Engine.Choose", page.EngineText);
 		Assert.IsNull(page.SelectedEngine, "None is chosen for the user.");
 		Assert.IsFalse(page.CanImport, "Import waits for the choice.");
 
 		page.SelectedEngine = page.EngineChoices.Single(static choice => choice.Id == EngineIds.Tr2x);
 
 		Assert.IsTrue(page.CanImport);
-		Assert.AreEqual("Shell.ImportProject.ImportButton(TR2X)", page.ImportButtonText);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.ImportButton(TR2X)", page.ImportButtonText);
 
 		await page.ImportCommand.ExecuteAsync(null);
 
@@ -341,14 +341,14 @@ public class ImportProjectTests
 		importer.Progress?.Report(new ProjectImportProgress(3, 12, "x.prj2"));
 
 		Assert.AreEqual(0.25, page.Progress, 0.0001);
-		Assert.AreEqual("Shell.ImportProject.Progress(3|12)", page.ProgressText);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Progress(3|12)", page.ProgressText);
 
 		page.CancelCommand.Execute(null);
 
 		await import;
 
 		Assert.IsFalse(page.IsBusy);
-		Assert.AreEqual("Shell.ImportProject.Status.Canceled(Amber Halls)", _parts.StatusBar.Message);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Status.Canceled(Amber Halls)", _parts.StatusBar.Message);
 		Assert.AreEqual(0, _parts.Shell.Sessions.Count);
 	}
 
@@ -365,7 +365,7 @@ public class ImportProjectTests
 		await page.ImportCommand.ExecuteAsync(null);
 
 		Assert.IsTrue(page.SummaryIsError);
-		Assert.AreEqual("Shell.Setup.Error.ProjectFileExists(Amber Halls.trproj)", page.SummaryText);
+		Assert.AreEqual("TombIDE.Shell.Setup.Error.ProjectFileExists(Amber Halls.trproj)", page.SummaryText);
 		Assert.IsTrue(page.CanImport, "The user can change the name and try again.");
 		Assert.AreEqual(0, _parts.Shell.Sessions.Count);
 	}

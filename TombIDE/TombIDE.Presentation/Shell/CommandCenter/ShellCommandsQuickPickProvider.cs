@@ -1,9 +1,9 @@
+using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Commands;
 
 namespace TombIDE.Presentation.Shell.CommandCenter;
@@ -16,7 +16,7 @@ public sealed class ShellCommandsQuickPickProvider : IQuickPickProvider
 {
 	private readonly ShellCommandCatalog _catalog;
 	private readonly IShortcutTexts _shortcuts;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the provider.
@@ -24,7 +24,7 @@ public sealed class ShellCommandsQuickPickProvider : IQuickPickProvider
 	/// <param name="catalog">The commands.</param>
 	/// <param name="shortcuts">The shortcuts that the rows show.</param>
 	/// <param name="text">The texts.</param>
-	public ShellCommandsQuickPickProvider(ShellCommandCatalog catalog, IShortcutTexts shortcuts, ILocalizer text)
+	public ShellCommandsQuickPickProvider(ShellCommandCatalog catalog, IShortcutTexts shortcuts, Localizer text)
 	{
 		_catalog = catalog;
 		_shortcuts = shortcuts;
@@ -35,13 +35,13 @@ public sealed class ShellCommandsQuickPickProvider : IQuickPickProvider
 	public string Prefix => CommandCenterModes.Commands;
 
 	/// <inheritdoc/>
-	public string Name => _text["Shell.CommandCenter.Commands.Name"];
+	public string Name => _text["TombIDE.Shell.CommandCenter.Commands.Name"];
 
 	/// <inheritdoc/>
-	public string Placeholder => _text["Shell.CommandCenter.Commands.Placeholder"];
+	public string Placeholder => _text["TombIDE.Shell.CommandCenter.Commands.Placeholder"];
 
 	/// <inheritdoc/>
-	public string EmptyText => _text["Shell.CommandCenter.Commands.Empty"];
+	public string EmptyText => _text["TombIDE.Shell.CommandCenter.Commands.Empty"];
 
 	/// <inheritdoc/>
 	public Task<IReadOnlyList<QuickPickItem>> GetItemsAsync(QuickPickRequest request, CancellationToken cancellationToken = default)

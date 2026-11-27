@@ -1,8 +1,8 @@
+using Nickelony.Toolkit.Localization;
 using NLog;
 using System.Threading.Tasks;
 using TombIDE.Core.Launching;
 using TombIDE.Core.Processes;
-using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.Shell.Actions;
@@ -20,7 +20,7 @@ public sealed class ProjectActions
 	private readonly IProgramStarter _starter;
 	private readonly IShellPrompts _prompts;
 	private readonly IShellStatus _status;
-	private readonly ILocalizer _text;
+	private readonly Localizer _text;
 
 	/// <summary>
 	/// Creates the actions of a session.
@@ -31,7 +31,7 @@ public sealed class ProjectActions
 	/// <param name="prompts">Tells the user what the launch gate refused.</param>
 	/// <param name="status">Where the outcome is reported.</param>
 	/// <param name="text">The texts.</param>
-	public ProjectActions(ProjectSessionViewModel session, IGameLauncher launcher, IProgramStarter starter, IShellPrompts prompts, IShellStatus status, ILocalizer text)
+	public ProjectActions(ProjectSessionViewModel session, IGameLauncher launcher, IProgramStarter starter, IShellPrompts prompts, IShellStatus status, Localizer text)
 	{
 		_session = session;
 		_launcher = launcher;
@@ -61,7 +61,7 @@ public sealed class ProjectActions
 		{
 			s_logger.Warn(exception, "The game of {0} could not be started.", _session.Name);
 
-			await _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.Launch.Failed", _session.Name, exception.Message));
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Launch.Failed", _session.Name, exception.Message));
 
 			return new GameLaunchDecision(GameLaunchStatus.NoLauncher, null, [], null, []);
 		}
@@ -69,21 +69,21 @@ public sealed class ProjectActions
 		switch (decision.Status)
 		{
 			case GameLaunchStatus.Ready:
-				_status.Report(_text.Format("Shell.Launch.Started", _session.Name));
+				_status.Report(_text.Format("TombIDE.Shell.Launch.Started", _session.Name));
 				break;
 
 			case GameLaunchStatus.AlreadyRunning:
-				_status.Report(_text.Format("Shell.Launch.AlreadyRunning", _session.Name));
+				_status.Report(_text.Format("TombIDE.Shell.Launch.AlreadyRunning", _session.Name));
 				break;
 
 			case GameLaunchStatus.NeedsCompiledScript:
 				_ = _session.NavigateTo(ShellPageIds.Script);
 
-				await _prompts.ShowInformationAsync(_text["Shell.Title"], _text["Shell.Launch.NeedsCompiledScript"]);
+				await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text["TombIDE.Shell.Launch.NeedsCompiledScript"]);
 				break;
 
 			default:
-				await _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.Launch.NoLauncher", _session.Name));
+				await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Launch.NoLauncher", _session.Name));
 				break;
 		}
 
@@ -103,7 +103,7 @@ public sealed class ProjectActions
 		{
 			s_logger.Warn(exception, "The folder of {0} could not be opened.", _session.Name);
 
-			await _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.OpenFolder.Failed", _session.Root, exception.Message));
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.OpenFolder.Failed", _session.Root, exception.Message));
 		}
 	}
 }

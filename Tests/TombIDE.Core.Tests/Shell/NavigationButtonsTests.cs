@@ -26,8 +26,8 @@ public class NavigationButtonsTests
 	{
 		Assert.IsFalse(_parts.TitleBar.BackCommand.CanExecute(null));
 		Assert.IsFalse(_parts.TitleBar.ForwardCommand.CanExecute(null));
-		Assert.AreEqual("Shell.TitleBar.Back(Alt+Left)", _parts.TitleBar.BackTooltip);
-		Assert.AreEqual("Shell.TitleBar.Forward(Alt+Right)", _parts.TitleBar.ForwardTooltip);
+		Assert.AreEqual("TombIDE.Shell.TitleBar.Back(Alt+Left)", _parts.TitleBar.BackTooltip);
+		Assert.AreEqual("TombIDE.Shell.TitleBar.Forward(Alt+Right)", _parts.TitleBar.ForwardTooltip);
 	}
 
 	[TestMethod]
@@ -40,8 +40,8 @@ public class NavigationButtonsTests
 		_ = session.NavigateTo(ShellPageIds.Script);
 
 		Assert.IsTrue(_parts.TitleBar.BackCommand.CanExecute(null));
-		StringAssert.Contains(_parts.TitleBar.BackTooltip, "Shell.TitleBar.BackTo");
-		StringAssert.Contains(_parts.TitleBar.BackTooltip, "Shell.EmptyPage.Title", "The tooltip names the page that Back goes to.");
+		StringAssert.Contains(_parts.TitleBar.BackTooltip, "TombIDE.Shell.TitleBar.BackTo");
+		StringAssert.Contains(_parts.TitleBar.BackTooltip, "TombIDE.Shell.EmptyPage.Title", "The tooltip names the page that Back goes to.");
 		StringAssert.Contains(_parts.TitleBar.BackTooltip, "Alt+Left");
 
 		_parts.TitleBar.BackCommand.Execute(null);
@@ -49,7 +49,7 @@ public class NavigationButtonsTests
 		Assert.AreEqual(session.Navigation.Entries[0].PageId, session.Navigation.Current?.PageId);
 		Assert.IsFalse(_parts.TitleBar.BackCommand.CanExecute(null));
 		Assert.IsTrue(_parts.TitleBar.ForwardCommand.CanExecute(null));
-		StringAssert.Contains(_parts.TitleBar.ForwardTooltip, "Test.Page.script");
+		StringAssert.Contains(_parts.TitleBar.ForwardTooltip, "TombIDE.Shell.Modes.Script.Title");
 
 		_parts.TitleBar.ForwardCommand.Execute(null);
 

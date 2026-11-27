@@ -35,7 +35,7 @@ public class ScriptPageViewTests
 	[TestMethod]
 	public void LoadingTheView_OffersItsSurfaceAndItsWindow_AndUnloadingItTakesTheStudioOut() => WpfTestHost.Run(() =>
 	{
-		using var parts = new ShellParts([new ScriptPageFactory(new KeyLocalizer())]);
+		using var parts = new ShellParts([new ScriptPageFactory(EchoLocalizer.Create())]);
 		ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("View Project", EngineIds.Ten));
 		FakeStudio studio = parts.Studios.Studios["View Project"];
 		var window = new Window { Width = 400, Height = 300, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
@@ -68,7 +68,7 @@ public class ScriptPageViewTests
 	[TestMethod]
 	public void AViewThatIsBuiltAgain_ShowsTheSameStudioInItsOwnSurface() => WpfTestHost.Run(() =>
 	{
-		using var parts = new ShellParts([new ScriptPageFactory(new KeyLocalizer())]);
+		using var parts = new ShellParts([new ScriptPageFactory(EchoLocalizer.Create())]);
 		ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Again Project", EngineIds.Ten));
 		FakeStudio studio = parts.Studios.Studios["Again Project"];
 		var window = new Window { Width = 400, Height = 300, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
@@ -108,7 +108,7 @@ public class ScriptPageViewTests
 	[TestMethod]
 	public void TheStudiosOfTwoSessions_AreShownOneAtATimeInTheSameWindow() => WpfTestHost.Run(() =>
 	{
-		using var parts = new ShellParts([new ScriptPageFactory(new KeyLocalizer())]);
+		using var parts = new ShellParts([new ScriptPageFactory(EchoLocalizer.Create())]);
 		ProjectSessionViewModel first = WpfTestHost.Await(parts.OpenAsync("Page One", EngineIds.Ten));
 		ProjectSessionViewModel second = WpfTestHost.Await(parts.OpenAsync("Page Two", EngineIds.Trng));
 		FakeStudio studioOne = parts.Studios.Studios["Page One"];
@@ -142,7 +142,7 @@ public class ScriptPageViewTests
 	[TestMethod]
 	public void TheSameViewShowingThePageOfAnotherSession_TakesTheFirstStudioOutAndPutsTheSecondIn() => WpfTestHost.Run(() =>
 	{
-		using var parts = new ShellParts([new ScriptPageFactory(new KeyLocalizer())]);
+		using var parts = new ShellParts([new ScriptPageFactory(EchoLocalizer.Create())]);
 		ProjectSessionViewModel first = WpfTestHost.Await(parts.OpenAsync("Swap One", EngineIds.Ten));
 		ProjectSessionViewModel second = WpfTestHost.Await(parts.OpenAsync("Swap Two", EngineIds.Trng));
 		FakeStudio studioOne = parts.Studios.Studios["Swap One"];

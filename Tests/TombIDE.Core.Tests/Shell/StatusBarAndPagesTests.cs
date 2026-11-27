@@ -17,7 +17,7 @@ public class StatusBarAndPagesTests
 	[TestInitialize]
 	public void Create()
 	{
-		var text = new KeyLocalizer();
+		var text = EchoLocalizer.Create();
 
 		_parts = new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text), new PluginManagerPageFactory(text), new UtilitiesPageFactory(text)]);
 	}
@@ -31,7 +31,7 @@ public class StatusBarAndPagesTests
 	[TestMethod]
 	public void TheStatusBarSaysReadyAndShowsNoEngineOnTheStartPage()
 	{
-		Assert.AreEqual("Shell.StatusBar.Ready", Bar.Message);
+		Assert.AreEqual("TombIDE.Shell.StatusBar.Ready", Bar.Message);
 		Assert.IsFalse(Bar.HasEngine);
 		Assert.IsFalse(Bar.HasProjectCount);
 	}
@@ -43,7 +43,7 @@ public class StatusBarAndPagesTests
 
 		Assert.IsTrue(Bar.HasEngine);
 		Assert.AreEqual("Tomb Engine 1.7.2.0", Bar.EngineText, "The fixture executable carries the version 1.7.2.0.");
-		Assert.AreEqual("Shell.StatusBar.EngineTooltip", Bar.EngineTooltip);
+		Assert.AreEqual("TombIDE.Shell.StatusBar.EngineTooltip", Bar.EngineTooltip);
 
 		await _parts.OpenAsync("Lantern Keep", EngineIds.Trle);
 
@@ -60,7 +60,7 @@ public class StatusBarAndPagesTests
 		await _parts.OpenAsync("Copper Mines", EngineIds.Tr2x);
 
 		Assert.IsTrue(Bar.HasProjectCount);
-		Assert.AreEqual("Shell.StatusBar.ProjectsOpen(2)", Bar.ProjectCountText);
+		Assert.AreEqual("TombIDE.Shell.StatusBar.ProjectsOpen(2)", Bar.ProjectCountText);
 		StringAssert.StartsWith(Bar.EngineText, "TR2X");
 
 		_parts.Shell.SwitchTo(first);
@@ -98,10 +98,10 @@ public class StatusBarAndPagesTests
 		var page = (ModePageViewModel?)session.CurrentPage;
 
 		Assert.IsNotNull(page);
-		Assert.AreEqual("Shell.Modes.Levels.Title", page.Title);
+		Assert.AreEqual("TombIDE.Shell.Modes.Levels.Title", page.Title);
 		Assert.AreEqual("ide-master-30", page.IconKey);
-		Assert.AreEqual("Shell.Modes.Levels.Context(3)", page.Context, "The fixture project lists three levels.");
-		Assert.AreEqual("Shell.ModePage.EmptyTitle", page.EmptyTitle);
+		Assert.AreEqual("TombIDE.Shell.Modes.Levels.Context(3)", page.Context, "The fixture project lists three levels.");
+		Assert.AreEqual("TombIDE.Shell.ModePage.EmptyTitle", page.EmptyTitle);
 	}
 
 	[TestMethod]

@@ -80,7 +80,7 @@ public class ImportProjectViewTests
 
 			Button run = FindAll<Button>(view).Single(static button => AutomationId(button) == "ImportRun");
 
-			Assert.AreEqual("Shell.ImportProject.ImportButton(Tomb Engine)", run.Content);
+			Assert.AreEqual("TombIDE.Shell.ImportProject.ImportButton(Tomb Engine)", run.Content);
 			Assert.IsTrue(run.IsDefault);
 			Assert.IsTrue(run.IsEnabled);
 
@@ -108,7 +108,7 @@ public class ImportProjectViewTests
 			Assert.AreEqual(12, notice.Padding.Left, "The notice has 12 px padding.");
 			Assert.IsTrue(notice.ActualHeight > 40);
 			Assert.IsFalse(page.CanEditProject);
-			Assert.AreEqual("Shell.ImportProject.OpenButton(Tomb Engine)", FindAll<Button>(view).Single(static button => AutomationId(button) == "ImportRun").Content);
+			Assert.AreEqual("TombIDE.Shell.ImportProject.OpenButton(Tomb Engine)", FindAll<Button>(view).Single(static button => AutomationId(button) == "ImportRun").Content);
 		});
 	}
 }
