@@ -4,7 +4,7 @@ namespace TombIDE.Core.Processes;
 
 /// <summary>
 /// Starts a program that the user keeps using after it started (the game, a level editor, a code editor) and does not wait for it or read what it writes; for a program whose output is
-/// the point, see <see cref="IProcessRunner"/>. The tests give the services a fake that starts nothing.
+/// the point, see <c>Nickelony.Toolkit.Subprocess.IProcessRunner</c>. The tests give the services a fake that starts nothing.
 /// </summary>
 public interface IProgramStarter
 {

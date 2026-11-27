@@ -4,6 +4,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.Settings.QuickPick;
+using Nickelony.Toolkit.Subprocess;
 using System;
 using System.IO;
 using TombIDE.Core;
@@ -71,7 +72,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IEngineQuirkProvider, EngineQuirkProvider>();
 		services.AddSingleton<IArchiveExtractor, ArchiveExtractor>();
 		services.AddSingleton<IFolderRecycler, ShellFolderRecycler>();
-		services.AddSingleton<IProcessRunner, ProcessRunner>();
+		services.AddSingleton<IProcessRunner>(_ => new ProcessRunner());
 		services.AddSingleton<IProgramStarter, ProgramStarter>();
 		services.AddSingleton<IVsCodeLocator, VsCodeLocator>();
 		services.AddSingleton<IIdeSettingsStore>(_ => new IdeSettingsStore(environment.ConfigDirectory));

@@ -1,7 +1,7 @@
+using Nickelony.Toolkit.Subprocess;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -21,6 +21,15 @@ public sealed class VsCodeLocator : IVsCodeLocator
 	private const string LuaExtension = "sumneko.lua";
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	private readonly IProcessRunner _runner;
+
+	/// <summary>
+	/// Creates the locator.
+	/// </summary>
+	/// <param name="runner">Asks Visual Studio Code, with a bounded wait for its output and a kill of its process tree when the token is canceled.</param>
+	public VsCodeLocator(IProcessRunner runner)
+		=> _runner = runner;
 
 	/// <summary>
 	/// Gets the places that the installers of Visual Studio Code use, for the folders of the user and of the machine.
@@ -94,36 +103,28 @@ public sealed class VsCodeLocator : IVsCodeLocator
 	private static void StartHidden(string codePath, string codeArguments)
 		=> Process.Start(new ProcessStartInfo { FileName = "cmd.exe", Arguments = BuildArguments(codePath, codeArguments), UseShellExecute = false, CreateNoWindow = true })?.Dispose();
 
-	private static async Task<(bool Started, string Output)> RunAsync(string codePath, string codeArguments, CancellationToken cancellationToken)
+	private async Task<(bool Started, string Output)> RunAsync(string codePath, string codeArguments, CancellationToken cancellationToken)
 	{
-		try
+		var request = new ProcessRunRequest
 		{
-			using var process = new Process
-			{
-				StartInfo = new ProcessStartInfo
-				{
-					FileName = "cmd.exe",
-					Arguments = BuildArguments(codePath, codeArguments),
-					UseShellExecute = false,
-					RedirectStandardOutput = true,
-					RedirectStandardError = true,
-					CreateNoWindow = true
-				}
-			};
+			FileName = "cmd.exe",
+			RawArguments = BuildArguments(codePath, codeArguments),
+			CreateNoWindow = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true
+		};
 
-			_ = process.Start();
+		ProcessRunResult result = await _runner.RunAsync(request, cancellationToken).ConfigureAwait(false);
 
-			Task<string> output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+		cancellationToken.ThrowIfCancellationRequested();
 
-			await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-
-			return (true, await output.ConfigureAwait(false));
-		}
-		catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException)
+		if (result.Outcome == ProcessRunOutcome.StartFailed)
 		{
-			s_logger.Warn(exception, "Visual Studio Code could not be asked ({0} {1}).", codePath, codeArguments);
+			s_logger.Warn(result.Exception, "Visual Studio Code could not be asked ({0} {1}).", codePath, codeArguments);
 
 			return (false, string.Empty);
 		}
+
+		return (true, result.StandardOutput ?? string.Empty);
 	}
 }

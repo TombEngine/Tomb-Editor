@@ -1,5 +1,5 @@
+using System.ComponentModel;
 using TombIDE.Core.Build;
-using TombIDE.Core.Processes;
 using TombIDE.Core.Tests.Support;
 
 namespace TombIDE.Core.Tests.Build;
@@ -150,9 +150,9 @@ public class BuildServiceTests
 		_ = await _service.BuildAsync(new BuildRequest([first, second], Path.Combine(_folder, "out")));
 
 		Assert.AreEqual(_editor, _runner.Request?.FileName);
-		Assert.AreEqual(1, _runner.Request?.Arguments.Count);
+		Assert.AreEqual(1, _runner.Request?.ArgumentList.Count);
 
-		string argument = _runner.Request?.Arguments[0] ?? string.Empty;
+		string argument = _runner.Request?.ArgumentList[0] ?? string.Empty;
 
 		Assert.AreEqual(_temporary, Path.GetDirectoryName(argument));
 		StringAssert.EndsWith(argument, ".xml");
@@ -170,10 +170,10 @@ public class BuildServiceTests
 		_ = _runner.Writes("TEB\tEND\t0\t0\t0\t0");
 
 		_ = await _service.BuildAsync(RequestOf(@"C:\L\a.prj2"));
-		string firstList = _runner.Request?.Arguments[0] ?? string.Empty;
+		string firstList = _runner.Request?.ArgumentList[0] ?? string.Empty;
 
 		_ = await _service.BuildAsync(RequestOf(@"C:\L\a.prj2"));
-		string secondList = _runner.Request?.Arguments[0] ?? string.Empty;
+		string secondList = _runner.Request?.ArgumentList[0] ?? string.Empty;
 
 		Assert.AreNotEqual(firstList, secondList);
 		Assert.IsFalse(File.Exists(firstList));
@@ -251,7 +251,7 @@ public class BuildServiceTests
 	[TestMethod]
 	public async Task AProgramThatCannotBeStarted_IsUnavailable()
 	{
-		_runner.Throws = new ProcessStartException(_editor, new InvalidOperationException("Access is denied."));
+		_runner.StartFailure = new Win32Exception("Access is denied.");
 
 		BuildResult result = await _service.BuildAsync(RequestOf(@"C:\L\a.prj2"));
 

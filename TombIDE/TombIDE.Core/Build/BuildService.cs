@@ -1,8 +1,10 @@
+using Nickelony.Toolkit.Subprocess;
 using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Processes;
@@ -60,25 +62,45 @@ public sealed class BuildService : IBuildService
 
 		try
 		{
-			int exitCode = await _runner.RunAsync(new ProcessRequest(_options.TombEditorPath, [listFile]), collector, cancellationToken).ConfigureAwait(false);
+			var processRequest = new ProcessRunRequest
+			{
+				FileName = _options.TombEditorPath,
+				ArgumentList = [listFile],
+				WorkingDirectory = Path.GetDirectoryName(_options.TombEditorPath),
+				CreateNoWindow = true,
+				RedirectStandardOutput = true,
+				RedirectStandardError = true,
+				StandardOutputEncoding = Encoding.UTF8,
+				StandardErrorEncoding = Encoding.UTF8,
 
-			return collector.ToResult(exitCode);
-		}
-		catch (OperationCanceledException)
-		{
-			return collector.ToCanceledResult();
-		}
-		catch (ProcessStartException exception)
-		{
-			s_logger.Error(exception, "Tomb Editor cannot be started.");
+				// The two streams are read on two threads, and the collector takes them one at a time.
+				StandardOutputLineReceived = line => collector.Report(line, isError: false),
+				StandardErrorLineReceived = line => collector.Report(line, isError: true)
+			};
 
-			return Stopped(BuildOutcome.EditorUnavailable, exception.Message);
+			ProcessRunResult result = await _runner.RunAsync(processRequest, cancellationToken).ConfigureAwait(false);
+
+			return result switch
+			{
+				{ Outcome: ProcessRunOutcome.Exited, ExitCode: { } exitCode } => collector.ToResult(exitCode),
+				{ Outcome: ProcessRunOutcome.StartFailed } => StartFailed(result.Exception),
+				_ => collector.ToCanceledResult()
+			};
 		}
 		finally
 		{
 			// Tomb Editor deletes the list when it has finished; a build that was killed or that did not start leaves it.
 			DeleteQuietly(listFile);
 		}
+	}
+
+	private BuildResult StartFailed(Exception? failure)
+	{
+		var exception = new ProcessStartException(_options.TombEditorPath, failure ?? new InvalidOperationException("The process did not start."));
+
+		s_logger.Error(exception, "Tomb Editor cannot be started.");
+
+		return Stopped(BuildOutcome.EditorUnavailable, exception.Message);
 	}
 
 	private static BuildResult Stopped(BuildOutcome outcome, string? message)
@@ -97,7 +119,7 @@ public sealed class BuildService : IBuildService
 	}
 
 	// Reads the lines of the program, gives the events on, and keeps what the result needs.
-	private sealed class BuildCollector : IProgress<ProcessLine>
+	private sealed class BuildCollector
 	{
 		private readonly object _gate = new();
 		private readonly IProgress<BuildEvent>? _progress;
@@ -110,18 +132,18 @@ public sealed class BuildService : IBuildService
 		public BuildCollector(IProgress<BuildEvent>? progress)
 			=> _progress = progress;
 
-		public void Report(ProcessLine line)
+		public void Report(string line, bool isError)
 		{
 			// The two streams are read on two threads.
 			lock (_gate)
 			{
-				ReportCore(line);
+				ReportCore(line, isError);
 			}
 		}
 
-		private void ReportCore(ProcessLine line)
+		private void ReportCore(string line, bool isError)
 		{
-			BuildEvent buildEvent = BuildOutputParser.Parse(line.Text, line.IsError);
+			BuildEvent buildEvent = BuildOutputParser.Parse(line, isError);
 
 			switch (buildEvent)
 			{

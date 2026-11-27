@@ -17,6 +17,7 @@
     <PackageReference Include="FreeImage.Standard" Version="4.3.8" />
     <PackageReference Include="IconUtilities" Version="1.0.2" />
     <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
 
