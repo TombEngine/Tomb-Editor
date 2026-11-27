@@ -1,0 +1,23 @@
+<UserControl
+    x:Class="TombIDE.Wpf.Views.EmptySessionPageView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF">
+
+    <!-- The page of a session before its modes are built (4.3): the name of the project and its folder. -->
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock
+            HorizontalAlignment="Center"
+            FontSize="20"
+            Foreground="{DynamicResource Brush_Text}"
+            Text="{Binding Title}" />
+        <TextBlock
+            HorizontalAlignment="Center"
+            Foreground="{DynamicResource Brush_Text_Muted}"
+            Text="{Binding Session.Root}">
+            <TextBlock.Margin>
+                <Thickness Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+            </TextBlock.Margin>
+        </TextBlock>
+    </StackPanel>
+</UserControl>

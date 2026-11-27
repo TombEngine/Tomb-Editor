@@ -1,0 +1,117 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.AsyncCoordination.Wpf;
+using TombIDE.Core;
+using TombIDE.Core.Build;
+using TombIDE.Core.EngineUpdate;
+using TombIDE.Core.Engines;
+using TombIDE.Core.Extraction;
+using TombIDE.Core.LevelManager;
+using TombIDE.Core.PluginManager;
+using TombIDE.Core.Processes;
+using TombIDE.Core.ProjectSetup;
+using TombIDE.Core.Projects;
+using TombIDE.Core.Publish;
+using TombIDE.Core.Recents;
+using TombIDE.Core.Sessions;
+using TombIDE.Presentation.Localization;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Presentation.Shell.Studio;
+using TombIDE.Wpf.Views;
+
+namespace TombIDE.Wpf.Hosting;
+
+/// <summary>
+/// The composition of the new TombIDE (plan step 4.1): the services of Core, the view models of the shell, and the windows. A plain <see cref="ServiceCollection"/> on top of the
+/// one that <c>WPFInitializer</c> makes (the dialogs, the message box and the localization service of the other applications), because the app needs no host: it has no
+/// configuration system, no background services and no logging pipeline beyond NLog.
+/// </summary>
+/// <remarks>
+/// A slice adds its services in one call here and its view models in the shell; nothing resolves a service by hand except the composition boundaries of <c>Program</c>.
+/// </remarks>
+public static class TombIdeServiceCollectionExtensions
+{
+	/// <summary>
+	/// Registers the services of Core. Every service takes the session or the project as input, so all of them are singletons that share one write gate.
+	/// </summary>
+	/// <param name="services">The service collection.</param>
+	/// <param name="environment">Where this run of the IDE is.</param>
+	/// <returns>The service collection.</returns>
+	public static IServiceCollection AddTombIdeCore(this IServiceCollection services, AppEnvironment environment)
+	{
+		var resources = IdeResources.FromProgramDirectory(environment.ProgramDirectory);
+
+		services.AddSingleton(environment);
+		services.AddSingleton(resources);
+		services.AddSingleton<IEngineCatalog>(EngineCatalog.BuiltIn);
+		services.AddSingleton<IEngineQuirkProvider, EngineQuirkProvider>();
+		services.AddSingleton<IArchiveExtractor, ArchiveExtractor>();
+		services.AddSingleton<IFolderRecycler, ShellFolderRecycler>();
+		services.AddSingleton<IProcessRunner, ProcessRunner>();
+		services.AddSingleton<IGameProcessProbe, GameProcessProbe>();
+		services.AddSingleton<IInstalledVersionSource, InstalledVersionSource>();
+
+		// The projects: one write gate for all of the services that change a project file, one lock service, one manager.
+		services.AddSingleton<IProjectOpener, ProjectOpener>();
+		services.AddSingleton<IProjectLockService, ProjectLockService>();
+		services.AddSingleton<IProjectDocumentWriter, ProjectDocumentWriter>();
+		services.AddSingleton<IProjectSessionManager, ProjectSessionManager>();
+		services.AddSingleton<IRecentProjectsStore>(_ => new RecentProjectsStore(environment.ConfigDirectory));
+		services.AddSingleton<IProjectRenamer, ProjectRenamer>();
+		services.AddSingleton<ProjectFolderService>();
+		services.AddSingleton<IProjectCreator, ProjectCreator>();
+		services.AddSingleton<IProjectImporter, ProjectImporter>();
+
+		// The levels, the plugins, the build, the engine update and the publish.
+		services.AddSingleton<ILevelCreator, LevelCreator>();
+		services.AddSingleton<ILevelImporter, LevelImporter>();
+		services.AddSingleton<ILevelFolderScanner, LevelFolderScanner>();
+		services.AddSingleton<ILevelList, LevelListService>();
+		services.AddSingleton<ILevelRenamer, LevelRenamer>();
+		services.AddSingleton(PluginServiceOptions.FromProgramDirectory(environment.ProgramDirectory));
+		services.AddSingleton<IPluginService, PluginService>();
+		services.AddSingleton(BuildServiceOptions.FromProgramDirectory(environment.ProgramDirectory));
+		services.AddSingleton<IBuildService, BuildService>();
+		services.AddSingleton<IEngineUpdateService>(provider => new EngineUpdateService(
+			provider.GetRequiredService<IEngineCatalog>(),
+			provider.GetRequiredService<IArchiveExtractor>(),
+			provider.GetRequiredService<IEngineQuirkProvider>(),
+			provider.GetRequiredService<IdeResources>(),
+			provider.GetRequiredService<IGameProcessProbe>(),
+			provider.GetRequiredService<IInstalledVersionSource>()));
+		services.AddSingleton<IPublishService, PublishService>();
+
+		return services;
+	}
+
+	/// <summary>
+	/// Registers the shell: its view models, the page factories and the window.
+	/// </summary>
+	/// <param name="services">The service collection.</param>
+	/// <returns>The service collection.</returns>
+	/// <remarks>
+	/// To add a mode page: write its view model (a <see cref="ShellPageViewModel"/>), its view and a data template that maps the one to the other in
+	/// <c>Views/ShellTemplates.xaml</c>, write an <see cref="ISessionPageFactory"/> and register it here. The first factory that is registered makes the page that a new session
+	/// starts on. To give the sessions a studio, register an <see cref="ISessionStudioFactory"/> before this call (the default gives none).
+	/// </remarks>
+	public static IServiceCollection AddTombIdeShell(this IServiceCollection services)
+	{
+		services.AddSingleton<IUiDispatcher>(_ => UiDispatcher.FromCurrent());
+		services.AddSingleton<ILocalizer, WpfLocalizer>();
+		services.AddSingleton<IShellPrompts, WpfShellPrompts>();
+
+		services.TryAddSingleton<ISessionStudioFactory, NoSessionStudioFactory>();
+
+		services.AddSingleton<ISessionPageFactory, EmptySessionPageFactory>();
+		services.AddSingleton<IProjectSessionViewModelFactory, ProjectSessionViewModelFactory>();
+		services.AddSingleton<ShellViewModel>();
+
+		services.AddSingleton<ShellWindow>();
+		services.AddSingleton<JumpListService>();
+		services.AddSingleton<ShellCommandHandler>();
+
+		return services;
+	}
+}

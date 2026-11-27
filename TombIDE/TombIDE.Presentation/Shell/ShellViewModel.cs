@@ -5,6 +5,7 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -93,6 +94,15 @@ public sealed class ShellViewModel : ObservableObject
 	/// <summary>Gets the open projects that are not in front: the background projects.</summary>
 	public ReadOnlyObservableCollection<ProjectSessionViewModel> BackgroundSessions { get; }
 
+	/// <summary>Gets the host of the start pages, which the main region shows while no project is in front.</summary>
+	public StartPageHostViewModel StartPage { get; } = new();
+
+	/// <summary>
+	/// Gets what the main region shows: the current page of the session in front, or the host of the start pages when none is in front. The view maps the type of each page to a
+	/// view with a data template.
+	/// </summary>
+	public object MainContent => (object?)_activeSession?.CurrentPage ?? StartPage;
+
 	/// <summary>Gets the region of the title bar (steps 4.2a and 4.2b).</summary>
 	public TitleBarViewModel TitleBar { get; }
 
@@ -108,11 +118,20 @@ public sealed class ShellViewModel : ObservableObject
 		get => _activeSession;
 		private set
 		{
+			ProjectSessionViewModel? previous = _activeSession;
+
 			if (!SetProperty(ref _activeSession, value))
 				return;
 
+			if (previous is not null)
+				previous.PropertyChanged -= OnActiveSessionPropertyChanged;
+
+			if (value is not null)
+				value.PropertyChanged += OnActiveSessionPropertyChanged;
+
 			OnPropertyChanged(nameof(IsStartPageShown));
 			OnPropertyChanged(nameof(WindowTitle));
+			OnPropertyChanged(nameof(MainContent));
 		}
 	}
 
@@ -401,6 +420,14 @@ public sealed class ShellViewModel : ObservableObject
 		ActiveSession = session;
 
 		SynchronizeBackground();
+	}
+
+	private void OnActiveSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName == nameof(ProjectSessionViewModel.CurrentPage))
+			OnPropertyChanged(nameof(MainContent));
+		else if (e.PropertyName == nameof(ProjectSessionViewModel.Name))
+			OnPropertyChanged(nameof(WindowTitle));
 	}
 
 	private void SynchronizeBackground()

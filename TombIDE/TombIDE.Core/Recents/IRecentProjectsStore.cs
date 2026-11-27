@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,6 +20,11 @@ namespace TombIDE.Core.Recents;
 /// </remarks>
 public interface IRecentProjectsStore
 {
+	/// <summary>
+	/// Raised after the list was written: a project was added, repaired, removed or moved, or the time of an opening was kept. It runs on the thread that made the change.
+	/// </summary>
+	event EventHandler? Changed;
+
 	/// <summary>
 	/// Reads the list.
 	/// </summary>

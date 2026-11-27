@@ -1,0 +1,183 @@
+using Microsoft.Extensions.DependencyInjection;
+using NLog;
+using System;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using TombIDE.Core.Hosting;
+using TombIDE.Wpf.Hosting;
+using TombIDE.Wpf.Views;
+using TombLib.Utils;
+using TombLib.WPF;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.Wpf;
+
+/// <summary>
+/// The entry point of the new TombIDE: the command line, the configuration folder, the single instance, the composition of the services, and the main window.
+/// </summary>
+internal static class Program
+{
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	/// <summary>
+	/// The entry point.
+	/// </summary>
+	/// <param name="args">The command line.</param>
+	/// <returns>The exit code of the process: 0 for a normal end, 1 when the command line could not be acted on, 2 when the configuration folder is not allowed.</returns>
+	[STAThread]
+	private static int Main(string[] args)
+	{
+		CommandLineOptions options = CommandLineOptions.Parse(args);
+
+		return Run(options, args);
+	}
+
+	private static int Run(CommandLineOptions options, string[] args)
+	{
+		string programDirectory = AppContext.BaseDirectory;
+		string configDirectory;
+
+		try
+		{
+			configDirectory = ConfigFolder.Resolve(options.ConfigDirectory, programDirectory);
+		}
+		catch (ConfigFolderException exception)
+		{
+			_ = MessageBox.Show(exception.Message, "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
+
+			return 2;
+		}
+
+		_ = Directory.CreateDirectory(configDirectory);
+
+		string instanceName = SingleInstanceGuard.NameFor(configDirectory);
+
+		// The first start owns the instance; a later start hands its command line over and ends without a window.
+		using SingleInstanceGuard? guard = SingleInstanceGuard.TryBecomePrimary(instanceName);
+
+		if (guard is null)
+			return HandOver(instanceName, args);
+
+		var environment = new AppEnvironment(
+			programDirectory,
+			Environment.ProcessPath ?? Path.Combine(programDirectory, "TombIDE.Wpf.exe"),
+			configDirectory,
+			options.ConfigDirectory is null ? null : configDirectory,
+			instanceName);
+
+		using var log = new Logging(LogLevel.Info, writeToFile: true, archiveFileCount: 0, initialEvents: []);
+
+		try
+		{
+			return RunApplication(options, environment, guard);
+		}
+		catch (Exception exception)
+		{
+			log.HandleException(exception);
+
+			_ = MessageBox.Show(exception.Message, "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
+
+			return 1;
+		}
+	}
+
+	private static int HandOver(string instanceName, string[] args)
+	{
+		bool taken = SingleInstanceClient.ForwardAsync(instanceName, ForwardedCommand.ForThisProcess(args), TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
+
+		if (taken)
+			return 0;
+
+		_ = MessageBox.Show("TombIDE is already running but does not answer.", "TombIDE", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+		return 1;
+	}
+
+	private static int RunApplication(CommandLineOptions options, AppEnvironment environment, SingleInstanceGuard guard)
+	{
+		Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
+		ServiceCollection services = WPFInitializer.InitializeWPF(registerDialogs: ShellDialogs.Register);
+
+		_ = services.AddTombIdeCore(environment).AddTombIdeShell();
+
+		ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+		try
+		{
+			return RunWindow(provider, options, guard);
+		}
+		finally
+		{
+			// The sessions close with their container: every lock is released and every studio is stopped before the process ends. The session manager is asynchronous only.
+			provider.DisposeAsync().AsTask().GetAwaiter().GetResult();
+		}
+	}
+
+	private static int RunWindow(ServiceProvider provider, CommandLineOptions options, SingleInstanceGuard guard)
+	{
+		// The composition boundary of TombLib.WPF, which its own services still resolve through.
+		ServiceLocator.Configure(provider);
+
+		Application application = Application.Current;
+
+		application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE.Wpf;component/Views/ShellTemplates.xaml") });
+		application.ShutdownMode = ShutdownMode.OnMainWindowClose;
+		application.DispatcherUnhandledException += (_, e) =>
+		{
+			s_logger.Fatal(e.Exception, "Unhandled exception");
+			provider.GetRequiredService<IMessageService>().ShowError(e.Exception.Message, "TombIDE");
+
+			e.Handled = true;
+		};
+
+		var window = provider.GetRequiredService<ShellWindow>();
+		var commands = provider.GetRequiredService<ShellCommandHandler>();
+
+		application.MainWindow = window;
+
+		guard.CommandReceived += (_, command) => application.Dispatcher.InvokeAsync(() => RunCommandAsync(application, commands.HandleAsync(command), exitOnFalse: false));
+
+		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, guard, commands);
+
+		int exitCode = application.Run(window);
+
+		application.Shutdown();
+
+		return exitCode;
+	}
+
+	// The window is on screen: later starts can hand their command lines over, the jump list is written, and the project of the command line opens.
+	private static void OnFirstRender(Application application, ServiceProvider provider, CommandLineOptions options, SingleInstanceGuard guard, ShellCommandHandler commands)
+	{
+		guard.BeginReceiving();
+
+		provider.GetRequiredService<JumpListService>().Follow(application);
+
+		string[] files = [.. options.Files];
+
+		if (files.Length > 0)
+			_ = RunCommandAsync(application, OpenStartupFilesAsync(files, commands), exitOnFalse: true);
+	}
+
+	private static async Task<bool> OpenStartupFilesAsync(string[] files, ShellCommandHandler commands)
+		=> await commands.HandleAsync([Path.GetFullPath(files[0])]);
+
+	// A command that fails is logged and never ends the application; a start whose project file is not a project file ends it, as the old IDE did ([START-CLI]).
+	private static async Task RunCommandAsync(Application application, Task<bool> command, bool exitOnFalse)
+	{
+		try
+		{
+			if (!await command && exitOnFalse)
+				application.Shutdown(1);
+		}
+		catch (Exception exception)
+		{
+			s_logger.Error(exception, "A command line could not be acted on.");
+		}
+	}
+}

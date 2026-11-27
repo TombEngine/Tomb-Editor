@@ -1,0 +1,78 @@
+<UserControl
+    x:Class="TombIDE.Wpf.Views.CloseProjectsReviewView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
+    d:DataContext="{d:DesignInstance Type=shell:CloseProjectsReviewViewModel}"
+    MinWidth="420"
+    mc:Ignorable="d">
+
+    <!-- The content of the Close Projects review; the frame of the dialog service adds the title and the buttons. -->
+    <Grid Margin="{x:Static darkUI:Defaults.MediumThickness}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock
+            Grid.Row="0"
+            Foreground="{DynamicResource Brush_Text}"
+            Text="{Binding Message}"
+            TextWrapping="Wrap" />
+
+        <ItemsControl
+            Grid.Row="1"
+            Focusable="False"
+            ItemsSource="{Binding Items}">
+            <ItemsControl.Margin>
+                <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+            </ItemsControl.Margin>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type shell:CloseProjectItem}">
+                    <Grid>
+                        <Grid.Margin>
+                            <Thickness Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+                        </Grid.Margin>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Foreground="{DynamicResource Brush_Text}" Text="{Binding Name}" />
+                            <TextBlock
+                                Foreground="{DynamicResource Brush_Text_Muted}"
+                                Text="{Binding Folder}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="UnsavedMark"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource Brush_Text_Warning}"
+                            Text="{Binding DataContext.UnsavedLabel, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            Visibility="Collapsed" />
+                    </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding HasUnsavedWork}" Value="True">
+                            <Setter TargetName="UnsavedMark" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock
+            Grid.Row="2"
+            Foreground="{DynamicResource Brush_Text_Muted}"
+            Text="{Binding UnsavedNote}"
+            TextWrapping="Wrap">
+            <TextBlock.Margin>
+                <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+            </TextBlock.Margin>
+        </TextBlock>
+    </Grid>
+</UserControl>

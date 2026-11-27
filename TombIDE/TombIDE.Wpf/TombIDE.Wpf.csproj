@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The WPF app of the new TombIDE: views and the DI composition only (rewrite plan, section 2). Until phase 9 it builds next to the old TombIDE as
-       TombIDE.Wpf.exe and is nobody's startup program; the old TombIDE.exe and its output are untouched. -->
+       TombIDE.Wpf.exe and is nobody's startup program; the old TombIDE.exe and its output are untouched. The entry point is Program.cs (the WPF application is made
+       by WPFInitializer, as in SoundTool), so there is no App.xaml. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <Product>TombIDE (WPF)</Product>
@@ -11,10 +12,28 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>TombIDE.Wpf</RootNamespace>
     <AssemblyName>TombIDE.Wpf</AssemblyName>
+    <ApplicationIcon>..\TombIDE\TIDE.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
     <ProjectReference Include="..\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
+  </ItemGroup>
+
+  <!-- The icon of the old TombIDE is the icon of the window too. -->
+  <ItemGroup>
+    <Resource Include="..\TombIDE\TIDE.ico" Link="TIDE.ico" />
   </ItemGroup>
 
 </Project>

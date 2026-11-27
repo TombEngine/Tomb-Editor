@@ -1243,5 +1243,39 @@
 		"On": "on",
 		"Off": "off",
 		"SaveFailedFormat": "The settings were not saved: {0}"
+	},
+	"Shell": {
+		"Title": "TombIDE",
+		"EmptyShell": {
+			"Heading": "No project is open",
+			"Hint": "The start pages come with the next steps of the new TombIDE."
+		},
+		"Open": {
+			"InvalidFileType": "Invalid file type. TombIDE can only open .trproj files.",
+			"FileMissing": "The project file {0} is not there. The project may have been moved or deleted, or its drive is not connected.",
+			"Unreadable": "The project file {0} cannot be opened: {1}",
+			"Locked": "The project {0} is open in another TombIDE ({1}). Close it there first.",
+			"UnknownHolder": "another program",
+			"NotFoundInFolder": "The folder has no project file that can be told from the others ({0} found).",
+			"Failed": "The project {0} could not be opened.",
+			"Migrated": "The project {0} was converted to the new project format. The old file was kept as {1}."
+		},
+		"Close": {
+			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}"
+		},
+		"Browse": {
+			"Title": "Select the folder that the project was moved to"
+		},
+		"CloseProjects": {
+			"Title": "Close projects",
+			"Message": "These projects are open. Closing TombIDE closes all of them.",
+			"Unsaved": "Unsaved changes",
+			"UnsavedNote": "You are asked about each unsaved document before its project closes.",
+			"Accept": "Close projects",
+			"Cancel": "Cancel"
+		},
+		"JumpList": {
+			"Category": "Recent projects"
+		}
 	}
 }

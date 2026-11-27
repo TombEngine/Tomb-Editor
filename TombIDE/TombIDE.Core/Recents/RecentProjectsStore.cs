@@ -45,6 +45,9 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 		_timesFile = Path.Combine(configDirectory, TimesFileName);
 	}
 
+	/// <inheritdoc/>
+	public event EventHandler? Changed;
+
 	/// <summary>The path of the file that holds the list.</summary>
 	public string ListFile => _listFile;
 
@@ -83,6 +86,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 			paths.Add(file);
 
 			await WriteListAsync(paths, cancellationToken).ConfigureAwait(false);
+			RaiseChanged();
 
 			return new RecentAddResult(Added: true, ToEntry(file, times));
 		}
@@ -120,6 +124,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 			times[file] = DateTime.UtcNow;
 			await WriteTimesAsync(times, paths, cancellationToken).ConfigureAwait(false);
+			RaiseChanged();
 
 			return ToEntry(file, times);
 		}
@@ -155,6 +160,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 				paths.RemoveAt(index);
 				await WriteListAsync(paths, cancellationToken).ConfigureAwait(false);
 				await WriteTimesAsync(times, paths, cancellationToken).ConfigureAwait(false);
+				RaiseChanged();
 
 				return ToEntry(kept, times);
 			}
@@ -165,6 +171,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 			paths[index] = newFile;
 			await WriteListAsync(paths, cancellationToken).ConfigureAwait(false);
 			await WriteTimesAsync(times, paths, cancellationToken).ConfigureAwait(false);
+			RaiseChanged();
 
 			return ToEntry(newFile, times);
 		}
@@ -190,6 +197,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 			await WriteListAsync(paths, cancellationToken).ConfigureAwait(false);
 			await WriteTimesAsync(ReadTimes(), paths, cancellationToken).ConfigureAwait(false);
+			RaiseChanged();
 
 			return true;
 		}
@@ -225,12 +233,26 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 			paths.Insert(target, entry);
 
 			await WriteListAsync(paths, cancellationToken).ConfigureAwait(false);
+			RaiseChanged();
 
 			return true;
 		}
 		finally
 		{
 			_ = _gate.Release();
+		}
+	}
+
+	private void RaiseChanged()
+	{
+		try
+		{
+			Changed?.Invoke(this, EventArgs.Empty);
+		}
+		catch (Exception exception)
+		{
+			// The list is written; a handler that fails must not turn that into a failed change.
+			s_logger.Error(exception, "A handler of the change of the list of projects failed.");
 		}
 	}
 

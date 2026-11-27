@@ -295,4 +295,33 @@ public class RecentProjectsStoreTests
 	[TestMethod]
 	public void TheListFileHasTheNameOfTheOldIde()
 		=> Assert.AreEqual(Path.Combine(_config, "TombIDEProjects.xml"), CreateStore().ListFile);
+
+	[TestMethod]
+	public async Task EveryChangeOfTheListRaisesChangedAndAReadRaisesNothing()
+	{
+		string a = ProjectFile("A");
+		string b = ProjectFile("B");
+		RecentProjectsStore store = CreateStore();
+		int raised = 0;
+
+		store.Changed += (_, _) => raised++;
+
+		_ = await store.LoadAsync();
+		Assert.AreEqual(0, raised);
+
+		_ = await store.AddAsync(a);
+		_ = await store.AddAsync(a);
+		Assert.AreEqual(1, raised, "An add that finds the project listed changes nothing.");
+
+		_ = await store.AddAsync(b);
+		_ = await store.RecordOpenedAsync(a);
+		_ = await store.MoveAsync(b, -1);
+		_ = await store.ReplaceAsync(b, ProjectFile("C"));
+		_ = await store.RemoveAsync(a);
+		Assert.AreEqual(6, raised);
+
+		_ = await store.RemoveAsync(a);
+		_ = await store.MoveAsync(ProjectFile("Unlisted"), 1);
+		Assert.AreEqual(6, raised, "A change that finds nothing to change raises nothing.");
+	}
 }

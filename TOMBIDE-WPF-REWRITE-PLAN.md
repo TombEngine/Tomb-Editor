@@ -319,8 +319,24 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
 
 ### Phase 4. Shell
 
-- [ ] 4.1 `TombIDE.Wpf` app, DI composition, localization (`TombIDE.json` sections), single instance, file
+- [x] 4.1 `TombIDE.Wpf` app, DI composition, localization (`TombIDE.json` sections), single instance, file
       association ([START-CLI]), taskbar jump list by project name, config folder override (section 4).
+      Done as `TombIDE.Wpf` (`Program.cs`, `Hosting/`, `Views/`) over `TombIDE.Core.Hosting`. The composition is a plain `ServiceCollection` on top of the one that `WPFInitializer`
+      makes for the other applications (the dialogs, the message box, the localization service and the DarkUI theme come with it), not a Generic Host: the app has no
+      configuration system, background services or logging pipeline beyond NLog, and the container is built with `ValidateOnBuild`. There is no `App.xaml`: `WPFInitializer`
+      makes the `Application`, as it does in SoundTool. `AddTombIdeCore` registers the Core services (one write gate, one lock service, one session manager, the level, plugin,
+      build, update and publish services), `AddTombIdeShell` the shell (`ShellViewModel`, the page factories, `ISessionStudioFactory`, the window); a slice adds its
+      registrations there. Texts: `ILocalizer` (Presentation) over `ILocalizationService`, keys are the `Shell` section of `TombIDE.json`; dialogs: `ShellDialogs` registers the
+      framed Close Projects review. Command line ([START-CLI], `CommandLineOptions`): the first file is the project that opens at once, a file that is not a `.trproj` is refused with the old
+      message and a start that began with it exits; `--config-dir`, `--mcp-relay` and `--wait-for-exit` are switches. Single instance (`SingleInstanceGuard`, `SingleInstanceClient`,
+      `ForwardedCommand`): the first start owns a semaphore and a pipe that are named after the configuration folder, a later start hands its command line over (a relative path is
+      relative to the folder of the second start) and exits without a window, the running window comes to the front; commands that arrive before the window is ready wait.
+      Jump list (`JumpListPlanner`, `JumpListService`): the recent projects by project name, the one opened last first, at most ten, written at start and whenever the list
+      changes; the entries start the executable with the project file and, when the command line named one, the same `--config-dir`. Config folder (`ConfigFolder`): `--config-dir`,
+      then the environment variable `TOMBIDE_WPF_CONFIG_DIR`, then `%APPDATA%\TombIDE\WpfPreview`; the `Configs` folder of the program (the old IDE's) is refused whatever way it is named, so the
+      new app never reads or writes the shared `TombIDEProjects.xml`; phase 9 removes the override. The log file is `TombIDE(WPF)Log.txt`, not the one of the old IDE. The main
+      window has the DarkUI window style and shows the empty shell (start page host, status bar with the engine of the project in front), and a session shows the empty page. The
+      `.trproj` file association stays with the old executable until phase 9 (the installer registers `TombIDE.exe`).
 - [ ] 4.2a Title bar: logo switcher button (projects, New, Open, Close Project, Start Page, Exit), Launch Game with
       the launch gate and TEN `-debug`, Help button.
 - [ ] 4.2b Centred Command Center (QuickPick, popup over the box) and global Back and Forward over the session's
@@ -483,6 +499,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Project list, last opened time | `TombIDEProjects.opened.json` beside the list holds the time of the last opening for the start page groups (Today, Yesterday); the XML list itself is unchanged and an old release ignores the new file | New |
 | Two processes, one project | New: a project that another process has open is refused with who holds it (the `.tide/project.lock` file, held open for as long as the project is open); the legacy IDE had no lock and two IDEs could write one project. Not read-only: a read-only session would need every service and the studio to respect it. A project folder that cannot hold the file (read-only) opens without the lock. The old IDE does not take the lock, so it is not kept away by it | Follows from the phase 3 checkpoint |
 | Changes of the project file | The services that wrote the `.trproj` from their own copy of the project now change it through one gate that reads the file when its turn comes; two operations from an old project no longer take each other's level back. A name that is taken while a creation or rename runs is refused inside the turn (`NameInUse`) | Fix, from the phase 3 checkpoint |
+| Single instance | New: a second start of the IDE on the same configuration folder hands its command line (a project file) to the running window and exits; the legacy IDE had no single instance, and opening a `.trproj` file started another process | New |
+| Remembered project at start | Not part of 4.1: the legacy "Remember" check box on the start page (`RememberedProject`) opened the project at the next start; whether the new shell restores the projects of the last run is open question 5 of section 7 | To decide |
 
 ## 7. Open questions for the owner
 

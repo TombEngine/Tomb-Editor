@@ -1,0 +1,24 @@
+<UserControl
+    x:Class="TombIDE.Wpf.Views.StartPageHostView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
+
+    <!-- The empty shell: nothing is open and the start pages (phase 5) are not built yet. -->
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <TextBlock
+            HorizontalAlignment="Center"
+            FontSize="20"
+            Foreground="{DynamicResource Brush_Text}"
+            Text="{tomb:Localize ~TombIDE.Shell.EmptyShell.Heading}" />
+        <TextBlock
+            HorizontalAlignment="Center"
+            Foreground="{DynamicResource Brush_Text_Muted}"
+            Text="{tomb:Localize ~TombIDE.Shell.EmptyShell.Hint}">
+            <TextBlock.Margin>
+                <Thickness Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+            </TextBlock.Margin>
+        </TextBlock>
+    </StackPanel>
+</UserControl>
