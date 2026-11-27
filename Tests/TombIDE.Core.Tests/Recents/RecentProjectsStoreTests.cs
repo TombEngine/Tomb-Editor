@@ -282,6 +282,30 @@ public class RecentProjectsStoreTests
 	}
 
 	[TestMethod]
+	public async Task AListThatIsInUseIsNeitherWrittenOverNorKeptAsCorrupt()
+	{
+		string first = ProjectFile("First");
+		string second = ProjectFile("Second");
+		RecentProjectsStore store = CreateStore();
+
+		_ = await store.AddAsync(first);
+
+		string path = Path.Combine(_config, RecentProjectsStore.FileName);
+		string before = File.ReadAllText(path);
+
+		// Another program holds the file without sharing it: the list cannot be read for now.
+		using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+		{
+			Assert.AreEqual(0, (await store.LoadAsync()).Count, "A list that cannot be read now is shown empty.");
+			_ = await Assert.ThrowsExceptionAsync<IOException>(() => store.AddAsync(second), "A change is refused rather than written over the entries that could not be read.");
+		}
+
+		Assert.AreEqual(before, File.ReadAllText(path));
+		Assert.IsFalse(File.Exists(path + ".corrupt"), "A list that is only in use is not damaged.");
+		CollectionAssert.AreEqual(new[] { first }, Paths(await store.LoadAsync()));
+	}
+
+	[TestMethod]
 	public async Task AddsFromManyTasksAreAllKept()
 	{
 		RecentProjectsStore store = CreateStore();

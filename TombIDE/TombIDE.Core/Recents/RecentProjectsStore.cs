@@ -62,6 +62,13 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 			return [.. ReadPaths().Select(path => ToEntry(path, times))];
 		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The list is there but cannot be read now (another program has it, or access is denied): it is shown empty and left as it is.
+			s_logger.Warn(exception, "The list of projects {0} cannot be read now.", _listFile);
+
+			return [];
+		}
 		finally
 		{
 			_ = _gate.Release();
@@ -272,37 +279,52 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 		=> new(path, times.TryGetValue(path, out DateTime opened) ? opened : null);
 
 	// The paths of the list. A project that two entries name (the same folder) is one entry: the first of them counts, as the entry that the old IDE selected.
+	// A list that is not a list (damaged XML) is kept as .corrupt and starts empty. A list that cannot be read now (in use, access denied) throws, so that no change is written
+	// over the entries that could not be read.
 	private List<string> ReadPaths()
 	{
 		if (!File.Exists(_listFile))
 			return [];
 
+		List<string> stored;
+
 		try
 		{
-			List<string> stored;
+			using var stream = new FileStream(_listFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+			using var reader = XmlReader.Create(stream);
 
-			using (var stream = new FileStream(_listFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-			using (var reader = XmlReader.Create(stream))
-				stored = s_serializer.Deserialize(reader) as List<string> ?? [];
-
-			var paths = new List<string>();
-
-			foreach (string path in stored.Where(static path => !string.IsNullOrWhiteSpace(path)))
-			{
-				string full = Path.GetFullPath(path.Trim());
-
-				if (FindFolder(paths, full) is null)
-					paths.Add(full);
-			}
-
-			return paths;
+			stored = s_serializer.Deserialize(reader) as List<string> ?? [];
 		}
-		catch (Exception exception) when (exception is InvalidOperationException or XmlException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+		catch (Exception exception) when (exception is InvalidOperationException or XmlException)
 		{
 			s_logger.Warn(exception, "The list of projects {0} cannot be read; it is kept as .corrupt and the list starts empty.", _listFile);
 			KeepCorruptFile(_listFile);
 
 			return [];
+		}
+
+		var paths = new List<string>();
+
+		foreach (string path in stored.Where(static path => !string.IsNullOrWhiteSpace(path)))
+		{
+			if (TryGetFullPath(path.Trim()) is { } full && FindFolder(paths, full) is null)
+				paths.Add(full);
+		}
+
+		return paths;
+	}
+
+	private static string? TryGetFullPath(string path)
+	{
+		try
+		{
+			return Path.GetFullPath(path);
+		}
+		catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+		{
+			s_logger.Warn(exception, "The entry {0} of the list of projects is not a path and is skipped.", path);
+
+			return null;
 		}
 	}
 
