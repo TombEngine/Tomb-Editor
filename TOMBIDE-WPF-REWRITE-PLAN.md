@@ -296,7 +296,13 @@ that is justified.
       `PluginScriptRequest` for the studio's `AddPluginEntry` and `AddNgString`, and a warning when only the deploy failed), `DeployAsync` (libraries into the engine folder,
       script files into the folder of the plugin mnemonics: the same `Refresh Plugin List` as the legacy deploy and script synchronization) and `RemoveAsync` (library and
       folder into the recycle bin through `IFolderRecycler.RecycleFile` and `Recycle`, the folder checked to be inside the plugins folder, then deploy again).
-- [ ] 3.8 Publish (archive) service; `.tide` never ships.
+- [x] 3.8 Publish (archive) service; `.tide` never ships.
+      Done as `TombIDE.Core.Publish` (`IPublishService` / `PublishService`) over the `ReleaseLayout` of the engine record (folders, files, patterns of files in the engine
+      folder, the empty saves folder; the characterization fixture `release-archive.json` gives the same archive for all eight engines through Core). The archive has the shipped
+      files below `Engine/`, the launcher (or else the engine executable) and the README at its root; the `.tide` folder of the studio is left out at any depth
+      (`ProjectFolderNames.State`), and no other file that the legacy publish left out exists: the `.API` stubs and `.luarc.json` keep shipping (owner, 2026-11-22), and no
+      folder outside `Engine/` (levels, plugins, `_UPDATE_BACKUP`) is reached. `SuggestFileName` (the name with underscores, Spec 2.9.8), `PlanAsync` (what the archive will
+      contain, for the page), `PublishAsync` (async, progress after every file, cancel): the zip is written beside its final place and moved when done.
 
 | | |
 |---|---|
@@ -434,6 +440,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Plugin install and the engine | A plugin whose library cannot be copied into the engine folder (the game is running) is installed and listed with a warning, and shows Install in its row (design R3); the legacy install showed an error box. The plugin folder and the old `plugins.parc` are extracted confined to the plugins folder (plan step 0.2) | Follows from the design |
 | Plugin logo | Only a file that has the header of an image is offered as the logo; the legacy code took the first image file that decoded | Same end state |
 | Plugin script files | The folder of the plugin mnemonics is the IDE's (`TIDE/NGC`) and is shared by all projects: a deploy removes the `plugin_*.script` files of plugins that are not in this project, as the legacy deploy did. With several projects open at once the last deploy wins; a per-session folder is a question for 8.1 | Follows from the legacy end state, open for 8.1 |
+| Publish, an archive that is there | The legacy publish deleted the archive at the path first, and a cancel deleted whatever was at the path (the old archive too); the new archive is written beside it and replaces it only when it is done, so a cancel or a failure leaves the old archive and no partial file | Fix, to confirm |
+| Publish, nothing to ship | A project with no file of the engine (the launcher alone is not a game) is refused; the legacy publish wrote an archive of the launcher and the README | Fix, to confirm |
 | Batch build in Tomb Editor | A first argument that ends in `.xml` is always batch mode: an empty or unreadable list is exit code 2 with an error line (the legacy code started the full editor window); a list entry that is not a `.prj2` file is reported as skipped and is not a failure; a level project without a wad fails with `NO_WAD` instead of opening a dialog | Fix, to confirm |
 | Old TombIDE, Re-build | The old TombIDE launches the batch build with a shell start and never read its output; it used to see the "Open level" and "Build level" windows of the editor, and now sees nothing until the build is done. The new IDE shows the output pane instead (phase 6.5). `BuildLevel` and `OpenLevel` lose their batch-only `silent` parameters | Follows from the approved change |
 
