@@ -113,7 +113,7 @@ public class ShellViewsTests
 	}
 
 	[TestMethod]
-	public void TheSidebarIs48PixelsWideWithModeTilesOf46By50()
+	public void TheSidebarIs48PixelsWideWithModeTilesOf48By50()
 	{
 		using ShellParts parts = CreateParts();
 
@@ -130,7 +130,8 @@ public class ShellViewsTests
 			ToggleButton[] tiles = [.. FindAll<ToggleButton>(view)];
 
 			Assert.AreEqual(parts.Sidebar.Modes.Count, tiles.Length);
-			Assert.IsTrue(tiles.All(static tile => tile.ActualWidth == 46 && tile.ActualHeight == 50), "Every mode tile is 46 by 50 px.");
+			Assert.IsTrue(tiles.All(static tile => tile.ActualWidth == 48 && tile.ActualHeight == 50), "Every mode tile is 48 by 50 px.");
+			Assert.IsTrue(tiles.All(tile => tile.TranslatePoint(new Point(0, 0), view).X == 0), "Every mode tile is flush with the left edge of the sidebar, like the logo button.");
 			Assert.AreEqual(0, tiles[0].TranslatePoint(new Point(0, 0), view).Y, "The first tile is flush with the top of the main view (design R10).");
 		});
 	}
