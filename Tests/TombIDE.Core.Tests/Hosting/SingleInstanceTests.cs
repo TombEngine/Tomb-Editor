@@ -1,164 +1,200 @@
+using Nickelony.Toolkit.SingleInstance;
 using TombIDE.Core.Hosting;
 
 namespace TombIDE.Core.Tests.Hosting;
 
 /// <summary>
-/// Single instance (plan step 4.1): the first start owns the name and receives the command lines of the later starts, which hand them over and exit.
+/// Single instance (plan step 4.1) over the gate of the Toolkit: the first start owns the name and receives the files of the later starts, which hand them over as full paths and exit;
+/// a command that arrives before the shell is ready waits.
 /// </summary>
 [TestClass]
 public class SingleInstanceTests
 {
 	private static string NewName()
-		=> "TombIDE.Wpf-test-" + Guid.NewGuid().ToString("N");
+		=> "tombide-t" + Guid.NewGuid().ToString("N")[..12];
 
 	[TestMethod]
 	public void TheNameStandsForTheConfigurationFolder()
 	{
 		string folder = Path.Combine(Path.GetTempPath(), "tide-config");
-		string name = SingleInstanceGuard.NameFor(folder);
+		string name = IdeInstance.NameFor(folder);
 
-		Assert.AreEqual(name, SingleInstanceGuard.NameFor(folder + Path.DirectorySeparatorChar));
-		Assert.AreEqual(name, SingleInstanceGuard.NameFor(folder.ToUpperInvariant()));
-		Assert.AreNotEqual(name, SingleInstanceGuard.NameFor(Path.Combine(Path.GetTempPath(), "other-config")));
-		StringAssert.StartsWith(name, "TombIDE.Wpf-");
+		Assert.AreEqual(name, IdeInstance.NameFor(folder + Path.DirectorySeparatorChar));
+		Assert.AreEqual(name, IdeInstance.NameFor(folder.ToUpperInvariant()));
+		Assert.AreNotEqual(name, IdeInstance.NameFor(Path.Combine(Path.GetTempPath(), "other-config")));
+		StringAssert.StartsWith(name, "tombide-");
 	}
 
 	[TestMethod]
-	public void OnlyTheFirstStartBecomesThePrimaryInstance()
+	public void TheNameFollowsTheRulesOfThePipeNamesOfTheToolkit()
+	{
+		// A name that breaks the rules makes the gate throw.
+		string name = IdeInstance.NameFor(Path.Combine(Path.GetTempPath(), "tide-config-" + Guid.NewGuid().ToString("N")));
+
+		using SingleInstanceGate? gate = Own(name, new StartupCommandGate());
+
+		Assert.IsNotNull(gate);
+	}
+
+	[TestMethod]
+	public void ARelativeFileIsHandedOverAsAFullPath_AndASwitchIsNotHandedOver()
+	{
+		IReadOnlyList<string> arguments = IdeInstance.HandOverArguments(["game.trproj", "--config-dir", @"C:\x", @"D:\Other\b.trproj"]);
+
+		CollectionAssert.AreEqual(new[] { Path.GetFullPath("game.trproj"), @"D:\Other\b.trproj" }, arguments.ToArray());
+		Assert.IsTrue(Path.IsPathRooted(arguments[0]));
+	}
+
+	[TestMethod]
+	public void ACommandLineWithNoFileOnlyWantsTheWindowInFront()
+		=> Assert.AreEqual(0, IdeInstance.HandOverArguments(["--config-dir", @"C:\x"]).Count);
+
+	[TestMethod]
+	public void OnlyTheFirstStartBecomesTheOwner()
 	{
 		string name = NewName();
 
-		using SingleInstanceGuard? first = SingleInstanceGuard.TryBecomePrimary(name);
+		using SingleInstanceGate? first = Own(name, new StartupCommandGate());
 
 		Assert.IsNotNull(first);
-		Assert.IsNull(SingleInstanceGuard.TryBecomePrimary(name));
 
-		using SingleInstanceGuard? other = SingleInstanceGuard.TryBecomePrimary(NewName());
+		InstanceStart second = IdeInstance.Start(name, [], new StartupCommandGate(), out SingleInstanceGate? other);
 
-		Assert.IsNotNull(other, "Another name is another instance.");
+		using SingleInstanceGate? secondGate = other;
+
+		Assert.AreEqual(InstanceStart.HandedOver, second);
+		Assert.IsNull(other);
+
+		InstanceStart another = IdeInstance.Start(NewName(), [], new StartupCommandGate(), out SingleInstanceGate? anotherGate);
+
+		using SingleInstanceGate? ownedAnotherGate = anotherGate;
+
+		Assert.AreEqual(InstanceStart.Owner, another, "Another name is another instance.");
 	}
 
 	[TestMethod]
-	public void TheNameIsFreeAgainWhenThePrimaryInstanceEnds()
+	public void TheNameIsFreeAgainWhenTheOwnerEnds()
 	{
 		string name = NewName();
 
-		SingleInstanceGuard.TryBecomePrimary(name)?.Dispose();
+		Own(name, new StartupCommandGate())?.Dispose();
 
-		using SingleInstanceGuard? next = SingleInstanceGuard.TryBecomePrimary(name);
+		using SingleInstanceGate? next = Own(name, new StartupCommandGate());
 
 		Assert.IsNotNull(next);
 	}
 
 	[TestMethod]
-	public async Task ALaterStartHandsItsCommandLineToThePrimaryInstance()
+	public async Task ALaterStartHandsTheFilesOfItsCommandLineToTheOwner_AsFullPaths()
 	{
 		string name = NewName();
+		var commands = new StartupCommandGate();
+		var received = new TaskCompletionSource<IReadOnlyList<string>>();
 
-		using SingleInstanceGuard guard = SingleInstanceGuard.TryBecomePrimary(name) ?? throw new AssertFailedException("Not primary.");
-		var received = new TaskCompletionSource<ForwardedCommand>();
+		using SingleInstanceGate gate = Own(name, commands) ?? throw new AssertFailedException("Not the owner.");
 
-		guard.CommandReceived += (_, command) => received.TrySetResult(command);
-		guard.BeginReceiving();
+		commands.Open(arguments => received.TrySetResult(arguments));
 
-		bool taken = await SingleInstanceClient.ForwardAsync(name, new ForwardedCommand(@"C:\Work", ["game.trproj", "--config-dir=X"]), TimeSpan.FromSeconds(10));
+		InstanceStart start = await Task.Run(() => IdeInstance.Start(name, ["game.trproj", "--config-dir=X"], new StartupCommandGate(), out _));
 
-		Assert.IsTrue(taken);
+		Assert.AreEqual(InstanceStart.HandedOver, start);
 
-		ForwardedCommand command = await received.Task.WaitAsync(TimeSpan.FromSeconds(10));
+		IReadOnlyList<string> files = await received.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
-		Assert.AreEqual(@"C:\Work", command.WorkingDirectory);
-		CollectionAssert.AreEqual(new[] { "game.trproj", "--config-dir=X" }, command.Arguments.ToArray());
-		CollectionAssert.AreEqual(new[] { @"C:\Work\game.trproj" }, command.ResolveFiles().ToArray(), "A relative path is relative to the folder of the second start.");
+		CollectionAssert.AreEqual(new[] { Path.GetFullPath("game.trproj") }, files.ToArray());
 	}
 
 	[TestMethod]
 	public async Task ACommandThatArrivesBeforeTheShellIsReadyWaitsAndIsThenDelivered()
 	{
 		string name = NewName();
+		var commands = new StartupCommandGate();
+		var received = new List<IReadOnlyList<string>>();
 
-		using SingleInstanceGuard guard = SingleInstanceGuard.TryBecomePrimary(name) ?? throw new AssertFailedException("Not primary.");
-		var received = new List<ForwardedCommand>();
+		using SingleInstanceGate gate = Own(name, commands) ?? throw new AssertFailedException("Not the owner.");
 
-		guard.CommandReceived += (_, command) =>
-		{
-			lock (received)
-				received.Add(command);
-		};
+		// The hand-over is acknowledged at once, so the later start is done; the owner holds the command.
+		InstanceStart start = await Task.Run(() => IdeInstance.Start(name, [@"C:\Work\early.trproj"], new StartupCommandGate(), out _));
 
-		Task<bool> forward = SingleInstanceClient.ForwardAsync(name, new ForwardedCommand(@"C:\Work", ["early.trproj"]), TimeSpan.FromSeconds(20));
+		Assert.AreEqual(InstanceStart.HandedOver, start);
 
 		await Task.Delay(300);
 
-		Assert.IsFalse(forward.IsCompleted, "The sender waits for its answer.");
 		lock (received)
 			Assert.AreEqual(0, received.Count);
 
-		guard.BeginReceiving();
+		commands.Open(arguments =>
+		{
+			lock (received)
+				received.Add(arguments);
+		});
 
-		Assert.IsTrue(await forward);
+		await WaitUntilAsync(() => received.Count == 1, received);
+
 		lock (received)
-			Assert.AreEqual(1, received.Count);
+			CollectionAssert.AreEqual(new[] { @"C:\Work\early.trproj" }, received.Single().ToArray());
+	}
+
+	[TestMethod]
+	public void TheCommandsThatWaitedAreDeliveredInOrder_BeforeTheOnesThatComeLater()
+	{
+		var gate = new StartupCommandGate();
+		var received = new List<string>();
+
+		gate.Post(["one"]);
+		gate.Post(["two"]);
+		gate.Open(arguments => received.AddRange(arguments));
+		gate.Post(["three"]);
+
+		CollectionAssert.AreEqual(new[] { "one", "two", "three" }, received);
 	}
 
 	[TestMethod]
 	public async Task SeveralLaterStartsAreAllDelivered()
 	{
 		string name = NewName();
-
-		using SingleInstanceGuard guard = SingleInstanceGuard.TryBecomePrimary(name) ?? throw new AssertFailedException("Not primary.");
+		var commands = new StartupCommandGate();
 		var received = new List<string>();
 
-		guard.CommandReceived += (_, command) =>
+		using SingleInstanceGate gate = Own(name, commands) ?? throw new AssertFailedException("Not the owner.");
+
+		commands.Open(arguments =>
 		{
 			lock (received)
-				received.AddRange(command.Arguments);
-		};
+				received.AddRange(arguments);
+		});
 
-		guard.BeginReceiving();
+		InstanceStart[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => Task.Run(() => IdeInstance.Start(name, [@"C:\Work\file" + index + ".trproj"], new StartupCommandGate(), out _))));
 
-		bool[] results = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => SingleInstanceClient.ForwardAsync(name, new ForwardedCommand(@"C:\Work", ["file" + index + ".trproj"]), TimeSpan.FromSeconds(20))));
+		Assert.IsTrue(results.All(static result => result == InstanceStart.HandedOver));
 
-		Assert.IsTrue(results.All(static result => result));
+		// The owner acknowledges a hand-over when it has queued it, so the files arrive a moment later.
+		await WaitUntilAsync(() => received.Count == 8, received);
+
 		lock (received)
-			CollectionAssert.AreEquivalent(Enumerable.Range(0, 8).Select(static index => "file" + index + ".trproj").ToArray(), received.ToArray());
+			CollectionAssert.AreEquivalent(Enumerable.Range(0, 8).Select(static index => @"C:\Work\file" + index + ".trproj").ToArray(), received.ToArray());
 	}
 
-	[TestMethod]
-	public async Task HandingOverWithNoPrimaryInstanceFailsAtOnceAfterTheTimeout()
+	private static SingleInstanceGate? Own(string name, StartupCommandGate commands)
 	{
-		bool taken = await SingleInstanceClient.ForwardAsync(NewName(), new ForwardedCommand(@"C:\Work", []), TimeSpan.FromMilliseconds(300));
+		InstanceStart start = IdeInstance.Start(name, [], commands, out SingleInstanceGate? gate);
 
-		Assert.IsFalse(taken);
+		return start == InstanceStart.Owner ? gate : null;
 	}
 
-	[TestMethod]
-	public void ACommandIsWrittenAsOneLineAndReadBack()
+	private static async Task WaitUntilAsync(Func<bool> condition, object gate)
 	{
-		var command = new ForwardedCommand(@"C:\Work Folder", ["a b.trproj", "--config-dir", @"C:\x y\"]);
+		DateTime limit = DateTime.UtcNow.AddSeconds(10);
 
-		string text = command.Serialize();
+		while (DateTime.UtcNow < limit)
+		{
+			lock (gate)
+			{
+				if (condition())
+					return;
+			}
 
-		Assert.IsFalse(text.Contains('\n', StringComparison.Ordinal));
-		Assert.AreEqual(command.WorkingDirectory, ForwardedCommand.TryDeserialize(text)?.WorkingDirectory);
-		CollectionAssert.AreEqual(command.Arguments.ToArray(), ForwardedCommand.TryDeserialize(text)?.Arguments.ToArray());
+			await Task.Delay(20);
+		}
 	}
-
-	[TestMethod]
-	[DataRow("")]
-	[DataRow("not json")]
-	[DataRow("{}")]
-	[DataRow("{\"version\":2,\"workingDirectory\":\"C:\\\\x\",\"arguments\":[]}")]
-	[DataRow("{\"version\":1,\"workingDirectory\":\"relative\",\"arguments\":[]}")]
-	[DataRow("{\"version\":1,\"workingDirectory\":\"C:\\\\x\"}")]
-	public void ATextThatIsNotACommandIsRefused(string text)
-		=> Assert.IsNull(ForwardedCommand.TryDeserialize(text));
-
-	[TestMethod]
-	public void ATextThatIsTooLongIsRefused()
-		=> Assert.IsNull(ForwardedCommand.TryDeserialize(new string('x', ForwardedCommand.MaxMessageLength + 1)));
-
-	[TestMethod]
-	public void ACommandWithNoFileOnlyWantsTheWindowInFront()
-		=> Assert.AreEqual(0, new ForwardedCommand(@"C:\Work", ["--config-dir", @"C:\x"]).ResolveFiles().Count);
 }

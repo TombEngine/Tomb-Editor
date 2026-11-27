@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.SingleInstance;
 using NLog;
 using System;
 using System.ComponentModel;
@@ -88,13 +89,23 @@ internal static class Program
 
 		_ = Directory.CreateDirectory(configDirectory);
 
-		string instanceName = SingleInstanceGuard.NameFor(configDirectory);
+		string instanceName = IdeInstance.NameFor(configDirectory);
+		var commands = new StartupCommandGate();
 
 		// The first start owns the instance; a later start hands its command line over and ends without a window.
-		using SingleInstanceGuard? guard = SingleInstanceGuard.TryBecomePrimary(instanceName);
+		InstanceStart start = IdeInstance.Start(instanceName, args, commands, out SingleInstanceGate? gate);
 
-		if (guard is null)
-			return HandOver(instanceName, args);
+		using SingleInstanceGate? ownedGate = gate;
+
+		if (start is InstanceStart.HandedOver)
+			return 0;
+
+		if (start is InstanceStart.NoAnswer)
+		{
+			_ = MessageBox.Show("TombIDE is already running but does not answer.", "TombIDE", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+			return 1;
+		}
 
 		var environment = new AppEnvironment(
 			programDirectory,
@@ -107,7 +118,7 @@ internal static class Program
 
 		try
 		{
-			return RunApplication(options, environment, guard, out relaunch);
+			return RunApplication(options, environment, commands, out relaunch);
 		}
 		catch (Exception exception)
 		{
@@ -119,19 +130,7 @@ internal static class Program
 		}
 	}
 
-	private static int HandOver(string instanceName, string[] args)
-	{
-		bool taken = SingleInstanceClient.ForwardAsync(instanceName, ForwardedCommand.ForThisProcess(args), TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
-
-		if (taken)
-			return 0;
-
-		_ = MessageBox.Show("TombIDE is already running but does not answer.", "TombIDE", MessageBoxButton.OK, MessageBoxImage.Warning);
-
-		return 1;
-	}
-
-	private static int RunApplication(CommandLineOptions options, AppEnvironment environment, SingleInstanceGuard guard, out ProcessStartInfo? relaunch)
+	private static int RunApplication(CommandLineOptions options, AppEnvironment environment, StartupCommandGate commands, out ProcessStartInfo? relaunch)
 	{
 		relaunch = null;
 
@@ -147,7 +146,7 @@ internal static class Program
 
 		try
 		{
-			return RunWindow(provider, options, guard, out relaunch);
+			return RunWindow(provider, options, commands, out relaunch);
 		}
 		finally
 		{
@@ -157,7 +156,7 @@ internal static class Program
 		}
 	}
 
-	private static int RunWindow(ServiceProvider provider, CommandLineOptions options, SingleInstanceGuard guard, out ProcessStartInfo? relaunch)
+	private static int RunWindow(ServiceProvider provider, CommandLineOptions options, StartupCommandGate commands, out ProcessStartInfo? relaunch)
 	{
 		// The composition boundary of TombLib.WPF, which its own services still resolve through.
 		ServiceLocator.Configure(provider);
@@ -178,17 +177,15 @@ internal static class Program
 		NickelonyThemeBridge.Install();
 
 		var window = provider.GetRequiredService<ShellWindow>();
-		var commands = provider.GetRequiredService<ShellCommandHandler>();
+		var handler = provider.GetRequiredService<ShellCommandHandler>();
 
 		application.MainWindow = window;
 		application.SessionEnding += (_, _) => window.NotifySessionEnding();
 
-		guard.CommandReceived += (_, command) => application.Dispatcher.InvokeAsync(() => RunCommandAsync(application, commands.HandleAsync(command), exitOnFalse: false));
-
 		// The key bindings load their file of overrides in the background and then attach to the window; until then the shortcuts are the defaults and nothing is bound.
 		_ = ShellKeys.StartAsync(provider, window);
 
-		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, guard, commands);
+		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, commands, handler);
 
 		int exitCode = application.Run(window);
 
@@ -200,20 +197,21 @@ internal static class Program
 	}
 
 	// The window is on screen: later starts can hand their command lines over, the jump list is written, and the project of the command line opens.
-	private static void OnFirstRender(Application application, ServiceProvider provider, CommandLineOptions options, SingleInstanceGuard guard, ShellCommandHandler commands)
+	private static void OnFirstRender(Application application, ServiceProvider provider, CommandLineOptions options, StartupCommandGate commands, ShellCommandHandler handler)
 	{
-		guard.BeginReceiving();
+		// The command lines that arrived while the window started are delivered now, in order, and the later ones as they come; the hand-over has been acknowledged already.
+		commands.Open(forwarded => application.Dispatcher.InvokeAsync(() => RunCommandAsync(application, handler.HandleAsync(forwarded), exitOnFalse: false)));
 
 		provider.GetRequiredService<JumpListService>().Follow(application);
 
 		string[] files = [.. options.Files];
 
 		if (files.Length > 0)
-			_ = RunCommandAsync(application, OpenStartupFilesAsync(files, commands), exitOnFalse: true);
+			_ = RunCommandAsync(application, OpenStartupFilesAsync(files, handler), exitOnFalse: true);
 	}
 
-	private static async Task<bool> OpenStartupFilesAsync(string[] files, ShellCommandHandler commands)
-		=> await commands.HandleAsync([Path.GetFullPath(files[0])]);
+	private static async Task<bool> OpenStartupFilesAsync(string[] files, ShellCommandHandler handler)
+		=> await handler.HandleAsync([Path.GetFullPath(files[0])]);
 
 	// A command that fails is logged and never ends the application; a start whose project file is not a project file ends it, as the old IDE did ([START-CLI]).
 	private static async Task RunCommandAsync(Application application, Task<bool> command, bool exitOnFalse)

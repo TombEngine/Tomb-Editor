@@ -1,13 +1,12 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using TombIDE.Core.Hosting;
 using TombIDE.Presentation.Shell;
 using TombIDE.Wpf.Views;
 
 namespace TombIDE.Wpf.Hosting;
 
 /// <summary>
-/// Acts on a command line ([START-CLI], plan step 4.1): the one that this process started with, and the ones that later starts handed over (single instance). The project file
+/// Acts on a command line ([START-CLI], plan step 4.1): the one that this process started with, and the ones that later starts handed over (single instance, as full paths). The project file
 /// is opened directly, bypassing the start page, and the window comes to the front.
 /// </summary>
 public sealed class ShellCommandHandler
@@ -42,12 +41,4 @@ public sealed class ShellCommandHandler
 
 		return outcome.Status != ShellOpenStatus.InvalidFileType;
 	}
-
-	/// <summary>
-	/// Acts on a command line that a later start handed over.
-	/// </summary>
-	/// <param name="command">The command of the second start.</param>
-	/// <returns>The same as <see cref="HandleAsync(IReadOnlyList{string})"/>.</returns>
-	public Task<bool> HandleAsync(ForwardedCommand command)
-		=> HandleAsync(command.ResolveFiles());
 }
