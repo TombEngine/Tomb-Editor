@@ -12,7 +12,7 @@ public static class BuiltInEngines
 	// The common files of every release archive (item 54).
 	private static readonly string[] s_commonReleaseFiles = ["splash.bmp", "splash.xml"];
 
-	// The audio that the classic Tomb Raider 4 engines and the Tomb Engine share, relative to the templates folder.
+	// The audio that the classic level editor engines (TRLE, TRNG) and the Tomb Engine share, relative to the templates folder.
 	private const string SharedTr4TenAudio = "Shared/TR4-TEN Shared Audio.zip";
 
 	// The 32-bit and 64-bit executable folders of the Tomb Engine (item 5).
@@ -334,7 +334,7 @@ public static class BuiltInEngines
 		LanguageFile = new(LanguageFileKind.PerLanguage, "{0}.txt")
 	};
 
-	// The classic Tomb Raider 4 engines share the files of the game, the audio and the sounds.
+	// The classic level editor engines (TRLE, TRNG) share the files of the game, the audio and the sounds.
 	private static InstallLayout Tr4Install(string presetArchive, string launcherIcon) => new()
 	{
 		PresetArchive = presetArchive,
