@@ -24,6 +24,7 @@ public sealed class WorkbenchKeyBindingsFactory
     private readonly IEnumerable<IKeyBindingContributor> _contributors;
     private readonly IEditorFocusProbe _editorFocus;
     private readonly string _overridesPath;
+    private readonly IKeyBindingOverrideStore? _overridesStore;
     private readonly IUiDispatcher? _dispatcher;
     private readonly ILogger? _logger;
     private readonly object _gate = new();
@@ -39,18 +40,24 @@ public sealed class WorkbenchKeyBindingsFactory
     /// <param name="overridesPath">The full path of the override file.</param>
     /// <param name="dispatcher">The UI dispatcher, or <see langword="null"/>.</param>
     /// <param name="logger">The logger, or <see langword="null"/>.</param>
+    /// <param name="overridesStore">
+    /// The store that reads and writes the override file, or <see langword="null"/> for the JSON store of the toolkit over <paramref name="overridesPath"/>. An application whose file more than one
+    /// process can write passes a store that takes a lock around its saves.
+    /// </param>
     public WorkbenchKeyBindingsFactory(
         CommandHost host,
         IEnumerable<IKeyBindingContributor> contributors,
         IEditorFocusProbe editorFocus,
         string overridesPath,
         IUiDispatcher? dispatcher = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        IKeyBindingOverrideStore? overridesStore = null)
     {
         _host = host;
         _contributors = contributors;
         _editorFocus = editorFocus;
         _overridesPath = overridesPath;
+        _overridesStore = overridesStore;
         _dispatcher = dispatcher;
         _logger = logger;
     }
@@ -78,11 +85,10 @@ public sealed class WorkbenchKeyBindingsFactory
         PrimaryModifierProfile primary = PrimaryModifierProfile.ForCurrentPlatform;
         WorkbenchKeyBinding[] declarations = [.. _contributors.SelectMany(contributor => contributor.CreateKeyBindings(primary))];
 
-        return WorkbenchKeyBindings.CreateAsync(
-            _host,
-            declarations,
-            _overridesPath,
-            _editorFocus,
-            new WorkbenchKeyBindingsOptions { Dispatcher = _dispatcher, Logger = _logger });
+        var options = new WorkbenchKeyBindingsOptions { Dispatcher = _dispatcher, Logger = _logger };
+
+        return _overridesStore is null
+            ? WorkbenchKeyBindings.CreateAsync(_host, declarations, _overridesPath, _editorFocus, options)
+            : WorkbenchKeyBindings.CreateAsync(_host, declarations, _overridesStore, _editorFocus, options);
     }
 }

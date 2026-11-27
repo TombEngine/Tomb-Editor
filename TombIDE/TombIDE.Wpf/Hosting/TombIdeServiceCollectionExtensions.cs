@@ -164,7 +164,10 @@ public static class TombIdeServiceCollectionExtensions
 		// user in a file of the configuration folder, and the router feeds the key presses of the window to them.
 		services.AddWorkbenchWpf();
 		services.AddWorkbenchCommands();
-		services.AddWorkbenchKeyBindings(Path.Combine(environment.ConfigDirectory, "ShellKeyBindings.json"));
+		// The file of the shortcuts is written by every TombIDE that runs on this configuration folder: the store takes a lock around its saves and merges with what the file holds then.
+		string shortcutsFile = Path.Combine(environment.ConfigDirectory, "ShellKeyBindings.json");
+
+		services.AddWorkbenchKeyBindings(shortcutsFile, _ => new SharedKeyBindingOverrideStore(shortcutsFile));
 		services.AddSingleton<ShellCommandContributor>();
 		services.AddSingleton<ICommandContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
 		services.AddSingleton<IKeyBindingContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());

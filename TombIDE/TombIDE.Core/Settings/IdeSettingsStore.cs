@@ -31,7 +31,7 @@ public interface IIdeSettingsStore
 }
 
 /// <summary>
-/// The settings of the IDE in <c>IdeSettings.json</c> of the configuration folder, written atomically. A file that cannot be read is kept beside the new one as <c>.corrupt</c> and the
+/// The settings of the IDE in <c>IdeSettings.json</c> of the configuration folder, written atomically, and safe for two processes: a change takes the turn on the file (<see cref="CrossProcessFileLock"/>) and is applied to what the file holds then. A file that cannot be read is kept beside the new one as <c>.corrupt</c> and the
 /// settings start from the defaults, so that a broken file never stops the IDE from starting.
 /// </summary>
 public sealed class IdeSettingsStore : IIdeSettingsStore
@@ -83,6 +83,9 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 
 		try
 		{
+			// The other TombIDE may change the settings at the same moment: the turn is taken first, so that the change is applied to the file as it is when the turn is mine.
+			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_file, cancellationToken: cancellationToken).ConfigureAwait(false);
+
 			IdeSettings updated = change(Read());
 
 			_ = Directory.CreateDirectory(Path.GetDirectoryName(_file) ?? string.Empty);

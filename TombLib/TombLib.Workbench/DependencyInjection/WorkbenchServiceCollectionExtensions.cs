@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.Operations;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
@@ -69,6 +70,10 @@ public static class WorkbenchServiceCollectionExtensions
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="overridesPath">The full path of the JSON file that stores the user's shortcut overrides.</param>
+    /// <param name="overridesStore">
+    /// Makes the store that reads and writes that file, or <see langword="null"/> for the JSON store of the toolkit. An application whose file more than one process can write gives a store that
+    /// takes a lock around its saves.
+    /// </param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// An <see cref="IEditorFocusProbe"/> must be registered too: the UI half supplies it. Slices declare their bindings with
@@ -76,7 +81,7 @@ public static class WorkbenchServiceCollectionExtensions
     /// (see <see cref="WorkbenchKeyBindings"/>); two declarations of a chord fail the first <see cref="WorkbenchKeyBindingsFactory.GetAsync"/>
     /// with an exception that names both commands, so a test that composes the full set of declarations finds it before a user does.
     /// </remarks>
-    public static IServiceCollection AddWorkbenchKeyBindings(this IServiceCollection services, string overridesPath)
+    public static IServiceCollection AddWorkbenchKeyBindings(this IServiceCollection services, string overridesPath, Func<IServiceProvider, IKeyBindingOverrideStore>? overridesStore = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(overridesPath);
 
@@ -86,7 +91,8 @@ public static class WorkbenchServiceCollectionExtensions
             provider.GetRequiredService<IEditorFocusProbe>(),
             overridesPath,
             provider.GetService<IUiDispatcher>(),
-            provider.GetService<ILogger<WorkbenchKeyBindings>>()));
+            provider.GetService<ILogger<WorkbenchKeyBindings>>(),
+            overridesStore?.Invoke(provider)));
 
         return services;
     }

@@ -11,11 +11,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Serialization;
+using TombIDE.Core.Settings;
 
 namespace TombIDE.Core.Recents;
 
 /// <summary>
-/// The list of projects in <c>TombIDEProjects.xml</c> (plan step 4.5). The file is what the old IDE writes: a list of project file paths, in the XML of a serialized list of
+/// The list of projects in <c>TombIDEProjects.xml</c> (plan step 4.5; safe for two processes since the app-wide stores step: every change takes the turn on the file, reads the list as it
+/// is then, and applies the change to that, so the other process never loses an entry). The file is what the old IDE writes: a list of project file paths, in the XML of a serialized list of
 /// strings, so an old release can read what this one writes. The time of the last opening is not part of that format; it is kept beside the list, in a small JSON file.
 /// </summary>
 public sealed class RecentProjectsStore : IRecentProjectsStore
@@ -84,6 +86,9 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 		try
 		{
+			// The other TombIDE may change the list at the same moment: the turn is taken first, and the list is read when the turn is mine.
+			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
+
 			List<string> paths = ReadPaths();
 			Dictionary<string, DateTime> times = ReadTimes();
 
@@ -112,6 +117,9 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 		try
 		{
+			// The other TombIDE may change the list at the same moment: the turn is taken first, and the list is read when the turn is mine.
+			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
+
 			List<string> paths = ReadPaths();
 			Dictionary<string, DateTime> times = ReadTimes();
 			int? index = FindFolder(paths, file);
@@ -151,6 +159,9 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 		try
 		{
+			// The other TombIDE may change the list at the same moment: the turn is taken first, and the list is read when the turn is mine.
+			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
+
 			List<string> paths = ReadPaths();
 			Dictionary<string, DateTime> times = ReadTimes();
 			int index = paths.FindIndex(path => IsSamePath(path, oldFile));
@@ -197,6 +208,9 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 		try
 		{
+			// The other TombIDE may change the list at the same moment: the turn is taken first, and the list is read when the turn is mine.
+			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
+
 			List<string> paths = ReadPaths();
 
 			if (paths.RemoveAll(path => IsSamePath(path, file)) == 0)
@@ -223,6 +237,9 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 		try
 		{
+			// The other TombIDE may change the list at the same moment: the turn is taken first, and the list is read when the turn is mine.
+			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
+
 			List<string> paths = ReadPaths();
 
 			if (FindFolder(paths, file) is not null)
@@ -256,6 +273,9 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 		try
 		{
+			// The other TombIDE may change the list at the same moment: the turn is taken first, and the list is read when the turn is mine.
+			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
+
 			List<string> paths = ReadPaths();
 			int index = paths.FindIndex(path => IsSamePath(path, file));
 
