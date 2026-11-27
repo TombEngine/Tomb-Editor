@@ -53,13 +53,6 @@ public class CommandLineAndConfigTests
 	}
 
 	[TestMethod]
-	public void TheAgentRelayIsFoundWithoutReadingTheRest()
-	{
-		Assert.IsTrue(CommandLineOptions.AsksForAgentRelay(["x.trproj", "--MCP-RELAY"]));
-		Assert.IsFalse(CommandLineOptions.AsksForAgentRelay(["x.trproj"]));
-	}
-
-	[TestMethod]
 	public void TheProcessToWaitForIsReadWithItsStartTime()
 	{
 		DateTime start = new(2026, 11, 27, 8, 30, 0, DateTimeKind.Utc);

@@ -20,7 +20,11 @@ namespace TombIDE.Core.Hosting;
 /// </remarks>
 public sealed class CommandLineOptions
 {
-	/// <summary>The switch that starts the agent relay: the executable connects its standard input and output to the bridge of the running IDE and creates no window.</summary>
+	/// <summary>
+	/// The switch that starts the agent relay: the executable connects its standard input and output to the bridge of the running IDE and creates no window. The entry point checks for it
+	/// before this parser runs, with <c>AgentBridgeRelay.IsRequested</c> of the Workbench, which Core cannot reference; the parser knows it so that it is never taken for a file, and a test
+	/// of the app keeps the two spellings equal.
+	/// </summary>
 	public const string AgentRelaySwitch = "--mcp-relay";
 
 	/// <summary>The switch that names the folder of the configuration, which holds the list of projects of the new IDE until phase 9 (plan section 4).</summary>
@@ -70,22 +74,6 @@ public sealed class CommandLineOptions
 		}
 
 		return new CommandLineOptions { IsAgentRelay = relay, ConfigDirectory = config, WaitFor = waitFor, Files = files };
-	}
-
-	/// <summary>
-	/// Tells whether the command line asks for the agent relay, without reading anything else.
-	/// </summary>
-	/// <param name="args">The arguments of the process.</param>
-	/// <returns><see langword="true"/> when an argument is <see cref="AgentRelaySwitch"/>.</returns>
-	public static bool AsksForAgentRelay(IReadOnlyList<string> args)
-	{
-		foreach (string argument in args)
-		{
-			if (string.Equals(argument, AgentRelaySwitch, StringComparison.OrdinalIgnoreCase))
-				return true;
-		}
-
-		return false;
 	}
 
 	/// <summary>

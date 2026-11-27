@@ -16,6 +16,7 @@ using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Wpf.Theming;
 
 namespace TombIDE.Wpf;
@@ -38,8 +39,8 @@ internal static class Program
 		// An agent starts this executable with the relay switch and speaks MCP over its standard input and output; no window may be created and no WPF type may load first. The
 		// runtime loads the types that a method names when it compiles the method, so the rest of the start is in methods of their own. Nothing before this check may touch the
 		// UI libraries.
-		if (CommandLineOptions.AsksForAgentRelay(args))
-			return AgentRelay.Run();
+		if (AgentBridgeRelay.IsRequested(args))
+			return AgentBridgeRelay.Run();
 
 		CommandLineOptions options = CommandLineOptions.Parse(args);
 

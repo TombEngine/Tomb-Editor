@@ -16,6 +16,7 @@ using TombIDE.Shared.SharedClasses;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
+using TombLib.Workbench.AgentBridge;
 
 namespace TombIDE
 {
@@ -31,8 +32,8 @@ namespace TombIDE
 			// An agent starts this executable with the relay flag and speaks MCP over its standard input and output; no window may be created and no
 			// WPF or WinForms type may load first (plan section 7). The runtime loads the types that a method names when it compiles the method, so
 			// the rest of the start-up is in a method of its own. Nothing before this check may touch the UI libraries.
-			if (AgentRelay.IsRequested(args))
-				return AgentRelay.Run();
+			if (AgentBridgeRelay.IsRequested(args))
+				return AgentBridgeRelay.Run();
 
 			// A relaunch (Back to start, a restart after the paths of the project changed) starts the new process while the old one winds down: it waits
 			// for the old one to exit before it opens anything, so the two never hold the same files, drafts or log at once.
