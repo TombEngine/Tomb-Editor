@@ -41,7 +41,6 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
-
         public IReadOnlyList<Game> GameVersions { get; } = AllVersions.ToList();
         public IReadOnlyList<PathVariableRow> PathVariables { get; }
 

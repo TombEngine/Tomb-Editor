@@ -28,7 +28,6 @@ public partial class RoomPropertiesWindowViewModel : DialogViewModel, IDisposabl
 
     public ObservableCollection<PropertyRow> Rows { get; } = new();
 
-
     public RoomPropertiesWindowViewModel(
         Editor? editor = null,
         ILocalizationService? localizationService = null)

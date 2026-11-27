@@ -26,7 +26,6 @@ public partial class TransformWindowViewModel : DialogViewModel
     private bool _lightingUpdatePending;
     private bool _dataRestored;
 
-
     [ObservableProperty] private decimal _translationX;
     [ObservableProperty] private decimal _translationY;
     [ObservableProperty] private decimal _translationZ;

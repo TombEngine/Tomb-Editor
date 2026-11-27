@@ -41,7 +41,6 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     private WadMeshBoneNode? _lastBone;
     private bool _initializing = true;
 
-
     [ObservableProperty] private double _translationX;
     [ObservableProperty] private double _translationY;
     [ObservableProperty] private double _translationZ;
@@ -57,7 +56,6 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _pushChecked;
 
     public ObservableCollection<BoneTreeNode> RootNodes { get; } = new();
-
 
     /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
     public event System.Action<string, PopupType>? MessageRaised;

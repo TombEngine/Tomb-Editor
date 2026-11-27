@@ -24,7 +24,6 @@ public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
 
     #region Properties and Fields
 
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanInvertFaces))]
     [NotifyPropertyChangedFor(nameof(CanProcessTextures))]

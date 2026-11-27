@@ -25,7 +25,6 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
     private readonly Editor _editor;
     private readonly ILocalizationService _localizationService;
 
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SourceImageSize))]
     private LevelTexture? _sourceTexture;

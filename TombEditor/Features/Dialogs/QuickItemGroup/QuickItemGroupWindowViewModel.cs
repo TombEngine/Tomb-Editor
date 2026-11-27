@@ -15,7 +15,6 @@ public partial class QuickItemGroupWindowViewModel : DialogViewModel
 {
     public sealed record QuickItem(IWadObjectId Id, string DisplayText);
 
-
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     private QuickItem? _selectedItem;

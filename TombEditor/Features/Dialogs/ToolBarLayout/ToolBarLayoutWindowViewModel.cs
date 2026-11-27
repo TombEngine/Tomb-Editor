@@ -19,7 +19,6 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     private readonly Editor _editor;
     private readonly IReadOnlyList<string> _universe;
 
-
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
     private string? _selectedAvailable;

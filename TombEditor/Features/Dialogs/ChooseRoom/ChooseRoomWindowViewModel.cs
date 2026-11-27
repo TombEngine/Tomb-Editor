@@ -16,7 +16,6 @@ public partial class ChooseRoomWindowViewModel : DialogViewModel
 {
     private readonly Action<Room>? _roomSelectionChanged;
 
-
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand))]
     private Room? _selectedRoom;

@@ -19,7 +19,6 @@ public partial class FootStepSoundsWindowViewModel : DialogViewModel
 {
     private readonly Editor _editor;
 
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanAssign))]
     private LevelTexture? _selectedTexture;

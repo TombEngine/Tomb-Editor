@@ -22,7 +22,6 @@ public partial class ResizeRoomWindowViewModel : DialogViewModel
     public int RecommendedDimensions { get; }
     public string VisibleDimensions { get; }
 
-
     [ObservableProperty] private int _expandXNegative;
     [ObservableProperty] private int _expandXPositive;
     [ObservableProperty] private int _expandZNegative;

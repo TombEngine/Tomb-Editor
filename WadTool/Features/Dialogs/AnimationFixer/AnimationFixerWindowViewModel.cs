@@ -36,7 +36,6 @@ public partial class AnimationFixerWindowViewModel : DialogViewModel
     private readonly List<AnimationNode> _animations;
     private readonly ILocalizationService _localization;
 
-
     [ObservableProperty] private bool _fixEndFrame;
     [ObservableProperty] private bool _fixNextAnimation;
     [ObservableProperty] private bool _fixNextFrame;

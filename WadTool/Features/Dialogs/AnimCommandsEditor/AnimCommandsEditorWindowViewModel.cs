@@ -26,7 +26,6 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
     private bool _initializing;
     private bool _closed;
 
-
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoveUpCommand))]

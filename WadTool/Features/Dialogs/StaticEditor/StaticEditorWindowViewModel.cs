@@ -39,7 +39,6 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     private bool _initializing = true;
     private bool _suppressLightSelectionSync;
 
-
     // Transform
     [ObservableProperty] private double _positionX;
     [ObservableProperty] private double _positionY;
@@ -81,7 +80,6 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
     public ObservableCollection<StaticLightItem> Lights { get; } = new();
     public ObservableCollection<string> SoundIds { get; } = new();
-
 
     /// <summary>Raised for editor MessageEvents so the window can show a popup anchored to the 3D view.</summary>
     public event Action<string, PopupType>? MessageRaised;

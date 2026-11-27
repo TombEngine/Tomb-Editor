@@ -24,7 +24,6 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCustomMapped))]
     [NotifyPropertyChangedFor(nameof(CustomPathText))]

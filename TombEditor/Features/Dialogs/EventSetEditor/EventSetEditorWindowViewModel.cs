@@ -42,7 +42,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private bool _levelChanged;
         public bool Cancelled { get; private set; }
 
-
         public bool GlobalMode { get; }
         public bool GenericMode => GlobalMode || _instance == null;
         public bool ShowVolumeOptions => !GenericMode;

@@ -18,7 +18,6 @@ public partial class CameraWindowViewModel : DialogViewModel
     private readonly CameraInstance _instance;
     private readonly ILocalizationService _localizationService;
 
-
     [ObservableProperty] private CameraModeItem _selectedMode;
     [ObservableProperty] private byte _moveTimer;
     [ObservableProperty] private bool _glideOut;

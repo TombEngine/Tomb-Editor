@@ -19,7 +19,6 @@ public partial class PortalWindowViewModel : DialogViewModel
     private readonly PortalInstance _instance;
     private readonly ILocalizationService _localizationService;
 
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsClassicMirror))]
     private PortalEffectItem _selectedEffect;
