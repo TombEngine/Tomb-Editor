@@ -170,8 +170,12 @@ public sealed class ProjectSession : IAsyncDisposable
 				}
 				catch
 				{
-					if (renameFolder)
+					// The renamer moves a folder that it moved back when the rename fails. When that move back failed too, the folder is not there: taking the lock would make
+					// the folder again (with nothing but the lock in it), so the session stays unlocked and the log says where the project is not.
+					if (renameFolder && Directory.Exists(fresh.Root))
 						AcquireLock(fresh.Root);
+					else if (renameFolder)
+						s_logger.Error("The project folder {0} is not where it was after a failed rename; the project is not locked.", fresh.Root);
 
 					throw;
 				}
