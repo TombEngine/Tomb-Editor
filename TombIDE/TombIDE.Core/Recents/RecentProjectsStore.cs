@@ -60,7 +60,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 		try
 		{
-			Dictionary<string, DateTime> times = ReadTimes();
+			Dictionary<string, DateTime> times = ReadTimes(forChange: false);
 
 			return [.. ReadPaths().Select(path => ToEntry(path, times))];
 		}
@@ -90,7 +90,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 			List<string> paths = ReadPaths();
-			Dictionary<string, DateTime> times = ReadTimes();
+			Dictionary<string, DateTime> times = ReadTimes(forChange: true);
 
 			if (FindFolder(paths, file) is { } existing)
 				return new RecentAddResult(Added: false, ToEntry(paths[existing], times));
@@ -121,7 +121,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 			List<string> paths = ReadPaths();
-			Dictionary<string, DateTime> times = ReadTimes();
+			Dictionary<string, DateTime> times = ReadTimes(forChange: true);
 			int? index = FindFolder(paths, file);
 
 			if (index is null)
@@ -163,7 +163,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 			List<string> paths = ReadPaths();
-			Dictionary<string, DateTime> times = ReadTimes();
+			Dictionary<string, DateTime> times = ReadTimes(forChange: true);
 			int index = paths.FindIndex(path => FolderPaths.IsSame(path, oldFile));
 
 			if (index < 0)
@@ -217,7 +217,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 				return false;
 
 			await WriteListAsync(paths, cancellationToken).ConfigureAwait(false);
-			await WriteTimesAsync(ReadTimes(), paths, cancellationToken).ConfigureAwait(false);
+			await WriteTimesAsync(ReadTimes(forChange: true), paths, cancellationToken).ConfigureAwait(false);
 			RaiseChanged();
 
 			return true;
@@ -245,7 +245,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 			if (FindFolder(paths, file) is not null)
 				return false;
 
-			Dictionary<string, DateTime> times = ReadTimes();
+			Dictionary<string, DateTime> times = ReadTimes(forChange: true);
 
 			paths.Insert(Math.Clamp(index, 0, paths.Count), file);
 
@@ -340,7 +340,9 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 		try
 		{
-			using var stream = new FileStream(_listFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+			// No write share: the old IDE writes the list in place (truncate, then write), so a list that it is writing is a sharing violation (in use, read again later), never a
+			// half-written list that would be taken for a damaged one and replaced.
+			using var stream = new FileStream(_listFile, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
 			using var reader = XmlReader.Create(stream);
 
 			stored = s_serializer.Deserialize(reader) as List<string> ?? [];
@@ -378,7 +380,9 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 		}
 	}
 
-	private Dictionary<string, DateTime> ReadTimes()
+	// The times of the last opening. A file that is not valid JSON gives no times (they only order the start page). A file that cannot be read now (in use, access denied) gives no times
+	// for the start page, but throws for a change (forChange), so that the times of every other project are not written away with it.
+	private Dictionary<string, DateTime> ReadTimes(bool forChange)
 	{
 		var times = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
 
@@ -396,7 +400,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 					times[path] = opened;
 			}
 		}
-		catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is JsonException || (!forChange && exception is IOException or UnauthorizedAccessException))
 		{
 			// The times only order the start page; without them every project is simply not opened yet.
 			s_logger.Warn(exception, "The times of the last opening {0} cannot be read.", _timesFile);

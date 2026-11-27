@@ -306,6 +306,50 @@ public class RecentProjectsStoreTests
 	}
 
 	[TestMethod]
+	public async Task AListThatTheOldIdeIsWritingInPlaceIsInUseAndNotTakenForADamagedOne()
+	{
+		string first = ProjectFile("First");
+		string second = ProjectFile("Second");
+		RecentProjectsStore store = CreateStore();
+
+		_ = await store.AddAsync(first);
+
+		string path = Path.Combine(_config, RecentProjectsStore.FileName);
+
+		// The old IDE truncates the list and writes it again with a handle that shares reading only: what is there in between is not a list.
+		using (var writer = new FileStream(path, FileMode.Create, FileAccess.Write))
+		{
+			writer.Write("<?xml"u8);
+			writer.Flush();
+
+			Assert.AreEqual(0, (await store.LoadAsync()).Count, "A list that is being written is shown empty for the moment.");
+			_ = await Assert.ThrowsExceptionAsync<IOException>(() => store.AddAsync(second), "A change waits for a list that can be read.");
+		}
+
+		Assert.IsFalse(File.Exists(path + ".corrupt"), "A list that is being written is not damaged.");
+	}
+
+	[TestMethod]
+	public async Task ATimesFileThatIsInUseRefusesAChangeAndKeepsTheTimesOfTheOtherProjects()
+	{
+		string first = ProjectFile("First");
+		string second = ProjectFile("Second");
+		RecentProjectsStore store = CreateStore();
+
+		_ = await store.RecordOpenedAsync(first);
+		_ = await store.RecordOpenedAsync(second);
+
+		string times = Path.Combine(_config, RecentProjectsStore.TimesFileName);
+		string before = File.ReadAllText(times);
+
+		using (new FileStream(times, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+			_ = await Assert.ThrowsExceptionAsync<IOException>(() => store.RecordOpenedAsync(first), "The times are not written from an empty read.");
+
+		Assert.AreEqual(before, File.ReadAllText(times));
+		Assert.IsTrue((await store.LoadAsync()).All(static entry => entry.LastOpenedUtc is not null), "Every project keeps its time.");
+	}
+
+	[TestMethod]
 	public async Task AddsFromManyTasksAreAllKept()
 	{
 		RecentProjectsStore store = CreateStore();
