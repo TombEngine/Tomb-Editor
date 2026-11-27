@@ -224,6 +224,26 @@ public class RenameProjectTests
 	}
 
 	[TestMethod]
+	public async Task AStudioThatCannotBeMadeAgainDoesNotUndoTheRename()
+	{
+		ProjectSessionViewModel session = await OpenAsync("Sunken Archive");
+		string newRoot = Path.Combine(Path.GetDirectoryName(session.Root) ?? string.Empty, "Sunken Vault");
+
+		_parts.Studios.Configure = static _ => throw new InvalidOperationException("The studio cannot be made.");
+		_dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "Sunken Vault";
+
+			return true;
+		};
+
+		Assert.IsTrue(await _parts.Shell.RenameProjectAsync(session.ProjectFile), "The rename is done and reported as done.");
+		Assert.AreEqual(newRoot, session.Root);
+		Assert.IsNull(session.Studio, "The session goes on without a studio.");
+		Assert.AreEqual(0, _parts.Prompts.Errors.Count);
+	}
+
+	[TestMethod]
 	public async Task ARenameWhoseFolderKeepsItsNameLeavesTheStudioRunning()
 	{
 		ProjectSessionViewModel session = await OpenAsync("Sunken Archive");

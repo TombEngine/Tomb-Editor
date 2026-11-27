@@ -333,12 +333,29 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		if (_isClosing || Session.IsClosed)
 			return;
 
-		_studio = _createStudio();
+		// It runs in the finally of a rename: a studio that cannot be made or started must not replace the outcome of the rename (a renamed project, or the error that the user is shown).
+		// The session goes on without a studio, as a session whose engine has none, until the project is opened again.
+		try
+		{
+			_studio = _createStudio();
+		}
+		catch (Exception exception)
+		{
+			s_logger.Error(exception, "The studio of {0} could not be made again after the rename.", Name);
+			_studio = null;
+		}
 
 		OnPropertyChanged(nameof(Studio));
 		OnPropertyChanged(nameof(ScriptRequests));
 
-		StudioMount.Replace(_studio);
+		try
+		{
+			StudioMount.Replace(_studio);
+		}
+		catch (Exception exception)
+		{
+			s_logger.Error(exception, "The studio of {0} could not be started again after the rename.", Name);
+		}
 	}
 
 	// A page that no factory makes cannot be shown, and neither can a place in a file that was deleted meanwhile.
