@@ -1,4 +1,7 @@
+using DarkUI.WPF.CustomControls;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -128,6 +131,34 @@ public class ShellViewsTests
 			Assert.AreEqual(parts.Sidebar.Modes.Count, tiles.Length);
 			Assert.IsTrue(tiles.All(static tile => tile.ActualWidth == 46 && tile.ActualHeight == 50), "Every mode tile is 46 by 50 px.");
 			Assert.AreEqual(0, tiles[0].TranslatePoint(new Point(0, 0), view).Y, "The first tile is flush with the top of the main view (design R10).");
+		});
+	}
+
+	[TestMethod]
+	public void AModeTileThatIsToggledThroughAutomationShowsTheModeAndKeepsOneTileChecked()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+
+			var view = new SidebarView { DataContext = parts.Sidebar };
+
+			_ = WpfTestHost.Render(view, 48, 500, "sidebar-toggle");
+
+			BoundToggleButton[] tiles = [.. FindAll<BoundToggleButton>(view)];
+			BoundToggleButton utilities = tiles.Single(static tile => System.Windows.Automation.AutomationProperties.GetAutomationId(tile) == "Mode.utilities");
+			BoundToggleButton levels = tiles.Single(static tile => System.Windows.Automation.AutomationProperties.GetAutomationId(tile) == "Mode.levels");
+
+			// A screen reader toggles the tile; the mode must change with it, and the tile of the mode that was shown must not stay checked.
+			((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(utilities)).Toggle();
+			((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(levels)).Toggle();
+			((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(levels)).Toggle();
+
+			Assert.AreEqual(ShellPageIds.Levels, session.Navigation.Current?.PageId);
+			Assert.AreEqual(1, tiles.Count(static tile => tile.IsChecked == true), "Only the tile of the mode that is shown is checked.");
+			Assert.IsTrue(levels.IsChecked == true, "Toggling the tile of the mode that is shown keeps it checked.");
 		});
 	}
 

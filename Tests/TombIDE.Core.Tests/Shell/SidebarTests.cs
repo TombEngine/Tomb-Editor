@@ -80,24 +80,6 @@ public class SidebarTests
 	}
 
 	[TestMethod]
-	public async Task ATileThatIsChosenAnnouncesTheSelectionAgainSoItsToggleButtonFollowsTheViewModel()
-	{
-		_ = await WithModes().OpenAsync("Verdant Temple", EngineIds.Ten);
-
-		SidebarModeViewModel levels = Sidebar.Modes.Single(static mode => mode.Id == "levels");
-		var announced = new List<string>();
-
-		foreach (SidebarModeViewModel mode in Sidebar.Modes)
-			mode.PropertyChanged += (_, e) => announced.Add(mode.Id + "." + e.PropertyName);
-
-		// A click on the mode that is shown changes nothing in the view model, but the toggle button has unchecked itself.
-		levels.Command.Execute(null);
-
-		Assert.IsTrue(levels.IsSelected);
-		CollectionAssert.Contains(announced, "levels.IsSelected", "The tile of the mode that is shown is told to be checked again.");
-	}
-
-	[TestMethod]
 	public async Task EachProjectShowsItsOwnModes()
 	{
 		await WithModes().OpenAsync("Verdant Temple", EngineIds.Ten);

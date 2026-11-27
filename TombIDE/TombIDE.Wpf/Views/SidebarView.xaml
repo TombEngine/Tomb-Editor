@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:darkUIControls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
@@ -41,7 +42,8 @@
                 KeyboardNavigation.TabNavigation="Continue">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type sidebar:SidebarModeViewModel}">
-                        <ToggleButton
+                        <!--  The check state is the view model's: a click or an automation toggle runs the command and the binding brings the selection back.  -->
+                        <darkUIControls:BoundToggleButton
                             Width="46"
                             Height="50"
                             Margin="0,0,0,2"
@@ -65,7 +67,7 @@
                                     FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
                                     Text="{Binding Label}" />
                             </StackPanel>
-                        </ToggleButton>
+                        </darkUIControls:BoundToggleButton>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
