@@ -21,10 +21,12 @@
 		strips) belong to the VS Code theme (T31) and are not mapped; ThemeBridgeCoverageTests lists what is left out and why.
 	-->
 
-	<!-- QuickPick: a floating popup, so it uses the popup surface of DarkUI (ContextMenu: Background, Border, Text). -->
+	<!-- QuickPick: a floating popup, so it uses the popup surface of DarkUI (ContextMenu: Background, Border, Text). The row under the pointer takes the hover fill of the DarkUI menu items
+	     (the hovered highlight at its opacity); the list draws it on rows that can be accepted and are not selected. -->
 	<SolidColorBrush x:Key="{x:Static qp:QuickPickResourceKeys.QuickPickBoxBackground}" Color="{DynamicResource Color_Background}" />
 	<SolidColorBrush x:Key="{x:Static qp:QuickPickResourceKeys.QuickPickBoxForeground}" Color="{DynamicResource Color_Text}" />
 	<SolidColorBrush x:Key="{x:Static qp:QuickPickResourceKeys.QuickPickBoxBorderBrush}" Color="{DynamicResource Color_Border}" />
+	<SolidColorBrush x:Key="{x:Static qp:QuickPickResourceKeys.QuickPickBoxRowBackgroundHover}" Color="{DynamicResource Color_HoveredHighlight}" Opacity="{DynamicResource Opacity_HoveredHighlight}" />
 	<SolidColorBrush x:Key="{x:Static qp:QuickPickResourceKeys.QuickPickBoxRowBackgroundSelected}" Color="{DynamicResource Color_Selection}" />
 	<SolidColorBrush x:Key="{x:Static qp:QuickPickResourceKeys.QuickPickBoxRowForegroundSelected}" Color="{DynamicResource Color_Text_OnHighlight}" />
 	<SolidColorBrush x:Key="{x:Static qp:QuickPickResourceKeys.QuickPickBoxBusyBarForeground}" Color="{DynamicResource Color_Highlight}" />

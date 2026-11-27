@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.Toolkit.Commands;
@@ -37,7 +36,7 @@ public sealed class PaletteHost : IDisposable
     private readonly PaletteHostOptions _options;
     private readonly ILogger _logger;
     private readonly List<Registration> _registrations = [];
-    private readonly MemoryRecentStore _memoryRecents = new();
+    private readonly InMemoryQuickPickRecentStore _memoryRecents = new();
 
     private QuickPickController? _controller;
     private SynchronizationContext? _controllerContext;
@@ -296,22 +295,6 @@ public sealed class PaletteHost : IDisposable
     }
 
     private sealed record Registration(PaletteMode Mode, IQuickPickProvider Provider);
-
-    // Keeps the recents of a host that has no file, so a replaced controller starts from what the user used.
-    private sealed class MemoryRecentStore : IQuickPickRecentStore
-    {
-        private IReadOnlyDictionary<string, IReadOnlyList<string>> _keysByPrefix = new Dictionary<string, IReadOnlyList<string>>();
-
-        public Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> LoadAsync(CancellationToken cancellationToken)
-            => Task.FromResult(_keysByPrefix);
-
-        public Task<bool> SaveAsync(IReadOnlyDictionary<string, IReadOnlyList<string>> keysByPrefix)
-        {
-            _keysByPrefix = keysByPrefix;
-
-            return Task.FromResult(true);
-        }
-    }
 
     private sealed class ModeHandle(PaletteHost host, Registration registration) : IDisposable
     {

@@ -4,9 +4,6 @@ using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.QuickPick;
 using NLog;
 using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Core.Recents;
 using TombIDE.Presentation.Shell.Commands;
@@ -50,7 +47,7 @@ public sealed class CommandCenterViewModel : ObservableObject
 		_shortcuts = shortcuts;
 		_recentProjects = recentProjects;
 		_summaries = summaries;
-		_recentItems = recentItems ?? new MemoryRecentStore();
+		_recentItems = recentItems ?? new InMemoryQuickPickRecentStore();
 
 		OpenGoToCommand = new RelayCommand(() => Open(CommandCenterModes.GoTo));
 		OpenCommandsCommand = new RelayCommand(() => Open(CommandCenterModes.Commands));
@@ -136,20 +133,4 @@ public sealed class CommandCenterViewModel : ObservableObject
 
 	private static void ReportFault(Exception exception)
 		=> s_logger.Warn(exception, "The Command Center contained a failure.");
-
-	// Keeps the items that were chosen last for the life of the run, when the application gave no store.
-	private sealed class MemoryRecentStore : IQuickPickRecentStore
-	{
-		private IReadOnlyDictionary<string, IReadOnlyList<string>> _keysByPrefix = new Dictionary<string, IReadOnlyList<string>>();
-
-		public Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> LoadAsync(CancellationToken cancellationToken)
-			=> Task.FromResult(_keysByPrefix);
-
-		public Task<bool> SaveAsync(IReadOnlyDictionary<string, IReadOnlyList<string>> keysByPrefix)
-		{
-			_keysByPrefix = keysByPrefix;
-
-			return Task.FromResult(true);
-		}
-	}
 }

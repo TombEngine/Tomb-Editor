@@ -80,6 +80,7 @@ public class ThemeBridgeCoverageTests
     private static readonly (object Foreground, object Background, object? Backdrop, string Name)[] s_pairs =
     [
         (QuickPickResourceKeys.QuickPickBoxForeground, QuickPickResourceKeys.QuickPickBoxBackground, null, "QuickPick text"),
+        (QuickPickResourceKeys.QuickPickBoxForeground, QuickPickResourceKeys.QuickPickBoxRowBackgroundHover, QuickPickResourceKeys.QuickPickBoxBackground, "QuickPick hovered row"),
         (QuickPickResourceKeys.QuickPickBoxRowForegroundSelected, QuickPickResourceKeys.QuickPickBoxRowBackgroundSelected, null, "QuickPick selected row"),
 
         (TreeListResourceKeys.TreeListRowElementForeground, TreeListResourceKeys.TreeListViewBackground, null, "TreeList row"),

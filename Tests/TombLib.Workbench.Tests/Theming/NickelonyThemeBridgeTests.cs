@@ -143,6 +143,7 @@ public class NickelonyThemeBridgeTests
                     AssertBrushIsToken(TreeListResourceKeys.TreeListRowElementBackgroundSelected, "Color_Selection", theme);
                     AssertBrushIsToken(TreeListResourceKeys.TreeListRowElementForegroundSelected, "Color_Text_OnHighlight", theme);
                     AssertBrushIsToken(QuickPickResourceKeys.QuickPickBoxBackground, "Color_Background", theme);
+                    AssertBrushIsToken(QuickPickResourceKeys.QuickPickBoxRowBackgroundHover, "Color_HoveredHighlight", theme);
                     AssertBrushIsToken(MessageBoxResourceKeys.MessageBoxContentErrorIconBrush, "Color_Text_Error", theme);
                     AssertBrushIsToken(ModalResourceKeys.ModalOverlayFrameBackground, "Color_Background", theme);
                     AssertBrushIsToken(ModalResourceKeys.ModalOverlayFrameBorderBrush, "Color_WindowBorder", theme);

@@ -764,6 +764,13 @@ Owner, 2026-11-27: build these only on demand; add no machinery for them now.
   and new shell code makes no global main-window lookups (owners are passed in). Known exception (8.1 checkpoint): the studio's message boxes and its
   Options and About windows take the process-wide `DialogOwner`, which the shell window registers; option B gives them the window of their mount instead.
 
+## 6b. Consolidation onto the Toolkit pack 1.0.0-preview.81.2 (pass B)
+
+Each item replaces a local copy by the upstream type; behaviour is unchanged except where section 6 has a row. What was kept, and why:
+
+- QuickPick (item 2): `QuickPickBoxLayout` and `QuickPickRowStyles.xaml` are gone. The row list of the Toolkit has a style of its own (rows as wide as the entry, hover only on a row that can be accepted and is not selected), and the DarkUI look is the one bridge mapping `QuickPickBoxRowBackgroundHover` in `NickelonyThemeBridge.xaml` (hovered highlight at its opacity, as the DarkUI menu items). `InMemoryQuickPickRecentStore` replaced both private copies.
+- F9, Command Center commands mode: kept as `ShellCommandsQuickPickProvider`. The app container has a command host with the 18 shell commands, but `CommandQuickPickProvider` would change what the user sees (one icon per command becomes the icon of the category, the rows sort by title and get "recently used" and "other commands" headings, an unavailable command shows its reason), and the Command Center view model would need the Toolkit command packages and a runner (Presentation tests build it without a host). That is a design change, not a consolidation; it stays a candidate for the day the Command Center joins the studio's commands (8.x).
+
 ## 7. Open questions for the owner
 
 - Is FLEP part of the TRNG package or a separate download? (Picked in 5.2: neither; it is an add-on that ships with the IDE and a check box on step 2, on by default.)
