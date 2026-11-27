@@ -331,7 +331,14 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
 - [ ] 4.4 Sessions and multi-project: `ProjectSession` per open project and the session manager (open, switch,
       close, missing folder), background projects, Close Projects review dialog, and a check that two studios
       run in one process.
-- [ ] 4.5 Recent projects store over `TombIDEProjects.xml` with today's de-duplication rules ([START-PERSISTENCE]).
+- [x] 4.5 Recent projects store over `TombIDEProjects.xml` with today's de-duplication rules ([START-PERSISTENCE]).
+      Done as `TombIDE.Core.Recents` (`IRecentProjectsStore` / `RecentProjectsStore`) over the folder that the app was given (the config override of 4.1): the file is the
+      list of strings that the old IDE reads and writes (`TombIDEProjects.xml`), written atomically, and a test reads it back with the legacy XML utilities. The rules are the
+      old ones: a project is told by the folder of its project file (without regard to case), a project that is listed is selected and not added again, the list keeps the order
+      that the user gave it (`MoveAsync`), and `RecordOpenedAsync` adds a project that is not listed ([START-CLI]) and repairs the entry of a renamed or migrated project file.
+      What is new: an entry whose file is gone stays on the list (`RecentProject.IsMissing`, spec START-PERSISTENCE), the time of the last opening is kept in
+      `TombIDEProjects.opened.json` beside the list (the XML format has no room for it; the start page groups by it), and a list that cannot be read is kept as `.corrupt`
+      and the list starts empty. No phase 0 test covers the list (the legacy code keeps it inside `FormStart`), so the rules are pinned in `RecentProjectsStoreTests`.
 - [ ] 4.6 Global hotkeys and the shortcut infrastructure ([SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]).
 - [ ] 4.7 Loading view (exe icon), external change and reload prompt, launcher auto-update
       ([START-LAUNCHER-UPDATE]).
@@ -455,6 +462,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Publish, nothing to ship | A project with no file of the engine (the launcher alone is not a game) is refused; the legacy publish wrote an archive of the launcher and the README | Fix, to confirm |
 | Batch build in Tomb Editor | A first argument that ends in `.xml` is always batch mode: an empty or unreadable list is exit code 2 with an error line (the legacy code started the full editor window); a list entry that is not a `.prj2` file is reported as skipped and is not a failure; a level project without a wad fails with `NO_WAD` instead of opening a dialog | Fix, to confirm |
 | Old TombIDE, Re-build | The old TombIDE launches the batch build with a shell start and never read its output; it used to see the "Open level" and "Build level" windows of the editor, and now sees nothing until the build is done. The new IDE shows the output pane instead (phase 6.5). `BuildLevel` and `OpenLevel` lose their batch-only `silent` parameters | Follows from the approved change |
+| Project list, missing projects | An entry whose project file is gone stays on the list and is shown as missing; the legacy start page dropped it and rewrote `TombIDEProjects.xml` with the valid projects only (spec START-PERSISTENCE: "avoid silently deleting recent projects just because a drive or network path is temporarily unavailable") | Follows from the spec |
+| Project list, last opened time | `TombIDEProjects.opened.json` beside the list holds the time of the last opening for the start page groups (Today, Yesterday); the XML list itself is unchanged and an old release ignores the new file | New |
 
 ## 7. Open questions for the owner
 
