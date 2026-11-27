@@ -204,4 +204,11 @@ public class ProjectFileNamesTests
 			File.Delete(path);
 		}
 	}
+
+	[TestMethod]
+	[DataRow("Tomb: The \"Sequel\" <1>", "Tomb The Sequel 1")]
+	[DataRow("a|b*c?d", "abcd")]
+	[DataRow("Plain Name", "Plain Name")]
+	public void TheCharactersThatAFileCannotHaveAreRemovedWithoutAReplacement(string name, string expected)
+		=> Assert.AreEqual(expected, ProjectFileNames.RemoveInvalidCharacters(name));
 }

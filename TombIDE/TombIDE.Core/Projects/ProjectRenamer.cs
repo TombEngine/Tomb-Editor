@@ -55,14 +55,14 @@ public sealed class ProjectRenamer : IProjectRenamer
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			if (folderRenamed)
-				TryMoveBack(newRoot, oldRoot);
+				FolderOperations.TryMoveBack(newRoot, oldRoot);
 
 			throw new ProjectChangeException(ProjectChangeProblem.WriteFailed, newFile, "The project file " + newFileName + " could not be written: " + exception.Message, exception);
 		}
 		catch (OperationCanceledException)
 		{
 			if (folderRenamed)
-				TryMoveBack(newRoot, oldRoot);
+				FolderOperations.TryMoveBack(newRoot, oldRoot);
 
 			throw;
 		}
@@ -84,32 +84,11 @@ public sealed class ProjectRenamer : IProjectRenamer
 		return newRoot;
 	}
 
-	// A move to a name that differs in case only goes through a name in between, which the file system needs; when the second step fails, the folder goes back to its old name.
 	private static void MoveFolder(string oldRoot, string newRoot)
 	{
 		try
 		{
-			if (string.Equals(oldRoot, newRoot, StringComparison.OrdinalIgnoreCase))
-			{
-				string temporary = newRoot + "_TEMP" + Guid.NewGuid().ToString("N")[..6];
-
-				Directory.Move(oldRoot, temporary);
-
-				try
-				{
-					Directory.Move(temporary, newRoot);
-				}
-				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-				{
-					TryMoveBack(temporary, oldRoot);
-
-					throw;
-				}
-			}
-			else
-			{
-				Directory.Move(oldRoot, newRoot);
-			}
+			FolderOperations.MoveFolder(oldRoot, newRoot);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -163,18 +142,6 @@ public sealed class ProjectRenamer : IProjectRenamer
 			PluginsFolder = document.PluginsFolder is { } plugins ? Move(plugins) : null,
 			Levels = [.. document.Levels.Select(level => level with { Folder = Move(level.Folder) })]
 		};
-	}
-
-	private static void TryMoveBack(string newRoot, string oldRoot)
-	{
-		try
-		{
-			Directory.Move(newRoot, oldRoot);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// The folder stays where it is; the project file in it still has the old name and works.
-		}
 	}
 
 	private static bool TryDelete(string file)

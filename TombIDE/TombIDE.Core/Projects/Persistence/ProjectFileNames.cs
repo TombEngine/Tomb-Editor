@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace TombIDE.Core.Projects.Persistence;
@@ -21,6 +23,8 @@ public static class ProjectFileNames
 
 	// The characters that a Windows file name cannot have, besides the control characters.
 	private const string InvalidCharacters = "<>:\"/\\|?*";
+
+	private static readonly char[] s_invalidFileNameCharacters = Path.GetInvalidFileNameChars();
 
 	// The names of the devices, which Windows does not let a file have, whatever its extension is. COM and LPT also have the digits with a superscript.
 	private static readonly string[] s_reservedNames = BuildReservedNames();
@@ -55,6 +59,15 @@ public static class ProjectFileNames
 
 		return name.Length == 0 ? FallbackName : name;
 	}
+
+	/// <summary>
+	/// Removes the characters that a file name cannot have (the invalid characters of the file system and the control characters), without replacing them. For a name that the user sees and
+	/// that is also a file name (a level, the suggestion for an archive); <see cref="Sanitize"/> is for a name that must be a file name whatever it is.
+	/// </summary>
+	/// <param name="name">The name.</param>
+	/// <returns>The name without those characters.</returns>
+	public static string RemoveInvalidCharacters(string name)
+		=> string.Concat(name.Where(static character => Array.IndexOf(s_invalidFileNameCharacters, character) < 0));
 
 	/// <summary>
 	/// The file name of the project file of a project.

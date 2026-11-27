@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Projects;
+using TombIDE.Core.Projects.Persistence;
 
 namespace TombIDE.Core.Publish;
 
@@ -27,12 +28,9 @@ public sealed class PublishService : IPublishService
 	/// <inheritdoc/>
 	public string SuggestFileName(Project project)
 	{
-		string name = project.Name.Replace(' ', '_');
-
-		foreach (char invalid in Path.GetInvalidFileNameChars())
-			name = name.Replace(invalid.ToString(), string.Empty, StringComparison.Ordinal);
-
-		return (name.Length == 0 ? "Project" : name) + ".zip";
+		// Spaces become underscores and the characters that a file cannot have are removed; the sanitizer of the project file names then makes sure that what is left is a name that
+		// Windows accepts (never a device such as CON, never a dot or a blank at its end, and it is not too long).
+		return ProjectFileNames.Sanitize(ProjectFileNames.RemoveInvalidCharacters(project.Name.Replace(' ', '_'))) + ".zip";
 	}
 
 	/// <inheritdoc/>

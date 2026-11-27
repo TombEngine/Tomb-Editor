@@ -34,6 +34,56 @@ internal static class FolderOperations
 	}
 
 	/// <summary>
+	/// Renames or moves a folder. A move to a name that differs in case only goes through a name in between, which the file system needs; when the second step fails, the folder goes back
+	/// to its old name.
+	/// </summary>
+	/// <param name="oldFolder">The folder.</param>
+	/// <param name="newFolder">The new place, which is not there (or is the same folder with another spelling of case).</param>
+	/// <exception cref="IOException">The folder cannot be moved, for example because a file in it is in use.</exception>
+	/// <exception cref="UnauthorizedAccessException">The folder cannot be moved: access is denied.</exception>
+	public static void MoveFolder(string oldFolder, string newFolder)
+	{
+		if (!string.Equals(oldFolder, newFolder, StringComparison.OrdinalIgnoreCase))
+		{
+			Directory.Move(oldFolder, newFolder);
+
+			return;
+		}
+
+		string temporary = newFolder + "_TEMP" + Guid.NewGuid().ToString("N")[..6];
+
+		Directory.Move(oldFolder, temporary);
+
+		try
+		{
+			Directory.Move(temporary, newFolder);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			TryMoveBack(temporary, oldFolder);
+
+			throw;
+		}
+	}
+
+	/// <summary>
+	/// Moves a folder back to the place it came from after a later step failed; it stays where it is when that fails too.
+	/// </summary>
+	/// <param name="movedFolder">Where the folder is now.</param>
+	/// <param name="originalFolder">Where it came from.</param>
+	public static void TryMoveBack(string movedFolder, string originalFolder)
+	{
+		try
+		{
+			Directory.Move(movedFolder, originalFolder);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The folder stays where it is; what was changed with it still works under the new name.
+		}
+	}
+
+	/// <summary>
 	/// Deletes everything in a folder and keeps the folder. A file or folder that cannot be deleted stays; the work of cleaning up after a failure goes on with the rest.
 	/// </summary>
 	public static void TryDeleteContents(string folder)

@@ -312,6 +312,12 @@ public class PublishServiceTests
 	[DataRow("My Level Pack", "My_Level_Pack.zip")]
 	[DataRow("Tomb: The \"Sequel\" <1>", "Tomb_The_Sequel_1.zip")]
 	[DataRow("   ", "___.zip")]
+	[DataRow("CON", "_CON.zip")]
+	[DataRow("nul", "_nul.zip")]
+	[DataRow("Com1", "_Com1.zip")]
+	[DataRow("LPT9", "_LPT9.zip")]
+	[DataRow("Temple.", "Temple.zip")]
+	[DataRow("???", "Project.zip")]
 	public void TheSuggestedNameIsTheProjectNameWithUnderscoresAndAZipExtension(string name, string expected)
 	{
 		(_, Project project) = CreateProject(EngineIds.Trle, gameFiles: false);

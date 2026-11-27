@@ -100,7 +100,7 @@ public sealed class LevelRenamer : ILevelRenamer
 		catch (Exception exception)
 		{
 			if (folderChanged)
-				TryMoveBack(newFolder, level.Directory);
+				FolderOperations.TryMoveBack(newFolder, level.Directory);
 
 			if (exception is OperationCanceledException or LevelOperationException)
 				throw;
@@ -109,48 +109,15 @@ public sealed class LevelRenamer : ILevelRenamer
 		}
 	}
 
-	// A move to a name that differs in case only goes through a name in between, which the file system needs; when the second step fails, the folder goes back to its old name.
 	private static void MoveFolder(string oldFolder, string newFolder)
 	{
 		try
 		{
-			if (string.Equals(oldFolder, newFolder, StringComparison.OrdinalIgnoreCase))
-			{
-				string temporary = newFolder + "_TEMP" + Guid.NewGuid().ToString("N")[..6];
-
-				Directory.Move(oldFolder, temporary);
-
-				try
-				{
-					Directory.Move(temporary, newFolder);
-				}
-				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-				{
-					TryMoveBack(temporary, oldFolder);
-
-					throw;
-				}
-			}
-			else
-			{
-				Directory.Move(oldFolder, newFolder);
-			}
+			FolderOperations.MoveFolder(oldFolder, newFolder);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			throw new LevelOperationException(LevelProblem.FolderLocked, oldFolder, "The level folder cannot be renamed (a file in it is in use?): " + exception.Message, exception);
-		}
-	}
-
-	private static void TryMoveBack(string newFolder, string oldFolder)
-	{
-		try
-		{
-			Directory.Move(newFolder, oldFolder);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// The folder stays where it is; the next scan of the levels folder finds it.
 		}
 	}
 

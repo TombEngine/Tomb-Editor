@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using TombIDE.Core.Projects.Persistence;
 using TombLib.Utils;
 
 namespace TombIDE.Core.LevelManager;
@@ -27,7 +28,7 @@ public static class LevelNames
 	public static string? ValidateName(string? levelName)
 	{
 		// Trimmed after the characters are removed as well: "Temple !" would end in a space, which Windows drops from the folder name, so the level and its folder would differ.
-		string sanitized = RemoveIllegalNameCharacters(RemoveIllegalPathCharacters((levelName ?? string.Empty).Trim())).Trim();
+		string sanitized = RemoveIllegalNameCharacters(ProjectFileNames.RemoveInvalidCharacters((levelName ?? string.Empty).Trim())).Trim();
 
 		return string.IsNullOrWhiteSpace(sanitized) ? null : sanitized;
 	}
@@ -86,7 +87,4 @@ public static class LevelNames
 	/// <returns><see langword="true"/> for letters, digits and the usual punctuation.</returns>
 	public static bool IsPlainText(string name)
 		=> name.IsANSI();
-
-	private static string RemoveIllegalPathCharacters(string name)
-		=> Path.GetInvalidFileNameChars().Aggregate(name, static (current, character) => current.Replace(character.ToString(), string.Empty));
 }
