@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.ComponentModel;
 using TombIDE.Core.Build;
 using TombIDE.Core.Tests.Support;

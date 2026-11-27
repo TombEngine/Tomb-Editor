@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.IO.Compression;
 using System.Text;
 using TombIDE.Core.Projects;

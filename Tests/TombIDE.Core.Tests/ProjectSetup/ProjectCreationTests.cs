@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.NativeIcons;
 using System.IO.Compression;
 using TombIDE.Core.EnginePackages;
