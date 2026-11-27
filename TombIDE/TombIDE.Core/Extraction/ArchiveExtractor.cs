@@ -126,9 +126,9 @@ public sealed class ArchiveExtractor : IArchiveExtractor
 	private static string PlanTarget(ZipArchiveEntry entry, string targetDirectory, string relativePath)
 	{
 		string fullPath = ConfinedPath.Resolve(targetDirectory, relativePath);
-		string target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(targetDirectory));
+		string target = FolderPaths.Normalize(targetDirectory);
 
-		if (!IsDirectory(entry) && Path.TrimEndingDirectorySeparator(fullPath).Equals(target, StringComparison.OrdinalIgnoreCase))
+		if (!IsDirectory(entry) && FolderPaths.IsSame(fullPath, target))
 			throw new InvalidDataException("The archive entry \"" + relativePath + "\" is a file that would replace the target folder \"" + target + "\".");
 
 		return fullPath;

@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using TombIDE.Core.Extraction;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects.Persistence;
 
@@ -151,7 +150,7 @@ public sealed class ProjectRenamer : IProjectRenamer
 
 		string Move(string stored)
 		{
-			if (!Path.IsPathRooted(stored) || !ConfinedPath.IsTargetOrInside(stored, oldRoot))
+			if (!Path.IsPathRooted(stored) || !FolderPaths.IsSameOrInside(stored, oldRoot))
 				return stored;
 
 			return StoredPath.From(Path.Combine(newRoot, Path.GetRelativePath(oldRoot, stored)), newRoot);

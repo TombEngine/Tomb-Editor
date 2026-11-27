@@ -106,7 +106,7 @@ public sealed class PluginService : IPluginService
 		(string pluginsFolder, PluginLayout layout) = Require(project);
 
 		// Only a folder that is inside the plugins folder of the project can be removed: the plugin comes from the user interface, and what it names is moved into the recycle bin.
-		if (!ConfinedPath.IsTargetOrInside(plugin.FolderPath, pluginsFolder) || ConfinedPath.IsTargetOrInside(pluginsFolder, plugin.FolderPath))
+		if (!FolderPaths.IsSameOrInside(plugin.FolderPath, pluginsFolder) || FolderPaths.IsSameOrInside(pluginsFolder, plugin.FolderPath))
 			throw new PluginException(PluginProblem.RemoveFailed, plugin.FolderPath, "The folder " + plugin.FolderPath + " is not a plugin folder of the project.");
 
 		cancellationToken.ThrowIfCancellationRequested();
@@ -131,7 +131,7 @@ public sealed class PluginService : IPluginService
 		try
 		{
 			// A plugin folder that is installed again from itself has nothing to copy.
-			if (source.Kind == PluginSourceKind.Folder && ConfinedPath.IsTargetOrInside(pluginFolder, Path.GetFullPath(source.Path)) && ConfinedPath.IsTargetOrInside(Path.GetFullPath(source.Path), pluginFolder))
+			if (source.Kind == PluginSourceKind.Folder && FolderPaths.IsSame(pluginFolder, source.Path))
 				return;
 
 			PluginInstaller.Merge(staging, pluginFolder);

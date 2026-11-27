@@ -32,7 +32,7 @@ public static class SidebarShortcutRules
 	/// <returns><see langword="true"/> when the program was added; <see langword="false"/> when it was a duplicate.</returns>
 	public static bool TryAdd(IReadOnlyList<string> shortcuts, string path, out IReadOnlyList<string> result)
 	{
-		if (shortcuts.Any(existing => IsSame(existing, path)))
+		if (shortcuts.Any(existing => FolderPaths.IsSame(existing, path)))
 		{
 			result = shortcuts;
 
@@ -51,7 +51,7 @@ public static class SidebarShortcutRules
 	/// <param name="path">The program.</param>
 	/// <returns>The list without the program.</returns>
 	public static IReadOnlyList<string> Remove(IReadOnlyList<string> shortcuts, string path)
-		=> [.. shortcuts.Where(existing => !IsSame(existing, path))];
+		=> [.. shortcuts.Where(existing => !FolderPaths.IsSame(existing, path))];
 
 	/// <summary>
 	/// Moves a program to a place in the list, as the user drags it. The place is clamped to the list.
@@ -62,7 +62,7 @@ public static class SidebarShortcutRules
 	/// <returns>The list with the program at its new place; the same list when it is not on it.</returns>
 	public static IReadOnlyList<string> Move(IReadOnlyList<string> shortcuts, string path, int index)
 	{
-		int from = shortcuts.ToList().FindIndex(existing => IsSame(existing, path));
+		int from = shortcuts.ToList().FindIndex(existing => FolderPaths.IsSame(existing, path));
 
 		if (from < 0)
 			return shortcuts;
@@ -114,7 +114,4 @@ public static class SidebarShortcutRules
 
 		return File.Exists(path) ? path : null;
 	}
-
-	private static bool IsSame(string first, string second)
-		=> string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase);
 }

@@ -126,7 +126,7 @@ internal sealed class UpdateWorkset
 	private static string[] CollectNewFolders(string root, IEnumerable<string> createdFiles, IEnumerable<string> folderEntries)
 	{
 		var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		string rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+		string rootFull = FolderPaths.Normalize(root);
 
 		foreach (string? start in createdFiles.Select(Path.GetDirectoryName).Concat(folderEntries))
 		{

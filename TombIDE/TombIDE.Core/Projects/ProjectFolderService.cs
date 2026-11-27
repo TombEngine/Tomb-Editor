@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Engines;
-using TombIDE.Core.Extraction;
 using TombIDE.Core.Sessions;
 
 namespace TombIDE.Core.Projects;
@@ -74,7 +73,7 @@ public sealed class ProjectFolderService
 	/// <exception cref="ProjectChangeException">The folder is not there, it is the folder that the project has, or it holds the project folder.</exception>
 	public ProjectFolderChange PlanLevelsFolder(Project project, string newFolder, bool createIfMissing = false)
 	{
-		string folder = createIfMissing ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(newFolder)) : RequireExisting(newFolder);
+		string folder = createIfMissing ? FolderPaths.Normalize(newFolder) : RequireExisting(newFolder);
 		string oldFolder = project.LevelsDirectory;
 
 		RequireDifferent(oldFolder, folder);
@@ -88,7 +87,7 @@ public sealed class ProjectFolderService
 			{
 				string levelFolder = StoredPath.Resolve(level.Folder, project.Root);
 
-				return ConfinedPath.IsTargetOrInside(levelFolder, oldFolder) && !ConfinedPath.IsTargetOrInside(levelFolder, folder);
+				return FolderPaths.IsSameOrInside(levelFolder, oldFolder) && !FolderPaths.IsSameOrInside(levelFolder, folder);
 			})
 		];
 
@@ -114,7 +113,7 @@ public sealed class ProjectFolderService
 		if (project.PluginsDirectory is not { } oldFolder || project.Engine.Features.PluginsFolder is not { } defaultName)
 			throw new ProjectChangeException(ProjectChangeProblem.PluginsNotSupported, null, project.Engine.DisplayName + " has no plugins.");
 
-		string folder = createIfMissing ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(newFolder)) : RequireExisting(newFolder);
+		string folder = createIfMissing ? FolderPaths.Normalize(newFolder) : RequireExisting(newFolder);
 
 		RequireDifferent(oldFolder, folder);
 
@@ -152,7 +151,7 @@ public sealed class ProjectFolderService
 
 	private static string RequireExisting(string folder)
 	{
-		string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+		string full = FolderPaths.Normalize(folder);
 
 		if (!Directory.Exists(full))
 			throw new ProjectChangeException(ProjectChangeProblem.FolderMissing, full, "The folder " + full + " is not there.");
@@ -162,7 +161,7 @@ public sealed class ProjectFolderService
 
 	private static void RequireDifferent(string oldFolder, string newFolder)
 	{
-		if (string.Equals(Path.TrimEndingDirectorySeparator(oldFolder), newFolder, StringComparison.OrdinalIgnoreCase))
+		if (FolderPaths.IsSame(oldFolder, newFolder))
 			throw new ProjectChangeException(ProjectChangeProblem.NothingToChange, newFolder, "The project has this folder already.");
 	}
 }

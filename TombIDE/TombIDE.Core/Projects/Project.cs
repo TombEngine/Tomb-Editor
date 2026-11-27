@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Xml;
 using TombIDE.Core.Engines;
-using TombIDE.Core.Extraction;
 
 namespace TombIDE.Core.Projects;
 
@@ -227,7 +226,7 @@ public sealed class Project
 	/// <param name="levelFolder">The absolute path of the level folder.</param>
 	/// <returns><see langword="true"/> for an external level.</returns>
 	public bool IsExternal(string levelFolder)
-		=> !levelFolder.StartsWith(LevelsDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+		=> !FolderPaths.IsSameOrInside(levelFolder, LevelsDirectory) || FolderPaths.IsSame(levelFolder, LevelsDirectory);
 
 	/// <summary>
 	/// Tells whether a folder would hold the project folder as a levels folder: a folder above the project (the root of a drive among them). Every <c>.prj2</c> file below the levels
@@ -237,7 +236,7 @@ public sealed class Project
 	/// <param name="projectRoot">The project folder.</param>
 	/// <returns><see langword="true"/> when <paramref name="levelsFolder"/> is above <paramref name="projectRoot"/>; the project folder itself may be the levels folder.</returns>
 	public static bool LevelsFolderHoldsProject(string levelsFolder, string projectRoot)
-		=> ConfinedPath.IsTargetOrInside(projectRoot, levelsFolder) && !ConfinedPath.IsTargetOrInside(levelsFolder, projectRoot);
+		=> FolderPaths.IsSameOrInside(projectRoot, levelsFolder) && !FolderPaths.IsSameOrInside(levelsFolder, projectRoot);
 
 	private static LevelFile? TryReadLevelFile(string directory)
 	{

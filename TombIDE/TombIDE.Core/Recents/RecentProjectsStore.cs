@@ -164,7 +164,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 			List<string> paths = ReadPaths();
 			Dictionary<string, DateTime> times = ReadTimes();
-			int index = paths.FindIndex(path => IsSamePath(path, oldFile));
+			int index = paths.FindIndex(path => FolderPaths.IsSame(path, oldFile));
 
 			if (index < 0)
 				return null;
@@ -213,7 +213,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 			List<string> paths = ReadPaths();
 
-			if (paths.RemoveAll(path => IsSamePath(path, file)) == 0)
+			if (paths.RemoveAll(path => FolderPaths.IsSame(path, file)) == 0)
 				return false;
 
 			await WriteListAsync(paths, cancellationToken).ConfigureAwait(false);
@@ -277,7 +277,7 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 			using IDisposable processTurn = await CrossProcessFileLock.AcquireAsync(_listFile, cancellationToken: cancellationToken).ConfigureAwait(false);
 
 			List<string> paths = ReadPaths();
-			int index = paths.FindIndex(path => IsSamePath(path, file));
+			int index = paths.FindIndex(path => FolderPaths.IsSame(path, file));
 
 			if (index < 0)
 				return false;
@@ -315,9 +315,6 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 			s_logger.Error(exception, "A handler of the change of the list of projects failed.");
 		}
 	}
-
-	private static bool IsSamePath(string left, string right)
-		=> string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 
 	// The rule of the old IDE: a project is told by its folder, without regard to case.
 	private static int? FindFolder(List<string> paths, string file)

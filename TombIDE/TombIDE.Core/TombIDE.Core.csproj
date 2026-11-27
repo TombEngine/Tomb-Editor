@@ -18,6 +18,7 @@
          system updates the resource, as the old IDE did. Reading icons, and assembling an .ico file, is the Toolkit (NativeIcons). -->
     <PackageReference Include="IconUtilities" Version="1.0.2" />
     <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.NativeIcons" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.SingleInstance" Version="$(NickelonyVersion)" />

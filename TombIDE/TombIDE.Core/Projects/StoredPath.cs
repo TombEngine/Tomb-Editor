@@ -17,7 +17,7 @@ public static class StoredPath
 	/// <returns>The path relative to <paramref name="projectRoot"/> when it is inside it (<c>.</c> for the folder itself); otherwise the absolute path.</returns>
 	public static string From(string path, string projectRoot)
 	{
-		string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+		string full = FolderPaths.Normalize(path);
 		string relative = Path.GetRelativePath(Path.GetFullPath(projectRoot), full);
 
 		bool isInside = !Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
@@ -32,5 +32,5 @@ public static class StoredPath
 	/// <param name="projectRoot">The project folder.</param>
 	/// <returns>The absolute path, with the separators of the platform.</returns>
 	public static string Resolve(string stored, string projectRoot)
-		=> Path.TrimEndingDirectorySeparator(Path.GetFullPath(stored, Path.GetFullPath(projectRoot)));
+		=> FolderPaths.Normalize(Path.GetFullPath(stored, Path.GetFullPath(projectRoot)));
 }

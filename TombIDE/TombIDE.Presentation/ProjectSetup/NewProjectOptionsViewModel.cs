@@ -310,24 +310,12 @@ public sealed class NewProjectOptionsViewModel : ObservableObject
 
 		string? problem = SetupFolderRules.CheckNewFolder(folder, _text);
 
-		if (problem is null && IsSameFolder(folder, projectFolder))
+		if (problem is null && FolderPaths.IsSame(folder, projectFolder))
 			problem = _text["TombIDE.Shell.Setup.FolderIsProject"];
 
 		choice.Error = problem ?? string.Empty;
 
 		return problem is null;
-	}
-
-	private static bool IsSameFolder(string left, string right)
-	{
-		try
-		{
-			return string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(left)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(right)), StringComparison.OrdinalIgnoreCase);
-		}
-		catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
-		{
-			return false;
-		}
 	}
 
 	private bool ValidateMusic()

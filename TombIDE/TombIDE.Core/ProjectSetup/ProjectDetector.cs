@@ -33,7 +33,7 @@ public sealed class ProjectDetector
 	/// <returns>What was found.</returns>
 	public DetectedProject Detect(string projectFolder)
 	{
-		string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(projectFolder));
+		string root = FolderPaths.Normalize(projectFolder);
 		ProjectStructure structure = ProjectStructure.Read(root);
 		EngineDetection engine = _engines.DetectFromFolder(root);
 		var issues = new List<DetectionIssue>();

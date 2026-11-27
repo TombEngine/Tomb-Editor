@@ -63,9 +63,7 @@ public static class ConfigFolder
 	/// <returns><see langword="true"/> for <c>&lt;program folder&gt;/Configs</c>, compared without regard to case or to a trailing separator.</returns>
 	public static bool IsLegacyFolder(string folder, string programDirectory)
 	{
-		string legacy = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(programDirectory, LegacyFolderName)));
-
-		return string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)), legacy, StringComparison.OrdinalIgnoreCase);
+		return FolderPaths.IsSame(folder, Path.Combine(programDirectory, LegacyFolderName));
 	}
 }
 

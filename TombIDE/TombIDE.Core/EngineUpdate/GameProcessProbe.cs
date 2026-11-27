@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -16,7 +17,7 @@ public sealed class GameProcessProbe : IGameProcessProbe
 	/// <inheritdoc/>
 	public IReadOnlyList<string> FindRunning(string folder)
 	{
-		string prefix = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
+		string root = FolderPaths.Normalize(folder);
 		var names = new List<string>();
 
 		foreach (Process process in Process.GetProcesses())
@@ -25,7 +26,7 @@ public sealed class GameProcessProbe : IGameProcessProbe
 			{
 				string? file = ReadFileName(process);
 
-				if (file is not null && file.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+				if (file is not null && LocalPath.TryNormalize(file, out string normalized) && LocalPath.IsFolderOrDescendant(normalized, root, LocalPathComparisonPolicy.CaseInsensitive))
 					names.Add(Path.GetFileName(file));
 			}
 			finally

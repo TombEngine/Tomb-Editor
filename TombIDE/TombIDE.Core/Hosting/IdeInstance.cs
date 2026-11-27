@@ -31,7 +31,7 @@ public static class IdeInstance
 	/// <returns>A name that is the same for the same folder (without regard to case and to a trailing separator) and different for another one; it follows the rules of the names of the Toolkit pipes.</returns>
 	public static string NameFor(string configDirectory)
 	{
-		string normalized = Path.TrimEndingDirectorySeparator(Path.GetFullPath(configDirectory)).ToUpperInvariant();
+		string normalized = FolderPaths.Normalize(configDirectory).ToUpperInvariant();
 		byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
 
 		return "tombide-" + Convert.ToHexString(hash, 0, 8);

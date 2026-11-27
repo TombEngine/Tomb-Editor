@@ -33,25 +33,9 @@ public static class ConfinedPath
 
 		string fullPath = Path.GetFullPath(Path.Combine(target, relativePath));
 
-		if (!IsTargetOrInside(fullPath, target))
+		if (!FolderPaths.IsSameOrInside(fullPath, target))
 			throw new InvalidDataException("The archive entry \"" + relativePath + "\" would be extracted outside of \"" + target + "\".");
 
 		return fullPath;
-	}
-
-	/// <summary>
-	/// Tells whether a path is a folder or inside it.
-	/// </summary>
-	/// <param name="path">The path.</param>
-	/// <param name="directory">The folder.</param>
-	/// <returns><see langword="true"/> when <paramref name="path"/> is <paramref name="directory"/> or below it, compared without regard to case.</returns>
-	public static bool IsTargetOrInside(string path, string directory)
-	{
-		// The root of a drive or a share (C:\, \\server\share\) ends in a separator, so the prefix of the paths inside it is the root itself, not the root and one more separator.
-		string comparablePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-		string comparableTarget = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
-		string prefix = Path.EndsInDirectorySeparator(comparableTarget) ? comparableTarget : comparableTarget + Path.DirectorySeparatorChar;
-
-		return comparablePath.Equals(comparableTarget, StringComparison.OrdinalIgnoreCase) || comparablePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 	}
 }

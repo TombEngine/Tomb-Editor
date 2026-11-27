@@ -23,7 +23,7 @@ public static class LevelsBackup
 	/// <returns>The path of the backup folder.</returns>
 	public static string NextFolder(string levelsFolder)
 	{
-		string baseName = Path.TrimEndingDirectorySeparator(Path.GetFullPath(levelsFolder)) + "_BACKUP";
+		string baseName = FolderPaths.Normalize(levelsFolder) + "_BACKUP";
 		string candidate = baseName;
 
 		for (int number = 2; Directory.Exists(candidate) || File.Exists(candidate); number++)
@@ -40,7 +40,7 @@ public static class LevelsBackup
 	/// <returns>The backup folder.</returns>
 	/// <exception cref="IOException">A file cannot be copied; the backup folder is deleted.</exception>
 	public static Task<string> CreateAsync(string levelsFolder, CancellationToken cancellationToken = default)
-		=> Task.Run(() => Create(Path.TrimEndingDirectorySeparator(Path.GetFullPath(levelsFolder)), cancellationToken), cancellationToken);
+		=> Task.Run(() => Create(FolderPaths.Normalize(levelsFolder), cancellationToken), cancellationToken);
 
 	// The files are copied into a folder of this backup alone, which gets its name when the copy is complete: a backup folder that is there (another import of the same folder at the same
 	// time) is never written into or deleted, and a failed or canceled backup leaves nothing under a backup name.

@@ -124,7 +124,7 @@ public sealed class ProjectImporter : IProjectImporter
 		if (string.IsNullOrWhiteSpace(folder))
 			throw new ProjectSetupException(ProjectSetupProblem.FolderNotNamed, kind, "The " + kind + " folder of the project is not named.");
 
-		return Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder.Trim()));
+		return FolderPaths.Normalize(folder.Trim());
 	}
 
 	private static string? ResolvePlugins(EngineDefinition engine, ImportProjectRequest request, string root)
@@ -134,7 +134,7 @@ public sealed class ProjectImporter : IProjectImporter
 
 		string? chosen = request.PluginsFolder ?? request.Detected.PluginsDirectory;
 
-		return Path.TrimEndingDirectorySeparator(Path.GetFullPath(string.IsNullOrWhiteSpace(chosen) ? Path.Combine(root, defaultFolder) : chosen.Trim()));
+		return FolderPaths.Normalize(string.IsNullOrWhiteSpace(chosen) ? Path.Combine(root, defaultFolder) : chosen.Trim());
 	}
 
 	private static Task<(int Updated, IReadOnlyList<Prj2UpdateFailure> Failures)> UpdateGameSettingsAsync(Project project, string levels, IProgress<ProjectImportProgress>? progress, CancellationToken cancellationToken)

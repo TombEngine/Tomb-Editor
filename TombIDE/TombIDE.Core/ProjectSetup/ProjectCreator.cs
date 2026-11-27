@@ -85,7 +85,7 @@ public sealed class ProjectCreator : IProjectCreator
 	private Plan Validate(NewProjectRequest request)
 	{
 		string name = ProjectNameRules.Require(request.Name);
-		string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(request.ProjectFolder));
+		string root = FolderPaths.Normalize(request.ProjectFolder);
 
 		if (!_catalog.TryGet(request.Engine, out EngineDefinition? engine))
 			throw new ProjectSetupException(ProjectSetupProblem.EngineUnknown, request.Engine, "The engine '" + request.Engine + "' is not known.");
@@ -168,7 +168,7 @@ public sealed class ProjectCreator : IProjectCreator
 	}
 
 	private static string ResolveFolder(string? requested, string defaultFolder)
-		=> Path.TrimEndingDirectorySeparator(Path.GetFullPath(string.IsNullOrWhiteSpace(requested) ? defaultFolder : requested.Trim()));
+		=> FolderPaths.Normalize(string.IsNullOrWhiteSpace(requested) ? defaultFolder : requested.Trim());
 
 	private static void CheckFolders(string root, string levels, string? script, string? plugins)
 	{
@@ -186,7 +186,7 @@ public sealed class ProjectCreator : IProjectCreator
 		foreach (string folder in chosen)
 		{
 			// A folder inside the new project is empty by then, whatever it is called; the ones outside must be empty now.
-			if (!ConfinedPath.IsTargetOrInside(folder, root) && !FolderOperations.IsMissingOrEmpty(folder))
+			if (!FolderPaths.IsSameOrInside(folder, root) && !FolderOperations.IsMissingOrEmpty(folder))
 				throw new ProjectSetupException(ProjectSetupProblem.FolderNotEmpty, folder, "The folder " + folder + " is not empty.");
 
 			if (string.Equals(folder, root, StringComparison.OrdinalIgnoreCase))
