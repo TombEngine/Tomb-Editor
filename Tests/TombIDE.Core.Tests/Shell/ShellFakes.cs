@@ -176,12 +176,16 @@ internal sealed class FakeStudio : ISessionStudio
 
 	public ISessionScriptRequests ScriptRequests { get; set; } = NoScriptRequests.Instance;
 
+	/// <summary>Runs when the studio is asked to close, before it answers, so a test can see what the shell shows at that moment.</summary>
+	public Action? WhenAsked { get; set; }
+
 	public void Start()
 		=> Starts++;
 
 	public Task<bool> RequestCloseAsync(CancellationToken cancellationToken = default)
 	{
 		CloseRequests++;
+		WhenAsked?.Invoke();
 
 		return ThrowOnClose is { } exception ? Task.FromException<bool>(exception) : Task.FromResult(AgreesToClose);
 	}

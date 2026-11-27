@@ -288,6 +288,51 @@ public class ShellViewModelTests
 	}
 
 	[TestMethod]
+	public async Task AProjectWithUnsavedTextComesToTheFrontInTheScriptModeBeforeItsStudioAsks()
+	{
+		var text = new KeyLocalizer();
+		using var parts = new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text)]);
+
+		ProjectSessionViewModel background = await parts.OpenAsync("Background Project");
+		ProjectSessionViewModel front = await parts.OpenAsync("Front Project");
+		var asked = new List<(ProjectSessionViewModel? Active, string? Page)>();
+
+		parts.Studios.Studios["Background Project"].HasUnsavedWork = true;
+
+		foreach (FakeStudio studio in parts.Studios.Studios.Values)
+			studio.WhenAsked = () => asked.Add((parts.Shell.ActiveSession, parts.Shell.ActiveSession?.Navigation.Current?.PageId));
+
+		Assert.IsTrue(await parts.Shell.CloseAllAsync());
+
+		// The studio names a document by its file name only: the user sees the project and the text that the question is about, not the project that was in front.
+		Assert.AreEqual((background, ShellPageIds.Script), asked[0]);
+
+		// The project with nothing unsaved asks nothing of its own and is not moved.
+		Assert.AreEqual((front, ShellPageIds.Levels), asked[1]);
+	}
+
+	[TestMethod]
+	public async Task CancelingTheQuestionOfABackgroundProjectLeavesItInFrontWithItsUnsavedText()
+	{
+		var text = new KeyLocalizer();
+		using var parts = new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text)]);
+
+		ProjectSessionViewModel background = await parts.OpenAsync("Background Project");
+		_ = await parts.OpenAsync("Front Project");
+		FakeStudio studio = parts.Studios.Studios["Background Project"];
+
+		studio.HasUnsavedWork = true;
+		studio.AgreesToClose = false;
+
+		Assert.IsFalse(await parts.Shell.CloseSessionAsync(background));
+
+		Assert.AreSame(background, parts.Shell.ActiveSession);
+		Assert.AreEqual(ShellPageIds.Script, background.Navigation.Current?.PageId);
+		Assert.AreEqual(0, studio.Stops);
+		Assert.AreEqual(2, parts.Shell.Sessions.Count);
+	}
+
+	[TestMethod]
 	public async Task AFileThatIsNotAProjectFileIsRefusedBeforeCoreIsAsked()
 	{
 		ShellOpenOutcome outcome = await _shell.OpenProjectAsync(Path.Combine(_workspace.Root, "Level.prj2"));

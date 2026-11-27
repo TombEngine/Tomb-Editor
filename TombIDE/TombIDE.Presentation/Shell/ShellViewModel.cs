@@ -16,6 +16,7 @@ using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Reload;
 
 namespace TombIDE.Presentation.Shell;
@@ -544,6 +545,11 @@ public sealed class ShellViewModel : ObservableObject
 
 	private async Task<bool> AskToCloseAsync(ProjectSessionViewModel session)
 	{
+		// The studio names a document by its file name only (two projects can both have a Script.txt), so a project with unsaved text comes to the front in the Script mode before its studio
+		// asks: the user sees the text that the question is about, and a project in the background is never answered for by mistake.
+		if (session.HasUnsavedWork)
+			ShowStudioOf(session);
+
 		try
 		{
 			return await session.RequestCloseAsync();
@@ -557,6 +563,14 @@ public sealed class ShellViewModel : ObservableObject
 
 			return false;
 		}
+	}
+
+	private void ShowStudioOf(ProjectSessionViewModel session)
+	{
+		if (!ReferenceEquals(_activeSession, session))
+			Activate(session);
+
+		_ = session.NavigateTo(ShellPageIds.Script);
 	}
 
 	private async Task StopAndRemoveAsync(ProjectSessionViewModel session)
