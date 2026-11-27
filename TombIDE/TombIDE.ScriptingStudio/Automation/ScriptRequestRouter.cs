@@ -67,6 +67,8 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	{
 		ArgumentNullException.ThrowIfNull(levelName);
 
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
 		IEngineScriptIntegration? integration = GetIntegration();
 
 		if (integration is null)
@@ -84,6 +86,8 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	{
 		ArgumentNullException.ThrowIfNull(level);
 
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
 		IEngineScriptIntegration? integration = GetIntegrationOrWarn("register the level '" + level.LevelName + "'");
 
 		if (integration is null)
@@ -100,6 +104,8 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 		ArgumentNullException.ThrowIfNull(oldName);
 		ArgumentNullException.ThrowIfNull(newName);
 
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
 		IEngineScriptIntegration? integration = GetIntegrationOrWarn($"rename the level '{oldName}'");
 
 		if (integration is null)
@@ -114,6 +120,8 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	public async Task AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(pluginName);
+
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		ITrngScriptIntegration? trng = GetOptionalInterface<ITrngScriptIntegration>("add the plugin entry '" + pluginName + "'");
 
@@ -130,6 +138,8 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	{
 		ArgumentNullException.ThrowIfNull(text);
 
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
 		ITrngScriptIntegration? trng = GetOptionalInterface<ITrngScriptIntegration>("add the string '" + text + "'");
 
 		if (trng is null)
@@ -143,9 +153,16 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <inheritdoc/>
 	public async Task PluginsChangedAsync(CancellationToken cancellationToken = default)
 	{
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
 		foreach (IStudioPluginsListener listener in _pluginsListeners)
 			await listener.OnPluginsChangedAsync(cancellationToken).ConfigureAwait(true);
 	}
+
+	// A request that arrives while the studio starts waits for the end of the startup, so the settings that decide how a file is read and written are loaded before the request touches
+	// one; a studio that was never started answers at once.
+	private Task WaitForStartupAsync(CancellationToken cancellationToken)
+		=> _projectScope.Startup.WaitAsync(cancellationToken);
 
 	private async Task ApplyAsync(WorkspaceEdit edit, string description, CancellationToken cancellationToken)
 	{

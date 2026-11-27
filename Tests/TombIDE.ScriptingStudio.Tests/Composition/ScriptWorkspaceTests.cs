@@ -3,6 +3,7 @@ using System.Reflection;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Hosting;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Scripting;
 using TombLib.Scripting.IrisScript;
@@ -112,12 +113,13 @@ public class ScriptWorkspaceTests
 			[nameof(IScriptingStudioProjectSource.EngineExecutable)] = nameof(ScriptWorkspace.EngineExecutable),
 			[nameof(IScriptingStudioProjectSource.PluginsFolder)] = nameof(ScriptWorkspace.PluginsFolder),
 			[nameof(IScriptingStudioProjectSource.EngineVersion)] = nameof(ScriptWorkspace.EngineVersion),
-			[nameof(IScriptingStudioProjectSource.GameVersion)] = nameof(ScriptWorkspace.Profile)
+			[nameof(IScriptingStudioProjectSource.ScriptProfileId)] = nameof(ScriptWorkspace.Profile)
 		};
 
 		string[] otherConsumers =
 		[
 			nameof(IScriptingStudioProjectSource.DisplayName),
+			nameof(IScriptingStudioProjectSource.EngineId),
 			nameof(IScriptingStudioProjectSource.MainScriptFile),
 			nameof(IScriptingStudioProjectSource.GameLanguageNames),
 			nameof(IScriptingStudioProjectSource.DefaultLanguageFile),
@@ -153,18 +155,21 @@ public class ScriptWorkspaceTests
 	}
 
 	[TestMethod]
-	public void Catalog_MapsEveryEngineToABundledProfile()
+	public void TheCatalog_ServesEveryProfileThatAHostNames_AndTheNameOfNoneIsPlain()
 	{
-		foreach ((TRVersion.Game game, string profile, _) in s_expected)
-			Assert.AreEqual(profile, ScriptEngineProfileCatalog.GetProfileId(game).Value, game.ToString());
+		foreach (string id in new[] { "ten", "tr2", "tr3", "tr4", "trng", "trx" })
+			Assert.AreEqual(id, s_catalog.GetProfile(id).Id.Value, id);
 
+		Assert.AreEqual("plain", s_catalog.GetProfile("plain").Id.Value);
+		Assert.AreEqual("plain", s_catalog.GetProfile(string.Empty).Id.Value, "A host that names no profile gets the plain one.");
+		Assert.ThrowsException<InvalidOperationException>(() => s_catalog.GetProfile("no-such-profile"));
 	}
 
 	[TestMethod]
 	public void TheTrngAndTr4Profiles_BindIrisScriptWithTheirDialect()
 	{
-		LanguageBinding trng = s_catalog.GetProfile(TRVersion.Game.TRNG).Languages.Single();
-		LanguageBinding tr4 = s_catalog.GetProfile(TRVersion.Game.TR4).Languages.Single();
+		LanguageBinding trng = s_catalog.GetProfile(TestEngines.ProfileOf(TRVersion.Game.TRNG)).Languages.Single();
+		LanguageBinding tr4 = s_catalog.GetProfile(TestEngines.ProfileOf(TRVersion.Game.TR4)).Languages.Single();
 
 		Assert.AreEqual(IrisScriptIds.Language, trng.Language);
 		Assert.AreEqual(IrisScriptIds.Language, tr4.Language);

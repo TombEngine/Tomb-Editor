@@ -1,56 +1,99 @@
 using System;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Forms;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
 /// <summary>
-/// The studio as TombIDE sees it: one instance per opened project, mounted into a tab of the main form.
+/// The studio as the host sees it: one instance per opened project.
 /// </summary>
 /// <remarks>
-/// Every member that can take time is asynchronous, and TombIDE never waits for one of them on the UI thread (plan T40): the close prompt
-/// and the script requests of ProjectMaster are awaited from async event handlers, so the studio can show its own prompts without a
-/// nested message pump.
+/// <para>
+/// Every member that can take time is asynchronous, and the host never waits for one of them on the UI thread (plan T40): the close prompt and the script requests are awaited from
+/// async event handlers, so the studio can show its own prompts without a nested message pump.
+/// </para>
+/// <para>
+/// The studio has two lives. It <b>runs</b> from <see cref="Start"/> (or the first <c>Mount</c>) until <see cref="StopAsync"/>: it restores its tabs, keeps its documents, answers
+/// <see cref="Requests"/> and asks the user about unsaved work. It is <b>shown</b> only while it is mounted into a container of the host, and it can be mounted, unmounted and mounted
+/// again, into the same container or another one, any number of times without losing a document, a cursor or an undo step.
+/// </para>
+/// <para>
+/// There are two mounts: the WinForms one (the old TombIDE, a <see cref="System.Windows.Forms.Control"/> that gets an <c>ElementHost</c>) and the WPF one (the new TombIDE, a
+/// <see cref="Decorator"/> that gets the studio as its child). A host uses one of them for a studio.
+/// </para>
 /// </remarks>
 public interface IScriptingStudioHost : IAsyncDisposable
 {
 	/// <summary>
-	/// Raised when the studio asks TombIDE to close (File &gt; Exit). TombIDE answers with the normal close of its main form, which asks
+	/// Raised when the studio asks the host to close (File &gt; Exit). The host answers with the normal close of its main window, which asks
 	/// <see cref="RequestCloseAsync"/> first.
 	/// </summary>
 	event EventHandler? ExitRequested;
 
 	/// <summary>
-	/// Raised when the studio changed a file without the user working in it (a silent request of ProjectMaster), so TombIDE can draw attention to the studio's tab.
+	/// Raised when the studio changed a file without the user working in it (a silent request), so the host can draw attention to the studio.
 	/// </summary>
 	event EventHandler? ExternalContentChanged;
 
 	/// <summary>
-	/// Gets the requests that ProjectMaster makes of the studio (level registration, rename, plugin entries, plugin changes).
+	/// Gets the requests that the host makes of the studio (level registration, rename, plugin entries, plugin changes). A request waits for the start of the studio, and starts it when
+	/// nobody did, so its answer never depends on what the studio has read yet.
 	/// </summary>
 	IScriptingStudioRequests Requests { get; }
 
 	/// <summary>
-	/// Mounts the studio into a container of the host form.
+	/// Gets a value indicating whether the studio is mounted into a container now.
+	/// </summary>
+	bool IsMounted { get; }
+
+	/// <summary>
+	/// Starts the studio without showing it: the settings are read, the window is built and the tabs of the project are restored, in the background of the UI thread. Calling it again, or
+	/// calling a <c>Mount</c> after it, does not start anything twice.
+	/// </summary>
+	void Start();
+
+	/// <summary>
+	/// Mounts the studio into a container of the host form (WinForms), and starts it when it is not running.
 	/// </summary>
 	/// <param name="hostContainer">The container that shows the studio; the studio fills it.</param>
 	/// <param name="ownerForm">The hosting form. Its handle is the owner of every dialog the studio opens; the studio never reads <c>Form.ActiveForm</c>.</param>
-	void Mount(Control hostContainer, Form ownerForm);
+	/// <exception cref="InvalidOperationException">The studio is mounted already; <see cref="Unmount"/> it first.</exception>
+	void Mount(System.Windows.Forms.Control hostContainer, Form ownerForm);
 
 	/// <summary>
-	/// Gets a value indicating whether closing TombIDE now would lose work (a document has unsaved text). It asks nobody and shows nothing, so TombIDE
-	/// can use it where a prompt cannot be waited for: the system ending the session.
+	/// Mounts the studio into a WPF container of the host window, and starts it when it is not running. A studio that is mounted somewhere else moves: it leaves the old container
+	/// first, so a view that the host built again can offer its container before the old view said that it went away.
+	/// </summary>
+	/// <param name="hostContainer">The container that shows the studio; its child is the studio until <see cref="Unmount"/>.</param>
+	/// <param name="ownerWindow">
+	/// The hosting window. Its handle owns the windows that the studio opens itself; the studio never reads <c>Application.MainWindow</c> and never makes the window the owner of
+	/// dialogs for the whole process, which is the host's own decision (<c>DialogOwner</c>), because several studios share one window.
+	/// </param>
+	void Mount(Decorator hostContainer, Window ownerWindow);
+
+	/// <summary>
+	/// Takes the studio out of its container, and releases everything the mount made (the <c>ElementHost</c> of the WinForms mount, the link of the theme). The studio keeps running
+	/// and keeps its state; <c>Mount</c> shows it again.
+	/// </summary>
+	void Unmount();
+
+	/// <summary>
+	/// Gets a value indicating whether closing the host now would lose work (a document has unsaved text). It asks nobody and shows nothing, so the host can use it where a prompt
+	/// cannot be waited for: the system ending the session.
 	/// </summary>
 	bool HasUnsavedWork { get; }
 
 	/// <summary>
 	/// Asks whether the studio can close: unsaved documents are offered for saving, and the user can cancel.
 	/// </summary>
-	/// <returns><see langword="true"/> when TombIDE can close; <see langword="false"/> when the user cancelled.</returns>
+	/// <returns><see langword="true"/> when the host can close; <see langword="false"/> when the user cancelled.</returns>
 	Task<bool> RequestCloseAsync();
 
 	/// <summary>
-	/// Stops the work of the studio, detaches its views and disposes its project scope. Call it once, after <see cref="RequestCloseAsync"/> agreed.
+	/// Stops the work of the studio, detaches its views and disposes its project scope. Call it once, after <see cref="RequestCloseAsync"/> agreed. A studio that never ran writes
+	/// nothing: it has nothing to remember.
 	/// </summary>
 	/// <returns>A task that completes when the studio has stopped.</returns>
 	Task StopAsync();
@@ -62,7 +105,7 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	void NotifyMainWindowFocusChanged(bool isFocused);
 
 	/// <summary>
-	/// Tells the studio that its tab of the main form became active.
+	/// Tells the studio that its place in the host became active (the tab of the old main form, the Script mode of the new shell).
 	/// </summary>
 	void NotifyHostTabActivated();
 }

@@ -1,4 +1,5 @@
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
@@ -18,7 +19,12 @@ internal sealed class FakeProjectSource : IScriptingStudioProjectSource
 
 	public string? EngineExecutable { get; init; } = @"C:\Projects\Fake\Engine\tomb4.exe";
 
+	/// <summary>Gets the game of the project, from which the engine id and the profile id follow (the tests think in games).</summary>
 	public TRVersion.Game GameVersion { get; init; } = TRVersion.Game.TR4;
+
+	public string EngineId => TestEngines.IdOf(GameVersion);
+
+	public string ScriptProfileId => TestEngines.ProfileOf(GameVersion);
 
 	public Version? EngineVersion { get; init; }
 

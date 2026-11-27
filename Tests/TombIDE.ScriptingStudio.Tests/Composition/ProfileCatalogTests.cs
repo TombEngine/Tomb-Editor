@@ -34,7 +34,7 @@ public class ProfileCatalogTests
 
 		foreach (TRVersion.Game game in Enum.GetValues<TRVersion.Game>())
 		{
-			string id = catalog.GetProfile(game).Id.Value;
+			string id = catalog.GetProfile(TestEngines.ProfileOf(game)).Id.Value;
 
 			Assert.IsFalse(id.StartsWith("test", StringComparison.Ordinal), game + " maps to " + id);
 		}
@@ -45,8 +45,8 @@ public class ProfileCatalogTests
 	{
 		ScriptEngineProfileCatalog catalog = TestProfiles.CatalogOf(TestProfiles.IrisScriptAndLua);
 
-		Assert.AreEqual(2, catalog.GetProfile(TRVersion.Game.TR4).Languages.Count);
-		Assert.AreEqual(TestProfiles.IrisScriptAndLuaId, catalog.GetProfile(TRVersion.Game.TombEngine).Id);
+		Assert.AreEqual(2, catalog.GetProfile(TestEngines.ProfileOf(TRVersion.Game.TR4)).Languages.Count);
+		Assert.AreEqual(TestProfiles.IrisScriptAndLuaId, catalog.GetProfile(TestEngines.ProfileOf(TRVersion.Game.TombEngine)).Id);
 	}
 
 	[TestMethod]
@@ -58,7 +58,7 @@ public class ProfileCatalogTests
 		{
 			ScriptEngineProfileCatalog catalog = ScriptEngineProfileCatalog.CreateBundled();
 
-			Assert.AreEqual(catalog.GetProfile(TRVersion.Game.TombEngine), catalog.GetProfile(TRVersion.Game.TombEngine, root));
+			Assert.AreEqual(catalog.GetProfile(TestEngines.ProfileOf(TRVersion.Game.TombEngine)), catalog.GetProfile(TestEngines.ProfileOf(TRVersion.Game.TombEngine), root));
 		}
 		finally
 		{
@@ -85,7 +85,7 @@ public class ProfileCatalogTests
 				}
 				""");
 
-			ScriptEngineProfile profile = ScriptEngineProfileCatalog.CreateBundled().GetProfile(TRVersion.Game.TombEngine, root);
+			ScriptEngineProfile profile = ScriptEngineProfileCatalog.CreateBundled().GetProfile(TestEngines.ProfileOf(TRVersion.Game.TombEngine), root);
 
 			LanguageBinding binding = profile.Languages.Single();
 
@@ -107,7 +107,7 @@ public class ProfileCatalogTests
 		{
 			WriteSettings(root, """{ "engine.bindings": { "add": [ { "language": "irisScript", "rootFolder": ".", "include": [ "**/*.lua" ] } ] } }""");
 
-			ScriptEngineProfile profile = ScriptEngineProfileCatalog.CreateBundled().GetProfile(TRVersion.Game.TombEngine, root);
+			ScriptEngineProfile profile = ScriptEngineProfileCatalog.CreateBundled().GetProfile(TestEngines.ProfileOf(TRVersion.Game.TombEngine), root);
 			var matcher = new ScriptEngineProfileMatcher(profile, Path.Combine(root, "Script"));
 
 			Assert.AreEqual(2, profile.Languages.Count);
@@ -128,11 +128,11 @@ public class ProfileCatalogTests
 		try
 		{
 			ScriptEngineProfileCatalog catalog = ScriptEngineProfileCatalog.CreateBundled(logger);
-			ScriptEngineProfile bundled = catalog.GetProfile(TRVersion.Game.TombEngine);
+			ScriptEngineProfile bundled = catalog.GetProfile(TestEngines.ProfileOf(TRVersion.Game.TombEngine));
 
 			// Not JSON at all.
 			WriteSettings(root, "{ this is not json");
-			Assert.AreEqual(bundled, catalog.GetProfile(TRVersion.Game.TombEngine, root));
+			Assert.AreEqual(bundled, catalog.GetProfile(TestEngines.ProfileOf(TRVersion.Game.TombEngine), root));
 
 			// A binding with a bad root, an unknown language and a name that the profile does not have.
 			WriteSettings(root, """
@@ -140,7 +140,7 @@ public class ProfileCatalogTests
 				    "remove": [ "nothing" ],
 				    "add": [ { "language": "lua", "rootFolder": "..", "include": [ "**/*.lua" ] }, { "language": "cobol", "rootFolder": ".", "include": [ "*" ] } ] } }
 				""");
-			Assert.AreEqual(bundled, catalog.GetProfile(TRVersion.Game.TombEngine, root));
+			Assert.AreEqual(bundled, catalog.GetProfile(TestEngines.ProfileOf(TRVersion.Game.TombEngine), root));
 
 			Assert.IsTrue(logger.Warnings.Count >= 4, string.Join(" | ", logger.Warnings));
 		}

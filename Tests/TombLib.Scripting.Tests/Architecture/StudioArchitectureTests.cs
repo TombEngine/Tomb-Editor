@@ -10,13 +10,11 @@ namespace TombLib.Scripting.Tests.Architecture;
 [TestClass]
 public class StudioArchitectureTests
 {
-	// Files of the new studio that may name the engine of a project (TRVersion) or read the project model: the workspace factory and the
-	// profile catalog, plus the host folder (plan section 2.7). The adapter over the project model itself (IGameProject) is in TombIDE, on the
-	// host side of the hosting contract, so no file of the studio reads it and the studio does not reference TombIDE.Shared at all.
+	// Files of the new studio that may read the project model: the host folder only (plan section 2.7). The contract carries an engine id and a script profile id since step 8.1, so the
+	// workspace factory and the profile catalog no longer name the engine of a project (TRVersion), and the adapters over a project model (IGameProject, ProjectSession) are on the host
+	// side of the hosting contract: no file of the studio reads them and the studio does not reference TombIDE.Shared at all.
 	private static readonly string[] s_adapterPaths =
 	[
-		"Composition/ScriptWorkspaceFactory.cs",
-		"Composition/ScriptEngineProfileCatalog.cs",
 		"Hosting/"
 	];
 

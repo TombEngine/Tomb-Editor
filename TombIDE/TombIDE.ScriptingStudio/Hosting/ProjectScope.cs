@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.Windows;
 using TombLib.WPF;
 
@@ -15,6 +16,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 internal sealed class ProjectScope
 {
 	private IScriptingStudioProjectSource? _source;
+	private IntPtr _registeredOwner;
 
 	/// <summary>
 	/// Raised when a part of the studio asks the host to close TombIDE.
@@ -74,15 +76,47 @@ internal sealed class ProjectScope
 	}
 
 	/// <summary>
-	/// Records the handle of the hosting form.
+	/// Gets the task of the startup of the studio, or a completed task while the studio has not started. The startup steps handle their own failures, so it never faults.
 	/// </summary>
-	/// <param name="ownerHandle">The handle of the hosting form.</param>
-	public void SetOwner(IntPtr ownerHandle)
+	public Task Startup { get; private set; } = Task.CompletedTask;
+
+	/// <summary>
+	/// Records the startup of the studio, which the requests wait for.
+	/// </summary>
+	/// <param name="startup">The task of the startup steps.</param>
+	public void SetStartup(Task startup)
+		=> Startup = startup;
+
+	/// <summary>
+	/// Records the handle of the hosting window.
+	/// </summary>
+	/// <param name="ownerHandle">The handle of the hosting form or window.</param>
+	/// <param name="registerAsDialogOwner">
+	/// Whether the handle becomes the owner of every dialog that no WPF window owns (the WinForms host: the message boxes, the input boxes and the Options window then stay above the
+	/// form). A WPF host registers its window itself, once, because several studios share it and the first to stop must not take it away from the others.
+	/// </param>
+	public void SetOwner(IntPtr ownerHandle, bool registerAsDialogOwner = true)
 	{
 		OwnerHandle = ownerHandle;
 
-		// Every dialog that no WPF window owns (the message boxes, the input boxes, the Options window) is owned by the form, so it stays above it.
+		if (!registerAsDialogOwner)
+			return;
+
+		_registeredOwner = ownerHandle;
+
 		DialogOwner.Register(ownerHandle);
+	}
+
+	/// <summary>
+	/// Forgets the owner: the handle that this scope recorded, and the dialog owner that it registered (never one that the host registered).
+	/// </summary>
+	public void ClearOwner()
+	{
+		if (_registeredOwner != IntPtr.Zero)
+			DialogOwner.Unregister(_registeredOwner);
+
+		_registeredOwner = IntPtr.Zero;
+		OwnerHandle = IntPtr.Zero;
 	}
 
 	/// <summary>

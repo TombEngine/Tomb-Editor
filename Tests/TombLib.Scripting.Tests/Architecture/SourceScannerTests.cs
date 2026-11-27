@@ -69,11 +69,12 @@ public class SourceScannerTests
 	[TestMethod]
 	public void Studio_AdapterFilesAreFoundByTheRules_SoTheyAreNotVacuous()
 	{
-		// The profile catalog is the studio file that names the engine of a project (TRVersion): the scanner must say so.
-		string catalog = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE", ScriptingAssemblies.Studio, "Composition", "ScriptEngineProfileCatalog.cs");
+		// The old TombIDE adapter over the game project is the file that reads the project model (IGameProject, TRVersion) on the host side of the contract: the scanner must say so, or the
+		// rule that the studio reads none would pass for any file. The studio itself has no such file since the contract carries an engine id and a profile id (plan step 8.1).
+		string adapter = Path.Combine(ScriptingAssemblies.FindRepositoryRoot(), "TombIDE", "TombIDE", "Hosting", "GameProjectScriptingSource.cs");
 
-		Assert.IsTrue(File.Exists(catalog), "The profile catalog is missing: " + catalog);
-		Assert.IsTrue(SourceScanner.UsesProjectModel(File.ReadAllText(catalog)), "The scanner finds no project model in the profile catalog.");
+		Assert.IsTrue(File.Exists(adapter), "The adapter over the game project is missing: " + adapter);
+		Assert.IsTrue(SourceScanner.UsesProjectModel(File.ReadAllText(adapter)), "The scanner finds no project model in the adapter over the game project.");
 	}
 
 	[TestMethod]

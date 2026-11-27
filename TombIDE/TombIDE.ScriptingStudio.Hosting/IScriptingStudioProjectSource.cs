@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using TombLib.LevelData;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
@@ -8,7 +7,7 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// What the studio needs from the project model of the host: the contract table of plan section 2.7, one member per row.
 /// </summary>
 /// <remarks>
-/// TombIDE implements it over <c>IDE</c> and <c>IGameProject</c>. Only the workspace factory of the studio reads it (plan T25); a later
+/// The old TombIDE implements it over <c>IDE</c> and <c>IGameProject</c>, the new one over a <c>ProjectSession</c>. Only the workspace factory of the studio reads it (plan T25); a later
 /// project model implements it again and nothing else changes. Keep the members in step with the table when a phase adds a need. Paths
 /// are full paths; a member that can be absent says so.
 /// </remarks>
@@ -40,9 +39,16 @@ public interface IScriptingStudioProjectSource
 	string? EngineExecutable { get; }
 
 	/// <summary>
-	/// Gets the engine of the project; the studio maps it to an engine profile in one place.
+	/// Gets the id of the engine of the project, as the host names its engines (<c>ten</c>, <c>trng</c>, <c>tr2x</c>). The studio keeps it for diagnostics and never branches on
+	/// it: what an engine means for the scripts is its <see cref="ScriptProfileId"/>.
 	/// </summary>
-	TRVersion.Game GameVersion { get; }
+	string EngineId { get; }
+
+	/// <summary>
+	/// Gets the id of the script profile that serves the engine (<c>ten</c>, <c>trng</c>, <c>tr4</c>, <c>trx</c>, or <c>plain</c> for an engine without scripts). The host takes it
+	/// from its own engine data, so the studio holds no table of engines: a new engine that reuses a profile needs no change in the studio.
+	/// </summary>
+	string ScriptProfileId { get; }
 
 	/// <summary>
 	/// Gets the version of the engine of the project (the TRX engines, whose language rules depend on it), or <see langword="null"/> when it is not known.

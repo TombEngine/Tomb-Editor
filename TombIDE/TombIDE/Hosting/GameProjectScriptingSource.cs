@@ -6,7 +6,6 @@ using System.Linq;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Shared;
 using TombIDE.Shared.NewStructure;
-using TombLib.LevelData;
 
 namespace TombIDE.Hosting;
 
@@ -35,7 +34,10 @@ internal sealed class GameProjectScriptingSource(IDE ide) : IScriptingStudioProj
 	public string? EngineExecutable => NullIfEmpty(Project.GetEngineExecutableFilePath());
 
 	/// <inheritdoc/>
-	public TRVersion.Game GameVersion => Project.GameVersion;
+	public string EngineId => LegacyEngines.GetEngineId(Project.GameVersion);
+
+	/// <inheritdoc/>
+	public string ScriptProfileId => LegacyEngines.GetScriptProfileId(Project.GameVersion);
 
 	/// <inheritdoc/>
 	public Version? EngineVersion => ReadEngineVersion();

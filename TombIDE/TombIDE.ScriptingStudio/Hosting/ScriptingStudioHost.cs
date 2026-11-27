@@ -7,20 +7,29 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
+using System.Windows.Interop;
 using TombIDE.ScriptingStudio.Automation;
-using TombLib.WPF;
 using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Hosting;
 
 /// <summary>
-/// The studio of one project: owns the project's service scope and the WPF content in an <see cref="ElementHost"/> of the host form.
+/// The studio of one project: owns the project's service scope and the WPF content, which it shows in an <see cref="ElementHost"/> of a WinForms host form or as the child of a
+/// WPF container.
 /// </summary>
 /// <remarks>
-/// Everything here runs on the UI thread of the host. Nothing waits on a task: <see cref="RequestCloseAsync"/> and
-/// <see cref="StopAsync"/> are awaited by the host's async event handlers (plan T40).
+/// <para>
+/// Everything here runs on the UI thread of the host. Nothing waits on a task: <see cref="RequestCloseAsync"/> and <see cref="StopAsync"/> are awaited by the host's async event
+/// handlers (plan T40).
+/// </para>
+/// <para>
+/// The studio runs from <see cref="Start"/> to <see cref="StopAsync"/> and is shown while it is mounted. Mounting is symmetric: <see cref="Unmount"/> releases what the mount made (the
+/// <see cref="ElementHost"/>, the child of the container, the owner of the dialogs that the mount registered) and keeps the content and the services, so the next <c>Mount</c>, into the
+/// same container or another one, shows the same documents.
+/// </para>
 /// </remarks>
 internal sealed class ScriptingStudioHost : IScriptingStudioHost
 {
@@ -38,7 +47,9 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	private ILogger? _logger;
 	private volatile string? _runningStep;
 	private ElementHost? _elementHost;
-	private Control? _container;
+	private System.Windows.Forms.Control? _container;
+	private Decorator? _decorator;
+	private bool _isStarted;
 	private bool _stopped;
 	private FrameworkElement? _themedRoot;
 
@@ -59,7 +70,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	public event EventHandler? ExitRequested;
 
 	/// <summary>
-	/// Gets the task of the startup steps, which <see cref="Mount"/> starts and does not wait for; <see cref="Task.CompletedTask"/> before the studio is mounted.
+	/// Gets the task of the startup steps, which <see cref="Start"/> starts and does not wait for; <see cref="Task.CompletedTask"/> before the studio is started.
 	/// </summary>
 	public Task Startup { get; private set; } = Task.CompletedTask;
 
@@ -78,27 +89,82 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	public IScriptingStudioRequests Requests => _scope.ServiceProvider.GetRequiredService<ScriptRequestRouter>();
 
 	/// <inheritdoc/>
-	public void Mount(Control hostContainer, Form ownerForm)
+	public bool IsMounted => _elementHost is not null || _decorator is not null;
+
+	/// <inheritdoc/>
+	public void Start()
+	{
+		ObjectDisposedException.ThrowIf(_stopped, this);
+
+		if (_isStarted)
+			return;
+
+		_isStarted = true;
+
+		Logger.LogDebug("Starting the studio of {Project}: engine {Engine}, script profile {Profile}.", _projectScope.Source.DisplayName, _projectScope.Source.EngineId, _projectScope.Source.ScriptProfileId);
+
+		Startup = RunStartupStepsAsync();
+
+		_projectScope.SetStartup(Startup);
+	}
+
+	/// <inheritdoc/>
+	public void Mount(System.Windows.Forms.Control hostContainer, Form ownerForm)
 	{
 		ArgumentNullException.ThrowIfNull(hostContainer);
 		ArgumentNullException.ThrowIfNull(ownerForm);
 		ObjectDisposedException.ThrowIf(_stopped, this);
 
-		if (_elementHost is not null)
+		if (IsMounted)
 			throw new InvalidOperationException("The studio is already mounted.");
 
 		_projectScope.SetOwner(ownerForm.Handle);
 
-		_elementHost = new StableElementHost
-		{
-			Dock = DockStyle.Fill,
-			Child = _scope.ServiceProvider.GetRequiredService<StudioPlaceholderView>()
-		};
-
+		_elementHost = new StableElementHost { Dock = DockStyle.Fill };
 		_container = hostContainer;
 		hostContainer.Controls.Add(_elementHost);
 
-		Startup = RunStartupStepsAsync();
+		ShowContent();
+
+		Start();
+	}
+
+	/// <inheritdoc/>
+	public void Mount(Decorator hostContainer, Window ownerWindow)
+	{
+		ArgumentNullException.ThrowIfNull(hostContainer);
+		ArgumentNullException.ThrowIfNull(ownerWindow);
+		ObjectDisposedException.ThrowIf(_stopped, this);
+
+		if (_elementHost is not null)
+			throw new InvalidOperationException("The studio is mounted into a WinForms container; unmount it first.");
+
+		if (ReferenceEquals(_decorator, hostContainer))
+			return;
+
+		// A studio that is mounted elsewhere leaves that container first: the view of the old place may not have said that it went away yet.
+		ReleaseDecorator();
+
+		// The window is the host's to make the owner of the dialogs of the process (the studios of several projects share it), so only the handle is recorded here.
+		_projectScope.SetOwner(new WindowInteropHelper(ownerWindow).EnsureHandle(), registerAsDialogOwner: false);
+
+		_decorator = hostContainer;
+
+		ShowContent();
+
+		Start();
+	}
+
+	/// <inheritdoc/>
+	public void Unmount()
+	{
+		if (!IsMounted)
+			return;
+
+		ReleaseElementHost();
+		ReleaseDecorator();
+
+		_projectScope.ClearOwner();
 	}
 
 	/// <inheritdoc/>
@@ -119,31 +185,33 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		_projectScope.ExitRequested -= OnExitRequested;
 		_projectScope.ContentChanged -= OnContentChanged;
 
-		// The startup steps use services of the scope: they are told to stop and awaited, for a limited time, before the scope goes.
-		await _startupCancellation.CancelAsync().ConfigureAwait(true);
-		await WaitForStartupAsync().ConfigureAwait(true);
+		// A studio that never started has nothing to remember: its stop steps would write an empty session over the one of the project.
+		if (_isStarted)
+		{
+			// The startup steps use services of the scope: they are told to stop and awaited, for a limited time, before the scope goes.
+			await _startupCancellation.CancelAsync().ConfigureAwait(true);
+			await WaitForStartupAsync().ConfigureAwait(true);
 
-		// What the studio remembers is saved while the window and the services are alive.
-		await RunStopStepsAsync().ConfigureAwait(true);
+			// What the studio remembers is saved while the window and the services are alive.
+			await RunStopStepsAsync().ConfigureAwait(true);
+		}
 
 		_projectScope.ExternalContentChanged -= OnExternalContentChanged;
 
 		// The dialogs that are shown from now on have no owner, as the form is going.
-		DialogOwner.Unregister(_projectScope.OwnerHandle);
+		_projectScope.ClearOwner();
 
 		// The workbench window owns the docking and the key hooks, so it goes before the scope that holds its services.
 		(_projectScope.Content as IDisposable)?.Dispose();
 
-		if (_elementHost is not null)
+		if (_themedRoot is not null)
 		{
-			if (_themedRoot is not null)
-				HostedThemeRoots.Unregister(_themedRoot);
-
-			_container?.Controls.Remove(_elementHost);
-			_elementHost.Child = null;
-			_elementHost.Dispose();
-			_elementHost = null;
+			HostedThemeRoots.Unregister(_themedRoot);
+			_themedRoot = null;
 		}
+
+		ReleaseElementHost();
+		ReleaseDecorator();
 
 		await _scope.DisposeAsync().ConfigureAwait(true);
 	}
@@ -165,6 +233,46 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// <inheritdoc/>
 	public async ValueTask DisposeAsync()
 		=> await StopAsync().ConfigureAwait(true);
+
+	// Puts the content in the container: the workbench once it is built, the placeholder until then.
+	private void ShowContent()
+	{
+		UIElement content = _projectScope.Content ?? _scope.ServiceProvider.GetRequiredService<StudioPlaceholderView>();
+
+		if (_elementHost is not null)
+			_elementHost.Child = content;
+		else if (_decorator is not null)
+			_decorator.Child = content;
+	}
+
+	// The WinForms host goes with its container; the content stays alive for the next mount.
+	private void ReleaseElementHost()
+	{
+		if (_elementHost is null)
+			return;
+
+		_container?.Controls.Remove(_elementHost);
+
+		// A container that was disposed before the studio stopped has disposed the host with it.
+		if (!_elementHost.IsDisposed)
+		{
+			_elementHost.Child = null;
+			_elementHost.Dispose();
+		}
+
+		_elementHost = null;
+		_container = null;
+	}
+
+	// The WPF container lets go of its child, so that the content can be the child of the next one.
+	private void ReleaseDecorator()
+	{
+		if (_decorator is null)
+			return;
+
+		_decorator.Child = null;
+		_decorator = null;
+	}
 
 	// Waits for the startup steps to end after they were told to stop. A step that is still running when the limit passes is named in a warning, and the stop goes on without it: the
 	// process ends right after, and what a step does late is logged. The stop steps (which write the session and the drafts) are not bounded.
@@ -270,12 +378,11 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 	private void OnContentChanged(object? sender, EventArgs e)
 	{
-		if (_elementHost is null || _projectScope.Content is not { } content)
+		if (_projectScope.Content is not { } content)
 			return;
 
-		_elementHost.Child = content;
-
-		// No window is above the content, so the palette and the colours of the editors reach it through the registration only.
+		// No window is above the content of a WinForms host, so the palette and the colours of the editors reach it through the registration only; a WPF host has its window, and the
+		// registration does no harm there.
 		if (content is FrameworkElement root)
 		{
 			// A new content replaces the old one, which no longer follows the theme (a registered root that is still alive would be refreshed for as long as it lives).
@@ -286,6 +393,9 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 			HostedThemeRoots.Refresh(root);
 			_themedRoot = root;
 		}
+
+		if (IsMounted)
+			ShowContent();
 	}
 
 	private void OnExitRequested(object? sender, EventArgs e)
