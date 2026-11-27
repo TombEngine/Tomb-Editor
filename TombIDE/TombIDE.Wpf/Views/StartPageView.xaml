@@ -456,13 +456,13 @@
                                         BasedOn="{StaticResource ShellMenuListItem}"
                                         TargetType="{x:Type ListBoxItem}">
                                         <Setter Property="Padding" Value="0" />
-                                        <Setter Property="AutomationProperties.AutomationId" Value="ProjectRow" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsSelectable}" Value="False">
                                                 <Setter Property="Focusable" Value="False" />
                                                 <Setter Property="IsHitTestVisible" Value="False" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding IsSelectable}" Value="True">
+                                                <Setter Property="AutomationProperties.AutomationId" Value="ProjectRow" />
                                                 <Setter Property="ContextMenu">
                                                     <Setter.Value>
                                                         <ContextMenu>

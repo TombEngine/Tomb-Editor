@@ -70,7 +70,8 @@
                 Minimum="0"
                 Value="{Binding Progress, Mode=OneWay}" />
             <TextBlock
-                HorizontalAlignment="Center"
+                Margin="8,0,0,0"
+                HorizontalAlignment="Left"
                 VerticalAlignment="Center"
                 Text="{Binding ProgressText}" />
         </Grid>

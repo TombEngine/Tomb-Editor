@@ -1493,11 +1493,11 @@
 				"Failed": "Creating {0} failed."
 			},
 			"Progress": {
-				"Preparing": "Preparing... {0} %",
-				"Extracting": "Copying engine files... {0} %",
-				"Finishing": "Finishing... {0} %",
-				"AddingLauncher": "Adding the launcher... {0} %",
-				"Saving": "Saving the project... {0} %"
+				"Preparing": "Preparing...",
+				"Extracting": "Copying engine files...",
+				"Finishing": "Finishing...",
+				"AddingLauncher": "Adding the launcher...",
+				"Saving": "Saving the project..."
 			},
 			"Engines": {
 				"ten": {
