@@ -111,7 +111,7 @@ public partial class MainWindow
         var context = new WadToolAnimatedTexturesContext(_tool, new List<WadTexture>());
         var textureMap = new WpfAnimatedTextureMapView(_tool);
         var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
-        DialogHost.Show(viewModel, this);
+        DialogHost.Show(viewModel, this, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures"));
     }
 
     private void MeshEditorMenu_Click(object? sender, RoutedEventArgs? e) => MeshEditorMenu_ClickHandler(null, null);

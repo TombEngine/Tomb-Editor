@@ -68,7 +68,7 @@ public static class WPFInitializer
 
             return catalog;
         });
-        services.AddSingleton(provider => new DialogService(provider.GetRequiredService<DialogCatalog>().Locator, options: DialogHost.ServiceOptions));
+        services.AddSingleton(provider => new DialogService(provider.GetRequiredService<DialogCatalog>().Locator, DialogHost.OwnerResolver, DialogHost.ServiceOptions));
         services.AddSingleton<IDialogService>(provider => provider.GetRequiredService<DialogService>());
         services.AddSingleton<DialogHost>();
         services.AddSingleton<IMessageService, MessageBoxService>();

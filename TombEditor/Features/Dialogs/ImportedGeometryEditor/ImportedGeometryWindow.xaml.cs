@@ -30,6 +30,6 @@ public partial class ImportedGeometryWindow : DialogView
 
     private void OnEditMaterialsRequested(object? sender, ImportedGeometry model)
     {
-        MaterialEditorDialog.Show(model.Textures);
+        MaterialEditorDialog.Show(model.Textures, Editor.Instance.Configuration);
     }
 }

@@ -57,7 +57,6 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     // User-loaded textures kept until the editor closes.
     private readonly List<WadTexture> _userTextures = new();
 
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CancelVisible))]
     private bool _showEditingTools = true;
@@ -1385,7 +1384,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     {
         var texture = SelectedTexture as WadTexture;
         var list = Textures.Where(t => !string.IsNullOrEmpty(t.AbsolutePath));
-        var result = MaterialEditorDialog.Show(list, texture);
+        var result = MaterialEditorDialog.Show(list, _tool.Configuration, texture);
         if (result.MaterialChanged)
             MessageRaised?.Invoke("Material settings for current texture were saved to " + result.MaterialFileName + ".", PopupType.Info);
     }
@@ -1396,7 +1395,7 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         var context = new WadToolAnimatedTexturesContext(_tool, _userTextures);
         var textureMap = new WpfAnimatedTextureMapView(_tool);
         var viewModel = new TombLib.WPF.Features.AnimatedTextures.AnimatedTexturesWindowViewModel(context, textureMap);
-        DialogHost.Show(viewModel, Owner);
+        DialogHost.Show(viewModel, Owner, new DialogPlacement(_tool.Configuration, "FormAnimatedTextures"));
     }
 
     [RelayCommand]
