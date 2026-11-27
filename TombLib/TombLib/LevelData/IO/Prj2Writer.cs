@@ -17,7 +17,6 @@ namespace TombLib.LevelData.IO
     public static class Prj2Writer
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
-        private static Level _level;
 
         public class Filter
         {
@@ -51,8 +50,6 @@ namespace TombLib.LevelData.IO
 
         public static void SaveToPrj2(Stream stream, Level level, Filter filter = null)
         {
-            _level = level;
-
             using (var chunkIO = new ChunkWriter(Prj2Chunks.MagicNumber, stream, ChunkWriter.Compression.None))
             {
                 // Index rooms
@@ -74,7 +71,7 @@ namespace TombLib.LevelData.IO
                 LevelSettingsIds levelSettingIds = WriteLevelSettings(chunkIO, settingsToSave);
 
                 // Write rooms
-                WriteRooms(chunkIO, rooms, levelSettingIds);
+                WriteRooms(chunkIO, rooms, levelSettingIds, level);
                 chunkIO.WriteChunkEnd();
             }
         }
@@ -426,7 +423,7 @@ namespace TombLib.LevelData.IO
             return levelSettingIds;
         }
 
-        private static void WriteRooms(ChunkWriter chunkIO, Dictionary<Room, int> rooms, LevelSettingsIds levelSettingIds)
+        private static void WriteRooms(ChunkWriter chunkIO, Dictionary<Room, int> rooms, LevelSettingsIds levelSettingIds, Level level)
         {
             // Allocate object indices
             var objectInstanceLookup = new Dictionary<ObjectInstance, int>();
@@ -558,7 +555,7 @@ namespace TombLib.LevelData.IO
                             }
 
                         // Write room objects
-                        WriteObjects(chunkIO, room.AnyObjects, rooms, levelSettingIds, objectInstanceLookup, _level);
+                        WriteObjects(chunkIO, room.AnyObjects, rooms, levelSettingIds, objectInstanceLookup, level);
                         chunkIO.WriteChunkEnd();
                     }
                 chunkIO.WriteChunkEnd();
