@@ -1,145 +1,145 @@
 <UserControl
-    x:Class="TombIDE.Wpf.Views.SidebarView"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
-    xmlns:darkUIControls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
-    xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
-    xmlns:sidebar="clr-namespace:TombIDE.Presentation.Shell.Sidebar;assembly=TombIDE.Presentation"
-    xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
-    d:DataContext="{d:DesignInstance Type=shell:SidebarViewModel}"
-    IsEnabled="{Binding IsEnabled}"
-    mc:Ignorable="d">
+	x:Class="TombIDE.Wpf.Views.SidebarView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUIControls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
+	xmlns:sidebar="clr-namespace:TombIDE.Presentation.Shell.Sidebar;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	d:DataContext="{d:DesignInstance Type=shell:SidebarViewModel}"
+	IsEnabled="{Binding IsEnabled}"
+	mc:Ignorable="d">
 
-    <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="ShellStyles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
 
-            <imaging:ExecutableIconConverter x:Key="ExecutableIcon" />
-            <BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
-        </ResourceDictionary>
-    </UserControl.Resources>
+			<imaging:ExecutableIconConverter x:Key="ExecutableIcon" />
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+		</ResourceDictionary>
+	</UserControl.Resources>
 
-    <!--
-        The pictures set their own maximum size: the DarkUI toolbar button styles cap an image at 16 px, which is the size of an icon of a bar and not of the tiles of the sidebar.
-        The sidebar (design V07, R1, R10): 48 px on the Low surface, flush with the top of the main view (no top padding) and continuing the title bar. The modes are tiles of 48 by 50 px, as wide as the sidebar and flush with its edges like the logo button above them (a 24 px
-        picture over a 10 px label); under a separator come the program shortcuts (40 px, 28 px icons, 2 px apart, dragged into order) and the plus button.
-    -->
-    <Border
-        Width="48"
-        Background="{DynamicResource Brush_Background_Low}">
-        <DockPanel>
-            <ItemsControl
-                x:Name="ModeList"
-                HorizontalAlignment="Center"
-                DockPanel.Dock="Top"
-                Focusable="False"
-                ItemsSource="{Binding Modes}"
-                KeyboardNavigation.TabNavigation="Continue">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type sidebar:SidebarModeViewModel}">
-                        <!--  The check state is the view model's: a click or an automation toggle runs the command and the binding brings the selection back.  -->
-                        <darkUIControls:BoundToggleButton
-                            Width="48"
-                            Height="50"
-                            Margin="0,0,0,2"
-                            Padding="0"
-                            AutomationProperties.AutomationId="{Binding Id, StringFormat={}Mode.{0}}"
-                            AutomationProperties.Name="{Binding Label}"
-                            Command="{Binding Command}"
-                            IsChecked="{Binding IsSelected, Mode=OneWay}"
-                            Style="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}"
-                            ToolTip="{Binding Tooltip}">
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Image
-                                    Width="24"
-                                    Height="24"
-                                    MaxWidth="24"
-                                    MaxHeight="24"
-                                    HorizontalAlignment="Center"
-                                    RenderOptions.BitmapScalingMode="HighQuality"
-                                    Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
-                                <TextBlock
-                                    Margin="0,2,0,0"
-                                    HorizontalAlignment="Center"
-                                    FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
-                                    Text="{Binding Label}" />
-                            </StackPanel>
-                        </darkUIControls:BoundToggleButton>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+	<!--
+		The pictures set their own maximum size: the DarkUI toolbar button styles cap an image at 16 px, which is the size of an icon of a bar and not of the tiles of the sidebar.
+		The sidebar (design V07, R1, R10): 48 px on the Low surface, flush with the top of the main view (no top padding) and continuing the title bar. The modes are tiles of 48 by 50 px, as wide as the sidebar and flush with its edges like the logo button above them (a 24 px
+		picture over a 10 px label); under a separator come the program shortcuts (40 px, 28 px icons, 2 px apart, dragged into order) and the plus button.
+	-->
+	<Border
+		Width="48"
+		Background="{DynamicResource Brush_Background_Low}">
+		<DockPanel>
+			<ItemsControl
+				x:Name="ModeList"
+				HorizontalAlignment="Center"
+				DockPanel.Dock="Top"
+				Focusable="False"
+				ItemsSource="{Binding Modes}"
+				KeyboardNavigation.TabNavigation="Continue">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate DataType="{x:Type sidebar:SidebarModeViewModel}">
+						<!--  The check state is the view model's: a click or an automation toggle runs the command and the binding brings the selection back.  -->
+						<darkUIControls:BoundToggleButton
+							Width="48"
+							Height="50"
+							Margin="0,0,0,2"
+							Padding="0"
+							AutomationProperties.AutomationId="{Binding Id, StringFormat={}Mode.{0}}"
+							AutomationProperties.Name="{Binding Label}"
+							Command="{Binding Command}"
+							IsChecked="{Binding IsSelected, Mode=OneWay}"
+							Style="{StaticResource {x:Static ToolBar.ToggleButtonStyleKey}}"
+							ToolTip="{Binding Tooltip}">
+							<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+								<Image
+									Width="24"
+									Height="24"
+									MaxWidth="24"
+									MaxHeight="24"
+									HorizontalAlignment="Center"
+									RenderOptions.BitmapScalingMode="HighQuality"
+									Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
+								<TextBlock
+									Margin="0,2,0,0"
+									HorizontalAlignment="Center"
+									FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+									Text="{Binding Label}" />
+							</StackPanel>
+						</darkUIControls:BoundToggleButton>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
 
-            <Border
-                Width="32"
-                Height="{x:Static darkUI:Defaults.BorderThicknessWidth}"
-                Margin="0,4"
-                HorizontalAlignment="Center"
-                Background="{DynamicResource Brush_Border}"
-                DockPanel.Dock="Top"
-                Visibility="{Binding HasModes, Converter={StaticResource VisibleIfTrue}}" />
+			<Border
+				Width="32"
+				Height="{x:Static darkUI:Defaults.BorderThicknessWidth}"
+				Margin="0,4"
+				HorizontalAlignment="Center"
+				Background="{DynamicResource Brush_Border}"
+				DockPanel.Dock="Top"
+				Visibility="{Binding HasModes, Converter={StaticResource VisibleIfTrue}}" />
 
-            <ScrollViewer
-                HorizontalScrollBarVisibility="Disabled"
-                VerticalScrollBarVisibility="Hidden">
-                <StackPanel HorizontalAlignment="Center">
-                    <ItemsControl
-                        x:Name="ShortcutList"
-                        Focusable="False"
-                        ItemsSource="{Binding Shortcuts}"
-                        LostMouseCapture="OnShortcutListLostMouseCapture"
-                        PreviewMouseLeftButtonUp="OnShortcutMouseUp">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type sidebar:SidebarShortcutViewModel}">
-                                <Button
-                                    Width="40"
-                                    Height="40"
-                                    Margin="0,0,0,2"
-                                    Padding="0"
-                                    AutomationProperties.Name="{Binding Name}"
-                                    Command="{Binding LaunchCommand}"
-                                    PreviewMouseLeftButtonDown="OnShortcutMouseDown"
-                                    PreviewMouseMove="OnShortcutMouseMove"
-                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                    ToolTip="{Binding Name}">
-                                    <Button.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem
-                                                Command="{Binding RemoveCommand}"
-                                                Header="{loc:Localize ~TombIDE.Shell.Sidebar.RemoveShortcut}" />
-                                        </ContextMenu>
-                                    </Button.ContextMenu>
-                                    <Image
-                                        Width="28"
-                                        Height="28"
-                                        MaxWidth="28"
-                                        MaxHeight="28"
-                                        RenderOptions.BitmapScalingMode="HighQuality"
-                                        Source="{Binding Path, Converter={StaticResource ExecutableIcon}}" />
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+			<ScrollViewer
+				HorizontalScrollBarVisibility="Disabled"
+				VerticalScrollBarVisibility="Hidden">
+				<StackPanel HorizontalAlignment="Center">
+					<ItemsControl
+						x:Name="ShortcutList"
+						Focusable="False"
+						ItemsSource="{Binding Shortcuts}"
+						LostMouseCapture="OnShortcutListLostMouseCapture"
+						PreviewMouseLeftButtonUp="OnShortcutMouseUp">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate DataType="{x:Type sidebar:SidebarShortcutViewModel}">
+								<Button
+									Width="40"
+									Height="40"
+									Margin="0,0,0,2"
+									Padding="0"
+									AutomationProperties.Name="{Binding Name}"
+									Command="{Binding LaunchCommand}"
+									PreviewMouseLeftButtonDown="OnShortcutMouseDown"
+									PreviewMouseMove="OnShortcutMouseMove"
+									Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+									ToolTip="{Binding Name}">
+									<Button.ContextMenu>
+										<ContextMenu>
+											<MenuItem
+												Command="{Binding RemoveCommand}"
+												Header="{loc:Localize ~TombIDE.Shell.Sidebar.RemoveShortcut}" />
+										</ContextMenu>
+									</Button.ContextMenu>
+									<Image
+										Width="28"
+										Height="28"
+										MaxWidth="28"
+										MaxHeight="28"
+										RenderOptions.BitmapScalingMode="HighQuality"
+										Source="{Binding Path, Converter={StaticResource ExecutableIcon}}" />
+								</Button>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
 
-                    <Button
-                        Width="40"
-                        Height="32"
-                        Padding="0"
-                        AutomationProperties.AutomationId="AddShortcut"
-                        Command="{Binding AddShortcutCommand}"
-                        Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                        ToolTip="{Binding AddShortcutTooltip}">
-                        <Image
-                            Source="{Binding Source=General/plus_math, Converter={StaticResource IconImage}}"
-                            Style="{StaticResource ShellBarIcon}" />
-                    </Button>
-                </StackPanel>
-            </ScrollViewer>
-        </DockPanel>
-    </Border>
+					<Button
+						Width="40"
+						Height="32"
+						Padding="0"
+						AutomationProperties.AutomationId="AddShortcut"
+						Command="{Binding AddShortcutCommand}"
+						Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+						ToolTip="{Binding AddShortcutTooltip}">
+						<Image
+							Source="{Binding Source=General/plus_math, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+					</Button>
+				</StackPanel>
+			</ScrollViewer>
+		</DockPanel>
+	</Border>
 </UserControl>

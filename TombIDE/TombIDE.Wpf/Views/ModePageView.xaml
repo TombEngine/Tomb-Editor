@@ -1,96 +1,96 @@
 <UserControl
-    x:Class="TombIDE.Wpf.Views.ModePageView"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
-    xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
-    xmlns:local="clr-namespace:TombIDE.Wpf.Views"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
-    d:DataContext="{d:DesignInstance Type=pages:ModePageViewModel}"
-    mc:Ignorable="d">
+	x:Class="TombIDE.Wpf.Views.ModePageView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
+	xmlns:local="clr-namespace:TombIDE.Wpf.Views"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
+	d:DataContext="{d:DesignInstance Type=pages:ModePageViewModel}"
+	mc:Ignorable="d">
 
-    <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="ShellStyles.xaml" />
-            </ResourceDictionary.MergedDictionaries>
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
 
-            <BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
-        </ResourceDictionary>
-    </UserControl.Resources>
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+		</ResourceDictionary>
+	</UserControl.Resources>
 
-    <!--
-        A mode page before its slice is built: the mode heading (design owner 2, R6, R7: the 20 px picture of the mode, the 20 px semibold title, the muted context on the same line, all on one
-        centre line, 52 px tall and 4 px to the content), over the empty state (13 px semibold title, one muted line). The page margin is 16 px, as the panes of the Level Manager have it.
-        The Scripting Studio fills the area and has no heading (design V07): its placeholder hides the band and keeps the empty state, so that it already looks like the page that step 8.1 mounts.
-    -->
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <Grid.Margin>
-            <Thickness Left="{x:Static darkUI:Defaults.LargeThicknessWidth}" Right="{x:Static darkUI:Defaults.LargeThicknessWidth}" Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
-        </Grid.Margin>
+	<!--
+		A mode page before its slice is built: the mode heading (design owner 2, R6, R7: the 20 px picture of the mode, the 20 px semibold title, the muted context on the same line, all on one
+		centre line, 52 px tall and 4 px to the content), over the empty state (13 px semibold title, one muted line). The page margin is 16 px, as the panes of the Level Manager have it.
+		The Scripting Studio fills the area and has no heading (design V07): its placeholder hides the band and keeps the empty state, so that it already looks like the page that step 8.1 mounts.
+	-->
+	<Grid>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="*" />
+		</Grid.RowDefinitions>
+		<Grid.Margin>
+			<Thickness Left="{x:Static darkUI:Defaults.LargeThicknessWidth}" Right="{x:Static darkUI:Defaults.LargeThicknessWidth}" Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+		</Grid.Margin>
 
-        <StackPanel
-            Height="52"
-            Margin="0,0,0,4"
-            Orientation="Horizontal"
-            Visibility="{Binding HasHeading, Converter={StaticResource VisibleIfTrue}}">
-            <Image
-                Width="20"
-                Height="20"
-                VerticalAlignment="Center"
-                RenderOptions.BitmapScalingMode="HighQuality"
-                Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
-            <TextBlock
-                Margin="12,0,0,0"
-                VerticalAlignment="Center"
-                FontSize="{x:Static darkUI:Defaults.H1FontSize}"
-                FontWeight="SemiBold"
-                Text="{Binding Title}" />
-            <TextBlock
-                Margin="12,0,0,0"
-                VerticalAlignment="Center"
-                FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
-                Foreground="{DynamicResource Brush_Text_Muted}"
-                Text="{Binding Context}" />
-        </StackPanel>
+		<StackPanel
+			Height="52"
+			Margin="0,0,0,4"
+			Orientation="Horizontal"
+			Visibility="{Binding HasHeading, Converter={StaticResource VisibleIfTrue}}">
+			<Image
+				Width="20"
+				Height="20"
+				VerticalAlignment="Center"
+				RenderOptions.BitmapScalingMode="HighQuality"
+				Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
+			<TextBlock
+				Margin="12,0,0,0"
+				VerticalAlignment="Center"
+				FontSize="{x:Static darkUI:Defaults.H1FontSize}"
+				FontWeight="SemiBold"
+				Text="{Binding Title}" />
+			<TextBlock
+				Margin="12,0,0,0"
+				VerticalAlignment="Center"
+				FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+				Foreground="{DynamicResource Brush_Text_Muted}"
+				Text="{Binding Context}" />
+		</StackPanel>
 
-        <!--
-            The notice that the open converted the project file: under the heading of the page, until it is dismissed. The template is picked by the type of the content, so a page of a project that has
-            no notice (the content is null) shows nothing, where an explicit content template would be made for the null too.
-        -->
-        <ContentControl
-            Grid.Row="1"
-            Content="{Binding Notice}"
-            Focusable="False"
-            IsTabStop="False">
-            <ContentControl.Resources>
-                <DataTemplate DataType="{x:Type loading:ConversionNoticeViewModel}">
-                    <local:SessionNoticeView />
-                </DataTemplate>
-            </ContentControl.Resources>
-        </ContentControl>
+		<!--
+			The notice that the open converted the project file: under the heading of the page, until it is dismissed. The template is picked by the type of the content, so a page of a project that has
+			no notice (the content is null) shows nothing, where an explicit content template would be made for the null too.
+		-->
+		<ContentControl
+			Grid.Row="1"
+			Content="{Binding Notice}"
+			Focusable="False"
+			IsTabStop="False">
+			<ContentControl.Resources>
+				<DataTemplate DataType="{x:Type loading:ConversionNoticeViewModel}">
+					<local:SessionNoticeView />
+				</DataTemplate>
+			</ContentControl.Resources>
+		</ContentControl>
 
-        <StackPanel
-            Grid.Row="2"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center">
-            <TextBlock
-                HorizontalAlignment="Center"
-                FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
-                FontWeight="SemiBold"
-                Text="{Binding EmptyTitle}" />
-            <TextBlock
-                Margin="0,8,0,0"
-                HorizontalAlignment="Center"
-                Foreground="{DynamicResource Brush_Text_Muted}"
-                Text="{Binding EmptyText}" />
-        </StackPanel>
-    </Grid>
+		<StackPanel
+			Grid.Row="2"
+			HorizontalAlignment="Center"
+			VerticalAlignment="Center">
+			<TextBlock
+				HorizontalAlignment="Center"
+				FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+				FontWeight="SemiBold"
+				Text="{Binding EmptyTitle}" />
+			<TextBlock
+				Margin="0,8,0,0"
+				HorizontalAlignment="Center"
+				Foreground="{DynamicResource Brush_Text_Muted}"
+				Text="{Binding EmptyText}" />
+		</StackPanel>
+	</Grid>
 </UserControl>

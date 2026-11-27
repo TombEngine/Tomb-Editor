@@ -1,44 +1,44 @@
 <ResourceDictionary
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
-    xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
-    xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
-    xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
-    xmlns:start="clr-namespace:TombIDE.Presentation.StartPage;assembly=TombIDE.Presentation"
-    xmlns:views="clr-namespace:TombIDE.Wpf.Views">
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
+	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
+	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
+	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
+	xmlns:start="clr-namespace:TombIDE.Presentation.StartPage;assembly=TombIDE.Presentation"
+	xmlns:views="clr-namespace:TombIDE.Wpf.Views">
 
-    <!-- The data templates of the shell: each view model of a page or a region is mapped to its view here. A new page adds its template to this file. -->
+	<!-- The data templates of the shell: each view model of a page or a region is mapped to its view here. A new page adds its template to this file. -->
 
-    <DataTemplate DataType="{x:Type shell:StartPageHostViewModel}">
-        <views:StartPageHostView />
-    </DataTemplate>
+	<DataTemplate DataType="{x:Type shell:StartPageHostViewModel}">
+		<views:StartPageHostView />
+	</DataTemplate>
 
-    <DataTemplate DataType="{x:Type setup:NewProjectViewModel}">
-        <views:NewProjectView />
-    </DataTemplate>
+	<DataTemplate DataType="{x:Type setup:NewProjectViewModel}">
+		<views:NewProjectView />
+	</DataTemplate>
 
-    <DataTemplate DataType="{x:Type setup:ImportProjectViewModel}">
-        <views:ImportProjectView />
-    </DataTemplate>
+	<DataTemplate DataType="{x:Type setup:ImportProjectViewModel}">
+		<views:ImportProjectView />
+	</DataTemplate>
 
-    <DataTemplate DataType="{x:Type start:StartPageViewModel}">
-        <views:StartPageView />
-    </DataTemplate>
+	<DataTemplate DataType="{x:Type start:StartPageViewModel}">
+		<views:StartPageView />
+	</DataTemplate>
 
-    <DataTemplate DataType="{x:Type loading:LoadingViewModel}">
-        <views:LoadingView />
-    </DataTemplate>
+	<DataTemplate DataType="{x:Type loading:LoadingViewModel}">
+		<views:LoadingView />
+	</DataTemplate>
 
-    <DataTemplate DataType="{x:Type pages:ModePageViewModel}">
-        <views:ModePageView />
-    </DataTemplate>
+	<DataTemplate DataType="{x:Type pages:ModePageViewModel}">
+		<views:ModePageView />
+	</DataTemplate>
 
-    <DataTemplate DataType="{x:Type pages:EmptySessionPageViewModel}">
-        <views:EmptySessionPageView />
-    </DataTemplate>
+	<DataTemplate DataType="{x:Type pages:EmptySessionPageViewModel}">
+		<views:EmptySessionPageView />
+	</DataTemplate>
 
-    <DataTemplate DataType="{x:Type pages:ScriptPageViewModel}">
-        <views:ScriptPageView />
-    </DataTemplate>
+	<DataTemplate DataType="{x:Type pages:ScriptPageViewModel}">
+		<views:ScriptPageView />
+	</DataTemplate>
 </ResourceDictionary>

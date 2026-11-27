@@ -15,6 +15,12 @@ indent_style = tab
 indent_size = 4
 tab_width = 4
 
+# XAML of the TombIDE* projects is tab-indented as well (attributes on their own lines are one tab deeper than the element).
+[*.xaml]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
 # Usings are sorted alphabetically as a single group (AGENTS.md), not system-first.
 dotnet_sort_system_directives_first = false
 dotnet_separate_import_directive_groups = false
