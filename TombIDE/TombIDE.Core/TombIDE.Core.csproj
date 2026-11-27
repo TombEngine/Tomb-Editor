@@ -30,6 +30,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\TombLib\TombLib\TombLib.csproj" />
     <ProjectReference Include="..\..\LuaApiBuilder\LuaApiBuilder.csproj" />
+    <!-- The rule of the per-project state folder (.tide), which the Scripting Studio and Core both apply. The library is free of UI types. -->
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting\TombLib.Scripting.csproj" />
   </ItemGroup>
 
   <ItemGroup>

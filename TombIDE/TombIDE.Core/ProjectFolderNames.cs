@@ -17,12 +17,6 @@ public static class ProjectFolderNames
 	/// </summary>
 	public const string UpdateBackups = "_UPDATE_BACKUP";
 
-	/// <summary>
-	/// The folder that the Scripting Studio keeps the per-project state in (<c>TombLib.Scripting.State.ProjectStateFolder.Name</c>), wherever the studio's project root is: at the project folder, in a script
-	/// folder, or in any folder below. It belongs to the IDE and never ships.
-	/// </summary>
-	public const string State = ".tide";
-
 	/// <summary>The folder of the levels that older projects use when they have no <see cref="Levels"/> folder.</summary>
 	public const string Maps = "maps";
 }

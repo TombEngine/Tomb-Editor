@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
+using TombLib.Scripting.State;
 
 namespace TombIDE.Core.Publish;
 
@@ -131,7 +132,7 @@ public sealed class PublishService : IPublishService
 
 		void Add(string archivePath, string source)
 		{
-			if (IsProjectState(Path.GetRelativePath(engineRoot, source)) || (excluded is not null && Path.GetFullPath(source).Equals(excluded, StringComparison.OrdinalIgnoreCase)))
+			if (ProjectStateFolder.IsInStateFolder(source, engineRoot) || (excluded is not null && Path.GetFullPath(source).Equals(excluded, StringComparison.OrdinalIgnoreCase)))
 				return;
 
 			if (seen.Add(archivePath))
@@ -175,10 +176,6 @@ public sealed class PublishService : IPublishService
 
 		return entries;
 	}
-
-	// The per-project state folder of the Scripting Studio never ships, at any depth.
-	private static bool IsProjectState(string relativePath)
-		=> relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(static segment => string.Equals(segment, ProjectFolderNames.State, StringComparison.OrdinalIgnoreCase));
 
 	private static string ToArchivePath(string relativePath)
 		=> relativePath.Replace('\\', '/');

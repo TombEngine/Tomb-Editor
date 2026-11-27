@@ -93,10 +93,10 @@ public class NewProjectsArchitectureTests
 	[TestMethod]
 	public void TheLayersReferenceEachOtherInOneDirection()
 	{
-		// Core reads .prj2 files and makes the TEN API stubs, which TombLib and LuaApiBuilder do (plan section 2); it references no project of the app, and no UI library (the next rules).
+		// Core reads .prj2 files and makes the TEN API stubs, which TombLib and LuaApiBuilder do (plan section 2), and applies the rule of the .tide state folder of TombLib.Scripting; it references no project of the app, and no UI library (the next rules).
 		string[] coreReferences = [.. NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Core))];
 
-		CollectionAssert.AreEquivalent(new[] { "TombLib", "LuaApiBuilder" }, coreReferences, "Core references TombLib and LuaApiBuilder and no project of the app");
+		CollectionAssert.AreEquivalent(new[] { "TombLib", "LuaApiBuilder", "TombLib.Scripting" }, coreReferences, "Core references TombLib, LuaApiBuilder and TombLib.Scripting (the .tide rule; UI-free) and no project of the app");
 		CollectionAssert.AreEqual(new[] { NewProjects.Core }, NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Presentation)).ToArray(), "Presentation references Core only");
 
 		// The app is the one layer that has a UI: besides the layers below it, it references the UI libraries that the other applications of the repository share (the DarkUI

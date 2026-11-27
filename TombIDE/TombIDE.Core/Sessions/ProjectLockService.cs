@@ -3,6 +3,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using TombLib.Scripting.State;
 
 namespace TombIDE.Core.Sessions;
 
@@ -39,7 +40,7 @@ public sealed class ProjectLockService : IProjectLockService
 	/// <param name="projectRoot">The project folder.</param>
 	/// <returns>The path of the file, which may not exist.</returns>
 	public static string LockFileOf(string projectRoot)
-		=> Path.Combine(projectRoot, ProjectFolderNames.State, LockFileName);
+		=> Path.Combine(ProjectStateFolder.GetPath(projectRoot), LockFileName);
 
 	/// <inheritdoc/>
 	public ProjectLockResult TryAcquire(string projectRoot)
