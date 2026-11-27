@@ -202,6 +202,11 @@ public sealed class ProjectCreator : IProjectCreator
 		{
 			if (Directory.Exists(folder))
 			{
+				// The folders were checked before the package was acquired, which can take a while: a folder that got files meanwhile (another program, a second TombIDE that
+				// creates into it) is refused now, because the undo of a failed install empties a folder that was there.
+				if (!FolderOperations.IsMissingOrEmpty(folder))
+					throw new ProjectSetupException(ProjectSetupProblem.FolderNotEmpty, folder, "The folder " + folder + " is not empty.");
+
 				// A folder that was there and empty is kept when the install is undone, with nothing in it.
 				created.Add(new CreatedFolder(folder, WasThere: true));
 

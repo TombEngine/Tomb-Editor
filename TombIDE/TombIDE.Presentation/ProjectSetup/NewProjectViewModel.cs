@@ -554,7 +554,7 @@ public sealed class NewProjectViewModel : SetupPageViewModelBase
 			_status.Report(Text.Format("TombIDE.Shell.NewProject.Status.Canceled", request.Name));
 			UpdateSummary();
 		}
-		catch (Exception exception) when (exception is ProjectSetupException or PackageException)
+		catch (Exception exception) when (exception is ProjectSetupException or PackageException or IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "Creating the project {0} failed.", request.Name);
 

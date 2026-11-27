@@ -408,6 +408,35 @@ public class ProjectCreationTests
 	}
 
 	[TestMethod]
+	public async Task AnEmptyProjectFolderThatGetsFilesWhileThePackageIsAcquiredIsRefusedAndLeftAlone()
+	{
+		NewProjectRequest request = await RequestAsync(EngineIds.Trle);
+		_ = Directory.CreateDirectory(request.ProjectFolder);
+
+		// Something writes into the folder after the check and before the folders are prepared (a download can take minutes).
+		request = request with { PackageSource = new WritingWhileAcquiring(request.PackageSource, request.ProjectFolder) };
+
+		_ = await ExpectProblemAsync(_creator.CreateAsync(request), ProjectSetupProblem.FolderNotEmpty);
+
+		CollectionAssert.AreEqual(new[] { "theirs.txt" }, Directory.GetFileSystemEntries(request.ProjectFolder).Select(Path.GetFileName).ToArray(), "The undo does not empty a folder that has files of someone else.");
+	}
+
+	private sealed class WritingWhileAcquiring(IEnginePackageSource inner, string folder) : IEnginePackageSource
+	{
+		public string Name => inner.Name;
+
+		public Task<IReadOnlyList<EnginePackage>> ListAsync(CancellationToken cancellationToken = default)
+			=> inner.ListAsync(cancellationToken);
+
+		public Task<string> AcquireAsync(EnginePackage package, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+		{
+			File.WriteAllText(Path.Combine(folder, "theirs.txt"), "theirs");
+
+			return inner.AcquireAsync(package, progress, cancellationToken);
+		}
+	}
+
+	[TestMethod]
 	[DataRow("levels")]
 	[DataRow("scripts")]
 	[DataRow("plugins")]
