@@ -26,6 +26,7 @@
     </UserControl.Resources>
 
     <!--
+        The pictures set their own maximum size: the DarkUI toolbar button styles cap an image at 16 px, which is the size of an icon of a bar and not of the tiles of the sidebar.
         The sidebar (design V07, R1, R10): 48 px on the Low surface, flush with the top of the main view (no top padding) and continuing the title bar. The modes are tiles of 46 by 50 px (a 24 px
         picture over a 10 px label); under a separator come the program shortcuts (40 px, 28 px icons, 2 px apart, dragged into order) and the plus button.
     -->
@@ -58,6 +59,8 @@
                                 <Image
                                     Width="24"
                                     Height="24"
+                                    MaxWidth="24"
+                                    MaxHeight="24"
                                     HorizontalAlignment="Center"
                                     RenderOptions.BitmapScalingMode="HighQuality"
                                     Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
@@ -113,6 +116,8 @@
                                     <Image
                                         Width="28"
                                         Height="28"
+                                        MaxWidth="28"
+                                        MaxHeight="28"
                                         RenderOptions.BitmapScalingMode="HighQuality"
                                         Source="{Binding Path, Converter={StaticResource ExecutableIcon}}" />
                                 </Button>
