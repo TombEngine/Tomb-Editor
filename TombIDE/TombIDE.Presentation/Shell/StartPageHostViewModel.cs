@@ -29,9 +29,11 @@ public sealed class StartPageHostViewModel : ObservableObject
 	private StartPageKind _kind;
 
 	private readonly Func<NewProjectViewModel> _createNewProject;
+	private readonly Func<ImportProjectViewModel> _createImportProject;
 
 	private ShellViewModel? _shell;
 	private NewProjectViewModel? _newProject;
+	private ImportProjectViewModel? _importProject;
 	private object? _current;
 
 	/// <summary>
@@ -39,10 +41,12 @@ public sealed class StartPageHostViewModel : ObservableObject
 	/// </summary>
 	/// <param name="home">The start page.</param>
 	/// <param name="createNewProject">Makes the page that creates a new project; every visit starts a fresh one, unless a project is being created.</param>
-	public StartPageHostViewModel(StartPageViewModel home, Func<NewProjectViewModel> createNewProject)
+	/// <param name="createImportProject">Makes the page that imports a game folder; every visit starts a fresh one, unless a project is being imported.</param>
+	public StartPageHostViewModel(StartPageViewModel home, Func<NewProjectViewModel> createNewProject, Func<ImportProjectViewModel> createImportProject)
 	{
 		Home = home;
 		_createNewProject = createNewProject;
+		_createImportProject = createImportProject;
 		_current = home;
 	}
 
@@ -126,9 +130,30 @@ public sealed class StartPageHostViewModel : ObservableObject
 				break;
 
 			default:
-				Current = null;
+				// The Import Project page needs the program that the user picked: ShowImport makes it.
+				Current = _importProject;
 				break;
 		}
+
+		OnPropertyChanged(nameof(CanLeave));
+	}
+
+	/// <summary>
+	/// Shows the page that imports the game folder of a program that the user picked. A page that is importing a project is kept.
+	/// </summary>
+	/// <param name="executablePath">The program that the user picked.</param>
+	public void ShowImport(string executablePath)
+	{
+		if (_importProject is not { IsBusy: true })
+		{
+			_importProject = _createImportProject();
+			_importProject.Attach(_shell ?? throw new InvalidOperationException("The start host is not attached to the shell."));
+
+			_ = _importProject.LoadAsync(executablePath);
+		}
+
+		Kind = StartPageKind.ImportProject;
+		Current = _importProject;
 
 		OnPropertyChanged(nameof(CanLeave));
 	}

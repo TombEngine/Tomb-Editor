@@ -18,6 +18,10 @@
         <views:NewProjectView />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type setup:ImportProjectViewModel}">
+        <views:ImportProjectView />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type start:StartPageViewModel}">
         <views:StartPageView />
     </DataTemplate>

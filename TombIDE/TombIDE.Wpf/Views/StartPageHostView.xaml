@@ -1,47 +1,14 @@
 <UserControl
     x:Class="TombIDE.Wpf.Views.StartPageHostView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
-    xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
-    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        The start host: the page that its view model shows (the start page of step 5.1, New Project of step 5.2) is picked by the data templates of the shell; Import Project shows its heading over a
-        placeholder until step 5.3 builds its page.
+        The start host: the page that its view model shows (the start page of step 5.1, New Project of step 5.2, Import Project of step 5.3) is picked by the data templates of the shell
+        (ShellTemplates.xaml).
     -->
-    <Grid>
-        <ContentControl
-            Content="{Binding Current}"
-            Focusable="False"
-            IsTabStop="False" />
-
-        <StackPanel
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center">
-            <StackPanel.Style>
-                <Style TargetType="{x:Type StackPanel}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static shell:StartPageKind.ImportProject}">
-                            <Setter Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </StackPanel.Style>
-            <TextBlock
-                HorizontalAlignment="Center"
-                FontSize="{x:Static darkUI:Defaults.H1FontSize}"
-                Foreground="{DynamicResource Brush_Text}"
-                Text="{tomb:Localize ~TombIDE.Shell.StartPage.ImportProject.Heading}" />
-            <TextBlock
-                HorizontalAlignment="Center"
-                Foreground="{DynamicResource Brush_Text_Muted}"
-                Text="{tomb:Localize ~TombIDE.Shell.EmptyShell.Hint}">
-                <TextBlock.Margin>
-                    <Thickness Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
-                </TextBlock.Margin>
-            </TextBlock>
-        </StackPanel>
-    </Grid>
+    <ContentControl
+        Content="{Binding Current}"
+        Focusable="False"
+        IsTabStop="False" />
 </UserControl>

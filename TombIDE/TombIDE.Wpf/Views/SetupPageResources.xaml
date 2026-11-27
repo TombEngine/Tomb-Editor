@@ -16,6 +16,7 @@
     -->
 
     <BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+    <converters:TextToVisibilityConverter x:Key="TextToVisibility" />
     <converters:BoolToDoubleConverter
         x:Key="UnavailableOpacity"
         FalseValue="1"

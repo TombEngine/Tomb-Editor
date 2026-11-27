@@ -113,6 +113,9 @@ public class CommandCenterTests
 	{
 		IReadOnlyList<QuickPickItem> items = await ListAsync(Commands());
 
+		// The import asks for the program of the game first (the file dialog is the previous step of the page).
+		_parts.Dialogs.PickedFile = Path.Combine(Path.GetDirectoryName(_parts.CreateProject("Imported Game"))!, "PLAY.exe");
+
 		await AcceptAsync(Commands(), items.Single(static item => item.Key == ShellCommandIds.ImportProject));
 
 		Assert.AreEqual(StartPageKind.ImportProject, _parts.Shell.StartPage.Kind);

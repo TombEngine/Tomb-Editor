@@ -182,6 +182,8 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton(new NewProjectOptions(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TombIDE Projects")));
 		services.AddTransient<NewProjectViewModel>();
 		services.AddSingleton<Func<NewProjectViewModel>>(provider => () => provider.GetRequiredService<NewProjectViewModel>());
+		services.AddTransient<ImportProjectViewModel>();
+		services.AddSingleton<Func<ImportProjectViewModel>>(provider => () => provider.GetRequiredService<ImportProjectViewModel>());
 		services.AddSingleton<StartPageViewModel>();
 		services.AddSingleton<StartPageHostViewModel>();
 		services.AddSingleton<ShellViewModel>();

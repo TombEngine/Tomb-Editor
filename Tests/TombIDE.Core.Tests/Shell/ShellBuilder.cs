@@ -45,7 +45,7 @@ internal sealed class ShellParts : IDisposable
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
 		StartPage = new StartPageViewModel(Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Starter, StatusBar, Prompts, Text, new ImmediateDispatcher(), Clock);
-		StartPageHost = new StartPageHostViewModel(StartPage, CreateNewProjectPage);
+		StartPageHost = new StartPageHostViewModel(StartPage, CreateNewProjectPage, CreateImportProjectPage);
 		RenameFlow = new ProjectRenameFlow(Dialogs, new ProjectRenamer(), Manager, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Prompts, StatusBar, Text);
 		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, new ExternalChangeReview(Questions, StatusBar, Text), RenameFlow, StartPageHost);
 	}
@@ -92,6 +92,13 @@ internal sealed class ShellParts : IDisposable
 
 	/// <summary>Creates the projects of the New Project page: the real creator over the installation of the workspace, unless a test gives another one.</summary>
 	public IProjectCreator? Creator { get; set; }
+
+	/// <summary>Imports the projects of the Import Project page: the real importer, unless a test gives another one.</summary>
+	public IProjectImporter? Importer { get; set; }
+
+	/// <summary>The page that imports a game folder.</summary>
+	public ImportProjectViewModel CreateImportProjectPage()
+		=> new(Importer ?? new ProjectImporter(EngineCatalog.BuiltIn), EngineCatalog.BuiltIn, PackageCatalog, Dialogs, Prompts, StatusBar, new ImmediateDispatcher(), Text, Shortcuts);
 
 	/// <summary>The page that creates a project.</summary>
 	public NewProjectViewModel CreateNewProjectPage()

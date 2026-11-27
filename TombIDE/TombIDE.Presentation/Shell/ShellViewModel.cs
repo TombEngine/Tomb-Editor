@@ -123,7 +123,7 @@ public sealed class ShellViewModel : ObservableObject
 		LaunchGameCommand = new AsyncRelayCommand(LaunchGameAsync, CanRunProjectActions);
 		OpenProjectFolderCommand = new AsyncRelayCommand(OpenProjectFolderAsync, CanRunProjectActions);
 		NewProjectCommand = new RelayCommand(ShowNewProject);
-		ImportProjectCommand = new RelayCommand(ShowImportProject);
+		ImportProjectCommand = new AsyncRelayCommand(ImportProjectAsync);
 		OpenProjectFileCommand = new AsyncRelayCommand(OpenProjectFileAsync);
 		NavigateBackCommand = new RelayCommand(GoBack, CanGoBack);
 		ShowShortcutsCommand = new AsyncRelayCommand(ShowShortcutsAsync);
@@ -234,8 +234,8 @@ public sealed class ShellViewModel : ObservableObject
 	/// <summary>Shows the page that creates a new project; every project stays open in the background.</summary>
 	public ICommand NewProjectCommand { get; }
 
-	/// <summary>Shows the page that imports a game folder as a project; every project stays open in the background.</summary>
-	public ICommand ImportProjectCommand { get; }
+	/// <summary>Asks for the executable of a game and shows the page that imports its folder as a project; every project stays open in the background.</summary>
+	public IAsyncRelayCommand ImportProjectCommand { get; }
 
 	/// <summary>Asks for a project file and opens it.</summary>
 	public IAsyncRelayCommand OpenProjectFileCommand { get; }
@@ -346,12 +346,33 @@ public sealed class ShellViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Shows the page that imports a game folder as a project. Every project stays open in the background.
+	/// Shows the page that imports the game folder of a program as a project. Every project stays open in the background.
 	/// </summary>
-	public void ShowImportProject()
+	/// <param name="executablePath">The program of the game (its launcher, or its engine).</param>
+	public void ShowImportProject(string executablePath)
 	{
-		StartPage.Show(StartPageKind.ImportProject);
+		StartPage.ShowImport(executablePath);
 		Activate(null);
+	}
+
+	/// <summary>
+	/// Asks the user for the program of a game ("Import Project Using a .exe File...", [FLOW-IMPORT-PROJECT]) and shows the Import Project page for its folder; the previous step is the file
+	/// dialog, so a canceled dialog leaves the page that was shown.
+	/// </summary>
+	/// <returns>A task that ends when the page is shown, or the dialog was canceled.</returns>
+	public async Task ImportProjectAsync()
+	{
+		OpenFilePickerOptions options = OpenFilePickerOptions.Default with
+		{
+			Title = _text["Shell.ImportProject.PickerTitle"],
+			InitialFolderPath = _activeSession?.Root,
+			Filters = [new FilePickerFilter(_text["Shell.ImportProject.PickerFilter"], ["*.exe"])]
+		};
+
+		PickerResult picked = await _dialogs.PickOpenFilesAsync(this, options);
+
+		if (picked.FirstPath is { } file)
+			ShowImportProject(file);
 	}
 
 	/// <summary>

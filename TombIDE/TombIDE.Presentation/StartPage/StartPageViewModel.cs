@@ -235,14 +235,21 @@ public sealed class StartPageViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Opens what was dropped on the page: a project file opens ([START-ACTIONS]: dropping a <c>.trproj</c> file on the list).
+	/// Opens what was dropped on the page: a project file opens, a game executable starts an import ([START-ACTIONS]: dropping a <c>.trproj</c> file or a game <c>.exe</c> on the list).
 	/// </summary>
 	/// <param name="files">The paths that were dropped.</param>
 	/// <returns>A task that ends when the dropped file was handled.</returns>
 	public async Task HandleDropAsync(IReadOnlyList<string> files)
 	{
 		if (files.FirstOrDefault(ShellViewModel.IsProjectFile) is { } project)
+		{
 			_ = await Shell.OpenProjectAsync(project);
+
+			return;
+		}
+
+		if (files.FirstOrDefault(static file => string.Equals(Path.GetExtension(file), ".exe", StringComparison.OrdinalIgnoreCase)) is { } executable)
+			Shell.ShowImportProject(executable);
 	}
 
 	private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)

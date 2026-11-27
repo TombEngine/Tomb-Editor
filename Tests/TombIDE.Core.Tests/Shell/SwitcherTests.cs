@@ -174,6 +174,8 @@ public class SwitcherTests
 		Assert.AreEqual(StartPageKind.NewProject, _parts.Shell.StartPage.Kind);
 		Assert.IsTrue(_parts.Shell.IsStartPageShown);
 
+		_parts.Dialogs.PickedFile = Path.Combine(Path.GetDirectoryName(_parts.CreateProject("Imported Game"))!, "PLAY.exe");
+
 		import.Command!.Execute(null);
 
 		Assert.AreEqual(StartPageKind.ImportProject, _parts.Shell.StartPage.Kind);

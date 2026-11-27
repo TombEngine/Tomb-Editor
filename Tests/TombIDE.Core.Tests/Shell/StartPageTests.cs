@@ -204,7 +204,10 @@ public class StartPageTests
 
 		Assert.AreEqual(StartPageKind.NewProject, _parts.Shell.StartPage.Kind);
 
-		Page.Tiles[2].Command.Execute(null);
+		// Import Project Using a .exe File: the dialog answers with the program of a game.
+		_parts.Dialogs.PickedFile = Path.Combine(Path.GetDirectoryName(_parts.CreateProject("Imported Game"))!, "PLAY.exe");
+
+		await RunAsync(Page.Tiles[2].Command);
 
 		Assert.AreEqual(StartPageKind.ImportProject, _parts.Shell.StartPage.Kind);
 

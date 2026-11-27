@@ -1382,7 +1382,7 @@
 			},
 			"FirstRun": {
 				"Title": "No projects yet",
-				"Text": "Create, open or import a project to begin. You can also drop a .trproj file here."
+				"Text": "Create, open or import a project to begin. You can also drop a .trproj file or a game .exe here."
 			},
 			"Removed": "Removed {0} from the list.",
 			"Undo": "Undo",
@@ -1564,6 +1564,70 @@
 				"Offline": "The package source cannot be reached. Check your connection and select Retry, or install a package from a file.",
 				"Unreadable": "{0} cannot be read."
 			}
+		},
+		"ImportProject": {
+			"Title": "Import Project Using a .exe File",
+			"Detected": "Detected: {0} in {1}",
+			"PickerTitle": "Select the .exe file of the game",
+			"PickerFilter": "Programs",
+			"ExecutableLabel": "Game's .exe path:",
+			"LauncherLabel": "Launcher file location:",
+			"EngineLabel": "Engine package:",
+			"NameLabel": "Project name:",
+			"ScriptLabel": "Script location:",
+			"LevelsLabel": "Levels location:",
+			"Engine": {
+				"Choose": "Choose the engine of this game",
+				"None": "No engine was found",
+				"Newer": "{0} is available; the import does not update."
+			},
+			"Script": {
+				"NotFound": "No script folder was found.",
+				"Fixed": "Fixed for {0}. The existing script folder is used.",
+				"Choose": "The folder that holds the script files. Browse to choose another.",
+				"Required": "Choose the script folder.",
+				"PickerTitle": "Choose the script folder"
+			},
+			"Levels": {
+				"Suggested": "Suggested path. No /Levels/ or /Maps/ folder was found, so TombIDE suggests one; it is created on import. New levels are stored here.",
+				"Found": "The existing levels folder. New levels are stored here.",
+				"HoldsProject": "The levels folder cannot hold the project folder: every .prj2 file below it would become a level of this project.",
+				"PickerTitle": "Choose the levels folder"
+			},
+			"BackupTitle": "Backup",
+			"BackupOption": "Back up the Levels folder before import",
+			"Backup": {
+				"NoteOn": "{0} .prj2 files will have their Game setting changed to {1}. The backup goes to {2}.",
+				"NoteOff": "{0} .prj2 files will have their Game setting changed to {1}. No backup is made.",
+				"None": "No .prj2 files were found, so there is nothing to back up or change."
+			},
+			"Notice": {
+				"Title": "One-time conversion",
+				"Body": "This folder has a project file from TombIDE 1.x ({0}). Importing converts it to the new project format. The original is kept as {1}.",
+				"Note": "TombIDE 1.x cannot open the converted file. To go back, restore the backup."
+			},
+			"ImportButton": "Import {0} Project",
+			"OpenButton": "Open {0} Project",
+			"Summary": {
+				"Create": "Will create {0} and add it to the recent projects",
+				"Convert": "Will convert {0} to the new project format and open it. The original is kept as a .v1.bak file.",
+				"Open": "{0} is a project already. Import opens it."
+			},
+			"Issue": {
+				"EngineNotFound": "No engine executable was found in this folder.",
+				"EngineAmbiguous": "The files do not tell which engine this game has. Choose it below.",
+				"ScriptFolderNotFound": "The script folder was not found.",
+				"MainScriptMissing": "The script folder has no main script of the engine.",
+				"FolderUnreadable": "A folder of the project cannot be read, so something may be missing from what was found."
+			},
+			"Status": {
+				"Importing": "Importing {0}...",
+				"Imported": "Imported {0}: {1} .prj2 files updated.",
+				"Canceled": "Importing {0} was canceled.",
+				"Failed": "Importing {0} failed."
+			},
+			"Progress": "Updating .prj2 files... {0} of {1}",
+			"Failures": "{0} .prj2 files could not be updated, and the import went on without them:\n{1}"
 		},
 		"Rename": {
 			"NameLabel": "Name:",
