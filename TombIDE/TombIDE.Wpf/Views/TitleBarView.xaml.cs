@@ -9,6 +9,7 @@ using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Wpf.Imaging;
 using TombLib.WPF;
+using TombLib.Workbench.Wpf.Palette;
 
 namespace TombIDE.Wpf.Views;
 
@@ -42,6 +43,9 @@ public partial class TitleBarView : UserControl
 			return;
 
 		_commandCenter = new QuickPickPresenter(Root, viewModel.CommandCenter.Controller, new QuickPickPresenterHooks { ResolveIcon = static key => ShellImageConverter.Load(key.StartsWith("ide-", System.StringComparison.Ordinal) ? ShellImageKind.Mode : ShellImageKind.Icon, key) });
+
+		// The rows of the list are as wide as the entry above them (the row list of the Toolkit keeps a 1 px padding of the system style).
+		QuickPickBoxLayout.AlignRowsWithEntry(_commandCenter.Box);
 
 		_commandCenter.Box.TopOffset = CommandCenterTopOffset;
 		_commandCenter.Box.Width = CommandCenterWidth;

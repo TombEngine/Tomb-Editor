@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using TombLib.Workbench.Palette;
 
@@ -38,7 +39,7 @@ public sealed class WorkbenchPalettePresenter : IDisposable
         _host = host;
         _placementTarget = placementTarget;
         _hooks = hooks;
-        _presenter = new QuickPickPresenter(placementTarget, host.Controller, hooks);
+        _presenter = CreatePresenter(placementTarget, host.Controller, hooks);
 
         host.ControllerChanged += HandleControllerChanged;
     }
@@ -63,6 +64,15 @@ public sealed class WorkbenchPalettePresenter : IDisposable
     private void HandleControllerChanged(object? sender, EventArgs e)
     {
         _presenter.Dispose();
-        _presenter = new QuickPickPresenter(_placementTarget, _host.Controller, _hooks);
+        _presenter = CreatePresenter(_placementTarget, _host.Controller, _hooks);
+    }
+
+    private static QuickPickPresenter CreatePresenter(UIElement placementTarget, QuickPickController controller, QuickPickPresenterHooks? hooks)
+    {
+        var presenter = new QuickPickPresenter(placementTarget, controller, hooks);
+
+        QuickPickBoxLayout.AlignRowsWithEntry(presenter.Box);
+
+        return presenter;
     }
 }
