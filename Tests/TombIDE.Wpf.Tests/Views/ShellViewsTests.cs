@@ -186,6 +186,11 @@ public class ShellViewsTests
 			Assert.AreEqual(1180 / 2.0, center, 1.0, "The box is on the axis of the bar. Columns: " + widths);
 			Assert.AreEqual(24, box.ActualHeight);
 			Assert.IsTrue(box.ActualWidth <= 360, "The box is at most 360 px wide.");
+
+			Image badge = Find<Image>(view, static image => image.Style is not null && image.Source is { Width: > 0 } && image.ToolTip is string) ?? throw new AssertFailedException("The engine badge of the project in front.");
+
+			Assert.AreEqual(24, badge.ActualWidth, "The badge is 24 px wide, not capped at the 16 px of a toolbar icon.");
+			Assert.AreEqual(18, badge.ActualHeight, "The badge is 18 px tall.");
 		});
 	}
 

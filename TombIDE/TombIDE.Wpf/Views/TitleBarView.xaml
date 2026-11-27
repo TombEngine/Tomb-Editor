@@ -127,8 +127,7 @@
                                 Text="{Binding Name}"
                                 TextTrimming="CharacterEllipsis" />
                             <Image
-                                Width="24"
-                                Height="18"
+                                Style="{StaticResource ShellBadge}"
                                 Source="{Binding EngineBadge, Converter={StaticResource BadgeImage}}"
                                 ToolTip="{Binding EngineName}">
                                 <Image.Margin>
@@ -214,8 +213,7 @@
                         Text="{Binding Name}" />
                     <Image
                         Grid.Column="2"
-                        Width="24"
-                        Height="18"
+                        Style="{StaticResource ShellBadge}"
                         Source="{Binding EngineBadge, Converter={StaticResource BadgeImage}}"
                         ToolTip="{Binding EngineName}">
                         <Image.Margin>
@@ -285,8 +283,7 @@
                     TextTrimming="CharacterEllipsis" />
 
                 <Image
-                    Width="24"
-                    Height="18"
+                    Style="{StaticResource ShellBadge}"
                     Source="{Binding Switcher.ActiveBadge, Converter={StaticResource BadgeImage}}"
                     ToolTip="{Binding Switcher.ActiveEngineName}">
                     <Image.Margin>

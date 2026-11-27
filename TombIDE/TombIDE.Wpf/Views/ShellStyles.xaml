@@ -106,6 +106,21 @@
         </Setter>
     </Style>
 
+    <!--
+        The level badge of an engine (design: .badge is 24 by 18): the bitmap is 24 by 18 pixels, so it is shown at its native size, on whole device pixels. The size is also the maximum, because the
+        DarkUI toolbar button styles cap an image at 16 px and the title bar button that holds a badge uses one.
+    -->
+    <Style x:Key="ShellBadge" TargetType="{x:Type Image}">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="MaxWidth" Value="24" />
+        <Setter Property="MaxHeight" Value="18" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+    </Style>
+
     <!--  The picture inside a bar button.  -->
     <Style x:Key="ShellBarIcon" TargetType="{x:Type Image}">
         <Setter Property="Width" Value="{x:Static darkUI:Defaults.Image_MaxIconWidth}" />
