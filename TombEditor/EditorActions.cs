@@ -4307,45 +4307,73 @@ namespace TombEditor
 
 #nullable restore
 
-        public static bool BuildLevel(bool autoCloseWhenDone, IWindowOwner owner, bool silent = false, string forceDirectory = null)
+        public static bool BuildLevel(bool autoCloseWhenDone, IWindowOwner owner)
         {
             Level level = _editor.Level;
 
             if (!level.Settings.Wads.All(wad => wad.Wad != null))
             {
-                if (!silent)
-                    _editor.SendMessage("Wads are missing. Can't compile level without wads.", PopupType.Error);
+                _editor.SendMessage("Wads are missing. Can't compile level without wads.", PopupType.Error);
                 return false;
             }
 
             if (!level.Settings.Textures.All(texture => texture.IsAvailable))
             {
-                if (!silent)
-                    _editor.SendMessage("Textures are missing. Can't compile level without textures.", PopupType.Error);
+                _editor.SendMessage("Textures are missing. Can't compile level without textures.", PopupType.Error);
                 return false;
             }
 
-            string fileName = string.IsNullOrEmpty(forceDirectory) ? level.Settings.MakeAbsolute(level.Settings.GameLevelFilePath) : forceDirectory;
+            string fileName = level.Settings.MakeAbsolute(level.Settings.GameLevelFilePath);
             string directory = PathC.GetDirectoryNameTry(fileName);
 
             if (!Directory.Exists(directory))
             {
-                if (!silent)
-                {
-                    _editor.SendMessage("Specified folder for level file does not exist.\nPlease specify different folder in level settings.", PopupType.Error);
-                    return false;
-                }
-                else
-                    Directory.CreateDirectory(directory); // Just silently make dir and put level there
+                _editor.SendMessage("Specified folder for level file does not exist.\nPlease specify different folder in level settings.", PopupType.Error);
+                return false;
             }
 
             if (string.IsNullOrEmpty(Path.GetExtension(fileName)))
             {
-                if (!silent)
-                    _editor.SendMessage("Specified level file name is incorrect.\nPlease add an extension.", PopupType.Error);
+                _editor.SendMessage("Specified level file name is incorrect.\nPlease add an extension.", PopupType.Error);
                 return false;
             }
 
+            var whatLoaded = PrepareSettingsForBuild(level);
+
+            if (!string.IsNullOrEmpty(whatLoaded))
+                _editor.SendMessage(whatLoaded, PopupType.Info);
+
+            {
+                var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("Build level", autoCloseWhenDone, false,
+                    (progressReporter, cancelToken) =>
+                    {
+                        var statistics = CompileLevel(level, fileName, progressReporter, cancelToken);
+
+                        // Raise an event for statistics update
+                        _editor.RaiseEvent(new Editor.LevelCompilationCompletedEvent
+                        {
+                            BoxCount = statistics.BoxCount,
+                            OverlapCount = statistics.OverlapCount,
+                            TextureCount = statistics.ObjectTextureCount,
+                            InfoString = statistics.ToString()
+                        });
+
+                        // Force garbage collector to compact memory
+                        GC.Collect();
+                    });
+
+                DialogHost.Show(operationVm, owner);
+                return operationVm.DialogResult == true;
+            }
+        }
+
+        /// <summary>
+        /// Fills in what a level needs to be compiled and does not have: the default sound catalog, the sounds, the stock samples and the executable path of the Tomb Engine.
+        /// The level must be the level of the editor.
+        /// </summary>
+        /// <returns>A description of what was added, or an empty string when nothing was.</returns>
+        public static string PrepareSettingsForBuild(Level level)
+        {
             var whatLoaded = string.Empty;
 
             if (level.Settings.SoundCatalogs.Count == 0)
@@ -4363,44 +4391,29 @@ namespace TombEditor
             if (AutoLoadSamplePath(level.Settings))
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Stock samples" : "\nAlso stock samples") + " were assigned because some samples were missing.";
 
-
             if (level.Settings.ConvertLegacyTombEngineExecutablePath())
                 whatLoaded += (string.IsNullOrEmpty(whatLoaded) ? "Executable path" : "\nAlso executable path") + " was upgraded to new TEN directory structure.";
 
-            if (!string.IsNullOrEmpty(whatLoaded))
-                _editor.SendMessage(whatLoaded, PopupType.Info);
+            return whatLoaded;
+        }
 
+        /// <summary>
+        /// Compiles a level with the compiler of its game version and reports the time it took.
+        /// </summary>
+        public static CompilerStatistics CompileLevel(Level level, string fileName, IProgressReporter progressReporter, CancellationToken cancelToken)
+        {
+            using (var compiler = level.Settings.GameVersion <= TRVersion.Game.TRNG ?
+                    (LevelCompiler)(new LevelCompilerClassicTR(level, fileName, progressReporter)) :
+                    (LevelCompiler)(new LevelCompilerTombEngine(level, fileName, progressReporter)))
             {
-                var operationVm = new TombEditor.Features.Dialogs.Operation.OperationDialogWindowViewModel("Build level", autoCloseWhenDone, false,
-                    (progressReporter, cancelToken) =>
-                    {
-                        using (var compiler = level.Settings.GameVersion <= TRVersion.Game.TRNG ?
-                                (LevelCompiler)(new LevelCompilerClassicTR(level, fileName, progressReporter)) :
-                                (LevelCompiler)(new LevelCompilerTombEngine(level, fileName, progressReporter)))
-                        {
-                            var watch = new Stopwatch();
-                            watch.Start();
-                            var statistics = compiler.CompileLevel(cancelToken);
-                            watch.Stop();
+                var watch = new Stopwatch();
+                watch.Start();
+                var statistics = compiler.CompileLevel(cancelToken);
+                watch.Stop();
 
-                            progressReporter.ReportProgress(100, $"\nElapsed time: {FormatElapsedSmart(watch.Elapsed.TotalMilliseconds)}");
+                progressReporter.ReportProgress(100, $"\nElapsed time: {FormatElapsedSmart(watch.Elapsed.TotalMilliseconds)}");
 
-                            // Raise an event for statistics update
-                            _editor.RaiseEvent(new Editor.LevelCompilationCompletedEvent
-                            {
-                                BoxCount = statistics.BoxCount,
-                                OverlapCount = statistics.OverlapCount,
-                                TextureCount = statistics.ObjectTextureCount,
-                                InfoString = statistics.ToString()
-                            });
-                        }
-
-                        // Force garbage collector to compact memory
-                        GC.Collect();
-                    });
-
-                DialogHost.Show(operationVm, owner);
-                return operationVm.DialogResult == true;
+                return statistics;
             }
         }
 
@@ -4450,45 +4463,6 @@ namespace TombEditor
             }
             else
                 _editor.SendMessage("No Lara found. Place Lara to play level.", PopupType.Error);
-        }
-
-        public static void BuildInBatch(Editor editor, BatchCompileList batchList, string startFile)
-        {
-            int successCounter = 0;
-            try
-            {
-                foreach (var path in batchList.Files)
-                {
-                    if (!path.EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase))
-                        continue;
-
-                    if (OpenLevel(null, path, true))
-                    {
-                        // If specified, replace build path with custom build path.
-                        string customPath = null;
-                        if (!string.IsNullOrEmpty(batchList.Location) && Directory.Exists(Path.GetPathRoot(batchList.Location)))
-                            customPath = Path.Combine(batchList.Location, Path.GetFileName(editor.Level.Settings.MakeAbsolute(editor.Level.Settings.GameLevelFilePath)));
-                        if (BuildLevel(true, null, true, customPath))
-                            successCounter++;
-                    }
-                }
-
-                // Clean up and delete batch XML.
-                // It won't happen in case XML was of wrong structure (foolproofing for potentially using wrong XML).
-                if (File.Exists(startFile))
-                    File.Delete(startFile);
-            }
-            catch (Exception ex)
-            {
-                if (ex is OperationCanceledException)
-                    return;
-                else
-                {
-                    UserDialogs.Show("Batch build failed! \n" + "Exception: " + ex.Message,
-                        "Error", DialogButtons.OK, DialogIcon.Error);
-                    return;
-                }
-            }
         }
 
         public static bool IsLaraInLevel()
@@ -5437,7 +5411,7 @@ namespace TombEditor
             }
         }
 
-        public static bool OpenLevel(IWindowOwner owner, string fileName = null, bool silent = false)
+        public static bool OpenLevel(IWindowOwner owner, string fileName = null)
         {
             if (!ContinueOnFileDrop(owner, "Open level"))
                 return false;
@@ -5468,19 +5442,16 @@ namespace TombEditor
                         return false;
                     }
 
-                    if (!silent)
-                    {
-                        foreach (Room r in newLevel.ExistingRooms)
-                            r.RebuildLighting(_editor.Configuration.Rendering3D_HighQualityLightPreview);
-                        AddProjectToRecent(fileName);
-                    }
+                    foreach (Room r in newLevel.ExistingRooms)
+                        r.RebuildLighting(_editor.Configuration.Rendering3D_HighQualityLightPreview);
+                    AddProjectToRecent(fileName);
 
                     _editor.Level = newLevel;
                     newLevel = null;
                     GC.Collect(); // Clean up memory
                     _editor.HasUnsavedChanges = hasUnsavedChanges;
 
-                    if (!silent && _editor.Level.Settings.HasUnknownData)
+                    if (_editor.Level.Settings.HasUnknownData)
                         _editor.SendMessage("This project was created in newer version of Tomb Editor.\nSome data was lost. Project is in read-only mode.", PopupType.Warning);
                     return true;
                 }
@@ -5492,11 +5463,10 @@ namespace TombEditor
                 if (exc is FileNotFoundException)
                 {
                     RemoveProjectFromRecent(fileName);
-                    if (!silent)
-                        _editor.SendMessage("Project file not found!", PopupType.Warning);
+                    _editor.SendMessage("Project file not found!", PopupType.Warning);
                     _editor.LevelFileNameChange();  // Updates recent files on the main form
                 }
-                else if (!silent)
+                else
                     _editor.SendMessage("There was an error while opening project file. File may be in use or may be corrupted. \nException: " + exc.Message, PopupType.Error);
                 return false;
             }

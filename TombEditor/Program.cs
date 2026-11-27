@@ -12,9 +12,9 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
+using TombEditor.BatchBuild;
 using TombEditor.Features.Dialogs;
 using TombLib.Graphics;
-using TombLib.LevelData;
 using TombLib.NG;
 using TombLib.Services;
 using TombLib.Services.Abstract;
@@ -40,9 +40,15 @@ public static class Program
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         string? startFile = GetStartFile(args);
-        string? batchFile = args.Length > 0 && args[0].EndsWith(".xml", StringComparison.InvariantCultureIgnoreCase) ? args[0] : null;
-        var batchList = batchFile is not null ? BatchCompileList.ReadFromXml(batchFile) : null;
-        bool doBatchCompile = batchList?.Files.Count > 0;
+        string? batchFile = BatchBuildCommand.FindListFile(args);
+        bool doBatchCompile = batchFile is not null;
+        var batchReport = doBatchCompile ? BatchReport.ForStandardOutput() : null;
+
+        // The standard output belongs to the report: the console log and the compiler's own console output go nowhere.
+        if (batchReport is not null)
+            Console.SetOut(TextWriter.Null);
+
+        var exitCode = BatchExitCode.Success;
         var initialEvents = new List<LogEventInfo>();
         var configuration = new Configuration().LoadOrUseDefault<Configuration>(initialEvents);
         configuration.EnsureDefaults();
@@ -59,17 +65,17 @@ public static class Program
             configuration.SaveTry();
             var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
             var messages = ServiceLocator.ResolveService<IMessageService>();
-            ConfigureExceptionHandling(application, log, messages);
+            ConfigureExceptionHandling(application, log, messages, batchReport);
             var synchronizationContext = new DispatcherSynchronizationContext(application.Dispatcher);
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
-            LoadCatalogs(log, messages);
+            LoadCatalogs(log, messages, batchReport);
 
             // Imported geometry needs the device even when batch mode has no viewport.
             _ = DeviceManager.DefaultDeviceManager;
             using var editor = new Editor(synchronizationContext, configuration);
 
-            if (doBatchCompile && batchList is not null && batchFile is not null)
-                EditorActions.BuildInBatch(editor, batchList, batchFile);
+            if (batchFile is not null && batchReport is not null)
+                exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
             else
                 RunEditor(application, editor, startFile, log, messages);
         }
@@ -83,7 +89,7 @@ public static class Program
         }
 
         // The device manager's native foreground thread outlives the application dispatcher.
-        Environment.Exit(0);
+        Environment.Exit((int)exitCode);
     }
 
     private static string? GetStartFile(string[] args)
@@ -95,11 +101,19 @@ public static class Program
             || args[0].EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase) ? args[0] : null;
     }
 
-    private static void ConfigureExceptionHandling(Application application, Logging log, IMessageService messages)
+    private static void ConfigureExceptionHandling(Application application, Logging log, IMessageService messages, BatchReport? batchReport)
     {
+        // An exception that nothing handles (the device or the editor cannot be created) ends a batch run with the report, not with a crash window.
+        if (batchReport is not null)
+            AppDomain.CurrentDomain.UnhandledException += (_, e) => ExitBatch(batchReport, BatchExitCode.UnexpectedError, (e.ExceptionObject as Exception)?.Message ?? "Unhandled exception.");
+
         application.DispatcherUnhandledException += (_, e) => {
             log.HandleException(e.Exception);
             e.Handled = true;
+
+            // Batch mode has no one to ask: the run ends with the report.
+            if (batchReport is not null)
+                ExitBatch(batchReport, BatchExitCode.UnexpectedError, e.Exception.Message);
 
             if (!messages.ShowConfirmation(e.Exception + Environment.NewLine + Environment.NewLine + "Continue running Tomb Editor?",
                 "Tomb Editor - unhandled exception", defaultValue: false))
@@ -109,11 +123,23 @@ public static class Program
         };
     }
 
-    private static void LoadCatalogs(Logging log, IMessageService messages)
+    private static void ExitBatch(BatchReport batchReport, BatchExitCode code, string message)
+    {
+        batchReport.Error(code, message);
+        batchReport.End(0, 0, 0, code);
+        Environment.Exit((int)code);
+    }
+
+    private static void LoadCatalogs(Logging log, IMessageService messages, BatchReport? batchReport)
     {
         if (!Directory.Exists(DefaultPaths.EngineCatalogsDirectory))
         {
-            messages.ShowError("Directory " + DefaultPaths.EngineCatalogsDirectory + " is missing. Make sure that Tomb Editor is installed correctly.");
+            string message = "Directory " + DefaultPaths.EngineCatalogsDirectory + " is missing. Make sure that Tomb Editor is installed correctly.";
+
+            if (batchReport is not null)
+                ExitBatch(batchReport, BatchExitCode.StartupFailed, message);
+
+            messages.ShowError(message);
             Environment.Exit(1);
         }
 
@@ -125,6 +151,10 @@ public static class Program
         catch (Exception exception)
         {
             log.HandleException(exception);
+
+            if (batchReport is not null)
+                ExitBatch(batchReport, BatchExitCode.StartupFailed, "An error occurred while loading a catalog file: " + exception.Message);
+
             messages.ShowError("An error occurred while loading a catalog file. Files may be missing or corrupted. Check the log file for details.");
             Environment.Exit(1);
         }
