@@ -292,14 +292,13 @@ public class NgCenterBuilderTests
 	}
 
 	[TestMethod]
-	public async Task NgCenter_TwoBuildsAtOnce_NeverRunTogether()
+	public async Task NgCenter_TwoBuildsAtOnceInOneFolder_NeverRunTogether()
 	{
-		using var first = ExternalCompilerDirectories.Create();
-		using var second = ExternalCompilerDirectories.Create();
+		using var directories = ExternalCompilerDirectories.Create();
 		int running = 0;
 		int overlapped = 0;
 
-		Func<ExternalCompilerDirectories, FakeProcessRunner> runnerOf = directories => directories.CreateRunner(request =>
+		FakeProcessRunner CreateRunner() => directories.CreateRunner(request =>
 		{
 			if (Interlocked.Increment(ref running) > 1)
 				_ = Interlocked.Increment(ref overlapped);
@@ -311,8 +310,9 @@ public class NgCenterBuilderTests
 			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
 		});
 
-		var firstBuilder = new NgCenterBuilder(first.Workspace, useNewIncludeMethod: false, first.Paths, runnerOf(first));
-		var secondBuilder = new NgCenterBuilder(second.Workspace, useNewIncludeMethod: false, second.Paths, runnerOf(second));
+		// Two projects over the folder of NG Center of one installation.
+		var firstBuilder = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, CreateRunner());
+		var secondBuilder = new NgCenterBuilder(directories.CreateWorkspace(pluginsFolder: null), useNewIncludeMethod: false, directories.Paths, CreateRunner());
 
 		ScriptBuildResult[] results = await Task.WhenAll(
 			firstBuilder.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None),
@@ -325,28 +325,27 @@ public class NgCenterBuilderTests
 	[TestMethod]
 	public async Task NgCenter_ABuildThatWaitsForTheTurn_CanBeCanceledWithoutRunningAProcess()
 	{
-		using var running = ExternalCompilerDirectories.Create();
-		using var waiting = ExternalCompilerDirectories.Create();
+		using var directories = ExternalCompilerDirectories.Create();
 		using var started = new ManualResetEventSlim();
 		using var release = new ManualResetEventSlim();
 
-		var runningRunner = running.CreateRunner(request =>
+		var runningRunner = directories.CreateRunner(request =>
 		{
 			started.Set();
 			_ = release.Wait(TimeSpan.FromSeconds(30));
-			File.WriteAllText(Path.Combine(running.Paths.VGEDirectory, "Script.dat"), "script data");
+			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "Script.dat"), "script data");
 
 			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
 		});
-		var waitingRunner = waiting.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
+		var waitingRunner = directories.CreateRunner(_ => new ProcessRunResult { Outcome = ProcessRunOutcome.Exited });
 
-		Task<ScriptBuildResult> first = new NgCenterBuilder(running.Workspace, useNewIncludeMethod: false, running.Paths, runningRunner)
+		Task<ScriptBuildResult> first = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, runningRunner)
 			.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None);
 
 		Assert.IsTrue(started.Wait(TimeSpan.FromSeconds(30)), "The first build runs.");
 
 		using var cancellation = new CancellationTokenSource();
-		Task<ScriptBuildResult> second = new NgCenterBuilder(waiting.Workspace, useNewIncludeMethod: false, waiting.Paths, waitingRunner)
+		Task<ScriptBuildResult> second = new NgCenterBuilder(directories.CreateWorkspace(pluginsFolder: null), useNewIncludeMethod: false, directories.Paths, waitingRunner)
 			.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), cancellation.Token);
 
 		await Task.Delay(100);
@@ -360,5 +359,109 @@ public class NgCenterBuilderTests
 		release.Set();
 
 		Assert.IsTrue((await first).Succeeded, "The turn is given back: the build that held it finishes.");
+	}
+
+	[TestMethod]
+	public async Task NgCenter_ATurnThatAnotherProcessHolds_HoldsTheBuildUntilItIsGivenBack()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+		using var holding = new ManualResetEventSlim();
+		using var release = new ManualResetEventSlim();
+
+		// The turn is a mutex of the Windows session: a thread that holds it by its name stands for the old TombIDE, or another instance of the new one, building in the same folder.
+		var other = new Thread(() =>
+		{
+			using var mutex = new Mutex(initiallyOwned: false, NgCenterGate.NameFor(directories.Paths.InternalNGCDirectory + Path.DirectorySeparatorChar));
+
+			_ = mutex.WaitOne();
+			holding.Set();
+			_ = release.Wait(TimeSpan.FromSeconds(30));
+			mutex.ReleaseMutex();
+		});
+
+		other.Start();
+		Assert.IsTrue(holding.Wait(TimeSpan.FromSeconds(30)));
+
+		var runner = directories.CreateRunner(_ =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "Script.dat"), "script data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		Task<ScriptBuildResult> build = new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, runner)
+			.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None);
+
+		await Task.Delay(150);
+		Assert.IsFalse(runner.RunCalled, "The build waits while the other process builds.");
+
+		release.Set();
+		other.Join();
+
+		Assert.IsTrue((await build).Succeeded);
+		Assert.IsTrue(runner.RunCalled);
+	}
+
+	[TestMethod]
+	public async Task NgCenter_ATurnThatAKilledProcessNeverGaveBack_IsTakenByTheNextBuild()
+	{
+		using var directories = ExternalCompilerDirectories.Create();
+
+		// A thread that ends while it holds the mutex leaves it abandoned, as a process that is killed during its build does.
+		var killed = new Thread(() => new Mutex(initiallyOwned: false, NgCenterGate.NameFor(directories.Paths.InternalNGCDirectory)).WaitOne());
+
+		killed.Start();
+		killed.Join();
+
+		var runner = directories.CreateRunner(_ =>
+		{
+			File.WriteAllText(Path.Combine(directories.Paths.VGEDirectory, "Script.dat"), "script data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		ScriptBuildResult result = await new NgCenterBuilder(directories.Workspace, useNewIncludeMethod: false, directories.Paths, runner)
+			.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None)
+			.WaitAsync(TimeSpan.FromSeconds(30));
+
+		Assert.IsTrue(result.Succeeded);
+	}
+
+	[TestMethod]
+	public async Task NgCenter_BuildsInTheFoldersOfTwoInstallations_DoNotWaitForEachOther()
+	{
+		using var busy = ExternalCompilerDirectories.Create();
+		using var free = ExternalCompilerDirectories.Create();
+
+		using var holding = new ManualResetEventSlim();
+		using var release = new ManualResetEventSlim();
+
+		// The turn belongs to the thread that took it, so a thread of its own holds the folder of the other installation.
+		var other = new Thread(() =>
+		{
+			using IDisposable turn = NgCenterGate.Enter(busy.Paths.InternalNGCDirectory, CancellationToken.None);
+
+			holding.Set();
+			_ = release.Wait(TimeSpan.FromSeconds(30));
+		});
+
+		other.Start();
+		Assert.IsTrue(holding.Wait(TimeSpan.FromSeconds(30)));
+
+		var runner = free.CreateRunner(_ =>
+		{
+			File.WriteAllText(Path.Combine(free.Paths.VGEDirectory, "Script.dat"), "script data");
+
+			return new ProcessRunResult { Outcome = ProcessRunOutcome.Exited };
+		});
+
+		ScriptBuildResult result = await new NgCenterBuilder(free.Workspace, useNewIncludeMethod: false, free.Paths, runner)
+			.BuildAsync(CreateRequest(IrisScriptIds.NgCenterBuilder), new SynchronousProgress([]), CancellationToken.None)
+			.WaitAsync(TimeSpan.FromSeconds(30));
+
+		Assert.IsTrue(result.Succeeded);
+
+		release.Set();
+		other.Join();
 	}
 }

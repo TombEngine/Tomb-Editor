@@ -77,8 +77,8 @@ public sealed class NgCenterBuilder : IScriptBuilder
 
 		var stopwatch = Stopwatch.StartNew();
 
-		// NG Center works inside one folder of the IDE, shared by every project: one build runs at a time in the process, and the turn lasts until the log is read.
-		using IDisposable turn = NgCenterGate.Enter(cancellationToken);
+		// NG Center works inside one folder of the IDE, shared by every project and every process of the installation: one build runs there at a time, and the turn lasts until the log is read.
+		using IDisposable turn = NgCenterGate.Enter(_paths.InternalNGCDirectory, cancellationToken);
 
 		bool succeeded;
 
