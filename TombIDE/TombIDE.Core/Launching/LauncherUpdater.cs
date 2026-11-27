@@ -123,9 +123,9 @@ public sealed class LauncherUpdater : ILauncherUpdater
 
 			return new LauncherUpdateResult(LauncherUpdateStatus.Updated);
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception)
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or NotSupportedException or InvalidDataException)
 		{
-			// The game may be running from the launcher, or the file is read-only; the old launcher still works.
+			// The game may be running from the launcher, or the file is read-only, or the bundled launcher is signed (the icon writer does not strip a signature); the old launcher still works.
 			s_logger.Warn(exception, "The launcher of the project {0} could not be updated.", project.Name);
 
 			return new LauncherUpdateResult(LauncherUpdateStatus.Failed, exception);

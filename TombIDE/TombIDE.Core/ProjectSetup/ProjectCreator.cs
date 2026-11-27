@@ -1,8 +1,8 @@
 using Nickelony.Toolkit.FileOperations;
+using Nickelony.Toolkit.NativeIcons;
 using NLog;
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
+using TombIDE.Core.Launching;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
 
@@ -274,10 +275,11 @@ public sealed class ProjectCreator : IProjectCreator
 
 		string launcher = Path.Combine(plan.Root, "PLAY.exe");
 
-		File.Copy(_resources.LauncherFile, launcher, overwrite: true);
-		File.Copy(_resources.SplashSettingsFile, Path.Combine(EngineRootOf(plan.Root), "splash.xml"), overwrite: true);
+		IconImageSet icon = IconFileCodec.Decode(File.ReadAllBytes(Path.Combine(_resources.TemplatesDirectory, plan.Engine.Install.LauncherIcon)));
 
-		IconUtilities.InjectIcon(launcher, Path.Combine(_resources.TemplatesDirectory, plan.Engine.Install.LauncherIcon));
+		// The launcher is published with its icon already in it, so there is no moment when it is a launcher without one.
+		LauncherFile.Publish(launcher, _resources.LauncherFile, icon);
+		File.Copy(_resources.SplashSettingsFile, Path.Combine(EngineRootOf(plan.Root), "splash.xml"), overwrite: true);
 	}
 
 	private async Task<Project> SaveAsync(Plan plan, IProgress<ProjectCreationProgress>? progress, CancellationToken cancellationToken)
