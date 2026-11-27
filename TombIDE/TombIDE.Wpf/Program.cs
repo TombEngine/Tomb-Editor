@@ -185,7 +185,6 @@ internal static class Program
 		var handler = provider.GetRequiredService<ShellCommandHandler>();
 
 		application.MainWindow = window;
-		application.SessionEnding += (_, _) => window.NotifySessionEnding();
 
 		// The key bindings load their file of overrides in the background and then attach to the window; until then the shortcuts are the defaults and nothing is bound.
 		_ = ShellKeys.StartAsync(provider, window);

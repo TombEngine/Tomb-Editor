@@ -1,13 +1,12 @@
 using DarkUI.WPF;
-using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Windowing;
+using Nickelony.Toolkit.Windowing.Wpf;
 using NLog;
 using System;
-using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
 using TombIDE.Presentation.Shell;
-using TombIDE.Presentation.Shell.Closing;
 using TombLib.WPF;
 
 namespace TombIDE.Wpf.Views;
@@ -19,17 +18,15 @@ public partial class ShellWindow : Window
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly AsyncCloseGate _closeGate;
+	private readonly WindowCloseGate _closeGate;
 
-	private bool _isSessionEnding;
 	private IntPtr _dialogOwner;
 
 	/// <summary>
 	/// Creates the window.
 	/// </summary>
 	/// <param name="shell">The shell view model.</param>
-	/// <param name="dispatcher">Runs the end of a close on the UI thread, after the first close returned.</param>
-	public ShellWindow(ShellViewModel shell, IUiDispatcher dispatcher)
+	public ShellWindow(ShellViewModel shell)
 	{
 		InitializeComponent();
 
@@ -38,10 +35,12 @@ public partial class ShellWindow : Window
 		// The content of the title bar is not in the logical tree of the window, so it is given its own data context.
 		WindowOptions.SetTitleBarContent(this, new TitleBarView { DataContext = shell.TitleBar });
 
-		// The question is the shell's (the review and the studio of every project); the stop is part of closing the projects, so there is nothing left to stop afterwards.
-		_closeGate = new AsyncCloseGate(shell.CloseAllAsync, static () => Task.CompletedTask, shell.HasUnsavedWork, action => dispatcher.Post(action), Close);
-
-		Closing += OnClosing;
+		// The close prompt of the studios is asynchronous, so the first close is canceled and the window closes again once the shell agreed. The question is the shell's (the review and the
+		// studio of every project); the stop is part of closing the projects, so there is nothing left to stop afterwards. The end of the Windows session skips the question when nothing is unsaved.
+		_closeGate = this.AttachCloseGate(
+			shell.CloseAllAsync,
+			hasUnsavedWork: shell.HasUnsavedWork,
+			reportFault: static exception => s_logger.Error(exception, "The question before the window closes failed."));
 
 		// A project file that something else edited while the IDE was in the background is found when the window comes to the front; not while the window closes, so that no
 		// question about a project comes between the close review and the end of the projects.
@@ -73,12 +72,6 @@ public partial class ShellWindow : Window
 	/// <summary>Gets a value indicating whether the window is closing for good, or a close is under way and its question is open.</summary>
 	public bool IsClosing => _closeGate.IsClosing;
 
-	/// <summary>
-	/// Tells the window that Windows ends the session, so that its close does not wait for a question that the system will not wait for.
-	/// </summary>
-	public void NotifySessionEnding()
-		=> _isSessionEnding = true;
-
 	private static async Task NotifyActivatedAsync(ShellViewModel shell)
 	{
 		try
@@ -89,13 +82,6 @@ public partial class ShellWindow : Window
 		{
 			s_logger.Error(exception, "The check for projects that changed on the disk failed.");
 		}
-	}
-
-	// The close prompt of the studios is asynchronous, so the gate cancels the first close and closes the window again once the shell agreed.
-	private void OnClosing(object? sender, CancelEventArgs e)
-	{
-		if (!_closeGate.Intercept(_isSessionEnding ? CloseReason.SessionEnding : CloseReason.Normal))
-			e.Cancel = true;
 	}
 
 	/// <summary>

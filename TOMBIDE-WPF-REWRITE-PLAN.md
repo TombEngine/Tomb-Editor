@@ -437,7 +437,7 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
       keeps the start info for `Main`, and `ShellViewModel.RestartAsync` closes every project first. Deferred studio mount (`DeferredStudioMount`, `StudioMount`,
       `IProjectPreparation`, `EngineProjectPreparation`): the files that the studio needs (the quirk `CompleteOpenedProjectAsync`, the API stubs of the Tomb Engine) are made on a pool thread
       behind `ProjectSessionViewModel.IsStarting`, and the studio mounts when the view has offered its container (`AttachStudioContainer`), whichever of the two comes last; a session
-      that begins to close meanwhile mounts nothing. Async close gate (`Shell/Closing/AsyncCloseGate`): the first close of the main window is canceled, the shell asks (the Close
+      that begins to close meanwhile mounts nothing. Async close gate (`WindowCloseGate` of the Toolkit, attached in `ShellWindow` with `AttachCloseGate`; the local `AsyncCloseGate` went in pass B): the first close of the main window is canceled, the shell asks (the Close
       Projects review, the studio of every project), and the window closes again once it agreed; the end of the Windows session with nothing unsaved closes at once. The studio
       itself is hosted in step 8.1: `ISessionStudio` / `ISessionStudioFactory` are the seam (the default factory gives no studio), and `IScriptingStudioRequests` per session comes with it.
 
@@ -770,6 +770,7 @@ Each item replaces a local copy by the upstream type; behaviour is unchanged exc
 
 - QuickPick (item 2): `QuickPickBoxLayout` and `QuickPickRowStyles.xaml` are gone. The row list of the Toolkit has a style of its own (rows as wide as the entry, hover only on a row that can be accepted and is not selected), and the DarkUI look is the one bridge mapping `QuickPickBoxRowBackgroundHover` in `NickelonyThemeBridge.xaml` (hovered highlight at its opacity, as the DarkUI menu items). `InMemoryQuickPickRecentStore` replaced both private copies.
 - F9, Command Center commands mode: kept as `ShellCommandsQuickPickProvider`. The app container has a command host with the 18 shell commands, but `CommandQuickPickProvider` would change what the user sees (one icon per command becomes the icon of the category, the rows sort by title and get "recently used" and "other commands" headings, an unavailable command shows its reason), and the Command Center view model would need the Toolkit command packages and a runner (Presentation tests build it without a host). That is a design change, not a consolidation; it stays a candidate for the day the Command Center joins the studio's commands (8.x).
+- Close gate (item 4): `AsyncCloseGate` of Presentation and its tests are gone; `ShellWindow` calls `AttachCloseGate` (Toolkit Windowing.Wpf), which also hooks `Application.SessionEnding`, so the window's own `NotifySessionEnding` and the hook in `Program.cs` went. The question is still `ShellViewModel.CloseAllAsync` (unsaved studio question per project, the project brought to front first, Cancel keeps the window open); the gate itself is tested upstream.
 
 ## 7. Open questions for the owner
 
