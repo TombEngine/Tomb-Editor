@@ -1,8 +1,8 @@
 using Nickelony.Toolkit.KeyBindings;
 using TombIDE.Core.Tests.Shell;
-using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Wpf.Hosting;
+using TombIDE.Wpf.Tests.Infrastructure;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 
@@ -35,8 +35,23 @@ public class ShellShortcutsTests
 		return (keys, registry, host);
 	}
 
-	private static string NewFile()
-		=> Path.Combine(Path.GetTempPath(), "tombide-shortcut-tests-" + Guid.NewGuid().ToString("N"), "ShellKeyBindings.json");
+	private readonly List<string> _folders = [];
+
+	[TestCleanup]
+	public void DeleteFolders()
+	{
+		foreach (string folder in _folders.Where(Directory.Exists))
+			Directory.Delete(folder, recursive: true);
+	}
+
+	private string NewFile()
+	{
+		string folder = Path.Combine(Path.GetTempPath(), "tombide-shortcut-tests-" + Guid.NewGuid().ToString("N"));
+
+		_folders.Add(folder);
+
+		return Path.Combine(folder, "ShellKeyBindings.json");
+	}
 
 	[TestMethod]
 	public void TheDefaultsAreAcceptedAndShownAsTheDesignWritesThem()
