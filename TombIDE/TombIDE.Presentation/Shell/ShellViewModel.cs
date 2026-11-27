@@ -594,9 +594,13 @@ public sealed class ShellViewModel : ObservableObject
 	private void OnActiveSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
 		if (e.PropertyName == nameof(ProjectSessionViewModel.CurrentPage))
+		{
 			OnPropertyChanged(nameof(MainContent));
+		}
 		else if (e.PropertyName == nameof(ProjectSessionViewModel.Name))
+		{
 			OnPropertyChanged(nameof(WindowTitle));
+		}
 		else if (e.PropertyName == nameof(ProjectSessionViewModel.IsStarting))
 		{
 			OnPropertyChanged(nameof(MainContent));
