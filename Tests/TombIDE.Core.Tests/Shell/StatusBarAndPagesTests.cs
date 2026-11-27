@@ -1,0 +1,144 @@
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Headings;
+using TombIDE.Presentation.Shell.Pages;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.Shell;
+
+/// <summary>
+/// The status bar, the mode pages and the heading of a sub-page (plan step 4.3, design V07, V09 and R8 to R10).
+/// </summary>
+[TestClass]
+public class StatusBarAndPagesTests
+{
+	private ShellParts _parts = null!;
+
+	[TestInitialize]
+	public void Create()
+	{
+		var text = new KeyLocalizer();
+
+		_parts = new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text), new PluginManagerPageFactory(text), new UtilitiesPageFactory(text)]);
+	}
+
+	[TestCleanup]
+	public void Delete()
+		=> _parts.Dispose();
+
+	private StatusBarViewModel Bar => _parts.StatusBar;
+
+	[TestMethod]
+	public void TheStatusBarSaysReadyAndShowsNoEngineOnTheStartPage()
+	{
+		Assert.AreEqual("Shell.StatusBar.Ready", Bar.Message);
+		Assert.IsFalse(Bar.HasEngine);
+		Assert.IsFalse(Bar.HasProjectCount);
+	}
+
+	[TestMethod]
+	public async Task TheEngineItemNamesTheEngineAndItsInstalledVersion()
+	{
+		await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		Assert.IsTrue(Bar.HasEngine);
+		Assert.AreEqual("Tomb Engine 1.7.2.0", Bar.EngineText, "The fixture executable carries the version 1.7.2.0.");
+		Assert.AreEqual("Shell.StatusBar.EngineTooltip", Bar.EngineTooltip);
+
+		await _parts.OpenAsync("Lantern Keep", EngineIds.Trle);
+
+		Assert.AreEqual("TRLE", Bar.EngineText, "An engine without a version number is named alone.");
+	}
+
+	[TestMethod]
+	public async Task TheEngineItemFollowsTheProjectInFrontAndTheCountSaysHowManyAreOpen()
+	{
+		ProjectSessionViewModel first = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		Assert.IsFalse(Bar.HasProjectCount, "One project needs no count.");
+
+		await _parts.OpenAsync("Copper Mines", EngineIds.Tr2x);
+
+		Assert.IsTrue(Bar.HasProjectCount);
+		Assert.AreEqual("Shell.StatusBar.ProjectsOpen(2)", Bar.ProjectCountText);
+		StringAssert.StartsWith(Bar.EngineText, "TR2X");
+
+		_parts.Shell.SwitchTo(first);
+
+		StringAssert.StartsWith(Bar.EngineText, "Tomb Engine");
+
+		_parts.Shell.ShowStartPage();
+
+		Assert.IsFalse(Bar.HasEngine);
+	}
+
+	[TestMethod]
+	public void TheMessageIsWhatWasReportedLast()
+	{
+		Bar.Report("Started Verdant Temple");
+
+		Assert.AreEqual("Started Verdant Temple", Bar.Message);
+	}
+
+	[TestMethod]
+	public async Task TheEngineItemOpensUpdateEngineOnlyWhenThePageExists()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		Bar.EngineCommand.Execute(null);
+
+		Assert.AreEqual(ShellPageIds.Levels, session.Navigation.Current?.PageId, "Update Engine comes with step 6.6; nothing is shown until then.");
+	}
+
+	[TestMethod]
+	public async Task ANewProjectStartsOnTheLevelManagerWithItsHeading()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		var page = (ModePageViewModel?)session.CurrentPage;
+
+		Assert.IsNotNull(page);
+		Assert.AreEqual("Shell.Modes.Levels.Title", page.Title);
+		Assert.AreEqual("ide-master-30", page.IconKey);
+		Assert.AreEqual("Shell.Modes.Levels.Context(3)", page.Context, "The fixture project lists three levels.");
+		Assert.AreEqual("Shell.ModePage.EmptyTitle", page.EmptyTitle);
+	}
+
+	[TestMethod]
+	public async Task OnlyAnEngineWithPluginsOffersThePluginManager()
+	{
+		ProjectSessionViewModel trng = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+		ProjectSessionViewModel ten = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		CollectionAssert.AreEqual(new[] { "levels", "script", "plugins", "utilities" }, trng.GetModePageIds().ToArray());
+		CollectionAssert.AreEqual(new[] { "levels", "script", "utilities" }, ten.GetModePageIds().ToArray());
+	}
+
+	[TestMethod]
+	public async Task TheHeadingOfASubPageHasTheBreadcrumbAndABackThatTheHistoryDrives()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+		var heading = new SubPageHeadingViewModel(session, _parts.Text, _parts.Shortcuts, ["Level Manager", "New Level"])
+		{
+			Detail = "Step 1 of 2"
+		};
+
+		Assert.AreEqual("New Level", heading.Title);
+		CollectionAssert.AreEqual(new[] { "Level Manager" }, heading.Parents.ToArray());
+		Assert.IsTrue(heading.HasDetail);
+		StringAssert.Contains(heading.BackTooltip, "Alt+Left");
+		Assert.IsFalse(heading.BackCommand.CanExecute(null), "There is nothing before the first page.");
+
+		_ = session.NavigateTo(ShellPageIds.Script);
+
+		Assert.IsTrue(heading.BackCommand.CanExecute(null));
+
+		heading.IsBusy = true;
+
+		Assert.IsFalse(heading.BackCommand.CanExecute(null), "Back is disabled while an operation of the page runs.");
+
+		heading.IsBusy = false;
+		heading.BackCommand.Execute(null);
+
+		Assert.AreEqual(ShellPageIds.Levels, session.Navigation.Current?.PageId);
+	}
+}

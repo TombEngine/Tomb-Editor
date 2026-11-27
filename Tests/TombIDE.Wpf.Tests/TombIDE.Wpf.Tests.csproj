@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of the views of the new TombIDE (rewrite plan, phase 4): each view loads on an STA thread with the DarkUI theme and renders offscreen. GPU-free, no window on the screen.
+       net8.0-windows with WPF, like the app it tests. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="3.2.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.5.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="2.2.10" />
+    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Wpf\TombIDE.Wpf.csproj" />
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
+  </ItemGroup>
+
+  <!-- The fakes and the fixtures of the shell tests of Core are linked, not copied: the views are given the view models that those tests drive. -->
+  <ItemGroup>
+    <Compile Include="..\TombIDE.Core.Tests\Shell\ShellFakes.cs" Link="Shell\ShellFakes.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\Shell\ShellBuilder.cs" Link="Shell\ShellBuilder.cs" />
+    <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Include="System.IO" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
+  </ItemGroup>
+
+</Project>

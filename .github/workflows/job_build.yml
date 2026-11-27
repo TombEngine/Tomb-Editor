@@ -113,6 +113,14 @@ jobs:
           --logger "trx;LogFileName=TombIDE.Core.Tests.trx"
           --results-directory TestResults
 
+      # The views of the new TombIDE load and render offscreen on an STA thread (no GPU, no window on the screen).
+      - name: Test TombIDE Wpf
+        run: >
+          dotnet test "Tests/TombIDE.Wpf.Tests/TombIDE.Wpf.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombIDE.Wpf.Tests.trx"
+          --results-directory TestResults
+
       # Uploaded even when a test step fails, so failures can be inspected
       # without re-running the build locally.
       - name: Upload test results

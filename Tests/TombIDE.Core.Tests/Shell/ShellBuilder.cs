@@ -1,10 +1,13 @@
+using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Launching;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
+using TombIDE.Core.Settings;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.CodeEditors;
 using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
@@ -23,14 +26,17 @@ internal sealed class ShellParts : IDisposable
 		Workspace = new FixtureWorkspace();
 		Recents = new RecentProjectsStore(Path.Combine(Workspace.Root, "config"));
 		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, new ProjectDocumentWriter(EngineCatalog.BuiltIn));
-		StatusBar = new StatusBarViewModel(Text);
+		StatusBar = new StatusBarViewModel(Text, new InstalledVersionSource());
+		Settings = new IdeSettingsStore(Path.Combine(Workspace.Root, "config"));
+		CodeEditor = new CodeEditorWorkflow(VsCode, Settings, Questions, Prompts, Dialogs, Starter, Text);
+		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);
 		Launcher = new GameLauncher(Probe, Starter);
 
 		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, pages ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
-		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, new SidebarViewModel(), StatusBar);
+		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar);
 	}
 
 	public FixtureWorkspace Workspace { get; }
@@ -50,6 +56,16 @@ internal sealed class ShellParts : IDisposable
 	public TitleBarViewModel TitleBar { get; }
 
 	public ShellViewModel Shell { get; }
+
+	public SidebarViewModel Sidebar { get; }
+
+	public IdeSettingsStore Settings { get; }
+
+	public CodeEditorWorkflow CodeEditor { get; }
+
+	public FakeVsCodeLocator VsCode { get; } = new();
+
+	public FakeShellQuestions Questions { get; } = new();
 
 	public RecordingPrompts Prompts { get; } = new();
 

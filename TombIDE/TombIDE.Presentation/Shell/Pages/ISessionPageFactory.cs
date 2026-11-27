@@ -15,6 +15,12 @@ public interface ISessionPageFactory
 	/// <summary>Gets the key of the picture of the page: the picture of its mode in the sidebar and in the Command Center, or <see langword="null"/> for a page that has none.</summary>
 	string? IconKey => null;
 
+	/// <summary>Gets the key of the short label under the tile of the mode in the sidebar ("Levels"); the title of the page when it has none.</summary>
+	string? SidebarLabelKey => TitleKey;
+
+	/// <summary>Gets the id of the mode that the page belongs to: its own id for a mode, the id of the mode that opens it for a sub-page (the Level Manager for Publish and New Level).</summary>
+	string ModeId => Id;
+
 	/// <summary>Gets a value indicating whether the page is a mode of the sidebar (Level Manager, Script) and not a sub-page that a mode opens (Publish, New Level).</summary>
 	bool IsModePage => true;
 

@@ -1,0 +1,19 @@
+using System.Collections.Generic;
+
+namespace TombIDE.Core.Settings;
+
+/// <summary>
+/// What the shell keeps between runs for the user, in the configuration folder (the settings of the IDE itself, not of a project): the verified Visual Studio Code, the answer about its Lua
+/// extension, and the program shortcuts of the sidebar.
+/// </summary>
+public sealed record IdeSettings
+{
+	/// <summary>The verified path of Visual Studio Code (<c>code</c> from the path, or the full path of its <c>bin\code</c> file), or <see langword="null"/> when none was verified yet ([SHELL-VSCODE]).</summary>
+	public string? VsCodePath { get; init; }
+
+	/// <summary>Whether the user chose not to be asked to install the Lua extension of Visual Studio Code again ([SHELL-VSCODE] "Don't Ask Again").</summary>
+	public bool DoNotAskToInstallLuaExtension { get; init; }
+
+	/// <summary>The programs of the sidebar shortcuts, in order, or <see langword="null"/> when the user never changed them: the sidebar then shows the tools of the suite ([SHELL-SHORTCUTS]).</summary>
+	public IReadOnlyList<string>? SidebarShortcuts { get; init; }
+}

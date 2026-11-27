@@ -1,0 +1,175 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using TombIDE.Core.Tests.Shell;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Headings;
+using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Wpf.Tests.Infrastructure;
+using TombIDE.Wpf.Views;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Wpf.Tests.Views;
+
+/// <summary>
+/// The views of the new shell (plan steps 4.2 to 4.7): each loads its XAML with the DarkUI theme on an STA thread, shows what its view model gives it, and renders offscreen. The pictures land in
+/// <see cref="WpfTestHost.RenderFolder"/> for a person to look at; the checks are the sizes that the design fixes.
+/// </summary>
+[TestClass]
+public class ShellViewsTests
+{
+	private static ShellParts CreateParts()
+	{
+		var text = new KeyLocalizer();
+
+		return new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text), new PluginManagerPageFactory(text), new UtilitiesPageFactory(text)]);
+	}
+
+	private static T? Find<T>(DependencyObject root, Func<T, bool>? where = null)
+		where T : DependencyObject
+	{
+		int count = VisualTreeHelper.GetChildrenCount(root);
+
+		for (int index = 0; index < count; index++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, index);
+
+			if (child is T match && (where is null || where(match)))
+				return match;
+
+			if (Find(child, where) is { } deeper)
+				return deeper;
+		}
+
+		return null;
+	}
+
+	[TestMethod]
+	public void TheModePageHasTheHeadingOf52PixelsOverTheEmptyState()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+			var view = new ModePageView { DataContext = session.CurrentPage };
+
+			_ = WpfTestHost.Render(view, 900, 300, "mode-page");
+
+			StackPanel heading = Find<StackPanel>(view, static panel => panel.Height == 52) ?? throw new AssertFailedException("The heading is 52 px tall.");
+
+			Assert.AreEqual(3, heading.Children.Count, "The picture, the title and the context share one line.");
+			Assert.AreEqual(20, ((FrameworkElement)heading.Children[0]).Width, "The picture of the mode is 20 px.");
+			Assert.AreEqual(20, ((TextBlock)heading.Children[1]).FontSize, "The title is 20 px.");
+		});
+	}
+
+	[TestMethod]
+	public void TheHeadingOfASubPageHasTheBackButtonAndTheBreadcrumb()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+			var heading = new SubPageHeadingViewModel(session, parts.Text, parts.Shortcuts, ["Level Manager", "New Level"]) { Detail = "Step 1 of 2" };
+			var view = new SubPageHeadingView { DataContext = heading };
+
+			_ = WpfTestHost.Render(view, 700, 52, "sub-page-heading");
+
+			Button back = Find<Button>(view) ?? throw new AssertFailedException("The heading has a Back button.");
+
+			Assert.AreEqual(32, back.Width, "The hit area of Back is 32 px.");
+			Assert.AreEqual(52, view.ActualHeight);
+			Assert.IsFalse(back.IsEnabled, "There is nowhere to go back to.");
+		});
+	}
+
+	[TestMethod]
+	public void TheStatusBarIs22PixelsAndShowsTheEngineItem()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			_ = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+
+			var view = new StatusBarView { DataContext = parts.StatusBar };
+
+			_ = WpfTestHost.Render(view, 900, 22, "status-bar");
+
+			Assert.AreEqual(22, view.ActualHeight);
+
+			Button engine = Find<Button>(view) ?? throw new AssertFailedException("The engine item is a button.");
+
+			Assert.AreEqual("Tomb Engine 1.7.2.0", engine.Content);
+		});
+	}
+
+	[TestMethod]
+	public void TheSidebarIs48PixelsWideWithModeTilesOf46By50()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			_ = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+
+			var view = new SidebarView { DataContext = parts.Sidebar };
+
+			_ = WpfTestHost.Render(view, 48, 500, "sidebar");
+
+			Assert.AreEqual(48, view.ActualWidth);
+
+			ToggleButton[] tiles = [.. FindAll<ToggleButton>(view)];
+
+			Assert.AreEqual(parts.Sidebar.Modes.Count, tiles.Length);
+			Assert.IsTrue(tiles.All(static tile => tile.ActualWidth == 46 && tile.ActualHeight == 50), "Every mode tile is 46 by 50 px.");
+			Assert.AreEqual(0, tiles[0].TranslatePoint(new Point(0, 0), view).Y, "The first tile is flush with the top of the main view (design R10).");
+		});
+	}
+
+	[TestMethod]
+	public void TheTitleBarKeepsItsPartsAndTheCommandCenterStaysOnTheAxisOfTheBar()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			_ = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Ten));
+			_ = WpfTestHost.Await(parts.OpenAsync("Sunken Archive", EngineIds.Trng));
+
+			var view = new TitleBarView { DataContext = parts.TitleBar };
+
+			_ = WpfTestHost.Render(view, 1180, 40, "title-bar");
+
+			Button box = Find<Button>(view, static button => System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "CommandCenter") ?? throw new AssertFailedException("The Command Center box.");
+			double center = box.TranslatePoint(new Point(box.ActualWidth / 2, 0), view).X;
+
+			Grid root = Find<Grid>(view, static grid => grid.ColumnDefinitions.Count == 3) ?? throw new AssertFailedException("The grid of the bar.");
+			string widths = string.Join(", ", root.ColumnDefinitions.Select(static column => column.ActualWidth.ToString("0.#")));
+
+			Assert.AreEqual(1180 / 2.0, center, 1.0, "The box is on the axis of the bar. Columns: " + widths);
+			Assert.AreEqual(24, box.ActualHeight);
+			Assert.IsTrue(box.ActualWidth <= 360, "The box is at most 360 px wide.");
+		});
+	}
+
+	private static IEnumerable<T> FindAll<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		int count = VisualTreeHelper.GetChildrenCount(root);
+
+		for (int index = 0; index < count; index++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, index);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T deeper in FindAll<T>(child))
+				yield return deeper;
+		}
+	}
+}

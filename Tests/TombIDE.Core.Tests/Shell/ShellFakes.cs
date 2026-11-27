@@ -2,6 +2,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Dialogs;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using TombIDE.Core.CodeEditors;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Sessions;
@@ -254,6 +255,66 @@ internal sealed class FakeProgramStarter : IProgramStarter
 
 		Addresses.Add(address);
 	}
+}
+
+/// <summary>Answers the questions of the shell as the test says, and records them.</summary>
+internal sealed class FakeShellQuestions : IShellQuestions
+{
+	public VsCodeMissingChoice MissingChoice { get; set; } = VsCodeMissingChoice.Cancel;
+
+	public LuaExtensionChoice LuaChoice { get; set; } = LuaExtensionChoice.NotNow;
+
+	public int MissingAsked { get; private set; }
+
+	public int LuaAsked { get; private set; }
+
+	public Task<VsCodeMissingChoice> AskVsCodeMissingAsync()
+	{
+		MissingAsked++;
+
+		return Task.FromResult(MissingChoice);
+	}
+
+	public Task<LuaExtensionChoice> AskInstallLuaExtensionAsync()
+	{
+		LuaAsked++;
+
+		return Task.FromResult(LuaChoice);
+	}
+}
+
+/// <summary>A Visual Studio Code that the test controls: which paths start it, where it is found, and what it was asked.</summary>
+internal sealed class FakeVsCodeLocator : IVsCodeLocator
+{
+	public HashSet<string> Valid { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	public string? Found { get; set; }
+
+	public string? FromCodeExe { get; set; }
+
+	public bool LuaInstalled { get; set; }
+
+	public List<(string CodePath, string Folder)> Opened { get; } = [];
+
+	public List<string> LuaInstalls { get; } = [];
+
+	public Task<bool> VerifyAsync(string codePath, CancellationToken cancellationToken = default)
+		=> Task.FromResult(Valid.Contains(codePath));
+
+	public Task<string?> FindAsync(CancellationToken cancellationToken = default)
+		=> Task.FromResult(Found);
+
+	public Task<string?> FromCodeExecutableAsync(string codeExePath, CancellationToken cancellationToken = default)
+		=> Task.FromResult(FromCodeExe);
+
+	public Task<bool> IsLuaExtensionInstalledAsync(string codePath, CancellationToken cancellationToken = default)
+		=> Task.FromResult(LuaInstalled);
+
+	public void InstallLuaExtension(string codePath)
+		=> LuaInstalls.Add(codePath);
+
+	public void OpenFolder(string codePath, string folder)
+		=> Opened.Add((codePath, folder));
 }
 
 /// <summary>Finds the programs of a project that the test says run.</summary>

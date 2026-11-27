@@ -17,4 +17,7 @@ public static class ShellPageIds
 
 	/// <summary>The Utilities.</summary>
 	public const string Utilities = "utilities";
+
+	/// <summary>The Update Engine page of the Level Manager (step 6.6), which the engine item of the status bar opens.</summary>
+	public const string UpdateEngine = "update";
 }

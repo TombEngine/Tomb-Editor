@@ -1,0 +1,127 @@
+using TombIDE.Presentation.Localization;
+
+namespace TombIDE.Presentation.Shell.Pages;
+
+/// <summary>
+/// The factory of a mode page: one class and one registration for each mode of the sidebar, in the order that the sidebar shows them. The first registered one makes the page that a new
+/// session starts on.
+/// </summary>
+public abstract class ModePageFactoryBase : ISessionPageFactory
+{
+	private readonly ILocalizer _text;
+
+	/// <summary>
+	/// Creates the factory.
+	/// </summary>
+	/// <param name="text">The texts.</param>
+	protected ModePageFactoryBase(ILocalizer text)
+		=> _text = text;
+
+	/// <inheritdoc/>
+	public abstract string Id { get; }
+
+	/// <inheritdoc/>
+	public abstract string TitleKey { get; }
+
+	/// <inheritdoc/>
+	public abstract string? IconKey { get; }
+
+	/// <inheritdoc/>
+	public virtual string? SidebarLabelKey => TitleKey;
+
+	/// <inheritdoc/>
+	public virtual bool IsAvailableFor(ProjectSessionViewModel session) => true;
+
+	/// <inheritdoc/>
+	public ShellPageViewModel Create(ProjectSessionViewModel session)
+		=> new ModePageViewModel(session, _text[TitleKey], IconKey ?? string.Empty, GetContext(session), _text["Shell.ModePage.EmptyTitle"], _text["Shell.ModePage.EmptyText"]);
+
+	/// <summary>
+	/// Gets the muted text after the heading.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <returns>The text, or an empty string.</returns>
+	protected virtual string GetContext(ProjectSessionViewModel session)
+		=> string.Empty;
+
+	/// <summary>
+	/// Gets the localizer of the factory, for the contexts of the modes.
+	/// </summary>
+	protected ILocalizer Text => _text;
+}
+
+/// <summary>The Level Manager, the mode that a new session starts on ("Level Manager", "4 levels").</summary>
+public sealed class LevelManagerPageFactory(ILocalizer text) : ModePageFactoryBase(text)
+{
+	/// <inheritdoc/>
+	public override string Id => ShellPageIds.Levels;
+
+	/// <inheritdoc/>
+	public override string TitleKey => "Shell.Modes.Levels.Title";
+
+	/// <inheritdoc/>
+	public override string? SidebarLabelKey => "Shell.Modes.Levels.Label";
+
+	/// <inheritdoc/>
+	public override string? IconKey => "ide-master-30";
+
+	/// <inheritdoc/>
+	protected override string GetContext(ProjectSessionViewModel session)
+	{
+		int count = session.Session.Project.Document.Levels.Count;
+
+		return Text.Format(count == 1 ? "Shell.Modes.Levels.ContextOne" : "Shell.Modes.Levels.Context", count);
+	}
+}
+
+/// <summary>The Scripting Studio.</summary>
+public sealed class ScriptPageFactory(ILocalizer text) : ModePageFactoryBase(text)
+{
+	/// <inheritdoc/>
+	public override string Id => ShellPageIds.Script;
+
+	/// <inheritdoc/>
+	public override string TitleKey => "Shell.Modes.Script.Title";
+
+	/// <inheritdoc/>
+	public override string? SidebarLabelKey => "Shell.Modes.Script.Label";
+
+	/// <inheritdoc/>
+	public override string? IconKey => "ide-script-30";
+}
+
+/// <summary>The Plugin Manager, offered for the engines that have plugins.</summary>
+public sealed class PluginManagerPageFactory(ILocalizer text) : ModePageFactoryBase(text)
+{
+	/// <inheritdoc/>
+	public override string Id => ShellPageIds.Plugins;
+
+	/// <inheritdoc/>
+	public override string TitleKey => "Shell.Modes.Plugins.Title";
+
+	/// <inheritdoc/>
+	public override string? SidebarLabelKey => "Shell.Modes.Plugins.Label";
+
+	/// <inheritdoc/>
+	public override string? IconKey => "ide-plugin-30";
+
+	/// <inheritdoc/>
+	public override bool IsAvailableFor(ProjectSessionViewModel session)
+		=> session.Features.SupportsPlugins;
+}
+
+/// <summary>The Utilities.</summary>
+public sealed class UtilitiesPageFactory(ILocalizer text) : ModePageFactoryBase(text)
+{
+	/// <inheritdoc/>
+	public override string Id => ShellPageIds.Utilities;
+
+	/// <inheritdoc/>
+	public override string TitleKey => "Shell.Modes.Utilities.Title";
+
+	/// <inheritdoc/>
+	public override string? SidebarLabelKey => "Shell.Modes.Utilities.Label";
+
+	/// <inheritdoc/>
+	public override string? IconKey => "ide-projectmanager";
+}

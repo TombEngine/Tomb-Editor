@@ -11,6 +11,10 @@
         <views:StartPageHostView />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type pages:ModePageViewModel}">
+        <views:ModePageView />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type pages:EmptySessionPageViewModel}">
         <views:EmptySessionPageView />
     </DataTemplate>

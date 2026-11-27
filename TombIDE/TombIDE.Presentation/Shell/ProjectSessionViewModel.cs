@@ -197,6 +197,22 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		=> [.. _pageFactories.Where(factory => factory.IsModePage && factory.IsAvailableFor(this)).Select(static factory => factory.Id)];
 
 	/// <summary>
+	/// Gets the key of the label of a mode under its tile in the sidebar.
+	/// </summary>
+	/// <param name="pageId">The id of the page.</param>
+	/// <returns>The key, or <see langword="null"/> when no factory makes the page.</returns>
+	public string? GetPageSidebarLabelKey(string pageId)
+		=> _pageFactories.FirstOrDefault(factory => factory.Id == pageId)?.SidebarLabelKey;
+
+	/// <summary>
+	/// Gets the id of the mode that a page belongs to, so that a sub-page keeps its mode selected in the sidebar.
+	/// </summary>
+	/// <param name="pageId">The id of the page.</param>
+	/// <returns>The id of the mode, or <see langword="null"/> when no factory makes the page.</returns>
+	public string? GetModeIdOfPage(string pageId)
+		=> _pageFactories.FirstOrDefault(factory => factory.Id == pageId)?.ModeId;
+
+	/// <summary>
 	/// Gets the key of the picture of a page.
 	/// </summary>
 	/// <param name="pageId">The id of the page.</param>

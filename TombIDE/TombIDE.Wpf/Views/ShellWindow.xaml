@@ -6,6 +6,7 @@
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
+    xmlns:views="clr-namespace:TombIDE.Wpf.Views"
     d:DataContext="{d:DesignInstance Type=shell:ShellViewModel}"
     Title="{Binding WindowTitle}"
     Width="1280"
@@ -34,28 +35,33 @@
         picks the view through the data templates of ShellTemplates.xaml; the status bar item is the engine of the project in front.
     -->
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <ContentControl
-            x:Name="MainRegion"
-            Grid.Row="0"
-            Content="{Binding MainContent}"
-            Focusable="False"
-            IsTabStop="False" />
+        <views:SidebarView
+            x:Name="SidebarRegion"
+            Grid.Column="0"
+            DataContext="{Binding Sidebar}" />
 
-        <Border
-            x:Name="StatusBarRegion"
-            Grid.Row="1"
-            Padding="{x:Static darkUI:Defaults.SmallThickness}"
-            Background="{DynamicResource Brush_Background_Alternative}"
-            BorderBrush="{DynamicResource Brush_Border_Low}"
-            BorderThickness="0,1,0,0">
-            <TextBlock
-                Foreground="{DynamicResource Brush_Text_Muted}"
-                Text="{Binding ActiveSession.EngineName}" />
-        </Border>
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <ContentControl
+                x:Name="MainRegion"
+                Grid.Row="0"
+                Content="{Binding MainContent}"
+                Focusable="False"
+                IsTabStop="False" />
+
+            <views:StatusBarView
+                x:Name="StatusBarRegion"
+                Grid.Row="1"
+                DataContext="{Binding StatusBar}" />
+        </Grid>
     </Grid>
 </Window>

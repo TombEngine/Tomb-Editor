@@ -359,9 +359,22 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
       a place in the same document within 10 lines into the current entry, drops Forward on a new place, keeps 50 entries, and skips and forgets an entry that cannot be shown (a deleted file, a page without a
       factory); `ShellViewModel.NavigateBackCommand` and `NavigateForwardCommand` work on the project in front, are disabled without history, and the tooltips name the target ("Back to Gameflow.lua:42 (Alt+Left)").
       The Scripting Studio still has its own Back and Forward in its toolbar until step 8.1 routes them here; the files mode of the quick pick joins the first mode then too.
-- [ ] 4.3 Sidebar modes, sidebar shortcuts and the FLEP button ([SHELL-SHORTCUTS]), VS Code discovery, mode and
+- [x] 4.3 Sidebar modes, sidebar shortcuts and the FLEP button ([SHELL-SHORTCUTS]), VS Code discovery, mode and
       extension prompt ([SHELL-VSCODE]), status bar with the engine item, mode headings, sub-page heading and
       breadcrumb pattern, the 33 px header bands.
+      Done as the body of the shell window: the sidebar (48 px on the Low surface, flush with the main view: tiles of 46 by 50 px with a 24 px picture and a 10 px label, in the order Levels, Script,
+      VS Code or Plugins, Utilities; the tile of the mode that is shown is selected; a separator; the program shortcuts of 40 px with 28 px icons; the plus button), the status bar (22 px: the message,
+      "n projects open" when there are several, and the engine item: a flat 22 px button with the engine and its installed version) and the page of a mode (the heading of the mode, 52 px: its
+      picture, its title, the muted context "3 levels", over the empty state). The pages come from `ModePageFactoryBase` classes (Level Manager first, so that it is the page that a new session
+      starts on; the Plugin Manager only for an engine with plugins), the VS Code tile only for an engine that opens its script folder in a code editor (data of the engine, no engine id in the code),
+      and `ISessionPageFactory` got the title, the picture, the sidebar label, the mode it belongs to and whether the project offers it. The shortcuts ([SHELL-SHORTCUTS]) are kept in `IdeSettings.json` of the configuration folder
+      (`TombIDE.Core.Settings`: `IdeSettingsStore`, atomic and one turn at a time, a file that cannot be read is set aside as `.corrupt`; `SidebarShortcutRules`: seeded with the Tomb Editor, the WadTool and the
+      SoundTool next to the IDE, no duplicates, removal and order, names of programs), dragged into order in real time, removed from a context menu, and FLEP is the shortcut at the very top of a project
+      whose engine has FLEP and has `flep.exe` in its engine folder. VS Code ([SHELL-VSCODE]) is `CodeEditorWorkflow` over `IVsCodeLocator` (`code` on the path, the places of the installer, the verified path kept
+      in the settings): when it is missing the user chooses to open the download page, to select `Code.exe` (checked to be Visual Studio Code) or to cancel, and a missing Lua extension is offered once with
+      Install, Not Now and Don't Ask Again (kept); the questions are `IShellQuestions`, shown in the message box of the studio with the buttons of the answers. The sub-page heading pattern is
+      `SubPageHeadingViewModel` and `SubPageHeadingView` (Back as the Back of the title bar, the breadcrumb with 12 px chevrons, the muted step line, Back disabled while the page works) and the 33 px
+      header band is the `ShellHeaderBand` style; both wait for the pages of phases 5 to 7. A new test project, `Tests/TombIDE.Wpf.Tests`, loads and renders the views offscreen on an STA thread (CI step added).
 - [x] 4.4 Sessions and multi-project: `ProjectSession` per open project and the session manager (open, switch,
       close, missing folder), background projects, Close Projects review dialog, and a check that two studios
       run in one process.
@@ -553,6 +566,10 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Recent projects in the list | A recent project is shown with its name and engine badge, read from its project file when the list opens (a file that cannot be read shows the name of the file); the legacy start page read the whole project. Reading writes nothing, so an XML project is migrated only when it is opened | New |
 | Command Center | The Command Center is the box of the title bar for every page and not a button of the Scripting Studio toolbar; its first mode lists the pages of the project in front until the studio adds its files (step 8.1), so Ctrl+P in Script mode is the shell's until then. `#` searches projects (the Tomb Editor workbench table gives `#` to the workspace symbols of the studio, which has its own palette) | Follows from the design (R1, R7) |
 | Back and Forward | The history is per project and in memory (design V07b): pages and modes now, the places in documents when the studio reports them (step 8.1); an entry whose file is deleted or whose page is gone is skipped and forgotten | Follows from the design |
+| Sidebar plugin tile | An engine without plugins has no Plugin Manager tile; the legacy sidebar showed it disabled with a tooltip ([SHELL-MODES]: hidden if not supported) | Follows from the spec |
+| Sidebar settings | The sidebar shortcuts and the verified Visual Studio Code are kept in `IdeSettings.json` of the configuration folder (the legacy IDE kept them in its XML configuration); they are not copied from the old configuration, so a user starts with the tools of the suite and the code editor is found again | To confirm |
+| Visual Studio Code | The flow of the legacy `VSCodeUtils` is kept (find it, offer the download, select `Code.exe`, offer the Lua extension, "Don't Ask Again"); the answers are buttons of one question each (the legacy box had them too) and a path that does not start Visual Studio Code is an error box, as before | Same behaviour |
+| Mode pages | Each mode shows its heading over an empty state until its slice is built; the Scripting Studio has the heading until step 8.1 mounts it, and the Command Center lists the pages meanwhile | Until the later phases |
 
 ## 7. Open questions for the owner
 

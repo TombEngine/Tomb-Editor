@@ -10,6 +10,7 @@ using TombIDE.Core.Build;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
+using TombIDE.Core.CodeEditors;
 using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
@@ -19,14 +20,18 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Publish;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
+using TombIDE.Core.Settings;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.CodeEditors;
 using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Wpf.Views;
+using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Wpf.Dialogs;
 
 namespace TombIDE.Wpf.Hosting;
 
@@ -58,6 +63,9 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IFolderRecycler, ShellFolderRecycler>();
 		services.AddSingleton<IProcessRunner, ProcessRunner>();
 		services.AddSingleton<IProgramStarter, ProgramStarter>();
+		services.AddSingleton<IVsCodeLocator, VsCodeLocator>();
+		services.AddSingleton<IIdeSettingsStore>(_ => new IdeSettingsStore(environment.ConfigDirectory));
+		services.AddSingleton(SuiteTools.FromProgramDirectory(environment.ProgramDirectory));
 		services.AddSingleton<IGameProcessProbe, GameProcessProbe>();
 		services.AddSingleton<IInstalledVersionSource, InstalledVersionSource>();
 
@@ -111,13 +119,20 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IUiDispatcher>(_ => UiDispatcher.FromCurrent());
 		services.AddSingleton<ILocalizer, WpfLocalizer>();
 		services.AddSingleton<IShellPrompts, WpfShellPrompts>();
+		services.AddSingleton<IMessageBoxService>(_ => new WorkbenchMessageBoxService());
+		services.AddSingleton<IShellQuestions, WpfShellQuestions>();
+		services.AddSingleton<CodeEditorWorkflow>();
 		services.AddSingleton<WpfApplicationHost>();
 		services.AddSingleton<IApplicationHost>(provider => provider.GetRequiredService<WpfApplicationHost>());
 		services.AddSingleton<IProjectPreparation, EngineProjectPreparation>();
 
 		services.TryAddSingleton<ISessionStudioFactory, NoSessionStudioFactory>();
 
-		services.AddSingleton<ISessionPageFactory, EmptySessionPageFactory>();
+		// The modes of the sidebar, in its order; the first is the page that a new session starts on.
+		services.AddSingleton<ISessionPageFactory, LevelManagerPageFactory>();
+		services.AddSingleton<ISessionPageFactory, ScriptPageFactory>();
+		services.AddSingleton<ISessionPageFactory, PluginManagerPageFactory>();
+		services.AddSingleton<ISessionPageFactory, UtilitiesPageFactory>();
 		services.AddSingleton<IProjectSessionViewModelFactory, ProjectSessionViewModelFactory>();
 
 		// The regions of the window; the status bar is where the actions of a project report what they did.

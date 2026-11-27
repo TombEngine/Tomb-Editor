@@ -1325,7 +1325,9 @@
 			"Text": "TombIDE {0}\n\nReleases and downloads:\n{1}"
 		},
 		"StatusBar": {
-			"Ready": "Ready"
+			"Ready": "Ready",
+			"ProjectsOpen": "{0} projects open",
+			"EngineTooltip": "Engine version. Select to open Update Engine."
 		},
 		"StartPage": {
 			"NewProject": {
@@ -1384,6 +1386,67 @@
 		},
 		"EmptyPage": {
 			"Title": "Project"
+		},
+		"Modes": {
+			"Levels": {
+				"Title": "Level Manager",
+				"Label": "Levels",
+				"Context": "{0} levels",
+				"ContextOne": "{0} level"
+			},
+			"Script": {
+				"Title": "Scripting Studio",
+				"Label": "Script"
+			},
+			"Plugins": {
+				"Title": "Plugin Manager",
+				"Label": "Plugins"
+			},
+			"Utilities": {
+				"Title": "Utilities",
+				"Label": "Utilities"
+			},
+			"CodeEditor": {
+				"Label": "VS Code",
+				"Tooltip": "Open project in Visual Studio Code..."
+			}
+		},
+		"ModePage": {
+			"EmptyTitle": "Nothing to show yet",
+			"EmptyText": "This page is built in a later step of the new TombIDE."
+		},
+		"Sidebar": {
+			"AddShortcut": "Add a program shortcut",
+			"AddShortcutTitle": "Select the program you want to add",
+			"AddShortcutFilter": "Programs (*.exe, *.bat)",
+			"DuplicateShortcut": "Program shortcut already exists.",
+			"StartFailed": "{0} could not be started: {1}",
+			"RemoveShortcut": "Remove"
+		},
+		"VsCode": {
+			"OpenFailed": "Visual Studio Code could not open {0}: {1}",
+			"Browse": {
+				"Title": "Select the Code.exe file of Visual Studio Code",
+				"Filter": "Executable files (*.exe)"
+			},
+			"Invalid": {
+				"Title": "Invalid executable",
+				"Text": "The selected file is not a valid Visual Studio Code executable.\nPlease select the Code.exe file in the installation folder of Visual Studio Code."
+			},
+			"Missing": {
+				"Title": "Visual Studio Code not found",
+				"Text": "Visual Studio Code is not installed on this computer.\n\nIf you use a portable version, or installed it in a custom folder, choose \"Select Code.exe...\" and pick the Code.exe file.",
+				"Download": "Download Visual Studio Code",
+				"Browse": "Select Code.exe...",
+				"Cancel": "Cancel"
+			},
+			"Lua": {
+				"Title": "Lua extension not found",
+				"Text": "The Lua extension for Visual Studio Code is not installed.\nWould you like to install sumneko.lua now?",
+				"Install": "Install",
+				"NotNow": "Not Now",
+				"Never": "Don't Ask Again"
+			}
 		}
 	}
 }

@@ -1,0 +1,137 @@
+using System.IO;
+using System.Runtime.ExceptionServices;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using DarkUI.WPF;
+using TombLib.Workbench.Wpf.Theming;
+using TombLib.WPF;
+
+namespace TombIDE.Wpf.Tests.Infrastructure;
+
+/// <summary>
+/// One long-lived STA thread with a WPF <see cref="Application"/> that has the DarkUI templates, the templates of the shell and the theme of the Toolkit controls, shared by every test of the
+/// process. WPF allows one application per process, so a thread per test cannot work once a test needs the application resources.
+/// </summary>
+internal static class WpfTestHost
+{
+	private static readonly Lazy<Dispatcher> s_dispatcher = new(Start);
+
+	/// <summary>Gets the folder that the renders of a run are written to, for a person to look at.</summary>
+	public static string RenderFolder { get; } = Path.Combine(Path.GetTempPath(), "tombide-wpf-renders");
+
+	public static Dispatcher Dispatcher => s_dispatcher.Value;
+
+	public static T Run<T>(Func<T> function)
+	{
+		ExceptionDispatchInfo? failure = null;
+		T result = default!;
+
+		Dispatcher.Invoke(() =>
+		{
+			try
+			{
+				result = function();
+			}
+			catch (Exception exception)
+			{
+				failure = ExceptionDispatchInfo.Capture(exception);
+			}
+		});
+
+		failure?.Throw();
+
+		return result;
+	}
+
+	public static void Run(Action action)
+		=> Run(() =>
+		{
+			action();
+
+			return 0;
+		});
+
+	/// <summary>Runs the queued dispatcher work, such as the loaded events and the bindings that update at a lower priority.</summary>
+	public static void Flush()
+	{
+		var frame = new DispatcherFrame();
+
+		_ = Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => frame.Continue = false));
+		Dispatcher.PushFrame(frame);
+	}
+
+	/// <summary>Renders an element in the current theme to a bitmap and to a PNG for a person to look at.</summary>
+	public static BitmapSource Render(FrameworkElement element, double width, double height, string name)
+	{
+		element.Measure(new Size(width, height));
+		element.Arrange(new Rect(0, 0, width, height));
+		element.UpdateLayout();
+
+		var bitmap = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
+
+		// The window behind the view is the Background of DarkUI, so that the pale ink of the view can be seen in the picture.
+		var backdrop = new DrawingVisual();
+
+		using (DrawingContext context = backdrop.RenderOpen())
+			context.DrawRectangle((Brush)Application.Current.FindResource("Brush_Background"), null, new Rect(0, 0, width, height));
+
+		bitmap.Render(backdrop);
+		bitmap.Render(element);
+
+		_ = Directory.CreateDirectory(RenderFolder);
+
+		var encoder = new PngBitmapEncoder();
+
+		encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+		using FileStream stream = File.Create(Path.Combine(RenderFolder, name + ".png"));
+
+		encoder.Save(stream);
+
+		return bitmap;
+	}
+
+	/// <summary>Waits for a task from a test body without blocking the dispatcher, because a continuation of the shell needs it.</summary>
+	public static T Await<T>(Task<T> task)
+	{
+		if (!task.IsCompleted)
+		{
+			var frame = new DispatcherFrame();
+
+			_ = task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+			Dispatcher.PushFrame(frame);
+		}
+
+		return task.GetAwaiter().GetResult();
+	}
+
+	private static Dispatcher Start()
+	{
+		Dispatcher? dispatcher = null;
+		using var ready = new ManualResetEventSlim();
+
+		var thread = new Thread(() =>
+		{
+			_ = WPFInitializer.InitializeWPF(Theme.Dark);
+
+			Application.Current.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE.Wpf;component/Views/ShellTemplates.xaml") });
+			NickelonyThemeBridge.Install();
+
+			dispatcher = Dispatcher.CurrentDispatcher;
+			ready.Set();
+			Dispatcher.Run();
+		})
+		{
+			IsBackground = true,
+			Name = "TombIDE WPF tests"
+		};
+
+		thread.SetApartmentState(ApartmentState.STA);
+		thread.Start();
+		ready.Wait();
+
+		return dispatcher!;
+	}
+}
