@@ -49,4 +49,11 @@ public sealed class SidebarModeViewModel : ObservableObject
 		get => _isSelected;
 		set => SetProperty(ref _isSelected, value);
 	}
+
+	/// <summary>
+	/// Announces <see cref="IsSelected"/> again even when it did not change. A toggle button flips its own check state when it is clicked; the announcement puts the state of the
+	/// view model back on it, so that a click on the mode that is shown, or on a tile that opens a program instead of a page, does not leave the tile with the wrong state.
+	/// </summary>
+	public void AnnounceSelection()
+		=> OnPropertyChanged(nameof(IsSelected));
 }

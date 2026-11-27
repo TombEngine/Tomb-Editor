@@ -241,7 +241,12 @@ public sealed class SidebarViewModel : ObservableObject
 		string title = _text[session.GetPageTitleKey(pageId) ?? pageId];
 		string label = _text[session.GetPageSidebarLabelKey(pageId) ?? session.GetPageTitleKey(pageId) ?? pageId];
 
-		return new SidebarModeViewModel(pageId, label, title, session.GetPageIconKey(pageId) ?? string.Empty, new RelayCommand(() => _ = session.NavigateTo(pageId)));
+		return new SidebarModeViewModel(pageId, label, title, session.GetPageIconKey(pageId) ?? string.Empty, new RelayCommand(() =>
+		{
+			_ = session.NavigateTo(pageId);
+
+			AnnounceSelection();
+		}));
 	}
 
 	private SidebarModeViewModel CreateCodeEditorMode(ProjectSessionViewModel session)
@@ -250,7 +255,19 @@ public sealed class SidebarViewModel : ObservableObject
 			_text["Shell.Modes.CodeEditor.Label"],
 			_text["Shell.Modes.CodeEditor.Tooltip"],
 			"ide-vscode-30",
-			new AsyncRelayCommand(() => _shell is null ? Task.CompletedTask : _codeEditor.OpenFolderAsync(_shell, session.Session.Project.ScriptDirectory)));
+			new AsyncRelayCommand(() =>
+			{
+				// The tile opens a program, not a page, so it is never the selected mode.
+				AnnounceSelection();
+
+				return _shell is null ? Task.CompletedTask : _codeEditor.OpenFolderAsync(_shell, session.Session.Project.ScriptDirectory);
+			}));
+
+	private void AnnounceSelection()
+	{
+		foreach (SidebarModeViewModel mode in _modes)
+			mode.AnnounceSelection();
+	}
 
 	private void SelectCurrentMode()
 	{
