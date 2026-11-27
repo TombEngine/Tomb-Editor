@@ -109,7 +109,8 @@ internal sealed class PluginInstaller
 	{
 		try
 		{
-			return new ZipArchive(new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read), ZipArchiveMode.Read, leaveOpen: false);
+			// ZipFile.OpenRead closes the file when it is not a zip file; a stream handed to the ZipArchive constructor stays open until the finalizer runs, and the file stays locked.
+			return ZipFile.OpenRead(archivePath);
 		}
 		catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
 		{

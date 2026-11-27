@@ -234,6 +234,9 @@ public class PluginServiceTests
 
 			Assert.AreEqual(PluginProblem.SourceUnreadable, exception.Problem, path);
 		}
+
+		// The file that was not a zip file is not held open: the user can delete or replace it.
+		File.Delete(notZip);
 	}
 
 	[TestMethod]

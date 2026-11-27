@@ -118,38 +118,26 @@ public sealed class EngineUpdateService : IEngineUpdateService
 		(string[] replacingLayers, string[] missingLayers) = ResolveLayers(rules);
 		IReadOnlyList<UpdatePath> paths = [.. rules.Paths.Where(path => path.AppliesTo(status.Installed, latest))];
 
-		using var packageArchive = OpenArchive(packageFile);
-		ZipArchive[] replacing = [.. replacingLayers.Select(OpenArchive)];
-		ZipArchive[] missing = [.. missingLayers.Select(OpenArchive)];
+		UpdateWorkset workset = ReadWorkset(project, paths, packageFile, replacingLayers, missingLayers);
+		string backupName = ChooseBackupName(status.Installed);
 
-		try
-		{
-			UpdateWorkset workset = CreateWorkset(project, paths, packageArchive, replacing, missing);
-			string backupName = ChooseBackupName(status.Installed);
+		cancellationToken.ThrowIfCancellationRequested();
+		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.BackingUp, 0.35));
 
-			cancellationToken.ThrowIfCancellationRequested();
-			progress?.Report(new EngineUpdateProgress(EngineUpdateStep.BackingUp, 0.35));
+		string backupFolder = MakeBackup(workset, Path.Combine(project.Root, ProjectFolderNames.UpdateBackups), backupName, progress, cancellationToken);
 
-			string backupFolder = MakeBackup(workset, Path.Combine(project.Root, ProjectFolderNames.UpdateBackups), backupName, progress, cancellationToken);
+		// The files are replaced as a whole: the token is not looked at from here on, because a half-replaced engine is worse than a finished update.
+		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Replacing, 0.55));
 
-			// The files are replaced as a whole: the token is not looked at from here on, because a half-replaced engine is worse than a finished update.
-			progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Replacing, 0.55));
+		await ReplaceAsync(project, workset, paths, packageFile, replacingLayers, missingLayers, backupFolder, progress).ConfigureAwait(false);
 
-			await ReplaceAsync(project, workset, paths, packageFile, replacingLayers, missingLayers, backupFolder, progress).ConfigureAwait(false);
+		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Finishing, 0.95));
 
-			progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Finishing, 0.95));
+		IReadOnlyList<string> warnings = await FinishAsync(project, latest).ConfigureAwait(false);
 
-			IReadOnlyList<string> warnings = await FinishAsync(project, latest).ConfigureAwait(false);
+		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Finishing, 1.0));
 
-			progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Finishing, 1.0));
-
-			return new EngineUpdateResult(status.Installed, latest, backupFolder, status.ReplacedPaths, warnings);
-		}
-		finally
-		{
-			foreach (ZipArchive archive in replacing.Concat(missing))
-				archive.Dispose();
-		}
+		return new EngineUpdateResult(status.Installed, latest, backupFolder, status.ReplacedPaths, warnings);
 	}
 
 	private static UpdateRules RequireRules(EngineUpdateStatus status)
@@ -287,7 +275,8 @@ public sealed class EngineUpdateService : IEngineUpdateService
 	{
 		try
 		{
-			return new ZipArchive(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read), ZipArchiveMode.Read, leaveOpen: false);
+			// ZipFile.OpenRead closes the file when it is not a zip file; a stream handed to the ZipArchive constructor stays open until the finalizer runs, and the file stays locked.
+			return ZipFile.OpenRead(path);
 		}
 		catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
 		{
@@ -295,15 +284,30 @@ public sealed class EngineUpdateService : IEngineUpdateService
 		}
 	}
 
-	private static UpdateWorkset CreateWorkset(Project project, IReadOnlyList<UpdatePath> paths, ZipArchive package, ZipArchive[] replacing, ZipArchive[] missing)
+	// The archives are open while the workset is worked out, and every one that was opened is closed again, also when a later one cannot be read.
+	private static UpdateWorkset ReadWorkset(Project project, IReadOnlyList<UpdatePath> paths, string packageFile, string[] replacingLayers, string[] missingLayers)
 	{
+		var archives = new List<ZipArchive>();
+
 		try
 		{
-			return UpdateWorkset.Create(project.Root, paths, package.Entries, replacing.SelectMany(static archive => archive.Entries), missing.SelectMany(static archive => archive.Entries));
+			foreach (string path in replacingLayers.Prepend(packageFile).Concat(missingLayers))
+				archives.Add(OpenArchive(path));
+
+			IEnumerable<ZipArchiveEntry> package = archives[0].Entries;
+			IEnumerable<ZipArchiveEntry> replacing = archives.Skip(1).Take(replacingLayers.Length).SelectMany(static archive => archive.Entries);
+			IEnumerable<ZipArchiveEntry> missing = archives.Skip(1 + replacingLayers.Length).SelectMany(static archive => archive.Entries);
+
+			return UpdateWorkset.Create(project.Root, paths, package, replacing, missing);
 		}
 		catch (InvalidDataException exception)
 		{
 			throw new EngineUpdateException(EngineUpdateProblem.PackageUnusable, "An archive of the update cannot be used: " + exception.Message, exception);
+		}
+		finally
+		{
+			foreach (ZipArchive archive in archives)
+				archive.Dispose();
 		}
 	}
 

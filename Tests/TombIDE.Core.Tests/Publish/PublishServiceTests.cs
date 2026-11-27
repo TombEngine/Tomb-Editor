@@ -208,7 +208,10 @@ public class PublishServiceTests
 		Assert.AreEqual(Path.GetFullPath(zip), result.ArchivePath);
 		Assert.AreEqual(new FileInfo(zip).Length, result.ArchiveSize);
 		Assert.IsTrue(result.FileCount > 0);
-		Assert.AreEqual(result.FileCount, ZipFile.OpenRead(zip).Entries.Count);
+
+		using (ZipArchive archive = ZipFile.OpenRead(zip))
+			Assert.AreEqual(result.FileCount, archive.Entries.Count);
+
 		Assert.AreEqual(0, Directory.GetFiles(Path.GetDirectoryName(zip) ?? string.Empty, "*.part-*").Length);
 	}
 
