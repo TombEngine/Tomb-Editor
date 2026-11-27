@@ -34,7 +34,15 @@ public abstract class ModePageFactoryBase : ISessionPageFactory
 
 	/// <inheritdoc/>
 	public ShellPageViewModel Create(ProjectSessionViewModel session)
-		=> new ModePageViewModel(session, _text[TitleKey], IconKey ?? string.Empty, GetContext(session), _text["Shell.ModePage.EmptyTitle"], _text["Shell.ModePage.EmptyText"]);
+		=> new ModePageViewModel(session, _text[TitleKey], IconKey ?? string.Empty, GetContext(session), _text["Shell.ModePage.EmptyTitle"], _text["Shell.ModePage.EmptyText"])
+		{
+			HasHeading = HasHeading
+		};
+
+	/// <summary>
+	/// Gets a value indicating whether the page of the mode has the heading band. The Scripting Studio fills the area and has none (design V07), so its placeholder has none either.
+	/// </summary>
+	protected virtual bool HasHeading => true;
 
 	/// <summary>
 	/// Gets the muted text after the heading.
@@ -88,6 +96,9 @@ public sealed class ScriptPageFactory(ILocalizer text) : ModePageFactoryBase(tex
 
 	/// <inheritdoc/>
 	public override string? IconKey => "ide-script-30";
+
+	/// <inheritdoc/>
+	protected override bool HasHeading => false;
 }
 
 /// <summary>The Plugin Manager, offered for the engines that have plugins.</summary>

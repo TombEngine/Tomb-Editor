@@ -25,6 +25,9 @@ public sealed class ModePageViewModel : ShellPageViewModel
 		EmptyText = emptyText;
 	}
 
+	/// <summary>Gets a value indicating whether the page has the heading band; the Scripting Studio fills the area and has none.</summary>
+	public bool HasHeading { get; init; } = true;
+
 	/// <summary>Gets the project that the page is for.</summary>
 	public ProjectSessionViewModel Session { get; }
 

@@ -104,6 +104,22 @@ public class StatusBarAndPagesTests
 	}
 
 	[TestMethod]
+	public async Task OnlyTheScriptModeHasNoHeadingBecauseTheStudioFillsTheArea()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		foreach (string pageId in session.GetModePageIds())
+		{
+			session.NavigateTo(pageId);
+
+			var page = (ModePageViewModel?)session.CurrentPage;
+
+			Assert.IsNotNull(page);
+			Assert.AreEqual(pageId != ShellPageIds.Script, page.HasHeading, pageId);
+		}
+	}
+
+	[TestMethod]
 	public async Task OnlyAnEngineWithPluginsOffersThePluginManager()
 	{
 		ProjectSessionViewModel trng = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
