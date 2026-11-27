@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -114,6 +115,10 @@ public static class NickelonyThemeBridge
         // The files of the packages come first, so the bridge outranks them.
         foreach (Uri uri in GetPackageThemeUris(Defaults.CurrentTheme))
         {
+            // The files of Dialogs and Modal are merged at startup by the dialog bridge of TombLib.WPF, which every application installs.
+            if (application.Resources.MergedDictionaries.Any(existing => existing.Source == uri))
+                continue;
+
             var dictionary = new ResourceDictionary { Source = uri };
 
             s_packageDictionaries.Add(dictionary);

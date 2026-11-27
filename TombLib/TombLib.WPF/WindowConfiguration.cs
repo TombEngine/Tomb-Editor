@@ -33,6 +33,16 @@ public static class WindowConfiguration
         window.Closing += (_, _) => SaveWindowProperties(window, config, effectiveKey);
     }
 
+    /// <summary>
+    /// Applies <see cref="ConfigureWindow(Window, ConfigurationBase, string?)"/> to the window of the dialog service that shows a dialog view.
+    /// </summary>
+    /// <remarks>Call it once the view is loaded. A dialog that is sized by its view keeps its measured size, so only its position is restored and saved.</remarks>
+    public static void ConfigureWindow(FrameworkElement view, ConfigurationBase config, string? key = null)
+    {
+        if (Window.GetWindow(view) is { } window)
+            ConfigureWindow(window, config, key);
+    }
+
     private static void LoadWindowProperties(Window window, ConfigurationBase config, string key)
     {
         var prefix = "Window_" + key;

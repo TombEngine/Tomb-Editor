@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Media;
 using TombLib.Icons;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Theming;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -17,8 +18,9 @@ public static class WPFInitializer
     /// Initializes WPF application, DarkUI theme, and dependency injection services.
     /// </summary>
     /// <param name="theme">Color theme to apply at startup. Can be swapped at runtime via <see cref="ThemeManager.Apply" />.</param>
+    /// <param name="registerDialogs">Registers the dialogs of the application in the catalog that already holds the shared dialogs.</param>
     /// <returns>A <see cref="ServiceCollection" /> with core services already registered.</returns>
-    public static ServiceCollection InitializeWPF(Theme theme = Theme.Dark)
+    public static ServiceCollection InitializeWPF(Theme theme = Theme.Dark, Action<DialogCatalog>? registerDialogs = null)
     {
         Localizer.Instance.LoadLanguage("en");
 
@@ -38,6 +40,7 @@ public static class WPFInitializer
         // White glyphs turn dark on light palettes, so icons follow the palette.
         ThemeManager.ThemeChanged += ApplyIconInversion;
         ThemeManager.Apply(theme);
+        DialogsThemeBridge.Install();
 
         CMessageBox.WindowStyleOverride = (Style)wpfApp.Resources["CustomWindowStyle"];
         // The legacy DarkUI message box bitmaps, drawn exactly as WinForms shows them.
@@ -57,6 +60,17 @@ public static class WPFInitializer
 
         services.AddSingleton<DialogViewRegistry>();
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton(_ =>
+        {
+            var catalog = new DialogCatalog();
+
+            registerDialogs?.Invoke(catalog);
+
+            return catalog;
+        });
+        services.AddSingleton(provider => new Nickelony.Toolkit.Dialogs.Wpf.DialogService(provider.GetRequiredService<DialogCatalog>().Locator, options: DialogHost.ServiceOptions));
+        services.AddSingleton<Nickelony.Toolkit.Dialogs.IDialogService>(provider => provider.GetRequiredService<Nickelony.Toolkit.Dialogs.Wpf.DialogService>());
+        services.AddSingleton<DialogHost>();
         services.AddSingleton<IMessageService, MessageBoxService>();
         services.AddTransient<ILocalizationService, LocalizationService>();
 

@@ -1,0 +1,19 @@
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:dlg="clr-namespace:Nickelony.Toolkit.Dialogs.Wpf;assembly=Nickelony.Toolkit.Dialogs.Wpf"
+	xmlns:modal="clr-namespace:Nickelony.Toolkit.Modal.Wpf;assembly=Nickelony.Toolkit.Modal.Wpf"
+>
+	<!--
+		The colour keys of the dialog host (Modal) and of the dialog frame (Dialogs) onto the DarkUI palette tokens. Every brush reads a
+		DynamicResource token, so DialogsThemeBridge merges a fresh copy of this dictionary on each palette swap, as the bridge of the studio does.
+	-->
+	<SolidColorBrush x:Key="{x:Static modal:ModalResourceKeys.ModalOverlayFrameBackground}" Color="{DynamicResource Color_Background}" />
+	<SolidColorBrush x:Key="{x:Static modal:ModalResourceKeys.ModalOverlayFrameBorderBrush}" Color="{DynamicResource Color_WindowBorder}" />
+	<SolidColorBrush x:Key="{x:Static modal:ModalResourceKeys.ModalOverlayCaptionForeground}" Color="{DynamicResource Color_Text}" />
+
+	<SolidColorBrush x:Key="{x:Static dlg:DialogsResourceKeys.DialogFrameBackground}" Color="{DynamicResource Color_Background}" />
+	<SolidColorBrush x:Key="{x:Static dlg:DialogsResourceKeys.DialogFrameForeground}" Color="{DynamicResource Color_Text}" />
+	<SolidColorBrush x:Key="{x:Static dlg:DialogsResourceKeys.DialogFrameButtonRowBackground}" Color="{DynamicResource Color_Background_Alternative}" />
+	<SolidColorBrush x:Key="{x:Static dlg:DialogsResourceKeys.DialogFrameButtonRowBorderBrush}" Color="{DynamicResource Color_Border}" />
+</ResourceDictionary>

@@ -1,0 +1,42 @@
+using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Dialogs.Wpf;
+using System;
+using System.Collections.Generic;
+
+namespace TombLib.WPF.Dialogs;
+
+/// <summary>Maps the view model of each editor dialog to its view and to the options of its window.</summary>
+/// <remarks>
+/// The views are the unframed content of the dialog: the window that shows them is the one of the dialog service, which sizes itself to the view.
+/// A dialog that the user can resize registers its options with <see cref="DialogOptions.CanResize"/> and the smallest size.
+/// </remarks>
+public sealed class DialogCatalog
+{
+    private readonly Dictionary<Type, DialogOptions> _options = [];
+
+    /// <summary>Gets the locator that finds the view of a view model.</summary>
+    public DialogViewLocator Locator { get; } = new();
+
+    /// <summary>Registers the view of a view model, and the options of its window.</summary>
+    /// <typeparam name="TViewModel">The view model of the dialog.</typeparam>
+    /// <typeparam name="TView">The view of the dialog, which has a public constructor with no parameters.</typeparam>
+    /// <param name="options">How the window of the dialog shows, or <see langword="null"/> for a window that has the size of its view.</param>
+    /// <returns>This catalog, so registrations chain.</returns>
+    public DialogCatalog Add<TViewModel, TView>(DialogOptions? options = null)
+        where TViewModel : class, IDialogViewModel
+        where TView : class, new()
+    {
+        _ = Locator.Register<TViewModel, TView>(framed: false);
+
+        if (options is not null)
+            _options[typeof(TViewModel)] = options;
+
+        return this;
+    }
+
+    /// <summary>Gets the options that the dialog of a view model shows with.</summary>
+    /// <param name="viewModel">The view model of the dialog.</param>
+    /// <returns>The registered options, or the default options.</returns>
+    public DialogOptions OptionsFor(IDialogViewModel viewModel)
+        => _options.GetValueOrDefault(viewModel.GetType()) ?? DialogOptions.Default;
+}
