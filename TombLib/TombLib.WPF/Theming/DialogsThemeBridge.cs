@@ -24,10 +24,15 @@ public static class DialogsThemeBridge
     // The key of the DarkUI window style (DarkUI.WPF Window.xaml).
     private const string WindowStyleKey = "CustomWindowStyle";
 
-    private static readonly Uri s_dictionaryUri = new("pack://application:,,,/TombLib.WPF;component/Theming/DialogsThemeBridge.xaml", UriKind.Absolute);
     private static readonly List<ResourceDictionary> s_dictionaries = [];
 
     private static bool s_isSubscribed;
+
+    /// <summary>
+    /// Gets the location of the dictionary that maps the colour keys of Modal and Dialogs onto the palette. It is the one definition of the mapping: the bridge of the Workbench merges the
+    /// same file after the theme files of the other packages, because some of them (the message box) define the same keys and the one merged last wins.
+    /// </summary>
+    public static Uri DictionaryUri { get; } = new("pack://application:,,,/TombLib.WPF;component/Theming/DialogsThemeBridge.xaml", UriKind.Absolute);
 
     /// <summary>Merges the theme files and the bridge into the application resources and follows the theme from then on.</summary>
     /// <exception cref="InvalidOperationException">There is no <see cref="Application"/>.</exception>
@@ -42,16 +47,27 @@ public static class DialogsThemeBridge
 
         Merge(application, isDark ? DialogsResourceKeys.DarkThemeUri : DialogsResourceKeys.LightThemeUri);
         Merge(application, isDark ? ModalResourceKeys.DarkThemeUri : ModalResourceKeys.LightThemeUri);
-        Merge(application, s_dictionaryUri);
+        Merge(application, DictionaryUri);
 
-        if (application.TryFindResource(WindowStyleKey) is Style darkUi)
-            s_dictionaries[^1][ModalResourceKeys.ModalWindowStyle] = new Style(typeof(Window), darkUi);
+        MapModalWindowStyle(application, s_dictionaries[^1]);
 
         if (s_isSubscribed)
             return;
 
         ThemeManager.ThemeChanged += HandleThemeChanged;
         s_isSubscribed = true;
+    }
+
+    /// <summary>
+    /// Gives the window of a modal (a message box or a dialog window) the DarkUI window style through <see cref="ModalResourceKeys.ModalWindowStyle"/>, so the window has the frame of the suite
+    /// and no system chrome, whichever package opened it. A style of DarkUI that the application does not hold leaves the key to the default style of the package.
+    /// </summary>
+    /// <param name="application">The application whose resources hold the styles of DarkUI.</param>
+    /// <param name="target">The dictionary that receives the style; it is the copy that a swap of the palette replaces.</param>
+    public static void MapModalWindowStyle(Application application, ResourceDictionary target)
+    {
+        if (application.TryFindResource(WindowStyleKey) is Style darkUi)
+            target[ModalResourceKeys.ModalWindowStyle] = new Style(typeof(Window), darkUi);
     }
 
     private static void Merge(Application application, Uri source)

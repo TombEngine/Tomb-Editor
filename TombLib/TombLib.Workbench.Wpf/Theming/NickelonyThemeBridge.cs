@@ -16,6 +16,7 @@ using Nickelony.Toolkit.MessageBox.Wpf;
 using Nickelony.Toolkit.Modal.Wpf;
 using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
+using TombLib.WPF.Theming;
 
 namespace TombLib.Workbench.Wpf.Theming;
 
@@ -50,13 +51,11 @@ public static class NickelonyThemeBridge
     /// <summary>Gets the location of the dictionary of the flat button and toggle styles of the bars.</summary>
     public static Uri FlatControlsUri { get; } = new("pack://application:,,,/TombLib.Workbench.Wpf;component/Theming/FlatControls.xaml", UriKind.Absolute);
 
-    // The key of the DarkUI window style (DarkUI.WPF Window.xaml).
-    private const string WindowStyleKey = "CustomWindowStyle";
-
     private static readonly List<ResourceDictionary> s_packageDictionaries = [];
 
     private static ResourceDictionary? s_dictionary;
     private static ResourceDictionary? s_flatDictionary;
+    private static ResourceDictionary? s_dialogsDictionary;
     private static bool s_isSubscribed;
 
     /// <summary>Gets the dictionary that is merged into the application now, or <see langword="null"/> before <see cref="Install"/>.</summary>
@@ -129,7 +128,13 @@ public static class NickelonyThemeBridge
         application.Resources.MergedDictionaries.Add(s_dictionary);
 
         MapFindBarStyles(application, s_dictionary);
-        MapModalWindowStyle(application, s_dictionary);
+
+        // The colour keys and the window style of Modal and Dialogs are defined once, by the dialogs bridge of TombLib.WPF. They are merged here as well, after the files of the packages
+        // (the message box defines the same keys, and the one merged last wins), as a fresh copy on each palette swap.
+        s_dialogsDictionary = new ResourceDictionary { Source = DialogsThemeBridge.DictionaryUri };
+        application.Resources.MergedDictionaries.Add(s_dialogsDictionary);
+
+        DialogsThemeBridge.MapModalWindowStyle(application, s_dialogsDictionary);
 
         // Its brushes read palette tokens, so it is merged again on each swap like the bridge.
         s_flatDictionary = new ResourceDictionary { Source = FlatControlsUri };
@@ -173,15 +178,6 @@ public static class NickelonyThemeBridge
         Map(application, target, EditorResourceKeys.FindBarComboBoxStyle, typeof(ComboBox), typeof(ComboBox));
     }
 
-    /// <summary>
-    /// Gives the window of a modal (a message box or a dialog window) the DarkUI window style through <see cref="ModalResourceKeys.ModalWindowStyle"/>, so the window
-    /// has the frame of the suite and no system chrome, whichever package opened it.
-    /// </summary>
-    /// <param name="application">The application whose resources hold the styles of DarkUI.</param>
-    /// <param name="target">The dictionary that receives the style; it is the copy that a swap of the palette replaces.</param>
-    private static void MapModalWindowStyle(Application application, ResourceDictionary target)
-        => Map(application, target, ModalResourceKeys.ModalWindowStyle, typeof(Window), WindowStyleKey);
-
     // A style of DarkUI that the application does not hold leaves the key to the default style of the package.
     private static void Map(Application application, ResourceDictionary target, object key, Type targetType, object darkUiKey)
     {
@@ -200,6 +196,11 @@ public static class NickelonyThemeBridge
             application.Resources.MergedDictionaries.Remove(s_dictionary);
 
         s_dictionary = null;
+
+        if (s_dialogsDictionary is not null)
+            application.Resources.MergedDictionaries.Remove(s_dialogsDictionary);
+
+        s_dialogsDictionary = null;
 
         if (s_flatDictionary is not null)
             application.Resources.MergedDictionaries.Remove(s_flatDictionary);

@@ -15,6 +15,7 @@ using Nickelony.Toolkit.QuickPick.Wpf;
 using Nickelony.Toolkit.TreeList.Wpf;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Theming;
+using TombLib.WPF.Theming;
 
 namespace TombLib.Workbench.Tests.Theming;
 
@@ -137,6 +138,11 @@ public class ThemeBridgeCoverageTests
         (EditorAvalonDockResourceKeys.EditorAvalonDockPresenterMenuButtonForeground, EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabStripBackground, null, "Dock tab list button")
     ];
 
+    // The colour keys of Modal and Dialogs are in the dictionary of the dialogs bridge of TombLib.WPF, which the bridge of the Workbench merges as well.
+    private static bool IsMapped(object key)
+        => NickelonyThemeBridge.Current!.Contains(key)
+            || Application.Current.Resources.MergedDictionaries.Any(dictionary => dictionary.Source == DialogsThemeBridge.DictionaryUri && dictionary.Contains(key));
+
     [TestMethod]
     public void EveryColourKeyIsMappedOrLeftToItsOwnerOnPurpose()
     {
@@ -154,7 +160,7 @@ public class ThemeBridgeCoverageTests
                     {
                         object key = property.GetValue(null)!;
 
-                        if (NickelonyThemeBridge.Current!.Contains(key) || Application.Current.TryFindResource(key) is not Brush)
+                        if (IsMapped(key) || Application.Current.TryFindResource(key) is not Brush)
                             continue;
 
                         if (s_leftToTheEditorTheme.Concat(s_libraryDefaultIsRight).Any(prefix => property.Name.StartsWith(prefix, StringComparison.Ordinal)))
@@ -221,7 +227,7 @@ public class ThemeBridgeCoverageTests
                         {
                             object key = property.GetValue(null)!;
 
-                            if (NickelonyThemeBridge.Current!.Contains(key) || !variant.TryGetValue(key, out Color expected))
+                            if (IsMapped(key) || !variant.TryGetValue(key, out Color expected))
                                 continue;
 
                             if (Application.Current.TryFindResource(key) is not SolidColorBrush resolved || resolved.Color != expected)
