@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using NLog;
 using System;
 using System.IO;
@@ -13,6 +14,7 @@ namespace TombIDE.Core.EngineUpdate;
 internal static class UpdateBackup
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+	private static readonly AtomicFileWriter s_writer = new();
 
 	private const int MaxNameAttempts = 100;
 
@@ -152,21 +154,20 @@ internal static class UpdateBackup
 		return complete;
 	}
 
-	// The copy goes beside the file first and is moved over it, which replaces a hidden or system file as well (File.Copy cannot) and never leaves half a file.
+	// The copy is made beside the file and published whole by the atomic writer, which replaces a hidden or system file as well (File.Copy cannot) and never leaves half a file. The file keeps
+	// the time of the last change of its backup, as File.Copy kept it. The callers run on worker threads, so waiting for the write blocks no user interface.
 	private static void CopyOver(string source, string file)
 	{
-		string staging = file + "." + Guid.NewGuid().ToString("N") + ".tide-partial";
+		AtomicWriteResult result = s_writer.WriteStreamAsync(
+			file,
+			async (destination, token) =>
+			{
+				await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
 
-		try
-		{
-			File.Copy(source, staging, overwrite: false);
-			File.Move(staging, file, overwrite: true);
-		}
-		catch
-		{
-			FolderOperations.TryDeleteFile(staging);
+				await input.CopyToAsync(destination, token).ConfigureAwait(false);
+			},
+			new AtomicWriteOptions { LastWriteTimeUtc = File.GetLastWriteTimeUtc(source) }).GetAwaiter().GetResult();
 
-			throw;
-		}
+		result.ThrowIfNotWritten(file);
 	}
 }

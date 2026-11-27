@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -16,6 +17,7 @@ namespace TombIDE.Core.EnginePackages;
 public sealed class InstalledPackageSource : IEnginePackageSource
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+	private static readonly AtomicFileWriter s_writer = new();
 
 	private readonly IEngineCatalog _catalog;
 	private readonly string _directory;
@@ -80,29 +82,27 @@ public sealed class InstalledPackageSource : IEnginePackageSource
 	{
 		EnginePackage package = (await new FilePackageSource(_catalog, file).ListAsync(cancellationToken).ConfigureAwait(false))[0];
 		string target = Path.Combine(_directory, package.Engine + "-" + package.Version + ".zip");
-		string temporary = target + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
 
 		try
 		{
 			_ = Directory.CreateDirectory(_directory);
 
-			await using (var source = new FileStream(package.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
-			await using (var destination = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
-				await source.CopyToAsync(destination, cancellationToken).ConfigureAwait(false);
+			// The copy is made beside the target and published whole, so a canceled or failed install leaves the package that was there, or none.
+			AtomicWriteResult result = await s_writer.WriteStreamAsync(
+				target,
+				async (destination, token) =>
+				{
+					await using var source = new FileStream(package.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
 
-			File.Move(temporary, target, overwrite: true);
+					await source.CopyToAsync(destination, token).ConfigureAwait(false);
+				},
+				cancellationToken: cancellationToken).ConfigureAwait(false);
+
+			result.ThrowIfNotWritten(target, cancellationToken);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			FolderOperations.TryDeleteFile(temporary, s_logger);
-
 			throw new PackageException(PackageProblem.FileUnreadable, file, "The package " + Path.GetFileName(file) + " could not be installed: " + exception.Message, exception);
-		}
-		catch (OperationCanceledException)
-		{
-			FolderOperations.TryDeleteFile(temporary, s_logger);
-
-			throw;
 		}
 
 		return package with { FilePath = target, SourceName = Name };

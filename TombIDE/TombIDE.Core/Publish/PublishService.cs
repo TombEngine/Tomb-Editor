@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -25,6 +26,7 @@ public sealed class PublishService : IPublishService
 	private const string SavesPlaceholder = EnginePrefix + "saves/keep.me";
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+	private static readonly AtomicFileWriter s_writer = new();
 
 	/// <inheritdoc/>
 	public string SuggestFileName(Project project)
@@ -50,17 +52,24 @@ public sealed class PublishService : IPublishService
 		cancellationToken.ThrowIfCancellationRequested();
 
 		string? readme = string.IsNullOrWhiteSpace(request.ReadmeText) ? null : request.ReadmeText;
-		string partial = output + ".part-" + Guid.NewGuid().ToString("N");
 
 		try
 		{
-			return await Task.Run(() => Write(project, output, partial, readme, progress, cancellationToken), cancellationToken).ConfigureAwait(false);
+			// The files are listed first: the archive is staged beside the output, and a staged file in a folder that the release lists must not be listed.
+			(List<PublishEntry> entries, byte[]? readmeBytes) = await Task.Run(() => Prepare(project, output, readme, cancellationToken), cancellationToken).ConfigureAwait(false);
+
+			// The archive is written to a file of its own beside the output and replaces it only when it is complete, so a canceled or failed publish leaves the archive that was there, or none.
+			AtomicWriteResult result = await s_writer.WriteStreamAsync(
+				output,
+				(stream, token) => Task.Run(() => Write(stream, entries, readmeBytes, progress, token), token),
+				cancellationToken: cancellationToken).ConfigureAwait(false);
+
+			result.ThrowIfNotWritten(output, cancellationToken);
+
+			return new PublishResult(output, entries.Count, new FileInfo(output).Length);
 		}
 		catch (Exception exception)
 		{
-			// A canceled or failed publish leaves no partial archive; an archive that was there is not touched.
-			DeleteQuietly(partial);
-
 			if (exception is OperationCanceledException or PublishException)
 				throw;
 
@@ -70,7 +79,7 @@ public sealed class PublishService : IPublishService
 		}
 	}
 
-	private static PublishResult Write(Project project, string output, string partial, string? readme, IProgress<PublishProgress>? progress, CancellationToken cancellationToken)
+	private static (List<PublishEntry> Entries, byte[]? ReadmeBytes) Prepare(Project project, string output, string? readme, CancellationToken cancellationToken)
 	{
 		List<PublishEntry> entries = Plan(project, output, cancellationToken);
 
@@ -83,25 +92,24 @@ public sealed class PublishService : IPublishService
 		if (readmeBytes is not null)
 			entries.Add(new PublishEntry(ReadmeName, null, readmeBytes.Length));
 
+		return (entries, readmeBytes);
+	}
+
+	private static void Write(Stream stream, List<PublishEntry> entries, byte[]? readmeBytes, IProgress<PublishProgress>? progress, CancellationToken cancellationToken)
+	{
 		progress?.Report(new PublishProgress(null, 0, entries.Count));
 
-		using (var archive = ZipFile.Open(partial, ZipArchiveMode.Create))
+		using var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
+
+		int done = 0;
+
+		foreach (PublishEntry entry in entries)
 		{
-			int done = 0;
+			cancellationToken.ThrowIfCancellationRequested();
 
-			foreach (PublishEntry entry in entries)
-			{
-				cancellationToken.ThrowIfCancellationRequested();
-
-				AddEntry(archive, entry, readmeBytes);
-				progress?.Report(new PublishProgress(entry.ArchivePath, ++done, entries.Count));
-			}
+			AddEntry(archive, entry, readmeBytes);
+			progress?.Report(new PublishProgress(entry.ArchivePath, ++done, entries.Count));
 		}
-
-		cancellationToken.ThrowIfCancellationRequested();
-		File.Move(partial, output, overwrite: true);
-
-		return new PublishResult(output, entries.Count, new FileInfo(output).Length);
 	}
 
 	private static void AddEntry(ZipArchive archive, PublishEntry entry, byte[]? readmeBytes)
@@ -179,16 +187,4 @@ public sealed class PublishService : IPublishService
 
 	private static string ToArchivePath(string relativePath)
 		=> relativePath.Replace('\\', '/');
-
-	private static void DeleteQuietly(string file)
-	{
-		try
-		{
-			File.Delete(file);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			s_logger.Warn(exception, "The partial archive \"" + file + "\" could not be deleted.");
-		}
-	}
 }

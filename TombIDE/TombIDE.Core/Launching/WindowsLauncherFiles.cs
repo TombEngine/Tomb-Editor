@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using Nickelony.Toolkit.NativeIcons;
 using NLog;
 using System;
@@ -14,6 +15,7 @@ namespace TombIDE.Core.Launching;
 public sealed class WindowsLauncherFiles : ILauncherFiles
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+	private static readonly AtomicFileWriter s_writer = new();
 
 	/// <inheritdoc/>
 	public string? GetOriginalFileName(string file)
@@ -25,29 +27,39 @@ public sealed class WindowsLauncherFiles : ILauncherFiles
 
 	/// <inheritdoc/>
 	/// <remarks>
-	/// The new launcher is made beside the old one (the bundled file and the icons) and then takes its place in one rename, so the launcher of the user is never a half-written or
-	/// icon-less file: a copy or an icon that fails, or a launcher that is in use, leaves the old launcher whole. The icons are read before the file is replaced; a launcher whose icons
-	/// cannot be read (or that has none) gets the icon of the bundled one.
+	/// The new launcher (the bundled file with the icons) is made first, in a private copy, and then published whole beside the old one by the atomic writer, which takes the place of the old
+	/// file in one replace, so the launcher of the user is never a half-written or icon-less file: a copy or an icon that fails, or a launcher that is in use, leaves the old launcher whole.
+	/// The icons are read before the file is replaced; a launcher whose icons cannot be read (or that has none) gets the icon of the bundled one. The private copy is the reason for the
+	/// temporary file: the system writes an icon into a file by its path (IconUtilities), and the file that the writer stages is open while the writer owns it.
 	/// </remarks>
 	public void ReplaceKeepingIcons(string launcher, string bundled)
 	{
 		string? icons = TryMakeIconFile(launcher);
-		string staged = launcher + "." + Path.GetRandomFileName() + ".new";
+		string prepared = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".exe");
 
 		try
 		{
-			File.Copy(bundled, staged, overwrite: false);
+			File.Copy(bundled, prepared, overwrite: false);
 
 			// The icon writer of the Toolkit cannot give this launcher an icon: its section headers have no room for the section that a resource of this size needs, so the
 			// resource is updated by the system, as the old IDE did (IconUtilities).
 			if (icons is not null)
-				IconUtilities.InjectIcon(staged, icons);
+				IconUtilities.InjectIcon(prepared, icons);
 
-			File.Move(staged, launcher, overwrite: true);
+			AtomicWriteResult result = s_writer.WriteStreamAsync(
+				launcher,
+				async (destination, token) =>
+				{
+					await using var source = new FileStream(prepared, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+
+					await source.CopyToAsync(destination, token).ConfigureAwait(false);
+				}).GetAwaiter().GetResult();
+
+			result.ThrowIfNotWritten(launcher);
 		}
 		finally
 		{
-			FolderOperations.TryDeleteFile(staged, s_logger);
+			FolderOperations.TryDeleteFile(prepared, s_logger);
 
 			if (icons is not null)
 				FolderOperations.TryDeleteFile(icons, s_logger);

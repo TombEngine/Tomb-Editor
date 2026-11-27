@@ -446,12 +446,6 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 
 		AtomicWriteResult result = await _writer.WriteAsync(path, content, AtomicWriteOptions.Default, cancellationToken).ConfigureAwait(false);
 
-		if (result.Outcome == AtomicWriteOutcome.Written)
-			return;
-
-		if (result.Outcome == AtomicWriteOutcome.Canceled)
-			throw new OperationCanceledException(cancellationToken);
-
-		throw new IOException("The file " + Path.GetFileName(path) + " could not be written (" + result.Outcome + ").", result.Exception);
+		result.ThrowIfNotWritten(path, cancellationToken);
 	}
 }

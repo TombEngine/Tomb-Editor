@@ -62,8 +62,7 @@ public static class Prj2GameSettings
 
 		AtomicWriteResult result = new AtomicFileWriter().WriteAsync(prj2Path, stream.ToArray(), AtomicWriteOptions.Default, CancellationToken.None).GetAwaiter().GetResult();
 
-		if (result.Outcome != AtomicWriteOutcome.Written)
-			throw new IOException("The file " + Path.GetFileName(prj2Path) + " could not be written (" + result.Outcome + ").", result.Exception);
+		result.ThrowIfNotWritten(prj2Path);
 	}
 
 	// The settings alone are quick to read: the rooms and the textures of a large level are not loaded for a file that is already right.
