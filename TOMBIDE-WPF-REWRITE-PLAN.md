@@ -234,9 +234,15 @@ that is justified.
       with progress and cancellation) over the existing `ProjectDetector`, `LevelsBackup`, and `Prj2GameSettings` (`TombIDE.Core.LevelManager`), which
       the start-up scan and the level import use as well. The expected game settings are those of the shared `level-setup.json`, so the import gives the
       `.prj2` files what the legacy code gave a new level, for all eight engines.
-- [ ] 3.3 Project open and rename: missing folder handling, Browse, nearest existing folder; script and levels
+- [x] 3.3 Project open and rename: missing folder handling, Browse, nearest existing folder; script and levels
       folder rebinding ([SHELL-PATH-REBIND]); the start-up level folder scan and the stray `.prj2` warning
       ([SHELL-STARTUP-LOAD]).
+      Done as `ProjectOpener` (migrates the XML format, returns the project with its first problem, or a missing-file result with the nearest folder
+      that exists), `ProjectRelocation` (nearest existing folder; the project file in the folder that the user browsed to), `ProjectFolderService`
+      (plan and apply a change of the script, levels or plugins folder: the checks are the rules of the engine, the levels that leave the list are
+      shown for the one confirmation, applying returns the new `Project` and nothing restarts), `ProjectRenamer` (name, folder and file renamed
+      together, rebased paths, rollback of the folder move) and `LevelFolderScanner` (`TombIDE.Core.LevelManager`: new level folders, game settings,
+      stray `.prj2` files).
 - [ ] 3.4a Level create (template plus the script generator section per engine) and import (copy with progress).
 - [ ] 3.4b Level rename, remove, reorder, main `.prj2` selection, resources.
 - [ ] 3.5 Build: Tomb Editor batch build with stdout reporting and exit codes (approved change in Tomb Editor), the
@@ -365,6 +371,9 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | New project, music pack | Core accepts none (the project gets an empty `music` folder); the legacy find-music form required one. Whether the page requires it is a UI decision (phase 5) | To confirm |
 | Import, game settings of the `.prj2` files | The legacy import changed none (the start-up scan changed the new levels when the project opened); the import now changes every non-backup `.prj2` below the levels folder, as the spec says (2.9.2). A file that already has the settings is not rewritten, a file that is rewritten keeps its time of the last change (so that "the file changed last" is not moved by the update), and a file that cannot be read is reported while the import goes on | Fix, to confirm |
 | Import, backup folder name | `_BACKUP`, then `_BACKUP_2`, `_BACKUP_3`: the first free name (the legacy numbering took the highest number it could parse) | To confirm |
+| Levels folder change | The levels that the project lists inside the old levels folder leave the list; levels outside of it, and levels that are inside the new folder too, stay (the legacy change cleared the whole list, external levels included) | To confirm |
+| Start-up scan | A new folder that has a level file (`.trlvl`) keeps the name in it (the legacy scan overwrote it with the folder name); a level that is listed and whose folder or files are gone stays listed and is marked (3.4b), where the legacy list dropped it from the project file on every load | To confirm |
+| Project folder name | A renamed project folder is named after the sanitized name, as the project file is (the legacy rename removed the illegal characters and kept the rest) | Follows from the file name decision |
 
 ## 7. Open questions for the owner
 

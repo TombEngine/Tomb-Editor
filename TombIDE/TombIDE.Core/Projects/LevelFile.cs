@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -38,5 +39,34 @@ public sealed record LevelFile(string Name, string? StartupFile)
 		return new(
 			string.IsNullOrWhiteSpace(name) ? Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(path))) ?? string.Empty : name,
 			string.IsNullOrWhiteSpace(startupFile) ? null : startupFile);
+	}
+
+	/// <summary>
+	/// Writes a <c>.trlvl</c> file in the form that the older releases write, so that both can read it. A file that is there is replaced.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <param name="name">The name of the level.</param>
+	/// <param name="startupFile">The name of the <c>.prj2</c> file that the level opens, or <see langword="null"/> for the file that was changed last.</param>
+	/// <exception cref="IOException">The file cannot be written.</exception>
+	public static void Write(string path, string name, string? startupFile)
+	{
+		XNamespace xsi = "http://www.w3.org/2001/XMLSchema-instance";
+		XNamespace xsd = "http://www.w3.org/2001/XMLSchema";
+
+		var root = new XElement(
+			"LevelProject",
+			new XAttribute(XNamespace.Xmlns + "xsi", xsi),
+			new XAttribute(XNamespace.Xmlns + "xsd", xsd),
+			new XAttribute("FileFormatVersion", "1.0"),
+			new XElement("Name", name));
+
+		if (!string.IsNullOrWhiteSpace(startupFile))
+			root.Add(new XElement("StartupFile", startupFile));
+
+		var settings = new XmlWriterSettings { Indent = true, IndentChars = "\t", Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false) };
+
+		using XmlWriter writer = XmlWriter.Create(path, settings);
+
+		new XDocument(new XDeclaration("1.0", "utf-8", null), root).Save(writer);
 	}
 }

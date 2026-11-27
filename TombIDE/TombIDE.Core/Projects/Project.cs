@@ -44,6 +44,23 @@ public sealed class Project
 	/// <summary>The name of the project.</summary>
 	public string Name => Document.Name;
 
+	/// <summary>
+	/// Makes the project that has another document: the same file, the same folder and the same engine. Nothing is written.
+	/// </summary>
+	/// <param name="document">The document of the new project. It names the engine of this project.</param>
+	/// <returns>The project.</returns>
+	public Project WithDocument(ProjectDocument document)
+		=> new(FilePath, document, Engine);
+
+	/// <summary>
+	/// Makes the project that is saved in another project file, which is in the folder of this project or in the folder that this project was moved to. Nothing is written.
+	/// </summary>
+	/// <param name="filePath">The path of the project file.</param>
+	/// <param name="document">The document of the new project, or <see langword="null"/> for the one of this project.</param>
+	/// <returns>The project.</returns>
+	public Project WithFile(string filePath, ProjectDocument? document = null)
+		=> new(filePath, document ?? Document, Engine);
+
 	/// <summary>The layout of the project folder.</summary>
 	public ProjectStructure Structure { get; }
 
