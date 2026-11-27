@@ -1,5 +1,8 @@
 using Nickelony.Toolkit.Localization;
 using System.Text.RegularExpressions;
+using TombIDE.Core.Engines;
+using TombIDE.Core.ProjectSetup;
+using TombIDE.Presentation.StartPage;
 
 namespace TombIDE.Core.Tests.Shell;
 
@@ -23,6 +26,28 @@ public partial class LocalizationKeyTests
 		KeyCheckReport report = LocalizationKeyCheck.Check(localizer, keys);
 
 		Assert.AreEqual(string.Empty, string.Join(", ", report.Unresolved), "Keys that the code asks for and the language file does not have.");
+	}
+
+	[TestMethod]
+	public void EveryKeyThatTheCodeBuildsFromAName_IsInTheLanguageFile()
+	{
+		// The literal scan skips a key that the code finishes at run time (a literal that ends with a dot), so every member that such a key can end with is checked here: a new member of
+		// one of these sets that has no text would show only its name on the screen.
+		using var parts = new ShellParts();
+
+		string[] keys =
+		[
+			.. parts.Shell.Commands.Commands.SelectMany(static command => new[] { command.TitleKey, "TombIDE.Shell.Commands.Categories." + command.Category }),
+			.. Enum.GetValues<DetectionIssue>().Where(static issue => issue != DetectionIssue.LevelsFolderNotFound).Select(static issue => "TombIDE.Shell.ImportProject.Issue." + issue),
+			.. Enum.GetValues<ProjectCreationStep>().Select(static step => "TombIDE.Shell.NewProject.Progress." + step),
+			.. Enum.GetValues<StartPageGroup>().Select(static group => "TombIDE.Shell.StartPage.Group." + group),
+			.. EngineCatalog.BuiltIn.Engines.Where(static engine => engine.OfferedForNewProjects)
+				.SelectMany(static engine => new[] { "TombIDE.Shell.NewProject.Engines." + engine.Id + ".Tagline", "TombIDE.Shell.NewProject.Engines." + engine.Id + ".About" })
+		];
+
+		KeyCheckReport report = LocalizationKeyCheck.Check(EchoLocalizer.CreateReal(), keys);
+
+		Assert.AreEqual(string.Empty, string.Join(", ", report.Unresolved), "Keys that the code builds and the language file does not have.");
 	}
 
 	[TestMethod]
@@ -56,7 +81,7 @@ public partial class LocalizationKeyTests
 		throw new DirectoryNotFoundException("The repository root was not found above " + root);
 	}
 
-	// A string literal that starts with the root of the file of the texts. A literal that ends with a dot is the start of a key that the code finishes; a file name is not a key.
-	[GeneratedRegex("\"(?<key>TombIDE\\.[A-Za-z0-9_.]+)\"")]
+	// A string literal that starts with the root of the file of the texts, absolute (~) or not. A literal that ends with a dot is the start of a key that the code finishes; a file name is not a key.
+	[GeneratedRegex("\"~?(?<key>TombIDE\\.[A-Za-z0-9_.]+)\"")]
 	private static partial Regex KeyLiteral();
 }
