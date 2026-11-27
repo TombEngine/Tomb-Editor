@@ -111,7 +111,7 @@ public sealed class PluginService : IPluginService
 
 		cancellationToken.ThrowIfCancellationRequested();
 
-		await Task.Run(() => MoveToRecycleBin(project, plugin)).ConfigureAwait(false);
+		await Task.Run(() => MoveToRecycleBin(project, plugin, layout)).ConfigureAwait(false);
 
 		string? warning = TryDeploy(project, pluginsFolder, layout, out PluginDeployResult? deployed);
 
@@ -160,13 +160,16 @@ public sealed class PluginService : IPluginService
 		}
 	}
 
-	private void MoveToRecycleBin(Project project, PluginInfo plugin)
+	// The library that leaves the engine folder is the one of the plugin folder as it is on disk, not the path that the caller holds: a stale or wrong record must not name another
+	// file of the engine (the engine executable) for the recycle bin.
+	private void MoveToRecycleBin(Project project, PluginInfo plugin, PluginLayout layout)
 	{
-		string deployedLibrary = Path.Combine(project.EngineRoot, plugin.DllFileName);
+		string? library = PluginReader.Read(plugin.FolderPath, project.EngineRoot, layout)?.DllFileName;
+		string? deployedLibrary = library is null ? null : Path.Combine(project.EngineRoot, library);
 
 		try
 		{
-			if (File.Exists(deployedLibrary))
+			if (deployedLibrary is not null && File.Exists(deployedLibrary))
 				_recycler.RecycleFile(deployedLibrary);
 
 			if (Directory.Exists(plugin.FolderPath))

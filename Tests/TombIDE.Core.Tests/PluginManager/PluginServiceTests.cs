@@ -410,6 +410,22 @@ public class PluginServiceTests
 	}
 
 	[TestMethod]
+	public async Task TheLibraryThatLeavesTheEngineFolderIsTheOneOfThePluginFolder_NotTheOneThatTheCallerNames()
+	{
+		_ = WritePlugin("plugin_drop", "Dropped");
+		_ = await _service.DeployAsync(_project);
+
+		string engineExecutable = FixtureProjects.WriteText(EngineFolder, "engine.exe", "engine");
+		PluginInfo listed = (await _service.ListAsync(_project)).Single();
+		PluginInfo wrong = listed with { DllPath = Path.Combine(listed.FolderPath, "engine.exe") };
+
+		_ = await _service.RemoveAsync(_project, wrong);
+
+		CollectionAssert.AreEqual(new[] { Path.Combine(EngineFolder, "plugin_drop.dll"), listed.FolderPath }, _recycler.Recycled.ToArray());
+		Assert.AreEqual("engine", File.ReadAllText(engineExecutable), "A file of the engine that the record names is not touched");
+	}
+
+	[TestMethod]
 	public async Task APluginThatIsNotInThePluginsFolderIsNeverRemoved()
 	{
 		string outside = Path.Combine(_workspace.Root, "elsewhere");
