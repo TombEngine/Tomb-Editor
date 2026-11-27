@@ -26,6 +26,23 @@ internal sealed class TombEngineQuirks : IEngineQuirks
 	public Task<IReadOnlyList<string>> CompleteOpenedProjectAsync(Project project, IdeResources resources, CancellationToken cancellationToken = default)
 		=> Task.Run(() => CompleteOpenedProject(project, resources), cancellationToken);
 
+	/// <inheritdoc/>
+	public Task AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default)
+		=> Task.Run(() => AfterUpdate(context), cancellationToken);
+
+	// The stubs of the new version replace the ones of the old; files of the author in the .API folder stay (the generation only replaces what its stamp lists). The .luarc.json is the
+	// configuration of the IDE for the language server and is written again by an update, as the legacy update did (an update is the one time that it may need new settings).
+	private static void AfterUpdate(UpdateContext context)
+	{
+		string scriptRoot = context.Project.ScriptDirectory;
+
+		if (!Directory.Exists(scriptRoot))
+			return;
+
+		TenApiStubs.GenerateApi(scriptRoot, context.NewVersion, context.Resources.TenApiDirectory);
+		_ = TenApiStubs.CopyLuarc(scriptRoot, overwrite: true, context.Resources.TenApiDirectory);
+	}
+
 	private static void AfterInstall(InstallContext context, CancellationToken cancellationToken)
 	{
 		// The shared audio of the classic engines is a folder called "audio"; this engine reads "Audio", and a rename to a name that differs in case needs a name in between.

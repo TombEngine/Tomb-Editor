@@ -271,7 +271,19 @@ that is justified.
       build gives a result; it does not throw. A contract test in `TombEditor.Tests` feeds the real report writer to the Core parser and
       compares the exit codes. Verified with the real exe on generated projects (a good level, no wad, broken file, missing file, not a
       `.prj2`, empty list, unreadable list): no window, only report lines on stdout, the documented exit codes.
-- [ ] 3.6 Engine update service: rules as data, quirks, backup, game-running check, TEN API regeneration.
+- [x] 3.6 Engine update service: rules as data, quirks, backup, game-running check, TEN API regeneration.
+      Done as `TombIDE.Core.EngineUpdate`. The rules are data in the engine record (`UpdateRules`: the oldest version, the reason below it, the
+      paths with their delete-first folder and version gate, and now the archives of the IDE that are extracted whole after the package
+      (`ReplacingLayers`, the external libraries of the Tomb Engine) and the ones that only add what is missing (`MissingResourceLayers`);
+      `UpdatePath.Matches` names how a path matches the entries of a package). `EngineUpdateService`: `GetStatusAsync` (not supported, package
+      unavailable, blocked by the version, available, up to date = Reapply, newer than the package), `CheckPreflightAsync` (all blockers in one
+      list: no `Engine` folder, a program of the project running through `IGameProcessProbe`, files that are locked or read-only), and
+      `UpdateAsync` (preflight again, the package from the source with its hash checked, a backup of every file that is replaced or deleted in
+      `_UPDATE_BACKUP/<time> from <version>` of the project, then the replace; cancel is honored until the replace starts; a failed replace puts every file back,
+      removes the files and folders the update made and deletes the backup, or says that it did not manage and keeps the backup). The step after the files is
+      the engine quirk `IEngineQuirks.AfterUpdateAsync` (Tomb Engine: the API stubs of the new version through `TenApiStubs`, and `.luarc.json` as the legacy
+      update did); a failure there is a warning in the result, not a reason to undo. The file rules of the legacy update services (the characterization
+      tests `EngineUpdateTests`, shared fixture `engine-update.json`) hold through Core for the Tomb Engine, with and without the 1.6 crossing, and the three TRX engines.
 - [ ] 3.7 Plugin services (TRNG): install from zip or folder, deploy, remove, script references, display names,
       the PARC migration, the plugin pipeline quirks.
 - [ ] 3.8 Publish (archive) service; `.tide` never ships.
@@ -402,6 +414,10 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Import level, audio folder | The audio folder of an engine comes from its record for both pages (`music` for the TRX engines); the legacy import page always opened `audio` (research item 47) | Fix, to confirm |
 | Invalid level in the list | A listed level whose folder, main `.prj2` file or level files are gone stays in the list and is checked (`LevelChecks`: folder missing, no level file, main file missing); the legacy list dropped it from the project file on every load, and a folder with only backups made its validity check throw | Fix, to confirm |
 | Level rename, level file | The `.trlvl` is rewritten with the rename (the legacy rename left it to the next save of the project, with the same end state); the folder option is off when the folder cannot be renamed (the legacy page had it switched on) | Follows from the legacy end state |
+| Engine update, backup and recovery | New: the files that an update replaces or deletes are copied to `_UPDATE_BACKUP/<time> from <version>` first (design V19 and Spec 2.8; the legacy update said "This action cannot be reverted"), and an update that fails while replacing puts every file back. The backup folder is kept after a successful update ("Show Backup in Explorer"); it never ships (3.8) | Follows from the design |
+| Engine update, preflight | New: the update refuses to start while a program of the project runs, a file it replaces is open or read-only, or the project has no `Engine` folder, and lists all of them together (Spec 2.8); the legacy update only checked the folder | Follows from the design |
+| Engine update, Settings.lua | The legacy Tomb Engine update took the first package entry called `Settings.lua` wherever it was (the engine scripts have one in `Scripts/Engine/PhotoMode`), so the update that crosses 1.6 could miss `Scripts/Settings.lua`; the rules name the path now | Fix, to confirm |
+| Engine update, API stubs | The legacy update did the API step in its own try block and showed a message when it failed; it is a warning in the result now. `.luarc.json` is still written again by an update (an edit of it is replaced) | Follows from the legacy end state |
 | Batch build in Tomb Editor | A first argument that ends in `.xml` is always batch mode: an empty or unreadable list is exit code 2 with an error line (the legacy code started the full editor window); a list entry that is not a `.prj2` file is reported as skipped and is not a failure; a level project without a wad fails with `NO_WAD` instead of opening a dialog | Fix, to confirm |
 | Old TombIDE, Re-build | The old TombIDE launches the batch build with a shell start and never read its output; it used to see the "Open level" and "Build level" windows of the editor, and now sees nothing until the build is done. The new IDE shows the output pane instead (phase 6.5). `BuildLevel` and `OpenLevel` lose their batch-only `silent` parameters | Follows from the approved change |
 

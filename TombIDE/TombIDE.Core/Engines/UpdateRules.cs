@@ -9,10 +9,24 @@ namespace TombIDE.Core.Engines;
 /// </summary>
 /// <param name="MinimumAutoUpdateVersion">The oldest installed version that can be updated automatically.</param>
 /// <param name="BelowMinimumReason">Why an older version cannot be updated.</param>
-/// <param name="Paths">What the update replaces.</param>
-/// <param name="AddsMissingResources">Whether the resources of the package are added when the project does not have them yet, and never replace a file.</param>
-public sealed record UpdateRules(Version MinimumAutoUpdateVersion, UpdateBlockReason BelowMinimumReason, IReadOnlyList<UpdatePath> Paths, bool AddsMissingResources = false)
+/// <param name="Paths">What the update replaces. The paths are looked for in the package of the engine.</param>
+public sealed record UpdateRules(Version MinimumAutoUpdateVersion, UpdateBlockReason BelowMinimumReason, IReadOnlyList<UpdatePath> Paths)
 {
+	/// <summary>
+	/// Archives of the IDE (relative to the templates folder, like <see cref="InstallLayout.Layers"/>) that are extracted whole after the package, and replace the files that they
+	/// have in common with the project. The files of the engine that are not part of its package (the external libraries) come this way.
+	/// </summary>
+	public IReadOnlyList<string> ReplacingLayers { get; init; } = [];
+
+	/// <summary>
+	/// Archives of the IDE (relative to the templates folder) whose files are added when the project does not have them yet and never replace a file: the resources that a release added
+	/// and that the user may have changed.
+	/// </summary>
+	public IReadOnlyList<string> MissingResourceLayers { get; init; } = [];
+
+	/// <summary>Whether the resources of the IDE are added when the project does not have them yet (see <see cref="MissingResourceLayers"/>).</summary>
+	public bool AddsMissingResources => MissingResourceLayers.Count > 0;
+
 	/// <summary>
 	/// Whether an installed version can be updated automatically.
 	/// </summary>
@@ -35,7 +49,7 @@ public sealed record UpdateRules(Version MinimumAutoUpdateVersion, UpdateBlockRe
 /// <summary>
 /// A folder or file that an update replaces.
 /// </summary>
-/// <param name="Pattern">The path or pattern in the engine folder (<c>cfg/shaders</c>, <c>*.exe</c>).</param>
+/// <param name="Pattern">The path or pattern in the engine folder: a folder or a file (<c>cfg/shaders</c>, <c>Scripts/SystemStrings.lua</c>) or every file of an extension (<c>*.exe</c>).</param>
 /// <param name="Listed">How the path is listed in the confirmation, relative to the project folder.</param>
 /// <param name="DeleteFirst">A path in the engine folder that is deleted before the new files are extracted, or <see langword="null"/>.</param>
 /// <param name="WhenCrossing">A version: the path is replaced only when the update crosses it, or <see langword="null"/> when it is always replaced.</param>
@@ -46,6 +60,30 @@ public sealed record UpdatePath(string Pattern, string Listed, string? DeleteFir
 	/// </summary>
 	public bool AppliesTo(Version installed, Version latest)
 		=> WhenCrossing is null || (latest >= WhenCrossing && installed < WhenCrossing);
+
+	/// <summary>
+	/// Whether an entry of the package belongs to the path. The entries of a package start with the engine folder (<c>Engine/</c>), and the pattern is looked for below it. A pattern of the
+	/// form <c>*.ext</c> matches every file of the extension; any other pattern matches the file or the folder of that name and everything below the folder. A folder entry matches
+	/// when it is the folder or below it.
+	/// </summary>
+	/// <param name="entryPath">The full name of the entry in the package, with <c>/</c> as the separator.</param>
+	/// <returns><see langword="true"/> when the update replaces the entry.</returns>
+	public bool Matches(string entryPath)
+	{
+		const string engineFolder = "Engine/";
+
+		if (!entryPath.StartsWith(engineFolder, StringComparison.OrdinalIgnoreCase))
+			return false;
+
+		string relative = entryPath[engineFolder.Length..];
+
+		if (Pattern.StartsWith("*.", StringComparison.Ordinal))
+			return !relative.EndsWith('/') && relative.EndsWith(Pattern[1..], StringComparison.OrdinalIgnoreCase);
+
+		string folder = Pattern.TrimEnd('/');
+
+		return relative.Equals(folder, StringComparison.OrdinalIgnoreCase) || relative.StartsWith(folder + "/", StringComparison.OrdinalIgnoreCase);
+	}
 }
 
 /// <summary>

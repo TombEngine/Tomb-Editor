@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,6 +28,14 @@ public interface IEngineQuirks
 	/// <param name="cancellationToken">A token that stops the work before it starts.</param>
 	/// <returns>The files that were written; an empty list when nothing was missing.</returns>
 	Task<IReadOnlyList<string>> CompleteOpenedProjectAsync(Project project, IdeResources resources, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Finishes a project whose engine was updated, after the files of the update are in place. A failure here does not undo the update: the update service reports it as a warning.
+	/// </summary>
+	/// <param name="context">The updated project.</param>
+	/// <param name="cancellationToken">A token that stops the work before it starts.</param>
+	/// <returns>A task that ends when the project is finished.</returns>
+	Task AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -38,6 +47,14 @@ public interface IEngineQuirks
 /// <param name="ScriptDirectory">The script folder of the project.</param>
 /// <param name="Resources">The files of the IDE.</param>
 public sealed record InstallContext(EngineDefinition Engine, string ProjectRoot, string EngineRoot, string ScriptDirectory, IdeResources Resources);
+
+/// <summary>
+/// A project whose engine was updated, as far as the quirks of its engine need to know it.
+/// </summary>
+/// <param name="Project">The project.</param>
+/// <param name="NewVersion">The version of the engine that the update installed.</param>
+/// <param name="Resources">The files of the IDE.</param>
+public sealed record UpdateContext(Project Project, Version NewVersion, IdeResources Resources);
 
 /// <summary>
 /// Gives the quirks of an engine.

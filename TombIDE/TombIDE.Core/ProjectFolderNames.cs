@@ -11,6 +11,12 @@ public static class ProjectFolderNames
 	/// <summary>The default folder of the levels of a project.</summary>
 	public const string Levels = "Levels";
 
+	/// <summary>
+	/// The folder of the project that keeps the backups that an engine update makes, one folder for each update. The name starts with an underscore so that it sorts before the project
+	/// folders, like the backup folder of the levels. It is never part of an archive that is published.
+	/// </summary>
+	public const string UpdateBackups = "_UPDATE_BACKUP";
+
 	/// <summary>The folder of the levels that older projects use when they have no <see cref="Levels"/> folder.</summary>
 	public const string Maps = "maps";
 }

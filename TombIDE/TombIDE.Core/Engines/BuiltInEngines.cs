@@ -81,8 +81,11 @@ public static class BuiltInEngines
 				new("Scripts/Engine", "Engine/Scripts/Engine/", DeleteFirst: "Scripts/Engine"),
 				new("Scripts/SystemStrings.lua", "Engine/Scripts/SystemStrings.lua"),
 				new("Scripts/Settings.lua", "Engine/Scripts/Settings.lua", WhenCrossing: new Version(1, 6))
-			],
-			AddsMissingResources: true)
+			])
+		{
+			ReplacingLayers = ["Shared/TEN External DLLs.zip"],
+			MissingResourceLayers = ["Shared/TEN Resources.zip"]
+		}
 	};
 
 	private static EngineDefinition CreateTrle() => new()
