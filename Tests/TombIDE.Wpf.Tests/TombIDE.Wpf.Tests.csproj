@@ -31,6 +31,10 @@
   <ItemGroup>
     <Compile Include="..\TombIDE.Core.Tests\Shell\ShellFakes.cs" Link="Shell\ShellFakes.cs" />
     <Compile Include="..\TombIDE.Core.Tests\Shell\ShellBuilder.cs" Link="Shell\ShellBuilder.cs" />
+    <!-- The page that creates a project runs the real creator over a small installation (packages made from the fixtures, the real launcher), as the tests of Core do. -->
+    <Compile Include="..\TombIDE.Core.Tests\Support\FakeInstallation.cs" Link="Support\FakeInstallation.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\Support\Zips.cs" Link="Support\Zips.cs" />
+    <!-- RepositoryResources, which finds the files of the repository, is the project's own (Support\RepositoryResources.cs): the one of Core uses the architecture scanner. -->
     <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
   </ItemGroup>
 

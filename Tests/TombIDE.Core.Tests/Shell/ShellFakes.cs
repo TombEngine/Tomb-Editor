@@ -533,3 +533,35 @@ internal sealed class FakeClock : TimeProvider
 	public override DateTimeOffset GetUtcNow()
 		=> Now;
 }
+
+/// <summary>A remote source of engine packages that a test switches on and off, and fills with the packages that it offers.</summary>
+internal sealed class FakeRemoteSource : TombIDE.Core.EnginePackages.IEnginePackageSource
+{
+	public string Name => "Remote";
+
+	public bool Online { get; set; }
+
+	public List<TombIDE.Core.EnginePackages.EnginePackage> Offers { get; } = [];
+
+	public int ListCalls { get; private set; }
+
+	public int Acquired { get; private set; }
+
+	public Task<IReadOnlyList<TombIDE.Core.EnginePackages.EnginePackage>> ListAsync(CancellationToken cancellationToken = default)
+	{
+		ListCalls++;
+
+		if (!Online)
+			throw new TombIDE.Core.EnginePackages.PackageException(TombIDE.Core.EnginePackages.PackageProblem.SourceUnavailable, null, "The test source is offline.");
+
+		return Task.FromResult<IReadOnlyList<TombIDE.Core.EnginePackages.EnginePackage>>([.. Offers]);
+	}
+
+	public Task<string> AcquireAsync(TombIDE.Core.EnginePackages.EnginePackage package, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+	{
+		Acquired++;
+		progress?.Report(1.0);
+
+		return Task.FromResult(package.FilePath);
+	}
+}

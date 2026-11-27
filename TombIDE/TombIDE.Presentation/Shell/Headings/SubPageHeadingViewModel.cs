@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
@@ -15,9 +16,9 @@ namespace TombIDE.Presentation.Shell.Headings;
 /// </summary>
 public sealed class SubPageHeadingViewModel : ObservableObject
 {
-	private readonly ProjectSessionViewModel _session;
 	private readonly ILocalizer _text;
 	private readonly IShortcutTexts _shortcuts;
+	private readonly string _backTooltipKey;
 
 	private string _detail = string.Empty;
 	private bool _isBusy;
@@ -30,15 +31,28 @@ public sealed class SubPageHeadingViewModel : ObservableObject
 	/// <param name="shortcuts">The shortcut that the tooltip of Back names.</param>
 	/// <param name="crumbs">The titles of the breadcrumb, from the mode to the page; the last one is the title of the page.</param>
 	public SubPageHeadingViewModel(ProjectSessionViewModel session, ILocalizer text, IShortcutTexts shortcuts, IReadOnlyList<string> crumbs)
+		: this(text, shortcuts, crumbs, () => _ = session.GoBack(), () => session.Navigation.CanGoBack, "Shell.TitleBar.Back")
+		=> session.Navigation.Changed += (_, _) => BackCommand.NotifyCanExecuteChanged();
+
+	/// <summary>
+	/// Creates the heading of a page of the start host (New Project, Import Project), where no project is in front: Back leaves the page for the start page.
+	/// </summary>
+	/// <param name="text">The texts.</param>
+	/// <param name="shortcuts">The shortcut that the tooltip of Back names.</param>
+	/// <param name="crumbs">The titles of the breadcrumb; the last one is the title of the page.</param>
+	/// <param name="back">What Back does: it leaves the page.</param>
+	public SubPageHeadingViewModel(ILocalizer text, IShortcutTexts shortcuts, IReadOnlyList<string> crumbs, Action back)
+		: this(text, shortcuts, crumbs, back, () => true, "Shell.StartPage.BackTooltip")
+	{ }
+
+	private SubPageHeadingViewModel(ILocalizer text, IShortcutTexts shortcuts, IReadOnlyList<string> crumbs, Action back, Func<bool> canGoBack, string backTooltipKey)
 	{
-		_session = session;
 		_text = text;
 		_shortcuts = shortcuts;
+		_backTooltipKey = backTooltipKey;
 
 		Crumbs = crumbs;
-		BackCommand = new RelayCommand(() => _ = _session.GoBack(), () => !_isBusy && _session.Navigation.CanGoBack);
-
-		session.Navigation.Changed += (_, _) => BackCommand.NotifyCanExecuteChanged();
+		BackCommand = new RelayCommand(back, () => !_isBusy && canGoBack());
 	}
 
 	/// <summary>Gets the titles of the breadcrumb, the mode first.</summary>
@@ -77,8 +91,8 @@ public sealed class SubPageHeadingViewModel : ObservableObject
 		}
 	}
 
-	/// <summary>Gets the tooltip of Back: "Back (Alt+Left)".</summary>
-	public string BackTooltip => _text.Format("Shell.TitleBar.Back", _shortcuts.Get(ShellCommandIds.NavigateBack));
+	/// <summary>Gets the tooltip of Back: "Back (Alt+Left)", or "Back to the Start Page (Alt+Left)" on a page of the start host.</summary>
+	public string BackTooltip => _text.Format(_backTooltipKey, _shortcuts.Get(ShellCommandIds.NavigateBack));
 
 	/// <summary>Goes back in the history of the project; the same action as the Back of the title bar.</summary>
 	public IRelayCommand BackCommand { get; }

@@ -1,4 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using System;
+using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.StartPage;
 
 namespace TombIDE.Presentation.Shell;
@@ -26,22 +28,66 @@ public sealed class StartPageHostViewModel : ObservableObject
 {
 	private StartPageKind _kind;
 
+	private readonly Func<NewProjectViewModel> _createNewProject;
+
+	private ShellViewModel? _shell;
+	private NewProjectViewModel? _newProject;
+	private object? _current;
+
 	/// <summary>
 	/// Creates the host.
 	/// </summary>
 	/// <param name="home">The start page.</param>
-	public StartPageHostViewModel(StartPageViewModel home)
-		=> Home = home;
+	/// <param name="createNewProject">Makes the page that creates a new project; every visit starts a fresh one, unless a project is being created.</param>
+	public StartPageHostViewModel(StartPageViewModel home, Func<NewProjectViewModel> createNewProject)
+	{
+		Home = home;
+		_createNewProject = createNewProject;
+		_current = home;
+	}
 
 	/// <summary>Gets the start page: the open and recent projects.</summary>
 	public StartPageViewModel Home { get; }
+
+	/// <summary>Gets the page that the host shows (a view model that the data templates map to its view), or <see langword="null"/> for a page that is not built yet.</summary>
+	public object? Current
+	{
+		get => _current;
+		private set
+		{
+			object? previous = _current;
+
+			if (!SetProperty(ref _current, value))
+				return;
+
+			// Back is disabled while the page that is shown works: the host tells the shell when that changes.
+			if (previous is SetupPageViewModelBase before)
+				before.PropertyChanged -= OnPagePropertyChanged;
+
+			if (value is SetupPageViewModelBase after)
+				after.PropertyChanged += OnPagePropertyChanged;
+		}
+	}
+
+	private void OnPagePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName == nameof(SetupPageViewModelBase.IsBusy))
+			OnPropertyChanged(nameof(CanLeave));
+	}
+
+	/// <summary>Gets a value indicating whether the page that is shown can be left: nothing is being created or imported.</summary>
+	public bool CanLeave => _current is not SetupPageViewModelBase { CanLeave: false };
 
 	/// <summary>
 	/// Connects the pages of the host to the shell.
 	/// </summary>
 	/// <param name="shell">The shell.</param>
 	internal void Attach(ShellViewModel shell)
-		=> Home.Attach(shell);
+	{
+		_shell = shell;
+
+		Home.Attach(shell);
+	}
 
 	/// <summary>Gets the page that the host shows.</summary>
 	public StartPageKind Kind
@@ -58,8 +104,32 @@ public sealed class StartPageHostViewModel : ObservableObject
 	{
 		Kind = kind;
 
-		// The page of the projects is read again each time it is shown: a project file may be gone, or another process may have changed the list.
-		if (kind == StartPageKind.Home)
-			_ = Home.RefreshAsync();
+		switch (kind)
+		{
+			case StartPageKind.Home:
+				Current = Home;
+
+				// The page of the projects is read again each time it is shown: a project file may be gone, or another process may have changed the list.
+				_ = Home.RefreshAsync();
+				break;
+
+			case StartPageKind.NewProject:
+				if (_newProject is not { IsBusy: true })
+				{
+					_newProject = _createNewProject();
+					_newProject.Attach(_shell ?? throw new InvalidOperationException("The start host is not attached to the shell."));
+
+					_ = _newProject.LoadAsync();
+				}
+
+				Current = _newProject;
+				break;
+
+			default:
+				Current = null;
+				break;
+		}
+
+		OnPropertyChanged(nameof(CanLeave));
 	}
 }

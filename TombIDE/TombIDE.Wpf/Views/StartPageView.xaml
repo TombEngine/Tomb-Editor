@@ -13,6 +13,7 @@
     AllowDrop="True"
     DragOver="OnDragOver"
     Drop="OnDrop"
+    TextElement.Foreground="{DynamicResource Brush_Text}"
     mc:Ignorable="d">
 
     <UserControl.Resources>

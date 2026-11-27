@@ -10,7 +10,8 @@ namespace TombIDE.Core.EnginePackages;
 
 /// <summary>
 /// The packages that ship with the IDE, in a folder (<c>TIDE/Templates/Presets</c>). A folder with an index (<see cref="PackageFiles.IndexFileName"/>) offers what the index lists;
-/// a folder without one offers the file that each engine names in <see cref="InstallLayout.PresetArchive"/>, without a version or a hash.
+/// a folder without one offers the file that each engine names in <see cref="InstallLayout.PresetArchive"/>, with the version and the "About this engine" text of its manifest
+/// (<see cref="PackageFiles.ManifestEntryName"/>) when the package has one, and otherwise without a version, a text or a hash.
 /// </summary>
 public sealed class BundledPackageSource : IEnginePackageSource
 {
@@ -39,15 +40,36 @@ public sealed class BundledPackageSource : IEnginePackageSource
 		if (File.Exists(indexPath))
 			return await EnginePackageIndex.ReadAsync(indexPath, _catalog, Name, cancellationToken).ConfigureAwait(false);
 
-		cancellationToken.ThrowIfCancellationRequested();
+		var packages = new List<EnginePackage>();
 
-		return
-		[
-			.. _catalog.Engines
-				.Select(engine => (engine.Id, Path: Path.Combine(_directory, engine.Install.PresetArchive)))
-				.Where(static candidate => File.Exists(candidate.Path))
-				.Select(candidate => new EnginePackage { Engine = candidate.Id, FilePath = candidate.Path, SourceName = Name })
-		];
+		foreach (EngineDefinition engine in _catalog.Engines)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+
+			string path = Path.Combine(_directory, engine.Install.PresetArchive);
+
+			if (File.Exists(path))
+				packages.Add(await ReadAsync(engine, path, cancellationToken).ConfigureAwait(false));
+		}
+
+		return packages;
+	}
+
+	// The manifest of a package that has one gives its version and its About text; a package without one (the presets that ship today) is offered as it is.
+	private async Task<EnginePackage> ReadAsync(EngineDefinition engine, string path, CancellationToken cancellationToken)
+	{
+		var bare = new EnginePackage { Engine = engine.Id, FilePath = path, SourceName = Name };
+
+		try
+		{
+			EnginePackage manifest = (await new FilePackageSource(_catalog, path).ListAsync(cancellationToken).ConfigureAwait(false))[0];
+
+			return ReferenceEquals(_catalog.Get(manifest.Engine), engine) ? bare with { Version = manifest.Version, AboutMarkdown = manifest.AboutMarkdown } : bare;
+		}
+		catch (PackageException)
+		{
+			return bare;
+		}
 	}
 
 	/// <inheritdoc/>

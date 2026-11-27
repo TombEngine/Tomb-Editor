@@ -7,34 +7,24 @@
     xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
 
     <!--
-        The start host: the start page (step 5.1) for the Home kind; New Project and Import Project show their heading over the placeholder until steps 5.2 and 5.3 build their pages.
+        The start host: the page that its view model shows (the start page of step 5.1, New Project of step 5.2) is picked by the data templates of the shell; Import Project shows its heading over a
+        placeholder until step 5.3 builds its page.
     -->
     <Grid>
         <ContentControl
-            Content="{Binding Home}"
+            Content="{Binding Current}"
             Focusable="False"
-            IsTabStop="False">
-            <ContentControl.Style>
-                <Style TargetType="{x:Type ContentControl}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static shell:StartPageKind.Home}">
-                            <Setter Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </ContentControl.Style>
-        </ContentControl>
+            IsTabStop="False" />
 
         <StackPanel
             HorizontalAlignment="Center"
             VerticalAlignment="Center">
             <StackPanel.Style>
                 <Style TargetType="{x:Type StackPanel}">
-                    <Setter Property="Visibility" Value="Visible" />
+                    <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static shell:StartPageKind.Home}">
-                            <Setter Property="Visibility" Value="Collapsed" />
+                        <DataTrigger Binding="{Binding Kind}" Value="{x:Static shell:StartPageKind.ImportProject}">
+                            <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -43,17 +33,7 @@
                 HorizontalAlignment="Center"
                 FontSize="{x:Static darkUI:Defaults.H1FontSize}"
                 Foreground="{DynamicResource Brush_Text}"
-                Text="{tomb:Localize ~TombIDE.Shell.StartPage.NewProject.Heading}">
-                <TextBlock.Style>
-                    <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Kind}" Value="{x:Static shell:StartPageKind.ImportProject}">
-                                <Setter Property="Text" Value="{tomb:Localize ~TombIDE.Shell.StartPage.ImportProject.Heading}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+                Text="{tomb:Localize ~TombIDE.Shell.StartPage.ImportProject.Heading}" />
             <TextBlock
                 HorizontalAlignment="Center"
                 Foreground="{DynamicResource Brush_Text_Muted}"

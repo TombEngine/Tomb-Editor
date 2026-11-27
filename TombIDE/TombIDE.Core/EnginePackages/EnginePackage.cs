@@ -20,6 +20,9 @@ public sealed record EnginePackage
 	/// <summary>The "About this engine" text in Markdown, or <see langword="null"/> when the package has none.</summary>
 	public string? AboutMarkdown { get; init; }
 
+	/// <summary>The size of the package file in bytes when the source says it (a remote source does, so that the page can show the size of the download), or <see langword="null"/>.</summary>
+	public long? SizeBytes { get; init; }
+
 	/// <summary>The zip file on this computer.</summary>
 	public required string FilePath { get; init; }
 

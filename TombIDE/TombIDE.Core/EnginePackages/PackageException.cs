@@ -55,5 +55,11 @@ public enum PackageProblem
 	IndexInvalid,
 
 	/// <summary>The index of packages has a format version that this version of the IDE does not read.</summary>
-	UnsupportedIndexVersion
+	UnsupportedIndexVersion,
+
+	/// <summary>The source cannot be reached (the remote source is offline or not built yet).</summary>
+	SourceUnavailable,
+
+	/// <summary>The package is for an engine that new projects are not offered any more.</summary>
+	EngineNotOffered
 }

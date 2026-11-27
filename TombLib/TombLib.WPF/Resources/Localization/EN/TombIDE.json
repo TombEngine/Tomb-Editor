@@ -1330,6 +1330,7 @@
 			"EngineTooltip": "Engine version. Select to open Update Engine."
 		},
 		"StartPage": {
+			"BackTooltip": "Back to the Start Page ({0})",
 			"Title": "Start Page",
 			"SearchHint": "Search projects by name or path",
 			"NoMatch": "No project matches the search.",
@@ -1392,6 +1393,176 @@
 			},
 			"ImportProject": {
 				"Heading": "Import Project"
+			}
+		},
+		"NewProject": {
+			"Title": "Create a New Project",
+			"Step1": "Step 1 of 2 \u00b7 General Information",
+			"Step2": "Step 2 of 2 \u00b7 Extra Options \u00b7 {0} ({1})",
+			"NameLabel": "Project name:",
+			"LocationLabel": "Project location:",
+			"LocationHelp": "Where the project is installed. Browse adds the project name to the folder you pick.",
+			"Browse": "Browse...",
+			"Cancel": "Cancel",
+			"Next": "Next",
+			"Back": "Back",
+			"Create": "Create",
+			"EnginesHeader": "Engines ({0})",
+			"Retry": "Retry",
+			"RetryTooltip": "Check the package source again",
+			"Install": "Install from File...",
+			"InstallTooltip": "Install an engine package from a file you downloaded",
+			"AboutTitle": "About this engine",
+			"AboutNone": "No description is available for this engine.",
+			"State": {
+				"Bundled": "Bundled",
+				"Installed": "Installed",
+				"Download": "Download",
+				"Offline": "Unavailable offline",
+				"NotAvailable": "Not available"
+			},
+			"Name": {
+				"Reserved": "\"{0}\" cannot be the name of a project: it is the name of the folder inside a project."
+			},
+			"Location": {
+				"PickerTitle": "Choose the folder to make the project in"
+			},
+			"Folder": {
+				"PickerTitle": "Choose a folder"
+			},
+			"Levels": {
+				"Title": "Levels location",
+				"Description": "Where new levels of this project are stored.",
+				"Default": "Store newly created Levels inside the project folder (Default)",
+				"Custom": "Use a different \"Levels\" location"
+			},
+			"Script": {
+				"Title": "Script location",
+				"Description": "The folder that holds the script files of the project.",
+				"FixedDescription": "Fixed for this engine.",
+				"Default": "Create a \"{0}\" folder inside the project (Default)",
+				"Custom": "Use a different \"{0}\" location",
+				"Fixed": "Scripts are kept in {0} inside the project."
+			},
+			"Plugins": {
+				"Title": "Plugins location",
+				"Description": "Where the plugins of this project are kept and deployed from.",
+				"Default": "Store plugins inside the project folder (Default)",
+				"Custom": "Use a different \"Plugins\" location"
+			},
+			"Flep": {
+				"Title": "FLEP",
+				"Description": "An add-on that ships with TombIDE.",
+				"Option": "Include FLEP tools & patches",
+				"Note": "Adds FLEP.exe to the project and to the top of its sidebar shortcuts."
+			},
+			"Music": {
+				"Title": "Music",
+				"Description": "This engine needs the game's /music/ folder. Download music.zip, then select it. The file is not changed.",
+				"Link": "Download music.zip",
+				"Use": "Use this music.zip:",
+				"None": "Install project without any music",
+				"Choose": "Select the music.zip file, or install the project without any music.",
+				"Valid": "Valid .zip file, {0} files",
+				"NotZip": "This file is not a zip file.",
+				"Unreadable": "This file cannot be read.",
+				"PickerTitle": "Select music.zip",
+				"Filter": "Zip files"
+			},
+			"Audio": {
+				"Title": "Original audio",
+				"Description": "Optional. Copy the audio files from the audio folder of your copy of the game.",
+				"Missing": "The folder has no {0}.",
+				"Found": "All {0} audio files are there."
+			},
+			"Summary": {
+				"WillCreate": "Will create {0} with the latest {1}.",
+				"WillCreateDownload": "Will create {0} with the latest {1}. The {1} package ({2}) downloads when you select Create.",
+				"DownloadsThenCreates": "Downloads the {0} package ({1}), then creates {2}",
+				"LevelsIn": "Levels in {0}",
+				"ScriptIn": "Script in {0}",
+				"PluginsIn": "Plugins in {0}",
+				"WithFlep": "with FLEP",
+				"MusicFrom": "music from {0}",
+				"NoMusic": "without music"
+			},
+			"Status": {
+				"Creating": "Creating {0}...",
+				"Created": "Created {0}.",
+				"Canceled": "Creating {0} was canceled.",
+				"Failed": "Creating {0} failed."
+			},
+			"Progress": {
+				"Preparing": "Preparing... {0} %",
+				"Extracting": "Copying engine files... {0} %",
+				"Finishing": "Finishing... {0} %",
+				"AddingLauncher": "Adding the launcher... {0} %",
+				"Saving": "Saving the project... {0} %"
+			},
+			"Engines": {
+				"ten": {
+					"Tagline": "Modern, Lua scripting",
+					"About": "#### Tomb Engine\n\nA modern engine for new projects, with Lua scripting and an updated renderer.\n\n- Lua scripting for levels, events and the game flow\n- Modern rendering, sound and controls\n- Bundled with TombIDE: no download\n\n**Pick it** for a new project with custom gameplay. **Skip it** if you depend on TRNG plugins or an existing TRLE workflow."
+				},
+				"trle": {
+					"Tagline": "The classic engine",
+					"About": "#### TRLE\n\nThe classic level editor engine: scripts in `Script.txt` with language files, and a large library of existing levels and tutorials.\n\n- Works as the community has always used it\n- Bundled with TombIDE: no download\n\n**Pick it** to build a level the classic way. **Skip it** if you want plugins (TRNG) or Lua scripting (Tomb Engine)."
+				},
+				"trng": {
+					"Tagline": "TRLE plus plugins",
+					"About": "#### TRNG\n\nThe classic TRLE engine, extended with new script commands, triggers and a plugin system.\n\n- A large library of plugins and script commands made by the community\n- Levels are scripted in `Script.txt` with language files\n- Needs the TRNG package: it is bundled, or comes from a file you install\n\n**Pick it** to use TRNG plugins, tutorials and existing TRNG levels. **Skip it** for Lua scripting or modern rendering: choose Tomb Engine."
+				},
+				"tr1x": {
+					"Tagline": "First classic, rebuilt",
+					"About": "#### TR1X\n\nA modern rebuild of the first classic game engine, with its game flow in a JSON5 file.\n\n- Runs the first game's levels with modern rendering and controls\n- Needs the game's music: download `music.zip` on the next step\n\n**Pick it** for a level for the first game. **Skip it** for other games."
+				},
+				"tr2x": {
+					"Tagline": "Second classic, rebuilt",
+					"About": "#### TR2X\n\nA modern rebuild of the second classic game engine, with its game flow in a JSON5 file.\n\n- Runs the second game's levels with modern rendering and controls\n- Needs the game's music: download `music.zip` on the next step\n\n**Pick it** for a level for the second game. **Skip it** for other games."
+				},
+				"tr3x": {
+					"Tagline": "Third classic, rebuilt",
+					"About": "#### TR3X\n\nA modern rebuild of the third classic game engine, with its game flow in a JSON5 file.\n\n- Runs the third game's levels with modern rendering and controls\n- Can copy the audio files of your copy of the game on the next step\n\n**Pick it** for a level for the third game. **Skip it** for other games."
+				}
+			},
+			"InstallDialog": {
+				"Title": "Install an engine package",
+				"Filter": "Engine packages",
+				"Done": "Installed the {0} package."
+			}
+		},
+		"Setup": {
+			"FolderEmpty": "Enter a folder.",
+			"FolderNotFull": "Enter a full path, such as C:\\Projects\\My Project.",
+			"FolderInvalid": "This is not a valid folder name.",
+			"FolderIsFile": "{0} is a file, not a folder.",
+			"FolderNotEmpty": "The folder {0} is not empty.",
+			"FolderUnreadable": "The folder {0} cannot be read.",
+			"FolderIsProject": "This is the project folder itself. Choose another folder.",
+			"Error": {
+				"InvalidName": "The project has no usable name.",
+				"ReservedName": "The name of the project cannot be Engine: that is the name of the folder inside a project.",
+				"FoldersOverlap": "The script, levels and plugins folders must be three different folders, and none of them the project folder.",
+				"ArchiveMissing": "The file {0} that the install needs is not there. Install TombIDE again.",
+				"AudioIncomplete": "The audio folder has no {0}.",
+				"MusicInvalid": "The music pack {0} is not a zip file.",
+				"PackageIncomplete": "The engine package is incomplete: {0} is missing.",
+				"InstallFailed": "The project could not be created: {0}",
+				"EngineNotChosen": "Choose an engine.",
+				"FolderMissing": "The folder {0} is not there.",
+				"ProjectFileExists": "A project file named {0} is already in the folder.",
+				"FolderNotNamed": "Name the levels folder.",
+				"Other": "The project could not be set up: {0}"
+			},
+			"Package": {
+				"NotAnArchive": "{0} is not a zip file.",
+				"ManifestMissing": "{0} is not an engine package: it has no engine.json at its root.",
+				"ManifestInvalid": "The engine.json of {0} is not valid.",
+				"UnknownEngine": "{0} is a package for an engine that this TombIDE does not know.",
+				"EngineNotOffered": "{0} is a package for an engine that new projects are not made for any more.",
+				"HashMismatch": "{0} is damaged: its checksum is not the one that the package source names.",
+				"Offline": "The package source cannot be reached. Check your connection and select Retry, or install a package from a file.",
+				"Unreadable": "{0} cannot be read."
 			}
 		},
 		"Rename": {

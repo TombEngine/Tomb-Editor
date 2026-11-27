@@ -1,15 +1,20 @@
+using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
+using TombIDE.Core.Extraction;
 using TombIDE.Core.Launching;
+using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
+using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
+using TombIDE.Presentation.ProjectSetup;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.CodeEditors;
 using TombIDE.Presentation.Shell.CommandCenter;
-using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Reload;
@@ -40,7 +45,7 @@ internal sealed class ShellParts : IDisposable
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
 		StartPage = new StartPageViewModel(Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Starter, StatusBar, Prompts, Text, new ImmediateDispatcher(), Clock);
-		StartPageHost = new StartPageHostViewModel(StartPage);
+		StartPageHost = new StartPageHostViewModel(StartPage, CreateNewProjectPage);
 		RenameFlow = new ProjectRenameFlow(Dialogs, new ProjectRenamer(), Manager, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Prompts, StatusBar, Text);
 		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, new ExternalChangeReview(Questions, StatusBar, Text), RenameFlow, StartPageHost);
 	}
@@ -66,6 +71,53 @@ internal sealed class ShellParts : IDisposable
 	public ProjectRenameFlow RenameFlow { get; }
 
 	public StartPageViewModel StartPage { get; }
+
+	/// <summary>The folder with the packages that ship with the IDE, in the workspace of the test; it is empty until a test puts packages in it.</summary>
+	public string PresetsDirectory => Path.Combine(Workspace.Root, "ide", "Presets");
+
+	/// <summary>The packages that the user installed from files.</summary>
+	public InstalledPackageSource InstalledPackages => new(EngineCatalog.BuiltIn, Path.Combine(Workspace.Root, "config", "EnginePackages"));
+
+	/// <summary>The remote source of the packages, which a test switches on and off.</summary>
+	public FakeRemoteSource Remote { get; } = new();
+
+	/// <summary>The installation of the IDE in the workspace: the resources that a new project is made of, and the packages of the fixture engines.</summary>
+	public FakeInstallation Installation => _installation ??= FakeInstallation.Create(Workspace);
+
+	/// <summary>The packages as the New Project page sees them.</summary>
+	public EnginePackageCatalog PackageCatalog => new(EngineCatalog.BuiltIn, new BundledPackageSource(EngineCatalog.BuiltIn, PresetsDirectory), InstalledPackages, Remote);
+
+	/// <summary>Where the New Project page offers to make projects.</summary>
+	public string ProjectsFolder => Path.Combine(Workspace.Root, "new projects");
+
+	/// <summary>Creates the projects of the New Project page: the real creator over the installation of the workspace, unless a test gives another one.</summary>
+	public IProjectCreator? Creator { get; set; }
+
+	/// <summary>The page that creates a project.</summary>
+	public NewProjectViewModel CreateNewProjectPage()
+		=> new(
+			PackageCatalog,
+			Creator ?? new ProjectCreator(EngineCatalog.BuiltIn, new ArchiveExtractor(), new EngineQuirkProvider(), Installation.Resources),
+			Dialogs,
+			Prompts,
+			StatusBar,
+			Starter,
+			new ImmediateDispatcher(),
+			Text,
+			Shortcuts,
+			new NewProjectOptions(ProjectsFolder));
+
+	/// <summary>Puts the package of an engine in the folder of the packages that ship with the IDE.</summary>
+	public void ShipPackage(string engineId)
+	{
+		string path = Path.Combine(PresetsDirectory, EngineCatalog.BuiltIn.Get(engineId).Install.PresetArchive);
+
+		_ = Directory.CreateDirectory(PresetsDirectory);
+
+		File.Copy(Installation.BuildPackage(engineId), path, overwrite: true);
+	}
+
+	private FakeInstallation? _installation;
 
 	public StartPageHostViewModel StartPageHost { get; }
 

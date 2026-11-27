@@ -125,7 +125,7 @@ public sealed class ShellViewModel : ObservableObject
 		NewProjectCommand = new RelayCommand(ShowNewProject);
 		ImportProjectCommand = new RelayCommand(ShowImportProject);
 		OpenProjectFileCommand = new AsyncRelayCommand(OpenProjectFileAsync);
-		NavigateBackCommand = new RelayCommand(() => _ = _activeSession?.GoBack(), () => _activeSession?.Navigation.CanGoBack == true);
+		NavigateBackCommand = new RelayCommand(GoBack, CanGoBack);
 		ShowShortcutsCommand = new AsyncRelayCommand(ShowShortcutsAsync);
 		RenameProjectCommand = new AsyncRelayCommand(() => _activeSession is { } active ? RenameProjectAsync(active.ProjectFile) : Task.CompletedTask, CanRunProjectActions);
 		NavigateForwardCommand = new RelayCommand(() => _ = _activeSession?.GoForward(), () => _activeSession?.Navigation.CanGoForward == true);
@@ -135,6 +135,7 @@ public sealed class ShellViewModel : ObservableObject
 		sidebar.Attach(this);
 		statusBar.Attach(this);
 		startPage.Attach(this);
+		startPage.PropertyChanged += (_, _) => OnActiveNavigationChanged(this, EventArgs.Empty);
 
 		Commands = new ShellCommandCatalog(this, text);
 	}
@@ -675,6 +676,21 @@ public sealed class ShellViewModel : ObservableObject
 
 		NavigationChanged?.Invoke(this, EventArgs.Empty);
 	}
+
+	// Back goes back in the history of the project in front; on a page of the start host (New Project, Import Project) it goes back to the start page, unless the page works.
+	private void GoBack()
+	{
+		if (_activeSession is { } session)
+			_ = session.GoBack();
+		else if (CanLeaveStartHostPage())
+			ShowStartPage();
+	}
+
+	private bool CanGoBack()
+		=> _activeSession is { } session ? session.Navigation.CanGoBack : CanLeaveStartHostPage();
+
+	private bool CanLeaveStartHostPage()
+		=> StartPage.Kind != StartPageKind.Home && StartPage.CanLeave;
 
 	private bool CanRunProjectActions()
 		=> _activeSession is { } session && session.Actions.CanRun;

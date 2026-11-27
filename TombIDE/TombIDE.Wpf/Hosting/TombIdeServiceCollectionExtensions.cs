@@ -10,6 +10,7 @@ using TombIDE.Core;
 using TombIDE.Core.Build;
 using TombIDE.Core.CodeEditors;
 using TombIDE.Core.EngineUpdate;
+using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
 using TombIDE.Core.Launching;
@@ -23,6 +24,7 @@ using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
 using TombIDE.Presentation.Localization;
+using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.CodeEditors;
@@ -90,6 +92,14 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IProjectRenamer, ProjectRenamer>();
 		services.AddSingleton<ProjectFolderService>();
 		services.AddSingleton<IProjectCreator, ProjectCreator>();
+
+		// The engine packages: the ones that ship with the IDE, the ones that the user installed from files (a folder of the configuration), and the remote source, which is not built yet.
+		services.AddSingleton(provider => new InstalledPackageSource(provider.GetRequiredService<IEngineCatalog>(), Path.Combine(environment.ConfigDirectory, "EnginePackages")));
+		services.AddSingleton<IEnginePackageCatalog>(provider => new EnginePackageCatalog(
+			provider.GetRequiredService<IEngineCatalog>(),
+			new BundledPackageSource(provider.GetRequiredService<IEngineCatalog>(), resources.PresetsDirectory),
+			provider.GetRequiredService<InstalledPackageSource>(),
+			new DeferredRemotePackageSource()));
 		services.AddSingleton<IProjectImporter, ProjectImporter>();
 
 		// The levels, the plugins, the build, the engine update and the publish.
@@ -169,6 +179,9 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<StatusBarViewModel>();
 		services.AddSingleton<IShellStatus>(provider => provider.GetRequiredService<StatusBarViewModel>());
 
+		services.AddSingleton(new NewProjectOptions(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TombIDE Projects")));
+		services.AddTransient<NewProjectViewModel>();
+		services.AddSingleton<Func<NewProjectViewModel>>(provider => () => provider.GetRequiredService<NewProjectViewModel>());
 		services.AddSingleton<StartPageViewModel>();
 		services.AddSingleton<StartPageHostViewModel>();
 		services.AddSingleton<ShellViewModel>();

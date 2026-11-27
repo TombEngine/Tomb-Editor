@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
     xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
+    xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
     xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
     xmlns:start="clr-namespace:TombIDE.Presentation.StartPage;assembly=TombIDE.Presentation"
     xmlns:views="clr-namespace:TombIDE.Wpf.Views">
@@ -11,6 +12,10 @@
 
     <DataTemplate DataType="{x:Type shell:StartPageHostViewModel}">
         <views:StartPageHostView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type setup:NewProjectViewModel}">
+        <views:NewProjectView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type start:StartPageViewModel}">
