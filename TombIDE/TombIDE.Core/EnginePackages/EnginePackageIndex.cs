@@ -118,7 +118,7 @@ public static class EnginePackageIndex
 
 		return new EnginePackage
 		{
-			EngineId = engine.Id,
+			Engine = engine.Id,
 			Version = version,
 			Sha256 = entry.Sha256?.ToLowerInvariant(),
 			AboutMarkdown = entry.About,

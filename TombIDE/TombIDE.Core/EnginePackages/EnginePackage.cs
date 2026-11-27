@@ -9,7 +9,7 @@ namespace TombIDE.Core.EnginePackages;
 public sealed record EnginePackage
 {
 	/// <summary>The id of the engine that the package installs.</summary>
-	public required string EngineId { get; init; }
+	public required string Engine { get; init; }
 
 	/// <summary>The version of the engine in the package, or <see langword="null"/> when the source does not say (read it with <see cref="PackageVersionReader"/>).</summary>
 	public Version? Version { get; init; }

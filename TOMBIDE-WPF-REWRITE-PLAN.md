@@ -221,8 +221,14 @@ that is justified.
       About Markdown; the bundled source reads `packages.json` (index with SHA-256) when it exists and otherwise the file each engine names in
       `InstallLayout.PresetArchive`; "Install from file..." needs an `engine.json` manifest (id, version, about) at the root of the zip. Each engine
       record now carries its `InstallLayout` (package, layers, icon, folders).
-- [ ] 3.2a Project creation: engine install steps per engine, music and sounds step, FLEP as today, TEN post-install
+- [x] 3.2a Project creation: engine install steps per engine, music and sounds step, FLEP as today, TEN post-install
       fixups, TEN API stubs and `.luarc.json` (generate missing ones on open, never overwrite).
+      Done as `ProjectCreator` (`TombIDE.Core.ProjectSetup`): validation first (name, `Engine`, folders, engine, package, optional input), the install of the
+      layers of `InstallLayout` as one confined extraction with progress and cancellation, relocation of a custom script or plugins folder, the music pack
+      and the original audio, the quirks (`IEngineQuirks`, keyed by engine in `Engines/`: the Tomb Engine fixups and API stubs), the launcher with its
+      icon, then the `.trproj`. `TenApiStubs` is the port of the legacy `TENApiService` (stamp, manifest, swap, files of the author kept); the quirk
+      completes a project that is opened and never replaces what is there. Tests install every offered engine from fixture packages, four of them
+      from the packages that ship with the IDE.
 - [ ] 3.2b Project import: detection, suggested levels folder, `.prj2` backup and game setting change.
 - [ ] 3.3 Project open and rename: missing folder handling, Browse, nearest existing folder; script and levels
       folder rebinding ([SHELL-PATH-REBIND]); the start-up level folder scan and the stray `.prj2` warning
@@ -350,6 +356,9 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Level `DataFileName` | Dropped on migration and not announced: no release uses it and the user cannot act on it | Approved (2026-11-26) |
 | `launchFile` | Not part of format 3; V1 `LaunchFilePath` is ignored and the launcher is always derived from the files | Approved (2026-11-26) |
 | `TR3X.exe` | Not an engine executable and not in the release lists: all presets ship `Engine/TRX.exe` and no evidence shows that the name existed | Approved (2026-11-26) |
+| New project, custom script folder | The legacy install extracted the scripts into `<project>/Script` and pointed the project at the empty custom folder; the scripts now go to the folder the user chose (a plugins folder behaves the same) | Fix, to confirm |
+| New project, failed or canceled install | The legacy install left a partial project; Core removes what the install created (a folder that was there and empty is left empty), and checks that the project opens before it keeps it | Fix, to confirm |
+| New project, music pack | Core accepts none (the project gets an empty `music` folder); the legacy find-music form required one. Whether the page requires it is a UI decision (phase 5) | To confirm |
 
 ## 7. Open questions for the owner
 

@@ -1,0 +1,190 @@
+using TombIDE.Core.Engines;
+using TombIDE.Core.Projects;
+using TombIDE.Core.Tests.Support;
+using TombIDE.Fixtures;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.Engines;
+
+/// <summary>
+/// The API stubs of the Tomb Engine, which a project that is opened is completed with and which are never replaced when they are there (plan step 3.2a; research items 30
+/// and 64).
+/// </summary>
+[TestClass]
+public class TenApiStubTests
+{
+	private readonly IEngineQuirkProvider _quirks = new EngineQuirkProvider();
+
+	private FixtureWorkspace _workspace = null!;
+
+	[TestInitialize]
+	public void CreateWorkspace()
+		=> _workspace = new FixtureWorkspace();
+
+	[TestCleanup]
+	public void DeleteWorkspace()
+		=> _workspace.Dispose();
+
+	private async Task<IReadOnlyList<string>> CompleteAsync(Project project)
+		=> await _quirks.For(project.Engine).CompleteOpenedProjectAsync(project, RepositoryResources.Resources);
+
+	private Project OpenTenProject(out FixtureProject fixture)
+	{
+		fixture = _workspace.CreateProject(EngineIds.Ten);
+
+		return Documents.ProjectOf(fixture);
+	}
+
+	[TestMethod]
+	public async Task AProjectWithoutStubsGetsThemAndTheConfiguration()
+	{
+		Project project = OpenTenProject(out _);
+
+		IReadOnlyList<string> written = await CompleteAsync(project);
+
+		CollectionAssert.AreEquivalent(new[] { ".API", ".luarc.json" }, written.ToArray());
+		Assert.IsTrue(File.Exists(Path.Combine(project.ScriptDirectory, ".API", "TEN.lua")));
+		StringAssert.Contains(File.ReadAllText(Path.Combine(project.ScriptDirectory, ".API", ".tide-api.json")), "1.7.2");
+	}
+
+	[TestMethod]
+	public async Task AProjectThatHasThemIsNotTouchedAgain()
+	{
+		Project project = OpenTenProject(out _);
+
+		_ = await CompleteAsync(project);
+
+		string[] before = Scenarios.Snapshot(project.ScriptDirectory);
+
+		IReadOnlyList<string> written = await CompleteAsync(project);
+
+		Assert.AreEqual(0, written.Count);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.ScriptDirectory));
+	}
+
+	[TestMethod]
+	public async Task AConfigurationThatTheAuthorEditedIsNeverReplaced()
+	{
+		Project project = OpenTenProject(out _);
+		string luarc = FixtureProjects.WriteText(project.ScriptDirectory, ".luarc.json", "{ \"mine\": true }");
+
+		IReadOnlyList<string> written = await CompleteAsync(project);
+
+		CollectionAssert.AreEqual(new[] { ".API" }, written.ToArray());
+		Assert.AreEqual("{ \"mine\": true }", File.ReadAllText(luarc));
+	}
+
+	[TestMethod]
+	public async Task AnApiFolderWithFilesAndNoStampIsTheEnginesOwnAndStays()
+	{
+		Project project = OpenTenProject(out _);
+		string own = FixtureProjects.WriteText(project.ScriptDirectory, ".API/Engine.lua", "own");
+
+		IReadOnlyList<string> written = await CompleteAsync(project);
+
+		CollectionAssert.AreEqual(new[] { ".luarc.json" }, written.ToArray());
+		Assert.AreEqual("own", File.ReadAllText(own));
+		Assert.IsFalse(File.Exists(Path.Combine(project.ScriptDirectory, ".API", "TEN.lua")));
+	}
+
+	[TestMethod]
+	public async Task APartialFolderOfTheIdeIsGeneratedAgainAndTheFilesOfTheAuthorAreKept()
+	{
+		Project project = OpenTenProject(out _);
+		string api = Path.Combine(project.ScriptDirectory, ".API");
+
+		// The stamp is there and the main file is not: a generation that stopped in the middle.
+		_ = FixtureProjects.WriteText(api, TenApiStubs.StampFileName, "{ \"engineVersion\": \"1.7.2\", \"files\": [ \"Partial.lua\" ] }");
+		_ = FixtureProjects.WriteText(api, "Partial.lua", "generated");
+		_ = FixtureProjects.WriteText(api, "Mine.lua", "mine");
+
+		IReadOnlyList<string> written = await CompleteAsync(project);
+
+		CollectionAssert.Contains(written.ToArray(), ".API");
+		Assert.IsTrue(File.Exists(Path.Combine(api, "TEN.lua")));
+		Assert.AreEqual("mine", File.ReadAllText(Path.Combine(api, "Mine.lua")), "A file that the stamp does not list is the author's and moves into the new folder");
+		Assert.IsFalse(File.Exists(Path.Combine(api, "Partial.lua")), "A file that the stamp lists is ours and is not kept");
+		Assert.AreEqual(0, Directory.GetDirectories(project.ScriptDirectory, ".API.old-*").Length, "The old folder is deleted when nothing of the author is left in it");
+	}
+
+	[TestMethod]
+	public async Task StubsThatWereMadeWithoutAKnownEngineVersionAreMadeAgainOnceItIsKnown()
+	{
+		Project project = OpenTenProject(out _);
+		string api = Path.Combine(project.ScriptDirectory, ".API");
+
+		_ = FixtureProjects.WriteText(api, TenApiStubs.StampFileName, "{ \"engineVersion\": null, \"files\": [ \"TEN.lua\" ] }");
+		_ = FixtureProjects.WriteText(api, TenApiStubs.MainFileName, "old");
+
+		IReadOnlyList<string> written = await CompleteAsync(project);
+
+		CollectionAssert.Contains(written.ToArray(), ".API");
+		StringAssert.Contains(File.ReadAllText(Path.Combine(api, ".tide-api.json")), "1.7.2");
+		Assert.AreNotEqual("old", File.ReadAllText(Path.Combine(api, TenApiStubs.MainFileName)));
+	}
+
+	[TestMethod]
+	public async Task AProjectWhoseScriptFolderIsGoneHasNothingToComplete()
+	{
+		Project project = OpenTenProject(out _);
+
+		Directory.Delete(project.ScriptDirectory, recursive: true);
+
+		Assert.AreEqual(0, (await CompleteAsync(project)).Count);
+		Assert.IsFalse(Directory.Exists(project.ScriptDirectory));
+	}
+
+	[TestMethod]
+	public async Task AnEngineWithoutQuirksHasNothingToComplete()
+	{
+		FixtureProject fixture = _workspace.CreateProject(EngineIds.Trle);
+		Project project = Documents.ProjectOf(fixture);
+		string[] before = Scenarios.Snapshot(fixture.Root);
+
+		Assert.AreEqual(0, (await CompleteAsync(project)).Count);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(fixture.Root));
+	}
+
+	[TestMethod]
+	public async Task AStaleTemporaryFolderIsDeletedAndAYoungOneIsKept()
+	{
+		Project project = OpenTenProject(out _);
+		string stale = Path.Combine(project.ScriptDirectory, TenApiStubs.TemporaryFolderPrefix + "stale");
+		string young = Path.Combine(project.ScriptDirectory, TenApiStubs.TemporaryFolderPrefix + "young");
+
+		_ = Directory.CreateDirectory(stale);
+		_ = Directory.CreateDirectory(young);
+		Directory.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-2));
+
+		_ = await CompleteAsync(project);
+
+		Assert.IsFalse(Directory.Exists(stale));
+		Assert.IsTrue(Directory.Exists(young), "It may belong to a generation that is still running");
+	}
+
+	[TestMethod]
+	public void TheManifestAndTheStampAreReadBack()
+	{
+		string api = _workspace.PathOf("api");
+
+		_ = FixtureProjects.WriteText(api, TenApiStubs.StampFileName, "{ \"engineVersion\": \"1.7.2\", \"files\": [ \"a.lua\", \"b/c.lua\" ] }");
+
+		Assert.IsTrue(TenApiStubs.TryReadStamp(api, out Version? version));
+		Assert.AreEqual(new Version(1, 7, 2), version);
+		Assert.IsTrue(TenApiStubs.TryReadManifest(api, out HashSet<string>? files));
+		CollectionAssert.AreEquivalent(new[] { "a.lua", "b/c.lua" }, files?.ToArray());
+		Assert.IsFalse(TenApiStubs.TryReadStamp(_workspace.PathOf("none"), out _));
+	}
+
+	[TestMethod]
+	public void AStampThatCannotBeReadStillSaysThatTheFolderIsOurs()
+	{
+		string api = _workspace.PathOf("api");
+
+		_ = FixtureProjects.WriteText(api, TenApiStubs.StampFileName, "not json");
+
+		Assert.IsTrue(TenApiStubs.TryReadStamp(api, out Version? version));
+		Assert.IsNull(version);
+		Assert.IsFalse(TenApiStubs.TryReadManifest(api, out _));
+	}
+}

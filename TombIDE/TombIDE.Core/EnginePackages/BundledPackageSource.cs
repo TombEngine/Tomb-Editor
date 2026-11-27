@@ -46,7 +46,7 @@ public sealed class BundledPackageSource : IEnginePackageSource
 			.. _catalog.Engines
 				.Select(engine => (engine.Id, Path: Path.Combine(_directory, engine.Install.PresetArchive)))
 				.Where(static candidate => File.Exists(candidate.Path))
-				.Select(candidate => new EnginePackage { EngineId = candidate.Id, FilePath = candidate.Path, SourceName = Name })
+				.Select(candidate => new EnginePackage { Engine = candidate.Id, FilePath = candidate.Path, SourceName = Name })
 		];
 	}
 

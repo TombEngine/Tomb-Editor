@@ -42,9 +42,9 @@ public class EnginePackageTests
 
 		IReadOnlyList<EnginePackage> packages = await new BundledPackageSource(s_catalog, presets).ListAsync();
 
-		CollectionAssert.AreEquivalent(new[] { EngineIds.Ten, EngineIds.Tr1x }, packages.Select(static package => package.EngineId).ToArray());
+		CollectionAssert.AreEquivalent(new[] { EngineIds.Ten, EngineIds.Tr1x }, packages.Select(static package => package.Engine).ToArray());
 		Assert.IsTrue(packages.All(static package => package.Version is null && package.Sha256 is null), "Without an index the source knows no version and no hash");
-		Assert.AreEqual(Path.Combine(presets, "TR1.zip"), packages.Single(static package => package.EngineId == EngineIds.Tr1x).FilePath);
+		Assert.AreEqual(Path.Combine(presets, "TR1.zip"), packages.Single(static package => package.Engine == EngineIds.Tr1x).FilePath);
 	}
 
 	[TestMethod]
@@ -53,7 +53,7 @@ public class EnginePackageTests
 		// The file names in the catalog are the ones of the folder that ships with the IDE.
 		IReadOnlyList<EnginePackage> packages = await new BundledPackageSource(s_catalog, Path.Combine(RepositoryResources.TemplatesDirectory, "Presets")).ListAsync();
 
-		CollectionAssert.AreEquivalent(EngineIds.All.ToArray(), packages.Select(static package => package.EngineId).ToArray());
+		CollectionAssert.AreEquivalent(EngineIds.All.ToArray(), packages.Select(static package => package.Engine).ToArray());
 	}
 
 	[TestMethod]
@@ -87,7 +87,7 @@ public class EnginePackageTests
 		var source = new BundledPackageSource(s_catalog, presets);
 		EnginePackage listed = (await source.ListAsync()).Single();
 
-		Assert.AreEqual(EngineIds.Ten, listed.EngineId);
+		Assert.AreEqual(EngineIds.Ten, listed.Engine);
 		Assert.AreEqual(new Version(1, 7, 2), listed.Version);
 		Assert.AreEqual(hash, listed.Sha256, "The hash is kept in lowercase");
 		Assert.AreEqual("About **TEN**", listed.AboutMarkdown);
@@ -119,7 +119,7 @@ public class EnginePackageTests
 		string presets = Path.Combine(Root, "Presets");
 		_ = Directory.CreateDirectory(presets);
 
-		var package = new EnginePackage { EngineId = EngineIds.Ten, FilePath = Path.Combine(presets, "TEN.zip"), SourceName = "Bundled" };
+		var package = new EnginePackage { Engine = EngineIds.Ten, FilePath = Path.Combine(presets, "TEN.zip"), SourceName = "Bundled" };
 
 		PackageException exception = await Assert.ThrowsExceptionAsync<PackageException>(() => new BundledPackageSource(s_catalog, presets).AcquireAsync(package));
 
@@ -212,7 +212,7 @@ public class EnginePackageTests
 
 		EnginePackage package = (await source.ListAsync()).Single();
 
-		Assert.AreEqual(EngineIds.Trng, package.EngineId);
+		Assert.AreEqual(EngineIds.Trng, package.Engine);
 		Assert.AreEqual(new Version(1, 3, 0, 5), package.Version);
 		Assert.AreEqual("# TRNG", package.AboutMarkdown);
 		Assert.AreEqual(file, await source.AcquireAsync(package));
@@ -334,7 +334,7 @@ public class EnginePackageTests
 	[TestMethod]
 	public async Task AVersionThatTheSourceNamedIsNotReadAgain()
 	{
-		var package = new EnginePackage { EngineId = EngineIds.Ten, Version = new Version(9, 9), FilePath = Path.Combine(Root, "not-there.zip"), SourceName = "Test" };
+		var package = new EnginePackage { Engine = EngineIds.Ten, Version = new Version(9, 9), FilePath = Path.Combine(Root, "not-there.zip"), SourceName = "Test" };
 
 		Version? version = await new PackageVersionReader(new ArchiveExtractor()).ReadAsync(package, s_catalog.Get(EngineIds.Ten));
 
@@ -375,7 +375,7 @@ public class EnginePackageTests
 
 	private static async Task<Version?> ReadVersionAsync(string engineId, string packageFile)
 	{
-		var package = new EnginePackage { EngineId = engineId, FilePath = packageFile, SourceName = "Test" };
+		var package = new EnginePackage { Engine = engineId, FilePath = packageFile, SourceName = "Test" };
 
 		return await new PackageVersionReader(new ArchiveExtractor()).ReadAsync(package, s_catalog.Get(engineId));
 	}

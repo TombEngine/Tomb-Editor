@@ -74,7 +74,7 @@ public sealed class FilePackageSource : IEnginePackageSource
 
 		return new EnginePackage
 		{
-			EngineId = engine.Id,
+			Engine = engine.Id,
 			Version = version,
 			AboutMarkdown = manifest.About,
 			FilePath = _filePath,
