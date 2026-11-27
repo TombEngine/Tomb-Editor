@@ -12,7 +12,9 @@
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	d:DataContext="{d:DesignInstance Type=local:StateChangesEditorWindowViewModel}"
 	Background="{DynamicResource Brush_Background}"
-	mc:Ignorable="d">
+	mc:Ignorable="d"
+	WindowWidth="596"
+	WindowHeight="299">
 
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="BoolToVis" />

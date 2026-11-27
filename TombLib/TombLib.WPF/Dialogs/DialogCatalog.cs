@@ -12,8 +12,9 @@ namespace TombLib.WPF.Dialogs;
 
 /// <summary>Maps the view model of each editor dialog to its view and to the options of its window.</summary>
 /// <remarks>
-/// The views are the unframed content of the dialog: the window that shows them is the one of the dialog service, which sizes itself to the view.
-/// A dialog that the user can resize registers its options with <see cref="DialogOptions.CanResize"/> and the smallest size.
+/// The views are the unframed content of the dialog: the window that shows them is the one of the dialog service, which sizes itself to the view
+/// unless the view states the size of its window (<see cref="DialogView.WindowWidth"/>). A dialog that the user can resize registers its options
+/// with <see cref="DialogOptions.CanResize"/> and the smallest size of its window.
 /// </remarks>
 public sealed class DialogCatalog
 {
@@ -26,9 +27,9 @@ public sealed class DialogCatalog
             .Add<InputDialogViewModel, InputDialog>()
             .Add<ComboPickerDialogViewModel, ComboPickerDialog>()
             .Add<ColorPickerViewModel, ColorPickerWindow>()
-            .Add<GeometryIOSettingsWindowViewModel, GeometryIOSettingsWindow>(new DialogOptions { CanResize = true, MinWidth = 400.0 })
+            .Add<GeometryIOSettingsWindowViewModel, GeometryIOSettingsWindow>()
             .Add<MaterialEditorWindowViewModel, MaterialEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 537.0, MinHeight = 724.0 })
-            .Add<AnimatedTexturesWindowViewModel, AnimatedTexturesWindow>(new DialogOptions { CanResize = true, MinWidth = 880.0, MinHeight = 680.0 });
+            .Add<AnimatedTexturesWindowViewModel, AnimatedTexturesWindow>(new DialogOptions { CanResize = true, MinWidth = 760.0, MinHeight = 560.0 });
     }
 
     /// <summary>Gets the locator that finds the view of a view model.</summary>

@@ -1,4 +1,4 @@
-<dialogs:DialogView 
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.Options.OptionsWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -12,7 +12,10 @@
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:OptionsWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="642"
+    WindowHeight="605"
+    darkUI:WindowOptions.ShowMinMaxButtons="False">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />

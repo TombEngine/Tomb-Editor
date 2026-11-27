@@ -13,7 +13,10 @@
     xmlns:viewModels="clr-namespace:TombLib.WPF.ViewModels"
     d:DataContext="{d:DesignInstance Type=viewModels:GeometryIOSettingsWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="400"
+    WindowStartupLocation="CenterScreen"
+    WindowResizeMode="CanMinimize">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />

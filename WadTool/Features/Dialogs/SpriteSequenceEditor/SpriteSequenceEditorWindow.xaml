@@ -12,7 +12,9 @@
 	xmlns:vm="clr-namespace:WadTool.Features.Dialogs.SpriteSequenceEditor"
 	d:DataContext="{d:DesignInstance Type=vm:SpriteSequenceEditorWindowViewModel}"
 	Background="{DynamicResource Brush_Background}"
-	mc:Ignorable="d">
+	mc:Ignorable="d"
+	WindowWidth="940"
+	WindowHeight="640">
 
 	<UserControl.Resources>
 		<!--  Classic alpha-checker background, same pattern as TombLib.WPF's TextureMapBase  -->

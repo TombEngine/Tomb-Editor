@@ -1,4 +1,4 @@
-<dialogs:DialogView Width="320"
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.Static.StaticWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -12,7 +12,8 @@
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=vm:StaticWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="320">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />

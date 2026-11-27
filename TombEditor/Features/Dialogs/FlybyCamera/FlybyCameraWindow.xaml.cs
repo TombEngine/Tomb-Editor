@@ -12,11 +12,11 @@ public partial class FlybyCameraWindow : DialogView
     {
         InitializeComponent();
 
-        // The Width binding in XAML is not applied to a window whose DataContext is assigned after construction.
+        // The WindowWidth binding in XAML is not applied to a view whose DataContext is assigned after construction.
         DataContextChanged += (_, _) =>
         {
             if (DataContext is FlybyCameraWindowViewModel vm)
-                Width = vm.WindowWidth;
+                WindowWidth = vm.WindowWidth;
         };
 
         Loaded += OnLoaded;

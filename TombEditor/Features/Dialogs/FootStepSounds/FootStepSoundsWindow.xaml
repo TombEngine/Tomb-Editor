@@ -13,7 +13,9 @@
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=local:FootStepSoundsWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="440"
+    WindowHeight="600">
 
     <controls:SpacedGrid
         Margin="{x:Static darkUI:Defaults.MediumThickness}"

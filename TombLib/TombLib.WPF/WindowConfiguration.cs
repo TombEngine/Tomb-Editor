@@ -4,6 +4,7 @@ using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 using System;
 using System.Windows;
+using System.Windows.Interop;
 
 namespace TombLib.WPF;
 
@@ -36,7 +37,11 @@ public static class WindowConfiguration
     /// <summary>
     /// Applies <see cref="ConfigureWindow(Window, ConfigurationBase, string?)"/> to the window of the dialog service that shows a dialog view.
     /// </summary>
-    /// <remarks>Call it once the view is loaded. A dialog that is sized by its view keeps its measured size, so only its position is restored and saved.</remarks>
+    /// <remarks>
+    /// Call it once the view is loaded. A dialog whose view sets <see cref="Dialogs.DialogView.WindowWidth"/> and
+    /// <see cref="Dialogs.DialogView.WindowHeight"/> has a window of a set size, so its size is restored and saved as well; a dialog that is sized by its
+    /// view keeps its measured size, so only its position is.
+    /// </remarks>
     public static void ConfigureWindow(FrameworkElement view, ConfigurationBase config, string? key = null)
     {
         if (Window.GetWindow(view) is { } window)
@@ -81,7 +86,17 @@ public static class WindowConfiguration
 
     private static void RecenterOnOwner(Window window)
     {
-        if (window.WindowStartupLocation != WindowStartupLocation.CenterOwner || window.Owner is null)
+        if (window.WindowStartupLocation != WindowStartupLocation.CenterOwner)
+            return;
+
+        // A shown window, such as the one of the dialog service, centers on its WPF or native owner in device pixels.
+        if (new WindowInteropHelper(window).Handle != IntPtr.Zero)
+        {
+            Dialogs.DialogWindowPlacement.Center(window, WindowStartupLocation.CenterOwner);
+            return;
+        }
+
+        if (window.Owner is null)
             return;
 
         // A maximized owner reports its restored Left and Top, so use its real screen position.

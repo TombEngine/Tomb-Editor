@@ -13,7 +13,9 @@
 	d:DataContext="{d:DesignInstance Type=vm:SearchWindowViewModel}"
 	Background="{DynamicResource Brush_Background}"
 	FocusManager.FocusedElement="{Binding ElementName=keywordBox}"
-	mc:Ignorable="d">
+	mc:Ignorable="d"
+	WindowWidth="650"
+	WindowHeight="350">
 
 	<UserControl.InputBindings>
 		<KeyBinding Key="Delete" Command="{Binding DeleteSelectedCommand}" />

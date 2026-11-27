@@ -1,4 +1,4 @@
-<dialogs:DialogView 
+<dialogs:DialogView
     x:Class="WadTool.Features.Dialogs.LuaProperties.LuaPropertiesWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -12,7 +12,10 @@
     xmlns:vm="clr-namespace:WadTool.Features.Dialogs.LuaProperties"
     d:DataContext="{d:DesignInstance Type=vm:LuaPropertiesWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="640"
+    WindowHeight="523"
+    darkUI:WindowOptions.ShowMinMaxButtons="False">
 
     <controls:SpacedGrid Margin="{x:Static darkUI:Defaults.MediumThickness}" RowSpacing="{x:Static darkUI:Defaults.MediumThicknessWidth}">
 

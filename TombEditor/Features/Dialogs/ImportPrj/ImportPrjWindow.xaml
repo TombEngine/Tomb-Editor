@@ -1,4 +1,4 @@
-<dialogs:DialogView Width="520"
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.ImportPrj.ImportPrjWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -13,7 +13,8 @@
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=vm:ImportPrjWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="520">
 
     <StackPanel Margin="{x:Static darkUI:Defaults.MediumThickness}">
 

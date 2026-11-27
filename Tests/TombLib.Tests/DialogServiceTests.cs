@@ -42,7 +42,15 @@ public class DialogServiceTests
 
             Assert.AreSame(options, catalog.OptionsFor(new TestDialog()));
             Assert.AreSame(DialogOptions.Default, catalog.OptionsFor(new OtherDialog()));
-            Assert.IsTrue(catalog.OptionsFor(CreateUninitialized<GeometryIOSettingsWindowViewModel>()).CanResize);
+
+            // The preset dialog could only be minimized, never resized, and the material editor kept its opening size as the smallest one.
+            Assert.IsFalse(catalog.OptionsFor(CreateUninitialized<GeometryIOSettingsWindowViewModel>()).CanResize);
+
+            DialogOptions material = catalog.OptionsFor(CreateUninitialized<MaterialEditorWindowViewModel>());
+
+            Assert.IsTrue(material.CanResize);
+            Assert.AreEqual(537.0, material.MinWidth);
+            Assert.AreEqual(724.0, material.MinHeight);
         });
     }
 
@@ -95,6 +103,79 @@ public class DialogServiceTests
             _ = service.ShowDialog(null, model);
 
             Assert.AreEqual(1, closedCount);
+        });
+    }
+
+    [TestMethod]
+    public void ViewGivesItsWindowTheSizeThatTheWindowOfTheDialogHad()
+    {
+        StaTest.Run(() => {
+            var model = new TestDialog();
+            Size size = default;
+            SizeToContent sizeToContent = SizeToContent.WidthAndHeight;
+            double maxHeight = 0.0;
+            var service = CreateService(view => {
+                view.WindowWidth = 300.0;
+                view.WindowHeight = 200.0;
+                view.WindowMaxHeight = 250.0;
+                view.Loaded += (_, _) => view.Dispatcher.BeginInvoke(new Action(() => {
+                    var window = Window.GetWindow(view)!;
+
+                    size = new Size(window.ActualWidth, window.ActualHeight);
+                    sizeToContent = window.SizeToContent;
+                    maxHeight = window.MaxHeight;
+                    model.Complete();
+                }));
+            });
+
+            Assert.IsTrue(service.ShowDialog(null, model));
+            Assert.AreEqual(new Size(300.0, 200.0), size);
+            Assert.AreEqual(SizeToContent.Manual, sizeToContent);
+            Assert.AreEqual(250.0, maxHeight);
+        });
+    }
+
+    [TestMethod]
+    public void DialogThatNothingOwnsHasATaskbarButtonAndNoIcon()
+    {
+        StaTest.Run(() => {
+            var model = new TestDialog();
+            bool? showInTaskbar = null;
+            bool hasIcon = true;
+            nint parkingOwner = -1;
+            var service = CreateService(view => view.Loaded += (_, _) => view.Dispatcher.BeginInvoke(new Action(() => {
+                var window = Window.GetWindow(view)!;
+
+                showInTaskbar = window.ShowInTaskbar;
+                hasIcon = window.Icon is not null;
+                parkingOwner = new System.Windows.Interop.WindowInteropHelper(window).Owner;
+                model.Complete();
+            })));
+
+            Assert.IsTrue(service.ShowDialog(null, model));
+            Assert.AreEqual(true, showInTaskbar);
+            Assert.AreEqual((nint)0, parkingOwner, "The window left the hidden owner that keeps a window off the taskbar.");
+            Assert.IsFalse(hasIcon);
+        });
+    }
+
+    [TestMethod]
+    public void ViewWithNoFocusedElementTakesTheFocusSoItsKeyBindingsAnswer()
+    {
+        StaTest.Run(() => {
+            var model = new TestDialog();
+            object? focused = null;
+            TestView? shownView = null;
+            var service = CreateService(view => {
+                shownView = view;
+                view.Loaded += (_, _) => view.Dispatcher.BeginInvoke(new Action(() => {
+                    focused = System.Windows.Input.FocusManager.GetFocusedElement(Window.GetWindow(view)!);
+                    model.Complete();
+                }));
+            });
+
+            Assert.IsTrue(service.ShowDialog(null, model));
+            Assert.AreSame(shownView, focused);
         });
     }
 

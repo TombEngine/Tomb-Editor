@@ -1,4 +1,4 @@
-<dialogs:DialogView Width="{Binding WindowWidth}"
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.FlybyCamera.FlybyCameraWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -12,7 +12,8 @@
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     d:DataContext="{d:DesignInstance Type=vm:FlybyCameraWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="{Binding WindowWidth}">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />

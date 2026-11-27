@@ -11,7 +11,9 @@
 	xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.FindTextures"
 	d:DataContext="{d:DesignInstance Type=vm:FindTexturesWindowViewModel}"
 	Background="{DynamicResource Brush_Background}"
-	mc:Ignorable="d">
+	mc:Ignorable="d"
+	WindowWidth="330"
+	WindowHeight="450">
 
 	<controls:SpacedGrid
 		Margin="{x:Static darkUI:Defaults.MediumThickness}"

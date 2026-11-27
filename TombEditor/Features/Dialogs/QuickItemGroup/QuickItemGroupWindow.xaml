@@ -1,4 +1,4 @@
-<dialogs:DialogView Width="320"
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.QuickItemGroup.QuickItemGroupWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -12,7 +12,8 @@
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.QuickItemGroup"
     d:DataContext="{d:DesignInstance Type=vm:QuickItemGroupWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="320">
 
     <controls:SpacedGrid
         Margin="{x:Static darkUI:Defaults.MediumThickness}"

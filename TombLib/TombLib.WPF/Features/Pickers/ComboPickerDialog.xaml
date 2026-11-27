@@ -1,4 +1,4 @@
-<dialogs:DialogView Width="340"
+<dialogs:DialogView
 	x:Class="TombLib.WPF.Features.Pickers.ComboPickerDialog"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,7 +6,8 @@
 	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:tombLib="clr-namespace:TombLib.WPF"
-	Background="{DynamicResource Brush_Background}">
+	Background="{DynamicResource Brush_Background}"
+	WindowWidth="340">
 	<StackPanel Margin="{x:Static darkUI:Defaults.MediumThickness}">
 		<TextBlock Margin="0,0,0,6" Text="{Binding Label}" />
 		<ComboBox ItemsSource="{Binding Items}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" />

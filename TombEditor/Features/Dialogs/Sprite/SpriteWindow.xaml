@@ -1,4 +1,4 @@
-<dialogs:DialogView 
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.Sprite.SpriteWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -12,7 +12,10 @@
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.Sprite"
     d:DataContext="{d:DesignInstance Type=vm:SpriteWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="350"
+    WindowHeight="370"
+    darkUI:WindowOptions.ShowMinMaxButtons="False">
 
     <controls:SpacedGrid
         Margin="{x:Static darkUI:Defaults.MediumThickness}"

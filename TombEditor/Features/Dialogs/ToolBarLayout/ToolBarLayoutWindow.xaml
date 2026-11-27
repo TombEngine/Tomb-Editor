@@ -1,4 +1,4 @@
-<dialogs:DialogView Width="540" 
+<dialogs:DialogView
     x:Class="TombEditor.Features.Dialogs.ToolBarLayout.ToolBarLayoutWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -13,7 +13,11 @@
     xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.ToolBarLayout"
     d:DataContext="{d:DesignInstance Type=vm:ToolBarLayoutWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="540"
+    WindowHeight="440"
+    WindowMaxWidth="540"
+    darkUI:WindowOptions.ShowMinMaxButtons="False">
 
     <UserControl.Resources>
         <vm:ToolbarTokenIconConverter x:Key="TokenIcon" />

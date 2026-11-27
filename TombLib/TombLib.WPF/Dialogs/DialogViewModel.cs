@@ -29,6 +29,11 @@ public abstract class DialogViewModel : ObservableObject, IDialogViewModel<bool>
     /// <inheritdoc/>
     public event EventHandler<CloseRequestedEventArgs<bool>>? CloseRequested;
 
+    /// <summary>
+    /// Occurs once the window of the dialog is on screen, before it draws its first frame, so the view finishes the layout of that window there.
+    /// </summary>
+    public event EventHandler? Opened;
+
     /// <inheritdoc/>
     public bool DismissedResult => false;
 
@@ -54,7 +59,9 @@ public abstract class DialogViewModel : ObservableObject, IDialogViewModel<bool>
         => true;
 
     /// <inheritdoc/>
-    public virtual void OnOpened() { }
+    /// <remarks>Raises <see cref="Opened"/>.</remarks>
+    public void OnOpened()
+        => Opened?.Invoke(this, EventArgs.Empty);
 
     /// <inheritdoc/>
     public virtual void OnClosed() { }

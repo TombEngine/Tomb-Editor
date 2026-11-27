@@ -1,4 +1,4 @@
-<dialogs:DialogView Height="270" 
+<dialogs:DialogView
 	x:Class="TombEditor.Features.Dialogs.ReplaceObject.ReplaceObjectWindow"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -14,7 +14,11 @@
 	Background="{DynamicResource Brush_Background}"
 	DragEnter="OnDragEnter"
 	Drop="OnDrop"
-	mc:Ignorable="d">
+	mc:Ignorable="d"
+	WindowWidth="600"
+	WindowHeight="270"
+	WindowMaxHeight="270"
+	darkUI:WindowOptions.ShowMinMaxButtons="False">
 
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="BoolToVis" />

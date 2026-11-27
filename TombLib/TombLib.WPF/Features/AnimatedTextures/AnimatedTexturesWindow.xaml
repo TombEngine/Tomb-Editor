@@ -12,7 +12,10 @@
 	xmlns:tombLib="clr-namespace:TombLib.WPF"
 	d:DataContext="{d:DesignInstance Type=local:AnimatedTexturesWindowViewModel}"
 	Background="{DynamicResource Brush_Background}"
-	mc:Ignorable="d">
+	mc:Ignorable="d"
+	WindowWidth="880"
+	WindowHeight="680"
+	WindowStartupLocation="CenterScreen">
 
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="BoolToVis" />

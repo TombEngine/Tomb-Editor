@@ -13,7 +13,9 @@
     xmlns:wadControls="clr-namespace:WadTool.Controls"
     d:DataContext="{d:DesignInstance Type=local:MeshEditorWindowViewModel}"
     Background="{DynamicResource Brush_Background}"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    WindowWidth="1017"
+    WindowHeight="646">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />

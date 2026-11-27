@@ -1,4 +1,4 @@
-<dialogs:DialogView Width="811"
+<dialogs:DialogView
 	x:Class="WadTool.Features.Dialogs.ReplaceAnimCommands.ReplaceAnimCommandsWindow"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -12,7 +12,10 @@
 	xmlns:wadTool="clr-namespace:WadTool"
 	d:DataContext="{d:DesignInstance Type=vm:ReplaceAnimCommandsWindowViewModel}"
 	Background="{DynamicResource Brush_Background}"
-	mc:Ignorable="d">
+	mc:Ignorable="d"
+	WindowWidth="811"
+	WindowHeight="460"
+	WindowMaxWidth="811">
 
 	<controls:SpacedGrid
 		Margin="{x:Static darkUI:Defaults.MediumThickness}"
