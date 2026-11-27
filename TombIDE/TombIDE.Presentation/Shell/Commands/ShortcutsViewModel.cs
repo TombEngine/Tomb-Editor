@@ -14,7 +14,7 @@ namespace TombIDE.Presentation.Shell.Commands;
 /// The list of the keyboard shortcuts of the shell ([SHELL-SHORTCUT-INFRA]): every command with its title, category and shortcut, a field to type another shortcut (a conflict with another command
 /// is refused and named), a reset for one command and for all of them. The changes are kept at once in the file of the user, so the dialog only closes.
 /// </summary>
-public sealed class ShortcutsViewModel : DialogViewModelBase<bool>
+public sealed class ShortcutsViewModel : DialogViewModelBase<bool>, IDialogViewModel
 {
 	private readonly IShortcutBindings _bindings;
 
@@ -35,8 +35,7 @@ public sealed class ShortcutsViewModel : DialogViewModelBase<bool>
 		ResetAllText = text["Shell.Shortcuts.ResetAll"];
 
 		Title = text["Shell.Shortcuts.Title"];
-		// Both buttons end the dialog: a change is made and kept at once, so there is nothing to cancel. The frame always draws both.
-		AcceptText = text["Shell.Shortcuts.Done"];
+		// A change is made and kept at once, so there is nothing to accept or cancel: the frame shows one Close button (Esc and the close button of the window too).
 		CancelText = text["Shell.Shortcuts.Close"];
 	}
 
@@ -51,6 +50,9 @@ public sealed class ShortcutsViewModel : DialogViewModelBase<bool>
 
 	/// <summary>Restores the default shortcut of every command.</summary>
 	public ICommand ResetAllCommand { get; }
+
+	/// <summary>Gets no accept command, so that the frame does not draw a second button that does what Close does.</summary>
+	ICommand? IDialogViewModel.AcceptCommand => null;
 
 	/// <inheritdoc/>
 	protected override bool GetAcceptedResult()
