@@ -1,0 +1,43 @@
+<UserControl
+    x:Class="TombIDE.Wpf.Views.ScriptPageView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
+    xmlns:local="clr-namespace:TombIDE.Wpf.Views"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
+    xmlns:studio="clr-namespace:TombIDE.Wpf.Studio"
+    d:DataContext="{d:DesignInstance Type=pages:ScriptPageViewModel}"
+    mc:Ignorable="d">
+
+    <!--
+        The Script mode (design V07): no heading band and no margin, the Scripting Studio fills the area. The studio is the child of the surface, which is offered to the session when the view is
+        loaded and taken back when it is unloaded; the studio of the session keeps running and keeps its documents in between. The notice that the open converted the project file stays above the
+        studio until it is dismissed, as on the other pages of the session.
+    -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ContentControl
+            Grid.Row="0"
+            Content="{Binding Notice}"
+            Focusable="False"
+            IsTabStop="False">
+            <ContentControl.Resources>
+                <DataTemplate DataType="{x:Type loading:ConversionNoticeViewModel}">
+                    <local:SessionNoticeView />
+                </DataTemplate>
+            </ContentControl.Resources>
+        </ContentControl>
+
+        <studio:StudioSurface
+            x:Name="Surface"
+            Grid.Row="1"
+            Background="{DynamicResource Brush_Background}"
+            Focusable="False" />
+    </Grid>
+</UserControl>

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Wpf.Studio;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 
@@ -20,16 +21,19 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 {
 	private readonly ShellViewModel _shell;
 	private readonly ILocalizer _text;
+	private readonly StudioFocus? _studioFocus;
 
 	/// <summary>
 	/// Creates the contributor.
 	/// </summary>
 	/// <param name="shell">The shell whose commands are contributed.</param>
 	/// <param name="text">The texts.</param>
-	public ShellCommandContributor(ShellViewModel shell, ILocalizer text)
+	/// <param name="studioFocus">Tells whether the keyboard focus is in a Scripting Studio, whose keys then take the place of the keys of the shell that it binds itself; <see langword="null"/> for none.</param>
+	public ShellCommandContributor(ShellViewModel shell, ILocalizer text, StudioFocus? studioFocus = null)
 	{
 		_shell = shell;
 		_text = text;
+		_studioFocus = studioFocus;
 	}
 
 	/// <inheritdoc/>
@@ -59,6 +63,15 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 	private static KeyChord ParseChord(string text)
 		=> KeyChord.TryParse(text, out KeyChord chord) ? chord : throw new System.InvalidOperationException("The default shortcut '" + text + "' is not a shortcut.");
 
+	// A command that cannot run, or whose key the Scripting Studio has while the focus is in it, lets its key fall through to the control with the focus.
+	private string? GetUnavailableReason(ShellCommand command)
+	{
+		if (!command.CanRun)
+			return _text["Shell.Commands.Unavailable"];
+
+		return _studioFocus is not null && !_studioFocus.IsKeyAvailable(command.Id) ? _text["Shell.Commands.InStudio"] : null;
+	}
+
 	private CommandDescriptor CreateCommand(ShellCommandCatalog catalog, ShellCommand command)
 		=> CommandDescriptor.CreateWithoutResult(
 				command.Id,
@@ -71,5 +84,5 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 				})
 			.WithTitle(catalog.GetTitle(command))
 			.WithCategory(catalog.GetCategory(command))
-			.WithAvailability(() => command.CanRun ? null : _text["Shell.Commands.Unavailable"]);
+			.WithAvailability(() => GetUnavailableReason(command));
 }

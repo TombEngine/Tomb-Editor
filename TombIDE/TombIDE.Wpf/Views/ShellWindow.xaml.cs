@@ -5,8 +5,10 @@ using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Interop;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Closing;
+using TombLib.WPF;
 
 namespace TombIDE.Wpf.Views;
 
@@ -20,6 +22,7 @@ public partial class ShellWindow : Window
 	private readonly AsyncCloseGate _closeGate;
 
 	private bool _isSessionEnding;
+	private IntPtr _dialogOwner;
 
 	/// <summary>
 	/// Creates the window.
@@ -47,6 +50,24 @@ public partial class ShellWindow : Window
 			if (!_closeGate.IsClosing)
 				_ = NotifyActivatedAsync(shell);
 		};
+
+		// The studios are told when the window goes to the background, so that they save what the user asked them to save when the focus leaves and hold their questions.
+		Deactivated += (_, _) =>
+		{
+			if (!_closeGate.IsClosing)
+				shell.NotifyWindowDeactivated();
+		};
+
+		// The windows that the studios open without an owner of their own (message boxes, the Options window) are owned by this window: it registers itself once, because several studios share it and
+		// the first one that stops must not take it away from the others.
+		SourceInitialized += (_, _) =>
+		{
+			_dialogOwner = new WindowInteropHelper(this).Handle;
+
+			DialogOwner.Register(_dialogOwner);
+		};
+
+		Closed += (_, _) => DialogOwner.Unregister(_dialogOwner);
 	}
 
 	/// <summary>Gets a value indicating whether the window is closing for good, or a close is under way and its question is open.</summary>

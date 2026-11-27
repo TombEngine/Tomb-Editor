@@ -23,4 +23,8 @@
     <DataTemplate DataType="{x:Type pages:EmptySessionPageViewModel}">
         <views:EmptySessionPageView />
     </DataTemplate>
+
+    <DataTemplate DataType="{x:Type pages:ScriptPageViewModel}">
+        <views:ScriptPageView />
+    </DataTemplate>
 </ResourceDictionary>

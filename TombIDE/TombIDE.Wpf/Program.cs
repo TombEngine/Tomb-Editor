@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using TombIDE.Core.Hosting;
+using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Views;
 using TombLib.Utils;
@@ -139,7 +140,8 @@ internal static class Program
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
 		ServiceCollection services = WPFInitializer.InitializeWPF(registerDialogs: ShellDialogs.Register);
 
-		_ = services.AddTombIdeCore(environment).AddTombIdeShell(environment);
+		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there.
+		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment);
 
 		ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
@@ -149,8 +151,9 @@ internal static class Program
 		}
 		finally
 		{
-			// The sessions close with their container: every lock is released and every studio is stopped before the process ends. The session manager is asynchronous only.
-			provider.DisposeAsync().AsTask().GetAwaiter().GetResult();
+			// The sessions close with their container: every lock is released and every studio is stopped before the process ends. The session manager is asynchronous only, and so are the named
+			// layouts that the studios share, which reach the disk here: the message loop is over, so the disposal waits without the context of the UI thread.
+			_ = provider.DisposeAtExit();
 		}
 	}
 

@@ -1,0 +1,72 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System;
+using System.IO;
+using TombIDE.Core.Hosting;
+using TombIDE.Presentation.Shell.Studio;
+using TombIDE.ScriptingStudio.Composition;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Workbench;
+using TombIDE.Wpf.Studio;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombIDE.Wpf.Hosting;
+
+/// <summary>
+/// The composition of the Scripting Studio inside the new TombIDE (plan step 8.1): the places where the studio keeps what it remembers, the containers that give every project a studio of its
+/// own, and the factory that the shell asks for the studio of a session.
+/// </summary>
+public static class StudioServiceCollectionExtensions
+{
+	/// <summary>
+	/// Registers the Scripting Studio hosting and the factory of the studio of a session. Call it before <c>AddTombIdeShell</c>, which registers the default factory (no studio) only when none is
+	/// there.
+	/// </summary>
+	/// <param name="services">The service collection.</param>
+	/// <param name="environment">Where this run of the IDE is.</param>
+	/// <returns>The service collection.</returns>
+	/// <remarks>
+	/// <para>
+	/// One container for each project, and a few services for the user that all of them share (<see cref="StudioContainers"/> says why and which). Everything that belongs to a project lives and ends
+	/// with the studio of that project: its documents, its search, its file watcher, the request router and the language servers, which start on the first document that needs one.
+	/// </para>
+	/// <para>
+	/// What the studio remembers lives in the configuration folder of this run (the settings, the key bindings, the named layouts, the drafts of unsaved text, the settings of the agent bridge)
+	/// and not in the folder of the program, so a run on another configuration folder (a test, a smoke run) never touches the files of the old IDE.
+	/// </para>
+	/// </remarks>
+	public static IServiceCollection AddTombIdeStudio(this IServiceCollection services, AppEnvironment environment)
+	{
+		ArgumentNullException.ThrowIfNull(environment);
+
+		string configs = environment.ConfigDirectory;
+
+		var settings = new StudioSettingsOptions(
+			Path.Combine(configs, StudioSettingsOptions.UserFileName),
+			AccountSettingsFile: Path.Combine(configs, StudioSettingsOptions.AccountFileName));
+		var workbench = new StudioWorkbenchOptions(
+			Path.Combine(configs, StudioWorkbenchOptions.KeyBindingsFileName),
+			Path.Combine(configs, StudioWorkbenchOptions.LayoutsFileName));
+		var documents = new StudioDocumentOptions(Path.Combine(configs, "drafts"), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2.0), TimeSpan.FromMilliseconds(250));
+
+		// The window is a WPF window of the shell, so a floating pane gets its keyboard from it and no WinForms host has to be told about the pane.
+		var dock = new StudioDockOptions(static _ => { });
+
+		services.AddSingleton(provider => new StudioContainers(studio =>
+		{
+			studio.AddSingleton(settings);
+			studio.AddSingleton(workbench);
+			studio.AddSingleton(documents);
+			studio.AddSingleton(dock);
+			studio.AddSingleton(provider.GetRequiredService<ILocalizationService>());
+			studio.AddSingleton(provider.GetRequiredService<IUiDispatcher>());
+			_ = studio.AddStudioLogging();
+		}));
+
+		services.AddSingleton<StudioFocus>();
+		services.AddSingleton<ISessionStudioFactory, SessionStudioFactory>();
+
+		return services;
+	}
+}
