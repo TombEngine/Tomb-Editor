@@ -1,6 +1,6 @@
-using Microsoft.VisualBasic.FileIO;
 using Nickelony.CodeKit.Documents.Failures;
 using Nickelony.CodeKit.Documents.FileSystem;
+using Nickelony.Toolkit.FileOperations;
 using System;
 using System.IO;
 using System.Threading;
@@ -33,36 +33,18 @@ internal interface IRecycleBin
 }
 
 /// <summary>
-/// The recycle bin of Windows, through the same API as the WinForms studio (<c>Microsoft.VisualBasic.FileIO</c> with <c>SendToRecycleBin</c>).
+/// The recycle bin of Windows, through <see cref="ShellRecycleBin"/> of the Toolkit: no window, and an item that the shell would erase for good (its volume has no bin that can take it)
+/// is refused with an <see cref="IOException"/> and left where it is.
 /// </summary>
 internal sealed class WindowsRecycleBin : IRecycleBin
 {
 	/// <inheritdoc/>
 	public bool CanRecycle(string path)
-	{
-		try
-		{
-			string? root = Path.GetPathRoot(Path.GetFullPath(path));
-
-			// A network share has no bin; the shell deletes there permanently and, with the flags of the studio, without a question.
-			return !string.IsNullOrEmpty(root) && !root.StartsWith(@"\\", StringComparison.Ordinal) && new DriveInfo(root).DriveType == DriveType.Fixed;
-		}
-		catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
-		{
-			return false;
-		}
-	}
+		=> !string.IsNullOrWhiteSpace(path) && ShellRecycleBin.CanRecycle(path);
 
 	/// <inheritdoc/>
 	public void Move(string path)
-	{
-		if (File.Exists(path))
-			FileSystem.DeleteFile(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
-		else if (Directory.Exists(path))
-			FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
-		else
-			throw new FileNotFoundException("The file or folder to delete does not exist.", path);
-	}
+		=> ShellRecycleBin.Recycle(path);
 }
 
 /// <summary>

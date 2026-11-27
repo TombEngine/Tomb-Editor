@@ -19,6 +19,7 @@
     <PackageReference Include="IconUtilities" Version="1.0.2" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.FileOperations" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.NativeIcons" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
