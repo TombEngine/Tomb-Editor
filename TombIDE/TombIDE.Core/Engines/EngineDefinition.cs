@@ -41,6 +41,9 @@ public sealed record EngineDefinition
 	/// <summary>What a release archive contains.</summary>
 	public required ReleaseLayout Release { get; init; }
 
+	/// <summary>What a new project of the engine is made of.</summary>
+	public required InstallLayout Install { get; init; }
+
 	/// <summary>The optional features.</summary>
 	public EngineFeatures Features { get; init; } = EngineFeatures.None;
 

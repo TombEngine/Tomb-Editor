@@ -14,7 +14,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="IconUtilities" Version="1.0.2" />
     <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
+  </ItemGroup>
+
+  <!-- TombLib gives access to the .prj2 files (Prj2Loader, Prj2Writer, LevelSettings); LuaApiBuilder generates the API stubs of the Tomb Engine. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\..\LuaApiBuilder\LuaApiBuilder.csproj" />
   </ItemGroup>
 
   <ItemGroup>

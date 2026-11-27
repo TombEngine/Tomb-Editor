@@ -213,9 +213,14 @@ that is justified.
 
 ### Phase 3. Core services
 
-- [ ] 3.1 Extraction and packages: the path-confined extraction service (async, progress, cancellation),
+- [x] 3.1 Extraction and packages: the path-confined extraction service (async, progress, cancellation),
       `IEnginePackageSource`, the bundled source over `TIDE/Templates/Presets`, an "Install from file..." source,
       the index format with SHA-256 (remote source itself deferred).
+      Done as `TombIDE.Core.Extraction` (`ConfinedPath`, `IArchiveExtractor`) and `TombIDE.Core.EnginePackages` (the folder is not called
+      `Packages`, which `.gitignore` swallows): packages are zip files; a package has an engine id, an optional version, an optional hash and the
+      About Markdown; the bundled source reads `packages.json` (index with SHA-256) when it exists and otherwise the file each engine names in
+      `InstallLayout.PresetArchive`; "Install from file..." needs an `engine.json` manifest (id, version, about) at the root of the zip. Each engine
+      record now carries its `InstallLayout` (package, layers, icon, folders).
 - [ ] 3.2a Project creation: engine install steps per engine, music and sounds step, FLEP as today, TEN post-install
       fixups, TEN API stubs and `.luarc.json` (generate missing ones on open, never overwrite).
 - [ ] 3.2b Project import: detection, suggested levels folder, `.prj2` backup and game setting change.

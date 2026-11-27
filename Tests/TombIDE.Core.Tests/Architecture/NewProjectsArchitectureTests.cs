@@ -93,7 +93,10 @@ public class NewProjectsArchitectureTests
 	[TestMethod]
 	public void TheLayersReferenceEachOtherInOneDirection()
 	{
-		CollectionAssert.AreEqual(Array.Empty<string>(), NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Core)).ToArray(), "Core references no app project");
+		// Core reads .prj2 files and makes the TEN API stubs, which TombLib and LuaApiBuilder do (plan section 2); it references no project of the app, and no UI library (the next rules).
+		string[] coreReferences = [.. NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Core))];
+
+		CollectionAssert.AreEquivalent(new[] { "TombLib", "LuaApiBuilder" }, coreReferences, "Core references TombLib and LuaApiBuilder and no project of the app");
 		CollectionAssert.AreEqual(new[] { NewProjects.Core }, NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Presentation)).ToArray(), "Presentation references Core only");
 
 		string[] wpfReferences = [.. NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Wpf))];

@@ -12,6 +12,9 @@ public static class BuiltInEngines
 	// The common files of every release archive (item 54).
 	private static readonly string[] s_commonReleaseFiles = ["splash.bmp", "splash.xml"];
 
+	// The audio that the classic Tomb Raider 4 engines and the Tomb Engine share, relative to the templates folder.
+	private const string SharedTr4TenAudio = "Shared/TR4-TEN Shared Audio.zip";
+
 	// The 32-bit and 64-bit executable folders of the Tomb Engine (item 5).
 	private static readonly PlatformFolders s_tenPlatform = new("Bin/x64", "Bin/x86");
 
@@ -59,6 +62,12 @@ public static class BuiltInEngines
 			DefaultWad = "Assets/Wads/TombEngine.wad2",
 			LuaScriptFile = "$(ScriptDirectory)\\Levels\\$(LevelName).lua"
 		},
+		Install = new()
+		{
+			PresetArchive = "TEN.zip",
+			Layers = [SharedTr4TenAudio, "Shared/TEN External DLLs.zip", "Shared/TEN Resources.zip", "Sounds/TEN.zip"],
+			LauncherIcon = "Defaults/Game Icons/TombEngine.ico"
+		},
 		Release = new(
 			["Audio", "Bin", "Data", "FMV", "Screens", "Scripts", "Shaders", "Textures"],
 			[.. s_commonReleaseFiles, "TombEngine.exe"],
@@ -102,6 +111,7 @@ public static class BuiltInEngines
 			RenameEntries = LevelRenameEntries.Both,
 			AudioFolder = "audio"
 		},
+		Install = Tr4Install("TR4.zip", "Defaults/Game Icons/TR4.ico"),
 		Release = Tr4Release()
 	};
 
@@ -132,6 +142,7 @@ public static class BuiltInEngines
 			RenameEntries = LevelRenameEntries.Both,
 			AudioFolder = "audio"
 		},
+		Install = Tr4Install("TRNG.zip", "Defaults/Game Icons/TRNG.ico") with { FlepArchive = "Extras/FLEP.zip" },
 		Release = Tr4Release()
 	};
 
@@ -146,7 +157,8 @@ public static class BuiltInEngines
 		new("tr1", ["TR1X", "Tomb1Main"]),
 		legacyVersionPrefix: "TR1X ",
 		musicPackUrl: "https://lostartefacts.dev/aux/tr1x/music.zip", // Hard-coded on purpose (item 28).
-		originalAudioFiles: []);
+		originalAudioFiles: [],
+		install: new() { PresetArchive = "TR1.zip", Layers = ["Sounds/TR1.zip"], LauncherIcon = "Defaults/Game Icons/TR1.ico", CreatedFolders = ["music"] }); // The legacy icon is named after the game version, which is TR1 for a TR1X project.
 
 	private static EngineDefinition CreateTr2x() => CreateTrx(
 		EngineIds.Tr2x,
@@ -159,7 +171,8 @@ public static class BuiltInEngines
 		new("tr2", ["TR2X"]),
 		legacyVersionPrefix: null,
 		musicPackUrl: "https://lostartefacts.dev/aux/tr2x/music.zip",
-		originalAudioFiles: []);
+		originalAudioFiles: [],
+		install: new() { PresetArchive = "TR2X.zip", Layers = ["Sounds/TR2.zip"], LauncherIcon = "Defaults/Game Icons/TR2X.ico", CreatedFolders = ["music"] });
 
 	private static EngineDefinition CreateTr3x() => CreateTrx(
 		EngineIds.Tr3x,
@@ -172,7 +185,8 @@ public static class BuiltInEngines
 		new("tr3", ["TR3X"]),
 		legacyVersionPrefix: null,
 		musicPackUrl: null,
-		originalAudioFiles: ["cdaudio.wad"]); // Item 29.
+		originalAudioFiles: ["cdaudio.wad"], // Item 29.
+		install: new() { PresetArchive = "TR3X.zip", Layers = ["Sounds/TR3.zip"], LauncherIcon = "Defaults/Game Icons/TR3X.ico", CreatedFolders = ["audio"] });
 
 	private static EngineDefinition CreateTr2Main() => new()
 	{
@@ -196,6 +210,7 @@ public static class BuiltInEngines
 			TexturePacking = new(true, 1)
 		},
 		OriginalAudioFiles = ["cdaudio.dat", "cdaudio.mp3"],
+		Install = new() { PresetArchive = "TR2.zip", LauncherIcon = "Defaults/Game Icons/TR2.ico", CreatedFolders = ["audio"] },
 		Release = new(
 			["audio", "data", "ExtraOptions", "music", "pix"],
 			[.. s_commonReleaseFiles, "COPYING.txt", "Tomb2.exe", "TR2Main.json"],
@@ -224,6 +239,7 @@ public static class BuiltInEngines
 			TexturePacking = new(true, 1)
 		},
 		OriginalAudioFiles = ["cdaudio.wad"],
+		Install = new() { PresetArchive = "TR3.zip", LauncherIcon = "Defaults/Game Icons/TR3.ico", CreatedFolders = ["audio"] },
 		Release = new(
 			["data", "pix"],
 			[.. s_commonReleaseFiles, "audio/cdaudio.wad", "data.bin", "tomb3.exe", "tomb3_ConfigTool.exe"],
@@ -243,8 +259,10 @@ public static class BuiltInEngines
 		TrxIdentity identity,
 		string? legacyVersionPrefix,
 		string? musicPackUrl,
-		string[] originalAudioFiles) => new()
+		string[] originalAudioFiles,
+		InstallLayout install) => new()
 		{
+			Install = install,
 			Id = id,
 			DisplayName = displayName,
 				LevelFormat = levelFormat,
@@ -292,6 +310,14 @@ public static class BuiltInEngines
 		DefaultCustomFolder = "Script",
 		MainScript = new("Script.txt"),
 		LanguageFile = new(LanguageFileKind.PerLanguage, "{0}.txt")
+	};
+
+	// The classic Tomb Raider 4 engines share the files of the game, the audio and the sounds.
+	private static InstallLayout Tr4Install(string presetArchive, string launcherIcon) => new()
+	{
+		PresetArchive = presetArchive,
+		Layers = ["Shared/TR4-TRNG Shared Files.zip", SharedTr4TenAudio, "Sounds/TR4-TRNG.zip"],
+		LauncherIcon = launcherIcon
 	};
 
 	private static ReleaseLayout Tr4Release() => new(
