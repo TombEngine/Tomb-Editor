@@ -118,7 +118,7 @@ public class LoadingTests
 
 		notice.ShowBackupCommand.Execute(null);
 
-		Assert.AreEqual("explorer.exe", _parts.Starter.Programs.Last().FileName);
+		Assert.AreEqual(session.Session.Migration.BackupFilePath, _parts.Starter.Revealed.Single(), "The backup is shown in the explorer, selected.");
 		Assert.IsFalse(notice.IsDismissed, "Showing the backup does not dismiss the notice.");
 	}
 

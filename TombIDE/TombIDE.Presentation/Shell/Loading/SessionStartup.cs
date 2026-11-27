@@ -40,7 +40,7 @@ public sealed class SessionStartup
 	/// <param name="hasStudio">Whether the project starts a studio, which is the last step.</param>
 	/// <param name="preparation">Completes the files that the engine needs.</param>
 	/// <param name="launcher">Keeps the launcher of the project as new as the bundled one.</param>
-	/// <param name="starter">Starts the file explorer, for the backup of a converted project file.</param>
+	/// <param name="starter">Shows the backup of a converted project file in the file explorer.</param>
 	/// <param name="status">The status bar, which the reports go to.</param>
 	/// <param name="text">The texts.</param>
 	public SessionStartup(ProjectSession session, bool hasStudio, IProjectPreparation preparation, ILauncherUpdater launcher, IProgramStarter starter, IShellStatus status, Localizer text)
@@ -60,7 +60,7 @@ public sealed class SessionStartup
 				text.Format("TombIDE.Shell.Loading.Converted.Body", Path.GetFileName(backup)),
 				text["TombIDE.Shell.Loading.Converted.ShowBackup"],
 				text["TombIDE.Shell.Loading.Converted.Dismiss"],
-				() => starter.Start("explorer.exe", ["/select,\"" + backup + "\""]));
+				() => starter.Reveal(backup));
 		}
 
 		List<StartupStepViewModel> steps = [new(ReadStepId, text["TombIDE.Shell.Loading.Steps.Read"])];

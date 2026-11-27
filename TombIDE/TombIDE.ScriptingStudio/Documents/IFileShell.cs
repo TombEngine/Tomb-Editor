@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using System.IO;
+using TombLib.Utils;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
@@ -25,19 +25,15 @@ internal interface IFileShell
 }
 
 /// <summary>
-/// The shell of Windows: Explorer with the file selected.
+/// The shell of Windows (<see cref="ShellLauncher"/>): Explorer with the file selected, and a file in the program that is associated with it.
 /// </summary>
 internal sealed class WindowsFileShell : IFileShell
 {
 	/// <inheritdoc/>
 	public void OpenContainingFolder(string path)
-	{
-		string fullPath = Path.GetFullPath(path);
-
-		_ = Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{fullPath}\"") { UseShellExecute = true });
-	}
+		=> ShellLauncher.Reveal(path);
 
 	/// <inheritdoc/>
 	public void Open(string path)
-		=> _ = Process.Start(new ProcessStartInfo(Path.GetFullPath(path)) { UseShellExecute = true });
+		=> ShellLauncher.Open(Path.GetFullPath(path));
 }

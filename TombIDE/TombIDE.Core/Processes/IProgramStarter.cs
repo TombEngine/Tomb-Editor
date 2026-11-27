@@ -30,4 +30,11 @@ public interface IProgramStarter
 	/// <param name="address">The address.</param>
 	/// <exception cref="ProcessStartException">The browser could not be started.</exception>
 	void OpenAddress(string address);
+
+	/// <summary>
+	/// Shows a file in the file explorer, in its folder and selected.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <exception cref="ProcessStartException">The explorer could not be started.</exception>
+	void Reveal(string path);
 }

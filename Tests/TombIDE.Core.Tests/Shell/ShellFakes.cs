@@ -331,6 +331,8 @@ internal sealed class FakeProgramStarter : IProgramStarter
 
 	public List<string> Addresses { get; } = [];
 
+	public List<string> Revealed { get; } = [];
+
 	public Exception? Failure { get; set; }
 
 	public void Start(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null)
@@ -355,6 +357,14 @@ internal sealed class FakeProgramStarter : IProgramStarter
 			throw new ProcessStartException(address, failure);
 
 		Addresses.Add(address);
+	}
+
+	public void Reveal(string path)
+	{
+		if (Failure is { } failure)
+			throw new ProcessStartException(path, failure);
+
+		Revealed.Add(path);
 	}
 }
 
