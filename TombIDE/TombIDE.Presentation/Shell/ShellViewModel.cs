@@ -15,6 +15,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Reload;
@@ -50,6 +51,7 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly IApplicationHost _host;
 	private readonly IShortcutBindings _bindings;
 	private readonly ExternalChangeReview _externalChanges;
+	private readonly ProjectRenameFlow _renameFlow;
 	private readonly ObservableCollection<ProjectSessionViewModel> _sessions = [];
 	private readonly ObservableCollection<ProjectSessionViewModel> _background = [];
 	private readonly List<ProjectSessionViewModel> _recentlyActive = [];
@@ -71,6 +73,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <param name="statusBar">The region of the status bar.</param>
 	/// <param name="bindings">The registry of the keyboard shortcuts.</param>
 	/// <param name="externalChanges">Looks for projects that changed on the disk, when the window comes to the front.</param>
+	/// <param name="renameFlow">Renames a project through the Rename Project dialog.</param>
 	public ShellViewModel(
 		IProjectSessionManager manager,
 		IRecentProjectsStore recents,
@@ -83,10 +86,12 @@ public sealed class ShellViewModel : ObservableObject
 		SidebarViewModel sidebar,
 		StatusBarViewModel statusBar,
 		IShortcutBindings bindings,
-		ExternalChangeReview externalChanges)
+		ExternalChangeReview externalChanges,
+		ProjectRenameFlow renameFlow)
 	{
 		_bindings = bindings;
 		_externalChanges = externalChanges;
+		_renameFlow = renameFlow;
 		_manager = manager;
 		_recents = recents;
 		_sessionFactory = sessionFactory;
@@ -118,6 +123,7 @@ public sealed class ShellViewModel : ObservableObject
 		OpenProjectFileCommand = new AsyncRelayCommand(OpenProjectFileAsync);
 		NavigateBackCommand = new RelayCommand(() => _ = _activeSession?.GoBack(), () => _activeSession?.Navigation.CanGoBack == true);
 		ShowShortcutsCommand = new AsyncRelayCommand(ShowShortcutsAsync);
+		RenameProjectCommand = new AsyncRelayCommand(() => _activeSession is { } active ? RenameProjectAsync(active.ProjectFile) : Task.CompletedTask, CanRunProjectActions);
 		NavigateForwardCommand = new RelayCommand(() => _ = _activeSession?.GoForward(), () => _activeSession?.Navigation.CanGoForward == true);
 
 		// The regions read the shell, so they are given the shell once it exists.
@@ -215,6 +221,9 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Shows the folder of the project in front in the file explorer.</summary>
 	public IAsyncRelayCommand OpenProjectFolderCommand { get; }
+
+	/// <summary>Opens the Rename Project dialog for the project in front ([FLOW-RENAME-PROJECT]).</summary>
+	public IAsyncRelayCommand RenameProjectCommand { get; }
 
 	/// <summary>Shows the page that creates a new project; every project stays open in the background.</summary>
 	public ICommand NewProjectCommand { get; }
@@ -357,6 +366,22 @@ public sealed class ShellViewModel : ObservableObject
 
 		return picked.FirstPath is { } file ? await OpenProjectAsync(file, cancellationToken: cancellationToken) : null;
 	}
+
+	/// <summary>
+	/// Renames a project through the Rename Project dialog: a project that is open and one that is only on the list of the start page ([FLOW-RENAME-PROJECT]). The list of projects follows
+	/// the new project file.
+	/// </summary>
+	/// <param name="projectFile">The project file of the project.</param>
+	/// <returns><see langword="true"/> when the project was renamed; <see langword="false"/> when the user canceled or the rename could not be made.</returns>
+	public Task<bool> RenameProjectAsync(string projectFile)
+		=> _renameFlow.RenameAsync(this, projectFile);
+
+	/// <summary>
+	/// Brings a project to the front in the Script mode, so that a question of its studio about unsaved text is asked over that text (a project folder is about to move).
+	/// </summary>
+	/// <param name="session">The session.</param>
+	internal void BringToFrontForQuestion(ProjectSessionViewModel session)
+		=> ShowStudioOf(session);
 
 	/// <summary>
 	/// Closes a session: the studio is asked about its unsaved documents, and when it agrees it is stopped and the session ends. When the session was in front, the project that
@@ -653,6 +678,7 @@ public sealed class ShellViewModel : ObservableObject
 	{
 		LaunchGameCommand.NotifyCanExecuteChanged();
 		OpenProjectFolderCommand.NotifyCanExecuteChanged();
+		RenameProjectCommand.NotifyCanExecuteChanged();
 	}
 
 	private Task LaunchGameAsync()

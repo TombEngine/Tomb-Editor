@@ -1337,6 +1337,28 @@
 				"Heading": "Import Project"
 			}
 		},
+		"Rename": {
+			"NameLabel": "Name:",
+			"Accept": "OK",
+			"Cancel": "Cancel",
+			"Project": {
+				"Title": "Rename Project",
+				"Help": "The project keeps its levels, scripts and settings.",
+				"Section": "Files and folders",
+				"FileLine": "Project file: {0} \u2192 {1}",
+				"FileNote": "Always renamed with the project. Characters a file name cannot hold are left out.",
+				"FolderOption": "Rename the project folder as well",
+				"FolderPreview": "{0} \u2192 {1}",
+				"ErrorEmpty": "Enter a name for the project.",
+				"ErrorReserved": "\"{0}\" cannot be the name of a project: it is the name of the folder inside a project.",
+				"ErrorFileExists": "A project file named {0} is already in the project folder.",
+				"ErrorFolderExists": "A folder named \"{0}\" already exists in {1}.",
+				"ErrorLocked": "The project folder {0} cannot be renamed. A file in it may be in use; close the program that uses it and try again.",
+				"ErrorFailed": "The project {0} could not be renamed: {1}",
+				"Done": "Renamed {0} to {1}.",
+				"DoneLeftBehind": "Renamed {0} to {1}. The old project file {2} could not be removed."
+			}
+		},
 		"Commands": {
 			"Categories": {
 				"Project": "Project",
@@ -1351,6 +1373,7 @@
 			"NewProject": "Create a New Project",
 			"OpenProjectFile": "Open a Project File",
 			"ImportProject": "Import Project Using a .exe File",
+			"RenameProject": "Rename Project...",
 			"CloseProject": "Close Project",
 			"Exit": "Exit TombIDE",
 			"NavigateBack": "Go Back",

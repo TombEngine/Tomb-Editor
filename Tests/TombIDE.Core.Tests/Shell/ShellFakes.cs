@@ -11,6 +11,7 @@ using TombIDE.Core.Processes;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Studio;
@@ -108,6 +109,12 @@ internal sealed class FakeDialogService : IDialogService
 
 	public List<ShortcutsViewModel> ShortcutLists { get; } = [];
 
+	/// <summary>The Rename Project dialogs that were shown, in order.</summary>
+	public List<ProjectRenameDialogViewModel> RenameDialogs { get; } = [];
+
+	/// <summary>What the user does in a Rename Project dialog (types a name, sets the folder option); returns whether the dialog is accepted. Without it the dialog is canceled.</summary>
+	public Func<ProjectRenameDialogViewModel, bool>? RenameAnswer { get; set; }
+
 	public Task<TResult> ShowDialogAsync<TResult>(INotifyPropertyChanged? owner, IDialogViewModel<TResult> viewModel, DialogOptions? options = null)
 	{
 		if (viewModel is CloseProjectsReviewViewModel review)
@@ -115,6 +122,18 @@ internal sealed class FakeDialogService : IDialogService
 			Reviews.Add(review);
 
 			return Task.FromResult((TResult)(object)AcceptReview);
+		}
+
+		if (viewModel is ProjectRenameDialogViewModel rename)
+		{
+			RenameDialogs.Add(rename);
+
+			bool accepted = RenameAnswer?.Invoke(rename) ?? false;
+
+			if (accepted)
+				Assert.IsTrue(rename.CanAccept, "The test accepted a dialog whose OK is disabled.");
+
+			return Task.FromResult((TResult)(object)accepted);
 		}
 
 		if (viewModel is ShortcutsViewModel shortcuts)
@@ -264,6 +283,9 @@ internal sealed class FakeStudioFactory : ISessionStudioFactory
 {
 	public Dictionary<string, FakeStudio> Studios { get; } = [];
 
+	/// <summary>Every studio that was made, in order.</summary>
+	public List<FakeStudio> Created { get; } = [];
+
 	public Action<FakeStudio>? Configure { get; set; }
 
 	/// <summary>Whether the sessions that open from now on have no studio.</summary>
@@ -278,6 +300,7 @@ internal sealed class FakeStudioFactory : ISessionStudioFactory
 
 		Configure?.Invoke(studio);
 		Studios[session.DisplayName] = studio;
+		Created.Add(studio);
 
 		return studio;
 	}

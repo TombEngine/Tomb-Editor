@@ -22,6 +22,7 @@ using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
 using TombIDE.Presentation.Localization;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.CodeEditors;
 using TombIDE.Presentation.Shell.CommandCenter;
@@ -134,6 +135,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IApplicationHost>(provider => provider.GetRequiredService<WpfApplicationHost>());
 		services.AddSingleton<IProjectPreparation, EngineProjectPreparation>();
 		services.AddSingleton<ExternalChangeReview>();
+		services.AddSingleton<ProjectRenameFlow>();
 
 		services.TryAddSingleton<ISessionStudioFactory, NoSessionStudioFactory>();
 

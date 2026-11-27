@@ -1,3 +1,4 @@
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Wpf.Views;
@@ -19,5 +20,6 @@ public static class ShellDialogs
 	{
 		_ = catalog.Locator.Register<CloseProjectsReviewViewModel, CloseProjectsReviewView>(framed: true);
 		_ = catalog.Locator.Register<ShortcutsViewModel, ShortcutsView>(framed: true);
+		_ = catalog.Locator.Register<ProjectRenameDialogViewModel, RenameDialogView>(framed: true);
 	}
 }

@@ -23,10 +23,10 @@ public sealed class StudioMount
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-	private readonly ISessionStudio? _studio;
 	private readonly Func<Task> _prepareAsync;
 	private readonly Func<bool> _isClosing;
 
+	private ISessionStudio? _studio;
 	private object? _container;
 	private object? _mountedInto;
 	private bool _isReady;
@@ -49,6 +49,24 @@ public sealed class StudioMount
 
 	/// <summary>Gets a value indicating whether the files are ready and the studio was started.</summary>
 	public bool IsStarted => _isReady;
+
+	/// <summary>
+	/// Puts a new studio in the place of the one that stopped (a project folder was renamed, so the studio has to start again over the new paths). The files are ready already, so the new studio
+	/// starts at once and is mounted into the container that the view has offered, when it has.
+	/// </summary>
+	/// <param name="studio">The new studio, not yet started, or <see langword="null"/> when none could be made.</param>
+	public void Replace(ISessionStudio? studio)
+	{
+		_studio = studio;
+		_mountedInto = null;
+
+		if (!_isReady || _isClosing())
+			return;
+
+		_studio?.Start();
+
+		TryMount();
+	}
 
 	/// <summary>
 	/// Makes the files, starts the studio and, when the view has offered its container, mounts it.

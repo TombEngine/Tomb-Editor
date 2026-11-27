@@ -85,6 +85,7 @@ public sealed class ProjectSessionViewModelFactory : IProjectSessionViewModelFac
 		return new(
 			session,
 			studio,
+			() => _studios.Create(session),
 			model => new SessionStartup(session, studio is not null, _preparation, _launcherUpdater, _starter, _status, _text),
 			_pages,
 			_dispatcher,

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,6 +8,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Engines;
+using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Shell.Actions;
 using TombIDE.Presentation.Shell.Loading;
@@ -22,13 +24,17 @@ namespace TombIDE.Presentation.Shell;
 /// </summary>
 public sealed class ProjectSessionViewModel : ObservableObject
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 	private readonly IUiDispatcher _dispatcher;
+	private readonly Func<ISessionStudio?> _createStudio;
 	private readonly IReadOnlyList<ISessionPageFactory> _pageFactories;
 	private readonly Dictionary<string, ShellPageViewModel> _pages = new(StringComparer.Ordinal);
 
 	private bool _isActive;
 	private bool _isStarting;
 	private bool _isClosing;
+	private ISessionStudio? _studio;
 	private ShellPageViewModel? _currentPage;
 
 	/// <summary>
@@ -36,13 +42,14 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// </summary>
 	/// <param name="session">The session of Core.</param>
 	/// <param name="studio">The studio of the session, or <see langword="null"/> when it has none.</param>
-	/// <param name="preparation">Makes the files that the studio needs before it mounts.</param>
+	/// <param name="createStudio">Makes a new studio for the session, for the restart that a rename of the project folder needs.</param>
 	/// <param name="pageFactories">The factories of the pages that the session can show; the first one is the page that a new session starts on.</param>
 	/// <param name="dispatcher">Brings the changes of the session, which can come from any thread, to the UI thread.</param>
 	/// <param name="createActions">Makes the actions of the project (launch the game, show the folder) for this session.</param>
 	public ProjectSessionViewModel(
 		ProjectSession session,
 		ISessionStudio? studio,
+		Func<ISessionStudio?> createStudio,
 		Func<ProjectSessionViewModel, SessionStartup> createStartup,
 		IEnumerable<ISessionPageFactory> pageFactories,
 		IUiDispatcher dispatcher,
@@ -50,7 +57,8 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	{
 		Session = session;
 		Actions = createActions(this);
-		Studio = studio;
+		_studio = studio;
+		_createStudio = createStudio;
 		Startup = createStartup(this);
 		StudioMount = new StudioMount(studio, Startup.RunAsync, () => _isClosing || session.IsClosed || Startup.IsCanceled);
 		_dispatcher = dispatcher;
@@ -66,11 +74,11 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <summary>Gets the session of Core.</summary>
 	public ProjectSession Session { get; }
 
-	/// <summary>Gets the studio of the session, or <see langword="null"/> when it has none.</summary>
-	public ISessionStudio? Studio { get; }
+	/// <summary>Gets the studio of the session, or <see langword="null"/> when it has none. It is another studio after a rename of the project folder (<see cref="RenameAsync"/>).</summary>
+	public ISessionStudio? Studio => _studio;
 
 	/// <summary>Gets the requests that the pages of the session make of the scripts of its project; the studio of this session answers them, and a session without a studio changes nothing.</summary>
-	public ISessionScriptRequests ScriptRequests => Studio?.ScriptRequests ?? NoScriptRequests.Instance;
+	public ISessionScriptRequests ScriptRequests => _studio?.ScriptRequests ?? NoScriptRequests.Instance;
 
 	/// <summary>Gets the mount point of the studio: the view of the session offers its container here (<see cref="AttachStudioContainer"/>), and the studio mounts when its files are ready.</summary>
 	public StudioMount StudioMount { get; }
@@ -119,7 +127,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	public bool IsClosing => _isClosing;
 
 	/// <summary>Gets a value indicating whether closing the session would lose work.</summary>
-	public bool HasUnsavedWork => Studio?.HasUnsavedWork == true;
+	public bool HasUnsavedWork => _studio?.HasUnsavedWork == true;
 
 	/// <summary>Gets a value indicating whether the session is the one in front; set by the shell.</summary>
 	public bool IsActive
@@ -162,6 +170,45 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		finally
 		{
 			IsStarting = false;
+		}
+	}
+
+	/// <summary>
+	/// Renames the project, and its folder when asked to (plan step 5.4). A rename of the folder moves every file that the studio has open, so the studio is asked about its unsaved
+	/// documents first, stopped, and made again over the renamed project when the rename is done (also when it failed, so that the project is not left without its studio). A rename of
+	/// the name alone leaves every path that the studio holds as it is, so the studio keeps running.
+	/// </summary>
+	/// <param name="renamer">The service that renames.</param>
+	/// <param name="newName">The new name, as the user typed it.</param>
+	/// <param name="renameFolder">Whether the project folder is renamed after the sanitized name.</param>
+	/// <param name="cancellationToken">A token that cancels the rename before the project file is replaced.</param>
+	/// <returns>What the rename did, or <see langword="null"/> when the user canceled the question of the studio about its unsaved documents.</returns>
+	/// <exception cref="ProjectChangeException">The rename cannot be made.</exception>
+	public async Task<ProjectRenameResult?> RenameAsync(IProjectRenamer renamer, string newName, bool renameFolder, CancellationToken cancellationToken = default)
+	{
+		if (!renameFolder || _studio is not { } studio)
+			return await Session.RenameAsync(renamer, newName, renameFolder, cancellationToken);
+
+		if (!await studio.RequestCloseAsync(cancellationToken))
+			return null;
+
+		try
+		{
+			await studio.StopAsync();
+		}
+		catch (Exception exception)
+		{
+			// A studio that stops badly must not keep the folder from being renamed; its services end with the process at the latest.
+			s_logger.Error(exception, "The studio of {0} did not stop cleanly before the rename.", Name);
+		}
+
+		try
+		{
+			return await Session.RenameAsync(renamer, newName, renameFolder, cancellationToken);
+		}
+		finally
+		{
+			RestartStudio();
 		}
 	}
 
@@ -257,7 +304,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <param name="cancellationToken">A token that cancels the question.</param>
 	/// <returns><see langword="true"/> when the session can close.</returns>
 	public Task<bool> RequestCloseAsync(CancellationToken cancellationToken = default)
-		=> Studio is null ? Task.FromResult(true) : Studio.RequestCloseAsync(cancellationToken);
+		=> _studio is null ? Task.FromResult(true) : _studio.RequestCloseAsync(cancellationToken);
 
 	/// <summary>
 	/// Stops the studio and lets go of the session. The session leaves the list of open projects through the shell.
@@ -272,8 +319,22 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		Session.Changed -= OnSessionChanged;
 		Navigation.Changed -= OnNavigationChanged;
 
-		if (Studio is not null)
-			await Studio.StopAsync().ConfigureAwait(false);
+		if (_studio is not null)
+			await _studio.StopAsync().ConfigureAwait(false);
+	}
+
+	// The studio that stopped is replaced by a new one over the project as it is now; the view keeps its container, and the new studio mounts into it.
+	private void RestartStudio()
+	{
+		if (_isClosing || Session.IsClosed)
+			return;
+
+		_studio = _createStudio();
+
+		OnPropertyChanged(nameof(Studio));
+		OnPropertyChanged(nameof(ScriptRequests));
+
+		StudioMount.Replace(_studio);
 	}
 
 	// A page that no factory makes cannot be shown, and neither can a place in a file that was deleted meanwhile.

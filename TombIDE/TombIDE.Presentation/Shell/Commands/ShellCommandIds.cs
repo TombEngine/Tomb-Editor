@@ -27,6 +27,9 @@ public static class ShellCommandIds
 	/// <summary>Shows the page that imports a game folder as a project.</summary>
 	public const string ImportProject = "shell.importProject";
 
+	/// <summary>Opens the Rename Project dialog for the project in front.</summary>
+	public const string RenameProject = "shell.renameProject";
+
 	/// <summary>Closes the project in front.</summary>
 	public const string CloseProject = "shell.closeProject";
 

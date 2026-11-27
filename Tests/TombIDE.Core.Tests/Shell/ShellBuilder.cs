@@ -9,6 +9,7 @@ using TombIDE.Fixtures;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.CodeEditors;
 using TombIDE.Presentation.Shell.CommandCenter;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Reload;
@@ -37,7 +38,8 @@ internal sealed class ShellParts : IDisposable
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
-		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, new ExternalChangeReview(Questions, StatusBar, Text));
+		RenameFlow = new ProjectRenameFlow(Dialogs, new ProjectRenamer(), Manager, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Prompts, StatusBar, Text);
+		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, new ExternalChangeReview(Questions, StatusBar, Text), RenameFlow);
 	}
 
 	public FixtureWorkspace Workspace { get; }
@@ -57,6 +59,8 @@ internal sealed class ShellParts : IDisposable
 	public TitleBarViewModel TitleBar { get; }
 
 	public ShellViewModel Shell { get; }
+
+	public ProjectRenameFlow RenameFlow { get; }
 
 	public SidebarViewModel Sidebar { get; }
 
