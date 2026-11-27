@@ -15,6 +15,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
+using TombIDE.Presentation.Shell.Commands;
 
 namespace TombIDE.Presentation.Shell;
 
@@ -105,11 +106,15 @@ public sealed class ShellViewModel : ObservableObject
 		NewProjectCommand = new RelayCommand(ShowNewProject);
 		ImportProjectCommand = new RelayCommand(ShowImportProject);
 		OpenProjectFileCommand = new AsyncRelayCommand(OpenProjectFileAsync);
+		NavigateBackCommand = new RelayCommand(() => _ = _activeSession?.GoBack(), () => _activeSession?.Navigation.CanGoBack == true);
+		NavigateForwardCommand = new RelayCommand(() => _ = _activeSession?.GoForward(), () => _activeSession?.Navigation.CanGoForward == true);
 
 		// The regions read the shell, so they are given the shell once it exists.
 		titleBar.Attach(this);
 		sidebar.Attach(this);
 		statusBar.Attach(this);
+
+		Commands = new ShellCommandCatalog(this, text);
 	}
 
 	/// <summary>Gets the open projects, in the order they were opened.</summary>
@@ -126,6 +131,9 @@ public sealed class ShellViewModel : ObservableObject
 	/// view with a data template.
 	/// </summary>
 	public object MainContent => (object?)_activeSession?.CurrentPage ?? StartPage;
+
+	/// <summary>Gets the commands of the shell in one list: what the Command Center lists and the key bindings bind.</summary>
+	public ShellCommandCatalog Commands { get; }
 
 	/// <summary>Gets the region of the title bar: the logo button with the list of projects, the Command Center, Back and Forward, and the project actions.</summary>
 	public TitleBarViewModel TitleBar { get; }
@@ -148,15 +156,22 @@ public sealed class ShellViewModel : ObservableObject
 				return;
 
 			if (previous is not null)
+			{
 				previous.PropertyChanged -= OnActiveSessionPropertyChanged;
+				previous.Navigation.Changed -= OnActiveNavigationChanged;
+			}
 
 			if (value is not null)
+			{
 				value.PropertyChanged += OnActiveSessionPropertyChanged;
+				value.Navigation.Changed += OnActiveNavigationChanged;
+			}
 
 			OnPropertyChanged(nameof(IsStartPageShown));
 			OnPropertyChanged(nameof(WindowTitle));
 			OnPropertyChanged(nameof(MainContent));
 			NotifyProjectActionsChanged();
+			OnActiveNavigationChanged(this, EventArgs.Empty);
 		}
 	}
 
@@ -198,6 +213,15 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Asks for a project file and opens it.</summary>
 	public IAsyncRelayCommand OpenProjectFileCommand { get; }
+
+	/// <summary>Goes back in the navigation history of the project in front (design V07b). It cannot run without a place to go back to.</summary>
+	public IRelayCommand NavigateBackCommand { get; }
+
+	/// <summary>Goes forward in the navigation history of the project in front.</summary>
+	public IRelayCommand NavigateForwardCommand { get; }
+
+	/// <summary>Raised when the navigation history that Back and Forward work on changed: the project in front is another one, or it went somewhere.</summary>
+	public event EventHandler? NavigationChanged;
 
 	/// <summary>
 	/// Tells whether a path is a project file: the IDE opens <c>.trproj</c> files only ([START-CLI]).
@@ -545,6 +569,14 @@ public sealed class ShellViewModel : ObservableObject
 			OnPropertyChanged(nameof(WindowTitle));
 		else if (e.PropertyName == nameof(ProjectSessionViewModel.IsStarting))
 			NotifyProjectActionsChanged();
+	}
+
+	private void OnActiveNavigationChanged(object? sender, EventArgs e)
+	{
+		NavigateBackCommand.NotifyCanExecuteChanged();
+		NavigateForwardCommand.NotifyCanExecuteChanged();
+
+		NavigationChanged?.Invoke(this, EventArgs.Empty);
 	}
 
 	private bool CanRunProjectActions()

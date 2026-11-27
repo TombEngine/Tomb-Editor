@@ -4,7 +4,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Nickelony.Toolkit.QuickPick.Wpf;
+using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Wpf.Imaging;
 using TombLib.WPF;
 
 namespace TombIDE.Wpf.Views;
@@ -15,11 +18,35 @@ namespace TombIDE.Wpf.Views;
 /// </summary>
 public partial class TitleBarView : UserControl
 {
+	// The quick pick opens over the box (design R7): 600 px wide on the axis of the bar, and its input at the y of the box, 8 px from the top of the bar (the frame and the padding take 5).
+	private const double CommandCenterWidth = 600;
+	private const double CommandCenterTopOffset = 3;
+
+	private QuickPickPresenter? _commandCenter;
+
 	/// <summary>
 	/// Creates the view.
 	/// </summary>
 	public TitleBarView()
-		=> InitializeComponent();
+	{
+		InitializeComponent();
+
+		Loaded += OnLoaded;
+	}
+
+	// The quick pick of the Command Center hangs from the bar. Its controller belongs to the thread that creates it and needs the synchronization context of the dispatcher, which exists once the
+	// window is on screen and the message loop runs, so the presenter is made when the bar is loaded and not when the window is made.
+	private void OnLoaded(object sender, RoutedEventArgs e)
+	{
+		if (_commandCenter is not null || DataContext is not TitleBarViewModel viewModel)
+			return;
+
+		_commandCenter = new QuickPickPresenter(Root, viewModel.CommandCenter.Controller, new QuickPickPresenterHooks { ResolveIcon = static key => ShellImageConverter.Load(ShellImageKind.Icon, key) });
+
+		_commandCenter.Box.TopOffset = CommandCenterTopOffset;
+		_commandCenter.Box.Width = CommandCenterWidth;
+		_commandCenter.Box.RowHeight = 24;
+	}
 
 	// The list opens focused (Ctrl+Alt+P, then the arrow keys and Enter): on the project in front, or on the first row that can be chosen. With a filter box, the filter takes the focus.
 	private void OnSwitcherOpened(object? sender, EventArgs e)

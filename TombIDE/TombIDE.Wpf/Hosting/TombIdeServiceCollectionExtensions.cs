@@ -2,6 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
+using Nickelony.Toolkit.QuickPick;
+using Nickelony.Toolkit.Settings.QuickPick;
+using System.IO;
 using TombIDE.Core;
 using TombIDE.Core.Build;
 using TombIDE.Core.EngineUpdate;
@@ -18,6 +21,7 @@ using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Studio;
@@ -118,6 +122,8 @@ public static class TombIdeServiceCollectionExtensions
 
 		// The regions of the window; the status bar is where the actions of a project report what they did.
 		services.TryAddSingleton<IShortcutTexts, DefaultShortcutTexts>();
+		services.AddSingleton<IQuickPickRecentStore>(provider => JsonQuickPickRecentStore.Create(Path.Combine(provider.GetRequiredService<AppEnvironment>().ConfigDirectory, "CommandCenterRecents.json")));
+		services.AddSingleton<CommandCenterViewModel>();
 		services.AddSingleton<SwitcherViewModel>();
 		services.AddSingleton<TitleBarViewModel>();
 		services.AddSingleton<SidebarViewModel>();

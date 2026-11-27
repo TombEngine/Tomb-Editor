@@ -326,6 +326,90 @@
             </StackPanel>
         </ToggleButton>
 
+        <!--  Back and Forward: two flat 28 px buttons directly left of the Command Center, which they leave on the axis of the bar (design R7, V07b).  -->
+        <StackPanel
+            Grid.Column="1"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            Orientation="Horizontal">
+            <StackPanel.Margin>
+                <Thickness Right="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+            </StackPanel.Margin>
+
+            <Button
+                Width="28"
+                Height="28"
+                AutomationProperties.AutomationId="Back"
+                Command="{Binding BackCommand}"
+                Style="{StaticResource ShellBarIconButton}"
+                ToolTip="{Binding BackTooltip}">
+                <Image
+                    Source="{Binding Source=Actions/back, Converter={StaticResource IconImage}}"
+                    Style="{StaticResource ShellBarIcon}" />
+            </Button>
+            <Button
+                Width="28"
+                Height="28"
+                Margin="2,0,0,0"
+                AutomationProperties.AutomationId="Forward"
+                Command="{Binding ForwardCommand}"
+                Style="{StaticResource ShellBarIconButton}"
+                ToolTip="{Binding ForwardTooltip}">
+                <Image
+                    RenderTransformOrigin="0.5,0.5"
+                    Source="{Binding Source=Actions/back, Converter={StaticResource IconImage}}"
+                    Style="{StaticResource ShellBarIcon}">
+                    <Image.RenderTransform>
+                        <ScaleTransform ScaleX="-1" />
+                    </Image.RenderTransform>
+                </Image>
+            </Button>
+        </StackPanel>
+
+        <!--  The Command Center: a box that looks like a search field and is a button; the quick pick opens over it, so the bar does not move.  -->
+        <Button
+            x:Name="CommandCenterBox"
+            Grid.Column="2"
+            Height="24"
+            VerticalAlignment="Center"
+            AutomationProperties.AutomationId="CommandCenter"
+            Command="{Binding CommandCenter.OpenGoToCommand}"
+            Cursor="Hand"
+            Style="{StaticResource ShellCommandCenterButton}"
+            ToolTip="{Binding CommandCenter.Tooltip}"
+            WindowChrome.IsHitTestVisibleInChrome="True">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Image
+                    Width="14"
+                    Height="14"
+                    Source="{Binding Source=General/search, Converter={StaticResource IconImage}}"
+                    Style="{StaticResource ShellBarIcon}" />
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource Brush_Text_Muted}"
+                    Text="{Binding CommandCenter.Placeholder}"
+                    TextTrimming="CharacterEllipsis">
+                    <TextBlock.Margin>
+                        <Thickness Left="6" Right="6" />
+                    </TextBlock.Margin>
+                </TextBlock>
+                <TextBlock
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    FontFamily="Consolas"
+                    FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+                    Foreground="{DynamicResource Brush_Text_Muted}"
+                    Text="{Binding CommandCenter.Hint}" />
+            </Grid>
+        </Button>
+
         <!--  The project actions and the Help button, with room under them for the caption buttons of the window.  -->
         <StackPanel
             Grid.Column="4"

@@ -23,6 +23,8 @@
     <ProjectReference Include="..\..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Workbench\TombLib.Workbench.csproj" />
+    <!-- The Command Center shows the quick pick with the popup and the theme that the Scripting Studio uses (NickelonyThemeBridge, the key router of the shortcuts). -->
+    <ProjectReference Include="..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
   </ItemGroup>
 
   <ItemGroup>

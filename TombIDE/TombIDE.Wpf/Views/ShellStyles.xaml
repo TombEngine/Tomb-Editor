@@ -36,6 +36,56 @@
         <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
     </Style>
 
+    <!--
+        The Command Center box (design V07): the text box look of DarkUI (the text control background and the Border edge, 24 px, square) on a button, with the hover fill that DarkUI buttons have and
+        the highlight edge for the keyboard focus. It opens the quick pick; it takes no text itself.
+    -->
+    <Style x:Key="ShellCommandCenterButton" TargetType="{x:Type Button}">
+        <Setter Property="Height" Value="{x:Static darkUI:Defaults.InputControl_Height}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource Brush_Background_TextControl}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+        <Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
+        <Setter Property="Padding">
+            <Setter.Value>
+                <Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" Right="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border
+                            x:Name="frame"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" />
+                        <Rectangle
+                            x:Name="hoverRect"
+                            Margin="{TemplateBinding BorderThickness}"
+                            Fill="{DynamicResource Brush_HoverHighlight}"
+                            Opacity="{DynamicResource Opacity_HoveredHighlight}"
+                            Visibility="Hidden" />
+                        <ContentPresenter
+                            Margin="{TemplateBinding Padding}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!--  The picture inside a bar button.  -->
     <Style x:Key="ShellBarIcon" TargetType="{x:Type Image}">
         <Setter Property="Width" Value="{x:Static darkUI:Defaults.Image_MaxIconWidth}" />

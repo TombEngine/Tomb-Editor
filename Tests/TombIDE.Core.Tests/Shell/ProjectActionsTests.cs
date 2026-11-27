@@ -123,6 +123,8 @@ internal sealed class TestPageFactory(string id) : ISessionPageFactory
 {
 	public string Id => id;
 
+	public string TitleKey => "Test.Page." + id;
+
 	public ShellPageViewModel Create(ProjectSessionViewModel session)
 		=> new EmptySessionPageViewModel(session);
 }

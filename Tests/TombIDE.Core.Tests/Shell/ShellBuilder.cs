@@ -5,6 +5,7 @@ using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Switcher;
@@ -28,7 +29,7 @@ internal sealed class ShellParts : IDisposable
 		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, pages ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
-		TitleBar = new TitleBarViewModel(Switcher, Starter, Prompts, Text, Shortcuts);
+		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
 		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, new SidebarViewModel(), StatusBar);
 	}
 

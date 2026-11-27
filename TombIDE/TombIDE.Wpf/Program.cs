@@ -14,6 +14,7 @@ using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Wpf.Theming;
 
 namespace TombIDE.Wpf;
 
@@ -169,6 +170,9 @@ internal static class Program
 
 			e.Handled = true;
 		};
+
+		// The controls of the Toolkit (the quick pick of the Command Center) read the keys that this bridge maps onto the DarkUI palette, so it is installed before the first one is created.
+		NickelonyThemeBridge.Install();
 
 		var window = provider.GetRequiredService<ShellWindow>();
 		var commands = provider.GetRequiredService<ShellCommandHandler>();

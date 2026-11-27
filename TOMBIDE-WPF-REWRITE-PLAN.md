@@ -349,8 +349,16 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
       and attached to it. Core: `GameLauncher` (`TombIDE.Core.Launching`: the launch gate, `IProgramStarter` to start the program) reads the engine data only: `EngineFeatures.DebugLaunchArgument`
       (the Tomb Engine `-debug`) and `CompiledScriptFile` (the file that the classic engines need before the game starts: [SHELL-HOTKEYS]); `RecentProjectSummaryReader` gives a recent project its name
       and engine without opening it; `EngineDefinition.LevelBadge` names the badge picture of an engine. TombLib.Icons got the `General/help` glyph (SVG and the four bitmap buckets).
-- [ ] 4.2b Centred Command Center (QuickPick, popup over the box) and global Back and Forward over the session's
+- [x] 4.2b Centred Command Center (QuickPick, popup over the box) and global Back and Forward over the session's
       navigation history (50 entries, merge nearby, truncate Forward; rules in design V07b).
+      Done in the title bar of 4.2a. The Command Center is the box of the design (24 px, the text box look of DarkUI, the search icon, "Go to file or command" and the key) on a button, centred on the axis of
+      the bar with Back and Forward as two flat 28 px buttons at its left; it opens the quick pick of the Toolkit (`QuickPickController` in `CommandCenterViewModel`, three modes: go to a page with no
+      prefix, `>` the commands, `#` the projects, `?` the list of modes), shown by the `QuickPickPresenter` of the Scripting Studio over the box (600 px wide, its input at the y of the box) with
+      `NickelonyThemeBridge` installed at start; the items chosen last are kept in `CommandCenterRecents.json` of the configuration folder. The commands come from `ShellCommandCatalog` (`ShellViewModel.Commands`),
+      the one list that the commands mode shows and that the key bindings of step 4.6 bind. Navigation: `NavigationEntry` has an optional place in a document (`NavigationLocation`), and `SessionNavigation` merges
+      a place in the same document within 10 lines into the current entry, drops Forward on a new place, keeps 50 entries, and skips and forgets an entry that cannot be shown (a deleted file, a page without a
+      factory); `ShellViewModel.NavigateBackCommand` and `NavigateForwardCommand` work on the project in front, are disabled without history, and the tooltips name the target ("Back to Gameflow.lua:42 (Alt+Left)").
+      The Scripting Studio still has its own Back and Forward in its toolbar until step 8.1 routes them here; the files mode of the quick pick joins the first mode then too.
 - [ ] 4.3 Sidebar modes, sidebar shortcuts and the FLEP button ([SHELL-SHORTCUTS]), VS Code discovery, mode and
       extension prompt ([SHELL-VSCODE]), status bar with the engine item, mode headings, sub-page heading and
       breadcrumb pattern, the 33 px header bands.
@@ -543,6 +551,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Sidebar logo menu | Back to Start Window, Create Archive, Reapply Engine Update and Exit leave the sidebar logo: the logo button list has Start Page and Exit, Publish and Reapply Engine Update are Level Manager commands (phase 6), as the design chrome table says | Follows from the design (C2) |
 | Help button | Check for TombIDE Updates opens the releases page in the browser (TombIDE has no updater of its own); About TombIDE is a message box with the version, until the About dialog of the suite is shared | To confirm |
 | Recent projects in the list | A recent project is shown with its name and engine badge, read from its project file when the list opens (a file that cannot be read shows the name of the file); the legacy start page read the whole project. Reading writes nothing, so an XML project is migrated only when it is opened | New |
+| Command Center | The Command Center is the box of the title bar for every page and not a button of the Scripting Studio toolbar; its first mode lists the pages of the project in front until the studio adds its files (step 8.1), so Ctrl+P in Script mode is the shell's until then. `#` searches projects (the Tomb Editor workbench table gives `#` to the workspace symbols of the studio, which has its own palette) | Follows from the design (R1, R7) |
+| Back and Forward | The history is per project and in memory (design V07b): pages and modes now, the places in documents when the studio reports them (step 8.1); an entry whose file is deleted or whose page is gone is skipped and forgotten | Follows from the design |
 
 ## 7. Open questions for the owner
 

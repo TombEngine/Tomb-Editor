@@ -1314,7 +1314,11 @@
 			"OpenFolderTooltip": "Open Project Folder: {0} ({1})",
 			"HelpTooltip": "Help and About",
 			"CheckForUpdates": "Check for TombIDE Updates...",
-			"About": "About TombIDE"
+			"About": "About TombIDE",
+			"Back": "Back ({0})",
+			"BackTo": "Back to {0} ({1})",
+			"Forward": "Forward ({0})",
+			"ForwardTo": "Forward to {0} ({1})"
 		},
 		"About": {
 			"Title": "About TombIDE",
@@ -1330,6 +1334,56 @@
 			"ImportProject": {
 				"Heading": "Import Project"
 			}
+		},
+		"Commands": {
+			"Category": "TombIDE",
+			"LaunchGame": "Launch Game",
+			"OpenProjectFolder": "Open Project Folder",
+			"SwitchProject": "Switch Project",
+			"ShowStartPage": "Show Start Page",
+			"NewProject": "Create a New Project",
+			"OpenProjectFile": "Open a Project File",
+			"ImportProject": "Import Project Using a .exe File",
+			"CloseProject": "Close Project",
+			"Exit": "Exit TombIDE",
+			"NavigateBack": "Go Back",
+			"NavigateForward": "Go Forward",
+			"CheckForUpdates": "Check for TombIDE Updates",
+			"About": "About TombIDE",
+			"GoToAnything": "Go to Page",
+			"ShowAllCommands": "Show All Commands",
+			"SearchProjects": "Search Projects"
+		},
+		"CommandCenter": {
+			"Placeholder": "Go to file or command",
+			"Tooltip": "Go to Page ({0}), Show All Commands ({1})",
+			"Recent": "recently used",
+			"GoTo": {
+				"Name": "Go to page",
+				"Placeholder": "Go to a page, or type > for commands and # for projects",
+				"Empty": "No matching pages",
+				"Page": "Go to {0}"
+			},
+			"Commands": {
+				"Name": "Commands",
+				"Placeholder": "Type the name of a command",
+				"Empty": "No matching commands"
+			},
+			"Projects": {
+				"Name": "Projects",
+				"Placeholder": "Type the name of a project",
+				"Empty": "No matching projects",
+				"Open": "Open projects",
+				"Recent": "Recent projects"
+			},
+			"Modes": {
+				"Name": "Modes",
+				"Placeholder": "Select a mode",
+				"Empty": "No matching mode"
+			}
+		},
+		"EmptyPage": {
+			"Title": "Project"
 		}
 	}
 }

@@ -65,4 +65,13 @@ public static class ShellCommandIds
 
 	/// <summary>Shows the list of keyboard shortcuts of the shell.</summary>
 	public const string ShowShortcuts = "shell.showShortcuts";
+
+	/// <summary>Opens the Command Center in its first mode: go to a page of the project in front (Ctrl+P).</summary>
+	public const string GoToAnything = "shell.goToAnything";
+
+	/// <summary>Opens the Command Center in the mode that lists every command (Ctrl+Shift+P, F1).</summary>
+	public const string ShowAllCommands = "shell.showAllCommands";
+
+	/// <summary>Opens the Command Center in the mode that searches the open and recent projects.</summary>
+	public const string SearchProjects = "shell.searchProjects";
 }

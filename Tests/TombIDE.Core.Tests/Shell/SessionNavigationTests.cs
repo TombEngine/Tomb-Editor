@@ -109,4 +109,129 @@ public class SessionNavigationTests
 
 		Assert.AreEqual(4, raised, "A move that goes nowhere raises nothing.");
 	}
+
+	private static NavigationEntry At(string document, int line, string page = "script")
+		=> new(page, null, new NavigationLocation(document, line));
+
+	[TestMethod]
+	public void PlacesInOneDocumentWithinTenLinesMergeIntoOneEntry()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(Page("levels"));
+		navigation.NavigateTo(At("Gameflow.lua", 42));
+		navigation.NavigateTo(At("Gameflow.lua", 50));
+		navigation.NavigateTo(At("GAMEFLOW.lua", 52));
+
+		Assert.AreEqual(2, navigation.Entries.Count, "The three places are one stay in Gameflow.lua.");
+		Assert.AreEqual(At("GAMEFLOW.lua", 52), navigation.Current, "The entry holds the latest place.");
+
+		navigation.NavigateTo(At("Gameflow.lua", 52 + SessionNavigation.MergeDistance + 1));
+
+		Assert.AreEqual(3, navigation.Entries.Count, "More than ten lines away is a new entry.");
+	}
+
+	[TestMethod]
+	public void TenLinesAreStillTheSamePlaceAndElevenAreNot()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(At("a.lua", 100));
+		navigation.NavigateTo(At("a.lua", 110));
+
+		Assert.AreEqual(1, navigation.Entries.Count, "Ten lines apart is one place.");
+
+		navigation.NavigateTo(At("a.lua", 121));
+
+		Assert.AreEqual(2, navigation.Entries.Count, "Eleven lines from the latest place is another entry.");
+	}
+
+	[TestMethod]
+	public void AnotherDocumentOrAnotherPageIsAnotherEntry()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(At("a.lua", 10));
+		navigation.NavigateTo(At("b.lua", 10));
+		navigation.NavigateTo(At("b.lua", 12, "other"));
+
+		Assert.AreEqual(3, navigation.Entries.Count);
+	}
+
+	[TestMethod]
+	public void AMergedPlaceStillDropsWhatLayForward()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(At("a.lua", 10));
+		navigation.NavigateTo(At("a.lua", 200));
+		_ = navigation.GoBack();
+
+		navigation.NavigateTo(At("a.lua", 12));
+
+		Assert.AreEqual(1, navigation.Entries.Count);
+		Assert.IsFalse(navigation.CanGoForward, "A new jump after going Back clears Forward.");
+	}
+
+	[TestMethod]
+	public void AnEntryThatCannotBeShownIsSkippedAndForgotten()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(Page("a"));
+		navigation.NavigateTo(Page("gone"));
+		navigation.NavigateTo(Page("also-gone"));
+		navigation.NavigateTo(Page("d"));
+
+		Assert.AreEqual(Page("a"), navigation.GoBack(static entry => !entry.PageId.EndsWith("gone", StringComparison.Ordinal)));
+		CollectionAssert.AreEqual(new[] { Page("a"), Page("d") }, navigation.Entries.ToArray(), "What Back skipped left the history.");
+		Assert.AreEqual(0, navigation.Position);
+		Assert.AreEqual(Page("d"), navigation.GoForward());
+	}
+
+	[TestMethod]
+	public void WhenNothingBeforeCanBeShownBackStaysWhereItIs()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(Page("gone"));
+		navigation.NavigateTo(Page("b"));
+
+		Assert.IsNull(navigation.GoBack(static _ => false));
+		Assert.AreEqual(Page("b"), navigation.Current);
+		Assert.AreEqual(2, navigation.Entries.Count);
+	}
+
+	[TestMethod]
+	public void ForwardSkipsWhatCannotBeShownToo()
+	{
+		var navigation = new SessionNavigation();
+
+		navigation.NavigateTo(Page("a"));
+		navigation.NavigateTo(Page("gone"));
+		navigation.NavigateTo(Page("c"));
+		_ = navigation.GoBack();
+		_ = navigation.GoBack();
+
+		Assert.AreEqual(Page("c"), navigation.GoForward(static entry => entry.PageId != "gone"));
+		CollectionAssert.AreEqual(new[] { Page("a"), Page("c") }, navigation.Entries.ToArray());
+	}
+
+	[TestMethod]
+	public void ThePlacesThatBackAndForwardGoToCanBeReadWithoutGoing()
+	{
+		var navigation = new SessionNavigation();
+
+		Assert.IsNull(navigation.PeekBack());
+		Assert.IsNull(navigation.PeekForward());
+
+		navigation.NavigateTo(Page("a"));
+		navigation.NavigateTo(Page("b"));
+		navigation.NavigateTo(Page("c"));
+		_ = navigation.GoBack();
+
+		Assert.AreEqual(Page("a"), navigation.PeekBack());
+		Assert.AreEqual(Page("c"), navigation.PeekForward());
+		Assert.AreEqual(Page("b"), navigation.Current);
+	}
 }

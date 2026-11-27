@@ -4,21 +4,32 @@ using System.Collections.Generic;
 namespace TombIDE.Presentation.Shell.Navigation;
 
 /// <summary>
-/// Where a session is: a page of the shell, and what the page was asked to show.
+/// A place in a document: the file and the line. Two places in one document within <see cref="SessionNavigation.MergeDistance"/> lines of each other count as one place in the history.
+/// </summary>
+/// <param name="Document">The path or the name of the document; two documents are the same one when their names are equal without regard to case.</param>
+/// <param name="Line">The one-based line.</param>
+public sealed record NavigationLocation(string Document, int Line);
+
+/// <summary>
+/// Where a session is: a page of the shell, what the page was asked to show, and the place in the document that it shows.
 /// </summary>
 /// <param name="PageId">The id of the page (<see cref="Pages.ISessionPageFactory.Id"/>).</param>
 /// <param name="Argument">What the page shows (a level, a file), or <see langword="null"/>. The page decides what it means.</param>
-public sealed record NavigationEntry(string PageId, string? Argument = null);
+/// <param name="Location">The place in a document, for a page that edits documents (the Scripting Studio), or <see langword="null"/>.</param>
+public sealed record NavigationEntry(string PageId, string? Argument = null, NavigationLocation? Location = null);
 
 /// <summary>
-/// The history of one session (plan step 4.2b, global Back and Forward): the places that the user was at, with the current one. Going somewhere new drops what lay forward; the
-/// history keeps at most <see cref="Capacity"/> entries and forgets the oldest. The rules of design V07b that are not about the list itself (merging nearby entries) belong to the
-/// step that builds the buttons; this class is the list that they work on.
+/// The history of one session (plan step 4.2b, global Back and Forward; design V07b): the places that the user was at, with the current one. Going somewhere new drops what lay forward; the
+/// history keeps at most <see cref="Capacity"/> entries and forgets the oldest; a place in the same document within <see cref="MergeDistance"/> lines of the current one replaces it instead of
+/// adding an entry; and Back and Forward skip an entry that cannot be shown any more (a deleted file) and forget it.
 /// </summary>
 public sealed class SessionNavigation
 {
 	/// <summary>The most entries that the history keeps.</summary>
 	public const int Capacity = 50;
+
+	/// <summary>The number of lines within which two places in one document are one place (design V07b: "within 10 lines").</summary>
+	public const int MergeDistance = 10;
 
 	private readonly List<NavigationEntry> _entries = [];
 	private int _index = -1;
@@ -44,7 +55,8 @@ public sealed class SessionNavigation
 	public bool CanGoForward => _index >= 0 && _index < _entries.Count - 1;
 
 	/// <summary>
-	/// Goes to a place. The entries after the current one are dropped. Going to the place that the session is at already changes nothing.
+	/// Goes to a place. The entries after the current one are dropped. Going to the place that the session is at already changes nothing, and a place in the same document within
+	/// <see cref="MergeDistance"/> lines of the current one takes the place of the current entry: the history has one entry for a stay in one part of a document.
 	/// </summary>
 	/// <param name="entry">The place.</param>
 	public void NavigateTo(NavigationEntry entry)
@@ -54,6 +66,15 @@ public sealed class SessionNavigation
 
 		if (_index < _entries.Count - 1)
 			_entries.RemoveRange(_index + 1, _entries.Count - _index - 1);
+
+		if (Current is { } current && IsNearby(current, entry))
+		{
+			_entries[_index] = entry;
+
+			Changed?.Invoke(this, EventArgs.Empty);
+
+			return;
+		}
 
 		_entries.Add(entry);
 
@@ -68,28 +89,70 @@ public sealed class SessionNavigation
 	/// <summary>
 	/// Goes back one place.
 	/// </summary>
+	/// <param name="isAvailable">Tells whether an entry can still be shown; the entries that it refuses (a deleted file) are skipped and forgotten, or <see langword="null"/> to accept all.</param>
 	/// <returns>The place that the session is at now, or <see langword="null"/> when there was nothing to go back to.</returns>
-	public NavigationEntry? GoBack()
-	{
-		if (!CanGoBack)
-			return null;
-
-		_index--;
-		Changed?.Invoke(this, EventArgs.Empty);
-
-		return Current;
-	}
+	public NavigationEntry? GoBack(Func<NavigationEntry, bool>? isAvailable = null)
+		=> Move(-1, isAvailable);
 
 	/// <summary>
 	/// Goes forward one place.
 	/// </summary>
+	/// <param name="isAvailable">Tells whether an entry can still be shown; the entries that it refuses are skipped and forgotten, or <see langword="null"/> to accept all.</param>
 	/// <returns>The place that the session is at now, or <see langword="null"/> when there was nothing to go forward to.</returns>
-	public NavigationEntry? GoForward()
+	public NavigationEntry? GoForward(Func<NavigationEntry, bool>? isAvailable = null)
+		=> Move(1, isAvailable);
+
+	/// <summary>
+	/// Gets the entry that Back goes to, without going.
+	/// </summary>
+	/// <returns>The entry before the current one, or <see langword="null"/>.</returns>
+	public NavigationEntry? PeekBack()
+		=> CanGoBack ? _entries[_index - 1] : null;
+
+	/// <summary>
+	/// Gets the entry that Forward goes to, without going.
+	/// </summary>
+	/// <returns>The entry after the current one, or <see langword="null"/>.</returns>
+	public NavigationEntry? PeekForward()
+		=> CanGoForward ? _entries[_index + 1] : null;
+
+	private static bool IsNearby(NavigationEntry current, NavigationEntry entry)
+		=> current.Location is { } here
+			&& entry.Location is { } there
+			&& current.PageId == entry.PageId
+			&& string.Equals(here.Document, there.Document, StringComparison.OrdinalIgnoreCase)
+			&& Math.Abs(here.Line - there.Line) <= MergeDistance;
+
+	private NavigationEntry? Move(int direction, Func<NavigationEntry, bool>? isAvailable)
 	{
-		if (!CanGoForward)
+		int target = _index + direction;
+
+		while (target >= 0 && target < _entries.Count && isAvailable is not null && !isAvailable(_entries[target]))
+			target += direction;
+
+		if (target < 0 || target >= _entries.Count)
 			return null;
 
-		_index++;
+		// What was skipped cannot be shown any more, so it leaves the history.
+		if (direction < 0)
+		{
+			int skipped = _index - 1 - target;
+
+			if (skipped > 0)
+				_entries.RemoveRange(target + 1, skipped);
+
+			_index = target;
+		}
+		else
+		{
+			int skipped = target - _index - 1;
+
+			if (skipped > 0)
+				_entries.RemoveRange(_index + 1, skipped);
+
+			_index++;
+		}
+
 		Changed?.Invoke(this, EventArgs.Empty);
 
 		return Current;

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -174,6 +175,44 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Goes back in the navigation history of the session ([SHELL-HOTKEYS] Alt+Left, the Back button of the title bar and of a sub-page): an entry that cannot be shown any more (a page that is gone, a
+	/// deleted file) is skipped and forgotten.
+	/// </summary>
+	/// <returns><see langword="true"/> when the session went back.</returns>
+	public bool GoBack()
+		=> Navigation.GoBack(CanShow) is not null;
+
+	/// <summary>
+	/// Goes forward in the navigation history of the session (Alt+Right).
+	/// </summary>
+	/// <returns><see langword="true"/> when the session went forward.</returns>
+	public bool GoForward()
+		=> Navigation.GoForward(CanShow) is not null;
+
+	/// <summary>
+	/// Gets the ids of the modes that the project offers, in the order of the sidebar.
+	/// </summary>
+	/// <returns>The ids of the mode pages that are available for the engine of the project.</returns>
+	public IReadOnlyList<string> GetModePageIds()
+		=> [.. _pageFactories.Where(factory => factory.IsModePage && factory.IsAvailableFor(this)).Select(static factory => factory.Id)];
+
+	/// <summary>
+	/// Gets the key of the picture of a page.
+	/// </summary>
+	/// <param name="pageId">The id of the page.</param>
+	/// <returns>The key, or <see langword="null"/> when the page has none or no factory makes it.</returns>
+	public string? GetPageIconKey(string pageId)
+		=> _pageFactories.FirstOrDefault(factory => factory.Id == pageId)?.IconKey;
+
+	/// <summary>
+	/// Gets the key of the title of a page.
+	/// </summary>
+	/// <param name="pageId">The id of the page.</param>
+	/// <returns>The key, or <see langword="null"/> when no factory makes the page.</returns>
+	public string? GetPageTitleKey(string pageId)
+		=> _pageFactories.FirstOrDefault(factory => factory.Id == pageId)?.TitleKey;
+
+	/// <summary>
 	/// Asks whether the session can close: the studio asks for its unsaved documents.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the question.</param>
@@ -197,6 +236,11 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		if (Studio is not null)
 			await Studio.StopAsync().ConfigureAwait(false);
 	}
+
+	// A page that no factory makes cannot be shown, and neither can a place in a file that was deleted meanwhile.
+	private bool CanShow(NavigationEntry entry)
+		=> _pageFactories.Any(factory => factory.Id == entry.PageId)
+			&& (entry.Location is not { } location || !Path.IsPathRooted(location.Document) || File.Exists(location.Document));
 
 	private ShellPageViewModel? PageFor(string pageId)
 	{
