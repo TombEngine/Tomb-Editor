@@ -47,7 +47,7 @@ internal sealed class UpdateWorkset
 	/// <param name="replacingEntries">The entries of the archives that are extracted whole and replace what is there.</param>
 	/// <param name="missingEntries">The entries of the archives that only add what is missing.</param>
 	/// <returns>The workset.</returns>
-	/// <exception cref="InvalidDataException">An entry would be written outside of the project folder.</exception>
+	/// <exception cref="InvalidDataException">An entry would be written outside of the project folder, or the package has nothing for a folder that the update deletes first.</exception>
 	public static UpdateWorkset Create(
 		string root,
 		IReadOnlyList<UpdatePath> paths,
@@ -55,28 +55,32 @@ internal sealed class UpdateWorkset
 		IEnumerable<ZipArchiveEntry> replacingEntries,
 		IEnumerable<ZipArchiveEntry> missingEntries)
 	{
-		string[] deleteFolders =
-		[
-			.. paths.Where(static path => path.DeleteFirst is not null)
-				.Select(path => Path.GetFullPath(Path.Combine(root, ProjectFolderNames.Engine, path.DeleteFirst ?? string.Empty)))
-				.Where(Directory.Exists)
-		];
-
+		ZipArchiveEntry[] package = [.. packageEntries];
 		var overwritten = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		var added = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var folderEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-		foreach (ZipArchiveEntry entry in packageEntries.Where(entry => paths.Any(path => path.Matches(entry.FullName))).Concat(replacingEntries))
+		foreach (ZipArchiveEntry entry in package.Where(entry => paths.Any(path => path.Matches(entry.FullName))).Concat(replacingEntries))
 		{
-			if (!IsDirectory(entry))
-				overwritten.Add(ConfinedPath.Resolve(root, entry.FullName));
+			string target = ConfinedPath.Resolve(root, entry.FullName);
+
+			if (IsDirectory(entry))
+				folderEntries.Add(Path.TrimEndingDirectorySeparator(target));
+			else
+				overwritten.Add(target);
 		}
 
 		foreach (ZipArchiveEntry entry in missingEntries)
 		{
-			if (!IsDirectory(entry))
-				added.Add(ConfinedPath.Resolve(root, entry.FullName));
+			string target = ConfinedPath.Resolve(root, entry.FullName);
+
+			if (IsDirectory(entry))
+				folderEntries.Add(Path.TrimEndingDirectorySeparator(target));
+			else
+				added.Add(target);
 		}
 
+		string[] deleteFolders = [.. FoldersDeletedFirst(root, paths, package)];
 		var backup = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 		foreach (string folder in deleteFolders)
@@ -91,20 +95,42 @@ internal sealed class UpdateWorkset
 		// A file that exists now is either in the backup (it is replaced or deleted) or left alone (an added file that is there already); only the files that are not there are created.
 		string[] created = [.. overwritten.Concat(added).Where(static file => !File.Exists(file)).Order(StringComparer.OrdinalIgnoreCase)];
 
-		return new(root, deleteFolders, [.. backup.Order(StringComparer.OrdinalIgnoreCase)], created, CollectNewFolders(root, created));
+		return new(root, deleteFolders, [.. backup.Order(StringComparer.OrdinalIgnoreCase)], created, CollectNewFolders(root, created, folderEntries));
+	}
+
+	// A folder that is deleted first must get its files back from the package: a package that has nothing for it (a folder that a release renamed, an incomplete local package) would
+	// leave the engine without it, so it is refused before anything is written.
+	private static IEnumerable<string> FoldersDeletedFirst(string root, IReadOnlyList<UpdatePath> paths, ZipArchiveEntry[] package)
+	{
+		foreach (UpdatePath path in paths)
+		{
+			if (path.DeleteFirst is null)
+				continue;
+
+			string folder = Path.GetFullPath(Path.Combine(root, ProjectFolderNames.Engine, path.DeleteFirst));
+
+			if (!Directory.Exists(folder))
+				continue;
+
+			if (!package.Any(entry => !IsDirectory(entry) && path.Matches(entry.FullName)))
+				throw new InvalidDataException("The package has no file for " + path.Listed + ", and the update deletes the folder " + path.DeleteFirst + " first.");
+
+			yield return folder;
+		}
 	}
 
 	private static bool IsDirectory(ZipArchiveEntry entry)
 		=> entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\');
 
-	private static string[] CollectNewFolders(string root, IEnumerable<string> createdFiles)
+	// The folders that the update makes: the ones that the new files need and the folder entries of the archives, with every parent that is not there yet.
+	private static string[] CollectNewFolders(string root, IEnumerable<string> createdFiles, IEnumerable<string> folderEntries)
 	{
 		var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		string rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
 
-		foreach (string file in createdFiles)
+		foreach (string? start in createdFiles.Select(Path.GetDirectoryName).Concat(folderEntries))
 		{
-			for (string? folder = Path.GetDirectoryName(file); folder is not null && !Directory.Exists(folder) && folder.Length > rootFull.Length; folder = Path.GetDirectoryName(folder))
+			for (string? folder = start; folder is not null && !Directory.Exists(folder) && folder.Length > rootFull.Length; folder = Path.GetDirectoryName(folder))
 				folders.Add(folder);
 		}
 

@@ -225,7 +225,7 @@ public class EngineUpdateServiceTests
 		(FixtureProject fixture, Project project, FakeSource source) = CreateProject(EngineIds.Ten);
 		EngineUpdateService service = CreateService();
 
-		_ = Zips.Write(source.Package.FilePath, "new", "Engine/Scripts/Engine/PhotoMode/Settings.lua", "Engine/Scripts/Settings.lua", "Engine/Scripts/Strings.lua", "Engine/Bin/x64/TombEngine.exe");
+		_ = Zips.Write(source.Package.FilePath, "new", "Engine/Scripts/Engine/PhotoMode/Settings.lua", "Engine/Scripts/Settings.lua", "Engine/Scripts/Strings.lua", "Engine/Bin/x64/TombEngine.exe", "Engine/Shaders/Bin/compiled.bin");
 
 		EngineUpdateStatus status = await StatusAsync(service, project, source, new Version(1, 5, 0), new Version(1, 7, 2));
 
@@ -277,6 +277,81 @@ public class EngineUpdateServiceTests
 		Assert.AreNotEqual(first.BackupFolder, second.BackupFolder);
 		Assert.IsTrue(Directory.Exists(first.BackupFolder));
 		Assert.IsTrue(Directory.Exists(second.BackupFolder));
+	}
+
+	[TestMethod]
+	public async Task ABackupThatIsThereUnderTheSameName_IsNeverWrittenIntoOrDeleted()
+	{
+		(FixtureProject fixture, Project project, FakeSource source) = CreateProject(EngineIds.Ten);
+		var time = new FixedTime(new DateTimeOffset(2026, 11, 27, 3, 4, 5, TimeSpan.Zero));
+		string other = fixture.Absolute("_UPDATE_BACKUP/2026-11-27 03-04-05 from 1.5.0");
+
+		// The backup of another update in the same second, still being made.
+		_ = Directory.CreateDirectory(Path.Combine(other, "Engine"));
+		File.WriteAllText(Path.Combine(other, "Engine", "marker.txt"), "other");
+
+		_versions.Installed = new Version(1, 5, 0);
+
+		EngineUpdateService service = CreateService(time: time);
+		EngineUpdateStatus status = await StatusAsync(service, project, source, _versions.Installed);
+		EngineUpdateResult result = await service.UpdateAsync(project, status, source);
+
+		Assert.AreEqual(other + " (2)", result.BackupFolder);
+		CollectionAssert.AreEqual(new[] { @"Engine\marker.txt" }, Contents(other).Keys.ToArray(), "The other backup gets no file of this one");
+
+		var failing = new EngineUpdateService(EngineCatalog.BuiltIn, new FailingExtractor(_extractor, failOnCall: 2), _quirks, _resources, _probe, _versions, time);
+		EngineUpdateException exception = await Assert.ThrowsExceptionAsync<EngineUpdateException>(() => failing.UpdateAsync(project, status, source));
+
+		Assert.IsTrue(exception.IsRestored);
+		Assert.AreEqual("other", File.ReadAllText(Path.Combine(other, "Engine", "marker.txt")), "Undoing an update deletes only its own backup");
+		Assert.IsTrue(Directory.Exists(other + " (2)"), "The backup of the update that succeeded stays");
+		CollectionAssert.AreEquivalent(new[] { other, other + " (2)" }, Directory.GetDirectories(fixture.Absolute("_UPDATE_BACKUP")), "No incomplete backup is left");
+	}
+
+	[TestMethod]
+	public async Task AHiddenFileThatTheUpdateReplaces_IsReplaced_AndPutBackWhenTheUpdateFails()
+	{
+		(FixtureProject fixture, Project project, FakeSource source) = CreateProject(EngineIds.Ten);
+		string executable = fixture.Absolute("Engine/Bin/x64/TombEngine.exe");
+
+		File.SetAttributes(executable, FileAttributes.Hidden);
+		_versions.Installed = new Version(1, 5, 0);
+
+		var failing = new EngineUpdateService(EngineCatalog.BuiltIn, new FailingExtractor(_extractor, failOnCall: 2), _quirks, _resources, _probe, _versions);
+		EngineUpdateStatus status = await StatusAsync(failing, project, source, _versions.Installed);
+		EngineUpdateException exception = await Assert.ThrowsExceptionAsync<EngineUpdateException>(() => failing.UpdateAsync(project, status, source));
+
+		Assert.IsTrue(exception.IsRestored, "The hidden file was replaced and is put back");
+		Assert.AreEqual("old", File.ReadAllText(executable));
+
+		File.SetAttributes(executable, FileAttributes.Hidden);
+
+		EngineUpdateResult result = await CreateService().UpdateAsync(project, status, source);
+
+		Assert.AreNotEqual("old", File.ReadAllText(executable));
+		Assert.AreEqual("old", File.ReadAllText(Path.Combine(result.BackupFolder, @"Engine\Bin\x64\TombEngine.exe")));
+	}
+
+	[TestMethod]
+	public async Task APackageWithNothingForAFolderThatIsDeletedFirst_IsRefusedBeforeAnythingIsWritten()
+	{
+		(FixtureProject fixture, Project project, FakeSource source) = CreateProject(EngineIds.Ten);
+		EngineUpdateService service = CreateService();
+
+		_versions.Installed = new Version(1, 5, 0);
+
+		EngineUpdateStatus status = await StatusAsync(service, project, source, _versions.Installed);
+
+		// A package of a release that has no engine scripts (renamed in the release, or a package that was put together by hand).
+		_ = Zips.Write(source.Package.FilePath, "new", "Engine/Bin/x64/TombEngine.exe", "Engine/Shaders/Bin/compiled.bin");
+
+		Dictionary<string, string> before = Contents(fixture.Root);
+		EngineUpdateException exception = await Assert.ThrowsExceptionAsync<EngineUpdateException>(() => service.UpdateAsync(project, status, source));
+
+		Assert.AreEqual(EngineUpdateProblem.PackageUnusable, exception.Problem);
+		StringAssert.Contains(exception.Message, "Scripts");
+		CollectionAssert.AreEquivalent(before.ToArray(), Contents(fixture.Root).ToArray(), "Nothing is deleted or written");
+		Assert.IsFalse(Directory.Exists(fixture.Absolute("_UPDATE_BACKUP")));
 	}
 
 	[TestMethod]

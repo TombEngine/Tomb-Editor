@@ -14,16 +14,24 @@ internal static class UpdateBackup
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
+	private const int MaxNameAttempts = 100;
+
 	/// <summary>
-	/// Copies the files that the update replaces into a new backup folder. A backup that cannot be completed is deleted again.
+	/// Copies the files that the update replaces into a new backup folder. The files are copied into a folder of this backup alone, which gets its name only when the copy is complete,
+	/// so that a backup that is there (of another update in the same second, in this session or in another one) is never written into or deleted. A backup that cannot be completed is
+	/// deleted again.
 	/// </summary>
 	/// <param name="workset">What the update touches.</param>
-	/// <param name="backupFolder">The folder of this backup. It must not exist.</param>
+	/// <param name="parentFolder">The folder that holds the backups of the project.</param>
+	/// <param name="name">The name of this backup; <c> (2)</c>, <c> (3)</c> and so on are added when a backup of that name is there.</param>
 	/// <param name="onFileCopied">Called after every file, with the number of files that are done.</param>
 	/// <param name="cancellationToken">A token that stops the copy; the partial backup is deleted.</param>
-	public static void Create(UpdateWorkset workset, string backupFolder, Action<int> onFileCopied, CancellationToken cancellationToken)
+	/// <returns>The backup folder.</returns>
+	public static string Create(UpdateWorkset workset, string parentFolder, string name, Action<int> onFileCopied, CancellationToken cancellationToken)
 	{
-		_ = Directory.CreateDirectory(backupFolder);
+		string staging = Path.Combine(parentFolder, ".incomplete " + Guid.NewGuid().ToString("N"));
+
+		_ = Directory.CreateDirectory(staging);
 
 		try
 		{
@@ -33,19 +41,46 @@ internal static class UpdateBackup
 			{
 				cancellationToken.ThrowIfCancellationRequested();
 
-				string target = Path.Combine(backupFolder, Path.GetRelativePath(workset.Root, file));
+				string target = Path.Combine(staging, Path.GetRelativePath(workset.Root, file));
 
-				_ = Directory.CreateDirectory(Path.GetDirectoryName(target) ?? backupFolder);
+				_ = Directory.CreateDirectory(Path.GetDirectoryName(target) ?? staging);
 				File.Copy(file, target, overwrite: false);
 				onFileCopied(++done);
 			}
+
+			return Publish(staging, parentFolder, name);
 		}
-		catch (Exception)
+		catch
 		{
-			Delete(backupFolder);
+			Delete(staging);
 
 			throw;
 		}
+	}
+
+	// Directory.Move fails when the target is there, so the first free name is taken with no moment in which two backups could pick the same one.
+	private static string Publish(string staging, string parentFolder, string name)
+	{
+		for (int number = 1; number <= MaxNameAttempts; number++)
+		{
+			string folder = Path.Combine(parentFolder, number == 1 ? name : name + " (" + number + ")");
+
+			if (Directory.Exists(folder) || File.Exists(folder))
+				continue;
+
+			try
+			{
+				Directory.Move(staging, folder);
+
+				return folder;
+			}
+			catch (IOException) when (Directory.Exists(folder) || File.Exists(folder))
+			{
+				// Another backup took the name in the meantime.
+			}
+		}
+
+		throw new IOException("No free name for the backup " + name + " in " + parentFolder + ".");
 	}
 
 	/// <summary>
@@ -58,8 +93,16 @@ internal static class UpdateBackup
 
 		string? parent = Path.GetDirectoryName(backupFolder);
 
-		if (parent is not null && Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any())
-			FolderOperations.TryDeleteFolder(parent);
+		// Only an empty folder is removed: the backup of another update may be made in it at the same time.
+		try
+		{
+			if (parent is not null && Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any())
+				Directory.Delete(parent, recursive: false);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The folder of the update backups \"" + parent + "\" could not be removed.");
+		}
 	}
 
 	/// <summary>
@@ -83,7 +126,7 @@ internal static class UpdateBackup
 			try
 			{
 				_ = Directory.CreateDirectory(Path.GetDirectoryName(file) ?? workset.Root);
-				File.Copy(source, file, overwrite: true);
+				CopyOver(source, file);
 			}
 			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 			{
@@ -92,13 +135,39 @@ internal static class UpdateBackup
 			}
 		}
 
-		foreach (string folder in workset.CreatedFolders.Where(Directory.Exists))
+		foreach (string folder in workset.CreatedFolders)
 		{
-			if (!Directory.EnumerateFileSystemEntries(folder).Any())
-				FolderOperations.TryDeleteFolder(folder);
+			try
+			{
+				if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+					Directory.Delete(folder);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				// A folder that the update made and that cannot be removed is left; the files are what the restore is about.
+				s_logger.Warn(exception, "The folder \"" + folder + "\" that the update made could not be removed.");
+			}
 		}
 
 		return complete;
+	}
+
+	// The copy goes beside the file first and is moved over it, which replaces a hidden or system file as well (File.Copy cannot) and never leaves half a file.
+	private static void CopyOver(string source, string file)
+	{
+		string staging = file + "." + Guid.NewGuid().ToString("N") + ".tide-partial";
+
+		try
+		{
+			File.Copy(source, staging, overwrite: false);
+			File.Move(staging, file, overwrite: true);
+		}
+		catch
+		{
+			FolderOperations.TryDeleteFile(staging);
+
+			throw;
+		}
 	}
 
 	private static bool TryDelete(string file)

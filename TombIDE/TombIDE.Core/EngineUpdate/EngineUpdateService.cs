@@ -125,12 +125,12 @@ public sealed class EngineUpdateService : IEngineUpdateService
 		try
 		{
 			UpdateWorkset workset = CreateWorkset(project, paths, packageArchive, replacing, missing);
-			string backupFolder = ChooseBackupFolder(project, status.Installed);
+			string backupName = ChooseBackupName(status.Installed);
 
 			cancellationToken.ThrowIfCancellationRequested();
 			progress?.Report(new EngineUpdateProgress(EngineUpdateStep.BackingUp, 0.35));
 
-			MakeBackup(workset, backupFolder, progress, cancellationToken);
+			string backupFolder = MakeBackup(workset, Path.Combine(project.Root, ProjectFolderNames.UpdateBackups), backupName, progress, cancellationToken);
 
 			// The files are replaced as a whole: the token is not looked at from here on, because a half-replaced engine is worse than a finished update.
 			progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Replacing, 0.55));
@@ -301,29 +301,20 @@ public sealed class EngineUpdateService : IEngineUpdateService
 		}
 		catch (InvalidDataException exception)
 		{
-			throw new EngineUpdateException(EngineUpdateProblem.PackageUnusable, "An archive of the update is not safe to extract: " + exception.Message, exception);
+			throw new EngineUpdateException(EngineUpdateProblem.PackageUnusable, "An archive of the update cannot be used: " + exception.Message, exception);
 		}
 	}
 
-	private string ChooseBackupFolder(Project project, Version installed)
-	{
-		string parent = Path.Combine(project.Root, ProjectFolderNames.UpdateBackups);
-		string name = _time.GetLocalNow().ToString("yyyy-MM-dd HH-mm-ss", CultureInfo.InvariantCulture) + " from " + installed;
-		string folder = Path.Combine(parent, name);
+	private string ChooseBackupName(Version installed)
+		=> _time.GetLocalNow().ToString("yyyy-MM-dd HH-mm-ss", CultureInfo.InvariantCulture) + " from " + installed;
 
-		for (int number = 2; Directory.Exists(folder); number++)
-			folder = Path.Combine(parent, name + " (" + number + ")");
-
-		return folder;
-	}
-
-	private static void MakeBackup(UpdateWorkset workset, string backupFolder, IProgress<EngineUpdateProgress>? progress, CancellationToken cancellationToken)
+	private static string MakeBackup(UpdateWorkset workset, string parentFolder, string name, IProgress<EngineUpdateProgress>? progress, CancellationToken cancellationToken)
 	{
 		int total = Math.Max(workset.BackupFiles.Count, 1);
 
 		try
 		{
-			UpdateBackup.Create(workset, backupFolder, done => progress?.Report(new EngineUpdateProgress(EngineUpdateStep.BackingUp, ProgressMath.Scale(0.35, 0.55, (double)done / total))), cancellationToken);
+			return UpdateBackup.Create(workset, parentFolder, name, done => progress?.Report(new EngineUpdateProgress(EngineUpdateStep.BackingUp, ProgressMath.Scale(0.35, 0.55, (double)done / total))), cancellationToken);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
