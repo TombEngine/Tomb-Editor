@@ -77,7 +77,7 @@ public sealed class ProjectMigrator
 		{
 			// The new file was not published, so the old file is still where it was and the copy of it is of no use. When it is not known whether the new file took effect
 			// the copy is kept: after an in-place migration it can be all that is left of the old content.
-			TryDelete(backup);
+			FolderOperations.TryDeleteFile(backup);
 
 			throw;
 		}
@@ -89,7 +89,7 @@ public sealed class ProjectMigrator
 			changes.Add(new(MigrationChangeKind.FileRenamed, Path.GetFileName(source), Path.GetFileName(target)));
 
 			// The old file is now the backup. A file that cannot be removed (it is read-only) is announced, not an error: the project is migrated.
-			if (!TryDelete(source))
+			if (!FolderOperations.TryDeleteFile(source))
 				changes.Add(new(MigrationChangeKind.OriginalNotRemoved, source));
 		}
 
@@ -161,23 +161,9 @@ public sealed class ProjectMigrator
 		{
 			// A backup that is only partly written is of no use. A backup that was never created (the name is taken) is somebody else's file.
 			if (output is not null)
-				TryDelete(backup);
+				FolderOperations.TryDeleteFile(backup);
 
 			throw new ProjectFileException(ProjectFileProblem.WriteFailed, backup, "The backup " + Path.GetFileName(backup) + " of the old project file could not be written: " + exception.Message, innerException: exception);
-		}
-	}
-
-	private static bool TryDelete(string path)
-	{
-		try
-		{
-			File.Delete(path);
-
-			return true;
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			return false;
 		}
 	}
 }

@@ -47,22 +47,10 @@ public sealed class WindowsLauncherFiles : ILauncherFiles
 		}
 		finally
 		{
-			TryDelete(staged);
+			FolderOperations.TryDeleteFile(staged, s_logger);
 
 			if (icons is not null)
-				TryDelete(icons);
-		}
-	}
-
-	private static void TryDelete(string file)
-	{
-		try
-		{
-			File.Delete(file);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			s_logger.Warn(exception, "The temporary file {0} of a launcher update could not be deleted.", file);
+				FolderOperations.TryDeleteFile(icons, s_logger);
 		}
 	}
 
@@ -97,7 +85,7 @@ public sealed class WindowsLauncherFiles : ILauncherFiles
 		{
 			s_logger.Warn(exception, "The icons of the launcher {0} could not be read; the new launcher keeps its own.", launcher);
 
-			TryDelete(icon);
+			FolderOperations.TryDeleteFile(icon, s_logger);
 
 			return null;
 		}

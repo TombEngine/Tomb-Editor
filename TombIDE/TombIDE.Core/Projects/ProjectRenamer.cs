@@ -67,7 +67,7 @@ public sealed class ProjectRenamer : IProjectRenamer
 			throw;
 		}
 
-		string? leftBehind = fileRenamed && !string.Equals(oldFile, newFile, StringComparison.OrdinalIgnoreCase) && !TryDelete(oldFile) ? oldFile : null;
+		string? leftBehind = fileRenamed && !string.Equals(oldFile, newFile, StringComparison.OrdinalIgnoreCase) && !FolderOperations.TryDeleteFile(oldFile) ? oldFile : null;
 
 		return new ProjectRenameResult(project.WithFile(newFile, document), nameChanged, folderRenamed, leftBehind);
 	}
@@ -142,20 +142,6 @@ public sealed class ProjectRenamer : IProjectRenamer
 			PluginsFolder = document.PluginsFolder is { } plugins ? Move(plugins) : null,
 			Levels = [.. document.Levels.Select(level => level with { Folder = Move(level.Folder) })]
 		};
-	}
-
-	private static bool TryDelete(string file)
-	{
-		try
-		{
-			File.Delete(file);
-
-			return true;
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			return false;
-		}
 	}
 }
 

@@ -1,3 +1,4 @@
+using NLog;
 using System;
 using System.IO;
 using System.Linq;
@@ -108,7 +109,9 @@ internal static class FolderOperations
 	/// <summary>
 	/// Deletes a folder with everything in it; it stays when it cannot be deleted.
 	/// </summary>
-	public static void TryDeleteFolder(string folder)
+	/// <param name="folder">The folder.</param>
+	/// <param name="logger">Where a folder that stays is noted, or <see langword="null"/> for nowhere.</param>
+	public static void TryDeleteFolder(string folder, Logger? logger = null)
 	{
 		try
 		{
@@ -118,21 +121,34 @@ internal static class FolderOperations
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			// A cleanup that cannot finish leaves what it could not delete.
+			logger?.Warn(exception, "The folder {0} could not be deleted.", folder);
 		}
 	}
 
 	/// <summary>
 	/// Deletes a file; it stays when it cannot be deleted.
 	/// </summary>
-	public static void TryDeleteFile(string file)
+	/// <param name="file">The file.</param>
+	/// <param name="logger">Where a file that stays is noted, or <see langword="null"/> for nowhere.</param>
+	/// <returns><see langword="true"/> when the file is not there any more (a file whose folder is not there is not there); <see langword="false"/> when it stays.</returns>
+	public static bool TryDeleteFile(string file, Logger? logger = null)
 	{
 		try
 		{
 			File.Delete(file);
+
+			return true;
+		}
+		catch (DirectoryNotFoundException)
+		{
+			return true;
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			// A cleanup that cannot finish leaves what it could not delete.
+			logger?.Warn(exception, "The file {0} could not be deleted.", file);
+
+			return false;
 		}
 	}
 }

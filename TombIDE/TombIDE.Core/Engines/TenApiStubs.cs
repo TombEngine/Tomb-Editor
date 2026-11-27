@@ -96,7 +96,7 @@ public static class TenApiStubs
 		}
 		catch
 		{
-			TryDelete(temporaryPath);
+			FolderOperations.TryDeleteFolder(temporaryPath);
 
 			throw;
 		}
@@ -254,13 +254,13 @@ public static class TenApiStubs
 		foreach (string folder in Directory.EnumerateDirectories(scriptRoot, TemporaryFolderPrefix + "*"))
 		{
 			if (DateTime.UtcNow - Directory.GetLastWriteTimeUtc(folder) > TimeSpan.FromHours(1))
-				TryDelete(folder);
+				FolderOperations.TryDeleteFolder(folder);
 		}
 
 		foreach (string folder in Directory.EnumerateDirectories(scriptRoot, ReplacedFolderPrefix + "*"))
 		{
 			if (HoldsOnlyManifestFiles(folder))
-				TryDelete(folder);
+				FolderOperations.TryDeleteFolder(folder);
 		}
 	}
 
@@ -371,7 +371,7 @@ public static class TenApiStubs
 
 		// What is left is the generated files of the old version. A folder that cannot be deleted now (a language server holds a file) holds only manifest files and is removed by the
 		// next open.
-		TryDelete(replaced);
+		FolderOperations.TryDeleteFolder(replaced);
 	}
 
 	// Moves a file of the author into the new folder at the same relative path; a path that the new generation wrote too keeps the file of the author beside it, with ".user" added.
@@ -396,19 +396,6 @@ public static class TenApiStubs
 			s_logger.Warn(exception, "A file of the author could not be moved into the new API folder: {0}", relative);
 
 			return false;
-		}
-	}
-
-	private static void TryDelete(string folder)
-	{
-		try
-		{
-			if (Directory.Exists(folder))
-				Directory.Delete(folder, recursive: true);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// A leftover temporary folder is removed by a later open.
 		}
 	}
 }

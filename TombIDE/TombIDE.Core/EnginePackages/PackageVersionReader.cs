@@ -57,20 +57,7 @@ public sealed class PackageVersionReader
 		}
 		finally
 		{
-			TryDelete(temporary);
-		}
-	}
-
-	private static void TryDelete(string folder)
-	{
-		try
-		{
-			if (Directory.Exists(folder))
-				Directory.Delete(folder, recursive: true);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// A leftover temporary folder is not a failure of the read.
+			FolderOperations.TryDeleteFolder(temporary);
 		}
 	}
 }

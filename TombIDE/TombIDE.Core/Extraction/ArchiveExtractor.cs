@@ -178,22 +178,10 @@ public sealed class ArchiveExtractor : IArchiveExtractor
 		finally
 		{
 			if (!isMoved)
-				TryDelete(staging);
+				FolderOperations.TryDeleteFile(staging);
 		}
 
 		return true;
-	}
-
-	private static void TryDelete(string path)
-	{
-		try
-		{
-			File.Delete(path);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// The file stays; the error that is being handled is the one that counts.
-		}
 	}
 
 	private sealed record PlannedEntry(ZipArchiveEntry Entry, string? TargetPath, bool IsDirectory);

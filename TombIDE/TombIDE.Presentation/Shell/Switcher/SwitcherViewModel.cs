@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using TombIDE.Core.Recents;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.StartPage;
 
 namespace TombIDE.Presentation.Shell.Switcher;
 
@@ -245,9 +246,9 @@ public sealed class SwitcherViewModel : ObservableObject
 			return;
 
 		string filter = _filterText.Trim();
-		SwitcherProjectViewModel[] open = [.. _allOpenProjects.Where(row => Matches(row.Name, row.Detail, filter))];
+		SwitcherProjectViewModel[] open = [.. _allOpenProjects.Where(row => RecentProjectFilter.Matches(row.Name, row.Detail, filter))];
 		HashSet<string> openFiles = [.. Shell.Sessions.Select(static session => Path.GetFullPath(session.ProjectFile))];
-		SwitcherRecentViewModel[] recent = [.. _allRecentProjects.Where(row => !openFiles.Contains(Path.GetFullPath(row.ProjectFile)) && Matches(row.Name, row.Folder, filter))];
+		SwitcherRecentViewModel[] recent = [.. _allRecentProjects.Where(row => !openFiles.Contains(Path.GetFullPath(row.ProjectFile)) && RecentProjectFilter.Matches(row.Name, row.Folder, filter))];
 		var entries = new List<SwitcherEntry>
 		{
 			new SwitcherCommandEntry(_text["TombIDE.Shell.Switcher.StartPage"], "ide.logo", Shell.ShowStartPageCommand),
@@ -290,9 +291,4 @@ public sealed class SwitcherViewModel : ObservableObject
 		foreach (SwitcherEntry entry in entries)
 			_entries.Add(entry);
 	}
-
-	private static bool Matches(string name, string detail, string filter)
-		=> filter.Length == 0
-			|| name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
-			|| detail.Contains(filter, StringComparison.CurrentCultureIgnoreCase);
 }

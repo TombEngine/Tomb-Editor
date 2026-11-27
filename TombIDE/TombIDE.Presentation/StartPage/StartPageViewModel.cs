@@ -306,9 +306,7 @@ public sealed class StartPageViewModel : ObservableObject
 	}
 
 	private static bool Matches(StartPageProjectRow row, string filter)
-		=> filter.Length == 0
-			|| row.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
-			|| row.Folder.Contains(filter, StringComparison.CurrentCultureIgnoreCase);
+		=> RecentProjectFilter.Matches(row.Name, row.Folder, filter);
 
 	private StartPageProjectRow CreateRecentRow(RecentProject project)
 	{

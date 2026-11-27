@@ -94,13 +94,13 @@ public sealed class InstalledPackageSource : IEnginePackageSource
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			TryDelete(temporary);
+			FolderOperations.TryDeleteFile(temporary, s_logger);
 
 			throw new PackageException(PackageProblem.FileUnreadable, file, "The package " + Path.GetFileName(file) + " could not be installed: " + exception.Message, exception);
 		}
 		catch (OperationCanceledException)
 		{
-			TryDelete(temporary);
+			FolderOperations.TryDeleteFile(temporary, s_logger);
 
 			throw;
 		}
@@ -113,17 +113,5 @@ public sealed class InstalledPackageSource : IEnginePackageSource
 		int comparison = Comparer<Version?>.Default.Compare(candidate.Version, current.Version);
 
 		return comparison > 0 || (comparison == 0 && File.GetLastWriteTimeUtc(candidate.FilePath) >= File.GetLastWriteTimeUtc(current.FilePath));
-	}
-
-	private static void TryDelete(string file)
-	{
-		try
-		{
-			File.Delete(file);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			s_logger.Warn(exception, "The temporary file {0} could not be deleted.", file);
-		}
 	}
 }

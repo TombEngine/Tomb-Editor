@@ -117,7 +117,7 @@ internal static class UpdateBackup
 		bool complete = true;
 
 		foreach (string file in workset.CreatedFiles)
-			complete &= TryDelete(file);
+			complete &= FolderOperations.TryDeleteFile(file, s_logger);
 
 		foreach (string file in workset.BackupFiles)
 		{
@@ -167,27 +167,6 @@ internal static class UpdateBackup
 			FolderOperations.TryDeleteFile(staging);
 
 			throw;
-		}
-	}
-
-	private static bool TryDelete(string file)
-	{
-		try
-		{
-			File.Delete(file);
-
-			return true;
-		}
-		catch (DirectoryNotFoundException)
-		{
-			// The folder was never made: the file that the update meant to create is not there.
-			return true;
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			s_logger.Error(exception, "The file \"" + file + "\" that the update made could not be deleted.");
-
-			return false;
 		}
 	}
 }
