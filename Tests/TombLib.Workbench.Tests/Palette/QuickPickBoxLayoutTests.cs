@@ -24,6 +24,42 @@ public class QuickPickBoxLayoutTests
         });
     }
 
+    [TestMethod]
+    public void TheRowsHaveAHoverFillOnlyWithTheLayoutFix()
+    {
+        WpfTestHost.Run(() =>
+        {
+            Assert.IsFalse(HasHoverFill(static _ => { }), "The row style of the Toolkit has no hover look (an upstream cause).");
+            Assert.IsTrue(HasHoverFill(QuickPickBoxLayout.AlignRowsWithEntry), "The rows of the fixed box have the hover fill, hidden while the pointer is elsewhere.");
+        });
+    }
+
+    private static bool HasHoverFill(Action<QuickPickBox> prepare)
+    {
+        var box = new QuickPickBox { Width = 560, Placeholder = "Type" };
+
+        box.Rows = [new QuickPickRowModel(QuickPickRow.ForItem(new QuickPickItem("a", "Save") { Description = "File" }))];
+
+        prepare(box);
+
+        var window = new Window { Content = new Border { Child = box }, Width = 640, Height = 260, Left = -10000, Top = -10000, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false };
+
+        window.Show();
+
+        try
+        {
+            window.UpdateLayout();
+
+            ListBoxItem row = Descendants(box).OfType<ListBoxItem>().First();
+
+            return row.Template.FindName("HoverFill", row) is UIElement { Visibility: Visibility.Hidden };
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static double MeasureEntryMinusRow(Action<QuickPickBox> prepare)
     {
         var box = new QuickPickBox { Width = 560, Placeholder = "Type" };
