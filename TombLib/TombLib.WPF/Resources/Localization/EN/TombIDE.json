@@ -1338,7 +1338,12 @@
 			}
 		},
 		"Commands": {
-			"Category": "TombIDE",
+			"Categories": {
+				"Project": "Project",
+				"Navigation": "Navigation",
+				"Game": "Game",
+				"Help": "Help"
+			},
 			"LaunchGame": "Launch Game",
 			"OpenProjectFolder": "Open Project Folder",
 			"SwitchProject": "Switch Project",
@@ -1460,7 +1465,9 @@
 			"NotAShortcut": "This is not a shortcut. Use keys such as Ctrl+Alt+P or F4.",
 			"NotReady": "The shortcuts are still loading. Try again in a moment.",
 			"NotSaved": "The shortcut could not be saved.",
-			"Conflict": "Already used by {0}."
+			"Conflict": "Already used by {0}.",
+			"Filter": "Filter shortcuts",
+			"NoMatches": "No shortcut matches the filter."
 		},
 		"Loading": {
 			"Title": "Opening {0}",

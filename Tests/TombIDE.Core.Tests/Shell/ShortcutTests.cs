@@ -67,6 +67,63 @@ public class ShortcutTests
 	}
 
 	[TestMethod]
+	public void EveryCommandHasACategoryThatTheListOfGroupsKnows()
+	{
+		foreach (ShellCommand command in _parts.Shell.Commands.Commands)
+		{
+			Assert.IsTrue(ShellCommandCategories.GetOrder(command.Category) >= 0, command.Id + " has the category " + command.Category + ", which is not in the order of the groups.");
+			Assert.AreEqual("Shell.Commands.Categories." + command.Category, _parts.Shell.Commands.GetCategory(command));
+		}
+
+		Assert.AreEqual(
+			ShellCommandCategories.Order.Count,
+			_parts.Shell.Commands.Commands.Select(static command => command.Category).Distinct().Count(),
+			"Each category of the order has a command; a category with none would be dead data.");
+	}
+
+	[TestMethod]
+	public async Task TheListGroupsTheCommandsByCategoryAndSortsEachGroupByTitle()
+	{
+		ShortcutsViewModel list = await ListAsync();
+
+		CollectionAssert.AreEqual(
+			new[] { "Shell.Commands.Categories.Project", "Shell.Commands.Categories.Navigation", "Shell.Commands.Categories.Game", "Shell.Commands.Categories.Help" },
+			list.Groups.Select(static group => group.Title).ToArray());
+		Assert.AreEqual(list.Rows.Count, list.Groups.Sum(static group => group.Rows.Count), "Every command is in a group.");
+
+		foreach (ShortcutGroupViewModel group in list.Groups)
+		{
+			Assert.IsTrue(group.Rows.All(row => row.Category == group.Title));
+			CollectionAssert.AreEqual(group.Rows.OrderBy(static row => row.Title, StringComparer.CurrentCultureIgnoreCase).ToArray(), group.Rows.ToArray(), group.Title);
+		}
+	}
+
+	[TestMethod]
+	public async Task TheFilterNarrowsEveryGroupAndDropsTheGroupsThatHaveNothingLeft()
+	{
+		ShortcutsViewModel list = await ListAsync();
+
+		list.FilterText = "Project";
+
+		Assert.IsTrue(list.Groups.Count > 1, "The word is in titles of several groups.");
+		Assert.IsTrue(list.Groups.SelectMany(static group => group.Rows).All(static row => row.Title.Contains("Project", StringComparison.OrdinalIgnoreCase) || row.Category.Contains("Project", StringComparison.OrdinalIgnoreCase)));
+		Assert.IsFalse(list.HasNoMatches);
+
+		list.FilterText = "F4";
+
+		Assert.AreEqual(ShellCommandIds.LaunchGame, list.Groups.Single().Rows.Single(static row => row.Shortcut == "F4").CommandId, "The filter looks at the shortcut too.");
+
+		list.FilterText = "no command is called this";
+
+		Assert.IsTrue(list.HasNoMatches);
+		Assert.AreEqual(0, list.Groups.Count);
+
+		list.FilterText = string.Empty;
+
+		Assert.AreEqual(ShellCommandCategories.Order.Count, list.Groups.Count);
+	}
+
+	[TestMethod]
 	public async Task AChangedShortcutIsShownKeptAndRestored()
 	{
 		ShortcutsViewModel list = await ListAsync();

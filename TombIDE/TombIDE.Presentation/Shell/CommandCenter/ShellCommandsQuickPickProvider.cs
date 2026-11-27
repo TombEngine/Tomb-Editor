@@ -46,12 +46,11 @@ public sealed class ShellCommandsQuickPickProvider : IQuickPickProvider
 	/// <inheritdoc/>
 	public Task<IReadOnlyList<QuickPickItem>> GetItemsAsync(QuickPickRequest request, CancellationToken cancellationToken = default)
 	{
-		string category = _catalog.GetCategory();
 		IReadOnlyList<QuickPickItem> items =
 		[
 			.. _catalog.Commands.Select(command => new QuickPickItem(command.Id, _catalog.GetTitle(command))
 			{
-				Description = category,
+				Description = _catalog.GetCategory(command),
 				IconKey = command.IconKey,
 				TrailingText = _shortcuts.Get(command.Id) is { Length: > 0 } shortcut ? shortcut : null,
 				IsEnabled = command.CanRun

@@ -13,11 +13,80 @@
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+
+        <!--  One command: its title, the box for the shortcut, Set and Reset.  -->
+        <DataTemplate
+            x:Key="ShortcutRow"
+            DataType="{x:Type commands:ShortcutRowViewModel}">
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" />
+                    <TextBlock
+                        Foreground="{DynamicResource Brush_Text_Error}"
+                        Text="{Binding Problem}"
+                        Visibility="{Binding HasProblem, Converter={StaticResource VisibleIfTrue}}" />
+                </StackPanel>
+                <TextBox
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding EditText, UpdateSourceTrigger=PropertyChanged}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding ApplyCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <StackPanel
+                    Grid.Column="2"
+                    Margin="8,0,0,0"
+                    Orientation="Horizontal">
+                    <Button
+                        MinWidth="0"
+                        Command="{Binding ApplyCommand}"
+                        Content="{tomb:Localize ~TombIDE.Shell.Shortcuts.Set}" />
+                    <Button
+                        MinWidth="0"
+                        Margin="4,0,0,0"
+                        Command="{Binding ResetCommand}"
+                        Content="{tomb:Localize ~TombIDE.Shell.Shortcuts.Reset}"
+                        IsEnabled="{Binding IsCustomized}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!--  One group: the category as a muted heading, then its commands.  -->
+        <DataTemplate DataType="{x:Type commands:ShortcutGroupViewModel}">
+            <StackPanel>
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource Brush_Text_Muted}"
+                    Text="{Binding Title}">
+                    <TextBlock.Margin>
+                        <Thickness
+                            Bottom="{x:Static darkUI:Defaults.SmallThicknessWidth}"
+                            Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
+                    </TextBlock.Margin>
+                </TextBlock>
+                <ItemsControl
+                    Focusable="False"
+                    ItemTemplate="{StaticResource ShortcutRow}"
+                    ItemsSource="{Binding Rows}" />
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
-    <!-- The content of the list of keyboard shortcuts; the frame of the dialog service adds the title and the button that closes it. -->
+    <!--
+        The content of the list of keyboard shortcuts; the frame of the dialog service adds the title and the button that closes it. The commands are in groups by category (a heading, then the
+        commands by title), and the filter box narrows all the groups at once.
+    -->
     <Grid Margin="{x:Static darkUI:Defaults.MediumThickness}">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
@@ -28,64 +97,37 @@
             Text="{Binding Hint}"
             TextWrapping="Wrap" />
 
-        <ScrollViewer
+        <TextBox
             Grid.Row="1"
+            darkUI:WatermarkService.Watermark="{Binding FilterHint}"
+            AutomationProperties.AutomationId="ShortcutFilter"
+            AutomationProperties.Name="{Binding FilterHint}"
+            Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox.Margin>
+                <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+            </TextBox.Margin>
+        </TextBox>
+
+        <ScrollViewer
+            Grid.Row="2"
             MaxHeight="420"
             VerticalScrollBarVisibility="Auto">
             <ScrollViewer.Margin>
                 <Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
             </ScrollViewer.Margin>
-            <ItemsControl
-                Focusable="False"
-                ItemsSource="{Binding Rows}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type commands:ShortcutRowViewModel}">
-                        <Grid Margin="0,0,0,4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="170" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Title}" />
-                                <TextBlock
-                                    Foreground="{DynamicResource Brush_Text_Error}"
-                                    Text="{Binding Problem}"
-                                    Visibility="{Binding HasProblem, Converter={StaticResource VisibleIfTrue}}" />
-                            </StackPanel>
-                            <TextBox
-                                Grid.Column="1"
-                                Margin="8,0,0,0"
-                                VerticalAlignment="Center"
-                                Text="{Binding EditText, UpdateSourceTrigger=PropertyChanged}">
-                                <TextBox.InputBindings>
-                                    <KeyBinding Key="Return" Command="{Binding ApplyCommand}" />
-                                </TextBox.InputBindings>
-                            </TextBox>
-                            <StackPanel
-                                Grid.Column="2"
-                                Margin="8,0,0,0"
-                                Orientation="Horizontal">
-                                <Button
-                                    MinWidth="0"
-                                    Command="{Binding ApplyCommand}"
-                                    Content="{tomb:Localize ~TombIDE.Shell.Shortcuts.Set}" />
-                                <Button
-                                    MinWidth="0"
-                                    Margin="4,0,0,0"
-                                    Command="{Binding ResetCommand}"
-                                    Content="{tomb:Localize ~TombIDE.Shell.Shortcuts.Reset}"
-                                    IsEnabled="{Binding IsCustomized}" />
-                            </StackPanel>
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <StackPanel>
+                <TextBlock
+                    Foreground="{DynamicResource Brush_Text_Muted}"
+                    Text="{Binding NoMatchesText}"
+                    Visibility="{Binding HasNoMatches, Converter={StaticResource VisibleIfTrue}}" />
+                <ItemsControl
+                    Focusable="False"
+                    ItemsSource="{Binding Groups}" />
+            </StackPanel>
         </ScrollViewer>
 
         <Button
-            Grid.Row="2"
+            Grid.Row="3"
             Margin="0,8,0,0"
             HorizontalAlignment="Left"
             Command="{Binding ResetAllCommand}"

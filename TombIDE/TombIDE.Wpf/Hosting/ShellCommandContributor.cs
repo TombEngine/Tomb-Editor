@@ -70,6 +70,6 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 					return Task.CompletedTask;
 				})
 			.WithTitle(catalog.GetTitle(command))
-			.WithCategory(catalog.GetCategory())
+			.WithCategory(catalog.GetCategory(command))
 			.WithAvailability(() => command.CanRun ? null : _text["Shell.Commands.Unavailable"]);
 }

@@ -11,12 +11,16 @@ using TombIDE.Presentation.Localization;
 namespace TombIDE.Presentation.Shell.Commands;
 
 /// <summary>
-/// The list of the keyboard shortcuts of the shell ([SHELL-SHORTCUT-INFRA]): every command with its title, category and shortcut, a field to type another shortcut (a conflict with another command
-/// is refused and named), a reset for one command and for all of them. The changes are kept at once in the file of the user, so the dialog only closes.
+/// The list of the keyboard shortcuts of the shell ([SHELL-SHORTCUT-INFRA]): every command with its title, category and shortcut, grouped by category (the commands of a group by title), a filter
+/// over all the groups, a field to type another shortcut (a conflict with another command is refused and named), a reset for one command and for all of them. The changes are kept at once in the
+/// file of the user, so the dialog only closes.
 /// </summary>
 public sealed class ShortcutsViewModel : DialogViewModelBase<bool>, IDialogViewModel
 {
 	private readonly IShortcutBindings _bindings;
+	private string _filterText = string.Empty;
+	private bool _hasNoMatches;
+	private IReadOnlyList<ShortcutGroupViewModel> _groups;
 
 	/// <summary>
 	/// Creates the dialog.
@@ -28,10 +32,12 @@ public sealed class ShortcutsViewModel : DialogViewModelBase<bool>, IDialogViewM
 		: base(dismissedResult: true)
 	{
 		_bindings = bindings;
-
-		Rows = [.. commands.Commands.Select(command => new ShortcutRowViewModel(command.Id, commands.GetTitle(command), commands.GetCategory(), bindings, text, id => commands.Commands.FirstOrDefault(other => other.Id == id) is { } other ? commands.GetTitle(other) : id))];
+		Rows = [.. commands.Commands.Select(command => new ShortcutRowViewModel(command.Id, commands.GetTitle(command), commands.GetCategory(command), ShellCommandCategories.GetOrder(command.Category), bindings, text, id => commands.Commands.FirstOrDefault(other => other.Id == id) is { } other ? commands.GetTitle(other) : id))];
+		_groups = BuildGroups();
 		ResetAllCommand = new AsyncRelayCommand(ResetAllAsync);
 		Hint = text["Shell.Shortcuts.Hint"];
+		FilterHint = text["Shell.Shortcuts.Filter"];
+		NoMatchesText = text["Shell.Shortcuts.NoMatches"];
 		ResetAllText = text["Shell.Shortcuts.ResetAll"];
 
 		Title = text["Shell.Shortcuts.Title"];
@@ -41,6 +47,41 @@ public sealed class ShortcutsViewModel : DialogViewModelBase<bool>, IDialogViewM
 
 	/// <summary>Gets the commands with their shortcuts, in the order of the Command Center.</summary>
 	public IReadOnlyList<ShortcutRowViewModel> Rows { get; }
+
+	/// <summary>Gets the commands in groups by category, in the order of <see cref="ShellCommandCategories.Order"/>, and by title within a group, the ones that match <see cref="FilterText"/>.</summary>
+	public IReadOnlyList<ShortcutGroupViewModel> Groups
+	{
+		get => _groups;
+		private set
+		{
+			if (SetProperty(ref _groups, value))
+				HasNoMatches = value.Count == 0;
+		}
+	}
+
+	/// <summary>Gets or sets the text that narrows the list: a part of a title, a category or a shortcut, in every group.</summary>
+	public string FilterText
+	{
+		get => _filterText;
+		set
+		{
+			if (SetProperty(ref _filterText, value ?? string.Empty))
+				Groups = BuildGroups();
+		}
+	}
+
+	/// <summary>Gets a value indicating whether the filter hides every command.</summary>
+	public bool HasNoMatches
+	{
+		get => _hasNoMatches;
+		private set => SetProperty(ref _hasNoMatches, value);
+	}
+
+	/// <summary>Gets the hint of the filter box.</summary>
+	public string FilterHint { get; }
+
+	/// <summary>Gets the text that tells that the filter matches nothing.</summary>
+	public string NoMatchesText { get; }
 
 	/// <summary>Gets the line above the list that says how to change a shortcut.</summary>
 	public string Hint { get; }
@@ -58,6 +99,23 @@ public sealed class ShortcutsViewModel : DialogViewModelBase<bool>, IDialogViewM
 	protected override bool GetAcceptedResult()
 		=> true;
 
+	private ShortcutGroupViewModel[] BuildGroups()
+	{
+		string filter = _filterText.Trim();
+
+		return [.. Rows
+			.Where(row => filter.Length == 0 || Matches(row, filter))
+			.GroupBy(static row => (row.CategoryOrder, row.Category))
+			.OrderBy(static group => group.Key.CategoryOrder)
+			.ThenBy(static group => group.Key.Category, StringComparer.CurrentCultureIgnoreCase)
+			.Select(static group => new ShortcutGroupViewModel(group.Key.Category, [.. group.OrderBy(static row => row.Title, StringComparer.CurrentCultureIgnoreCase)]))];
+	}
+
+	private static bool Matches(ShortcutRowViewModel row, string filter)
+		=> row.Title.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+			|| row.Category.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+			|| row.Shortcut.Contains(filter, StringComparison.CurrentCultureIgnoreCase);
+
 	private async Task ResetAllAsync()
 	{
 		await _bindings.ResetAllAsync();
@@ -66,6 +124,13 @@ public sealed class ShortcutsViewModel : DialogViewModelBase<bool>, IDialogViewM
 			row.Refresh();
 	}
 }
+
+/// <summary>
+/// A group of the list of shortcuts: the heading (a category) and the commands under it.
+/// </summary>
+/// <param name="Title">The heading of the group.</param>
+/// <param name="Rows">The commands of the group, by title.</param>
+public sealed record ShortcutGroupViewModel(string Title, IReadOnlyList<ShortcutRowViewModel> Rows);
 
 /// <summary>
 /// A row of the list of shortcuts: one command, the shortcut that it has, and the field in which the user types another one.
@@ -85,14 +150,16 @@ public sealed class ShortcutRowViewModel : ObservableObject
 	/// <param name="commandId">The id of the command.</param>
 	/// <param name="title">The title of the command.</param>
 	/// <param name="category">The category of the command.</param>
+	/// <param name="categoryOrder">The place of the category among the groups of the list (<see cref="ShellCommandCategories.Order"/>); a category that is not in it comes last.</param>
 	/// <param name="bindings">The registry of the shortcuts.</param>
 	/// <param name="text">The texts.</param>
 	/// <param name="titleOf">Gets the title of a command from its id, to name the command that has a shortcut already.</param>
-	public ShortcutRowViewModel(string commandId, string title, string category, IShortcutBindings bindings, ILocalizer text, Func<string, string> titleOf)
+	public ShortcutRowViewModel(string commandId, string title, string category, int categoryOrder, IShortcutBindings bindings, ILocalizer text, Func<string, string> titleOf)
 	{
 		CommandId = commandId;
 		Title = title;
 		Category = category;
+		CategoryOrder = categoryOrder < 0 ? int.MaxValue : categoryOrder;
 		_bindings = bindings;
 		_text = text;
 		_titleOf = titleOf;
@@ -110,6 +177,9 @@ public sealed class ShortcutRowViewModel : ObservableObject
 
 	/// <summary>Gets the category of the command.</summary>
 	public string Category { get; }
+
+	/// <summary>Gets the place of the category among the groups of the list.</summary>
+	public int CategoryOrder { get; }
 
 	/// <summary>Gets the shortcut that the command has now.</summary>
 	public string Shortcut => _bindings.Get(CommandId);

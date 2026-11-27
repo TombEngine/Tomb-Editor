@@ -200,7 +200,7 @@ public class ShellViewsTests
 
 			_ = WpfTestHost.Render(view, 680, 600, "shortcuts");
 
-			Assert.AreEqual(list.Rows.Count, FindAll<TextBox>(view).Count(), "Each command has a box for its shortcut.");
+			Assert.AreEqual(list.Rows.Count + 1, FindAll<TextBox>(view).Count(), "Each command has a box for its shortcut, and the filter has one.");
 		});
 	}
 

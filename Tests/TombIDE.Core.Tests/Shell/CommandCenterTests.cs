@@ -96,7 +96,8 @@ public class CommandCenterTests
 		QuickPickItem launch = items.Single(static item => item.Key == ShellCommandIds.LaunchGame);
 
 		Assert.AreEqual("F4", launch.TrailingText);
-		Assert.AreEqual("Shell.Commands.Category", launch.Description, "The category follows the title.");
+		Assert.AreEqual("Shell.Commands.Categories.Game", launch.Description, "The category follows the title.");
+		Assert.AreEqual("Shell.Commands.Categories.Navigation", items.Single(static item => item.Key == ShellCommandIds.GoToAnything).Description);
 		Assert.IsFalse(launch.IsEnabled, "Launch Game cannot run with no project in front; the row is dimmed.");
 		Assert.IsTrue(items.Single(static item => item.Key == ShellCommandIds.NewProject).IsEnabled);
 
