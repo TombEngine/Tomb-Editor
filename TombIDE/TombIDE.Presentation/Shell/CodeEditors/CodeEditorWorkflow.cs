@@ -71,7 +71,7 @@ public sealed class CodeEditorWorkflow
 			return false;
 
 		if (!string.Equals(codePath, settings.VsCodePath, StringComparison.Ordinal))
-			settings = await _settings.UpdateAsync(current => current with { VsCodePath = codePath });
+			settings = await TryUpdateSettingsAsync(current => current with { VsCodePath = codePath }) ?? settings;
 
 		if (!settings.DoNotAskToInstallLuaExtension)
 			await OfferLuaExtensionAsync(codePath);
@@ -150,7 +150,22 @@ public sealed class CodeEditorWorkflow
 			_locator.InstallLuaExtension(codePath);
 
 		if (choice != LuaExtensionChoice.NotNow)
-			_ = await _settings.UpdateAsync(current => current with { DoNotAskToInstallLuaExtension = true });
+			_ = await TryUpdateSettingsAsync(current => current with { DoNotAskToInstallLuaExtension = true });
+	}
+
+	// The settings only spare a question next time: a file that cannot be written is logged, and the folder still opens.
+	private async Task<IdeSettings?> TryUpdateSettingsAsync(Func<IdeSettings, IdeSettings> change)
+	{
+		try
+		{
+			return await _settings.UpdateAsync(change);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The settings of the code editor could not be saved.");
+
+			return null;
+		}
 	}
 
 	private void OpenDownloadPage()

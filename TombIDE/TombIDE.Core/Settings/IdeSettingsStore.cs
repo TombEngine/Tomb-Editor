@@ -14,7 +14,7 @@ namespace TombIDE.Core.Settings;
 public interface IIdeSettingsStore
 {
 	/// <summary>
-	/// Reads the settings. A file that is not there, or that cannot be read, gives the defaults.
+	/// Reads the settings. A file that is not there, that is not valid (it is set aside as <c>.corrupt</c>) or that cannot be read now gives the defaults.
 	/// </summary>
 	/// <param name="cancellationToken">A token that cancels the wait.</param>
 	/// <returns>The settings.</returns>
@@ -26,6 +26,7 @@ public interface IIdeSettingsStore
 	/// <param name="change">Makes the new settings from the ones that the file holds.</param>
 	/// <param name="cancellationToken">A token that cancels the wait before the file is written.</param>
 	/// <returns>The settings that the file holds now.</returns>
+	/// <exception cref="IOException">The file cannot be read or written now; it is left as it is.</exception>
 	Task<IdeSettings> UpdateAsync(Func<IdeSettings, IdeSettings> change, CancellationToken cancellationToken = default);
 }
 
@@ -62,6 +63,13 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 		{
 			return Read();
 		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The file is there but cannot be read now: the defaults apply for the moment and the file is left as it is.
+			s_logger.Warn(exception, "The settings file {0} cannot be read now; the defaults apply.", _file);
+
+			return new IdeSettings();
+		}
 		finally
 		{
 			_ = _gate.Release();
@@ -78,7 +86,13 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 			IdeSettings updated = change(Read());
 
 			_ = Directory.CreateDirectory(Path.GetDirectoryName(_file) ?? string.Empty);
-			_ = await _writer.WriteAsync(_file, JsonSerializer.SerializeToUtf8Bytes(updated, s_options), AtomicWriteOptions.Default, cancellationToken).ConfigureAwait(false);
+			AtomicWriteResult result = await _writer.WriteAsync(_file, JsonSerializer.SerializeToUtf8Bytes(updated, s_options), AtomicWriteOptions.Default, cancellationToken).ConfigureAwait(false);
+
+			if (result.Outcome == AtomicWriteOutcome.Canceled)
+				throw new OperationCanceledException(cancellationToken);
+
+			if (result.Outcome != AtomicWriteOutcome.Written)
+				throw new IOException("The settings file " + _file + " could not be written (" + result.Outcome + ").", result.Exception);
 
 			return updated;
 		}
@@ -88,16 +102,19 @@ public sealed class IdeSettingsStore : IIdeSettingsStore
 		}
 	}
 
+	// A file that is not valid JSON is set aside and the defaults apply. A file that cannot be read now (in use, access denied) throws, so that a change is never written over it.
 	private IdeSettings Read()
 	{
 		if (!File.Exists(_file))
 			return new IdeSettings();
 
+		string text = File.ReadAllText(_file);
+
 		try
 		{
-			return JsonSerializer.Deserialize<IdeSettings>(File.ReadAllText(_file), s_options) ?? new IdeSettings();
+			return JsonSerializer.Deserialize<IdeSettings>(text, s_options) ?? new IdeSettings();
 		}
-		catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+		catch (JsonException exception)
 		{
 			s_logger.Warn(exception, "The settings file {0} could not be read; the defaults apply.", _file);
 

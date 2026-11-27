@@ -89,7 +89,7 @@ public class IdeSettingsStoreTests
 	}
 
 	[TestMethod]
-	public async Task AFileThatCannotBeReadIsSetAsideAndTheDefaultsApply()
+	public async Task AFileThatIsNotJsonIsSetAsideAndTheDefaultsApply()
 	{
 		Directory.CreateDirectory(_folder);
 		File.WriteAllText(Path.Combine(_folder, IdeSettingsStore.FileName), "{ not json");
@@ -98,6 +98,26 @@ public class IdeSettingsStoreTests
 
 		Assert.IsNull(settings.VsCodePath);
 		Assert.IsTrue(File.Exists(Path.Combine(_folder, IdeSettingsStore.FileName + ".corrupt")));
+	}
+
+	[TestMethod]
+	public async Task AFileThatIsInUseIsNeitherSetAsideNorWrittenOver()
+	{
+		var store = new IdeSettingsStore(_folder);
+		string file = Path.Combine(_folder, IdeSettingsStore.FileName);
+
+		_ = await store.UpdateAsync(static settings => settings with { VsCodePath = "code", SidebarShortcuts = [@"C:\A.exe"] });
+
+		string before = File.ReadAllText(file);
+
+		using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+		{
+			Assert.IsNull((await store.LoadAsync()).VsCodePath, "The defaults apply for the moment.");
+			_ = await Assert.ThrowsExceptionAsync<IOException>(() => store.UpdateAsync(static settings => settings with { DoNotAskToInstallLuaExtension = true }));
+		}
+
+		Assert.AreEqual(before, File.ReadAllText(file), "The shortcuts and the code editor of the user are kept.");
+		Assert.IsFalse(File.Exists(file + ".corrupt"));
 	}
 
 	[TestMethod]
