@@ -19,7 +19,7 @@
     </UserControl.Resources>
 
     <!--
-        The heading of a sub-page (design R6 to R9, owner 1 and 5): a 52 px row with the Back button (flat, no border, a 32 px hit area and a 20 px arrow; hover Background_High, pressed Background_Low), the
+        The heading of a sub-page (design R6 to R9, owner 1 and 5): a 52 px row with the Back button (flat, no border, also on hover: the DarkUI flat icon button draws a Border edge on hover, which the zero thickness hides; a 32 px hit area and a 20 px arrow; hover Background_High, pressed Background_Low), the
         breadcrumb that ends in the title (16 px semibold, a 12 px chevron with 8 px on each side) and, under the title, the muted line of the step. The block is centred on the row, so the Back button is
         centred on the title and the muted line together.
     -->
@@ -35,6 +35,7 @@
             Padding="0"
             VerticalAlignment="Center"
             AutomationProperties.AutomationId="PageBack"
+            BorderThickness="0"
             Command="{Binding BackCommand}"
             Cursor="Hand"
             Style="{StaticResource ButtonFlatIconOnly}"
