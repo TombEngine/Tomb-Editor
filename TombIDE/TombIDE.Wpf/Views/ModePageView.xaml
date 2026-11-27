@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:local="clr-namespace:TombIDE.Wpf.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
     d:DataContext="{d:DesignInstance Type=pages:ModePageViewModel}"
@@ -26,6 +27,7 @@
     -->
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -58,8 +60,21 @@
                 Text="{Binding Context}" />
         </StackPanel>
 
-        <StackPanel
+        <!--  The notice that the open converted the project file: under the heading of the page, until it is dismissed.  -->
+        <ContentControl
             Grid.Row="1"
+            Content="{Binding Notice}"
+            Focusable="False"
+            IsTabStop="False">
+            <ContentControl.ContentTemplate>
+                <DataTemplate>
+                    <local:SessionNoticeView />
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
+
+        <StackPanel
+            Grid.Row="2"
             HorizontalAlignment="Center"
             VerticalAlignment="Center">
             <TextBlock

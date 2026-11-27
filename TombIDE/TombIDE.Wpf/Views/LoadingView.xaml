@@ -23,8 +23,6 @@
 
             <sys:String x:Key="TickIcon">Misc/tick</sys:String>
             <sys:String x:Key="CurrentIcon">General/angle_right</sys:String>
-            <sys:String x:Key="InfoIcon">Misc/DarkUI/info</sys:String>
-            <sys:String x:Key="FolderIcon">General/folder</sys:String>
 
             <!--  One line of the list of steps: the tick, the angle or nothing at 14 px, then the name and what the step found. Pending steps are muted, the one that runs is bold.  -->
             <DataTemplate x:Key="StepTemplate" DataType="{x:Type loading:StartupStepViewModel}">
@@ -118,38 +116,6 @@
                 Focusable="False"
                 ItemTemplate="{StaticResource StepTemplate}"
                 ItemsSource="{Binding Steps}" />
-
-            <StackPanel Visibility="{Binding HasNotice, Converter={StaticResource VisibleIfTrue}}">
-                <Separator Margin="0,8,0,12" />
-                <StackPanel DataContext="{Binding Notice}" Orientation="Horizontal">
-                    <Image
-                        Width="16"
-                        Height="16"
-                        VerticalAlignment="Top"
-                        RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="{Binding Source={StaticResource InfoIcon}, Converter={StaticResource IconImage}}" />
-                    <StackPanel Width="448" Margin="8,0,0,0">
-                        <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-                        <TextBlock
-                            Margin="0,4,0,0"
-                            Text="{Binding Body}"
-                            TextWrapping="Wrap" />
-                        <Button
-                            Margin="0,8,0,0"
-                            HorizontalAlignment="Left"
-                            Command="{Binding ShowBackupCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <Image
-                                    Width="16"
-                                    Height="16"
-                                    RenderOptions.BitmapScalingMode="HighQuality"
-                                    Source="{Binding Source={StaticResource FolderIcon}, Converter={StaticResource IconImage}}" />
-                                <TextBlock Margin="6,0,0,0" Text="{Binding ShowBackupText}" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </StackPanel>
-            </StackPanel>
         </StackPanel>
     </Grid>
 </UserControl>

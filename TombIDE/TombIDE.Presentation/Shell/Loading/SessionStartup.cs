@@ -52,17 +52,20 @@ public sealed class SessionStartup
 		_text = text;
 
 		string? backup = session.Migration is { IsAlreadyMigrated: false, BackupFilePath: { } file } ? file : null;
-		ConversionNoticeViewModel? notice = backup is null
-			? null
-			: new ConversionNoticeViewModel(
+
+		if (backup is not null)
+		{
+			Notice = new ConversionNoticeViewModel(
 				text["Shell.Loading.Converted.Title"],
 				text.Format("Shell.Loading.Converted.Body", Path.GetFileName(backup)),
 				text["Shell.Loading.Converted.ShowBackup"],
+				text["Shell.Loading.Converted.Dismiss"],
 				() => starter.Start("explorer.exe", ["/select,\"" + backup + "\""]));
+		}
 
 		List<StartupStepViewModel> steps = [new(ReadStepId, text["Shell.Loading.Steps.Read"])];
 
-		if (notice is not null)
+		if (Notice is not null)
 			steps.Add(new(ConvertStepId, text["Shell.Loading.Steps.Convert"], text["Shell.Loading.Steps.ConvertDetail"]));
 
 		steps.Add(new(LauncherStepId, text["Shell.Loading.Steps.Launcher"]));
@@ -79,7 +82,6 @@ public sealed class SessionStartup
 			project.FindLauncher() ?? project.FindEngineExecutable(),
 			steps,
 			text["Shell.Loading.Current.Read"],
-			notice,
 			() => CancelRequested?.Invoke(this, EventArgs.Empty));
 	}
 
@@ -88,6 +90,12 @@ public sealed class SessionStartup
 
 	/// <summary>Gets the loading surface.</summary>
 	public LoadingViewModel Loading { get; }
+
+	/// <summary>
+	/// Gets the notice that the project file was converted (and where the backup is), or <see langword="null"/> when the open changed nothing. It is not part of the loading surface and asks for
+	/// nothing: the first page of the session shows it and the user dismisses it when they have read it.
+	/// </summary>
+	public ConversionNoticeViewModel? Notice { get; }
 
 	/// <summary>Gets a value indicating whether the start was canceled.</summary>
 	public bool IsCanceled => _cancellation.IsCancellationRequested;

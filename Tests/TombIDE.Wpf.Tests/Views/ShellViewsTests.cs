@@ -9,6 +9,7 @@ using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Headings;
+using TombIDE.Presentation.Shell.Loading;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
@@ -205,7 +206,7 @@ public class ShellViewsTests
 	}
 
 	[TestMethod]
-	public void TheLoadingSurfaceShowsTheStepsTheProgressAndTheNotice()
+	public void TheLoadingSurfaceShowsTheStepsTheProgressAndCancel()
 	{
 		TaskCompletionSource gate = new();
 
@@ -222,9 +223,40 @@ public class ShellViewsTests
 
 			Assert.AreEqual(session.Loading.Steps.Count, FindAll<TextBlock>(view).Count(block => session.Loading.Steps.Any(step => step.Text == block.Text)), "Each step is a line.");
 			Assert.IsNotNull(Find<ProgressBar>(view));
-			Assert.IsNotNull(Find<Button>(view, static button => button.Command is not null), "Cancel and Show Backup in Explorer are buttons.");
+			Assert.IsNotNull(Find<Button>(view, static button => button.Command is not null), "Cancel is a button.");
+			Assert.IsNull(Find<Button>(view, button => button.Command == session.Notice?.ShowBackupCommand), "The notice is not on the loading surface.");
 
 			gate.SetResult();
+		});
+	}
+
+	[TestMethod]
+	public void ThePageShowsTheConversionNoticeUntilItIsDismissed()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Sunken Archive", EngineIds.Trng));
+			ConversionNoticeViewModel notice = session.Notice ?? throw new AssertFailedException("The fixture is a project of the old format.");
+			var view = new ModePageView { DataContext = session.CurrentPage };
+
+			_ = WpfTestHost.Render(view, 900, 420, "mode-page-notice");
+
+			Button showBackup = Find<Button>(view, button => button.Command == notice.ShowBackupCommand) ?? throw new AssertFailedException("No Show Backup button.");
+			Button dismiss = Find<Button>(view, button => button.Command == notice.DismissCommand) ?? throw new AssertFailedException("No Dismiss button.");
+
+			Border frame = Find<Border>(view, static border => System.Windows.Automation.AutomationProperties.GetAutomationId(border) == "ConversionNotice") ?? throw new AssertFailedException("No notice frame.");
+
+			Assert.AreEqual(Visibility.Visible, frame.Visibility);
+			Assert.IsTrue(showBackup.ActualWidth > 0 && dismiss.ActualWidth > 0, "Both actions are laid out.");
+			Assert.IsTrue(dismiss.IsEnabled && dismiss.Focusable, "Dismiss is a button that can be reached with the keyboard.");
+
+			notice.DismissCommand.Execute(null);
+
+			_ = WpfTestHost.Render(view, 900, 420, "mode-page-notice-dismissed");
+
+			Assert.AreEqual(Visibility.Collapsed, frame.Visibility, "A dismissed notice is gone.");
 		});
 	}
 

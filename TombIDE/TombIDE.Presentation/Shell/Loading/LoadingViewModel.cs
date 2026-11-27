@@ -9,7 +9,7 @@ namespace TombIDE.Presentation.Shell.Loading;
 
 /// <summary>
 /// The loading surface of a project that is being opened (design V08, [SHELL-STARTUP-LOAD]): the shell frame is there at once, and the content area shows what the project is doing before it can be
-/// used: the game executable and the name of the project, the progress, the step that runs, the steps that are done and the ones that wait, Cancel, and the notice that the project file was converted.
+/// used: the game executable and the name of the project, the progress, the step that runs, the steps that are done and the ones that wait, and Cancel.
 /// </summary>
 public sealed class LoadingViewModel : ObservableObject
 {
@@ -24,7 +24,6 @@ public sealed class LoadingViewModel : ObservableObject
 	/// <param name="executablePath">The game executable whose icon the surface shows, or <see langword="null"/> when the project has none.</param>
 	/// <param name="steps">The steps, in the order that they run.</param>
 	/// <param name="initialText">What the line under the progress says before the first step.</param>
-	/// <param name="notice">The notice that the project file was converted, or <see langword="null"/>.</param>
 	/// <param name="cancel">What Cancel does: the shell stops the start and closes the project.</param>
 	public LoadingViewModel(
 		string title,
@@ -32,14 +31,12 @@ public sealed class LoadingViewModel : ObservableObject
 		string? executablePath,
 		IReadOnlyList<StartupStepViewModel> steps,
 		string initialText,
-		ConversionNoticeViewModel? notice,
 		Action cancel)
 	{
 		Title = title;
 		Subtitle = subtitle;
 		ExecutablePath = executablePath;
 		Steps = steps;
-		Notice = notice;
 		_currentText = initialText;
 
 		CancelCommand = new RelayCommand(cancel);
@@ -56,12 +53,6 @@ public sealed class LoadingViewModel : ObservableObject
 
 	/// <summary>Gets the steps, in the order that they run.</summary>
 	public IReadOnlyList<StartupStepViewModel> Steps { get; }
-
-	/// <summary>Gets the notice that the project file was converted, or <see langword="null"/> when it was not.</summary>
-	public ConversionNoticeViewModel? Notice { get; }
-
-	/// <summary>Gets a value indicating whether there is a notice to show.</summary>
-	public bool HasNotice => Notice is not null;
 
 	/// <summary>Gets how far the start is, from 0 to 100.</summary>
 	public double Progress

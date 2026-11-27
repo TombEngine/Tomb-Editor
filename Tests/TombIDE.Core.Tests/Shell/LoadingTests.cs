@@ -1,6 +1,7 @@
 using TombIDE.Core.Launching;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Loading;
+using TombIDE.Presentation.Shell.Pages;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.Shell;
@@ -98,25 +99,62 @@ public class LoadingTests
 	}
 
 	[TestMethod]
-	public async Task AConvertedProjectFileGivesANoticeUnderTheStepsAndAMessageInTheStatusBar()
+	public async Task AConvertedProjectFileGivesANoticeForThePagesAndAMessageInTheStatusBar()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
 
 		await WaitForStartAsync(session);
 
 		// The fixtures are projects of the XML format of the older releases, so opening one converts it.
-		ConversionNoticeViewModel? notice = session.Loading.Notice;
+		ConversionNoticeViewModel? notice = session.Notice;
 
 		Assert.IsNotNull(session.Session.Migration?.BackupFilePath);
 		Assert.IsNotNull(notice);
+		Assert.IsFalse(notice.IsDismissed, "The notice stays until the user dismisses it.");
 		StringAssert.Contains(notice.Body, Path.GetFileName(session.Session.Migration.BackupFilePath));
 		StringAssert.Contains(_parts.StatusBar.Message, "Shell.Loading.Converted.Status");
-		Assert.IsTrue(session.Loading.Steps.Any(static step => step.Id == "convert"));
-		Assert.AreEqual(0, _parts.Prompts.Information.Count, "Nothing has to be confirmed: the original is kept.");
+		Assert.IsTrue(session.Loading.Steps.Any(static step => step.Id == "convert"), "The conversion is a step of the loading surface; the notice is not part of it.");
+		Assert.AreEqual(0, _parts.Prompts.Information.Count, "Nothing has to be confirmed before the project opens: the original is kept.");
 
 		notice.ShowBackupCommand.Execute(null);
 
 		Assert.AreEqual("explorer.exe", _parts.Starter.Programs.Last().FileName);
+		Assert.IsFalse(notice.IsDismissed, "Showing the backup does not dismiss the notice.");
+	}
+
+	[TestMethod]
+	public async Task ADismissedNoticeStaysDismissedAndAReopenedProjectHasNone()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+
+		await WaitForStartAsync(session);
+
+		ConversionNoticeViewModel notice = session.Notice ?? throw new AssertFailedException("No notice.");
+
+		session.NavigateTo(ShellPageIds.Utilities);
+		session.NavigateTo(ShellPageIds.Levels);
+
+		Assert.IsFalse(notice.IsDismissed, "Moving between pages does not dismiss it.");
+
+		notice.DismissCommand.Execute(null);
+
+		Assert.IsTrue(notice.IsDismissed);
+		Assert.AreSame(notice, session.Notice, "The session keeps the notice object; the views hide it.");
+
+		string file = session.ProjectFile;
+
+		Assert.IsTrue(await _parts.Shell.CloseSessionAsync(session));
+
+		ShellOpenOutcome reopened = await _parts.Shell.OpenProjectAsync(file);
+
+		Assert.IsTrue(reopened.IsOpen);
+
+		ProjectSessionViewModel second = reopened.Session ?? throw new AssertFailedException("No session.");
+
+		await WaitForStartAsync(second);
+
+		Assert.IsNull(second.Notice, "The file is converted already, so the same conversion is never announced again.");
+		Assert.IsFalse(second.Loading.Steps.Any(static step => step.Id == "convert"));
 	}
 
 	[TestMethod]

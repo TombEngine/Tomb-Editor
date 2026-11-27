@@ -104,6 +104,21 @@ public class StatusBarAndPagesTests
 	}
 
 	[TestMethod]
+	public async Task EveryModePageOfAConvertedProjectCarriesTheNoticeOfItsSession()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
+
+		Assert.IsNotNull(session.Notice, "The fixture is a project of the old format.");
+
+		foreach (string pageId in session.GetModePageIds())
+		{
+			session.NavigateTo(pageId);
+
+			Assert.AreSame(session.Notice, ((ModePageViewModel?)session.CurrentPage)?.Notice, pageId);
+		}
+	}
+
+	[TestMethod]
 	public async Task OnlyTheScriptModeHasNoHeadingBecauseTheStudioFillsTheArea()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);

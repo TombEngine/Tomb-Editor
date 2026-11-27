@@ -1,3 +1,5 @@
+using TombIDE.Presentation.Shell.Loading;
+
 namespace TombIDE.Presentation.Shell.Pages;
 
 /// <summary>
@@ -24,6 +26,9 @@ public sealed class ModePageViewModel : ShellPageViewModel
 		EmptyTitle = emptyTitle;
 		EmptyText = emptyText;
 	}
+
+	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
+	public ConversionNoticeViewModel? Notice => Session.Notice;
 
 	/// <summary>Gets a value indicating whether the page has the heading band; the Scripting Studio fills the area and has none.</summary>
 	public bool HasHeading { get; init; } = true;

@@ -78,6 +78,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <summary>Gets the loading surface, which the content area shows while <see cref="IsStarting"/>.</summary>
 	public LoadingViewModel Loading => Startup.Loading;
 
+	/// <summary>Gets the notice that the open converted the project file or made a backup, or <see langword="null"/>; the pages of the session show it until it is dismissed.</summary>
+	public ConversionNoticeViewModel? Notice => Startup.Notice;
+
 	/// <summary>Gets the actions of the project: launch the game, show the folder.</summary>
 	public ProjectActions Actions { get; }
 

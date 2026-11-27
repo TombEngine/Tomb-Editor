@@ -1498,6 +1498,7 @@
 				"Title": "This project was converted to the new project format",
 				"Body": "It was saved by TombIDE 1.x. The original file is kept as {0} in the project folder. TombIDE 1.x cannot open the converted file; to go back, restore the backup.",
 				"ShowBackup": "Show Backup in Explorer",
+				"Dismiss": "Dismiss",
 				"Status": "{0} was converted to the new project format. The original is kept as {1}."
 			}
 		},
