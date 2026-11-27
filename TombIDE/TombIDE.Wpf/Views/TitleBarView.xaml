@@ -172,20 +172,23 @@
                         </Ellipse.Margin>
                     </Ellipse>
 
+                    <!--  The DarkUI flat icon button: 24 by 24 with a 16 px cross, no fill until the pointer is over it or it is pressed. A plain cross, so that nothing looks like a resting frame.  -->
                     <Button
                         x:Name="CloseButton"
                         Grid.Column="3"
-                        Width="20"
-                        Height="20"
+                        Width="{x:Static darkUI:Defaults.InputControl_Height}"
+                        Height="{x:Static darkUI:Defaults.InputControl_Height}"
                         Margin="8,0,8,0"
+                        Padding="0"
+                        AutomationProperties.Name="{Binding CloseTooltip}"
                         Command="{Binding CloseCommand}"
                         Cursor="Arrow"
-                        Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+                        Style="{StaticResource ButtonFlatIconOnly}"
                         ToolTip="{Binding CloseTooltip}">
                         <Image
-                            Width="12"
-                            Height="12"
-                            Source="{Binding Source=Misc/Close_16xLG, Converter={StaticResource IconImage}}"
+                            Width="{x:Static darkUI:Defaults.Image_MaxIconWidth}"
+                            Height="{x:Static darkUI:Defaults.Image_MaxIconHeight}"
+                            Source="{Binding Source=Actions/delete, Converter={StaticResource IconImage}}"
                             Style="{StaticResource ShellBarIcon}" />
                     </Button>
                 </Grid>
@@ -521,6 +524,7 @@
                         BorderThickness="0"
                         ItemsSource="{Binding Switcher.Entries}"
                         KeyDown="OnSwitcherListKeyDown"
+                        KeyboardNavigation.TabNavigation="Continue"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
                             <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="{x:Type ListBoxItem}">
