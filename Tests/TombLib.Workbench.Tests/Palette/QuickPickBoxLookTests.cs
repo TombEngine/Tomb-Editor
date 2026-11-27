@@ -1,8 +1,8 @@
+using Nickelony.Toolkit.QuickPick;
+using Nickelony.Toolkit.QuickPick.Wpf;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Nickelony.Toolkit.QuickPick;
-using Nickelony.Toolkit.QuickPick.Wpf;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Theming;
 

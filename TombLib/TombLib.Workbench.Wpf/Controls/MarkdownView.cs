@@ -1,7 +1,7 @@
-using System.Windows;
-using System.Windows.Controls;
 using Nickelony.CodeKit.Markdown;
 using Nickelony.CodeKit.Markdown.Wpf;
+using System.Windows;
+using System.Windows.Controls;
 
 namespace TombLib.Workbench.Wpf.Controls;
 

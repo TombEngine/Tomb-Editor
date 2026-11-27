@@ -7,7 +7,8 @@ namespace TombIDE.Wpf.Hosting;
 
 /// <summary>
 /// The announcements of the shell (<see cref="IShellPrompts"/>) in the message box of the Toolkit that the questions of the shell and the Scripting Studio use (<see cref="IMessageBoxService"/>),
-/// so that every message of the IDE looks the same and is shown over the window of the project in front.
+/// so that every message of the IDE looks the same. The box is owned by the dialog owner of the process (<c>DialogOwner</c>, which the shell window registers), the one window
+/// of the shell today; a window per project (plan section 6a, option B) would pass the window of the project instead.
 /// </summary>
 public sealed class WpfShellPrompts : IShellPrompts
 {
