@@ -57,4 +57,19 @@ internal static class LevelRecords
 
 		return new ProjectLevel(entry.Name, folder, entry.StartupFile, IsListed: true, IsExternal: project.IsExternal(folder));
 	}
+
+	/// <summary>
+	/// Finds the position of a level in the list of the project file.
+	/// </summary>
+	/// <exception cref="LevelOperationException">The project file does not list the level.</exception>
+	public static int IndexOf(Project project, ProjectLevel level)
+	{
+		for (int index = 0; index < project.Document.Levels.Count; index++)
+		{
+			if (string.Equals(StoredPath.Resolve(project.Document.Levels[index].Folder, project.Root), level.Directory, StringComparison.OrdinalIgnoreCase))
+				return index;
+		}
+
+		throw new LevelOperationException(LevelProblem.NotListed, level.Directory, "The project does not list the level in " + level.Directory + ".");
+	}
 }
