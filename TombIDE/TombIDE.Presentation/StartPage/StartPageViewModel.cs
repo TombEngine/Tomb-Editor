@@ -1,0 +1,441 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using NLog;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Input;
+using TombIDE.Core.Processes;
+using TombIDE.Core.Projects;
+using TombIDE.Core.Recents;
+using TombIDE.Presentation.Localization;
+using TombIDE.Presentation.Shell;
+
+namespace TombIDE.Presentation.StartPage;
+
+/// <summary>
+/// The start page (plan step 5.1, design V01, V02, V27): the projects that are open and the recent projects in groups by the time of their last opening, a search box over their names
+/// and folders, the inline actions and the context menu of a row, missing projects that are marked and can be found again or removed, the three tiles (New, Open, Import) and, when no
+/// project was ever opened, the first-run empty state.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Covers [START-RECENTS], [START-ACTIONS], [START-PERSISTENCE] and [START-SESSION]. The list is one flat sequence of <see cref="StartPageListItem"/> rows (headings and projects) that is
+/// built again from the list of projects and the open sessions whenever one of them changes; the selected project stays selected across it.
+/// </para>
+/// <para>
+/// "Reopen the last session's projects at startup" is not part of this step: whether the shell restores the projects of the last run is open question 5 of the plan.
+/// </para>
+/// </remarks>
+public sealed class StartPageViewModel : ObservableObject
+{
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	private readonly IRecentProjectsStore _recents;
+	private readonly IRecentProjectSummaryReader _summaries;
+	private readonly IProgramStarter _starter;
+	private readonly IShellStatus _status;
+	private readonly IShellPrompts _prompts;
+	private readonly ILocalizer _text;
+	private readonly IUiDispatcher _dispatcher;
+	private readonly TimeProvider _clock;
+	private readonly ObservableCollection<StartPageListItem> _items = [];
+
+	private ShellViewModel? _shell;
+	private IReadOnlyList<ShellTileViewModel> _tiles = [];
+	private StartPageProjectRow? _selected;
+	private string _searchText = string.Empty;
+	private int _refreshes;
+	private bool _hasProjects;
+	private int _openCount;
+	private int _totalCount;
+
+	/// <summary>
+	/// Creates the start page.
+	/// </summary>
+	/// <param name="recents">The list of projects.</param>
+	/// <param name="summaries">Reads the name and the engine of a project that is not open.</param>
+	/// <param name="starter">Shows a folder in the file explorer.</param>
+	/// <param name="status">Where the page tells what it did (and offers Undo).</param>
+	/// <param name="prompts">Tells the user what could not be done.</param>
+	/// <param name="text">The texts.</param>
+	/// <param name="dispatcher">Brings the changes of the list, which can be made on any thread, to the UI thread.</param>
+	/// <param name="clock">The clock that the groups of the list count days with.</param>
+	public StartPageViewModel(
+		IRecentProjectsStore recents,
+		IRecentProjectSummaryReader summaries,
+		IProgramStarter starter,
+		IShellStatus status,
+		IShellPrompts prompts,
+		ILocalizer text,
+		IUiDispatcher dispatcher,
+		TimeProvider clock)
+	{
+		_recents = recents;
+		_summaries = summaries;
+		_starter = starter;
+		_status = status;
+		_prompts = prompts;
+		_text = text;
+		_dispatcher = dispatcher;
+		_clock = clock;
+
+		Items = new ReadOnlyObservableCollection<StartPageListItem>(_items);
+		OpenSelectedCommand = new AsyncRelayCommand(() => _selected is { } row ? OpenAsync(row) : Task.CompletedTask, () => _selected is not null);
+		RenameSelectedCommand = new AsyncRelayCommand(() => _selected is { IsMissing: false } row ? RenameAsync(row) : Task.CompletedTask, () => _selected is { IsMissing: false });
+		RemoveSelectedCommand = new AsyncRelayCommand(() => _selected is { } row ? RemoveAsync(row) : Task.CompletedTask, () => _selected is not null);
+		ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty);
+
+		recents.Changed += (_, _) => _dispatcher.Post(() => _ = RefreshAsync());
+	}
+
+	/// <summary>Gets the rows of the list, in order: the groups with their headings.</summary>
+	public ReadOnlyObservableCollection<StartPageListItem> Items { get; }
+
+	/// <summary>Gets or sets the selected project; a heading cannot be selected.</summary>
+	public StartPageProjectRow? SelectedProject
+	{
+		get => _selected;
+		set
+		{
+			if (!SetProperty(ref _selected, value))
+				return;
+
+			OnPropertyChanged(nameof(PrimaryActionText));
+			OpenSelectedCommand.NotifyCanExecuteChanged();
+			RenameSelectedCommand.NotifyCanExecuteChanged();
+			RemoveSelectedCommand.NotifyCanExecuteChanged();
+		}
+	}
+
+	/// <summary>Gets or sets the text of the search box; it narrows the list by name or path.</summary>
+	public string SearchText
+	{
+		get => _searchText;
+		set
+		{
+			if (!SetProperty(ref _searchText, value))
+				return;
+
+			OnPropertyChanged(nameof(HasSearchText));
+
+			_ = RefreshAsync();
+		}
+	}
+
+	/// <summary>Gets a value indicating whether the search box holds text.</summary>
+	public bool HasSearchText => _searchText.Length > 0;
+
+	/// <summary>Gets a value indicating whether the list is empty and nothing was ever opened: the page shows the first-run empty state, with no list and no search box (V02).</summary>
+	public bool IsFirstRun => !_hasProjects;
+
+	/// <summary>Gets a value indicating whether the page shows the list (some project is known).</summary>
+	public bool HasProjects => _hasProjects;
+
+	/// <summary>Gets a value indicating whether a search matches no project.</summary>
+	public bool HasNoMatches => _hasProjects && _items.Count == 0;
+
+	/// <summary>Gets the muted context after the heading: "7 projects", or "3 open, 6 projects" while projects are open.</summary>
+	public string HeadingContext
+	{
+		get
+		{
+			if (!_hasProjects)
+				return string.Empty;
+
+			string total = _totalCount == 1 ? _text["Shell.StartPage.OneProject"] : _text.Format("Shell.StartPage.ProjectCount", _totalCount);
+
+			return _openCount > 0 ? _text.Format("Shell.StartPage.OpenAndTotal", _openCount, total) : total;
+		}
+	}
+
+	/// <summary>Gets the text of the button under the list: "Switch to Selected Project" when the selected project is open, otherwise "Open Selected Project".</summary>
+	public string PrimaryActionText
+		=> _text[_selected is { IsOpen: true } ? "Shell.StartPage.SwitchSelected" : "Shell.StartPage.OpenSelected"];
+
+	/// <summary>Opens the selected project, or switches to it when it is open; for a missing project it asks for its new folder.</summary>
+	public IAsyncRelayCommand OpenSelectedCommand { get; }
+
+	/// <summary>Opens the rename dialog for the selected project (F2).</summary>
+	public IAsyncRelayCommand RenameSelectedCommand { get; }
+
+	/// <summary>Removes the selected project from the list (Del).</summary>
+	public IAsyncRelayCommand RemoveSelectedCommand { get; }
+
+	/// <summary>Empties the search box.</summary>
+	public ICommand ClearSearchCommand { get; }
+
+	/// <summary>Gets the three tiles: create a new project, open a project file, import a game folder (design R4). They are the call to action beside the list and, with no project, the first-run page.</summary>
+	public IReadOnlyList<ShellTileViewModel> Tiles => _tiles;
+
+	private ShellViewModel Shell => _shell ?? throw new InvalidOperationException("The start page is not attached to the shell.");
+
+	/// <summary>
+	/// Connects the page to the shell whose projects it lists.
+	/// </summary>
+	/// <param name="shell">The shell.</param>
+	internal void Attach(ShellViewModel shell)
+	{
+		_shell = shell;
+		_tiles =
+		[
+			new ShellTileViewModel(_text["Shell.StartPage.Tile.New.Title"], _text["Shell.StartPage.Tile.New.Text"], "add-48", shell.NewProjectCommand, "TileNewProject"),
+			new ShellTileViewModel(_text["Shell.StartPage.Tile.Open.Title"], _text["Shell.StartPage.Tile.Open.Text"], "open-48", shell.OpenProjectFileCommand, "TileOpenProject"),
+			new ShellTileViewModel(_text["Shell.StartPage.Tile.Import.Title"], _text["Shell.StartPage.Tile.Import.Text"], "import-48", shell.ImportProjectCommand, "TileImportProject")
+		];
+
+		((INotifyCollectionChanged)shell.Sessions).CollectionChanged += (_, _) => _ = RefreshAsync();
+		shell.PropertyChanged += OnShellPropertyChanged;
+
+		_ = RefreshAsync();
+	}
+
+	/// <summary>
+	/// Reads the list of projects again and builds the rows. The newest call wins: an older one that finishes later changes nothing.
+	/// </summary>
+	/// <returns>A task that ends when the rows are up to date.</returns>
+	public async Task RefreshAsync()
+	{
+		if (_shell is null)
+			return;
+
+		int version = ++_refreshes;
+		IReadOnlyList<RecentProject> recents;
+
+		try
+		{
+			recents = await _recents.LoadAsync();
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The recent projects could not be read for the start page.");
+
+			return;
+		}
+
+		HashSet<string> openFiles = [.. _shell.Sessions.Select(static session => Path.GetFullPath(session.ProjectFile))];
+		RecentProject[] closed = [.. recents.Where(project => !openFiles.Contains(Path.GetFullPath(project.ProjectFile)))];
+		string filter = _searchText.Trim();
+
+		// The project files are read on a pool thread: a list of fifty projects must not stop the window.
+		List<StartPageProjectRow> rows = await Task.Run(() => closed.Select(CreateRecentRow).ToList());
+
+		if (version != _refreshes)
+			return;
+
+		StartPageProjectRow[] open = [.. _shell.Sessions.Select(CreateOpenRow)];
+
+		Apply(open, rows, filter);
+	}
+
+	/// <summary>
+	/// Opens what was dropped on the page: a project file opens ([START-ACTIONS]: dropping a <c>.trproj</c> file on the list).
+	/// </summary>
+	/// <param name="files">The paths that were dropped.</param>
+	/// <returns>A task that ends when the dropped file was handled.</returns>
+	public async Task HandleDropAsync(IReadOnlyList<string> files)
+	{
+		if (files.FirstOrDefault(ShellViewModel.IsProjectFile) is { } project)
+			_ = await Shell.OpenProjectAsync(project);
+	}
+
+	private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
+	{
+		// A project that was renamed, or one that came to the front, changes its row.
+		if (e.PropertyName is nameof(ShellViewModel.ActiveSession) or nameof(ShellViewModel.WindowTitle))
+			_ = RefreshAsync();
+	}
+
+	private void Apply(StartPageProjectRow[] open, List<StartPageProjectRow> recent, string filter)
+	{
+		string selectedFile = _selected?.ProjectFile ?? string.Empty;
+		DateTimeOffset now = _clock.GetLocalNow();
+
+		_totalCount = open.Length + recent.Count;
+		_openCount = open.Length;
+		_hasProjects = _totalCount > 0;
+
+		StartPageProjectRow[] shownOpen = [.. open.Where(row => Matches(row, filter))];
+		StartPageProjectRow[] shownRecent = [.. recent.Where(row => Matches(row, filter))];
+		var items = new List<StartPageListItem>();
+
+		if (shownOpen.Length > 0)
+		{
+			items.Add(new StartPageGroupHeading(_text["Shell.StartPage.Group.Open"]));
+			items.AddRange(shownOpen);
+		}
+
+		// The list is ordered by the time of the last opening (design V01: "Move up / Move down ... are removed: the list is ordered by date now"); entries without a time keep the order of the list.
+		foreach (IGrouping<StartPageGroup, StartPageProjectRow> group in shownRecent
+			.Select((row, index) => (row, index))
+			.OrderByDescending(static pair => pair.row.LastOpenedUtc ?? DateTime.MinValue)
+			.ThenBy(static pair => pair.index)
+			.Select(static pair => pair.row)
+			.GroupBy(row => StartPageGrouping.GroupOf(row.LastOpenedUtc, now, _clock.LocalTimeZone))
+			.OrderBy(static group => group.Key))
+		{
+			items.Add(new StartPageGroupHeading(_text["Shell.StartPage.Group." + group.Key]));
+			items.AddRange(group);
+		}
+
+		_items.Clear();
+
+		foreach (StartPageListItem item in items)
+			_items.Add(item);
+
+		SelectedProject = items.OfType<StartPageProjectRow>().FirstOrDefault(row => string.Equals(row.ProjectFile, selectedFile, StringComparison.OrdinalIgnoreCase))
+			?? items.OfType<StartPageProjectRow>().FirstOrDefault();
+
+		OnPropertyChanged(nameof(HeadingContext));
+		OnPropertyChanged(nameof(HasProjects));
+		OnPropertyChanged(nameof(IsFirstRun));
+		OnPropertyChanged(nameof(HasNoMatches));
+	}
+
+	private static bool Matches(StartPageProjectRow row, string filter)
+		=> filter.Length == 0
+			|| row.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
+			|| row.Folder.Contains(filter, StringComparison.CurrentCultureIgnoreCase);
+
+	private StartPageProjectRow CreateRecentRow(RecentProject project)
+	{
+		RecentProjectSummary summary = _summaries.Read(project.ProjectFile);
+		bool missing = project.IsMissing();
+
+		return new StartPageProjectRow(project.ProjectFile, summary.Name, project.Folder, project.LastOpenedUtc)
+		{
+			EngineName = summary.EngineName,
+			EngineBadge = summary.LevelBadge,
+			LauncherPath = missing ? null : summary.LauncherPath,
+			IsMissing = missing,
+			IsLegacyStructure = !missing && summary.IsLegacyStructure,
+			Detail = missing ? _text.Format("Shell.StartPage.MissingDetail", project.Folder) : project.Folder,
+			ChipText = missing ? _text["Shell.StartPage.Missing"] : summary.IsLegacyStructure ? _text["Shell.StartPage.Legacy"] : string.Empty,
+			ChipTooltip = missing ? _text["Shell.StartPage.MissingTooltip"] : summary.IsLegacyStructure ? _text["Shell.StartPage.LegacyTooltip"] : string.Empty,
+			OpenMenuText = _text[missing ? "Shell.StartPage.Menu.Browse" : "Shell.StartPage.Menu.Open"],
+			OpenCommand = new AsyncRelayCommand(() => OpenFromRowAsync(project.ProjectFile)),
+			RenameCommand = new AsyncRelayCommand(() => RenameFromRowAsync(project.ProjectFile), () => !missing),
+			OpenFolderCommand = new RelayCommand(() => OpenFolder(project.Folder)),
+			RemoveCommand = new AsyncRelayCommand(() => RemoveFromRowAsync(project.ProjectFile)),
+			BrowseCommand = new AsyncRelayCommand(() => BrowseAsync(project.ProjectFile)),
+			RenameTooltip = _text["Shell.StartPage.RenameTooltip"],
+			OpenFolderTooltip = missing ? _text["Shell.StartPage.OpenFolderMissingTooltip"] : _text["Shell.StartPage.OpenFolder"],
+			RemoveTooltip = _text["Shell.StartPage.RemoveTooltip"],
+			BrowseTooltip = _text["Shell.StartPage.BrowseTooltip"]
+		};
+	}
+
+	private StartPageProjectRow CreateOpenRow(ProjectSessionViewModel session)
+	{
+		string state = session.HasUnsavedWork ? _text["Shell.StartPage.UnsavedWork"] + " - " : string.Empty;
+		string file = session.ProjectFile;
+
+		return new StartPageProjectRow(file, session.Name, session.Root, null)
+		{
+			EngineName = session.EngineName,
+			EngineBadge = session.EngineBadge,
+			LauncherPath = session.Session.Project.FindLauncher(),
+			IsOpen = true,
+			IsActive = session.IsActive,
+			HasUnsavedWork = session.HasUnsavedWork,
+			ActiveText = session.IsActive ? _text["Shell.StartPage.Active"] : string.Empty,
+			Detail = state + session.Root,
+			OpenMenuText = _text["Shell.StartPage.Menu.Switch"],
+			OpenCommand = new RelayCommand(() => Shell.SwitchTo(session)),
+			RenameCommand = new AsyncRelayCommand(() => RenameFromRowAsync(file)),
+			OpenFolderCommand = new RelayCommand(() => OpenFolder(session.Root)),
+			RemoveCommand = new AsyncRelayCommand(() => RemoveFromRowAsync(file)),
+			RenameTooltip = _text["Shell.StartPage.RenameTooltip"],
+			OpenFolderTooltip = _text["Shell.StartPage.OpenFolder"],
+			RemoveTooltip = _text["Shell.StartPage.RemoveTooltip"]
+		};
+	}
+
+	private async Task OpenAsync(StartPageProjectRow row)
+	{
+		if (row.IsMissing)
+			await BrowseAsync(row.ProjectFile);
+		else
+			await OpenFromRowAsync(row.ProjectFile);
+	}
+
+	private async Task OpenFromRowAsync(string projectFile)
+	{
+		if (!File.Exists(projectFile))
+		{
+			await BrowseAsync(projectFile);
+
+			return;
+		}
+
+		_ = await Shell.OpenProjectAsync(projectFile);
+	}
+
+	private async Task BrowseAsync(string projectFile)
+		=> _ = await Shell.BrowseForMissingProjectAsync(projectFile);
+
+	private Task RenameAsync(StartPageProjectRow row)
+		=> RenameFromRowAsync(row.ProjectFile);
+
+	private Task RenameFromRowAsync(string projectFile)
+		=> Shell.RenameProjectAsync(projectFile);
+
+	private Task RemoveAsync(StartPageProjectRow row)
+		=> RemoveFromRowAsync(row.ProjectFile);
+
+	// Remove from List asks nothing: the status bar offers Undo instead of an "Are you sure?" box (design V01, "Remove from list without a prompt").
+	private async Task RemoveFromRowAsync(string projectFile)
+	{
+		IReadOnlyList<RecentProject> before = await _recents.LoadAsync();
+		int index = before.ToList().FindIndex(project => string.Equals(project.ProjectFile, projectFile, StringComparison.OrdinalIgnoreCase));
+
+		if (index < 0 || !await _recents.RemoveAsync(projectFile))
+			return;
+
+		RecentProject entry = before[index];
+		string name = _summaries.Read(projectFile).Name;
+
+		_status.Report(_text.Format("Shell.StartPage.Removed", name), _text["Shell.StartPage.Undo"], () => _ = RestoreAsync(entry, index));
+	}
+
+	private async Task RestoreAsync(RecentProject entry, int index)
+	{
+		try
+		{
+			_ = await _recents.RestoreAsync(entry, index);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The project {0} could not be put back on the list.", entry.ProjectFile);
+		}
+	}
+
+	private void OpenFolder(string folder)
+	{
+		string? target = Directory.Exists(folder) ? folder : ProjectRelocation.FindNearestExistingFolder(folder);
+
+		if (target is null)
+		{
+			_status.Report(_text.Format("Shell.StartPage.NoFolder", folder));
+
+			return;
+		}
+
+		try
+		{
+			_starter.OpenFolder(target);
+		}
+		catch (ProcessStartException exception)
+		{
+			s_logger.Warn(exception, "The folder {0} could not be shown.", target);
+
+			_ = _prompts.ShowErrorAsync(_text["Shell.Title"], _text.Format("Shell.StartPage.OpenFolderFailed", target, exception.Message));
+		}
+	}
+}

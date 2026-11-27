@@ -14,6 +14,7 @@ using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.StartPage;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.Shell;
@@ -38,8 +39,10 @@ internal sealed class ShellParts : IDisposable
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
+		StartPage = new StartPageViewModel(Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Starter, StatusBar, Prompts, Text, new ImmediateDispatcher(), Clock);
+		StartPageHost = new StartPageHostViewModel(StartPage);
 		RenameFlow = new ProjectRenameFlow(Dialogs, new ProjectRenamer(), Manager, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Prompts, StatusBar, Text);
-		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, new ExternalChangeReview(Questions, StatusBar, Text), RenameFlow);
+		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, new ExternalChangeReview(Questions, StatusBar, Text), RenameFlow, StartPageHost);
 	}
 
 	public FixtureWorkspace Workspace { get; }
@@ -61,6 +64,13 @@ internal sealed class ShellParts : IDisposable
 	public ShellViewModel Shell { get; }
 
 	public ProjectRenameFlow RenameFlow { get; }
+
+	public StartPageViewModel StartPage { get; }
+
+	public StartPageHostViewModel StartPageHost { get; }
+
+	/// <summary>The clock of the start page; a test sets the time.</summary>
+	public FakeClock Clock { get; } = new();
 
 	public SidebarViewModel Sidebar { get; }
 

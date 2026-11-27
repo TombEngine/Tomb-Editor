@@ -12,6 +12,8 @@
     <imaging:ShellImageConverter x:Key="IconImage" Kind="Icon" />
     <imaging:ShellImageConverter x:Key="BadgeImage" Kind="Badge" />
     <imaging:ShellImageConverter x:Key="ModeImage" Kind="Mode" />
+    <imaging:ShellImageConverter x:Key="TileImage" Kind="Tile" />
+    <imaging:ExecutableIconConverter x:Key="ExeIcon" />
 
     <!--  A toolbar button with an icon and a text (Launch Game): the 24 px bar height of DarkUI, 6 px at each side.  -->
     <Style
@@ -119,6 +121,78 @@
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+    </Style>
+
+    <!--
+        A tile (design R4, V01, V02, V12: the onboarding tiles of the start page and of the empty lists): the Low tone, no box edge at rest, a 32 px picture, the title at 13 px semibold and one muted
+        line, 64 px tall with 12 px between the picture and the text. Hover is the Alternative tone with the Border edge, pressed the selection tint with the Selection edge, and keyboard focus the Highlight
+        edge. It is a DarkUI button with another template, so it keeps the focus, the access keys and the automation of a button. Square corners. Pressed uses the checked look of the sidebar tiles.
+    -->
+    <Style
+        x:Key="ShellTileButton"
+        BasedOn="{StaticResource {x:Type Button}}"
+        TargetType="{x:Type Button}">
+        <Setter Property="Height" Value="Auto" />
+        <Setter Property="MinHeight" Value="64" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource Brush_Background_Low}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Padding">
+            <Setter.Value>
+                <Thickness
+                    Bottom="12"
+                    Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+                    Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+                    Top="12" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border
+                        x:Name="frame"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}"
+                        SnapsToDevicePixels="True">
+                        <Grid>
+                            <Rectangle
+                                x:Name="pressRect"
+                                Margin="{x:Static darkUI:Defaults.InvertedBorderThickness}"
+                                Fill="{DynamicResource Brush_CheckedHighlight}"
+                                IsHitTestVisible="False"
+                                Opacity="{DynamicResource Opacity_CheckedHighlight}"
+                                Visibility="Hidden" />
+                            <ContentPresenter
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Grid>
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
+                            <Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="frame" Property="BorderBrush" Value="{DynamicResource Brush_Selection}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="frame" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!--  The picture inside a bar button.  -->

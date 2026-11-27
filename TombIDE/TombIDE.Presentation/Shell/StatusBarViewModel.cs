@@ -26,6 +26,8 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 
 	private ShellViewModel? _shell;
 	private string? _message;
+	private Action? _action;
+	private string _actionText = string.Empty;
 	private string _engineText = string.Empty;
 	private string _engineTooltip = string.Empty;
 
@@ -40,6 +42,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 		_versions = versions;
 
 		EngineCommand = new RelayCommand(() => _ = _shell?.ActiveSession?.NavigateTo(ShellPageIds.UpdateEngine));
+		ActionCommand = new RelayCommand(RunAction);
 	}
 
 	/// <summary>Gets the message at the left of the bar: what the shell reported last, or "Ready".</summary>
@@ -60,15 +63,48 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// <summary>Gets the tooltip of the engine item.</summary>
 	public string EngineTooltip => _engineTooltip;
 
+	/// <summary>Gets the text of the action that the message offers ("Undo"), or an empty text.</summary>
+	public string ActionText => _actionText;
+
+	/// <summary>Gets a value indicating whether the message offers an action.</summary>
+	public bool HasAction => _action is not null;
+
+	/// <summary>Runs the action that the message offers, once: the offer ends with it.</summary>
+	public ICommand ActionCommand { get; }
+
 	/// <summary>Opens Update Engine for the project in front.</summary>
 	public ICommand EngineCommand { get; }
 
 	/// <inheritdoc/>
 	public void Report(string message)
+		=> SetMessage(message, string.Empty, null);
+
+	/// <inheritdoc/>
+	public void Report(string message, string actionText, Action action)
+		=> SetMessage(message, actionText, action);
+
+	private void SetMessage(string message, string actionText, Action? action)
 	{
 		_message = message;
+		_actionText = actionText;
+		_action = action;
 
 		OnPropertyChanged(nameof(Message));
+		OnPropertyChanged(nameof(ActionText));
+		OnPropertyChanged(nameof(HasAction));
+	}
+
+	private void RunAction()
+	{
+		Action? action = _action;
+
+		if (action is null)
+			return;
+
+		// The offer ends when it is used, so that Undo cannot run twice.
+		SetMessage(_message ?? string.Empty, string.Empty, null);
+
+		action();
 	}
 
 	/// <summary>

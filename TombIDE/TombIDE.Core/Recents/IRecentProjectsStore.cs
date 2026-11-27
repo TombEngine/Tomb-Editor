@@ -67,6 +67,15 @@ public interface IRecentProjectsStore
 	Task<bool> RemoveAsync(string projectFile, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Puts an entry back on the list at a place, with the time of its last opening ("Undo" of Remove from List). Nothing is done when a project of the same folder is on the list.
+	/// </summary>
+	/// <param name="entry">The entry as it was before it was removed.</param>
+	/// <param name="index">The place in the list; a place outside of the list is the first or the last.</param>
+	/// <param name="cancellationToken">A token that cancels the change before the file is written.</param>
+	/// <returns><see langword="true"/> when the entry was put back.</returns>
+	Task<bool> RestoreAsync(RecentProject entry, int index, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Moves an entry up or down the list.
 	/// </summary>
 	/// <param name="projectFile">The path of the project file of the entry.</param>

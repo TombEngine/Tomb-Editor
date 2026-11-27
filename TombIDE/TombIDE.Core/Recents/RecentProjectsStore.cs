@@ -215,6 +215,39 @@ public sealed class RecentProjectsStore : IRecentProjectsStore
 	}
 
 	/// <inheritdoc/>
+	public async Task<bool> RestoreAsync(RecentProject entry, int index, CancellationToken cancellationToken = default)
+	{
+		string file = Path.GetFullPath(entry.ProjectFile);
+
+		await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			List<string> paths = ReadPaths();
+
+			if (FindFolder(paths, file) is not null)
+				return false;
+
+			Dictionary<string, DateTime> times = ReadTimes();
+
+			paths.Insert(Math.Clamp(index, 0, paths.Count), file);
+
+			if (entry.LastOpenedUtc is { } opened)
+				times[file] = opened;
+
+			await WriteListAsync(paths, cancellationToken).ConfigureAwait(false);
+			await WriteTimesAsync(times, paths, cancellationToken).ConfigureAwait(false);
+			RaiseChanged();
+
+			return true;
+		}
+		finally
+		{
+			_ = _gate.Release();
+		}
+	}
+
+	/// <inheritdoc/>
 	public async Task<bool> MoveAsync(string projectFile, int offset, CancellationToken cancellationToken = default)
 	{
 		string file = Path.GetFullPath(projectFile);

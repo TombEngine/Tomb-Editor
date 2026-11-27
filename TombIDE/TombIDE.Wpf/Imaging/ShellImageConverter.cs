@@ -56,6 +56,9 @@ public sealed class ShellImageConverter : IValueConverter
 				case ShellImageKind.Mode:
 					return LoadPng("Resources/Modes/" + key + ".png");
 
+				case ShellImageKind.Tile:
+					return LoadPng("Resources/Tiles/" + key + ".png");
+
 				default:
 					return key == LogoKey ? LoadPng("TIDE.ico") : IconSources.Load(IconId.Parse(key));
 			}

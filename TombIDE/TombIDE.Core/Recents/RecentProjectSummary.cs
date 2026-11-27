@@ -13,7 +13,9 @@ namespace TombIDE.Core.Recents;
 /// <param name="EngineId">The id of the engine, or <see langword="null"/> when the file cannot be read or names an engine that is not known.</param>
 /// <param name="EngineName">The display name of the engine, or <see langword="null"/> when <see cref="EngineId"/> is.</param>
 /// <param name="LevelBadge">The name of the picture of the level badge of the engine, or <see langword="null"/> when <see cref="EngineId"/> is.</param>
-public sealed record RecentProjectSummary(string Name, string? EngineId, string? EngineName, string? LevelBadge);
+/// <param name="LauncherPath">The file that launches the game (the launcher of the project, or the engine executable), whose icon the list shows; <see langword="null"/> when there is none or the file cannot be read.</param>
+/// <param name="IsLegacyStructure">Whether the project folder has the legacy project structure (no <c>Engine</c> folder and no launcher).</param>
+public sealed record RecentProjectSummary(string Name, string? EngineId, string? EngineName, string? LevelBadge, string? LauncherPath = null, bool IsLegacyStructure = false);
 
 /// <summary>
 /// Reads the summary of a project file.
@@ -55,9 +57,15 @@ public sealed class RecentProjectSummaryReader : IRecentProjectSummaryReader
 		{
 			ProjectDocument document = _reader.Read(projectFile).Document;
 
-			return _catalog.TryGet(document.Engine, out EngineDefinition? engine)
-				? new RecentProjectSummary(document.Name, engine.Id, engine.DisplayName, engine.LevelBadge)
-				: new RecentProjectSummary(document.Name, null, null, null);
+			if (!_catalog.TryGet(document.Engine, out EngineDefinition? engine))
+				return new RecentProjectSummary(document.Name, null, null, null);
+
+			// The folder is read for the icon and the legacy mark; a project whose folder is away has neither.
+			string root = Path.GetDirectoryName(Path.GetFullPath(projectFile)) ?? string.Empty;
+			ProjectStructure structure = ProjectStructure.Read(root);
+			string? launcher = structure.Launcher ?? EngineExecutables.Find(engine, structure.EngineRoot);
+
+			return new RecentProjectSummary(document.Name, engine.Id, engine.DisplayName, engine.LevelBadge, launcher, structure.IsLegacy);
 		}
 		catch (Exception exception) when (exception is ProjectFileException or IOException or UnauthorizedAccessException)
 		{

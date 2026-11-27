@@ -1,0 +1,241 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using TombIDE.Core.Recents;
+using TombIDE.Core.Tests.Shell;
+using TombIDE.Presentation.StartPage;
+using TombIDE.Wpf.Tests.Infrastructure;
+using TombIDE.Wpf.Views;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Wpf.Tests.Views;
+
+/// <summary>
+/// The start page (plan step 5.1, design V01, V02, V27): the XAML loads with the DarkUI theme, the sizes that the design fixes hold (the 300 px column of tiles, tiles of 64 px with a 32 px picture,
+/// rows of 52 px, the 24 by 18 badge), the buttons of the selected and of the missing row show, and the first-run page replaces the list. The pictures land in
+/// <see cref="WpfTestHost.RenderFolder"/>.
+/// </summary>
+[TestClass]
+public class StartPageViewTests
+{
+	private static IEnumerable<T> FindAll<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, index);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T deeper in FindAll<T>(child))
+				yield return deeper;
+		}
+	}
+
+	private static string AutomationId(DependencyObject element)
+		=> System.Windows.Automation.AutomationProperties.GetAutomationId(element);
+
+	private static async Task<string> AddAsync(ShellParts parts, string name, DateTime openedUtc, string engineId = EngineIds.Ten)
+	{
+		string file = parts.Workspace.CreateProject(engineId, name: name).TrprojPath;
+		string timesFile = Path.Combine(parts.Workspace.Root, "config", RecentProjectsStore.TimesFileName);
+
+		_ = await parts.Recents.AddAsync(file);
+
+		Dictionary<string, string> times = File.Exists(timesFile) ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(timesFile)) ?? [] : [];
+
+		times[file] = openedUtc.ToString("O");
+		File.WriteAllText(timesFile, JsonSerializer.Serialize(times));
+
+		return file;
+	}
+
+	[TestMethod]
+	public void TheListTheTilesAndTheHeadingHaveTheSizesOfTheDesign()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", DateTime.UtcNow));
+			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", DateTime.UtcNow.AddDays(-1), EngineIds.Trng));
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+
+			_ = WpfTestHost.Render(view, 1200, 700, "start-page");
+
+			Button[] tiles = [.. FindAll<Button>(view).Where(static button => AutomationId(button).StartsWith("Tile", StringComparison.Ordinal))];
+
+			Assert.AreEqual(6, tiles.Length, "Three tiles beside the list, and the three of the first-run page, which is collapsed.");
+
+			Button[] shownTiles = [.. tiles.Where(static tile => tile.IsVisible || tile.ActualWidth > 0)];
+
+			Assert.IsTrue(shownTiles.Any(static tile => tile.ActualWidth == 300), "The column of tiles is 300 px wide.");
+
+			Button first = tiles.First(static tile => tile.ActualWidth == 300);
+
+			Assert.IsTrue(first.ActualHeight >= 64, "A tile is at least 64 px tall: " + first.ActualHeight);
+
+			Image picture = FindAll<Image>(first).First();
+
+			Assert.AreEqual(32, picture.Width, "The picture of a tile is 32 px.");
+			Assert.IsNotNull(picture.Source, "The picture is loaded.");
+
+			TextBox search = FindAll<TextBox>(view).Single();
+
+			Assert.AreEqual(24, search.ActualHeight, "The search box is 24 px tall.");
+
+			ListBox list = FindAll<ListBox>(view).Single();
+
+			Assert.AreEqual(4, list.Items.Count, "Two headings and two projects.");
+
+			// The first tile is level with the top of the list pane: the search box is 24 px and 8 px, so the tiles start 32 px under the heading.
+			Assert.AreEqual(search.TranslatePoint(new Point(0, 0), view).Y + 32, first.TranslatePoint(new Point(0, 0), view).Y, 1.0, "The tiles line up with the top of the list pane.");
+		});
+	}
+
+	[TestMethod]
+	public void ARowIs52PixelsTallWithABadgeOf24By18AndTheButtonsShowOnTheSelectedRow()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", DateTime.UtcNow));
+			WpfTestHost.Await(AddAsync(parts, "Sunken Archive", DateTime.UtcNow.AddHours(-1), EngineIds.Trng));
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+
+			_ = WpfTestHost.Render(view, 1200, 700, "start-page-rows");
+
+			ListBoxItem[] rows = [.. FindAll<ListBoxItem>(view).Where(static item => item.DataContext is StartPageProjectRow)];
+
+			Assert.AreEqual(2, rows.Length);
+			Assert.IsTrue(rows.All(static row => row.ActualHeight == 52), "A row is 52 px tall: " + string.Join(", ", rows.Select(static row => row.ActualHeight)));
+
+			Image badge = FindAll<Image>(rows[0]).First(static image => image.Style is not null && image.ToolTip is not null);
+
+			Assert.AreEqual(24, badge.ActualWidth);
+			Assert.AreEqual(18, badge.ActualHeight);
+
+			// The first row is selected: Rename, Open Folder and Remove from List show on it, and not on the other row.
+			Assert.IsTrue(rows[0].IsSelected, "The first row is selected.");
+
+			string[] selectedIds = [.. FindAll<Button>(rows[0]).Where(static button => button.ActualWidth > 0).Select(AutomationId).Where(static id => id.StartsWith("Row", StringComparison.Ordinal))];
+			string[] otherIds = [.. FindAll<Button>(rows[1]).Where(static button => button.ActualWidth > 0).Select(AutomationId).Where(static id => id.StartsWith("Row", StringComparison.Ordinal))];
+
+			CollectionAssert.AreEquivalent(new[] { "RowRename", "RowOpenFolder", "RowRemove" }, selectedIds);
+			Assert.AreEqual(0, otherIds.Length, "The buttons show on the selected row only.");
+			Assert.IsTrue(FindAll<Button>(rows[0]).Where(static button => AutomationId(button).StartsWith("Row", StringComparison.Ordinal) && button.ActualWidth > 0).All(static button => button.ActualWidth >= 24 && button.ActualHeight >= 24), "The buttons are at least 24 by 24 px.");
+		});
+	}
+
+	[TestMethod]
+	public void AMissingRowShowsItsThreeButtonsAndTheChipAtFullStrengthWhileItsIdentityFades()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			string file = WpfTestHost.Await(AddAsync(parts, "Lantern Keep", DateTime.UtcNow.AddDays(-30), EngineIds.Trle));
+			string second = WpfTestHost.Await(AddAsync(parts, "Verdant Temple", DateTime.UtcNow));
+
+			Directory.Delete(Path.GetDirectoryName(file)!, recursive: true);
+
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+
+			_ = WpfTestHost.Render(view, 1200, 700, "start-page-missing");
+
+			ListBoxItem missing = FindAll<ListBoxItem>(view).Single(static item => item.DataContext is StartPageProjectRow { IsMissing: true });
+			ListBoxItem[] visibleButtonsRows = [.. FindAll<ListBoxItem>(view).Where(static item => item.DataContext is StartPageProjectRow)];
+
+			string[] ids = [.. FindAll<Button>(missing).Where(static button => button.ActualWidth > 0).Select(AutomationId).Where(static id => id.StartsWith("Row", StringComparison.Ordinal))];
+
+			CollectionAssert.AreEquivalent(new[] { "RowBrowse", "RowOpenFolder", "RowRemove" }, ids, "A missing project offers Browse, Open Folder and Remove from List, and no Rename.");
+			Assert.AreEqual(2, visibleButtonsRows.Length);
+
+			// The project file is gone, so the row has the name of the file.
+			TextBlock name = FindAll<TextBlock>(missing).First(static block => block.FontWeight == FontWeights.SemiBold);
+
+			Assert.IsTrue(name.Opacity < 1.0, "The identity of the missing project is faded.");
+
+			Border chip = FindAll<Border>(missing).Single(static border => border.CornerRadius.TopLeft == 3 && border.ActualWidth > 0);
+
+			Assert.AreEqual(1.0, chip.Opacity, "The chip keeps its full strength.");
+			Assert.AreEqual(16, chip.ActualHeight);
+			Assert.IsNotNull(second);
+		});
+	}
+
+	[TestMethod]
+	public void TheFirstRunPageHasNoListAndNoSearchBoxAndTheFirstTileHasTheKeyboardFocus()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var window = new Window { Width = 1200, Height = 700, Content = new StartPageView { DataContext = parts.StartPage }, ShowActivated = false, WindowStyle = WindowStyle.None };
+
+			window.Show();
+
+			try
+			{
+				WpfTestHost.Flush();
+				WpfTestHost.Flush();
+
+				var view = (StartPageView)window.Content;
+				Button[] tiles = [.. FindAll<Button>(view).Where(static button => AutomationId(button).StartsWith("Tile", StringComparison.Ordinal))];
+				Button[] shown = [.. tiles.Where(static tile => tile.IsVisible)];
+
+				Assert.AreEqual(3, shown.Length, "Only the tiles of the first-run page are shown.");
+				Assert.IsTrue(shown.All(static tile => tile.ActualWidth == 280), "The tiles of the first-run page are 280 px wide.");
+				Assert.IsFalse(FindAll<ListBox>(view).Any(static list => list.IsVisible), "There is no list.");
+				Assert.IsFalse(FindAll<TextBox>(view).Any(static box => box.IsVisible), "There is no search box.");
+				Assert.IsTrue(shown[0].IsKeyboardFocused || shown[0].IsFocused, "The first tile has the keyboard focus.");
+
+				_ = WpfTestHost.Render(view, 1200, 700, "start-page-first-run");
+			}
+			finally
+			{
+				window.Close();
+			}
+		});
+	}
+
+	[TestMethod]
+	public void TheContextMenuOfARowHasTheCommandsOfTheDesign()
+	{
+		using var parts = new ShellParts();
+
+		WpfTestHost.Run(() =>
+		{
+			WpfTestHost.Await(AddAsync(parts, "Verdant Temple", DateTime.UtcNow));
+			WpfTestHost.Await(parts.StartPage.RefreshAsync());
+
+			var view = new StartPageView { DataContext = parts.StartPage };
+
+			_ = WpfTestHost.Render(view, 1200, 700, "start-page-menu");
+
+			ListBoxItem row = FindAll<ListBoxItem>(view).Single(static item => item.DataContext is StartPageProjectRow);
+
+			Assert.IsNotNull(row.ContextMenu, "A row has a context menu.");
+
+			string[] headers = [.. row.ContextMenu.Items.OfType<MenuItem>().Select(static item => item.Header?.ToString() ?? string.Empty)];
+
+			// The first item gets its text from the row, which the menu reads when it opens; the others are fixed texts.
+			Assert.AreEqual(4, headers.Length);
+			CollectionAssert.AreEqual(new[] { "Rename Project...", "Open Project Folder", "Remove from List" }, headers.Skip(1).ToArray());
+			Assert.AreEqual(FontWeights.SemiBold, row.ContextMenu.Items.OfType<MenuItem>().First().FontWeight, "The default command is bold.");
+			Assert.AreEqual(2, row.ContextMenu.Items.OfType<Separator>().Count(), "Two separators: after Open, and before Remove from List.");
+		});
+	}
+}

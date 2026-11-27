@@ -321,6 +321,63 @@ public class RecentProjectsStoreTests
 		=> Assert.AreEqual(Path.Combine(_config, "TombIDEProjects.xml"), CreateStore().ListFile);
 
 	[TestMethod]
+	public async Task ARemovedEntryIsRestoredAtItsPlaceWithTheTimeOfItsLastOpening()
+	{
+		string a = ProjectFile("A");
+		string b = ProjectFile("B");
+		string c = ProjectFile("C");
+		RecentProjectsStore store = CreateStore();
+
+		_ = await store.AddAsync(a);
+		_ = await store.AddAsync(b);
+		_ = await store.AddAsync(c);
+		_ = await store.RecordOpenedAsync(b);
+
+		RecentProject removed = (await store.LoadAsync())[1];
+
+		Assert.IsNotNull(removed.LastOpenedUtc);
+		Assert.IsTrue(await store.RemoveAsync(b));
+		Assert.IsTrue(await store.RestoreAsync(removed, 1));
+
+		IReadOnlyList<RecentProject> list = await store.LoadAsync();
+
+		CollectionAssert.AreEqual(new[] { a, b, c }, Paths(list));
+		Assert.AreEqual(removed.LastOpenedUtc, list[1].LastOpenedUtc, "The time of the last opening comes back with the entry.");
+	}
+
+	[TestMethod]
+	public async Task RestoringAnEntryWhoseProjectIsListedAlreadyChangesNothing()
+	{
+		string a = ProjectFile("A");
+		RecentProjectsStore store = CreateStore();
+		int raised = 0;
+
+		_ = await store.AddAsync(a);
+
+		store.Changed += (_, _) => raised++;
+
+		Assert.IsFalse(await store.RestoreAsync(new RecentProject(a, DateTime.UtcNow), 0));
+		Assert.AreEqual(0, raised);
+		Assert.AreEqual(1, (await store.LoadAsync()).Count);
+	}
+
+	[TestMethod]
+	public async Task APlaceOutsideTheListIsTheFirstOrTheLast()
+	{
+		string a = ProjectFile("A");
+		string b = ProjectFile("B");
+		string c = ProjectFile("C");
+		RecentProjectsStore store = CreateStore();
+
+		_ = await store.AddAsync(a);
+
+		Assert.IsTrue(await store.RestoreAsync(new RecentProject(b, null), 99));
+		Assert.IsTrue(await store.RestoreAsync(new RecentProject(c, null), -5));
+
+		CollectionAssert.AreEqual(new[] { c, a, b }, Paths(await store.LoadAsync()));
+	}
+
+	[TestMethod]
 	public async Task EveryChangeOfTheListRaisesChangedAndAReadRaisesNothing()
 	{
 		string a = ProjectFile("A");

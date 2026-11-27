@@ -48,10 +48,24 @@
         <StatusBarItem
             Padding="0"
             VerticalAlignment="Center">
-            <TextBlock
-                AutomationProperties.AutomationId="StatusMessage"
-                Text="{Binding Message}"
-                TextTrimming="CharacterEllipsis" />
+            <StackPanel Orientation="Horizontal">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="StatusMessage"
+                    Text="{Binding Message}"
+                    TextTrimming="CharacterEllipsis" />
+
+                <!--  The one action that a message offers (Undo of Remove from List): a flat 22 px button after the text.  -->
+                <Button
+                    Height="22"
+                    Margin="6,0,0,0"
+                    Padding="6,0"
+                    AutomationProperties.AutomationId="StatusAction"
+                    Command="{Binding ActionCommand}"
+                    Content="{Binding ActionText}"
+                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+                    Visibility="{Binding HasAction, Converter={StaticResource VisibleIfTrue}}" />
+            </StackPanel>
         </StatusBarItem>
     </StatusBar>
 </UserControl>

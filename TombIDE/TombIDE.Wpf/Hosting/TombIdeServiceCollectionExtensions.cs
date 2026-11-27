@@ -4,6 +4,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.Settings.QuickPick;
+using System;
 using System.IO;
 using TombIDE.Core;
 using TombIDE.Core.Build;
@@ -31,6 +32,7 @@ using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Reload;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Presentation.Shell.Switcher;
+using TombIDE.Presentation.StartPage;
 using TombIDE.Wpf.Views;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
@@ -126,6 +128,7 @@ public static class TombIdeServiceCollectionExtensions
 	public static IServiceCollection AddTombIdeShell(this IServiceCollection services, AppEnvironment environment)
 	{
 		services.AddSingleton<IUiDispatcher>(_ => UiDispatcher.FromCurrent());
+		services.AddSingleton(TimeProvider.System);
 		services.AddSingleton<ILocalizer, WpfLocalizer>();
 		services.AddSingleton<IShellPrompts, WpfShellPrompts>();
 		services.AddSingleton<IMessageBoxService>(_ => new WorkbenchMessageBoxService());
@@ -166,6 +169,8 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<StatusBarViewModel>();
 		services.AddSingleton<IShellStatus>(provider => provider.GetRequiredService<StatusBarViewModel>());
 
+		services.AddSingleton<StartPageViewModel>();
+		services.AddSingleton<StartPageHostViewModel>();
 		services.AddSingleton<ShellViewModel>();
 
 		services.AddSingleton<ShellWindow>();

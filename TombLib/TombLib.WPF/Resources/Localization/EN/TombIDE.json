@@ -1330,6 +1330,63 @@
 			"EngineTooltip": "Engine version. Select to open Update Engine."
 		},
 		"StartPage": {
+			"Title": "Start Page",
+			"SearchHint": "Search projects by name or path",
+			"NoMatch": "No project matches the search.",
+			"ProjectCount": "{0} projects",
+			"OneProject": "1 project",
+			"OpenAndTotal": "{0} open, {1}",
+			"Group": {
+				"Open": "Open projects",
+				"Today": "Today",
+				"Yesterday": "Yesterday",
+				"ThisWeek": "This week",
+				"Older": "Older"
+			},
+			"Active": "Active",
+			"Missing": "Not available",
+			"MissingTooltip": "The project file was not found. Browse for the moved project, or remove it from the list.",
+			"MissingDetail": "{0} \u00b7 folder not found",
+			"Legacy": "Legacy project structure",
+			"LegacyTooltip": "Opens normally. Some newer features are not available for this project.",
+			"UnsavedWork": "Unsaved changes",
+			"RenameTooltip": "Rename Project... (F2)",
+			"OpenFolder": "Open Project Folder",
+			"OpenFolderMissingTooltip": "Open Folder (the nearest folder that exists)",
+			"RemoveTooltip": "Remove from List (Del)",
+			"BrowseTooltip": "Browse... (find the moved project folder)",
+			"Menu": {
+				"Open": "Open",
+				"Switch": "Switch to Project",
+				"Browse": "Browse...",
+				"Rename": "Rename Project...",
+				"OpenFolder": "Open Project Folder",
+				"Remove": "Remove from List"
+			},
+			"OpenSelected": "Open Selected Project",
+			"SwitchSelected": "Switch to Selected Project",
+			"Tile": {
+				"New": {
+					"Title": "Create a New Project...",
+					"Text": "Start from an engine template."
+				},
+				"Open": {
+					"Title": "Open a .trproj File...",
+					"Text": "Open an existing TombIDE project."
+				},
+				"Import": {
+					"Title": "Import Project Using a .exe File...",
+					"Text": "Import a game folder without a project."
+				}
+			},
+			"FirstRun": {
+				"Title": "No projects yet",
+				"Text": "Create, open or import a project to begin. You can also drop a .trproj file here."
+			},
+			"Removed": "Removed {0} from the list.",
+			"Undo": "Undo",
+			"NoFolder": "The folder {0} and its parent folders are not there.",
+			"OpenFolderFailed": "The folder {0} could not be shown: {1}",
 			"NewProject": {
 				"Heading": "Create a New Project"
 			},

@@ -1,0 +1,560 @@
+<UserControl
+    x:Class="TombIDE.Wpf.Views.StartPageView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
+    xmlns:start="clr-namespace:TombIDE.Presentation.StartPage;assembly=TombIDE.Presentation"
+    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=start:StartPageViewModel}"
+    AllowDrop="True"
+    DragOver="OnDragOver"
+    Drop="OnDrop"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ShellStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+            <converters:TextToVisibilityConverter x:Key="TextToVisibility" />
+            <converters:BoolToDoubleConverter
+                x:Key="MissingOpacity"
+                FalseValue="1"
+                TrueValue="0.5" />
+
+            <!--  A tile: the 32 px picture, the title at 13 px semibold and one muted line (design R4).  -->
+            <DataTemplate DataType="{x:Type shell:ShellTileViewModel}">
+                <Button
+                    AutomationProperties.AutomationId="{Binding AutomationId}"
+                    Command="{Binding Command}"
+                    Style="{StaticResource ShellTileButton}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image
+                            Width="32"
+                            Height="32"
+                            VerticalAlignment="Center"
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            Source="{Binding IconKey, Converter={StaticResource TileImage}}" />
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+                                FontWeight="SemiBold"
+                                Text="{Binding Title}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                Margin="0,2,0,0"
+                                Foreground="{DynamicResource Brush_Text_Muted}"
+                                Text="{Binding Text}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </Button>
+            </DataTemplate>
+
+            <!--  The chip after the name of a project (design: 10 px, a 1 px Border edge, 3 px corners, 16 px tall). It is never faded with the identity of a missing row.  -->
+            <Style
+                x:Key="ProjectChip"
+                TargetType="{x:Type Border}">
+                <Setter Property="Height" Value="16" />
+                <Setter Property="Margin" Value="8,0,0,0" />
+                <Setter Property="Padding" Value="5,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+                <Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
+                <Setter Property="CornerRadius" Value="3" />
+            </Style>
+
+            <!--  The heading of a group of projects: 11 px semibold, muted, 12 px over and 4 px under it, 16 px in from the pane edge.  -->
+            <DataTemplate DataType="{x:Type start:StartPageGroupHeading}">
+                <TextBlock
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource Brush_Text_Muted}"
+                    Text="{Binding Title}">
+                    <TextBlock.Margin>
+                        <Thickness
+                            Bottom="4"
+                            Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+                            Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+                            Top="12" />
+                    </TextBlock.Margin>
+                </TextBlock>
+            </DataTemplate>
+
+            <!--
+                A project (design V01, V27): the icon of its launcher at 32 px, the name at 13 px semibold with the 24 by 18 badge of its engine and the chips, the folder (or state) under it in muted 11 px, and
+                at the end the state and the inline buttons. The buttons show on the selected row (Rename, Open Folder, Remove from List) and always on a missing project (Browse, Open Folder, Remove from List),
+                as translucent overlays, because they sit on the blue of the selection. A missing project fades only its identity.
+            -->
+            <DataTemplate DataType="{x:Type start:StartPageProjectRow}">
+                <Grid MinHeight="36">
+                    <Grid.Margin>
+                        <Thickness
+                            Bottom="8"
+                            Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+                            Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+                            Top="8" />
+                    </Grid.Margin>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid
+                            Width="32"
+                            Height="32"
+                            VerticalAlignment="Center"
+                            Opacity="{Binding IsMissing, Converter={StaticResource MissingOpacity}}">
+                            <Image
+                                RenderOptions.BitmapScalingMode="HighQuality"
+                                Source="{Binding Source=ide.logo, Converter={StaticResource IconImage}}" />
+                            <Image
+                                RenderOptions.BitmapScalingMode="HighQuality"
+                                Source="{Binding LauncherPath, Converter={StaticResource ExeIcon}}" />
+                        </Grid>
+
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+                                    FontWeight="SemiBold"
+                                    Opacity="{Binding IsMissing, Converter={StaticResource MissingOpacity}}"
+                                    Text="{Binding Name}"
+                                    TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                        <Style TargetType="{x:Type TextBlock}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <Image
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Opacity="{Binding IsMissing, Converter={StaticResource MissingOpacity}}"
+                                    Source="{Binding EngineBadge, Converter={StaticResource BadgeImage}}"
+                                    Style="{StaticResource ShellBadge}"
+                                    ToolTip="{Binding EngineName}" />
+
+                                <!--  The chips: Active (the project in front), Not available, Legacy project structure. They keep their full strength on a missing row.  -->
+                                <Border
+                                    Style="{StaticResource ProjectChip}"
+                                    Visibility="{Binding ActiveText, Converter={StaticResource TextToVisibility}}">
+                                    <TextBlock
+                                        FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+                                        Text="{Binding ActiveText}" />
+                                </Border>
+                                <Border
+                                    Style="{StaticResource ProjectChip}"
+                                    ToolTip="{Binding ChipTooltip}"
+                                    Visibility="{Binding ChipText, Converter={StaticResource TextToVisibility}}">
+                                    <TextBlock
+                                        FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+                                        Text="{Binding ChipText}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="{x:Type TextBlock}">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Info}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Warning}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock
+                                Margin="0,2,0,0"
+                                FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+                                Opacity="{Binding IsMissing, Converter={StaticResource MissingOpacity}}"
+                                Text="{Binding Detail}"
+                                TextTrimming="CharacterEllipsis">
+                                <TextBlock.Style>
+                                    <Style TargetType="{x:Type TextBlock}">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+                                                <Setter Property="Opacity" Value="0.85" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal">
+
+                        <!--  The state of an open project: the dot of the state legend while its studio has unsaved documents (the second line says it too).  -->
+                        <Ellipse
+                            Width="7"
+                            Height="7"
+                            VerticalAlignment="Center"
+                            Fill="{DynamicResource Brush_Text}"
+                            ToolTip="{Binding Detail}"
+                            Visibility="{Binding HasUnsavedWork, Converter={StaticResource VisibleIfTrue}}" />
+
+                        <!--  The inline buttons: 24 by 24, a 16 px icon, no fill at rest and the translucent hover and pressed overlays of the DarkUI menu items.  -->
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel.Margin>
+                                <Thickness Left="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+                            </StackPanel.Margin>
+                            <StackPanel.Style>
+                                <Style TargetType="{x:Type StackPanel}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+
+                            <Button
+                                AutomationProperties.AutomationId="RowBrowse"
+                                Command="{Binding BrowseCommand}"
+                                Style="{StaticResource ShellRowCloseButton}"
+                                ToolTip="{Binding BrowseTooltip}"
+                                Visibility="{Binding IsMissing, Converter={StaticResource VisibleIfTrue}}">
+                                <Image
+                                    Width="16"
+                                    Height="16"
+                                    Source="{Binding Source=General/new-folder, Converter={StaticResource IconImage}}" />
+                            </Button>
+                            <Button
+                                AutomationProperties.AutomationId="RowRename"
+                                Command="{Binding RenameCommand}"
+                                Style="{StaticResource ShellRowCloseButton}"
+                                ToolTip="{Binding RenameTooltip}"
+                                Visibility="{Binding HasRenameButton, Converter={StaticResource VisibleIfTrue}}">
+                                <Image
+                                    Width="16"
+                                    Height="16"
+                                    Source="{Binding Source=General/edit, Converter={StaticResource IconImage}}" />
+                            </Button>
+                            <Button
+                                Margin="4,0,0,0"
+                                AutomationProperties.AutomationId="RowOpenFolder"
+                                Command="{Binding OpenFolderCommand}"
+                                Style="{StaticResource ShellRowCloseButton}"
+                                ToolTip="{Binding OpenFolderTooltip}">
+                                <Image
+                                    Width="16"
+                                    Height="16"
+                                    Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+                            </Button>
+                            <Button
+                                Margin="4,0,0,0"
+                                AutomationProperties.AutomationId="RowRemove"
+                                Command="{Binding RemoveCommand}"
+                                Style="{StaticResource ShellRowCloseButton}"
+                                ToolTip="{Binding RemoveTooltip}">
+                                <Image
+                                    Width="16"
+                                    Height="16"
+                                    Source="{Binding Source=General/list-remove, Converter={StaticResource IconImage}}" />
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <UserControl.InputBindings>
+        <KeyBinding
+            Key="F2"
+            Command="{Binding RenameSelectedCommand}" />
+    </UserControl.InputBindings>
+
+    <!--
+        The start page (design V01, V02, V27): the heading (the home glyph, "Start Page" at 20 px, the muted context), then the list at the left and the three tiles at the right (300 px, 16 px between,
+        the first tile level with the list: the search box is 24 px and 8 px, so the tiles start 32 px down). With no project at all the page is the first-run state: no list, no search box, the call to
+        action centred (design V02). The page margin is 16 px, as the panes of the Level Manager have it.
+    -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.Margin>
+            <Thickness
+                Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+                Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+                Right="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+        </Grid.Margin>
+
+        <StackPanel
+            Height="52"
+            Margin="0,0,0,4"
+            Orientation="Horizontal">
+            <Image
+                Width="20"
+                Height="20"
+                VerticalAlignment="Center"
+                RenderOptions.BitmapScalingMode="HighQuality"
+                Source="{Binding Source=General/home, Converter={StaticResource IconImage}}" />
+            <TextBlock
+                Margin="12,0,0,0"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="StartPageHeading"
+                FontSize="{x:Static darkUI:Defaults.H1FontSize}"
+                FontWeight="SemiBold"
+                Text="{tomb:Localize ~TombIDE.Shell.StartPage.Title}" />
+            <TextBlock
+                Margin="12,0,0,0"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="StartPageContext"
+                FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+                Foreground="{DynamicResource Brush_Text_Muted}"
+                Text="{Binding HeadingContext}" />
+        </StackPanel>
+
+        <!--  The list and the tiles: shown when some project is known.  -->
+        <Grid
+            Grid.Row="1"
+            Visibility="{Binding HasProjects, Converter={StaticResource VisibleIfTrue}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="300" />
+            </Grid.ColumnDefinitions>
+
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Margin="0,0,0,8">
+                    <TextBox
+                        x:Name="SearchBox"
+                        Padding="22,3,3,3"
+                        AutomationProperties.AutomationId="StartPageSearch"
+                        AutomationProperties.Name="{tomb:Localize ~TombIDE.Shell.StartPage.SearchHint}"
+                        Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <!--  The search icon (12 px) and the hint, which is drawn over the box while it is empty, after the icon.  -->
+                    <Image
+                        Width="12"
+                        Height="12"
+                        Margin="6,0,0,0"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        IsHitTestVisible="False"
+                        Source="{Binding Source=General/search, Converter={StaticResource IconImage}}" />
+                    <TextBlock
+                        Margin="23,0,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+                        Foreground="{DynamicResource Brush_Text_Muted}"
+                        IsHitTestVisible="False"
+                        Text="{tomb:Localize ~TombIDE.Shell.StartPage.SearchHint}">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasSearchText}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+
+                <!--  The pane of the list (design R3, R6): the Low tone with the Border_Low edge, the rows without boxes, the action row at the foot with the primary action.  -->
+                <Border
+                    Grid.Row="1"
+                    Background="{DynamicResource Brush_Background_Low}"
+                    BorderBrush="{DynamicResource Brush_Border_Low}"
+                    BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+                    <DockPanel>
+                        <Border
+                            MinHeight="49"
+                            BorderBrush="{DynamicResource Brush_Border}"
+                            BorderThickness="0,1,0,0"
+                            DockPanel.Dock="Bottom">
+                            <Button
+                                MinWidth="75"
+                                Margin="16,12"
+                                HorizontalAlignment="Right"
+                                AutomationProperties.AutomationId="OpenSelected"
+                                Command="{Binding OpenSelectedCommand}"
+                                IsDefault="True">
+                                <StackPanel Orientation="Horizontal">
+                                    <Image
+                                        Width="16"
+                                        Height="16"
+                                        Source="{Binding Source=ide.logo, Converter={StaticResource IconImage}}"
+                                        Style="{StaticResource ShellBarIcon}" />
+                                    <TextBlock
+                                        Margin="6,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Text="{Binding PrimaryActionText}" />
+                                </StackPanel>
+                            </Button>
+                        </Border>
+
+                        <Grid>
+                            <ListBox
+                                x:Name="ProjectList"
+                                Padding="0,4,0,0"
+                                AlternationCount="0"
+                                AutomationProperties.AutomationId="ProjectList"
+                                BorderThickness="0"
+                                HorizontalContentAlignment="Stretch"
+                                ItemsSource="{Binding Items}"
+                                KeyboardNavigation.TabNavigation="Continue"
+                                MouseDoubleClick="OnListDoubleClick"
+                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                SelectedItem="{Binding SelectedProject, Mode=TwoWay}">
+                                <ListBox.InputBindings>
+                                    <KeyBinding
+                                        Key="Return"
+                                        Command="{Binding OpenSelectedCommand}" />
+                                    <KeyBinding
+                                        Key="Delete"
+                                        Command="{Binding RemoveSelectedCommand}" />
+                                </ListBox.InputBindings>
+                                <ListBox.ItemContainerStyle>
+                                    <Style
+                                        BasedOn="{StaticResource ShellMenuListItem}"
+                                        TargetType="{x:Type ListBoxItem}">
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="AutomationProperties.AutomationId" Value="ProjectRow" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelectable}" Value="False">
+                                                <Setter Property="Focusable" Value="False" />
+                                                <Setter Property="IsHitTestVisible" Value="False" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsSelectable}" Value="True">
+                                                <Setter Property="ContextMenu">
+                                                    <Setter.Value>
+                                                        <ContextMenu>
+                                                            <MenuItem
+                                                                Command="{Binding OpenCommand}"
+                                                                FontWeight="SemiBold"
+                                                                Header="{Binding OpenMenuText}" />
+                                                            <Separator Visibility="{Binding HasRenameButton, Converter={StaticResource VisibleIfTrue}}" />
+                                                            <MenuItem
+                                                                Command="{Binding RenameCommand}"
+                                                                Header="{tomb:Localize ~TombIDE.Shell.StartPage.Menu.Rename}"
+                                                                InputGestureText="F2"
+                                                                Visibility="{Binding HasRenameButton, Converter={StaticResource VisibleIfTrue}}" />
+                                                            <MenuItem
+                                                                Command="{Binding OpenFolderCommand}"
+                                                                Header="{tomb:Localize ~TombIDE.Shell.StartPage.Menu.OpenFolder}" />
+                                                            <Separator />
+                                                            <MenuItem
+                                                                Command="{Binding RemoveCommand}"
+                                                                Header="{tomb:Localize ~TombIDE.Shell.StartPage.Menu.Remove}"
+                                                                InputGestureText="Del" />
+                                                        </ContextMenu>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                            </ListBox>
+
+                            <!--  A search that matches nothing.  -->
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource Brush_Text_Muted}"
+                                Text="{tomb:Localize ~TombIDE.Shell.StartPage.NoMatch}"
+                                Visibility="{Binding HasNoMatches, Converter={StaticResource VisibleIfTrue}}" />
+                        </Grid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <ItemsControl
+                Grid.Column="2"
+                Margin="0,32,0,0"
+                Focusable="False"
+                ItemsSource="{Binding Tiles}">
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="{x:Type ContentPresenter}">
+                        <Setter Property="Margin" Value="0,0,0,8" />
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+            </ItemsControl>
+        </Grid>
+
+        <!--  The first-run state (design V02): a 16 px semibold title, one muted line, then the three tiles in a row, the first with the keyboard focus.  -->
+        <StackPanel
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Visibility="{Binding IsFirstRun, Converter={StaticResource VisibleIfTrue}}">
+            <TextBlock
+                HorizontalAlignment="Center"
+                AutomationProperties.AutomationId="FirstRunTitle"
+                FontSize="{x:Static darkUI:Defaults.H2FontSize}"
+                FontWeight="SemiBold"
+                Text="{tomb:Localize ~TombIDE.Shell.StartPage.FirstRun.Title}" />
+            <TextBlock
+                MaxWidth="460"
+                Margin="0,8,0,0"
+                HorizontalAlignment="Center"
+                Foreground="{DynamicResource Brush_Text_Muted}"
+                Text="{tomb:Localize ~TombIDE.Shell.StartPage.FirstRun.Text}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+            <ItemsControl
+                x:Name="FirstRunTiles"
+                Margin="0,16,0,0"
+                HorizontalAlignment="Center"
+                Focusable="False"
+                ItemsSource="{Binding Tiles}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="{x:Type ContentPresenter}">
+                        <Setter Property="Margin" Value="0,0,8,0" />
+                        <Setter Property="Width" Value="280" />
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+            </ItemsControl>
+        </StackPanel>
+    </Grid>
+</UserControl>

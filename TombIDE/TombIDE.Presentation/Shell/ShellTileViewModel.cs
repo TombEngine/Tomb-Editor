@@ -1,0 +1,14 @@
+using System.Windows.Input;
+
+namespace TombIDE.Presentation.Shell;
+
+/// <summary>
+/// An onboarding tile (design R4: the three tiles of the start page, and the tiles of the empty lists of the Level Manager and the Plugin Manager): a picture, a title, one muted line and the
+/// command that it runs.
+/// </summary>
+/// <param name="Title">The title, at 13 px semibold.</param>
+/// <param name="Text">The muted line under the title.</param>
+/// <param name="IconKey">The key of the 48 px picture, which the tile shows at 32 px (<c>add-48</c>).</param>
+/// <param name="Command">What the tile does.</param>
+/// <param name="AutomationId">The automation id of the tile, for the tests of the real application.</param>
+public sealed record ShellTileViewModel(string Title, string Text, string IconKey, ICommand Command, string AutomationId);

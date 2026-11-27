@@ -522,3 +522,14 @@ internal sealed class FakeLauncherUpdater : ILauncherUpdater
 		return Task.FromResult(Result);
 	}
 }
+
+/// <summary>A clock that a test sets: the time, in the time zone UTC, so that the days of the start page groups do not depend on the computer of the test.</summary>
+internal sealed class FakeClock : TimeProvider
+{
+	public DateTimeOffset Now { get; set; } = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
+
+	public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
+	public override DateTimeOffset GetUtcNow()
+		=> Now;
+}

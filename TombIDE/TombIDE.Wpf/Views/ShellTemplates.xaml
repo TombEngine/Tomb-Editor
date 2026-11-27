@@ -4,12 +4,17 @@
     xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
     xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
     xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
+    xmlns:start="clr-namespace:TombIDE.Presentation.StartPage;assembly=TombIDE.Presentation"
     xmlns:views="clr-namespace:TombIDE.Wpf.Views">
 
     <!-- The data templates of the shell: each view model of a page or a region is mapped to its view here. A new page adds its template to this file. -->
 
     <DataTemplate DataType="{x:Type shell:StartPageHostViewModel}">
         <views:StartPageHostView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type start:StartPageViewModel}">
+        <views:StartPageView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type loading:LoadingViewModel}">

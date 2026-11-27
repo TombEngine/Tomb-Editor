@@ -74,6 +74,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <param name="bindings">The registry of the keyboard shortcuts.</param>
 	/// <param name="externalChanges">Looks for projects that changed on the disk, when the window comes to the front.</param>
 	/// <param name="renameFlow">Renames a project through the Rename Project dialog.</param>
+	/// <param name="startPage">The host of the start pages.</param>
 	public ShellViewModel(
 		IProjectSessionManager manager,
 		IRecentProjectsStore recents,
@@ -87,11 +88,14 @@ public sealed class ShellViewModel : ObservableObject
 		StatusBarViewModel statusBar,
 		IShortcutBindings bindings,
 		ExternalChangeReview externalChanges,
-		ProjectRenameFlow renameFlow)
+		ProjectRenameFlow renameFlow,
+		StartPageHostViewModel startPage)
 	{
 		_bindings = bindings;
 		_externalChanges = externalChanges;
 		_renameFlow = renameFlow;
+
+		StartPage = startPage;
 		_manager = manager;
 		_recents = recents;
 		_sessionFactory = sessionFactory;
@@ -130,6 +134,7 @@ public sealed class ShellViewModel : ObservableObject
 		titleBar.Attach(this);
 		sidebar.Attach(this);
 		statusBar.Attach(this);
+		startPage.Attach(this);
 
 		Commands = new ShellCommandCatalog(this, text);
 	}
@@ -141,7 +146,7 @@ public sealed class ShellViewModel : ObservableObject
 	public ReadOnlyObservableCollection<ProjectSessionViewModel> BackgroundSessions { get; }
 
 	/// <summary>Gets the host of the start pages, which the main region shows while no project is in front.</summary>
-	public StartPageHostViewModel StartPage { get; } = new();
+	public StartPageHostViewModel StartPage { get; }
 
 	/// <summary>
 	/// Gets what the main region shows: the current page of the session in front, or the host of the start pages when none is in front. The view maps the type of each page to a

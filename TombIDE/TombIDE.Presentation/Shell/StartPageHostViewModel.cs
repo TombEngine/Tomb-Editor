@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using TombIDE.Presentation.StartPage;
 
 namespace TombIDE.Presentation.Shell;
 
@@ -18,12 +19,29 @@ public enum StartPageKind
 }
 
 /// <summary>
-/// What the main region shows while no project is in front: the host of the start pages (phase 5). The pages are not built yet, so each shows a placeholder under its heading; the start
-/// page, New Project and Import Project replace them in phase 5.
+/// What the main region shows while no project is in front: the host of the start pages (phase 5). The start page is built (step 5.1); New Project and Import Project show a placeholder under
+/// their heading until steps 5.2 and 5.3 replace it.
 /// </summary>
 public sealed class StartPageHostViewModel : ObservableObject
 {
 	private StartPageKind _kind;
+
+	/// <summary>
+	/// Creates the host.
+	/// </summary>
+	/// <param name="home">The start page.</param>
+	public StartPageHostViewModel(StartPageViewModel home)
+		=> Home = home;
+
+	/// <summary>Gets the start page: the open and recent projects.</summary>
+	public StartPageViewModel Home { get; }
+
+	/// <summary>
+	/// Connects the pages of the host to the shell.
+	/// </summary>
+	/// <param name="shell">The shell.</param>
+	internal void Attach(ShellViewModel shell)
+		=> Home.Attach(shell);
 
 	/// <summary>Gets the page that the host shows.</summary>
 	public StartPageKind Kind
@@ -37,5 +55,11 @@ public sealed class StartPageHostViewModel : ObservableObject
 	/// </summary>
 	/// <param name="kind">The page.</param>
 	public void Show(StartPageKind kind)
-		=> Kind = kind;
+	{
+		Kind = kind;
+
+		// The page of the projects is read again each time it is shown: a project file may be gone, or another process may have changed the list.
+		if (kind == StartPageKind.Home)
+			_ = Home.RefreshAsync();
+	}
 }

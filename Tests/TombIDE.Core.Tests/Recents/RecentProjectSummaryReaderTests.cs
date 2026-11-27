@@ -55,6 +55,28 @@ public class RecentProjectSummaryReaderTests
 	}
 
 	[TestMethod]
+	public void TheSummaryNamesTheFileWhoseIconTheListShows()
+	{
+		FixtureProject fixture = _workspace.CreateProject(EngineIds.Trng, name: "Sunken Archive");
+
+		RecentProjectSummary summary = _reader.Read(fixture.TrprojPath);
+
+		Assert.AreEqual(fixture.Absolute("PLAY.exe"), summary.LauncherPath, "The launcher of the project.");
+		Assert.IsFalse(summary.IsLegacyStructure);
+	}
+
+	[TestMethod]
+	public void AProjectWithNoLauncherShowsTheIconOfTheEngineAndHasTheLegacyStructure()
+	{
+		FixtureProject fixture = _workspace.CreateProject(EngineIds.Trle, new FixtureOptions { LegacyStructure = true }, "Old Layout");
+
+		RecentProjectSummary summary = _reader.Read(fixture.TrprojPath);
+
+		Assert.IsTrue(summary.IsLegacyStructure);
+		Assert.AreEqual(fixture.Absolute(fixture.ExecutablePath), summary.LauncherPath, "No launcher: the executable of the engine.");
+	}
+
+	[TestMethod]
 	public void AFileThatCannotBeReadGivesTheNameOfTheFile()
 	{
 		string path = _workspace.PathOf("Broken Project.trproj");
