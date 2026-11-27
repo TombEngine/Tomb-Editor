@@ -7,6 +7,7 @@ using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
@@ -197,7 +198,9 @@ public class TwoRunningStudiosTests
 			_root = root;
 			_containers = containers;
 			Messages = messages;
-			Window = new Window { Content = new StackPanel(), Width = 800, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+			// The studios share the window in rows of equal height. A stack panel would measure each workbench without a limit, and the docking sizes its auto-hide host window from the workbench:
+			// a host window taller than 32767 px reaches WPF as a negative WM_SIZE height, and HwndSource throws "Width and Height must be non-negative" on the dispatcher.
+			Window = new Window { Content = new UniformGrid { Columns = 1 }, Width = 800, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
 			Window.Show();
 		}
 
@@ -255,7 +258,7 @@ public class TwoRunningStudiosTests
 			var host = (ScriptingStudioHost)container.Hosts.Create(source);
 			var surface = new Border();
 
-			((StackPanel)Window.Content).Children.Add(surface);
+			((UniformGrid)Window.Content).Children.Add(surface);
 			Surfaces.Add(surface);
 
 			host.Mount(surface, Window);

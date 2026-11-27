@@ -105,16 +105,6 @@ internal static class WpfTestHost
 		var thread = new Thread(() =>
 		{
 			WPFInitializer.InitializeWPF(Theme.Dark);
-
-			// An exception that reaches the dispatcher ends the whole test run, and one does in a full run: while a studio stops with its window still shown (the tests that run two studios in one window),
-			// WPF raises "Width and Height must be non-negative" from HwndSource.Process_WM_SIZE, for a window that the tests keep at -10000 or for the overlay window of a dock. Closing the project in
-			// front of the real executable raises nothing (checked with two open projects), so only that one exception is let through here; any other still ends the run.
-			System.Windows.Application.Current.DispatcherUnhandledException += (_, e) =>
-			{
-				if (e.Exception is ArgumentException && e.Exception.StackTrace?.Contains("HwndSource.Process_WM_SIZE", StringComparison.Ordinal) == true)
-					e.Handled = true;
-			};
-
 			dispatcher = Dispatcher.CurrentDispatcher;
 			ready.Set();
 			Dispatcher.Run();

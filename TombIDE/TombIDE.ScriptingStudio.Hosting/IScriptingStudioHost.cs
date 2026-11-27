@@ -66,7 +66,10 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	/// Mounts the studio into a WPF container of the host window, and starts it when it is not running. A studio that is mounted somewhere else moves: it leaves the old container
 	/// first, so a view that the host built again can offer its container before the old view said that it went away.
 	/// </summary>
-	/// <param name="hostContainer">The container that shows the studio; its child is the studio until <see cref="Unmount"/>.</param>
+	/// <param name="hostContainer">
+	/// The container that shows the studio; its child is the studio until <see cref="Unmount"/>. The container must give the studio a bounded size (a star row of a grid, not a stack
+	/// panel or a scroll viewer): the docking makes child windows as large as the studio, and WPF throws on a window that is taller or wider than 32767 px.
+	/// </param>
 	/// <param name="ownerWindow">
 	/// The hosting window. Its handle owns the windows that the studio opens itself; the studio never reads <c>Application.MainWindow</c> and never makes the window the owner of
 	/// dialogs for the whole process, which is the host's own decision (<c>DialogOwner</c>), because several studios share one window.
