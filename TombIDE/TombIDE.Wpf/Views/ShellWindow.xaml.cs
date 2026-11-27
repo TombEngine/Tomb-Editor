@@ -40,8 +40,13 @@ public partial class ShellWindow : Window
 
 		Closing += OnClosing;
 
-		// A project file that something else edited while the IDE was in the background is found when the window comes to the front.
-		Activated += (_, _) => _ = NotifyActivatedAsync(shell);
+		// A project file that something else edited while the IDE was in the background is found when the window comes to the front; not while the window closes, so that no
+		// question about a project comes between the close review and the end of the projects.
+		Activated += (_, _) =>
+		{
+			if (!_closeGate.IsClosing)
+				_ = NotifyActivatedAsync(shell);
+		};
 	}
 
 	/// <summary>Gets a value indicating whether the window is closing for good, or a close is under way and its question is open.</summary>
