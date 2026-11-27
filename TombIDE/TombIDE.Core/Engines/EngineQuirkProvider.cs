@@ -29,7 +29,7 @@ public sealed class EngineQuirkProvider : IEngineQuirkProvider
 		public Task<IReadOnlyList<string>> CompleteOpenedProjectAsync(Project project, IdeResources resources, CancellationToken cancellationToken = default)
 			=> Task.FromResult<IReadOnlyList<string>>([]);
 
-		public Task AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		public Task<IReadOnlyList<string>> AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default)
+			=> Task.FromResult<IReadOnlyList<string>>([]);
 	}
 }

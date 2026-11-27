@@ -187,4 +187,51 @@ public class TenApiStubTests
 		Assert.IsNull(version);
 		Assert.IsFalse(TenApiStubs.TryReadManifest(api, out _));
 	}
+
+	[TestMethod]
+	public void AnUpdateWritesAConfigurationThatIsNotThere()
+	{
+		string script = _workspace.PathOf("script");
+		string shipped = File.ReadAllText(Path.Combine(RepositoryResources.TenApiDirectory, TenApiStubs.LuarcFileName));
+
+		_ = Directory.CreateDirectory(script);
+
+		Assert.AreEqual(LuarcRefresh.Written, TenApiStubs.RefreshLuarc(script, RepositoryResources.TenApiDirectory));
+		Assert.AreEqual(shipped, File.ReadAllText(Path.Combine(script, TenApiStubs.LuarcFileName)));
+	}
+
+	[TestMethod]
+	public void AnUpdateReplacesAConfigurationThatAnEarlierIdeWrote()
+	{
+		string script = _workspace.PathOf("script");
+		string shipped = File.ReadAllText(Path.Combine(RepositoryResources.TenApiDirectory, TenApiStubs.LuarcFileName));
+		string luarc = FixtureProjects.WriteText(script, TenApiStubs.LuarcFileName, "{\n\t\"diagnostics\": {\n\t\t\"disable\": [\n\t\t\t\"duplicate-set-field\"\n\t\t]\n\t}\n}\n");
+
+		Assert.AreEqual(LuarcRefresh.Written, TenApiStubs.RefreshLuarc(script, RepositoryResources.TenApiDirectory));
+		Assert.AreEqual(shipped, File.ReadAllText(luarc));
+	}
+
+	[TestMethod]
+	public void AnUpdateLeavesTheCurrentConfigurationAsItIs_WhateverItsLineEndingsAndIndentation()
+	{
+		string script = _workspace.PathOf("script");
+		string current = "{ \"workspace.library\": [ \".API\" ], \"diagnostics\": { \"disable\": [ \"duplicate-set-field\" ] } }";
+		string luarc = FixtureProjects.WriteText(script, TenApiStubs.LuarcFileName, current);
+
+		Assert.AreEqual(LuarcRefresh.Unchanged, TenApiStubs.RefreshLuarc(script, RepositoryResources.TenApiDirectory));
+		Assert.AreEqual(current, File.ReadAllText(luarc));
+	}
+
+	[TestMethod]
+	[DataRow("{ \"diagnostics\": { \"disable\": [ \"duplicate-set-field\", \"lowercase-global\" ] } }")]
+	[DataRow("{ \"workspace.library\": [ \".API\", \"Libraries\" ] }")]
+	[DataRow("not json // the author's notes")]
+	public void AnUpdateKeepsAConfigurationThatTheAuthorEdited(string edited)
+	{
+		string script = _workspace.PathOf("script");
+		string luarc = FixtureProjects.WriteText(script, TenApiStubs.LuarcFileName, edited);
+
+		Assert.AreEqual(LuarcRefresh.KeptEdited, TenApiStubs.RefreshLuarc(script, RepositoryResources.TenApiDirectory));
+		Assert.AreEqual(edited, File.ReadAllText(luarc));
+	}
 }

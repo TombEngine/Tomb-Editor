@@ -370,9 +370,7 @@ public sealed class EngineUpdateService : IEngineUpdateService
 	{
 		try
 		{
-			await _quirks.For(project.Engine).AfterUpdateAsync(new UpdateContext(project, newVersion, _resources)).ConfigureAwait(false);
-
-			return [];
+			return await _quirks.For(project.Engine).AfterUpdateAsync(new UpdateContext(project, newVersion, _resources)).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{

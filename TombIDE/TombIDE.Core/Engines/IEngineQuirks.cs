@@ -34,8 +34,8 @@ public interface IEngineQuirks
 	/// </summary>
 	/// <param name="context">The updated project.</param>
 	/// <param name="cancellationToken">A token that stops the work before it starts.</param>
-	/// <returns>A task that ends when the project is finished.</returns>
-	Task AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default);
+	/// <returns>The warnings for the user (something that was left as it was); an empty list when there are none.</returns>
+	Task<IReadOnlyList<string>> AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

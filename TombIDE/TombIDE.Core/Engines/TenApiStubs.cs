@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace TombIDE.Core.Engines;
 
@@ -27,6 +28,13 @@ public static class TenApiStubs
 	/// again. The manifest is what makes a file ours: a file of the folder that the manifest does not list was added by the author and is never replaced or deleted.
 	/// </summary>
 	public const string StampFileName = ".tide-api.json";
+
+	// The .luarc.json files that earlier versions of the IDE wrote; a project that has one of them did not edit it. The current one is the file of the IDE itself. A version of the
+	// IDE that changes the file adds the one it replaces here.
+	private static readonly string[] s_earlierLuarcForms =
+	[
+		"""{ "diagnostics": { "disable": [ "duplicate-set-field" ] } }"""
+	];
 
 	/// <summary>The name of the main file of the stubs, which the converter writes last.</summary>
 	public const string MainFileName = "TEN.lua";
@@ -110,6 +118,58 @@ public static class TenApiStubs
 		File.Copy(luarcPath, luarcTargetPath, overwrite);
 
 		return true;
+	}
+
+	/// <summary>
+	/// Brings the <c>.luarc.json</c> of a script folder to the one of the IDE after an engine update, without losing an edit of the author: the file is written when it is not there or
+	/// when it is one that the IDE wrote (the current one or an earlier one, compared as JSON so that the line endings and the indentation do not count). Any other file is the author's
+	/// and is kept.
+	/// </summary>
+	/// <param name="scriptRoot">The script folder of the project.</param>
+	/// <param name="sourceDirectory">The folder with the <c>.luarc.json</c> of the IDE.</param>
+	/// <returns>What happened to the file.</returns>
+	public static LuarcRefresh RefreshLuarc(string scriptRoot, string sourceDirectory)
+	{
+		string luarcPath = Path.Combine(sourceDirectory, LuarcFileName);
+		string luarcTargetPath = Path.Combine(scriptRoot, LuarcFileName);
+
+		if (!File.Exists(luarcPath))
+			return LuarcRefresh.Unchanged;
+
+		if (!File.Exists(luarcTargetPath))
+		{
+			File.Copy(luarcPath, luarcTargetPath);
+
+			return LuarcRefresh.Written;
+		}
+
+		JsonNode? current = TryParse(File.ReadAllText(luarcTargetPath));
+		JsonNode? shipped = TryParse(File.ReadAllText(luarcPath));
+
+		if (current is null)
+			return LuarcRefresh.KeptEdited;
+
+		if (JsonNode.DeepEquals(current, shipped))
+			return LuarcRefresh.Unchanged;
+
+		if (!s_earlierLuarcForms.Any(form => JsonNode.DeepEquals(current, TryParse(form))))
+			return LuarcRefresh.KeptEdited;
+
+		File.Copy(luarcPath, luarcTargetPath, overwrite: true);
+
+		return LuarcRefresh.Written;
+	}
+
+	private static JsonNode? TryParse(string json)
+	{
+		try
+		{
+			return JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+		}
+		catch (JsonException)
+		{
+			return null;
+		}
 	}
 
 	/// <summary>
@@ -344,4 +404,19 @@ public static class TenApiStubs
 			// A leftover temporary folder is removed by a later open.
 		}
 	}
+}
+
+/// <summary>
+/// What <see cref="TenApiStubs.RefreshLuarc"/> did with the <c>.luarc.json</c> of a script folder.
+/// </summary>
+public enum LuarcRefresh
+{
+	/// <summary>The file is the one of the IDE already, or the IDE has none; nothing was written.</summary>
+	Unchanged,
+
+	/// <summary>The file was not there, or was one that the IDE wrote, and is the current one of the IDE now.</summary>
+	Written,
+
+	/// <summary>The file has changes of the author and was kept as it is.</summary>
+	KeptEdited
 }

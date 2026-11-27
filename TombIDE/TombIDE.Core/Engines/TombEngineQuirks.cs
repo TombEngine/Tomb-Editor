@@ -27,20 +27,27 @@ internal sealed class TombEngineQuirks : IEngineQuirks
 		=> Task.Run(() => CompleteOpenedProject(project, resources), cancellationToken);
 
 	/// <inheritdoc/>
-	public Task AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default)
+	public Task<IReadOnlyList<string>> AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default)
 		=> Task.Run(() => AfterUpdate(context), cancellationToken);
 
 	// The stubs of the new version replace the ones of the old; files of the author in the .API folder stay (the generation only replaces what its stamp lists). The .luarc.json is the
-	// configuration of the IDE for the language server and is written again by an update, as the legacy update did (an update is the one time that it may need new settings).
-	private static void AfterUpdate(UpdateContext context)
+	// configuration of the IDE for the language server: an update is the one time that it may need new settings, so a file that the IDE wrote is brought up to date (the legacy update
+	// replaced it whatever it held), and a file that the author edited is kept and reported.
+	private static IReadOnlyList<string> AfterUpdate(UpdateContext context)
 	{
 		string scriptRoot = context.Project.ScriptDirectory;
 
 		if (!Directory.Exists(scriptRoot))
-			return;
+			return [];
 
 		TenApiStubs.GenerateApi(scriptRoot, context.NewVersion, context.Resources.TenApiDirectory);
-		_ = TenApiStubs.CopyLuarc(scriptRoot, overwrite: true, context.Resources.TenApiDirectory);
+
+		if (TenApiStubs.RefreshLuarc(scriptRoot, context.Resources.TenApiDirectory) != LuarcRefresh.KeptEdited)
+			return [];
+
+		string shipped = Path.Combine(context.Resources.TenApiDirectory, TenApiStubs.LuarcFileName);
+
+		return ["The " + TenApiStubs.LuarcFileName + " of the script folder has changes of its own and was kept. The settings of the IDE for the new version are in " + shipped + "."];
 	}
 
 	private static void AfterInstall(InstallContext context, CancellationToken cancellationToken)

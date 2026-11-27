@@ -625,14 +625,16 @@ public class EngineUpdateServiceTests
 
 		EngineUpdateStatus status = await StatusAsync(service, project, source, _versions.Installed, new Version(1, 7, 2));
 
-		// The legacy update wrote the language server configuration again; the file of the author in the API folder stays.
+		// The legacy update wrote the language server configuration again whatever it held; a configuration that the author edited is kept now, and so is a file of the author in the
+		// API folder.
 		File.WriteAllText(Path.Combine(project.ScriptDirectory, TenApiStubs.LuarcFileName), "edited");
 		_ = FixtureProjects.WriteText(Path.Combine(project.ScriptDirectory, TenApiStubs.ApiFolderName), "Mine.lua", "mine");
 
 		EngineUpdateResult result = await service.UpdateAsync(project, status, source);
 
-		Assert.AreEqual(0, result.Warnings.Count, string.Join("; ", result.Warnings));
-		Assert.AreNotEqual("edited", File.ReadAllText(Path.Combine(project.ScriptDirectory, TenApiStubs.LuarcFileName)));
+		Assert.AreEqual(1, result.Warnings.Count, string.Join("; ", result.Warnings));
+		StringAssert.Contains(result.Warnings[0], TenApiStubs.LuarcFileName);
+		Assert.AreEqual("edited", File.ReadAllText(Path.Combine(project.ScriptDirectory, TenApiStubs.LuarcFileName)));
 		Assert.AreEqual("mine", File.ReadAllText(Path.Combine(api, "Mine.lua")), "A file of the author in the API folder is kept");
 		Assert.IsTrue(File.Exists(Path.Combine(api, TenApiStubs.MainFileName)), "The stubs were generated");
 		Assert.IsTrue(TenApiStubs.TryReadStamp(api, out Version? stamped));
@@ -716,12 +718,12 @@ public class EngineUpdateServiceTests
 		public Task<IReadOnlyList<string>> CompleteOpenedProjectAsync(Project project, IdeResources resources, CancellationToken cancellationToken = default)
 			=> Task.FromResult<IReadOnlyList<string>>([]);
 
-		public Task AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default)
+		public Task<IReadOnlyList<string>> AfterUpdateAsync(UpdateContext context, CancellationToken cancellationToken = default)
 		{
 			AfterUpdateCalls++;
 			LastNewVersion = context.NewVersion;
 
-			return AfterUpdateThrows is null ? Task.CompletedTask : Task.FromException(AfterUpdateThrows);
+			return AfterUpdateThrows is null ? Task.FromResult<IReadOnlyList<string>>([]) : Task.FromException<IReadOnlyList<string>>(AfterUpdateThrows);
 		}
 	}
 
