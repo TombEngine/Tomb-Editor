@@ -524,7 +524,7 @@
                         KeyboardNavigation.TabNavigation="Continue"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemContainerStyle>
-                            <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="{x:Type ListBoxItem}">
+                            <Style BasedOn="{StaticResource ShellMenuListItem}" TargetType="{x:Type ListBoxItem}">
                                 <Setter Property="Padding" Value="0" />
                                 <EventSetter Event="PreviewMouseLeftButtonUp" Handler="OnSwitcherItemMouseUp" />
                                 <Style.Triggers>
