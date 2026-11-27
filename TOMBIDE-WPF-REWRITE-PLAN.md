@@ -448,6 +448,14 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
 | Exit | The shell opens and switches several migrated test projects, with empty mode pages; every primary action is keyboard reachable; two studio instances coexist. |
 | Size | L |
 
+Phase 4 checkpoint (Opus review, 2026-11-27): 12 findings over `d65ce39b2..4ecfe7e9c` (3 high, 4 medium, 4 low, 1 style), fixed in `09b141864..` the commit
+of this note, with tests and new section 6 rows: a closed reload question wrote the open project over the external edit, the launcher update could leave a broken
+`PLAY.exe`, a locked `TombIDEProjects.xml` or `IdeSettings.json` was treated as damaged and written over, Reload could adopt an older document, the review ran during
+the close, the mode tiles lost their state on a click or a UI Automation toggle (DarkUI.WPF `BoundToggleButton`), and smaller view and test fixes. Left for later:
+the open projects of the switcher do not scroll on their own above five (the whole list scrolls), the messages of `Program.cs` before the services exist are not
+localized, the Command Center box is a template of its own (DarkUI has no box button), a rename whose lock cannot be taken again leaves the session unlocked with a
+log line, and the single-instance semaphore is per Windows session while the pipe name is per computer.
+
 Phase 4 foundation (4.1, 4.4, 4.5 and 4.8 are done; the seams for 4.2, 4.3, 4.6 and 4.7):
 
 - Regions: `ShellViewModel` has `TitleBar`, `Sidebar` and `StatusBar` (empty view models for the steps to fill) and `MainContent`, which is the current page of the front
