@@ -171,7 +171,7 @@
                         </Ellipse.Margin>
                     </Ellipse>
 
-                    <!--  The DarkUI flat icon button: 24 by 24 with a 16 px cross, no fill until the pointer is over it or it is pressed. A plain cross, so that nothing looks like a resting frame.  -->
+                    <!--  The DarkUI flat icon button: 24 by 24 with a 16 px cross, no fill until the pointer is over it or it is pressed, then a translucent one that reads on the selected row too.  -->
                     <Button
                         x:Name="CloseButton"
                         Grid.Column="3"
@@ -182,7 +182,7 @@
                         AutomationProperties.Name="{Binding CloseTooltip}"
                         Command="{Binding CloseCommand}"
                         Cursor="Arrow"
-                        Style="{StaticResource ButtonFlatIconOnly}"
+                        Style="{StaticResource ShellRowCloseButton}"
                         ToolTip="{Binding CloseTooltip}">
                         <Image
                             Width="{x:Static darkUI:Defaults.Image_MaxIconWidth}"

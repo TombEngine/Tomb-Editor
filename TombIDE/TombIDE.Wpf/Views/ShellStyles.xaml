@@ -198,4 +198,66 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!--
+        The close button of a row of the switcher list: the DarkUI flat icon button (24 by 24, no fill until the pointer is over it) with its hover and pressed fills drawn as the translucent
+        overlays of the DarkUI menu items (Brush_HoverHighlight at Opacity_HoveredHighlight; pressed: Brush_PressHighlight at Opacity_PressedHighlight), instead of the opaque Background_High and
+        Background_Low fills, which clash with the blue of the selected row. Only the hover and pressed looks differ from ButtonFlatIconOnly; the translucent fill has no frame edge, as the menu items have none.
+    -->
+    <Style
+        x:Key="ShellRowCloseButton"
+        BasedOn="{StaticResource ButtonFlatIconOnly}"
+        TargetType="{x:Type Button}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border
+                        x:Name="frame"
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        SnapsToDevicePixels="True">
+                        <Grid>
+                            <Rectangle
+                                x:Name="hoverRect"
+                                Fill="{DynamicResource Brush_HoverHighlight}"
+                                IsHitTestVisible="False"
+                                Opacity="{DynamicResource Opacity_HoveredHighlight}"
+                                Visibility="Hidden" />
+                            <Rectangle
+                                x:Name="pressRect"
+                                Fill="{DynamicResource Brush_PressHighlight}"
+                                IsHitTestVisible="False"
+                                Opacity="{DynamicResource Opacity_PressedHighlight}"
+                                Visibility="Hidden" />
+                            <ContentPresenter
+                                x:Name="content"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsPressed" Value="False" />
+                            </MultiTrigger.Conditions>
+
+                            <Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
+
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+                        </Trigger>
+
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="content" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>
