@@ -32,14 +32,16 @@ public interface IProjectDocumentWriter
 	Task<ProjectDocument> UpdateAsync(Project project, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Runs an operation that has the project file to itself, for what cannot be a change of the document (renaming the project folder and the file). No other write of the file
-	/// runs meanwhile. The operation must not call <see cref="UpdateAsync"/> for the same project: the turn is not re-entrant.
+	/// Changes the document of a project that can be renamed meanwhile (the project of a session): like <see cref="UpdateAsync(Project, Func{ProjectDocument, ProjectDocument}, CancellationToken)"/>,
+	/// but the project is asked for again when the turn is taken, and a rename that had the turn first (it moved the project file) sends the change to the file of the project as it is now
+	/// instead of the old path.
 	/// </summary>
-	/// <typeparam name="T">The type that the operation gives.</typeparam>
-	/// <param name="project">The project.</param>
-	/// <param name="operation">The operation. It gets the project with the document that the file holds now.</param>
-	/// <param name="cancellationToken">A token that cancels the wait for the turn.</param>
-	/// <returns>What the operation gave.</returns>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="change">Makes the new document from the document that the file holds.</param>
+	/// <param name="cancellationToken">A token that cancels the wait and the write before the file is replaced.</param>
+	/// <returns>The document that the file holds now.</returns>
+	Task<ProjectDocument> UpdateAsync(Func<Project> currentProject, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken = default);
+
 	/// <summary>
 	/// Reads the project file as it is on the disk now and compares it with the project that the caller holds, one turn at a time with the writes.
 	/// </summary>
@@ -47,6 +49,15 @@ public interface IProjectDocumentWriter
 	/// <param name="cancellationToken">A token that cancels the wait for the turn.</param>
 	/// <returns>Whether the file is the same, changed, gone or unreadable, with the document it holds when it changed.</returns>
 	Task<ProjectDiskCheck> CheckDiskAsync(Project project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Compares the project file with a project that can be renamed meanwhile (the project of a session): the project is asked for again when the turn is taken, so a rename that had the
+	/// turn first is not taken for a project file that is gone.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="cancellationToken">A token that cancels the wait for the turn.</param>
+	/// <returns>Whether the file is the same, changed, gone or unreadable, with the document it holds when it changed.</returns>
+	Task<ProjectDiskCheck> CheckDiskAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Runs an operation that must have the project file to itself (a rename): it has the turn of the file for as long as it runs, so no write and no comparison comes between.

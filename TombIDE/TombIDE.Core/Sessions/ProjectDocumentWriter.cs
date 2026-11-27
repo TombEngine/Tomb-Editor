@@ -41,6 +41,11 @@ public sealed class ProjectDocumentWriter : IProjectDocumentWriter
 	{
 		using IDisposable turn = await EnterTurnAsync(project.FilePath, cancellationToken).ConfigureAwait(false);
 
+		return await UpdateInTurnAsync(project, change, cancellationToken).ConfigureAwait(false);
+	}
+
+	private async Task<ProjectDocument> UpdateInTurnAsync(Project project, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken)
+	{
 		ProjectDocument current = ReadCurrent(project);
 		ProjectDocument updated = change(current);
 
@@ -55,10 +60,33 @@ public sealed class ProjectDocumentWriter : IProjectDocumentWriter
 	}
 
 	/// <inheritdoc/>
+	public async Task<ProjectDocument> UpdateAsync(Func<Project> currentProject, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken = default)
+	{
+		(IDisposable turn, Project project) = await EnterCurrentTurnAsync(currentProject, cancellationToken).ConfigureAwait(false);
+
+		using (turn)
+			return await UpdateInTurnAsync(project, change, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc/>
 	public async Task<ProjectDiskCheck> CheckDiskAsync(Project project, CancellationToken cancellationToken = default)
 	{
 		using IDisposable turn = await EnterTurnAsync(project.FilePath, cancellationToken).ConfigureAwait(false);
 
+		return CheckInTurn(project);
+	}
+
+	/// <inheritdoc/>
+	public async Task<ProjectDiskCheck> CheckDiskAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+	{
+		(IDisposable turn, Project project) = await EnterCurrentTurnAsync(currentProject, cancellationToken).ConfigureAwait(false);
+
+		using (turn)
+			return CheckInTurn(project);
+	}
+
+	private ProjectDiskCheck CheckInTurn(Project project)
+	{
 		if (!File.Exists(project.FilePath))
 			return new ProjectDiskCheck(ProjectDiskStatus.Missing, null);
 
@@ -92,6 +120,23 @@ public sealed class ProjectDocumentWriter : IProjectDocumentWriter
 
 	private Task<IDisposable> EnterTurnAsync(string projectFile, CancellationToken cancellationToken)
 		=> _turns.EnterAsync(Path.GetFullPath(projectFile), cancellationToken);
+
+	// The turn of the project file of the project as it is when the turn is taken: a rename that had the turn first moved the file (or changed the case of its name), so the turn of the
+	// new file is taken and the project is asked for again, until they agree.
+	private async Task<(IDisposable Turn, Project Project)> EnterCurrentTurnAsync(Func<Project> currentProject, CancellationToken cancellationToken)
+	{
+		while (true)
+		{
+			string file = currentProject().FilePath;
+			IDisposable turn = await EnterTurnAsync(file, cancellationToken).ConfigureAwait(false);
+			Project project = currentProject();
+
+			if (string.Equals(Path.GetFullPath(project.FilePath), Path.GetFullPath(file), StringComparison.Ordinal))
+				return (turn, project);
+
+			turn.Dispose();
+		}
+	}
 
 	// What the file holds now. A file that is not there, or that is still of the XML format of the older releases, has nothing newer than the project that the caller holds.
 	private ProjectDocument ReadCurrent(Project project)

@@ -288,6 +288,51 @@ public class ProjectSessionManagerTests
 	}
 
 	[TestMethod]
+	public async Task AChangeThatWaitedForARenameIsWrittenToTheRenamedProjectFile()
+	{
+		ProjectSession session = await OpenAsync(CreateFixture(name: "Before Wait"));
+		string oldFile = session.Project.FilePath;
+		var renamer = new HeldRenamer(new ProjectRenamer());
+
+		Task<ProjectRenameResult> rename = session.RenameAsync(renamer, "After Wait", renameFolder: true);
+
+		await renamer.Started.Task;
+
+		// The change asks while the rename has the project file: it waits for the turn, which the rename hands over after it moved the file.
+		Task<ProjectDocument> change = session.UpdateDocumentAsync(static document => document with { DefaultLanguage = "Waited" });
+		Task<ProjectDiskCheck> check = session.CheckDiskAsync();
+
+		renamer.Release.SetResult();
+
+		ProjectRenameResult result = await rename;
+		ProjectDocument written = await change;
+
+		Assert.AreEqual("After Wait", written.Name, "The change is applied to the renamed document.");
+		Assert.AreEqual("Waited", session.Project.Document.DefaultLanguage);
+		Assert.AreNotEqual(ProjectDiskStatus.Missing, (await check).Status, "The comparison reads the renamed file, not the old path.");
+		Assert.IsFalse(File.Exists(oldFile), "No project file is written at the old path.");
+		Assert.IsFalse(Directory.Exists(Path.GetDirectoryName(oldFile)), "The old folder is not made again.");
+		StringAssert.Contains(File.ReadAllText(result.Project.FilePath), "Waited");
+	}
+
+	// Renames when the test lets it, so that other operations can ask for the turn while the rename has it.
+	private sealed class HeldRenamer(IProjectRenamer inner) : IProjectRenamer
+	{
+		public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public async Task<ProjectRenameResult> RenameAsync(Project project, string newName, bool renameFolder, CancellationToken cancellationToken = default)
+		{
+			Started.SetResult();
+
+			await Release.Task;
+
+			return await inner.RenameAsync(project, newName, renameFolder, cancellationToken);
+		}
+	}
+
+	[TestMethod]
 	public async Task ARenameThatIsRefusedKeepsTheLockWhereItWas()
 	{
 		FixtureProject fixture = CreateFixture(name: "Keeps Lock");

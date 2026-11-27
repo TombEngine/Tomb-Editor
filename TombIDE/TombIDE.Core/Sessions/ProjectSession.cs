@@ -78,7 +78,7 @@ public sealed class ProjectSession : IAsyncDisposable
 	{
 		ThrowIfClosed();
 
-		return _documents.UpdateAsync(Project, change, cancellationToken);
+		return _documents.UpdateAsync(() => Project, change, cancellationToken);
 	}
 
 	/// <summary>
@@ -90,7 +90,7 @@ public sealed class ProjectSession : IAsyncDisposable
 	{
 		ThrowIfClosed();
 
-		return _documents.CheckDiskAsync(Project, cancellationToken);
+		return _documents.CheckDiskAsync(() => Project, cancellationToken);
 	}
 
 	/// <summary>
@@ -137,7 +137,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
 		ProjectDocument mine = Project.Document;
 
-		_ = await _documents.UpdateAsync(Project, _ => mine, cancellationToken).ConfigureAwait(false);
+		_ = await _documents.UpdateAsync(() => Project, _ => mine, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
