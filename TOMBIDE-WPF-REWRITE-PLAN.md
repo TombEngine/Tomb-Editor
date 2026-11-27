@@ -229,7 +229,11 @@ that is justified.
       icon, then the `.trproj`. `TenApiStubs` is the port of the legacy `TENApiService` (stamp, manifest, swap, files of the author kept); the quirk
       completes a project that is opened and never replaces what is there. Tests install every offered engine from fixture packages, four of them
       from the packages that ship with the IDE.
-- [ ] 3.2b Project import: detection, suggested levels folder, `.prj2` backup and game setting change.
+- [x] 3.2b Project import: detection, suggested levels folder, `.prj2` backup and game setting change.
+      Done as `ProjectImporter` (`Plan` for the page: engines left, suggested levels folder, number of `.prj2` files, next backup folder; `ImportAsync`
+      with progress and cancellation) over the existing `ProjectDetector`, `LevelsBackup`, and `Prj2GameSettings` (`TombIDE.Core.LevelManager`), which
+      the start-up scan and the level import use as well. The expected game settings are those of the shared `level-setup.json`, so the import gives the
+      `.prj2` files what the legacy code gave a new level, for all eight engines.
 - [ ] 3.3 Project open and rename: missing folder handling, Browse, nearest existing folder; script and levels
       folder rebinding ([SHELL-PATH-REBIND]); the start-up level folder scan and the stray `.prj2` warning
       ([SHELL-STARTUP-LOAD]).
@@ -359,6 +363,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | New project, custom script folder | The legacy install extracted the scripts into `<project>/Script` and pointed the project at the empty custom folder; the scripts now go to the folder the user chose (a plugins folder behaves the same) | Fix, to confirm |
 | New project, failed or canceled install | The legacy install left a partial project; Core removes what the install created (a folder that was there and empty is left empty), and checks that the project opens before it keeps it | Fix, to confirm |
 | New project, music pack | Core accepts none (the project gets an empty `music` folder); the legacy find-music form required one. Whether the page requires it is a UI decision (phase 5) | To confirm |
+| Import, game settings of the `.prj2` files | The legacy import changed none (the start-up scan changed the new levels when the project opened); the import now changes every non-backup `.prj2` below the levels folder, as the spec says (2.9.2). A file that already has the settings is not rewritten, a file that is rewritten keeps its time of the last change (so that "the file changed last" is not moved by the update), and a file that cannot be read is reported while the import goes on | Fix, to confirm |
+| Import, backup folder name | `_BACKUP`, then `_BACKUP_2`, `_BACKUP_3`: the first free name (the legacy numbering took the highest number it could parse) | To confirm |
 
 ## 7. Open questions for the owner
 
