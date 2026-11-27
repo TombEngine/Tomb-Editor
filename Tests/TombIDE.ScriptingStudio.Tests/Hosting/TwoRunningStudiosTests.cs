@@ -1,0 +1,300 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.AsyncCoordination.Wpf;
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.MessageBox;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using TombIDE.ScriptingStudio.Commands;
+using TombIDE.ScriptingStudio.Composition;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombIDE.ScriptingStudio.Workbench;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
+using TombLib.LevelData;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Dialogs;
+
+namespace TombIDE.ScriptingStudio.Tests.Hosting;
+
+/// <summary>
+/// Two studios that really run at once, the way the new TombIDE runs the sessions of two open projects (plan step 8.1): each project has a container of its own, so each has its own commands,
+/// documents and close question, and the settings and the named layouts of the user are the one thing they share. The studio is composed the way the application composes it, over a temporary
+/// configuration folder.
+/// </summary>
+[TestClass]
+public class TwoRunningStudiosTests
+{
+	private const string Script = "[Language]\r\nFile= 0,English.txt\r\n";
+
+	private static string ScriptFolderOf(ScriptingStudioHost host)
+		=> host.Services.GetRequiredService<IScriptingStudioProjectSource>().ScriptFolder;
+
+	[TestMethod]
+	public void TwoProjects_OpenEditAndSaveAtTheSameTime_EachInItsOwnStudio() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Rig rig = Rig.Create();
+
+		ScriptingStudioHost first = rig.AddStudio("First", TRVersion.Game.TR4);
+		ScriptingStudioHost second = rig.AddStudio("Second", TRVersion.Game.TRNG);
+
+		await first.Startup;
+		await second.Startup;
+
+		var firstDocuments = first.Services.GetRequiredService<DocumentSession>();
+		var secondDocuments = second.Services.GetRequiredService<DocumentSession>();
+
+		Assert.AreNotSame(firstDocuments, secondDocuments, "A document session for each project.");
+		Assert.IsNotNull(firstDocuments.Layout.ActiveTab, "The main script of the first project is open.");
+		Assert.IsNotNull(secondDocuments.Layout.ActiveTab, "The main script of the second project is open.");
+
+		// The same command id in both studios: each runs on the documents of its own project.
+		var firstCommands = first.Services.GetRequiredService<CommandHost>();
+		var secondCommands = second.Services.GetRequiredService<CommandHost>();
+
+		Assert.AreNotSame(firstCommands, secondCommands);
+
+		DocumentSession.ViewOf(firstDocuments.Layout.ActiveTab)!.Editor.Document.Insert(0, "one ");
+		DocumentSession.ViewOf(secondDocuments.Layout.ActiveTab)!.Editor.Document.Insert(0, "two ");
+
+		await WpfTestHost.WaitUntilAsync(() => firstCommands.CanRun(StudioCommandIds.FileSave) && secondCommands.CanRun(StudioCommandIds.FileSave), "Save becomes available in both studios");
+
+		// The second studio saves first: the first studio's text is still unsaved, and the file of the first project is as it was.
+		Assert.AreEqual(CommandRunOutcome.Completed, (await secondCommands.RunAsync(new CommandRunRequest(StudioCommandIds.FileSave))).Outcome);
+
+		Assert.AreEqual(Script, File.ReadAllText(Path.Combine(ScriptFolderOf(first), "Script.txt")));
+		Assert.AreEqual("two " + Script, File.ReadAllText(Path.Combine(ScriptFolderOf(second), "Script.txt")));
+		Assert.IsTrue(first.HasUnsavedWork);
+		Assert.IsFalse(second.HasUnsavedWork);
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await firstCommands.RunAsync(new CommandRunRequest(StudioCommandIds.FileSave))).Outcome);
+
+		Assert.AreEqual("one " + Script, File.ReadAllText(Path.Combine(ScriptFolderOf(first), "Script.txt")));
+		Assert.AreEqual("two " + Script, File.ReadAllText(Path.Combine(ScriptFolderOf(second), "Script.txt")));
+		Assert.IsFalse(first.HasUnsavedWork);
+	});
+
+	[TestMethod]
+	public void TheSettingsAndTheNamedLayoutsAreTheOneThingThatTheStudiosShare() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Rig rig = Rig.Create();
+
+		ScriptingStudioHost first = rig.AddStudio("First", TRVersion.Game.TR4);
+		ScriptingStudioHost second = rig.AddStudio("Second", TRVersion.Game.TR4);
+
+		Assert.AreSame(first.Services.GetRequiredService<AccountRoutedSettingsStore>(), second.Services.GetRequiredService<AccountRoutedSettingsStore>(), "One store over one settings file: two would write each other's changes away.");
+		Assert.AreSame(first.Services.GetRequiredService<NamedLayoutStore>(), second.Services.GetRequiredService<NamedLayoutStore>());
+		Assert.AreNotSame(first.Services.GetRequiredService<CommandHost>(), second.Services.GetRequiredService<CommandHost>());
+		Assert.AreNotSame(first.Services.GetRequiredService<ProjectScope>(), second.Services.GetRequiredService<ProjectScope>());
+
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void TheCloseQuestionOfAStudioWithUnsavedTextIsItsOwn_AndTheOtherStudioIsNotAsked() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Rig rig = Rig.Create();
+
+		ScriptingStudioHost clean = rig.AddStudio("Clean", TRVersion.Game.TR4);
+		ScriptingStudioHost unsaved = rig.AddStudio("Unsaved", TRVersion.Game.TRNG);
+
+		await clean.Startup;
+		await unsaved.Startup;
+
+		DocumentSession.ViewOf(unsaved.Services.GetRequiredService<DocumentSession>().Layout.ActiveTab)!.Editor.Document.Insert(0, "edit ");
+
+		await WpfTestHost.WaitUntilAsync(() => unsaved.HasUnsavedWork, "The edit is unsaved");
+
+		Assert.IsFalse(clean.HasUnsavedWork);
+
+		// The user cancels the question of the studio that has unsaved text: the project stays open.
+		rig.Messages.Enqueue(MessageBoxOutcome.Cancel);
+
+		Assert.IsFalse(await unsaved.RequestCloseAsync());
+		Assert.AreEqual(1, rig.Messages.Questions.Count);
+
+		// The other studio has nothing to ask.
+		Assert.IsTrue(await clean.RequestCloseAsync());
+		Assert.AreEqual(1, rig.Messages.Questions.Count, "The studio with nothing unsaved asks nothing.");
+
+		// Saving answers the question: the text reaches the file and the project can close.
+		rig.Messages.Enqueue(MessageBoxOutcome.Yes);
+
+		Assert.IsTrue(await unsaved.RequestCloseAsync());
+		StringAssert.StartsWith(File.ReadAllText(Path.Combine(ScriptFolderOf(unsaved), "Script.txt")), "edit ");
+	});
+
+	[TestMethod]
+	public void AStudioThatIsTakenOutOfItsContainerAndPutIntoAnother_KeepsItsDocumentsAndItsUnsavedText() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Rig rig = Rig.Create();
+
+		ScriptingStudioHost studio = rig.AddStudio("Moving", TRVersion.Game.TR4);
+
+		await studio.Startup;
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = documents.Layout.ActiveTab!;
+
+		DocumentSession.ViewOf(tab)!.Editor.Document.Insert(0, "kept ");
+
+		var other = new Border();
+
+		studio.Unmount();
+
+		Assert.IsNull(rig.Surfaces[0].Child);
+
+		studio.Mount(other, rig.Window);
+
+		Assert.IsInstanceOfType(other.Child, typeof(WorkbenchView), "The workbench that was built is the child of the new container.");
+		Assert.AreSame(tab, documents.Layout.ActiveTab, "The same tab: nothing was opened again.");
+		Assert.AreEqual("kept " + Script, DocumentSession.ViewOf(tab)!.Editor.Text);
+		Assert.IsTrue(studio.HasUnsavedWork);
+
+		other.Child = null;
+		await Task.CompletedTask;
+	});
+
+	[TestMethod]
+	public void AStudioStoppedWhileTheOtherRuns_LeavesTheOtherRunning() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Rig rig = Rig.Create();
+
+		ScriptingStudioHost first = rig.AddStudio("First", TRVersion.Game.TR4);
+		ScriptingStudioHost second = rig.AddStudio("Second", TRVersion.Game.TRNG);
+
+		await first.Startup;
+		await second.Startup;
+
+		await rig.StopAsync(first);
+
+		var secondCommands = second.Services.GetRequiredService<CommandHost>();
+		var documents = second.Services.GetRequiredService<DocumentSession>();
+
+		DocumentSession.ViewOf(documents.Layout.ActiveTab)!.Editor.Document.Insert(0, "still ");
+
+		await WpfTestHost.WaitUntilAsync(() => secondCommands.CanRun(StudioCommandIds.FileSave), "Save becomes available in the studio that is left");
+
+		Assert.AreEqual(CommandRunOutcome.Completed, (await secondCommands.RunAsync(new CommandRunRequest(StudioCommandIds.FileSave))).Outcome);
+		StringAssert.StartsWith(File.ReadAllText(Path.Combine(ScriptFolderOf(second), "Script.txt")), "still ");
+	});
+
+	/// <summary>The studios of a test: the containers of the application's composition over a temporary configuration folder, and one window that holds their surfaces.</summary>
+	private sealed class Rig : IAsyncDisposable
+	{
+		private readonly string _root;
+		private readonly StudioContainers _containers;
+		private readonly List<(StudioContainer Container, ScriptingStudioHost Host)> _studios = [];
+
+		private Rig(string root, StudioContainers containers, ScriptedMessageBox messages)
+		{
+			_root = root;
+			_containers = containers;
+			Messages = messages;
+			Window = new Window { Content = new StackPanel(), Width = 800, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+			Window.Show();
+		}
+
+		public Window Window { get; }
+
+		public ScriptedMessageBox Messages { get; }
+
+		public List<Border> Surfaces { get; } = [];
+
+		public static Rig Create()
+		{
+			string root = Path.Combine(Path.GetTempPath(), "studio-two-tests", Guid.NewGuid().ToString("N"));
+			string user = Path.Combine(root, "user");
+			var messages = new ScriptedMessageBox();
+
+			_ = Directory.CreateDirectory(user);
+
+			var containers = new StudioContainers(services =>
+			{
+				services.AddSingleton<ILocalizationService, LocalizationService>();
+				services.AddSingleton(UiDispatcher.FromCurrent());
+				services.AddSingleton<IMessageBoxService>(messages);
+				services.AddSingleton(new StudioSettingsOptions(Path.Combine(user, "settings.json"), AccountSettingsFile: Path.Combine(user, "account.json")));
+				services.AddSingleton(new StudioWorkbenchOptions(Path.Combine(user, "keys.json"), Path.Combine(user, "layouts.json")));
+				services.AddSingleton(new StudioDockOptions(static _ => { }));
+				services.AddSingleton(new StudioDocumentOptions(Path.Combine(user, "drafts"), TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(50)));
+			});
+
+			return new Rig(root, containers, messages);
+		}
+
+		public ScriptingStudioHost AddStudio(string name, TRVersion.Game game)
+		{
+			string project = Path.Combine(_root, name);
+			string script = Path.Combine(project, "Script");
+
+			_ = Directory.CreateDirectory(script);
+
+			File.WriteAllText(Path.Combine(script, "Script.txt"), Script);
+			File.WriteAllText(Path.Combine(script, "English.txt"), "[Strings]\r\n");
+
+			var source = new FakeProjectSource
+			{
+				DisplayName = name,
+				ProjectRoot = project,
+				ScriptFolder = script,
+				EngineFolder = Path.Combine(project, "Engine"),
+				GameVersion = game,
+				MainScriptFile = Path.Combine(script, "Script.txt"),
+				DefaultLanguageFile = Path.Combine(script, "English.txt"),
+				PluginsFolder = game == TRVersion.Game.TRNG ? Path.Combine(project, "Plugins") : null
+			};
+
+			StudioContainer container = _containers.Create();
+			var host = (ScriptingStudioHost)container.Hosts.Create(source);
+			var surface = new Border();
+
+			((StackPanel)Window.Content).Children.Add(surface);
+			Surfaces.Add(surface);
+
+			host.Mount(surface, Window);
+
+			_studios.Add((container, host));
+
+			return host;
+		}
+
+		public async Task StopAsync(ScriptingStudioHost host)
+		{
+			(StudioContainer container, _) = _studios.Single(studio => ReferenceEquals(studio.Host, host));
+
+			await host.StopAsync();
+			await container.DisposeAsync();
+
+			_ = _studios.RemoveAll(studio => ReferenceEquals(studio.Host, host));
+		}
+
+		public async ValueTask DisposeAsync()
+		{
+			foreach ((StudioContainer container, ScriptingStudioHost host) in _studios.ToArray())
+			{
+				await host.StopAsync();
+				await container.DisposeAsync();
+			}
+
+			Window.Close();
+
+			await _containers.DisposeAsync();
+
+			try
+			{
+				Directory.Delete(_root, recursive: true);
+			}
+			catch (IOException)
+			{
+				// A writer that finishes late leaves a file behind for a moment; the folder is in the temp folder of the tests.
+			}
+		}
+	}
+}

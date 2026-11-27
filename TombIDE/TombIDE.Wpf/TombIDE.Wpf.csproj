@@ -19,6 +19,9 @@
   <ItemGroup>
     <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
     <ProjectReference Include="..\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+    <!-- The Scripting Studio and its hosting contract (plan step 8.1): the studio of each session is hosted in the Script mode. -->
+    <ProjectReference Include="..\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
+    <ProjectReference Include="..\TombIDE.ScriptingStudio.Hosting\TombIDE.ScriptingStudio.Hosting.csproj" />
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />

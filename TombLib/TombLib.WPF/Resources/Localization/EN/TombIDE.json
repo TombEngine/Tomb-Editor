@@ -1361,7 +1361,8 @@
 			"ShowAllCommands": "Show All Commands",
 			"SearchProjects": "Search Projects",
 			"ShowShortcuts": "Keyboard Shortcuts...",
-			"Unavailable": "This command cannot run right now."
+			"Unavailable": "This command cannot run right now.",
+			"InStudio": "The Scripting Studio has this key while it has the focus."
 		},
 		"CommandCenter": {
 			"Placeholder": "Go to file or command",
@@ -1512,6 +1513,9 @@
 			"Reloaded": "{0} was reloaded from its project file.",
 			"Kept": "{0} was kept as it is open; its project file was written again.",
 			"Missing": "The project file {0} is gone. It is written again with the next change."
+		},
+		"Studio": {
+			"ExternalChange": "The Scripting Studio changed script files of {0}."
 		}
 	}
 }

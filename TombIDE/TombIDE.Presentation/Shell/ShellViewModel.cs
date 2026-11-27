@@ -487,6 +487,16 @@ public sealed class ShellViewModel : ObservableObject
 	public Task NotifyWindowActivatedAsync()
 		=> _externalChanges.RunAsync([.. _sessions]);
 
+	/// <summary>
+	/// Tells the shell that its window went to the background: the studios are told, so that they can save what the user asked them to save when the focus leaves and hold their questions
+	/// until the window is in front again.
+	/// </summary>
+	public void NotifyWindowDeactivated()
+	{
+		foreach (ProjectSessionViewModel session in _sessions)
+			session.Studio?.NotifyWindowDeactivated();
+	}
+
 	// The start of a session makes files on a pool thread behind the loading view; whatever happens there never ends the shell.
 	private static async Task StartSessionAsync(ProjectSessionViewModel session)
 	{

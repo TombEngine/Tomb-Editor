@@ -1,5 +1,6 @@
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Headings;
+using TombIDE.Presentation.Shell.Loading;
 using TombIDE.Presentation.Shell.Pages;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -114,7 +115,14 @@ public class StatusBarAndPagesTests
 		{
 			session.NavigateTo(pageId);
 
-			Assert.AreSame(session.Notice, ((ModePageViewModel?)session.CurrentPage)?.Notice, pageId);
+			ConversionNoticeViewModel? shown = session.CurrentPage switch
+			{
+				ModePageViewModel mode => mode.Notice,
+				ScriptPageViewModel script => script.Notice,
+				_ => null
+			};
+
+			Assert.AreSame(session.Notice, shown, pageId);
 		}
 	}
 
@@ -127,11 +135,34 @@ public class StatusBarAndPagesTests
 		{
 			session.NavigateTo(pageId);
 
+			// The Script mode is the studio itself (a page of its own, with no heading at all); every other mode has its heading.
+			if (pageId == ShellPageIds.Script)
+			{
+				Assert.IsInstanceOfType(session.CurrentPage, typeof(ScriptPageViewModel));
+
+				continue;
+			}
+
 			var page = (ModePageViewModel?)session.CurrentPage;
 
 			Assert.IsNotNull(page);
-			Assert.AreEqual(pageId != ShellPageIds.Script, page.HasHeading, pageId);
+			Assert.IsTrue(page.HasHeading, pageId);
 		}
+	}
+
+	[TestMethod]
+	public async Task TheScriptModeOfASessionWithoutAStudioIsThePlaceholderWithNoHeading()
+	{
+		_parts.Studios.NoStudio = true;
+
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		session.NavigateTo(ShellPageIds.Script);
+
+		var page = (ModePageViewModel?)session.CurrentPage;
+
+		Assert.IsNotNull(page);
+		Assert.IsFalse(page.HasHeading);
 	}
 
 	[TestMethod]

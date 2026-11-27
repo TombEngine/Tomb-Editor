@@ -5,12 +5,19 @@ using System.Threading.Tasks;
 namespace TombIDE.Presentation.Shell.Studio;
 
 /// <summary>
-/// The mount point of the studio of one session (plan step 4.8): the studio mounts once its files are ready and the view of the session has offered a container for it, whichever
-/// of the two comes last. A session that is closing mounts nothing.
+/// The mount point of the studio of one session (plan steps 4.8 and 8.1): the studio starts once the files that it needs are ready, and it is shown whenever the view of the session offers
+/// a container for it. A session that is closing starts and mounts nothing.
 /// </summary>
 /// <remarks>
-/// The view calls <see cref="AttachContainer"/> when the region of the studio exists (a WPF panel, in the new IDE), and the session calls <see cref="StartAsync"/> when it opens.
+/// <para>
+/// The two are separate on purpose. The studio runs as soon as its files are ready, so that it has restored its documents and answers the requests of the pages when the user comes to the
+/// Script mode, and so that a session in the background keeps working. The view of the Script mode is built again each time the mode is shown and goes away when another mode or another
+/// session is shown, so <see cref="AttachContainer"/> and <see cref="DetachContainer"/> come in pairs any number of times; the studio is mounted into the newest container and unmounted
+/// from the one that went away, which keeps every document across them. A container that is offered before the files are ready waits for them.
+/// </para>
+/// <para>
 /// Everything runs on the UI thread. A session without a studio has a mount point that does nothing.
+/// </para>
 /// </remarks>
 public sealed class StudioMount
 {
@@ -21,8 +28,8 @@ public sealed class StudioMount
 	private readonly Func<bool> _isClosing;
 
 	private object? _container;
+	private object? _mountedInto;
 	private bool _isReady;
-	private bool _isMounted;
 
 	/// <summary>
 	/// Creates the mount point.
@@ -37,18 +44,21 @@ public sealed class StudioMount
 		_isClosing = isClosing;
 	}
 
-	/// <summary>Gets a value indicating whether the studio is mounted.</summary>
-	public bool IsMounted => _isMounted;
+	/// <summary>Gets a value indicating whether the studio is mounted into a container now.</summary>
+	public bool IsMounted => _mountedInto is not null;
+
+	/// <summary>Gets a value indicating whether the files are ready and the studio was started.</summary>
+	public bool IsStarted => _isReady;
 
 	/// <summary>
-	/// Makes the files and, when the view has offered its container, mounts the studio.
+	/// Makes the files, starts the studio and, when the view has offered its container, mounts it.
 	/// </summary>
 	/// <returns><see langword="true"/> when the session goes on with its start; <see langword="false"/> when it is closing.</returns>
 	public Task<bool> StartAsync()
 		=> DeferredStudioMount.RunAsync(isPending: true, EnsureFilesAsync, OnFilesReady, _isClosing);
 
 	/// <summary>
-	/// Offers the container that the studio mounts into. A container that comes before the files waits for them.
+	/// Offers the container that the studio is shown in. A container that comes before the files waits for them; a studio that is mounted into another container moves to this one.
 	/// </summary>
 	/// <param name="container">The container (a view object).</param>
 	public void AttachContainer(object container)
@@ -56,6 +66,23 @@ public sealed class StudioMount
 		_container = container;
 
 		TryMount();
+	}
+
+	/// <summary>
+	/// Takes the studio out of a container whose view went away. A container that is not the one that the studio is shown in (a newer one was offered first) is ignored, so the order in
+	/// which the old view goes away and the new view appears does not matter.
+	/// </summary>
+	/// <param name="container">The container that went away.</param>
+	public void DetachContainer(object container)
+	{
+		if (ReferenceEquals(_container, container))
+			_container = null;
+
+		if (_studio is null || !ReferenceEquals(_mountedInto, container))
+			return;
+
+		_mountedInto = null;
+		_studio.Unmount(container);
 	}
 
 	private async Task EnsureFilesAsync()
@@ -66,7 +93,7 @@ public sealed class StudioMount
 		}
 		catch (OperationCanceledException)
 		{
-			// The user canceled the start; the shell closes the session, and the studio is not mounted.
+			// The user canceled the start; the shell closes the session, and the studio is not started.
 		}
 		catch (Exception exception)
 		{
@@ -79,15 +106,17 @@ public sealed class StudioMount
 	{
 		_isReady = true;
 
+		_studio?.Start();
+
 		TryMount();
 	}
 
 	private void TryMount()
 	{
-		if (_studio is null || !_isReady || _isMounted || _container is null || _isClosing())
+		if (_studio is null || !_isReady || _container is null || ReferenceEquals(_mountedInto, _container) || _isClosing())
 			return;
 
-		_isMounted = true;
+		_mountedInto = _container;
 		_studio.Mount(_container);
 	}
 }

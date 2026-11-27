@@ -1,10 +1,12 @@
 using TombIDE.Core.Engines;
+using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Presentation.Shell.Studio;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.Shell;
@@ -427,7 +429,8 @@ public class ShellViewModelTests
 
 		CollectionAssert.AreEqual(new[] { "Mounted Project" }, _preparation.Prepared);
 		Assert.IsFalse(session.IsStarting, "The start is over: the files were made.");
-		Assert.IsNull(studio.MountedInto, "No container yet: the studio waits for the view.");
+		Assert.AreEqual(1, studio.Starts, "The studio runs as soon as its files are ready, whether a view wants it or not.");
+		Assert.IsNull(studio.MountedInto, "No container yet: the studio is not shown until the view offers one.");
 
 		var container = new object();
 
@@ -436,9 +439,109 @@ public class ShellViewModelTests
 		Assert.AreSame(container, studio.MountedInto);
 		Assert.IsTrue(session.StudioMount.IsMounted);
 
-		session.AttachStudioContainer(new object());
+		var newer = new object();
 
-		Assert.AreSame(container, studio.MountedInto, "The studio mounts once.");
+		session.AttachStudioContainer(newer);
+
+		Assert.AreSame(newer, studio.MountedInto, "The view of the mode was built again: the studio moves to its container.");
+		Assert.AreEqual(2, studio.Mounts);
+		Assert.AreEqual(1, studio.Starts, "Mounting again starts nothing twice.");
+	}
+
+	[TestMethod]
+	public async Task ADetachedContainerTakesTheStudioOutAndTheNextContainerBringsItBackWithoutStartingItAgain()
+	{
+		ProjectSessionViewModel session = await OpenAsync("Coming And Going");
+		FakeStudio studio = _studios.Studios["Coming And Going"];
+		var first = new object();
+		var second = new object();
+
+		session.AttachStudioContainer(first);
+		session.DetachStudioContainer(first);
+
+		CollectionAssert.AreEqual(new[] { first }, studio.Unmounted);
+		Assert.IsNull(studio.MountedInto);
+		Assert.IsFalse(session.StudioMount.IsMounted);
+
+		session.AttachStudioContainer(second);
+
+		Assert.AreSame(second, studio.MountedInto);
+		Assert.IsTrue(session.StudioMount.IsMounted);
+		Assert.AreEqual(2, studio.Mounts);
+		Assert.AreEqual(1, studio.Starts);
+	}
+
+	[TestMethod]
+	public async Task AViewThatGoesAwayAfterTheNewOneAppeared_DoesNotTakeTheStudioOutOfTheNewContainer()
+	{
+		ProjectSessionViewModel session = await OpenAsync("Late Unload");
+		FakeStudio studio = _studios.Studios["Late Unload"];
+		var old = new object();
+		var fresh = new object();
+
+		session.AttachStudioContainer(old);
+		session.AttachStudioContainer(fresh);
+		session.DetachStudioContainer(old);
+
+		Assert.AreSame(fresh, studio.MountedInto, "The old view says that it went away after the new one offered its container.");
+		Assert.AreEqual(0, studio.Unmounted.Count);
+		Assert.IsTrue(session.StudioMount.IsMounted);
+
+		session.DetachStudioContainer(fresh);
+
+		Assert.IsNull(studio.MountedInto);
+	}
+
+	[TestMethod]
+	public async Task TheStudiosOfTwoSessionsMountOneAfterTheOtherIntoTheContainersOfTheirViews()
+	{
+		ProjectSessionViewModel first = await OpenAsync("Session One");
+		ProjectSessionViewModel second = await OpenAsync("Session Two");
+		FakeStudio studioOne = _studios.Studios["Session One"];
+		FakeStudio studioTwo = _studios.Studios["Session Two"];
+		var containerOne = new object();
+		var containerTwo = new object();
+
+		first.AttachStudioContainer(containerOne);
+		first.DetachStudioContainer(containerOne);
+		second.AttachStudioContainer(containerTwo);
+
+		Assert.IsNull(studioOne.MountedInto);
+		Assert.AreSame(containerTwo, studioTwo.MountedInto);
+		Assert.AreEqual(1, studioOne.Starts);
+		Assert.AreEqual(1, studioTwo.Starts, "Both studios run; only the one in front is shown.");
+	}
+
+	[TestMethod]
+	public async Task TheShellTellsEveryStudioThatTheWindowWentToTheBackground()
+	{
+		_ = await OpenAsync("Background One");
+		_ = await OpenAsync("Background Two");
+
+		_shell.NotifyWindowDeactivated();
+
+		Assert.AreEqual(1, _studios.Studios["Background One"].Deactivations);
+		Assert.AreEqual(1, _studios.Studios["Background Two"].Deactivations);
+	}
+
+	[TestMethod]
+	public async Task TheScriptRequestsOfASessionAreTheOnesOfItsOwnStudio_AndASessionWithoutAStudioChangesNothing()
+	{
+		var requests = new RecordingScriptRequests();
+
+		_studios.Configure = studio => studio.ScriptRequests = requests;
+
+		ProjectSessionViewModel session = await OpenAsync("Requests Project");
+
+		Assert.AreSame(requests, session.ScriptRequests);
+
+		_studios.Configure = null;
+		_studios.NoStudio = true;
+
+		ProjectSessionViewModel plain = await OpenAsync("Plain Project");
+
+		Assert.AreSame(NoScriptRequests.Instance, plain.ScriptRequests);
+		Assert.AreEqual(new LevelScriptStatus(false, false), await plain.ScriptRequests.GetLevelStatusAsync("Temple"));
 	}
 
 	[TestMethod]
@@ -455,6 +558,7 @@ public class ShellViewModelTests
 		session.AttachStudioContainer(container);
 
 		Assert.IsNull(studio.MountedInto, "The files are not ready.");
+		Assert.AreEqual(0, studio.Starts);
 
 		_preparation.Gate.SetResult();
 
@@ -480,6 +584,7 @@ public class ShellViewModelTests
 		await WaitUntilAsync(() => !session.IsStarting);
 
 		Assert.IsNull(studio.MountedInto);
+		Assert.AreEqual(0, studio.Starts, "A session that closes while its files are made starts nothing.");
 		Assert.IsTrue(session.IsClosing);
 	}
 

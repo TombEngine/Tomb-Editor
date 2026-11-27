@@ -93,6 +93,43 @@ internal static class WpfTestHost
 		return bitmap;
 	}
 
+	/// <summary>Waits for a condition from a test body, running the dispatcher meanwhile, because the continuations of the shell and of the studio need it.</summary>
+	/// <param name="condition">The condition.</param>
+	/// <param name="because">What the test waited for, for the failure message.</param>
+	/// <param name="timeoutMilliseconds">How long to wait before the test fails.</param>
+	public static void WaitUntil(Func<bool> condition, string because, int timeoutMilliseconds = 20000)
+	{
+		var watch = System.Diagnostics.Stopwatch.StartNew();
+
+		while (!condition())
+		{
+			if (watch.ElapsedMilliseconds > timeoutMilliseconds)
+				Assert.Fail("Timed out waiting for: " + because);
+
+			var frame = new DispatcherFrame();
+
+			_ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+			Dispatcher.PushFrame(frame);
+
+			Thread.Sleep(5);
+		}
+	}
+
+	/// <summary>Waits for a task without a result from a test body, running the dispatcher meanwhile.</summary>
+	/// <param name="task">The task.</param>
+	public static void Await(Task task)
+	{
+		if (!task.IsCompleted)
+		{
+			var frame = new DispatcherFrame();
+
+			_ = task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+			Dispatcher.PushFrame(frame);
+		}
+
+		task.GetAwaiter().GetResult();
+	}
+
 	/// <summary>Waits for a task from a test body without blocking the dispatcher, because a continuation of the shell needs it.</summary>
 	public static T Await<T>(Task<T> task)
 	{

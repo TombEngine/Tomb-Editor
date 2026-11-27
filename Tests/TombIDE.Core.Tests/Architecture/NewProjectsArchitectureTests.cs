@@ -102,9 +102,9 @@ public class NewProjectsArchitectureTests
 		// The app is the one layer that has a UI: besides the layers below it, it references the UI libraries that the other applications of the repository share (the DarkUI
 		// theme, the icons, TombLib.WPF with the dialogs and the localization), and the libraries of the host that are free of UI types.
 		string[] wpfReferences = [.. NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Wpf))];
-		string[] allowed = [NewProjects.Core, NewProjects.Presentation, "DarkUI.WPF", "TombLib.Icons", "TombLib.WPF", "TombLib", "TombLib.Workbench", "TombLib.Workbench.Wpf"];
+		string[] allowed = [NewProjects.Core, NewProjects.Presentation, "DarkUI.WPF", "TombLib.Icons", "TombLib.WPF", "TombLib", "TombLib.Workbench", "TombLib.Workbench.Wpf", "TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];
 
-		CollectionAssert.IsSubsetOf(wpfReferences, allowed, "Wpf references the layers below it and the shared WPF libraries only");
+		CollectionAssert.IsSubsetOf(wpfReferences, allowed, "Wpf references the layers below it, the shared WPF libraries and the Scripting Studio with its hosting contract only");
 		CollectionAssert.IsSubsetOf(new[] { NewProjects.Core, NewProjects.Presentation }, wpfReferences, "Wpf builds on both layers");
 	}
 

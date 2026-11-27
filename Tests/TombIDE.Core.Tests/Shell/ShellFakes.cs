@@ -5,6 +5,8 @@ using System.Diagnostics.CodeAnalysis;
 using TombIDE.Core.CodeEditors;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Launching;
+using TombIDE.Core.LevelManager;
+using TombIDE.Core.PluginManager;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
@@ -164,6 +166,19 @@ internal sealed class FakeStudio : ISessionStudio
 
 	public object? MountedInto { get; private set; }
 
+	public int Starts { get; private set; }
+
+	public int Mounts { get; private set; }
+
+	public List<object> Unmounted { get; } = [];
+
+	public int Deactivations { get; private set; }
+
+	public ISessionScriptRequests ScriptRequests { get; set; } = NoScriptRequests.Instance;
+
+	public void Start()
+		=> Starts++;
+
 	public Task<bool> RequestCloseAsync(CancellationToken cancellationToken = default)
 	{
 		CloseRequests++;
@@ -179,10 +194,65 @@ internal sealed class FakeStudio : ISessionStudio
 	}
 
 	public void Mount(object container)
-		=> MountedInto = container;
+	{
+		MountedInto = container;
+		Mounts++;
+	}
+
+	public void Unmount(object container)
+	{
+		Unmounted.Add(container);
+
+		if (ReferenceEquals(MountedInto, container))
+			MountedInto = null;
+	}
+
+	public void NotifyWindowDeactivated()
+		=> Deactivations++;
 
 	public void NotifyWindowActivated()
 		=> Activations++;
+}
+
+/// <summary>Records what the pages ask of the scripts of a session.</summary>
+internal sealed class RecordingScriptRequests : ISessionScriptRequests
+{
+	public List<string> Calls { get; } = [];
+
+	public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
+	{
+		Calls.Add("status " + levelName);
+
+		return Task.FromResult(new LevelScriptStatus(true, false));
+	}
+
+	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+	{
+		Calls.Add("register " + registration.LevelName);
+
+		return Task.CompletedTask;
+	}
+
+	public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+	{
+		Calls.Add("rename " + oldName + " " + newName);
+
+		return Task.CompletedTask;
+	}
+
+	public Task AddPluginAsync(PluginScriptRequest plugin, CancellationToken cancellationToken = default)
+	{
+		Calls.Add("plugin " + plugin.PluginName);
+
+		return Task.CompletedTask;
+	}
+
+	public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
+	{
+		Calls.Add("plugins changed");
+
+		return Task.CompletedTask;
+	}
 }
 
 /// <summary>Makes the studio of each session from a function, and keeps the studios by project name.</summary>
@@ -192,8 +262,14 @@ internal sealed class FakeStudioFactory : ISessionStudioFactory
 
 	public Action<FakeStudio>? Configure { get; set; }
 
+	/// <summary>Whether the sessions that open from now on have no studio.</summary>
+	public bool NoStudio { get; set; }
+
 	public ISessionStudio? Create(ProjectSession session)
 	{
+		if (NoStudio)
+			return null;
+
 		var studio = new FakeStudio();
 
 		Configure?.Invoke(studio);

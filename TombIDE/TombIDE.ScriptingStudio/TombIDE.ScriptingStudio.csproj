@@ -53,6 +53,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="TombIDE.ScriptingStudio.Tests" />
+    <InternalsVisibleTo Include="TombIDE.Wpf.Tests" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,92 @@
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.Core.LevelManager;
+using TombIDE.Core.PluginManager;
+
+namespace TombIDE.Presentation.Shell.Studio;
+
+/// <summary>
+/// What the pages of a session ask of the scripts of its project (plan step 8.1): whether a level has its script entry and its string, the registration of a new level, the rename of a
+/// level, the references of a new plugin, and the notice that the plugins changed. Each request goes to the Scripting Studio of the session that the pages belong to, and works whether
+/// the script files are open in it or not; a session without a studio changes nothing.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The types are the ones that the Core services produce (<see cref="ScriptRegistration"/>, <see cref="LevelScriptStatus"/>, <see cref="PluginScriptRequest"/>): Core defines them so that it
+/// needs no reference to the studio, and the layer that hosts the studio maps them to the types of the studio's own requests, for one session.
+/// </para>
+/// <para>
+/// A request is awaited from an async command, never waited for on the UI thread.
+/// </para>
+/// </remarks>
+public interface ISessionScriptRequests
+{
+	/// <summary>
+	/// Asks what the scripts already hold about a level.
+	/// </summary>
+	/// <param name="levelName">The name of the level.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>Whether the level has a script entry and a string; both <see langword="false"/> when the engine has no script integration or the session has no studio.</returns>
+	Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Registers a new level in the scripts: its script entry and its string.
+	/// </summary>
+	/// <param name="registration">What the level creation or import produced.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>A task that is complete when the scripts are changed.</returns>
+	Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Renames a level in the scripts, in its entry and its string.
+	/// </summary>
+	/// <param name="oldName">The current name of the level.</param>
+	/// <param name="newName">The new name of the level.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>A task that is complete when the scripts are changed.</returns>
+	Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Adds the references of an installed plugin to the scripts: its <c>Plugin=</c> entry and its string.
+	/// </summary>
+	/// <param name="plugin">What the installation of the plugin produced.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>A task that is complete when the scripts are changed.</returns>
+	Task AddPluginAsync(PluginScriptRequest plugin, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Tells the studio that the plugins of the project changed (installed, removed, deployed), so that it reads the plugin mnemonics again.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>A task that is complete when the studio has been told.</returns>
+	Task PluginsChangedAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// The requests of a session that has no studio: nothing is defined and nothing changes.
+/// </summary>
+public sealed class NoScriptRequests : ISessionScriptRequests
+{
+	/// <summary>Gets the one instance.</summary>
+	public static NoScriptRequests Instance { get; } = new();
+
+	/// <inheritdoc/>
+	public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
+		=> Task.FromResult(new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false));
+
+	/// <inheritdoc/>
+	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+		=> Task.CompletedTask;
+
+	/// <inheritdoc/>
+	public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+		=> Task.CompletedTask;
+
+	/// <inheritdoc/>
+	public Task AddPluginAsync(PluginScriptRequest plugin, CancellationToken cancellationToken = default)
+		=> Task.CompletedTask;
+
+	/// <inheritdoc/>
+	public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
+		=> Task.CompletedTask;
+}

@@ -82,6 +82,11 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// </summary>
 	internal TimeSpan StartupStopLimit { get; set; } = DefaultStartupStopLimit;
 
+	/// <summary>
+	/// Gets the services of the scope of the project, for the tests that look into a running studio.
+	/// </summary>
+	internal IServiceProvider Services => _scope.ServiceProvider;
+
 	private ILogger Logger
 		=> _logger ??= _scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger<ScriptingStudioHost>() ?? (ILogger)NullLogger.Instance;
 

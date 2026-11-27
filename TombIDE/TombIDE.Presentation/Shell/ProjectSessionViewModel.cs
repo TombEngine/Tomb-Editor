@@ -69,6 +69,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <summary>Gets the studio of the session, or <see langword="null"/> when it has none.</summary>
 	public ISessionStudio? Studio { get; }
 
+	/// <summary>Gets the requests that the pages of the session make of the scripts of its project; the studio of this session answers them, and a session without a studio changes nothing.</summary>
+	public ISessionScriptRequests ScriptRequests => Studio?.ScriptRequests ?? NoScriptRequests.Instance;
+
 	/// <summary>Gets the mount point of the studio: the view of the session offers its container here (<see cref="AttachStudioContainer"/>), and the studio mounts when its files are ready.</summary>
 	public StudioMount StudioMount { get; }
 
@@ -163,11 +166,20 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Offers the container that the studio of the session mounts into. The view calls it when the region of the studio exists.
+	/// Offers the container that the studio of the session is shown in. The view calls it when the region of the studio is loaded, every time it is loaded: the studio moves to the newest
+	/// container.
 	/// </summary>
 	/// <param name="container">The container, a view object that the studio of the view layer knows.</param>
 	public void AttachStudioContainer(object container)
 		=> StudioMount.AttachContainer(container);
+
+	/// <summary>
+	/// Tells the session that a container which the view offered is going away (the view is unloaded). The studio keeps running and keeps its state; it is mounted again when a view offers
+	/// a container.
+	/// </summary>
+	/// <param name="container">The container that went away.</param>
+	public void DetachStudioContainer(object container)
+		=> StudioMount.DetachContainer(container);
 
 	/// <summary>
 	/// Goes to a page.

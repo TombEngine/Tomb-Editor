@@ -33,7 +33,7 @@ public abstract class ModePageFactoryBase : ISessionPageFactory
 	public virtual bool IsAvailableFor(ProjectSessionViewModel session) => true;
 
 	/// <inheritdoc/>
-	public ShellPageViewModel Create(ProjectSessionViewModel session)
+	public virtual ShellPageViewModel Create(ProjectSessionViewModel session)
 		=> new ModePageViewModel(session, _text[TitleKey], IconKey ?? string.Empty, GetContext(session), _text["Shell.ModePage.EmptyTitle"], _text["Shell.ModePage.EmptyText"])
 		{
 			HasHeading = HasHeading
@@ -82,7 +82,7 @@ public sealed class LevelManagerPageFactory(ILocalizer text) : ModePageFactoryBa
 	}
 }
 
-/// <summary>The Scripting Studio.</summary>
+/// <summary>The Scripting Studio: the page of a project that has a studio is the studio itself, and the page of a project that has none is the placeholder.</summary>
 public sealed class ScriptPageFactory(ILocalizer text) : ModePageFactoryBase(text)
 {
 	/// <inheritdoc/>
@@ -96,6 +96,10 @@ public sealed class ScriptPageFactory(ILocalizer text) : ModePageFactoryBase(tex
 
 	/// <inheritdoc/>
 	public override string? IconKey => "ide-script-30";
+
+	/// <inheritdoc/>
+	public override ShellPageViewModel Create(ProjectSessionViewModel session)
+		=> session.Studio is null ? base.Create(session) : new ScriptPageViewModel(session, Text[TitleKey]);
 
 	/// <inheritdoc/>
 	protected override bool HasHeading => false;

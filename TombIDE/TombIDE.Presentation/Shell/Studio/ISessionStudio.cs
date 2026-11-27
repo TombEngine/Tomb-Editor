@@ -5,11 +5,19 @@ using TombIDE.Core.Sessions;
 namespace TombIDE.Presentation.Shell.Studio;
 
 /// <summary>
-/// The Scripting Studio of one session as the shell sees it: a handle that knows whether the studio has unsaved work, asks it to close and stops it. The studio itself is hosted
-/// in phase 8.1; until then the factory gives no studio and the shell has nothing to ask.
+/// The Scripting Studio of one session as the shell sees it: a handle that runs the studio, shows it in a container of the window and takes it out again, knows whether it has unsaved
+/// work, asks it to close, and stops it. The studio itself is hosted by the layer that knows its view technology (plan step 8.1); a session of an application that has none has no studio.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Every member that can take time is asynchronous and is never waited for on the UI thread: the studio can show its own prompts (the old IDE's plan T40).
+/// </para>
+/// <para>
+/// The studio has two lives, as the hosting contract of the studio has them. It <b>runs</b> from <see cref="Start"/> until <see cref="StopAsync"/>, whether it is shown or not: it keeps its
+/// documents, restores its tabs and answers the requests of the pages. It is <b>shown</b> while it is mounted. The view of the Script mode is built again each time the user comes back to
+/// the mode, and a session in the background has no view at all, so the studio is mounted and unmounted any number of times and must keep every document, every cursor and every undo step
+/// across them.
+/// </para>
 /// </remarks>
 public interface ISessionStudio
 {
@@ -18,6 +26,30 @@ public interface ISessionStudio
 	/// the system ending the session.
 	/// </summary>
 	bool HasUnsavedWork { get; }
+
+	/// <summary>
+	/// Gets the requests that the pages of the session make of the scripts: this studio, and no other, answers them.
+	/// </summary>
+	ISessionScriptRequests ScriptRequests { get; }
+
+	/// <summary>
+	/// Starts the studio without a container: it reads its settings, builds its window and restores the tabs of the project. Calling it again, or mounting afterwards, starts nothing twice.
+	/// </summary>
+	void Start();
+
+	/// <summary>
+	/// Mounts the studio into a container that the view of the session offers. The container is a view object that only the view layer knows (a record of a WPF panel and its window, in the
+	/// new IDE); the studio of that layer knows what to do with it. A studio that is mounted into another container moves.
+	/// </summary>
+	/// <param name="container">The container that shows the studio.</param>
+	void Mount(object container);
+
+	/// <summary>
+	/// Takes the studio out of a container, keeping its state: the view of the container is going away. A container that the studio is not mounted into (it moved to a newer one already)
+	/// is ignored.
+	/// </summary>
+	/// <param name="container">The container that went away.</param>
+	void Unmount(object container);
 
 	/// <summary>
 	/// Asks whether the studio can close: unsaved documents are offered for saving, and the user can cancel.
@@ -33,16 +65,17 @@ public interface ISessionStudio
 	Task StopAsync();
 
 	/// <summary>
-	/// Mounts the studio into the container that the view of the session offers. The container is a view object that only the view layer knows (a WPF panel, in the new IDE); the
-	/// studio of that layer knows what to do with it.
-	/// </summary>
-	/// <param name="container">The container that shows the studio.</param>
-	void Mount(object container);
-
-	/// <summary>
 	/// Tells the studio that the window came to the front, so that it can look for documents that changed on the disk meanwhile and open its Changed on Disk pane ([SHELL-RELOAD]).
 	/// </summary>
 	void NotifyWindowActivated()
+	{
+	}
+
+	/// <summary>
+	/// Tells the studio that the window went to the background, so that it can save what the user asked it to save when the focus leaves, and does not ask questions that
+	/// nobody sees.
+	/// </summary>
+	void NotifyWindowDeactivated()
 	{
 	}
 }
@@ -53,7 +86,7 @@ public interface ISessionStudio
 public interface ISessionStudioFactory
 {
 	/// <summary>
-	/// Creates the studio of a session, not yet mounted.
+	/// Creates the studio of a session, not yet started and not mounted.
 	/// </summary>
 	/// <param name="session">The session.</param>
 	/// <returns>The studio, or <see langword="null"/> when the session has none.</returns>
@@ -61,7 +94,7 @@ public interface ISessionStudioFactory
 }
 
 /// <summary>
-/// The factory of an IDE whose studio is not hosted yet (before phase 8.1): no session has a studio.
+/// The factory of an application that hosts no studio: no session has one.
 /// </summary>
 public sealed class NoSessionStudioFactory : ISessionStudioFactory
 {
