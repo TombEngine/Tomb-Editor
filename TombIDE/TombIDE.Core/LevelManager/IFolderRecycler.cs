@@ -14,6 +14,13 @@ public interface IFolderRecycler
 	/// <param name="folder">The folder.</param>
 	/// <exception cref="IOException">The folder cannot be moved: a file in it is in use.</exception>
 	void Recycle(string folder);
+
+	/// <summary>
+	/// Moves a file into the recycle bin.
+	/// </summary>
+	/// <param name="file">The file.</param>
+	/// <exception cref="IOException">The file cannot be moved: it is in use.</exception>
+	void RecycleFile(string file);
 }
 
 /// <summary>
@@ -24,4 +31,8 @@ public sealed class ShellFolderRecycler : IFolderRecycler
 	/// <inheritdoc/>
 	public void Recycle(string folder)
 		=> FileSystem.DeleteDirectory(folder, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+
+	/// <inheritdoc/>
+	public void RecycleFile(string file)
+		=> FileSystem.DeleteFile(file, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
 }

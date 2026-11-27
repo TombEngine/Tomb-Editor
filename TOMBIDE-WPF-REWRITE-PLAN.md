@@ -284,8 +284,18 @@ that is justified.
       the engine quirk `IEngineQuirks.AfterUpdateAsync` (Tomb Engine: the API stubs of the new version through `TenApiStubs`, and `.luarc.json` as the legacy
       update did); a failure there is a warning in the result, not a reason to undo. The file rules of the legacy update services (the characterization
       tests `EngineUpdateTests`, shared fixture `engine-update.json`) hold through Core for the Tomb Engine, with and without the 1.6 crossing, and the three TRX engines.
-- [ ] 3.7 Plugin services (TRNG): install from zip or folder, deploy, remove, script references, display names,
+- [x] 3.7 Plugin services (TRNG): install from zip or folder, deploy, remove, script references, display names,
       the PARC migration, the plugin pipeline quirks.
+      Done as `TombIDE.Core.PluginManager` (`IPluginService` / `PluginService`) over `PluginLayout`, a new data record in `EngineFeatures.Plugins` (the pattern of the
+      library and of the script files, the name file and its `NAME#` line, the description file, the logo extensions and the legacy `plugins.parc`). The pipeline needs no
+      code quirk: everything that differs is a file pattern or a folder, so nothing in the slice knows which engine it is (the research counted it as category C; no
+      `IEngineQuirks` member was needed). `ListAsync` (alphabetical, display names from the name file with the DLL file name as the fallback, description, the first
+      file that really is an image as the logo, `IsDeployed` for the Install-or-Remove action), `InitializeAsync` (the PARC migration: an empty plugins folder is filled
+      from `plugins.parc` and from the plugins that shipped inside the IDE, which win), `InstallAsync` (zip file, with confined extraction, or folder; staged in a
+      temp folder first, so a source that is not a plugin, an unsafe entry and a cancel change nothing; merged over the plugin folder; deployed; the result has the
+      `PluginScriptRequest` for the studio's `AddPluginEntry` and `AddNgString`, and a warning when only the deploy failed), `DeployAsync` (libraries into the engine folder,
+      script files into the folder of the plugin mnemonics: the same `Refresh Plugin List` as the legacy deploy and script synchronization) and `RemoveAsync` (library and
+      folder into the recycle bin through `IFolderRecycler.RecycleFile` and `Recycle`, the folder checked to be inside the plugins folder, then deploy again).
 - [ ] 3.8 Publish (archive) service; `.tide` never ships.
 
 | | |
@@ -418,6 +428,12 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Engine update, preflight | New: the update refuses to start while a program of the project runs, a file it replaces is open or read-only, or the project has no `Engine` folder, and lists all of them together (Spec 2.8); the legacy update only checked the folder | Follows from the design |
 | Engine update, Settings.lua | The legacy Tomb Engine update took the first package entry called `Settings.lua` wherever it was (the engine scripts have one in `Scripts/Engine/PhotoMode`), so the update that crosses 1.6 could miss `Scripts/Settings.lua`; the rules name the path now | Fix, to confirm |
 | Engine update, API stubs | The legacy update did the API step in its own try block and showed a message when it failed; it is a warning in the result now. `.luarc.json` is still written again by an update (an edit of it is replaced) | Follows from the legacy end state |
+| Plugin display name | A plugin without a display name shows its DLL file name with the extension as its name (design R10: "A plugin without a display name shows its DLL file name as the name"); the legacy list showed the file name without the extension. The name file `NAME#` line, an empty one counting as none, is unchanged | Follows from the design |
+| Plugin list order | The list is alphabetical by name (Spec 2.6); the legacy list was in the order of the folders | Follows from the spec |
+| Plugin install from a folder | Copies the folder with everything in it, subfolders too (the legacy install from a folder copied only the files of its top level; the install from a zip file kept the subfolders) | Fix, to confirm |
+| Plugin install and the engine | A plugin whose library cannot be copied into the engine folder (the game is running) is installed and listed with a warning, and shows Install in its row (design R3); the legacy install showed an error box. The plugin folder and the old `plugins.parc` are extracted confined to the plugins folder (plan step 0.2) | Follows from the design |
+| Plugin logo | Only a file that has the header of an image is offered as the logo; the legacy code took the first image file that decoded | Same end state |
+| Plugin script files | The folder of the plugin mnemonics is the IDE's (`TIDE/NGC`) and is shared by all projects: a deploy removes the `plugin_*.script` files of plugins that are not in this project, as the legacy deploy did. With several projects open at once the last deploy wins; a per-session folder is a question for 8.1 | Follows from the legacy end state, open for 8.1 |
 | Batch build in Tomb Editor | A first argument that ends in `.xml` is always batch mode: an empty or unreadable list is exit code 2 with an error line (the legacy code started the full editor window); a list entry that is not a `.prj2` file is reported as skipped and is not a failure; a level project without a wad fails with `NO_WAD` instead of opening a dialog | Fix, to confirm |
 | Old TombIDE, Re-build | The old TombIDE launches the batch build with a shell start and never read its output; it used to see the "Open level" and "Build level" windows of the editor, and now sees nothing until the build is done. The new IDE shows the output pane instead (phase 6.5). `BuildLevel` and `OpenLevel` lose their batch-only `silent` parameters | Follows from the approved change |
 

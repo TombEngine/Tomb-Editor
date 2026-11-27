@@ -132,6 +132,15 @@ public static class BuiltInEngines
 		Features = new()
 		{
 			PluginsFolder = "Plugins",
+			Plugins = new()
+			{
+				DllPattern = "plugin_*.dll",
+				ScriptPattern = "plugin_*.script",
+				NameFileExtension = ".btn",
+				NameLinePrefix = "NAME#",
+				DescriptionFileExtension = ".txt",
+				LegacyArchiveName = "plugins.parc"
+			},
 			HorizonSetting = true,
 			StartupImage = true,
 			InGameLogo = true,

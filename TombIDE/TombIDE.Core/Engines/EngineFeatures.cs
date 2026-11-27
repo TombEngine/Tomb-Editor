@@ -14,6 +14,9 @@ public sealed record EngineFeatures
 	/// <summary>Whether the engine supports plugins.</summary>
 	public bool SupportsPlugins => PluginsFolder is not null;
 
+	/// <summary>How the plugins of the engine are made of files: what a plugin is called, where its name is, and where the files of an old install are. <see langword="null"/> for an engine without plugins.</summary>
+	public PluginLayout? Plugins { get; init; }
+
 	/// <summary>Whether a new level offers the horizon option.</summary>
 	public bool HorizonSetting { get; init; }
 

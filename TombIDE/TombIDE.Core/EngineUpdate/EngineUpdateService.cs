@@ -152,10 +152,6 @@ public sealed class EngineUpdateService : IEngineUpdateService
 		}
 	}
 
-	// A step covers a part of the whole bar; a fraction of 1 ends exactly where the next step starts, whatever the rounding of the floating point numbers says.
-	private static double Scale(double start, double end, double fraction)
-		=> Math.Min(end, start + ((end - start) * fraction));
-
 	private static UpdateRules RequireRules(EngineUpdateStatus status)
 		=> status.Engine.Update ?? throw new EngineUpdateException(EngineUpdateProblem.NotSupported, "The engine " + status.Engine.DisplayName + " has no update.");
 
@@ -262,7 +258,7 @@ public sealed class EngineUpdateService : IEngineUpdateService
 
 	private static async Task<string> AcquireAsync(EnginePackage package, IEnginePackageSource source, IProgress<EngineUpdateProgress>? progress, CancellationToken cancellationToken)
 	{
-		var acquiring = progress is null ? null : new ImmediateProgress<double>(fraction => progress.Report(new EngineUpdateProgress(EngineUpdateStep.Acquiring, Scale(0.05, 0.35, fraction))));
+		var acquiring = progress is null ? null : new ImmediateProgress<double>(fraction => progress.Report(new EngineUpdateProgress(EngineUpdateStep.Acquiring, ProgressMath.Scale(0.05, 0.35, fraction))));
 
 		try
 		{
@@ -327,7 +323,7 @@ public sealed class EngineUpdateService : IEngineUpdateService
 
 		try
 		{
-			UpdateBackup.Create(workset, backupFolder, done => progress?.Report(new EngineUpdateProgress(EngineUpdateStep.BackingUp, Scale(0.35, 0.55, (double)done / total))), cancellationToken);
+			UpdateBackup.Create(workset, backupFolder, done => progress?.Report(new EngineUpdateProgress(EngineUpdateStep.BackingUp, ProgressMath.Scale(0.35, 0.55, (double)done / total))), cancellationToken);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -352,7 +348,7 @@ public sealed class EngineUpdateService : IEngineUpdateService
 			foreach (string folder in workset.DeleteFolders)
 				Directory.Delete(folder, recursive: true);
 
-			var extraction = progress is null ? null : new ImmediateProgress<ExtractionProgress>(step => progress.Report(new EngineUpdateProgress(EngineUpdateStep.Replacing, Scale(0.55, 0.95, (double)step.Processed / Math.Max(step.Total, 1)))));
+			var extraction = progress is null ? null : new ImmediateProgress<ExtractionProgress>(step => progress.Report(new EngineUpdateProgress(EngineUpdateStep.Replacing, ProgressMath.Scale(0.55, 0.95, (double)step.Processed / Math.Max(step.Total, 1)))));
 
 			_ = await _extractor.ExtractArchivesAsync([packageFile], project.Root, new ExtractionOptions { ShouldExtract = entry => paths.Any(path => path.Matches(entry)) }, extraction).ConfigureAwait(false);
 

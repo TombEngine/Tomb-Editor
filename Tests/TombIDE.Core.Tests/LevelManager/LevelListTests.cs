@@ -326,5 +326,14 @@ public class LevelListTests
 			Recycled.Add(folder);
 			Directory.Delete(folder, recursive: true);
 		}
+
+		public void RecycleFile(string file)
+		{
+			if (Fail)
+				throw new IOException("A file is in use.");
+
+			Recycled.Add(file);
+			File.Delete(file);
+		}
 	}
 }

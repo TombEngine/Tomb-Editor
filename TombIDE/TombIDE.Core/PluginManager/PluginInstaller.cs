@@ -1,0 +1,139 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.Core.Engines;
+using TombIDE.Core.Extraction;
+
+namespace TombIDE.Core.PluginManager;
+
+/// <summary>
+/// Installs the files of a plugin into the plugins folder: from a zip file (the extraction is confined to the plugin folder) or from a folder. The files are staged in a folder of their
+/// own first, so that a source that is not a plugin, a zip file with an unsafe entry, and a canceled install change nothing in the project.
+/// </summary>
+internal sealed class PluginInstaller
+{
+	private readonly IArchiveExtractor _extractor;
+
+	public PluginInstaller(IArchiveExtractor extractor)
+		=> _extractor = extractor;
+
+	/// <summary>
+	/// Reads a source and puts the files of its plugin into a new staging folder.
+	/// </summary>
+	/// <param name="source">The zip file or the folder.</param>
+	/// <param name="layout">The files of a plugin.</param>
+	/// <param name="stagingFolder">The folder to stage the files in. It must not exist.</param>
+	/// <param name="progress">Receives the fraction of the copy, from 0 to 1.</param>
+	/// <param name="cancellationToken">A token that stops the copy.</param>
+	/// <returns>The file name of the library of the plugin.</returns>
+	/// <exception cref="PluginException">The source is not a plugin.</exception>
+	public async Task<string> StageAsync(PluginSource source, PluginLayout layout, string stagingFolder, IProgress<double>? progress, CancellationToken cancellationToken)
+		=> source.Kind switch
+		{
+			PluginSourceKind.Archive => await StageArchiveAsync(source.Path, layout, stagingFolder, progress, cancellationToken).ConfigureAwait(false),
+			_ => await Task.Run(() => StageFolder(source.Path, layout, stagingFolder, progress, cancellationToken), cancellationToken).ConfigureAwait(false)
+		};
+
+	/// <summary>
+	/// Copies the staged files into the folder of the plugin, over the files that are there (installing a plugin again updates it; the files that are only in the folder stay).
+	/// </summary>
+	/// <param name="stagingFolder">The staged files.</param>
+	/// <param name="pluginFolder">The folder of the plugin.</param>
+	public static void Merge(string stagingFolder, string pluginFolder)
+		=> CopyTree(stagingFolder, pluginFolder, overwrite: true, onFile: null, CancellationToken.None);
+
+	private async Task<string> StageArchiveAsync(string archivePath, PluginLayout layout, string stagingFolder, IProgress<double>? progress, CancellationToken cancellationToken)
+	{
+		ZipArchive archive = OpenArchive(archivePath);
+
+		using (archive)
+		{
+			ZipArchiveEntry[] libraries = [.. archive.Entries.Where(entry => entry.Name.Length > 0 && Matches(layout.DllPattern, entry.Name))];
+
+			if (libraries.Length == 0)
+				throw new PluginException(PluginProblem.NoLibrary, archivePath, "The archive " + Path.GetFileName(archivePath) + " has no plugin library.");
+
+			if (libraries.Length > 1)
+				throw new PluginException(PluginProblem.SeveralLibraries, archivePath, "The archive " + Path.GetFileName(archivePath) + " has more than one plugin library.");
+
+			ZipArchiveEntry library = libraries[0];
+
+			// The library may be in a folder of the archive; the plugin is that folder, and what is outside of it is not part of the plugin.
+			string subPath = library.FullName[..^library.Name.Length];
+			var extraction = progress is null ? null : new ImmediateProgress<ExtractionProgress>(step => progress.Report((double)step.Processed / Math.Max(step.Total, 1)));
+
+			try
+			{
+				_ = await _extractor.ExtractAsync(
+					archive.Entries.Where(entry => entry.FullName.StartsWith(subPath, StringComparison.OrdinalIgnoreCase)),
+					stagingFolder,
+					new ExtractionOptions { SubPathToTrim = subPath },
+					extraction,
+					cancellationToken).ConfigureAwait(false);
+			}
+			catch (InvalidDataException exception)
+			{
+				throw new PluginException(PluginProblem.UnsafeArchive, archivePath, "The archive " + Path.GetFileName(archivePath) + " cannot be extracted: " + exception.Message, exception);
+			}
+
+			return library.Name;
+		}
+	}
+
+	private static string StageFolder(string folderPath, PluginLayout layout, string stagingFolder, IProgress<double>? progress, CancellationToken cancellationToken)
+	{
+		if (!Directory.Exists(folderPath))
+			throw new PluginException(PluginProblem.SourceUnreadable, folderPath, "The folder " + folderPath + " is not there.");
+
+		string[] libraries = [.. FolderReader.GetFiles(folderPath, layout.DllPattern)];
+
+		if (libraries.Length == 0)
+			throw new PluginException(PluginProblem.NoLibrary, folderPath, "The folder " + Path.GetFileName(folderPath) + " has no plugin library.");
+
+		if (libraries.Length > 1)
+			throw new PluginException(PluginProblem.SeveralLibraries, folderPath, "The folder " + Path.GetFileName(folderPath) + " has more than one plugin library.");
+
+		int total = Math.Max(Directory.EnumerateFiles(folderPath, "*", SearchOption.AllDirectories).Count(), 1);
+		int done = 0;
+
+		CopyTree(folderPath, stagingFolder, overwrite: false, _ => progress?.Report((double)++done / total), cancellationToken);
+
+		return Path.GetFileName(libraries[0]);
+	}
+
+	private static ZipArchive OpenArchive(string archivePath)
+	{
+		try
+		{
+			return new ZipArchive(new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read), ZipArchiveMode.Read, leaveOpen: false);
+		}
+		catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
+		{
+			throw new PluginException(PluginProblem.SourceUnreadable, archivePath, "The archive " + Path.GetFileName(archivePath) + " cannot be read: " + exception.Message, exception);
+		}
+	}
+
+	// A pattern of the engine record has one star at most ("plugin_*.dll"); an entry name is compared without regard to case.
+	private static bool Matches(string pattern, string name)
+		=> Regex.IsMatch(name, "^" + Regex.Escape(pattern).Replace("\\*", ".*", StringComparison.Ordinal) + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+	private static void CopyTree(string source, string target, bool overwrite, Action<string>? onFile, CancellationToken cancellationToken)
+	{
+		_ = Directory.CreateDirectory(target);
+
+		foreach (string directory in Directory.EnumerateDirectories(source))
+			CopyTree(directory, Path.Combine(target, Path.GetFileName(directory)), overwrite, onFile, cancellationToken);
+
+		foreach (string file in Directory.EnumerateFiles(source))
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+
+			File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite);
+			onFile?.Invoke(file);
+		}
+	}
+}

@@ -1,6 +1,6 @@
 using System;
 
-namespace TombIDE.Core.EngineUpdate;
+namespace TombIDE.Core;
 
 /// <summary>
 /// A progress that calls its handler on the thread that reports. <see cref="Progress{T}"/> posts to the thread pool when there is no synchronization context, so that two reports can

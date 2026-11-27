@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.Core.Projects;
+
+namespace TombIDE.Core.PluginManager;
+
+/// <summary>
+/// The plugins of a project (plan step 3.7): the list with the display names, installing from a zip file or a folder, deploying to the engine and to the folder of the plugin mnemonics,
+/// removing, and taking the plugins of an older install. Only engines that have plugins (<see cref="Engines.EngineFeatures.Plugins"/>) can use it; every other call throws a
+/// <see cref="PluginException"/> with <see cref="PluginProblem.NotSupported"/>.
+/// </summary>
+public interface IPluginService
+{
+	/// <summary>
+	/// Lists the plugins of a project, in alphabetical order of their names.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="cancellationToken">A token that cancels the listing.</param>
+	/// <returns>The plugins; empty when the plugins folder is not there.</returns>
+	/// <exception cref="PluginException">The engine of the project has no plugins.</exception>
+	Task<IReadOnlyList<PluginInfo>> ListAsync(Project project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Makes the plugins folder of a project and, when it has no file in it, fills it with the plugins of an older install (the PARC migration). Run it when the Plugin Manager is
+	/// opened. A project whose plugins folder has files is left alone.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="cancellationToken">A token that cancels the migration between two plugins.</param>
+	/// <returns>The plugins that were taken.</returns>
+	Task<PluginMigrationResult> InitializeAsync(Project project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Installs a plugin and deploys the plugins. The source is staged first, so that a source that is not a plugin and a canceled install change nothing; the files then go into a folder
+	/// of the plugins folder that is named after the library, over the files that are there (installing a plugin again updates it).
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="source">The zip file or the folder.</param>
+	/// <param name="progress">Receives the progress.</param>
+	/// <param name="cancellationToken">A token that cancels the install before the files are copied into the project; nothing is changed then.</param>
+	/// <returns>The plugin, the request to add it to the scripts, and a warning when it could not be deployed.</returns>
+	/// <exception cref="PluginException">The source is not a plugin, or its files cannot be written.</exception>
+	/// <exception cref="OperationCanceledException">The token was canceled before the files were copied into the project.</exception>
+	Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Deploys the plugins: the libraries into the engine folder, and the script files into the folder of the plugin mnemonics. It is what Refresh Plugin List does, and what a plugin that
+	/// is not deployed yet needs.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="cancellationToken">A token that cancels the deployment before it starts.</param>
+	/// <returns>What was deployed. The Scripting Studio is to read the plugin mnemonics again when the result has script files, or when any plugin was removed.</returns>
+	/// <exception cref="PluginException">A library or a script file cannot be copied.</exception>
+	Task<PluginDeployResult> DeployAsync(Project project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Removes a plugin from the project: its library in the engine folder and its folder go into the recycle bin, and the plugins that are left are deployed again, which removes the
+	/// script files of the plugin from the folder of the plugin mnemonics. The entries that the plugin has in the scripts are not removed.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="plugin">The plugin, as the list gave it.</param>
+	/// <param name="cancellationToken">A token that cancels the removal before it starts.</param>
+	/// <returns>What was removed, and what deploying the rest did.</returns>
+	/// <exception cref="PluginException">The folder is not a plugin folder of the project, or a file of the plugin is in use.</exception>
+	Task<PluginRemoveResult> RemoveAsync(Project project, PluginInfo plugin, CancellationToken cancellationToken = default);
+}
