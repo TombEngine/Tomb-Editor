@@ -26,7 +26,8 @@ public static class LevelNames
 	/// <returns>The name, or <see langword="null"/> when nothing of it is left.</returns>
 	public static string? ValidateName(string? levelName)
 	{
-		string sanitized = RemoveIllegalNameCharacters(RemoveIllegalPathCharacters((levelName ?? string.Empty).Trim()));
+		// Trimmed after the characters are removed as well: "Temple !" would end in a space, which Windows drops from the folder name, so the level and its folder would differ.
+		string sanitized = RemoveIllegalNameCharacters(RemoveIllegalPathCharacters((levelName ?? string.Empty).Trim())).Trim();
 
 		return string.IsNullOrWhiteSpace(sanitized) ? null : sanitized;
 	}

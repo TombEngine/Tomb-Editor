@@ -200,6 +200,8 @@ public class LevelRenameTests
 	[DataRow("Brackets [one];two=three", "Brackets onetwothree")]
 	[DataRow("Colon: Question? Star*", "Colon Question Star")]
 	[DataRow("Keeps_Underscores-And-Dashes", "Keeps_Underscores-And-Dashes")]
+	[DataRow("Temple !", "Temple")]
+	[DataRow("[Vault] Gate", "Vault Gate")]
 	[DataRow("...", null)]
 	[DataRow("   ", null)]
 	[DataRow("<>:\"|?*", null)]
