@@ -68,16 +68,14 @@ public interface ISessionStudio
 	/// Tells the studio that the window came to the front, so that it can look for documents that changed on the disk meanwhile and open its Changed on Disk pane ([SHELL-RELOAD]).
 	/// </summary>
 	void NotifyWindowActivated()
-	{
-	}
+	{ }
 
 	/// <summary>
 	/// Tells the studio that the window went to the background, so that it can save what the user asked it to save when the focus leaves, and does not ask questions that
 	/// nobody sees.
 	/// </summary>
 	void NotifyWindowDeactivated()
-	{
-	}
+	{ }
 }
 
 /// <summary>
