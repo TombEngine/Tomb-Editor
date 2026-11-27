@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.FileOperations;
 using Nickelony.Toolkit.MessageBox;
+using Nickelony.Toolkit.Modal;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -111,9 +112,9 @@ internal sealed class ExplorerPrompts(IMessageBoxService messages, ILocalization
 				localization["~TombIDE.Explorer.ConflictCaption"],
 				MessageBoxIcon.Question,
 				[
-					new MessageBoxButton<ConflictChoice>(localization["~TombIDE.Explorer.KeepBoth"], ConflictChoice.KeepBoth, MessageBoxButtonRoles.Default),
+					new MessageBoxButton<ConflictChoice>(localization["~TombIDE.Explorer.KeepBoth"], ConflictChoice.KeepBoth, ModalButtonRoles.Default),
 					new MessageBoxButton<ConflictChoice>(localization["~TombIDE.Explorer.Replace"], ConflictChoice.Replace),
-					new MessageBoxButton<ConflictChoice>(localization["~TombIDE.Explorer.CancelButton"], ConflictChoice.Cancel, MessageBoxButtonRoles.Cancel)
+					new MessageBoxButton<ConflictChoice>(localization["~TombIDE.Explorer.CancelButton"], ConflictChoice.Cancel, ModalButtonRoles.Cancel)
 				],
 				cancellationToken)
 			.ConfigureAwait(true);

@@ -19,9 +19,11 @@
     <PackageReference Include="Nickelony.CodeKit.Markdown.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands.Surface.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Dialogs.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.DragAndDrop.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.KeyBindings.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.MessageBox.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Modal.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.TreeList.Wpf" Version="$(NickelonyVersion)" />
   </ItemGroup>

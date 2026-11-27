@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Threading;
 using Nickelony.Toolkit.MessageBox;
+using Nickelony.Toolkit.Modal;
 
 namespace TombLib.Workbench.Wpf.Dialogs;
 
@@ -34,8 +35,8 @@ public sealed record WorkbenchMessageBoxServiceOptions
     public MessageBoxLabels? Labels { get; init; }
 
     /// <summary>
-    /// Gets where the boxes show. The default is <see cref="MessageBoxPresentationMode.Window"/>: a box that can be canceled by a
+    /// Gets where the boxes show. The default is <see cref="ModalPresentationMode.Window"/>: a box that can be canceled by a
     /// token must be a window, so a token forces it whatever this says.
     /// </summary>
-    public MessageBoxPresentationMode Presentation { get; init; } = MessageBoxPresentationMode.Window;
+    public ModalPresentationMode Presentation { get; init; } = ModalPresentationMode.Window;
 }

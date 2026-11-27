@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Nickelony.Toolkit.MessageBox;
+using Nickelony.Toolkit.Modal;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 
@@ -53,7 +54,7 @@ public sealed class AgentApprovalPrompt : IAgentApprovalPrompt
         [
             new(texts.AllowOnce, AgentApprovalDecision.AllowOnce),
             new(texts.AllowForSession, AgentApprovalDecision.AllowForSession),
-            new(texts.Refuse, AgentApprovalDecision.Refuse, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel)
+            new(texts.Refuse, AgentApprovalDecision.Refuse, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
         ];
 
         try

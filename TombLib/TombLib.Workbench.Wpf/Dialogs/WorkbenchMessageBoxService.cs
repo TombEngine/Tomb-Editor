@@ -8,6 +8,8 @@ using System.Windows.Threading;
 using DarkUI.WPF;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.MessageBox.Wpf;
+using Nickelony.Toolkit.Modal;
+using Nickelony.Toolkit.Modal.Wpf;
 using TombLib.Icons;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF;
@@ -38,7 +40,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
 {
     /// <summary>
     /// Gets the key of the DarkUI window style (<c>DarkUI.WPF</c> <c>Window.xaml</c>), which a box takes through
-    /// <see cref="MessageBoxWindowOptions.WindowStyleOverrideKey"/> because an implicit window style never reaches the box's type.
+    /// <see cref="ModalOptions.WindowStyleOverrideKey"/> because an implicit window style never reaches the box's type.
     /// </summary>
     public const string WindowStyleKey = "CustomWindowStyle";
 
@@ -143,11 +145,15 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         {
             Labels = Labels,
 
-            // A box that a token closes must be a window: the overlay lives inside the owner window, which the closer must never close.
-            Presentation = closer.IsCancelable ? MessageBoxPresentationMode.Window : _options.Presentation,
+            Modal = ModalOptions.Default with
+            {
+                // A box that a token closes must be a window: the overlay lives inside the owner window, which the closer must never close.
+                Presentation = closer.IsCancelable ? ModalPresentationMode.Window : _options.Presentation,
 
-            OwnerHandle = owner is null ? _options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle : 0,
-            WindowStyleOverrideKey = Application.Current?.TryFindResource(WindowStyleKey) is Style ? WindowStyleKey : null,
+                OwnerHandle = owner is null ? _options.GetOwnerHandle?.Invoke() ?? DialogOwner.Handle : 0,
+                WindowStyleOverrideKey = Application.Current?.TryFindResource(WindowStyleKey) is Style ? WindowStyleKey : null
+            },
+
             QuestionIconOverride = IconSources.Load(QuestionIcon),
             ErrorIconOverride = IconSources.Load(ErrorIcon),
             WarningIconOverride = IconSources.Load(WarningIcon),
@@ -161,7 +167,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         private readonly Dispatcher _dispatcher;
         private readonly CancellationTokenRegistration _registration;
 
-        private MessageBoxWindow? _window;
+        private Window? _window;
         private bool _isCanceled;
 
         public CancellationCloser(Dispatcher dispatcher, CancellationToken token)
@@ -179,7 +185,7 @@ public sealed class WorkbenchMessageBoxService : IMessageBoxService
         {
             content.Loaded += (_, _) =>
             {
-                _window = Window.GetWindow(content) as MessageBoxWindow;
+                _window = Window.GetWindow(content);
 
                 if (_isCanceled)
                     Close();

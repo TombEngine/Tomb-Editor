@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.MessageBox.Wpf;
+using Nickelony.Toolkit.Modal;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Tests.Infrastructure;
 using TombLib.Workbench.Wpf.Dialogs;
@@ -74,9 +75,9 @@ public class WorkbenchMessageBoxServiceTests
             var service = new WorkbenchMessageBoxService();
             MessageBoxButton<SaveChoice>[] buttons =
             [
-                new("Save", SaveChoice.Save, MessageBoxButtonRoles.Default),
+                new("Save", SaveChoice.Save, ModalButtonRoles.Default),
                 new("Discard", SaveChoice.Discard),
-                new("Keep", SaveChoice.Keep, MessageBoxButtonRoles.Cancel)
+                new("Keep", SaveChoice.Keep, ModalButtonRoles.Cancel)
             ];
 
             MessageBoxTestKit.WhenBoxOpens(box => MessageBoxTestKit.Click(box, "Discard"));

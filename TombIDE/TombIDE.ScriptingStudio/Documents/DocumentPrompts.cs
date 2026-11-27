@@ -1,6 +1,7 @@
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.Toolkit.MessageBox;
+using Nickelony.Toolkit.Modal;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -83,7 +84,7 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 				[
 					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.ReloadFromDisk"], ExternalChangeChoice.ReloadFromDisk),
 					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.KeepMine"], ExternalChangeChoice.KeepMine),
-					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.DecideLater"], ExternalChangeChoice.DecideLater, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel)
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.DecideLater"], ExternalChangeChoice.DecideLater, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
 				],
 				cancellationToken)
 			.ConfigureAwait(true);
@@ -113,7 +114,7 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.OverwriteFile"], SaveConflictChoice.Overwrite),
 					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.ReloadFromDisk"], SaveConflictChoice.Reload),
 					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.SaveAsAnotherFile"], SaveConflictChoice.SaveAs),
-					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.CancelSave"], SaveConflictChoice.Cancel, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel)
+					new MessageBoxButton<SaveConflictChoice>(localization["~TombIDE.Documents.CancelSave"], SaveConflictChoice.Cancel, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
 				],
 				cancellationToken)
 			.ConfigureAwait(true);
@@ -135,7 +136,7 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 				localization["~TombIDE.Documents.RestoredDraftChangedCaption"],
 				MessageBoxIcon.Warning,
 				[
-					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.KeepMine"], ExternalChangeChoice.KeepMine, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel),
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.KeepMine"], ExternalChangeChoice.KeepMine, ModalButtonRoles.Default | ModalButtonRoles.Cancel),
 					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.ReloadFromDisk"], ExternalChangeChoice.ReloadFromDisk)
 				],
 				cancellationToken)
@@ -163,7 +164,7 @@ internal sealed class DocumentPrompts(IMessageBoxService messages, ILocalization
 				localization["~TombIDE.Documents.UnencodableCaption"],
 				MessageBoxIcon.Warning,
 				[
-					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.CancelSave"], ExternalChangeChoice.DecideLater, MessageBoxButtonRoles.Default | MessageBoxButtonRoles.Cancel),
+					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.CancelSave"], ExternalChangeChoice.DecideLater, ModalButtonRoles.Default | ModalButtonRoles.Cancel),
 					new MessageBoxButton<ExternalChangeChoice>(localization["~TombIDE.Documents.SaveAsUtf8Bom"], ExternalChangeChoice.KeepMine)
 				],
 				cancellationToken)

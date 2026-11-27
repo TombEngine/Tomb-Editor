@@ -12,7 +12,7 @@ namespace TombLib.Workbench.Tests.Infrastructure;
 internal static class MessageBoxTestKit
 {
     // The box is modal, so the test cannot act after the call: it schedules the action for when the box is on screen.
-    public static void WhenBoxOpens(Action<MessageBoxWindow> act)
+    public static void WhenBoxOpens(Action<Window> act)
     {
         var timer = new DispatcherTimer(DispatcherPriority.Normal, WpfTestHost.Dispatcher) { Interval = TimeSpan.FromMilliseconds(20) };
 
@@ -28,8 +28,8 @@ internal static class MessageBoxTestKit
         timer.Start();
     }
 
-    public static List<MessageBoxWindow> OpenBoxes()
-        => [.. Application.Current.Windows.OfType<MessageBoxWindow>()];
+    public static List<Window> OpenBoxes()
+        => [.. Application.Current.Windows.OfType<Window>().Where(static window => window.Content is MessageBoxContent)];
 
     public static IEnumerable<Button> ButtonsOf(DependencyObject root)
         => FindDescendants<Button>(root);
