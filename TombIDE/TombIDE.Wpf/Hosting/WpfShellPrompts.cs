@@ -1,36 +1,30 @@
+using Nickelony.Toolkit.MessageBox;
 using System.Threading.Tasks;
 using TombIDE.Presentation.Shell;
-using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Dialogs;
 
 namespace TombIDE.Wpf.Hosting;
 
 /// <summary>
-/// The announcements of the shell (<see cref="IShellPrompts"/>) in the message box that the other applications of the repository use.
+/// The announcements of the shell (<see cref="IShellPrompts"/>) in the message box of the Toolkit that the questions of the shell and the Scripting Studio use (<see cref="IMessageBoxService"/>),
+/// so that every message of the IDE looks the same and is shown over the window of the project in front.
 /// </summary>
 public sealed class WpfShellPrompts : IShellPrompts
 {
-	private readonly IMessageService _messages;
+	private readonly IMessageBoxService _messages;
 
 	/// <summary>
 	/// Creates the prompts.
 	/// </summary>
-	/// <param name="messages">The message box service.</param>
-	public WpfShellPrompts(IMessageService messages)
+	/// <param name="messages">The message box.</param>
+	public WpfShellPrompts(IMessageBoxService messages)
 		=> _messages = messages;
 
 	/// <inheritdoc/>
 	public Task ShowErrorAsync(string title, string message)
-	{
-		_messages.ShowError(message, title);
-
-		return Task.CompletedTask;
-	}
+		=> _messages.ShowAsync(message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
 
 	/// <inheritdoc/>
 	public Task ShowInformationAsync(string title, string message)
-	{
-		_messages.ShowInformation(message, title);
-
-		return Task.CompletedTask;
-	}
+		=> _messages.ShowAsync(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
 }

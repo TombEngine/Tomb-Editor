@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.SingleInstance;
 using NLog;
 using System;
@@ -15,8 +16,8 @@ using TombIDE.Wpf.Views;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.Theming;
 
 namespace TombIDE.Wpf;
@@ -172,7 +173,7 @@ internal static class Program
 		application.DispatcherUnhandledException += (_, e) =>
 		{
 			s_logger.Fatal(e.Exception, "Unhandled exception");
-			provider.GetRequiredService<IMessageService>().ShowError(e.Exception.Message, "TombIDE");
+			_ = provider.GetRequiredService<IMessageBoxService>().ShowAsync(e.Exception.Message, "TombIDE", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
 			e.Handled = true;
 		};
