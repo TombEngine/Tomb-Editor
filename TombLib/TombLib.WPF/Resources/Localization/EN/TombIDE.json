@@ -1386,6 +1386,7 @@
 				"Text": "Create, open or import a project to begin. You can also drop a .trproj file or a game .exe here."
 			},
 			"Removed": "Removed {0} from the list.",
+			"ListUnavailable": "The list of projects cannot be changed now: {0}",
 			"Undo": "Undo",
 			"NoFolder": "The folder {0} and its parent folders are not there.",
 			"OpenFolderFailed": "The folder {0} could not be shown: {1}",

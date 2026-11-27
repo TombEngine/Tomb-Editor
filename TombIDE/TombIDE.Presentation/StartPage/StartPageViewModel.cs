@@ -400,8 +400,19 @@ public sealed class StartPageViewModel : ObservableObject
 		IReadOnlyList<RecentProject> before = await _recents.LoadAsync();
 		int index = before.ToList().FindIndex(project => string.Equals(project.ProjectFile, projectFile, StringComparison.OrdinalIgnoreCase));
 
-		if (index < 0 || !await _recents.RemoveAsync(projectFile))
+		try
+		{
+			if (index < 0 || !await _recents.RemoveAsync(projectFile))
+				return;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The other TombIDE holds the list for longer than a change waits, or the file cannot be written: the entry stays.
+			s_logger.Warn(exception, "The project {0} could not be removed from the list.", projectFile);
+			_status.Report(_text.Format("TombIDE.Shell.StartPage.ListUnavailable", exception.Message));
+
 			return;
+		}
 
 		RecentProject entry = before[index];
 		string name = _summaries.Read(projectFile).Name;
@@ -418,6 +429,7 @@ public sealed class StartPageViewModel : ObservableObject
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "The project {0} could not be put back on the list.", entry.ProjectFile);
+			_status.Report(_text.Format("TombIDE.Shell.StartPage.ListUnavailable", exception.Message));
 		}
 	}
 
