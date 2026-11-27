@@ -62,5 +62,8 @@ public enum ProjectChangeProblem
 	NothingToChange,
 
 	/// <summary>Another project file with the new name is in the project folder; <see cref="ProjectChangeException.Detail"/> is that file. Nothing was renamed.</summary>
-	FileExists
+	FileExists,
+
+	/// <summary>The new levels folder is above the project folder (the root of a drive among them); <see cref="ProjectChangeException.Detail"/> is the folder.</summary>
+	LevelsFolderHoldsProject
 }

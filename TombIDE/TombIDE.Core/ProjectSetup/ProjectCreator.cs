@@ -180,6 +180,9 @@ public sealed class ProjectCreator : IProjectCreator
 		if (!FolderOperations.IsMissingOrEmpty(root))
 			throw new ProjectSetupException(ProjectSetupProblem.FolderNotEmpty, root, "The project folder " + root + " is not empty.");
 
+		if (Project.LevelsFolderHoldsProject(levels, root))
+			throw new ProjectSetupException(ProjectSetupProblem.FoldersOverlap, levels, "The levels folder " + levels + " holds the project folder.");
+
 		foreach (string folder in chosen)
 		{
 			// A folder inside the new project is empty by then, whatever it is called; the ones outside must be empty now.

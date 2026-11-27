@@ -117,6 +117,21 @@ public class ProjectImportTests
 	}
 
 	[TestMethod]
+	public async Task ALevelsFolderAboveTheProjectFolderIsRefused_AndTheLevelsOfOtherProjectsAreNotTouched()
+	{
+		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
+		string neighbour = Prj2Fixtures.Write(Path.Combine(fixture.Parent, "Neighbour", "Levels", "Theirs.prj2"));
+		string neighbourBefore = Prj2Fixtures.Describe(neighbour, fixture).GameExecutable;
+		ImportProjectRequest request = RequestFor(_importer.Plan(fixture.Root)) with { LevelsFolder = fixture.Parent };
+
+		ProjectSetupException exception = await Assert.ThrowsExceptionAsync<ProjectSetupException>(() => _importer.ImportAsync(request));
+
+		Assert.AreEqual(ProjectSetupProblem.FoldersOverlap, exception.Problem);
+		Assert.AreEqual(neighbourBefore, Prj2Fixtures.Describe(neighbour, fixture).GameExecutable);
+		Assert.AreEqual(0, Directory.GetFiles(fixture.Root, "*.trproj").Length, "Nothing was imported");
+	}
+
+	[TestMethod]
 	public async Task ABackupHasTheLevelFilesWithTheirFoldersAndTheOriginalSettings()
 	{
 		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);

@@ -56,13 +56,16 @@ public sealed class ProjectFolderService
 	/// <param name="newFolder">The new levels folder.</param>
 	/// <param name="createIfMissing">Whether a folder that is not there is created when the change is applied, instead of refused.</param>
 	/// <returns>The change, with the levels that leave the list.</returns>
-	/// <exception cref="ProjectChangeException">The folder is not there, or it is the folder that the project has.</exception>
+	/// <exception cref="ProjectChangeException">The folder is not there, it is the folder that the project has, or it holds the project folder.</exception>
 	public ProjectFolderChange PlanLevelsFolder(Project project, string newFolder, bool createIfMissing = false)
 	{
 		string folder = createIfMissing ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(newFolder)) : RequireExisting(newFolder);
 		string oldFolder = project.LevelsDirectory;
 
 		RequireDifferent(oldFolder, folder);
+
+		if (Project.LevelsFolderHoldsProject(folder, project.Root))
+			throw new ProjectChangeException(ProjectChangeProblem.LevelsFolderHoldsProject, folder, "The levels folder " + folder + " holds the project folder; it must be the project folder or a folder inside it or beside it.");
 
 		LevelEntry[] dropped =
 		[

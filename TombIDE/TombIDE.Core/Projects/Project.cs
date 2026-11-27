@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Xml;
 using TombIDE.Core.Engines;
+using TombIDE.Core.Extraction;
 
 namespace TombIDE.Core.Projects;
 
@@ -227,6 +228,16 @@ public sealed class Project
 	/// <returns><see langword="true"/> for an external level.</returns>
 	public bool IsExternal(string levelFolder)
 		=> !levelFolder.StartsWith(LevelsDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Tells whether a folder would hold the project folder as a levels folder: a folder above the project (the root of a drive among them). Every <c>.prj2</c> file below the levels
+	/// folder counts as a level of the project, so such a folder would give the project the levels of other projects, and an import would change their game settings.
+	/// </summary>
+	/// <param name="levelsFolder">The levels folder.</param>
+	/// <param name="projectRoot">The project folder.</param>
+	/// <returns><see langword="true"/> when <paramref name="levelsFolder"/> is above <paramref name="projectRoot"/>; the project folder itself may be the levels folder.</returns>
+	public static bool LevelsFolderHoldsProject(string levelsFolder, string projectRoot)
+		=> ConfinedPath.IsTargetOrInside(projectRoot, levelsFolder) && !ConfinedPath.IsTargetOrInside(levelsFolder, projectRoot);
 
 	private static LevelFile? TryReadLevelFile(string directory)
 	{

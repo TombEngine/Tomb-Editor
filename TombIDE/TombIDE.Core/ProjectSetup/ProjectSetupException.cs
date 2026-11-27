@@ -61,7 +61,7 @@ public enum ProjectSetupProblem
 	/// <summary>A folder that has to be empty has files in it; <see cref="ProjectSetupException.Detail"/> is the folder.</summary>
 	FolderNotEmpty,
 
-	/// <summary>The script, levels and plugins folders are not three different folders.</summary>
+	/// <summary>The script, levels and plugins folders are not three different folders, a folder is the project folder, or the levels folder holds the project folder.</summary>
 	FoldersOverlap,
 
 	/// <summary>An archive of the install is not there; <see cref="ProjectSetupException.Detail"/> is the file.</summary>

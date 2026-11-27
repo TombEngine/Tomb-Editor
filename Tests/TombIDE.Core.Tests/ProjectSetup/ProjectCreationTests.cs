@@ -432,6 +432,16 @@ public class ProjectCreationTests
 	}
 
 	[TestMethod]
+	public async Task TheLevelsFolderCannotHoldTheProjectFolder()
+	{
+		NewProjectRequest request = await RequestAsync(EngineIds.Trle);
+		request = request with { LevelsFolder = Path.GetDirectoryName(request.ProjectFolder) };
+
+		_ = await ExpectProblemAsync(_creator.CreateAsync(request), ProjectSetupProblem.FoldersOverlap);
+		Assert.IsFalse(Directory.Exists(request.ProjectFolder), "Nothing was created");
+	}
+
+	[TestMethod]
 	public async Task AFolderCannotBeTheProjectFolderItself()
 	{
 		NewProjectRequest request = await RequestAsync(EngineIds.Trle);

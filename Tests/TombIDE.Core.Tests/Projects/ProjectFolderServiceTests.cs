@@ -196,6 +196,16 @@ public class ProjectFolderServiceTests
 	}
 
 	[TestMethod]
+	public async Task ALevelsFolderAboveTheProjectFolderIsRefused()
+	{
+		Project project = CreateProject(EngineIds.Trle);
+		string parent = Path.GetDirectoryName(project.Root) ?? string.Empty;
+
+		_ = await ExpectAsync(() => _service.PlanLevelsFolder(project, parent), ProjectChangeProblem.LevelsFolderHoldsProject);
+		_ = await ExpectAsync(() => _service.PlanLevelsFolder(project, Path.GetPathRoot(project.Root) ?? string.Empty), ProjectChangeProblem.LevelsFolderHoldsProject);
+	}
+
+	[TestMethod]
 	public async Task ALevelsFolderThatIsNotThereIsRefusedOrCreated()
 	{
 		Project project = CreateProject(EngineIds.Trle);
@@ -250,7 +260,7 @@ public class ProjectFolderServiceTests
 		string text = File.ReadAllText(project.FilePath);
 
 		_ = _service.PlanScriptFolder(project, NewScriptFolder());
-		_ = _service.PlanLevelsFolder(project, _workspace.Root);
+		_ = _service.PlanLevelsFolder(project, Directory.CreateDirectory(Path.Combine(_workspace.Root, "Other Levels")).FullName);
 		_ = _service.PlanPluginsFolder(project, _workspace.Root);
 
 		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.Root));
