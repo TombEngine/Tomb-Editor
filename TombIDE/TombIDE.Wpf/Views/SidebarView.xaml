@@ -91,7 +91,9 @@
                     <ItemsControl
                         x:Name="ShortcutList"
                         Focusable="False"
-                        ItemsSource="{Binding Shortcuts}">
+                        ItemsSource="{Binding Shortcuts}"
+                        LostMouseCapture="OnShortcutListLostMouseCapture"
+                        PreviewMouseLeftButtonUp="OnShortcutMouseUp">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type sidebar:SidebarShortcutViewModel}">
                                 <Button
@@ -102,7 +104,6 @@
                                     AutomationProperties.Name="{Binding Name}"
                                     Command="{Binding LaunchCommand}"
                                     PreviewMouseLeftButtonDown="OnShortcutMouseDown"
-                                    PreviewMouseLeftButtonUp="OnShortcutMouseUp"
                                     PreviewMouseMove="OnShortcutMouseMove"
                                     Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
                                     ToolTip="{Binding Name}">
