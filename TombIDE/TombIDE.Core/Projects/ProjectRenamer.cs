@@ -38,6 +38,10 @@ public sealed class ProjectRenamer : IProjectRenamer
 			fileRenamed = false;
 		}
 
+		// Another project file of that name in the folder would be replaced by this project and then lost.
+		if (fileRenamed && !string.Equals(Path.GetFileName(project.FilePath), newFileName, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(oldRoot, newFileName)))
+			throw new ProjectChangeException(ProjectChangeProblem.FileExists, Path.Combine(oldRoot, newFileName), "A project file with the name " + newFileName + " is already in " + oldRoot + ".");
+
 		if (folderRenamed)
 			MoveFolder(oldRoot, newRoot);
 
@@ -81,7 +85,7 @@ public sealed class ProjectRenamer : IProjectRenamer
 		return newRoot;
 	}
 
-	// A move to a name that differs in case only goes through a name in between, which the file system needs.
+	// A move to a name that differs in case only goes through a name in between, which the file system needs; when the second step fails, the folder goes back to its old name.
 	private static void MoveFolder(string oldRoot, string newRoot)
 	{
 		try
@@ -91,7 +95,17 @@ public sealed class ProjectRenamer : IProjectRenamer
 				string temporary = newRoot + "_TEMP" + Guid.NewGuid().ToString("N")[..6];
 
 				Directory.Move(oldRoot, temporary);
-				Directory.Move(temporary, newRoot);
+
+				try
+				{
+					Directory.Move(temporary, newRoot);
+				}
+				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+				{
+					TryMoveBack(temporary, oldRoot);
+
+					throw;
+				}
 			}
 			else
 			{
@@ -109,10 +123,21 @@ public sealed class ProjectRenamer : IProjectRenamer
 		// The file name changes in case only: the file moves through a name in between, then it is replaced.
 		if (string.Equals(oldFile, newFile, StringComparison.OrdinalIgnoreCase) && !string.Equals(oldFile, newFile, StringComparison.Ordinal) && File.Exists(oldFile))
 		{
-			string temporary = oldFile + ".rename";
+			string temporary = oldFile + "." + Guid.NewGuid().ToString("N")[..6] + ".rename";
 
 			File.Move(oldFile, temporary);
-			File.Move(temporary, newFile);
+
+			try
+			{
+				File.Move(temporary, newFile);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				// The project file keeps its old name, so that the project can still be found.
+				File.Move(temporary, oldFile);
+
+				throw;
+			}
 		}
 
 		await _writer.WriteAsync(newFile, document, cancellationToken).ConfigureAwait(false);

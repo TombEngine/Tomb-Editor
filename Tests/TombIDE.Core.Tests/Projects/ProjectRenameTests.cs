@@ -144,6 +144,26 @@ public class ProjectRenameTests
 	}
 
 	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public async Task AnotherProjectFileWithTheNewNameIsRefusedAndNothingChanges(bool renameFolder)
+	{
+		(FixtureProject fixture, Project project) = await OpenAsync(EngineIds.Trle);
+		string other = Path.Combine(fixture.Root, "Renamed Project.trproj");
+
+		File.WriteAllText(other, "another project");
+
+		string[] before = Scenarios.Snapshot(fixture.Parent);
+
+		ProjectChangeException exception = await Assert.ThrowsExceptionAsync<ProjectChangeException>(() => _renamer.RenameAsync(project, "Renamed Project", renameFolder));
+
+		Assert.AreEqual(ProjectChangeProblem.FileExists, exception.Problem);
+		Assert.AreEqual(other, exception.Detail);
+		Assert.AreEqual("another project", File.ReadAllText(other));
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(fixture.Parent));
+	}
+
+	[TestMethod]
 	public async Task AFolderThatOnlyDiffersInCaseIsTheSameFolderAndIsRenamed()
 	{
 		(FixtureProject fixture, Project project) = await OpenAsync(EngineIds.Trle);

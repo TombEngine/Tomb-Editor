@@ -77,7 +77,7 @@ public sealed class LevelRenamer : ILevelRenamer
 		}
 	}
 
-	// A move to a name that differs in case only goes through a name in between, which the file system needs.
+	// A move to a name that differs in case only goes through a name in between, which the file system needs; when the second step fails, the folder goes back to its old name.
 	private static void MoveFolder(string oldFolder, string newFolder)
 	{
 		try
@@ -87,7 +87,17 @@ public sealed class LevelRenamer : ILevelRenamer
 				string temporary = newFolder + "_TEMP" + Guid.NewGuid().ToString("N")[..6];
 
 				Directory.Move(oldFolder, temporary);
-				Directory.Move(temporary, newFolder);
+
+				try
+				{
+					Directory.Move(temporary, newFolder);
+				}
+				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+				{
+					TryMoveBack(temporary, oldFolder);
+
+					throw;
+				}
 			}
 			else
 			{

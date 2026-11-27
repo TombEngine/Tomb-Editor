@@ -59,5 +59,8 @@ public enum ProjectChangeProblem
 	LanguageFileMissing,
 
 	/// <summary>The change is already made: the project has this folder.</summary>
-	NothingToChange
+	NothingToChange,
+
+	/// <summary>Another project file with the new name is in the project folder; <see cref="ProjectChangeException.Detail"/> is that file. Nothing was renamed.</summary>
+	FileExists
 }
