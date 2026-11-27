@@ -170,6 +170,7 @@ public class ProjectImportTests
 
 		Assert.AreEqual(fixture.Absolute("Levels_BACKUP_3"), result.BackupFolder);
 		Assert.AreEqual(0, Directory.GetFileSystemEntries(fixture.Absolute("Levels_BACKUP")).Length, "An earlier backup is not touched");
+		CollectionAssert.AreEquivalent(new[] { "Levels_BACKUP", "Levels_BACKUP_2", "Levels_BACKUP_3" }, Directory.GetDirectories(fixture.Root, "Levels_BACKUP*").Select(Path.GetFileName).ToArray(), "No incomplete backup is left");
 	}
 
 	[TestMethod]

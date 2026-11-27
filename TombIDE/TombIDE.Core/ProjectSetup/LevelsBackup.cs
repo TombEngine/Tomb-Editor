@@ -13,6 +13,8 @@ namespace TombIDE.Core.ProjectSetup;
 /// </summary>
 public static class LevelsBackup
 {
+	private const int MaxNameAttempts = 100;
+
 	/// <summary>
 	/// Finds the folder that the next backup of a levels folder would be made in: <c>&lt;folder&gt;_BACKUP</c>, then <c>&lt;folder&gt;_BACKUP_2</c>, <c>_BACKUP_3</c> and so on,
 	/// the first that is free.
@@ -40,32 +42,56 @@ public static class LevelsBackup
 	public static Task<string> CreateAsync(string levelsFolder, CancellationToken cancellationToken = default)
 		=> Task.Run(() => Create(Path.TrimEndingDirectorySeparator(Path.GetFullPath(levelsFolder)), cancellationToken), cancellationToken);
 
+	// The files are copied into a folder of this backup alone, which gets its name when the copy is complete: a backup folder that is there (another import of the same folder at the same
+	// time) is never written into or deleted, and a failed or canceled backup leaves nothing under a backup name.
 	private static string Create(string levelsFolder, CancellationToken cancellationToken)
 	{
-		string backup = NextFolder(levelsFolder);
+		string staging = levelsFolder + "_BACKUP.incomplete-" + Guid.NewGuid().ToString("N");
 
 		try
 		{
-			_ = Directory.CreateDirectory(backup);
+			_ = Directory.CreateDirectory(staging);
 
 			foreach (string directory in FolderReader.GetFolders(levelsFolder).SelectMany(static folder => new[] { folder }.Concat(Subfolders(folder))))
-				_ = Directory.CreateDirectory(Path.Combine(backup, Path.GetRelativePath(levelsFolder, directory)));
+				_ = Directory.CreateDirectory(Path.Combine(staging, Path.GetRelativePath(levelsFolder, directory)));
 
 			foreach (string file in Prj2Files.ListLevelFiles(levelsFolder, includeSubfolders: true))
 			{
 				cancellationToken.ThrowIfCancellationRequested();
 
-				File.Copy(file, Path.Combine(backup, Path.GetRelativePath(levelsFolder, file)));
+				File.Copy(file, Path.Combine(staging, Path.GetRelativePath(levelsFolder, file)));
 			}
+
+			return Publish(staging, levelsFolder);
 		}
-		catch (Exception)
+		catch
 		{
-			FolderOperations.TryDeleteFolder(backup);
+			FolderOperations.TryDeleteFolder(staging);
 
 			throw;
 		}
+	}
 
-		return backup;
+	// Directory.Move fails when the target is there, so two backups never get the same name.
+	private static string Publish(string staging, string levelsFolder)
+	{
+		for (int attempt = 0; attempt < MaxNameAttempts; attempt++)
+		{
+			string backup = NextFolder(levelsFolder);
+
+			try
+			{
+				Directory.Move(staging, backup);
+
+				return backup;
+			}
+			catch (IOException) when (Directory.Exists(backup) || File.Exists(backup))
+			{
+				// Another backup took the name in the meantime.
+			}
+		}
+
+		throw new IOException("No free name for the backup of " + levelsFolder + ".");
 	}
 
 	private static string[] Subfolders(string folder)
