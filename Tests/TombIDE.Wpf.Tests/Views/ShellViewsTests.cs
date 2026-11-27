@@ -231,6 +231,29 @@ public class ShellViewsTests
 	}
 
 	[TestMethod]
+	public void APageOfAProjectThatWasNotConvertedShowsNoNotice()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			ProjectSessionViewModel first = WpfTestHost.Await(parts.OpenAsync("Sunken Archive", EngineIds.Trng));
+			string file = first.ProjectFile;
+
+			// The first open converted the file, so the next one finds a project of the new format.
+			Assert.IsTrue(WpfTestHost.Await(parts.Shell.CloseSessionAsync(first)));
+
+			ProjectSessionViewModel second = WpfTestHost.Await(parts.Shell.OpenProjectAsync(file)).Session ?? throw new AssertFailedException("No session.");
+			var view = new ModePageView { DataContext = second.CurrentPage };
+
+			_ = WpfTestHost.Render(view, 900, 420, "mode-page-no-notice");
+
+			Assert.IsNull(second.Notice);
+			Assert.IsNull(Find<Border>(view, static border => System.Windows.Automation.AutomationProperties.GetAutomationId(border) == "ConversionNotice"), "No notice, no frame.");
+		});
+	}
+
+	[TestMethod]
 	public void ThePageShowsTheConversionNoticeUntilItIsDismissed()
 	{
 		using ShellParts parts = CreateParts();
