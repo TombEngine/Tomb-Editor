@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Headings;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Wpf.Tests.Infrastructure;
@@ -153,6 +154,22 @@ public class ShellViewsTests
 			Assert.AreEqual(1180 / 2.0, center, 1.0, "The box is on the axis of the bar. Columns: " + widths);
 			Assert.AreEqual(24, box.ActualHeight);
 			Assert.IsTrue(box.ActualWidth <= 360, "The box is at most 360 px wide.");
+		});
+	}
+
+	[TestMethod]
+	public void TheListOfShortcutsShowsARowForEveryCommand()
+	{
+		using ShellParts parts = CreateParts();
+
+		WpfTestHost.Run(() =>
+		{
+			var list = new ShortcutsViewModel(parts.Shell.Commands, parts.Shortcuts, parts.Text);
+			var view = new ShortcutsView { DataContext = list };
+
+			_ = WpfTestHost.Render(view, 680, 600, "shortcuts");
+
+			Assert.AreEqual(list.Rows.Count, FindAll<TextBox>(view).Count(), "Each command has a box for its shortcut.");
 		});
 	}
 

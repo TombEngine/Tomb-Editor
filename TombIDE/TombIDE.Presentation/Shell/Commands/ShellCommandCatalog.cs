@@ -37,6 +37,7 @@ public sealed class ShellCommandCatalog
 		Add(ShellCommandIds.NavigateForward, "NavigateForward", "Actions/back", shell.NavigateForwardCommand);
 		Add(ShellCommandIds.CheckForUpdates, "CheckForUpdates", "General/help", shell.TitleBar.CheckForUpdatesCommand);
 		Add(ShellCommandIds.About, "About", "General/help", shell.TitleBar.AboutCommand);
+		Add(ShellCommandIds.ShowShortcuts, "ShowShortcuts", "Misc/properties_16xLG", shell.ShowShortcutsCommand);
 		Add(ShellCommandIds.GoToAnything, "GoToAnything", "General/search", shell.TitleBar.CommandCenter.OpenGoToCommand);
 		Add(ShellCommandIds.ShowAllCommands, "ShowAllCommands", "General/search", shell.TitleBar.CommandCenter.OpenCommandsCommand);
 		Add(ShellCommandIds.SearchProjects, "SearchProjects", "General/search", shell.TitleBar.CommandCenter.OpenProjectsCommand);

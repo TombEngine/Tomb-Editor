@@ -46,6 +46,7 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly IShellPrompts _prompts;
 	private readonly ILocalizer _text;
 	private readonly IApplicationHost _host;
+	private readonly IShortcutBindings _bindings;
 	private readonly ObservableCollection<ProjectSessionViewModel> _sessions = [];
 	private readonly ObservableCollection<ProjectSessionViewModel> _background = [];
 	private readonly List<ProjectSessionViewModel> _recentlyActive = [];
@@ -65,6 +66,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <param name="titleBar">The region of the title bar.</param>
 	/// <param name="sidebar">The region of the sidebar.</param>
 	/// <param name="statusBar">The region of the status bar.</param>
+	/// <param name="bindings">The registry of the keyboard shortcuts.</param>
 	public ShellViewModel(
 		IProjectSessionManager manager,
 		IRecentProjectsStore recents,
@@ -75,8 +77,10 @@ public sealed class ShellViewModel : ObservableObject
 		IApplicationHost host,
 		TitleBarViewModel titleBar,
 		SidebarViewModel sidebar,
-		StatusBarViewModel statusBar)
+		StatusBarViewModel statusBar,
+		IShortcutBindings bindings)
 	{
+		_bindings = bindings;
 		_manager = manager;
 		_recents = recents;
 		_sessionFactory = sessionFactory;
@@ -107,6 +111,7 @@ public sealed class ShellViewModel : ObservableObject
 		ImportProjectCommand = new RelayCommand(ShowImportProject);
 		OpenProjectFileCommand = new AsyncRelayCommand(OpenProjectFileAsync);
 		NavigateBackCommand = new RelayCommand(() => _ = _activeSession?.GoBack(), () => _activeSession?.Navigation.CanGoBack == true);
+		ShowShortcutsCommand = new AsyncRelayCommand(ShowShortcutsAsync);
 		NavigateForwardCommand = new RelayCommand(() => _ = _activeSession?.GoForward(), () => _activeSession?.Navigation.CanGoForward == true);
 
 		// The regions read the shell, so they are given the shell once it exists.
@@ -213,6 +218,9 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Asks for a project file and opens it.</summary>
 	public IAsyncRelayCommand OpenProjectFileCommand { get; }
+
+	/// <summary>Shows the list of keyboard shortcuts, where the user changes them.</summary>
+	public IAsyncRelayCommand ShowShortcutsCommand { get; }
 
 	/// <summary>Goes back in the navigation history of the project in front (design V07b). It cannot run without a place to go back to.</summary>
 	public IRelayCommand NavigateBackCommand { get; }
@@ -569,6 +577,12 @@ public sealed class ShellViewModel : ObservableObject
 			OnPropertyChanged(nameof(WindowTitle));
 		else if (e.PropertyName == nameof(ProjectSessionViewModel.IsStarting))
 			NotifyProjectActionsChanged();
+	}
+
+	private async Task ShowShortcutsAsync()
+	{
+		if (Commands is { } commands)
+			_ = await _dialogs.ShowDialogAsync(this, new ShortcutsViewModel(commands, _bindings, _text), DialogOptions.Default);
 	}
 
 	private void OnActiveNavigationChanged(object? sender, EventArgs e)

@@ -93,6 +93,9 @@ public sealed class TitleBarViewModel : ObservableObject
 	/// <summary>Gets the tooltip of the Help button.</summary>
 	public string HelpTooltip => _text["Shell.TitleBar.HelpTooltip"];
 
+	/// <summary>Shows the list of keyboard shortcuts.</summary>
+	public ICommand ShowShortcutsCommand => Shell.ShowShortcutsCommand;
+
 	/// <summary>Opens the page of the releases in the browser, where the user finds a newer TombIDE.</summary>
 	public ICommand CheckForUpdatesCommand { get; }
 

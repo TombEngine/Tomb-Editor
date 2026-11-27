@@ -36,7 +36,7 @@ internal sealed class ShellParts : IDisposable
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
-		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar);
+		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts);
 	}
 
 	public FixtureWorkspace Workspace { get; }
@@ -81,7 +81,7 @@ internal sealed class ShellParts : IDisposable
 
 	public FakeGameProbe Probe { get; } = new();
 
-	public DefaultShortcutTexts Shortcuts { get; } = new();
+	public InMemoryShortcutBindings Shortcuts { get; } = new();
 
 	public KeyLocalizer Text { get; } = new();
 

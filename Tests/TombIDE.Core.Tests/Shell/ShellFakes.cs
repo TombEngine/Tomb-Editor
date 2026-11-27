@@ -8,6 +8,7 @@ using TombIDE.Core.Processes;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Localization;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Studio;
 
 namespace TombIDE.Core.Tests.Shell;
@@ -101,6 +102,8 @@ internal sealed class FakeDialogService : IDialogService
 
 	public List<CloseProjectsReviewViewModel> Reviews { get; } = [];
 
+	public List<ShortcutsViewModel> ShortcutLists { get; } = [];
+
 	public Task<TResult> ShowDialogAsync<TResult>(INotifyPropertyChanged? owner, IDialogViewModel<TResult> viewModel, DialogOptions? options = null)
 	{
 		if (viewModel is CloseProjectsReviewViewModel review)
@@ -108,6 +111,13 @@ internal sealed class FakeDialogService : IDialogService
 			Reviews.Add(review);
 
 			return Task.FromResult((TResult)(object)AcceptReview);
+		}
+
+		if (viewModel is ShortcutsViewModel shortcuts)
+		{
+			ShortcutLists.Add(shortcuts);
+
+			return Task.FromResult(default(TResult)!);
 		}
 
 		throw new NotSupportedException("The test did not expect this dialog: " + viewModel.GetType().Name);
@@ -324,4 +334,55 @@ internal sealed class FakeGameProbe : IGameProcessProbe
 
 	public IReadOnlyList<string> FindRunning(string folder)
 		=> [.. Running];
+}
+
+/// <summary>The registry of shortcuts without a file or a keyboard: the defaults, changes kept in memory, and the refusal of a shortcut that another command has.</summary>
+internal sealed class InMemoryShortcutBindings : IShortcutBindings
+{
+	private readonly Dictionary<string, string> _changed = new(StringComparer.Ordinal);
+
+	public event EventHandler? Changed;
+
+	public string Get(string commandId)
+		=> _changed.TryGetValue(commandId, out string? text) ? text : GetDefault(commandId);
+
+	public string GetDefault(string commandId)
+		=> ShellShortcuts.GetDefaultText(commandId);
+
+	public bool IsCustomized(string commandId)
+		=> _changed.ContainsKey(commandId);
+
+	public Task<ShortcutChangeResult> ChangeAsync(string commandId, string text)
+	{
+		text = text.Trim();
+
+		if (text.Length > 0 && text.Contains(' ', StringComparison.Ordinal))
+			return Task.FromResult(new ShortcutChangeResult(false, "not a shortcut"));
+
+		string? other = ShellShortcuts.Defaults.Keys.FirstOrDefault(id => id != commandId && text.Length > 0 && string.Equals(Get(id), text, StringComparison.OrdinalIgnoreCase));
+
+		if (other is not null)
+			return Task.FromResult(new ShortcutChangeResult(false, null, other));
+
+		_changed[commandId] = text;
+		Changed?.Invoke(this, EventArgs.Empty);
+
+		return Task.FromResult(ShortcutChangeResult.Applied);
+	}
+
+	public Task ResetAsync(string commandId)
+	{
+		_ = _changed.Remove(commandId);
+		Changed?.Invoke(this, EventArgs.Empty);
+
+		return Task.CompletedTask;
+	}
+
+	public Task ResetAllAsync()
+	{
+		_changed.Clear();
+		Changed?.Invoke(this, EventArgs.Empty);
+
+		return Task.CompletedTask;
+	}
 }

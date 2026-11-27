@@ -1,4 +1,5 @@
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Wpf.Views;
 using TombLib.WPF.Dialogs;
 
@@ -15,5 +16,8 @@ public static class ShellDialogs
 	/// </summary>
 	/// <param name="catalog">The catalog.</param>
 	public static void Register(DialogCatalog catalog)
-		=> _ = catalog.Locator.Register<CloseProjectsReviewViewModel, CloseProjectsReviewView>(framed: true);
+	{
+		_ = catalog.Locator.Register<CloseProjectsReviewViewModel, CloseProjectsReviewView>(framed: true);
+		_ = catalog.Locator.Register<ShortcutsViewModel, ShortcutsView>(framed: true);
+	}
 }

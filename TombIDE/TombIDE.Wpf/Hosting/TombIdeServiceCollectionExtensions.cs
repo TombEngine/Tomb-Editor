@@ -30,6 +30,10 @@ using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Wpf.Views;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.DependencyInjection;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.Dialogs;
 
@@ -108,13 +112,14 @@ public static class TombIdeServiceCollectionExtensions
 	/// Registers the shell: its view models, the page factories and the window.
 	/// </summary>
 	/// <param name="services">The service collection.</param>
+	/// <param name="environment">Where this run of the IDE is.</param>
 	/// <returns>The service collection.</returns>
 	/// <remarks>
 	/// To add a mode page: write its view model (a <see cref="ShellPageViewModel"/>), its view and a data template that maps the one to the other in
 	/// <c>Views/ShellTemplates.xaml</c>, write an <see cref="ISessionPageFactory"/> and register it here. The first factory that is registered makes the page that a new session
 	/// starts on. To give the sessions a studio, register an <see cref="ISessionStudioFactory"/> before this call (the default gives none).
 	/// </remarks>
-	public static IServiceCollection AddTombIdeShell(this IServiceCollection services)
+	public static IServiceCollection AddTombIdeShell(this IServiceCollection services, AppEnvironment environment)
 	{
 		services.AddSingleton<IUiDispatcher>(_ => UiDispatcher.FromCurrent());
 		services.AddSingleton<ILocalizer, WpfLocalizer>();
@@ -136,7 +141,17 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IProjectSessionViewModelFactory, ProjectSessionViewModelFactory>();
 
 		// The regions of the window; the status bar is where the actions of a project report what they did.
-		services.TryAddSingleton<IShortcutTexts, DefaultShortcutTexts>();
+		// The shortcuts ([SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]): the commands of the shell go to the command host of the workbench with their default keys, the key bindings keep the overrides of the
+		// user in a file of the configuration folder, and the router feeds the key presses of the window to them.
+		services.AddWorkbenchWpf();
+		services.AddWorkbenchCommands();
+		services.AddWorkbenchKeyBindings(Path.Combine(environment.ConfigDirectory, "ShellKeyBindings.json"));
+		services.AddSingleton<ShellCommandContributor>();
+		services.AddSingleton<ICommandContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
+		services.AddSingleton<IKeyBindingContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
+		services.AddSingleton<WpfShortcutBindings>();
+		services.AddSingleton<IShortcutBindings>(provider => provider.GetRequiredService<WpfShortcutBindings>());
+		services.AddSingleton<IShortcutTexts>(provider => provider.GetRequiredService<WpfShortcutBindings>());
 		services.AddSingleton<IQuickPickRecentStore>(provider => JsonQuickPickRecentStore.Create(Path.Combine(provider.GetRequiredService<AppEnvironment>().ConfigDirectory, "CommandCenterRecents.json")));
 		services.AddSingleton<CommandCenterViewModel>();
 		services.AddSingleton<SwitcherViewModel>();

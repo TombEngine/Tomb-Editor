@@ -1318,7 +1318,8 @@
 			"Back": "Back ({0})",
 			"BackTo": "Back to {0} ({1})",
 			"Forward": "Forward ({0})",
-			"ForwardTo": "Forward to {0} ({1})"
+			"ForwardTo": "Forward to {0} ({1})",
+			"Shortcuts": "Keyboard Shortcuts..."
 		},
 		"About": {
 			"Title": "About TombIDE",
@@ -1354,7 +1355,9 @@
 			"About": "About TombIDE",
 			"GoToAnything": "Go to Page",
 			"ShowAllCommands": "Show All Commands",
-			"SearchProjects": "Search Projects"
+			"SearchProjects": "Search Projects",
+			"ShowShortcuts": "Keyboard Shortcuts...",
+			"Unavailable": "This command cannot run right now."
 		},
 		"CommandCenter": {
 			"Placeholder": "Go to file or command",
@@ -1447,6 +1450,19 @@
 				"NotNow": "Not Now",
 				"Never": "Don't Ask Again"
 			}
+		},
+		"Shortcuts": {
+			"Title": "Keyboard Shortcuts",
+			"Close": "Close",
+			"Hint": "Type a shortcut such as Ctrl+Shift+P and press Enter or Set. Leave the box empty to remove the shortcut. Changes are kept for the next start.",
+			"ResetAll": "Reset All to Defaults",
+			"Set": "Set",
+			"Reset": "Reset",
+			"NotAShortcut": "This is not a shortcut. Use keys such as Ctrl+Alt+P or F4.",
+			"NotReady": "The shortcuts are still loading. Try again in a moment.",
+			"NotSaved": "The shortcut could not be saved.",
+			"Conflict": "Already used by {0}.",
+			"Done": "Done"
 		}
 	}
 }

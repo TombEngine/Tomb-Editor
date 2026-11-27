@@ -403,7 +403,17 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
       What is new: an entry whose file is gone stays on the list (`RecentProject.IsMissing`, spec START-PERSISTENCE), the time of the last opening is kept in
       `TombIDEProjects.opened.json` beside the list (the XML format has no room for it; the start page groups by it), and a list that cannot be read is kept as `.corrupt`
       and the list starts empty. No phase 0 test covers the list (the legacy code keeps it inside `FormStart`), so the rules are pinned in `RecentProjectsStoreTests`.
-- [ ] 4.6 Global hotkeys and the shortcut infrastructure ([SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]).
+- [x] 4.6 Global hotkeys and the shortcut infrastructure ([SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]).
+      Done as one registry for the shell, built on the workbench that the Scripting Studio uses and not beside it: `ShellCommandCatalog` (one list, 4.2b) becomes the commands of a `CommandHost`
+      (`Hosting/ShellCommandContributor`, which also declares the default keys from the table `ShellShortcuts.Defaults`), `WorkbenchKeyBindings` keeps the user's overrides in `ShellKeyBindings.json`
+      of the configuration folder, checks every change for conflicts and restores defaults, and a `WorkbenchKeyRouter` on the window feeds it (`Hosting/ShellKeys`, started after the window exists
+      so the file is read off the UI thread's critical path; until it is loaded the defaults are shown and nothing is bound). A command that cannot run (Launch Game on the start page) lets its key
+      fall through to the control with the focus. The keys are F4 Launch Game, F3 Open Project Folder, Ctrl+Alt+P the project switcher, Ctrl+O open a project, Ctrl+P go to page, Ctrl+Shift+P and F1
+      all commands, Alt+Left and Alt+Right Back and Forward; every other command is one Ctrl+Shift+P away, so every primary action is reachable from the keyboard. The tooltips, the Command Center rows
+      and the Help menu read the text from the registry (`IShortcutTexts`), so a rebind shows everywhere. The Help menu and the Command Center have "Keyboard Shortcuts...", a dialog
+      (`ShortcutsViewModel`, one row per command: type a shortcut, Set or Enter, Reset, Reset All to Defaults; a shortcut that another command has is refused and names that command). Tests: the
+      hotkey table (no duplicates, every default is a catalog command, the design's keys), the dialog's view model, the real key bindings over a temporary file (defaults, a rebind kept for the
+      next start, a reset, a conflict) and the dialog's XAML.
 - [ ] 4.7 Loading view (exe icon), external change and reload prompt, launcher auto-update
       ([START-LAUNCHER-UPDATE]).
 - [x] 4.8 Host plumbing: agent relay, application relaunch, deferred studio mount, async close gate (today in
@@ -570,6 +580,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Sidebar settings | The sidebar shortcuts and the verified Visual Studio Code are kept in `IdeSettings.json` of the configuration folder (the legacy IDE kept them in its XML configuration); they are not copied from the old configuration, so a user starts with the tools of the suite and the code editor is found again | To confirm |
 | Visual Studio Code | The flow of the legacy `VSCodeUtils` is kept (find it, offer the download, select `Code.exe`, offer the Lua extension, "Don't Ask Again"); the answers are buttons of one question each (the legacy box had them too) and a path that does not start Visual Studio Code is an error box, as before | Same behaviour |
 | Mode pages | Each mode shows its heading over an empty state until its slice is built; the Scripting Studio has the heading until step 8.1 mounts it, and the Command Center lists the pages meanwhile | Until the later phases |
+| Keyboard shortcuts | The shell's shortcuts are one registry with a file of overrides (`ShellKeyBindings.json`) and a dialog to change them; the old IDE had fixed keys and no way to change them | New in the spec ([SHELL-SHORTCUT-INFRA]) |
+| Shortcut keys | Alt+F4 (the window's own close) and the mouse back and forward buttons are not mapped; "Keyboard Shortcuts..." has no default key | The first is the system's, the others can be bound in the dialog |
 
 ## 7. Open questions for the owner
 

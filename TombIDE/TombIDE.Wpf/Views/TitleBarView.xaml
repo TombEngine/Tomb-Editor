@@ -483,6 +483,9 @@
                             Command="{Binding PlacementTarget.DataContext.CheckForUpdatesCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
                             Header="{tomb:Localize ~TombIDE.Shell.TitleBar.CheckForUpdates}" />
                         <MenuItem
+                            Command="{Binding PlacementTarget.DataContext.ShowShortcutsCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+                            Header="{tomb:Localize ~TombIDE.Shell.TitleBar.Shortcuts}" />
+                        <MenuItem
                             Command="{Binding PlacementTarget.DataContext.AboutCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
                             Header="{tomb:Localize ~TombIDE.Shell.TitleBar.About}" />
                     </ContextMenu>

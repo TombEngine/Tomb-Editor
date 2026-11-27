@@ -139,7 +139,7 @@ internal static class Program
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
 		ServiceCollection services = WPFInitializer.InitializeWPF(registerDialogs: ShellDialogs.Register);
 
-		_ = services.AddTombIdeCore(environment).AddTombIdeShell();
+		_ = services.AddTombIdeCore(environment).AddTombIdeShell(environment);
 
 		ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
@@ -181,6 +181,9 @@ internal static class Program
 		application.SessionEnding += (_, _) => window.NotifySessionEnding();
 
 		guard.CommandReceived += (_, command) => application.Dispatcher.InvokeAsync(() => RunCommandAsync(application, commands.HandleAsync(command), exitOnFalse: false));
+
+		// The key bindings load their file of overrides in the background and then attach to the window; until then the shortcuts are the defaults and nothing is bound.
+		_ = ShellKeys.StartAsync(provider, window);
 
 		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, guard, commands);
 

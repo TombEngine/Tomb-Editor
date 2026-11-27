@@ -26,6 +26,14 @@ public static class ShellShortcuts
 	};
 
 	/// <summary>
+	/// Gets the shortcuts that a command has by default, all of them.
+	/// </summary>
+	/// <param name="commandId">The id of the command.</param>
+	/// <returns>The texts; empty when the command has no default shortcut.</returns>
+	public static IReadOnlyList<string> GetDefaults(string commandId)
+		=> Defaults.TryGetValue(commandId, out IReadOnlyList<string>? texts) ? texts : [];
+
+	/// <summary>
 	/// Gets the default shortcut that a command shows, the first one when it has several.
 	/// </summary>
 	/// <param name="commandId">The id of the command.</param>
