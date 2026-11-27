@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AtomicFiles;
 using System;
 using System.IO;
 using System.Threading;
@@ -24,7 +25,7 @@ public static class Prj2GameSettings
 	/// <param name="cancellationToken">A token that stops the work before the file is loaded.</param>
 	/// <returns><see langword="true"/> when the file was written.</returns>
 	/// <exception cref="FileNotFoundException">The project has no engine executable, or the file is not there.</exception>
-	/// <exception cref="IOException">The file cannot be read or written.</exception>
+	/// <exception cref="IOException">The file cannot be read or written; a file that is read-only is not written. The file is unchanged.</exception>
 	public static bool Update(string prj2Path, Project project, string? dataFileName = null, CancellationToken cancellationToken = default)
 	{
 		string executable = project.FindEngineExecutable() ?? throw new FileNotFoundException("The project has no engine executable.");
@@ -32,6 +33,10 @@ public static class Prj2GameSettings
 
 		if (!NeedsUpdate(prj2Path, target))
 			return false;
+
+		// A read-only file is the user's choice: it is reported and left as it is, before the whole level is loaded.
+		if (File.GetAttributes(prj2Path).HasFlag(FileAttributes.ReadOnly))
+			throw new IOException("The file " + Path.GetFileName(prj2Path) + " is read-only.");
 
 		cancellationToken.ThrowIfCancellationRequested();
 
@@ -41,10 +46,24 @@ public static class Prj2GameSettings
 		level.Settings.LevelFilePath = prj2Path;
 		Apply(level.Settings, target);
 
-		Prj2Writer.SaveToPrj2(prj2Path, level);
+		WriteAtomically(prj2Path, level);
 		File.SetLastWriteTimeUtc(prj2Path, lastWrite);
 
 		return true;
+	}
+
+	// The writer of the level editor deletes the file before it moves its temporary copy into place, under a fixed temporary name. The level is serialized in memory here and the file is
+	// replaced atomically: after a failure or a crash it holds the old level or the new one. The callers run on worker threads, so waiting for the write blocks no user interface.
+	private static void WriteAtomically(string prj2Path, Level level)
+	{
+		using var stream = new MemoryStream();
+
+		Prj2Writer.SaveToPrj2(stream, level);
+
+		AtomicWriteResult result = new AtomicFileWriter().WriteAsync(prj2Path, stream.ToArray(), AtomicWriteOptions.Default, CancellationToken.None).GetAwaiter().GetResult();
+
+		if (result.Outcome != AtomicWriteOutcome.Written)
+			throw new IOException("The file " + Path.GetFileName(prj2Path) + " could not be written (" + result.Outcome + ").", result.Exception);
 	}
 
 	// The settings alone are quick to read: the rooms and the textures of a large level are not loaded for a file that is already right.

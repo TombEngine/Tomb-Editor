@@ -314,6 +314,49 @@ public class ProjectImportTests
 	}
 
 	[TestMethod]
+	public async Task AReadOnlyFileIsReportedAndLeftAsItIs()
+	{
+		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
+		string locked = fixture.Absolute("Levels/Salt Cellar/Salt Cellar.prj2");
+		byte[] before = File.ReadAllBytes(locked);
+		string[] filesBefore = FilesBeside(locked);
+
+		File.SetAttributes(locked, FileAttributes.ReadOnly);
+
+		try
+		{
+			ProjectImportResult result = await _importer.ImportAsync(RequestFor(_importer.Plan(fixture.Root)));
+
+			Assert.AreEqual(1, result.Failures.Count);
+			Assert.AreEqual(locked, result.Failures[0].FilePath);
+			Assert.AreEqual(1, result.Prj2FilesUpdated);
+			CollectionAssert.AreEqual(before, File.ReadAllBytes(locked), "The file is left as it was");
+			CollectionAssert.AreEqual(filesBefore, FilesBeside(locked), "No temporary file is left");
+		}
+		finally
+		{
+			File.SetAttributes(locked, FileAttributes.Normal);
+		}
+	}
+
+	[TestMethod]
+	public async Task AnUpdatedFileIsReplacedWithoutATemporaryFileLeftBeside()
+	{
+		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
+		string prj2 = fixture.Absolute("Levels/Moss Garden/Moss Garden.prj2");
+		string[] filesBefore = FilesBeside(prj2);
+
+		ProjectImportResult result = await _importer.ImportAsync(RequestFor(_importer.Plan(fixture.Root)));
+
+		Assert.IsTrue(result.Prj2FilesUpdated >= 1);
+		Assert.IsFalse(Prj2GameSettings.Update(prj2, result.Project), "The file that was written has the settings");
+		CollectionAssert.AreEqual(filesBefore, FilesBeside(prj2), "No temporary file is left");
+	}
+
+	private static string[] FilesBeside(string file)
+		=> [.. Directory.GetFiles(Path.GetDirectoryName(file) ?? string.Empty).Select(Path.GetFileName).OfType<string>().Order(StringComparer.OrdinalIgnoreCase)];
+
+	[TestMethod]
 	public async Task ProgressCountsTheFilesOfTheLevelsFolder()
 	{
 		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
