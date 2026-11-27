@@ -309,6 +309,11 @@ that is justified.
 | Exit | Each service has tests on generated fixtures; the matching phase 0 behaviours hold through Core, or a flagged intended fix. |
 | Size | L |
 
+Phase 3 checkpoint (Opus review, 2026-11-27): 18 findings over `6acd2a615..ed938d48c` (3 high, 10 medium, 4 low, 1 style), fixed in `c8a0c085a..` the commit
+of this note, with tests and new section 6 rows. The Tomb Editor batch mode had none. Left for later: whole-document `.trproj` writes from a stale `Project`
+(a per-project write gate in the session, phase 4), no lock against two updates of one project from two processes (phase 4), the shared `TIDE/NGC` folder (only
+regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the `.trlvl` file is not written atomically, and the backup-name rule of `Prj2Files` (legacy).
+
 ### Phase 4. Shell
 
 - [ ] 4.1 `TombIDE.Wpf` app, DI composition, localization (`TombIDE.json` sections), single instance, file
