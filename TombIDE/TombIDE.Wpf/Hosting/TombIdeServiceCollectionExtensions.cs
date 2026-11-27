@@ -101,6 +101,9 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IUiDispatcher>(_ => UiDispatcher.FromCurrent());
 		services.AddSingleton<ILocalizer, WpfLocalizer>();
 		services.AddSingleton<IShellPrompts, WpfShellPrompts>();
+		services.AddSingleton<WpfApplicationHost>();
+		services.AddSingleton<IApplicationHost>(provider => provider.GetRequiredService<WpfApplicationHost>());
+		services.AddSingleton<IProjectPreparation, EngineProjectPreparation>();
 
 		services.TryAddSingleton<ISessionStudioFactory, NoSessionStudioFactory>();
 

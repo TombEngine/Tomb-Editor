@@ -43,6 +43,7 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly IDialogService _dialogs;
 	private readonly IShellPrompts _prompts;
 	private readonly ILocalizer _text;
+	private readonly IApplicationHost _host;
 	private readonly ObservableCollection<ProjectSessionViewModel> _sessions = [];
 	private readonly ObservableCollection<ProjectSessionViewModel> _background = [];
 	private readonly List<ProjectSessionViewModel> _recentlyActive = [];
@@ -58,13 +59,15 @@ public sealed class ShellViewModel : ObservableObject
 	/// <param name="dialogs">Shows the dialogs of the shell.</param>
 	/// <param name="prompts">Tells the user what went wrong.</param>
 	/// <param name="text">The texts of the shell.</param>
+	/// <param name="host">The application that hosts the shell: it ends, and starts again.</param>
 	public ShellViewModel(
 		IProjectSessionManager manager,
 		IRecentProjectsStore recents,
 		IProjectSessionViewModelFactory sessionFactory,
 		IDialogService dialogs,
 		IShellPrompts prompts,
-		ILocalizer text)
+		ILocalizer text,
+		IApplicationHost host)
 	{
 		_manager = manager;
 		_recents = recents;
@@ -72,6 +75,7 @@ public sealed class ShellViewModel : ObservableObject
 		_dialogs = dialogs;
 		_prompts = prompts;
 		_text = text;
+		_host = host;
 
 		Sessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_sessions);
 		BackgroundSessions = new ReadOnlyObservableCollection<ProjectSessionViewModel>(_background);
@@ -86,6 +90,7 @@ public sealed class ShellViewModel : ObservableObject
 		ShowStartPageCommand = new RelayCommand(ShowStartPage);
 		CloseSessionCommand = new AsyncRelayCommand<ProjectSessionViewModel>(session => session is null ? Task.CompletedTask : CloseSessionAsync(session));
 		CloseActiveSessionCommand = new AsyncRelayCommand(() => ActiveSession is { } active ? CloseSessionAsync(active) : Task.CompletedTask);
+		ExitCommand = new RelayCommand(_host.Exit);
 	}
 
 	/// <summary>Gets the open projects, in the order they were opened.</summary>
@@ -155,6 +160,9 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Closes the session in front.</summary>
 	public ICommand CloseActiveSessionCommand { get; }
+
+	/// <summary>Closes the window, which asks the shell to close every project first and ends the application when they all close.</summary>
+	public ICommand ExitCommand { get; }
 
 	/// <summary>
 	/// Tells whether a path is a project file: the IDE opens <c>.trproj</c> files only ([START-CLI]).
@@ -287,6 +295,23 @@ public sealed class ShellViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Restarts the IDE: every project is closed (the review, and the question of every studio), and when they all close the application ends and a new process starts, with the
+	/// project that the user names, or with the start pages.
+	/// </summary>
+	/// <param name="projectFile">The project file that the new process opens, or <see langword="null"/>.</param>
+	/// <returns><see langword="true"/> when the restart is under way; <see langword="false"/> when the user canceled.</returns>
+	public async Task<bool> RestartAsync(string? projectFile = null)
+	{
+		if (!await CloseAllAsync())
+			return false;
+
+		_host.RequestRelaunch(projectFile);
+		_host.Exit();
+
+		return true;
+	}
+
+	/// <summary>
 	/// Tells whether closing the IDE now would lose work, without asking anybody (the system ending the session).
 	/// </summary>
 	/// <returns><see langword="true"/> when a studio has unsaved documents.</returns>
@@ -303,6 +328,8 @@ public sealed class ShellViewModel : ObservableObject
 
 				_sessions.Add(session);
 				Activate(session);
+
+				_ = StartSessionAsync(session);
 
 				await TryRecentAsync(() => _recents.RecordOpenedAsync(opened.Project.FilePath));
 
@@ -328,6 +355,19 @@ public sealed class ShellViewModel : ObservableObject
 					await _prompts.ShowErrorAsync(_text["Shell.Title"], Describe(result));
 
 				return new ShellOpenOutcome(ToShellStatus(result.Status), null, result);
+		}
+	}
+
+	// The start of a session makes files on a pool thread behind the loading view; whatever happens there never ends the shell.
+	private static async Task StartSessionAsync(ProjectSessionViewModel session)
+	{
+		try
+		{
+			_ = await session.StartAsync();
+		}
+		catch (Exception exception)
+		{
+			s_logger.Error(exception, "The start of the session of {0} failed.", session.Name);
 		}
 	}
 

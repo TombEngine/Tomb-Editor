@@ -23,6 +23,8 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	private readonly Dictionary<string, ShellPageViewModel> _pages = new(StringComparer.Ordinal);
 
 	private bool _isActive;
+	private bool _isStarting;
+	private bool _isClosing;
 	private ShellPageViewModel? _currentPage;
 
 	/// <summary>
@@ -30,12 +32,14 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// </summary>
 	/// <param name="session">The session of Core.</param>
 	/// <param name="studio">The studio of the session, or <see langword="null"/> when it has none.</param>
+	/// <param name="preparation">Makes the files that the studio needs before it mounts.</param>
 	/// <param name="pageFactories">The factories of the pages that the session can show; the first one is the page that a new session starts on.</param>
 	/// <param name="dispatcher">Brings the changes of the session, which can come from any thread, to the UI thread.</param>
-	public ProjectSessionViewModel(ProjectSession session, ISessionStudio? studio, IEnumerable<ISessionPageFactory> pageFactories, IUiDispatcher dispatcher)
+	public ProjectSessionViewModel(ProjectSession session, ISessionStudio? studio, IProjectPreparation preparation, IEnumerable<ISessionPageFactory> pageFactories, IUiDispatcher dispatcher)
 	{
 		Session = session;
 		Studio = studio;
+		StudioMount = new StudioMount(studio, () => preparation.PrepareAsync(session), () => _isClosing || session.IsClosed);
 		_dispatcher = dispatcher;
 		_pageFactories = [.. pageFactories];
 
@@ -52,6 +56,9 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <summary>Gets the studio of the session, or <see langword="null"/> when it has none.</summary>
 	public ISessionStudio? Studio { get; }
 
+	/// <summary>Gets the mount point of the studio: the view of the session offers its container here (<see cref="AttachStudioContainer"/>), and the studio mounts when its files are ready.</summary>
+	public StudioMount StudioMount { get; }
+
 	/// <summary>Gets the navigation history of the session.</summary>
 	public SessionNavigation Navigation { get; } = new();
 
@@ -66,6 +73,16 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	/// <summary>Gets the display name of the engine of the project.</summary>
 	public string EngineName => Session.Project.Engine.DisplayName;
+
+	/// <summary>Gets a value indicating whether the session is still making what it needs to show its project: the loading view (step 4.7) is shown while this is <see langword="true"/>.</summary>
+	public bool IsStarting
+	{
+		get => _isStarting;
+		private set => SetProperty(ref _isStarting, value);
+	}
+
+	/// <summary>Gets a value indicating whether the session agreed to close and is stopping. Work that finishes now must not start anything that the stop would have to undo.</summary>
+	public bool IsClosing => _isClosing;
 
 	/// <summary>Gets a value indicating whether closing the session would lose work.</summary>
 	public bool HasUnsavedWork => Studio?.HasUnsavedWork == true;
@@ -97,6 +114,31 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	}
 
 	/// <summary>
+	/// Starts the session: makes the files that the studio needs on a pool thread, then mounts the studio as soon as the view has offered its container.
+	/// </summary>
+	/// <returns><see langword="true"/> when the session went on to the end of its start; <see langword="false"/> when it began to close meanwhile.</returns>
+	public async Task<bool> StartAsync()
+	{
+		IsStarting = true;
+
+		try
+		{
+			return await StudioMount.StartAsync();
+		}
+		finally
+		{
+			IsStarting = false;
+		}
+	}
+
+	/// <summary>
+	/// Offers the container that the studio of the session mounts into. The view calls it when the region of the studio exists.
+	/// </summary>
+	/// <param name="container">The container, a view object that the studio of the view layer knows.</param>
+	public void AttachStudioContainer(object container)
+		=> StudioMount.AttachContainer(container);
+
+	/// <summary>
 	/// Goes to a page.
 	/// </summary>
 	/// <param name="pageId">The id of the page; a page that no factory makes is not shown.</param>
@@ -126,6 +168,10 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <returns>A task that is complete when the studio has stopped.</returns>
 	public async Task StopAsync()
 	{
+		_isClosing = true;
+
+		OnPropertyChanged(nameof(IsClosing));
+
 		Session.Changed -= OnSessionChanged;
 		Navigation.Changed -= OnNavigationChanged;
 

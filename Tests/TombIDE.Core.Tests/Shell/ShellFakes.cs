@@ -180,3 +180,38 @@ internal sealed class FakeStudioFactory : ISessionStudioFactory
 		return studio;
 	}
 }
+
+/// <summary>Records the calls that the shell makes to the application that hosts it.</summary>
+internal sealed class FakeApplicationHost : IApplicationHost
+{
+	public int Exits { get; private set; }
+
+	public List<string?> Relaunches { get; } = [];
+
+	public void Exit()
+		=> Exits++;
+
+	public void RequestRelaunch(string? projectFile)
+		=> Relaunches.Add(projectFile);
+}
+
+/// <summary>A preparation that the test controls: it finishes at once, or when the test says.</summary>
+internal sealed class FakePreparation : IProjectPreparation
+{
+	public TaskCompletionSource? Gate { get; set; }
+
+	public Exception? Failure { get; set; }
+
+	public List<string> Prepared { get; } = [];
+
+	public async Task PrepareAsync(ProjectSession session, CancellationToken cancellationToken = default)
+	{
+		Prepared.Add(session.DisplayName);
+
+		if (Gate is { } gate)
+			await gate.Task;
+
+		if (Failure is { } failure)
+			throw failure;
+	}
+}

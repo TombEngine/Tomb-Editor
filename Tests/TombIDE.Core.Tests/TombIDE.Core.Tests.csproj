@@ -23,8 +23,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\TombIDE\TombIDE.Core\TombIDE.Core.csproj" />
-    <!-- Referenced so that the assembly is built and copied next to the tests: the architecture tests read its references. Not the WPF app: its rules read the sources. -->
+    <!-- Referenced so that the assembly is built and copied next to the tests: the architecture tests read its references, and the shell tests run its view models. -->
     <ProjectReference Include="..\..\TombIDE\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+    <!-- The WPF app is built before the tests but not referenced: its rules read the sources, and the relay test starts its executable. -->
+    <ProjectReference Include="..\..\TombIDE\TombIDE.Wpf\TombIDE.Wpf.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <!-- The syntax-aware source scanner of the studio architecture tests is linked, not copied; SourceScanner.NewTombIde.cs adds the rules of the new projects to it. -->

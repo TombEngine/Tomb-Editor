@@ -19,6 +19,8 @@ public class ShellViewModelTests
 	private readonly FakeDialogService _dialogs = new();
 	private readonly FakeStudioFactory _studios = new();
 	private readonly ProjectLockService _locks = new();
+	private readonly FakeApplicationHost _host = new();
+	private readonly FakePreparation _preparation = new();
 
 	private FixtureWorkspace _workspace = null!;
 	private ProjectSessionManager _manager = null!;
@@ -32,9 +34,9 @@ public class ShellViewModelTests
 		_recents = new RecentProjectsStore(Path.Combine(_workspace.Root, "config"));
 		_manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), _locks, new ProjectDocumentWriter(EngineCatalog.BuiltIn));
 
-		var factory = new ProjectSessionViewModelFactory(_studios, [new EmptySessionPageFactory()], new ImmediateDispatcher());
+		var factory = new ProjectSessionViewModelFactory(_studios, _preparation, [new EmptySessionPageFactory()], new ImmediateDispatcher());
 
-		_shell = new ShellViewModel(_manager, _recents, factory, _dialogs, _prompts, new KeyLocalizer());
+		_shell = new ShellViewModel(_manager, _recents, factory, _dialogs, _prompts, new KeyLocalizer(), _host);
 	}
 
 	[TestCleanup]
@@ -383,5 +385,126 @@ public class ShellViewModelTests
 
 		_shell.SwitchToCommand.Execute(_shell.Sessions[0]);
 		Assert.AreSame(_shell.Sessions[0], _shell.ActiveSession);
+	}
+
+	[TestMethod]
+	public async Task RestartingClosesEveryProjectThenAsksForTheNewProcessAndEndsTheApplication()
+	{
+		_ = await OpenAsync("First Project");
+		_ = await OpenAsync("Second Project");
+
+		Assert.IsTrue(await _shell.RestartAsync(@"C:\Projects\Next\Next.trproj"));
+
+		Assert.AreEqual(0, _manager.Sessions.Count);
+		CollectionAssert.AreEqual(new string?[] { @"C:\Projects\Next\Next.trproj" }, _host.Relaunches);
+		Assert.AreEqual(1, _host.Exits);
+	}
+
+	[TestMethod]
+	public async Task ARestartThatTheUserCancelsStartsNothing()
+	{
+		_dialogs.AcceptReview = false;
+
+		_ = await OpenAsync("First Project");
+		_ = await OpenAsync("Second Project");
+
+		Assert.IsFalse(await _shell.RestartAsync());
+
+		Assert.AreEqual(2, _manager.Sessions.Count);
+		Assert.AreEqual(0, _host.Relaunches.Count);
+		Assert.AreEqual(0, _host.Exits);
+	}
+
+	[TestMethod]
+	public void TheExitCommandAsksTheApplicationToClose()
+	{
+		_shell.ExitCommand.Execute(null);
+
+		Assert.AreEqual(1, _host.Exits);
+	}
+
+	[TestMethod]
+	public async Task ASessionPreparesItsFilesOnOpenAndMountsTheStudioWhenTheViewOffersItsContainer()
+	{
+		ProjectSessionViewModel session = await OpenAsync("Mounted Project");
+		FakeStudio studio = _studios.Studios["Mounted Project"];
+
+		CollectionAssert.AreEqual(new[] { "Mounted Project" }, _preparation.Prepared);
+		Assert.IsFalse(session.IsStarting, "The start is over: the files were made.");
+		Assert.IsNull(studio.MountedInto, "No container yet: the studio waits for the view.");
+
+		var container = new object();
+
+		session.AttachStudioContainer(container);
+
+		Assert.AreSame(container, studio.MountedInto);
+		Assert.IsTrue(session.StudioMount.IsMounted);
+
+		session.AttachStudioContainer(new object());
+
+		Assert.AreSame(container, studio.MountedInto, "The studio mounts once.");
+	}
+
+	[TestMethod]
+	public async Task AContainerThatComesBeforeTheFilesWaitsForThem()
+	{
+		_preparation.Gate = new TaskCompletionSource();
+
+		ProjectSessionViewModel session = await OpenAsync("Slow Project");
+		FakeStudio studio = _studios.Studios["Slow Project"];
+		var container = new object();
+
+		Assert.IsTrue(session.IsStarting);
+
+		session.AttachStudioContainer(container);
+
+		Assert.IsNull(studio.MountedInto, "The files are not ready.");
+
+		_preparation.Gate.SetResult();
+
+		await WaitUntilAsync(() => !session.IsStarting);
+
+		Assert.AreSame(container, studio.MountedInto);
+	}
+
+	[TestMethod]
+	public async Task ASessionThatClosesWhileItsFilesAreMadeMountsNothing()
+	{
+		_preparation.Gate = new TaskCompletionSource();
+
+		ProjectSessionViewModel session = await OpenAsync("Closing Project");
+		FakeStudio studio = _studios.Studios["Closing Project"];
+
+		session.AttachStudioContainer(new object());
+
+		Assert.IsTrue(await _shell.CloseSessionAsync(session));
+
+		_preparation.Gate.SetResult();
+
+		await WaitUntilAsync(() => !session.IsStarting);
+
+		Assert.IsNull(studio.MountedInto);
+		Assert.IsTrue(session.IsClosing);
+	}
+
+	[TestMethod]
+	public async Task FilesThatCannotBeMadeDoNotStopTheStudioFromMounting()
+	{
+		_preparation.Failure = new IOException("disk full");
+
+		ProjectSessionViewModel session = await OpenAsync("Failing Project");
+		var container = new object();
+
+		session.AttachStudioContainer(container);
+
+		Assert.AreSame(container, _studios.Studios["Failing Project"].MountedInto);
+	}
+
+	private static async Task WaitUntilAsync(Func<bool> condition)
+	{
+		for (int attempt = 0; attempt < 200 && !condition(); attempt++)
+			await Task.Delay(10);
+
+		Assert.IsTrue(condition(), "The condition did not become true.");
 	}
 }

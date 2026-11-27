@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
@@ -30,13 +32,44 @@ internal static class Program
 	[STAThread]
 	private static int Main(string[] args)
 	{
+		// An agent starts this executable with the relay switch and speaks MCP over its standard input and output; no window may be created and no WPF type may load first. The
+		// runtime loads the types that a method names when it compiles the method, so the rest of the start is in methods of their own. Nothing before this check may touch the
+		// UI libraries.
+		if (CommandLineOptions.AsksForAgentRelay(args))
+			return AgentRelay.Run();
+
 		CommandLineOptions options = CommandLineOptions.Parse(args);
 
-		return Run(options, args);
+		// A relaunch starts the new process while the old one winds down: it waits for the old one to exit before it opens anything, so the two never hold the same files, locks,
+		// drafts or log at once.
+		_ = ApplicationRelaunch.WaitForPredecessor(options.WaitFor, TimeSpan.FromSeconds(30));
+
+		int exitCode = Run(options, args, out ProcessStartInfo? relaunch);
+
+		// Everything of this process is released here: the windows, the studios, the locks, the log. The new process waits for this one to exit as well.
+		StartRelaunch(relaunch);
+
+		return exitCode;
 	}
 
-	private static int Run(CommandLineOptions options, string[] args)
+	private static void StartRelaunch(ProcessStartInfo? relaunch)
 	{
+		try
+		{
+			_ = ApplicationRelaunch.Start(relaunch);
+		}
+		catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+		{
+			s_logger.Error(exception, "TombIDE could not be started again.");
+
+			_ = MessageBox.Show(exception.Message, "TombIDE", MessageBoxButton.OK, MessageBoxImage.Error);
+		}
+	}
+
+	private static int Run(CommandLineOptions options, string[] args, out ProcessStartInfo? relaunch)
+	{
+		relaunch = null;
+
 		string programDirectory = AppContext.BaseDirectory;
 		string configDirectory;
 
@@ -72,7 +105,7 @@ internal static class Program
 
 		try
 		{
-			return RunApplication(options, environment, guard);
+			return RunApplication(options, environment, guard, out relaunch);
 		}
 		catch (Exception exception)
 		{
@@ -96,8 +129,10 @@ internal static class Program
 		return 1;
 	}
 
-	private static int RunApplication(CommandLineOptions options, AppEnvironment environment, SingleInstanceGuard guard)
+	private static int RunApplication(CommandLineOptions options, AppEnvironment environment, SingleInstanceGuard guard, out ProcessStartInfo? relaunch)
 	{
+		relaunch = null;
+
 		Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
 		// The application, the theme of DarkUI, the dialogs, the message box and the localization service are made once, for every WPF application of the repository.
@@ -109,7 +144,7 @@ internal static class Program
 
 		try
 		{
-			return RunWindow(provider, options, guard);
+			return RunWindow(provider, options, guard, out relaunch);
 		}
 		finally
 		{
@@ -118,7 +153,7 @@ internal static class Program
 		}
 	}
 
-	private static int RunWindow(ServiceProvider provider, CommandLineOptions options, SingleInstanceGuard guard)
+	private static int RunWindow(ServiceProvider provider, CommandLineOptions options, SingleInstanceGuard guard, out ProcessStartInfo? relaunch)
 	{
 		// The composition boundary of TombLib.WPF, which its own services still resolve through.
 		ServiceLocator.Configure(provider);
@@ -139,6 +174,7 @@ internal static class Program
 		var commands = provider.GetRequiredService<ShellCommandHandler>();
 
 		application.MainWindow = window;
+		application.SessionEnding += (_, _) => window.NotifySessionEnding();
 
 		guard.CommandReceived += (_, command) => application.Dispatcher.InvokeAsync(() => RunCommandAsync(application, commands.HandleAsync(command), exitOnFalse: false));
 
@@ -147,6 +183,8 @@ internal static class Program
 		int exitCode = application.Run(window);
 
 		application.Shutdown();
+
+		relaunch = provider.GetRequiredService<WpfApplicationHost>().PendingRelaunch;
 
 		return exitCode;
 	}

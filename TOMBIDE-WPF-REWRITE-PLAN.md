@@ -375,8 +375,18 @@ regenerated `plugin_*.script` copies are removed, so it is safe until 8.1), the 
 - [ ] 4.6 Global hotkeys and the shortcut infrastructure ([SHELL-HOTKEYS], [SHELL-SHORTCUT-INFRA]).
 - [ ] 4.7 Loading view (exe icon), external change and reload prompt, launcher auto-update
       ([START-LAUNCHER-UPDATE]).
-- [ ] 4.8 Host plumbing: agent relay, application relaunch, deferred studio mount, async close gate (today in
+- [x] 4.8 Host plumbing: agent relay, application relaunch, deferred studio mount, async close gate (today in
       `Program.cs` and `FormMain`).
+      Done as five ports of the old `Program.cs` and `FormMain`, each UI-free where it can be. Agent relay (`Hosting/AgentRelay`, the check at the top of `Program.Main`, before any WPF
+      type): `--mcp-relay` runs `CommandMcpRelay` and creates no window; a test starts the real executable and checks that no UI library was loaded, no window exists and the exit
+      code is 1 with a message when nobody listens. Application relaunch (`TombIDE.Core.Hosting.ApplicationRelaunch`): the wait for the old process (id and start time), the start of
+      the new one after `Main` released everything, and the configuration folder handed on; `IApplicationHost` (Presentation) has `Exit` and `RequestRelaunch`, `WpfApplicationHost`
+      keeps the start info for `Main`, and `ShellViewModel.RestartAsync` closes every project first. Deferred studio mount (`DeferredStudioMount`, `StudioMount`,
+      `IProjectPreparation`, `EngineProjectPreparation`): the files that the studio needs (the quirk `CompleteOpenedProjectAsync`, the API stubs of the Tomb Engine) are made on a pool thread
+      behind `ProjectSessionViewModel.IsStarting`, and the studio mounts when the view has offered its container (`AttachStudioContainer`), whichever of the two comes last; a session
+      that begins to close meanwhile mounts nothing. Async close gate (`Shell/Closing/AsyncCloseGate`): the first close of the main window is canceled, the shell asks (the Close
+      Projects review, the studio of every project), and the window closes again once it agreed; the end of the Windows session with nothing unsaved closes at once. The studio
+      itself is hosted in step 8.1: `ISessionStudio` / `ISessionStudioFactory` are the seam (the default factory gives no studio), and `IScriptingStudioRequests` per session comes with it.
 
 | | |
 |---|---|
@@ -501,6 +511,7 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Changes of the project file | The services that wrote the `.trproj` from their own copy of the project now change it through one gate that reads the file when its turn comes; two operations from an old project no longer take each other's level back. A name that is taken while a creation or rename runs is refused inside the turn (`NameInUse`) | Fix, from the phase 3 checkpoint |
 | Single instance | New: a second start of the IDE on the same configuration folder hands its command line (a project file) to the running window and exits; the legacy IDE had no single instance, and opening a `.trproj` file started another process | New |
 | Remembered project at start | Not part of 4.1: the legacy "Remember" check box on the start page (`RememberedProject`) opened the project at the next start; whether the new shell restores the projects of the last run is open question 5 of section 7 | To decide |
+| Back to start, restart after a path change | The legacy IDE ended its process and started it again for "Back to start" (back to the project list) and after a change of the script or levels folder. With several projects open at once, Back to start is the start pages in front with every project in the background (`ShowStartPage`), and a path change needs no restart (3.3 rebinds in the session). The relaunch itself is kept (`RestartAsync`) for what needs a new process | Follows from multi-project |
 
 ## 7. Open questions for the owner
 

@@ -1,5 +1,9 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System.ComponentModel;
+using System.Threading.Tasks;
 using System.Windows;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Closing;
 
 namespace TombIDE.Wpf.Views;
 
@@ -8,15 +12,41 @@ namespace TombIDE.Wpf.Views;
 /// </summary>
 public partial class ShellWindow : Window
 {
+	private readonly AsyncCloseGate _closeGate;
+
+	private bool _isSessionEnding;
+
 	/// <summary>
 	/// Creates the window.
 	/// </summary>
 	/// <param name="shell">The shell view model.</param>
-	public ShellWindow(ShellViewModel shell)
+	/// <param name="dispatcher">Runs the end of a close on the UI thread, after the first close returned.</param>
+	public ShellWindow(ShellViewModel shell, IUiDispatcher dispatcher)
 	{
 		InitializeComponent();
 
 		DataContext = shell;
+
+		// The question is the shell's (the review and the studio of every project); the stop is part of closing the projects, so there is nothing left to stop afterwards.
+		_closeGate = new AsyncCloseGate(shell.CloseAllAsync, static () => Task.CompletedTask, shell.HasUnsavedWork, action => dispatcher.Post(action), Close);
+
+		Closing += OnClosing;
+	}
+
+	/// <summary>Gets a value indicating whether the window is closing for good, or a close is under way and its question is open.</summary>
+	public bool IsClosing => _closeGate.IsClosing;
+
+	/// <summary>
+	/// Tells the window that Windows ends the session, so that its close does not wait for a question that the system will not wait for.
+	/// </summary>
+	public void NotifySessionEnding()
+		=> _isSessionEnding = true;
+
+	// The close prompt of the studios is asynchronous, so the gate cancels the first close and closes the window again once the shell agreed.
+	private void OnClosing(object? sender, CancelEventArgs e)
+	{
+		if (!_closeGate.Intercept(_isSessionEnding ? CloseReason.SessionEnding : CloseReason.Normal))
+			e.Cancel = true;
 	}
 
 	/// <summary>
