@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.FileOperations;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -214,8 +215,8 @@ public sealed class ProjectCreator : IProjectCreator
 	private async Task ExtractAsync(Plan plan, string packageFile, IProgress<ProjectCreationProgress>? progress, CancellationToken cancellationToken)
 	{
 		// The manifest of a package is for the IDE; it is not a file of the project.
-		var options = new ExtractionOptions { ShouldExtract = static name => !string.Equals(name, PackageFiles.ManifestEntryName, StringComparison.OrdinalIgnoreCase) };
-		var extractionProgress = new Progress<ExtractionProgress>(report
+		var options = new ArchiveExtractionOptions { ShouldExtract = static name => !string.Equals(name, PackageFiles.ManifestEntryName, StringComparison.OrdinalIgnoreCase) };
+		var extractionProgress = new Progress<ArchiveExtractionProgress>(report
 			=> progress?.Report(new ProjectCreationProgress(ProjectCreationStep.Extracting, 0.05 + (0.8 * report.Processed / Math.Max(1, report.Total)))));
 
 		_ = await _extractor.ExtractArchivesAsync([packageFile, .. plan.Layers], plan.Root, options, extractionProgress, cancellationToken).ConfigureAwait(false);

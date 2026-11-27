@@ -44,7 +44,7 @@ public class PluginServiceTests
 		_project = Documents.ProjectOf(_fixture);
 		_recycler = new RecordingRecycler();
 		_options = new PluginServiceOptions(Mnemonics, Bundled);
-		_service = new PluginService(new ArchiveExtractor(), _recycler, _options);
+		_service = new PluginService(new ToolkitArchiveExtractor(), _recycler, _options);
 
 		_ = Directory.CreateDirectory(Mnemonics);
 	}

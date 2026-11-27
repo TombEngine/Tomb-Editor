@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.FileOperations;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -346,15 +347,15 @@ public sealed class EngineUpdateService : IEngineUpdateService
 			foreach (string folder in workset.DeleteFolders)
 				Directory.Delete(folder, recursive: true);
 
-			var extraction = progress is null ? null : new ImmediateProgress<ExtractionProgress>(step => progress.Report(new EngineUpdateProgress(EngineUpdateStep.Replacing, ProgressMath.Scale(0.55, 0.95, (double)step.Processed / Math.Max(step.Total, 1)))));
+			var extraction = progress is null ? null : new ImmediateProgress<ArchiveExtractionProgress>(step => progress.Report(new EngineUpdateProgress(EngineUpdateStep.Replacing, ProgressMath.Scale(0.55, 0.95, (double)step.Processed / Math.Max(step.Total, 1)))));
 
-			_ = await _extractor.ExtractArchivesAsync([packageFile], project.Root, new ExtractionOptions { ShouldExtract = entry => paths.Any(path => path.Matches(entry)) }, extraction).ConfigureAwait(false);
+			_ = await _extractor.ExtractArchivesAsync([packageFile], project.Root, new ArchiveExtractionOptions { ShouldExtract = entry => paths.Any(path => path.Matches(entry)) }, extraction).ConfigureAwait(false);
 
 			if (replacingLayers.Length > 0)
 				_ = await _extractor.ExtractArchivesAsync(replacingLayers, project.Root).ConfigureAwait(false);
 
 			if (missingLayers.Length > 0)
-				_ = await _extractor.ExtractArchivesAsync(missingLayers, project.Root, new ExtractionOptions { Overwrite = false }).ConfigureAwait(false);
+				_ = await _extractor.ExtractArchivesAsync(missingLayers, project.Root, new ArchiveExtractionOptions { Overwrite = false }).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{

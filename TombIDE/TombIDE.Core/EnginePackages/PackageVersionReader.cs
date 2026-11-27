@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.FileOperations;
 using System;
 using System.IO;
 using System.Linq;
@@ -43,7 +44,7 @@ public sealed class PackageVersionReader
 
 		try
 		{
-			var options = new ExtractionOptions
+			var options = new ArchiveExtractionOptions
 			{
 				SubPathToTrim = "Engine/",
 				ShouldExtract = path => names.Contains(Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)

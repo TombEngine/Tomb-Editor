@@ -105,7 +105,7 @@ internal sealed class ShellParts : IDisposable
 	public NewProjectViewModel CreateNewProjectPage()
 		=> new(
 			PackageCatalog,
-			Creator ?? new ProjectCreator(EngineCatalog.BuiltIn, new ArchiveExtractor(), new EngineQuirkProvider(), Installation.Resources),
+			Creator ?? new ProjectCreator(EngineCatalog.BuiltIn, new ToolkitArchiveExtractor(), new EngineQuirkProvider(), Installation.Resources),
 			Dialogs,
 			Prompts,
 			StatusBar,

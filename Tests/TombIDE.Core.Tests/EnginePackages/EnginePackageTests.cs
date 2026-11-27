@@ -336,7 +336,7 @@ public class EnginePackageTests
 	{
 		var package = new EnginePackage { Engine = EngineIds.Ten, Version = new Version(9, 9), FilePath = Path.Combine(Root, "not-there.zip"), SourceName = "Test" };
 
-		Version? version = await new PackageVersionReader(new ArchiveExtractor()).ReadAsync(package, s_catalog.Get(EngineIds.Ten));
+		Version? version = await new PackageVersionReader(new ToolkitArchiveExtractor()).ReadAsync(package, s_catalog.Get(EngineIds.Ten));
 
 		Assert.AreEqual(new Version(9, 9), version);
 	}
@@ -377,7 +377,7 @@ public class EnginePackageTests
 	{
 		var package = new EnginePackage { Engine = engineId, FilePath = packageFile, SourceName = "Test" };
 
-		return await new PackageVersionReader(new ArchiveExtractor()).ReadAsync(package, s_catalog.Get(engineId));
+		return await new PackageVersionReader(new ToolkitArchiveExtractor()).ReadAsync(package, s_catalog.Get(engineId));
 	}
 
 	private static string Index(params (string Id, string? Version, string File, string Sha256, string? About)[] packages)

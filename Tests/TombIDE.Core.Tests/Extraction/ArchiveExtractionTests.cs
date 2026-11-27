@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.FileOperations;
 using System.IO.Compression;
 using System.Text;
 using TombIDE.Core.Extraction;
@@ -12,10 +13,10 @@ namespace TombIDE.Core.Tests.Extraction;
 /// here too, and the service is asynchronous with progress and cancellation.
 /// </summary>
 [TestClass]
-public class ArchiveExtractorTests
+public class ArchiveExtractionTests
 {
 	private FixtureWorkspace _workspace = null!;
-	private readonly ArchiveExtractor _extractor = new();
+	private readonly ToolkitArchiveExtractor _extractor = new();
 
 	private string Root => _workspace.Root;
 
@@ -37,12 +38,12 @@ public class ArchiveExtractorTests
 	{
 		using ZipArchive archive = Zips.InMemory("Engine/", "Engine/Bin/game.exe", "readme.txt");
 
-		ExtractionResult result = await _extractor.ExtractAsync(archive.Entries, Target);
+		ArchiveExtractionResult result = await _extractor.ExtractAsync(archive.Entries, Target);
 
 		Assert.IsTrue(Directory.Exists(Path.Combine(Target, "Engine")));
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "Engine", "Bin", "game.exe")));
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "readme.txt")));
-		Assert.AreEqual(new ExtractionResult(2, 0, 1), result);
+		Assert.AreEqual(new ArchiveExtractionResult(2, 0, 1), result);
 	}
 
 	[TestMethod]
@@ -50,7 +51,7 @@ public class ArchiveExtractorTests
 	{
 		using ZipArchive archive = Zips.InMemory("Engine/Bin/x64/game.exe", "outside.txt");
 
-		_ = await _extractor.ExtractAsync(archive.Entries, Target, new ExtractionOptions { SubPathToTrim = "Engine/Bin/" });
+		_ = await _extractor.ExtractAsync(archive.Entries, Target, new ArchiveExtractionOptions { SubPathToTrim = "Engine/Bin/" });
 
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "x64", "game.exe")));
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "outside.txt")), "An entry outside of the prefix keeps its file name");
@@ -66,7 +67,7 @@ public class ArchiveExtractorTests
 
 		using ZipArchive archive = Zips.InMemory("readme.txt");
 
-		ExtractionResult result = await _extractor.ExtractAsync(archive.Entries, Target);
+		ArchiveExtractionResult result = await _extractor.ExtractAsync(archive.Entries, Target);
 
 		Assert.AreEqual(1, result.FilesWritten);
 		Assert.AreNotEqual("old", File.ReadAllText(existing));
@@ -143,7 +144,7 @@ public class ArchiveExtractorTests
 		File.WriteAllText(existing, "mine");
 		using ZipArchive archive = Zips.InMemory("readme.txt");
 
-		ExtractionResult result = await _extractor.ExtractAsync(archive.Entries, Target, new ExtractionOptions { Overwrite = false });
+		ArchiveExtractionResult result = await _extractor.ExtractAsync(archive.Entries, Target, new ArchiveExtractionOptions { Overwrite = false });
 
 		Assert.AreEqual("mine", File.ReadAllText(existing));
 		Assert.AreEqual(1, result.FilesSkipped);
@@ -165,12 +166,12 @@ public class ArchiveExtractorTests
 	public async Task ItReportsProgressForEveryEntryAndTheLastOneIsComplete()
 	{
 		using ZipArchive archive = Zips.InMemory("Engine/", "Engine/a.txt", "b.txt");
-		var reports = new List<ExtractionProgress>();
+		var reports = new List<ArchiveExtractionProgress>();
 
-		_ = await _extractor.ExtractAsync(archive.Entries, Target, progress: new ImmediateProgress<ExtractionProgress>(reports.Add));
+		_ = await _extractor.ExtractAsync(archive.Entries, Target, progress: new ImmediateProgress<ArchiveExtractionProgress>(reports.Add));
 
 		Assert.AreEqual(3, reports.Count);
-		Assert.AreEqual(new ExtractionProgress(3, 3, "b.txt"), reports[^1]);
+		Assert.AreEqual(new ArchiveExtractionProgress(3, 3, "b.txt"), reports[^1]);
 		CollectionAssert.AreEqual(new[] { 1, 2, 3 }, reports.Select(static report => report.Processed).ToArray());
 	}
 
@@ -358,9 +359,9 @@ public class ArchiveExtractorTests
 	public async Task AnEntryThatTheFilterLeavesOutIsNotWrittenAndNotChecked()
 	{
 		using ZipArchive archive = Zips.InMemory("engine.json", "../evil.json", "Engine/a.txt");
-		var options = new ExtractionOptions { ShouldExtract = static name => !name.EndsWith(".json", StringComparison.Ordinal) };
+		var options = new ArchiveExtractionOptions { ShouldExtract = static name => !name.EndsWith(".json", StringComparison.Ordinal) };
 
-		ExtractionResult result = await _extractor.ExtractAsync(archive.Entries, Target, options);
+		ArchiveExtractionResult result = await _extractor.ExtractAsync(archive.Entries, Target, options);
 
 		Assert.AreEqual(1, result.FilesWritten);
 		Assert.IsTrue(File.Exists(Path.Combine(Target, "Engine", "a.txt")));
@@ -373,7 +374,7 @@ public class ArchiveExtractorTests
 		string first = Zips.Write(Path.Combine(Root, "first.zip"), "first", "a.txt", "only-first.txt");
 		string second = Zips.Write(Path.Combine(Root, "second.zip"), "second", "a.txt");
 
-		ExtractionResult result = await _extractor.ExtractArchivesAsync([first, second], Target);
+		ArchiveExtractionResult result = await _extractor.ExtractArchivesAsync([first, second], Target);
 
 		Assert.AreEqual("second", File.ReadAllText(Path.Combine(Target, "a.txt")));
 		Assert.AreEqual("first", File.ReadAllText(Path.Combine(Target, "only-first.txt")));
@@ -408,7 +409,7 @@ public class ArchiveExtractorTests
 	{
 		using ZipArchive archive = Zips.InMemory("a.txt", "b.txt", "c.txt");
 		using var cancellation = new CancellationTokenSource();
-		var progress = new ImmediateProgress<ExtractionProgress>(report =>
+		var progress = new ImmediateProgress<ArchiveExtractionProgress>(report =>
 		{
 			if (report.Processed == 1)
 				cancellation.Cancel();

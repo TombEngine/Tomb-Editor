@@ -70,7 +70,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton(resources);
 		services.AddSingleton<IEngineCatalog>(EngineCatalog.BuiltIn);
 		services.AddSingleton<IEngineQuirkProvider, EngineQuirkProvider>();
-		services.AddSingleton<IArchiveExtractor, ArchiveExtractor>();
+		services.AddSingleton<IArchiveExtractor, ToolkitArchiveExtractor>();
 		services.AddSingleton<IFolderRecycler, ShellFolderRecycler>();
 		services.AddSingleton<IProcessRunner>(_ => new ProcessRunner());
 		services.AddSingleton<IProgramStarter, ProgramStarter>();

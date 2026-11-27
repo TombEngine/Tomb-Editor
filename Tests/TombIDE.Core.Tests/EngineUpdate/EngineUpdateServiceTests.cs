@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.FileOperations;
 using TombIDE.Core;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
@@ -36,7 +37,7 @@ public class EngineUpdateServiceTests
 	private FakeProbe _probe = null!;
 	private RecordingQuirks _quirks = null!;
 	private IdeResources _resources = null!;
-	private ArchiveExtractor _extractor = null!;
+	private ToolkitArchiveExtractor _extractor = null!;
 
 	[TestInitialize]
 	public void CreateWorkspace()
@@ -45,7 +46,7 @@ public class EngineUpdateServiceTests
 		_versions = new FakeVersions();
 		_probe = new FakeProbe();
 		_quirks = new RecordingQuirks();
-		_extractor = new ArchiveExtractor();
+		_extractor = new ToolkitArchiveExtractor();
 		_resources = new IdeResources(_workspace.PathOf("ide/Templates"), _workspace.PathOf("ide/Assets"), RepositoryResources.TenApiDirectory);
 	}
 
@@ -757,10 +758,10 @@ public class EngineUpdateServiceTests
 	{
 		private int _calls;
 
-		public Task<ExtractionResult> ExtractAsync(IEnumerable<System.IO.Compression.ZipArchiveEntry> entries, string targetDirectory, ExtractionOptions? options = null, IProgress<ExtractionProgress>? progress = null, CancellationToken cancellationToken = default)
+		public Task<ArchiveExtractionResult> ExtractAsync(IEnumerable<System.IO.Compression.ZipArchiveEntry> entries, string targetDirectory, ArchiveExtractionOptions? options = null, IProgress<ArchiveExtractionProgress>? progress = null, CancellationToken cancellationToken = default)
 			=> inner.ExtractAsync(entries, targetDirectory, options, progress, cancellationToken);
 
-		public Task<ExtractionResult> ExtractArchivesAsync(IReadOnlyList<string> archivePaths, string targetDirectory, ExtractionOptions? options = null, IProgress<ExtractionProgress>? progress = null, CancellationToken cancellationToken = default)
-			=> ++_calls == failOnCall ? Task.FromException<ExtractionResult>(new IOException("The disk is full.")) : inner.ExtractArchivesAsync(archivePaths, targetDirectory, options, progress, cancellationToken);
+		public Task<ArchiveExtractionResult> ExtractArchivesAsync(IReadOnlyList<string> archivePaths, string targetDirectory, ArchiveExtractionOptions? options = null, IProgress<ArchiveExtractionProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> ++_calls == failOnCall ? Task.FromException<ArchiveExtractionResult>(new IOException("The disk is full.")) : inner.ExtractArchivesAsync(archivePaths, targetDirectory, options, progress, cancellationToken);
 	}
 }

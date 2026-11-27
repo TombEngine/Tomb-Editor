@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.FileOperations;
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -65,14 +66,14 @@ internal sealed class PluginInstaller
 
 			// The library may be in a folder of the archive; the plugin is that folder, and what is outside of it is not part of the plugin.
 			string subPath = library.FullName[..^library.Name.Length];
-			var extraction = progress is null ? null : new ImmediateProgress<ExtractionProgress>(step => progress.Report((double)step.Processed / Math.Max(step.Total, 1)));
+			var extraction = progress is null ? null : new ImmediateProgress<ArchiveExtractionProgress>(step => progress.Report((double)step.Processed / Math.Max(step.Total, 1)));
 
 			try
 			{
 				_ = await _extractor.ExtractAsync(
 					archive.Entries.Where(entry => entry.FullName.StartsWith(subPath, StringComparison.OrdinalIgnoreCase)),
 					stagingFolder,
-					new ExtractionOptions { SubPathToTrim = subPath },
+					new ArchiveExtractionOptions { SubPathToTrim = subPath },
 					extraction,
 					cancellationToken).ConfigureAwait(false);
 			}

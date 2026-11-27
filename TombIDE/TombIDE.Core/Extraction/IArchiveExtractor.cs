@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.FileOperations;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,7 +9,8 @@ using System.Threading.Tasks;
 namespace TombIDE.Core.Extraction;
 
 /// <summary>
-/// Unpacks archives into a folder. Nothing is ever written outside of that folder.
+/// Unpacks archives into a folder. Nothing is ever written outside of that folder. The one implementation is <see cref="ToolkitArchiveExtractor"/>; the interface is the seam that lets a test make an
+/// extraction fail.
 /// </summary>
 public interface IArchiveExtractor
 {
@@ -17,17 +19,17 @@ public interface IArchiveExtractor
 	/// </summary>
 	/// <param name="entries">The entries. Entries of several archives can be given together, so that one bad entry stops the whole install.</param>
 	/// <param name="targetDirectory">The folder that receives the entries. It is created when it is needed.</param>
-	/// <param name="options">How the entries are written, or <see langword="null"/> for <see cref="ExtractionOptions.Default"/>.</param>
+	/// <param name="options">How the entries are written, or <see langword="null"/> for <see cref="ArchiveExtractionOptions.Default"/>.</param>
 	/// <param name="progress">Receives the progress after every entry.</param>
 	/// <param name="cancellationToken">A token that stops the extraction between two entries, or inside a large one. The file that was being written is deleted; the files that were done stay.</param>
 	/// <returns>What was written.</returns>
 	/// <exception cref="InvalidDataException">An entry would be written outside of the target folder (see <see cref="ConfinedPath"/>).</exception>
 	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
-	Task<ExtractionResult> ExtractAsync(
+	Task<ArchiveExtractionResult> ExtractAsync(
 		IEnumerable<ZipArchiveEntry> entries,
 		string targetDirectory,
-		ExtractionOptions? options = null,
-		IProgress<ExtractionProgress>? progress = null,
+		ArchiveExtractionOptions? options = null,
+		IProgress<ArchiveExtractionProgress>? progress = null,
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
@@ -36,15 +38,15 @@ public interface IArchiveExtractor
 	/// </summary>
 	/// <param name="archivePaths">The zip files.</param>
 	/// <param name="targetDirectory">The folder that receives the entries.</param>
-	/// <param name="options">How the entries are written, or <see langword="null"/> for <see cref="ExtractionOptions.Default"/>.</param>
+	/// <param name="options">How the entries are written, or <see langword="null"/> for <see cref="ArchiveExtractionOptions.Default"/>.</param>
 	/// <param name="progress">Receives the progress after every entry.</param>
 	/// <param name="cancellationToken">A token that stops the extraction.</param>
 	/// <returns>What was written.</returns>
 	/// <exception cref="InvalidDataException">An archive is not a zip file, or an entry would be written outside of the target folder.</exception>
-	Task<ExtractionResult> ExtractArchivesAsync(
+	Task<ArchiveExtractionResult> ExtractArchivesAsync(
 		IReadOnlyList<string> archivePaths,
 		string targetDirectory,
-		ExtractionOptions? options = null,
-		IProgress<ExtractionProgress>? progress = null,
+		ArchiveExtractionOptions? options = null,
+		IProgress<ArchiveExtractionProgress>? progress = null,
 		CancellationToken cancellationToken = default);
 }

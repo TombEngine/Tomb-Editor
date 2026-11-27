@@ -32,7 +32,7 @@ public class ProjectCreationTests
 	{
 		_workspace = new FixtureWorkspace();
 		_installation = FakeInstallation.Create(_workspace);
-		_creator = new ProjectCreator(EngineCatalog.BuiltIn, new ArchiveExtractor(), new EngineQuirkProvider(), _installation.Resources);
+		_creator = new ProjectCreator(EngineCatalog.BuiltIn, new ToolkitArchiveExtractor(), new EngineQuirkProvider(), _installation.Resources);
 	}
 
 	[TestCleanup]
@@ -634,7 +634,7 @@ public class ProjectCreationTests
 	{
 		// The one install that runs on the packages, layers, launcher and assets that ship with the IDE: it shows that the install data of the catalog is right for them.
 		var resources = new IdeResources(RepositoryResources.TemplatesDirectory, RepositoryResources.AssetsDirectory, RepositoryResources.TenApiDirectory);
-		var creator = new ProjectCreator(EngineCatalog.BuiltIn, new ArchiveExtractor(), new EngineQuirkProvider(), resources);
+		var creator = new ProjectCreator(EngineCatalog.BuiltIn, new ToolkitArchiveExtractor(), new EngineQuirkProvider(), resources);
 		var source = new BundledPackageSource(EngineCatalog.BuiltIn, resources.PresetsDirectory);
 		EnginePackage package = (await source.ListAsync()).Single(candidate => candidate.Engine == engineId);
 		var request = new NewProjectRequest { Name = "Shipped", ProjectFolder = NewRoot("Shipped"), Engine = engineId, Package = package, PackageSource = source, IncludeFlep = includeFlep && engineId == EngineIds.Trng };
