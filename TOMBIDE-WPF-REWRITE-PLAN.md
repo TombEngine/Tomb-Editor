@@ -187,16 +187,21 @@ that is justified.
       One shared behaviour test suite runs on both.
 - [x] 2.3 `Nickelony.Toolkit.MessageBox(.Wpf, .Avalonia)` on Modal only: its own role and presentation types are
       dropped for Modal's, and every caller in tomb-gate4 is updated.
-- [ ] 2.4 `Nickelony.Toolkit.Dialogs` (UI-free core, depends on Modal): `IDialogService` (view-model-first, async
+- [x] 2.4 `Nickelony.Toolkit.Dialogs` (UI-free core, depends on Modal): `IDialogService` (view-model-first, async
       result), dialog view model base (title, typed result, accept and cancel, can-accept tied to validation, busy
       state with only Cancel live), picker settings (open, save, folder), modeless windows owned by a view model.
-- [ ] 2.5 `Nickelony.Toolkit.Dialogs.Wpf` and `.Avalonia`: service, view locator (registry and DataTemplate),
+- [x] 2.5 `Nickelony.Toolkit.Dialogs.Wpf` and `.Avalonia`: service, view locator (registry and DataTemplate),
       lookless dialog window frame (content and a role-ordered button row), pickers (`Microsoft.Win32` on WPF, no
       WinForms; StorageProvider on Avalonia).
-- [ ] 2.6 `QuickPickBox` template: move the local `PART_Input` padding and brushes and the placeholder margin into
-      styleable values; radius default 0; shadow as a plain setter.
-- [ ] 2.7 Swap `TombLib.WPF.Dialogs` for Toolkit Dialogs in Tomb Editor, SoundTool and WadTool (about 15 view models
+- [x] 2.6 `QuickPickBox` template: move the local `PART_Input` padding and brushes and the placeholder margin into
+      styleable values; radius default 0; shadow as a plain setter. 2.4 to 2.6 were completed upstream on
+      `toolkit/modal-dialogs` (`d0a974f18..e8e8b4d42`) and packed in 2.8.
+- [x] 2.7 Swap `TombLib.WPF.Dialogs` for Toolkit Dialogs in Tomb Editor, SoundTool and WadTool (about 15 view models
       and their tests), then delete `TombLib.WPF.Dialogs`. No adapter.
+      Done for 51 dialogs (30 Tomb Editor, 13 WadTool, 1 SoundTool, 7 in TombLib.WPF). A dialog view is now a `DialogView`
+      (content, never a window), its view model derives from `DialogViewModel`, and `DialogCatalog` registers both with the size
+      of the window. The service, the catalog and `DialogHost` are registered by `WPFInitializer.InitializeWPF`, which also
+      installs `DialogsThemeBridge` (window style and frame colours) for the three applications.
 - [x] 2.8 Pack a new preview, bump `NickelonyVersion`, DarkUI styles for the modal host and the dialog frame.
       Packed as `1.0.0-preview.81.1` (104 packages), `NickelonyVersion` bumped, and the Modal overlay and window style and the
       Dialogs frame keys are mapped in the theme bridge.
