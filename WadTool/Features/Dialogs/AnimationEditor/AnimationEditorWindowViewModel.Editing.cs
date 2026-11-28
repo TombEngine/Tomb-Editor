@@ -232,11 +232,25 @@ public partial class AnimationEditorWindowViewModel
     public void EditAnimCommands(WadAnimCommand? command)
     {
         if (_editor.CurrentAnim is null) return;
+
+        // The window is modeless and follows the current animation live, so reuse an open one.
+        if (_animCommandsWindow is not null)
+        {
+            _animCommandsWindow.Activate();
+            (_animCommandsWindow.DataContext as AnimCommandsEditorWindowViewModel)?.SelectCommandOrAdd(command);
+            return;
+        }
+
         var vm = new AnimCommandsEditorWindowViewModel(_editor, _editor.CurrentAnim, command);
-        var dialog = new AnimCommandsEditorWindow { DataContext = vm };
-        dialog.SetOwner(Owner);
-        dialog.ShowDialog();
-        _editor.Tool.AnimationEditorAnimationChanged(_editor.CurrentAnim, false);
+        var window = new AnimCommandsEditorWindow { DataContext = vm };
+        _animCommandsWindow = window;
+        window.Closed += (_, _) =>
+        {
+            _animCommandsWindow = null;
+            _editor.Tool.AnimationEditorAnimationChanged(_editor.CurrentAnim, false);
+        };
+        window.SetOwner(Owner);
+        window.Show();
     }
 
     [RelayCommand]
@@ -245,10 +259,19 @@ public partial class AnimationEditorWindowViewModel
     private void EditStateChanges(WadStateChange? newStateChange)
     {
         if (_editor.CurrentAnim is null) return;
+
+        if (_stateChangesWindow is not null)
+        {
+            _stateChangesWindow.Activate();
+            return;
+        }
+
         var vm = new StateChangesEditorWindowViewModel(_editor, _editor.CurrentAnim, newStateChange);
-        var dialog = new StateChangesEditorWindow { DataContext = vm };
-        dialog.SetOwner(Owner);
-        dialog.ShowDialog();
+        var window = new StateChangesEditorWindow { DataContext = vm };
+        _stateChangesWindow = window;
+        window.Closed += (_, _) => _stateChangesWindow = null;
+        window.SetOwner(Owner);
+        window.Show();
     }
 
     [RelayCommand]

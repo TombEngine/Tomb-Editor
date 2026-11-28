@@ -18,6 +18,8 @@ using TombLib.WPF;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Dialogs;
 using WadTool.Controls;
+using WadTool.Features.Dialogs.AnimCommandsEditor;
+using WadTool.Features.Dialogs.StateChangesEditor;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -36,6 +38,8 @@ public partial class AnimationEditorWindowViewModel : ObservableObject, IModalDi
     private AnimationTrackBar? _timeline;
     private BezierCurveEditor? _bezier;
     private DispatcherTimer? _playTimer;
+    private AnimCommandsEditorWindow? _animCommandsWindow;
+    private StateChangesEditorWindow? _stateChangesWindow;
     private readonly Stopwatch _playClock = Stopwatch.StartNew();
     private TimeSpan _playNextTick;
     private bool _allowUpdate = true;

@@ -471,3 +471,9 @@ Legend: BOTH = opened in the WPF and in the WinForms editor and compared on scre
 - Rendering panels: presented frames are now paced to the fastest attached display refresh (a flood of invalidations, for example a 1 kHz mouse, previously rendered ~1000 frames per second regardless of the monitor); the frame is redrawn synchronously after a resize so the new area never shows stale content.
 
 - Animation Editor playback: the 30 ms play timer ran at background priority and advanced one frame per tick, so rotating the camera while playing starved it and slowed the animation. It now runs at input priority and advances by whole 30 ms steps of the wall clock (at most three per tick, a longer stall is dropped), so speed and smoothness no longer depend on how busy the dispatcher is.
+
+- Node Editor / Event Set Editor: the volume option check boxes (Enable volume, Detect in adjacent rooms) now share one row with the activator check boxes.
+
+- Animation Editor: the Anim Commands and State Changes editors are modeless again (one instance each, reused if already open), so they can be edited live while previewing; the animation list, current animation and playback keep updating them.
+
+- Animation Editor chain playback: after switching to the next animation the timeline is moved to the keyframe of the new position, so the first frames after a state change no longer interpolate from a keyframe of the previous animation (garbage frames); a slow switch no longer triggers a burst of catch-up ticks (freeze followed by a jump).
