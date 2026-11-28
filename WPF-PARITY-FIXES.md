@@ -477,3 +477,5 @@ Legend: BOTH = opened in the WPF and in the WinForms editor and compared on scre
 - Animation Editor: the Anim Commands and State Changes editors are modeless again (one instance each, reused if already open), so they can be edited live while previewing; the animation list, current animation and playback keep updating them.
 
 - Animation Editor chain playback: after switching to the next animation the timeline is moved to the keyframe of the new position, so the first frames after a state change no longer interpolate from a keyframe of the previous animation (garbage frames); a slow switch no longer triggers a burst of catch-up ticks (freeze followed by a jump).
+
+- State changes editor: the double click that plays a state change in chain playback is now received also when the cell is in edit mode (the cell text box handled it, so the transition was not triggered).

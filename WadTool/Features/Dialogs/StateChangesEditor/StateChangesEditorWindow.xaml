@@ -141,7 +141,6 @@
 					SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
 					SelectionMode="Extended"
 					CellEditEnding="OnGridCellEditEnding"
-					MouseDoubleClick="OnGridMouseDoubleClick"
 					SelectionUnit="FullRow">
 					<DataGrid.Columns>
 						<DataGridTextColumn
