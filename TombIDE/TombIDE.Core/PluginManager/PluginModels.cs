@@ -110,7 +110,8 @@ public enum PluginStep
 /// </summary>
 /// <param name="Step">The step.</param>
 /// <param name="Fraction">How far the whole install is, from 0 to 1.</param>
-public sealed record PluginProgress(PluginStep Step, double Fraction);
+/// <param name="CanCancel">Whether canceling still stops the install: it does not once the files are being copied into the project (a half-written plugin folder is worse than a finished install).</param>
+public sealed record PluginProgress(PluginStep Step, double Fraction, bool CanCancel = true);
 
 /// <summary>
 /// What removing a plugin did.

@@ -1690,6 +1690,7 @@
 				"Navigation": "Navigation",
 				"Game": "Game",
 				"Levels": "Levels",
+				"Plugins": "Plugins",
 				"Help": "Help"
 			},
 			"LaunchGame": "Launch Game",
@@ -1721,7 +1722,13 @@
 			"LevelMoveDown": "Move Level Down",
 			"LevelRename": "Rename Level...",
 			"LevelDelete": "Delete Level...",
-			"OutOfFocus": "This key works while the list of levels has the focus.",
+			"PluginInstallArchive": "Install Plugin from .zip Archive...",
+			"PluginInstallFolder": "Install Plugin from Folder...",
+			"PluginRefresh": "Refresh Plugin List",
+			"PluginOpenFolder": "Open Plugin Folder",
+			"PluginRemove": "Remove Plugin from Project...",
+			"PluginDownload": "Download More Plugins",
+			"OutOfFocus": "This key works while the list has the focus.",
 			"Unavailable": "This command cannot run right now.",
 			"InStudio": "The Scripting Studio has this key while it has the focus."
 		},
@@ -1769,7 +1776,9 @@
 			},
 			"Plugins": {
 				"Title": "Plugin Manager",
-				"Label": "Plugins"
+				"Label": "Plugins",
+				"Context": "{0} plugins",
+				"ContextOne": "{0} plugin"
 			},
 			"Utilities": {
 				"Title": "Utilities",
@@ -2133,6 +2142,120 @@
 				"FolderLocked": "The folder {0} is in use, so the level cannot be changed.",
 				"FileNotInLevel": "{0} is not a .prj2 file in the folder of the level.",
 				"Failed": "The level could not be made: {0}",
+				"Other": "{0}"
+			}
+		},
+		"PluginManager": {
+			"SearchCount": "{0} of {1}",
+			"Heading": {
+				"Download": "Download More Plugins"
+			},
+			"Toolbar": {
+				"InstallArchive": "Install Plugin from .zip Archive...",
+				"InstallFolder": "Install Plugin from Folder...",
+				"Refresh": "Refresh Plugin List"
+			},
+			"Search": {
+				"Hint": "Search plugins",
+				"NoMatch": "No plugin matches the search."
+			},
+			"Empty": {
+				"Title": "No plugins yet",
+				"Text": "Install a plugin from a .zip archive or a folder, or drop one here."
+			},
+			"Tile": {
+				"Archive": {
+					"Title": "Install Plugin from .zip Archive...",
+					"Text": "Install a plugin packed as a .zip file."
+				},
+				"Folder": {
+					"Title": "Install Plugin from Folder...",
+					"Text": "Install a plugin from an unpacked folder."
+				}
+			},
+			"Menu": {
+				"OpenFolder": "Open Plugin Folder",
+				"Remove": "Remove from Project...",
+				"Install": "Install"
+			},
+			"Tooltip": {
+				"OpenFolder": "Open Plugin Folder",
+				"Remove": "Remove from Project...",
+				"Deploy": "Install: copy the plugin into the engine folder",
+				"CancelInstall": "Cancel Install"
+			},
+			"Drop": {
+				"Nothing": "Drop a .zip archive or a folder to install a plugin."
+			},
+			"Unsupported": {
+				"Title": "This engine has no plugins",
+				"Text": "The Plugin Manager is for the engines that load plugins."
+			},
+			"Details": {
+				"Header": "Selected plugin: {0}",
+				"HeaderNone": "Selected plugin",
+				"EmptyTitle": "No plugin selected",
+				"EmptyText": "Select a plugin to read its description.",
+				"DescriptionLabel": "Plugin description:",
+				"SplitterTooltip": "Drag to give the banner more room",
+				"NoDescription": "This plugin has no description."
+			},
+			"Install": {
+				"ArchiveTitle": "Select the archive of the plugin you want to install",
+				"ArchiveFilter": "ZIP archives (*.zip)",
+				"FolderTitle": "Select the folder of the plugin you want to install",
+				"Step": {
+					"Reading": "Installing: reading the plugin",
+					"Copying": "Installing: copying the files ({0} %)",
+					"Deploying": "Installing: deploying to the engine"
+				},
+				"Status": {
+					"Installing": "Installing {0}...",
+					"Canceled": "Canceled the install of {0}",
+					"Failed": "{0} could not be installed",
+					"Installed": "Installed {0}",
+					"InstalledNotDeployed": "Installed {0}. It is not deployed to the engine yet: {1}"
+				},
+				"RegisterFailed": "The plugin {0} was installed, but the Scripting Studio could not add it to the scripts: {1}"
+			},
+			"Studio": {
+				"Failed": "The Scripting Studio could not follow the change of the plugins: {0}"
+			},
+			"Refresh": {
+				"Done": "Refreshed the plugin list.",
+				"NotDeployed": "Refreshed the plugin list. A plugin is not deployed to the engine: {0}"
+			},
+			"Migration": {
+				"One": "Took {0} plugin from the older install of the IDE.",
+				"Many": "Took {0} plugins from the older install of the IDE.",
+				"Failed": "The plugins of an older install could not be taken: {0}"
+			},
+			"Remove": {
+				"Title": "Remove Plugin",
+				"Message": "Remove the plugin {0} from your project? Its folder and its library in the engine folder go into the recycle bin. The entries of the plugin in the scripts are not removed.",
+				"ConfirmButton": "Remove Plugin",
+				"Cancel": "Cancel",
+				"Status": "Removed the plugin {0}.",
+				"StatusNotDeployed": "Removed the plugin {0}. The other plugins are not deployed to the engine yet: {1}"
+			},
+			"Deploy": {
+				"Status": "Deployed the plugins to the engine folder."
+			},
+			"Download": {
+				"Failed": "The page {0} could not be opened: {1}"
+			},
+			"Status": {
+				"OpenFolderMissing": "The folder {0} is not there."
+			},
+			"Error": {
+				"NotSupported": "The engine of this project has no plugins.",
+				"NoLibrary": "{0} has no plugin library, so it is not a plugin.",
+				"SeveralLibraries": "{0} has more than one plugin library. Install one plugin at a time.",
+				"SourceUnreadable": "{0} cannot be read: it is not there, or it is not a zip file that can be opened.",
+				"UnsafeArchive": "{0} has files that would be written outside of the plugin folder, so it was not installed.",
+				"InstallFailed": "The files of the plugin cannot be written into {0}: {1}",
+				"DeployFailed": "{0} cannot be written, so the plugins are not deployed: {1}",
+				"RemoveFailed": "The plugin {0} cannot be removed: {1}",
 				"Other": "{0}"
 			}
 		},

@@ -32,4 +32,7 @@ public sealed record PluginLayout
 	/// A project whose plugins folder is empty takes its plugins from it.
 	/// </summary>
 	public string? LegacyArchiveName { get; init; }
+
+	/// <summary>The web address of the page where more plugins are found, which the Plugin Manager links to, or <see langword="null"/> when there is none.</summary>
+	public string? DownloadAddress { get; init; }
 }

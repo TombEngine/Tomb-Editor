@@ -5,6 +5,7 @@ using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
 using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
+using TombIDE.Core.PluginManager;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Publish;
 using TombIDE.Core.Projects;
@@ -16,6 +17,7 @@ using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.LevelManager;
+using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Publish;
 using TombIDE.Presentation.Rename;
@@ -88,9 +90,31 @@ internal sealed class ShellParts : IDisposable
 		Shortcuts,
 		Text);
 
+	/// <summary>The plugin service of the Plugin Manager: the real one over the folders of the workspace (<c>ide/NGC</c> and <c>ide/TRNG Plugins</c>), unless a test puts another in its place.</summary>
+	public SwitchablePluginService Plugins => _plugins ??= new SwitchablePluginService(
+		new PluginService(new ToolkitArchiveExtractor(), Recycler, new PluginServiceOptions(Path.Combine(Workspace.Root, "ide", "NGC"), Path.Combine(Workspace.Root, "ide", "TRNG Plugins"))));
+
+	private SwitchablePluginService? _plugins;
+
+	/// <summary>The dispatcher of the Plugin Manager: at once on the calling thread, unless a test that shows the page puts the dispatcher of its window in its place.</summary>
+	public SwitchableDispatcher PluginDispatcher { get; } = new();
+
+	/// <summary>What the Plugin Manager needs: the plugin service, and the fakes of the shell.</summary>
+	public PluginManagerServices PluginServices => _pluginServices ??= new PluginManagerServices(
+		Plugins,
+		Starter,
+		Dialogs,
+		Prompts,
+		StatusBar,
+		PluginDispatcher,
+		Shortcuts,
+		Text);
+
+	private PluginManagerServices? _pluginServices;
+
 	/// <summary>The pages of the modes with the real Level Manager, in the order of the sidebar.</summary>
 	public ISessionPageFactory[] StandardPages()
-		=> [new LevelManagerPageFactory(LevelServices), new NewLevelPageFactory(LevelServices), new ImportLevelPageFactory(LevelServices), new UpdateEnginePageFactory(LevelServices), new PublishPageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(Text), new UtilitiesPageFactory(Text)];
+		=> [new LevelManagerPageFactory(LevelServices), new NewLevelPageFactory(LevelServices), new ImportLevelPageFactory(LevelServices), new UpdateEnginePageFactory(LevelServices), new PublishPageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(PluginServices), new UtilitiesPageFactory(Text)];
 
 	/// <summary>The write gate that the level services of the test share with the session manager.</summary>
 	public ProjectDocumentWriter Documents { get; } = new(EngineCatalog.BuiltIn);

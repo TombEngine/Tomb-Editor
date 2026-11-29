@@ -1,0 +1,124 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.PluginManagerView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:plugins="clr-namespace:TombIDE.Presentation.PluginManager;assembly=TombIDE.Presentation"
+	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
+	d:DataContext="{d:DesignInstance Type=plugins:PluginManagerPageViewModel}"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The Plugin Manager (design V17): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 plugins", all on one centre line, 52 px tall) with Download More Plugins as a hyperlink on
+		its right (it opens a page in the browser), the notice that the project file was converted, then the list on the left and the details of the selected plugin on the right with a draggable splitter between
+		them. The list has a minimum width of 360 px. The page margin is 16 px, the same as the Level Manager.
+	-->
+	<Grid>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="*" />
+		</Grid.RowDefinitions>
+		<Grid.Margin>
+			<Thickness Left="{x:Static darkUI:Defaults.LargeThicknessWidth}" Right="{x:Static darkUI:Defaults.LargeThicknessWidth}" Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
+		</Grid.Margin>
+
+		<DockPanel
+			Height="52"
+			Margin="0,0,0,4">
+			<TextBlock
+				VerticalAlignment="Center"
+				DockPanel.Dock="Right"
+				Visibility="{Binding HasDownloadLink, Converter={StaticResource VisibleIfTrue}}">
+				<Hyperlink
+					AutomationProperties.AutomationId="PluginDownload"
+					Command="{Binding DownloadCommand}"
+					Foreground="{DynamicResource Brush_Text_Info}">
+					<Run Text="{loc:Localize ~TombIDE.Shell.PluginManager.Heading.Download}" /><InlineUIContainer BaselineAlignment="Center">
+						<Image
+							Width="12"
+							Height="12"
+							Margin="4,0,0,0"
+							Source="{Binding Source=Misc/forward-arrow, Converter={StaticResource IconImage}}" />
+					</InlineUIContainer>
+				</Hyperlink>
+			</TextBlock>
+
+			<StackPanel Orientation="Horizontal">
+				<Image
+					Width="20"
+					Height="20"
+					VerticalAlignment="Center"
+					RenderOptions.BitmapScalingMode="HighQuality"
+					Source="{Binding IconKey, Converter={StaticResource ModeImage}}" />
+				<TextBlock
+					Margin="12,0,0,0"
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="PluginManagerHeading"
+					FontSize="{x:Static darkUI:Defaults.H1FontSize}"
+					FontWeight="SemiBold"
+					Text="{Binding Title}" />
+				<TextBlock
+					Margin="12,0,0,0"
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="PluginManagerContext"
+					FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding Context}" />
+			</StackPanel>
+		</DockPanel>
+
+		<!--  The notice that the open converted the project file, until it is dismissed.  -->
+		<StackPanel Grid.Row="1">
+			<StackPanel.Resources>
+				<DataTemplate DataType="{x:Type loading:ConversionNoticeViewModel}">
+					<views:SessionNoticeView />
+				</DataTemplate>
+			</StackPanel.Resources>
+			<ContentControl
+				Content="{Binding Notice}"
+				Focusable="False"
+				IsTabStop="False" />
+		</StackPanel>
+
+		<Grid Grid.Row="2">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition
+					Width="0.85*"
+					MinWidth="360" />
+				<ColumnDefinition Width="Auto" />
+				<ColumnDefinition
+					Width="1.3*"
+					MinWidth="320" />
+			</Grid.ColumnDefinitions>
+
+			<views:PluginListView DataContext="{Binding List}" />
+
+			<GridSplitter
+				Grid.Column="1"
+				Width="16"
+				HorizontalAlignment="Center"
+				ResizeBehavior="PreviousAndNext"
+				ResizeDirection="Columns" />
+
+			<views:PluginDetailsView
+				Grid.Column="2"
+				DataContext="{Binding Details}" />
+		</Grid>
+	</Grid>
+</UserControl>

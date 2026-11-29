@@ -55,6 +55,14 @@ public sealed class ShellCommandCatalog
 		Add(ShellCommandIds.LevelMoveDown, "LevelMoveDown", ShellCommandCategories.Levels, "General/ArrowDown", shell.GetPageCommand(ShellCommandIds.LevelMoveDown));
 		Add(ShellCommandIds.LevelRename, "LevelRename", ShellCommandCategories.Levels, "General/edit", shell.GetPageCommand(ShellCommandIds.LevelRename));
 		Add(ShellCommandIds.LevelDelete, "LevelDelete", ShellCommandCategories.Levels, "General/trash", shell.GetPageCommand(ShellCommandIds.LevelDelete));
+
+		// The commands of the Plugin Manager, when it is the page in front.
+		Add(ShellCommandIds.PluginInstallArchive, "PluginInstallArchive", ShellCommandCategories.Plugins, "General/Import", shell.GetPageCommand(ShellCommandIds.PluginInstallArchive));
+		Add(ShellCommandIds.PluginInstallFolder, "PluginInstallFolder", ShellCommandCategories.Plugins, "General/Open", shell.GetPageCommand(ShellCommandIds.PluginInstallFolder));
+		Add(ShellCommandIds.PluginRefresh, "PluginRefresh", ShellCommandCategories.Plugins, "Actions/refresh", shell.GetPageCommand(ShellCommandIds.PluginRefresh));
+		Add(ShellCommandIds.PluginOpenFolder, "PluginOpenFolder", ShellCommandCategories.Plugins, "General/folder", shell.GetPageCommand(ShellCommandIds.PluginOpenFolder));
+		Add(ShellCommandIds.PluginRemove, "PluginRemove", ShellCommandCategories.Plugins, "General/trash", shell.GetPageCommand(ShellCommandIds.PluginRemove));
+		Add(ShellCommandIds.PluginDownload, "PluginDownload", ShellCommandCategories.Plugins, "General/download", shell.GetPageCommand(ShellCommandIds.PluginDownload));
 	}
 
 	/// <summary>Gets every command, in the order that the Command Center lists them when nothing is typed.</summary>

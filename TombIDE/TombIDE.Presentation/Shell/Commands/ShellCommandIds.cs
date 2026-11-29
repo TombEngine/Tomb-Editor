@@ -110,4 +110,22 @@ public static class ShellCommandIds
 
 	/// <summary>Moves the selected level of the Level Manager down the list (Alt+Down).</summary>
 	public const string LevelMoveDown = "levels.moveDown";
+
+	/// <summary>Asks for a zip file and installs the plugin in it (Plugin Manager).</summary>
+	public const string PluginInstallArchive = "plugins.installArchive";
+
+	/// <summary>Asks for a folder and installs the plugin in it (Plugin Manager).</summary>
+	public const string PluginInstallFolder = "plugins.installFolder";
+
+	/// <summary>Deploys the plugins to the engine and reads the plugin list again (Plugin Manager).</summary>
+	public const string PluginRefresh = "plugins.refresh";
+
+	/// <summary>Shows the folder of the selected plugin of the Plugin Manager in the file explorer.</summary>
+	public const string PluginOpenFolder = "plugins.openFolder";
+
+	/// <summary>Removes the selected plugin of the Plugin Manager from the project, after a question.</summary>
+	public const string PluginRemove = "plugins.remove";
+
+	/// <summary>Opens the page where more plugins are found in the browser (Plugin Manager).</summary>
+	public const string PluginDownload = "plugins.download";
 }

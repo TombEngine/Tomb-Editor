@@ -1,0 +1,188 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.PluginDetailsView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:plugins="clr-namespace:TombIDE.Presentation.PluginManager;assembly=TombIDE.Presentation"
+	xmlns:workbench="clr-namespace:TombLib.Workbench.Wpf.Controls;assembly=TombLib.Workbench.Wpf"
+	d:DataContext="{d:DesignInstance Type=plugins:PluginDetailsViewModel}"
+	MinWidth="320"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+			<converters:FileImageConverter x:Key="FileImage" />
+			<converters:BoolToGridLengthConverter
+				x:Key="BannerRowHeight"
+				FalseValue="0"
+				TrueValue="2*" />
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The details pane (design V17, R3, R4, R6, R10): the Low tone with the Border_Low edge, like the list. Its title is a header band at the top with the name of the selected plugin, the same band as the
+		list's toolbar, so that both panes start and divide on one line. Under it the banner alone (the image that the plugin ships, at the width of the pane), the horizontal splitter that gives the banner and the
+		details more room, then a compact header (the name in semibold, the library in muted text) and the description: Markdown rendered when it looks like Markdown, plain text otherwise, selectable
+		either way, on the page tone with a Border edge inside the Low pane. A plugin without a banner has no banner row and no splitter.
+	-->
+	<Border
+		Background="{DynamicResource Brush_Background_Low}"
+		BorderBrush="{DynamicResource Brush_Border_Low}"
+		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+		<Grid>
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="*" />
+			</Grid.RowDefinitions>
+
+			<Border Style="{StaticResource ShellHeaderBand}">
+				<TextBlock
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="PluginDetailsHeader"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding HeaderText}"
+					TextTrimming="CharacterEllipsis" />
+			</Border>
+
+			<!--  With no plugin selected the pane says what it will show.  -->
+			<StackPanel
+				Grid.Row="1"
+				MaxWidth="360"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center">
+				<StackPanel.Style>
+					<Style TargetType="{x:Type StackPanel}">
+						<Setter Property="Visibility" Value="Visible" />
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding HasSelection}" Value="True">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</StackPanel.Style>
+				<TextBlock
+					HorizontalAlignment="Center"
+					AutomationProperties.AutomationId="PluginDetailsEmptyTitle"
+					FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+					FontWeight="SemiBold"
+					Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.EmptyTitle}" />
+				<TextBlock
+					Margin="0,8,0,0"
+					HorizontalAlignment="Center"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.EmptyText}"
+					TextAlignment="Center"
+					TextWrapping="Wrap" />
+			</StackPanel>
+
+			<Grid
+				Grid.Row="1"
+				Visibility="{Binding HasSelection, Converter={StaticResource VisibleIfTrue}}">
+				<Grid.Margin>
+					<Thickness
+						Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+						Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+						Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+						Top="12" />
+				</Grid.Margin>
+				<Grid.RowDefinitions>
+					<RowDefinition Height="{Binding HasLogo, Converter={StaticResource BannerRowHeight}}" />
+					<RowDefinition Height="Auto" />
+					<RowDefinition
+						Height="3*"
+						MinHeight="140" />
+				</Grid.RowDefinitions>
+
+				<!--  The banner: the image of the plugin at the width of the pane; it has its own edge, so it has no Border here (design G13).  -->
+				<Image
+					AutomationProperties.AutomationId="PluginBanner"
+					RenderOptions.BitmapScalingMode="HighQuality"
+					Source="{Binding LogoPath, Converter={StaticResource FileImage}}"
+					Stretch="Uniform"
+					StretchDirection="DownOnly"
+					Visibility="{Binding HasLogo, Converter={StaticResource VisibleIfTrue}}" />
+
+				<GridSplitter
+					Grid.Row="1"
+					Height="12"
+					HorizontalAlignment="Stretch"
+					ResizeBehavior="PreviousAndNext"
+					ResizeDirection="Rows"
+					ToolTip="{loc:Localize ~TombIDE.Shell.PluginManager.Details.SplitterTooltip}"
+					Visibility="{Binding HasLogo, Converter={StaticResource VisibleIfTrue}}" />
+
+				<Grid Grid.Row="2">
+					<Grid.RowDefinitions>
+						<RowDefinition Height="Auto" />
+						<RowDefinition Height="Auto" />
+						<RowDefinition Height="*" />
+					</Grid.RowDefinitions>
+
+					<!--  The compact header: the name in semibold, the library in muted text. Plain read-only text.  -->
+					<StackPanel>
+						<TextBlock
+							AutomationProperties.AutomationId="PluginTitle"
+							FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+							FontWeight="SemiBold"
+							Text="{Binding Title}"
+							TextTrimming="CharacterEllipsis" />
+						<TextBlock
+							Margin="0,2,0,0"
+							AutomationProperties.AutomationId="PluginDllName"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding DllName}"
+							TextTrimming="CharacterEllipsis"
+							Visibility="{Binding HasDllName, Converter={StaticResource VisibleIfTrue}}" />
+					</StackPanel>
+
+					<TextBlock
+						Grid.Row="1"
+						Margin="0,12,0,4"
+						Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.DescriptionLabel}" />
+
+					<!--  The description viewer: the page tone with a Border edge inside the Low pane. Markdown is rendered, plain text is shown as it is; both are selectable.  -->
+					<Border
+						Grid.Row="2"
+						Background="{DynamicResource Brush_Background}"
+						BorderBrush="{DynamicResource Brush_Border}"
+						BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+						<Grid>
+							<workbench:MarkdownView
+								Margin="12,10"
+								AutomationProperties.AutomationId="PluginDescription"
+								IsPlainText="{Binding IsPlainText}"
+								Markdown="{Binding Description}"
+								Visibility="{Binding HasDescription, Converter={StaticResource VisibleIfTrue}}" />
+							<TextBlock
+								Margin="12,10"
+								AutomationProperties.AutomationId="PluginNoDescription"
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.NoDescription}">
+								<TextBlock.Style>
+									<Style TargetType="{x:Type TextBlock}">
+										<Setter Property="Visibility" Value="Collapsed" />
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding HasDescription}" Value="False">
+												<Setter Property="Visibility" Value="Visible" />
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</TextBlock.Style>
+							</TextBlock>
+						</Grid>
+					</Border>
+				</Grid>
+			</Grid>
+		</Grid>
+	</Border>
+</UserControl>

@@ -3,6 +3,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:hosting="clr-namespace:TombIDE.Wpf.Hosting"
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
@@ -331,51 +332,15 @@
 			</Border>
 
 			<!--  The search box spans the pane; during a search "1 of 4" is inside the box, at its right edge.  -->
-			<Grid
+			<controls:ListSearchBox
 				Margin="8"
-				DockPanel.Dock="Top">
-				<TextBox
-					x:Name="SearchBox"
-					Padding="22,3,60,3"
-					AutomationProperties.AutomationId="LevelSearch"
-					AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.LevelManager.Search.Hint}"
-					IsEnabled="{Binding HasLevels}"
-					Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
-				<Image
-					Width="12"
-					Height="12"
-					Margin="6,0,0,0"
-					HorizontalAlignment="Left"
-					VerticalAlignment="Center"
-					IsHitTestVisible="False"
-					Source="{Binding Source=General/search, Converter={StaticResource IconImage}}" />
-				<TextBlock
-					Margin="23,0,0,0"
-					VerticalAlignment="Center"
-					FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
-					Foreground="{DynamicResource Brush_Text_Muted}"
-					IsHitTestVisible="False"
-					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Search.Hint}">
-					<TextBlock.Style>
-						<Style TargetType="{x:Type TextBlock}">
-							<Setter Property="Visibility" Value="Visible" />
-							<Style.Triggers>
-								<DataTrigger Binding="{Binding HasSearchText}" Value="True">
-									<Setter Property="Visibility" Value="Collapsed" />
-								</DataTrigger>
-							</Style.Triggers>
-						</Style>
-					</TextBlock.Style>
-				</TextBlock>
-				<TextBlock
-					Margin="0,0,8,0"
-					HorizontalAlignment="Right"
-					VerticalAlignment="Center"
-					AutomationProperties.AutomationId="LevelSearchCount"
-					Foreground="{DynamicResource Brush_Text_Muted}"
-					IsHitTestVisible="False"
-					Text="{Binding SearchCountText}" />
-			</Grid>
+				CountAutomationId="LevelSearchCount"
+				CountText="{Binding SearchCountText}"
+				DockPanel.Dock="Top"
+				Hint="{loc:Localize ~TombIDE.Shell.LevelManager.Search.Hint}"
+				IsEnabled="{Binding HasLevels}"
+				SearchAutomationId="LevelSearch"
+				Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
 			<!--  The rows. The marker shows where a dragged level lands; the pane clips nothing, the marker is a thin bar over the list.  -->
 			<Grid x:Name="ListHost">

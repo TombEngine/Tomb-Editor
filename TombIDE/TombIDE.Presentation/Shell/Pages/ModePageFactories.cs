@@ -82,26 +82,6 @@ public sealed class ScriptPageFactory(Localizer text) : ModePageFactoryBase(text
 	protected override bool HasHeading => false;
 }
 
-/// <summary>The Plugin Manager, offered for the engines that have plugins.</summary>
-public sealed class PluginManagerPageFactory(Localizer text) : ModePageFactoryBase(text)
-{
-	/// <inheritdoc/>
-	public override string Id => ShellPageIds.Plugins;
-
-	/// <inheritdoc/>
-	public override string TitleKey => "TombIDE.Shell.Modes.Plugins.Title";
-
-	/// <inheritdoc/>
-	public override string? SidebarLabelKey => "TombIDE.Shell.Modes.Plugins.Label";
-
-	/// <inheritdoc/>
-	public override string? IconKey => "ide-plugin-30";
-
-	/// <inheritdoc/>
-	public override bool IsAvailableFor(ProjectSessionViewModel session)
-		=> session.Features.SupportsPlugins;
-}
-
 /// <summary>The Utilities.</summary>
 public sealed class UtilitiesPageFactory(Localizer text) : ModePageFactoryBase(text)
 {

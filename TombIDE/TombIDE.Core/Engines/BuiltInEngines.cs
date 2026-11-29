@@ -143,7 +143,8 @@ public static class BuiltInEngines
 				NameFileExtension = ".btn",
 				NameLinePrefix = "NAME#",
 				DescriptionFileExtension = ".txt",
-				LegacyArchiveName = "plugins.parc"
+				LegacyArchiveName = "plugins.parc",
+				DownloadAddress = "https://www.tombraiderforums.com/showpost.php?p=7636390"
 			},
 			HorizonSetting = true,
 			StartupImage = true,

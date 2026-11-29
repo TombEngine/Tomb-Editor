@@ -1,4 +1,5 @@
 using TombIDE.Presentation.LevelManager;
+using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Headings;
 using TombIDE.Presentation.Shell.Loading;
@@ -128,6 +129,7 @@ public class StatusBarAndPagesTests
 			{
 				ModePageViewModel mode => mode.Notice,
 				LevelManagerPageViewModel levels => levels.Notice,
+				PluginManagerPageViewModel plugins => plugins.Notice,
 				ScriptPageViewModel script => script.Notice,
 				_ => null
 			};

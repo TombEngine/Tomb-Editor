@@ -40,24 +40,45 @@ public sealed class PluginService : IPluginService
 
 	/// <inheritdoc/>
 	public Task<IReadOnlyList<PluginInfo>> ListAsync(Project project, CancellationToken cancellationToken = default)
-	{
-		(string pluginsFolder, PluginLayout layout) = Require(project);
+		=> ListAsync(() => project, cancellationToken);
 
-		return Task.Run(() => PluginReader.List(pluginsFolder, project.EngineRoot, layout), cancellationToken);
+	/// <inheritdoc/>
+	public Task<IReadOnlyList<PluginInfo>> ListAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+	{
+		_ = Require(currentProject());
+
+		return Task.Run(
+			() =>
+			{
+				Project project = currentProject();
+				(string pluginsFolder, PluginLayout layout) = Require(project);
+
+				return PluginReader.List(pluginsFolder, project.EngineRoot, layout);
+			},
+			cancellationToken);
 	}
 
 	/// <inheritdoc/>
 	public Task<PluginMigrationResult> InitializeAsync(Project project, CancellationToken cancellationToken = default)
+		=> InitializeAsync(() => project, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 	{
+		Project project = currentProject();
 		(string pluginsFolder, PluginLayout layout) = Require(project);
 
 		return _migration.RunAsync(pluginsFolder, project.EngineRoot, layout, cancellationToken);
 	}
 
 	/// <inheritdoc/>
-	public async Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
+	public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> InstallAsync(() => project, source, progress, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<PluginInstallResult> InstallAsync(Func<Project> currentProject, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
 	{
-		(string pluginsFolder, PluginLayout layout) = Require(project);
+		(_, PluginLayout layout) = Require(currentProject());
 		string staging = Path.Combine(Path.GetTempPath(), "tombide-plugin", Guid.NewGuid().ToString("N"));
 
 		try
@@ -67,21 +88,25 @@ public sealed class PluginService : IPluginService
 
 			var copying = progress is null ? null : new ImmediateProgress<double>(fraction => progress.Report(new PluginProgress(PluginStep.Copying, ProgressMath.Scale(0.1, 0.8, fraction))));
 			string dllFileName = await _installer.StageAsync(source, layout, staging, copying, cancellationToken).ConfigureAwait(false);
+
+			// The staging is the long part: the project is asked for again, so that a rename that ran meanwhile (the folder of the plugins moved with it) is followed.
+			Project project = currentProject();
+			(string pluginsFolder, _) = Require(project);
 			string pluginFolder = Path.Combine(pluginsFolder, Path.GetFileNameWithoutExtension(dllFileName));
 
 			// The files are copied into the project as a whole: the token is not looked at from here on, because a half-written plugin folder is worse than a finished install.
 			cancellationToken.ThrowIfCancellationRequested();
-			progress?.Report(new PluginProgress(PluginStep.Copying, 0.8));
+			progress?.Report(new PluginProgress(PluginStep.Copying, 0.8, CanCancel: false));
 
 			await Task.Run(() => CopyIntoProject(source, staging, pluginFolder)).ConfigureAwait(false);
 
-			progress?.Report(new PluginProgress(PluginStep.Deploying, 0.9));
+			progress?.Report(new PluginProgress(PluginStep.Deploying, 0.9, CanCancel: false));
 
 			string? warning = TryDeploy(project, pluginsFolder, layout, out _);
 			PluginInfo plugin = PluginReader.Read(pluginFolder, project.EngineRoot, layout)
 				?? throw new PluginException(PluginProblem.InstallFailed, pluginFolder, "The plugin folder " + pluginFolder + " has no library after the install.");
 
-			progress?.Report(new PluginProgress(PluginStep.Deploying, 1.0));
+			progress?.Report(new PluginProgress(PluginStep.Deploying, 1.0, CanCancel: false));
 
 			return new PluginInstallResult(plugin, new PluginScriptRequest(plugin.ScriptName), warning);
 		}
@@ -93,18 +118,37 @@ public sealed class PluginService : IPluginService
 
 	/// <inheritdoc/>
 	public Task<PluginDeployResult> DeployAsync(Project project, CancellationToken cancellationToken = default)
+		=> DeployAsync(() => project, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<PluginDeployResult> DeployAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 	{
-		(string pluginsFolder, PluginLayout layout) = Require(project);
+		_ = Require(currentProject());
 
 		cancellationToken.ThrowIfCancellationRequested();
 
-		return Task.Run(() => _deployer.Deploy(pluginsFolder, project.EngineRoot, layout), CancellationToken.None);
+		return Task.Run(
+			() =>
+			{
+				Project project = currentProject();
+				(string pluginsFolder, PluginLayout layout) = Require(project);
+
+				return _deployer.Deploy(pluginsFolder, project.EngineRoot, layout);
+			},
+			CancellationToken.None);
 	}
 
 	/// <inheritdoc/>
-	public async Task<PluginRemoveResult> RemoveAsync(Project project, PluginInfo plugin, CancellationToken cancellationToken = default)
+	public Task<PluginRemoveResult> RemoveAsync(Project project, PluginInfo plugin, CancellationToken cancellationToken = default)
+		=> RemoveAsync(() => project, plugin, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<PluginRemoveResult> RemoveAsync(Func<Project> currentProject, PluginInfo plugin, CancellationToken cancellationToken = default)
 	{
+		Project project = currentProject();
 		(string pluginsFolder, PluginLayout layout) = Require(project);
+
+		plugin = FindInProject(plugin, pluginsFolder, project.EngineRoot, layout);
 
 		// Only a folder that is inside the plugins folder of the project can be removed: the plugin comes from the user interface, and what it names is moved into the recycle bin.
 		if (!FolderPaths.IsSameOrInside(plugin.FolderPath, pluginsFolder) || FolderPaths.IsSameOrInside(pluginsFolder, plugin.FolderPath))
@@ -125,6 +169,23 @@ public sealed class PluginService : IPluginService
 			throw new PluginException(PluginProblem.NotSupported, null, "The engine " + project.Engine.DisplayName + " has no plugins.");
 
 		return (pluginsFolder, layout);
+	}
+
+	// A plugin that was read before the project folder was moved names a folder that is not there any more. It is the plugin of the same name in the plugins folder as it is now, when that folder
+	// has the same library; anything else is left as it is, and the check of the caller refuses a folder that is not inside the plugins folder.
+	private static PluginInfo FindInProject(PluginInfo plugin, string pluginsFolder, string engineFolder, PluginLayout layout)
+	{
+		if (FolderPaths.IsSameOrInside(plugin.FolderPath, pluginsFolder))
+			return plugin;
+
+		string name = Path.GetFileName(plugin.FolderPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+
+		if (name.Length == 0 || name is "." or "..")
+			return plugin;
+
+		PluginInfo? moved = PluginReader.Read(Path.Combine(pluginsFolder, name), engineFolder, layout);
+
+		return moved is not null && string.Equals(moved.DllFileName, plugin.DllFileName, StringComparison.OrdinalIgnoreCase) ? moved : plugin;
 	}
 
 	private static void CopyIntoProject(PluginSource source, string staging, string pluginFolder)

@@ -458,6 +458,117 @@ internal sealed class SwitchablePublishService : IPublishService
 		=> Inner.PublishAsync(currentProject, request, progress, cancellationToken);
 }
 
+/// <summary>The dispatcher of a page whose view a test shows: it runs the work at once on the calling thread, unless the test puts the dispatcher of the window in its place.</summary>
+internal sealed class SwitchableDispatcher : IUiDispatcher
+{
+	public IUiDispatcher Inner { get; set; } = new ImmediateDispatcher();
+
+	public bool CheckAccess()
+		=> Inner.CheckAccess();
+
+	public void VerifyAccess()
+		=> Inner.VerifyAccess();
+
+	public void Invoke(Action callback)
+		=> Inner.Invoke(callback);
+
+	public T Invoke<T>(Func<T> callback)
+		=> Inner.Invoke(callback);
+
+	public Task InvokeAsync(Action callback)
+		=> Inner.InvokeAsync(callback);
+
+	public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
+		=> Inner.Post(callback, priority);
+
+	public IDisposable Schedule(TimeSpan delay, Action callback)
+		=> Inner.Schedule(delay, callback);
+}
+
+/// <summary>The plugin service of a test: the real one over the folders of the workspace, unless the test puts another in its place after the pages were made.</summary>
+internal sealed class SwitchablePluginService(IPluginService inner) : IPluginService
+{
+	public IPluginService Inner { get; set; } = inner;
+
+	public Task<IReadOnlyList<PluginInfo>> ListAsync(Project project, CancellationToken cancellationToken = default)
+		=> Inner.ListAsync(project, cancellationToken);
+
+	public Task<IReadOnlyList<PluginInfo>> ListAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> Inner.ListAsync(currentProject, cancellationToken);
+
+	public Task<PluginMigrationResult> InitializeAsync(Project project, CancellationToken cancellationToken = default)
+		=> Inner.InitializeAsync(project, cancellationToken);
+
+	public Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> Inner.InitializeAsync(currentProject, cancellationToken);
+
+	public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> Inner.InstallAsync(project, source, progress, cancellationToken);
+
+	public Task<PluginInstallResult> InstallAsync(Func<Project> currentProject, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> Inner.InstallAsync(currentProject, source, progress, cancellationToken);
+
+	public Task<PluginDeployResult> DeployAsync(Project project, CancellationToken cancellationToken = default)
+		=> Inner.DeployAsync(project, cancellationToken);
+
+	public Task<PluginDeployResult> DeployAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> Inner.DeployAsync(currentProject, cancellationToken);
+
+	public Task<PluginRemoveResult> RemoveAsync(Project project, PluginInfo plugin, CancellationToken cancellationToken = default)
+		=> Inner.RemoveAsync(project, plugin, cancellationToken);
+
+	public Task<PluginRemoveResult> RemoveAsync(Func<Project> currentProject, PluginInfo plugin, CancellationToken cancellationToken = default)
+		=> Inner.RemoveAsync(currentProject, plugin, cancellationToken);
+}
+
+/// <summary>A plugin service that holds the install at its start, as an install that takes long does: it reports a step, says it has started and waits for the gate or the cancellation.</summary>
+internal sealed class GatedPluginService(IPluginService inner) : IPluginService
+{
+	public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	public TaskCompletionSource Gate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+	public bool Committed { get; init; }
+
+	public Task<IReadOnlyList<PluginInfo>> ListAsync(Project project, CancellationToken cancellationToken = default)
+		=> inner.ListAsync(project, cancellationToken);
+
+	public Task<IReadOnlyList<PluginInfo>> ListAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> inner.ListAsync(currentProject, cancellationToken);
+
+	public Task<PluginMigrationResult> InitializeAsync(Project project, CancellationToken cancellationToken = default)
+		=> inner.InitializeAsync(project, cancellationToken);
+
+	public Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> inner.InitializeAsync(currentProject, cancellationToken);
+
+	public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> InstallAsync(() => project, source, progress, cancellationToken);
+
+	public async Task<PluginInstallResult> InstallAsync(Func<Project> currentProject, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
+	{
+		progress?.Report(Committed ? new PluginProgress(PluginStep.Copying, 0.8, CanCancel: false) : new PluginProgress(PluginStep.Copying, 0.4));
+
+		Started.TrySetResult();
+
+		await Gate.Task.WaitAsync(cancellationToken);
+
+		return await inner.InstallAsync(currentProject, source, progress, CancellationToken.None);
+	}
+
+	public Task<PluginDeployResult> DeployAsync(Project project, CancellationToken cancellationToken = default)
+		=> inner.DeployAsync(project, cancellationToken);
+
+	public Task<PluginDeployResult> DeployAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> inner.DeployAsync(currentProject, cancellationToken);
+
+	public Task<PluginRemoveResult> RemoveAsync(Project project, PluginInfo plugin, CancellationToken cancellationToken = default)
+		=> inner.RemoveAsync(project, plugin, cancellationToken);
+
+	public Task<PluginRemoveResult> RemoveAsync(Func<Project> currentProject, PluginInfo plugin, CancellationToken cancellationToken = default)
+		=> inner.RemoveAsync(currentProject, plugin, cancellationToken);
+}
+
 /// <summary>A source of packages that has none.</summary>
 internal sealed class EmptyPackageSource : IEnginePackageSource
 {

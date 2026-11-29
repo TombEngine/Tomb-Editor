@@ -1,0 +1,385 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.PluginListView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:hosting="clr-namespace:TombIDE.Wpf.Hosting"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:plugins="clr-namespace:TombIDE.Presentation.PluginManager;assembly=TombIDE.Presentation"
+	d:DataContext="{d:DesignInstance Type=plugins:PluginListViewModel}"
+	AllowDrop="True"
+	DragOver="OnDragOver"
+	Drop="OnDrop"
+	MinWidth="360"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+
+			<!--  The picture of an inline button: 16 px.  -->
+			<Style
+				x:Key="RowButtonIcon"
+				TargetType="{x:Type Image}">
+				<Setter Property="Width" Value="16" />
+				<Setter Property="Height" Value="16" />
+			</Style>
+
+			<!--
+				A plugin (design V17, R3, R10): the name it gives itself and, under it, the file name of its library in muted 11 px. On the selected row, at the end: Open Plugin Folder and Remove from Project as the
+				translucent icon buttons of the other lists (a plugin that is not deployed to the engine shows Install in place of Remove). The row of a plugin that is being installed has the step in
+				place of the file name, and at its end the slim progress bar and the Cancel Install button (a filled stop glyph); it has no other button. The buttons act on the selected plugin, which is the plugin of
+				the row that shows them.
+			-->
+			<DataTemplate DataType="{x:Type plugins:PluginRowViewModel}">
+				<Grid MinHeight="36">
+					<Grid.Margin>
+						<Thickness
+							Bottom="8"
+							Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+							Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+							Top="8" />
+					</Grid.Margin>
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*" />
+						<ColumnDefinition Width="Auto" />
+					</Grid.ColumnDefinitions>
+
+					<StackPanel VerticalAlignment="Center">
+						<TextBlock
+							FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+							FontWeight="SemiBold"
+							Text="{Binding Name}"
+							TextTrimming="CharacterEllipsis">
+							<TextBlock.Style>
+								<Style TargetType="{x:Type TextBlock}">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+											<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+						<TextBlock
+							Margin="0,2,0,0"
+							AutomationProperties.AutomationId="PluginDll"
+							FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+							Text="{Binding DllText}"
+							TextTrimming="CharacterEllipsis"
+							Visibility="{Binding HasDllText, Converter={StaticResource VisibleIfTrue}}">
+							<TextBlock.Style>
+								<Style TargetType="{x:Type TextBlock}">
+									<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+											<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+											<Setter Property="Opacity" Value="0.85" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+						<TextBlock
+							Margin="0,2,0,0"
+							AutomationProperties.AutomationId="PluginInstallStep"
+							FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+							Text="{Binding InstallText}"
+							TextTrimming="CharacterEllipsis"
+							Visibility="{Binding IsInstalling, Converter={StaticResource VisibleIfTrue}}">
+							<TextBlock.Style>
+								<Style TargetType="{x:Type TextBlock}">
+									<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+											<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+											<Setter Property="Opacity" Value="0.85" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+					</StackPanel>
+
+					<StackPanel
+						Grid.Column="1"
+						VerticalAlignment="Center"
+						Orientation="Horizontal">
+
+						<!--  The install that runs: the slim bar, 12 px before the Cancel Install button.  -->
+						<StackPanel
+							Orientation="Horizontal"
+							Visibility="{Binding IsInstalling, Converter={StaticResource VisibleIfTrue}}">
+							<ProgressBar
+								Width="90"
+								Height="6"
+								Margin="0,0,12,0"
+								VerticalAlignment="Center"
+								AutomationProperties.AutomationId="PluginInstallProgress"
+								Maximum="1"
+								Minimum="0"
+								Value="{Binding InstallFraction, Mode=OneWay}" />
+							<Button
+								AutomationProperties.AutomationId="PluginCancelInstall"
+								Command="{Binding DataContext.CancelInstallCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+								Style="{StaticResource ShellRowCloseButton}"
+								ToolTip="{Binding DataContext.CancelInstallTooltip, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}">
+								<Image
+									Source="{Binding Source=Misc/action_stop_filled, Converter={StaticResource IconImage}}"
+									Style="{StaticResource RowButtonIcon}" />
+							</Button>
+						</StackPanel>
+
+						<!--  The inline buttons: 24 by 24, a 16 px icon, no fill at rest and the translucent hover and pressed overlays of the DarkUI menu items. They show on the selected row of a plugin.  -->
+						<StackPanel Orientation="Horizontal">
+							<StackPanel.Style>
+								<Style TargetType="{x:Type StackPanel}">
+									<Setter Property="Visibility" Value="Collapsed" />
+									<Style.Triggers>
+										<MultiDataTrigger>
+											<MultiDataTrigger.Conditions>
+												<Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True" />
+												<Condition Binding="{Binding IsInstalling}" Value="False" />
+											</MultiDataTrigger.Conditions>
+											<Setter Property="Visibility" Value="Visible" />
+										</MultiDataTrigger>
+									</Style.Triggers>
+								</Style>
+							</StackPanel.Style>
+
+							<Button
+								AutomationProperties.AutomationId="RowOpenPluginFolder"
+								Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+								Style="{StaticResource ShellRowCloseButton}"
+								ToolTip="{Binding DataContext.OpenFolderTooltip, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}">
+								<Image
+									Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}"
+									Style="{StaticResource RowButtonIcon}" />
+							</Button>
+							<Button
+								Margin="4,0,0,0"
+								AutomationProperties.AutomationId="RowInstallPlugin"
+								Command="{Binding DataContext.DeployCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+								Style="{StaticResource ShellRowCloseButton}"
+								ToolTip="{Binding DataContext.DeployTooltip, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+								Visibility="{Binding NeedsDeploy, Converter={StaticResource VisibleIfTrue}}">
+								<Image
+									Source="{Binding Source=General/download, Converter={StaticResource IconImage}}"
+									Style="{StaticResource RowButtonIcon}" />
+							</Button>
+							<Button
+								Margin="4,0,0,0"
+								AutomationProperties.AutomationId="RowRemovePlugin"
+								Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+								Style="{StaticResource ShellRowCloseButton}"
+								ToolTip="{Binding DataContext.RemoveTooltip, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+								Visibility="{Binding IsDeployed, Converter={StaticResource VisibleIfTrue}}">
+								<Image
+									Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}"
+									Style="{StaticResource RowButtonIcon}" />
+							</Button>
+						</StackPanel>
+					</StackPanel>
+				</Grid>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The list pane (design V17, V17b, R10): the Low tone with the Border_Low edge, as the list of levels. Its toolbar is a 33 px header band at the top (Install Plugin from .zip Archive..., Install Plugin
+		from Folder..., and Refresh Plugin List as an icon at the end), the search box follows 8 px under it, then the rows. There is no action row: the plugin list has no primary action. With no
+		plugins the pane keeps the band, disables the search, and shows the two tiles as its empty state. A .zip archive or a folder dropped on the pane is installed.
+	-->
+	<Border
+		Background="{DynamicResource Brush_Background_Low}"
+		BorderBrush="{DynamicResource Brush_Border_Low}"
+		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+		<DockPanel>
+
+			<!--  The toolbar band: the list-wide commands as icon and text, Refresh Plugin List as an icon at the end.  -->
+			<Border
+				DockPanel.Dock="Top"
+				Style="{StaticResource ShellHeaderBand}">
+				<DockPanel>
+					<Button
+						AutomationProperties.AutomationId="PluginRefresh"
+						Command="{Binding RefreshCommand}"
+						DockPanel.Dock="Right"
+						Style="{StaticResource ShellBarIconButton}"
+						ToolTip="{loc:Localize ~TombIDE.Shell.PluginManager.Toolbar.Refresh}">
+						<Image
+							Source="{Binding Source=Actions/refresh, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+					</Button>
+					<StackPanel
+						VerticalAlignment="Center"
+						Orientation="Horizontal">
+						<Button
+							AutomationProperties.AutomationId="PluginInstallArchive"
+							Command="{Binding InstallArchiveCommand}"
+							Style="{StaticResource ShellBarButton}">
+							<StackPanel Orientation="Horizontal">
+								<Image
+									Source="{Binding Source=General/Import, Converter={StaticResource IconImage}}"
+									Style="{StaticResource ShellBarIcon}" />
+								<TextBlock
+									Margin="6,0,0,0"
+									VerticalAlignment="Center"
+									Text="{loc:Localize ~TombIDE.Shell.PluginManager.Toolbar.InstallArchive}" />
+							</StackPanel>
+						</Button>
+						<Button
+							AutomationProperties.AutomationId="PluginInstallFolder"
+							Command="{Binding InstallFolderCommand}"
+							Style="{StaticResource ShellBarButton}">
+							<StackPanel Orientation="Horizontal">
+								<Image
+									Source="{Binding Source=General/Open, Converter={StaticResource IconImage}}"
+									Style="{StaticResource ShellBarIcon}" />
+								<TextBlock
+									Margin="6,0,0,0"
+									VerticalAlignment="Center"
+									Text="{loc:Localize ~TombIDE.Shell.PluginManager.Toolbar.InstallFolder}" />
+							</StackPanel>
+						</Button>
+					</StackPanel>
+				</DockPanel>
+			</Border>
+
+			<!--  The search box spans the pane; during a search "1 of 4" is inside the box, at its right edge.  -->
+			<controls:ListSearchBox
+				Margin="8"
+				CountAutomationId="PluginSearchCount"
+				CountText="{Binding SearchCountText}"
+				DockPanel.Dock="Top"
+				Hint="{loc:Localize ~TombIDE.Shell.PluginManager.Search.Hint}"
+				IsEnabled="{Binding HasPlugins}"
+				SearchAutomationId="PluginSearch"
+				Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+			<Grid>
+				<ListBox
+					x:Name="PluginList"
+					Padding="0"
+					AlternationCount="0"
+					AutomationProperties.AutomationId="PluginList"
+					BorderThickness="0"
+					HorizontalContentAlignment="Stretch"
+					ItemsSource="{Binding Items}"
+					KeyboardNavigation.TabNavigation="Continue"
+					PreviewMouseRightButtonDown="OnListRightButtonDown"
+					ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+					SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+					hosting:PageKeyScope.Scope="plugins.list">
+					<ListBox.ItemContainerStyle>
+						<Style
+							BasedOn="{StaticResource ShellMenuListItem}"
+							TargetType="{x:Type ListBoxItem}">
+							<Setter Property="Padding" Value="0" />
+							<Setter Property="AutomationProperties.AutomationId" Value="PluginRow" />
+							<Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}" />
+							<Setter Property="ContextMenu">
+								<Setter.Value>
+									<ContextMenu>
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.OpenFolderCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											FontWeight="SemiBold"
+											Header="{loc:Localize ~TombIDE.Shell.PluginManager.Menu.OpenFolder}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.DeployCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.PluginManager.Menu.Install}"
+											Visibility="{Binding PlacementTarget.DataContext.NeedsDeploy, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}, Converter={StaticResource VisibleIfTrue}}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=General/download, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+										<Separator />
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.RemoveCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.PluginManager.Menu.Remove}"
+											InputGestureText="{Binding PlacementTarget.Tag.RemoveShortcut, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+									</ContextMenu>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</ListBox.ItemContainerStyle>
+				</ListBox>
+
+				<!--  A search that matches no plugin.  -->
+				<TextBlock
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{loc:Localize ~TombIDE.Shell.PluginManager.Search.NoMatch}"
+					Visibility="{Binding HasNoMatches, Converter={StaticResource VisibleIfTrue}}" />
+
+				<!--  The empty state (design R6, V17): a 13 px semibold title, one muted line, then the two tiles stacked.  -->
+				<StackPanel
+					MaxWidth="360"
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					Visibility="{Binding IsEmpty, Converter={StaticResource VisibleIfTrue}}">
+					<TextBlock
+						HorizontalAlignment="Center"
+						AutomationProperties.AutomationId="PluginListEmptyTitle"
+						FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+						FontWeight="SemiBold"
+						Text="{loc:Localize ~TombIDE.Shell.PluginManager.Empty.Title}" />
+					<TextBlock
+						Margin="0,8,0,16"
+						HorizontalAlignment="Center"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{loc:Localize ~TombIDE.Shell.PluginManager.Empty.Text}"
+						TextAlignment="Center"
+						TextWrapping="Wrap" />
+					<ItemsControl
+						Focusable="False"
+						ItemsSource="{Binding Tiles}">
+						<ItemsControl.ItemContainerStyle>
+							<Style TargetType="{x:Type ContentPresenter}">
+								<Setter Property="Margin" Value="0,0,0,8" />
+							</Style>
+						</ItemsControl.ItemContainerStyle>
+					</ItemsControl>
+				</StackPanel>
+
+				<!--  An engine that has no plugins: the page is not offered for it, so this only says so if it is shown.  -->
+				<StackPanel
+					MaxWidth="360"
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					Visibility="{Binding IsUnsupported, Converter={StaticResource VisibleIfTrue}}">
+					<TextBlock
+						HorizontalAlignment="Center"
+						AutomationProperties.AutomationId="PluginListUnsupportedTitle"
+						FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+						FontWeight="SemiBold"
+						Text="{loc:Localize ~TombIDE.Shell.PluginManager.Unsupported.Title}" />
+					<TextBlock
+						Margin="0,8,0,0"
+						HorizontalAlignment="Center"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{loc:Localize ~TombIDE.Shell.PluginManager.Unsupported.Text}"
+						TextAlignment="Center"
+						TextWrapping="Wrap" />
+				</StackPanel>
+			</Grid>
+		</DockPanel>
+	</Border>
+</UserControl>

@@ -28,6 +28,7 @@ using TombIDE.Core.Settings;
 using TombIDE.Core.Utilities;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.LevelManager;
+using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Publish;
 using TombIDE.Presentation.Rename;
@@ -170,6 +171,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<ISessionPageFactory, UpdateEnginePageFactory>();
 		services.AddSingleton<ISessionPageFactory, PublishPageFactory>();
 		services.AddSingleton<ISessionPageFactory, ScriptPageFactory>();
+		services.AddSingleton<PluginManagerServices>();
 		services.AddSingleton<ISessionPageFactory, PluginManagerPageFactory>();
 		services.AddSingleton<ISessionPageFactory, UtilitiesPageFactory>();
 		services.AddSingleton<IProjectSessionViewModelFactory, ProjectSessionViewModelFactory>();

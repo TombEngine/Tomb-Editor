@@ -21,11 +21,14 @@ public static class ShellCommandCategories
 	/// <summary>The levels of the Level Manager: open, rename, remove, reorder, build.</summary>
 	public const string Levels = "Levels";
 
+	/// <summary>The plugins of the Plugin Manager: install, refresh, open the folder, remove, download more.</summary>
+	public const string Plugins = "Plugins";
+
 	/// <summary>Updates, the keyboard shortcuts and About.</summary>
 	public const string Help = "Help";
 
 	/// <summary>Gets the categories in the order that the groups of the list of shortcuts have.</summary>
-	public static IReadOnlyList<string> Order { get; } = [Project, Navigation, Game, Levels, Help];
+	public static IReadOnlyList<string> Order { get; } = [Project, Navigation, Game, Levels, Plugins, Help];
 
 	/// <summary>
 	/// Gets the place of a category in <see cref="Order"/>.

@@ -87,7 +87,7 @@ public class ShortcutTests
 		ShortcutsViewModel list = await ListAsync();
 
 		CollectionAssert.AreEqual(
-			new[] { "TombIDE.Shell.Commands.Categories.Project", "TombIDE.Shell.Commands.Categories.Navigation", "TombIDE.Shell.Commands.Categories.Game", "TombIDE.Shell.Commands.Categories.Levels", "TombIDE.Shell.Commands.Categories.Help" },
+			new[] { "TombIDE.Shell.Commands.Categories.Project", "TombIDE.Shell.Commands.Categories.Navigation", "TombIDE.Shell.Commands.Categories.Game", "TombIDE.Shell.Commands.Categories.Levels", "TombIDE.Shell.Commands.Categories.Plugins", "TombIDE.Shell.Commands.Categories.Help" },
 			list.Groups.Select(static group => group.Title).ToArray());
 		Assert.AreEqual(list.Rows.Count, list.Groups.Sum(static group => group.Rows.Count), "Every command is in a group.");
 
