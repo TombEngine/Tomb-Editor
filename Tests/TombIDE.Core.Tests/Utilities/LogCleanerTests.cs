@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using TombIDE.Core.Engines;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
@@ -119,6 +120,41 @@ public class LogCleanerTests
 		LogItems found = await new LogCleaner(_recycler).FindAsync(project);
 
 		CollectionAssert.AreEqual(new[] { Path.Combine(project.EngineRoot, "game.log") }, found.Files.ToArray());
+	}
+
+	[TestMethod]
+	public async Task AJunctionBelowTheEngineFolderIsNotFollowed()
+	{
+		Project project = CreateProject(EngineIds.Ten);
+		string outside = Path.Combine(_workspace.Root, "Elsewhere");
+		string foreign = Write(Path.Combine(outside, "foreign.log"));
+		string own = Write(Path.Combine(project.EngineRoot, "own.log"));
+
+		_ = Write(Path.Combine(outside, "logs", "x.txt"));
+
+		if (!TryCreateJunction(Path.Combine(project.EngineRoot, "Linked"), outside) || !TryCreateJunction(Path.Combine(project.EngineRoot, "logs"), Path.Combine(outside, "logs")))
+			Assert.Inconclusive("A junction could not be made here.");
+
+		LogItems found = await new LogCleaner(_recycler).FindAsync(project);
+
+		// The files behind a link are not the engine's (phase 6 checkpoint: the recursive pattern followed junctions out of the project).
+		CollectionAssert.AreEqual(new[] { own }, found.Files.ToArray());
+		Assert.AreEqual(0, found.Folders.Count, "A logs folder that is a link is left alone.");
+		Assert.IsTrue(File.Exists(foreign));
+	}
+
+	private static bool TryCreateJunction(string link, string target)
+	{
+		using var process = Process.Start(new ProcessStartInfo("cmd.exe", "/c mklink /J \"" + link + "\" \"" + target + "\"")
+		{
+			UseShellExecute = false,
+			CreateNoWindow = true,
+			RedirectStandardOutput = true
+		});
+
+		process?.WaitForExit();
+
+		return process is { ExitCode: 0 } && Directory.Exists(link);
 	}
 
 	[TestMethod]

@@ -15,6 +15,11 @@ internal static class FolderReader
 
 	private static readonly EnumerationOptions s_tree = new() { AttributesToSkip = 0, IgnoreInaccessible = true, MatchType = MatchType.Win32, RecurseSubdirectories = true };
 
+	// A junction or a symbolic link leads out of the folder: a caller that removes what it finds does not follow it, nor list it (a link that is skipped is not entered).
+	private static readonly EnumerationOptions s_ownFolder = new() { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true, MatchType = MatchType.Win32 };
+
+	private static readonly EnumerationOptions s_ownTree = new() { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true, MatchType = MatchType.Win32, RecurseSubdirectories = true };
+
 	// Used to find out whether the folder itself can be listed: IgnoreInaccessible would hide that, because it also ignores the folder that the listing starts in.
 	private static readonly EnumerationOptions s_probe = new() { AttributesToSkip = 0, IgnoreInaccessible = false, MatchType = MatchType.Win32 };
 
@@ -27,6 +32,33 @@ internal static class FolderReader
 	/// <param name="files">The full paths of the files; empty when the folder cannot be read.</param>
 	/// <returns><see langword="false"/> when the folder does not exist or cannot be read.</returns>
 	public static bool TryGetFiles(string folder, string pattern, bool includeSubfolders, out string[] files)
+		=> TryList(folder, pattern, includeSubfolders ? s_tree : s_folder, out files);
+
+	/// <summary>
+	/// Lists the files of a folder; an empty list when it cannot be read.
+	/// </summary>
+	public static string[] GetFiles(string folder, string pattern, bool includeSubfolders = false)
+	{
+		_ = TryGetFiles(folder, pattern, includeSubfolders, out string[] files);
+
+		return files;
+	}
+
+	/// <summary>
+	/// Lists the files that are in a folder itself: a junction or a symbolic link below it is neither listed nor followed, so a caller that removes what it finds never reaches a folder outside.
+	/// </summary>
+	/// <param name="folder">The folder.</param>
+	/// <param name="pattern">The pattern of the file names.</param>
+	/// <param name="includeSubfolders">Whether the folders below are listed too.</param>
+	/// <returns>The full paths of the files; an empty list when the folder cannot be read.</returns>
+	public static string[] GetOwnFiles(string folder, string pattern, bool includeSubfolders = false)
+	{
+		_ = TryList(folder, pattern, includeSubfolders ? s_ownTree : s_ownFolder, out string[] files);
+
+		return files;
+	}
+
+	private static bool TryList(string folder, string pattern, EnumerationOptions options, out string[] files)
 	{
 		try
 		{
@@ -37,7 +69,7 @@ internal static class FolderReader
 				return false;
 			}
 
-			files = [.. Directory.EnumerateFiles(folder, pattern, includeSubfolders ? s_tree : s_folder)];
+			files = [.. Directory.EnumerateFiles(folder, pattern, options)];
 
 			return true;
 		}
@@ -47,16 +79,6 @@ internal static class FolderReader
 
 			return false;
 		}
-	}
-
-	/// <summary>
-	/// Lists the files of a folder; an empty list when it cannot be read.
-	/// </summary>
-	public static string[] GetFiles(string folder, string pattern, bool includeSubfolders = false)
-	{
-		_ = TryGetFiles(folder, pattern, includeSubfolders, out string[] files);
-
-		return files;
 	}
 
 	/// <summary>

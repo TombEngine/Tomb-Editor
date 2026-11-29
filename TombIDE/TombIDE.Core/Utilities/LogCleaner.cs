@@ -45,12 +45,12 @@ public sealed class LogCleaner : ILogCleaner
 		if (!Directory.Exists(engineRoot))
 			return new LogItems([], []);
 
-		// A folder of logs goes whole, so a file in it is not listed again.
+		// A folder of logs goes whole, so a file in it is not listed again. A folder that is a link (a junction) leads out of the engine folder and is left alone.
 		string[] folders =
 		[
 			.. layout.Folders
 				.Select(folder => Path.Combine(engineRoot, folder))
-				.Where(Directory.Exists)
+				.Where(static folder => Directory.Exists(folder) && !IsLink(folder))
 				.Distinct(StringComparer.OrdinalIgnoreCase)
 		];
 
@@ -68,7 +68,7 @@ public sealed class LogCleaner : ILogCleaner
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			foreach (string file in FolderReader.GetFiles(engineRoot, pattern))
+			foreach (string file in FolderReader.GetOwnFiles(engineRoot, pattern))
 				_ = files.Add(file);
 		}
 
@@ -76,7 +76,8 @@ public sealed class LogCleaner : ILogCleaner
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
-			foreach (string file in FolderReader.GetFiles(engineRoot, pattern, includeSubfolders: true))
+			// A junction or a symbolic link below the engine folder is not followed: the files behind it are not the engine's.
+			foreach (string file in FolderReader.GetOwnFiles(engineRoot, pattern, includeSubfolders: true))
 				_ = files.Add(file);
 		}
 
@@ -140,6 +141,19 @@ public sealed class LogCleaner : ILogCleaner
 			s_logger.Warn(exception, "The log {0} could not be moved into the recycle bin.", path);
 
 			return false;
+		}
+	}
+
+	private static bool IsLink(string path)
+	{
+		try
+		{
+			return File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// A folder whose attributes cannot be read is not removed.
+			return true;
 		}
 	}
 
