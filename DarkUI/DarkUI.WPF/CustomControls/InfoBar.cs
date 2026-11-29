@@ -23,14 +23,14 @@ public enum InfoBarSeverity
 
 /// <summary>
 /// A notice inside a page: a 1 px highlight frame with 12 px padding, a glyph, an optional title, the message, actions, optional content under the message (rows of problems) and a footer.
-/// The glyph, the first line of the text and the actions share one 24 px band, so the glyph is centred on the first line, never on the whole box and never at its top: a notice of one line is
-/// centred in its band, and a longer one keeps its glyph and its actions beside its first line. The actions sit at the right of the text, and move under it, right-aligned, when the text would
+/// The glyph and the actions are centred vertically on the block of the text (a text has at least the 24 px of one line, so a notice of one line is centred on its line), and a tall action centres the text too.
+/// The close button stays at the top right, as it does in most notices. The actions sit at the right of the text, and move under it, right-aligned, when the text would
 /// get less than <see cref="MinimumTextWidth"/> beside them. The control knows no application type: the application gives it text, a glyph and the content of the actions.
 /// </summary>
 [TemplatePart(Name = "PART_Close", Type = typeof(Button))]
 public class InfoBar : ContentControl
 {
-	/// <summary>The height of the band that holds the glyph, the first line of the text and the actions.</summary>
+	/// <summary>The least height of the band that holds the glyph, the text and the actions: the height of one line of the text with its 4 px above and below.</summary>
 	public const double BandHeight = 24;
 
 	/// <summary>Identifies the <see cref="Severity"/> dependency property.</summary>

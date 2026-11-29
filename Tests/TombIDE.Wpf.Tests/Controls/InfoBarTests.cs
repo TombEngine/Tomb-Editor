@@ -88,7 +88,7 @@ public class InfoBarTests
 	}
 
 	[TestMethod]
-	public void ALongTextKeepsItsGlyphAndItsActionBesideItsFirstLine()
+	public void ALongTextCentresItsGlyphAndItsActionOnTheBlockOfTheText()
 	{
 		WpfTestHost.Run(() =>
 		{
@@ -100,12 +100,72 @@ public class InfoBarTests
 			var title = Part<TextBlock>(bar, "TitleText");
 			var message = Part<TextBlock>(bar, "MessageText");
 			var action = (Button)bar.Actions!;
+			Rect block = Rect.Union(BoundsOf(title, bar), BoundsOf(message, bar));
 
 			Assert.AreEqual(Visibility.Visible, title.Visibility);
 			Assert.IsTrue(message.ActualHeight > 32, "The message wraps.");
-			Assert.AreEqual(Centre(BoundsOf(glyph, bar)), Centre(new Rect(0, BoundsOf(title, bar).Top, 1, 16)), 1.0, "The glyph is centred on the first line, which is the title.");
-			Assert.AreEqual(BoundsOf(action, bar).Top, BoundsOf(glyph, bar).Top - 4, 1.0, "The action is at the top of the band, beside the first line.");
+			Assert.AreEqual(Centre(block), Centre(BoundsOf(glyph, bar)), 1.0, "The glyph is centred on the block of the text, not on its first line.");
+			Assert.AreEqual(Centre(block), Centre(BoundsOf(action, bar)), 1.0, "So is the action.");
 			Assert.IsTrue(BoundsOf(action, bar).Bottom < BoundsOf(message, bar).Bottom, "It does not go under the text.");
+		});
+	}
+
+	[TestMethod]
+	public void TwoOrThreeLinesAreCentredAndOneLineStaysOnItsLine()
+	{
+		WpfTestHost.Run(() =>
+		{
+			InfoBar one = Create("One line.");
+			InfoBar three = Create(string.Join(" ", Enumerable.Repeat("A text that takes more than one line of the notice when it is narrow.", 6)));
+
+			_ = WpfTestHost.Render(one, 900, 80, "infobar-centre-one");
+			_ = WpfTestHost.Render(three, 700, 160, "infobar-centre-three");
+
+			var oneMessage = Part<TextBlock>(one, "MessageText");
+			var threeMessage = Part<TextBlock>(three, "MessageText");
+
+			Assert.AreEqual(Centre(BoundsOf(oneMessage, one)), Centre(BoundsOf(Part<FrameworkElement>(one, "Glyph"), one)), 1.0, "One line: the glyph is on the line.");
+			Assert.AreEqual(Centre(BoundsOf(oneMessage, one)), Centre(BoundsOf((Button)one.Actions!, one)), 1.0, "One line: the action is on the line.");
+			Assert.IsTrue(threeMessage.ActualHeight >= 48, "Three lines: " + threeMessage.ActualHeight);
+			Assert.AreEqual(Centre(BoundsOf(threeMessage, three)), Centre(BoundsOf(Part<FrameworkElement>(three, "Glyph"), three)), 1.0, "Three lines side by side: the glyph is in the middle.");
+			Assert.AreEqual(Centre(BoundsOf(threeMessage, three)), Centre(BoundsOf((Button)three.Actions!, three)), 1.0, "Three lines side by side: so is the action.");
+		});
+	}
+
+	[TestMethod]
+	public void WhenTheActionsAreUnderTheTextTheGlyphIsCentredOnTheTextAndTheActionsStayBelow()
+	{
+		WpfTestHost.Run(() =>
+		{
+			InfoBar bar = Create(string.Join(" ", Enumerable.Repeat("A text that takes several lines of the notice when it is narrow.", 4)));
+
+			_ = WpfTestHost.Render(bar, 360, 240, "infobar-centre-stacked");
+
+			var message = Part<TextBlock>(bar, "MessageText");
+			var action = (Button)bar.Actions!;
+
+			Assert.IsTrue(BoundsOf(action, bar).Top >= BoundsOf(message, bar).Bottom - 1, "The actions are under the text.");
+			Assert.AreEqual(Centre(BoundsOf(message, bar)), Centre(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "The glyph is centred on the text, not on the text and the actions.");
+			Assert.AreEqual(bar.ActualWidth - 12 - 1, BoundsOf(action, bar).Right, 1.0, "They are right-aligned.");
+		});
+	}
+
+	[TestMethod]
+	public void ATallActionCentresTheTextAndTheGlyphOnItself()
+	{
+		WpfTestHost.Run(() =>
+		{
+			InfoBar bar = Create("One line.");
+
+			((Button)bar.Actions!).Height = 60;
+
+			_ = WpfTestHost.Render(bar, 900, 120, "infobar-centre-tall-action");
+
+			var message = Part<TextBlock>(bar, "MessageText");
+			Rect action = BoundsOf((Button)bar.Actions!, bar);
+
+			Assert.AreEqual(Centre(action), Centre(BoundsOf(message, bar)), 1.0, "The text is centred on the tall action.");
+			Assert.AreEqual(Centre(action), Centre(BoundsOf(Part<FrameworkElement>(bar, "Glyph"), bar)), 1.0, "So is the glyph.");
 		});
 	}
 
