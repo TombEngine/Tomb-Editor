@@ -76,10 +76,11 @@ public sealed class MarkdownView : Decorator
         }
     }
 
+    // Both properties make the content again, so the text is read from the view: for a change of IsPlainText the new value is the flag, not the text.
     private static void OnMarkdownChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     {
         var view = (MarkdownView)sender;
-        string text = e.NewValue as string ?? string.Empty;
+        string text = view.GetValue(MarkdownProperty) as string ?? string.Empty;
 
         view.Child = text.Length == 0 ? null : view.IsPlainText ? MarkdownRenderer.CreatePlainTextContent(text, s_theme, s_options) : MarkdownRenderer.CreateContent(text, s_theme, s_options);
     }

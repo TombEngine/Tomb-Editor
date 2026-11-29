@@ -6,7 +6,9 @@ using TombIDE.Core.Tests.Shell;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Wpf.Hosting;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
 using TombLib.Workbench.Wpf.Controls;
@@ -310,6 +312,95 @@ public class PluginManagerViewTests
 				Assert.AreEqual(Visibility.Collapsed, ById<Button>(view, "RowRemovePlugin").Visibility, "Install takes the place of Remove.");
 				GC.KeepAlive(held);
 			}
+		});
+	}
+
+	[TestMethod]
+	public void TheDescriptionKeepsItsTextWhenTheSelectionMovesBetweenMarkdownAndPlainText()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			(_, PluginManagerPageViewModel page) = OpenPlugins(parts, static project =>
+			{
+				WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", "# Lanterns\r\n\r\n- Customize command: `CUST_LANTERN`");
+				WritePlugin(project, "plugin_plain", description: "Plain text\r\nwith its own line breaks.");
+			});
+			var view = new PluginManagerView { DataContext = page };
+
+			_ = WpfTestHost.Render(view, 1280, 720, "plugin-manager-description-switch");
+
+			MarkdownView description = ById<MarkdownView>(view, "PluginDescription");
+
+			// The mode and the text of the viewer change together; the viewer is never left empty, whichever of the two the binding sets first.
+			foreach (int index in new[] { 0, 1, 0, 1 })
+			{
+				page.List.SelectedRow = page.List.Items[index];
+				WpfTestHost.Flush();
+
+				Assert.AreEqual(page.Details.IsPlainText, description.IsPlainText);
+				Assert.AreEqual(page.Details.Description, description.Markdown);
+				Assert.IsNotNull(description.Child, "The description of " + page.List.Items[index].Name + " is shown.");
+			}
+
+			// A change of the mode alone shows the same text again in the other mode.
+			description.IsPlainText = !description.IsPlainText;
+
+			Assert.IsNotNull(description.Child);
+		});
+	}
+
+	[TestMethod]
+	public void DeleteWorksInTheListOfPluginsAndNotInItsSearchBox()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			(_, PluginManagerPageViewModel page) = OpenPlugins(parts, static project => WritePlugin(project, "plugin_lanterns", "Lantern Light Effects"));
+			var view = new PluginManagerView { DataContext = page };
+
+			page.List.SelectedRow = page.List.Items[0];
+
+			_ = WpfTestHost.Render(view, 1280, 720, "plugin-manager-delete-scope");
+
+			ListBox list = ById<ListBox>(view, "PluginList");
+			var row = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
+
+			// Delete is one command for the lists of every page (the registry gives a chord to one command); in the Plugin Manager it is Remove from Project.
+			Assert.IsTrue(PageKeyFocus.Over(() => row).IsKeyAvailable(ShellCommandIds.DeleteSelected));
+			Assert.IsFalse(PageKeyFocus.Over(() => ById<TextBox>(view, "PluginSearch")).IsKeyAvailable(ShellCommandIds.DeleteSelected), "Delete in the search box deletes text.");
+			Assert.IsFalse(PageKeyFocus.Over(() => row).IsKeyAvailable(ShellCommandIds.LevelRename), "The keys of the list of levels are not the plugin list's.");
+			Assert.AreSame(page.List.RemoveCommand, page.FindCommand(ShellCommandIds.DeleteSelected));
+			Assert.AreEqual("Delete", page.List.RemoveShortcut, "The menu names the key that removes.");
+		});
+	}
+
+	[TestMethod]
+	public void ABannerThatIsNotAnImageLeavesTheBannerOut()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			(_, PluginManagerPageViewModel page) = OpenPlugins(parts, static project =>
+			{
+				WritePlugin(project, "plugin_lanterns", "Lantern Light Effects");
+
+				// The file starts like a PNG file, so the list takes it for the logo, and the rest is not an image.
+				byte[] broken = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5, 6, 7, 8];
+
+				File.WriteAllBytes(Path.Combine(project.PluginsDirectory!, "plugin_lanterns", "banner.png"), broken);
+			});
+			var view = new PluginManagerView { DataContext = page };
+
+			page.List.SelectedRow = page.List.Items[0];
+
+			_ = WpfTestHost.Render(view, 1280, 720, "plugin-manager-broken-banner");
+
+			Assert.IsTrue(page.Details.HasLogo);
+			Assert.IsNull(ById<Image>(view, "PluginBanner").Source, "An image that cannot be read is no image, and the page stays up.");
 		});
 	}
 
