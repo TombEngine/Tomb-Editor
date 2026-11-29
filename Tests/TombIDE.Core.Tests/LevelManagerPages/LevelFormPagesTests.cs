@@ -541,5 +541,10 @@ public class LevelFormPagesTests
 
 		public Task<bool> ChangeAsync(TombIDE.Core.Game.ScriptReferenceChange change, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("no studio");
+
+		public bool CanOpenAt => true;
+
+		public Task<bool> OpenAtAsync(TombIDE.Core.Game.ScriptLocation location, CancellationToken cancellationToken = default)
+			=> throw new InvalidOperationException("no studio");
 	}
 }

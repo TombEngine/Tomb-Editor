@@ -655,6 +655,23 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 
 		return Task.FromResult(ChangesReferences);
 	}
+
+	/// <summary>Whether the session has a studio that can show a place in a script.</summary>
+	public bool CanOpenAt { get; set; } = true;
+
+	/// <summary>The places that the pages asked to show.</summary>
+	public List<ScriptLocation> Opened { get; } = [];
+
+	/// <summary>What the studio answers to a request to show a place.</summary>
+	public bool Opens { get; set; } = true;
+
+	public Task<bool> OpenAtAsync(ScriptLocation location, CancellationToken cancellationToken = default)
+	{
+		Calls.Add("open " + System.IO.Path.GetFileName(location.File) + ":" + location.Line + ":" + location.Column);
+		Opened.Add(location);
+
+		return Task.FromResult(Opens);
+	}
 }
 
 /// <summary>Makes the studio of each session from a function, and keeps the studios by project name.</summary>

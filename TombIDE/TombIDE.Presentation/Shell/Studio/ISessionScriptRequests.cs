@@ -65,6 +65,19 @@ public interface ISessionScriptRequests : IScriptReferenceChanger
 	/// <param name="cancellationToken">A token that cancels the request.</param>
 	/// <returns>A task that is complete when the studio has been told.</returns>
 	Task PluginsChangedAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Gets a value indicating whether <see cref="OpenAtAsync"/> can show a place in a script: it can when the session has a Scripting Studio, and not when it has none.
+	/// </summary>
+	bool CanOpenAt { get; }
+
+	/// <summary>
+	/// Opens a script in the Scripting Studio of the session, or shows its tab, with the caret at a place (the name of a picture on the Game page).
+	/// </summary>
+	/// <param name="location">The file and the place in it.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns><see langword="true"/> when the caret is at the place; <see langword="false"/> when the file cannot be opened, or the session has no studio.</returns>
+	Task<bool> OpenAtAsync(ScriptLocation location, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -96,6 +109,13 @@ public sealed class NoScriptRequests : ISessionScriptRequests
 	/// <inheritdoc/>
 	public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
 		=> Task.CompletedTask;
+
+	/// <inheritdoc/>
+	public bool CanOpenAt => false;
+
+	/// <inheritdoc/>
+	public Task<bool> OpenAtAsync(ScriptLocation location, CancellationToken cancellationToken = default)
+		=> Task.FromResult(false);
 
 	/// <inheritdoc/>
 	/// <remarks>The one request that is not dropped: a picture that was written must be named by the script, so the file of the script is changed itself, atomically.</remarks>

@@ -321,5 +321,12 @@ public class ScriptingSessionStudioTests
 
 			return Task.FromResult(true);
 		}
+
+		Task<bool> IScriptingStudioRequests.OpenAtAsync(string file, int line, int column, CancellationToken cancellationToken)
+		{
+			RequestCalls.Add("open at " + file + ":" + line + ":" + column);
+
+			return Task.FromResult(true);
+		}
 	}
 }

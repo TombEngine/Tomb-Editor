@@ -81,6 +81,16 @@ public interface IScriptingStudioRequests
 	/// <param name="cancellationToken">A token that cancels the request.</param>
 	/// <returns><see langword="true"/> when the file has the change now (it was made, or it was there); <see langword="false"/> when the file is not there or the change cannot be made.</returns>
 	Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Opens a file of the project, or shows its tab when it is open, and puts the caret at a place in it, as a jump to a definition does (the place the user leaves joins the navigation history).
+	/// </summary>
+	/// <param name="file">The absolute path of the file.</param>
+	/// <param name="line">The line of the caret, counted from 0.</param>
+	/// <param name="column">The column of the caret in that line, counted from 0.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns><see langword="true"/> when the caret is at the place; <see langword="false"/> when the file does not exist or cannot be opened. A place beyond the end of the text is the end.</returns>
+	Task<bool> OpenAtAsync(string file, int line, int column, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

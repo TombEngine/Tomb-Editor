@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Navigation;
 using TombLib.Scripting;
 using TombLib.Scripting.Editing;
 using TombLib.Scripting.Integration;
@@ -37,6 +38,7 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	private readonly IReadOnlyList<IStudioPluginsListener> _pluginsListeners;
 	private readonly ProjectScope _projectScope;
 	private readonly IDocumentSnapshotSource _snapshots;
+	private readonly INavigationService _navigation;
 	private readonly ILogger<ScriptRequestRouter> _logger;
 
 	private IEngineScriptIntegration? _integration;
@@ -51,6 +53,7 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <param name="pluginsListeners">The parts of the studio that follow the plugins.</param>
 	/// <param name="projectScope">The scope of the project, which carries the way back to the host.</param>
 	/// <param name="snapshots">The current text of the files of the project, open or not.</param>
+	/// <param name="navigation">The way to jump to a place in a file.</param>
 	/// <param name="logger">The logger.</param>
 	public ScriptRequestRouter(
 		ScriptWorkspace workspace,
@@ -59,6 +62,7 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 		IEnumerable<IStudioPluginsListener> pluginsListeners,
 		ProjectScope projectScope,
 		IDocumentSnapshotSource snapshots,
+		INavigationService navigation,
 		ILogger<ScriptRequestRouter> logger)
 	{
 		_workspace = workspace;
@@ -67,6 +71,7 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 		_pluginsListeners = [.. pluginsListeners];
 		_projectScope = projectScope;
 		_snapshots = snapshots;
+		_navigation = navigation;
 		_logger = logger;
 	}
 
@@ -195,6 +200,15 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 		await ApplyAsync(new WorkspaceEdit([new TextDocumentEdit(DocumentUri.FromLocalPath(file), edits)]), description, cancellationToken).ConfigureAwait(true);
 
 		return true;
+	}
+
+	/// <inheritdoc/>
+	public async Task<bool> OpenAtAsync(string file, int line, int column, CancellationToken cancellationToken = default)
+	{
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
+		// The same way as a jump to a definition: the file opens or its tab is shown, the caret goes to the place and the place that the user leaves joins the history.
+		return await _navigation.GoToAsync(NavigationTarget.ForPosition(file, line, column), cancellationToken: cancellationToken).ConfigureAwait(true);
 	}
 
 	// A request that arrives while the studio starts waits for the end of the startup, so the settings that decide how a file is read and written are loaded before the request touches

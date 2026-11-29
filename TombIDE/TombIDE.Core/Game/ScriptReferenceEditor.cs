@@ -47,6 +47,20 @@ public static class ScriptReferenceEditor
 	}
 
 	/// <summary>
+	/// Finds where the caret goes to show the picture of a slot in its script: at the name when the script names the picture, otherwise where the name would be added.
+	/// </summary>
+	/// <param name="text">The text of the script as it is now.</param>
+	/// <param name="locator">Where the script names the picture.</param>
+	/// <returns>The position in the text; <see langword="null"/> when the script names no picture and has no place where the name can be added.</returns>
+	public static int? Locate(string text, ScriptReferenceLocator locator)
+	{
+		if (ScriptReferenceReader.Find(text, locator) is { } current)
+			return current.Start;
+
+		return Insert(text, locator, "x") is { Count: > 0 } edits ? edits[0].Offset : null;
+	}
+
+	/// <summary>
 	/// Applies edits to a text.
 	/// </summary>
 	/// <param name="text">The text.</param>

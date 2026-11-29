@@ -3,7 +3,9 @@ using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
 using System.IO;
+using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 
@@ -144,6 +146,29 @@ public class NavigationServiceTests
 		Assert.AreEqual(documents.ActiveView!.Editor.Document.GetLineByNumber(5).Offset + 1, documents.ActiveView.Editor.SelectionStart);
 
 		Assert.IsFalse(await documents.Navigation.OpenLinkAsync(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(Path.Combine(studio.Root, "missing.txt")), CancellationToken.None));
+	});
+
+	[TestMethod]
+	public void TheHostRequestOpensTheFileOrShowsItsTabWithTheCaretAtTheGivenPlace() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		IScriptingStudioRequests requests = studio.Services.GetRequiredService<ScriptRequestRouter>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string notes = Path.Combine(studio.Root, "Notes.txt");
+
+		Assert.IsTrue(await requests.OpenAtAsync(notes, line: 11, column: 3));
+		Assert.AreEqual("Notes.txt", DocumentSession.TitleOf(documents.Layout.ActiveTab!));
+		Assert.AreEqual(documents.ActiveView!.Editor.Document.GetLineByNumber(12).Offset + 3, documents.ActiveView.Editor.CaretOffset, "The caret is at the line and column, which count from 0.");
+
+		// The script again, then the notes again: the tab that exists is shown and the caret goes to the new place.
+		Assert.IsTrue(await requests.OpenAtAsync(Path.Combine(studio.ScriptFolder, "Script.txt"), 0, 0));
+		Assert.IsTrue(await requests.OpenAtAsync(notes, 4, 0));
+
+		Assert.AreEqual(2, documents.Layout.Groups.Sum(static group => group.Tabs.Count));
+		Assert.AreEqual(documents.ActiveView!.Editor.Document.GetLineByNumber(5).Offset, documents.ActiveView.Editor.CaretOffset);
+
+		Assert.IsFalse(await requests.OpenAtAsync(Path.Combine(studio.Root, "gone.txt"), 0, 0), "A file that is not there is not opened.");
 	});
 
 	[TestMethod]

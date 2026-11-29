@@ -86,6 +86,29 @@ internal sealed class ImageSlotFiles
 	}
 
 	/// <summary>
+	/// Finds where the link of the slot to its script goes: at the name of the picture when the script names it, otherwise where the name would be added (the place that <see cref="ScriptReferenceEditor"/>
+	/// writes it to), and at the top of the file for a slot whose picture the script does not name (the logo of the Tomb Engine and <c>Settings.lua</c>).
+	/// </summary>
+	/// <returns>The place; <see langword="null"/> for a slot without a link, or when the script is not there.</returns>
+	public ScriptLocation? FindScriptLocation()
+	{
+		if (Slot.ScriptLinkFile is not { } linkFile)
+			return null;
+
+		if (Slot.Locator is ScriptReferenceLocator locator)
+		{
+			if (ScriptFile is not { } script || ScriptText is not { } text)
+				return null;
+
+			return ScriptReferenceEditor.Locate(text, locator) is { } offset ? ScriptLocation.At(script, text, offset) : new ScriptLocation(script, 0, 0);
+		}
+
+		string file = Join(Project.ScriptDirectory, linkFile);
+
+		return File.Exists(file) ? new ScriptLocation(file, 0, 0) : null;
+	}
+
+	/// <summary>
 	/// Joins a path of the engine data (forward or back slashes) to a folder.
 	/// </summary>
 	public static string Join(string root, string relative)

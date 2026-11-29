@@ -31,7 +31,8 @@
 					AutomationProperties.AutomationId="{Binding AutomationId}"
 					Command="{Binding Command}"
 					Style="{StaticResource GameActionButton}"
-					ToolTip="{Binding Tooltip}">
+					ToolTip="{Binding Tooltip}"
+					ToolTipService.ShowOnDisabled="True">
 					<StackPanel Orientation="Horizontal">
 						<Image
 							Width="16"

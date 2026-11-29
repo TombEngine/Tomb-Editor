@@ -23,6 +23,41 @@ public sealed record ScriptReference(string Value, int Start, int Length, char Q
 public readonly record struct ScriptTextEdit(int Offset, int Length, string Text);
 
 /// <summary>
+/// A place in a script, where the Scripting Studio puts the caret: the file, and the line and column counted from 0 as the text positions of the studio are (a column counts the UTF-16 units of the line).
+/// </summary>
+/// <param name="File">The full path of the script.</param>
+/// <param name="Line">The line, from 0.</param>
+/// <param name="Column">The column in the line, from 0.</param>
+public sealed record ScriptLocation(string File, int Line, int Column)
+{
+	/// <summary>
+	/// Makes the location of a position in a text.
+	/// </summary>
+	/// <param name="file">The full path of the script.</param>
+	/// <param name="text">The text of the script.</param>
+	/// <param name="offset">The position in the text; beyond its end it is the end.</param>
+	/// <returns>The location.</returns>
+	public static ScriptLocation At(string file, string text, int offset)
+	{
+		offset = Math.Clamp(offset, 0, text.Length);
+
+		int line = 0;
+		int lineStart = 0;
+
+		for (int i = 0; i < offset; i++)
+		{
+			if (text[i] != '\n')
+				continue;
+
+			line++;
+			lineStart = i + 1;
+		}
+
+		return new ScriptLocation(file, line, offset - lineStart);
+	}
+}
+
+/// <summary>
 /// Reads which picture a script names (plan step 8.2b): the name that a game flow file or a Lua script gives for a slot, with its place in the text.
 /// </summary>
 public static class ScriptReferenceReader

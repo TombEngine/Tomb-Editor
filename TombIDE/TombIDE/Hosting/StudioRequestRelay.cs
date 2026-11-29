@@ -60,6 +60,10 @@ internal sealed class StudioRequestRelay : IScriptingStudioRequests
 	public Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default)
 		=> _target?.ChangeTextAsync(file, compute, description, cancellationToken) ?? Task.FromResult(false);
 
+	/// <inheritdoc/>
+	public Task<bool> OpenAtAsync(string file, int line, int column, CancellationToken cancellationToken = default)
+		=> _target?.OpenAtAsync(file, line, column, cancellationToken) ?? Task.FromResult(false);
+
 	private Task Forward<TState>(Func<IScriptingStudioRequests, TState, CancellationToken, Task> request, TState state, CancellationToken cancellationToken, string action)
 	{
 		IScriptingStudioRequests? target = _target;

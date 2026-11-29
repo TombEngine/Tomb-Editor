@@ -401,5 +401,10 @@ public class LevelRenameTests
 
 		public Task<bool> ChangeAsync(TombIDE.Core.Game.ScriptReferenceChange change, CancellationToken cancellationToken = default)
 			=> Task.FromResult(true);
+
+		public bool CanOpenAt => true;
+
+		public Task<bool> OpenAtAsync(TombIDE.Core.Game.ScriptLocation location, CancellationToken cancellationToken = default)
+			=> Task.FromResult(true);
 	}
 }

@@ -33,6 +33,15 @@ public interface IImageSlotStore
 	Task<ImageSlotState> ReadAsync(Func<Project> currentProject, ImageSlot slot, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Finds where the link of a slot to its script goes, from the text of the script as it is on disk now.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="slot">The slot.</param>
+	/// <param name="cancellationToken">A token that cancels the read.</param>
+	/// <returns>The place; <see langword="null"/> when the slot has no link or the script is not there.</returns>
+	Task<ScriptLocation?> FindScriptLocationAsync(Func<Project> currentProject, ImageSlot slot, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Reads the picture of a slot into pixels.
 	/// </summary>
 	/// <param name="currentProject">Gives the project as it is now.</param>
@@ -175,6 +184,10 @@ public sealed class ImageSlotStore : IImageSlotStore
 	/// <inheritdoc/>
 	public Task<ImageSlotState> ReadAsync(Func<Project> currentProject, ImageSlot slot, CancellationToken cancellationToken = default)
 		=> Task.Run(() => ReadState(ImageSlotFiles.Resolve(currentProject(), slot)), cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<ScriptLocation?> FindScriptLocationAsync(Func<Project> currentProject, ImageSlot slot, CancellationToken cancellationToken = default)
+		=> Task.Run(() => ImageSlotFiles.Resolve(currentProject(), slot).FindScriptLocation(), cancellationToken);
 
 	/// <inheritdoc/>
 	public Task<DecodedImage?> LoadPictureAsync(Func<Project> currentProject, ImageSlot slot, CancellationToken cancellationToken = default)
@@ -396,19 +409,14 @@ public sealed class ImageSlotStore : IImageSlotStore
 
 	private ImageSlotState ReadState(ImageSlotFiles files)
 	{
-		ImageSlot slot = files.Slot;
-
-		switch (slot.Locator)
+		ImageSlotState state = files.Slot.Locator switch
 		{
-			case FixedFileLocator:
-				return ReadFixed(files);
+			FixedFileLocator => ReadFixed(files),
+			PakImageLocator => ReadPak(files),
+			_ => ReadReferenced(files)
+		};
 
-			case PakImageLocator:
-				return ReadPak(files);
-
-			default:
-				return ReadReferenced(files);
-		}
+		return state with { ScriptLocation = files.FindScriptLocation() };
 	}
 
 	private ImageSlotState ReadFixed(ImageSlotFiles files)

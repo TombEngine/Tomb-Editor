@@ -93,7 +93,7 @@ public sealed record ImageSlot
 	/// </summary>
 	public string? NewReferenceStem { get; init; }
 
-	/// <summary>The script file that the slot offers to open (<c>Gameflow.lua</c>, <c>Settings.lua</c>), relative to the script folder; <see langword="null"/> for none.</summary>
+	/// <summary>The name of the script file that the slot offers to open (<c>Gameflow.lua</c> and <c>Settings.lua</c> in the script folder; <c>gameflow.json5</c> of a TRX game, which is where the layout of the project puts it); <see langword="null"/> for none.</summary>
 	public string? ScriptLinkFile { get; init; }
 
 	/// <summary>Whether the picture fills the screen (it has a screen shape preview).</summary>

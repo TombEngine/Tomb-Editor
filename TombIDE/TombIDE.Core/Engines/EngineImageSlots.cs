@@ -18,6 +18,7 @@ internal static class EngineImageSlots
 	private const string TenResources = "Shared/TEN Resources.zip";
 
 	private const string ScriptFileGameflow = "Gameflow.lua";
+	private const string ScriptFileTrxGameflow = "gameflow.json5";
 
 	/// <summary>The slots of the classic engines (TRLE and TRNG): the loading screen and the logo.</summary>
 	public static EngineImages Classic() => new()
@@ -96,7 +97,8 @@ internal static class EngineImageSlots
 					Rules = rules,
 					Default = new ArchiveEntryDefault(package, "Engine/data/images/" + legalFile),
 					Fit = ScreenFit.Smart,
-					ShapeVersions = versions
+					ShapeVersions = versions,
+					ScriptLinkFile = ScriptFileTrxGameflow
 				},
 				new ImageSlot
 				{
@@ -107,7 +109,8 @@ internal static class EngineImageSlots
 					Default = new ArchiveEntryDefault(package, "Engine/data/images/" + menuFile),
 					Fit = ScreenFit.Smart,
 					ShapeVersions = versions,
-					MayBeNotSet = true
+					MayBeNotSet = true,
+					ScriptLinkFile = ScriptFileTrxGameflow
 				}
 			]
 		};

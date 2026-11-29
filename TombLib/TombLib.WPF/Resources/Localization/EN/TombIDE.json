@@ -2740,7 +2740,8 @@
 				"Reset": "Reset to Default",
 				"ResetTooltip": "Bring back the picture that the engine ships with.",
 				"ScriptLink": "Go to {0}",
-				"ScriptLinkTooltip": "Go to the Scripting Studio, where {0} is.",
+				"ScriptLinkTooltip": "Open {0} in the Scripting Studio, where this picture is set.",
+				"ScriptLinkUnavailable": "The Scripting Studio is not available for this project, so {0} cannot be opened here.",
 				"ShowInExplorer": "Show in Explorer",
 				"ShowInExplorerTooltip": "Show the file of the picture in the file explorer."
 			},

@@ -83,10 +83,17 @@ public sealed class ImageSlotViewModel : ObservableObject
 		UseBlankCommand = new AsyncRelayCommand(UseBlankAsync, () => CanChange() && _state is { CanUseBlank: true });
 		ResetCommand = new AsyncRelayCommand(ResetAsync, () => CanChange() && _state is { CanReset: true });
 		RemoveCommand = new AsyncRelayCommand(RemoveAsync, () => CanChange() && HasPicture);
-		ScriptLinkCommand = new RelayCommand(() => _ = _session.NavigateTo(ShellPageIds.Script));
+		ScriptLinkCommand = new AsyncRelayCommand(OpenScriptAsync, CanOpenScript);
 		ShowInExplorerCommand = new RelayCommand(ShowInExplorer, () => _state?.PicturePath is { } path && File.Exists(path));
 
 		busy.Changed += (_, _) => NotifyCommands();
+
+		// The studio of the session is made again after a rename of the project, and the link follows it.
+		session.PropertyChanged += (_, e) =>
+		{
+			if (e.PropertyName == nameof(ProjectSessionViewModel.ScriptRequests))
+				Rebuild();
+		};
 		shape.Changed += (_, _) =>
 		{
 			UpdatePreview();
@@ -190,8 +197,8 @@ public sealed class ImageSlotViewModel : ObservableObject
 	/// <summary>Removes the picture of the slot (the splash picture).</summary>
 	public IAsyncRelayCommand RemoveCommand { get; }
 
-	/// <summary>Goes to the script that the slot is about.</summary>
-	public ICommand ScriptLinkCommand { get; }
+	/// <summary>Opens the script that the slot is about in the Scripting Studio, with the caret at the name of the picture (or where the name would be added); disabled when the session has no studio.</summary>
+	public IAsyncRelayCommand ScriptLinkCommand { get; }
 
 	/// <summary>Shows the file of the picture in the file explorer.</summary>
 	public IRelayCommand ShowInExplorerCommand { get; }
@@ -328,6 +335,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 		ResetCommand.NotifyCanExecuteChanged();
 		RemoveCommand.NotifyCanExecuteChanged();
 		ShowInExplorerCommand.NotifyCanExecuteChanged();
+		ScriptLinkCommand.NotifyCanExecuteChanged();
 
 		// The menu of the chip is made while a write still holds the page busy, so its commands have to look again when the page is idle.
 		_addVersionCommand?.NotifyCanExecuteChanged();
@@ -545,7 +553,11 @@ public sealed class ImageSlotViewModel : ObservableObject
 			actions.Add(new SlotActionViewModel(_text["TombIDE.Shell.Game.Action.Reset"], "General/undo", ResetCommand, _text["TombIDE.Shell.Game.Action.ResetTooltip"], "Slot" + Id + "Reset"));
 
 		if (Slot.ScriptLinkFile is { } link)
-			actions.Add(new SlotActionViewModel(_text.Format("TombIDE.Shell.Game.Action.ScriptLink", link), "General/edit", ScriptLinkCommand, _text.Format("TombIDE.Shell.Game.Action.ScriptLinkTooltip", link), "Slot" + Id + "ScriptLink"));
+		{
+			string tooltip = _text.Format(_session.ScriptRequests.CanOpenAt ? "TombIDE.Shell.Game.Action.ScriptLinkTooltip" : "TombIDE.Shell.Game.Action.ScriptLinkUnavailable", link);
+
+			actions.Add(new SlotActionViewModel(_text.Format("TombIDE.Shell.Game.Action.ScriptLink", link), "General/edit", ScriptLinkCommand, tooltip, "Slot" + Id + "ScriptLink"));
+		}
 
 		actions.Add(new SlotActionViewModel(_text["TombIDE.Shell.Game.Action.ShowInExplorer"], "General/folder", ShowInExplorerCommand, _text["TombIDE.Shell.Game.Action.ShowInExplorerTooltip"], "Slot" + Id + "Show"));
 
@@ -766,6 +778,24 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 	private Task RemoveAsync()
 		=> RunAsync(() => _services.Images.RemoveAsync(Current, Slot), _text.Format("TombIDE.Shell.Game.Slot.Removed", Label));
+
+	private bool CanOpenScript()
+		=> _state?.ScriptLocation is not null && _session.ScriptRequests.CanOpenAt;
+
+	// The place is read again from the script as it is now, so that a script that was edited since the page was read is not shown at an old line; the studio is brought into view first, so that
+	// the document opens in a studio that is shown.
+	private async Task OpenScriptAsync()
+	{
+		ScriptLocation? location = await _services.Images.FindScriptLocationAsync(Current, Slot) ?? _state?.ScriptLocation;
+
+		if (location is null)
+			return;
+
+		_ = _session.NavigateTo(ShellPageIds.Script);
+
+		if (!await _session.ScriptRequests.OpenAtAsync(location))
+			s_logger.Warn("The script {0} could not be opened for the slot {1}.", location.File, Id);
+	}
 
 	private void ShowInExplorer()
 	{

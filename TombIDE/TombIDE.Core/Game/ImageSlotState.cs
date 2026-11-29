@@ -59,6 +59,9 @@ public sealed record ImageSlotState
 	/// <summary>The full path of the script that names the picture; <see langword="null"/> for a slot that no script names, or when the script is not there.</summary>
 	public string? ScriptFile { get; init; }
 
+	/// <summary>Where the link of the slot to its script goes (<see cref="ImageSlot.ScriptLinkFile"/>): at the name of the picture, or where the name would be added; <see langword="null"/> for a slot without a link, or when the script is not there.</summary>
+	public ScriptLocation? ScriptLocation { get; init; }
+
 	/// <summary>What the inspector found out about the picture, or <see langword="null"/> when there is none to look at.</summary>
 	public ImageInfo? Info { get; init; }
 

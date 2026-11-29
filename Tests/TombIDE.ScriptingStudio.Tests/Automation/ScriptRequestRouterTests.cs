@@ -6,6 +6,7 @@ using Nickelony.Toolkit.LocalPaths;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Tests.Hosting;
 using TombLib.LevelData;
 using TombLib.Scripting;
@@ -208,6 +209,32 @@ public class ScriptRequestRouterTests
 	}
 
 	[TestMethod]
+	public async Task OpenAt_JumpsTheWayAGoToDefinitionDoes_ToTheZeroBasedPlaceInTheFile()
+	{
+		Router router = Router.Create(integration: null);
+
+		bool opened = await router.Requests.OpenAtAsync(@"C:\P\Script\Gameflow.lua", line: 41, column: 6);
+
+		Assert.IsTrue(opened);
+
+		NavigationTarget target = router.Navigation.Targets.Single();
+
+		Assert.AreEqual(DocumentUri.FromLocalPath(@"C:\P\Script\Gameflow.lua"), target.Document);
+		Assert.AreEqual(new TextPositionRange(new TextPosition(41, 6), new TextPosition(41, 6)), target.Range, "The caret goes there and nothing is selected.");
+	}
+
+	[TestMethod]
+	public async Task OpenAt_OfAFileThatCannotBeOpened_SaysSo_AndANegativePlaceIsRefused()
+	{
+		Router router = Router.Create(integration: null);
+
+		router.Navigation.Result = false;
+
+		Assert.IsFalse(await router.Requests.OpenAtAsync(@"C:\P\gone.lua", 0, 0));
+		await Assert.ThrowsExceptionAsync<ArgumentOutOfRangeException>(() => router.Requests.OpenAtAsync(@"C:\P\a.lua", -1, 0));
+	}
+
+	[TestMethod]
 	public void TheHostRequests_AreTheRouterOfItsScope_NotTheApplicationsRelay()
 	{
 		// TombIDE registers its own IScriptingStudioRequests (the relay that ProjectMaster resolves) after the studio; the host must not answer with it,
@@ -235,6 +262,8 @@ public class ScriptRequestRouterTests
 
 		public required FakeSnapshots Snapshots { get; init; }
 
+		public required RecordingNavigation Navigation { get; init; }
+
 		public int ExternalChanges { get; set; }
 
 		public static Router Create(IEngineScriptIntegration? integration, params IStudioPluginsListener[] listeners)
@@ -252,8 +281,9 @@ public class ScriptRequestRouterTests
 			scope.Initialize(new FakeProjectSource());
 
 			var snapshots = new FakeSnapshots();
-			var router = new ScriptRequestRouter(workspace, factories, sink, listeners, scope, snapshots, NullLogger<ScriptRequestRouter>.Instance);
-			var result = new Router { Requests = router, Sink = recording, Snapshots = snapshots };
+			var navigation = new RecordingNavigation();
+			var router = new ScriptRequestRouter(workspace, factories, sink, listeners, scope, snapshots, navigation, NullLogger<ScriptRequestRouter>.Instance);
+			var result = new Router { Requests = router, Sink = recording, Snapshots = snapshots, Navigation = navigation };
 			scope.ExternalContentChanged += (_, _) => result.ExternalChanges++;
 
 			return result;
@@ -282,6 +312,23 @@ public class ScriptRequestRouterTests
 
 		public Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default)
 			=> Task.FromResult(true);
+
+		public Task<bool> OpenAtAsync(string file, int line, int column, CancellationToken cancellationToken = default)
+			=> Task.FromResult(true);
+	}
+
+	private sealed class RecordingNavigation : INavigationService
+	{
+		public List<NavigationTarget> Targets { get; } = [];
+
+		public bool Result { get; set; } = true;
+
+		public Task<bool> GoToAsync(NavigationTarget target, NavigationOptions? options = null, CancellationToken cancellationToken = default)
+		{
+			Targets.Add(target);
+
+			return Task.FromResult(Result);
+		}
 	}
 
 	private sealed class FakeSnapshots : IDocumentSnapshotSource

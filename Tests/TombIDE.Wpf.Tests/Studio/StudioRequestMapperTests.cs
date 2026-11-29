@@ -127,6 +127,20 @@ public class StudioRequestMapperTests
 	}
 
 	[TestMethod]
+	public async Task AnOpenAtRequest_ReachesTheStudioWithTheFileAndThePlaceOfTheLocation_AndTheSessionCanOpenAt()
+	{
+		var studio = new RecordingStudioRequests();
+		var mapper = new StudioRequestMapper(studio);
+
+		bool opened = await mapper.OpenAtAsync(new TombIDE.Core.Game.ScriptLocation(@"C:\P\Script\Gameflow.lua", 41, 6));
+
+		Assert.IsTrue(opened);
+		Assert.IsTrue(mapper.CanOpenAt, "A session with a studio can show a place in a script.");
+		CollectionAssert.AreEqual(new[] { @"C:\P\Script\Gameflow.lua:41:6" }, studio.Opened);
+		CollectionAssert.AreEqual(new[] { "open Gameflow.lua:41:6" }, studio.Calls);
+	}
+
+	[TestMethod]
 	public async Task EveryRequest_ReachesTheStudioOnItsOwnThread_WhateverThreadAsks()
 	{
 		// The picture store of the Game page works on pool threads, and the studio reads the text of an open editor, which belongs to the thread of the studio (real exe, 8.2f).
@@ -161,9 +175,10 @@ public class StudioRequestMapperTests
 				await mapper.AddPluginAsync(new PluginScriptRequest("Plugin_Video"));
 				await mapper.PluginsChangedAsync();
 				await mapper.ChangeAsync(new TombIDE.Core.Game.ScriptReferenceChange(@"C:\P\gameflow.json5", locator, "title.webp", "title.png"));
+				await mapper.OpenAtAsync(new TombIDE.Core.Game.ScriptLocation(@"C:\P\gameflow.json5", 1, 4));
 			});
 
-			Assert.AreEqual(7, studio.Threads.Count);
+			Assert.AreEqual(8, studio.Threads.Count);
 			Assert.IsTrue(studio.Threads.All(id => id == studioThread), "A request ran on a thread that is not the thread of the studio.");
 			Assert.AreNotEqual(Environment.CurrentManagedThreadId, studioThread);
 		}
@@ -251,6 +266,18 @@ public class StudioRequestMapperTests
 			TextChanges.Add(changes);
 
 			return Task.FromResult(changes is not null);
+		}
+
+		/// <summary>The places that the studio was asked to show.</summary>
+		public List<string> Opened { get; } = [];
+
+		public Task<bool> OpenAtAsync(string file, int line, int column, CancellationToken cancellationToken = default)
+		{
+			Called("open " + Path.GetFileName(file) + ":" + line + ":" + column);
+
+			Opened.Add(file + ":" + line + ":" + column);
+
+			return Task.FromResult(true);
 		}
 	}
 }

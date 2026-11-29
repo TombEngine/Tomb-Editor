@@ -75,6 +75,13 @@ public sealed class StudioRequestMapper : ISessionScriptRequests
 		=> OnStudioThreadAsync(() => _requests.PluginsChangedAsync(cancellationToken));
 
 	/// <inheritdoc/>
+	public bool CanOpenAt => true;
+
+	/// <inheritdoc/>
+	public Task<bool> OpenAtAsync(ScriptLocation location, CancellationToken cancellationToken = default)
+		=> OnStudioThreadAsync(() => _requests.OpenAtAsync(location.File, location.Line, location.Column, cancellationToken));
+
+	/// <inheritdoc/>
 	/// <remarks>The studio edits the document (open with its unsaved text, or closed), and the edits are worked out by Core from the text, so the studio needs no knowledge of the scripts.</remarks>
 	public Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default)
 	{
