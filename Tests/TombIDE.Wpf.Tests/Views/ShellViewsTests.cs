@@ -104,7 +104,8 @@ public class ShellViewsTests
 
 			Button engine = Find<Button>(view) ?? throw new AssertFailedException("The engine item is a button.");
 
-			Assert.AreEqual("Tomb Engine 1.7.2.0", engine.Content);
+			Assert.AreEqual("Tomb Engine 1.7.2.0", parts.StatusBar.EngineText);
+			Assert.IsTrue(Find<TextBlock>(engine, static block => block.Text == "Tomb Engine 1.7.2.0") is not null, "The item shows the engine and its installed version.");
 		});
 	}
 

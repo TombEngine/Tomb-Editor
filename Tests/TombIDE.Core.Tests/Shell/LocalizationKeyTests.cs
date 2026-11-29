@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.Localization;
 using System.Text.RegularExpressions;
+using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Presentation.StartPage;
@@ -41,6 +42,10 @@ public partial class LocalizationKeyTests
 			.. Enum.GetValues<DetectionIssue>().Where(static issue => issue != DetectionIssue.LevelsFolderNotFound).Select(static issue => "TombIDE.Shell.ImportProject.Issue." + issue),
 			.. Enum.GetValues<ProjectCreationStep>().Select(static step => "TombIDE.Shell.NewProject.Progress." + step),
 			.. Enum.GetValues<StartPageGroup>().Select(static group => "TombIDE.Shell.StartPage.Group." + group),
+			.. Enum.GetValues<EngineUpdateStep>().Select(static step => "TombIDE.Shell.EngineUpdate.Step." + step),
+			.. Enum.GetValues<EngineUpdateProblem>().Select(static problem => "TombIDE.Shell.EngineUpdate.Failed.Problem." + problem),
+			.. Enum.GetValues<UpdateBlockerKind>().SelectMany(static kind => new[] { "TombIDE.Shell.EngineUpdate.Blocker." + kind, "TombIDE.Shell.EngineUpdate.BlockerShort." + kind }),
+			.. Enum.GetValues<UpdateBlockReason>().Select(static reason => "TombIDE.Shell.EngineUpdate.Notice.Manual." + reason),
 			.. new[] { LevelRenameEntries.Script, LevelRenameEntries.Language, LevelRenameEntries.Both }.Select(static entries => "TombIDE.Shell.Rename.Level.ScriptOption." + entries),
 			.. EngineCatalog.BuiltIn.Engines.Where(static engine => engine.OfferedForNewProjects)
 				.SelectMany(static engine => new[] { "TombIDE.Shell.NewProject.Engines." + engine.Id + ".Tagline", "TombIDE.Shell.NewProject.Engines." + engine.Id + ".About" })

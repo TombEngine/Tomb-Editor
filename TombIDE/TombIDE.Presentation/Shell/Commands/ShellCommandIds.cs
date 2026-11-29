@@ -84,6 +84,12 @@ public static class ShellCommandIds
 	/// <summary>Builds the selected level of the Level Manager again.</summary>
 	public const string LevelRebuild = "levels.rebuild";
 
+	/// <summary>Opens the Update Engine page for the project in front.</summary>
+	public const string UpdateEngine = "levels.updateEngine";
+
+	/// <summary>Opens the Update Engine page of the project in front, which offers to apply the update of an up-to-date engine again.</summary>
+	public const string ReapplyEngineUpdate = "levels.reapplyEngineUpdate";
+
 	/// <summary>Builds every level of the Level Manager again.</summary>
 	public const string LevelRebuildAll = "levels.rebuildAll";
 

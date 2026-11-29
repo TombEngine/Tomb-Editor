@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Loading;
@@ -20,6 +21,7 @@ namespace TombIDE.Presentation.LevelManager;
 public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommandSource
 {
 	private readonly LevelManagerServices _services;
+	private readonly SessionEngineStatus _engine;
 
 	private Func<Task>? _rebuildAll;
 	private Func<Task>? _publish;
@@ -39,6 +41,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		Details = new LevelDetailsViewModel(List, session, services);
 
 		Build = new BuildOutputViewModel(session, services, List, Details);
+		_engine = services.EngineStatus.For(session);
 
 		var rename = new LevelRenameFlow(session, services);
 
@@ -69,6 +72,15 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 			RebuildAllLevelsCommand.NotifyCanExecuteChanged();
 		};
 
+		// The state of the engine adds a notice under the heading when it needs the user (design V09).
+		_engine.PropertyChanged += (_, _) =>
+		{
+			OnPropertyChanged(nameof(EngineNotice));
+			OnPropertyChanged(nameof(LegacyNotice));
+		};
+
+		_ = _engine.RefreshAsync();
+
 		// The first read scans the levels folder: a level that was put there since the project was last open joins the list.
 		Loaded = List.ReloadAsync(scan: true);
 	}
@@ -93,6 +105,12 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 
 	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
 	public ConversionNoticeViewModel? Notice => Session.Notice;
+
+	/// <summary>Gets the notice that the state of the engine adds (an update, an engine that is newer than this TombIDE), or <see langword="null"/> when the status bar item is enough.</summary>
+	public EngineNoticeViewModel? EngineNotice => _engine.Notice;
+
+	/// <summary>Gets the note that the project has a legacy structure, or <see langword="null"/>.</summary>
+	public EngineNoticeViewModel? LegacyNotice => _engine.LegacyNotice;
 
 	/// <summary>Gets the muted text after the title: "4 levels", "0 levels" while the list is empty.</summary>
 	public string Context

@@ -25,6 +25,7 @@ using TombIDE.Core.Publish;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Rename;
@@ -38,6 +39,7 @@ using TombIDE.Presentation.Shell.Studio;
 using TombIDE.Presentation.Shell.Switcher;
 using TombIDE.Presentation.StartPage;
 using TombIDE.Wpf.Views;
+using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Dialogs;
@@ -123,6 +125,9 @@ public static class TombIdeServiceCollectionExtensions
 			provider.GetRequiredService<IInstalledVersionSource>()));
 		services.AddSingleton<IPublishService, PublishService>();
 
+		// The packages that an engine update uses: the ones that ship with the IDE and the ones that the user installed from files (the remote source joins when it is built).
+		services.AddSingleton(provider => new UpdatePackageSource(new BundledPackageSource(provider.GetRequiredService<IEngineCatalog>(), resources.PresetsDirectory), provider.GetRequiredService<InstalledPackageSource>()));
+
 		return services;
 	}
 
@@ -159,6 +164,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<ISessionPageFactory, LevelManagerPageFactory>();
 		services.AddSingleton<ISessionPageFactory, NewLevelPageFactory>();
 		services.AddSingleton<ISessionPageFactory, ImportLevelPageFactory>();
+		services.AddSingleton<ISessionPageFactory, UpdateEnginePageFactory>();
 		services.AddSingleton<ISessionPageFactory, ScriptPageFactory>();
 		services.AddSingleton<ISessionPageFactory, PluginManagerPageFactory>();
 		services.AddSingleton<ISessionPageFactory, UtilitiesPageFactory>();
@@ -187,6 +193,14 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<SidebarViewModel>();
 		services.AddSingleton<StatusBarViewModel>();
 		services.AddSingleton<IShellStatus>(provider => provider.GetRequiredService<StatusBarViewModel>());
+		services.AddSingleton(new ShellLogFile(Logging.LogFileName));
+		services.AddSingleton(provider => new EngineStatusTracker(
+			provider.GetRequiredService<IEngineUpdateService>(),
+			provider.GetRequiredService<UpdatePackageSource>(),
+			provider.GetRequiredService<IInstalledVersionSource>(),
+			provider.GetRequiredService<IProgramStarter>(),
+			provider.GetRequiredService<IShellPrompts>(),
+			provider.GetRequiredService<Localizer>()));
 
 		services.AddSingleton(new NewProjectOptions(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TombIDE Projects")));
 		services.AddTransient<NewProjectViewModel>();

@@ -42,7 +42,7 @@ public class StatusBarAndPagesTests
 
 		Assert.IsTrue(Bar.HasEngine);
 		Assert.AreEqual("Tomb Engine 1.7.2.0", Bar.EngineText, "The fixture executable carries the version 1.7.2.0.");
-		Assert.AreEqual("TombIDE.Shell.StatusBar.EngineTooltip", Bar.EngineTooltip);
+		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Item.Tooltip", Bar.EngineTooltip);
 
 		await _parts.OpenAsync("Lantern Keep", EngineIds.Trle);
 
@@ -80,13 +80,20 @@ public class StatusBarAndPagesTests
 	}
 
 	[TestMethod]
-	public async Task TheEngineItemOpensUpdateEngineOnlyWhenThePageExists()
+	public async Task TheEngineItemOpensUpdateEngineForAnEngineThatHasOne()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
 
+		Assert.IsTrue(Bar.EngineCommand.CanExecute(null));
+
 		Bar.EngineCommand.Execute(null);
 
-		Assert.AreEqual(ShellPageIds.Levels, session.Navigation.Current?.PageId, "Update Engine comes with step 6.6; nothing is shown until then.");
+		Assert.AreEqual(ShellPageIds.UpdateEngine, session.Navigation.Current?.PageId);
+
+		ProjectSessionViewModel classic = await _parts.OpenAsync("Classic Game", EngineIds.Trle);
+
+		Assert.IsTrue(classic.IsActive);
+		Assert.IsFalse(Bar.EngineCommand.CanExecute(null), "TRLE has no update: its item opens nothing.");
 	}
 
 	[TestMethod]

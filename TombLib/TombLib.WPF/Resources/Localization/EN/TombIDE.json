@@ -1710,6 +1710,8 @@
 			"LevelOpenInEditor": "Open Level in Tomb Editor",
 			"LevelRebuild": "Re-build Level",
 			"LevelRebuildAll": "Re-build All Levels",
+			"UpdateEngine": "Update Engine...",
+			"ReapplyEngineUpdate": "Reapply Engine Update...",
 			"LevelMoveUp": "Move Level Up",
 			"LevelMoveDown": "Move Level Down",
 			"LevelRename": "Rename Level...",
@@ -2114,6 +2116,123 @@
 				"FileNotInLevel": "{0} is not a .prj2 file in the folder of the level.",
 				"Failed": "The level could not be made: {0}",
 				"Other": "{0}"
+			}
+		},
+		"EngineUpdate": {
+			"Title": "Update Engine",
+			"Checking": "Checking the engine...",
+			"Item": {
+				"Latest": "Latest",
+				"Available": "Update available",
+				"Outdated": "Outdated",
+				"Newer": "Newer than this TombIDE",
+				"Tooltip": "Engine version. Select to open Update Engine.",
+				"TooltipNone": "The version is not checked for this engine"
+			},
+			"Notice": {
+				"Available": "This project uses {0} {1}. The latest version is {2}.",
+				"Update": "Update Engine...",
+				"Manual": {
+					"VersionTooOld": "This project uses {0} {1}, which is too old to update automatically. Update it by hand.",
+					"BreakingChanges": "The next release of {0} changed the layout of the project, so {1} cannot be updated automatically. Update it by hand."
+				},
+				"Newer": "Engine {0} is newer than this TombIDE.",
+				"CheckTombIde": "Check for TombIDE Updates",
+				"Legacy": "Legacy project structure. The project opens normally; some newer features are not available.",
+				"LegacyLink": "What does this mean?",
+				"LegacyExplain": "This project has no Engine folder and no launcher of TombIDE. It opens and works as before, but the features that need the folder are not available: updating the engine, the launcher, and the archive of a game."
+			},
+			"Blocker": {
+				"EngineFolderMissing": "The project has no Engine folder (a legacy project structure), so it cannot be updated.",
+				"GameRunning": "The game is running ({0}). Close it to continue.",
+				"FileLocked": "{0} is open in another program. Close it to continue.",
+				"NotWritable": "{0} cannot be written to."
+			},
+			"BlockerShort": {
+				"EngineFolderMissing": "The project has no Engine folder.",
+				"GameRunning": "Close the game to update.",
+				"FileLocked": "An engine file is open in another program.",
+				"NotWritable": "An engine file cannot be written to."
+			},
+			"Page": {
+				"Unreadable": "The state of the engine could not be read.",
+				"Available": "{0} {1} is available",
+				"AvailableLine": "This project uses {0}.",
+				"Installed": "{0} {1} is installed",
+				"InstalledLine": "The engine of this project is up to date. Applying the update again puts back every file that it replaces.",
+				"UsesLine": "This project uses {0} {1}.",
+				"NoPackage": "TombIDE has no package of {0} to update from.",
+				"NotSupported": "TombIDE does not update {0}.",
+				"Package": "Package: {0}"
+			},
+			"Replaced": {
+				"Title": "What will be replaced",
+				"Text": "{0}. A backup is made first."
+			},
+			"Kept": {
+				"Title": "What is kept",
+				"Text": "Your levels, your scripts, the launcher and everything else in the project folder."
+			},
+			"Check": {
+				"Title": "Before updating",
+				"Folder": "The project has an Engine folder",
+				"Game": "The game is not running",
+				"Files": "The engine files can be written to"
+			},
+			"Footer": {
+				"Blocked": "Fix what is marked, then check again.",
+				"Update": "Update Engine",
+				"Reapply": "Reapply Engine Update",
+				"NotNow": "Not Now",
+				"CheckAgain": "Check Again"
+			},
+			"Working": {
+				"Headline": "Updating to {0} {1}",
+				"Line": "{0}, from {1}",
+				"Next": "Next: back up the engine files, then replace them. You can cancel until files are replaced."
+			},
+			"Step": {
+				"Checking": "Checking the project...",
+				"Acquiring": "Getting the package...",
+				"BackingUp": "Backing up the engine files...",
+				"Replacing": "Replacing the engine files...",
+				"Finishing": "Finishing..."
+			},
+			"Status": {
+				"Updating": "Updating {0}...",
+				"Canceled": "The update was canceled.",
+				"Updated": "Updated {0} to {1}.",
+				"Failed": "The update of {0} did not finish."
+			},
+			"Done": {
+				"Headline": "Updated to {0} {1}",
+				"Line": "{0} was on {1}.",
+				"Replaced": "Replaced {0} paths. Your levels and scripts were not changed.",
+				"Backup": "Backup: {0}",
+				"Warning": "{0}",
+				"Rebuild": "Re-build your levels to use the new engine.",
+				"ShowBackup": "Show Backup in Explorer",
+				"Done": "Done"
+			},
+			"Failed": {
+				"Headline": "The update did not finish",
+				"Line": "{0} is still on {1} {2}.",
+				"Restored": "The previous engine files were restored from the backup. Nothing else was changed.",
+				"NotRestored": "The previous engine files could not be put back. They are in the backup: {0}",
+				"Unchanged": "Nothing was changed.",
+				"Problem": {
+					"NotSupported": "TombIDE does not update this engine: {0}",
+					"NotApplicable": "The engine cannot be updated now: {0}",
+					"Blocked": "The update cannot start: {0}",
+					"PackageUnusable": "The package cannot be used: {0}",
+					"BackupFailed": "The backup could not be made: {0}",
+					"ReplacingFailed": "The engine files could not be replaced: {0}",
+					"Other": "{0}"
+				},
+				"ShowLog": "Show Log",
+				"Close": "Close",
+				"TryAgain": "Try Again",
+				"NoLog": "The application writes no log file now."
 			}
 		},
 		"Studio": {

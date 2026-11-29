@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:engine="clr-namespace:TombIDE.Presentation.EngineUpdate;assembly=TombIDE.Presentation"
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
 	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
@@ -107,18 +108,29 @@
 			</StackPanel>
 		</DockPanel>
 
-		<!--  The notice that the open converted the project file: under the heading of the page, until it is dismissed.  -->
-		<ContentControl
-			Grid.Row="1"
-			Content="{Binding Notice}"
-			Focusable="False"
-			IsTabStop="False">
-			<ContentControl.Resources>
+		<!--  The notices under the heading: that the open converted the project file (until it is dismissed), the state of the engine that needs the user, and the legacy project structure.  -->
+		<StackPanel Grid.Row="1">
+			<StackPanel.Resources>
 				<DataTemplate DataType="{x:Type loading:ConversionNoticeViewModel}">
 					<views:SessionNoticeView />
 				</DataTemplate>
-			</ContentControl.Resources>
-		</ContentControl>
+				<DataTemplate DataType="{x:Type engine:EngineNoticeViewModel}">
+					<views:EngineNoticeView />
+				</DataTemplate>
+			</StackPanel.Resources>
+			<ContentControl
+				Content="{Binding Notice}"
+				Focusable="False"
+				IsTabStop="False" />
+			<ContentControl
+				Content="{Binding EngineNotice}"
+				Focusable="False"
+				IsTabStop="False" />
+			<ContentControl
+				Content="{Binding LegacyNotice}"
+				Focusable="False"
+				IsTabStop="False" />
+		</StackPanel>
 
 		<Grid Grid.Row="2">
 			<Grid.ColumnDefinitions>

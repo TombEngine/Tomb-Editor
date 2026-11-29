@@ -1,30 +1,27 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Localization;
-using NLog;
 using System;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.IO;
 using System.Windows.Input;
-using TombIDE.Core.EngineUpdate;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.Shell;
 
 /// <summary>
 /// The region of the status bar (step 4.3, design V07 and V09): the message of the last thing that the shell did at the left, and at the right the number of open projects (when there is more
-/// than one) and the engine item of the project in front, a flat button that names the engine and its installed version and opens Update Engine (step 6.6). The states of the version (latest,
-/// update available) come with the engine update page; until then the item names the engine only.
+/// than one) and the engine item of the project in front, a flat button that names the engine and its installed version, then the state of the version (latest, update available, outdated, newer
+/// than this TombIDE; <see cref="SessionEngineStatus"/>), and opens Update Engine (step 6.6) for an engine that has an update.
 /// </summary>
 public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 {
-	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
-
 	private readonly Localizer _text;
-	private readonly IInstalledVersionSource _versions;
+	private readonly EngineStatusTracker _engines;
 
 	private ShellViewModel? _shell;
+	private SessionEngineStatus? _engineStatus;
 	private string? _message;
 	private Action? _action;
 	private string _actionText = string.Empty;
@@ -37,13 +34,13 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// Creates the region.
 	/// </summary>
 	/// <param name="text">The texts.</param>
-	/// <param name="versions">Reads the version of the engine that a project has installed.</param>
-	public StatusBarViewModel(Localizer text, IInstalledVersionSource versions)
+	/// <param name="engines">The state of the engine of each project: its version and whether an update is there.</param>
+	public StatusBarViewModel(Localizer text, EngineStatusTracker engines)
 	{
 		_text = text;
-		_versions = versions;
+		_engines = engines;
 
-		EngineCommand = new RelayCommand(() => _ = _shell?.ActiveSession?.NavigateTo(ShellPageIds.UpdateEngine));
+		EngineCommand = new RelayCommand(() => _ = _shell?.ActiveSession?.NavigateTo(ShellPageIds.UpdateEngine), () => _engineStatus?.CanOpenUpdatePage == true);
 		ActionCommand = new RelayCommand(RunAction);
 	}
 
@@ -64,6 +61,18 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 
 	/// <summary>Gets the tooltip of the engine item.</summary>
 	public string EngineTooltip => _engineTooltip;
+
+	/// <summary>Gets the state that follows the version in the engine item: "Latest", "Update available", "Outdated", "Newer than this TombIDE", or an empty text.</summary>
+	public string EngineStateText => _engineStatus?.ItemStateText ?? string.Empty;
+
+	/// <summary>Gets a value indicating whether the engine item shows a state.</summary>
+	public bool HasEngineState => EngineStateText.Length > 0;
+
+	/// <summary>Gets the key of the icon of the state of the engine item.</summary>
+	public string EngineStateIconKey => _engineStatus?.ItemIconKey ?? string.Empty;
+
+	/// <summary>Gets a value indicating whether the state of the engine item needs the user (the warning colour).</summary>
+	public bool IsEngineStateWarning => _engineStatus?.ItemTone == EngineItemTone.Warning;
 
 	/// <summary>Gets how far the operation of the project in front is (a running build), from 0 to 1.</summary>
 	public double Progress => _progress ?? 0.0;
@@ -159,33 +168,38 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 
 	private void RefreshEngine()
 	{
-		if (_shell?.ActiveSession is { } session)
-		{
-			string version = string.Empty;
+		if (_engineStatus is not null)
+			_engineStatus.PropertyChanged -= OnEngineStatusChanged;
 
-			if (session.Session.Project.Engine.Features.ShowsVersionNumber)
-			{
-				try
-				{
-					version = " " + _versions.ReadInstalled(session.Session.Project);
-				}
-				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
-				{
-					s_logger.Warn(exception, "The version of the engine of {0} could not be read.", session.Name);
-				}
-			}
+		_engineStatus = _shell?.ActiveSession is { } session ? _engines.For(session) : null;
 
-			_engineText = session.EngineName + version;
-			_engineTooltip = _text["TombIDE.Shell.StatusBar.EngineTooltip"];
-		}
-		else
+		if (_engineStatus is not null)
 		{
-			_engineText = string.Empty;
-			_engineTooltip = string.Empty;
+			_engineStatus.PropertyChanged += OnEngineStatusChanged;
+
+			// The item shows the installed version at once; the state after it comes when the update service has been asked.
+			_ = _engineStatus.RefreshAsync();
 		}
+
+		ApplyEngineStatus();
+	}
+
+	private void OnEngineStatusChanged(object? sender, PropertyChangedEventArgs e)
+		=> ApplyEngineStatus();
+
+	private void ApplyEngineStatus()
+	{
+		_engineText = _engineStatus?.ItemText ?? string.Empty;
+		_engineTooltip = _engineStatus?.ItemTooltip ?? string.Empty;
 
 		OnPropertyChanged(nameof(HasEngine));
 		OnPropertyChanged(nameof(EngineText));
 		OnPropertyChanged(nameof(EngineTooltip));
+		OnPropertyChanged(nameof(EngineStateText));
+		OnPropertyChanged(nameof(HasEngineState));
+		OnPropertyChanged(nameof(EngineStateIconKey));
+		OnPropertyChanged(nameof(IsEngineStateWarning));
+
+		((RelayCommand)EngineCommand).NotifyCanExecuteChanged();
 	}
 }

@@ -3,6 +3,7 @@ using Nickelony.Toolkit.Dialogs;
 using System.ComponentModel;
 using TombIDE.Core.Build;
 using TombIDE.Core.CodeEditors;
+using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
@@ -362,6 +363,72 @@ internal sealed class FakeBuildService : IBuildService
 
 		return new BuildResult(anyFailed ? BuildOutcome.LevelsFailed : BuildOutcome.Succeeded, anyFailed ? 1 : 0, levels, null);
 	}
+}
+
+/// <summary>
+/// An update service that reports what the test scripts. Without a scripted status an engine that has no update rules is not supported and one that has them has no package. A test sets
+/// <see cref="Status"/> and <see cref="Blockers"/>, holds an update open with <see cref="Gate"/> and makes it fail with <see cref="Failure"/>.
+/// </summary>
+internal sealed class FakeEngineUpdates : IEngineUpdateService
+{
+	/// <summary>The status that every project gets, or <see langword="null"/> for the default one.</summary>
+	public Func<Project, EngineUpdateStatus>? Status { get; set; }
+
+	/// <summary>What keeps an update from starting.</summary>
+	public List<UpdateBlocker> Blockers { get; } = [];
+
+	/// <summary>When set, an update reports its first steps and then waits for the gate (or for its cancellation, until the files are replaced).</summary>
+	public TaskCompletionSource? Gate { get; set; }
+
+	/// <summary>When set, the update throws it.</summary>
+	public Exception? Failure { get; set; }
+
+	/// <summary>The updates that were started, by project name.</summary>
+	public List<string> Updates { get; } = [];
+
+	public Task<EngineUpdateStatus> GetStatusAsync(Project project, IEnginePackageSource source, CancellationToken cancellationToken = default)
+		=> Task.FromResult(Status?.Invoke(project) ?? new EngineUpdateStatus(
+			project.Engine,
+			new InstalledVersionSource().ReadInstalled(project),
+			Latest: null,
+			project.Engine.Update is null ? EngineUpdateState.NotSupported : EngineUpdateState.PackageUnavailable,
+			BlockReason: null,
+			Package: null,
+			[]));
+
+	public Task<IReadOnlyList<UpdateBlocker>> CheckPreflightAsync(Project project, EngineUpdateStatus status, CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<UpdateBlocker>>([.. Blockers]);
+
+	public async Task<EngineUpdateResult> UpdateAsync(Project project, EngineUpdateStatus status, IEnginePackageSource source, IProgress<EngineUpdateProgress>? progress = null, CancellationToken cancellationToken = default)
+	{
+		Updates.Add(project.Name);
+
+		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Checking, 0.0));
+		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Acquiring, 0.2));
+
+		if (Gate is { } gate)
+			await gate.Task.WaitAsync(cancellationToken);
+
+		if (Failure is { } failure)
+			throw failure;
+
+		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Replacing, 0.6));
+		progress?.Report(new EngineUpdateProgress(EngineUpdateStep.Finishing, 1.0));
+
+		return new EngineUpdateResult(status.Installed, status.Latest ?? status.Installed, Path.Combine(project.Root, "_UPDATE_BACKUP", "now"), status.ReplacedPaths, []);
+	}
+}
+
+/// <summary>A source of packages that has none.</summary>
+internal sealed class EmptyPackageSource : IEnginePackageSource
+{
+	public string Name => "Empty";
+
+	public Task<IReadOnlyList<EnginePackage>> ListAsync(CancellationToken cancellationToken = default)
+		=> Task.FromResult<IReadOnlyList<EnginePackage>>([]);
+
+	public Task<string> AcquireAsync(EnginePackage package, IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+		=> throw new InvalidOperationException("The empty source has no package.");
 }
 
 /// <summary>Records what the pages ask of the scripts of a session.</summary>

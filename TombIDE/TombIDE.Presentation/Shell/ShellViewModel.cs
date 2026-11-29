@@ -130,6 +130,7 @@ public sealed class ShellViewModel : ObservableObject
 		NavigateBackCommand = new RelayCommand(GoBack, CanGoBack);
 		ShowShortcutsCommand = new AsyncRelayCommand(ShowShortcutsAsync);
 		RenameProjectCommand = new AsyncRelayCommand(() => _activeSession is { } active ? RenameProjectAsync(active.ProjectFile) : Task.CompletedTask, CanRunProjectActions);
+		UpdateEngineCommand = new RelayCommand(() => _ = _activeSession?.NavigateTo(ShellPageIds.UpdateEngine), () => CanRunProjectActions() && _activeSession?.Session.Project.Engine.Update is not null);
 		NavigateForwardCommand = new RelayCommand(() => _ = _activeSession?.GoForward(), () => _activeSession?.Navigation.CanGoForward == true);
 
 		// The regions read the shell, so they are given the shell once it exists.
@@ -235,6 +236,9 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Opens the Rename Project dialog for the project in front ([FLOW-RENAME-PROJECT]).</summary>
 	public IAsyncRelayCommand RenameProjectCommand { get; }
+
+	/// <summary>Opens the Update Engine page of the project in front, for an engine that the IDE can update.</summary>
+	public ICommand UpdateEngineCommand { get; }
 
 	/// <summary>Shows the page that creates a new project; every project stays open in the background.</summary>
 	public ICommand NewProjectCommand { get; }
@@ -746,6 +750,7 @@ public sealed class ShellViewModel : ObservableObject
 		LaunchGameCommand.NotifyCanExecuteChanged();
 		OpenProjectFolderCommand.NotifyCanExecuteChanged();
 		RenameProjectCommand.NotifyCanExecuteChanged();
+		((RelayCommand)UpdateEngineCommand).NotifyCanExecuteChanged();
 	}
 
 	private Task LaunchGameAsync()

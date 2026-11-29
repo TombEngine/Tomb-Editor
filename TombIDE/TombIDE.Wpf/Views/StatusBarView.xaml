@@ -40,9 +40,29 @@
 				Padding="6,0"
 				AutomationProperties.AutomationId="EngineItem"
 				Command="{Binding EngineCommand}"
-				Content="{Binding EngineText}"
 				Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-				ToolTip="{Binding EngineTooltip}" />
+				ToolTip="{Binding EngineTooltip}">
+				<!--  The engine and its installed version, then the state: a tick and "Latest", or the warning icon and what needs the user (design V09).  -->
+				<StackPanel Orientation="Horizontal">
+					<TextBlock
+						VerticalAlignment="Center"
+						Text="{Binding EngineText}" />
+					<StackPanel
+						Margin="8,0,0,0"
+						VerticalAlignment="Center"
+						Orientation="Horizontal"
+						Visibility="{Binding HasEngineState, Converter={StaticResource VisibleIfTrue}}">
+						<Image
+							Width="12"
+							Height="12"
+							Source="{Binding EngineStateIconKey, Converter={StaticResource IconImage}}" />
+						<TextBlock
+							Margin="4,0,0,0"
+							AutomationProperties.AutomationId="EngineState"
+							Text="{Binding EngineStateText}" />
+					</StackPanel>
+				</StackPanel>
+			</Button>
 		</StatusBarItem>
 		<StatusBarItem
 			Padding="0"

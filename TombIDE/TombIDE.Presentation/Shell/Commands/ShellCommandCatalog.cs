@@ -47,6 +47,8 @@ public sealed class ShellCommandCatalog
 		Add(ShellCommandIds.LevelOpenInEditor, "LevelOpenInEditor", ShellCommandCategories.Levels, "Misc/TE_icon", shell.GetPageCommand(ShellCommandIds.LevelOpenInEditor));
 		Add(ShellCommandIds.LevelRebuild, "LevelRebuild", ShellCommandCategories.Levels, "Actions/compile", shell.GetPageCommand(ShellCommandIds.LevelRebuild));
 		Add(ShellCommandIds.LevelRebuildAll, "LevelRebuildAll", ShellCommandCategories.Levels, "Actions/compile", shell.GetPageCommand(ShellCommandIds.LevelRebuildAll));
+		Add(ShellCommandIds.UpdateEngine, "UpdateEngine", ShellCommandCategories.Levels, "General/download", shell.UpdateEngineCommand);
+		Add(ShellCommandIds.ReapplyEngineUpdate, "ReapplyEngineUpdate", ShellCommandCategories.Levels, "General/download", shell.UpdateEngineCommand);
 		Add(ShellCommandIds.LevelMoveUp, "LevelMoveUp", ShellCommandCategories.Levels, "General/ArrowUp", shell.GetPageCommand(ShellCommandIds.LevelMoveUp));
 		Add(ShellCommandIds.LevelMoveDown, "LevelMoveDown", ShellCommandCategories.Levels, "General/ArrowDown", shell.GetPageCommand(ShellCommandIds.LevelMoveDown));
 		Add(ShellCommandIds.LevelRename, "LevelRename", ShellCommandCategories.Levels, "General/edit", shell.GetPageCommand(ShellCommandIds.LevelRename));

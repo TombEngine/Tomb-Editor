@@ -12,6 +12,7 @@ using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Rename;
@@ -45,7 +46,7 @@ internal sealed class ShellParts : IDisposable
 		Workspace = new FixtureWorkspace();
 		Recents = new RecentProjectsStore(Path.Combine(Workspace.Root, "config"));
 		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, Documents);
-		StatusBar = new StatusBarViewModel(Text, new InstalledVersionSource());
+		StatusBar = new StatusBarViewModel(Text, EngineStatus);
 		Settings = new IdeSettingsStore(Path.Combine(Workspace.Root, "config"));
 		CodeEditor = new CodeEditorWorkflow(VsCode, Settings, Questions, Prompts, Dialogs, Starter, Text);
 		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);
@@ -71,6 +72,8 @@ internal sealed class ShellParts : IDisposable
 		new LevelFolderScanner(Documents),
 		new LevelRenamer(Documents),
 		Builder,
+		EngineStatus,
+		new ShellLogFile(Path.Combine(Workspace.Root, "TombIDE(WPF)Log.txt")),
 		Starter,
 		new SuiteTools([Path.Combine(Workspace.Root, "ide", "TombEditor.exe"), Path.Combine(Workspace.Root, "ide", "WadTool.exe")]),
 		Dialogs,
@@ -82,7 +85,7 @@ internal sealed class ShellParts : IDisposable
 
 	/// <summary>The pages of the modes with the real Level Manager, in the order of the sidebar.</summary>
 	public ISessionPageFactory[] StandardPages()
-		=> [new LevelManagerPageFactory(LevelServices), new NewLevelPageFactory(LevelServices), new ImportLevelPageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(Text), new UtilitiesPageFactory(Text)];
+		=> [new LevelManagerPageFactory(LevelServices), new NewLevelPageFactory(LevelServices), new ImportLevelPageFactory(LevelServices), new UpdateEnginePageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(Text), new UtilitiesPageFactory(Text)];
 
 	/// <summary>The write gate that the level services of the test share with the session manager.</summary>
 	public ProjectDocumentWriter Documents { get; } = new(EngineCatalog.BuiltIn);
@@ -91,6 +94,14 @@ internal sealed class ShellParts : IDisposable
 	public FakeRecycler Recycler { get; } = new();
 
 	private LevelManagerServices? _levelServices;
+
+	/// <summary>Updates the engine without the files of an engine: it reports what the test scripts.</summary>
+	public FakeEngineUpdates EngineUpdates { get; } = new();
+
+	/// <summary>The state of the engine of each project, over the fake update service.</summary>
+	public EngineStatusTracker EngineStatus => _engineStatus ??= new EngineStatusTracker(EngineUpdates, new EmptyPackageSource(), new InstalledVersionSource(), Starter, Prompts, Text);
+
+	private EngineStatusTracker? _engineStatus;
 
 	/// <summary>Builds the levels without the level editor: it reports what the test scripts.</summary>
 	public FakeBuildService Builder { get; } = new();

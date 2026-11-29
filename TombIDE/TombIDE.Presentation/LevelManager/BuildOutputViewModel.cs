@@ -322,7 +322,7 @@ public sealed class BuildOutputViewModel : ObservableObject
 
 		try
 		{
-			result = await _services.Builder.BuildAsync(job.Request, new DispatchedProgress(_services, run.Handle), cancellation.Token);
+			result = await _services.Builder.BuildAsync(job.Request, new DispatchedProgress<BuildEvent>(_services.Dispatcher, run.Handle), cancellation.Token);
 		}
 		catch (OperationCanceledException)
 		{
@@ -451,13 +451,6 @@ public sealed class BuildOutputViewModel : ObservableObject
 	}
 
 	private sealed record BuildJob(string Title, BuildRequest Request, IReadOnlyList<LevelRowViewModel> Rows, bool IsAll);
-
-	// Hands the events that arrive on the thread of the program's output to the UI thread, in the order they came.
-	private sealed class DispatchedProgress(LevelManagerServices services, Action<BuildEvent> handle) : IProgress<BuildEvent>
-	{
-		public void Report(BuildEvent value)
-			=> services.Dispatcher.Post(() => handle(value));
-	}
 
 	// What one build did to the output: the line of the level that is built, the time it took, and the count of the levels that are done.
 	private sealed class BuildRun(BuildOutputViewModel owner, BuildJob job)
