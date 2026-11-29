@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Projects;
@@ -117,18 +118,24 @@ public sealed class LauncherIconCandidate
 public sealed record LauncherIconChange(string LauncherFile, LauncherIconUndo Undo);
 
 /// <summary>
-/// Takes a change of the icon of a launcher back (decision Q3): the images that the launcher had are written into it again, so that a launcher that was updated meanwhile keeps its new
-/// version.
+/// Takes a change of the icon of a launcher back (decision Q3).
 /// </summary>
+/// <remarks>
+/// A launcher that had an icon gets its old images back, so that a launcher that was updated meanwhile keeps its new version. A launcher that had none has no images to put back, and what
+/// comes back is the program as it was: that is the launcher of before the change, so it is brought back only while the file is the one that the change wrote (a hash of it is kept). A launcher
+/// that an engine update replaced since is never overwritten by its old version.
+/// </remarks>
 public sealed class LauncherIconUndo
 {
 	private readonly IconImageSet? _previous;
 	private readonly byte[]? _previousProgram;
+	private readonly byte[] _writtenHash;
 
-	internal LauncherIconUndo(IconImageSet? previous, byte[] previousProgram)
+	internal LauncherIconUndo(IconImageSet? previous, byte[] previousProgram, byte[] writtenProgram)
 	{
 		_previous = previous;
 		_previousProgram = previous is null ? previousProgram : null;
+		_writtenHash = SHA256.HashData(writtenProgram);
 	}
 
 	/// <summary>Whether the change was taken back already.</summary>
@@ -140,7 +147,7 @@ public sealed class LauncherIconUndo
 	/// <param name="currentProject">Gives the project as it is now, so that a rename of the project or of the launcher since the change is followed.</param>
 	/// <param name="cancellationToken">A token that cancels the undo before the launcher is written.</param>
 	/// <returns>A task that is complete when the change is taken back.</returns>
-	/// <exception cref="LauncherIconException">The launcher cannot be written.</exception>
+	/// <exception cref="LauncherIconException">The launcher cannot be written, or it had no icon before the change and is not the file that the change wrote (<see cref="LauncherIconFailure.ChangedSince"/>).</exception>
 	public async Task UndoAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 	{
 		if (IsDone)
@@ -154,7 +161,13 @@ public sealed class LauncherIconUndo
 		await Task.Run(
 			() =>
 			{
-				byte[] program = _previousProgram ?? LauncherIconService.Replace(File.ReadAllBytes(launcher), _previous ?? throw new InvalidOperationException());
+				byte[] current = LauncherIconService.ReadProgram(launcher);
+
+				// The program of before the change is the old launcher: it is written back only over the launcher that the change wrote, and never over one that an update put there since.
+				if (_previousProgram is not null && !SHA256.HashData(current).AsSpan().SequenceEqual(_writtenHash))
+					throw new LauncherIconException(LauncherIconFailure.ChangedSince, "The launcher " + launcher + " is not the file that the change wrote.");
+
+				byte[] program = _previousProgram ?? LauncherIconService.Replace(current, _previous ?? throw new InvalidOperationException());
 
 				LauncherIconService.Write(launcher, program);
 			},
@@ -475,9 +488,11 @@ public sealed class LauncherIconService : ILauncherIconService
 					byte[] program = ReadProgram(launcher);
 					IconImageSet? previous = TryRead(launcher);
 
-					Write(launcher, Replace(program, icon));
+					byte[] written = Replace(program, icon);
 
-					return new LauncherIconChange(launcher, new LauncherIconUndo(previous, program));
+					Write(launcher, written);
+
+					return new LauncherIconChange(launcher, new LauncherIconUndo(previous, program, written));
 				},
 				cancellationToken).ConfigureAwait(false);
 		}
@@ -487,7 +502,7 @@ public sealed class LauncherIconService : ILauncherIconService
 		}
 	}
 
-	private static byte[] ReadProgram(string launcher)
+	internal static byte[] ReadProgram(string launcher)
 	{
 		try
 		{

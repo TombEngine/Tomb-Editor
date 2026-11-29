@@ -110,7 +110,10 @@ public enum LauncherIconFailure
 	Unreadable,
 
 	/// <summary>The launcher cannot be written: it is running, or read-only.</summary>
-	WriteFailed
+	WriteFailed,
+
+	/// <summary>The launcher is not the file that the change wrote (an engine update replaced it): the undo would bring back the program as it was before, an old version of the launcher, so it is not made.</summary>
+	ChangedSince
 }
 
 /// <summary>

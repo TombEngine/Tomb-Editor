@@ -315,6 +315,63 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	}
 
 	[TestMethod]
+	public async Task TheUndoOfALauncherThatHadNoIconDoesNotWriteTheOldLauncherOverOneThatAnUpdateReplaced()
+	{
+		FixtureProject fixture = CreateFixtureWithLauncher();
+		Project project = Documents.ProjectOf(fixture);
+		string launcher = fixture.Absolute("PLAY.exe");
+		LauncherIconChange change = await _icons.ResetAsync(() => project);
+
+		Assert.AreEqual(LauncherIconStatus.Ready, (await _icons.ReadAsync(() => project)).Status);
+
+		// An update of the engine puts the new launcher of the program into the project.
+		byte[] updated = [.. Bytes(launcher), 0x55, 0xAA];
+
+		File.WriteAllBytes(launcher, updated);
+
+		LauncherIconException error = await Assert.ThrowsExceptionAsync<LauncherIconException>(() => _icons.UndoAsync(() => project, change));
+
+		Assert.AreEqual(LauncherIconFailure.ChangedSince, error.Failure);
+		Assert.IsFalse(change.Undo.IsDone);
+		CollectionAssert.AreEqual(updated, Bytes(launcher), "The new launcher is as the update left it: the old program is not written over it.");
+	}
+
+	[TestMethod]
+	public async Task TheUndoOfALauncherThatHadNoIconStillWorksWhileTheFileIsTheOneThatTheChangeWrote()
+	{
+		FixtureProject fixture = CreateFixtureWithLauncher();
+		Project project = Documents.ProjectOf(fixture);
+		string launcher = fixture.Absolute("PLAY.exe");
+		byte[] before = Bytes(launcher);
+		LauncherIconChange change = await _icons.ResetAsync(() => project);
+
+		await _icons.UndoAsync(() => project, change);
+
+		Assert.IsTrue(change.Undo.IsDone);
+		CollectionAssert.AreEqual(before, Bytes(launcher));
+	}
+
+	[TestMethod]
+	public async Task TheUndoOfALauncherThatHadAnIconPutsTheImagesIntoTheUpdatedLauncherAsBefore()
+	{
+		FixtureProject fixture = CreateFixtureWithLauncher();
+		Project project = Documents.ProjectOf(fixture);
+		string launcher = fixture.Absolute("PLAY.exe");
+
+		_ = await _icons.ResetAsync(() => project);
+
+		LauncherIconChange custom = await _icons.UseAsync(() => project, await _icons.CheckAsync(UserFile("custom.ico", IcoBytes((256, 30), (48, 31), (32, 32), (16, 33)))));
+
+		// An update puts a launcher with another icon there (a program that is not the one that the change wrote). A launcher that had an icon gets only the images back.
+		File.WriteAllBytes(launcher, ExecutableIconWriter.Replace(Bytes(launcher), IconFileCodec.Decode(IcoBytes((256, 50), (48, 51), (32, 52), (16, 53)))));
+
+		await _icons.UndoAsync(() => project, custom);
+
+		Assert.IsTrue(custom.Undo.IsDone);
+		Assert.IsTrue((await _icons.ReadAsync(() => project)).IsDefault, "The images of before are back.");
+	}
+
+	[TestMethod]
 	public async Task AnIconThatIsWrittenKeepsTheVersionResourceOfTheLauncher()
 	{
 		FixtureProject fixture = CreateFixtureWithLauncher();

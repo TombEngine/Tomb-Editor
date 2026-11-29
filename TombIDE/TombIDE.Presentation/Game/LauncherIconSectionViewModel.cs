@@ -393,7 +393,8 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 		{
 			s_logger.Warn(exception, "The change of the icon of the launcher of {0} could not be taken back.", _session.Name);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.UndoFailed", _text["TombIDE.Shell.Game.Icon.Name"]));
+			// A launcher that an update replaced since says so; the old launcher is not written over it.
+			ShowError(exception is LauncherIconException { Failure: LauncherIconFailure.ChangedSince } ? _text["TombIDE.Shell.Game.Icon.Error.ChangedSince"] : _text.Format("TombIDE.Shell.Game.UndoFailed", _text["TombIDE.Shell.Game.Icon.Name"]));
 
 			return;
 		}
