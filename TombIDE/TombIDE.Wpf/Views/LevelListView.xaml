@@ -1,0 +1,526 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.LevelListView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:hosting="clr-namespace:TombIDE.Wpf.Hosting"
+	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	d:DataContext="{d:DesignInstance Type=levels:LevelListViewModel}"
+	MinWidth="480"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+
+			<!--  The picture of an inline button: 16 px.  -->
+			<Style
+				x:Key="RowButtonIcon"
+				TargetType="{x:Type Image}">
+				<Setter Property="Width" Value="16" />
+				<Setter Property="Height" Value="16" />
+			</Style>
+
+			<!--
+				A level (design V10): the name and, under it, the ~/file.prj2 (the full path for an external level) in muted 11 px; at the end the mark of a level that cannot be used, where its last build is
+				(a tick, "45 %", "Queued", "Failed"), and, on the selected row, Rename Level, Open Level Folder and Delete Level as the translucent icon buttons of the start page. The buttons act on the
+				selected level, which is the level of the row that shows them.
+			-->
+			<DataTemplate DataType="{x:Type levels:LevelRowViewModel}">
+				<Grid MinHeight="36">
+					<Grid.Margin>
+						<Thickness
+							Bottom="8"
+							Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+							Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
+							Top="8" />
+					</Grid.Margin>
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*" />
+						<ColumnDefinition Width="Auto" />
+					</Grid.ColumnDefinitions>
+
+					<StackPanel VerticalAlignment="Center">
+						<TextBlock
+							FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+							FontWeight="SemiBold"
+							Text="{Binding DisplayName}"
+							TextTrimming="CharacterEllipsis">
+							<TextBlock.Style>
+								<Style TargetType="{x:Type TextBlock}">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+											<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+						<TextBlock
+							Margin="0,2,0,0"
+							FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+							Text="{Binding FileText}"
+							TextTrimming="CharacterEllipsis">
+							<TextBlock.Style>
+								<Style TargetType="{x:Type TextBlock}">
+									<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+											<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+											<Setter Property="Opacity" Value="0.85" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+					</StackPanel>
+
+					<StackPanel
+						Grid.Column="1"
+						VerticalAlignment="Center"
+						Orientation="Horizontal">
+
+						<!--  A level whose folder or files are gone stays in the list and is marked.  -->
+						<Image
+							Width="14"
+							Height="14"
+							Margin="0,0,8,0"
+							AutomationProperties.AutomationId="LevelProblem"
+							Source="{Binding Source=Misc/DarkUI/warning, Converter={StaticResource IconImage}}"
+							ToolTip="{Binding ProblemText}"
+							Visibility="{Binding HasProblem, Converter={StaticResource VisibleIfTrue}}" />
+
+						<!--  Where the last build of the level is: a tick, the percentage of a running build, "Queued", or "Failed" with the error icon.  -->
+						<StackPanel
+							Margin="0,0,8,0"
+							Orientation="Horizontal">
+							<Image
+								Width="14"
+								Height="14"
+								Source="{Binding Source=Misc/tick, Converter={StaticResource IconImage}}"
+								ToolTip="{loc:Localize ~TombIDE.Shell.LevelManager.Build.SucceededTooltip}">
+								<Image.Style>
+									<Style TargetType="{x:Type Image}">
+										<Setter Property="Visibility" Value="Collapsed" />
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding BuildState}" Value="Succeeded">
+												<Setter Property="Visibility" Value="Visible" />
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Image.Style>
+							</Image>
+							<Image
+								Width="14"
+								Height="14"
+								Margin="0,0,4,0"
+								Source="{Binding Source=Misc/DarkUI/error, Converter={StaticResource IconImage}}">
+								<Image.Style>
+									<Style TargetType="{x:Type Image}">
+										<Setter Property="Visibility" Value="Collapsed" />
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding BuildState}" Value="Failed">
+												<Setter Property="Visibility" Value="Visible" />
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Image.Style>
+							</Image>
+							<TextBlock
+								VerticalAlignment="Center"
+								Text="{Binding BuildText}"
+								Visibility="{Binding HasBuildText, Converter={StaticResource VisibleIfTrue}}">
+								<TextBlock.Style>
+									<Style TargetType="{x:Type TextBlock}">
+										<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding BuildState}" Value="Failed">
+												<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Error}" />
+											</DataTrigger>
+											<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+												<Setter Property="Foreground" Value="{DynamicResource Brush_Text_OnHighlight}" />
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</TextBlock.Style>
+							</TextBlock>
+						</StackPanel>
+
+						<!--  The inline buttons: 24 by 24, a 16 px icon, no fill at rest and the translucent hover and pressed overlays of the DarkUI menu items. They show on the selected row.  -->
+						<StackPanel Orientation="Horizontal">
+							<StackPanel.Style>
+								<Style TargetType="{x:Type StackPanel}">
+									<Setter Property="Visibility" Value="Collapsed" />
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}" Value="True">
+											<Setter Property="Visibility" Value="Visible" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</StackPanel.Style>
+
+							<Button
+								AutomationProperties.AutomationId="RowRenameLevel"
+								Command="{Binding DataContext.RenameCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+								Style="{StaticResource ShellRowCloseButton}"
+								ToolTip="{Binding DataContext.RenameTooltip, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}">
+								<Image
+									Source="{Binding Source=General/edit, Converter={StaticResource IconImage}}"
+									Style="{StaticResource RowButtonIcon}" />
+							</Button>
+							<Button
+								Margin="4,0,0,0"
+								AutomationProperties.AutomationId="RowOpenLevelFolder"
+								Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+								Style="{StaticResource ShellRowCloseButton}"
+								ToolTip="{Binding DataContext.OpenFolderTooltip, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}">
+								<Image
+									Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}"
+									Style="{StaticResource RowButtonIcon}" />
+							</Button>
+							<Button
+								Margin="4,0,0,0"
+								AutomationProperties.AutomationId="RowDeleteLevel"
+								Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
+								Style="{StaticResource ShellRowCloseButton}"
+								ToolTip="{Binding DataContext.DeleteTooltip, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}">
+								<Image
+									Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}"
+									Style="{StaticResource RowButtonIcon}" />
+							</Button>
+						</StackPanel>
+					</StackPanel>
+				</Grid>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The list pane (design V10, V12, R10): the Low tone with the Border_Low edge. Its toolbar is a 33 px header band at the top (Create a New Level..., Import an Existing Level..., and Refresh List as
+		an icon at the end), the search box follows 8 px under it, then the rows, then the action row with the hint and the two actions of the selected level (Re-build Level, and Open in Tomb Editor, the
+		default button). With no levels the pane keeps the band, disables the search, and shows the two tiles as its empty state; there is no action row.
+	-->
+	<Border
+		Background="{DynamicResource Brush_Background_Low}"
+		BorderBrush="{DynamicResource Brush_Border_Low}"
+		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+		<DockPanel>
+
+			<!--  The action row: the hint at the left (it gives way before the buttons move), the actions of the selected level at the right.  -->
+			<Border
+				MinHeight="49"
+				BorderBrush="{DynamicResource Brush_Border}"
+				BorderThickness="0,1,0,0"
+				DockPanel.Dock="Bottom"
+				Visibility="{Binding HasLevels, Converter={StaticResource VisibleIfTrue}}">
+				<Grid Margin="16,0">
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*" />
+						<ColumnDefinition Width="Auto" />
+					</Grid.ColumnDefinitions>
+
+					<StackPanel
+						Margin="0,0,16,0"
+						VerticalAlignment="Center"
+						Orientation="Horizontal">
+						<Image
+							Width="14"
+							Height="14"
+							Margin="0,0,6,0"
+							Source="{Binding Source=Misc/DarkUI/info, Converter={StaticResource IconImage}}"
+							Visibility="{Binding IsFiltered, Converter={StaticResource VisibleIfTrue}}" />
+						<TextBlock
+							AutomationProperties.AutomationId="LevelListHint"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding ReorderHint}"
+							TextTrimming="CharacterEllipsis" />
+					</StackPanel>
+
+					<StackPanel
+						Grid.Column="1"
+						Margin="0,12"
+						Orientation="Horizontal">
+						<Button
+							AutomationProperties.AutomationId="LevelRebuild"
+							Command="{Binding RebuildCommand}">
+							<StackPanel Orientation="Horizontal">
+								<Image
+									Source="{Binding Source=Actions/compile, Converter={StaticResource IconImage}}"
+									Style="{StaticResource ShellBarIcon}" />
+								<TextBlock
+									Margin="6,0,0,0"
+									VerticalAlignment="Center"
+									Text="{loc:Localize ~TombIDE.Shell.LevelManager.Action.Rebuild}" />
+							</StackPanel>
+						</Button>
+						<Button
+							Margin="8,0,0,0"
+							AutomationProperties.AutomationId="LevelOpenInEditor"
+							Command="{Binding OpenInEditorCommand}"
+							IsDefault="True">
+							<StackPanel Orientation="Horizontal">
+								<Image
+									Source="{Binding Source=Misc/TE_icon, Converter={StaticResource IconImage}}"
+									Style="{StaticResource ShellBarIcon}" />
+								<TextBlock
+									Margin="6,0,0,0"
+									VerticalAlignment="Center"
+									Text="{loc:Localize ~TombIDE.Shell.LevelManager.Action.OpenInEditor}" />
+							</StackPanel>
+						</Button>
+					</StackPanel>
+				</Grid>
+			</Border>
+
+			<!--  The toolbar band: the list-wide commands as icon and text, Refresh List as an icon at the end.  -->
+			<Border
+				DockPanel.Dock="Top"
+				Style="{StaticResource ShellHeaderBand}">
+				<DockPanel>
+					<Button
+						AutomationProperties.AutomationId="LevelRefresh"
+						Command="{Binding RefreshCommand}"
+						DockPanel.Dock="Right"
+						Style="{StaticResource ShellBarIconButton}"
+						ToolTip="{loc:Localize ~TombIDE.Shell.LevelManager.Toolbar.Refresh}">
+						<Image
+							Source="{Binding Source=Actions/refresh, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+					</Button>
+					<StackPanel
+						VerticalAlignment="Center"
+						Orientation="Horizontal">
+						<Button
+							AutomationProperties.AutomationId="LevelCreate"
+							Command="{Binding CreateCommand}"
+							Style="{StaticResource ShellBarButton}">
+							<StackPanel Orientation="Horizontal">
+								<Image
+									Source="{Binding Source=General/plus_math, Converter={StaticResource IconImage}}"
+									Style="{StaticResource ShellBarIcon}" />
+								<TextBlock
+									Margin="6,0,0,0"
+									VerticalAlignment="Center"
+									Text="{loc:Localize ~TombIDE.Shell.LevelManager.Toolbar.Create}" />
+							</StackPanel>
+						</Button>
+						<Button
+							AutomationProperties.AutomationId="LevelImport"
+							Command="{Binding ImportCommand}"
+							Style="{StaticResource ShellBarButton}">
+							<StackPanel Orientation="Horizontal">
+								<Image
+									Source="{Binding Source=General/Import, Converter={StaticResource IconImage}}"
+									Style="{StaticResource ShellBarIcon}" />
+								<TextBlock
+									Margin="6,0,0,0"
+									VerticalAlignment="Center"
+									Text="{loc:Localize ~TombIDE.Shell.LevelManager.Toolbar.Import}" />
+							</StackPanel>
+						</Button>
+					</StackPanel>
+				</DockPanel>
+			</Border>
+
+			<!--  The search box spans the pane; during a search "1 of 4" is inside the box, at its right edge.  -->
+			<Grid
+				Margin="8"
+				DockPanel.Dock="Top">
+				<TextBox
+					x:Name="SearchBox"
+					Padding="22,3,60,3"
+					AutomationProperties.AutomationId="LevelSearch"
+					AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.LevelManager.Search.Hint}"
+					IsEnabled="{Binding HasLevels}"
+					Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+				<Image
+					Width="12"
+					Height="12"
+					Margin="6,0,0,0"
+					HorizontalAlignment="Left"
+					VerticalAlignment="Center"
+					IsHitTestVisible="False"
+					Source="{Binding Source=General/search, Converter={StaticResource IconImage}}" />
+				<TextBlock
+					Margin="23,0,0,0"
+					VerticalAlignment="Center"
+					FontSize="{x:Static darkUI:Defaults.DefaultFontSize}"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					IsHitTestVisible="False"
+					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Search.Hint}">
+					<TextBlock.Style>
+						<Style TargetType="{x:Type TextBlock}">
+							<Setter Property="Visibility" Value="Visible" />
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding HasSearchText}" Value="True">
+									<Setter Property="Visibility" Value="Collapsed" />
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</TextBlock.Style>
+				</TextBlock>
+				<TextBlock
+					Margin="0,0,8,0"
+					HorizontalAlignment="Right"
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="LevelSearchCount"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					IsHitTestVisible="False"
+					Text="{Binding SearchCountText}" />
+			</Grid>
+
+			<!--  The rows. The marker shows where a dragged level lands; the pane clips nothing, the marker is a thin bar over the list.  -->
+			<Grid x:Name="ListHost">
+				<ListBox
+					x:Name="LevelList"
+					Padding="0"
+					AllowDrop="True"
+					AlternationCount="0"
+					AutomationProperties.AutomationId="LevelList"
+					BorderThickness="0"
+					DragLeave="OnListDragLeave"
+					DragOver="OnListDragOver"
+					Drop="OnListDrop"
+					HorizontalContentAlignment="Stretch"
+					ItemsSource="{Binding Items}"
+					KeyboardNavigation.TabNavigation="Continue"
+					MouseDoubleClick="OnListDoubleClick"
+					PreviewMouseLeftButtonDown="OnListMouseDown"
+					PreviewMouseMove="OnListMouseMove"
+					PreviewMouseRightButtonDown="OnListRightButtonDown"
+					ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+					SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+					hosting:PageKeyScope.Scope="levels.list">
+					<ListBox.ItemContainerStyle>
+						<Style
+							BasedOn="{StaticResource ShellMenuListItem}"
+							TargetType="{x:Type ListBoxItem}">
+							<Setter Property="Padding" Value="0" />
+							<Setter Property="AutomationProperties.AutomationId" Value="LevelRow" />
+							<Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}" />
+							<Setter Property="ContextMenu">
+								<Setter.Value>
+									<ContextMenu>
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.OpenInEditorCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											FontWeight="SemiBold"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Action.OpenInEditor}"
+											InputGestureText="{Binding PlacementTarget.Tag.OpenInEditorShortcut, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=Misc/TE_icon, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.RebuildCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Action.Rebuild}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=Actions/compile, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+										<Separator />
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.MoveUpCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Menu.MoveUp}"
+											InputGestureText="{Binding PlacementTarget.Tag.MoveUpShortcut, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=General/ArrowUp, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.MoveDownCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Menu.MoveDown}"
+											InputGestureText="{Binding PlacementTarget.Tag.MoveDownShortcut, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=General/ArrowDown, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+										<Separator />
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.RenameCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Menu.Rename}"
+											InputGestureText="{Binding PlacementTarget.Tag.RenameShortcut, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=General/edit, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.OpenFolderCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Menu.OpenFolder}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+										<Separator />
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.DeleteCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Menu.Delete}"
+											InputGestureText="{Binding PlacementTarget.Tag.DeleteShortcut, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}">
+											<MenuItem.Icon>
+												<Image Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}" />
+											</MenuItem.Icon>
+										</MenuItem>
+									</ContextMenu>
+								</Setter.Value>
+							</Setter>
+						</Style>
+					</ListBox.ItemContainerStyle>
+				</ListBox>
+
+				<!--  The insertion marker of a drag: a 2 px bar in the Highlight colour.  -->
+				<Border
+					x:Name="InsertionMarker"
+					Height="2"
+					VerticalAlignment="Top"
+					Background="{DynamicResource Brush_FocusHighlight}"
+					IsHitTestVisible="False"
+					Visibility="Collapsed" />
+
+				<!--  A search that matches no level.  -->
+				<TextBlock
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Search.NoMatch}"
+					Visibility="{Binding HasNoMatches, Converter={StaticResource VisibleIfTrue}}" />
+
+				<!--  The empty state (design V12): a 13 px semibold title, one muted line, then the two tiles stacked.  -->
+				<StackPanel
+					MaxWidth="360"
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					Visibility="{Binding IsEmpty, Converter={StaticResource VisibleIfTrue}}">
+					<TextBlock
+						HorizontalAlignment="Center"
+						AutomationProperties.AutomationId="LevelListEmptyTitle"
+						FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+						FontWeight="SemiBold"
+						Text="{loc:Localize ~TombIDE.Shell.LevelManager.Empty.Title}" />
+					<TextBlock
+						Margin="0,8,0,16"
+						HorizontalAlignment="Center"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{loc:Localize ~TombIDE.Shell.LevelManager.Empty.Text}"
+						TextAlignment="Center"
+						TextWrapping="Wrap" />
+					<ItemsControl
+						Focusable="False"
+						ItemsSource="{Binding Tiles}">
+						<ItemsControl.ItemContainerStyle>
+							<Style TargetType="{x:Type ContentPresenter}">
+								<Setter Property="Margin" Value="0,0,0,8" />
+							</Style>
+						</ItemsControl.ItemContainerStyle>
+					</ItemsControl>
+				</StackPanel>
+			</Grid>
+		</DockPanel>
+	</Border>
+</UserControl>

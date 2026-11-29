@@ -1,0 +1,368 @@
+using TombIDE.Core.LevelManager;
+using TombIDE.Core.Tests.Shell;
+using TombIDE.Presentation.LevelManager;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Pages;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.LevelManagerPages;
+
+/// <summary>
+/// The list pane of the Level Manager (plan step 6.1, design V10, V12): the rows in the order of the project file, the search that switches the reorder off, the reorder by keys and by a drop, the
+/// actions of the selected level, and the commands that change the list as a whole. The real services of Core work on a project that was generated in a temporary folder; the recycle bin, the
+/// level editor and the dialogs are fakes.
+/// </summary>
+[TestClass]
+public class LevelListViewModelTests
+{
+	private ShellParts _parts = null!;
+
+	[TestInitialize]
+	public void Create()
+		=> _parts = new ShellParts(static self => self.StandardPages());
+
+	[TestCleanup]
+	public void Delete()
+		=> _parts.Dispose();
+
+	private async Task<(ProjectSessionViewModel Session, LevelManagerPageViewModel Page)> OpenAsync(string engineId = EngineIds.Trle)
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", engineId);
+		var page = (LevelManagerPageViewModel)session.CurrentPage!;
+
+		await page.Loaded;
+
+		return (session, page);
+	}
+
+	private static string[] Names(LevelListViewModel list)
+		=> [.. list.Items.Select(static row => row.Name)];
+
+	private static string[] FileOrder(ProjectSessionViewModel session)
+		=> [.. session.Session.Project.Document.Levels.Select(static level => level.Name)];
+
+	[TestMethod]
+	public async Task TheListShowsTheLevelsOfTheProjectInTheOrderOfItsFile()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, Names(page.List));
+		Assert.IsFalse(page.List.IsEmpty);
+		Assert.AreEqual("TombIDE.Shell.Modes.Levels.Context(3)", page.Context);
+
+		// A level shows the file that it opens: the one that it names, or else the latest one. An external level has the prefix and the full path.
+		Assert.AreEqual("~/Moss Garden.prj2", page.List.Items[0].FileText);
+		Assert.AreEqual("~/Salt Cellar.prj2", page.List.Items[1].FileText);
+		Assert.IsTrue(page.List.Items[2].DisplayName.StartsWith("TombIDE.Shell.LevelManager.ExternalPrefix", StringComparison.Ordinal));
+		Assert.IsTrue(page.List.Items[2].DisplayName.EndsWith("Harbor Vault", StringComparison.Ordinal));
+		Assert.IsTrue(Path.IsPathRooted(page.List.Items[2].FileText));
+		Assert.IsTrue(page.List.Items[2].FileText.EndsWith("Harbor Vault.prj2", StringComparison.Ordinal));
+	}
+
+	[TestMethod]
+	public async Task ALevelWhoseFolderIsGoneStaysInTheListAndIsMarked()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+
+		Directory.Delete(page.List.Items[1].Level.Directory, recursive: true);
+
+		await page.List.ReloadAsync();
+
+		Assert.AreEqual(3, page.List.Items.Count, "A level that cannot be used is not dropped from the list or from the project file.");
+		Assert.IsTrue(page.List.Items[1].HasProblem);
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Health.FolderMissing", page.List.Items[1].ProblemText);
+		Assert.AreEqual(3, FileOrder(session).Length);
+	}
+
+	[TestMethod]
+	public async Task TheSearchNarrowsTheListAndSwitchesTheReorderOff()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+
+		list.SelectedRow = list.Items[1];
+
+		Assert.IsTrue(list.CanReorder);
+		Assert.IsTrue(list.MoveUpCommand.CanExecute(null));
+
+		list.SearchText = "moss";
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden" }, Names(list));
+		Assert.IsTrue(list.IsFiltered);
+		Assert.IsFalse(list.CanReorder);
+		Assert.AreEqual("TombIDE.Shell.LevelManager.SearchCount(1|3)", list.SearchCountText);
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Hint.Filtered", list.ReorderHint);
+		Assert.IsFalse(list.MoveUpCommand.CanExecute(null), "The order cannot be changed while a search narrows the list.");
+		Assert.IsFalse(list.MoveDownCommand.CanExecute(null));
+
+		list.SearchText = "nothing like it";
+
+		Assert.IsTrue(list.HasNoMatches);
+
+		list.ClearSearchCommand.Execute(null);
+
+		Assert.AreEqual(3, list.Items.Count);
+		Assert.IsTrue(list.CanReorder);
+		Assert.AreEqual(string.Empty, list.SearchCountText);
+	}
+
+	[TestMethod]
+	public async Task MovingALevelDownWritesTheOrderAndKeepsTheSameRowSelected()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+		LevelRowViewModel moss = list.Items[0];
+
+		list.SelectedRow = moss;
+
+		await list.MoveDownCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "Salt Cellar", "Moss Garden", "Harbor Vault" }, Names(list));
+		CollectionAssert.AreEqual(new[] { "Salt Cellar", "Moss Garden", "Harbor Vault" }, FileOrder(session));
+		Assert.AreSame(moss, list.SelectedRow, "The row is the same object, so that a list box keeps the focus on it.");
+		Assert.AreSame(moss, list.Items[1]);
+
+		await list.MoveUpCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, FileOrder(session));
+	}
+
+	[TestMethod]
+	public async Task TheFirstLevelCannotMoveUpAndTheLastCannotMoveDown()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+
+		list.SelectedRow = list.Items[0];
+
+		Assert.IsFalse(list.MoveUpCommand.CanExecute(null));
+		Assert.IsTrue(list.MoveDownCommand.CanExecute(null));
+
+		list.SelectedRow = list.Items[2];
+
+		Assert.IsTrue(list.MoveUpCommand.CanExecute(null));
+		Assert.IsFalse(list.MoveDownCommand.CanExecute(null));
+
+		list.SelectedRow = null;
+
+		Assert.IsFalse(list.MoveUpCommand.CanExecute(null));
+		Assert.IsFalse(list.OpenInEditorCommand.CanExecute(null));
+		Assert.IsFalse(list.DeleteCommand.CanExecute(null));
+	}
+
+	[TestMethod]
+	[DataRow(0, 3, "Salt Cellar,Harbor Vault,Moss Garden", DisplayName = "dropped below the last level")]
+	[DataRow(0, 2, "Salt Cellar,Moss Garden,Harbor Vault", DisplayName = "dropped between two levels, below its own place")]
+	[DataRow(0, 1, "Moss Garden,Salt Cellar,Harbor Vault", DisplayName = "dropped right below itself changes nothing")]
+	[DataRow(0, 0, "Moss Garden,Salt Cellar,Harbor Vault", DisplayName = "dropped right above itself changes nothing")]
+	[DataRow(2, 0, "Harbor Vault,Moss Garden,Salt Cellar", DisplayName = "dropped above the first level")]
+	public async Task ADropMovesTheLevelToTheInsertionPlace(int from, int insertionIndex, string expected)
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+
+		await page.List.MoveRowAsync(page.List.Items[from], insertionIndex);
+
+		CollectionAssert.AreEqual(expected.Split(','), FileOrder(session));
+		CollectionAssert.AreEqual(expected.Split(','), Names(page.List));
+	}
+
+	[TestMethod]
+	public async Task ADropWhileTheSearchIsActiveChangesNothing()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+
+		page.List.SearchText = "e";
+
+		await page.List.MoveRowAsync(page.List.Items[0], 3);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, FileOrder(session));
+	}
+
+	[TestMethod]
+	public async Task DeletingAnInternalLevelAsksAndSendsItsFolderToTheRecycleBin()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+		string folder = list.Items[1].Level.Directory;
+
+		list.SelectedRow = list.Items[1];
+
+		await list.DeleteCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Delete.Folder(Salt Cellar)" }, _parts.Prompts.Confirmations);
+		CollectionAssert.AreEqual(new[] { folder }, _parts.Recycler.Recycled);
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Harbor Vault" }, FileOrder(session));
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Harbor Vault" }, Names(list));
+		Assert.IsNotNull(list.SelectedRow, "The level after the removed one is selected.");
+		Assert.AreEqual("Harbor Vault", list.SelectedRow.Name);
+	}
+
+	[TestMethod]
+	public async Task AnExternalLevelOnlyLeavesTheListAndItsFolderIsNeverTouched()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+		string folder = list.Items[2].Level.Directory;
+
+		list.SelectedRow = list.Items[2];
+
+		await list.DeleteCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Delete.List(Harbor Vault)" }, _parts.Prompts.Confirmations);
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+		Assert.IsTrue(Directory.Exists(folder));
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar" }, FileOrder(session));
+	}
+
+	[TestMethod]
+	public async Task ADeclinedDeleteChangesNothing()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Prompts.ConfirmAnswer = false;
+		page.List.SelectedRow = page.List.Items[0];
+
+		await page.List.DeleteCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(1, _parts.Prompts.Confirmations.Count);
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+		Assert.AreEqual(3, FileOrder(session).Length);
+	}
+
+	[TestMethod]
+	public async Task AFolderThatCannotGoIntoTheRecycleBinKeepsTheLevelInTheListAndSaysWhy()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Recycler.Fail = true;
+		page.List.SelectedRow = page.List.Items[0];
+
+		await page.List.DeleteCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(3, FileOrder(session).Length);
+		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
+		StringAssert.StartsWith(_parts.Prompts.Errors[0], "TombIDE.Shell.LevelManager.Error.FolderLocked");
+	}
+
+	[TestMethod]
+	public async Task OpenInEditorStartsTheLevelEditorWithTheFileThatTheLevelOpens()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		page.List.SelectedRow = page.List.Items[0];
+
+		page.List.OpenInEditorCommand.Execute(null);
+
+		(string program, string[] arguments, string? directory) = _parts.Starter.Programs.Single();
+
+		Assert.AreEqual("TombEditor.exe", Path.GetFileName(program));
+		CollectionAssert.AreEqual(new[] { Path.Combine(page.List.Items[0].Level.Directory, "Moss Garden.prj2") }, arguments);
+		Assert.AreEqual(Path.GetDirectoryName(program), directory);
+		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.LevelManager.Open.Status");
+	}
+
+	[TestMethod]
+	public async Task ALevelThatCannotBeUsedIsNotOpenedAndTheUserIsTold()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		Directory.Delete(page.List.Items[0].Level.Directory, recursive: true);
+
+		await page.List.ReloadAsync();
+
+		page.List.SelectedRow = page.List.Items[0];
+		page.List.OpenInEditorCommand.Execute(null);
+
+		Assert.AreEqual(0, _parts.Starter.Programs.Count);
+		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
+		StringAssert.StartsWith(_parts.Prompts.Errors[0], "TombIDE.Shell.LevelManager.Open.Invalid");
+	}
+
+	[TestMethod]
+	public async Task OpenLevelFolderShowsTheFolderOfTheSelectedLevel()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		page.List.SelectedRow = page.List.Items[1];
+		page.List.OpenFolderCommand.Execute(null);
+
+		CollectionAssert.AreEqual(new[] { page.List.Items[1].Level.Directory }, _parts.Starter.Folders);
+	}
+
+	[TestMethod]
+	public async Task RefreshAddsALevelFolderThatTheProjectDoesNotListAndSaysSo()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		string folder = Path.Combine(session.Session.Project.LevelsDirectory, "Fresh Cave");
+
+		_ = Directory.CreateDirectory(folder);
+		TombIDE.Core.Tests.Support.Prj2Fixtures.Write(Path.Combine(folder, "Fresh Cave.prj2"));
+
+		await page.List.RefreshCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(4, page.List.Items.Count, _parts.StatusBar.Message + " | docs=" + session.Session.Project.Document.Levels.Count + " listLevels=" + string.Join(",", session.Session.Project.ListLevels().Select(l => l.Name + l.IsListed)));
+		Assert.AreEqual("Fresh Cave", page.List.Items[3].Name);
+		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.LevelManager.Scan.AddedOne");
+	}
+
+	[TestMethod]
+	public async Task RenameAndRebuildWaitForTheirStepsAndRunTheirHooksWhenTheyAreSet()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+		var renamed = new List<string>();
+		var rebuilt = new List<string>();
+
+		list.SelectedRow = list.Items[0];
+
+		Assert.IsFalse(list.RenameCommand.CanExecute(null), "Rename Level is step 6.4.");
+		Assert.IsFalse(list.RebuildCommand.CanExecute(null), "Re-build Level is step 6.5.");
+		Assert.IsFalse(page.RebuildAllLevelsCommand.CanExecute(null));
+		Assert.IsFalse(page.PublishCommand.CanExecute(null));
+
+		list.RenameLevelAsync = row => Task.Run(() => renamed.Add(row.Name));
+		list.RebuildLevelAsync = row => Task.Run(() => rebuilt.Add(row.Name));
+
+		await list.RenameCommand.ExecuteAsync(null);
+		await list.RebuildCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden" }, renamed);
+		CollectionAssert.AreEqual(new[] { "Moss Garden" }, rebuilt);
+
+		list.Items[0].SetBuildState(LevelBuildState.Running, 45);
+
+		Assert.IsFalse(list.RebuildCommand.CanExecute(null), "Re-build Level is disabled for a level that is building or queued.");
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Running(45)", list.Items[0].BuildText);
+
+		list.Items[0].SetBuildState(LevelBuildState.Succeeded);
+
+		Assert.IsTrue(list.RebuildCommand.CanExecute(null));
+		Assert.AreEqual(string.Empty, list.Items[0].BuildText);
+	}
+
+	[TestMethod]
+	public async Task AProjectWithNoLevelsShowsTheEmptyStateWithTwoTilesAndDisablesWhatNeedsLevels()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+		var page = (LevelManagerPageViewModel)session.CurrentPage!;
+
+		await page.Loaded;
+
+		foreach (LevelRowViewModel row in page.List.Items.ToArray())
+		{
+			page.List.SelectedRow = row;
+
+			_parts.Prompts.ConfirmAnswer = true;
+			await page.List.DeleteCommand.ExecuteAsync(null);
+		}
+
+		Assert.IsTrue(page.List.IsEmpty);
+		Assert.IsFalse(page.List.HasLevels);
+		Assert.AreEqual("TombIDE.Shell.Modes.Levels.Context(0)", page.Context);
+		Assert.AreEqual(2, page.List.Tiles.Count);
+		Assert.IsTrue(page.List.Tiles[0].Command.CanExecute(null), "Create and Import stay enabled with no levels.");
+		Assert.IsTrue(page.List.Tiles[1].Command.CanExecute(null));
+		Assert.IsFalse(page.RebuildAllLevelsCommand.CanExecute(null));
+		Assert.IsFalse(page.PublishCommand.CanExecute(null));
+	}
+}

@@ -1,6 +1,7 @@
 <ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
 	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
 	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
@@ -28,6 +29,10 @@
 
 	<DataTemplate DataType="{x:Type loading:LoadingViewModel}">
 		<views:LoadingView />
+	</DataTemplate>
+
+	<DataTemplate DataType="{x:Type levels:LevelManagerPageViewModel}">
+		<views:LevelManagerView />
 	</DataTemplate>
 
 	<DataTemplate DataType="{x:Type pages:ModePageViewModel}">

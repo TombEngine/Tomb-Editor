@@ -1,3 +1,4 @@
+using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Headings;
 using TombIDE.Presentation.Shell.Loading;
@@ -17,9 +18,7 @@ public class StatusBarAndPagesTests
 	[TestInitialize]
 	public void Create()
 	{
-		var text = EchoLocalizer.Create();
-
-		_parts = new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text), new PluginManagerPageFactory(text), new UtilitiesPageFactory(text)]);
+		_parts = new ShellParts(static self => self.StandardPages());
 	}
 
 	[TestCleanup]
@@ -95,13 +94,16 @@ public class StatusBarAndPagesTests
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
 
-		var page = (ModePageViewModel?)session.CurrentPage;
+		var page = (LevelManagerPageViewModel?)session.CurrentPage;
 
 		Assert.IsNotNull(page);
 		Assert.AreEqual("TombIDE.Shell.Modes.Levels.Title", page.Title);
 		Assert.AreEqual("ide-master-30", page.IconKey);
 		Assert.AreEqual("TombIDE.Shell.Modes.Levels.Context(3)", page.Context, "The fixture project lists three levels.");
-		Assert.AreEqual("TombIDE.Shell.ModePage.EmptyTitle", page.EmptyTitle);
+
+		await page.Loaded;
+
+		Assert.AreEqual("TombIDE.Shell.Modes.Levels.Context(3)", page.Context, "The list read from the disk has the same three.");
 	}
 
 	[TestMethod]
@@ -118,6 +120,7 @@ public class StatusBarAndPagesTests
 			ConversionNoticeViewModel? shown = session.CurrentPage switch
 			{
 				ModePageViewModel mode => mode.Notice,
+				LevelManagerPageViewModel levels => levels.Notice,
 				ScriptPageViewModel script => script.Notice,
 				_ => null
 			};
@@ -139,6 +142,13 @@ public class StatusBarAndPagesTests
 			if (pageId == ShellPageIds.Script)
 			{
 				Assert.IsInstanceOfType(session.CurrentPage, typeof(ScriptPageViewModel));
+
+				continue;
+			}
+
+			if (pageId == ShellPageIds.Levels)
+			{
+				Assert.IsInstanceOfType(session.CurrentPage, typeof(LevelManagerPageViewModel), "The Level Manager has its heading in its own view.");
 
 				continue;
 			}

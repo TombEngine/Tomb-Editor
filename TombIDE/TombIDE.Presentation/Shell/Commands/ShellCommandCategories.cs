@@ -18,11 +18,14 @@ public static class ShellCommandCategories
 	/// <summary>Running the game of the project.</summary>
 	public const string Game = "Game";
 
+	/// <summary>The levels of the Level Manager: open, rename, remove, reorder, build.</summary>
+	public const string Levels = "Levels";
+
 	/// <summary>Updates, the keyboard shortcuts and About.</summary>
 	public const string Help = "Help";
 
 	/// <summary>Gets the categories in the order that the groups of the list of shortcuts have.</summary>
-	public static IReadOnlyList<string> Order { get; } = [Project, Navigation, Game, Help];
+	public static IReadOnlyList<string> Order { get; } = [Project, Navigation, Game, Levels, Help];
 
 	/// <summary>
 	/// Gets the place of a category in <see cref="Order"/>.

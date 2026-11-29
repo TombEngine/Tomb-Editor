@@ -22,7 +22,12 @@ public static class ShellShortcuts
 		[ShellCommandIds.GoToAnything] = ["Ctrl+P"],
 		[ShellCommandIds.ShowAllCommands] = ["Ctrl+Shift+P", "F1"],
 		[ShellCommandIds.NavigateBack] = ["Alt+Left"],
-		[ShellCommandIds.NavigateForward] = ["Alt+Right"]
+		[ShellCommandIds.NavigateForward] = ["Alt+Right"],
+		[ShellCommandIds.LevelOpenInEditor] = ["Enter"],
+		[ShellCommandIds.LevelRename] = ["F2"],
+		[ShellCommandIds.LevelDelete] = ["Delete"],
+		[ShellCommandIds.LevelMoveUp] = ["Alt+Up"],
+		[ShellCommandIds.LevelMoveDown] = ["Alt+Down"]
 	};
 
 	/// <summary>

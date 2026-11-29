@@ -1,0 +1,34 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace TombIDE.Presentation.Shell.Commands;
+
+/// <summary>
+/// The commands of the registry that a page of the project in front answers (<see cref="Pages.IPageCommandSource"/>), and where their keys work. A page command is in the catalog and has its
+/// default key like any other, but its key must not take the key of a text box (Delete, F2, Enter, Alt+Up), so it works only while the keyboard focus is in the part of the page that the command
+/// is for: the list of levels. The Command Center and the buttons run it from anywhere.
+/// </summary>
+public static class ShellPageCommands
+{
+	/// <summary>The key scope of the list of levels in the Level Manager: the commands that work on the selected level.</summary>
+	public const string LevelListScope = "levels.list";
+
+	/// <summary>Gets the ids of the commands that a page answers.</summary>
+	public static IReadOnlyList<string> Ids { get; } =
+	[
+		ShellCommandIds.LevelOpenInEditor,
+		ShellCommandIds.LevelRebuild,
+		ShellCommandIds.LevelMoveUp,
+		ShellCommandIds.LevelMoveDown,
+		ShellCommandIds.LevelRename,
+		ShellCommandIds.LevelDelete
+	];
+
+	/// <summary>
+	/// Gets the part of a page that a command's key works in.
+	/// </summary>
+	/// <param name="commandId">The id of the command.</param>
+	/// <returns>The scope (<see cref="LevelListScope"/>), or <see langword="null"/> for a command whose key works anywhere in the window.</returns>
+	public static string? GetKeyScope(string commandId)
+		=> Ids.Contains(commandId) ? LevelListScope : null;
+}

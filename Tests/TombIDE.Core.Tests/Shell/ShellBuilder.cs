@@ -4,6 +4,7 @@ using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
 using TombIDE.Core.Launching;
+using TombIDE.Core.LevelManager;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
@@ -11,6 +12,7 @@ using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
+using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
@@ -30,18 +32,26 @@ namespace TombIDE.Core.Tests.Shell;
 /// </summary>
 internal sealed class ShellParts : IDisposable
 {
-	public ShellParts(IEnumerable<ISessionPageFactory>? pages = null)
+	public ShellParts()
+		: this((Func<ShellParts, IEnumerable<ISessionPageFactory>>?)null)
+	{ }
+
+	public ShellParts(IEnumerable<ISessionPageFactory> pages)
+		: this(_ => pages)
+	{ }
+
+	public ShellParts(Func<ShellParts, IEnumerable<ISessionPageFactory>>? pages)
 	{
 		Workspace = new FixtureWorkspace();
 		Recents = new RecentProjectsStore(Path.Combine(Workspace.Root, "config"));
-		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, new ProjectDocumentWriter(EngineCatalog.BuiltIn));
+		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, Documents);
 		StatusBar = new StatusBarViewModel(Text, new InstalledVersionSource());
 		Settings = new IdeSettingsStore(Path.Combine(Workspace.Root, "config"));
 		CodeEditor = new CodeEditorWorkflow(VsCode, Settings, Questions, Prompts, Dialogs, Starter, Text);
 		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);
 		Launcher = new GameLauncher(Probe, Starter);
 
-		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
+		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages?.Invoke(this) ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text);
 
 		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts);
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts);
@@ -52,6 +62,33 @@ internal sealed class ShellParts : IDisposable
 	}
 
 	public FixtureWorkspace Workspace { get; }
+
+	/// <summary>What the pages of the Level Manager need: the real services of Core over the project of a session, and the fakes of the shell.</summary>
+	public LevelManagerServices LevelServices => _levelServices ??= new LevelManagerServices(
+		new LevelListService(Recycler, Documents),
+		new LevelCreator(Documents),
+		new LevelImporter(Documents),
+		new LevelFolderScanner(Documents),
+		Starter,
+		new SuiteTools([Path.Combine(Workspace.Root, "ide", "TombEditor.exe"), Path.Combine(Workspace.Root, "ide", "WadTool.exe")]),
+		Dialogs,
+		Prompts,
+		StatusBar,
+		new ImmediateDispatcher(),
+		Shortcuts,
+		Text);
+
+	/// <summary>The pages of the modes with the real Level Manager, in the order of the sidebar.</summary>
+	public ISessionPageFactory[] StandardPages()
+		=> [new LevelManagerPageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(Text), new UtilitiesPageFactory(Text)];
+
+	/// <summary>The write gate that the level services of the test share with the session manager.</summary>
+	public ProjectDocumentWriter Documents { get; } = new(EngineCatalog.BuiltIn);
+
+	/// <summary>Moves a removed level folder into a folder of the test instead of the recycle bin of the user.</summary>
+	public FakeRecycler Recycler { get; } = new();
+
+	private LevelManagerServices? _levelServices;
 
 	public ProjectLockService Locks { get; } = new();
 

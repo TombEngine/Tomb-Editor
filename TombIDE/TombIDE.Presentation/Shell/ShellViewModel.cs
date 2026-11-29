@@ -56,6 +56,8 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly ObservableCollection<ProjectSessionViewModel> _background = [];
 	private readonly List<ProjectSessionViewModel> _recentlyActive = [];
 
+	private readonly Dictionary<string, PageCommandRelay> _pageCommands = new(StringComparer.Ordinal);
+
 	private ProjectSessionViewModel? _activeSession;
 
 	/// <summary>
@@ -136,6 +138,9 @@ public sealed class ShellViewModel : ObservableObject
 		statusBar.Attach(this);
 		startPage.Attach(this);
 		startPage.PropertyChanged += (_, _) => OnActiveNavigationChanged(this, EventArgs.Empty);
+
+		foreach (string commandId in ShellPageCommands.Ids)
+			_pageCommands[commandId] = new PageCommandRelay(() => (_activeSession?.CurrentPage as IPageCommandSource)?.FindCommand(commandId));
 
 		Commands = new ShellCommandCatalog(this, text);
 	}
@@ -491,6 +496,8 @@ public sealed class ShellViewModel : ObservableObject
 			{
 				ProjectSessionViewModel session = _sessionFactory.Create(opened);
 
+				session.DialogOwner = this;
+
 				_sessions.Add(session);
 
 				session.Startup.CancelRequested += (_, _) => _ = CancelStartAsync(session);
@@ -697,10 +704,21 @@ public sealed class ShellViewModel : ObservableObject
 			_ = await _dialogs.ShowDialogAsync(this, new ShortcutsViewModel(commands, _bindings, _text), DialogOptions.Default);
 	}
 
+	/// <summary>
+	/// Gets the command of the registry that the page in front answers (the commands of the list of levels): it runs the page's command, and cannot run when the page in front has none.
+	/// </summary>
+	/// <param name="commandId">The id of the command (<see cref="ShellCommandIds"/>).</param>
+	/// <returns>The command.</returns>
+	internal ICommand GetPageCommand(string commandId)
+		=> _pageCommands[commandId];
+
 	private void OnActiveNavigationChanged(object? sender, EventArgs e)
 	{
 		NavigateBackCommand.NotifyCanExecuteChanged();
 		NavigateForwardCommand.NotifyCanExecuteChanged();
+
+		foreach (PageCommandRelay relay in _pageCommands.Values)
+			relay.Refresh();
 
 		NavigationChanged?.Invoke(this, EventArgs.Empty);
 	}

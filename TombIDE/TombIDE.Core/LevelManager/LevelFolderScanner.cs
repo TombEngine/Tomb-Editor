@@ -38,8 +38,13 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		=> _documents = documents;
 
 	/// <inheritdoc/>
-	public async Task<LevelScanResult> ScanAsync(Project project, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
+	public Task<LevelScanResult> ScanAsync(Project project, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> ScanAsync(() => project, updateGameSettings, progress, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<LevelScanResult> ScanAsync(Func<Project> currentProject, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
 	{
+		Project project = currentProject();
 		string levelsFolder = project.LevelsDirectory;
 
 		if (!Directory.Exists(levelsFolder))
@@ -52,11 +57,11 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 
 		// What was listed since the scan started is not listed twice.
 		ProjectDocument document = await _documents.UpdateAsync(
-			project,
+			currentProject,
 			current => current with { Levels = [.. current.Levels, .. scan.Added.Where(added => !LevelRecords.IsListed(current, project.Root, added.Folder))] },
 			cancellationToken).ConfigureAwait(false);
 
-		return new LevelScanResult(project.WithDocument(document), scan.Added, scan.StrayFiles, scan.Failures);
+		return new LevelScanResult(currentProject().WithDocument(document), scan.Added, scan.StrayFiles, scan.Failures);
 	}
 
 	private static LevelScan Scan(Project project, string levelsFolder, bool updateGameSettings, IProgress<LevelScanProgress>? progress, CancellationToken cancellationToken)

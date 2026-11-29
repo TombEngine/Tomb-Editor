@@ -42,6 +42,14 @@ public sealed class ShellCommandCatalog
 		Add(ShellCommandIds.GoToAnything, "GoToAnything", ShellCommandCategories.Navigation, "General/search", shell.TitleBar.CommandCenter.OpenGoToCommand);
 		Add(ShellCommandIds.ShowAllCommands, "ShowAllCommands", ShellCommandCategories.Navigation, "General/search", shell.TitleBar.CommandCenter.OpenCommandsCommand);
 		Add(ShellCommandIds.SearchProjects, "SearchProjects", ShellCommandCategories.Navigation, "General/search", shell.TitleBar.CommandCenter.OpenProjectsCommand);
+
+		// The commands of the page that the project in front shows: the list of levels answers them.
+		Add(ShellCommandIds.LevelOpenInEditor, "LevelOpenInEditor", ShellCommandCategories.Levels, "Misc/TE_icon", shell.GetPageCommand(ShellCommandIds.LevelOpenInEditor));
+		Add(ShellCommandIds.LevelRebuild, "LevelRebuild", ShellCommandCategories.Levels, "Actions/compile", shell.GetPageCommand(ShellCommandIds.LevelRebuild));
+		Add(ShellCommandIds.LevelMoveUp, "LevelMoveUp", ShellCommandCategories.Levels, "General/ArrowUp", shell.GetPageCommand(ShellCommandIds.LevelMoveUp));
+		Add(ShellCommandIds.LevelMoveDown, "LevelMoveDown", ShellCommandCategories.Levels, "General/ArrowDown", shell.GetPageCommand(ShellCommandIds.LevelMoveDown));
+		Add(ShellCommandIds.LevelRename, "LevelRename", ShellCommandCategories.Levels, "General/edit", shell.GetPageCommand(ShellCommandIds.LevelRename));
+		Add(ShellCommandIds.LevelDelete, "LevelDelete", ShellCommandCategories.Levels, "General/trash", shell.GetPageCommand(ShellCommandIds.LevelDelete));
 	}
 
 	/// <summary>Gets every command, in the order that the Command Center lists them when nothing is typed.</summary>

@@ -4,6 +4,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Fixtures;
+using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Presentation.Shell.Studio;
@@ -291,7 +292,7 @@ public class ShellViewModelTests
 	public async Task AProjectWithUnsavedTextComesToTheFrontInTheScriptModeBeforeItsStudioAsks()
 	{
 		var text = EchoLocalizer.Create();
-		using var parts = new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text)]);
+		using var parts = new ShellParts(self => [new LevelManagerPageFactory(self.LevelServices), new ScriptPageFactory(text)]);
 
 		ProjectSessionViewModel background = await parts.OpenAsync("Background Project");
 		ProjectSessionViewModel front = await parts.OpenAsync("Front Project");
@@ -315,7 +316,7 @@ public class ShellViewModelTests
 	public async Task CancelingTheQuestionOfABackgroundProjectLeavesItInFrontWithItsUnsavedText()
 	{
 		var text = EchoLocalizer.Create();
-		using var parts = new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text)]);
+		using var parts = new ShellParts(self => [new LevelManagerPageFactory(self.LevelServices), new ScriptPageFactory(text)]);
 
 		ProjectSessionViewModel background = await parts.OpenAsync("Background Project");
 		_ = await parts.OpenAsync("Front Project");

@@ -37,13 +37,17 @@ public sealed class LevelCreator : ILevelCreator
 		=> _documents = documents;
 
 	/// <inheritdoc/>
-	public async Task<LevelCreationResult> CreateAsync(Project project, NewLevelRequest request, CancellationToken cancellationToken = default)
+	public Task<LevelCreationResult> CreateAsync(Project project, NewLevelRequest request, CancellationToken cancellationToken = default)
+		=> CreateAsync(() => project, request, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<LevelCreationResult> CreateAsync(Func<Project> currentProject, NewLevelRequest request, CancellationToken cancellationToken = default)
 	{
 		await _creating.WaitAsync(cancellationToken).ConfigureAwait(false);
 
 		try
 		{
-			return await CreateCoreAsync(project, request, cancellationToken).ConfigureAwait(false);
+			return await CreateCoreAsync(currentProject, request, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -51,8 +55,9 @@ public sealed class LevelCreator : ILevelCreator
 		}
 	}
 
-	private async Task<LevelCreationResult> CreateCoreAsync(Project project, NewLevelRequest request, CancellationToken cancellationToken)
+	private async Task<LevelCreationResult> CreateCoreAsync(Func<Project> currentProject, NewLevelRequest request, CancellationToken cancellationToken)
 	{
+		Project project = currentProject();
 		(string name, string dataFileName) = LevelRecords.RequireNames(project, request.Name, request.DataFileName);
 		string folder = Path.Combine(project.LevelsDirectory, name);
 
@@ -72,9 +77,9 @@ public sealed class LevelCreator : ILevelCreator
 			LevelFile.Write(Path.Combine(folder, LevelFile.DefaultFileName), name, null);
 
 			var entry = new LevelEntry(name, StoredPath.From(folder, project.Root), null);
-			ProjectDocument document = await _documents.UpdateAsync(project, current => LevelRecords.AddEntry(current, project.Root, entry), cancellationToken).ConfigureAwait(false);
+			ProjectDocument document = await _documents.UpdateAsync(currentProject, current => LevelRecords.AddEntry(current, project.Root, entry), cancellationToken).ConfigureAwait(false);
 
-			Project changed = project.WithDocument(document);
+			Project changed = currentProject().WithDocument(document);
 			LevelScriptSection section = LevelScriptSection.For(project.Engine);
 			ScriptRegistration? registration = request.GenerateScript ? section.Register(name, dataFileName, request.AmbientSoundId, request.EnableHorizon) : null;
 

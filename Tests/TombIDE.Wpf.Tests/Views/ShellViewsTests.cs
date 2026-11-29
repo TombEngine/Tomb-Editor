@@ -25,11 +25,7 @@ namespace TombIDE.Wpf.Tests.Views;
 public class ShellViewsTests
 {
 	private static ShellParts CreateParts()
-	{
-		var text = EchoLocalizer.Create();
-
-		return new ShellParts([new LevelManagerPageFactory(text), new ScriptPageFactory(text), new PluginManagerPageFactory(text), new UtilitiesPageFactory(text)]);
-	}
+		=> new(static self => self.StandardPages());
 
 	private static T? Find<T>(DependencyObject root, Func<T, bool>? where = null)
 		where T : DependencyObject

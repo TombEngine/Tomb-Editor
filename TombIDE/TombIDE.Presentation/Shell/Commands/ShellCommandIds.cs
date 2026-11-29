@@ -77,4 +77,22 @@ public static class ShellCommandIds
 
 	/// <summary>Opens the Command Center in the mode that searches the open and recent projects.</summary>
 	public const string SearchProjects = "shell.searchProjects";
+
+	/// <summary>Opens the selected level of the Level Manager in the level editor (Enter in the list of levels).</summary>
+	public const string LevelOpenInEditor = "levels.openInEditor";
+
+	/// <summary>Builds the selected level of the Level Manager again.</summary>
+	public const string LevelRebuild = "levels.rebuild";
+
+	/// <summary>Renames the selected level of the Level Manager (F2 in the list of levels).</summary>
+	public const string LevelRename = "levels.rename";
+
+	/// <summary>Removes the selected level of the Level Manager from the list (Delete in the list of levels).</summary>
+	public const string LevelDelete = "levels.delete";
+
+	/// <summary>Moves the selected level of the Level Manager up the list (Alt+Up).</summary>
+	public const string LevelMoveUp = "levels.moveUp";
+
+	/// <summary>Moves the selected level of the Level Manager down the list (Alt+Down).</summary>
+	public const string LevelMoveDown = "levels.moveDown";
 }

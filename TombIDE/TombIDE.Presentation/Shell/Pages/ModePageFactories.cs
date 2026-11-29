@@ -59,30 +59,6 @@ public abstract class ModePageFactoryBase : ISessionPageFactory
 	protected Localizer Text => _text;
 }
 
-/// <summary>The Level Manager, the mode that a new session starts on ("Level Manager", "4 levels").</summary>
-public sealed class LevelManagerPageFactory(Localizer text) : ModePageFactoryBase(text)
-{
-	/// <inheritdoc/>
-	public override string Id => ShellPageIds.Levels;
-
-	/// <inheritdoc/>
-	public override string TitleKey => "TombIDE.Shell.Modes.Levels.Title";
-
-	/// <inheritdoc/>
-	public override string? SidebarLabelKey => "TombIDE.Shell.Modes.Levels.Label";
-
-	/// <inheritdoc/>
-	public override string? IconKey => "ide-master-30";
-
-	/// <inheritdoc/>
-	protected override string GetContext(ProjectSessionViewModel session)
-	{
-		int count = session.Session.Project.Document.Levels.Count;
-
-		return Text.Format(count == 1 ? "TombIDE.Shell.Modes.Levels.ContextOne" : "TombIDE.Shell.Modes.Levels.Context", count);
-	}
-}
-
 /// <summary>The Scripting Studio: the page of a project that has a studio is the studio itself, and the page of a project that has none is the placeholder.</summary>
 public sealed class ScriptPageFactory(Localizer text) : ModePageFactoryBase(text)
 {

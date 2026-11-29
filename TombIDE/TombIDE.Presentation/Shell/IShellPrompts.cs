@@ -23,4 +23,15 @@ public interface IShellPrompts
 	/// <param name="message">What happened.</param>
 	/// <returns>A task that is complete when the user closed the box.</returns>
 	Task ShowInformationAsync(string title, string message);
+
+	/// <summary>
+	/// Asks the user to confirm something that cannot be undone from the page that asked (a level that goes into the recycle bin). The box has two buttons, and the one that cancels is
+	/// the default, so that Enter never confirms.
+	/// </summary>
+	/// <param name="title">The title of the box.</param>
+	/// <param name="message">What will happen.</param>
+	/// <param name="confirmText">The text of the button that does it.</param>
+	/// <param name="cancelText">The text of the button that does not.</param>
+	/// <returns><see langword="true"/> when the user confirmed; closing the box is <see langword="false"/>.</returns>
+	Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText);
 }

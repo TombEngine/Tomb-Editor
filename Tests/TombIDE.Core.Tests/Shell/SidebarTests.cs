@@ -16,13 +16,6 @@ public class SidebarTests
 
 	private SidebarViewModel Sidebar => _parts.Sidebar;
 
-	private static ISessionPageFactory[] Pages()
-	{
-		var text = EchoLocalizer.Create();
-
-		return [new LevelManagerPageFactory(text), new ScriptPageFactory(text), new PluginManagerPageFactory(text), new UtilitiesPageFactory(text)];
-	}
-
 	[TestInitialize]
 	public void Create()
 		=> _parts = new ShellParts();
@@ -35,7 +28,7 @@ public class SidebarTests
 	private ShellParts WithModes()
 	{
 		_parts.Dispose();
-		_parts = new ShellParts(Pages());
+		_parts = new ShellParts(static self => self.StandardPages());
 
 		return _parts;
 	}

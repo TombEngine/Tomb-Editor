@@ -3,7 +3,8 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
-	xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging">
+	xmlns:imaging="clr-namespace:TombIDE.Wpf.Imaging"
+	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation">
 
 	<!--
 		The shared look of the chrome of the shell: converters for the picture keys of the view models, and the flat buttons of the bars. The buttons are the DarkUI ToolBar button (no frame, hover
@@ -194,6 +195,14 @@
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+	</Style>
+
+	<!--  A tile in a Low pane (the empty list of the Level Manager, design V12): the normal tone, so that the tile shows against the pane.  -->
+	<Style
+		x:Key="ShellTileButtonOnLow"
+		BasedOn="{StaticResource ShellTileButton}"
+		TargetType="{x:Type Button}">
+		<Setter Property="Background" Value="{DynamicResource Brush_Background}" />
 	</Style>
 
 	<!--
@@ -411,4 +420,46 @@
 			</Setter.Value>
 		</Setter>
 	</Style>
+
+	<!--  A tile: the 32 px picture, the title at 13 px semibold and one muted line (design R4). The start page and the empty lists of the Level Manager show their tiles with it.  -->
+	<DataTemplate DataType="{x:Type shell:ShellTileViewModel}">
+		<Button
+			x:Name="tile"
+			AutomationProperties.AutomationId="{Binding AutomationId}"
+			Command="{Binding Command}"
+			Style="{StaticResource ShellTileButton}">
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="Auto" />
+					<ColumnDefinition Width="*" />
+				</Grid.ColumnDefinitions>
+				<Image
+					Width="32"
+					Height="32"
+					VerticalAlignment="Center"
+					RenderOptions.BitmapScalingMode="HighQuality"
+					Source="{Binding IconKey, Converter={StaticResource TileImage}}" />
+				<StackPanel
+					Grid.Column="1"
+					Margin="12,0,0,0"
+					VerticalAlignment="Center">
+					<TextBlock
+						FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+						FontWeight="SemiBold"
+						Text="{Binding Title}"
+						TextWrapping="Wrap" />
+					<TextBlock
+						Margin="0,2,0,0"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding Text}"
+						TextWrapping="Wrap" />
+				</StackPanel>
+			</Grid>
+		</Button>
+		<DataTemplate.Triggers>
+			<DataTrigger Binding="{Binding IsOnLowPane}" Value="True">
+				<Setter TargetName="tile" Property="Style" Value="{StaticResource ShellTileButtonOnLow}" />
+			</DataTrigger>
+		</DataTemplate.Triggers>
+	</DataTemplate>
 </ResourceDictionary>

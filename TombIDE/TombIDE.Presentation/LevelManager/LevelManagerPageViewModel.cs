@@ -1,0 +1,124 @@
+using CommunityToolkit.Mvvm.Input;
+using System;
+using System.Threading.Tasks;
+using System.Windows.Input;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Loading;
+using TombIDE.Presentation.Shell.Pages;
+
+namespace TombIDE.Presentation.LevelManager;
+
+/// <summary>
+/// The Level Manager (plan step 6, design V09 to V12): the heading with the project-wide commands, the list of levels on the left and the details of the selected level on the right. The
+/// project starts on this page. It reads the list when it is first made (and scans the levels folder for levels that the project does not list, as the start of a project did), and follows the
+/// project of the session while it is shown.
+/// </summary>
+/// <remarks>
+/// Re-build All Levels and Publish belong to later steps (6.5 and 6.7): their buttons are in place, and <see cref="RebuildAllLevelsAsync"/> and <see cref="PublishAsync"/> are what those steps set.
+/// </remarks>
+public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommandSource
+{
+	private readonly LevelManagerServices _services;
+
+	private Func<Task>? _rebuildAll;
+	private Func<Task>? _publish;
+
+	/// <summary>
+	/// Creates the page.
+	/// </summary>
+	/// <param name="session">The project that the page shows the levels of.</param>
+	/// <param name="services">What the page needs from the application.</param>
+	public LevelManagerPageViewModel(ProjectSessionViewModel session, LevelManagerServices services)
+	{
+		_services = services;
+
+		Session = session;
+		Title = services.Text["TombIDE.Shell.Modes.Levels.Title"];
+		List = new LevelListViewModel(session, services);
+
+		RebuildAllLevelsCommand = new AsyncRelayCommand(() => _rebuildAll?.Invoke() ?? Task.CompletedTask, () => _rebuildAll is not null && !List.IsEmpty);
+		PublishCommand = new AsyncRelayCommand(() => _publish?.Invoke() ?? Task.CompletedTask, () => _publish is not null && !List.IsEmpty);
+
+		List.LevelsChanged += (_, _) =>
+		{
+			OnPropertyChanged(nameof(Context));
+
+			RebuildAllLevelsCommand.NotifyCanExecuteChanged();
+			PublishCommand.NotifyCanExecuteChanged();
+		};
+
+		// The first read scans the levels folder: a level that was put there since the project was last open joins the list.
+		Loaded = List.ReloadAsync(scan: true);
+	}
+
+	/// <summary>Gets the project that the page shows the levels of.</summary>
+	public ProjectSessionViewModel Session { get; }
+
+	/// <summary>Gets the list of levels, on the left.</summary>
+	public LevelListViewModel List { get; }
+
+	/// <summary>Gets a task that ends when the list was read for the first time.</summary>
+	public Task Loaded { get; }
+
+	/// <summary>Gets the key of the picture of the mode.</summary>
+	public string IconKey => "ide-master-30";
+
+	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
+	public ConversionNoticeViewModel? Notice => Session.Notice;
+
+	/// <summary>Gets the muted text after the title: "4 levels", "0 levels" while the list is empty.</summary>
+	public string Context
+	{
+		get
+		{
+			int count = List.LevelCount;
+
+			return _services.Text.Format(count == 1 ? "TombIDE.Shell.Modes.Levels.ContextOne" : "TombIDE.Shell.Modes.Levels.Context", count);
+		}
+	}
+
+	/// <summary>
+	/// Gets or sets what Re-build All Levels does (step 6.5). While it is <see langword="null"/> the button is disabled.
+	/// </summary>
+	public Func<Task>? RebuildAllLevelsAsync
+	{
+		get => _rebuildAll;
+		set
+		{
+			if (SetProperty(ref _rebuildAll, value))
+				RebuildAllLevelsCommand.NotifyCanExecuteChanged();
+		}
+	}
+
+	/// <summary>
+	/// Gets or sets what Publish... does (step 6.7). While it is <see langword="null"/> the button is disabled.
+	/// </summary>
+	public Func<Task>? PublishAsync
+	{
+		get => _publish;
+		set
+		{
+			if (SetProperty(ref _publish, value))
+				PublishCommand.NotifyCanExecuteChanged();
+		}
+	}
+
+	/// <summary>Builds every level of the project; disabled with no levels (design V09).</summary>
+	public IAsyncRelayCommand RebuildAllLevelsCommand { get; }
+
+	/// <summary>Opens the Publish page; disabled with no levels (design V09).</summary>
+	public IAsyncRelayCommand PublishCommand { get; }
+
+	/// <inheritdoc/>
+	public ICommand? FindCommand(string commandId) => commandId switch
+	{
+		ShellCommandIds.LevelOpenInEditor => List.OpenInEditorCommand,
+		ShellCommandIds.LevelRebuild => List.RebuildCommand,
+		ShellCommandIds.LevelRename => List.RenameCommand,
+		ShellCommandIds.LevelDelete => List.DeleteCommand,
+		ShellCommandIds.LevelMoveUp => List.MoveUpCommand,
+		ShellCommandIds.LevelMoveDown => List.MoveDownCommand,
+		_ => null
+	};
+}

@@ -39,8 +39,13 @@ public sealed class LevelListService : ILevelList
 	}
 
 	/// <inheritdoc/>
-	public async Task<Project> MoveAsync(Project project, ProjectLevel level, int newIndex, CancellationToken cancellationToken = default)
+	public Task<Project> MoveAsync(Project project, ProjectLevel level, int newIndex, CancellationToken cancellationToken = default)
+		=> MoveAsync(() => project, level, newIndex, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<Project> MoveAsync(Func<Project> currentProject, ProjectLevel level, int newIndex, CancellationToken cancellationToken = default)
 	{
+		Project project = currentProject();
 		int index = LevelRecords.IndexOf(project, level);
 		int target = Math.Clamp(newIndex, 0, project.Document.Levels.Count - 1);
 
@@ -49,7 +54,7 @@ public sealed class LevelListService : ILevelList
 
 		// The list is changed as the file holds it when this move has its turn: the entry is found by its folder, not by the position that the project had.
 		return await SaveAsync(
-			project,
+			currentProject,
 			current =>
 			{
 				int from = RequireIndex(current, project, level);
@@ -69,8 +74,17 @@ public sealed class LevelListService : ILevelList
 		=> MoveAsync(project, level, LevelRecords.IndexOf(project, level) + offset, cancellationToken);
 
 	/// <inheritdoc/>
-	public async Task<LevelRemovalResult> RemoveAsync(Project project, ProjectLevel level, bool deleteFiles, CancellationToken cancellationToken = default)
+	public Task<Project> MoveByAsync(Func<Project> currentProject, ProjectLevel level, int offset, CancellationToken cancellationToken = default)
+		=> MoveAsync(currentProject, level, LevelRecords.IndexOf(currentProject(), level) + offset, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<LevelRemovalResult> RemoveAsync(Project project, ProjectLevel level, bool deleteFiles, CancellationToken cancellationToken = default)
+		=> RemoveAsync(() => project, level, deleteFiles, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<LevelRemovalResult> RemoveAsync(Func<Project> currentProject, ProjectLevel level, bool deleteFiles, CancellationToken cancellationToken = default)
 	{
+		Project project = currentProject();
 		int index = LevelRecords.IndexOf(project, level);
 
 		// The project decides what is external, not the level that the caller holds: the folder that goes into the recycle bin must be below the levels folder.
@@ -95,7 +109,7 @@ public sealed class LevelListService : ILevelList
 
 		// Once the folder is in the recycle bin the level must leave the list: a cancel does not stop the save then.
 		Project changed = await SaveAsync(
-			project,
+			currentProject,
 			current =>
 			{
 				int position = RequireIndex(current, project, level);
@@ -108,8 +122,13 @@ public sealed class LevelListService : ILevelList
 	}
 
 	/// <inheritdoc/>
-	public async Task<LevelFileChange> SetMainFileAsync(Project project, ProjectLevel level, string? fileName, CancellationToken cancellationToken = default)
+	public Task<LevelFileChange> SetMainFileAsync(Project project, ProjectLevel level, string? fileName, CancellationToken cancellationToken = default)
+		=> SetMainFileAsync(() => project, level, fileName, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<LevelFileChange> SetMainFileAsync(Func<Project> currentProject, ProjectLevel level, string? fileName, CancellationToken cancellationToken = default)
 	{
+		Project project = currentProject();
 		int index = LevelRecords.IndexOf(project, level);
 
 		if (fileName is not null && (Path.GetFileName(fileName) != fileName || !File.Exists(Path.Combine(level.Directory, fileName)) || !string.Equals(Path.GetExtension(fileName), Prj2Files.Extension, StringComparison.OrdinalIgnoreCase)))
@@ -117,7 +136,7 @@ public sealed class LevelListService : ILevelList
 
 		LevelEntry changedEntry = project.Document.Levels[index] with { StartupFile = fileName };
 		Project changed = await SaveAsync(
-			project,
+			currentProject,
 			current =>
 			{
 				int position = RequireIndex(current, project, level);
@@ -138,11 +157,11 @@ public sealed class LevelListService : ILevelList
 		return new LevelFileChange(changed, LevelRecords.ToLevel(changed, changedEntry));
 	}
 
-	private async Task<Project> SaveAsync(Project project, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken)
+	private async Task<Project> SaveAsync(Func<Project> currentProject, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken)
 	{
-		ProjectDocument document = await _documents.UpdateAsync(project, change, cancellationToken).ConfigureAwait(false);
+		ProjectDocument document = await _documents.UpdateAsync(currentProject, change, cancellationToken).ConfigureAwait(false);
 
-		return project.WithDocument(document);
+		return currentProject().WithDocument(document);
 	}
 
 	private static int RequireIndex(ProjectDocument document, Project project, ProjectLevel level)

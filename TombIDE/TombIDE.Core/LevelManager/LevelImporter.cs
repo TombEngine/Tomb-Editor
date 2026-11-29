@@ -40,13 +40,17 @@ public sealed class LevelImporter : ILevelImporter
 		=> _documents = documents;
 
 	/// <inheritdoc/>
-	public async Task<LevelImportResult> ImportAsync(Project project, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default)
+	public Task<LevelImportResult> ImportAsync(Project project, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> ImportAsync(() => project, request, progress, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<LevelImportResult> ImportAsync(Func<Project> currentProject, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default)
 	{
 		await _importing.WaitAsync(cancellationToken).ConfigureAwait(false);
 
 		try
 		{
-			return await ImportCoreAsync(project, request, progress, cancellationToken).ConfigureAwait(false);
+			return await ImportCoreAsync(currentProject, request, progress, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -54,8 +58,9 @@ public sealed class LevelImporter : ILevelImporter
 		}
 	}
 
-	private async Task<LevelImportResult> ImportCoreAsync(Project project, ImportLevelRequest request, IProgress<LevelImportProgress>? progress, CancellationToken cancellationToken)
+	private async Task<LevelImportResult> ImportCoreAsync(Func<Project> currentProject, ImportLevelRequest request, IProgress<LevelImportProgress>? progress, CancellationToken cancellationToken)
 	{
+		Project project = currentProject();
 		(string name, string dataFileName) = LevelRecords.RequireNames(project, request.Name, request.DataFileName);
 		string source = Path.GetFullPath(request.SourcePrj2File);
 		string sourceFolder = Path.GetDirectoryName(source) ?? string.Empty;
@@ -76,7 +81,7 @@ public sealed class LevelImporter : ILevelImporter
 
 		try
 		{
-			return await ImportCoreAsync(project, request, new Names(name, dataFileName), source, copies, folder, progress, cancellationToken).ConfigureAwait(false);
+			return await ImportCoreAsync(currentProject, project, request, new Names(name, dataFileName), source, copies, folder, progress, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception exception)
 		{
@@ -99,6 +104,7 @@ public sealed class LevelImporter : ILevelImporter
 	}
 
 	private async Task<LevelImportResult> ImportCoreAsync(
+		Func<Project> currentProject,
 		Project project,
 		ImportLevelRequest request,
 		Names names,
@@ -166,9 +172,9 @@ public sealed class LevelImporter : ILevelImporter
 		LevelRecords.WriteLevelFile(folder, names.Name, startupFile);
 
 		var entry = new LevelEntry(names.Name, StoredPath.From(folder, project.Root), startupFile);
-		ProjectDocument document = await _documents.UpdateAsync(project, current => LevelRecords.AddEntry(current, project.Root, entry), cancellationToken).ConfigureAwait(false);
+		ProjectDocument document = await _documents.UpdateAsync(currentProject, current => LevelRecords.AddEntry(current, project.Root, entry), cancellationToken).ConfigureAwait(false);
 
-		Project changed = project.WithDocument(document);
+		Project changed = currentProject().WithDocument(document);
 		ScriptRegistration? registration = request.GenerateScript
 			? LevelScriptSection.For(project.Engine).Register(names.Name, names.DataFileName, request.AmbientSoundId, request.EnableHorizon)
 			: null;
@@ -176,7 +182,14 @@ public sealed class LevelImporter : ILevelImporter
 		return new LevelImportResult(changed, LevelRecords.ToLevel(changed, entry), registration, failures);
 	}
 
-	private static void CheckSource(Project project, string source)
+	/// <summary>
+	/// Checks that a file can be imported into a project: it is there, it is a <c>.prj2</c> file, not a backup of the level editor, and not in the levels folder of the project already. The Import
+	/// Level page asks it before it opens, so that a file that cannot be imported never gets a page.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="source">The path of the <c>.prj2</c> file.</param>
+	/// <exception cref="LevelOperationException">The file cannot be imported.</exception>
+	public static void CheckSource(Project project, string source)
 	{
 		if (!File.Exists(source))
 			throw new LevelOperationException(LevelProblem.SourceMissing, source, "The file " + source + " is not there.");

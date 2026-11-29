@@ -55,6 +55,46 @@ internal sealed class ImmediateDispatcher : IUiDispatcher
 	}
 }
 
+/// <summary>Takes a folder out of the way as the recycle bin does, and records it; a test can make it fail like a folder that is in use.</summary>
+internal sealed class FakeRecycler : IFolderRecycler
+{
+	public List<string> Recycled { get; } = [];
+
+	public bool Fail { get; set; }
+
+	public void Recycle(string folder)
+	{
+		if (Fail)
+			throw new IOException("A file is in use.");
+
+		Recycled.Add(folder);
+
+		// The indexer or a virus scanner can hold a file of a folder that was just made for a moment, as it can for the real recycle bin.
+		for (int attempt = 1; ; attempt++)
+		{
+			try
+			{
+				Directory.Delete(folder, recursive: true);
+
+				return;
+			}
+			catch (IOException) when (attempt < 10)
+			{
+				Thread.Sleep(50);
+			}
+		}
+	}
+
+	public void RecycleFile(string file)
+	{
+		if (Fail)
+			throw new IOException("A file is in use.");
+
+		Recycled.Add(file);
+		File.Delete(file);
+	}
+}
+
 /// <summary>Records what the shell tells the user.</summary>
 internal sealed class RecordingPrompts : IShellPrompts
 {
@@ -74,6 +114,19 @@ internal sealed class RecordingPrompts : IShellPrompts
 		Information.Add(message);
 
 		return Task.CompletedTask;
+	}
+
+	/// <summary>The questions that were asked, in order.</summary>
+	public List<string> Confirmations { get; } = [];
+
+	/// <summary>What the user answers to a question.</summary>
+	public bool ConfirmAnswer { get; set; } = true;
+
+	public Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText)
+	{
+		Confirmations.Add(message);
+
+		return Task.FromResult(ConfirmAnswer);
 	}
 }
 

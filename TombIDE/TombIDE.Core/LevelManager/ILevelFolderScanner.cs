@@ -21,6 +21,16 @@ public interface ILevelFolderScanner
 	/// <param name="cancellationToken">A token that cancels the scan; the project file is not written then.</param>
 	/// <returns>The project with its new levels, and what the scan found.</returns>
 	Task<LevelScanResult> ScanAsync(Project project, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Scans the levels folder of a project that can be renamed meanwhile (the project of a session): the project file is written through the project as it is when the write has its turn.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="updateGameSettings">Whether the game settings of the <c>.prj2</c> files of a new level are set to those of the project.</param>
+	/// <param name="progress">Receives the progress of the scan, one report for each folder.</param>
+	/// <param name="cancellationToken">A token that cancels the scan; the project file is not written then.</param>
+	/// <returns>The project with its new levels, and what the scan found.</returns>
+	Task<LevelScanResult> ScanAsync(Func<Project> currentProject, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

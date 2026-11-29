@@ -31,10 +31,22 @@ public interface ISessionPageFactory
 	/// <returns><see langword="true"/> when the page is offered for the project.</returns>
 	bool IsAvailableFor(ProjectSessionViewModel session) => true;
 
+	/// <summary>Gets a value indicating whether the session keeps the page for as long as it is open, so that it is made once (a mode page). A form that starts empty each time it is entered
+	/// (New Level, Import Level) is made again every time the history goes to it.</summary>
+	bool IsReusable => true;
+
 	/// <summary>
-	/// Creates the page for a session. The session keeps the page for as long as it is open, so the page is made once.
+	/// Creates the page for a session. The session keeps the page of a reusable factory for as long as it is open, so that page is made once.
 	/// </summary>
 	/// <param name="session">The session.</param>
 	/// <returns>The page.</returns>
 	ShellPageViewModel Create(ProjectSessionViewModel session);
+
+	/// <summary>
+	/// Creates the page for a session, for the entry of the navigation history that goes to it.
+	/// </summary>
+	/// <param name="session">The session.</param>
+	/// <param name="argument">What the entry carries (<see cref="Navigation.NavigationEntry.Argument"/>: the <c>.prj2</c> file that the Import Level page imports), or <see langword="null"/>.</param>
+	/// <returns>The page. A factory that has pages with an argument overrides this; the others ignore it.</returns>
+	ShellPageViewModel Create(ProjectSessionViewModel session, string? argument) => Create(session);
 }

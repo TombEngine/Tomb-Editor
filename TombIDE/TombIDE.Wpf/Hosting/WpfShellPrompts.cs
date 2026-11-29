@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.MessageBox;
+using Nickelony.Toolkit.Modal;
 using System.Threading.Tasks;
 using TombIDE.Presentation.Shell;
 using TombLib.Workbench.Dialogs;
@@ -28,4 +29,15 @@ public sealed class WpfShellPrompts : IShellPrompts
 	/// <inheritdoc/>
 	public Task ShowInformationAsync(string title, string message)
 		=> _messages.ShowAsync(message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+	/// <inheritdoc/>
+	public Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText)
+		=> _messages.ShowAsync(
+			message,
+			title,
+			MessageBoxIcon.Question,
+			[
+				new MessageBoxButton<bool>(confirmText, true),
+				new MessageBoxButton<bool>(cancelText, false, ModalButtonRoles.Default | ModalButtonRoles.Cancel)
+			]);
 }

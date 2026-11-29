@@ -18,6 +18,12 @@ public static class ShellPageIds
 	/// <summary>The Utilities.</summary>
 	public const string Utilities = "utilities";
 
+	/// <summary>The New Level page of the Level Manager (step 6.3).</summary>
+	public const string NewLevel = "levels.new";
+
+	/// <summary>The Import Level page of the Level Manager (step 6.3); its navigation entry carries the <c>.prj2</c> file that is imported.</summary>
+	public const string ImportLevel = "levels.import";
+
 	/// <summary>The Update Engine page of the Level Manager (step 6.6), which the engine item of the status bar opens.</summary>
 	public const string UpdateEngine = "update";
 }

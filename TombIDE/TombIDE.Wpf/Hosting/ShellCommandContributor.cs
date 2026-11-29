@@ -22,6 +22,7 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 	private readonly ShellViewModel _shell;
 	private readonly Localizer _text;
 	private readonly StudioFocus? _studioFocus;
+	private readonly PageKeyFocus? _pageKeys;
 
 	/// <summary>
 	/// Creates the contributor.
@@ -29,11 +30,13 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 	/// <param name="shell">The shell whose commands are contributed.</param>
 	/// <param name="text">The texts.</param>
 	/// <param name="studioFocus">Tells whether the keyboard focus is in a Scripting Studio, whose keys then take the place of the keys of the shell that it binds itself; <see langword="null"/> for none.</param>
-	public ShellCommandContributor(ShellViewModel shell, Localizer text, StudioFocus? studioFocus = null)
+	/// <param name="pageKeys">Tells whether the keyboard focus is in the part of a page that the key of a page command is for (the list of levels); <see langword="null"/> for none.</param>
+	public ShellCommandContributor(ShellViewModel shell, Localizer text, StudioFocus? studioFocus = null, PageKeyFocus? pageKeys = null)
 	{
 		_shell = shell;
 		_text = text;
 		_studioFocus = studioFocus;
+		_pageKeys = pageKeys;
 	}
 
 	/// <inheritdoc/>
@@ -68,6 +71,10 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 	{
 		if (!command.CanRun)
 			return _text["TombIDE.Shell.Commands.Unavailable"];
+
+		// The key of a page command is the page's only while the focus is in the part of the page that it is for: Delete in the search box deletes text.
+		if (_pageKeys is not null && !_pageKeys.IsKeyAvailable(command.Id))
+			return _text["TombIDE.Shell.Commands.OutOfFocus"];
 
 		return _studioFocus is not null && !_studioFocus.IsKeyAvailable(command.Id) ? _text["TombIDE.Shell.Commands.InStudio"] : null;
 	}

@@ -3,6 +3,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -96,6 +97,12 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// <summary>Gets the actions of the project: launch the game, show the folder.</summary>
 	public ProjectActions Actions { get; }
 
+	/// <summary>
+	/// Gets the view model that the dialogs of the session's pages are owned by: the shell, which the window of the application shows. It is <see langword="null"/> for a session that no shell
+	/// holds (a test).
+	/// </summary>
+	public INotifyPropertyChanged? DialogOwner { get; internal set; }
+
 	/// <summary>Gets the navigation history of the session.</summary>
 	public SessionNavigation Navigation { get; } = new();
 
@@ -150,11 +157,19 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		get
 		{
 			if (_currentPage is null && Navigation.Current is { } entry)
-				_currentPage = PageFor(entry.PageId);
+				_currentPage = PageFor(entry);
 
 			return _currentPage;
 		}
 	}
+
+	/// <summary>
+	/// Gets a page of the session that its factory keeps (a mode page), made when it is first asked for.
+	/// </summary>
+	/// <param name="pageId">The id of the page.</param>
+	/// <returns>The page, or <see langword="null"/> when no factory makes it, or the page is made again for each visit.</returns>
+	public ShellPageViewModel? GetPage(string pageId)
+		=> _pageFactories.FirstOrDefault(factory => factory.Id == pageId) is { IsReusable: true } ? PageFor(new NavigationEntry(pageId)) : null;
 
 	/// <summary>
 	/// Starts the session: makes the files that the studio needs on a pool thread, then mounts the studio as soon as the view has offered its container.
@@ -363,18 +378,20 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		=> _pageFactories.Any(factory => factory.Id == entry.PageId)
 			&& (entry.Location is not { } location || !Path.IsPathRooted(location.Document) || File.Exists(location.Document));
 
-	private ShellPageViewModel? PageFor(string pageId)
+	private ShellPageViewModel? PageFor(NavigationEntry entry)
 	{
-		if (_pages.TryGetValue(pageId, out ShellPageViewModel? page))
+		if (_pages.TryGetValue(entry.PageId, out ShellPageViewModel? page))
 			return page;
 
-		ISessionPageFactory? factory = _pageFactories.FirstOrDefault(candidate => candidate.Id == pageId);
+		ISessionPageFactory? factory = _pageFactories.FirstOrDefault(candidate => candidate.Id == entry.PageId);
 
 		if (factory is null)
 			return null;
 
-		page = factory.Create(this);
-		_pages[pageId] = page;
+		page = factory.Create(this, entry.Argument);
+
+		if (factory.IsReusable)
+			_pages[entry.PageId] = page;
 
 		return page;
 	}

@@ -23,4 +23,16 @@ public interface ILevelImporter
 	/// <exception cref="LevelOperationException">A name is not valid, the file cannot be imported, or the folder of the level has files in it.</exception>
 	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
 	Task<LevelImportResult> ImportAsync(Project project, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Imports a level into a project that can be renamed meanwhile (the project of a session): the project file is written through the project as it is when the write has its turn.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="request">What the user chose.</param>
+	/// <param name="progress">Receives the progress of the copy and the update.</param>
+	/// <param name="cancellationToken">A token that cancels the import between two files.</param>
+	/// <returns>The project with the imported level, the level, and the request to register it in the scripts when asked for.</returns>
+	/// <exception cref="LevelOperationException">A name is not valid, the file cannot be imported, or the folder of the level has files in it.</exception>
+	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
+	Task<LevelImportResult> ImportAsync(Func<Project> currentProject, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default);
 }

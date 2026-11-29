@@ -11,4 +11,6 @@ namespace TombIDE.Presentation.Shell;
 /// <param name="IconKey">The key of the 48 px picture, which the tile shows at 32 px (<c>add-48</c>).</param>
 /// <param name="Command">What the tile does.</param>
 /// <param name="AutomationId">The automation id of the tile, for the tests of the real application.</param>
-public sealed record ShellTileViewModel(string Title, string Text, string IconKey, ICommand Command, string AutomationId);
+/// <param name="IsOnLowPane">Whether the tile sits in a Low pane (the empty list of the Level Manager): it takes the normal tone then, so that it shows against the pane (design V12). The tiles of the
+/// start page sit on the page and have the Low tone.</param>
+public sealed record ShellTileViewModel(string Title, string Text, string IconKey, ICommand Command, string AutomationId, bool IsOnLowPane = false);

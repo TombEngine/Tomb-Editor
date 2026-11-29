@@ -1659,6 +1659,7 @@
 				"Project": "Project",
 				"Navigation": "Navigation",
 				"Game": "Game",
+				"Levels": "Levels",
 				"Help": "Help"
 			},
 			"LaunchGame": "Launch Game",
@@ -1679,6 +1680,13 @@
 			"ShowAllCommands": "Show All Commands",
 			"SearchProjects": "Search Projects",
 			"ShowShortcuts": "Keyboard Shortcuts...",
+			"LevelOpenInEditor": "Open Level in Tomb Editor",
+			"LevelRebuild": "Re-build Level",
+			"LevelMoveUp": "Move Level Up",
+			"LevelMoveDown": "Move Level Down",
+			"LevelRename": "Rename Level...",
+			"LevelDelete": "Delete Level...",
+			"OutOfFocus": "This key works while the list of levels has the focus.",
 			"Unavailable": "This command cannot run right now.",
 			"InStudio": "The Scripting Studio has this key while it has the focus."
 		},
@@ -1831,6 +1839,210 @@
 			"Reloaded": "{0} was reloaded from its project file.",
 			"Kept": "{0} was kept as it is open; its project file was written again.",
 			"Missing": "The project file {0} is gone. It is written again with the next change."
+		},
+		"LevelManager": {
+			"ExternalPrefix": "(Ext.) ",
+			"SearchCount": "{0} of {1}",
+			"Hint": {
+				"Reorder": "Drag to reorder, or use {0} and {1}",
+				"Filtered": "Clear the search to reorder"
+			},
+			"Toolbar": {
+				"Create": "Create a New Level...",
+				"Import": "Import an Existing Level...",
+				"Refresh": "Refresh List"
+			},
+			"Heading": {
+				"RebuildAll": "Re-build All Levels",
+				"Publish": "Publish..."
+			},
+			"Search": {
+				"Hint": "Search levels",
+				"NoMatch": "No level matches the search."
+			},
+			"Empty": {
+				"Title": "No levels yet",
+				"Text": "Create a level from the level template of the engine, or import a .prj2 file that you already have."
+			},
+			"Tile": {
+				"New": {
+					"Title": "Create a New Level...",
+					"Text": "Start from the level template of the engine."
+				},
+				"Import": {
+					"Title": "Import an Existing Level...",
+					"Text": "Copy or link .prj2 files that you already have."
+				}
+			},
+			"Action": {
+				"Rebuild": "Re-build Level",
+				"OpenInEditor": "Open in Tomb Editor"
+			},
+			"Menu": {
+				"MoveUp": "Move Up",
+				"MoveDown": "Move Down",
+				"Rename": "Rename Level...",
+				"OpenFolder": "Open Level Folder",
+				"Delete": "Delete Level..."
+			},
+			"Tooltip": {
+				"Rename": "Rename Level...",
+				"OpenFolder": "Open Level Folder",
+				"Delete": "Delete Level..."
+			},
+			"Health": {
+				"FolderMissing": "The folder of the level is not there.",
+				"NoLevelFile": "The folder of the level has no .prj2 file.",
+				"StartupFileMissing": "The .prj2 file that the level opens is not in its folder."
+			},
+			"Build": {
+				"Queued": "Queued",
+				"Running": "{0} %",
+				"Failed": "Failed",
+				"SucceededTooltip": "The last build succeeded"
+			},
+			"Delete": {
+				"Title": "Delete Level",
+				"Folder": "Delete the level {0}? Its folder and all its files go into the recycle bin.",
+				"List": "Remove the level {0} from the list? Its folder and its files are not touched.",
+				"Confirm": "Delete Level",
+				"ConfirmList": "Remove from List",
+				"Cancel": "Cancel",
+				"Status": "Removed the level {0}."
+			},
+			"Open": {
+				"NoEditor": "Tomb Editor was not found next to TombIDE.",
+				"Invalid": "The level {0} cannot be opened: {1} Refresh the list, or remove the level.",
+				"Failed": "Tomb Editor could not open {0}: {1}",
+				"Status": "Opened {0} in Tomb Editor."
+			},
+			"Status": {
+				"OpenFolderMissing": "The folder {0} is not there."
+			},
+			"Scan": {
+				"Added": "Found {0} new levels in the levels folder.",
+				"AddedOne": "Found a new level in the levels folder.",
+				"None": "No new levels in the levels folder.",
+				"Stray": "{0} .prj2 files lie directly in the levels folder; each level belongs in a folder of its own.",
+				"Failed": "The levels folder could not be scanned: {0}"
+			},
+			"New": {
+				"Title": "New Level",
+				"Create": "Create",
+				"Progress": "Creating {0}...",
+				"Summary": "Will create {0} from the {1} level template and add it to the end of the level list",
+				"Status": {
+					"Creating": "Creating {0}...",
+					"Created": "Created {0}",
+					"Canceled": "Canceled the creation of {0}",
+					"Failed": "{0} could not be created"
+				}
+			},
+			"Import": {
+				"Title": "Import Level",
+				"Import": "Import Level",
+				"PickerTitle": "Choose the .prj2 file that you want to import",
+				"PickerFilter": "Tomb Editor levels (*.prj2)",
+				"SourceLabel": "Source .prj2:",
+				"ModeLabel": "Import mode:",
+				"ModeSpecified": "Only import the specified .prj2 file and copy it into the project's /Levels/ folder",
+				"ModeSelected": "Import selected .prj2 files from the specified folder and copy them",
+				"ModeKeep": "Import the whole specified folder but keep its original location (Not recommended)",
+				"SelectAll": "Select All",
+				"DeselectAll": "Deselect All",
+				"UpdateSettings": "Set the Game settings of the .prj2 files in the folder to those of the project",
+				"BackupCannot": "Backup, cannot be imported",
+				"Progress": "Copying {0} of {1} files",
+				"Summary": {
+					"Copy": "Copies {0} .prj2 files into {1} and adds {2} to the end of the level list",
+					"CopyOne": "Copies {0} .prj2 file into {1} and adds {2} to the end of the level list",
+					"Keep": "Adds {0} to the end of the level list; its files stay in {1}"
+				},
+				"Status": {
+					"Importing": "Importing {0}...",
+					"Imported": "Imported {0}",
+					"Canceled": "Canceled the import of {0}",
+					"Failed": "{0} could not be imported"
+				},
+				"Failures": "The level was imported, but the game settings of {0} .prj2 files could not be updated:\n{1}"
+			},
+			"Form": {
+				"NameLabel": "Level name:",
+				"CustomName": "Use custom PRJ2 / DATA name",
+				"FileLabel": "PRJ2 / DATA name:",
+				"Derived": "derived from the name"
+			},
+			"Script": {
+				"Title": "Script",
+				"GenerateLua": "Generate Lua script",
+				"GenerateClassic": "Generate a new [Level] section in {0}",
+				"GenerateGameflow": "Add the level to {0}",
+				"AmbientLabel": "Ambient sound ID:",
+				"AmbientInvalid": "The ambient sound is a number that is not negative.",
+				"OpenAudio": "Open /{0}/",
+				"Horizon": "Enable HORIZON",
+				"HorizonNote": "Makes the skybox visible in the level.",
+				"DescriptionOff": "The level is not added to the scripts. Add it by hand after it is made.",
+				"DescriptionLua": "Creates Scripts\\Levels\\{0}.lua, adds the level to {1} and its name to {2}.",
+				"DescriptionClassic": "Adds a [Level] section to {0} and the name of the level to the language file.",
+				"DescriptionGameflow": "Adds a level entry to {0}.",
+				"DescriptionGameflowHorizon": "Adds a level entry to {0}, with the horizon setting.",
+				"RegisterFailed": "The level {0} was added, but the Scripting Studio could not register it in the scripts: {1}"
+			},
+			"Details": {
+				"SettingsTab": "Settings",
+				"ResourcesTab": "Resources",
+				"Header": "Selected level: {0}",
+				"HeaderNone": "Selected level",
+				"Intro": "Which .prj2 file opens in Tomb Editor and gets built",
+				"UseLatest": "Use the latest .prj2 file by date as the default level file",
+				"UseSpecific": "Use a specific .prj2 file from the folder:",
+				"ShowAll": "Show all .prj2 files (includes backup files)",
+				"FileColumn": "File",
+				"ModifiedColumn": "Modified",
+				"Backup": "Backup",
+				"Today": "Today {0:HH:mm}",
+				"Yesterday": "Yesterday {0:HH:mm}",
+				"Date": "{0:d} {0:HH:mm}",
+				"Opens": "The level opens {0}.",
+				"NoFile": "The level has no .prj2 file to open.",
+				"EmptyTitle": "No level selected",
+				"EmptyText": "Select a level to choose its main .prj2 file and see its textures, wads and imported geometry."
+			},
+			"Resources": {
+				"Textures": "Textures",
+				"Wads": "Wad Files",
+				"Geometry": "Imported Geometry",
+				"NotFound": "File not found",
+				"Loading": "Loading resources...",
+				"None": "This level names no textures, wads or imported geometry.",
+				"Open": "Open",
+				"OpenFolder": "Open Containing Folder",
+				"OpenWith": "Open With...",
+				"OpenFailed": "{0} could not be opened: {1}"
+			},
+			"Error": {
+				"InvalidName": "The level name has nothing left after the characters that a folder or a script cannot have are removed.",
+				"NameNotPlainText": "The level name must be plain English text: letters, digits and the usual punctuation.",
+				"InvalidDataFileName": "The data file name has nothing left after its special characters are replaced.",
+				"DataFileNameNotPlainText": "The data file name must be plain English text: letters, digits and underscores.",
+				"NameInUse": "The project has a level called {0} already.",
+				"FolderNotEmpty": "The folder {0} is in the levels folder and has files in it.",
+				"SourceMissing": "The file {0} is not there.",
+				"NotAPrj2File": "{0} is not a .prj2 file.",
+				"BackupFile": "{0} is a backup of the level editor and cannot be imported.",
+				"AlreadyInLevelsFolder": "This file is in the levels folder of the project already.",
+				"AlreadyListed": "The project lists the level in {0} already.",
+				"NothingSelected": "Select at least one .prj2 file to copy.",
+				"NotListed": "The project does not list the level any more. Refresh the list.",
+				"ExternalFolder": "The folder of an external level is never deleted.",
+				"FolderMissing": "The folder {0} is not there.",
+				"FolderExists": "A folder called {0} is there already.",
+				"FolderLocked": "The folder {0} is in use, so the level cannot be changed.",
+				"FileNotInLevel": "{0} is not a .prj2 file in the folder of the level.",
+				"Failed": "The level could not be made: {0}",
+				"Other": "{0}"
+			}
 		},
 		"Studio": {
 			"ExternalChange": "The Scripting Studio changed script files of {0}."

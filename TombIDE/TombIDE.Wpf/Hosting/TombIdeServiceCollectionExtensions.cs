@@ -25,6 +25,7 @@ using TombIDE.Core.Publish;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
+using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
@@ -154,6 +155,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.TryAddSingleton<ISessionStudioFactory, NoSessionStudioFactory>();
 
 		// The modes of the sidebar, in its order; the first is the page that a new session starts on.
+		services.AddSingleton<LevelManagerServices>();
 		services.AddSingleton<ISessionPageFactory, LevelManagerPageFactory>();
 		services.AddSingleton<ISessionPageFactory, ScriptPageFactory>();
 		services.AddSingleton<ISessionPageFactory, PluginManagerPageFactory>();
@@ -169,6 +171,7 @@ public static class TombIdeServiceCollectionExtensions
 		string shortcutsFile = Path.Combine(environment.ConfigDirectory, "ShellKeyBindings.json");
 
 		services.AddWorkbenchKeyBindings(shortcutsFile, _ => new SharedKeyBindingOverrideStore(shortcutsFile));
+		services.AddSingleton<PageKeyFocus>();
 		services.AddSingleton<ShellCommandContributor>();
 		services.AddSingleton<ICommandContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
 		services.AddSingleton<IKeyBindingContributor>(provider => provider.GetRequiredService<ShellCommandContributor>());
