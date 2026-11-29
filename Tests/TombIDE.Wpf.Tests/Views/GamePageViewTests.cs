@@ -165,12 +165,25 @@ public class GamePageViewTests
 
 			Assert.AreEqual("4:3", chip.Content);
 
-			// The menu is a popup that is built when it opens.
+			// The chip has a surface of its own, so that its light text reads on a white picture.
+			Assert.IsTrue(chip.Parent is Border { Background: SolidColorBrush { Color.A: >= 0x99 } }, "The chip sits on a dark, mostly opaque surface.");
+
+			// The menu is a popup that is built when it opens: the shapes and the notes are in it (in the real exe the menu came up empty, because it reached the chip by the name of an element).
 			chip.IsOpen = true;
 
 			WpfTestHost.Flush();
 
-			Assert.IsNotNull(chip.DropDownContent);
+			Assert.IsInstanceOfType(chip.DropDownContent, typeof(ShapeMenuViewModel));
+
+			var presenter = (ContentPresenter)chip.Template.FindName("PART_ContentPresenter", chip);
+			presenter.Measure(new Size(600, 600));
+			presenter.Arrange(new Rect(0, 0, 600, 600));
+			presenter.UpdateLayout();
+
+			string[] ids = [.. FindAll<Button>(presenter).Select(static button => AutomationId(button))];
+
+			CollectionAssert.IsSubsetOf(new[] { "Shape.4:3", "Shape.16:10", "Shape.16:9", "Shape.21:9" }, ids, "The menu lists the four screen shapes.");
+			Assert.IsTrue(FindAll<TextBlock>(presenter).Any(static block => block.Text.Length > 0 && block.Text.Contains(':', StringComparison.Ordinal)), "A shape names itself in the menu.");
 		});
 	}
 

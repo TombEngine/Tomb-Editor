@@ -85,6 +85,45 @@
 					</Grid>
 				</Button>
 			</DataTemplate>
+
+			<!--
+				The menu of the chip. It is the content of the drop-down (a popup is outside the logical tree of the chip, so a binding by element name does not reach the chip from inside it, which
+				left the menu empty in the real exe); its data template is found through the resources of this view.
+			-->
+			<DataTemplate DataType="{x:Type game:ShapeMenuViewModel}">
+				<StackPanel MinWidth="320">
+					<ItemsControl
+						Focusable="False"
+						IsTabStop="False"
+						ItemsSource="{Binding Items}" />
+					<TextBlock
+						Margin="6,8,6,0"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding Note}"
+						TextWrapping="Wrap" />
+					<Border
+						Margin="0,8,0,4"
+						BorderBrush="{DynamicResource Brush_Border_Low}"
+						BorderThickness="0,1,0,0"
+						Visibility="{Binding HasAddVersion, Converter={StaticResource VisibleIfTrue}}" />
+					<Button
+						AutomationProperties.AutomationId="AddShapeVersion"
+						Click="OnMenuItemClick"
+						Command="{Binding AddVersionCommand}"
+						Content="{Binding AddVersionText}"
+						HorizontalContentAlignment="Left"
+						Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+						Visibility="{Binding HasAddVersion, Converter={StaticResource VisibleIfTrue}}" />
+					<Button
+						AutomationProperties.AutomationId="RemoveShapeVersion"
+						Click="OnMenuItemClick"
+						Command="{Binding RemoveVersionCommand}"
+						Content="{Binding RemoveVersionText}"
+						HorizontalContentAlignment="Left"
+						Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+						Visibility="{Binding HasRemoveVersion, Converter={StaticResource VisibleIfTrue}}" />
+				</StackPanel>
+			</DataTemplate>
 		</ResourceDictionary>
 	</UserControl.Resources>
 
@@ -167,54 +206,24 @@
 							TextTrimming="CharacterEllipsis" />
 					</Border>
 
-					<darkUIControls:DropDownButton
-						x:Name="Chip"
-						Height="20"
+					<!--  The chip has a surface of its own: a picture can be as light as a white legal screen, and the text of the chip is light.  -->
+					<Border
 						Margin="8"
 						HorizontalAlignment="Right"
 						VerticalAlignment="Top"
-						AutomationProperties.AutomationId="{Binding Id, StringFormat=ShapeChip.{0}}"
-						AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.View.Slot.ShapeChip}"
-						Content="{Binding ShapeMenu.ChipText}"
-						DropDownPosition="Right"
+						Background="#CC000000"
+						CornerRadius="3"
 						Visibility="{Binding HasShapeChip, Converter={StaticResource VisibleIfTrue}}">
-						<darkUIControls:DropDownButton.DropDownContent>
-							<StackPanel
-								MinWidth="320"
-								DataContext="{Binding DataContext.ShapeMenu, ElementName=Chip}">
-								<ItemsControl
-									Focusable="False"
-									IsTabStop="False"
-									ItemsSource="{Binding Items}" />
-								<TextBlock
-									Margin="6,8,6,0"
-									Foreground="{DynamicResource Brush_Text_Muted}"
-									Text="{Binding Note}"
-									TextWrapping="Wrap" />
-								<Border
-									Margin="0,8,0,4"
-									BorderBrush="{DynamicResource Brush_Border_Low}"
-									BorderThickness="0,1,0,0"
-									Visibility="{Binding HasAddVersion, Converter={StaticResource VisibleIfTrue}}" />
-								<Button
-									AutomationProperties.AutomationId="AddShapeVersion"
-									Click="OnMenuItemClick"
-									Command="{Binding AddVersionCommand}"
-									Content="{Binding AddVersionText}"
-									HorizontalContentAlignment="Left"
-									Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-									Visibility="{Binding HasAddVersion, Converter={StaticResource VisibleIfTrue}}" />
-								<Button
-									AutomationProperties.AutomationId="RemoveShapeVersion"
-									Click="OnMenuItemClick"
-									Command="{Binding RemoveVersionCommand}"
-									Content="{Binding RemoveVersionText}"
-									HorizontalContentAlignment="Left"
-									Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-									Visibility="{Binding HasRemoveVersion, Converter={StaticResource VisibleIfTrue}}" />
-							</StackPanel>
-						</darkUIControls:DropDownButton.DropDownContent>
-					</darkUIControls:DropDownButton>
+						<darkUIControls:DropDownButton
+							x:Name="Chip"
+							Height="20"
+							AutomationProperties.AutomationId="{Binding Id, StringFormat=ShapeChip.{0}}"
+							AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.View.Slot.ShapeChip}"
+							Content="{Binding ShapeMenu.ChipText}"
+							DropDownContent="{Binding ShapeMenu}"
+							DropDownPosition="Right"
+							Foreground="#E0E0E0" />
+					</Border>
 				</Grid>
 
 				<ProgressBar
