@@ -201,6 +201,80 @@
 		</Setter>
 	</Style>
 
+	<!--
+		Outline button: a 1 px border in the control-border brush and no fill at rest, so that it takes on the colour of what it sits on (a notice, a row of problems); the fills of the normal button
+		come on hover and press. It fits its content and stays at the left of a vertical list instead of stretching. Its content is an icon and a text, or the text alone.
+	-->
+	<Style
+		x:Key="ButtonOutline"
+		BasedOn="{StaticResource ButtonWithIconAndText}"
+		TargetType="{x:Type Button}">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="HorizontalAlignment" Value="Left" />
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type Button}">
+					<Grid SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+						<Border
+							x:Name="frame"
+							Background="{TemplateBinding Background}"
+							BorderBrush="{TemplateBinding BorderBrush}"
+							BorderThickness="{TemplateBinding BorderThickness}" />
+
+						<Rectangle
+							x:Name="hoverRect"
+							Margin="{TemplateBinding BorderThickness}"
+							Fill="{DynamicResource Brush_HoverHighlight}"
+							Opacity="{DynamicResource Opacity_HoveredHighlight}"
+							Visibility="Hidden" />
+						<Rectangle
+							x:Name="pressRect"
+							Margin="{TemplateBinding BorderThickness}"
+							Fill="{DynamicResource Brush_PressHighlight}"
+							Opacity="{DynamicResource Opacity_PressedHighlight}"
+							Visibility="Hidden" />
+
+						<Border Padding="{TemplateBinding Padding}" BorderThickness="{TemplateBinding BorderThickness}">
+							<ContentPresenter
+								x:Name="contentPresenter"
+								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+								Content="{TemplateBinding Content}"
+								ContentTemplate="{TemplateBinding ContentTemplate}"
+								RecognizesAccessKey="True" />
+						</Border>
+					</Grid>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="frame" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+						</Trigger>
+
+						<Trigger Property="IsFocused" Value="True">
+							<Setter Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+						</Trigger>
+
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsMouseOver" Value="True" />
+								<Condition Property="IsPressed" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
+							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+						</MultiTrigger>
+
+						<Trigger Property="IsPressed" Value="True">
+							<Setter TargetName="frame" Property="Background" Value="{DynamicResource Brush_Background_ClickableControl}" />
+							<Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
 	<Style
 		x:Key="ButtonFlatLargeIconOnly"
 		BasedOn="{StaticResource ButtonWithIconOnly}"

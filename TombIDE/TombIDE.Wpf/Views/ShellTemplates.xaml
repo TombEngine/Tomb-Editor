@@ -21,7 +21,7 @@
 		<ResourceDictionary Source="ShellStyles.xaml" />
 	</ResourceDictionary.MergedDictionaries>
 
-	<!--  The buttons of a notice, beside its text: bordered buttons of 24 px, 8 px apart (design U20).  -->
+	<!--  The buttons of a notice, beside its text: outline buttons of 24 px, 8 px apart (design U20, owner decision 2026-11-29).  -->
 	<DataTemplate x:Key="NoticeActionsTemplate">
 		<ItemsControl
 			Focusable="False"
@@ -39,7 +39,8 @@
 					<Button
 						AutomationProperties.AutomationId="{Binding AutomationId}"
 						Command="{Binding Command}"
-						IsDefault="{Binding IsDefault}">
+						IsDefault="{Binding IsDefault}"
+						Style="{StaticResource ButtonOutline}">
 						<StackPanel Orientation="Horizontal">
 							<Image
 								Width="16"
@@ -138,11 +139,11 @@
 				<ItemsControl.ItemTemplate>
 					<DataTemplate DataType="{x:Type notices:NoticeAction}">
 						<Button
-							Margin="0,0,4,0"
+							Margin="0,0,8,0"
 							AutomationProperties.AutomationId="{Binding AutomationId}"
 							Command="{Binding Command}"
 							Content="{Binding Label}"
-							Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" />
+							Style="{StaticResource ButtonOutline}" />
 					</DataTemplate>
 				</ItemsControl.ItemTemplate>
 			</ItemsControl>
