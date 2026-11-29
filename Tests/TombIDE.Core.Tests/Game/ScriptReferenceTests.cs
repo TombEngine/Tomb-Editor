@@ -263,4 +263,41 @@ public class ScriptReferenceTests
 			Directory.Delete(folder, recursive: true);
 		}
 	}
+
+	[TestMethod]
+	public async Task AFileChangerLeavesAScriptThatIsNotUtf8AloneAndKeepsTheCharactersOfOneThatIs()
+	{
+		string folder = Path.Combine(Path.GetTempPath(), "tombide-script-" + Guid.NewGuid().ToString("N"));
+
+		_ = Directory.CreateDirectory(folder);
+
+		try
+		{
+			var changer = new FileScriptReferenceChanger();
+			ScriptReferenceLocator locator = Locator(EngineIds.Tr1x, "menu-image");
+			string ansi = Path.Combine(folder, "ansi.json5");
+			string utf8 = Path.Combine(folder, "utf8.json5");
+			string utf16 = Path.Combine(folder, "utf16.json5");
+			string text = "{\r\n    // caf" + (char)0xE9 + " du m" + (char)0xE9 + "tro\r\n    \"main_menu_picture\": \"title.webp\",\r\n}\r\n";
+
+			File.WriteAllText(ansi, text, Encoding.Latin1);
+			File.WriteAllText(utf8, text, new UTF8Encoding(false));
+			File.WriteAllText(utf16, text, Encoding.Unicode);
+
+			byte[] ansiBefore = File.ReadAllBytes(ansi);
+			byte[] utf16Before = File.ReadAllBytes(utf16);
+
+			Assert.IsFalse(await changer.ChangeAsync(new ScriptReferenceChange(ansi, locator, "title.webp", "title.png")), "A Latin-1 script would lose its accents if it were written back as UTF-8.");
+			Assert.IsFalse(await changer.ChangeAsync(new ScriptReferenceChange(utf16, locator, "title.webp", "title.png")), "A UTF-16 script is not UTF-8 either.");
+			CollectionAssert.AreEqual(ansiBefore, File.ReadAllBytes(ansi), "The file is as it was.");
+			CollectionAssert.AreEqual(utf16Before, File.ReadAllBytes(utf16));
+
+			Assert.IsTrue(await changer.ChangeAsync(new ScriptReferenceChange(utf8, locator, "title.webp", "title.png")));
+			Assert.AreEqual(text.Replace("title.webp", "title.png", StringComparison.Ordinal), File.ReadAllText(utf8, new UTF8Encoding(false, true)), "The accents are the same characters.");
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
+	}
 }

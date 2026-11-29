@@ -177,6 +177,23 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 	}
 
 	[TestMethod]
+	public async Task AScriptThatIsNotUtf8IsNotChangedWithoutAStudioAndTheWrittenFilesAreTakenBack()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		string gameflow = GameWorkspace.Engine(project, "cfg/tr1/gameflow.json5");
+
+		// A comment with an accent in an ANSI code page: written back as UTF-8 the accent would be a different character.
+		File.WriteAllText(gameflow, "// caf" + (char)0xE9 + "\r\n" + File.ReadAllText(gameflow), System.Text.Encoding.Latin1);
+
+		string[] before = Scenarios.Snapshot(project.EngineRoot);
+
+		ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		Assert.AreEqual(ImageSlotProblem.ScriptNotChanged, error.Problem);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot), "The picture and the script are as they were.");
+	}
+
+	[TestMethod]
 	public async Task AScriptChangeThatEndsWithAnExceptionTakesTheWrittenFilesBack()
 	{
 		Project project = Game.CreateProject(EngineIds.Tr1x);

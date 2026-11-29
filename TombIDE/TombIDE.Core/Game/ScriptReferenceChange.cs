@@ -36,11 +36,13 @@ public interface IScriptReferenceChanger
 }
 
 /// <summary>
-/// Changes the name in the file of the script itself, atomically. It is used where no studio answers the requests of the session; a studio edits the document instead.
+/// Changes the name in the file of the script itself, atomically. It is used where no studio answers the requests of the session; a studio edits the document instead. The file is read
+/// as UTF-8 and nothing else: a script in another encoding (an ANSI code page, UTF-16) is not changed, since writing it back as UTF-8 would corrupt its characters, so the change is refused.
 /// </summary>
 public sealed class FileScriptReferenceChanger : IScriptReferenceChanger
 {
 	private static readonly UTF8Encoding s_utf8 = new(encoderShouldEmitUTF8Identifier: false);
+	private static readonly UTF8Encoding s_strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
 	private readonly AtomicFileWriter _writer = new();
 
@@ -52,7 +54,16 @@ public sealed class FileScriptReferenceChanger : IScriptReferenceChanger
 
 		byte[] bytes = await File.ReadAllBytesAsync(change.File, cancellationToken).ConfigureAwait(false);
 		bool hasBom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-		string text = s_utf8.GetString(bytes, hasBom ? 3 : 0, bytes.Length - (hasBom ? 3 : 0));
+		string text;
+
+		try
+		{
+			text = s_strict.GetString(bytes, hasBom ? 3 : 0, bytes.Length - (hasBom ? 3 : 0));
+		}
+		catch (DecoderFallbackException)
+		{
+			return false;
+		}
 
 		IReadOnlyList<ScriptTextEdit>? edits = ScriptReferenceEditor.Compute(text, change.Locator, change.OldValue, change.NewValue);
 
