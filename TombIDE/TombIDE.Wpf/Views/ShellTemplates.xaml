@@ -35,6 +35,14 @@
 		<views:LevelManagerView />
 	</DataTemplate>
 
+	<DataTemplate DataType="{x:Type levels:NewLevelPageViewModel}">
+		<views:NewLevelView />
+	</DataTemplate>
+
+	<DataTemplate DataType="{x:Type levels:ImportLevelPageViewModel}">
+		<views:ImportLevelView />
+	</DataTemplate>
+
 	<DataTemplate DataType="{x:Type pages:ModePageViewModel}">
 		<views:ModePageView />
 	</DataTemplate>

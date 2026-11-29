@@ -157,6 +157,8 @@ public static class TombIdeServiceCollectionExtensions
 		// The modes of the sidebar, in its order; the first is the page that a new session starts on.
 		services.AddSingleton<LevelManagerServices>();
 		services.AddSingleton<ISessionPageFactory, LevelManagerPageFactory>();
+		services.AddSingleton<ISessionPageFactory, NewLevelPageFactory>();
+		services.AddSingleton<ISessionPageFactory, ImportLevelPageFactory>();
 		services.AddSingleton<ISessionPageFactory, ScriptPageFactory>();
 		services.AddSingleton<ISessionPageFactory, PluginManagerPageFactory>();
 		services.AddSingleton<ISessionPageFactory, UtilitiesPageFactory>();

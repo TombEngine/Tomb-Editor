@@ -80,7 +80,7 @@ internal sealed class ShellParts : IDisposable
 
 	/// <summary>The pages of the modes with the real Level Manager, in the order of the sidebar.</summary>
 	public ISessionPageFactory[] StandardPages()
-		=> [new LevelManagerPageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(Text), new UtilitiesPageFactory(Text)];
+		=> [new LevelManagerPageFactory(LevelServices), new NewLevelPageFactory(LevelServices), new ImportLevelPageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(Text), new UtilitiesPageFactory(Text)];
 
 	/// <summary>The write gate that the level services of the test share with the session manager.</summary>
 	public ProjectDocumentWriter Documents { get; } = new(EngineCatalog.BuiltIn);

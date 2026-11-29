@@ -19,24 +19,6 @@
 				<ResourceDictionary Source="SetupPageResources.xaml" />
 			</ResourceDictionary.MergedDictionaries>
 
-			<!--  A label of the form (the 148 px column): normal text, centred on the first line of its value.  -->
-			<Style
-				x:Key="FormLabel"
-				TargetType="{x:Type TextBlock}">
-				<Setter Property="Height" Value="24" />
-				<Setter Property="VerticalAlignment" Value="Top" />
-				<Setter Property="LineHeight" Value="24" />
-				<Setter Property="Margin" Value="0,0,8,12" />
-			</Style>
-
-			<!--  A value of the form: plain text for what is read only, centred on the line of a 24 px box.  -->
-			<Style
-				x:Key="FormValue"
-				TargetType="{x:Type TextBlock}">
-				<Setter Property="LineHeight" Value="24" />
-				<Setter Property="TextWrapping" Value="Wrap" />
-				<Setter Property="Margin" Value="0,0,0,12" />
-			</Style>
 		</ResourceDictionary>
 	</UserControl.Resources>
 

@@ -3,6 +3,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf">
 
@@ -22,10 +23,29 @@
 		FalseValue="1"
 		TrueValue="0.5" />
 
+	<!--  A label of the form (the 148 px column): normal text, centred on the first line of its value.  -->
+	<Style
+		x:Key="FormLabel"
+		TargetType="{x:Type TextBlock}">
+		<Setter Property="Height" Value="24" />
+		<Setter Property="VerticalAlignment" Value="Top" />
+		<Setter Property="LineHeight" Value="24" />
+		<Setter Property="Margin" Value="0,0,8,12" />
+	</Style>
+
+	<!--  A value of the form: plain text for what is read only, centred on the line of a 24 px box.  -->
+	<Style
+		x:Key="FormValue"
+		TargetType="{x:Type TextBlock}">
+		<Setter Property="LineHeight" Value="24" />
+		<Setter Property="TextWrapping" Value="Wrap" />
+		<Setter Property="Margin" Value="0,0,0,12" />
+	</Style>
+
 	<!--  The summary line over the footer: a 14 px icon and the text. An error is in the error colour.  -->
 	<DataTemplate
 		x:Key="SetupSummary"
-		DataType="{x:Type setup:SetupPageViewModelBase}">
+		DataType="{x:Type pages:OperationPageViewModelBase}">
 		<StackPanel
 			MinHeight="20"
 			Orientation="Horizontal">
@@ -62,7 +82,7 @@
 	<!--  The progress bar of the footer (design F11, M02): one full-width bar of 24 px with its text over it, next to Cancel.  -->
 	<DataTemplate
 		x:Key="SetupProgress"
-		DataType="{x:Type setup:SetupPageViewModelBase}">
+		DataType="{x:Type pages:OperationPageViewModelBase}">
 		<Grid Height="24">
 			<ProgressBar
 				AutomationProperties.AutomationId="SetupProgress"

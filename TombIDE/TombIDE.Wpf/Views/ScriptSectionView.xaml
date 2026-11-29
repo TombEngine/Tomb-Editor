@@ -1,0 +1,118 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.ScriptSectionView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	d:DataContext="{d:DesignInstance Type=levels:ScriptSectionViewModel}"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="SetupPageResources.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The Script section that the New Level and Import Level pages share (design V13, V14): a section title of 13 px under a rule, then the grid of the pages (the 148 px label column): the check box
+		that adds the level to the scripts, the ambient sound with the button that shows the audio folder, the horizon (an engine that has the option) and the muted line that says which files change.
+	-->
+	<Border
+		Padding="0,12,0,0"
+		BorderBrush="{DynamicResource Brush_Border}"
+		BorderThickness="0,1,0,0">
+		<StackPanel>
+			<TextBlock
+				FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+				FontWeight="SemiBold"
+				Text="{loc:Localize ~TombIDE.Shell.LevelManager.Script.Title}" />
+
+			<Grid Margin="0,12,0,0">
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="148" />
+					<ColumnDefinition Width="*" />
+				</Grid.ColumnDefinitions>
+				<Grid.RowDefinitions>
+					<RowDefinition Height="Auto" />
+					<RowDefinition Height="Auto" />
+					<RowDefinition Height="Auto" />
+					<RowDefinition Height="Auto" />
+				</Grid.RowDefinitions>
+
+				<CheckBox
+					Grid.Column="1"
+					Margin="0,0,0,12"
+					AutomationProperties.AutomationId="ScriptGenerate"
+					Content="{Binding GenerateText}"
+					IsChecked="{Binding Generate, Mode=TwoWay}" />
+
+				<TextBlock
+					Grid.Row="1"
+					Style="{StaticResource FormLabel}"
+					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Script.AmbientLabel}" />
+				<StackPanel
+					Grid.Row="1"
+					Grid.Column="1"
+					Margin="0,0,0,12"
+					IsEnabled="{Binding OptionsEnabled}">
+					<StackPanel Orientation="Horizontal">
+						<TextBox
+							Width="80"
+							AutomationProperties.AutomationId="ScriptAmbient"
+							Text="{Binding AmbientSoundText, UpdateSourceTrigger=PropertyChanged}" />
+						<Button
+							Margin="8,0,0,0"
+							AutomationProperties.AutomationId="ScriptOpenAudio"
+							Command="{Binding OpenAudioFolderCommand}">
+							<StackPanel Orientation="Horizontal">
+								<Image
+									Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}"
+									Style="{StaticResource ShellBarIcon}" />
+								<TextBlock
+									Margin="6,0,0,0"
+									VerticalAlignment="Center"
+									Text="{Binding OpenAudioText}" />
+							</StackPanel>
+						</Button>
+					</StackPanel>
+					<ContentControl
+						Content="{Binding AmbientSoundError}"
+						ContentTemplate="{StaticResource FieldError}"
+						Focusable="False"
+						IsTabStop="False"
+						Visibility="{Binding AmbientSoundError, Converter={StaticResource TextToVisibility}}" />
+				</StackPanel>
+
+				<StackPanel
+					Grid.Row="2"
+					Grid.Column="1"
+					Margin="0,0,0,12"
+					IsEnabled="{Binding OptionsEnabled}"
+					Visibility="{Binding HasHorizon, Converter={StaticResource VisibleIfTrue}}">
+					<CheckBox
+						AutomationProperties.AutomationId="ScriptHorizon"
+						Content="{loc:Localize ~TombIDE.Shell.LevelManager.Script.Horizon}"
+						IsChecked="{Binding EnableHorizon, Mode=TwoWay}" />
+					<TextBlock
+						Margin="19,4,0,0"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{loc:Localize ~TombIDE.Shell.LevelManager.Script.HorizonNote}" />
+				</StackPanel>
+
+				<TextBlock
+					Grid.Row="3"
+					Grid.Column="1"
+					AutomationProperties.AutomationId="ScriptDescription"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding DescriptionText}"
+					TextWrapping="Wrap" />
+			</Grid>
+		</StackPanel>
+	</Border>
+</UserControl>
