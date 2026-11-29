@@ -39,8 +39,16 @@
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center"
 							RenderOptions.BitmapScalingMode="HighQuality"
-							Source="{Binding Pixels, Converter={StaticResource RasterImage}}"
-							Stretch="Fill" />
+							SnapsToDevicePixels="True"
+							UseLayoutRounding="True"
+							Stretch="Fill">
+							<Image.Source>
+								<MultiBinding Converter="{StaticResource ScaledRaster}">
+									<Binding Path="Pixels" />
+									<Binding Path="DrawnSize" />
+								</MultiBinding>
+							</Image.Source>
+						</Image>
 						<Rectangle
 							Opacity="0.6"
 							Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
@@ -74,8 +82,16 @@
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center"
 							RenderOptions.BitmapScalingMode="HighQuality"
-							Source="{Binding Pixels, Converter={StaticResource RasterImage}}"
-							Stretch="Fill" />
+							SnapsToDevicePixels="True"
+							UseLayoutRounding="True"
+							Stretch="Fill">
+							<Image.Source>
+								<MultiBinding Converter="{StaticResource ScaledRaster}">
+									<Binding Path="Pixels" />
+									<Binding Path="DrawnSize" />
+								</MultiBinding>
+							</Image.Source>
+						</Image>
 						<Rectangle
 							Opacity="0.6"
 							Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"

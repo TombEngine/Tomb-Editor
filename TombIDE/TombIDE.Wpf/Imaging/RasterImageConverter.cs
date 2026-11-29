@@ -15,6 +15,7 @@ namespace TombIDE.Wpf.Imaging;
 public sealed class RasterImageConverter : IValueConverter
 {
 	private static readonly ConditionalWeakTable<RasterImage, BitmapSource> s_cache = [];
+	private static readonly ConditionalWeakTable<BitmapSource, RasterImage> s_pixels = [];
 
 	/// <summary>
 	/// Makes the bitmap of some pixels.
@@ -23,6 +24,14 @@ public sealed class RasterImageConverter : IValueConverter
 	/// <returns>The frozen bitmap, or <see langword="null"/> when there are no pixels.</returns>
 	public static BitmapSource? ToBitmap(RasterImage? image)
 		=> image is null ? null : s_cache.GetValue(image, Create);
+
+	/// <summary>
+	/// Gives the pixels that a bitmap of this converter was made from, so that a preview can scale them itself (<see cref="PreviewScaler"/>).
+	/// </summary>
+	/// <param name="bitmap">The bitmap.</param>
+	/// <returns>The pixels; <see langword="null"/> for a bitmap that was not made here.</returns>
+	public static RasterImage? PixelsOf(ImageSource? bitmap)
+		=> bitmap is BitmapSource source && s_pixels.TryGetValue(source, out RasterImage? pixels) ? pixels : null;
 
 	/// <inheritdoc/>
 	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -48,6 +57,8 @@ public sealed class RasterImageConverter : IValueConverter
 		BitmapSource bitmap = BitmapSource.Create(image.Width, image.Height, 96.0, 96.0, PixelFormats.Bgra32, null, bgra, image.Width * 4);
 
 		bitmap.Freeze();
+
+		s_pixels.Add(bitmap, image);
 
 		return bitmap;
 	}

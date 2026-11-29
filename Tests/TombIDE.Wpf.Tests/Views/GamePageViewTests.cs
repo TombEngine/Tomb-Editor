@@ -263,7 +263,7 @@ public class GamePageViewTests
 			Assert.AreEqual("TombIDE.Shell.Game.Icon.SlotName(256)", Cell(256).GetValue(System.Windows.Automation.AutomationProperties.NameProperty), "Each slot has a UI Automation name with its size.");
 			Assert.AreEqual(96, tileImage.ActualWidth, 0.5, "The tile is the size that Explorer draws in its Large icons view.");
 			Assert.AreEqual(96, tileImage.ActualHeight, 0.5);
-			Assert.IsTrue(tileImage.Source!.Width >= 256, "It is the 256 px image, scaled down.");
+			Assert.AreEqual(96, tileImage.Source!.Width, 0.5, "It is the 256 px image scaled down on the CPU to the 96 px that it is drawn at, so it is drawn 1:1.");
 			Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|96)", FindAll<TextBlock>(tile).Single().Text, "It says what it is scaled from, and to.");
 			Assert.IsTrue(ById<Button>(view, "ChangeIcon").IsEnabled);
 			Assert.IsFalse(ById<Button>(view, "ResetIcon").IsEnabled, "The icon is the default.");

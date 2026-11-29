@@ -1,7 +1,9 @@
 using System;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using TombIDE.Core.Game;
+using TombIDE.Wpf.Imaging;
 
 namespace TombIDE.Wpf.Controls;
 
@@ -37,6 +39,15 @@ public sealed class PicturePreview : FrameworkElement
 
 	static PicturePreview()
 		=> s_edge.Freeze();
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="PicturePreview"/> class; it is drawn on whole device pixels.
+	/// </summary>
+	public PicturePreview()
+	{
+		SnapsToDevicePixels = true;
+		UseLayoutRounding = true;
+	}
 
 	/// <summary>Gets or sets the picture that is drawn.</summary>
 	public ImageSource? Source
@@ -108,29 +119,61 @@ public sealed class PicturePreview : FrameworkElement
 		DrawCheckerboard(drawingContext, frame);
 
 		if (Source is { } logo)
-			drawingContext.DrawImage(logo, frame);
+			drawingContext.DrawImage(GetScaled(logo, null, Snap(frame)) ?? logo, frame);
 
 		drawingContext.DrawRectangle(null, s_edge, frame);
 	}
 
-	private static void DrawPicture(DrawingContext drawingContext, ImageSource picture, ShapeLayout layout, Rect frame)
+	private void DrawPicture(DrawingContext drawingContext, ImageSource picture, ShapeLayout layout, Rect frame)
 	{
-		Rect destination = new(
+		Rect destination = Snap(new Rect(
 			frame.X + (layout.Destination.X * frame.Width),
 			frame.Y + (layout.Destination.Y * frame.Height),
 			layout.Destination.Width * frame.Width,
-			layout.Destination.Height * frame.Height);
+			layout.Destination.Height * frame.Height));
+		var crop = new Rect(layout.Source.X, layout.Source.Y, layout.Source.Width, layout.Source.Height);
+
+		// A picture that is much larger than its frame is scaled on the CPU to the device pixels and drawn 1:1; WPF would shrink it on the graphics card, which aliases.
+		if (GetScaled(picture, crop, destination) is { } scaled)
+		{
+			drawingContext.DrawImage(scaled, destination);
+
+			return;
+		}
 
 		var brush = new ImageBrush(picture)
 		{
 			Stretch = Stretch.Fill,
 			ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
-			Viewbox = new Rect(layout.Source.X, layout.Source.Y, layout.Source.Width, layout.Source.Height)
+			Viewbox = crop
 		};
 
 		RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality);
 
 		drawingContext.DrawRectangle(brush, null, destination);
+	}
+
+	// The picture cut to the crop and scaled to the pixels of the destination, or null when it is not larger than the destination (WPF enlarges it) or was not made by the converter.
+	private BitmapSource? GetScaled(ImageSource picture, Rect? crop, Rect destination)
+	{
+		if (RasterImageConverter.PixelsOf(picture) is not { } pixels)
+			return null;
+
+		DpiScale dpi = VisualTreeHelper.GetDpi(this);
+
+		return PreviewScaler.GetKey(pixels.Width, pixels.Height, crop, destination.Width, destination.Height, dpi.DpiScaleX, dpi.DpiScaleY) is { } key ? PreviewScaler.GetScaled(pixels, key) : null;
+	}
+
+	// A rectangle on whole device pixels, so that an image drawn 1:1 does not land on a half pixel and blur.
+	private Rect Snap(Rect rect)
+	{
+		DpiScale dpi = VisualTreeHelper.GetDpi(this);
+		double left = Math.Round(rect.Left * dpi.DpiScaleX) / dpi.DpiScaleX;
+		double top = Math.Round(rect.Top * dpi.DpiScaleY) / dpi.DpiScaleY;
+		double right = Math.Round(rect.Right * dpi.DpiScaleX) / dpi.DpiScaleX;
+		double bottom = Math.Round(rect.Bottom * dpi.DpiScaleY) / dpi.DpiScaleY;
+
+		return new Rect(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
 	}
 
 	private static void DrawCheckerboard(DrawingContext drawingContext, Rect frame)
