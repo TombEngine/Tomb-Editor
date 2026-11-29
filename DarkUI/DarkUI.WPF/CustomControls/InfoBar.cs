@@ -1,4 +1,6 @@
+using System;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -173,9 +175,34 @@ public class InfoBar : ContentControl
 
 		bar.HasTitle = bar.Title.Length > 0;
 
-		if (UIElementAutomationPeer.FromElement(bar) is AutomationPeer peer)
-			peer.RaisePropertyChangedEvent(System.Windows.Automation.AutomationElementIdentifiers.NameProperty, e.OldValue, e.NewValue);
+		// The name of the notice follows its text. A screen reader or another UI Automation client hears of it only while the notice is on screen: a notice that is being taken apart (its template
+		// is replaced when the application shows another notice, or none) has no element left to name, and Windows refuses an event for it.
+		if (!bar.IsLoaded || PresentationSource.FromVisual(bar) is null || !AutomationPeer.ListenerExists(AutomationEvents.PropertyChanged))
+			return;
+
+		if (UIElementAutomationPeer.FromElement(bar) is not InfoBarAutomationPeer peer)
+			return;
+
+		string name = peer.GetName();
+
+		if (name == bar._lastName)
+			return;
+
+		string previous = bar._lastName;
+
+		bar._lastName = name;
+
+		try
+		{
+			peer.RaisePropertyChangedEvent(System.Windows.Automation.AutomationElementIdentifiers.NameProperty, previous, name);
+		}
+		catch (ArgumentException)
+		{
+			// The element went away between the check and the event; the name is read again from the control by whoever asks next.
+		}
 	}
+
+	private string _lastName = string.Empty;
 
 	private sealed class InfoBarAutomationPeer(InfoBar owner) : FrameworkElementAutomationPeer(owner)
 	{
@@ -185,9 +212,10 @@ public class InfoBar : ContentControl
 		protected override AutomationControlType GetAutomationControlTypeCore()
 			=> AutomationControlType.Group;
 
+		// The name is the text of the notice; the base name of a content control is the text of its content, which for a notice is the object that the application gave it.
 		protected override string GetNameCore()
 		{
-			string name = base.GetNameCore();
+			string name = AutomationProperties.GetName(owner);
 
 			if (!string.IsNullOrEmpty(name))
 				return name;

@@ -246,6 +246,25 @@ public class InfoBarTests
 		});
 	}
 
+	[TestMethod]
+	public void ANoticeWithAnObjectAsContentIsNamedByItsTextNotByTheTextOfTheObject()
+	{
+		WpfTestHost.Run(() =>
+		{
+			// The application gives a notice its own object as content (the rows of its problems), and the name of a content control is the text of its content by default: a screen reader
+			// read the name of the type (real exe, 8.2f).
+			InfoBar bar = Create("The engine is out of date.", "Update available", withAction: false);
+
+			bar.Content = new object();
+
+			_ = WpfTestHost.Render(bar, 600, 90, "infobar-automation-content");
+
+			AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(bar);
+
+			Assert.AreEqual("Update available. The engine is out of date.", peer.GetName());
+		});
+	}
+
 	private sealed class RelayCommandStub(Action action) : ICommand
 	{
 		public event EventHandler? CanExecuteChanged

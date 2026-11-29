@@ -100,9 +100,9 @@
 				HorizontalAlignment="Left"
 				AutomationProperties.AutomationId="{Binding Link.AutomationId}"
 				Command="{Binding Link.Command}"
-				Content="{Binding Link.Label}"
-				Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
-				<Button.Resources>
+				Content="{Binding Link.Label}">
+				<!--  A notice without a link has no blank button (a style in the resources of a button does not apply to the button itself).  -->
+				<Button.Style>
 					<Style TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
 						<Style.Triggers>
 							<DataTrigger Binding="{Binding Link}" Value="{x:Null}">
@@ -110,7 +110,7 @@
 							</DataTrigger>
 						</Style.Triggers>
 					</Style>
-				</Button.Resources>
+				</Button.Style>
 			</Button>
 			<ItemsControl
 				Focusable="False"
