@@ -100,6 +100,7 @@
 							<ItemsControl.ItemTemplate>
 								<DataTemplate DataType="{x:Type plugins:PluginDownloadSourceViewModel}">
 									<Button
+										Height="Auto"
 										Padding="12,6"
 										HorizontalContentAlignment="Left"
 										AutomationProperties.AutomationId="{Binding Label, StringFormat=PluginDownloadSource_{0}}"
