@@ -959,13 +959,38 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       structure, the status bar item, the pending picture's rows and footer, the bitmap converter, the scroll spy rule) and `Controls/InfoBarTests` (9: the frame, the band centring, a long
       text, the move of the actions, the glyphs, content and footer, close, automation), and the notice tests of the old views moved onto the `InfoBar`. The DarkUI.WPF test project is on the
       branch of the DarkUI modernization and not on this one, so the InfoBar tests are in `TombIDE.Wpf.Tests` (section 6). Wpf 123 -> 147.
-- [ ] 8.2f Verification. The real exe on temporary copies of a TRNG, a TR1X, a TR2X, a TR3X and a Tomb Engine
+- [x] 8.2f Verification. The real exe on temporary copies of a TRNG, a TR1X, a TR2X, a TR3X and a Tomb Engine
       project and a TRNG project of the legacy structure: every slot changed, fixed, blanked and reset, a TRX
       version added and removed, the icon written and checked in Explorer, splash.xml edited and Live Preview run,
       renames, folder changes. The screen shapes once in each game (a 4:3 and a 21:9 window): TRX side bars, crop
       and a 4x3 version; Tomb Engine crop; the TRNG stretch confirmed or the slot's fit corrected. A pseudo-localized
       run (labels 50 % longer) of the Game page and the migrated notices: no clipped, overlapping or wrapped button.
       Screenshots in `tomb-gate4-work\smoke-run\tombide-8.2`. Size S.
+      Done in part (2026-11-29), in the real exe on copies of projects that the New Project flow made (TRNG, TR1X, TR2X, TR3X, Tomb Engine, and the TRNG one flattened to the legacy
+      structure); the pictures and icons were generated (no game material); the scripts, a notes file for each run and the screenshots are in `tomb-gate4-work\smoke-run\tombide-8.2`.
+      Checked and fine: TRNG loading screen and logo (change, a PNG, JPG and 32-bit bitmap converted, Use Blank, Reset to Default, Undo through the status bar, refusals with their reason for a
+      file that is no picture, a GIF and a text file, Fit and Round Alpha fixes of a logo that is too big or has soft edges); TR1X and TR2X legal screen (a PNG and a JPG in place of the WebP with
+      the name changed in gameflow.json5 and taken back by Undo, the picture saved next to the original, a 4:3 version added with Save Both as PNG, the chip and its menu); the launcher icon
+      (a partial .ico with its Add 48 and 16 px fix and Undo, an .ico without 256 px offered no fix, a full one, Reset; the icon resource read back, and Explorer at 256, 48, 32 and 16 px
+      shows the new icon; the shell's own image cache read through a second process stayed old for 48 and 256 px, which is the cache and not TombIDE); Rename Launcher (".exe" after the
+      box, the engine's name refused, the rename and its Undo); the splash picture written as splash.bmp with its bars drawn; the pages of the Tomb Engine, TR3X and the legacy project
+      (the launcher sections say why they are empty); the jump bar's accent strip and the scroll spy in the dark and the light theme and in a narrow window; a pseudo-localized run (every
+      string 50 % longer with accents) of the whole page, the pending-picture notice, the refused-file notice and the Level Manager's Problems tab: nothing clipped, overlapped or wrapped
+      in the Game page (the sidebar clips "Plugins", see section 6). Found in the real exe and fixed, each in its own commit with a test: the script requests of the page ran on a pool
+      thread and failed in the studio while the game flow was open in an editor, so a TRX or Tomb Engine picture that renames the picture was always refused; the screen shape menu was
+      empty (a popup is outside the logical tree, so a binding by element name found nothing) and the chip could not be read on a white picture; Replace and Remove a Version stayed
+      disabled after a write; the rename dialog never drew `.exe`; Rename Launcher had no dialog view and failed with "DataTemplate.DataType cannot be type Object"; the colour popup
+      opened on white and did not change the field (the same element-name binding); the jump bar's items were 24 px high and cut off the accent; problem rows drew their line under
+      them (two lines above the footer, none under the title) and the text of the file-name problem named only ".webp"; InfoBar raised a UI Automation event while its template was being
+      replaced, which ended in "Value does not fall within the expected range" and two notices drawn inside each other whenever a UI Automation client (a screen reader) ran, and it named
+      itself after its content object, and a notice without a link had a blank button; an unexpected exception of a picture action reached the user as its own text. Not checked, so
+      not claimed: the screen shapes in the games (no game was run: the TRX data of the games is not on this machine, and a Tomb Engine or TRNG window was not driven), so the TRX side bars,
+      crop and 4:3 version, the Tomb Engine crop and the TRNG stretch are still the rows "To confirm" in section 6; the splash bars' heights against the launcher; splash.xml edits, the
+      debounced save, Restore Defaults with Undo, Live Preview and the Esc of a colour field (the popup was found broken and is fixed, but not exercised again in the exe after the
+      fix); the TR3X, Tomb Engine and legacy slots changed (only their pages were opened); Remove a Version, Replace and Undo of a version after the menu fix (unit tests only); the drop of
+      a picture on a preview and on the icon (no way to drop without the real pointer); F8 and Shift+F8, the status bar's problem button, the Command Center commands of the page, the
+      folder changes and their confirmation; the engine, conversion and Import Project notices below 320 px and their close button (a window cannot be made narrower than about 1000 px);
+      the startup time with the page made at the start. Tests after the fixes: Core 2353, Wpf 154, Characterization 333, ScriptingStudio 958 (1 skipped).
 
 | | |
 |---|---|
@@ -1169,7 +1194,7 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | TRX picture of another type | Written next to the original and the name changed in gameflow.json5 through the studio; WEBP is never encoded and the package's file never deleted; its versions for other screen shapes are saved under the new name | Follows from the design (Q4, U16) |
 | splash.xml | Saved on each change (debounced, atomic) instead of when the window closed; the display time is shown in seconds (1.0 to 5.0) and stored in ms; the accents stay None and Acrylic blur | Follows from the design (Q8, Q10, Q11) |
 | Screen shape preview | The 4:3 / 16:9 preview of the TRNG loading screen (setting `StandardAspectRatioPreviewEnabled`) becomes one screen shape (4:3, 16:10, 16:9, 21:9) for every full-screen picture of the page, drawn as the engine draws it (stretch, side bars, crop); TRX versions for other shapes are added, replaced and removed from it | Follows from the design (U16, U17) |
-| TRNG loading screen on other screen shapes | Drawn stretched, the old service's rule; the engine has no public source to check it against | To confirm in the game (8.2f) |
+| TRNG loading screen on other screen shapes | Drawn stretched, the old service's rule; the engine has no public source to check it against | To confirm in the game (not run in 8.2f: no game window was driven) |
 | Rename Project on the Game page | Available here too, next to the start page and the switcher | Follows from the design (Q13) |
 | Legacy project structure on the Game page | The launcher sections are shown with the reason instead of being hidden | Follows from the design (Q12) |
 | Notices | One DarkUI.WPF `InfoBar` for every notice (conversion, engine state, Import Project, Game page); the three copies are removed | Follows from the design (U20) |
@@ -1193,7 +1218,7 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Game page, Command Center and F8 | The commands of the page (Rename Launcher..., the icon, splash, folder and open commands, one Change <slot>... for each slot that any engine has) are in the registry (category Game, `game.*` ids) and run from any page: they go to the Game page, bring the section into view and then work. Go to the Next and Previous Problem (F8, Shift+F8) run only while the page is shown, as the studio's F8 does. A command for a slot that the engine of the project does not have is disabled | Follows from the design (U11, U13) |
 | Game page, the problem count | The page is made when the session has started (`IsPreparedAtStart`), not on the first visit, so that the status bar says "3 problems" for a project that has some; it reads the pictures of the project in the background of the start. The icon counts as one problem however many sizes it lacks; a picture that waits for a fix counts one for each of its problems; a file that was refused and an information state (the intro image of the Tomb Engine) count none | Follows from the design (U05) |
 | Game page, one fix | A fix of a waiting picture that leaves nothing wrong writes the picture at once, where the design shows Fix Both and Use for the whole set; the footer button is "Fix and Use" for one fixable problem and "Fix Both and Use" for several | To confirm |
-| Game page, Go to Gameflow.lua and Open Settings.lua | The action goes to the Scripting Studio, not to the file: the studio has no request that opens a file at a place (the history does not record places in documents either) | To confirm (8.2f, or a later studio request) |
+| Game page, Go to Gameflow.lua and Open Settings.lua | The action goes to the Scripting Studio, not to the file: the studio has no request that opens a file at a place (the history does not record places in documents either) | To confirm (a later studio request) |
 | Game page, drop on a TRX preview | A picture dropped on a preview is the main picture; the version for the shape of the preview is added from the chip's menu. The design's question "main picture or version?" is not asked | To confirm |
 | Game page, outside changes | The page reads the project's files again when its view is shown again and when the project folder moves; there is no file watcher, so a file that is replaced while the page is shown is seen on the next visit or Refresh of the page | To confirm |
 | Game page, Open in the Default Image Editor | The context menu of a preview has Change Picture... and Show in Explorer; Open in the Default Image Editor is not built (the program starter has no "open file" call) | To confirm |
@@ -1206,9 +1231,19 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | InfoBar tests | The DarkUI.WPF test project (`Tests/DarkUI.WPF.Tests`) is only on the branch `Nickelony/DarkUI-modernization`, not on this one, so the InfoBar tests are in `Tests/TombIDE.Wpf.Tests/Controls` and move there when that branch is merged; the suite of that project could not be run against this branch (its goldens belong to the modernized styles) | To confirm |
 | Notice link and the Import Project note | The link of the engine notice (the legacy structure) is a toolbar button under the message; the Import Project notice has its body and its note as one message | Follows from the design (U20) |
 | Problems tab of the Level Manager | The rows are the shared `ProblemRow` (8 px padding over a hairline, subject in semibold with a colon), not the 20 px line of before | Follows from the design (U20) |
-| Splash preview bars | The bars are drawn 18 px and 48 px high at 512 px (the mock's proportions) and the acrylic accent is a gradient stand-in; the real heights and the message of the launcher have to be checked against PLAY.exe | To confirm (8.2f) |
+| Splash preview bars | The bars are drawn 18 px and 48 px high at 512 px (the mock's proportions) and the acrylic accent is a gradient stand-in; the real heights and the message of the launcher have to be checked against PLAY.exe (not done in 8.2f) | To confirm |
 | Icon surfaces | The dark and the light surface are 412 px wide at most and wrap under each other when they do not fit (an icon with the 24 px image does not fit two across in the 840 px column) | To confirm |
 | Game glyph | `Misc/ide-game` in TombLib.Icons (a picture in a frame); the PNG buckets were drawn with GDI+ because `buckets.js` needs packages that are not installed here, and are to be regenerated by the pipeline | To confirm |
+| Game page, requests to the studio | The mapper of the session (`StudioRequestMapper`) runs every request on the thread of the studio: the picture store works on pool threads and the studio reads the text of an editor that belongs to its own thread (8.2f, real exe) | Fix |
+| Popups and element names | The content of a drop-down (the screen shape menu, the colour popup) is outside the logical tree of its button: a binding by `ElementName` finds nothing from inside it. The menu is a view model with a data template and the colour popup has the field as its data context (8.2f, real exe). A new popup follows the rule | Fix; rule |
+| Screen shape chip | The chip sits on a dark, mostly opaque surface, so that its light text reads on a white picture | Fix (8.2f) |
+| InfoBar and UI Automation | The changed name is raised only while the notice is on screen and with its real names, a refusal of an element that went away is skipped, and the name is the title and the message (a content control is named after its content object by default); a notice without a link has no blank button (8.2f, real exe, with a UI Automation client attached) | Fix (8.2f) |
+| Problem rows | The hairline is above a row, not under it: one line between neighbouring rows and under the title of the notice, and the footer has its own line over its buttons (8.2f, owner) | Owner decision (2026-11-29) |
+| Game page, unexpected exceptions | The picture actions catch what they do not expect at the action boundary, log it with the slot or file and show a localized sentence; the text of an exception is not shown | Fix (8.2f, owner) |
+| Game page, UI Automation of the item lists | The items of the jump bar, the slot actions and the rows of the chip menu are plain `ItemsControl` items: the buttons inside them are in the raw view of UI Automation only and the item is named after the view model (`SlotActionViewModel { ... }`); a screen reader may not reach them by the control view. An `AutomationProperties.Name` and a template that exposes the button are to be settled | To confirm |
+| Game page, a refused file | The error notice of a refused file stays until it is dismissed or the next file is chosen; an Undo, a Reset or a version change does not clear it | To confirm |
+| Light theme | The shell has no switch for it; checked by applying `Theme.Light` while the page was open, where the icons that were loaded before stay white (the inversion is set at start). A start in the light theme is not checked | To confirm |
+| Sidebar at long labels | With every label 50 % longer the sidebar column (48 px) clips "Plugins"; the Game page itself does not clip | To confirm |
 
 ## 6a. Later, only if users ask for it
 
