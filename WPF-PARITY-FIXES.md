@@ -479,3 +479,6 @@ Legend: BOTH = opened in the WPF and in the WinForms editor and compared on scre
 - Animation Editor chain playback: after switching to the next animation the timeline is moved to the keyframe of the new position, so the first frames after a state change no longer interpolate from a keyframe of the previous animation (garbage frames); a slow switch no longer triggers a burst of catch-up ticks (freeze followed by a jump).
 
 - State changes editor: the double click that plays a state change in chain playback is now received also when the cell is in edit mode (the cell text box handled it, so the transition was not triggered).
+
+- Solution upgraded to .NET 10 (net10.0-windows): all projects, publish profiles, CI workflows, installer script (renamed install_script_NET10_x64.nsi) and docs; Directory.Build.props suppresses the new WinForms designer-serialization analyzer WFO1000 on the legacy DarkUI controls. Build output is now in "Build (x64)
+et10.0-windows".

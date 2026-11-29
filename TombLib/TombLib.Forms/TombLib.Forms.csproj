@@ -7,7 +7,7 @@
     </Page>
   </ItemGroup>
   <PropertyGroup>
-    <TargetFramework>net6.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <LangVersion>12</LangVersion>
     <OutputType>Library</OutputType>
     <RootNamespace>TombLib</RootNamespace>

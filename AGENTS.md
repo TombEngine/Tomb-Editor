@@ -1,6 +1,6 @@
 ## General Project Information
 
-- Language: **C# targeting .NET 8** (desktop application).
+- Language: **C# targeting .NET 10** (desktop application).
 - This is a level editor suite for a family of 3D game engines used in the classic Tomb Raider series.
 - Level formats are grid-based, room-based, and portal-based.
 - A room is a spatial container for level geometry and game entities.

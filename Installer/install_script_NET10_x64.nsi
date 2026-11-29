@@ -4,7 +4,7 @@
 !include WinVer.nsh
 !include x64.nsh
 
-!cd "..\BuildRelease (x64)\net6.0-windows"
+!cd "..\BuildRelease (x64)\net10.0-windows"
 
 !define UNINST_LOCALIZE
 
@@ -25,7 +25,7 @@ $\r$\n\
 Please make sure your system complies with following system requirements: $\r$\n\
 $\r$\n\
   ${U+2022} Windows 7 or later (64-bit) $\r$\n\
-  ${U+2022} Installed .NET 6 or later (64-bit)$\r$\n\
+  ${U+2022} Installed .NET 10 or later (64-bit)$\r$\n\
   ${U+2022} Videocard with DirectX 10 support $\r$\n\
   ${U+2022} At least 2 gigabytes of RAM $\r$\n\
 $\r$\n\
