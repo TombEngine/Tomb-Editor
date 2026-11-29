@@ -44,17 +44,29 @@
 					<TextBlock
 						Margin="0,4,0,0"
 						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
-						Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+						Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
 						Opacity="0.8"
 						Text="{Binding Label}" />
 				</StackPanel>
 			</DataTemplate>
+
+			<!--  A half of the Dark | Light pair: a toggle button of DarkUI that is a radio button, the chosen half on top so that its border is whole.  -->
+			<Style
+				x:Key="SurfaceSegment"
+				BasedOn="{StaticResource ToggleButtonWithIconAndText}"
+				TargetType="{x:Type RadioButton}">
+				<Style.Triggers>
+					<Trigger Property="IsChecked" Value="True">
+						<Setter Property="Panel.ZIndex" Value="1" />
+					</Trigger>
+				</Style.Triggers>
+			</Style>
 		</ResourceDictionary>
 	</UserControl.Resources>
 
 	<!--
-		The Launcher icon section (design U01, U05b): the images inside the icon at real size, on a Windows dark and a Windows light surface side by side (they stack when the column is narrow), the line
-		of the source of the icon, and Change Icon... and Reset to Default. An .ico dropped on the section is the same as Change Icon..., with the same checks. The notice under it says what the icon lacks.
+		The Launcher icon section (design U01, U05b, owner decision 2026-11-29): the images inside the icon at real size and the tile of Explorer's Large icons view (the 256 px image scaled down) on one
+		Windows dark or light surface, chosen with the Dark | Light pair (it starts on the theme of the application and is not saved), the line of the source of the icon, and Change Icon... and Reset to Default. An .ico dropped on the section is the same as Change Icon..., with the same checks. The notice under it says what the icon lacks.
 	-->
 	<StackPanel>
 		<views:GameSectionHeader />
@@ -70,16 +82,51 @@
 		</TextBlock>
 
 		<StackPanel Visibility="{Binding HasLauncher, Converter={StaticResource VisibleIfTrue}}">
-			<WrapPanel>
-				<Border
-					Margin="0,0,16,16"
-					Padding="12"
-					Background="#1F1F1F"
-					BorderBrush="{DynamicResource Brush_Border}"
-					BorderThickness="1"
-					TextElement.Foreground="#F0F0F0"
-					AutomationProperties.AutomationId="IconDarkSurface"
-					ToolTip="{loc:Localize ~TombIDE.Shell.Game.Icon.Dark}">
+			<!--  Dark | Light: the surface that the icon is shown on. It starts on the theme of the application and is not saved.  -->
+			<StackPanel
+				Margin="0,0,0,8"
+				HorizontalAlignment="Left"
+				AutomationProperties.AutomationId="IconSurfaceToggle"
+				AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.Icon.Surface}"
+				Orientation="Horizontal">
+				<RadioButton
+					MinWidth="64"
+					AutomationProperties.AutomationId="IconSurfaceDark"
+					Content="{loc:Localize ~TombIDE.Shell.Game.Icon.Dark}"
+					IsChecked="{Binding IsDarkSurface}"
+					Style="{StaticResource SurfaceSegment}"
+					ToolTip="{loc:Localize ~TombIDE.Shell.Game.Icon.DarkTooltip}" />
+				<RadioButton
+					MinWidth="64"
+					Margin="-1,0,0,0"
+					AutomationProperties.AutomationId="IconSurfaceLight"
+					Content="{loc:Localize ~TombIDE.Shell.Game.Icon.Light}"
+					IsChecked="{Binding IsLightSurface}"
+					Style="{StaticResource SurfaceSegment}"
+					ToolTip="{loc:Localize ~TombIDE.Shell.Game.Icon.LightTooltip}" />
+			</StackPanel>
+
+			<!--  One surface, a Windows dark or light one: the images at real size, then the tile that Explorer's Large icons view shows (the 256 px image scaled down). They wrap when the column is narrow.  -->
+			<Border
+				Margin="0,0,0,16"
+				Padding="12"
+				HorizontalAlignment="Left"
+				AutomationProperties.AutomationId="IconSurface"
+				BorderBrush="{DynamicResource Brush_Border}"
+				BorderThickness="1">
+				<Border.Style>
+					<Style TargetType="{x:Type Border}">
+						<Setter Property="Background" Value="#1F1F1F" />
+						<Setter Property="TextElement.Foreground" Value="#F0F0F0" />
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding IsLightSurface}" Value="True">
+								<Setter Property="Background" Value="#F3F3F3" />
+								<Setter Property="TextElement.Foreground" Value="#202020" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Border.Style>
+				<WrapPanel>
 					<ItemsControl
 						Focusable="False"
 						IsTabStop="False"
@@ -90,28 +137,36 @@
 							</ItemsPanelTemplate>
 						</ItemsControl.ItemsPanel>
 					</ItemsControl>
-				</Border>
-				<Border
-					Margin="0,0,0,16"
-					Padding="12"
-					Background="#F3F3F3"
-					BorderBrush="{DynamicResource Brush_Border}"
-					BorderThickness="1"
-					TextElement.Foreground="#202020"
-					AutomationProperties.AutomationId="IconLightSurface"
-					ToolTip="{loc:Localize ~TombIDE.Shell.Game.Icon.Light}">
-					<ItemsControl
-						Focusable="False"
-						IsTabStop="False"
-						ItemsSource="{Binding Images}">
-						<ItemsControl.ItemsPanel>
-							<ItemsPanelTemplate>
-								<StackPanel Orientation="Horizontal" />
-							</ItemsPanelTemplate>
-						</ItemsControl.ItemsPanel>
-					</ItemsControl>
-				</Border>
-			</WrapPanel>
+
+					<StackPanel
+						VerticalAlignment="Bottom"
+						AutomationProperties.AutomationId="IconTile"
+						ToolTip="{Binding TileTooltip}">
+						<StackPanel.Style>
+							<Style TargetType="{x:Type StackPanel}">
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding TilePixels}" Value="{x:Null}">
+										<Setter Property="Visibility" Value="Collapsed" />
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</StackPanel.Style>
+						<Image
+							Width="{Binding TileSize}"
+							Height="{Binding TileSize}"
+							HorizontalAlignment="Left"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding TilePixels, Converter={StaticResource RasterImage}}"
+							Stretch="Uniform" />
+						<TextBlock
+							Margin="0,4,0,0"
+							FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+							Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+							Opacity="0.8"
+							Text="{Binding TileLabel}" />
+					</StackPanel>
+				</WrapPanel>
+			</Border>
 
 			<ContentControl
 				Content="{Binding Notice}"

@@ -1,3 +1,4 @@
+using DarkUI.WPF;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.Presentation.Game;
@@ -13,7 +14,12 @@ public partial class GameIconSectionView : UserControl
 	/// Creates the view.
 	/// </summary>
 	public GameIconSectionView()
-		=> InitializeComponent();
+	{
+		InitializeComponent();
+
+		// The surface that the icon is shown on starts on the theme of the application; the section keeps the choice of the user when the page is shown again.
+		DataContextChanged += (_, e) => (e.NewValue as LauncherIconSectionViewModel)?.StartOnTheme(Defaults.CurrentTheme is Theme.Light);
+	}
 
 	private static string? GetDroppedFile(DragEventArgs e)
 		=> e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: 1 } files && files[0].EndsWith(".ico", System.StringComparison.OrdinalIgnoreCase) ? files[0] : null;

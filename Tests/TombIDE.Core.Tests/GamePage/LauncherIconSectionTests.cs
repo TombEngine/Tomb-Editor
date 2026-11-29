@@ -50,6 +50,44 @@ public class LauncherIconSectionTests
 	}
 
 	[TestMethod]
+	public async Task TheTileIsTheLargestImageAtTheSizeThatExplorerDrawsInItsLargeIconsView()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		LauncherIconSectionViewModel icon = page.Icon;
+
+		Assert.AreEqual(90, icon.TileSize, "Measured in Explorer at 100 % display scaling: the cell is 96 px and the image covers 90.");
+		Assert.AreEqual(90, LauncherIconSizes.LargeIconsView);
+		Assert.AreEqual(256, icon.TilePixels?.Width, "The tile shows the 256 px image, scaled down.");
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|90)", icon.TileLabel, "It is labelled as scaled from 256, with the size.");
+	}
+
+	[TestMethod]
+	public async Task TheSurfaceStartsOnTheThemeAndTheChoiceIsKeptButNotSaved()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		LauncherIconSectionViewModel icon = page.Icon;
+		var changed = new List<string?>();
+
+		icon.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+		Assert.IsFalse(icon.IsLightSurface, "Dark until told otherwise.");
+		Assert.IsTrue(icon.IsDarkSurface);
+
+		icon.StartOnTheme(isLight: true);
+
+		Assert.IsTrue(icon.IsLightSurface, "The view starts the section on the theme of the application.");
+		Assert.IsFalse(icon.IsDarkSurface);
+		CollectionAssert.IsSubsetOf(new[] { nameof(LauncherIconSectionViewModel.IsLightSurface), nameof(LauncherIconSectionViewModel.IsDarkSurface) }, changed);
+
+		icon.IsDarkSurface = true;
+		icon.StartOnTheme(isLight: true);
+
+		Assert.IsFalse(icon.IsLightSurface, "A choice of the user is not undone when the page is shown again.");
+	}
+
+	[TestMethod]
 	public async Task AnIconWithEverySizeIsWrittenAtOnceAndUndoBringsTheOldOneBack()
 	{
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);

@@ -51,6 +51,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 	private NoticeViewModel? _error;
 	private IReadOnlyList<GameProblem> _problems = [];
 	private bool _isLoaded;
+	private bool? _isLightSurface;
 
 	/// <summary>
 	/// Creates the section.
@@ -84,6 +85,52 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 	/// <summary>Gets the images of the icon: 256, 48, 32 and 16 px, and 24 px when the icon has it.</summary>
 	public IReadOnlyList<IconImageViewModel> Images => _images;
+
+	/// <summary>Gets or sets a value indicating whether the surface that the icon is shown on is the light one. It is not saved: the section starts on the theme of the application.</summary>
+	public bool IsLightSurface
+	{
+		get => _isLightSurface ?? false;
+		set
+		{
+			if (_isLightSurface == value)
+				return;
+
+			_isLightSurface = value;
+
+			OnPropertyChanged();
+			OnPropertyChanged(nameof(IsDarkSurface));
+		}
+	}
+
+	/// <summary>Gets or sets a value indicating whether the surface that the icon is shown on is the dark one; the other half of <see cref="IsLightSurface"/>.</summary>
+	public bool IsDarkSurface
+	{
+		get => !IsLightSurface;
+		set => IsLightSurface = !value;
+	}
+
+	/// <summary>Gets the 256 px image, which the tile shows scaled down to <see cref="TileSize"/> as Explorer's Large icons view does; <see langword="null"/> when the icon has no such image.</summary>
+	public RasterImage? TilePixels => _state.Status is LauncherIconStatus.Ready or LauncherIconStatus.NoIcon ? Find(_state, LauncherIconSizes.Largest) : null;
+
+	/// <summary>Gets the edge of the tile in pixels: what Explorer's Large icons view draws at 100 % display scaling (<see cref="LauncherIconSizes.LargeIconsView"/>).</summary>
+	public int TileSize => LauncherIconSizes.LargeIconsView;
+
+	/// <summary>Gets the label of the tile: <c>Scaled from 256 to 90 px</c>.</summary>
+	public string TileLabel => _text.Format("TombIDE.Shell.Game.Icon.Tile", LauncherIconSizes.Largest, TileSize);
+
+	/// <summary>Gets the tooltip of the tile, which says what it imitates.</summary>
+	public string TileTooltip => _text.Format("TombIDE.Shell.Game.Icon.TileTooltip", LauncherIconSizes.Largest, TileSize);
+
+	/// <summary>
+	/// Puts the section on the dark or the light surface when it has not been chosen yet: the view calls it with the theme of the application when it is shown, so the choice of the user is not
+	/// undone when the page is shown again.
+	/// </summary>
+	/// <param name="isLight">Whether the theme of the application is the light one.</param>
+	public void StartOnTheme(bool isLight)
+	{
+		if (_isLightSurface is null)
+			IsLightSurface = isLight;
+	}
 
 	/// <summary>Gets the text on the left of the buttons: whether the icon is the default one of the engine.</summary>
 	public string SourceText => !HasLauncher ? string.Empty : _state.IsDefault ? _text["TombIDE.Shell.Game.Icon.Default"] : _text["TombIDE.Shell.Game.Icon.Custom"];

@@ -1,5 +1,6 @@
-using Nickelony.Toolkit.NativeIcons;
+using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
+using Nickelony.Toolkit.NativeIcons;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -226,7 +227,7 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
-	public void TheIconSectionShowsEveryImageAtItsRealSizeOnADarkAndALightSurface()
+	public void TheIconSectionShowsEveryImageAtItsRealSizeAndTheLargeIconTileOnOneSurface()
 	{
 		using var harness = new GamePageHarness();
 
@@ -235,23 +236,88 @@ public class GamePageViewTests
 			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
 			GamePageView view = ShowPage(harness, page, 1280, 1400, "game-page-icon");
 
-			Border dark = ById<Border>(view, "IconDarkSurface");
-			Border light = ById<Border>(view, "IconLightSurface");
+			Border surface = ById<Border>(view, "IconSurface");
 
-			Assert.IsTrue(dark.ActualWidth > 0 && light.ActualWidth > 0);
+			Assert.IsTrue(surface.ActualWidth > 0);
 
 			foreach (int size in new[] { 256, 48, 32, 16 })
 			{
-				FrameworkElement cell = FindAll<StackPanel>(dark).First(panel => AutomationId(panel) == "IconImage." + size);
+				FrameworkElement cell = FindAll<StackPanel>(surface).First(panel => AutomationId(panel) == "IconImage." + size);
 				Image image = FindAll<Image>(cell).First(static image => image.Source is not null);
 
 				Assert.IsTrue(cell.ActualWidth >= size, "The image of " + size + " px is at least that wide.");
 				Assert.IsTrue(image.Source!.Width >= size - 1, "The bitmap has the pixels of the image.");
 			}
 
-			Assert.IsTrue(light.Margin.Left == 0 && dark.Margin.Right == 16, "The surfaces are 16 px apart.");
+			StackPanel tile = ById<StackPanel>(view, "IconTile");
+			Image tileImage = FindAll<Image>(tile).Single();
+
+			Assert.AreEqual(Visibility.Visible, tile.Visibility);
+			Assert.AreEqual(90, tileImage.ActualWidth, 0.5, "The tile is the size that Explorer draws in its Large icons view.");
+			Assert.AreEqual(90, tileImage.ActualHeight, 0.5);
+			Assert.IsTrue(tileImage.Source!.Width >= 256, "It is the 256 px image, scaled down.");
+			Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|90)", FindAll<TextBlock>(tile).Single().Text, "It says what it is scaled from, and to.");
 			Assert.IsTrue(ById<Button>(view, "ChangeIcon").IsEnabled);
 			Assert.IsFalse(ById<Button>(view, "ResetIcon").IsEnabled, "The icon is the default.");
+		});
+	}
+
+	[TestMethod]
+	public void TheDarkAndLightPairSwitchesTheOneSurfaceAndStartsOnTheThemeOfTheApplication()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
+			GamePageView view = ShowPage(harness, page, 1280, 1400, "game-page-icon-dark");
+			Border surface = ById<Border>(view, "IconSurface");
+			RadioButton dark = ById<RadioButton>(view, "IconSurfaceDark");
+			RadioButton light = ById<RadioButton>(view, "IconSurfaceLight");
+
+			Assert.AreEqual(1, FindAll<Border>(view).Count(static border => AutomationId(border) == "IconSurface"), "One surface, not a dark and a light one.");
+			Assert.IsTrue(dark.IsChecked == true && light.IsChecked == false, "The dark application starts on the dark surface.");
+			Assert.AreEqual(Color.FromRgb(0x1F, 0x1F, 0x1F), ((SolidColorBrush)surface.Background).Color);
+
+			light.IsChecked = true;
+			WpfTestHost.Flush();
+
+			_ = WpfTestHost.Render(view, 1280, 1400, "game-page-icon-light");
+
+			Assert.IsTrue(page.Icon.IsLightSurface, "The pair is bound to the section.");
+			Assert.IsTrue(dark.IsChecked == false);
+			Assert.AreEqual(Color.FromRgb(0xF3, 0xF3, 0xF3), ((SolidColorBrush)surface.Background).Color);
+			Assert.AreEqual(Color.FromRgb(0x20, 0x20, 0x20), ((SolidColorBrush)System.Windows.Documents.TextElement.GetForeground(surface)).Color);
+
+			// The page is shown again: the choice stays.
+			GamePageView again = ShowPage(harness, page, 1280, 1400, "game-page-icon-light-again");
+
+			Assert.IsTrue(ById<RadioButton>(again, "IconSurfaceLight").IsChecked == true);
+		});
+	}
+
+	[TestMethod]
+	public void TheSurfaceStartsOnTheLightSurfaceWhenTheApplicationIsLight()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			Theme before = Defaults.CurrentTheme;
+
+			try
+			{
+				Defaults.CurrentTheme = Theme.Light;
+
+				GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
+				GamePageView view = ShowPage(harness, page, 1280, 1400, "game-page-icon-light-theme");
+
+				Assert.IsTrue(ById<RadioButton>(view, "IconSurfaceLight").IsChecked == true, "The light application starts on the light surface.");
+			}
+			finally
+			{
+				Defaults.CurrentTheme = before;
+			}
 		});
 	}
 

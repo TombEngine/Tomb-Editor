@@ -21,6 +21,12 @@ public static class LauncherIconSizes
 
 	/// <summary>The size of the largest image, which a smaller image is made from and which cannot be made from a smaller one.</summary>
 	public const int Largest = 256;
+
+	/// <summary>
+	/// The size at which the Large icons view of Explorer draws the 256 px image of an icon at 100 % display scaling. Measured on Windows 11 (2026-11-29, a window that was started for the
+	/// purpose and a PrintWindow of it): the cell is 96 px, and a solid 256 px image covers 90 x 90 px of it; Extra large icons cover 244 px and Medium icons 45 px.
+	/// </summary>
+	public const int LargeIconsView = 90;
 }
 
 /// <summary>
