@@ -253,10 +253,14 @@ public class GamePageViewTests
 			Image tileImage = FindAll<Image>(tile).Single();
 
 			Assert.AreEqual(Visibility.Visible, tile.Visibility);
-			double Left(FrameworkElement element) => element.TransformToAncestor(surface).Transform(new Point(0, 0)).X;
+			Point At(FrameworkElement element) => element.TransformToAncestor(surface).Transform(new Point(0, 0));
 
-			Assert.IsTrue(Left(tile) > Left(FindAll<StackPanel>(surface).First(static panel => AutomationId(panel) == "IconImage.256")), "The tile comes after the 256 px image.");
-			Assert.IsTrue(Left(tile) < Left(FindAll<StackPanel>(surface).First(static panel => AutomationId(panel) == "IconImage.48")), "And before the 48 px image: the sizes go from the largest to the smallest.");
+			FrameworkElement Cell(int size) => FindAll<StackPanel>(surface).First(panel => AutomationId(panel) == "IconImage." + size);
+
+			Assert.IsTrue(At(tile).X > At(Cell(256)).X + 255, "The scaled tile is in the right column, beside the 256 px image.");
+			Assert.IsTrue(At(Cell(48)).Y > At(tile).Y + 96 && Math.Abs(At(Cell(48)).X - At(tile).X) < 1, "The sizes that the icon holds are under the tile, largest first.");
+			Assert.IsTrue(At(Cell(32)).X > At(Cell(48)).X && Math.Abs(At(Cell(32)).Y - At(Cell(48)).Y) < 1 && At(Cell(24)).Y > At(Cell(48)).Y, "They wrap: 48 and 32 on a row, then 24 and 16.");
+			Assert.AreEqual("TombIDE.Shell.Game.Icon.SlotName(256)", Cell(256).GetValue(System.Windows.Automation.AutomationProperties.NameProperty), "Each slot has a UI Automation name with its size.");
 			Assert.AreEqual(96, tileImage.ActualWidth, 0.5, "The tile is the size that Explorer draws in its Large icons view.");
 			Assert.AreEqual(96, tileImage.ActualHeight, 0.5);
 			Assert.IsTrue(tileImage.Source!.Width >= 256, "It is the 256 px image, scaled down.");

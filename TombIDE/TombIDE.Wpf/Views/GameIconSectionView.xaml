@@ -22,24 +22,31 @@
 				<ResourceDictionary Source="GameResources.xaml" />
 			</ResourceDictionary.MergedDictionaries>
 
-			<!--  One image of the icon at its real size, with its size under it; a size that the icon lacks is an empty cell.  -->
-			<DataTemplate DataType="{x:Type game:IconImageViewModel}">
+			<!--  A slot of the mosaic: the image that fills it, centred at the size it is drawn at, or a dashed frame when the icon lacks the size (Windows draws a fallback there, or nothing when the icon has no image), with its size under it.  -->
+			<DataTemplate DataType="{x:Type game:IconSlotViewModel}">
 				<StackPanel
-					Margin="0,0,12,0"
-					VerticalAlignment="Bottom"
-					AutomationProperties.AutomationId="{Binding Size, StringFormat=IconImage.{0}}">
+					Margin="0,0,6,6"
+					AutomationProperties.AutomationId="{Binding Size, StringFormat=IconImage.{0}}"
+					AutomationProperties.Name="{Binding AutomationName}"
+					ToolTip="{Binding Tooltip}">
 					<Grid
 						Width="{Binding Size}"
 						Height="{Binding Size}"
 						HorizontalAlignment="Left">
 						<Image
-							RenderOptions.BitmapScalingMode="NearestNeighbor"
+							Width="{Binding DrawnSize}"
+							Height="{Binding DrawnSize}"
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							RenderOptions.BitmapScalingMode="HighQuality"
 							Source="{Binding Pixels, Converter={StaticResource RasterImage}}"
-							Stretch="None" />
-						<Border
-							BorderBrush="{DynamicResource Brush_Border}"
-							BorderThickness="1"
-							Visibility="{Binding IsMissing, Converter={StaticResource VisibleIfTrue}}" />
+							Stretch="Fill" />
+						<Rectangle
+							Opacity="0.6"
+							Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+							StrokeDashArray="3 3"
+							StrokeThickness="1"
+							Visibility="{Binding IsFallback, Converter={StaticResource VisibleIfTrue}}" />
 					</Grid>
 					<TextBlock
 						Margin="0,4,0,0"
@@ -50,12 +57,12 @@
 				</StackPanel>
 			</DataTemplate>
 
-			<!--  The tile that imitates the Large icons view of Explorer: the 256 px image scaled down, labelled as scaled so that it does not read as a real image of the icon. It follows the 256 px image.  -->
+			<!--  The tile that imitates the Large icons view of Explorer: the 256 px image scaled down, labelled as scaled so that it does not read as a real image of the icon. It sits at the top of the right column.  -->
 			<DataTemplate DataType="{x:Type game:IconTileViewModel}">
 				<StackPanel
-					Margin="0,0,12,0"
-					VerticalAlignment="Bottom"
+					Margin="0,0,0,6"
 					AutomationProperties.AutomationId="IconTile"
+					AutomationProperties.Name="{Binding Label}"
 					ToolTip="{Binding Tooltip}">
 					<Image
 						Width="{Binding Size}"
@@ -68,6 +75,8 @@
 						Margin="0,4,0,0"
 						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
 						FontStyle="Italic"
+						MaxWidth="{Binding Size}"
+						TextWrapping="Wrap"
 						Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
 						Opacity="0.8"
 						Text="{Binding Label}" />
@@ -150,16 +159,49 @@
 						</Style.Triggers>
 					</Style>
 				</Border.Style>
-				<ItemsControl
-					Focusable="False"
-					IsTabStop="False"
-					ItemsSource="{Binding PreviewItems}">
-					<ItemsControl.ItemsPanel>
-						<ItemsPanelTemplate>
-							<WrapPanel />
-						</ItemsPanelTemplate>
-					</ItemsControl.ItemsPanel>
-				</ItemsControl>
+				<StackPanel>
+					<!--  The mosaic of the old WinForms page: 256 on the left sets the height; on its right the scaled tile, and under it the sizes that the icon holds, wrapped (48 and 32, then 24 and 16).  -->
+					<Grid>
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="Auto" />
+							<ColumnDefinition Width="Auto" />
+						</Grid.ColumnDefinitions>
+						<ContentControl
+							VerticalAlignment="Top"
+							Content="{Binding Largest}"
+							Focusable="False"
+							IsTabStop="False" />
+						<StackPanel
+							Grid.Column="1"
+							Margin="9,0,0,0"
+							VerticalAlignment="Top">
+							<ContentControl
+								Content="{Binding Tile}"
+								Focusable="False"
+								IsTabStop="False" />
+							<ItemsControl
+								Width="{Binding TileSize}"
+								Focusable="False"
+								IsTabStop="False"
+								ItemsSource="{Binding SmallImages}">
+								<ItemsControl.ItemsPanel>
+									<ItemsPanelTemplate>
+										<WrapPanel />
+									</ItemsPanelTemplate>
+								</ItemsControl.ItemsPanel>
+							</ItemsControl>
+						</StackPanel>
+					</Grid>
+					<TextBlock
+						MaxWidth="400"
+						Margin="0,6,0,0"
+						AutomationProperties.AutomationId="IconNoIcon"
+						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+						Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+						Text="{Binding NoIconText}"
+						TextWrapping="Wrap"
+						Visibility="{Binding HasNoIcon, Converter={StaticResource VisibleIfTrue}}" />
+				</StackPanel>
 			</Border>
 
 			<ContentControl
