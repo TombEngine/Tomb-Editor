@@ -277,6 +277,9 @@ public abstract class LevelFormViewModelBase : OperationPageViewModelBase
 		if (Session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
 			await page.List.ReloadAsync(select: level.Directory);
 
+		// The level is made: the operation is over, and a page whose operation runs cannot be left.
+		EndOperation();
+
 		_ = Session.GoBack();
 	}
 }

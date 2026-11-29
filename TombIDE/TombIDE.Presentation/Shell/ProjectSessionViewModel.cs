@@ -157,11 +157,22 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		get
 		{
 			if (_currentPage is null && Navigation.Current is { } entry)
+			{
 				_currentPage = PageFor(entry);
+
+				if (_currentPage is not null)
+					_currentPage.PropertyChanged += OnCurrentPagePropertyChanged;
+			}
 
 			return _currentPage;
 		}
 	}
+
+	/// <summary>
+	/// Gets a value indicating whether the session can leave the page in front: no operation of the page runs (<see cref="ShellPageViewModel.CanLeave"/>). While it is <see langword="false"/> the
+	/// session goes to no other page and the project does not close.
+	/// </summary>
+	public bool CanLeaveCurrentPage => _currentPage is not { CanLeave: false };
 
 	/// <summary>
 	/// Gets a page of the session that its factory keeps (a mode page), made when it is first asked for.
@@ -252,10 +263,10 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// </summary>
 	/// <param name="pageId">The id of the page; a page that no factory makes is not shown.</param>
 	/// <param name="argument">What the page shows, or <see langword="null"/>.</param>
-	/// <returns><see langword="true"/> when a factory makes the page.</returns>
+	/// <returns><see langword="true"/> when a factory makes the page; <see langword="false"/> also while the page in front cannot be left (<see cref="CanLeaveCurrentPage"/>).</returns>
 	public bool NavigateTo(string pageId, string? argument = null)
 	{
-		if (_pageFactories.All(factory => factory.Id != pageId))
+		if (!CanLeaveCurrentPage || _pageFactories.All(factory => factory.Id != pageId))
 			return false;
 
 		Navigation.NavigateTo(new NavigationEntry(pageId, argument));
@@ -267,16 +278,16 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// Goes back in the navigation history of the session ([SHELL-HOTKEYS] Alt+Left, the Back button of the title bar and of a sub-page): an entry that cannot be shown any more (a page that is gone, a
 	/// deleted file) is skipped and forgotten.
 	/// </summary>
-	/// <returns><see langword="true"/> when the session went back.</returns>
+	/// <returns><see langword="true"/> when the session went back; <see langword="false"/> also while the page in front cannot be left.</returns>
 	public bool GoBack()
-		=> Navigation.GoBack(CanShow) is not null;
+		=> CanLeaveCurrentPage && Navigation.GoBack(CanShow) is not null;
 
 	/// <summary>
 	/// Goes forward in the navigation history of the session (Alt+Right).
 	/// </summary>
-	/// <returns><see langword="true"/> when the session went forward.</returns>
+	/// <returns><see langword="true"/> when the session went forward; <see langword="false"/> also while the page in front cannot be left.</returns>
 	public bool GoForward()
-		=> Navigation.GoForward(CanShow) is not null;
+		=> CanLeaveCurrentPage && Navigation.GoForward(CanShow) is not null;
 
 	/// <summary>
 	/// Gets the ids of the modes that the project offers, in the order of the sidebar.
@@ -398,8 +409,18 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 	private void OnNavigationChanged(object? sender, EventArgs e)
 	{
+		if (_currentPage is not null)
+			_currentPage.PropertyChanged -= OnCurrentPagePropertyChanged;
+
 		_currentPage = null;
 		OnPropertyChanged(nameof(CurrentPage));
+		OnPropertyChanged(nameof(CanLeaveCurrentPage));
+	}
+
+	private void OnCurrentPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName == nameof(ShellPageViewModel.CanLeave))
+			OnPropertyChanged(nameof(CanLeaveCurrentPage));
 	}
 
 	// The session changes on whichever thread wrote the project file; the properties change on the UI thread.

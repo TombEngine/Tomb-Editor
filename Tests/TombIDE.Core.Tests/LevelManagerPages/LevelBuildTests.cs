@@ -137,18 +137,32 @@ public class LevelBuildTests
 		Assert.IsFalse(page.List.CreateCommand.CanExecute(null));
 		Assert.IsFalse(page.List.ImportCommand.CanExecute(null));
 		Assert.IsFalse(page.List.RebuildCommand.CanExecute(null), "Re-build Level is disabled for the level that is building.");
+		Assert.IsFalse(page.List.RenameCommand.CanExecute(null), "The level that Tomb Editor reads is not renamed under it (phase 6 checkpoint).");
+		Assert.IsFalse(page.List.DeleteCommand.CanExecute(null), "The level that Tomb Editor reads is not removed under it (phase 6 checkpoint).");
+		Assert.IsFalse(page.PublishCommand.CanExecute(null), "An archive would take the compiled level half written (phase 6 checkpoint).");
 		Assert.IsTrue(_parts.StatusBar.HasProgress);
 		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Status.Building(Moss Garden)", _parts.StatusBar.Message);
 
 		page.List.SelectedRow = Row(page, "Salt Cellar");
 
 		Assert.IsTrue(page.List.RebuildCommand.CanExecute(null), "Another level can be queued.");
+		Assert.IsTrue(page.List.RenameCommand.CanExecute(null), "A level that is not part of the build can be renamed.");
+		Assert.IsTrue(page.List.DeleteCommand.CanExecute(null));
+
+		_ = page.List.RebuildCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(LevelBuildState.Queued, Row(page, "Salt Cellar").BuildState);
+		Assert.IsFalse(page.List.RenameCommand.CanExecute(null), "A queued level keeps the files that its request names.");
+		Assert.IsFalse(page.List.DeleteCommand.CanExecute(null));
 
 		_parts.Builder.Gate.SetResult();
 
 		await page.Build.WhenIdleAsync();
 
 		Assert.IsTrue(page.RebuildAllLevelsCommand.CanExecute(null));
+		Assert.IsTrue(page.PublishCommand.CanExecute(null));
+		Assert.IsTrue(page.List.RenameCommand.CanExecute(null));
+		Assert.IsTrue(page.List.DeleteCommand.CanExecute(null));
 		Assert.IsTrue(page.List.CreateCommand.CanExecute(null));
 		Assert.IsTrue(page.List.RebuildCommand.CanExecute(null));
 	}

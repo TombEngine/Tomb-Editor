@@ -304,7 +304,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 		foreach (UpdateCheckRow row in BuildChecks())
 			_checks.Add(row);
 
-		SetBlocked(_engine.Blockers.Count > 0);
+		SetBlocked(_engine.Blockers.Count > 0 || IsLevelBuildRunning());
 
 		State = state;
 
@@ -335,9 +335,16 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 				: new UpdateCheckRow(_engine.DescribeBlocker(game), isPassed: false),
 			files.Length == 0
 				? new UpdateCheckRow(_services.Text["TombIDE.Shell.EngineUpdate.Check.Files"], isPassed: true)
-				: new UpdateCheckRow(string.Join(Environment.NewLine, files.Select(blocker => _engine.DescribeBlocker(blocker))), isPassed: false)
+				: new UpdateCheckRow(string.Join(Environment.NewLine, files.Select(blocker => _engine.DescribeBlocker(blocker))), isPassed: false),
+			IsLevelBuildRunning()
+				? new UpdateCheckRow(_services.Text["TombIDE.Shell.EngineUpdate.Check.BuildRunning"], isPassed: false)
+				: new UpdateCheckRow(_services.Text["TombIDE.Shell.EngineUpdate.Check.Build"], isPassed: true)
 		];
 	}
+
+	// Tomb Editor writes into the engine folder while it builds the levels (the compiled levels, the node catalogs of the scripts), so the files are not replaced under it.
+	private bool IsLevelBuildRunning()
+		=> _session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel { Build.IsBuilding: true };
 
 	private void SetBlocked(bool blocked)
 	{
@@ -353,6 +360,14 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 	{
 		if (_engine.Status is not { CanApply: true } status)
 			return;
+
+		// A build that started after the checks were shown is a blocker too: the checks are shown again with it.
+		if (IsLevelBuildRunning())
+		{
+			ShowStatus();
+
+			return;
+		}
 
 		string engine = status.Engine.DisplayName;
 		CancellationToken token = BeginOperation();

@@ -210,8 +210,9 @@ public class EngineUpdateTests
 		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Page.Available(Tomb Engine|2.0.2.0)", update.Headline);
 		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Replaced.Text(Engine/Bin/, Engine/Shaders/)", update.ReplacedText);
 		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Page.Package(Bundled) (7 MB)", update.PackageText);
-		Assert.AreEqual(3, update.Checks.Count);
+		Assert.AreEqual(4, update.Checks.Count);
 		Assert.IsTrue(update.Checks.All(static check => check.IsPassed));
+		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Check.Build", update.Checks[3].Text);
 		Assert.IsFalse(update.IsBlocked);
 		Assert.IsTrue(update.UpdateCommand.CanExecute(null));
 		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Footer.Update", update.UpdateText);
@@ -292,6 +293,67 @@ public class EngineUpdateTests
 
 		Assert.AreEqual(UpdatePageState.Done, update.State);
 		Assert.IsFalse(update.CanCancelUpdate, "The update was past the point where it can be canceled.");
+	}
+
+	[TestMethod]
+	public async Task WhileTheUpdateRunsTheProjectStaysOnThePageAndDoesNotClose()
+	{
+		_parts.EngineUpdates.Status = project => Available(project);
+		_parts.EngineUpdates.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		(ProjectSessionViewModel session, _, _) = await OpenAsync();
+		UpdateEnginePageViewModel update = await OpenUpdatePageAsync(session);
+
+		Task running = update.UpdateCommand.ExecuteAsync(null);
+
+		// The sidebar, the title bar's Back, the engine item and the Command Center all navigate through the session (phase 6 checkpoint: the page was left, made again on the next visit,
+		// and a second update could start over the same engine folder).
+		Assert.IsFalse(session.CanLeaveCurrentPage);
+		Assert.IsFalse(session.NavigateTo(ShellPageIds.Levels));
+		Assert.IsFalse(session.NavigateTo(ShellPageIds.UpdateEngine));
+		Assert.IsFalse(session.GoBack());
+		Assert.AreSame(update, session.CurrentPage);
+		Assert.IsFalse(_parts.Shell.NavigateBackCommand.CanExecute(null));
+		Assert.IsFalse(_parts.Shell.RenameProjectCommand.CanExecute(null), "The project folder is not renamed under the update.");
+
+		Assert.IsFalse(await _parts.Shell.CloseSessionAsync(session), "The project does not close in the middle of the files.");
+		CollectionAssert.Contains(_parts.Prompts.Information, "TombIDE.Shell.Busy.Message(Verdant Temple|TombIDE.Shell.EngineUpdate.Title)");
+		Assert.IsTrue(_parts.Shell.Sessions.Contains(session));
+
+		_parts.EngineUpdates.Gate.SetResult();
+
+		await running;
+
+		Assert.IsTrue(session.CanLeaveCurrentPage);
+		Assert.IsTrue(_parts.Shell.NavigateBackCommand.CanExecute(null));
+		Assert.IsTrue(session.NavigateTo(ShellPageIds.Levels));
+	}
+
+	[TestMethod]
+	public async Task ABuildOfTheLevelsBlocksTheUpdate()
+	{
+		_parts.EngineUpdates.Status = project => Available(project);
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page, _) = await OpenAsync();
+
+		await page.RebuildAllLevelsCommand.ExecuteAsync(null);
+
+		UpdateEnginePageViewModel update = await OpenUpdatePageAsync(session);
+
+		// Tomb Editor writes into the engine folder while it builds (phase 6 checkpoint).
+		Assert.IsTrue(update.IsBlocked);
+		Assert.IsFalse(update.UpdateCommand.CanExecute(null));
+		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Check.BuildRunning", update.Checks[3].Text);
+		Assert.IsFalse(update.Checks[3].IsPassed);
+
+		_parts.Builder.Gate.SetResult();
+
+		await page.Build.WhenIdleAsync();
+		await update.CheckAgainCommand.ExecuteAsync(null);
+
+		Assert.IsFalse(update.IsBlocked);
+		Assert.IsTrue(update.UpdateCommand.CanExecute(null));
 	}
 
 	[TestMethod]

@@ -50,6 +50,7 @@ public abstract class OperationPageViewModelBase : ShellPageViewModel
 			Heading.IsBusy = value;
 
 			OnPropertyChanged(nameof(IsIdle));
+			OnPropertyChanged(nameof(CanLeave));
 			OnBusyChanged();
 		}
 	}
@@ -99,8 +100,8 @@ public abstract class OperationPageViewModelBase : ShellPageViewModel
 		protected set => SetProperty(ref _summaryIsError, value);
 	}
 
-	/// <summary>Gets a value indicating whether the page can be left now: nothing runs. The Back of the keyboard asks it too.</summary>
-	public bool CanLeave => !_isBusy;
+	/// <summary>Gets a value indicating whether the page can be left now: nothing runs. The Back of the keyboard, the sidebar and the close of the project ask it too.</summary>
+	public override bool CanLeave => !_isBusy;
 
 	/// <summary>
 	/// Cancels the operation that runs, or leaves the page when none runs (the Cancel button of the footer).

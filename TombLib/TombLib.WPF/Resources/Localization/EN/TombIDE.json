@@ -1263,6 +1263,9 @@
 		"Close": {
 			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}"
 		},
+		"Busy": {
+			"Message": "{0} is still working on the page {1}. Wait until it is done, or cancel it, and try again."
+		},
 		"Browse": {
 			"Title": "Select the folder that the project was moved to"
 		},
@@ -2243,7 +2246,9 @@
 				"Title": "Before updating",
 				"Folder": "The project has an Engine folder",
 				"Game": "The game is not running",
-				"Files": "The engine files can be written to"
+				"Files": "The engine files can be written to",
+				"Build": "No level is being built",
+				"BuildRunning": "A level is being built. Wait until the build is done, or cancel it in the Output pane of the Level Manager."
 			},
 			"Footer": {
 				"Blocked": "Fix what is marked, then check again.",

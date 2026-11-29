@@ -129,9 +129,9 @@ public sealed class ShellViewModel : ObservableObject
 		OpenProjectFileCommand = new AsyncRelayCommand(OpenProjectFileAsync);
 		NavigateBackCommand = new RelayCommand(GoBack, CanGoBack);
 		ShowShortcutsCommand = new AsyncRelayCommand(ShowShortcutsAsync);
-		RenameProjectCommand = new AsyncRelayCommand(() => _activeSession is { } active ? RenameProjectAsync(active.ProjectFile) : Task.CompletedTask, CanRunProjectActions);
-		UpdateEngineCommand = new RelayCommand(() => _ = _activeSession?.NavigateTo(ShellPageIds.UpdateEngine), () => CanRunProjectActions() && _activeSession?.Session.Project.Engine.Update is not null);
-		NavigateForwardCommand = new RelayCommand(() => _ = _activeSession?.GoForward(), () => _activeSession?.Navigation.CanGoForward == true);
+		RenameProjectCommand = new AsyncRelayCommand(() => _activeSession is { } active ? RenameProjectAsync(active.ProjectFile) : Task.CompletedTask, () => CanRunProjectActions() && _activeSession is { CanLeaveCurrentPage: true });
+		UpdateEngineCommand = new RelayCommand(() => _ = _activeSession?.NavigateTo(ShellPageIds.UpdateEngine), () => CanRunProjectActions() && _activeSession is { CanLeaveCurrentPage: true } && _activeSession.Session.Project.Engine.Update is not null);
+		NavigateForwardCommand = new RelayCommand(() => _ = _activeSession?.GoForward(), () => _activeSession is { Navigation.CanGoForward: true, CanLeaveCurrentPage: true });
 
 		// The regions read the shell, so they are given the shell once it exists.
 		titleBar.Attach(this);
@@ -615,6 +615,18 @@ public sealed class ShellViewModel : ObservableObject
 
 	private async Task<bool> AskToCloseAsync(ProjectSessionViewModel session)
 	{
+		// A page whose operation runs (an engine update that replaces files, an archive, a level that is made) keeps the project open: the project comes to the front on that page, and the
+		// user waits for it or cancels it. Closing under it would end the process in the middle of the files, or leave the operation without its page.
+		if (!session.CanLeaveCurrentPage)
+		{
+			if (!ReferenceEquals(_activeSession, session))
+				Activate(session);
+
+			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Busy.Message", session.Name, session.CurrentPage?.Title ?? string.Empty));
+
+			return false;
+		}
+
 		// The studio names a document by its file name only (two projects can both have a Script.txt), so a project with unsaved text comes to the front in the Script mode before its studio
 		// asks: the user sees the text that the question is about, and a project in the background is never answered for by mistake.
 		if (session.HasUnsavedWork)
@@ -700,6 +712,12 @@ public sealed class ShellViewModel : ObservableObject
 			OnPropertyChanged(nameof(MainContent));
 			NotifyProjectActionsChanged();
 		}
+		else if (e.PropertyName == nameof(ProjectSessionViewModel.CanLeaveCurrentPage))
+		{
+			NavigateBackCommand.NotifyCanExecuteChanged();
+			NavigateForwardCommand.NotifyCanExecuteChanged();
+			NotifyProjectActionsChanged();
+		}
 	}
 
 	private async Task ShowShortcutsAsync()
@@ -737,7 +755,7 @@ public sealed class ShellViewModel : ObservableObject
 	}
 
 	private bool CanGoBack()
-		=> _activeSession is { } session ? session.Navigation.CanGoBack : CanLeaveStartHostPage();
+		=> _activeSession is { } session ? session.Navigation.CanGoBack && session.CanLeaveCurrentPage : CanLeaveStartHostPage();
 
 	private bool CanLeaveStartHostPage()
 		=> StartPage.Kind != StartPageKind.Home && StartPage.CanLeave;

@@ -64,7 +64,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		var logs = new LogCleaningFlow(session, services);
 
 		DeleteLogsCommand = new AsyncRelayCommand(logs.RunAsync, () => !Build.IsBuilding);
-		PublishCommand = new AsyncRelayCommand(() => _publish?.Invoke() ?? Task.CompletedTask, () => _publish is not null && !List.IsEmpty);
+		PublishCommand = new AsyncRelayCommand(() => _publish?.Invoke() ?? Task.CompletedTask, () => _publish is not null && !List.IsEmpty && !Build.IsBuilding);
 
 		List.LevelsChanged += (_, _) =>
 		{
@@ -80,6 +80,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 
 			RebuildAllLevelsCommand.NotifyCanExecuteChanged();
 			DeleteLogsCommand.NotifyCanExecuteChanged();
+			PublishCommand.NotifyCanExecuteChanged();
 		};
 
 		// The state of the engine adds a notice under the heading when it needs the user (design V09).
@@ -162,7 +163,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 	/// <summary>Builds every level of the project; disabled with no levels (design V09).</summary>
 	public IAsyncRelayCommand RebuildAllLevelsCommand { get; }
 
-	/// <summary>Opens the Publish page; disabled with no levels (design V09).</summary>
+	/// <summary>Opens the Publish page; disabled with no levels (design V09) and while a build runs, whose files the archive would take half written.</summary>
 	public IAsyncRelayCommand PublishCommand { get; }
 
 	/// <summary>Moves the logs and error dumps of the engine folder into the recycle bin, after a question (step 6.8).</summary>

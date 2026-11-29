@@ -72,6 +72,15 @@ public sealed class ProjectRenameFlow
 	{
 		string file = Path.GetFullPath(projectFile);
 		ProjectSessionViewModel? open = shell.Sessions.FirstOrDefault(session => string.Equals(Path.GetFullPath(session.ProjectFile), file, StringComparison.OrdinalIgnoreCase));
+
+		// An operation of a page (an engine update, an archive) works in the folders of the project: the project is not renamed under it.
+		if (open is { CanLeaveCurrentPage: false })
+		{
+			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Busy.Message", open.Name, open.CurrentPage?.Title ?? string.Empty));
+
+			return false;
+		}
+
 		string name = open?.Name ?? _summaries.Read(file).Name;
 		var dialog = new ProjectRenameDialogViewModel(_text, name, file);
 

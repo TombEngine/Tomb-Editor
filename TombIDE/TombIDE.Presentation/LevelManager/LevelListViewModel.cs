@@ -80,10 +80,10 @@ public sealed class LevelListViewModel : ObservableObject
 		RefreshCommand = new AsyncRelayCommand(() => ReloadAsync(scan: true, reportScan: true), () => !IsBusy);
 		OpenInEditorCommand = new RelayCommand(OpenInEditor, () => _selected is not null);
 		OpenFolderCommand = new RelayCommand(OpenFolder, () => _selected is not null);
-		DeleteCommand = new AsyncRelayCommand(DeleteAsync, () => _selected is not null && !IsBusy);
+		DeleteCommand = new AsyncRelayCommand(DeleteAsync, () => _selected is { IsBuilding: false } && !IsBusy);
 		MoveUpCommand = new AsyncRelayCommand(() => MoveSelectedAsync(-1), () => CanMove(-1));
 		MoveDownCommand = new AsyncRelayCommand(() => MoveSelectedAsync(1), () => CanMove(1));
-		RenameCommand = new AsyncRelayCommand(RenameSelectedAsync, () => _selected is not null && RenameLevelAsync is not null && !IsBusy);
+		RenameCommand = new AsyncRelayCommand(RenameSelectedAsync, () => _selected is { IsBuilding: false } && RenameLevelAsync is not null && !IsBusy);
 		RebuildCommand = new AsyncRelayCommand(RebuildSelectedAsync, () => _selected is { IsBuilding: false } && RebuildLevelAsync is not null);
 		ClearSearchCommand = new RelayCommand(() => SearchText = string.Empty);
 
@@ -293,8 +293,13 @@ public sealed class LevelListViewModel : ObservableObject
 
 	private void OnSelectedRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
 	{
+		// A level that is built or waits for its build keeps its folder and its files: Tomb Editor reads them, and the queued request names them.
 		if (e.PropertyName == nameof(LevelRowViewModel.IsBuilding))
+		{
 			RebuildCommand.NotifyCanExecuteChanged();
+			RenameCommand.NotifyCanExecuteChanged();
+			DeleteCommand.NotifyCanExecuteChanged();
+		}
 	}
 
 	/// <summary>
@@ -425,7 +430,7 @@ public sealed class LevelListViewModel : ObservableObject
 		=> _selected is { } row && CanMove(offset) ? ChangeAsync(() => _services.Levels.MoveByAsync(CurrentProject, row.Level, offset), row.Level.Directory) : Task.CompletedTask;
 
 	private Task RenameSelectedAsync()
-		=> _selected is { } row && RenameLevelAsync is { } rename ? rename(row) : Task.CompletedTask;
+		=> _selected is { IsBuilding: false } row && RenameLevelAsync is { } rename ? rename(row) : Task.CompletedTask;
 
 	private Task RebuildSelectedAsync()
 		=> _selected is { IsBuilding: false } row && RebuildLevelAsync is { } rebuild ? rebuild(row) : Task.CompletedTask;
@@ -662,7 +667,7 @@ public sealed class LevelListViewModel : ObservableObject
 	// Delete Level...: an internal level sends its folder to the recycle bin (the legacy question), an external level, or one whose folder is gone, only leaves the list and its files are never touched.
 	private async Task DeleteAsync()
 	{
-		if (_selected is not { } row)
+		if (_selected is not { IsBuilding: false } row)
 			return;
 
 		bool recycle = !row.Level.IsExternal && Directory.Exists(row.Level.Directory);

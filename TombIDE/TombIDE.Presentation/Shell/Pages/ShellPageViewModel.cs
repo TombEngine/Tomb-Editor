@@ -16,4 +16,10 @@ public abstract class ShellPageViewModel : ObservableObject
 		get => _title;
 		set => SetProperty(ref _title, value);
 	}
+
+	/// <summary>
+	/// Gets a value indicating whether the session can go to another page, or close, now. A page whose operation runs (an engine update, an archive, a level that is made) keeps the session on
+	/// it until the operation ends or is canceled, so that the operation is never left without its page or started a second time from a new one.
+	/// </summary>
+	public virtual bool CanLeave => true;
 }
