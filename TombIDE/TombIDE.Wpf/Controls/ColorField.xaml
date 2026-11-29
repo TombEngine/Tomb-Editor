@@ -38,6 +38,7 @@
 		</darkUI:DropDownButton.Content>
 		<darkUI:DropDownButton.DropDownContent>
 			<StackPanel
+				x:Name="PopupContent"
 				Width="256"
 				Margin="8">
 				<TextBlock
@@ -46,7 +47,7 @@
 				<ItemsControl
 					Margin="0,4,0,8"
 					Focusable="False"
-					ItemsSource="{Binding Recent, ElementName=Root}">
+					ItemsSource="{Binding Recent}">
 					<ItemsControl.ItemsPanel>
 						<ItemsPanelTemplate>
 							<WrapPanel />
@@ -88,7 +89,7 @@
 						</DataTemplate>
 					</ItemsControl.ItemTemplate>
 				</ItemsControl>
-				<darkUI:ColorPicker SelectedColor="{Binding SelectedColor, ElementName=Root, Mode=TwoWay}" />
+				<darkUI:ColorPicker SelectedColor="{Binding SelectedColor, Mode=TwoWay}" />
 			</StackPanel>
 		</darkUI:DropDownButton.DropDownContent>
 	</darkUI:DropDownButton>

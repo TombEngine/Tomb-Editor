@@ -256,6 +256,37 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
+	public void ThePopupOfAColourFieldShowsTheColourOfTheFieldAndChangesIt()
+	{
+		WpfTestHost.Run(() =>
+		{
+			var field = new ColorField { SelectedColor = Color.FromRgb(0x40, 0x40, 0x40) };
+
+			_ = WpfTestHost.Render(field, 200, 40, "colour-field");
+
+			var drop = (DropDownButton)field.FindName("Drop");
+
+			drop.IsOpen = true;
+
+			WpfTestHost.Flush();
+
+			var presenter = (ContentPresenter)drop.Template.FindName("PART_ContentPresenter", drop);
+
+			presenter.Measure(new Size(600, 600));
+			presenter.Arrange(new Rect(0, 0, 600, 600));
+			presenter.UpdateLayout();
+
+			ColorPicker picker = FindAll<ColorPicker>(presenter).Single();
+
+			Assert.AreEqual(Color.FromRgb(0x40, 0x40, 0x40), picker.SelectedColor, "The picker opens on the colour of the field (it showed white in the real exe).");
+
+			picker.SelectedColor = Color.FromRgb(0x10, 0x20, 0x30);
+
+			Assert.AreEqual(Color.FromRgb(0x10, 0x20, 0x30), field.SelectedColor, "A colour picked in the popup is the colour of the field.");
+		});
+	}
+
+	[TestMethod]
 	public void TheSplashSectionHasTheEmptyStateWithItsBarsDisabledUntilThereIsAPicture()
 	{
 		using var harness = new GamePageHarness();

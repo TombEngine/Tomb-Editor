@@ -33,6 +33,10 @@ public partial class ColorField : UserControl
 	{
 		InitializeComponent();
 
+		// The popup is outside the logical tree of the field, so a binding by the name of an element does not find it from inside the popup (the picker showed white, not the colour of the field):
+		// the content of the popup has the field as its data context.
+		PopupContent.DataContext = this;
+
 		DependencyPropertyDescriptor.FromProperty(DropDownButton.IsOpenProperty, typeof(DropDownButton)).AddValueChanged(Drop, OnIsOpenChanged);
 	}
 
