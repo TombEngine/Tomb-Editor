@@ -3,7 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using TombIDE.Core.Engines;
+using TombLib.Scripting.Building;
 
 namespace TombIDE.Core.PluginManager;
 
@@ -69,6 +71,10 @@ internal sealed class PluginDeployer
 		// An IDE without the folder of the plugin mnemonics (no scripting tools) has nothing to synchronize.
 		if (!Directory.Exists(mnemonics))
 			return synced;
+
+		// The folder is the folder of NG Center: a build (of any project, in this process or another) stages its own plugin scripts there and reads them while it runs, so the scripts are
+		// changed only between two builds.
+		using IDisposable turn = NgCenterGate.Enter(mnemonics, CancellationToken.None);
 
 		try
 		{

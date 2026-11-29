@@ -15,6 +15,7 @@
     <PackageReference Include="Nickelony.CodeKit.Editor" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.LanguageFeatures" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Lsp.Provider.Abstractions" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.FileEnumeration" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.TextFiles" Version="$(NickelonyVersion)" />

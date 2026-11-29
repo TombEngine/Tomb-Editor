@@ -7,6 +7,7 @@ using TombIDE.Core.PluginManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
+using TombLib.Scripting.Building;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.PluginManager;
@@ -273,6 +274,91 @@ public class PluginServiceTests
 	}
 
 	[TestMethod]
+	public async Task AFolderLinkInASourceFolderIsNotFollowed_SoNothingOutsideIsCopiedAndALoopEnds()
+	{
+		string source = Path.Combine(_workspace.Root, "downloaded", "Linked");
+		string outside = Path.Combine(_workspace.Root, "Elsewhere");
+
+		_ = FixtureProjects.WriteText(source, "plugin_linked.dll", "dll");
+		_ = FixtureProjects.WriteText(source, "docs/readme.txt", "own");
+		_ = FixtureProjects.WriteText(outside, "secret.txt", "not the plugin's");
+
+		if (!Junctions.TryCreate(Path.Combine(source, "outside"), outside) || !Junctions.TryCreate(Path.Combine(source, "docs", "loop"), source))
+			Assert.Inconclusive("A junction could not be made here.");
+
+		PluginInstallResult result = await _service.InstallAsync(_project, new PluginSource(source, PluginSourceKind.Folder));
+
+		string folder = Path.Combine(PluginsFolder, "plugin_linked");
+
+		Assert.AreEqual(folder, result.Plugin.FolderPath);
+		Assert.AreEqual("own", File.ReadAllText(Path.Combine(folder, "docs", "readme.txt")));
+		Assert.IsFalse(Directory.Exists(Path.Combine(folder, "outside")), "A junction to another folder is not part of the plugin.");
+		Assert.IsFalse(Directory.Exists(Path.Combine(folder, "docs", "loop")), "A junction back to the source would copy without end.");
+	}
+
+	[TestMethod]
+	public async Task ASourceFolderThatHoldsTheStagingFolderIsNotCopiedIntoItself()
+	{
+		// The staging folder is in the temporary folder of the system; a plugin picked from the temporary folder itself holds it.
+		string source = Path.Combine(_workspace.Root, "temp");
+		string staging = Path.Combine(source, "tombide-plugin", "stage");
+
+		_ = FixtureProjects.WriteText(source, "plugin_temp.dll", "dll");
+		_ = FixtureProjects.WriteText(source, "other/file.txt", "text");
+
+		string library = await new PluginInstaller(new ToolkitArchiveExtractor()).StageAsync(
+			new PluginSource(source, PluginSourceKind.Folder),
+			_project.Engine.Features.Plugins ?? throw new AssertFailedException("The engine has plugins."),
+			staging,
+			progress: null,
+			CancellationToken.None);
+
+		Assert.AreEqual("plugin_temp.dll", library);
+		Assert.IsTrue(File.Exists(Path.Combine(staging, "other", "file.txt")));
+		Assert.IsFalse(Directory.Exists(Path.Combine(staging, "tombide-plugin")), "The staging folder is not copied into itself.");
+	}
+
+	[TestMethod]
+	public async Task ANewPluginThatCannotBeCopiedIntoTheProjectWhole_LeavesNoFolderBehind()
+	{
+		string zip = MakeZip("blocked", ("plugin_blocked.dll", "dll"), ("a.txt", "a"), ("sub/b.txt", "b"));
+		string pluginFolder = Path.Combine(PluginsFolder, "plugin_blocked");
+		string stagingRoot = Path.Combine(Path.GetTempPath(), "tombide-plugin");
+		FileStream? held = null;
+		string? staging = null;
+
+		// When the copy into the project starts, the library in the staging folder is held: the folders and the other files are copied, then the copy fails.
+		var progress = new ImmediateProgress<PluginProgress>(step =>
+		{
+			if (step is not { Step: PluginStep.Copying, CanCancel: false } || held is not null)
+				return;
+
+			// Other tests stage and delete their own folders meanwhile; a folder that goes away while it is listed is skipped.
+			string library = Directory.EnumerateFiles(stagingRoot, "plugin_blocked.dll", new EnumerationOptions { RecurseSubdirectories = true }).Single();
+
+			staging = Path.GetDirectoryName(library);
+			held = new FileStream(library, FileMode.Open, FileAccess.Read, FileShare.None);
+		});
+
+		try
+		{
+			PluginException exception = await Assert.ThrowsExceptionAsync<PluginException>(() => _service.InstallAsync(_project, new PluginSource(zip, PluginSourceKind.Archive), progress));
+
+			Assert.AreEqual(PluginProblem.InstallFailed, exception.Problem);
+			Assert.IsNotNull(held, "The copy into the project was reached.");
+			Assert.IsFalse(Directory.Exists(pluginFolder), "A plugin that was not copied whole is not left half-written in the project.");
+			Assert.IsFalse(File.Exists(Path.Combine(EngineFolder, "plugin_blocked.dll")));
+		}
+		finally
+		{
+			held?.Dispose();
+
+			if (staging is not null && Directory.Exists(staging))
+				Directory.Delete(staging, recursive: true);
+		}
+	}
+
+	[TestMethod]
 	[DataRow(0, PluginProblem.NoLibrary)]
 	[DataRow(2, PluginProblem.SeveralLibraries)]
 	public async Task AFolderMustHaveOneLibrary(int count, PluginProblem expected)
@@ -376,6 +462,47 @@ public class PluginServiceTests
 		Assert.IsTrue(File.Exists(Path.Combine(Mnemonics, "keywords.script")), "Only the script files of plugins are synchronized");
 		Assert.AreEqual("script of plugin_a", File.ReadAllText(Path.Combine(Mnemonics, "plugin_a.script")));
 		Assert.IsTrue(File.Exists(Path.Combine(EngineFolder, "plugin_b.dll")));
+	}
+
+	[TestMethod]
+	public async Task TheScriptFilesWaitForTheNgCenterBuildThatRunsInTheFolderOfTheMnemonics()
+	{
+		_ = WritePlugin("plugin_a", script: true);
+
+		// The folder of the mnemonics is the folder of NG Center: a build of another project stages its own plugin scripts there and reads them while it runs.
+		using var entered = new ManualResetEventSlim();
+		using var release = new ManualResetEventSlim();
+		var build = new Thread(() =>
+		{
+			using IDisposable turn = NgCenterGate.Enter(Mnemonics, CancellationToken.None);
+
+			entered.Set();
+			release.Wait();
+		});
+
+		build.Start();
+		entered.Wait();
+
+		try
+		{
+			Task<PluginDeployResult> deploy = _service.DeployAsync(_project);
+
+			await Task.Delay(300);
+
+			Assert.IsFalse(deploy.IsCompleted, "The deploy waits for the build.");
+			Assert.IsFalse(File.Exists(Path.Combine(Mnemonics, "plugin_a.script")));
+
+			release.Set();
+
+			PluginDeployResult result = await deploy;
+
+			CollectionAssert.AreEqual(new[] { "plugin_a.script" }, result.SyncedScripts.ToArray());
+		}
+		finally
+		{
+			release.Set();
+			build.Join();
+		}
 	}
 
 	[TestMethod]

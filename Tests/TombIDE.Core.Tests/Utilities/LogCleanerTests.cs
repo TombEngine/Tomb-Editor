@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using TombIDE.Core.Engines;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
@@ -132,7 +131,7 @@ public class LogCleanerTests
 
 		_ = Write(Path.Combine(outside, "logs", "x.txt"));
 
-		if (!TryCreateJunction(Path.Combine(project.EngineRoot, "Linked"), outside) || !TryCreateJunction(Path.Combine(project.EngineRoot, "logs"), Path.Combine(outside, "logs")))
+		if (!Junctions.TryCreate(Path.Combine(project.EngineRoot, "Linked"), outside) || !Junctions.TryCreate(Path.Combine(project.EngineRoot, "logs"), Path.Combine(outside, "logs")))
 			Assert.Inconclusive("A junction could not be made here.");
 
 		LogItems found = await new LogCleaner(_recycler).FindAsync(project);
@@ -141,20 +140,6 @@ public class LogCleanerTests
 		CollectionAssert.AreEqual(new[] { own }, found.Files.ToArray());
 		Assert.AreEqual(0, found.Folders.Count, "A logs folder that is a link is left alone.");
 		Assert.IsTrue(File.Exists(foreign));
-	}
-
-	private static bool TryCreateJunction(string link, string target)
-	{
-		using var process = Process.Start(new ProcessStartInfo("cmd.exe", "/c mklink /J \"" + link + "\" \"" + target + "\"")
-		{
-			UseShellExecute = false,
-			CreateNoWindow = true,
-			RedirectStandardOutput = true
-		});
-
-		process?.WaitForExit();
-
-		return process is { ExitCode: 0 } && Directory.Exists(link);
 	}
 
 	[TestMethod]

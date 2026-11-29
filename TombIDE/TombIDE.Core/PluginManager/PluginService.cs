@@ -190,16 +190,23 @@ public sealed class PluginService : IPluginService
 
 	private static void CopyIntoProject(PluginSource source, string staging, string pluginFolder)
 	{
+		// A plugin folder that is installed again from itself has nothing to copy.
+		if (source.Kind == PluginSourceKind.Folder && FolderPaths.IsSame(pluginFolder, source.Path))
+			return;
+
+		bool isNew = !Directory.Exists(pluginFolder);
+
 		try
 		{
-			// A plugin folder that is installed again from itself has nothing to copy.
-			if (source.Kind == PluginSourceKind.Folder && FolderPaths.IsSame(pluginFolder, source.Path))
-				return;
-
 			PluginInstaller.Merge(staging, pluginFolder);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
+			// A new plugin that could not be copied whole is not left half-written in the project, where the list, the deploy and the level editor would take it for a plugin. A plugin that
+			// was installed before keeps the files that were copied over it: they are files of the newer version, and installing it again finishes the update.
+			if (isNew)
+				FolderOperations.TryDeleteFolder(pluginFolder, s_logger);
+
 			s_logger.Error(exception, "The plugin files could not be copied to \"" + pluginFolder + "\".");
 
 			throw new PluginException(PluginProblem.InstallFailed, pluginFolder, "The files of the plugin cannot be written into " + pluginFolder + ": " + exception.Message, exception);

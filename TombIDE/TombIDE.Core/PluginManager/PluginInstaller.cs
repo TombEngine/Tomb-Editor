@@ -18,6 +18,12 @@ namespace TombIDE.Core.PluginManager;
 /// </summary>
 internal sealed class PluginInstaller
 {
+	// A copy reads hidden and system files too, and a folder that cannot be read fails the copy instead of being left out silently. A folder below that is a junction or a symbolic link is not
+	// entered: it leads out of the plugin (to another folder of the disk, or back to a folder above it, which would copy without end).
+	private static readonly EnumerationOptions s_files = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
+
+	private static readonly EnumerationOptions s_folders = new() { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
+
 	private readonly IArchiveExtractor _extractor;
 
 	public PluginInstaller(IArchiveExtractor extractor)
@@ -46,7 +52,7 @@ internal sealed class PluginInstaller
 	/// <param name="stagingFolder">The staged files.</param>
 	/// <param name="pluginFolder">The folder of the plugin.</param>
 	public static void Merge(string stagingFolder, string pluginFolder)
-		=> CopyTree(stagingFolder, pluginFolder, overwrite: true, onFile: null, CancellationToken.None);
+		=> CopyTree(stagingFolder, pluginFolder, overwrite: true, onFile: null, skipFolder: null, CancellationToken.None);
 
 	private async Task<string> StageArchiveAsync(string archivePath, PluginLayout layout, string stagingFolder, IProgress<double>? progress, CancellationToken cancellationToken)
 	{
@@ -99,10 +105,11 @@ internal sealed class PluginInstaller
 		if (libraries.Length > 1)
 			throw new PluginException(PluginProblem.SeveralLibraries, folderPath, "The folder " + Path.GetFileName(folderPath) + " has more than one plugin library.");
 
-		int total = Math.Max(Directory.EnumerateFiles(folderPath, "*", SearchOption.AllDirectories).Count(), 1);
+		int total = Math.Max(FolderReader.GetOwnFiles(folderPath, "*", includeSubfolders: true).Length, 1);
 		int done = 0;
 
-		CopyTree(folderPath, stagingFolder, overwrite: false, _ => progress?.Report((double)++done / total), cancellationToken);
+		// A source folder that holds the staging folder (the temporary folder itself was picked) would copy the staging into itself; that part of the source is not part of the plugin.
+		CopyTree(folderPath, stagingFolder, overwrite: false, _ => progress?.Report(Math.Min((double)++done / total, 1.0)), skipFolder: stagingFolder, cancellationToken);
 
 		return Path.GetFileName(libraries[0]);
 	}
@@ -124,14 +131,17 @@ internal sealed class PluginInstaller
 	private static bool Matches(string pattern, string name)
 		=> Regex.IsMatch(name, "^" + Regex.Escape(pattern).Replace("\\*", ".*", StringComparison.Ordinal) + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-	private static void CopyTree(string source, string target, bool overwrite, Action<string>? onFile, CancellationToken cancellationToken)
+	private static void CopyTree(string source, string target, bool overwrite, Action<string>? onFile, string? skipFolder, CancellationToken cancellationToken)
 	{
 		_ = Directory.CreateDirectory(target);
 
-		foreach (string directory in Directory.EnumerateDirectories(source))
-			CopyTree(directory, Path.Combine(target, Path.GetFileName(directory)), overwrite, onFile, cancellationToken);
+		foreach (string directory in Directory.EnumerateDirectories(source, "*", s_folders))
+		{
+			if (skipFolder is null || !FolderPaths.IsSameOrInside(skipFolder, directory))
+				CopyTree(directory, Path.Combine(target, Path.GetFileName(directory)), overwrite, onFile, skipFolder, cancellationToken);
+		}
 
-		foreach (string file in Directory.EnumerateFiles(source))
+		foreach (string file in Directory.EnumerateFiles(source, "*", s_files))
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 
