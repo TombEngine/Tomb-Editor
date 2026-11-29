@@ -302,6 +302,10 @@ public class ImageSlotViewModelTests
 		}
 
 		CollectionAssert.AreEqual(picture, File.ReadAllBytes(file), "The picture of the user is still the one in the project.");
+
+		// The slot was read while the file was held, so it said that the file cannot be read; it reads it when the page shows it again.
+		await loading.RefreshAsync();
+
 		StringAssert.Contains(loading.StatusText, "TombIDE.Shell.Game.Status.Custom");
 	}
 

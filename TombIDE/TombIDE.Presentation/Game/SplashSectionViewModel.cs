@@ -196,9 +196,10 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 
 				ApplyFileStatus(read.Status);
 			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			catch (Exception exception) when (exception is not OperationCanceledException)
 			{
-				s_logger.Warn(exception, "splash.xml of {0} could not be read.", _session.Name);
+				// The refresh of one section never stops the refresh of the others.
+				s_logger.Error(exception, "splash.xml of {0} could not be read.", _session.Name);
 
 				ApplyFileStatus(SplashFileStatus.Unreadable);
 			}

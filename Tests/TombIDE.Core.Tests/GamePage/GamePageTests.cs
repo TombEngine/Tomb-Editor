@@ -4,6 +4,7 @@ using TombIDE.Core.Game;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Presentation.Shell.Pages;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -225,6 +226,59 @@ public class GamePageTests
 		Assert.IsTrue(script.IsFixed, "The engine keeps its script folder where it is.");
 		Assert.IsFalse(script.CanChange);
 		Assert.IsNull(script.ChangeCommand);
+	}
+
+	[TestMethod]
+	public async Task AFileThatNothingExpectedStopsItsSectionAndNotTheOnesAfterIt()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		GameServices real = _harness.Parts.GameServices;
+		var failure = new InvalidOperationException("A bug of a decoder.");
+
+		// The icon is read first, and its read fails with something that no check of the section expects.
+		var page = new GamePageViewModel(_harness.Session, real with { Icons = new FailingIconService(real.Icons, failure) });
+
+		await page.Loaded;
+
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Unreadable", page.Icon.Notice?.Message, "The section says that it cannot be read.");
+		Assert.IsTrue(page.Icon.HasLauncher, "It is not taken for a project without a launcher.");
+		Assert.IsTrue(page.Images.Find("loading-screen")!.HasPicture, "The sections after it were read.");
+		Assert.IsTrue(page.Splash.CanEditSettings);
+	}
+
+	[TestMethod]
+	public async Task ASlotThatCannotBeReadSaysSoAndCountsAsAProblemAndTheOthersAreRead()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		GameServices real = _harness.Parts.GameServices;
+		var page = new GamePageViewModel(_harness.Session, real with { Images = new FailingImageStore(real.Images, new NotSupportedException("A picture of a kind that nobody thought of.")) });
+
+		await page.Loaded;
+
+		ImageSlotViewModel loading = page.Images.Find("loading-screen")!;
+
+		Assert.AreEqual("TombIDE.Shell.Game.Status.Unreadable", loading.StatusText);
+		Assert.AreEqual(NoticeSeverity.Error, loading.StatusSeverity);
+		Assert.IsFalse(loading.HasPicture);
+		Assert.IsTrue(page.ProblemCount > 0, "A picture that cannot be read is a problem of the page.");
+		Assert.IsNull(page.Icon.Notice, "The icon was read.");
+	}
+
+	[TestMethod]
+	public async Task AFileOfSplashXmlThatNothingExpectedIsToldAsUnreadable()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		GameServices real = _harness.Parts.GameServices;
+		var page = new GamePageViewModel(_harness.Session, real with { Splash = new FailingSplashStore(real.Splash, new InvalidCastException("Not expected.")) });
+
+		await page.Loaded;
+
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.FileUnreadable", page.Splash.Notice?.Message);
+		Assert.IsFalse(page.Splash.CanEditSettings);
+		Assert.IsTrue(page.Images.Find("loading-screen")!.HasPicture, "The slots after it were read.");
 	}
 
 	// An icon with a 256 pixel image and a 48 pixel image: Windows reads 32 and 16 pixels too. The service never writes an icon that lacks a size, so the test writes one with the writer of the Toolkit.

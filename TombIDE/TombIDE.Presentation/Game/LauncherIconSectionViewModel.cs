@@ -223,11 +223,12 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 		{
 			_state = await _services.Icons.ReadAsync(Current);
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			s_logger.Warn(exception, "The icon of the launcher of {0} could not be read.", _session.Name);
+			// The refresh of one section never stops the refresh of the others: a launcher that nothing expected (a malformed resource, a bug of a decoder) is logged and the section says that it cannot be read.
+			s_logger.Error(exception, "The icon of the launcher of {0} could not be read.", _session.Name);
 
-			_state = LauncherIconState.None;
+			_state = new LauncherIconState(LauncherIconStatus.Unreadable, null, [], [], false, false);
 		}
 
 		_isLoaded = true;

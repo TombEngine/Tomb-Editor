@@ -229,11 +229,20 @@ public sealed class ImageSlotViewModel : ObservableObject
 			foreach ((string path, DecodedImage? image) in versions)
 				_versionImages[path] = image;
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			s_logger.Warn(exception, "The slot {0} could not be read.", Slot.Id);
+			// The refresh of one slot never stops the refresh of the others: a file that nothing expected (a malformed picture, a bug of a decoder) is logged, and the slot says that it cannot be read.
+			s_logger.Error(exception, "The slot {0} could not be read.", Slot.Id);
 
-			return;
+			_state = new ImageSlotState
+			{
+				Slot = Slot,
+				Status = ImageSlotStatus.Unreadable,
+				Problems = [new ImageProblem(ImageProblemKind.Unreadable, Slot.Default is not null ? [ImageFixKind.ResetToDefault] : [])]
+			};
+			_picture = null;
+
+			_versionImages.Clear();
 		}
 
 		Rebuild();

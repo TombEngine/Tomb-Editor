@@ -142,14 +142,32 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource
 	{
 		_root = Session.Root;
 
-		Project.Refresh();
+		// Each section is read on its own: a file that none of them expected stops its section and not the ones after it, and the refresh never faults (it is started and not awaited in places).
+		await RefreshSectionAsync(() =>
+		{
+			Project.Refresh();
 
-		await Icon.RefreshAsync();
-		await Splash.RefreshAsync();
-		await Images.RefreshAsync();
+			return Task.CompletedTask;
+		});
+
+		await RefreshSectionAsync(Icon.RefreshAsync);
+		await RefreshSectionAsync(Splash.RefreshAsync);
+		await RefreshSectionAsync(Images.RefreshAsync);
 
 		OnPropertyChanged(nameof(VisibleSections));
 		UpdateProblems();
+	}
+
+	private async Task RefreshSectionAsync(Func<Task> refresh)
+	{
+		try
+		{
+			await refresh();
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			s_logger.Error(exception, "A section of the Game page of {0} could not be read.", Session.Name);
+		}
 	}
 
 	/// <summary>
