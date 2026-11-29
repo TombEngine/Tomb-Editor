@@ -182,6 +182,39 @@ public class NewProjectsArchitectureTests
 		Assert.AreEqual(0, findings.Count, project + " names an engine id outside the Engines folder:" + Environment.NewLine + string.Join(Environment.NewLine, findings));
 	}
 
+	public static IEnumerable<object[]> StudioProjects
+		=> NewProjects.Studio.Select(static project => new object[] { project });
+
+	// The places where the studio branches on an engine today, as the number of findings in each file. The studio is reused as is (plan section 2), and its languages and features are per engine;
+	// a new branch must go through the engine data or the studio's engine services, or be added here on purpose with the reason in review.
+	private static readonly Dictionary<string, int> s_studioEngineBranches = new(StringComparer.OrdinalIgnoreCase)
+	{
+		// The options of the NG Center compiler apply to the profile of one engine only (the temporary compiler switch).
+		["TombIDE.ScriptingStudio/Settings/OptionsService.cs"] = 3
+	};
+
+	[TestMethod]
+	[DynamicData(nameof(StudioProjects))]
+	public void TheStudioBranchesOnAnEngineOnlyWhereItAlreadyDid(string project)
+	{
+		Assert.IsTrue(Directory.Exists(NewProjects.FolderOf(project)), project);
+
+		var findings = new List<string>();
+
+		foreach (IGrouping<string, string> file in NewProjects.SourcesOf(project)
+			.SelectMany(static pair => SourceScanner.FindEngineBranching(pair.Source).Select(finding => (pair.RelativePath, Finding: finding)))
+			.GroupBy(static pair => pair.RelativePath, static pair => pair.Finding, StringComparer.OrdinalIgnoreCase))
+		{
+			string key = project + "/" + file.Key.Replace('\\', '/');
+			int allowed = s_studioEngineBranches.GetValueOrDefault(key);
+
+			if (file.Count() > allowed)
+				findings.Add("[\"" + key + "\"] = " + file.Count() + ", // " + string.Join(" | ", file));
+		}
+
+		Assert.AreEqual(0, findings.Count, project + " branches on an engine in new places:" + Environment.NewLine + string.Join(Environment.NewLine, findings));
+	}
+
 	[TestMethod]
 	[DynamicData(nameof(UiFreeProjects))]
 	public void NoActiveProjectSingletonExists(string project)

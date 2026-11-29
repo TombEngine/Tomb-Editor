@@ -18,6 +18,9 @@ internal static class NewProjects
 	/// <summary>The projects that the app is made of.</summary>
 	public static readonly string[] App = [Core, Presentation, Wpf];
 
+	/// <summary>The Scripting Studio and its hosting contract, which the app hosts (plan section 2: reused as is).</summary>
+	public static readonly string[] Studio = ["TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];
+
 	public static string RepositoryRoot { get; } = FindRepositoryRoot();
 
 	public static string FolderOf(string project)
