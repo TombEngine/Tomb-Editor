@@ -201,10 +201,11 @@
 						Text="{Binding StripText}" />
 				</StackPanel>
 
+				<!--  The bar keeps the height of the DarkUI style (the height of the Cancel Build button next to it); a smaller box cut off its bottom edge.  -->
 				<Grid
 					Grid.Column="1"
-					Height="22"
 					Margin="8,0"
+					VerticalAlignment="Center"
 					Visibility="{Binding IsBuilding, Converter={StaticResource VisibleIfTrue}}">
 					<ProgressBar
 						AutomationProperties.AutomationId="BuildProgress"
