@@ -9,6 +9,7 @@ phases and supersedes it where they differ.
 | Source | What it decides |
 |---|---|
 | Design, revision 10: https://claude.ai/artifact/NZi6YdgdtCx7XUFVVyT9ER (source `tomb-gate4-work\design\tombide-wpf\tombide-wpf-design.html`) | Every view, flow and layout. The newest revision box wins over older notes. |
+| Game page design, locked 2026-11-29 (source `tomb-gate4-work\design\tombide-wpf\utilities-redesign.html`) | The Game page that replaces Utilities (8.2): views U01 to U19, the image slots of every engine with their sources, the screen shape previews, the decisions Q1 to Q14. |
 | Owner decisions (2026-11-25), restated in section 2 | Data format, engines, architecture, multi-project, dialogs. |
 | `C:\Users\Nicke\Desktop\Spec.md` (April 2026) | Feature parity checklist and requirement IDs, minus the deltas in section 3. |
 | `tomb-gate4-work\design\engine-spec-research.md` | Inventory of the 72 per-engine behaviours (38 data, 23 parameterised, 11 code quirks), with file:line references. Its "derived manifest" option is rejected. |
@@ -60,7 +61,7 @@ to learn behaviour, then write new code; do not port class layouts.
   on namespaces and references, not by the target framework. The Avalonia port is a UI port on Windows, so this
   does not block it; splitting TombLib is not part of this plan.
 - Vertical slices as matching folders in the three projects (`StartPage`, `ProjectSetup`, `LevelManager`,
-  `PluginManager`, `Publish`, `EngineUpdate`, `Shell`, `Utilities`).
+  `PluginManager`, `Publish`, `EngineUpdate`, `Shell`, `Game`).
 - DI everywhere; `IDE.Instance` disappears with `TombIDE.Shared`.
 - No active-project singleton: Core and Presentation services take the session or project as input; only the shell holds the
   front-session pointer. An architecture test fails on static mutable project or session state and on a global
@@ -69,7 +70,8 @@ to learn behaviour, then write new code; do not port class layouts.
 - Dialogs come from `Nickelony.Toolkit.Dialogs` (phase 2), not MvvmDialogs. Rename is a dialog; multi-section forms
   (New Level, Import Level, Update Engine, Publish, project setup) are pages.
 - No menu strip outside the Scripting Studio (revision 10).
-- The Scripting Studio is reused as is through its hosting contract. Utilities is hosted unchanged at first.
+- The Scripting Studio is reused as is through its hosting contract. Utilities is rebuilt as the Game page (owner,
+  2026-11-29; 8.2).
 
 ## 3. Spec deltas (Spec.md sections superseded)
 
@@ -83,7 +85,7 @@ to learn behaviour, then write new code; do not port class layouts.
 | [SHELL-MENU], [SHELL-TOOLBAR] | No menu strip outside the studio; commands move as in the design's chrome table. |
 | [SHELL-DOCKING] | The studio docks; the shell uses sidebar modes and pages. |
 | [LEVEL-BANNER] | Status bar engine item plus an inline notice (design V09). |
-| [UTIL-*] and the matching [DONE-GATES] rows | Met by hosting the current Utilities; a redesign is a later plan. |
+| [UTIL-*] and the matching [DONE-GATES] rows | Met by the Game page (8.2), which replaces the Utilities section (design `tomb-gate4-work\design\tombide-wpf\utilities-redesign.html`). |
 | [TASK-FLOWS] | Pages and dialogs as in the design (start host pages, Level Manager sub-pages, rename dialog). |
 
 Everything else in Spec.md stays a parity requirement. Each slice records the IDs it covers in its commit.
@@ -115,7 +117,7 @@ Sizes: S is up to 1 agent-day, M is 2 to 4, L is 1 to 2 weeks.
 
 Dependencies: 0, then 1. Phase 2 can run beside 1 and 3. Phase 3 needs 1. Phase 4 needs 1 and 2. Phase 8.1 runs right
 after 4, because the level and plugin flows send script requests to the studio. Phases 5, 6 and 7 need 3, 4 and
-8.1 and can run in parallel. Phase 8.2 needs 4. Phase 9 comes last.
+8.1 and can run in parallel. Phase 8.2 needs 4 and 8.1 (the session's script requests). Phase 9 comes last.
 
 ### Phase 0. Groundwork and characterization tests
 
@@ -777,7 +779,7 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
 | Exit | Install, deploy and remove a plugin on a TRNG test project, with its script references. |
 | Size | M |
 
-### Phase 8. Studio and Utilities hosting
+### Phase 8. Studio hosting and the Game page
 
 - [x] 8.1 Studio hosting contract (runs right after phase 4): a WPF mount next to the WinForms one, the engine id
       instead of `TRVersion.Game`, `IScriptingStudioProjectSource` over a `ProjectSession`, and studio requests per
@@ -811,14 +813,61 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       the project or a rebinding of the script, levels or plugins folder until it starts again (the Rename Project dialog of 5.4 and the folder pages of 6.x restart the studio of the session);
       the studio's own Command Center box in its toolbar row, its own Back and Forward and its files palette are not joined to the title bar yet; the shell's Back and Forward do not record places in
       documents; no mini progress or tab indicator for a silent change (the status bar says it); the old WinForms mount stays until phase 9.
-- [ ] 8.2 Utilities: `Miscellaneous.cs` and `Sections/Settings Sections/*` move into a small temporary project.
-      About 60 uses of `_ide.Project` and `_ide.IDEConfiguration` are re-plumbed onto a Core adapter; hosted in
-      `WindowsFormsHost`.
+- [ ] 8.2 Game page (owner decision 2026-11-29: Utilities is built new for the initial release, not hosted). One
+      scrolling page, design `tomb-gate4-work\design\tombide-wpf\utilities-redesign.html` (U01 to U19, locked
+      2026-11-29): Project (name, launcher, locations), Launcher icon, Splash screen (the splash.xml editor embedded,
+      with a live preview), In-game images (slots from the engine record, each full-screen picture with a screen
+      shape preview). Publish and Delete Logs stay on the Level Manager (6.7, 6.8). Every old control has a place
+      (U12); the old WinForms section is not moved into a temporary project.
+- [ ] 8.2a Engine image slots (Core, data). `TombIDE.Core/Engines/ImageSlot.cs`: `ImageSlot` (id, label key,
+      locator, rules, blank kind, default source, screen fit); the locators `FixedFile`, `PakImage`,
+      `GameflowJsonPath` (gameflow file and JSON path, the picture folders in the order the game searches them:
+      both TRX layouts, `Engine\cfg\trN` with `Engine\data\images` and `Engine\games\trN-custom` with its own
+      `images`), `LuaCall` (file, function) and `LuaLevelProperty` (file, level, property); `ImageRules` (formats,
+      exact or allowed sizes, alpha rule: any or binary, BMP black key); `ScreenFit`: `Stretch` (TRLE and TRNG
+      load.bmp, to confirm in the game), `Smart` (TRX: stretched within 10 %, side bars when the picture is
+      narrower than the screen, centre crop when it is wider), `Cover` (Tomb Engine full-screen pictures), none for
+      logos; `ShapeVersions` (TRX: `WxH` folders next to the picture holding the same file name, the picture ranked
+      as 16:9). `EngineDefinition.Images` replaces `EngineFeatures.StartupImage` and `InGameLogo`; the launcher
+      sections follow `ProjectStructure` (a launcher exists). Tests: the slots of all eight engines (U10). Size S.
+- [ ] 8.2b Image services (Core). `TombIDE.Core/Game/`: `ImageInspector` (size, format, bit depth, alpha
+      histogram), `ImageFixes` (fit, resize down, round alpha, crop to a shape, 24-bit BMP, PNG), `UkLogoPak` (read
+      and write the PAK), `ImageSlotStore` (resolve a slot to its file as the game does, write atomically, Use Blank,
+      Reset from the package or the templates, an Undo copy; TRX versions added, replaced and removed, saved under
+      the picture's exact file name and renamed with it), `ShapePreview` (pure geometry: the version the game picks
+      for a screen shape, by the smallest relative error, and the drawn rectangle for stretch, side bars, crop and
+      cover; tested with the cases of U16 and U17), the reference reader for gameflow.json5 and Gameflow.lua, and the
+      name change through `ISessionScriptRequests` (Q4). A WEBP decoder: check what TombLib already has (FreeImage
+      decodes WEBP from 3.18); otherwise SkiaSharp (MIT). Size M.
+- [ ] 8.2c Launcher, icon and splash (Core). `LauncherIconReader` (the images of the icon group resource: sizes
+      and bitmaps; no shell cache, no temporary exe), the size check (256, 48, 32 and 16 px, 24 optional) and "add
+      the missing sizes" (written through `ExecutableIconWriter` as `LauncherFile` does; a signed launcher is
+      refused), `LauncherRenamer` (`FileNamePolicy`, the engine's own exe names refused), the `SplashSettings`
+      record and `SplashSettingsStore` (the element names and enum spellings of splash.xml today, the defaults,
+      clamped ranges, an atomic save), the `SplashPicture` rules, Live Preview through `IGameLauncher` (`-p`, the
+      TombIDE launcher only). Size M.
+- [ ] 8.2d Presentation. `Presentation/Game/`: `GamePageViewModel` (sections, the scroll-spy target, the problem
+      list with next and previous, the status bar count, the screen shape of the page), `ProjectSectionViewModel`
+      (rename commands, location rows from `ProjectFolderService` plans), `LauncherIconSectionViewModel`,
+      `SplashSectionViewModel` (debounced save, Undo), `ImageSlotViewModel` (one class for every slot, with its
+      shape menu items and caption from `ShapePreview`), Command Center entries from the slots. The old preview
+      settings in `IdeSettings` are retired; `StandardAspectRatioPreviewEnabled` becomes the remembered screen shape.
+      Size M.
+- [ ] 8.2e WPF. `Wpf/Game/`: the page and section views, the jump bar (a scroll-spy behaviour), the slot view with
+      the screen shape chip and its menu (U16, U17), the icon strip, the splash preview (gradient bars over the
+      picture). DarkUI.WPF additions: a colour button with its popup, a numeric up-down if there is none;
+      TombLib.Icons: the Game glyph. Localization keys for every string. Size M.
+- [ ] 8.2f Verification. The real exe on temporary copies of a TRNG, a TR1X, a TR2X, a TR3X and a Tomb Engine
+      project and a TRNG project of the legacy structure: every slot changed, fixed, blanked and reset, a TRX
+      version added and removed, the icon written and checked in Explorer, splash.xml edited and Live Preview run,
+      renames, folder changes. The screen shapes once in each game (a 4:3 and a 21:9 window): TRX side bars, crop
+      and a 4x3 version; Tomb Engine crop; the TRNG stretch confirmed or the slot's fit corrected. Screenshots in
+      `tomb-gate4-work\smoke-run\tombide-8.2`. Size S.
 
 | | |
 |---|---|
-| Exit | 8.1: the studio opens, edits and saves in two sessions at once. 8.2: every Utilities section works on a migrated project with no `TombIDE.Shared` reference. |
-| Size | 8.1 M, 8.2 M |
+| Exit | 8.1: the studio opens, edits and saves in two sessions at once. 8.2: every old Utilities function works from the Game page on a migrated project of every engine (and of the legacy structure) with no `TombIDE.Shared` reference, and the screen shape previews match the games. |
+| Size | 8.1 M, 8.2 L (8.2a S, 8.2b M, 8.2c M, 8.2d M, 8.2e M, 8.2f S) |
 
 8.1 checkpoint (Opus review, 2026-11-27): 6 findings over `6fdbb3ad9..ce1169bd2` (2 high, 2 medium, 1 low, 1 style), fixed in `e6573fe96..` the commit of this note,
 with tests and section 6 rows. High: the studio binds F4 (and Shift+F4) to walk the results of a search and leaves it to the host only without results, but the
@@ -845,8 +894,8 @@ no studio (4.8, unchanged).
 
 - [ ] 9.1 `TombIDE.Wpf` becomes `TombIDE.exe`; installer and build output updated; the config folder override
       removed.
-- [ ] 9.2 Delete `TombIDE` (WinForms), `TombIDE.ProjectMaster` (except the temporary Utilities project) and
-      `TombIDE.Shared` with the V2 classes; update `TombIDE.REGSVR` and `Tests/TombLib.Tests`.
+- [ ] 9.2 Delete `TombIDE` (WinForms), `TombIDE.ProjectMaster` and `TombIDE.Shared` with the V2 classes; update
+      `TombIDE.REGSVR` and `Tests/TombLib.Tests`.
 - [ ] 9.3 Retire the characterization tests against legacy code; keep their fixtures on Core.
 - [ ] 9.4 Validation checklist: migration, localization coverage, keyboard paths, destructive actions, recovery; Spec
       ID checklist complete; Opus final review.
@@ -984,7 +1033,7 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Publish, the compiled levels line | "The archive will contain" counts the compiled levels by the data file extension of the engine (`.ten`, `.tr4`), where the design names the folder `Engine\Data`; the folder differs for each engine and the extension is engine data already | Follows from the design (V18) |
 | Delete Logs, the recycle bin | The files go into the recycle bin (the legacy command deleted them for good, and ignored a file that it could not delete); a file that cannot be moved is left and counted in the status bar, and the recycle bin refusal of section 6 (a drive without a bin) applies | Fix, to confirm |
 | Delete Logs, the question | One question with two buttons, Cancel the default, names the number of items before anything moves; the legacy button deleted at once and showed a message box with the count afterwards. The result is in the status bar, not in a message box | Follows from the owner decision (2026-11-29); the question to confirm |
-| Delete Logs, where and which files | The command is on the Level Manager heading and in the Command Center, not in the Utilities section (which is hosted unchanged until 8.2 and keeps its button until then). Which files count comes from the engine record: the crash files of the patched classic executable only for TRLE and TRNG (the legacy command looked for them in every engine), `*.log` and a `logs` folder for every engine as before; the `.tide` and `_UPDATE_BACKUP` folders are never touched (new) | To confirm |
+| Delete Logs, where and which files | The command is on the Level Manager heading and in the Command Center, not in the Utilities section (which keeps its button until the Game page of 8.2 replaces it). Which files count comes from the engine record: the crash files of the patched classic executable only for TRLE and TRNG (the legacy command looked for them in every engine), `*.log` and a `logs` folder for every engine as before; the `.tide` and `_UPDATE_BACKUP` folders are never touched (new) | To confirm |
 | A page that works holds the project | While a page of a project runs its operation (Update Engine, Publish, New Level, Import Level) the project stays on that page: the sidebar, Back and Forward, the Command Center, the engine item and the notice do not leave it, Rename Project is unavailable, and closing the project or the IDE is refused with a message that names the page. The legacy forms were modal; the first 6.x pages could be left, the operation went on without its page, and a second engine update could start (phase 6 checkpoint) | Fix, to confirm |
 | A build holds its levels | Rename Level and Delete Level are unavailable for a level that is building or queued, Publish is unavailable while a build runs, and Update Engine shows the build as a check that fails ("A level is being built"), because Tomb Editor writes into the engine folder while it builds. The legacy IDE started the build in a window of Tomb Editor and did not know when it ended (phase 6 checkpoint) | Fix, to confirm |
 | Delete Logs, links | A junction or a symbolic link below the engine folder is not followed, and a `logs` folder that is a link is left: the files behind it are not the engine's. The legacy command (and the first 6.8 version) followed links with its recursive `*.log` search (phase 6 checkpoint) | Fix, to confirm |
@@ -1008,6 +1057,19 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Download More Plugins | The page of more plugins is data of the engine record (`PluginLayout.DownloadAddress`, the address of the legacy button); the link is on the heading (design R10) and opens through the shell, and a failure is an error box. An engine record without an address has no link | Follows from the design (R10) |
 | Plugin operations and a rename of the project | `IPluginService` has an overload of each operation that takes a function for the project as it is now (the rule of the phase 5 checkpoint): the install asks again after it staged the source, the others when they start, so a rename that moved the project folder meanwhile does not send the files into the old folder (`PluginServicesFollowRenameTests`). A plugin that the list read before the move is found again in the plugins folder as it is now, by the name of its folder and of its library; a folder that only has the name of a plugin is not taken for it | Fix, from the phase 5 checkpoint |
 | Plugin paths longer than 260 characters | A plugin whose files, once installed into the project, have paths longer than MAX_PATH is installed by Core (.NET reads and writes such paths without the long path setting of Windows; `PluginServicesFollowRenameTests` pins it, and pins that a path that cannot be held refuses the install as a whole with `PluginProblem.InstallFailed` and leaves no half-written plugin folder, because the files are staged first and a new plugin folder that the copy could not fill is deleted). The steps that are not .NET (the recycle bin of the shell on removal, Open Plugin Folder) may refuse such a path, and then the page shows the error that names the plugin or the folder. The executable has no `longPathAware` entry in its manifest and the machine setting is off; opting in is a decision for the owner and is not made here. Phase 7 checkpoint, in the real exe with the machine setting off: a project at 244 characters (plugins folder 268) installed a zip file, a folder and a plugin with a file path of 553 characters, listed and showed them, and removed the deep plugin and a plugin whose folder is over 260 characters into the recycle bin with no error; the same at a short root (file path 367). Recommendation: leave the manifest as it is until a user reports a path that fails (Open Plugin Folder and the file dialogs are the steps left untested), then add `longPathAware` to the TombIDE manifest | To confirm (manifest `longPathAware`; recommended: not now) |
+| Utilities section | Rebuilt as the Game page (8.2): one scrolling page with a jump bar and four sections, in place of hosting the WinForms section | Approved (2026-11-29) |
+| Game page name | The sidebar tile, the heading and the Command Center category are "Game", with a new picture glyph | Follows from the design (Q1, U13) |
+| Full folder paths toggle | "Expand $(ProjectDirectory) keys into full paths" and its setting `ViewFullFolderPaths` are removed: a path inside the project reads "Project folder\..." with a muted prefix; the tooltip and Copy Full Path give the full path | Follows from the design (U12) |
+| Launcher icon preview | 256, 48, 32 and 16 px (24 optional) at real size, read from the icon resource, on dark and light at once; the 128 px cell and the setting `LightModePreviewEnabled` are removed; a missing size is a problem with a fix | Follows from the design (Q2, U05) |
+| Questions before Reset, Use Blank, Remove Picture and Restore Defaults | They act at once, with Undo in the status bar while the page is open; folder changes keep their summary dialog | Follows from the design (Q3) |
+| Pictures that do not fit | Fixed instead of refused (resize or fit, round alpha, crop to a shape, the missing icon sizes); PNG and JPG are converted for the BMP slots; the user's own file is never changed | Follows from the design (U05) |
+| TRX picture of another type | Written next to the original and the name changed in gameflow.json5 through the studio; WEBP is never encoded and the package's file never deleted; its versions for other screen shapes are saved under the new name | Follows from the design (Q4, U16) |
+| splash.xml | Saved on each change (debounced, atomic) instead of when the window closed; the display time is shown in seconds (1.0 to 5.0) and stored in ms; the accents stay None and Acrylic blur | Follows from the design (Q8, Q10, Q11) |
+| Screen shape preview | The 4:3 / 16:9 preview of the TRNG loading screen (setting `StandardAspectRatioPreviewEnabled`) becomes one screen shape (4:3, 16:10, 16:9, 21:9) for every full-screen picture of the page, drawn as the engine draws it (stretch, side bars, crop); TRX versions for other shapes are added, replaced and removed from it | Follows from the design (U16, U17) |
+| TRNG loading screen on other screen shapes | Drawn stretched, the old service's rule; the engine has no public source to check it against | To confirm in the game (8.2f) |
+| Rename Project on the Game page | Available here too, next to the start page and the switcher | Follows from the design (Q13) |
+| Legacy project structure on the Game page | The launcher sections are shown with the reason instead of being hidden | Follows from the design (Q12) |
+| Tomb Engine title screen background | No slot: the engine stores the path of `SetTitleScreenImagePath` and never reads it | Follows from the design (Q5, U18) |
 
 ## 6a. Later, only if users ask for it
 
@@ -1021,7 +1083,7 @@ Owner, 2026-11-27: build these only on demand; add no machinery for them now.
 - Several TombIDE windows, option B (a few agent-days, shell only): pop a project out into a second window of the
   same process. One `ShellViewModel` per window over the shared session manager; per-window title bar, Command
   Center, history and key routing; exit and the Close Projects review across windows. The studio moves between
-  windows; Utilities (WinForms) is rebuilt rather than re-parented.
+  windows; the Game page (8.2) is WPF, so no WinForms section is left to re-parent.
 - Rules that keep both cheap, and are good practice anyway: a studio mount can be detached and re-attached (8.1),
   and new shell code makes no global main-window lookups (owners are passed in). Known exception (8.1 checkpoint): the studio's message boxes and its
   Options and About windows take the process-wide `DialogOwner`, which the shell window registers; option B gives them the window of their mount instead.
