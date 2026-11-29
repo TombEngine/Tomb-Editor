@@ -20,7 +20,9 @@
 
 			<!--  An item of the jump bar: the title of the section, the number of its problems, and the underline of the section that is in view.  -->
 			<DataTemplate DataType="{x:Type game:GameSectionViewModel}">
+				<!--  The theme gives a button a height of its own (an input control's); the item is the 32 px of the bar, or its 2 px accent at the bottom is cut off.  -->
 				<Button
+					Height="32"
 					AutomationProperties.AutomationId="{Binding Id, StringFormat=Jump.{0}}"
 					Command="{Binding JumpCommand}">
 					<Button.Template>

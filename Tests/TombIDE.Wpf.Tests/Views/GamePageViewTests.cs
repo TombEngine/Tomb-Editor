@@ -64,6 +64,29 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
+	public void TheJumpItemOfTheSectionInViewShowsItsAccentStripAtTheBottomOfTheBar()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			GamePageView view = ShowPage(harness, page);
+
+			Button current = ById<Button>(view, "Jump.project");
+			var underline = (Border)current.Template.FindName("Underline", current);
+
+			Assert.AreEqual(32.0, current.ActualHeight, 0.5, "The item is the whole bar; with less, the strip is cut off.");
+			Assert.AreEqual(new Thickness(0, 0, 0, 2), underline.BorderThickness);
+			Assert.AreEqual(Application.Current.FindResource("Brush_FocusHighlight"), underline.BorderBrush, "The section in view has the accent strip.");
+
+			var other = (Border)ById<Button>(view, "Jump.icon").Template.FindName("Underline", ById<Button>(view, "Jump.icon"));
+
+			Assert.AreEqual(Brushes.Transparent, other.BorderBrush, "The others have none.");
+		});
+	}
+
+	[TestMethod]
 	public void AnEngineWithNoSlotHasNoImagesSectionAndNoJumpItemForIt()
 	{
 		using var harness = new GamePageHarness();
