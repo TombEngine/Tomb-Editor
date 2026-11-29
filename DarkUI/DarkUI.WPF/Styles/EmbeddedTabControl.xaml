@@ -72,6 +72,15 @@
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
+
+						<!--  A strip at the bottom: the selected tab opens upward into the content, so it overlaps the rule above the strip.  -->
+						<MultiDataTrigger>
+							<MultiDataTrigger.Conditions>
+								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Bottom" />
+								<Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+							</MultiDataTrigger.Conditions>
+							<Setter Property="Margin" Value="0,-1,0,0" />
+						</MultiDataTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
@@ -101,12 +110,13 @@
 						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 						<Grid.RowDefinitions>
-							<RowDefinition Height="Auto" />
-							<RowDefinition Height="*" />
+							<RowDefinition x:Name="firstRow" Height="Auto" />
+							<RowDefinition x:Name="secondRow" Height="*" />
 						</Grid.RowDefinitions>
 
-						<!--  The strip: the header-row tone with the rule of the pane under it.  -->
+						<!--  The strip: the header-row tone with the rule of the pane under it (over it when the strip is at the bottom).  -->
 						<Border
+							x:Name="stripBorder"
 							Background="{DynamicResource Brush_Background_Alternative}"
 							BorderBrush="{DynamicResource Brush_Border_Low}"
 							BorderThickness="0,0,0,1" />
@@ -132,6 +142,15 @@
 					</Grid>
 
 					<ControlTemplate.Triggers>
+						<Trigger Property="TabStripPlacement" Value="Bottom">
+							<Setter TargetName="firstRow" Property="Height" Value="*" />
+							<Setter TargetName="secondRow" Property="Height" Value="Auto" />
+							<Setter TargetName="contentPanel" Property="Grid.Row" Value="0" />
+							<Setter TargetName="stripBorder" Property="Grid.Row" Value="1" />
+							<Setter TargetName="stripBorder" Property="BorderThickness" Value="0,1,0,0" />
+							<Setter TargetName="headerPanel" Property="Grid.Row" Value="1" />
+						</Trigger>
+
 						<Trigger Property="IsEnabled" Value="False">
 							<Setter TargetName="PART_SelectedContentHost" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>

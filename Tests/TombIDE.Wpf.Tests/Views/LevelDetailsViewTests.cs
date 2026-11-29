@@ -31,7 +31,8 @@ public class LevelDetailsViewTests
 			Assert.AreEqual(Visibility.Collapsed, ById<TabControl>(view, "LevelDetailsTabs").Visibility);
 
 			// The two panes start on one line, with a header band of 33 px each.
-			Border[] bands = [.. FindAll<Border>(view).Where(static border => border.Height == 33)];
+			// The Output pane of the build has the same band, and is hidden until the first build.
+			Border[] bands = [.. FindAll<Border>(view).Where(border => border.Height == 33 && !FindAll<BuildOutputView>(view).Any(pane => border.IsDescendantOf(pane)))];
 
 			Assert.AreEqual(2, bands.Length, "The toolbar band of the list and the title band of the details.");
 			Assert.AreEqual(bands[0].TranslatePoint(new Point(0, 0), view).Y, bands[1].TranslatePoint(new Point(0, 0), view).Y, 0.5);

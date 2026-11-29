@@ -193,7 +193,7 @@
 		<!--  The Output pane of the build (design V16): under the list and the details, shown from the first build until the user closes it.  -->
 		<views:BuildOutputView
 			Grid.Row="3"
-			Margin="0,8,0,0"
+			Margin="0,16,0,0"
 			DataContext="{Binding Build}"
 			Visibility="{Binding IsVisible, Converter={StaticResource VisibleIfTrue}}" />
 	</Grid>

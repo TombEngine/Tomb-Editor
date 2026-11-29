@@ -48,6 +48,11 @@ public class BuildOutputViewTests
 
 			Assert.AreEqual(2, ById<TabControl>(pane, "BuildTabs").Items.Count);
 			Assert.AreEqual(Dock.Bottom, ById<TabControl>(pane, "BuildTabs").TabStripPlacement);
+
+			// The pane looks like the panes above it: the Low tone and edge, the 33 px header band, and the embedded tab style of the details pane.
+			Assert.AreEqual(33, FindAll<Border>(pane).First(static border => border.Height == 33).Height);
+			Assert.AreSame(Application.Current.FindResource("EmbeddedTabControlStyle"), ById<TabControl>(pane, "BuildTabs").Style);
+			Assert.AreSame(Application.Current.FindResource("Brush_Background_Low"), ((Border)pane.Content).Background);
 		});
 	}
 

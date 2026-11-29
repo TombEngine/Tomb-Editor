@@ -364,6 +364,11 @@ public sealed class BuildOutputViewModel : ObservableObject
 			return;
 
 		IsVisible = false;
+
+		// The failures of the builds that the pane showed go with it.
+		_failedCount = 0;
+
+		PushStatus();
 	}
 
 	private void Clear()
@@ -371,8 +376,11 @@ public sealed class BuildOutputViewModel : ObservableObject
 		_lines.Clear();
 		_problems.Clear();
 
+		_failedCount = 0;
+
 		OnProblemsChanged();
 		NotifyCommands();
+		PushStatus();
 	}
 
 	private void OpenInEditor(BuildOutputLine? line)

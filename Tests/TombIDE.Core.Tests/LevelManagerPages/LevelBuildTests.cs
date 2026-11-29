@@ -101,6 +101,11 @@ public class LevelBuildTests
 		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Status.Failed(1)", _parts.StatusBar.ProblemText);
 		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Summary.Failed(TombIDE.Shell.LevelManager.Heading.RebuildAll|2|1)", _parts.StatusBar.Message);
 
+		// The failure count of the status bar goes with the output that showed it.
+		page.Build.ClearCommand.Execute(null);
+
+		Assert.IsFalse(_parts.StatusBar.HasProblem);
+
 		// The links select the level.
 		page.List.SelectedRow = null;
 		page.Build.ShowSettingsCommand.Execute(failed);

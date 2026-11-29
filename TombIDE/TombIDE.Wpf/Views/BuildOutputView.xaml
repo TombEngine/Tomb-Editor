@@ -110,14 +110,15 @@
 	</UserControl.Resources>
 
 	<!--
-		The Output pane (design V16): a Border edge on top, a 26 px header ("Output" with the Clear and Close buttons at its end), the strip of the running build (the compile icon, "Re-build All
-		Levels: 3 of 4", the progress bar with the level and its step over it, Cancel Build) and the lines under it; the tabs Output and Problems are at the bottom, as in the Scripting Studio.
+		The Output pane (design V16, owner feedback): a pane like the list and the details above it (the Low tone with the Border_Low edge), with the same 33 px header band ("Output", the muted source and
+		the Clear and Close buttons at the end), the strip of the running build (the compile icon, "Re-build All Levels: 3 of 4", the progress bar with the level and its step over it, Cancel Build)
+		and the lines under it, which sit in the pane with no box of their own. The tabs Output and Problems are in the embedded tab style of the details pane, at the bottom.
 	-->
 	<Border
 		Height="206"
-		Background="{DynamicResource Brush_Background}"
-		BorderBrush="{DynamicResource Brush_Border}"
-		BorderThickness="0,1,0,0">
+		Background="{DynamicResource Brush_Background_Low}"
+		BorderBrush="{DynamicResource Brush_Border_Low}"
+		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
 		<Grid>
 			<Grid.RowDefinitions>
 				<RowDefinition Height="Auto" />
@@ -125,19 +126,15 @@
 				<RowDefinition Height="*" />
 			</Grid.RowDefinitions>
 
-			<Border
-				Height="26"
-				Background="{DynamicResource Brush_Background_Alternative}"
-				BorderBrush="{DynamicResource Brush_Border_Low}"
-				BorderThickness="0,0,0,1">
-				<DockPanel Margin="8,0,2,0">
+			<Border Style="{StaticResource ShellHeaderBand}">
+				<DockPanel>
 					<StackPanel
 						VerticalAlignment="Center"
 						DockPanel.Dock="Right"
 						Orientation="Horizontal">
 						<Button
-							Width="22"
-							Height="22"
+							Width="24"
+							Height="24"
 							Padding="0"
 							AutomationProperties.AutomationId="BuildClear"
 							Command="{Binding ClearCommand}"
@@ -149,8 +146,8 @@
 								Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}" />
 						</Button>
 						<Button
-							Width="22"
-							Height="22"
+							Width="24"
+							Height="24"
 							Padding="0"
 							AutomationProperties.AutomationId="BuildClose"
 							Command="{Binding CloseCommand}"
@@ -166,7 +163,7 @@
 						VerticalAlignment="Center"
 						Orientation="Horizontal">
 						<TextBlock
-							FontWeight="SemiBold"
+							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.Title}" />
 						<TextBlock
 							Margin="12,0,0,0"
@@ -174,6 +171,7 @@
 							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.ShowFrom}" />
 						<TextBlock
 							Margin="6,0,0,0"
+							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.Source}" />
 					</StackPanel>
 				</DockPanel>
@@ -182,7 +180,7 @@
 			<!--  The strip of the build: what runs, how far it is, and Cancel Build.  -->
 			<Grid
 				Grid.Row="1"
-				Margin="8,4">
+				Margin="16,8,16,0">
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition Width="Auto" />
 					<ColumnDefinition Width="*" />
@@ -223,7 +221,6 @@
 
 				<Button
 					Grid.Column="2"
-					Margin="0,0,0,0"
 					AutomationProperties.AutomationId="BuildCancel"
 					Command="{Binding CancelBuildCommand}"
 					Content="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.CancelBuild}"
@@ -232,8 +229,10 @@
 
 			<TabControl
 				Grid.Row="2"
+				Margin="0,8,0,0"
 				AutomationProperties.AutomationId="BuildTabs"
 				SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
+				Style="{StaticResource EmbeddedTabControlStyle}"
 				TabStripPlacement="Bottom">
 				<TabItem
 					AutomationProperties.AutomationId="BuildOutputTab"
@@ -243,7 +242,7 @@
 						HorizontalScrollBarVisibility="Auto"
 						VerticalScrollBarVisibility="Auto">
 						<ItemsControl
-							Margin="8,2"
+							Margin="16,4"
 							AutomationProperties.AutomationId="BuildLines"
 							Focusable="False"
 							ItemsSource="{Binding Lines}" />
@@ -257,13 +256,13 @@
 							HorizontalScrollBarVisibility="Auto"
 							VerticalScrollBarVisibility="Auto">
 							<ItemsControl
-								Margin="8,2"
+								Margin="16,4"
 								AutomationProperties.AutomationId="BuildProblems"
 								Focusable="False"
 								ItemsSource="{Binding Problems}" />
 						</ScrollViewer>
 						<TextBlock
-							Margin="8,4"
+							Margin="16,4"
 							Foreground="{DynamicResource Brush_Text_Muted}"
 							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Build.Output.NoProblems}"
 							Visibility="{Binding HasNoProblems, Converter={StaticResource VisibleIfTrue}}" />

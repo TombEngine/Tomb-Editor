@@ -42,13 +42,14 @@
 			<Image
 				Width="16"
 				Height="16"
-				VerticalAlignment="Top"
+				VerticalAlignment="Center"
 				RenderOptions.BitmapScalingMode="HighQuality"
 				Source="{Binding IconKey, Converter={StaticResource IconImage}}" />
 
 			<StackPanel
 				Grid.Column="1"
 				Margin="8,0,16,0"
+				VerticalAlignment="Center"
 				Orientation="Horizontal">
 				<TextBlock
 					VerticalAlignment="Center"
