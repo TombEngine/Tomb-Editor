@@ -2,6 +2,7 @@ using Nickelony.Toolkit.NativeIcons;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Game;
 using TombIDE.Core.Tests.Game;
+using TombIDE.Core.Tests.Shell;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.Shell.Notices;
@@ -221,6 +222,29 @@ public class ImageSlotViewModelTests
 		Assert.AreEqual(NoticeSeverity.Error, loading.Notice?.Severity);
 		Assert.AreEqual("TombIDE.Shell.Game.Slot.Unexpected(TombIDE.Game.Slot.LoadingScreen)", loading.Notice!.Message);
 		Assert.IsTrue(loading.ChangeCommand.CanExecute(null), "The slot is usable again.");
+	}
+
+	[TestMethod]
+	public async Task AChangeThatTheStudioCancelsLeavesTheFilesAsTheyWereAndTheSlotQuiet()
+	{
+		var requests = new RecordingScriptRequests { ChangeThrows = new TaskCanceledException("The studio stopped.") };
+
+		_harness.Parts.Studios.Configure = studio => studio.ScriptRequests = requests;
+
+		_ = await _harness.OpenAsync(EngineIds.Tr1x);
+
+		ImageSlotViewModel legal = _harness.Slot("legal-screen");
+		string[] before = Scenarios.Snapshot(_harness.Project.EngineRoot);
+
+		// A PNG is another type than the name in the script says, so the script is asked to name it.
+		await legal.ChooseFileAsync(_harness.UserFile("m.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		Assert.AreEqual(1, requests.ReferenceChanges.Count, "The script was asked.");
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(_harness.Project.EngineRoot), "The files are as they were.");
+		Assert.IsNull(legal.Notice, "A cancelled change is not told to the user: the project is closing.");
+		Assert.IsFalse(legal.IsWorking);
+		Assert.IsTrue(_harness.Page.Busy.IsIdle);
+		Assert.IsFalse(_harness.Parts.StatusBar.HasAction, "There is nothing to undo.");
 	}
 
 	[TestMethod]

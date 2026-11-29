@@ -648,12 +648,15 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What the scripts answer to a change of the name of a picture.</summary>
 	public bool ChangesReferences { get; set; } = true;
 
+	/// <summary>What the request throws instead of answering, or <see langword="null"/>.</summary>
+	public Exception? ChangeThrows { get; set; }
+
 	public Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("reference " + change.OldValue + " " + change.NewValue);
 		ReferenceChanges.Add(change);
 
-		return Task.FromResult(ChangesReferences);
+		return ChangeThrows is { } failure ? Task.FromException<bool>(failure) : Task.FromResult(ChangesReferences);
 	}
 
 	/// <summary>Whether the session has a studio that can show a place in a script.</summary>

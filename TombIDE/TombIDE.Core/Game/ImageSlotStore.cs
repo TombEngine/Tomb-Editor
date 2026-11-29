@@ -373,7 +373,19 @@ public sealed class ImageSlotStore : IImageSlotStore
 
 			if (pending.Script is { } change)
 			{
-				bool changed = await ChangeScriptAsync(scripts, change, cancellationToken).ConfigureAwait(false);
+				bool changed;
+
+				try
+				{
+					// The files are written now, so the change of the script is not cancelled half way: it is made, or the files are taken back.
+					changed = await ChangeScriptAsync(scripts, change, CancellationToken.None).ConfigureAwait(false);
+				}
+				catch
+				{
+					undo.RestoreFiles(project);
+
+					throw;
+				}
 
 				if (!changed)
 				{
@@ -399,7 +411,7 @@ public sealed class ImageSlotStore : IImageSlotStore
 		{
 			return await scripts.ChangeAsync(change, cancellationToken).ConfigureAwait(false);
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
 		{
 			s_logger.Warn(exception, "The script {0} could not be changed.", change.File);
 

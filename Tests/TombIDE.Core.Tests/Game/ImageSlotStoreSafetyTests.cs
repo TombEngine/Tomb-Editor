@@ -177,6 +177,55 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 	}
 
 	[TestMethod]
+	public async Task AScriptChangeThatEndsWithAnExceptionTakesTheWrittenFilesBack()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		string[] before = Scenarios.Snapshot(project.EngineRoot);
+		byte[] picture = TestImages.Png(TestImages.Gradient(160, 90));
+
+		// The studio stops while the change runs (the project or the application closes): the dispatcher cancels the request.
+		Scripts = new FailingScripts(throws: new TaskCanceledException("The dispatcher shut down."));
+
+		_ = await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => UseAsync(project, "legal-screen", "m.png", picture));
+
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot), "A cancelled request leaves the files as they were.");
+
+		// The studio restarts after a folder change: the request meets a studio that was disposed, or a document that cannot take the edit.
+		foreach (Exception failure in new Exception[] { new ObjectDisposedException("studio"), new NotSupportedException("The document cannot be edited.") })
+		{
+			Scripts = new FailingScripts(throws: failure);
+
+			ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => UseAsync(project, "legal-screen", "m.png", picture));
+
+			Assert.AreEqual(ImageSlotProblem.ScriptNotChanged, error.Problem, failure.GetType().Name);
+			CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot), failure.GetType().Name);
+		}
+
+		// What is not expected at all still takes the files back before it goes on to the page.
+		Scripts = new FailingScripts(throws: new ArgumentException("Not expected."));
+
+		_ = await Assert.ThrowsExceptionAsync<ArgumentException>(() => UseAsync(project, "legal-screen", "m.png", picture));
+
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot));
+	}
+
+	[TestMethod]
+	public async Task ThePictureIsNotCancelledOnceItsFilesAreWrittenWhileTheScriptIsChanged()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		ImageSlot slot = Slot(project, "legal-screen");
+		var recording = new TokenRecordingScripts(Scripts);
+		using var source = new CancellationTokenSource();
+
+		ImageCandidate candidate = await Store.CheckAsync(() => project, slot, UserFile("m.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		_ = await Store.UseAsync(() => project, slot, candidate.ApplyDefaultFixes(), recording, source.Token);
+
+		Assert.AreEqual(1, recording.Tokens.Count);
+		Assert.IsFalse(recording.Tokens[0].CanBeCanceled, "The change of the script does not take the token of the caller: the files are written already.");
+	}
+
+	[TestMethod]
 	public async Task AnUndoWhoseScriptWasChangedMeanwhileDoesNothingAndSaysSo()
 	{
 		Project project = Game.CreateProject(EngineIds.Tr1x);
@@ -280,6 +329,18 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 		Assert.AreEqual(fixture.Root, project.EngineRoot);
 		Assert.AreEqual(Path.Combine(fixture.Root, "load.bmp"), state.PicturePath);
 		Assert.AreEqual(ImageSlotStatus.Default, state.Status);
+	}
+
+	private sealed class TokenRecordingScripts(IScriptReferenceChanger inner) : IScriptReferenceChanger
+	{
+		public List<CancellationToken> Tokens { get; } = [];
+
+		public Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default)
+		{
+			Tokens.Add(cancellationToken);
+
+			return inner.ChangeAsync(change, cancellationToken);
+		}
 	}
 
 	private sealed class FailingScripts(bool returns = true, Exception? throws = null) : IScriptReferenceChanger

@@ -843,7 +843,14 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 			return;
 		}
-		catch (Exception exception) when (exception is not OperationCanceledException)
+		catch (OperationCanceledException exception)
+		{
+			// The project or the application is closing: the store has taken the files back, and there is nobody to tell.
+			s_logger.Info(exception, "The change of the slot {0} was cancelled.", Slot.Id);
+
+			return;
+		}
+		catch (Exception exception)
 		{
 			// The page's action boundary: whatever else a picture operation throws is logged with its context and told in words, never as the text of the exception.
 			ShowUnexpected(exception, "The slot {0} could not be changed.", Slot.Id);
