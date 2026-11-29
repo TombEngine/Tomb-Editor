@@ -4,9 +4,10 @@
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
 	<!--
-		A tab control that lives inside a pane (TombIDE Level Manager, design V10, V11, R5): the tab strip is flush at the top of the pane on the header-row tone, the selected tab takes the pane
-		tone and opens into the content, and the content has no border of its own. Opt in by setting the Style of a TabControl to "EmbeddedTabControlStyle"; its tab items use "EmbeddedTabItemStyle"
-		on their own. Put the control in a pane that has the Background_Low tone (the control draws that tone behind its content), and give the content its own inset.
+		A tab control that lives inside a pane: the tab strip is flush with the edge of the pane on the header-row tone, the selected tab takes the pane tone and opens into the content, and the
+		content has no border of its own. The strip is at the top, or at the bottom with TabStripPlacement="Bottom". Opt in by setting the Style of a TabControl to "EmbeddedTabControlStyle"; its
+		tab items use "EmbeddedTabItemStyle" on their own. Put the control in a pane that has the Background_Low tone (the control draws that tone behind its content), and give the content its
+		own inset.
 	-->
 
 	<Style x:Key="EmbeddedTabItemStyle" TargetType="{x:Type TabItem}">
@@ -74,13 +75,13 @@
 						</Trigger>
 
 						<!--  A strip at the bottom: the selected tab opens upward into the content, so it overlaps the rule above the strip.  -->
-						<MultiDataTrigger>
-							<MultiDataTrigger.Conditions>
-								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" Value="Bottom" />
-								<Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-							</MultiDataTrigger.Conditions>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="TabStripPlacement" Value="Bottom" />
+								<Condition Property="IsSelected" Value="True" />
+							</MultiTrigger.Conditions>
 							<Setter Property="Margin" Value="0,-1,0,0" />
-						</MultiDataTrigger>
+						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
