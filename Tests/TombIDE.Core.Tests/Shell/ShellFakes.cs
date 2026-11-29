@@ -149,6 +149,12 @@ internal sealed class FakeDialogService : IDialogService
 	/// <summary>What the user does in a Rename Project dialog (types a name, sets the folder option); returns whether the dialog is accepted. Without it the dialog is canceled.</summary>
 	public Func<ProjectRenameDialogViewModel, bool>? RenameAnswer { get; set; }
 
+	/// <summary>The Rename Level dialogs that were shown, in order.</summary>
+	public List<LevelRenameDialogViewModel> LevelRenameDialogs { get; } = [];
+
+	/// <summary>What the user does in a Rename Level dialog; returns whether the dialog is accepted. Without it the dialog is canceled.</summary>
+	public Func<LevelRenameDialogViewModel, bool>? LevelRenameAnswer { get; set; }
+
 	public Task<TResult> ShowDialogAsync<TResult>(INotifyPropertyChanged? owner, IDialogViewModel<TResult> viewModel, DialogOptions? options = null)
 	{
 		if (viewModel is CloseProjectsReviewViewModel review)
@@ -166,6 +172,18 @@ internal sealed class FakeDialogService : IDialogService
 
 			if (accepted)
 				Assert.IsTrue(rename.CanAccept, "The test accepted a dialog whose OK is disabled.");
+
+			return Task.FromResult((TResult)(object)accepted);
+		}
+
+		if (viewModel is LevelRenameDialogViewModel levelRename)
+		{
+			LevelRenameDialogs.Add(levelRename);
+
+			bool accepted = LevelRenameAnswer?.Invoke(levelRename) ?? false;
+
+			if (accepted)
+				Assert.IsTrue(levelRename.CanAccept, "The test accepted a dialog whose OK is disabled.");
 
 			return Task.FromResult((TResult)(object)accepted);
 		}
@@ -276,11 +294,14 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 {
 	public List<string> Calls { get; } = [];
 
+	/// <summary>What the scripts say about every level.</summary>
+	public LevelScriptStatus Status { get; set; } = new(true, false);
+
 	public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("status " + levelName);
 
-		return Task.FromResult(new LevelScriptStatus(true, false));
+		return Task.FromResult(Status);
 	}
 
 	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)

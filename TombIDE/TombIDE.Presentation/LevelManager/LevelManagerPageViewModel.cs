@@ -38,6 +38,14 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		List = new LevelListViewModel(session, services);
 		Details = new LevelDetailsViewModel(List, session, services);
 
+		var rename = new LevelRenameFlow(session, services);
+
+		List.RenameLevelAsync = async row =>
+		{
+			if (await rename.RenameAsync(row.Level) is { } result)
+				await List.ReloadFromAsync(result.Project, result.Level.Directory);
+		};
+
 		RebuildAllLevelsCommand = new AsyncRelayCommand(() => _rebuildAll?.Invoke() ?? Task.CompletedTask, () => _rebuildAll is not null && !List.IsEmpty);
 		PublishCommand = new AsyncRelayCommand(() => _publish?.Invoke() ?? Task.CompletedTask, () => _publish is not null && !List.IsEmpty);
 

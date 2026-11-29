@@ -69,6 +69,7 @@ internal sealed class ShellParts : IDisposable
 		new LevelCreator(Documents),
 		new LevelImporter(Documents),
 		new LevelFolderScanner(Documents),
+		new LevelRenamer(Documents),
 		Starter,
 		new SuiteTools([Path.Combine(Workspace.Root, "ide", "TombEditor.exe"), Path.Combine(Workspace.Root, "ide", "WadTool.exe")]),
 		Dialogs,

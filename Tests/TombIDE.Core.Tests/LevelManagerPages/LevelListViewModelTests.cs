@@ -315,7 +315,7 @@ public class LevelListViewModelTests
 
 		list.SelectedRow = list.Items[0];
 
-		Assert.IsFalse(list.RenameCommand.CanExecute(null), "Rename Level is step 6.4.");
+		Assert.IsTrue(list.RenameCommand.CanExecute(null), "The page sets Rename Level (step 6.4).");
 		Assert.IsFalse(list.RebuildCommand.CanExecute(null), "Re-build Level is step 6.5.");
 		Assert.IsFalse(page.RebuildAllLevelsCommand.CanExecute(null));
 		Assert.IsFalse(page.PublishCommand.CanExecute(null));

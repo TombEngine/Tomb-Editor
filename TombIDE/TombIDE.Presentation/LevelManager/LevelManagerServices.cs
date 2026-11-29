@@ -17,6 +17,7 @@ namespace TombIDE.Presentation.LevelManager;
 /// <param name="Creator">Creates a level.</param>
 /// <param name="Importer">Imports a level.</param>
 /// <param name="Scanner">Finds the levels of the levels folder that the project does not list yet.</param>
+/// <param name="Renamer">Renames a level.</param>
 /// <param name="Starter">Starts the level editor and the file explorer.</param>
 /// <param name="Tools">Where the programs of the suite are.</param>
 /// <param name="Dialogs">Asks for files.</param>
@@ -30,6 +31,7 @@ public sealed record LevelManagerServices(
 	ILevelCreator Creator,
 	ILevelImporter Importer,
 	ILevelFolderScanner Scanner,
+	ILevelRenamer Renamer,
 	IProgramStarter Starter,
 	SuiteTools Tools,
 	IDialogService Dialogs,

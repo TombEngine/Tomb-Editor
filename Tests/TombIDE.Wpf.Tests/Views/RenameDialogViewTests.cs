@@ -2,10 +2,15 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using TombIDE.Core.LevelManager;
 using TombIDE.Core.Tests.Shell;
+using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Rename;
+using TombIDE.Presentation.Shell;
 using TombIDE.Wpf.Tests.Infrastructure;
 using TombIDE.Wpf.Views;
+using static TombIDE.Wpf.Tests.Views.LevelViewTestSupport;
+using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Wpf.Tests.Views;
 
@@ -69,6 +74,34 @@ public class RenameDialogViewTests
 			Assert.IsTrue(folder.IsChecked == true, "The folder is named after the project, so the option is on.");
 			Assert.IsTrue(folder.IsEnabled);
 			Assert.IsTrue(view.DesiredSize.Height > 200, "The section is shown under the name box: " + view.DesiredSize.Height);
+		});
+	}
+
+	[TestMethod]
+	public void TheLevelDialogShowsTheFilesAndTheScriptSectionsAndTheReasonOfAnOptionThatCannotBeUsed()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			(ProjectSessionViewModel _, LevelManagerPageViewModel page) = OpenLevelManager(parts, EngineIds.Ten);
+			LevelRowViewModel external = page.List.Items.Single(static row => row.Level.IsExternal);
+			var dialog = new LevelRenameDialogViewModel(EchoLocalizer.Create(), page.Session.Session.Project, external.Level, new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false));
+			var view = new RenameDialogView { DataContext = dialog };
+
+			dialog.Name = "Night Observatory";
+
+			_ = WpfTestHost.Render(view, 520, 420, "rename-level-dialog");
+
+			Assert.AreEqual(520, view.ActualWidth);
+
+			CheckBox[] options = [.. FindAll<CheckBox>(view)];
+
+			Assert.AreEqual(2, options.Length, "The folder option and the script option.");
+			Assert.IsTrue(options.All(static option => !option.IsEnabled), "An external level keeps its folder, and the language string is missing.");
+			Assert.IsTrue(FindAll<TextBlock>(view).Any(static block => block.Text == "TombIDE.Shell.Rename.Level.FolderExternal"));
+			Assert.IsTrue(FindAll<TextBlock>(view).Any(static block => block.Text == "TombIDE.Shell.Rename.Level.LanguageMissing(Harbor Vault)"));
+			Assert.IsTrue(dialog.CanAccept, "The name alone can change.");
 		});
 	}
 

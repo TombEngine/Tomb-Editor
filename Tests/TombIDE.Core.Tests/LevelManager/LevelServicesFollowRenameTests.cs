@@ -97,6 +97,26 @@ public class LevelServicesFollowRenameTests
 	}
 
 	[TestMethod]
+	public async Task ARenameOfALevelThatLookedAtTheProjectBeforeARenameOfTheProjectIsWrittenToTheRenamedFile()
+	{
+		ProjectSession session = await OpenAsync("Before Rename");
+		Project stale = session.Project;
+		ProjectLevel level = stale.ListLevels()[0];
+
+		_ = await session.RenameAsync(new ProjectRenamer(), "After Rename", renameFolder: false);
+
+		string newFile = session.Project.FilePath;
+		int calls = 0;
+
+		LevelRenameResult renamed = await new LevelRenamer(_documents).RenameAsync(() => calls++ == 0 ? stale : session.Project, level, new LevelRenameRequest("Moss Terrace", RenameFolder: true, RenameScriptEntries: false));
+
+		Assert.IsFalse(File.Exists(stale.FilePath), "The write did not bring the old project file back.");
+		Assert.AreEqual(newFile, renamed.Project.FilePath);
+		CollectionAssert.AreEqual(new[] { "Moss Terrace", "Salt Cellar", "Harbor Vault" }, new ProjectFileReader(EngineCatalog.BuiltIn).Read(newFile).Document.Levels.Select(static entry => entry.Name).ToArray());
+		CollectionAssert.AreEqual(new[] { "Moss Terrace", "Salt Cellar", "Harbor Vault" }, session.Project.Document.Levels.Select(static entry => entry.Name).ToArray());
+	}
+
+	[TestMethod]
 	public async Task ACreationAndAScanThatAreGivenTheProjectOfTheSessionWriteThroughIt()
 	{
 		ProjectSession session = await OpenAsync("Verdant Temple");

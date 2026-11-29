@@ -64,7 +64,7 @@ public class LevelManagerViewTests
 
 			Assert.AreEqual(24, folder.ActualWidth, 0.5, "The inline buttons are 24 by 24.");
 			Assert.AreEqual(24, folder.ActualHeight, 0.5);
-			Assert.IsFalse(rename.IsEnabled, "Rename Level is step 6.4.");
+			Assert.IsTrue(rename.IsEnabled, "Rename Level works (step 6.4).");
 			Assert.IsTrue(folder.IsEnabled);
 
 			// The action row: the hint, Re-build Level (disabled until step 6.5) and Open in Tomb Editor, which is the default button.

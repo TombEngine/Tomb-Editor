@@ -33,8 +33,13 @@ public sealed class LevelRenamer : ILevelRenamer
 		=> _documents = documents;
 
 	/// <inheritdoc/>
-	public async Task<LevelRenameResult> RenameAsync(Project project, ProjectLevel level, LevelRenameRequest request, CancellationToken cancellationToken = default)
+	public Task<LevelRenameResult> RenameAsync(Project project, ProjectLevel level, LevelRenameRequest request, CancellationToken cancellationToken = default)
+		=> RenameAsync(() => project, level, request, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<LevelRenameResult> RenameAsync(Func<Project> currentProject, ProjectLevel level, LevelRenameRequest request, CancellationToken cancellationToken = default)
 	{
+		Project project = currentProject();
 		string newName = LevelNames.ValidateName(request.NewName)
 			?? throw new LevelOperationException(LevelProblem.InvalidName, request.NewName, "You must enter a valid name for the level.");
 
@@ -72,7 +77,7 @@ public sealed class LevelRenamer : ILevelRenamer
 
 			// The list is changed as the file holds it when this rename has its turn: the entry is found by its folder, and a name that was taken meanwhile refuses the change.
 			ProjectDocument document = await _documents.UpdateAsync(
-				project,
+				currentProject,
 				current =>
 				{
 					int position = LevelRecords.IndexOfFolder(current, project.Root, Path.GetFullPath(level.Directory));
@@ -93,7 +98,7 @@ public sealed class LevelRenamer : ILevelRenamer
 			// The level file in the folder names the level too (the older releases read it, and the scan of the levels folder does).
 			TryWriteLevelFile(folder, newName, result.StartupFile);
 
-			Project changed = project.WithDocument(document);
+			Project changed = currentProject().WithDocument(document);
 
 			return new LevelRenameResult(changed, LevelRecords.ToLevel(changed, result), ChangesMade: true, ScriptRenameNeeded: nameChanged && request.RenameScriptEntries, oldName, newName);
 		}

@@ -21,5 +21,6 @@ public static class ShellDialogs
 		_ = catalog.Locator.Register<CloseProjectsReviewViewModel, CloseProjectsReviewView>(framed: true);
 		_ = catalog.Locator.Register<ShortcutsViewModel, ShortcutsView>(framed: true);
 		_ = catalog.Locator.Register<ProjectRenameDialogViewModel, RenameDialogView>(framed: true);
+		_ = catalog.Locator.Register<LevelRenameDialogViewModel, RenameDialogView>(framed: true);
 	}
 }

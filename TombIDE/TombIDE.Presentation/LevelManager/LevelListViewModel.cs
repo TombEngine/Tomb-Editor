@@ -33,7 +33,7 @@ namespace TombIDE.Presentation.LevelManager;
 /// the selection, the keyboard focus and the build state of the level when the list changes under them.
 /// </para>
 /// <para>
-/// Rename Level and Re-build Level belong to later steps (6.4 and 6.5); their buttons are in place and wait for <see cref="RenameLevelAsync"/> and <see cref="RebuildLevelAsync"/>.
+/// Rename Level is set by the page (step 6.4, <see cref="LevelRenameFlow"/>) and Re-build Level belongs to a later step (6.5); their buttons are in place and wait for <see cref="RenameLevelAsync"/> and <see cref="RebuildLevelAsync"/>.
 /// </para>
 /// </remarks>
 public sealed class LevelListViewModel : ObservableObject

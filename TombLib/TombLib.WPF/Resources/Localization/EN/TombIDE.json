@@ -1652,6 +1652,33 @@
 				"ErrorOpenedMeanwhile": "The project {0} was opened while the dialog was shown. Rename it again.",
 				"Done": "Renamed {0} to {1}.",
 				"DoneLeftBehind": "Renamed {0} to {1}. The old project file {2} could not be removed."
+			},
+			"Level": {
+				"Title": "Rename Level",
+				"Help": "Characters a level name cannot hold are left out.",
+				"FilesSection": "Files and folders",
+				"FolderOption": "Rename the level folder as well (Recommended)",
+				"FolderPreview": "{0} → {1}",
+				"FolderKept": "The folder keeps its name: {0}",
+				"FolderExternal": "External level: its folder is outside the project, so it keeps its name.",
+				"FileLine": "PRJ2 / DATA name: {0}",
+				"FileNote": "Kept: the .prj2 file and the compiled level keep their names.",
+				"ScriptSection": "Script",
+				"ScriptOption": {
+					"Language": "Rename the language entry as well (Recommended)",
+					"Script": "Rename the script entry as well (Recommended)",
+					"Both": "Rename the script entry and language string as well (Recommended)"
+				},
+				"ScriptPreview": "Script entry: \"{0}\" → \"{1}\"",
+				"LanguagePreview": "Language string: \"{0}\" → \"{1}\"",
+				"ScriptMissing": "The main script has no entry for {0}. Rename it in the Scripting Studio.",
+				"LanguageMissing": "The language file has no string for {0}. Rename it in the Scripting Studio.",
+				"ErrorEmpty": "Enter a name for the level.",
+				"ErrorNameInUse": "The project has a level called {0} already.",
+				"ErrorFolderExists": "A folder named \"{0}\" already exists in {1}.",
+				"ErrorFailed": "The level {0} could not be renamed: {1}",
+				"ScriptFailed": "The level {0} was renamed to {1}, but the Scripting Studio could not rename its entries in the scripts: {2}",
+				"Done": "Renamed the level {0} to {1}."
 			}
 		},
 		"Commands": {
