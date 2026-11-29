@@ -856,17 +856,24 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       `SplashSectionViewModel` (debounced save, Undo), `ImageSlotViewModel` (one class for every slot, with its
       shape menu items and caption from `ShapePreview`), Command Center entries from the slots. The old preview
       settings in `IdeSettings` are retired; `StandardAspectRatioPreviewEnabled` becomes the remembered screen shape.
+      Notices (U20): `NoticeViewModel`, `NoticeAction`, `NoticeProblem` and `NoticeSeverity`
+      (`TombIDE.Presentation/Shell/Notices`); `EngineNoticeViewModel` and `ConversionNoticeViewModel` produce them.
       Size M.
 - [ ] 8.2e WPF. `Wpf/Game/`: the page and section views, the jump bar (a scroll-spy behaviour), the slot view with
       the screen shape chip and its menu (U16, U17), the icon strip, the splash preview (gradient bars over the
-      picture). DarkUI.WPF additions: a colour button with its popup, a numeric up-down if there is none;
-      TombLib.Icons: the Game glyph. Localization keys for every string. Size M.
+      picture). DarkUI.WPF: the `InfoBar` control (U20; the icon, the first text line and the actions share one
+      24 px band, so the icon is centred on the first line); `SessionNoticeView`, `EngineNoticeView` and the Import
+      Project notice move onto it and are deleted. The colour popup is built from the existing `DropDownButton`,
+      `ColorPicker` and `ColorPickerButton`, and the alphas and the time use `NumericUpDown`. Slot actions are
+      toolbar button lists under the slot text, and one problem row template is shared with the Level Manager's
+      Problems tab. TombLib.Icons: the Game glyph. Localization keys for every string. Size M.
 - [ ] 8.2f Verification. The real exe on temporary copies of a TRNG, a TR1X, a TR2X, a TR3X and a Tomb Engine
       project and a TRNG project of the legacy structure: every slot changed, fixed, blanked and reset, a TRX
       version added and removed, the icon written and checked in Explorer, splash.xml edited and Live Preview run,
       renames, folder changes. The screen shapes once in each game (a 4:3 and a 21:9 window): TRX side bars, crop
-      and a 4x3 version; Tomb Engine crop; the TRNG stretch confirmed or the slot's fit corrected. Screenshots in
-      `tomb-gate4-work\smoke-run\tombide-8.2`. Size S.
+      and a 4x3 version; Tomb Engine crop; the TRNG stretch confirmed or the slot's fit corrected. A pseudo-localized
+      run (labels 50 % longer) of the Game page and the migrated notices: no clipped, overlapping or wrapped button.
+      Screenshots in `tomb-gate4-work\smoke-run\tombide-8.2`. Size S.
 
 | | |
 |---|---|
@@ -1073,6 +1080,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | TRNG loading screen on other screen shapes | Drawn stretched, the old service's rule; the engine has no public source to check it against | To confirm in the game (8.2f) |
 | Rename Project on the Game page | Available here too, next to the start page and the switcher | Follows from the design (Q13) |
 | Legacy project structure on the Game page | The launcher sections are shown with the reason instead of being hidden | Follows from the design (Q12) |
+| Notices | One DarkUI.WPF `InfoBar` for every notice (conversion, engine state, Import Project, Game page); the three copies are removed | Follows from the design (U20) |
+| Game page buttons | Toolbar buttons; the slot actions as a list under the text; Remove Picture as an icon with its tooltip | Follows from the design (U20) |
 | Tomb Engine title screen background | No slot: the engine stores the path of `SetTitleScreenImagePath` and never reads it | Follows from the design (Q5, U18) |
 | Plugin description by file extension | Owner decision (2026-11-29), replacing the content check of the row "Plugin description": a `.md` file is rendered as Markdown and a `.txt` file is plain text, whatever marks the text has; a plugin that ships both shows the `.md`; a `.md` file with no text does not hide the `.txt` (to confirm). `PluginDescription.LooksLikeMarkdown` is deleted. The names are engine data (`PluginLayout.TextDescriptionExtension` and `MarkdownDescriptionExtension`, both named after the library, as the `.txt` was), `PluginInfo.DescriptionFormat` carries the answer. Plain text keeps its spaces, tabs and line breaks exactly and has no Markdown formatting | Owner decision (2026-11-29) |
 | Plugin description look | No box, no lighter background and no "Plugin description:" label (the key is removed): the text sits on the surface of the pane. Body text is 14 px like the Markdown preview of a code editor (`markdown.preview.fontSize`), headings scale from it (the CodeKit scales), in the font of the interface (the toolkit default), for plain text too. `MarkdownView.BodyFontSize` is new; the "About this engine" text keeps 11 px | Owner decision (2026-11-29) |
