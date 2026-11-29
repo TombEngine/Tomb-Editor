@@ -247,7 +247,7 @@ public sealed class LevelListViewModel : ObservableObject
 	public string RenameShortcut => _services.Shortcuts.Get(ShellCommandIds.LevelRename);
 
 	/// <summary>Gets the shortcut of Delete Level, which the menu shows.</summary>
-	public string DeleteShortcut => _services.Shortcuts.Get(ShellCommandIds.LevelDelete);
+	public string DeleteShortcut => ShellPageCommands.GetShortcut(_services.Shortcuts, ShellCommandIds.LevelDelete);
 
 	/// <summary>Gets the shortcut of Move Up, which the menu shows.</summary>
 	public string MoveUpShortcut => _services.Shortcuts.Get(ShellCommandIds.LevelMoveUp);
@@ -571,7 +571,7 @@ public sealed class LevelListViewModel : ObservableObject
 
 	private string WithShortcut(string key, string commandId)
 	{
-		string shortcut = _services.Shortcuts.Get(commandId);
+		string shortcut = ShellPageCommands.GetShortcut(_services.Shortcuts, commandId);
 
 		return shortcut.Length == 0 ? _text[key] : _text[key] + " (" + shortcut + ")";
 	}

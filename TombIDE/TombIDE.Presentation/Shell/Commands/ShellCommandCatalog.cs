@@ -63,6 +63,9 @@ public sealed class ShellCommandCatalog
 		Add(ShellCommandIds.PluginOpenFolder, "PluginOpenFolder", ShellCommandCategories.Plugins, "General/folder", shell.GetPageCommand(ShellCommandIds.PluginOpenFolder));
 		Add(ShellCommandIds.PluginRemove, "PluginRemove", ShellCommandCategories.Plugins, "General/trash", shell.GetPageCommand(ShellCommandIds.PluginRemove));
 		Add(ShellCommandIds.PluginDownload, "PluginDownload", ShellCommandCategories.Plugins, "General/download", shell.GetPageCommand(ShellCommandIds.PluginDownload));
+
+		// Delete in a list of a page: the page in front answers it with Delete Level or Remove Plugin from Project.
+		Add(ShellCommandIds.DeleteSelected, "DeleteSelected", ShellCommandCategories.Project, "General/trash", shell.GetPageCommand(ShellCommandIds.DeleteSelected));
 	}
 
 	/// <summary>Gets every command, in the order that the Command Center lists them when nothing is typed.</summary>

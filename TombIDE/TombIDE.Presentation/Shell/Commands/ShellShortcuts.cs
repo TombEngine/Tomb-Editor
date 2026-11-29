@@ -25,7 +25,7 @@ public static class ShellShortcuts
 		[ShellCommandIds.NavigateForward] = ["Alt+Right"],
 		[ShellCommandIds.LevelOpenInEditor] = ["Enter"],
 		[ShellCommandIds.LevelRename] = ["F2"],
-		[ShellCommandIds.LevelDelete] = ["Delete"],
+		[ShellCommandIds.DeleteSelected] = ["Delete"],
 		[ShellCommandIds.LevelMoveUp] = ["Alt+Up"],
 		[ShellCommandIds.LevelMoveDown] = ["Alt+Down"]
 	};

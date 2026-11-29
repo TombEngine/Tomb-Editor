@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using TombIDE.Presentation.Shell.Commands;
@@ -35,7 +37,16 @@ public sealed class PageKeyFocus
 	/// Tells whether the key of a shell command is available now.
 	/// </summary>
 	/// <param name="commandId">The id of the shell command.</param>
-	/// <returns><see langword="true"/> for a command that is not a page command, and for a page command while the focus is in its part of the page.</returns>
+	/// <returns><see langword="true"/> for a command that is not a page command, and for a page command while the focus is in one of its parts of a page.</returns>
 	public bool IsKeyAvailable(string commandId)
-		=> ShellPageCommands.GetKeyScope(commandId) is not { } scope || PageKeyScope.IsInScope(_getFocused(), scope);
+	{
+		IReadOnlyList<string> scopes = ShellPageCommands.GetKeyScopes(commandId);
+
+		if (scopes.Count == 0)
+			return true;
+
+		DependencyObject? focused = _getFocused();
+
+		return scopes.Any(scope => PageKeyScope.IsInScope(focused, scope));
+	}
 }

@@ -74,6 +74,9 @@ public class PluginManagerPageTests
 	private static string[] Names(PluginListViewModel list)
 		=> [.. list.Items.Select(static row => row.Name)];
 
+	private ShellCommand FindCommand(string id)
+		=> _parts.Shell.Commands.Find(id) ?? throw new AssertFailedException(id + " is a command of the registry.");
+
 	[TestMethod]
 	public async Task TheListShowsTheDisplayNamesInOrderAndTheDllNameUnderThem()
 	{
@@ -507,9 +510,9 @@ public class PluginManagerPageTests
 			Assert.AreEqual(ShellCommandCategories.Plugins, command.Category);
 		}
 
-		ShellCommand refresh = _parts.Shell.Commands.Find(ShellCommandIds.PluginRefresh)!;
-		ShellCommand remove = _parts.Shell.Commands.Find(ShellCommandIds.PluginRemove)!;
-		ShellCommand download = _parts.Shell.Commands.Find(ShellCommandIds.PluginDownload)!;
+		ShellCommand refresh = FindCommand(ShellCommandIds.PluginRefresh);
+		ShellCommand remove = FindCommand(ShellCommandIds.PluginRemove);
+		ShellCommand download = FindCommand(ShellCommandIds.PluginDownload);
 
 		Assert.IsTrue(refresh.Command.CanExecute(null));
 		Assert.IsTrue(download.Command.CanExecute(null));
@@ -528,10 +531,49 @@ public class PluginManagerPageTests
 	[TestMethod]
 	public void TheKeyOfAPluginCommandWorksInTheListOfPluginsOnly()
 	{
-		Assert.AreEqual(ShellPageCommands.PluginListScope, ShellPageCommands.GetKeyScope(ShellCommandIds.PluginRemove));
-		Assert.AreEqual(ShellPageCommands.PluginListScope, ShellPageCommands.GetKeyScope(ShellCommandIds.PluginOpenFolder));
-		Assert.IsNull(ShellPageCommands.GetKeyScope(ShellCommandIds.PluginRefresh));
-		Assert.AreEqual(ShellPageCommands.LevelListScope, ShellPageCommands.GetKeyScope(ShellCommandIds.LevelDelete));
+		CollectionAssert.AreEqual(new[] { ShellPageCommands.PluginListScope }, ShellPageCommands.GetKeyScopes(ShellCommandIds.PluginRemove).ToArray());
+		CollectionAssert.AreEqual(new[] { ShellPageCommands.PluginListScope }, ShellPageCommands.GetKeyScopes(ShellCommandIds.PluginOpenFolder).ToArray());
+		Assert.AreEqual(0, ShellPageCommands.GetKeyScopes(ShellCommandIds.PluginRefresh).Count);
+		CollectionAssert.AreEqual(new[] { ShellPageCommands.LevelListScope }, ShellPageCommands.GetKeyScopes(ShellCommandIds.LevelDelete).ToArray());
+	}
+
+	[TestMethod]
+	public async Task DeleteRemovesTheSelectedPluginAsItDeletesTheSelectedLevelInTheLevelManager()
+	{
+		// The registry gives a chord to one command: Delete belongs to one command that the page in front answers with its own (design V17: "Del removes").
+		Assert.AreEqual("Delete", ShellShortcuts.GetDefaultText(ShellCommandIds.DeleteSelected));
+		Assert.AreEqual(string.Empty, ShellShortcuts.GetDefaultText(ShellCommandIds.LevelDelete));
+		Assert.AreEqual(string.Empty, ShellShortcuts.GetDefaultText(ShellCommandIds.PluginRemove));
+		Assert.AreEqual(0, ShellShortcuts.FindConflicts().Count);
+		CollectionAssert.AreEquivalent(new[] { ShellPageCommands.LevelListScope, ShellPageCommands.PluginListScope }, ShellPageCommands.GetKeyScopes(ShellCommandIds.DeleteSelected).ToArray());
+
+		(ProjectSessionViewModel session, PluginManagerPageViewModel page) = await OpenAsync(static project =>
+			_ = WritePlugin(project, "plugin_lanterns", "Lantern Light Effects"));
+		ShellCommand delete = FindCommand(ShellCommandIds.DeleteSelected);
+
+		Assert.IsFalse(delete.Command.CanExecute(null), "No plugin is selected.");
+
+		page.List.SelectedRow = page.List.Items[0];
+
+		Assert.IsTrue(delete.Command.CanExecute(null));
+		Assert.AreEqual("Delete", page.List.RemoveShortcut);
+		StringAssert.EndsWith(page.List.RemoveTooltip, "(Delete)");
+
+		_parts.Prompts.ConfirmAnswer = true;
+		delete.Command.Execute(null);
+
+		await (page.List.RemoveCommand.ExecutionTask ?? Task.CompletedTask);
+
+		Assert.AreEqual(1, _parts.Prompts.Confirmations.Count, "Delete asks first, as the button does.");
+		Assert.AreEqual(0, page.List.PluginCount);
+		Assert.AreEqual(2, _parts.Recycler.Recycled.Count, "The folder and the deployed library.");
+
+		// In the Level Manager the same key deletes the selected level.
+		Assert.IsTrue(session.NavigateTo(ShellPageIds.Levels));
+
+		var levels = (IPageCommandSource)(session.CurrentPage ?? throw new AssertFailedException("The Level Manager is shown."));
+
+		Assert.AreSame(levels.FindCommand(ShellCommandIds.LevelDelete), levels.FindCommand(ShellCommandIds.DeleteSelected));
 	}
 
 	[TestMethod]

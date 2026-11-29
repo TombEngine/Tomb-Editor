@@ -1728,6 +1728,7 @@
 			"PluginOpenFolder": "Open Plugin Folder",
 			"PluginRemove": "Remove Plugin from Project...",
 			"PluginDownload": "Download More Plugins",
+			"DeleteSelected": "Delete Selected Item...",
 			"OutOfFocus": "This key works while the list has the focus.",
 			"Unavailable": "This command cannot run right now.",
 			"InStudio": "The Scripting Studio has this key while it has the focus."

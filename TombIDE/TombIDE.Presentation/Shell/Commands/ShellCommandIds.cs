@@ -102,8 +102,14 @@ public static class ShellCommandIds
 	/// <summary>Renames the selected level of the Level Manager (F2 in the list of levels).</summary>
 	public const string LevelRename = "levels.rename";
 
-	/// <summary>Removes the selected level of the Level Manager from the list (Delete in the list of levels).</summary>
+	/// <summary>Removes the selected level of the Level Manager from the list (Delete in the list of levels, through <see cref="DeleteSelected"/>).</summary>
 	public const string LevelDelete = "levels.delete";
+
+	/// <summary>
+	/// Deletes or removes the item that is selected in the list of the page in front (Delete): the level in the Level Manager, the plugin in the Plugin Manager. The registry gives a chord to one
+	/// command, so the key belongs to this command, and each page answers it with its own command, which asks first.
+	/// </summary>
+	public const string DeleteSelected = "page.deleteSelected";
 
 	/// <summary>Moves the selected level of the Level Manager up the list (Alt+Up).</summary>
 	public const string LevelMoveUp = "levels.moveUp";

@@ -178,7 +178,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		ShellCommandIds.LevelPublish => PublishCommand,
 		ShellCommandIds.LevelDeleteLogs => DeleteLogsCommand,
 		ShellCommandIds.LevelRename => List.RenameCommand,
-		ShellCommandIds.LevelDelete => List.DeleteCommand,
+		ShellCommandIds.LevelDelete or ShellCommandIds.DeleteSelected => List.DeleteCommand,
 		ShellCommandIds.LevelMoveUp => List.MoveUpCommand,
 		ShellCommandIds.LevelMoveDown => List.MoveDownCommand,
 		_ => null

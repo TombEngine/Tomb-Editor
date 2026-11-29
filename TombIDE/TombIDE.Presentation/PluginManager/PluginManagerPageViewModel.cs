@@ -94,7 +94,7 @@ public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageComman
 		ShellCommandIds.PluginInstallFolder => List.InstallFolderCommand,
 		ShellCommandIds.PluginRefresh => List.RefreshCommand,
 		ShellCommandIds.PluginOpenFolder => List.OpenFolderCommand,
-		ShellCommandIds.PluginRemove => List.RemoveCommand,
+		ShellCommandIds.PluginRemove or ShellCommandIds.DeleteSelected => List.RemoveCommand,
 		ShellCommandIds.PluginDownload => DownloadCommand,
 		_ => null
 	};

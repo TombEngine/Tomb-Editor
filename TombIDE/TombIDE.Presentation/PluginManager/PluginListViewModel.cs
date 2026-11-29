@@ -187,7 +187,7 @@ public sealed class PluginListViewModel : ObservableObject
 	public string RemoveTooltip => WithShortcut("TombIDE.Shell.PluginManager.Tooltip.Remove", ShellCommandIds.PluginRemove);
 
 	/// <summary>Gets the shortcut of Remove from Project, which the menu shows; empty when the command has none.</summary>
-	public string RemoveShortcut => _services.Shortcuts.Get(ShellCommandIds.PluginRemove);
+	public string RemoveShortcut => ShellPageCommands.GetShortcut(_services.Shortcuts, ShellCommandIds.PluginRemove);
 
 	/// <summary>Gets the tooltip of the Install button of a row whose plugin is not deployed to the engine.</summary>
 	public string DeployTooltip => _text["TombIDE.Shell.PluginManager.Tooltip.Deploy"];
@@ -221,7 +221,7 @@ public sealed class PluginListViewModel : ObservableObject
 
 	private string WithShortcut(string key, string commandId)
 	{
-		string shortcut = _services.Shortcuts.Get(commandId);
+		string shortcut = ShellPageCommands.GetShortcut(_services.Shortcuts, commandId);
 
 		return shortcut.Length == 0 ? _text[key] : _text[key] + " (" + shortcut + ")";
 	}
