@@ -120,9 +120,42 @@
 		</ContentControl>
 
 		<Grid Grid.Row="2">
-			<!--  The list fills the page; the details pane of the selected level beside it is step 6.2.  -->
-			<views:LevelListView
-				DataContext="{Binding List}" />
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition
+					Width="*"
+					MinWidth="480" />
+				<ColumnDefinition Width="Auto" />
+				<ColumnDefinition
+					Width="*"
+					MinWidth="320" />
+			</Grid.ColumnDefinitions>
+
+			<!--  The list spans the page while it is empty: the empty state is centred, with no details pane beside it.  -->
+			<views:LevelListView DataContext="{Binding List}">
+				<views:LevelListView.Style>
+					<Style TargetType="{x:Type views:LevelListView}">
+						<Setter Property="Grid.ColumnSpan" Value="1" />
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding IsEmpty}" Value="True">
+								<Setter Property="Grid.ColumnSpan" Value="3" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</views:LevelListView.Style>
+			</views:LevelListView>
+
+			<GridSplitter
+				Grid.Column="1"
+				Width="16"
+				HorizontalAlignment="Center"
+				ResizeBehavior="PreviousAndNext"
+				ResizeDirection="Columns"
+				Visibility="{Binding List.HasLevels, Converter={StaticResource VisibleIfTrue}}" />
+
+			<views:LevelDetailsView
+				Grid.Column="2"
+				DataContext="{Binding Details}"
+				Visibility="{Binding DataContext.List.HasLevels, RelativeSource={RelativeSource AncestorType={x:Type views:LevelManagerView}}, Converter={StaticResource VisibleIfTrue}}" />
 		</Grid>
 	</Grid>
 </UserControl>

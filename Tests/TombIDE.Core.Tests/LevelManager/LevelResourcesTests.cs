@@ -101,4 +101,20 @@ public class LevelResourcesTests
 		Assert.IsTrue((await LevelResources.ReadAsync(broken)).IsEmpty);
 		Assert.IsTrue((await LevelResources.ReadAsync(none)).IsEmpty);
 	}
+
+	[TestMethod]
+	public async Task TheListingKeepsTheFilesThatAreGoneSoThatTheTabCanMarkThem()
+	{
+		Project project = CreateProject();
+		string prj2 = WriteLevelWithResources(project, "Resourceful", withWad: true);
+		var level = new ProjectLevel("Resourceful", Path.GetDirectoryName(prj2) ?? string.Empty, null, IsListed: true, IsExternal: false);
+		LevelResourceListing listing = await LevelResources.ListAsync(level);
+
+		Assert.AreEqual(2, listing.Textures.Count);
+		Assert.IsTrue(listing.Textures.Single(static file => file.Path.EndsWith("wall.png", StringComparison.Ordinal)).Exists);
+		Assert.IsFalse(listing.Textures.Single(static file => file.Path.EndsWith("gone.png", StringComparison.Ordinal)).Exists);
+		Assert.AreEqual(1, listing.Wads.Count);
+		Assert.IsFalse(listing.IsEmpty);
+		Assert.IsTrue((await LevelResources.ListAsync(level, Path.Combine(level.Directory, "missing.prj2"))).IsEmpty);
+	}
 }

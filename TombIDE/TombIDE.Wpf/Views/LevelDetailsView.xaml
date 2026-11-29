@@ -1,0 +1,311 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.LevelDetailsView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkControls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	d:DataContext="{d:DesignInstance Type=levels:LevelDetailsViewModel}"
+	MinWidth="320"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+
+			<!--  The chip after the name of a backup (design: 10 px, a 1 px Border edge, 3 px corners).  -->
+			<Style
+				x:Key="BackupChip"
+				TargetType="{x:Type Border}">
+				<Setter Property="Height" Value="16" />
+				<Setter Property="Margin" Value="8,0,0,0" />
+				<Setter Property="Padding" Value="5,0" />
+				<Setter Property="VerticalAlignment" Value="Center" />
+				<Setter Property="BorderBrush" Value="{DynamicResource Brush_Border}" />
+				<Setter Property="BorderThickness" Value="{x:Static darkUI:Defaults.BorderThickness}" />
+				<Setter Property="CornerRadius" Value="3" />
+			</Style>
+
+			<!--  A resource of the Resources tab: its picture, the file name, and the folder it comes from, or "File not found" in the error colour.  -->
+			<HierarchicalDataTemplate
+				DataType="{x:Type levels:LevelResourceGroupViewModel}"
+				ItemsSource="{Binding Items}">
+				<HierarchicalDataTemplate.ItemContainerStyle>
+					<Style
+						BasedOn="{StaticResource {x:Type darkControls:AlternatingTreeViewItem}}"
+						TargetType="{x:Type darkControls:AlternatingTreeViewItem}">
+							<Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type darkControls:AlternatingTreeView}}}" />
+							<Setter Property="ContextMenu">
+								<Setter.Value>
+									<ContextMenu>
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.OpenResourceCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											FontWeight="SemiBold"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Resources.Open}" />
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.OpenContainingFolderCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Resources.OpenFolder}" />
+										<Separator />
+										<MenuItem
+											Command="{Binding PlacementTarget.Tag.OpenWithCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+											Header="{loc:Localize ~TombIDE.Shell.LevelManager.Resources.OpenWith}" />
+									</ContextMenu>
+								</Setter.Value>
+							</Setter>
+					</Style>
+				</HierarchicalDataTemplate.ItemContainerStyle>
+				<StackPanel Orientation="Horizontal">
+					<TextBlock
+						FontWeight="SemiBold"
+						Text="{Binding Title}" />
+					<TextBlock
+						Margin="8,0,0,0"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding Count, StringFormat=({0})}" />
+				</StackPanel>
+			</HierarchicalDataTemplate>
+
+			<DataTemplate DataType="{x:Type levels:LevelResourceViewModel}">
+				<StackPanel
+					Margin="0,0,0,0"
+					Orientation="Horizontal"
+					ToolTip="{Binding Path}">
+					<Image
+						Width="16"
+						Height="16"
+						VerticalAlignment="Center"
+						RenderOptions.BitmapScalingMode="HighQuality">
+						<Image.Style>
+							<Style TargetType="{x:Type Image}">
+								<Setter Property="Source" Value="{Binding Source=Misc/image_file, Converter={StaticResource IconImage}}" />
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding Kind}" Value="Wad">
+										<Setter Property="Source" Value="{Binding Source=Misc/wad_file, Converter={StaticResource IconImage}}" />
+									</DataTrigger>
+									<DataTrigger Binding="{Binding Kind}" Value="Geometry">
+										<Setter Property="Source" Value="{Binding Source=Misc/obj_file, Converter={StaticResource IconImage}}" />
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</Image.Style>
+					</Image>
+					<TextBlock
+						MinWidth="200"
+						Margin="8,0,0,0"
+						VerticalAlignment="Center"
+						Text="{Binding Name}" />
+					<TextBlock
+						VerticalAlignment="Center"
+						Text="{Binding FolderText}">
+						<TextBlock.Style>
+							<Style TargetType="{x:Type TextBlock}">
+								<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding IsMissing}" Value="True">
+										<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Error}" />
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</TextBlock.Style>
+					</TextBlock>
+				</StackPanel>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The details pane (design V10, V11, R5, R10): the Low tone with the Border_Low edge, like the list. Its title is a header band at the top with the name of the selected level, the same band as the
+		list's toolbar, so that both panes start and divide on one line. Two tabs in the embedded tab control: Settings (which .prj2 file the level opens and gets built) and Resources (the textures,
+		wads and imported geometry that file names). With no level selected the pane says what it will show.
+	-->
+	<Border
+		Background="{DynamicResource Brush_Background_Low}"
+		BorderBrush="{DynamicResource Brush_Border_Low}"
+		BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+		<Grid>
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="*" />
+			</Grid.RowDefinitions>
+
+			<Border Style="{StaticResource ShellHeaderBand}">
+				<TextBlock
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="LevelDetailsHeader"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding HeaderText}"
+					TextTrimming="CharacterEllipsis" />
+			</Border>
+
+			<TabControl
+				Grid.Row="1"
+				AutomationProperties.AutomationId="LevelDetailsTabs"
+				Style="{StaticResource EmbeddedTabControlStyle}"
+				Visibility="{Binding HasSelection, Converter={StaticResource VisibleIfTrue}}">
+
+				<!--  Settings: the radio choice and the grid of the .prj2 files of the level.  -->
+				<TabItem
+					AutomationProperties.AutomationId="LevelSettingsTab"
+					Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.SettingsTab}">
+					<ScrollViewer
+						HorizontalScrollBarVisibility="Disabled"
+						VerticalScrollBarVisibility="Auto">
+						<StackPanel Margin="16,12,16,16">
+							<TextBlock
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{loc:Localize ~TombIDE.Shell.LevelManager.Details.Intro}"
+								TextWrapping="Wrap" />
+
+							<RadioButton
+								Margin="0,12,0,0"
+								AutomationProperties.AutomationId="LevelLatestFile"
+								Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.UseLatest}"
+								IsChecked="{Binding UseLatestFile, Mode=TwoWay}" />
+							<RadioButton
+								Margin="0,8,0,0"
+								AutomationProperties.AutomationId="LevelSpecificFile"
+								Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.UseSpecific}"
+								IsChecked="{Binding UseSpecificFile, Mode=TwoWay}" />
+
+							<!--  The grid is on the page tone inside the Low pane, with its own Border edge; its column header stays Low.  -->
+							<DataGrid
+								Height="132"
+								Margin="19,8,0,0"
+								AutoGenerateColumns="False"
+								AutomationProperties.AutomationId="LevelFiles"
+								Background="{DynamicResource Brush_Background}"
+								BorderBrush="{DynamicResource Brush_Border}"
+								BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
+								CanUserAddRows="False"
+								CanUserDeleteRows="False"
+								CanUserReorderColumns="False"
+								CanUserResizeColumns="False"
+								CanUserSortColumns="False"
+								GridLinesVisibility="None"
+								HeadersVisibility="Column"
+								IsEnabled="{Binding CanChooseFile}"
+								IsReadOnly="True"
+								ItemsSource="{Binding Files}"
+								SelectedItem="{Binding SelectedFile, Mode=TwoWay}"
+								SelectionMode="Single"
+								SelectionUnit="FullRow">
+								<DataGrid.Columns>
+									<DataGridTemplateColumn
+										Width="*"
+										Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.FileColumn}">
+										<DataGridTemplateColumn.CellTemplate>
+											<DataTemplate>
+												<StackPanel Orientation="Horizontal">
+													<TextBlock
+														VerticalAlignment="Center"
+														Text="{Binding Name}" />
+													<Border
+														Style="{StaticResource BackupChip}"
+														Visibility="{Binding IsBackup, Converter={StaticResource VisibleIfTrue}}">
+														<TextBlock
+															FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+															Foreground="{DynamicResource Brush_Text_Muted}"
+															Text="{Binding BackupText}" />
+													</Border>
+												</StackPanel>
+											</DataTemplate>
+										</DataGridTemplateColumn.CellTemplate>
+									</DataGridTemplateColumn>
+									<DataGridTextColumn
+										Width="130"
+										Binding="{Binding ModifiedText}"
+										Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.ModifiedColumn}" />
+								</DataGrid.Columns>
+							</DataGrid>
+
+							<CheckBox
+								Margin="19,8,0,0"
+								AutomationProperties.AutomationId="LevelShowAllFiles"
+								Content="{loc:Localize ~TombIDE.Shell.LevelManager.Details.ShowAll}"
+								IsChecked="{Binding ShowAllFiles, Mode=TwoWay}" />
+
+							<TextBlock
+								Margin="0,12,0,0"
+								AutomationProperties.AutomationId="LevelOpensText"
+								Foreground="{DynamicResource Brush_Text_Muted}"
+								Text="{Binding OpensText}"
+								TextWrapping="Wrap" />
+						</StackPanel>
+					</ScrollViewer>
+				</TabItem>
+
+				<!--  Resources: the groups with their counts, in a tree that fills the tab; "Loading resources..." while the file is read.  -->
+				<TabItem
+					AutomationProperties.AutomationId="LevelResourcesTab"
+					Header="{loc:Localize ~TombIDE.Shell.LevelManager.Details.ResourcesTab}"
+					IsSelected="{Binding IsResourcesTab, Mode=TwoWay}">
+					<Grid>
+						<darkControls:AlternatingTreeView
+							x:Name="ResourceTree"
+							AlternationCount="0"
+							AutomationProperties.AutomationId="LevelResources"
+							BorderThickness="0"
+							ItemsSource="{Binding ResourceGroups}"
+							MouseDoubleClick="OnResourceDoubleClick"
+							PreviewMouseRightButtonDown="OnResourceRightButtonDown"
+							Visibility="{Binding ShowsResourceTree, Converter={StaticResource VisibleIfTrue}}">
+							<darkControls:AlternatingTreeView.ItemContainerStyle>
+								<Style
+									BasedOn="{StaticResource {x:Type darkControls:AlternatingTreeViewItem}}"
+									TargetType="{x:Type darkControls:AlternatingTreeViewItem}">
+									<Setter Property="IsExpanded" Value="True" />
+								</Style>
+							</darkControls:AlternatingTreeView.ItemContainerStyle>
+						</darkControls:AlternatingTreeView>
+
+						<TextBlock
+							Margin="16,12"
+							AutomationProperties.AutomationId="LevelResourcesLoading"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Resources.Loading}"
+							Visibility="{Binding IsLoadingResources, Converter={StaticResource VisibleIfTrue}}" />
+						<TextBlock
+							Margin="16,12"
+							AutomationProperties.AutomationId="LevelResourcesNone"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Resources.None}"
+							Visibility="{Binding HasNoResources, Converter={StaticResource VisibleIfTrue}}" />
+					</Grid>
+				</TabItem>
+			</TabControl>
+
+			<!--  No level selected: the pane says what it will show, on its own tone.  -->
+			<StackPanel
+				Grid.Row="1"
+				MaxWidth="320"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center"
+				Visibility="{Binding HasNoSelection, Converter={StaticResource VisibleIfTrue}}">
+				<TextBlock
+					HorizontalAlignment="Center"
+					AutomationProperties.AutomationId="LevelDetailsEmptyTitle"
+					FontSize="{x:Static darkUI:Defaults.LargeFontSize}"
+					FontWeight="SemiBold"
+					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Details.EmptyTitle}" />
+				<TextBlock
+					Margin="0,8,0,0"
+					HorizontalAlignment="Center"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{loc:Localize ~TombIDE.Shell.LevelManager.Details.EmptyText}"
+					TextAlignment="Center"
+					TextWrapping="Wrap" />
+			</StackPanel>
+		</Grid>
+	</Border>
+</UserControl>

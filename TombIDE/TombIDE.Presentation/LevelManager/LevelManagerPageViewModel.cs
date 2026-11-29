@@ -36,6 +36,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		Session = session;
 		Title = services.Text["TombIDE.Shell.Modes.Levels.Title"];
 		List = new LevelListViewModel(session, services);
+		Details = new LevelDetailsViewModel(List, session, services);
 
 		RebuildAllLevelsCommand = new AsyncRelayCommand(() => _rebuildAll?.Invoke() ?? Task.CompletedTask, () => _rebuildAll is not null && !List.IsEmpty);
 		PublishCommand = new AsyncRelayCommand(() => _publish?.Invoke() ?? Task.CompletedTask, () => _publish is not null && !List.IsEmpty);
@@ -57,6 +58,9 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 
 	/// <summary>Gets the list of levels, on the left.</summary>
 	public LevelListViewModel List { get; }
+
+	/// <summary>Gets the details of the selected level, on the right.</summary>
+	public LevelDetailsViewModel Details { get; }
 
 	/// <summary>Gets a task that ends when the list was read for the first time.</summary>
 	public Task Loaded { get; }

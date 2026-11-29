@@ -24,6 +24,7 @@
 		<ResourceDictionary Source="Styles/StatusBar.xaml" />
 		<ResourceDictionary Source="Styles/TabControl.xaml" />
 		<ResourceDictionary Source="Styles/SidebarTabControl.xaml" />
+		<ResourceDictionary Source="Styles/EmbeddedTabControl.xaml" />
 		<ResourceDictionary Source="Styles/TextBlock.xaml" />
 		<ResourceDictionary Source="Styles/TextBox.xaml" />
 		<ResourceDictionary Source="Styles/ToggleButton.xaml" />

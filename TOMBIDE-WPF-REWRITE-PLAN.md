@@ -593,7 +593,20 @@ still space-indented (outside the range); the studio project is not covered by t
       Verified in the real exe (temporary copy of a Tomb Engine test project, `--config-dir`; pictures in `tomb-gate4-work\smoke-run\tombide-phase6`): the list and its rows, a level whose folder is gone, the Delete key asking
       its question over the list (Cancel is the default), Move Level Down from the Command Center writing the order, Create. Not checked in the exe: the drag itself (the OLE loop needs the real pointer; the view model
       under it is tested), and the Alt chords (a posted key does not set the modifier state that WPF reads; the same registry path works for Delete).
-- [ ] 6.2 Details pane: `.prj2` selection grid, Resources tab.
+- [x] 6.2 Details pane: `.prj2` selection grid, Resources tab.
+      Done as `LevelDetailsViewModel` (with `Prj2FileRowViewModel`, `LevelResourceViewModel` and `LevelResourceGroupViewModel`) and `LevelDetailsView`, beside the list with a draggable splitter (design V10, V11, R5, R10; covers
+      [LEVEL-MAIN-PRJ2] and [LEVEL-RESOURCES]). The pane is the Low pane with a 33 px header band ("Selected level: Root Cellars", on the line of the list's toolbar band) and, under it, the new keyed style
+      `EmbeddedTabControlStyle` of DarkUI.WPF (design R5: the strip is flush at the top of the pane on the header-row tone, the selected tab takes the pane tone and opens into the content, no border of its own; next to
+      `SidebarTabControlStyle`). Settings: the two radio buttons (the latest `.prj2` by date, or a specific file of the folder) and the grid of the files (File and Modified, a "Backup" chip, on the page tone inside the Low
+      pane); the choice is written to the project file at once through the project of the session (`ILevelList.SetMainFileAsync`, which also keeps the `.trlvl` of the level), the grid has no selection and waits while the level
+      follows the latest file, switching to a specific file keeps the file that the level opens now, backups are listed only with "Show all .prj2 files" or when the level opens one. Resources: read only while the tab is shown (and
+      again when the level changes while it is), "Loading resources..." meanwhile, three groups with their counts in a tree that fills the tab (`AlternatingTreeView` of DarkUI), each file with its picture, its name and the
+      folder it comes from (relative to the level folder when both are on one drive), "File not found" in the error colour for a file that the level names and that is gone (`LevelResources.ListAsync` keeps those files; the
+      older `ReadAsync` still leaves them out), a message when the level names none; double click and Open run the file through the shell (a wad in the Wad Tool, found next to the IDE through `SuiteTools.FindProgram`), Open
+      Containing Folder reveals it, Open With... opens the Windows "Open with" dialog. With no level selected the pane says what it will show; with no levels at all the pane and the splitter are hidden and the list fills the
+      page. Verified in the real exe on a temporary copy of a Tomb Engine project (`smoke-run\tombide-phase6`): the pane for a level that names its file (the grid with its one file, the radio choice) and the Resources tab of a
+      level that has none; the Resources tree with files is covered offscreen and by the view model tests (a real `.prj2` with a texture, a missing texture and a wad). Not done: the grid and the tree do not watch the folder
+      for changes, they read again when a level is selected or the list is refreshed.
 - [ ] 6.3 New Level and Import Level pages with the shared script generator section.
 - [ ] 6.4 Rename Level dialog.
 - [ ] 6.5 Build output pane, Re-build Level, Re-build All Levels.
@@ -802,6 +815,8 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Open in Tomb Editor, a level that cannot be used | An error box names what is wrong (the folder or the `.prj2` file is gone) and says to refresh the list or remove the level; the legacy code asked "Would you like to refresh the level list?" | To confirm |
 | Scan of the levels folder | The start-up scan of the levels folder (new level folders join the list) runs when the Level Manager of a project is first shown, and Refresh List runs it again, with the result in the status bar (new levels found, `.prj2` files that lie directly in the levels folder); the legacy start was a blocking Loading form, and Refresh asked it again. The selected level stays selected | To confirm |
 | Level rows | A row shows the file that the level opens (`~/file.prj2`; the full path and the "(Ext.) " prefix for an external level) and, at its end, where its last build is (6.5) and a warning mark for a level that cannot be used (see "Invalid level in the list") | Follows from the design (V10) |
+| Main `.prj2` file of a level | The choice is written to the project file when it is made (the radio button or the grid; there is no Apply), as the legacy panel did. Switching to "a specific file" keeps the file that the level opens at that moment (the one changed last) selected; backups of the level editor are listed only with "Show all .prj2 files", or when the level opens one | Same behaviour, the switch rule to confirm |
+| Resources tab | A file that the level names and that is gone is listed and marked "File not found" (the legacy tab left it out); double click or Open runs a file with the program that the shell has for it and a wad in the Wad Tool; Open With... is the Windows "Open with" dialog (the legacy menu listed the programs pinned to the sidebar); the groups and their counts are always shown for a level that names resources, and a message says when it names none | Follows from the design (V11); Open With to confirm |
 
 ## 6a. Later, only if users ask for it
 
