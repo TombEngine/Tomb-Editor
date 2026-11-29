@@ -34,6 +34,7 @@ namespace TombIDE.Presentation.LevelManager;
 /// <param name="Status">Where the page tells what it did.</param>
 /// <param name="Dispatcher">Brings the changes of the project, which come from any thread, to the UI thread.</param>
 /// <param name="Shortcuts">The shortcut that a tooltip or a hint names.</param>
+/// <param name="Settings">The settings of the IDE, where the height of the Output pane is kept.</param>
 /// <param name="Text">The texts.</param>
 public sealed record LevelManagerServices(
 	ILevelList Levels,
@@ -53,4 +54,5 @@ public sealed record LevelManagerServices(
 	IShellStatus Status,
 	IUiDispatcher Dispatcher,
 	IShortcutTexts Shortcuts,
+	IIdeSettingsStore Settings,
 	Localizer Text);

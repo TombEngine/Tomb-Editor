@@ -15,6 +15,7 @@ using System.Windows.Input;
 using TombIDE.Core.Build;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
+using TombIDE.Core.Settings;
 using TombIDE.Presentation.Shell;
 
 namespace TombIDE.Presentation.LevelManager;
@@ -37,6 +38,15 @@ namespace TombIDE.Presentation.LevelManager;
 /// </remarks>
 public sealed class BuildOutputViewModel : ObservableObject
 {
+	/// <summary>The least height of the Output pane in pixels: its header band, the strip of the build and a few lines.</summary>
+	public const double MinimumPaneHeight = 120.0;
+
+	/// <summary>The height of the Output pane in pixels until the user changes it.</summary>
+	public const double DefaultPaneHeight = 206.0;
+
+	/// <summary>The greatest height that is kept for the Output pane in pixels, so that a damaged setting cannot make a pane that no screen holds.</summary>
+	public const double MaximumPaneHeight = 2000.0;
+
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private readonly ProjectSessionViewModel _session;
@@ -47,6 +57,7 @@ public sealed class BuildOutputViewModel : ObservableObject
 	private readonly Queue<BuildJob> _queue = new();
 	private readonly ObservableCollection<BuildOutputLine> _lines = [];
 	private readonly ObservableCollection<BuildProblem> _problems = [];
+	private readonly Task _heightLoaded;
 
 	private Task _worker = Task.CompletedTask;
 	private CancellationTokenSource? _cancellation;
@@ -58,6 +69,10 @@ public sealed class BuildOutputViewModel : ObservableObject
 	private string _stripText = string.Empty;
 	private string _statusMessage = string.Empty;
 	private int _failedCount;
+	private double _paneHeight = DefaultPaneHeight;
+	private bool _paneHeightChosen;
+	private CancellationTokenSource? _heightSave;
+	private Task _heightSaved = Task.CompletedTask;
 
 	/// <summary>
 	/// Creates the output.
@@ -84,6 +99,8 @@ public sealed class BuildOutputViewModel : ObservableObject
 		ShowSettingsCommand = new RelayCommand<BuildOutputLine>(ShowSettings);
 
 		session.PropertyChanged += OnSessionPropertyChanged;
+
+		_heightLoaded = LoadPaneHeightAsync();
 	}
 
 	/// <summary>Gets the lines of the output, in the order that they happened.</summary>
@@ -98,6 +115,26 @@ public sealed class BuildOutputViewModel : ObservableObject
 		get => _isVisible;
 		private set => SetProperty(ref _isVisible, value);
 	}
+
+	/// <summary>
+	/// Gets or sets the height of the Output pane in pixels, which the user changes with the splitter above it. It is the same for every project and is kept in the settings of the IDE (a change is
+	/// written when it has been still for <see cref="HeightSaveDelay"/>). A value is held between <see cref="MinimumPaneHeight"/> and <see cref="MaximumPaneHeight"/>.
+	/// </summary>
+	public double PaneHeight
+	{
+		get => _paneHeight;
+		set
+		{
+			if (!SetPaneHeight(value))
+				return;
+
+			_paneHeightChosen = true;
+			_heightSaved = SavePaneHeightAsync();
+		}
+	}
+
+	/// <summary>Gets or sets how long the height has to be still before it is written to the settings, so that dragging the splitter is not a write for each pixel.</summary>
+	public TimeSpan HeightSaveDelay { get; set; } = TimeSpan.FromMilliseconds(400);
 
 	/// <summary>Gets a value indicating whether a build runs or waits.</summary>
 	public bool IsBuilding
@@ -169,6 +206,20 @@ public sealed class BuildOutputViewModel : ObservableObject
 
 	/// <summary>Raised when a build starts or the last one ends.</summary>
 	public event EventHandler? Changed;
+
+	/// <summary>
+	/// Gets a task that ends when the height that the user kept was read from the settings.
+	/// </summary>
+	/// <returns>The task.</returns>
+	public Task WhenHeightLoadedAsync()
+		=> _heightLoaded;
+
+	/// <summary>
+	/// Gets a task that ends when the last change of <see cref="PaneHeight"/> is written to the settings (or was dropped for a newer one).
+	/// </summary>
+	/// <returns>The task.</returns>
+	public Task WhenHeightSavedAsync()
+		=> _heightSaved;
 
 	/// <summary>
 	/// Gets a task that ends when every build that was asked for is done; a build that is asked for afterwards is not waited for.
@@ -399,6 +450,54 @@ public sealed class BuildOutputViewModel : ObservableObject
 
 		_list.SelectedRow = row;
 		_details.IsResourcesTab = false;
+	}
+
+	private static double ClampPaneHeight(double height)
+		=> double.IsFinite(height) ? Math.Clamp(height, MinimumPaneHeight, MaximumPaneHeight) : DefaultPaneHeight;
+
+	private bool SetPaneHeight(double value)
+		=> SetProperty(ref _paneHeight, ClampPaneHeight(value), nameof(PaneHeight));
+
+	// The height the user kept last time. A height that the user changed before the settings were read is the newer choice and stays.
+	private async Task LoadPaneHeightAsync()
+	{
+		try
+		{
+			IdeSettings settings = await _services.Settings.LoadAsync();
+
+			if (!_paneHeightChosen && settings.BuildOutputHeight is { } height)
+				_ = SetPaneHeight(height);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The height of the Output pane could not be read from the settings.");
+		}
+	}
+
+	private async Task SavePaneHeightAsync()
+	{
+		_heightSave?.Cancel();
+
+		var save = new CancellationTokenSource();
+
+		_heightSave = save;
+
+		try
+		{
+			await Task.Delay(HeightSaveDelay, save.Token);
+
+			double height = _paneHeight;
+
+			_ = await _services.Settings.UpdateAsync(current => current with { BuildOutputHeight = height });
+		}
+		catch (OperationCanceledException)
+		{
+			// A newer change has its own write.
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "The height of the Output pane could not be saved.");
+		}
 	}
 
 	private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)

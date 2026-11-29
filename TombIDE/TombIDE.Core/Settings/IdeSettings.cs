@@ -4,7 +4,7 @@ namespace TombIDE.Core.Settings;
 
 /// <summary>
 /// What the shell keeps between runs for the user, in the configuration folder (the settings of the IDE itself, not of a project): the verified Visual Studio Code, the answer about its Lua
-/// extension, and the program shortcuts of the sidebar.
+/// extension, the program shortcuts of the sidebar, and the height that the user gave the Output pane of the Level Manager.
 /// </summary>
 public sealed record IdeSettings
 {
@@ -16,4 +16,7 @@ public sealed record IdeSettings
 
 	/// <summary>The programs of the sidebar shortcuts, in order, or <see langword="null"/> when the user never changed them: the sidebar then shows the tools of the suite ([SHELL-SHORTCUTS]).</summary>
 	public IReadOnlyList<string>? SidebarShortcuts { get; init; }
+
+	/// <summary>The height in pixels that the user gave the Output pane of the Level Manager by dragging its splitter, or <see langword="null"/> when they never did. It is the same for every project.</summary>
+	public double? BuildOutputHeight { get; init; }
 }

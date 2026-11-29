@@ -78,14 +78,16 @@ public class IdeSettingsStoreTests
 		Assert.IsNull(defaults.VsCodePath);
 		Assert.IsFalse(defaults.DoNotAskToInstallLuaExtension);
 		Assert.IsNull(defaults.SidebarShortcuts, "Never changed: the sidebar shows the tools of the suite.");
+		Assert.IsNull(defaults.BuildOutputHeight, "Never dragged: the Output pane has its default height.");
 
-		_ = await store.UpdateAsync(static settings => settings with { VsCodePath = "code", DoNotAskToInstallLuaExtension = true, SidebarShortcuts = [@"C:\A.exe"] });
+		_ = await store.UpdateAsync(static settings => settings with { VsCodePath = "code", DoNotAskToInstallLuaExtension = true, SidebarShortcuts = [@"C:\A.exe"], BuildOutputHeight = 312.5 });
 
 		IdeSettings read = await new IdeSettingsStore(_folder).LoadAsync();
 
 		Assert.AreEqual("code", read.VsCodePath);
 		Assert.IsTrue(read.DoNotAskToInstallLuaExtension);
 		CollectionAssert.AreEqual(new[] { @"C:\A.exe" }, read.SidebarShortcuts?.ToArray());
+		Assert.AreEqual(312.5, read.BuildOutputHeight);
 	}
 
 	[TestMethod]

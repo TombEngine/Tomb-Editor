@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:converters="clr-namespace:TombIDE.Wpf.Converters"
 	xmlns:engine="clr-namespace:TombIDE.Presentation.EngineUpdate;assembly=TombIDE.Presentation"
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
 	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
@@ -21,6 +22,15 @@
 			</ResourceDictionary.MergedDictionaries>
 
 			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+			<converters:DoubleToGridLengthConverter x:Key="PixelsToGridLength" />
+			<converters:BoolToDoubleConverter
+				x:Key="OutputMinHeight"
+				FalseValue="0"
+				TrueValue="120" />
+			<converters:BoolToDoubleConverter
+				x:Key="OutputMaxHeight"
+				FalseValue="0"
+				TrueValue="Infinity" />
 		</ResourceDictionary>
 	</UserControl.Resources>
 
@@ -28,14 +38,21 @@
 		The Level Manager (design V09 to V12): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 levels", all on one centre line, 52 px tall) with the project-wide commands on
 		its right as ToolBar buttons (Re-build All Levels, a separator, Publish...), the notice that the project file was converted, then the list on the left and the details of the selected level on
 		the right with a draggable splitter between them. The list has a minimum width of 480 px. With no levels the details pane and the splitter are hidden and the list's empty state fills the page.
-		The page margin is 16 px.
+		The page margin is 16 px. Under them the Output pane of the build, with a splitter (the grip of the design) that the user drags to give the list and the details or the output more room: the pane has
+		the height that the user kept (the setting of the IDE, the same for every project) and at least 120 px, and the list and the details keep at least 240 px. With no output there is no splitter and no row.
 	-->
 	<Grid>
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
+			<RowDefinition
+				Height="*"
+				MinHeight="240" />
 			<RowDefinition Height="Auto" />
+			<RowDefinition
+				Height="{Binding Build.PaneHeight, Mode=TwoWay, Converter={StaticResource PixelsToGridLength}}"
+				MinHeight="{Binding Build.IsVisible, Converter={StaticResource OutputMinHeight}}"
+				MaxHeight="{Binding Build.IsVisible, Converter={StaticResource OutputMaxHeight}}" />
 		</Grid.RowDefinitions>
 		<Grid.Margin>
 			<Thickness Left="{x:Static darkUI:Defaults.LargeThicknessWidth}" Right="{x:Static darkUI:Defaults.LargeThicknessWidth}" Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
@@ -180,8 +197,10 @@
 				Grid.Column="1"
 				Width="16"
 				HorizontalAlignment="Center"
+				AutomationProperties.AutomationId="LevelListSplitter"
 				ResizeBehavior="PreviousAndNext"
 				ResizeDirection="Columns"
+				Style="{StaticResource GripGridSplitterStyle}"
 				Visibility="{Binding List.HasLevels, Converter={StaticResource VisibleIfTrue}}" />
 
 			<views:LevelDetailsView
@@ -190,10 +209,20 @@
 				Visibility="{Binding DataContext.List.HasLevels, RelativeSource={RelativeSource AncestorType={x:Type views:LevelManagerView}}, Converter={StaticResource VisibleIfTrue}}" />
 		</Grid>
 
+		<!--  The splitter above the Output pane: it is the 16 px gap between the panes, so it shows only while the pane does.  -->
+		<GridSplitter
+			Grid.Row="3"
+			Height="16"
+			HorizontalAlignment="Stretch"
+			AutomationProperties.AutomationId="BuildOutputSplitter"
+			ResizeBehavior="PreviousAndNext"
+			ResizeDirection="Rows"
+			Style="{StaticResource GripGridSplitterStyle}"
+			Visibility="{Binding Build.IsVisible, Converter={StaticResource VisibleIfTrue}}" />
+
 		<!--  The Output pane of the build (design V16): under the list and the details, shown from the first build until the user closes it.  -->
 		<views:BuildOutputView
-			Grid.Row="3"
-			Margin="0,16,0,0"
+			Grid.Row="4"
 			DataContext="{Binding Build}"
 			Visibility="{Binding IsVisible, Converter={StaticResource VisibleIfTrue}}" />
 	</Grid>

@@ -88,6 +88,7 @@ internal sealed class ShellParts : IDisposable
 		StatusBar,
 		new ImmediateDispatcher(),
 		Shortcuts,
+		Settings,
 		Text);
 
 	/// <summary>The plugin service of the Plugin Manager: the real one over the folders of the workspace (<c>ide/NGC</c> and <c>ide/TRNG Plugins</c>), unless a test puts another in its place.</summary>

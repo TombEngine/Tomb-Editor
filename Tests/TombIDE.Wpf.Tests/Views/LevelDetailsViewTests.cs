@@ -120,7 +120,8 @@ public class LevelDetailsViewTests
 
 			_ = WpfTestHost.Render(view, 1280, 720, "level-manager-no-levels-wide");
 
-			Assert.AreEqual(Visibility.Collapsed, FindAll<GridSplitter>(view).Single().Visibility);
+			Assert.AreEqual(Visibility.Collapsed, FindAll<GridSplitter>(view).Single(static splitter => splitter.ResizeDirection == GridResizeDirection.Columns).Visibility);
+			Assert.AreEqual(Visibility.Collapsed, FindAll<GridSplitter>(view).Single(static splitter => splitter.ResizeDirection == GridResizeDirection.Rows).Visibility, "No output, no splitter above it.");
 			Assert.AreEqual(Visibility.Collapsed, FindAll<LevelDetailsView>(view).Single().Visibility);
 			Assert.IsTrue(FindAll<LevelListView>(view).Single().ActualWidth > 1100, "The empty state fills the page.");
 		});
