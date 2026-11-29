@@ -398,5 +398,8 @@ public class LevelRenameTests
 
 		public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
 			=> Task.CompletedTask;
+
+		public Task<bool> ChangeAsync(TombIDE.Core.Game.ScriptReferenceChange change, CancellationToken cancellationToken = default)
+			=> Task.FromResult(true);
 	}
 }

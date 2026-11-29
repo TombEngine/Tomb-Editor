@@ -1,0 +1,105 @@
+using Nickelony.Toolkit.AtomicFiles;
+using NLog;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.Core.Engines;
+using TombIDE.Core.Projects;
+
+namespace TombIDE.Core.Game;
+
+/// <summary>
+/// Takes a change of a slot back (plan step 8.2b, decision Q3: Use Blank, Reset to Default, Remove Picture and Restore Defaults act at once and offer Undo while the page is open). It holds
+/// what the files were before the change, in memory, and the change of the script that is the opposite of the one that was made. The paths are relative to the project folder, so an undo
+/// after a rename of the project goes to the files where they are now.
+/// </summary>
+public sealed class ImageSlotUndo
+{
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+	private static readonly AtomicFileWriter s_writer = new();
+
+	private readonly List<FileState> _files = [];
+	private readonly List<ScriptState> _scripts = [];
+	private bool _isDone;
+
+	internal ImageSlotUndo()
+	{ }
+
+	/// <summary>Whether the change was taken back already.</summary>
+	public bool IsDone => _isDone;
+
+	/// <summary>
+	/// Takes the change back: the script is changed back first, and then the files are put as they were (a file that the change made is removed).
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now, so that a rename of the project since the change is followed.</param>
+	/// <param name="scripts">Changes the name in the script.</param>
+	/// <param name="cancellationToken">A token that cancels the undo before it starts.</param>
+	/// <returns>A task that is complete when the change is taken back.</returns>
+	/// <exception cref="ImageSlotException">The script does not have the name that the change gave it any more; nothing was undone.</exception>
+	public async Task UndoAsync(Func<Project> currentProject, IScriptReferenceChanger scripts, CancellationToken cancellationToken = default)
+	{
+		if (_isDone)
+			return;
+
+		Project project = currentProject();
+
+		for (int i = _scripts.Count - 1; i >= 0; i--)
+		{
+			ScriptState script = _scripts[i];
+			var change = new ScriptReferenceChange(Path.Combine(project.Root, script.RelativeFile), script.Locator, script.After, script.Before);
+
+			if (!await scripts.ChangeAsync(change, cancellationToken).ConfigureAwait(false))
+				throw new ImageSlotException(ImageSlotProblem.ScriptNotChanged, "The script " + script.RelativeFile + " does not name the picture that the change gave it any more.");
+		}
+
+		project = currentProject();
+
+		await Task.Run(() => RestoreFiles(project), cancellationToken).ConfigureAwait(false);
+
+		_isDone = true;
+	}
+
+	// Puts the files as they were, the one that was written last first. It is the undo of the files, and the rollback of a change that failed half way; a file that cannot be put back is
+	// logged and the others are put back all the same.
+	internal void RestoreFiles(Project project)
+	{
+		for (int i = _files.Count - 1; i >= 0; i--)
+		{
+			FileState file = _files[i];
+			string path = Path.Combine(project.Root, file.RelativePath);
+
+			try
+			{
+				if (file.Previous is null)
+				{
+					if (File.Exists(path))
+						File.Delete(path);
+
+					continue;
+				}
+
+				_ = Directory.CreateDirectory(Path.GetDirectoryName(path) ?? project.Root);
+
+				s_writer.WriteAsync(path, file.Previous, AtomicWriteOptions.Default, CancellationToken.None).GetAwaiter().GetResult().ThrowIfNotWritten(path);
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				s_logger.Warn(exception, "The file {0} could not be put back.", path);
+			}
+		}
+
+		_files.Clear();
+	}
+
+	internal void RecordFile(Project project, string path, byte[]? previous)
+		=> _files.Add(new FileState(Path.GetRelativePath(project.Root, path), previous));
+
+	internal void RecordScript(Project project, string file, ScriptReferenceLocator locator, string? before, string? after)
+		=> _scripts.Add(new ScriptState(Path.GetRelativePath(project.Root, file), locator, before, after));
+
+	private sealed record FileState(string RelativePath, byte[]? Previous);
+
+	private sealed record ScriptState(string RelativeFile, ScriptReferenceLocator Locator, string? Before, string? After);
+}

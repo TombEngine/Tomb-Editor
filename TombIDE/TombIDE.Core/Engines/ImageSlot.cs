@@ -87,6 +87,12 @@ public sealed record ImageSlot
 	/// </summary>
 	public bool MissingFileIsInformation { get; init; }
 
+	/// <summary>
+	/// The name, without its extension, that a picture is given when the script names none and the package of the engine has no picture to take the name from (the intro image of the
+	/// Tomb Engine); <see langword="null"/> when the name follows the picture of the package. It is written the way the script writes names (<c>Screens\intro</c>).
+	/// </summary>
+	public string? NewReferenceStem { get; init; }
+
 	/// <summary>The script file that the slot offers to open (<c>Gameflow.lua</c>, <c>Settings.lua</c>), relative to the script folder; <see langword="null"/> for none.</summary>
 	public string? ScriptLinkFile { get; init; }
 

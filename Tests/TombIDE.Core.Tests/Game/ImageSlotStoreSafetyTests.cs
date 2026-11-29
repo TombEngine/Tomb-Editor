@@ -1,0 +1,290 @@
+using TombIDE.Core.Engines;
+using TombIDE.Core.Game;
+using TombIDE.Core.Projects;
+using TombIDE.Core.Sessions;
+using TombIDE.Core.Tests.Support;
+using TombIDE.Fixtures;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.Game;
+
+/// <summary>
+/// What the slot store keeps safe (plan step 8.2b, the rules of section 2): every write follows a rename of the project, nothing is written through a link that leads out of the engine
+/// folder, a script that cannot be changed takes its files back, and what is removed goes to the recycle bin.
+/// </summary>
+[TestClass]
+public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
+{
+	private ProjectSessionManager _manager = null!;
+
+	[TestInitialize]
+	public void CreateManager()
+		=> _manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), new ProjectLockService(), new ProjectDocumentWriter(EngineCatalog.BuiltIn));
+
+	[TestCleanup]
+	public void DisposeManager()
+		=> _manager.DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+	private async Task<ProjectSession> OpenAsync(string engine, string name)
+	{
+		FixtureProject fixture = Game.CreateFixture(engine, name);
+		SessionOpenResult opened = await _manager.OpenAsync(fixture.TrprojPath);
+
+		return opened.Session ?? throw new AssertFailedException("The project did not open: " + opened.Status);
+	}
+
+	[TestMethod]
+	public async Task AWriteThatLookedAtTheProjectBeforeARenameOfItsFolderGoesToTheRenamedFolder()
+	{
+		ProjectSession session = await OpenAsync(EngineIds.Trng, "Before Rename");
+		Project stale = session.Project;
+		string oldRoot = stale.Root;
+
+		_ = await session.RenameAsync(new ProjectRenamer(), "After Rename", renameFolder: true);
+
+		string newRoot = session.Project.Root;
+		int calls = 0;
+
+		// The first look is the stale project (the one that the caller had when it decided); the write asks again.
+		ImageChange change = await Store.UseBlankAsync(() => calls++ == 0 ? stale : session.Project, Slot(stale, "loading-screen"));
+
+		Assert.AreNotEqual(oldRoot, newRoot);
+		Assert.IsFalse(Directory.Exists(oldRoot), "The write did not bring the old folder back.");
+		Assert.AreEqual(ImageSlotStatus.Blank, (await ReadAsync(session.Project, "loading-screen")).Status);
+		Assert.IsTrue(File.Exists(Path.Combine(newRoot, "Engine", "load.bmp")));
+
+		await change.Undo.UndoAsync(() => session.Project, Scripts);
+
+		Assert.AreEqual(ImageSlotStatus.Default, (await ReadAsync(session.Project, "loading-screen")).Status);
+	}
+
+	[TestMethod]
+	public async Task AnUndoAfterARenameOfTheProjectFolderRestoresTheFilesWhereTheyAreNow()
+	{
+		ProjectSession session = await OpenAsync(EngineIds.Tr1x, "Before Rename");
+		ImageChange change = await Store.UseAsync(
+			() => session.Project,
+			Slot(session.Project, "legal-screen"),
+			(await Store.CheckAsync(() => session.Project, Slot(session.Project, "legal-screen"), UserFile("m.png", TestImages.Png(TestImages.Gradient(160, 90))))).ApplyDefaultFixes(),
+			Scripts);
+
+		_ = await session.RenameAsync(new ProjectRenamer(), "After Rename", renameFolder: true);
+
+		await change.Undo.UndoAsync(() => session.Project, Scripts);
+
+		ImageSlotState state = await ReadAsync(session.Project, "legal-screen");
+
+		Assert.AreEqual(ImageSlotStatus.Default, state.Status);
+		Assert.AreEqual("legal.webp", state.ReferenceName);
+		Assert.IsFalse(File.Exists(Path.Combine(session.Project.EngineRoot, "data", "images", "legal.png")));
+	}
+
+	[TestMethod]
+	public async Task AResetAndAVersionAndARemovalFollowARenameToo()
+	{
+		ProjectSession session = await OpenAsync(EngineIds.Tr1x, "Before Rename");
+		Project stale = session.Project;
+		ImageSlot slot = Slot(stale, "legal-screen");
+
+		_ = await session.RenameAsync(new ProjectRenamer(), "After Rename", renameFolder: true);
+
+		int calls = 0;
+		Project Current() => calls++ % 2 == 0 ? stale : session.Project;
+
+		ImageCandidate candidate = await Store.CheckVersionAsync(() => session.Project, slot, ScreenShape.FourByThree, UserFile("v.webp", TestImages.Webp(TestImages.Gradient(120, 90))));
+
+		_ = await Store.AddVersionAsync(Current, slot, ScreenShape.FourByThree, candidate, Scripts);
+		_ = await Store.ResetAsync(Current, slot, Scripts);
+		_ = await Store.RemoveVersionAsync(Current, slot, ScreenShape.FourByThree);
+
+		Assert.IsFalse(Directory.Exists(stale.Root));
+		Assert.AreEqual(1, Recycler.Recycled.Count);
+		Assert.IsTrue(Recycler.Recycled[0].StartsWith(session.Project.Root, StringComparison.OrdinalIgnoreCase));
+	}
+
+	[TestMethod]
+	public async Task NothingIsWrittenThroughALinkThatLeadsOutOfTheEngineFolder()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		string outside = Path.Combine(Game.Workspace.Root, "elsewhere");
+		string images = GameWorkspace.Engine(project, "data/images");
+
+		_ = Directory.CreateDirectory(outside);
+
+		foreach (string file in Directory.GetFiles(images))
+			File.Move(file, Path.Combine(outside, Path.GetFileName(file)));
+
+		Directory.Delete(images);
+
+		if (!Junctions.TryCreate(images, outside))
+			Assert.Inconclusive("This machine cannot make a junction.");
+
+		string[] before = Scenarios.Snapshot(outside);
+		ImageSlot slot = Slot(project, "legal-screen");
+		ImageCandidate candidate = await Store.CheckAsync(() => project, slot, UserFile("m.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		// The picture can be read through the link, but nothing is written to it.
+		Assert.AreEqual(ImageSlotStatus.Default, (await ReadAsync(project, "legal-screen")).Status);
+
+		ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => Store.UseAsync(() => project, slot, candidate, Scripts));
+
+		Assert.AreEqual(ImageSlotProblem.WriteFailed, error.Problem);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(outside));
+		Assert.AreEqual("legal.webp", (await ReadAsync(project, "legal-screen")).ReferenceName, "The script is as it was.");
+	}
+
+	[TestMethod]
+	public async Task AVersionIsNotRemovedThroughALinkEither()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		ImageSlot slot = Slot(project, "legal-screen");
+		string images = GameWorkspace.Engine(project, "data/images");
+		string outside = Path.Combine(Game.Workspace.Root, "elsewhere");
+
+		_ = Directory.CreateDirectory(Path.Combine(outside, "4x3"));
+		File.WriteAllBytes(Path.Combine(outside, "4x3", "legal.webp"), TestImages.Webp(TestImages.Gradient(120, 90)));
+
+		if (!Junctions.TryCreate(Path.Combine(images, "4x3"), Path.Combine(outside, "4x3")))
+			Assert.Inconclusive("This machine cannot make a junction.");
+
+		ImageSlotState state = await ReadAsync(project, "legal-screen");
+
+		Assert.AreEqual(0, state.Versions.Count, "A folder that is a link is not listed: it leads out of the engine folder.");
+		Assert.IsNull(await Store.RemoveVersionAsync(() => project, slot, ScreenShape.FourByThree));
+		Assert.IsTrue(File.Exists(Path.Combine(outside, "4x3", "legal.webp")));
+		Assert.AreEqual(0, Recycler.Recycled.Count);
+	}
+
+	[TestMethod]
+	public async Task AScriptThatCannotBeChangedTakesTheWrittenFilesBack()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		string[] before = Scenarios.Snapshot(project.EngineRoot);
+
+		Scripts = new FailingScripts(returns: false);
+
+		ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		Assert.AreEqual(ImageSlotProblem.ScriptNotChanged, error.Problem);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot));
+
+		Scripts = new FailingScripts(throws: new IOException("The file is in use."));
+
+		error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		Assert.AreEqual(ImageSlotProblem.ScriptNotChanged, error.Problem);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot));
+	}
+
+	[TestMethod]
+	public async Task AnUndoWhoseScriptWasChangedMeanwhileDoesNothingAndSaysSo()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		ImageChange change = await UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90)));
+		string gameflow = GameWorkspace.Engine(project, "cfg/tr1/gameflow.json5");
+
+		// Someone named another picture meanwhile.
+		File.WriteAllText(gameflow, File.ReadAllText(gameflow).Replace("\"legal.png\"", "\"elsewhere.png\""));
+
+		ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => change.Undo.UndoAsync(() => project, Scripts));
+
+		Assert.AreEqual(ImageSlotProblem.ScriptNotChanged, error.Problem);
+		Assert.IsFalse(change.Undo.IsDone);
+		Assert.IsTrue(File.Exists(GameWorkspace.Engine(project, "data/images/legal.png")), "The files were not touched either.");
+	}
+
+	[TestMethod]
+	public async Task ACancelledOperationWritesNothing()
+	{
+		Project project = Game.CreateProject(EngineIds.Trng);
+		byte[] before = Bytes(GameWorkspace.Engine(project, "load.bmp"));
+		using var cancelled = new CancellationTokenSource();
+
+		await cancelled.CancelAsync();
+
+		await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => Store.UseBlankAsync(() => project, Slot(project, "loading-screen"), cancelled.Token));
+		CollectionAssert.AreEqual(before, Bytes(GameWorkspace.Engine(project, "load.bmp")));
+	}
+
+	[TestMethod]
+	public async Task ChangesThatAreAskedForAtTheSameTimeRunOneAfterTheOther()
+	{
+		Project project = Game.CreateProject(EngineIds.Trng);
+		ImageSlot slot = Slot(project, "loading-screen");
+
+		Task[] tasks = [.. Enumerable.Range(0, 6).Select(index => index % 2 == 0 ? (Task)Store.UseBlankAsync(() => project, slot) : Store.ResetAsync(() => project, slot, Scripts))];
+
+		await Task.WhenAll(tasks);
+
+		ImageSlotState state = await ReadAsync(project, "loading-screen");
+
+		Assert.IsTrue(state.Status is ImageSlotStatus.Blank or ImageSlotStatus.Default, "The file is whole, whichever change was the last.");
+		Assert.AreEqual(0, state.Problems.Count);
+	}
+
+	[TestMethod]
+	public async Task APictureOfASlotWithAFileOfItsOwnIsRemovedToTheRecycleBinAndUndoBringsItBack()
+	{
+		Project project = Game.CreateProject(EngineIds.Trng);
+		var slot = new ImageSlot
+		{
+			Id = "splash",
+			LabelKey = "Game.Splash",
+			Locator = new FixedFileLocator("splash.bmp"),
+			Rules = new() { NativeExtensions = [".bmp"], AcceptedExtensions = [".bmp"], ConvertTo = ImageConversion.Bitmap24 }
+		};
+		byte[] splash = TestImages.Bitmap24(TestImages.Gradient(512, 256));
+
+		File.WriteAllBytes(GameWorkspace.Engine(project, "splash.bmp"), splash);
+
+		ImageChange? removed = await Store.RemoveAsync(() => project, slot);
+
+		Assert.IsNotNull(removed);
+		Assert.AreEqual(ImageChangeKind.PictureRemoved, removed.Kind);
+		Assert.IsFalse(File.Exists(GameWorkspace.Engine(project, "splash.bmp")));
+		Assert.AreEqual(GameWorkspace.Engine(project, "splash.bmp"), Recycler.Recycled.Single());
+		Assert.IsNull(await Store.RemoveAsync(() => project, slot), "There is nothing to remove now.");
+		Assert.AreEqual(ImageSlotStatus.Missing, (await Store.ReadAsync(() => project, slot)).Status);
+
+		await removed.Undo.UndoAsync(() => project, Scripts);
+
+		CollectionAssert.AreEqual(splash, Bytes(GameWorkspace.Engine(project, "splash.bmp")));
+	}
+
+	[TestMethod]
+	public async Task ARemovalThatTheRecycleBinRefusesLeavesTheFile()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		ImageSlot slot = Slot(project, "legal-screen");
+
+		_ = await Store.AddVersionAsync(() => project, slot, ScreenShape.FourByThree, await Store.CheckVersionAsync(() => project, slot, ScreenShape.FourByThree, UserFile("v.webp", TestImages.Webp(TestImages.Gradient(120, 90)))), Scripts);
+
+		Recycler.Fail = true;
+
+		ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => Store.RemoveVersionAsync(() => project, slot, ScreenShape.FourByThree));
+
+		Assert.AreEqual(ImageSlotProblem.WriteFailed, error.Problem);
+		Assert.IsTrue(File.Exists(GameWorkspace.Engine(project, "data/images/4x3/legal.webp")), "It is never deleted for good instead.");
+	}
+
+	[TestMethod]
+	public async Task TheLegacyStructureHasItsPicturesInTheProjectFolder()
+	{
+		FixtureProject fixture = Game.Workspace.CreateProject(EngineIds.Trng, new FixtureOptions { LegacyStructure = true, WithExternalLevel = false }, "Old Project");
+
+		File.WriteAllBytes(Path.Combine(fixture.Root, "load.bmp"), GameWorkspace.LoadingBitmap);
+
+		Project project = Documents.ProjectOf(fixture);
+		ImageSlotState state = await ReadAsync(project, "loading-screen");
+
+		Assert.AreEqual(fixture.Root, project.EngineRoot);
+		Assert.AreEqual(Path.Combine(fixture.Root, "load.bmp"), state.PicturePath);
+		Assert.AreEqual(ImageSlotStatus.Default, state.Status);
+	}
+
+	private sealed class FailingScripts(bool returns = true, Exception? throws = null) : IScriptReferenceChanger
+	{
+		public Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default)
+			=> throws is not null ? Task.FromException<bool>(throws) : Task.FromResult(returns);
+	}
+}

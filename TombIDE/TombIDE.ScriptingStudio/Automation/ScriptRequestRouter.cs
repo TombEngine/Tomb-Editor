@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +9,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting;
+using TombLib.Scripting.Editing;
 using TombLib.Scripting.Integration;
+using TombLib.Scripting.Languages;
 
 namespace TombIDE.ScriptingStudio.Automation;
 
@@ -32,6 +36,7 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	private readonly IWorkspaceEditSink _sink;
 	private readonly IReadOnlyList<IStudioPluginsListener> _pluginsListeners;
 	private readonly ProjectScope _projectScope;
+	private readonly IDocumentSnapshotSource _snapshots;
 	private readonly ILogger<ScriptRequestRouter> _logger;
 
 	private IEngineScriptIntegration? _integration;
@@ -45,6 +50,7 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	/// <param name="sink">The sink that applies edits.</param>
 	/// <param name="pluginsListeners">The parts of the studio that follow the plugins.</param>
 	/// <param name="projectScope">The scope of the project, which carries the way back to the host.</param>
+	/// <param name="snapshots">The current text of the files of the project, open or not.</param>
 	/// <param name="logger">The logger.</param>
 	public ScriptRequestRouter(
 		ScriptWorkspace workspace,
@@ -52,6 +58,7 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 		IWorkspaceEditSink sink,
 		IEnumerable<IStudioPluginsListener> pluginsListeners,
 		ProjectScope projectScope,
+		IDocumentSnapshotSource snapshots,
 		ILogger<ScriptRequestRouter> logger)
 	{
 		_workspace = workspace;
@@ -59,6 +66,7 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 		_sink = sink;
 		_pluginsListeners = [.. pluginsListeners];
 		_projectScope = projectScope;
+		_snapshots = snapshots;
 		_logger = logger;
 	}
 
@@ -157,6 +165,36 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 
 		foreach (IStudioPluginsListener listener in _pluginsListeners)
 			await listener.OnPluginsChangedAsync(cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public async Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(file);
+		ArgumentNullException.ThrowIfNull(compute);
+
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
+		if (await _snapshots.GetSnapshotAsync(file, cancellationToken).ConfigureAwait(true) is not { } snapshot)
+		{
+			_logger.LogWarning("Cannot change {File}: it was not found.", file);
+
+			return false;
+		}
+
+		IReadOnlyList<ScriptTextChange>? changes = compute(snapshot.GetText(0, snapshot.TextLength));
+
+		if (changes is null)
+			return false;
+
+		if (changes.Count == 0)
+			return true;
+
+		TextEdit[] edits = [.. changes.Select(change => new TextEdit(new TextPositionRange(SnapshotEdits.GetPosition(snapshot, change.Offset), SnapshotEdits.GetPosition(snapshot, change.Offset + change.Length)), change.Text))];
+
+		await ApplyAsync(new WorkspaceEdit([new TextDocumentEdit(DocumentUri.FromLocalPath(file), edits)]), description, cancellationToken).ConfigureAwait(true);
+
+		return true;
 	}
 
 	// A request that arrives while the studio starts waits for the end of the startup, so the settings that decide how a file is read and written are loaded before the request touches

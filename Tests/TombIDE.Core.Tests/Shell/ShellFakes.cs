@@ -6,6 +6,7 @@ using TombIDE.Core.CodeEditors;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Launching;
+using TombIDE.Core.Game;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
 using TombIDE.Core.Processes;
@@ -622,6 +623,19 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 		Calls.Add("plugins changed");
 
 		return Task.CompletedTask;
+	}
+
+	public List<ScriptReferenceChange> ReferenceChanges { get; } = [];
+
+	/// <summary>What the scripts answer to a change of the name of a picture.</summary>
+	public bool ChangesReferences { get; set; } = true;
+
+	public Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default)
+	{
+		Calls.Add("reference " + change.OldValue + " " + change.NewValue);
+		ReferenceChanges.Add(change);
+
+		return Task.FromResult(ChangesReferences);
 	}
 }
 

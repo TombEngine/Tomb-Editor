@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Scripting.Integration;
@@ -68,4 +70,23 @@ public interface IScriptingStudioRequests
 	/// <param name="cancellationToken">A token that cancels the request.</param>
 	/// <returns>A task that completes when the studio has been told.</returns>
 	Task PluginsChangedAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Changes the text of a file of the project, open or not, in one undo step: <paramref name="compute"/> is given the text as it is now (an open document answers with its unsaved
+	/// buffer) and answers the replacements to make. The studio knows nothing of what the text is: the caller does (the page of the game changes the name of a picture in a script this way).
+	/// </summary>
+	/// <param name="file">The absolute path of the file.</param>
+	/// <param name="compute">Works out the replacements from the text; answers <see langword="null"/> when the change cannot be made, and an empty list when there is nothing to change.</param>
+	/// <param name="description">The description of the edit, for the undo history.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns><see langword="true"/> when the file has the change now (it was made, or it was there); <see langword="false"/> when the file is not there or the change cannot be made.</returns>
+	Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// A replacement in a text that a request of the host asks the studio to make.
+/// </summary>
+/// <param name="Offset">The position of the first character that is replaced.</param>
+/// <param name="Length">The number of characters that are replaced.</param>
+/// <param name="Text">The new text.</param>
+public readonly record struct ScriptTextChange(int Offset, int Length, string Text);

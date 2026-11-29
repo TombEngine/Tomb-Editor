@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Composition;
@@ -9,6 +10,7 @@ using TombIDE.ScriptingStudio.Tests.Hosting;
 using TombLib.LevelData;
 using TombLib.Scripting;
 using TombLib.Scripting.Integration;
+using TombLib.Scripting.Languages;
 using TombLib.Scripting.Profiles;
 using TombLib.Scripting.Resources;
 
@@ -156,6 +158,56 @@ public class ScriptRequestRouterTests
 	}
 
 	[TestMethod]
+	public async Task ChangeText_AppliesTheReplacementsThatTheCallerWorkedOutFromTheCurrentTextInOneEdit()
+	{
+		Router router = Router.Create(integration: null);
+
+		router.Snapshots.Files[@"C:\P\Engine\cfg\gameflow.json5"] = "{\r\n  \"main_menu_picture\": \"title.webp\",\r\n}";
+
+		string? seen = null;
+
+		bool changed = await router.Requests.ChangeTextAsync(
+			@"C:\P\Engine\cfg\gameflow.json5",
+			text =>
+			{
+				seen = text;
+
+				int offset = text.IndexOf("title.webp", StringComparison.Ordinal);
+
+				return [new ScriptTextChange(offset, "title.webp".Length, "title.png")];
+			},
+			"Rename the picture");
+
+		Assert.IsTrue(changed);
+		Assert.AreEqual("{\r\n  \"main_menu_picture\": \"title.webp\",\r\n}", seen);
+		CollectionAssert.AreEqual(new[] { "Rename the picture" }, router.Sink.Applied);
+		TextDocumentEdit document = router.Sink.Edits.Single().DocumentEdits.Single();
+		TextEdit edit = document.TextEdits.Single();
+
+		Assert.AreEqual("title.png", edit.NewText);
+		Assert.AreEqual(new TextPosition(1, 24), edit.Range.Start);
+		Assert.AreEqual(new TextPosition(1, 34), edit.Range.End);
+		Assert.AreEqual(1, router.ExternalChanges, "The studio draws attention to the file that changed in the background.");
+	}
+
+	[TestMethod]
+	public async Task ChangeText_OfAFileThatIsNotThere_OrACallerThatRefuses_ChangesNothing()
+	{
+		Router router = Router.Create(integration: null);
+
+		router.Snapshots.Files[@"C:\P\a.txt"] = "text";
+
+		bool missing = await router.Requests.ChangeTextAsync(@"C:\P\none.txt", _ => [new ScriptTextChange(0, 1, "x")], "Change");
+		bool refused = await router.Requests.ChangeTextAsync(@"C:\P\a.txt", _ => null, "Change");
+		bool nothing = await router.Requests.ChangeTextAsync(@"C:\P\a.txt", _ => [], "Change");
+
+		Assert.IsFalse(missing);
+		Assert.IsFalse(refused);
+		Assert.IsTrue(nothing, "The file says what it should already.");
+		Assert.AreEqual(0, router.Sink.Applied.Count);
+	}
+
+	[TestMethod]
 	public void TheHostRequests_AreTheRouterOfItsScope_NotTheApplicationsRelay()
 	{
 		// TombIDE registers its own IScriptingStudioRequests (the relay that ProjectMaster resolves) after the studio; the host must not answer with it,
@@ -181,6 +233,8 @@ public class ScriptRequestRouterTests
 
 		public required RecordingSink Sink { get; init; }
 
+		public required FakeSnapshots Snapshots { get; init; }
+
 		public int ExternalChanges { get; set; }
 
 		public static Router Create(IEngineScriptIntegration? integration, params IStudioPluginsListener[] listeners)
@@ -197,8 +251,9 @@ public class ScriptRequestRouterTests
 			var scope = new ProjectScope();
 			scope.Initialize(new FakeProjectSource());
 
-			var router = new ScriptRequestRouter(workspace, factories, sink, listeners, scope, NullLogger<ScriptRequestRouter>.Instance);
-			var result = new Router { Requests = router, Sink = recording };
+			var snapshots = new FakeSnapshots();
+			var router = new ScriptRequestRouter(workspace, factories, sink, listeners, scope, snapshots, NullLogger<ScriptRequestRouter>.Instance);
+			var result = new Router { Requests = router, Sink = recording, Snapshots = snapshots };
 			scope.ExternalContentChanged += (_, _) => result.ExternalChanges++;
 
 			return result;
@@ -224,15 +279,29 @@ public class ScriptRequestRouterTests
 
 		public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
 			=> Task.CompletedTask;
+
+		public Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default)
+			=> Task.FromResult(true);
+	}
+
+	private sealed class FakeSnapshots : IDocumentSnapshotSource
+	{
+		public Dictionary<string, string> Files { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+		public Task<ITextSnapshot?> GetSnapshotAsync(string filePath, CancellationToken cancellationToken = default)
+			=> Task.FromResult<ITextSnapshot?>(Files.TryGetValue(filePath, out string? text) ? new StringTextSnapshot(text) : null);
 	}
 
 	private sealed class RecordingSink : IWorkspaceEditSink
 	{
 		public List<string> Applied { get; } = [];
 
+		public List<WorkspaceEdit> Edits { get; } = [];
+
 		public Task ApplyAsync(WorkspaceEdit edit, string description, CancellationToken cancellationToken)
 		{
 			Applied.Add(description);
+			Edits.Add(edit);
 
 			return Task.CompletedTask;
 		}

@@ -845,7 +845,7 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       (`loading-screen`, `title-logo`, `legal-screen`, `menu-image`, `title-loading-screen`, `intro-image`) and its label key is `Game.Slot.<Name>` (the strings are for 8.2d and
       8.2e). Tests (`ImageSlotTests`, 24): the slots of all eight engines, both TRX layouts, the fit and versions of each, and that every picture a package ships is in the bundled
       templates (a real read of the archives).
-- [ ] 8.2b Image services (Core). `TombIDE.Core/Game/`: `ImageInspector` (size, format, bit depth, alpha
+- [x] 8.2b Image services (Core). `TombIDE.Core/Game/`: `ImageInspector` (size, format, bit depth, alpha
       histogram), `ImageFixes` (fit, resize down, round alpha, crop to a shape, 24-bit BMP, PNG), `UkLogoPak` (read
       and write the PAK), `ImageSlotStore` (resolve a slot to its file as the game does, write atomically, Use Blank,
       Reset from the package or the templates, an Undo copy; TRX versions added, replaced and removed, saved under
@@ -854,6 +854,27 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       cover; tested with the cases of U16 and U17), the reference reader for gameflow.json5 and Gameflow.lua, and the
       name change through `ISessionScriptRequests` (Q4). A WEBP decoder: check what TombLib already has (FreeImage
       decodes WEBP from 3.18); otherwise SkiaSharp (MIT). Size M.
+      Done (2026-11-29), `TombIDE.Core/Game/`. Pictures: `ImageDecoder` (`IImageDecoder`; PNG with the managed decoder of the Toolkit, BMP, JPEG, WEBP, PCX and the rest with
+      FreeImage, already shipped with the IDE, whose native library 3.18 decodes WEBP; a 32-bit bitmap without an alpha mask is opaque), `ImageEncoder` (PNG and 24-bit BMP only;
+      nothing writes WEBP or JPEG), `ImageInspector` (size, type, depth, alpha histogram, black and near-black counts), `ImageFixes` (fit, fill, resize, round alpha at 128, crop to
+      a shape; none upscales, none changes its input), `ImageCandidate` and `ImageChecker` (a picture is read, checked against its slot and offered fixes before anything is
+      written; a copy when the game reads its type, otherwise converted; "Fix Both and Use" is `ApplyDefaultFixes`; the splash-like sizes choose the largest size the picture has
+      pixels for, Fit or Fill), `UkLogoPak` (the old PAK code: the raw size as a 32-bit prefix, zlib, 512 x 256 x 3 bytes; black is transparent, an opaque black pixel becomes
+      `#010101`). Scripts: `ScriptReferenceReader`, `ScriptReferenceEditor` and `ScriptReferenceChange` read the name of a picture in a JSON5 game flow (a tolerant scanner that
+      keeps every byte; array filters in the path) or in `Gameflow.lua` (a small lexer that skips comments), and work out text edits that replace the name inside its quotes, add it
+      where the script keeps such names, or remove it again; `IScriptReferenceChanger` changes it (`FileScriptReferenceChanger` edits the file atomically). `ISessionScriptRequests`
+      now extends it: `StudioRequestMapper` asks the studio's new `IScriptingStudioRequests.ChangeTextAsync` (the router applies the edits Core worked out to the open document or
+      the file, one undo step; the studio stays free of engine knowledge), and `NoScriptRequests` edits the file itself. `ImageSlotStore` (`IImageSlotStore`, registered as a
+      singleton with `IImageDecoder`): `ReadAsync` (status Default, Custom, Blank, NotSet, Missing, Unreadable, ScriptMissing; the information state of the intro image; versions;
+      problems), `LoadPictureAsync`, `CheckAsync`, `UseAsync`, `UseBlankAsync`, `ResetAsync`, `RemoveAsync`, `CheckVersionAsync`, `AddVersionAsync` and `RemoveVersionAsync`, each
+      with an `ImageSlotUndo` that holds the old bytes and the opposite script change in paths relative to the project folder. Every operation takes a `Func<Project>` and asks it
+      again when it has the turn, writes atomically inside the engine folder and never through a junction, recycles what it removes, and takes its files back when the script cannot
+      be changed. A picture of another type than the name says is written next to the original under the same name and the name changes (the package's file is never deleted); a
+      version has the exact file name of the picture, so "Save Both as PNG" makes the picture, its versions and the name PNG. `ShapePreview` is the pure geometry (the version the
+      game picks by the smallest relative error, then stretch within a tenth, side bars, crop, cover). Tests (Core 2165, 132 new in `TombIDE.Core.Tests.Game`, with the router and
+      mapper tests of the studio): decoding of every type with generated pictures, the fixes, the candidates of every engine, the real package scripts, the U16 and U17 geometry,
+      the store on a TR1X, a TR2X, a TR3X, a TRNG, a TRLE and a Tomb Engine project (both TRX layouts), the rename of the project folder between the look and the write, a junction,
+      a failing script and a busy file.
 - [ ] 8.2c Launcher, icon and splash (Core). `LauncherIconReader` (the images of the icon group resource: sizes
       and bitmaps; no shell cache, no temporary exe), the size check (256, 48, 32 and 16 px, 24 optional) and "add
       the missing sizes" (written through `ExecutableIconWriter` as `LauncherFile` does; a signed launcher is
@@ -1101,6 +1122,10 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Level Manager Output pane height | A splitter with the grip above the Output pane resizes it; the pane is at least 120 px and the list and details at least 240 px. The height is the user's, in `IdeSettings.json` (`BuildOutputHeight`, written 400 ms after the last change), not the project's; the default stays 206 px. A page that is open already does not follow a change made on the page of another project until it is made again (to confirm) | Owner decision (2026-11-29) |
 | Download More Plugins button | A header button of the style of Re-build All Levels and Publish... (the external-link icon is fixed, the same for every source), not a hyperlink. `PluginLayout.DownloadAddress` is now `DownloadSources`, a list of `{ Label, Address }` in the engine data (no user file). One source opens its page; several open a list under the button (right edge on the button, an arrow on the button shows it) with each label and its domain in muted text, and the Command Center command opens that list. TRNG has its one source; the label "Community forum thread" is a placeholder until the owner gives the curated list; a second source is one more `new(label, address)` in `BuiltInEngines.cs` | Owner decision (2026-11-29); label to confirm |
 | Image slot data | The slots of an engine, their locators (fixed file, pak image, the name in a game flow or Lua script), rules, fit mode and defaults are in `EngineDefinition.Images` (`EngineImageSlots`); the page, the services and the Command Center entries have no engine branch. A TRX project has two layouts (the game flow in `cfg/trN` with the pictures in `data/images`, or in `games/trN-custom` with its own `images`), the first whose game flow file exists is the project's; the folders of the layout are in the order the game searches them | Follows from the design (U10, U18) |
+| WEBP decoding | FreeImage.Standard 4.3.8 (a package the old IDE ships; its native 3.18 library decodes WEBP) reads WEBP, BMP, JPEG and PCX in Core; PNG uses the managed decoder of the Toolkit; nothing encodes WEBP or JPEG (a changed picture of those types becomes a PNG). SkiaSharp was not needed | To confirm |
+| Name of a picture in a script | A change of the name in `gameflow.json5` or `Gameflow.lua` is a request of the session's script requests (`ISessionScriptRequests.ChangeAsync`): Core works out the text edits, the studio applies them to the document that is open (one undo step) or to the file; a session without a studio edits the file itself (the only request that a session without a studio does not drop, because the picture that was written must be named) | Follows from the design (Q4) |
+| Versions for other screen shapes | A version has to be near its folder's shape (within 3 %), has the exact file name of the picture and is a file of its type (a PNG or a bitmap are written from pixels, any other type only by copying); saving both as PNG takes the versions along. The folders of other shapes that the game uses are listed but not offered. A problem of an existing version has no fix: the page does not change a file that the user put there | To confirm |
+| Undo of the Game page | The undo copies are kept in memory while the page is open (the old bytes and the opposite change of the script, in paths relative to the project folder so that a rename of the project is followed); an undo whose script was changed meanwhile is refused and touches no file | Follows from the design (Q3) |
 
 ## 6a. Later, only if users ask for it
 

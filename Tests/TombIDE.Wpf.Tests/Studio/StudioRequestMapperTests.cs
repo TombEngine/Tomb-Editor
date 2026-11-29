@@ -94,6 +94,37 @@ public class StudioRequestMapperTests
 		Assert.AreEqual(cancellation.Token, studio.LastToken);
 	}
 
+	[TestMethod]
+	public async Task TheNameOfAPictureInAScript_IsChangedByTheStudioWithTheEditsThatCoreWorksOut()
+	{
+		var studio = new RecordingStudioRequests { FileText = "{\n    \"main_menu_picture\": \"title.webp\",\n}" };
+		var mapper = new StudioRequestMapper(studio);
+		var locator = (TombIDE.Core.Engines.ScriptReferenceLocator)TombIDE.Core.Engines.EngineCatalog.BuiltIn.Get("tr1x").Images.Find("menu-image")!.Locator;
+
+		bool changed = await mapper.ChangeAsync(new TombIDE.Core.Game.ScriptReferenceChange(@"C:\P\Engine\cfg\tr1\gameflow.json5", locator, "title.webp", "title.png"));
+
+		Assert.IsTrue(changed);
+		CollectionAssert.AreEqual(new[] { "change text gameflow.json5: Change the name of a picture in gameflow.json5" }, studio.Calls);
+
+		ScriptTextChange edit = studio.TextChanges.Single()!.Single();
+
+		Assert.AreEqual("title.png", edit.Text);
+		Assert.AreEqual("title.webp".Length, edit.Length);
+		Assert.AreEqual("title.webp", studio.FileText.Substring(edit.Offset, edit.Length));
+	}
+
+	[TestMethod]
+	public async Task AChangeThatTheScriptDoesNotAllow_IsRefusedByTheStudio()
+	{
+		var studio = new RecordingStudioRequests { FileText = "{\n    \"main_menu_picture\": \"other.webp\",\n}" };
+		var mapper = new StudioRequestMapper(studio);
+		var locator = (TombIDE.Core.Engines.ScriptReferenceLocator)TombIDE.Core.Engines.EngineCatalog.BuiltIn.Get("tr1x").Images.Find("menu-image")!.Locator;
+
+		bool changed = await mapper.ChangeAsync(new TombIDE.Core.Game.ScriptReferenceChange(@"C:\P\gameflow.json5", locator, "title.webp", "title.png"));
+
+		Assert.IsFalse(changed, "The script names another picture than the change expects.");
+	}
+
 	private sealed class RecordingStudioRequests : IScriptingStudioRequests
 	{
 		public List<string> Calls { get; } = [];
@@ -146,6 +177,23 @@ public class StudioRequestMapperTests
 			Calls.Add("plugins changed");
 
 			return Task.CompletedTask;
+		}
+
+		/// <summary>The text that the file of a text change has in the studio.</summary>
+		public string? FileText { get; set; }
+
+		/// <summary>What the studio does with the text of the file: the replacements that the caller worked out, or none when the caller refused.</summary>
+		public List<IReadOnlyList<ScriptTextChange>?> TextChanges { get; } = [];
+
+		public Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default)
+		{
+			Calls.Add("change text " + Path.GetFileName(file) + ": " + description);
+
+			IReadOnlyList<ScriptTextChange>? changes = FileText is null ? null : compute(FileText);
+
+			TextChanges.Add(changes);
+
+			return Task.FromResult(changes is not null);
 		}
 	}
 }

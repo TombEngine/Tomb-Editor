@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Game;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
 
@@ -16,10 +17,14 @@ namespace TombIDE.Presentation.Shell.Studio;
 /// needs no reference to the studio, and the layer that hosts the studio maps them to the types of the studio's own requests, for one session.
 /// </para>
 /// <para>
+/// The name of a picture in a script (<see cref="IScriptReferenceChanger"/>, the Game page, plan step 8.2b) is changed by the studio in its document, so that an open game flow file or
+/// <c>Gameflow.lua</c> stays in step with the change and the edit is one undo step there.
+/// </para>
+/// <para>
 /// A request is awaited from an async command, never waited for on the UI thread.
 /// </para>
 /// </remarks>
-public interface ISessionScriptRequests
+public interface ISessionScriptRequests : IScriptReferenceChanger
 {
 	/// <summary>
 	/// Asks what the scripts already hold about a level.
@@ -67,6 +72,8 @@ public interface ISessionScriptRequests
 /// </summary>
 public sealed class NoScriptRequests : ISessionScriptRequests
 {
+	private static readonly FileScriptReferenceChanger s_files = new();
+
 	/// <summary>Gets the one instance.</summary>
 	public static NoScriptRequests Instance { get; } = new();
 
@@ -89,4 +96,9 @@ public sealed class NoScriptRequests : ISessionScriptRequests
 	/// <inheritdoc/>
 	public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
 		=> Task.CompletedTask;
+
+	/// <inheritdoc/>
+	/// <remarks>The one request that is not dropped: a picture that was written must be named by the script, so the file of the script is changed itself, atomically.</remarks>
+	public Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default)
+		=> s_files.ChangeAsync(change, cancellationToken);
 }

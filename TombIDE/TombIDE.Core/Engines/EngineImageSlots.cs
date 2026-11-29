@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace TombIDE.Core.Engines;
 
 /// <summary>
@@ -145,6 +143,7 @@ internal static class EngineImageSlots
 				Fit = ScreenFit.Cover,
 				MayBeNotSet = true,
 				MissingFileIsInformation = true,
+				NewReferenceStem = "Screens\\intro",
 				ScriptLinkFile = ScriptFileGameflow
 			},
 			new ImageSlot

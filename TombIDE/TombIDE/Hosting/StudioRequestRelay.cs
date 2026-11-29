@@ -3,6 +3,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Hosting;
@@ -54,6 +55,10 @@ internal sealed class StudioRequestRelay : IScriptingStudioRequests
 	/// <inheritdoc/>
 	public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
 		=> Forward(static (target, _, token) => target.PluginsChangedAsync(token), 0, cancellationToken, "refresh the plugins");
+
+	/// <inheritdoc/>
+	public Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default)
+		=> _target?.ChangeTextAsync(file, compute, description, cancellationToken) ?? Task.FromResult(false);
 
 	private Task Forward<TState>(Func<IScriptingStudioRequests, TState, CancellationToken, Task> request, TState state, CancellationToken cancellationToken, string action)
 	{

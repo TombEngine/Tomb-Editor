@@ -1,5 +1,7 @@
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.Core.Game;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
 using TombIDE.Presentation.Shell.Studio;
@@ -46,4 +48,15 @@ public sealed class StudioRequestMapper(IScriptingStudioRequests requests) : ISe
 	/// <inheritdoc/>
 	public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
 		=> requests.PluginsChangedAsync(cancellationToken);
+
+	/// <inheritdoc/>
+	/// <remarks>The studio edits the document (open with its unsaved text, or closed), and the edits are worked out by Core from the text, so the studio needs no knowledge of the scripts.</remarks>
+	public Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default)
+	{
+		return requests.ChangeTextAsync(
+			change.File,
+			text => ScriptReferenceEditor.Compute(text, change.Locator, change.OldValue, change.NewValue)?.Select(static edit => new ScriptTextChange(edit.Offset, edit.Length, edit.Text)).ToList(),
+			"Change the name of a picture in " + System.IO.Path.GetFileName(change.File),
+			cancellationToken);
+	}
 }

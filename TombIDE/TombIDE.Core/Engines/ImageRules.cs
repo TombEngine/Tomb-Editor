@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -53,6 +54,22 @@ public sealed record ImageRules
 
 	/// <summary>Whether the game takes black (<c>#000000</c>) as transparent, so a picture with near-black colours gets the note that says so.</summary>
 	public bool BlackIsTransparent { get; init; }
+
+	/// <summary>
+	/// Whether the page offers to crop a picture of another shape to the size (the splash screen), besides fitting it with bars. A logo is only ever fitted.
+	/// </summary>
+	public bool OffersFill { get; init; }
+
+	/// <summary>
+	/// Whether a file extension is one of the files that the game reads for the slot (<c>.jpg</c> and <c>.jpeg</c> are the same type).
+	/// </summary>
+	/// <param name="extension">The extension with the dot.</param>
+	/// <returns><see langword="true"/> when a file of that type is copied as it is.</returns>
+	public bool IsNative(string extension)
+		=> NativeExtensions.Any(native => string.Equals(Canonical(native), Canonical(extension), StringComparison.OrdinalIgnoreCase));
+
+	private static string Canonical(string extension)
+		=> string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase) ? ".jpg" : extension;
 
 	/// <summary>
 	/// Whether a size is one that the game accepts.

@@ -314,5 +314,12 @@ public class ScriptingSessionStudioTests
 
 		Task IScriptingStudioRequests.PluginsChangedAsync(CancellationToken cancellationToken)
 			=> Task.CompletedTask;
+
+		Task<bool> IScriptingStudioRequests.ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken)
+		{
+			RequestCalls.Add("change text " + file);
+
+			return Task.FromResult(true);
+		}
 	}
 }

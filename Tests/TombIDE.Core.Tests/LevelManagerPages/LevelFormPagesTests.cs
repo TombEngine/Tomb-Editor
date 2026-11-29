@@ -538,5 +538,8 @@ public class LevelFormPagesTests
 
 		public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("no studio");
+
+		public Task<bool> ChangeAsync(TombIDE.Core.Game.ScriptReferenceChange change, CancellationToken cancellationToken = default)
+			=> throw new InvalidOperationException("no studio");
 	}
 }
