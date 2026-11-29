@@ -58,6 +58,46 @@ public class DropDownButtonTests
 	}
 
 	[TestMethod]
+	public void TheDropDownLinesUpWithTheRightEdgeOfTheButtonOnlyWhenItIsToOpenBelowOrAboveAndAskedToDoSo()
+	{
+		WpfTestHost.Run(() =>
+		{
+			var button = new DropDownButton { Content = "16:9" };
+
+			Assert.AreEqual(HorizontalAlignment.Left, button.DropDownAlignment, "Left is the default.");
+			Assert.AreEqual(PlacementMode.Bottom, button.ActualPlacement, "The popup is placed below the button as it always was.");
+
+			button.DropDownAlignment = HorizontalAlignment.Right;
+
+			Assert.AreEqual(PlacementMode.Custom, button.ActualPlacement);
+
+			_ = WpfTestHost.Render(button, 100, 30, "dropdown-right");
+
+			Assert.IsNotNull(button.Popup?.CustomPopupPlacementCallback, "The popup has the callback that lines it up.");
+			Assert.AreEqual(PlacementMode.Custom, button.Popup!.Placement, "The template places the popup as the control says.");
+
+			CustomPopupPlacement below = button.Popup.CustomPopupPlacementCallback(new Size(200, 80), new Size(60, 24), default).Single();
+
+			Assert.AreEqual(new Point(60 - 200, 24), below.Point);
+
+			button.DropDownPosition = PlacementMode.Top;
+
+			CustomPopupPlacement above = button.Popup.CustomPopupPlacementCallback(new Size(200, 80), new Size(60, 24), default).Single();
+
+			Assert.AreEqual(new Point(60 - 200, -80), above.Point, "Above the button, the popup ends where the button begins.");
+
+			button.DropDownPosition = PlacementMode.Right;
+
+			Assert.AreEqual(PlacementMode.Right, button.ActualPlacement, "A popup beside the button keeps its own placement.");
+
+			button.DropDownAlignment = HorizontalAlignment.Left;
+			button.DropDownPosition = PlacementMode.Bottom;
+
+			Assert.AreEqual(PlacementMode.Bottom, button.ActualPlacement);
+		});
+	}
+
+	[TestMethod]
 	public void ADropDownButtonWithNoHeightIsStill24PixelsHighAndCentred()
 	{
 		WpfTestHost.Run(() =>

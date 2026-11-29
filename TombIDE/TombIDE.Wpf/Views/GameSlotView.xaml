@@ -92,7 +92,7 @@
 				left the menu empty in the real exe); its data template is found through the resources of this view.
 			-->
 			<DataTemplate DataType="{x:Type game:ShapeMenuViewModel}">
-				<StackPanel MinWidth="320">
+				<StackPanel Width="340">
 					<ItemsControl
 						Focusable="False"
 						IsTabStop="False"
@@ -237,7 +237,8 @@
 							AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.View.Slot.ShapeChip}"
 							Content="{Binding ShapeMenu.ChipText}"
 							DropDownContent="{Binding ShapeMenu}"
-							DropDownPosition="Right"
+							DropDownAlignment="Right"
+							DropDownPosition="Bottom"
 							Foreground="#E0E0E0" />
 					</Border>
 				</Grid>

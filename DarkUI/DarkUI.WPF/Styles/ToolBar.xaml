@@ -404,7 +404,7 @@
 							x:Name="PART_Popup"
 							AllowsTransparency="True"
 							IsOpen="{Binding IsChecked, ElementName=PART_ToggleButton}"
-							Placement="{TemplateBinding DropDownPosition}"
+							Placement="{Binding ActualPlacement, RelativeSource={RelativeSource TemplatedParent}}"
 							StaysOpen="False">
 							<Border
 								MaxHeight="{TemplateBinding MaxDropDownHeight}"

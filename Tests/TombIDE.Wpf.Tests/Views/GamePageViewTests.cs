@@ -3,6 +3,7 @@ using DarkUI.WPF.CustomControls;
 using Nickelony.Toolkit.NativeIcons;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TombIDE.Core.Engines;
@@ -208,6 +209,46 @@ public class GamePageViewTests
 
 			CollectionAssert.IsSubsetOf(new[] { "Shape.4:3", "Shape.16:10", "Shape.16:9", "Shape.21:9" }, ids, "The menu lists the four screen shapes.");
 			Assert.IsTrue(FindAll<TextBlock>(presenter).Any(static block => block.Text.Length > 0 && block.Text.Contains(':', StringComparison.Ordinal)), "A shape names itself in the menu.");
+		});
+	}
+
+	[TestMethod]
+	public void TheChipMenuOpensUnderTheChipAlignedToItsRightEdgeAndItsNoteWrapsInAMenuOfAFixedWidth()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Tr1x, "Remastered"));
+			GamePageView view = ShowPage(harness, page, 1280, 2000, "game-page-tr1x-menu");
+			DropDownButton chip = FindAll<DropDownButton>(view).Single(static button => AutomationId(button) == "ShapeChip.legal-screen");
+
+			Assert.AreEqual(PlacementMode.Bottom, chip.DropDownPosition, "The menu is below the chip: it was to its right, outside the window, when the chip was at the right edge.");
+			Assert.AreEqual(HorizontalAlignment.Right, chip.DropDownAlignment);
+			Assert.AreEqual(PlacementMode.Custom, chip.ActualPlacement, "The right edge of the menu is the right edge of the chip.");
+
+			CustomPopupPlacement place = chip.Popup!.CustomPopupPlacementCallback(new Size(340, 200), new Size(48, 20), default).Single();
+
+			Assert.AreEqual(48 - 340, place.Point.X, "The menu extends to the left of the chip.");
+			Assert.AreEqual(20, place.Point.Y, "It starts under the chip.");
+
+			chip.IsOpen = true;
+
+			WpfTestHost.Flush();
+
+			var presenter = (ContentPresenter)chip.Template.FindName("PART_ContentPresenter", chip);
+
+			// A popup measures its content without a limit of width: the menu has a width of its own, so that the note under the shapes has a width to wrap at.
+			presenter.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+			presenter.Arrange(new Rect(presenter.DesiredSize));
+			presenter.UpdateLayout();
+
+			Assert.AreEqual(340, presenter.ActualWidth, 0.5, "The menu is 340 px wide.");
+
+			TextBlock note = FindAll<TextBlock>(presenter).Single(static block => block.TextWrapping == TextWrapping.Wrap && block.Text.StartsWith("TombIDE.Shell.Game.Shape.Note", StringComparison.Ordinal));
+
+			// The texts of the test are the keys, which are short; a long note wraps at this width (checked in the real exe, p3-menu).
+			Assert.IsTrue(note.ActualWidth <= 340, "The note is not wider than the menu: " + note.ActualWidth);
 		});
 	}
 
