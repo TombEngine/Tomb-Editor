@@ -75,6 +75,36 @@ public class EngineRequestTests
 	});
 
 	[TestMethod]
+	public void HasUnsavedChanges_FollowsTheOpenDocument_FromAnyThread_AndAFileThatIsNotOpenHasNone() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), GameFlow);
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Other.txt"), "other\r\n");
+			},
+			gameVersion: TRVersion.Game.TR3);
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		IScriptingStudioRequests requests = studio.Services.GetRequiredService<ScriptRequestRouter>();
+		var script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		string path = Path.Combine(studio.ScriptFolder, "Script.txt");
+
+		Assert.IsFalse(await requests.HasUnsavedChangesAsync(path), "The script is open and equals its file.");
+
+		script.Editor.Document.Insert(0, "; a note\r\n");
+
+		Assert.IsTrue(await requests.HasUnsavedChangesAsync(path), "The user typed in it.");
+		Assert.IsTrue(await Task.Run(() => requests.HasUnsavedChangesAsync(path)), "The editors belong to the UI thread; a request from a pool thread is answered there.");
+		Assert.IsFalse(await requests.HasUnsavedChangesAsync(Path.Combine(studio.ScriptFolder, "Other.txt")), "A file that is not open has no unsaved changes.");
+		Assert.IsFalse(await requests.HasUnsavedChangesAsync(Path.Combine(studio.ScriptFolder, "Missing.txt")));
+
+		_ = await documents.SaveAsync(script.DocumentUri!);
+
+		Assert.IsFalse(await requests.HasUnsavedChangesAsync(path), "Saved, it equals its file again.");
+	});
+
+	[TestMethod]
 	public void Tr3_RegisteringALevel_AppendsTheGameFlowBlockToTheOpenScript() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync(

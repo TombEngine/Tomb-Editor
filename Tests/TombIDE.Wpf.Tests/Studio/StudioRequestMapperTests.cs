@@ -141,6 +141,19 @@ public class StudioRequestMapperTests
 	}
 
 	[TestMethod]
+	public async Task TheQuestionOfUnsavedChanges_ReachesTheStudioAndTheAnswerComesBack()
+	{
+		var studio = new RecordingStudioRequests();
+		var mapper = new StudioRequestMapper(studio);
+
+		studio.Unsaved.Add(@"C:\P\Script\Gameflow.lua");
+
+		Assert.IsTrue(await mapper.HasUnsavedChangesAsync(@"C:\P\Script\Gameflow.lua"));
+		Assert.IsFalse(await mapper.HasUnsavedChangesAsync(@"C:\P\Script\Strings.lua"));
+		CollectionAssert.AreEqual(new[] { "unsaved Gameflow.lua", "unsaved Strings.lua" }, studio.Calls);
+	}
+
+	[TestMethod]
 	public async Task EveryRequest_ReachesTheStudioOnItsOwnThread_WhateverThreadAsks()
 	{
 		// The picture store of the Game page works on pool threads, and the studio reads the text of an open editor, which belongs to the thread of the studio (real exe, 8.2f).
@@ -176,9 +189,10 @@ public class StudioRequestMapperTests
 				await mapper.PluginsChangedAsync();
 				await mapper.ChangeAsync(new TombIDE.Core.Game.ScriptReferenceChange(@"C:\P\gameflow.json5", locator, "title.webp", "title.png"));
 				await mapper.OpenAtAsync(new TombIDE.Core.Game.ScriptLocation(@"C:\P\gameflow.json5", 1, 4));
+				await mapper.HasUnsavedChangesAsync(@"C:\P\gameflow.json5");
 			});
 
-			Assert.AreEqual(8, studio.Threads.Count);
+			Assert.AreEqual(9, studio.Threads.Count);
 			Assert.IsTrue(studio.Threads.All(id => id == studioThread), "A request ran on a thread that is not the thread of the studio.");
 			Assert.AreNotEqual(Environment.CurrentManagedThreadId, studioThread);
 		}
@@ -278,6 +292,16 @@ public class StudioRequestMapperTests
 			Opened.Add(file + ":" + line + ":" + column);
 
 			return Task.FromResult(true);
+		}
+
+		/// <summary>The files that the studio holds open with unsaved changes.</summary>
+		public HashSet<string> Unsaved { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+		public Task<bool> HasUnsavedChangesAsync(string file, CancellationToken cancellationToken = default)
+		{
+			Called("unsaved " + Path.GetFileName(file));
+
+			return Task.FromResult(Unsaved.Contains(file));
 		}
 	}
 }

@@ -659,6 +659,12 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 		return ChangeThrows is { } failure ? Task.FromException<bool>(failure) : Task.FromResult(ChangesReferences);
 	}
 
+	/// <summary>The names of the scripts that the studio holds open with unsaved changes.</summary>
+	public HashSet<string> UnsavedFiles { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	public Task<bool> HasUnsavedChangesAsync(string file, CancellationToken cancellationToken = default)
+		=> Task.FromResult(UnsavedFiles.Contains(System.IO.Path.GetFileName(file)));
+
 	/// <summary>Whether the session has a studio that can show a place in a script.</summary>
 	public bool CanOpenAt { get; set; } = true;
 

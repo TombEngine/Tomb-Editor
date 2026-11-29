@@ -64,6 +64,10 @@ internal sealed class StudioRequestRelay : IScriptingStudioRequests
 	public Task<bool> OpenAtAsync(string file, int line, int column, CancellationToken cancellationToken = default)
 		=> _target?.OpenAtAsync(file, line, column, cancellationToken) ?? Task.FromResult(false);
 
+	/// <inheritdoc/>
+	public Task<bool> HasUnsavedChangesAsync(string file, CancellationToken cancellationToken = default)
+		=> _target?.HasUnsavedChangesAsync(file, cancellationToken) ?? Task.FromResult(false);
+
 	private Task Forward<TState>(Func<IScriptingStudioRequests, TState, CancellationToken, Task> request, TState state, CancellationToken cancellationToken, string action)
 	{
 		IScriptingStudioRequests? target = _target;

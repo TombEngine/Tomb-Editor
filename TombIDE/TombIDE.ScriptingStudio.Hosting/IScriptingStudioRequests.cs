@@ -91,6 +91,16 @@ public interface IScriptingStudioRequests
 	/// <param name="cancellationToken">A token that cancels the request.</param>
 	/// <returns><see langword="true"/> when the caret is at the place; <see langword="false"/> when the file does not exist or cannot be opened. A place beyond the end of the text is the end.</returns>
 	Task<bool> OpenAtAsync(string file, int line, int column, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Tells whether a file of the project is open in the studio with changes that are not saved. A change that the caller makes to such a file stays in the editor and is not on disk, so the
+	/// caller asks first (the page of the game refuses to change the name of a picture in a script that has unsaved changes).
+	/// </summary>
+	/// <param name="file">The absolute path of the file.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns><see langword="true"/> when the file is open and has unsaved changes; <see langword="false"/> when it is not open, or equals its file.</returns>
+	Task<bool> HasUnsavedChangesAsync(string file, CancellationToken cancellationToken = default)
+		=> Task.FromResult(false);
 }
 
 /// <summary>

@@ -28,7 +28,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// The unsaved text is read from the editors, which belong to the UI thread; the calls that read them say so.
 /// </para>
 /// </remarks>
-internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapshotSource
+internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapshotSource, IUnsavedDocumentSource
 {
 	private DocumentSession? _session;
 
@@ -136,6 +136,28 @@ internal sealed class DocumentAccess(IUiDispatcher dispatcher) : IDocumentSnapsh
 
 		return session.Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot) ? snapshot.Content : null;
 	}
+
+	/// <inheritdoc/>
+	/// <remarks>The editors belong to the UI thread, so the question is asked there and the caller awaits the answer, from whichever thread it asks.</remarks>
+	public async Task<bool> HasUnsavedChangesAsync(string filePath, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+		var documentUri = DocumentUri.FromLocalPath(Path.GetFullPath(filePath));
+
+		if (dispatcher.CheckAccess())
+			return IsOpenAndModified(documentUri);
+
+		bool modified = false;
+
+		await dispatcher.InvokeAsync(() => modified = IsOpenAndModified(documentUri)).ConfigureAwait(false);
+
+		return modified;
+	}
+
+	// A file that is not open is not modified: the session knows only the documents that it holds.
+	private bool IsOpenAndModified(DocumentUri documentUri)
+		=> _session is { } session && session.IsModified(documentUri);
 
 	/// <inheritdoc/>
 	public async Task<ITextSnapshot?> GetSnapshotAsync(string filePath, CancellationToken cancellationToken = default)

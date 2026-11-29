@@ -177,6 +177,48 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 	}
 
 	[TestMethod]
+	public async Task ASlotWhoseScriptIsOpenWithUnsavedChangesIsNotChangedAndNothingIsWritten()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		string[] before = Scenarios.Snapshot(project.EngineRoot);
+		var studio = new UnsavedScripts(Scripts, "gameflow.json5");
+
+		Scripts = studio;
+
+		ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		Assert.AreEqual(ImageSlotProblem.ScriptUnsaved, error.Problem);
+		Assert.AreEqual("gameflow.json5", error.Detail, "The text says which script to save or close.");
+		Assert.AreEqual(0, studio.Changes, "The script was not asked to change.");
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot), "Nothing was written, not even to be taken back.");
+
+		// Every change that names a picture in the script is refused the same way, a reset and a version among them.
+		ImageSlot slot = Slot(project, "legal-screen");
+
+		_ = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => Store.ResetAsync(() => project, slot, Scripts));
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot));
+
+		// Saved or closed, the change is made.
+		studio.Unsaved.Clear();
+
+		_ = await UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90)));
+
+		Assert.AreEqual(1, studio.Changes);
+	}
+
+	[TestMethod]
+	public async Task ASlotThatNoScriptNamesIsChangedWhateverTheStudioHolds()
+	{
+		Project project = Game.CreateProject(EngineIds.Trng);
+
+		Scripts = new UnsavedScripts(Scripts, "script.txt", "Script.txt", "gameflow.json5");
+
+		ImageChange change = await UseAsync(project, "loading-screen", "m.bmp", TestImages.Bitmap24(TestImages.Gradient(80, 60)));
+
+		Assert.AreEqual(ImageChangeKind.PictureUsed, change.Kind);
+	}
+
+	[TestMethod]
 	public async Task AScriptThatIsNotUtf8IsNotChangedWithoutAStudioAndTheWrittenFilesAreTakenBack()
 	{
 		Project project = Game.CreateProject(EngineIds.Tr1x);
@@ -428,6 +470,25 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 		Assert.AreEqual(fixture.Root, project.EngineRoot);
 		Assert.AreEqual(Path.Combine(fixture.Root, "load.bmp"), state.PicturePath);
 		Assert.AreEqual(ImageSlotStatus.Default, state.Status);
+	}
+
+	private sealed class UnsavedScripts(IScriptReferenceChanger inner, params string[] unsaved) : IScriptReferenceChanger
+	{
+		/// <summary>The names of the scripts that the studio holds with unsaved changes.</summary>
+		public HashSet<string> Unsaved { get; } = new(unsaved, StringComparer.OrdinalIgnoreCase);
+
+		/// <summary>How many changes of a name the studio was asked for.</summary>
+		public int Changes { get; private set; }
+
+		public Task<bool> HasUnsavedChangesAsync(string file, CancellationToken cancellationToken = default)
+			=> Task.FromResult(Unsaved.Contains(Path.GetFileName(file)));
+
+		public Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default)
+		{
+			Changes++;
+
+			return inner.ChangeAsync(change, cancellationToken);
+		}
 	}
 
 	private sealed class BlockingScripts(IScriptReferenceChanger inner) : IScriptReferenceChanger

@@ -144,7 +144,10 @@ public enum ImageSlotProblem
 	DefaultMissing,
 
 	/// <summary>The file or folder cannot be written, or it is a link that leads out of the engine folder.</summary>
-	WriteFailed
+	WriteFailed,
+
+	/// <summary>The script that names the picture is open in the Scripting Studio with changes that are not saved: the change of its name would stay in the editor, so nothing is changed until the script is saved or closed.</summary>
+	ScriptUnsaved
 }
 
 /// <summary>

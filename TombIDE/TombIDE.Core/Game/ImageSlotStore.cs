@@ -382,6 +382,13 @@ public sealed class ImageSlotStore : IImageSlotStore
 			cancellationToken.ThrowIfCancellationRequested();
 
 			Project project = currentProject();
+
+			// A script that is open with changes that are not saved takes a change of a name into the editor and not onto the disk, where the page and the game read it: nothing is written.
+			string? scriptFile = await Task.Run(() => ImageSlotFiles.Resolve(project, slot).ScriptFile, cancellationToken).ConfigureAwait(false);
+
+			if (scriptFile is not null && await scripts.HasUnsavedChangesAsync(scriptFile, cancellationToken).ConfigureAwait(false))
+				throw new ImageSlotException(ImageSlotProblem.ScriptUnsaved, "The script " + Path.GetFileName(scriptFile) + " is open with changes that are not saved.") { Detail = Path.GetFileName(scriptFile) };
+
 			var undo = new ImageSlotUndo();
 
 			PendingChange pending;

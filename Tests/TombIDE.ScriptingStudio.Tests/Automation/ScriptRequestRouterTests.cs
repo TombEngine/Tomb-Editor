@@ -5,6 +5,7 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Composition;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Tests.Hosting;
@@ -209,6 +210,18 @@ public class ScriptRequestRouterTests
 	}
 
 	[TestMethod]
+	public async Task HasUnsavedChanges_AsksTheSourceOfTheDocuments_AndAnUnknownFileHasNone()
+	{
+		Router router = Router.Create(integration: null);
+
+		router.Snapshots.Unsaved.Add(@"C:\P\Script\Gameflow.lua");
+
+		Assert.IsTrue(await router.Requests.HasUnsavedChangesAsync(@"C:\P\Script\Gameflow.lua"));
+		Assert.IsFalse(await router.Requests.HasUnsavedChangesAsync(@"C:\P\Script\Strings.lua"), "A file that is saved, or not open, has no unsaved changes.");
+		await Assert.ThrowsExceptionAsync<ArgumentNullException>(() => router.Requests.HasUnsavedChangesAsync(null!));
+	}
+
+	[TestMethod]
 	public async Task OpenAt_JumpsTheWayAGoToDefinitionDoes_ToTheZeroBasedPlaceInTheFile()
 	{
 		Router router = Router.Create(integration: null);
@@ -331,9 +344,15 @@ public class ScriptRequestRouterTests
 		}
 	}
 
-	private sealed class FakeSnapshots : IDocumentSnapshotSource
+	private sealed class FakeSnapshots : IDocumentSnapshotSource, IUnsavedDocumentSource
 	{
 		public Dictionary<string, string> Files { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+		/// <summary>The files that are open with unsaved changes.</summary>
+		public HashSet<string> Unsaved { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+		public Task<bool> HasUnsavedChangesAsync(string filePath, CancellationToken cancellationToken = default)
+			=> Task.FromResult(Unsaved.Contains(filePath));
 
 		public Task<ITextSnapshot?> GetSnapshotAsync(string filePath, CancellationToken cancellationToken = default)
 			=> Task.FromResult<ITextSnapshot?>(Files.TryGetValue(filePath, out string? text) ? new StringTextSnapshot(text) : null);

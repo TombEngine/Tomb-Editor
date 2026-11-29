@@ -92,6 +92,10 @@ public sealed class StudioRequestMapper : ISessionScriptRequests
 			cancellationToken));
 	}
 
+	/// <inheritdoc/>
+	public Task<bool> HasUnsavedChangesAsync(string file, CancellationToken cancellationToken = default)
+		=> OnStudioThreadAsync(() => _requests.HasUnsavedChangesAsync(file, cancellationToken));
+
 	private Task OnStudioThreadAsync(Func<Task> request)
 		=> _dispatcher.CheckAccess() ? request() : _dispatcher.InvokeAsync(request).Task.Unwrap();
 

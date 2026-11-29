@@ -33,6 +33,16 @@ public interface IScriptReferenceChanger
 	/// script is not there, it names another picture than the change expects, or it has no place for the name.
 	/// </returns>
 	Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Tells whether a script is open in the Scripting Studio with changes that are not saved. A change of the name of a picture in such a script stays in the editor and not on disk, where the
+	/// page and the game read it, so the page refuses to change a picture whose script is in this state.
+	/// </summary>
+	/// <param name="file">The full path of the script.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns><see langword="true"/> when the script is open and has unsaved changes; <see langword="false"/> otherwise, and always when there is no studio (the file is changed itself).</returns>
+	Task<bool> HasUnsavedChangesAsync(string file, CancellationToken cancellationToken = default)
+		=> Task.FromResult(false);
 }
 
 /// <summary>

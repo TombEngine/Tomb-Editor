@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Navigation;
 using TombLib.Scripting;
@@ -209,6 +210,17 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 
 		// The same way as a jump to a definition: the file opens or its tab is shown, the caret goes to the place and the place that the user leaves joins the history.
 		return await _navigation.GoToAsync(NavigationTarget.ForPosition(file, line, column), cancellationToken: cancellationToken).ConfigureAwait(true);
+	}
+
+	/// <inheritdoc/>
+	public async Task<bool> HasUnsavedChangesAsync(string file, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(file);
+
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
+		// The source of the text of the documents knows which of them are open; one that does not know has no unsaved text to tell of.
+		return _snapshots is IUnsavedDocumentSource unsaved && await unsaved.HasUnsavedChangesAsync(file, cancellationToken).ConfigureAwait(true);
 	}
 
 	// A request that arrives while the studio starts waits for the end of the startup, so the settings that decide how a file is read and written are loaded before the request touches

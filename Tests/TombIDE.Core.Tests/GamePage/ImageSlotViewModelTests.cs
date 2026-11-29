@@ -253,6 +253,41 @@ public class ImageSlotViewModelTests
 	}
 
 	[TestMethod]
+	public async Task APictureChangeWhileTheScriptHasUnsavedChangesIsRefusedWithTheNameOfTheScript()
+	{
+		var requests = new RecordingScriptRequests();
+
+		_harness.Parts.Studios.Configure = studio => studio.ScriptRequests = requests;
+
+		_ = await _harness.OpenAsync(EngineIds.Tr1x);
+
+		ImageSlotViewModel legal = _harness.Slot("legal-screen");
+		string[] before = Scenarios.Snapshot(_harness.Project.EngineRoot);
+		string file = _harness.UserFile("m.png", TestImages.Png(TestImages.Gradient(160, 90)));
+
+		// The script is open in the studio and its text is not saved.
+		requests.UnsavedFiles.Add("gameflow.json5");
+
+		await legal.ChooseFileAsync(file);
+
+		Assert.AreEqual(NoticeSeverity.Error, legal.Notice?.Severity);
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.Error.ScriptUnsaved(gameflow.json5)", legal.Notice!.Message);
+		Assert.AreEqual(0, requests.ReferenceChanges.Count, "The script was not touched.");
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(_harness.Project.EngineRoot), "No file was written.");
+		Assert.IsFalse(_harness.Parts.StatusBar.HasAction, "There is nothing to undo.");
+		Assert.IsTrue(_harness.Page.Busy.IsIdle);
+
+		// The user saves the script, and tries again.
+		requests.UnsavedFiles.Clear();
+
+		await legal.ChooseFileAsync(file);
+
+		Assert.IsNull(legal.Notice);
+		Assert.AreEqual(1, requests.ReferenceChanges.Count);
+		Assert.IsTrue(_harness.Parts.StatusBar.HasAction);
+	}
+
+	[TestMethod]
 	public async Task AChangeThatTheStudioCancelsLeavesTheFilesAsTheyWereAndTheSlotQuiet()
 	{
 		var requests = new RecordingScriptRequests { ChangeThrows = new TaskCanceledException("The studio stopped.") };

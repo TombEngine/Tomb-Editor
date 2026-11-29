@@ -2712,6 +2712,7 @@
 					"NotAvailable": "The slot has no blank, or no default picture.",
 					"ScriptNotFound": "The script that names the picture was not found.",
 					"ScriptNotChanged": "The script was not changed: it names another picture than the page expected, or has no place for the name.",
+					"ScriptUnsaved": "Save or close {0} first: it has changes that are not saved, and the picture is named in it.",
 					"DefaultMissing": "The default picture is not in the templates of TombIDE.",
 					"WriteFailed": "{0} could not be changed. It may be open in another program."
 				}
