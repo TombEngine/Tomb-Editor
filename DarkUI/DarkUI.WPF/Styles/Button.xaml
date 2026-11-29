@@ -275,6 +275,74 @@
 		</Setter>
 	</Style>
 
+	<!--
+		Link button: no frame, the accent colour for its text (and an optional icon before it), an underline and a subtle fill on hover, a stronger fill when pressed, the standard focus visual. For
+		a small action in a narrow place, such as Undo in the status bar, where an outline would crowd the text and make the bar taller. The height is the one that the button is given.
+	-->
+	<Style
+		x:Key="ButtonLink"
+		BasedOn="{StaticResource ButtonWithIconAndText}"
+		TargetType="{x:Type Button}">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_FocusHighlight}" />
+		<Setter Property="Height" Value="NaN" />
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type Button}">
+					<Grid Background="Transparent" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+						<Rectangle
+							x:Name="hoverRect"
+							Fill="{DynamicResource Brush_HoverHighlight}"
+							Opacity="{DynamicResource Opacity_HoveredHighlight}"
+							Visibility="Hidden" />
+						<Rectangle
+							x:Name="pressRect"
+							Fill="{DynamicResource Brush_PressHighlight}"
+							Opacity="{DynamicResource Opacity_PressedHighlight}"
+							Visibility="Hidden" />
+						<Rectangle
+							x:Name="underline"
+							Height="1"
+							Margin="{TemplateBinding Padding}"
+							VerticalAlignment="Bottom"
+							Fill="{TemplateBinding Foreground}"
+							Visibility="Hidden" />
+						<Border Padding="{TemplateBinding Padding}">
+							<ContentPresenter
+								x:Name="contentPresenter"
+								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+								Content="{TemplateBinding Content}"
+								ContentTemplate="{TemplateBinding ContentTemplate}"
+								RecognizesAccessKey="True" />
+						</Border>
+					</Grid>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="contentPresenter" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+						</Trigger>
+
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="hoverRect" Property="Visibility" Value="Visible" />
+							<Setter TargetName="underline" Property="Visibility" Value="Visible" />
+						</Trigger>
+
+						<Trigger Property="IsKeyboardFocused" Value="True">
+							<Setter TargetName="underline" Property="Visibility" Value="Visible" />
+						</Trigger>
+
+						<Trigger Property="IsPressed" Value="True">
+							<Setter TargetName="pressRect" Property="Visibility" Value="Visible" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
 	<Style
 		x:Key="ButtonFlatLargeIconOnly"
 		BasedOn="{StaticResource ButtonWithIconOnly}"

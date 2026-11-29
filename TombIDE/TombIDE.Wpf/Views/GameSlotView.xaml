@@ -218,6 +218,7 @@
 						<darkUIControls:DropDownButton
 							x:Name="Chip"
 							Height="20"
+							Padding="6,0"
 							AutomationProperties.AutomationId="{Binding Id, StringFormat=ShapeChip.{0}}"
 							AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.View.Slot.ShapeChip}"
 							Content="{Binding ShapeMenu.ChipText}"

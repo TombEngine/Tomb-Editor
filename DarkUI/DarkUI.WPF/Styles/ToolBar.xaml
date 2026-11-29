@@ -356,6 +356,8 @@
 	</Style>
 
 	<Style TargetType="{x:Type controls:DropDownButton}">
+		<!--  The toggle button inside takes the height of the control, 24 px unless the control says otherwise: a fixed 24 px inside a smaller control hung its text below the middle.  -->
+		<Setter Property="Height" Value="{x:Static local:Defaults.InputControl_Height}" />
 		<Setter Property="HorizontalContentAlignment" Value="Center" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
 		<Setter Property="Background" Value="Transparent" />
@@ -369,6 +371,7 @@
 						<ToggleButton
 							x:Name="PART_ToggleButton"
 							Grid.Column="1"
+							Height="{TemplateBinding Height}"
 							Padding="{TemplateBinding Padding}"
 							IsChecked="{Binding IsOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
 							IsHitTestVisible="{Binding IsOpen, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource InverseBoolConverter}}"

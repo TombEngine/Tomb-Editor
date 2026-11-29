@@ -191,6 +191,32 @@ public class InfoBarTests
 	}
 
 	[TestMethod]
+	public void AtThreeHundredPixelsTheActionsAreUnderTheTextAndNothingOverflows()
+	{
+		// The window of the application cannot be made narrower than about 1000 px, so the move of the actions under the text below 320 px of text is shown here, in the test host.
+		WpfTestHost.Run(() =>
+		{
+			InfoBar bar = Create("It was saved by TombIDE 1.x. The original file is kept as a backup in the project folder.", "This project was converted to the new project format");
+
+			bar.Actions = new StackPanel
+			{
+				Orientation = Orientation.Horizontal,
+				Children = { new Button { Content = "Show Backup in Explorer", Height = 24, Margin = new Thickness(0, 0, 8, 0) }, new Button { Content = "Dismiss", Height = 24 } }
+			};
+
+			_ = WpfTestHost.Render(bar, 300, 220, "infobar-300");
+
+			var message = Part<TextBlock>(bar, "MessageText");
+			Rect actions = BoundsOf((FrameworkElement)bar.Actions, bar);
+
+			Assert.IsTrue(actions.Top >= BoundsOf(message, bar).Bottom - 1, "The actions are under the text.");
+			Assert.IsTrue(actions.Right <= bar.ActualWidth - 12, "They stay inside the notice.");
+			Assert.IsTrue(BoundsOf(message, bar).Right <= bar.ActualWidth - 12, "So does the text, which has the whole width.");
+			Assert.IsTrue(message.ActualWidth > 200, "The text takes the width that the actions gave up: " + message.ActualWidth);
+		});
+	}
+
+	[TestMethod]
 	public void TheMinimumTextWidthIsTheCaseOfTheMove()
 	{
 		WpfTestHost.Run(() =>

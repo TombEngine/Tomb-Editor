@@ -81,16 +81,31 @@
 					Text="{Binding Message}"
 					TextTrimming="CharacterEllipsis" />
 
-				<!--  The one action that a message offers (Undo of Remove from List): a flat 22 px button after the text.  -->
+				<!--  The one action that a message offers (Undo of a change, Undo of Remove from List): a link button in the accent colour with the undo glyph (an underline and a fill on hover, a pressed and a focus state), as high as the bar so that the bar does not grow and the hit target is the whole height; an outline would crowd the text in 22 px.  -->
 				<Button
 					Height="22"
-					Margin="6,0,0,0"
+					Margin="8,0,0,0"
 					Padding="6,0"
 					AutomationProperties.AutomationId="StatusAction"
 					Command="{Binding ActionCommand}"
 					Content="{Binding ActionText}"
-					Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-					Visibility="{Binding HasAction, Converter={StaticResource VisibleIfTrue}}" />
+					Style="{StaticResource ButtonLink}"
+					Visibility="{Binding HasAction, Converter={StaticResource VisibleIfTrue}}">
+					<Button.ContentTemplate>
+						<DataTemplate>
+							<StackPanel Orientation="Horizontal">
+								<Image
+									Width="14"
+									Height="14"
+									Margin="0,0,5,0"
+									VerticalAlignment="Center"
+									RenderOptions.BitmapScalingMode="HighQuality"
+									Source="{Binding Source=General/undo, Converter={StaticResource IconImage}}" />
+								<AccessText VerticalAlignment="Center" Text="{Binding}" />
+							</StackPanel>
+						</DataTemplate>
+					</Button.ContentTemplate>
+				</Button>
 
 				<!--  The running build of the project in front (design V16): the mini progress bar, and the problem that it found.  -->
 				<ProgressBar
