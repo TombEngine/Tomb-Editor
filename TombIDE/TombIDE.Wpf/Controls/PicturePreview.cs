@@ -77,6 +77,18 @@ public sealed class PicturePreview : FrameworkElement
 		set => SetValue(IsBlankProperty, value);
 	}
 
+	/// <summary>Gets how many times the element was drawn, for the tests.</summary>
+	internal int RenderCount { get; private set; }
+
+	/// <inheritdoc/>
+	protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+	{
+		base.OnDpiChanged(oldDpi, newDpi);
+
+		// The scaled bitmaps have the size of the device pixels of the display that they were made for, and the picture is snapped to its device pixels: another display needs both again.
+		InvalidateVisual();
+	}
+
 	/// <inheritdoc/>
 	protected override Size MeasureOverride(Size availableSize)
 	{
@@ -94,6 +106,8 @@ public sealed class PicturePreview : FrameworkElement
 	/// <inheritdoc/>
 	protected override void OnRender(DrawingContext drawingContext)
 	{
+		RenderCount++;
+
 		Rect frame = new(0, 0, ActualWidth, ActualHeight);
 
 		if (frame.Width <= 0 || frame.Height <= 0)

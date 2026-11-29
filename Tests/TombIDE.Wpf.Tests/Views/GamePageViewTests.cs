@@ -243,14 +243,14 @@ public class GamePageViewTests
 			foreach (int size in new[] { 256, 48, 32, 16 })
 			{
 				FrameworkElement cell = FindAll<StackPanel>(surface).First(panel => AutomationId(panel) == "IconImage." + size);
-				Image image = FindAll<Image>(cell).First(static image => image.Source is not null);
+				ScaledImage image = FindAll<ScaledImage>(cell).First(static image => image.Pixels is not null);
 
 				Assert.IsTrue(cell.ActualWidth >= size, "The image of " + size + " px is at least that wide.");
-				Assert.IsTrue(image.Source!.Width >= size - 1, "The bitmap has the pixels of the image.");
+				Assert.IsTrue(image.Pixels!.Width >= size - 1, "The element has the pixels of the image.");
 			}
 
 			StackPanel tile = ById<StackPanel>(view, "IconTile");
-			Image tileImage = FindAll<Image>(tile).Single();
+			ScaledImage tileImage = FindAll<ScaledImage>(tile).Single();
 
 			Assert.AreEqual(Visibility.Visible, tile.Visibility);
 			Point At(FrameworkElement element) => element.TransformToAncestor(surface).Transform(new Point(0, 0));
@@ -263,7 +263,8 @@ public class GamePageViewTests
 			Assert.AreEqual("TombIDE.Shell.Game.Icon.SlotName(256)", Cell(256).GetValue(System.Windows.Automation.AutomationProperties.NameProperty), "Each slot has a UI Automation name with its size.");
 			Assert.AreEqual(96, tileImage.ActualWidth, 0.5, "The tile is the size that Explorer draws in its Large icons view.");
 			Assert.AreEqual(96, tileImage.ActualHeight, 0.5);
-			Assert.AreEqual(96, tileImage.Source!.Width, 0.5, "It is the 256 px image scaled down on the CPU to the 96 px that it is drawn at, so it is drawn 1:1.");
+			Assert.AreEqual(256, tileImage.Pixels!.Width, "It has the 256 px image.");
+			Assert.AreEqual(96, ScaledImage.GetBitmap(tileImage.Pixels, 96, new DpiScale(1, 1))?.PixelWidth, "It is scaled down on the CPU to the 96 px that it is drawn at, so it is drawn 1:1.");
 			Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|96)", FindAll<TextBlock>(tile).Single().Text, "It says what it is scaled from, and to.");
 			Assert.IsTrue(ById<Button>(view, "ChangeIcon").IsEnabled);
 			Assert.IsFalse(ById<Button>(view, "ResetIcon").IsEnabled, "The icon is the default.");

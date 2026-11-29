@@ -40,6 +40,10 @@
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombIDE.Wpf.Tests" />
+  </ItemGroup>
+
   <!-- The icon of the old TombIDE is the icon of the window too. -->
   <ItemGroup>
     <Resource Include="..\TombIDE\TIDE.ico" Link="TIDE.ico" />

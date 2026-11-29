@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.NativeIcons;
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows.Data;
@@ -22,6 +23,7 @@ public sealed class RasterImageConverter : IValueConverter
 	/// </summary>
 	/// <param name="image">The pixels, or <see langword="null"/>.</param>
 	/// <returns>The frozen bitmap, or <see langword="null"/> when there are no pixels.</returns>
+	[return: NotNullIfNotNull(nameof(image))]
 	public static BitmapSource? ToBitmap(RasterImage? image)
 		=> image is null ? null : s_cache.GetValue(image, Create);
 

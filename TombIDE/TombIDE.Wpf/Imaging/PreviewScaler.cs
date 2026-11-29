@@ -77,7 +77,7 @@ public static class PreviewScaler
 				return cached;
 
 			RasterImage part = key.CropX == 0 && key.CropY == 0 && key.CropWidth == image.Width && key.CropHeight == image.Height ? image : Crop(image, key);
-			BitmapSource bitmap = RasterImageConverter.ToBitmap(part.Resize(key.PixelWidth, key.PixelHeight))!;
+			BitmapSource bitmap = RasterImageConverter.ToBitmap(part.Resize(key.PixelWidth, key.PixelHeight));
 
 			// A few sizes for each picture (the screen shapes and the DPI of the windows): the oldest are dropped.
 			if (cache.Count >= CachedPerImage)
