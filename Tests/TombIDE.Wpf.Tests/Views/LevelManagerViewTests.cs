@@ -33,7 +33,7 @@ public class LevelManagerViewTests
 			Assert.AreEqual("TombIDE.Shell.Modes.Levels.Context(3)", ById<TextBlock>(view, "LevelManagerContext").Text);
 			Assert.AreEqual(3, ById<ListBox>(view, "LevelList").Items.Count);
 			Assert.IsTrue(ById<Button>(view, "RebuildAllLevels").IsEnabled);
-			Assert.IsFalse(ById<Button>(view, "PublishProject").IsEnabled, "Publish is step 6.7.");
+			Assert.IsTrue(ById<Button>(view, "PublishProject").IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "LevelCreate").IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "LevelImport").IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "LevelRefresh").IsEnabled);

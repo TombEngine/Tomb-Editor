@@ -59,6 +59,31 @@ public class PublishServiceTests
 	}
 
 	[TestMethod]
+	public async Task APublishThatIsGivenTheProjectOfASessionReadsItWhenItsFilesAreListed()
+	{
+		(_, Project stale) = CreateProject(EngineIds.Ten);
+
+		// The project folder was renamed after the page took the project: the files are where the current project says.
+		string movedRoot = _workspace.PathOf("Moved Project");
+
+		Directory.Move(stale.Root, movedRoot);
+
+		Project moved = stale.WithFile(Path.Combine(movedRoot, Path.GetFileName(stale.FilePath)));
+
+		_ = Directory.CreateDirectory(_workspace.PathOf("out"));
+
+		PublishPlan plan = await _service.PlanAsync(() => moved);
+		PublishResult result = await _service.PublishAsync(() => moved, new PublishRequest(OutputPath("moved.zip")));
+
+		Assert.IsTrue(plan.FileCount > 0);
+		Assert.AreEqual(plan.FileCount, result.FileCount);
+
+		PublishException failure = await Assert.ThrowsExceptionAsync<PublishException>(() => _service.PublishAsync(stale, new PublishRequest(OutputPath("stale.zip"))));
+
+		Assert.AreEqual(PublishProblem.NothingToPublish, failure.Problem, "The project that was taken before the rename has no files any more.");
+	}
+
+	[TestMethod]
 	[DynamicData(nameof(EngineKeys))]
 	public async Task TheArchiveShipsTheFoldersAndFilesOfItsEngine(string engineId)
 	{

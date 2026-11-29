@@ -28,7 +28,8 @@ public static class ShellPageCommands
 	public static IReadOnlyList<string> Ids { get; } =
 	[
 		.. LevelListIds,
-		ShellCommandIds.LevelRebuildAll
+		ShellCommandIds.LevelRebuildAll,
+		ShellCommandIds.LevelPublish
 	];
 
 	/// <summary>

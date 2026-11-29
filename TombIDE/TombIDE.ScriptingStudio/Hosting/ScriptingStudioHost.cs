@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using TombIDE.ScriptingStudio.Automation;
+using TombIDE.ScriptingStudio.Settings;
 using TombLib.WPF.Theming;
 
 namespace TombIDE.ScriptingStudio.Hosting;
@@ -170,6 +171,29 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		ReleaseDecorator();
 
 		_projectScope.ClearOwner();
+	}
+
+	/// <inheritdoc/>
+	public async Task<IStudioTextEditor> CreateTextEditorAsync(CancellationToken cancellationToken = default)
+	{
+		ObjectDisposedException.ThrowIf(_stopped, this);
+
+		Start();
+
+		// The settings are read by the startup steps; an editor that is made before then would have the defaults.
+		try
+		{
+			await Startup.WaitAsync(cancellationToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			// A studio whose startup failed has its own message; the editor takes the settings that are there.
+			Logger.LogWarning(exception, "The startup of the studio of {Project} failed before a text editor was made.", _projectScope.Source.DisplayName);
+		}
+
+		ObjectDisposedException.ThrowIf(_stopped, this);
+
+		return new StudioTextEditor(_scope.ServiceProvider.GetRequiredService<EditorSettingsService>());
 	}
 
 	/// <inheritdoc/>

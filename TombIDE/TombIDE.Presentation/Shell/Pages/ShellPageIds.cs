@@ -24,6 +24,9 @@ public static class ShellPageIds
 	/// <summary>The Import Level page of the Level Manager (step 6.3); its navigation entry carries the <c>.prj2</c> file that is imported.</summary>
 	public const string ImportLevel = "levels.import";
 
+	/// <summary>The Publish page of the Level Manager (step 6.7).</summary>
+	public const string Publish = "levels.publish";
+
 	/// <summary>The Update Engine page of the Level Manager (step 6.6), which the engine item of the status bar opens.</summary>
 	public const string UpdateEngine = "update";
 }

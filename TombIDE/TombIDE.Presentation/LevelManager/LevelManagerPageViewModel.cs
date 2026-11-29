@@ -52,6 +52,12 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		};
 
 		_rebuildAll = Build.RebuildAllAsync;
+		_publish = () =>
+		{
+			_ = session.NavigateTo(ShellPageIds.Publish);
+
+			return Task.CompletedTask;
+		};
 		List.RebuildLevelAsync = Build.RebuildLevelAsync;
 
 		RebuildAllLevelsCommand = new AsyncRelayCommand(() => _rebuildAll?.Invoke() ?? Task.CompletedTask, () => _rebuildAll is not null && !List.IsEmpty && !Build.IsBuilding);
@@ -79,7 +85,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 			OnPropertyChanged(nameof(LegacyNotice));
 		};
 
-		_ = _engine.RefreshAsync();
+		_ = _engine.RefreshAsync(force: false);
 
 		// The first read scans the levels folder: a level that was put there since the project was last open joins the list.
 		Loaded = List.ReloadAsync(scan: true);
@@ -155,12 +161,14 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 	/// <summary>Opens the Publish page; disabled with no levels (design V09).</summary>
 	public IAsyncRelayCommand PublishCommand { get; }
 
+
 	/// <inheritdoc/>
 	public ICommand? FindCommand(string commandId) => commandId switch
 	{
 		ShellCommandIds.LevelOpenInEditor => List.OpenInEditorCommand,
 		ShellCommandIds.LevelRebuild => List.RebuildCommand,
 		ShellCommandIds.LevelRebuildAll => RebuildAllLevelsCommand,
+		ShellCommandIds.LevelPublish => PublishCommand,
 		ShellCommandIds.LevelRename => List.RenameCommand,
 		ShellCommandIds.LevelDelete => List.DeleteCommand,
 		ShellCommandIds.LevelMoveUp => List.MoveUpCommand,

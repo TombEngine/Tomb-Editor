@@ -287,6 +287,9 @@ public class ScriptingSessionStudioTests
 		public void NotifyHostTabActivated()
 			=> TabActivations++;
 
+		public Task<IStudioTextEditor> CreateTextEditorAsync(CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException("The recording host makes no editor.");
+
 		public ValueTask DisposeAsync()
 			=> ValueTask.CompletedTask;
 

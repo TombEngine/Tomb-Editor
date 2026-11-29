@@ -9,6 +9,7 @@ using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
 using TombIDE.Core.Processes;
+using TombIDE.Core.Publish;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Rename;
@@ -141,6 +142,12 @@ internal sealed class FakeDialogService : IDialogService
 
 	public string? PickedFile { get; set; }
 
+	/// <summary>The file that the user saves to in the save picker, or <see langword="null"/> for a canceled picker.</summary>
+	public string? PickedSaveFile { get; set; }
+
+	/// <summary>The options of the last save picker.</summary>
+	public SaveFilePickerOptions? LastSaveOptions { get; private set; }
+
 	public List<CloseProjectsReviewViewModel> Reviews { get; } = [];
 
 	public List<ShortcutsViewModel> ShortcutLists { get; } = [];
@@ -216,7 +223,11 @@ internal sealed class FakeDialogService : IDialogService
 		=> Task.FromResult(PickedFile is null ? PickerResult.Canceled : new PickerResult([PickedFile]));
 
 	public Task<PickerResult> PickSaveFileAsync(INotifyPropertyChanged? owner, SaveFilePickerOptions? options = null)
-		=> Task.FromResult(PickerResult.Canceled);
+	{
+		LastSaveOptions = options;
+
+		return Task.FromResult(PickedSaveFile is null ? PickerResult.Canceled : new PickerResult([PickedSaveFile]));
+	}
 
 	public Task<PickerResult> PickFolderAsync(INotifyPropertyChanged? owner, FolderPickerOptions? options = null)
 		=> Task.FromResult(PickedFolder is null ? PickerResult.Canceled : new PickerResult([PickedFolder]));
@@ -386,8 +397,14 @@ internal sealed class FakeEngineUpdates : IEngineUpdateService
 	/// <summary>The updates that were started, by project name.</summary>
 	public List<string> Updates { get; } = [];
 
+	/// <summary>How many times the state of an engine was asked for.</summary>
+	public int StatusReads { get; private set; }
+
 	public Task<EngineUpdateStatus> GetStatusAsync(Project project, IEnginePackageSource source, CancellationToken cancellationToken = default)
-		=> Task.FromResult(Status?.Invoke(project) ?? new EngineUpdateStatus(
+	{
+		StatusReads++;
+
+		return Task.FromResult(Status?.Invoke(project) ?? new EngineUpdateStatus(
 			project.Engine,
 			new InstalledVersionSource().ReadInstalled(project),
 			Latest: null,
@@ -395,6 +412,7 @@ internal sealed class FakeEngineUpdates : IEngineUpdateService
 			BlockReason: null,
 			Package: null,
 			[]));
+	}
 
 	public Task<IReadOnlyList<UpdateBlocker>> CheckPreflightAsync(Project project, EngineUpdateStatus status, CancellationToken cancellationToken = default)
 		=> Task.FromResult<IReadOnlyList<UpdateBlocker>>([.. Blockers]);
@@ -417,6 +435,27 @@ internal sealed class FakeEngineUpdates : IEngineUpdateService
 
 		return new EngineUpdateResult(status.Installed, status.Latest ?? status.Installed, Path.Combine(project.Root, "_UPDATE_BACKUP", "now"), status.ReplacedPaths, []);
 	}
+}
+
+/// <summary>The publish service of a test: the real one, unless the test puts another in its place after the pages were made.</summary>
+internal sealed class SwitchablePublishService : IPublishService
+{
+	public IPublishService Inner { get; set; } = new TombIDE.Core.Publish.PublishService();
+
+	public string SuggestFileName(Project project)
+		=> Inner.SuggestFileName(project);
+
+	public Task<PublishPlan> PlanAsync(Project project, CancellationToken cancellationToken = default)
+		=> Inner.PlanAsync(project, cancellationToken);
+
+	public Task<PublishPlan> PlanAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> Inner.PlanAsync(currentProject, cancellationToken);
+
+	public Task<PublishResult> PublishAsync(Project project, PublishRequest request, IProgress<PublishProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> Inner.PublishAsync(project, request, progress, cancellationToken);
+
+	public Task<PublishResult> PublishAsync(Func<Project> currentProject, PublishRequest request, IProgress<PublishProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> Inner.PublishAsync(currentProject, request, progress, cancellationToken);
 }
 
 /// <summary>A source of packages that has none.</summary>

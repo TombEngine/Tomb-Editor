@@ -1658,7 +1658,7 @@
 				"Help": "Characters a level name cannot hold are left out.",
 				"FilesSection": "Files and folders",
 				"FolderOption": "Rename the level folder as well (Recommended)",
-				"FolderPreview": "{0} → {1}",
+				"FolderPreview": "{0} \u2192 {1}",
 				"FolderKept": "The folder keeps its name: {0}",
 				"FolderExternal": "External level: its folder is outside the project, so it keeps its name.",
 				"FileLine": "PRJ2 / DATA name: {0}",
@@ -1669,8 +1669,8 @@
 					"Script": "Rename the script entry as well (Recommended)",
 					"Both": "Rename the script entry and language string as well (Recommended)"
 				},
-				"ScriptPreview": "Script entry: \"{0}\" → \"{1}\"",
-				"LanguagePreview": "Language string: \"{0}\" → \"{1}\"",
+				"ScriptPreview": "Script entry: \"{0}\" \u2192 \"{1}\"",
+				"LanguagePreview": "Language string: \"{0}\" \u2192 \"{1}\"",
 				"ScriptMissing": "The main script has no entry for {0}. Rename it in the Scripting Studio.",
 				"LanguageMissing": "The language file has no string for {0}. Rename it in the Scripting Studio.",
 				"ErrorEmpty": "Enter a name for the level.",
@@ -1710,6 +1710,7 @@
 			"LevelOpenInEditor": "Open Level in Tomb Editor",
 			"LevelRebuild": "Re-build Level",
 			"LevelRebuildAll": "Re-build All Levels",
+			"LevelPublish": "Publish...",
 			"UpdateEngine": "Update Engine...",
 			"ReapplyEngineUpdate": "Reapply Engine Update...",
 			"LevelMoveUp": "Move Level Up",
@@ -2116,6 +2117,57 @@
 				"FileNotInLevel": "{0} is not a .prj2 file in the folder of the level.",
 				"Failed": "The level could not be made: {0}",
 				"Other": "{0}"
+			}
+		},
+		"Publish": {
+			"Title": "Publish",
+			"ReadmeLabel": "README.txt text:",
+			"ReadmeNote": "Optional. Font and colours follow your Scripting Studio editor settings.",
+			"ArchiveLabel": "Archive file:",
+			"Browse": "Browse...",
+			"ContainTitle": "The archive will contain",
+			"EstimatedSize": "Estimated size",
+			"Reminder": "Please manually verify the files in the archive after it has been created.",
+			"Generate": "Generate Archive",
+			"ShowInExplorer": "Show in Explorer",
+			"GenerateAgain": "Generate Again",
+			"PickerTitle": "Choose where the archive is saved",
+			"PickerFilter": "Zip Archive (*.zip)",
+			"Plan": {
+				"Engine": "Engine and launcher",
+				"Files": "{0} files",
+				"Levels": "Compiled levels (*{0})",
+				"Readme": "README.txt",
+				"ReadmeFromText": "from the text on the left",
+				"ReadmeNone": "none"
+			},
+			"Replace": {
+				"Title": "Replace Archive",
+				"Message": "{0} is there already. Replace it with the new archive? The old one stays until the new one is complete.",
+				"Confirm": "Replace",
+				"Cancel": "Cancel"
+			},
+			"Progress": {
+				"Start": "Listing the files...",
+				"File": "{0} %  -  Compressing {1}"
+			},
+			"Status": {
+				"Writing": "Writing {0}...",
+				"Created": "Created the archive {0}.",
+				"Canceled": "Canceled. No archive was made.",
+				"Failed": "The archive could not be made."
+			},
+			"Done": {
+				"Text": "Archive created: {0} ({1})"
+			},
+			"Error": {
+				"List": "The files of the archive could not be listed: {0}",
+				"NothingToPublish": "The project has no file that the engine ships, so there is nothing to publish.",
+				"PathEmpty": "Enter the path of the archive.",
+				"NotZip": "The archive is a file with the extension .zip.",
+				"FolderMissing": "The folder {0} is not there.",
+				"PathInvalid": "This is not a path that a file can have.",
+				"Write": "The archive {0} could not be written: {1}"
 			}
 		},
 		"EngineUpdate": {

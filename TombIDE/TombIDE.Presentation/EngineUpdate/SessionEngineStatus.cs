@@ -32,7 +32,11 @@ public sealed class SessionEngineStatus : ObservableObject
 	private readonly IShellPrompts _prompts;
 	private readonly Localizer _text;
 
+	// A state that was read less than this long ago is used again by the places that do not force a read.
+	private const long FreshMilliseconds = 10_000;
+
 	private Task _refreshing = Task.CompletedTask;
+	private long _readAt;
 	private int _refreshes;
 	private EngineStatusKind _kind;
 	private EngineUpdateStatus? _status;
@@ -124,9 +128,21 @@ public sealed class SessionEngineStatus : ObservableObject
 	/// </summary>
 	/// <returns>A task that ends when the state is up to date.</returns>
 	public Task RefreshAsync()
+		=> RefreshAsync(force: true);
+
+	/// <summary>
+	/// Reads the state of the engine, unless it was read a moment ago. Reading the latest package opens the package, so the places that ask whenever a project comes to the front or its Level Manager is made
+	/// use this one; the Update Engine page and the end of an update always read again.
+	/// </summary>
+	/// <param name="force">Whether to read even when the state is fresh.</param>
+	/// <returns>A task that ends when the state is up to date.</returns>
+	public Task RefreshAsync(bool force)
 	{
 		if (!_refreshing.IsCompleted)
 			return _refreshing;
+
+		if (!force && _status is not null && Environment.TickCount64 - _readAt < FreshMilliseconds)
+			return Task.CompletedTask;
 
 		_refreshing = RefreshCoreAsync();
 
@@ -169,6 +185,8 @@ public sealed class SessionEngineStatus : ObservableObject
 				return;
 
 			Apply(status, blockers);
+
+			_readAt = Environment.TickCount64;
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or EngineUpdateException)
 		{

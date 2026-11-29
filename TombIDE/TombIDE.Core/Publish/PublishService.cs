@@ -38,10 +38,18 @@ public sealed class PublishService : IPublishService
 
 	/// <inheritdoc/>
 	public Task<PublishPlan> PlanAsync(Project project, CancellationToken cancellationToken = default)
-		=> Task.Run(() => new PublishPlan(Plan(project, excluded: null, cancellationToken)), cancellationToken);
+		=> PlanAsync(() => project, cancellationToken);
 
 	/// <inheritdoc/>
-	public async Task<PublishResult> PublishAsync(Project project, PublishRequest request, IProgress<PublishProgress>? progress = null, CancellationToken cancellationToken = default)
+	public Task<PublishPlan> PlanAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> Task.Run(() => new PublishPlan(Plan(currentProject(), excluded: null, cancellationToken)), cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<PublishResult> PublishAsync(Project project, PublishRequest request, IProgress<PublishProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> PublishAsync(() => project, request, progress, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<PublishResult> PublishAsync(Func<Project> currentProject, PublishRequest request, IProgress<PublishProgress>? progress = null, CancellationToken cancellationToken = default)
 	{
 		string output = Path.GetFullPath(request.OutputPath);
 		string folder = Path.GetDirectoryName(output) ?? string.Empty;
@@ -56,7 +64,7 @@ public sealed class PublishService : IPublishService
 		try
 		{
 			// The files are listed first: the archive is staged beside the output, and a staged file in a folder that the release lists must not be listed.
-			(List<PublishEntry> entries, byte[]? readmeBytes) = await Task.Run(() => Prepare(project, output, readme, cancellationToken), cancellationToken).ConfigureAwait(false);
+			(List<PublishEntry> entries, byte[]? readmeBytes) = await Task.Run(() => Prepare(currentProject(), output, readme, cancellationToken), cancellationToken).ConfigureAwait(false);
 
 			// The archive is written to a file of its own beside the output and replaces it only when it is complete, so a canceled or failed publish leaves the archive that was there, or none.
 			AtomicWriteResult result = await s_writer.WriteStreamAsync(

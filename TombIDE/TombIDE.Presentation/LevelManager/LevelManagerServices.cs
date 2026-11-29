@@ -4,6 +4,7 @@ using Nickelony.Toolkit.Localization;
 using TombIDE.Core.Build;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Processes;
+using TombIDE.Core.Publish;
 using TombIDE.Core.Settings;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell;
@@ -21,6 +22,7 @@ namespace TombIDE.Presentation.LevelManager;
 /// <param name="Scanner">Finds the levels of the levels folder that the project does not list yet.</param>
 /// <param name="Renamer">Renames a level.</param>
 /// <param name="Builder">Builds levels with the batch mode of the level editor.</param>
+/// <param name="Publisher">Makes the release archive of the project.</param>
 /// <param name="EngineStatus">The state of the engine of each project, and the update service behind it.</param>
 /// <param name="LogFile">Where the log of the application is, for Show Log.</param>
 /// <param name="Starter">Starts the level editor and the file explorer.</param>
@@ -38,6 +40,7 @@ public sealed record LevelManagerServices(
 	ILevelFolderScanner Scanner,
 	ILevelRenamer Renamer,
 	IBuildService Builder,
+	IPublishService Publisher,
 	EngineStatusTracker EngineStatus,
 	ShellLogFile LogFile,
 	IProgramStarter Starter,

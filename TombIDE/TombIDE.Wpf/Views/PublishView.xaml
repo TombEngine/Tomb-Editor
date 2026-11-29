@@ -1,0 +1,273 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.PublishView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:publish="clr-namespace:TombIDE.Presentation.Publish;assembly=TombIDE.Presentation"
+	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
+	d:DataContext="{d:DesignInstance Type=publish:PublishPageViewModel}"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="SetupPageResources.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<!--  A line of "The archive will contain": what, and how many files or where it comes from, at the end.  -->
+			<DataTemplate DataType="{x:Type publish:PublishPlanLine}">
+				<DockPanel Margin="0,0,0,8">
+					<TextBlock
+						Margin="16,0,0,0"
+						DockPanel.Dock="Right"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding Value}" />
+					<TextBlock
+						Text="{Binding Label}"
+						TextTrimming="CharacterEllipsis" />
+				</DockPanel>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		Publish (design V18): "Level Manager > Publish". The README is on the left, edited in the text editor of the Scripting Studio (the view puts it in the editor host; a project without a studio gets a plain
+		text box); the archive file and what it will contain are on the right. The footer holds the reminder and Generate Archive; while the archive is written it is the progress bar with Cancel, and when
+		it is done "Archive created" with Show in Explorer and Generate Again.
+	-->
+	<controls:PageFrame
+		IsSummaryVisible="{Binding HasSummary}"
+		Style="{StaticResource ShellPageFrame}">
+		<controls:PageFrame.Heading>
+			<views:SubPageHeadingView DataContext="{Binding Heading}" />
+		</controls:PageFrame.Heading>
+
+		<controls:PageFrame.Summary>
+			<ContentControl
+				Content="{Binding}"
+				ContentTemplate="{StaticResource SetupSummary}"
+				Focusable="False"
+				IsTabStop="False" />
+		</controls:PageFrame.Summary>
+
+		<controls:PageFrame.Footer>
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="*" />
+					<ColumnDefinition Width="Auto" />
+				</Grid.ColumnDefinitions>
+
+				<!--  Writing: the progress bar over the current file, and Cancel.  -->
+				<Grid
+					Grid.ColumnSpan="2"
+					Visibility="{Binding IsBusy, Converter={StaticResource VisibleIfTrue}}">
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*" />
+						<ColumnDefinition Width="Auto" />
+					</Grid.ColumnDefinitions>
+					<ContentControl
+						Content="{Binding}"
+						ContentTemplate="{StaticResource SetupProgress}"
+						Focusable="False"
+						IsTabStop="False" />
+					<Button
+						Grid.Column="1"
+						Margin="8,0,0,0"
+						AutomationProperties.AutomationId="PublishCancel"
+						Command="{Binding CancelCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.NewProject.Cancel}" />
+				</Grid>
+
+				<!--  Ready: the reminder, and Generate Archive.  -->
+				<StackPanel
+					VerticalAlignment="Center"
+					Orientation="Horizontal">
+					<StackPanel.Style>
+						<Style TargetType="{x:Type StackPanel}">
+							<Setter Property="Visibility" Value="Collapsed" />
+							<Style.Triggers>
+								<MultiDataTrigger>
+									<MultiDataTrigger.Conditions>
+										<Condition Binding="{Binding IsReady}" Value="True" />
+										<Condition Binding="{Binding IsIdle}" Value="True" />
+									</MultiDataTrigger.Conditions>
+									<Setter Property="Visibility" Value="Visible" />
+								</MultiDataTrigger>
+							</Style.Triggers>
+						</Style>
+					</StackPanel.Style>
+					<Image
+						Width="14"
+						Height="14"
+						RenderOptions.BitmapScalingMode="HighQuality"
+						Source="{Binding Source=Misc/DarkUI/warning, Converter={StaticResource IconImage}}" />
+					<TextBlock
+						Margin="8,0,0,0"
+						VerticalAlignment="Center"
+						Text="{loc:Localize ~TombIDE.Shell.Publish.Reminder}" />
+				</StackPanel>
+				<Button
+					Grid.Column="1"
+					AutomationProperties.AutomationId="PublishGenerate"
+					Command="{Binding GenerateCommand}"
+					Content="{loc:Localize ~TombIDE.Shell.Publish.Generate}"
+					IsDefault="True">
+					<Button.Style>
+						<Style
+							BasedOn="{StaticResource {x:Type Button}}"
+							TargetType="{x:Type Button}">
+							<Setter Property="Visibility" Value="Collapsed" />
+							<Style.Triggers>
+								<MultiDataTrigger>
+									<MultiDataTrigger.Conditions>
+										<Condition Binding="{Binding IsReady}" Value="True" />
+										<Condition Binding="{Binding IsIdle}" Value="True" />
+									</MultiDataTrigger.Conditions>
+									<Setter Property="Visibility" Value="Visible" />
+								</MultiDataTrigger>
+							</Style.Triggers>
+						</Style>
+					</Button.Style>
+				</Button>
+
+				<!--  Done: "Archive created", Show in Explorer and Generate Again.  -->
+				<StackPanel
+					VerticalAlignment="Center"
+					Orientation="Horizontal"
+					Visibility="{Binding IsDone, Converter={StaticResource VisibleIfTrue}}">
+					<Image
+						Width="14"
+						Height="14"
+						RenderOptions.BitmapScalingMode="HighQuality"
+						Source="{Binding Source=Misc/tick, Converter={StaticResource IconImage}}" />
+					<TextBlock
+						Margin="8,0,16,0"
+						VerticalAlignment="Center"
+						AutomationProperties.AutomationId="PublishDone"
+						Text="{Binding DoneText}" />
+					<Button
+						AutomationProperties.AutomationId="PublishShowInExplorer"
+						Command="{Binding ShowInExplorerCommand}">
+						<StackPanel Orientation="Horizontal">
+							<Image
+								Width="16"
+								Height="16"
+								RenderOptions.BitmapScalingMode="HighQuality"
+								Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+							<TextBlock
+								Margin="6,0,0,0"
+								Text="{loc:Localize ~TombIDE.Shell.Publish.ShowInExplorer}" />
+						</StackPanel>
+					</Button>
+				</StackPanel>
+				<Button
+					Grid.Column="1"
+					AutomationProperties.AutomationId="PublishGenerateAgain"
+					Command="{Binding GenerateAgainCommand}"
+					Content="{loc:Localize ~TombIDE.Shell.Publish.GenerateAgain}"
+					IsDefault="True"
+					Visibility="{Binding IsDone, Converter={StaticResource VisibleIfTrue}}" />
+			</Grid>
+		</controls:PageFrame.Footer>
+
+		<Grid IsEnabled="{Binding IsFormEnabled}">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="*" />
+				<ColumnDefinition Width="24" />
+				<ColumnDefinition Width="400" />
+			</Grid.ColumnDefinitions>
+
+			<!--  The README: the label, the editor of the studio, and the muted note.  -->
+			<Grid>
+				<Grid.RowDefinitions>
+					<RowDefinition Height="Auto" />
+					<RowDefinition Height="*" />
+					<RowDefinition Height="Auto" />
+				</Grid.RowDefinitions>
+				<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.ReadmeLabel}" />
+				<Border
+					x:Name="EditorHost"
+					Grid.Row="1"
+					Margin="0,4,0,0"
+					AutomationProperties.AutomationId="PublishReadme"
+					BorderBrush="{DynamicResource Brush_Border}"
+					BorderThickness="{x:Static darkUI:Defaults.BorderThickness}" />
+				<TextBlock
+					Grid.Row="2"
+					Margin="0,4,0,0"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{loc:Localize ~TombIDE.Shell.Publish.ReadmeNote}"
+					TextWrapping="Wrap" />
+			</Grid>
+
+			<!--  The archive file, and what it will contain.  -->
+			<StackPanel Grid.Column="2">
+				<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.ArchiveLabel}" />
+				<Grid Margin="0,4,0,0">
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*" />
+						<ColumnDefinition Width="8" />
+						<ColumnDefinition Width="Auto" />
+					</Grid.ColumnDefinitions>
+					<TextBox
+						AutomationProperties.AutomationId="PublishPath"
+						Text="{Binding ArchivePath, UpdateSourceTrigger=PropertyChanged}" />
+					<Button
+						Grid.Column="2"
+						MinWidth="75"
+						AutomationProperties.AutomationId="PublishBrowse"
+						Command="{Binding BrowseCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.Publish.Browse}" />
+				</Grid>
+				<ContentControl
+					AutomationProperties.AutomationId="PublishPathError"
+					Content="{Binding ArchiveError}"
+					ContentTemplate="{StaticResource FieldError}"
+					Focusable="False"
+					IsTabStop="False"
+					Visibility="{Binding HasArchiveError, Converter={StaticResource VisibleIfTrue}}" />
+
+				<Border
+					Margin="0,16,0,0"
+					BorderBrush="{DynamicResource Brush_Border}"
+					BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
+					<StackPanel>
+						<Border
+							Padding="12,6"
+							Background="{DynamicResource Brush_Background_Alternative}"
+							BorderBrush="{DynamicResource Brush_Border_Low}"
+							BorderThickness="0,0,0,1">
+							<TextBlock
+								FontWeight="SemiBold"
+								Text="{loc:Localize ~TombIDE.Shell.Publish.ContainTitle}" />
+						</Border>
+						<StackPanel Margin="12,12,12,4">
+							<ItemsControl
+								AutomationProperties.AutomationId="PublishPlan"
+								Focusable="False"
+								ItemsSource="{Binding Lines}" />
+							<Border
+								Margin="0,0,0,8"
+								Padding="0,8,0,0"
+								BorderBrush="{DynamicResource Brush_Border}"
+								BorderThickness="0,1,0,0">
+								<DockPanel>
+									<TextBlock
+										AutomationProperties.AutomationId="PublishSize"
+										DockPanel.Dock="Right"
+										Text="{Binding EstimatedSize}" />
+									<TextBlock Text="{loc:Localize ~TombIDE.Shell.Publish.EstimatedSize}" />
+								</DockPanel>
+							</Border>
+						</StackPanel>
+					</StackPanel>
+				</Border>
+			</StackPanel>
+		</Grid>
+	</controls:PageFrame>
+</UserControl>

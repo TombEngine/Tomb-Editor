@@ -5,6 +5,7 @@
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
 	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
 	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
+	xmlns:publish="clr-namespace:TombIDE.Presentation.Publish;assembly=TombIDE.Presentation"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
 	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
 	xmlns:start="clr-namespace:TombIDE.Presentation.StartPage;assembly=TombIDE.Presentation"
@@ -42,6 +43,10 @@
 
 	<DataTemplate DataType="{x:Type levels:ImportLevelPageViewModel}">
 		<views:ImportLevelView />
+	</DataTemplate>
+
+	<DataTemplate DataType="{x:Type publish:PublishPageViewModel}">
+		<views:PublishView />
 	</DataTemplate>
 
 	<DataTemplate DataType="{x:Type engine:UpdateEnginePageViewModel}">

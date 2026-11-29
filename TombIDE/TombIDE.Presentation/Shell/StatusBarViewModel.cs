@@ -178,7 +178,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 			_engineStatus.PropertyChanged += OnEngineStatusChanged;
 
 			// The item shows the installed version at once; the state after it comes when the update service has been asked.
-			_ = _engineStatus.RefreshAsync();
+			_ = _engineStatus.RefreshAsync(force: false);
 		}
 
 		ApplyEngineStatus();

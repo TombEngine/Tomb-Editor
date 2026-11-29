@@ -82,6 +82,38 @@ public class TwoRunningStudiosTests
 	});
 
 	[TestMethod]
+	public void TheStudioMakesAPlainTextEditorInItsOwnFontThatFollowsTheSettings() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Rig rig = Rig.Create();
+
+		ScriptingStudioHost studio = rig.AddStudio("Readme", TRVersion.Game.TR4);
+
+		// The editor of the README of the Publish page (plan step 6.7): the studio starts for it and takes its settings from its own scope.
+		using IStudioTextEditor editor = await studio.CreateTextEditorAsync();
+
+		var surface = (ICSharpCode.AvalonEdit.TextEditor)editor.View;
+		var settings = studio.Services.GetRequiredService<EditorSettingsService>();
+
+		Assert.IsFalse(surface.ShowLineNumbers, "Plain text mode has no line numbers.");
+		Assert.AreEqual(settings.Current.FontFamily, surface.FontFamily.Source);
+		Assert.AreEqual(settings.Current.FontSize, surface.FontSize);
+		Assert.AreEqual(string.Empty, editor.Text);
+
+		int changes = 0;
+
+		editor.TextChanged += (_, _) => changes++;
+		editor.Text = "Verdant Temple";
+
+		Assert.AreEqual("Verdant Temple", surface.Text);
+		Assert.AreEqual(1, changes, "Setting the text raises the change once.");
+
+		surface.Document.Insert(0, "The ");
+
+		Assert.AreEqual("The Verdant Temple", editor.Text);
+		Assert.AreEqual(2, changes, "A change of the user raises it too.");
+	});
+
+	[TestMethod]
 	public void TheSettingsAndTheNamedLayoutsAreTheOneThingThatTheStudiosShare() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Rig rig = Rig.Create();

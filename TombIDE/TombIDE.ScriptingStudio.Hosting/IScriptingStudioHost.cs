@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -81,6 +82,14 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	/// and keeps its state; <c>Mount</c> shows it again.
 	/// </summary>
 	void Unmount();
+
+	/// <summary>
+	/// Makes a plain text editor in the font and the colours of the editors of this studio, for a place of the host that is no document of the studio (the README of the Publish page). The studio
+	/// starts when it was not running, and the editor is made when its settings are read; the host disposes the editor when it is done with it.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the wait for the studio.</param>
+	/// <returns>The editor, with an empty text.</returns>
+	Task<IStudioTextEditor> CreateTextEditorAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Gets a value indicating whether closing the host now would lose work (a document has unsaved text). It asks nobody and shows nothing, so the host can use it where a prompt

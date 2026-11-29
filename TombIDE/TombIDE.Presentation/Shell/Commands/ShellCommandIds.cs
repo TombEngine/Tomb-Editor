@@ -90,6 +90,9 @@ public static class ShellCommandIds
 	/// <summary>Opens the Update Engine page of the project in front, which offers to apply the update of an up-to-date engine again.</summary>
 	public const string ReapplyEngineUpdate = "levels.reapplyEngineUpdate";
 
+	/// <summary>Opens the Publish page of the Level Manager.</summary>
+	public const string LevelPublish = "levels.publish";
+
 	/// <summary>Builds every level of the Level Manager again.</summary>
 	public const string LevelRebuildAll = "levels.rebuildAll";
 

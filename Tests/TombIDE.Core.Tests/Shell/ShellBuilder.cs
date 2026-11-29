@@ -6,6 +6,7 @@ using TombIDE.Core.Extraction;
 using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.ProjectSetup;
+using TombIDE.Core.Publish;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
@@ -15,6 +16,7 @@ using TombIDE.Fixtures;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.ProjectSetup;
+using TombIDE.Presentation.Publish;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.CodeEditors;
@@ -72,6 +74,7 @@ internal sealed class ShellParts : IDisposable
 		new LevelFolderScanner(Documents),
 		new LevelRenamer(Documents),
 		Builder,
+		Publisher,
 		EngineStatus,
 		new ShellLogFile(Path.Combine(Workspace.Root, "TombIDE(WPF)Log.txt")),
 		Starter,
@@ -85,7 +88,7 @@ internal sealed class ShellParts : IDisposable
 
 	/// <summary>The pages of the modes with the real Level Manager, in the order of the sidebar.</summary>
 	public ISessionPageFactory[] StandardPages()
-		=> [new LevelManagerPageFactory(LevelServices), new NewLevelPageFactory(LevelServices), new ImportLevelPageFactory(LevelServices), new UpdateEnginePageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(Text), new UtilitiesPageFactory(Text)];
+		=> [new LevelManagerPageFactory(LevelServices), new NewLevelPageFactory(LevelServices), new ImportLevelPageFactory(LevelServices), new UpdateEnginePageFactory(LevelServices), new PublishPageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(Text), new UtilitiesPageFactory(Text)];
 
 	/// <summary>The write gate that the level services of the test share with the session manager.</summary>
 	public ProjectDocumentWriter Documents { get; } = new(EngineCatalog.BuiltIn);
@@ -102,6 +105,9 @@ internal sealed class ShellParts : IDisposable
 	public EngineStatusTracker EngineStatus => _engineStatus ??= new EngineStatusTracker(EngineUpdates, new EmptyPackageSource(), new InstalledVersionSource(), Starter, Prompts, Text);
 
 	private EngineStatusTracker? _engineStatus;
+
+	/// <summary>Writes the archive of the Publish page: the real service, unless a test gives another one before the pages are made.</summary>
+	public SwitchablePublishService Publisher { get; } = new();
 
 	/// <summary>Builds the levels without the level editor: it reports what the test scripts.</summary>
 	public FakeBuildService Builder { get; } = new();

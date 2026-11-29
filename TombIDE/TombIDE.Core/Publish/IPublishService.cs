@@ -27,6 +27,14 @@ public interface IPublishService
 	Task<PublishPlan> PlanAsync(Project project, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Works out what the archive will contain for a project that can be renamed meanwhile (the project of a session): the project is asked for when the listing starts.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="cancellationToken">A token that cancels the listing.</param>
+	/// <returns>The plan.</returns>
+	Task<PublishPlan> PlanAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Writes the archive. It is written beside its final place and moved there when it is done, so that a canceled or failed publish leaves no partial archive, and does not touch an archive
 	/// that was already there.
 	/// </summary>
@@ -38,4 +46,17 @@ public interface IPublishService
 	/// <exception cref="PublishException">The archive cannot be written.</exception>
 	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
 	Task<PublishResult> PublishAsync(Project project, PublishRequest request, IProgress<PublishProgress>? progress = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Writes the archive of a project that can be renamed meanwhile (the project of a session): the project is asked for when the files are listed, so a page that was open while the project
+	/// was renamed publishes the files where they are now.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="request">The output file and the README.</param>
+	/// <param name="progress">Receives the progress after every file.</param>
+	/// <param name="cancellationToken">A token that cancels the publish; the partial archive is deleted.</param>
+	/// <returns>What was written.</returns>
+	/// <exception cref="PublishException">The archive cannot be written.</exception>
+	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
+	Task<PublishResult> PublishAsync(Func<Project> currentProject, PublishRequest request, IProgress<PublishProgress>? progress = null, CancellationToken cancellationToken = default);
 }

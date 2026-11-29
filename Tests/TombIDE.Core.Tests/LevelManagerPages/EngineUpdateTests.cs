@@ -66,6 +66,22 @@ public class EngineUpdateTests
 	}
 
 	[TestMethod]
+	public async Task AStateThatWasReadAMomentAgoIsNotReadAgainByThePlacesThatDoNotForceIt()
+	{
+		(_, _, SessionEngineStatus engine) = await OpenAsync();
+
+		int reads = _parts.EngineUpdates.StatusReads;
+
+		await engine.RefreshAsync(force: false);
+
+		Assert.AreEqual(reads, _parts.EngineUpdates.StatusReads, "The package is not opened again whenever a project comes to the front.");
+
+		await engine.RefreshAsync();
+
+		Assert.AreEqual(reads + 1, _parts.EngineUpdates.StatusReads, "The page and the end of an update always read.");
+	}
+
+	[TestMethod]
 	public async Task AnEngineThatIsUpToDateShowsLatestInTheStatusBarAndNoNotice()
 	{
 		_parts.EngineUpdates.Status = project => WithState(project, EngineUpdateState.UpToDate);
