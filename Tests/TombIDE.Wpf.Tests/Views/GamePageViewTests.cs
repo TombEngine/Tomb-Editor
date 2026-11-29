@@ -1,0 +1,406 @@
+using Nickelony.Toolkit.NativeIcons;
+using DarkUI.WPF.CustomControls;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using TombIDE.Core.Engines;
+using TombIDE.Core.Game;
+using TombIDE.Core.Tests.GamePage;
+using TombIDE.Core.Tests.Support;
+using TombIDE.Presentation.Game;
+using TombIDE.Wpf.Controls;
+using TombIDE.Wpf.Tests.Infrastructure;
+using TombIDE.Wpf.Views;
+using static TombIDE.Wpf.Tests.Views.LevelViewTestSupport;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Wpf.Tests.Views;
+
+/// <summary>
+/// The Game page (plan step 8.2e, design U01 to U20): the XAML loads with the DarkUI theme on an STA thread, the sections and the jump bar are there, the slots show their previews, the chip and
+/// the actions, and the splash screen has its settings. The pictures land in <see cref="WpfTestHost.RenderFolder"/>.
+/// </summary>
+[TestClass]
+public class GamePageViewTests
+{
+	private static GamePageView ShowPage(GamePageHarness harness, GamePageViewModel page, double width = 1280, double height = 800, string name = "game-page")
+	{
+		var view = new GamePageView { DataContext = page };
+
+		view.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+
+		_ = WpfTestHost.Render(view, width, height, name);
+
+		WpfTestHost.Flush();
+
+		_ = harness;
+
+		return view;
+	}
+
+	[TestMethod]
+	public void ThePageHasItsHeadingTheJumpBarAndTheFourSections()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Sunken Vault"));
+			GamePageView view = ShowPage(harness, page);
+
+			Assert.AreEqual("TombIDE.Shell.Modes.Game.Title", ById<TextBlock>(view, "GameHeading").Text);
+			Assert.AreEqual("TombIDE.Shell.Game.Context", ById<TextBlock>(view, "GameContext").Text);
+
+			string[] jump = [.. FindAll<Button>(view).Where(static button => AutomationId(button).StartsWith("Jump.", StringComparison.Ordinal)).Select(static button => AutomationId(button))];
+
+			CollectionAssert.AreEqual(new[] { "Jump.project", "Jump.icon", "Jump.splash", "Jump.images" }, jump);
+
+			foreach (string id in new[] { "project", "icon", "splash", "images" })
+				Assert.IsNotNull(FindAll<TextBlock>(view).FirstOrDefault(block => AutomationId(block) == "SectionTitle." + id), "The title of the section " + id + ".");
+
+			Assert.IsTrue(FindAll<TextBlock>(view).Single(static block => AutomationId(block) == "SectionTitle.project").Focusable, "A jump moves the keyboard focus to the title.");
+		});
+	}
+
+	[TestMethod]
+	public void AnEngineWithNoSlotHasNoImagesSectionAndNoJumpItemForIt()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Tr2Main, "Old Engine"));
+			GamePageView view = ShowPage(harness, page, name: "game-page-no-images");
+
+			Assert.AreEqual(3, FindAll<Button>(view).Count(static button => AutomationId(button).StartsWith("Jump.", StringComparison.Ordinal)));
+			Assert.AreEqual(Visibility.Collapsed, ((FrameworkElement)view.FindName("ImagesSection")).Visibility);
+		});
+	}
+
+	[TestMethod]
+	public void AJumpScrollsTheColumnToTheSectionAndTheScrollSpyFollowsIt()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Ten, "Tomb Engine"));
+			GamePageView view = ShowPage(harness, page, 1280, 600, "game-page-ten-top");
+			var scroller = (ScrollViewer)view.FindName("Scroller");
+
+			Assert.IsTrue(scroller.ScrollableHeight > 600, "Four slots of the Tomb Engine make a long page.");
+			Assert.IsTrue(page.Project.IsCurrent, "The section at the top is the one in view.");
+
+			page.Images.JumpCommand!.Execute(null);
+
+			WpfTestHost.WaitUntil(() => page.ScrollRequest is null && scroller.VerticalOffset > 100, "The view scrolls to the images.");
+			WpfTestHost.WaitUntil(() => page.Images.IsCurrent || scroller.VerticalOffset >= scroller.ScrollableHeight - 1, "The scroll spy marks the images.");
+
+			_ = WpfTestHost.Render(view, 1280, 600, "game-page-ten-images");
+
+			Assert.IsTrue(page.Images.IsCurrent, "At the end of the page the last section is the one in view.");
+			Assert.IsFalse(page.Project.IsCurrent);
+
+			page.Icon.JumpCommand!.Execute(null);
+
+			WpfTestHost.WaitUntil(() => page.ScrollRequest is null, "The view takes the request.");
+			WpfTestHost.WaitUntil(() => page.Icon.IsCurrent, "The scroll spy follows the jump to the icon.");
+		});
+	}
+
+	[TestMethod]
+	public void EverySlotHasItsRowItsPreviewAndTheActionsUnderItsText()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Tr1x, "Remastered"));
+			GamePageView view = ShowPage(harness, page, 1280, 2000, "game-page-tr1x");
+
+			foreach (string slot in new[] { "legal-screen", "menu-image" })
+			{
+				PicturePreview preview = ById<PicturePreview>(view, "SlotPreview." + slot);
+
+				Assert.IsNotNull(preview.Layout, "A full-screen picture is drawn with the layout of the engine.");
+				Assert.AreEqual(216.0, preview.ActualHeight, 0.5, "The preview is 216 px high.");
+				Assert.AreEqual(216.0 * 16.0 / 9.0, preview.ActualWidth, 1.0, "At 16:9 it is 384 px wide.");
+				Assert.IsTrue(FindAll<DropDownButton>(view).Any(button => AutomationId(button) == "ShapeChip." + slot && button.Visibility == Visibility.Visible), "A full-screen picture has the chip.");
+			}
+
+			Button change = ById<Button>(view, "Slotlegal-screenChange");
+			Button reset = ById<Button>(view, "Slotlegal-screenReset");
+
+			Assert.IsTrue(change.IsEnabled);
+			Assert.IsFalse(reset.IsEnabled, "Reset to Default is disabled while the picture is the default.");
+			Assert.IsTrue(change.ActualHeight <= 24.5, "An action is a line of 24 px.");
+
+			Button[] actions = [.. FindAll<Button>(view).Where(static button => AutomationId(button).StartsWith("Slotlegal-screen", StringComparison.Ordinal))];
+
+			Assert.IsTrue(actions.Select(static action => action.ActualWidth).All(static width => width is > 0 and <= 290), "No action is wider than its column.");
+		});
+	}
+
+	[TestMethod]
+	public void TheCaptionStripAndTheChipMenuShowWhatTheGameDoesOnTheChosenShape()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Tr1x, "Remastered"));
+
+			WpfTestHost.Await(page.Shape.SelectAsync(ScreenShape.FourByThree));
+
+			GamePageView view = ShowPage(harness, page, 1280, 2000, "game-page-tr1x-43");
+			TextBlock caption = ById<TextBlock>(view, "SlotCaption.legal-screen");
+			PicturePreview preview = ById<PicturePreview>(view, "SlotPreview.legal-screen");
+
+			Assert.AreEqual("TombIDE.Shell.Game.Caption.NoVersion(4:3|legal.webp|TombIDE.Shell.Game.Mode.CroppedAtSides)", caption.Text);
+			Assert.AreEqual(216.0 * 4.0 / 3.0, preview.ActualWidth, 1.0, "At 4:3 the preview is 288 px wide.");
+			Assert.AreEqual(PreviewMode.CroppedAtSides, preview.Layout?.Mode);
+
+			DropDownButton chip = FindAll<DropDownButton>(view).Single(static button => AutomationId(button) == "ShapeChip.legal-screen");
+
+			Assert.AreEqual("4:3", chip.Content);
+
+			// The menu is a popup that is built when it opens.
+			chip.IsOpen = true;
+
+			WpfTestHost.Flush();
+
+			Assert.IsNotNull(chip.DropDownContent);
+		});
+	}
+
+	[TestMethod]
+	public void TheIconSectionShowsEveryImageAtItsRealSizeOnADarkAndALightSurface()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
+			GamePageView view = ShowPage(harness, page, 1280, 1400, "game-page-icon");
+
+			Border dark = ById<Border>(view, "IconDarkSurface");
+			Border light = ById<Border>(view, "IconLightSurface");
+
+			Assert.IsTrue(dark.ActualWidth > 0 && light.ActualWidth > 0);
+
+			foreach (int size in new[] { 256, 48, 32, 16 })
+			{
+				FrameworkElement cell = FindAll<StackPanel>(dark).First(panel => AutomationId(panel) == "IconImage." + size);
+				Image image = FindAll<Image>(cell).First(static image => image.Source is not null);
+
+				Assert.IsTrue(cell.ActualWidth >= size, "The image of " + size + " px is at least that wide.");
+				Assert.IsTrue(image.Source!.Width >= size - 1, "The bitmap has the pixels of the image.");
+			}
+
+			Assert.IsTrue(light.Margin.Left == 0 && dark.Margin.Right == 16, "The surfaces are 16 px apart.");
+			Assert.IsTrue(ById<Button>(view, "ChangeIcon").IsEnabled);
+			Assert.IsFalse(ById<Button>(view, "ResetIcon").IsEnabled, "The icon is the default.");
+		});
+	}
+
+	[TestMethod]
+	public void TheSplashSectionHasTheEmptyStateWithItsBarsDisabledUntilThereIsAPicture()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
+			GamePageView view = ShowPage(harness, page, 1280, 1800, "game-page-splash-empty");
+
+			Assert.AreEqual(Visibility.Visible, ById<StackPanel>(view, "SplashEmpty").Visibility);
+			Assert.IsFalse(ById<StackPanel>(view, "SplashBars").IsEnabled, "The bars show around a picture.");
+			Assert.IsFalse(ById<Button>(view, "SplashLivePreview").IsEnabled, "Live Preview needs a picture.");
+			Assert.AreEqual(5, FindAll<ColorField>(view).Count(), "The start and the end colour of the two bars, and the colour of the text.");
+
+			WpfTestHost.Await(page.Splash.Picture.ChooseFileAsync(harness.UserFile("splash.bmp", TestImages.Bitmap24(TestImages.Gradient(512, 256, blue: 30)))));
+
+			_ = WpfTestHost.Render(view, 1280, 1800, "game-page-splash");
+
+			Assert.AreEqual(Visibility.Collapsed, ById<StackPanel>(view, "SplashEmpty").Visibility);
+			Assert.IsTrue(ById<StackPanel>(view, "SplashBars").IsEnabled);
+			Assert.IsTrue(ById<Button>(view, "SplashLivePreview").IsEnabled);
+
+			SplashPreview preview = ById<SplashPreview>(view, "SplashPreview");
+
+			Assert.AreEqual(512.0, preview.ActualWidth, 0.5);
+			Assert.AreEqual(256.0, preview.ActualHeight, 0.5);
+			Assert.IsTrue(FindAll<NumericUpDown>(view).Count() >= 5, "Four opacities and the time.");
+		});
+	}
+
+	[TestMethod]
+	public void AChangeOfASplashSettingReachesTheViewModelAndThePreviewDrawsIt()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
+
+			WpfTestHost.Await(page.Splash.Picture.ChooseFileAsync(harness.UserFile("splash.bmp", TestImages.Bitmap24(TestImages.Solid(512, 256, 20, 120, 60)))));
+
+			GamePageView view = ShowPage(harness, page, 1280, 1800, "game-page-splash-bars");
+			NumericUpDown time = ById<NumericUpDown>(view, "SplashTime");
+
+			Assert.AreEqual(1.5, time.Value, 0.001);
+
+			time.Value = 3.0;
+			page.Splash.TopBar.StartColor = new SplashColor(255, 0, 0);
+			page.Splash.TopBar.StartAlpha = 255;
+			page.Splash.TopBar.EndAlpha = 255;
+
+			_ = WpfTestHost.Render(view, 1280, 1800, "game-page-splash-red");
+
+			Assert.AreEqual(3.0, page.Splash.DisplayTimeSeconds, 0.001);
+
+			SplashPreview preview = ById<SplashPreview>(view, "SplashPreview");
+			var frame = new RenderTargetBitmap(512, 256, 96, 96, PixelFormats.Pbgra32);
+
+			preview.Measure(new Size(512, 256));
+			preview.Arrange(new Rect(0, 0, 512, 256));
+			frame.Render(preview);
+
+			byte[] pixel = new byte[4];
+
+			frame.CopyPixels(new Int32Rect(10, 4, 1, 1), pixel, 4, 0);
+
+			// Pbgra32: the top bar is red at the top left and the picture is green in the middle.
+			Assert.IsTrue(pixel[2] > 150 && pixel[1] < 60, "The top bar is drawn red over the picture: " + string.Join(",", pixel));
+		});
+	}
+
+	[TestMethod]
+	public void TheProjectSectionShowsTheNameTheLauncherAndTheLocationsWithTheirButtons()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "A Very Long Name That Has To Wrap In Its Row Because It Never Ellipsizes On This Page"));
+			GamePageView view = ShowPage(harness, page, 760, 1800, "game-page-narrow-project");
+
+			Assert.AreEqual(page.Session.Name, ById<TextBlock>(view, "GameProjectName").Text);
+			Assert.IsTrue(ById<TextBlock>(view, "GameProjectName").ActualHeight > 20, "A long name wraps in its row.");
+			Assert.AreEqual("PLAY.exe", ById<TextBlock>(view, "GameLauncherName").Text);
+			Assert.IsTrue(ById<Button>(view, "RenameProject").IsEnabled == (page.Session.RenameProjectRequest is not null));
+			Assert.IsTrue(ById<Button>(view, "RenameLauncher").IsEnabled);
+
+			Assert.IsTrue(FindAll<Button>(view).Any(static button => AutomationId(button) == "ChangeLocation.Levels" && button.Visibility == Visibility.Visible));
+			Assert.IsFalse(FindAll<Button>(view).Any(static button => AutomationId(button) == "ChangeLocation.EngineFolder" && button.Visibility == Visibility.Visible), "The engine folder never changes.");
+			Assert.AreEqual(5, FindAll<Button>(view).Count(static button => AutomationId(button).StartsWith("OpenLocation.", StringComparison.Ordinal)));
+		});
+	}
+
+	[TestMethod]
+	public void ALegacyProjectSaysWhyItHasNoLauncherInsteadOfShowingDisabledControls()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenLegacyAsync());
+			GamePageView view = ShowPage(harness, page, 1280, 1800, "game-page-legacy");
+
+			Assert.AreEqual("TombIDE.Shell.Game.Legacy", ById<TextBlock>(view, "GameNoLauncher").Text);
+			Assert.AreEqual("TombIDE.Shell.Game.Legacy", ById<TextBlock>(view, "GameIconNoLauncher").Text);
+			Assert.AreEqual("TombIDE.Shell.Game.Legacy", ById<TextBlock>(view, "GameSplashNoLauncher").Text);
+			Assert.IsFalse(FindAll<Button>(view).Any(static button => AutomationId(button) == "ChangeIcon" && button.IsVisible), "The icon form is not shown.");
+		});
+	}
+
+	[TestMethod]
+	public void TheStatusBarShowsTheProblemCountOnlyWhenThereIsAProblem()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
+			var bar = new StatusBarView { DataContext = harness.Parts.StatusBar };
+
+			_ = WpfTestHost.Render(bar, 1280, 22, "status-bar-no-problems");
+
+			Button item = ById<Button>(bar, "StatusPageProblems");
+
+			Assert.AreEqual(Visibility.Collapsed, item.Visibility);
+
+			WpfTestHost.Await(page.Images.Find("title-logo")!.ChooseFileAsync(harness.UserFile("logo.png", TestImages.Png(TestImages.Solid(1024, 512, 10, 120, 200, 255)))));
+
+			_ = WpfTestHost.Render(bar, 1280, 22, "status-bar-problems");
+
+			Assert.AreEqual(Visibility.Visible, item.Visibility);
+			Assert.AreEqual("TombIDE.Shell.StatusBar.ProblemOne", FindAll<TextBlock>(item).Last().Text);
+		});
+	}
+
+	[TestMethod]
+	public void APendingPictureShowsItsProblemsAsRowsWithTheFixesUnderTheirTextAndTheFooterButtons()
+	{
+		using var harness = new GamePageHarness();
+
+		WpfTestHost.Run(() =>
+		{
+			GamePageViewModel page = WpfTestHost.Await(harness.OpenAsync(EngineIds.Trng, "Classic"));
+			ImageSlotViewModel logo = page.Images.Find("title-logo")!;
+
+			WpfTestHost.Await(logo.ChooseFileAsync(harness.UserFile("logo.png", TestImages.Png(TestImages.With(TestImages.Solid(600, 300, 10, 120, 200, 255), 5, 5, 255, 0, 0, 100)))));
+
+			GamePageView view = ShowPage(harness, page, 1280, 2600, "game-page-pending-logo");
+			InfoBar notice = FindAll<InfoBar>(view).Single(static bar => AutomationId(bar) == "Slottitle-logoNotice");
+			ProblemRow[] rows = [.. FindAll<ProblemRow>(notice)];
+
+			Assert.AreEqual(2, rows.Length, "One row for each problem.");
+			Assert.IsTrue(rows.All(static row => row.Icon is not null));
+			Assert.IsTrue(rows.All(static row => FindAll<Button>(row).Any(static button => AutomationId(button).StartsWith("Fix", StringComparison.Ordinal))), "Each problem has its fix under its own text.");
+
+			Button[] footer = [.. FindAll<Button>(notice).Where(static button => AutomationId(button) is "CancelPending" or "FixAndUse")];
+
+			CollectionAssert.AreEqual(new[] { "CancelPending", "FixAndUse" }, footer.Select(static button => AutomationId(button)).ToArray(), string.Join(",", FindAll<Button>(notice).Select(static b => AutomationId(b))));
+			Assert.IsTrue(footer[1].IsDefault, "Fix Both and Use is the default button.");
+			Assert.IsTrue(footer[0].ActualWidth >= 75 && footer[1].ActualWidth >= 75, "A button of a footer is 75 px wide at least.");
+			Assert.IsTrue(footer[1].TranslatePoint(new Point(0, 0), notice).X > footer[0].TranslatePoint(new Point(0, 0), notice).X, "The default button is last.");
+		});
+	}
+
+	[TestMethod]
+	public void ARasterImageBecomesABitmapWithTheColoursInTheRightOrder()
+	{
+		RasterImage pixels = TestImages.Solid(2, 2, 200, 100, 50, 128);
+		BitmapSource? bitmap = TombIDE.Wpf.Imaging.RasterImageConverter.ToBitmap(pixels);
+
+		Assert.IsNotNull(bitmap);
+		Assert.IsTrue(bitmap.IsFrozen);
+		Assert.AreEqual(2, bitmap.PixelWidth);
+
+		byte[] bgra = new byte[4];
+
+		new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0).CopyPixels(new Int32Rect(0, 0, 1, 1), bgra, 4, 0);
+
+		Assert.AreEqual(50, bgra[0]);
+		Assert.AreEqual(100, bgra[1]);
+		Assert.AreEqual(200, bgra[2]);
+		Assert.AreEqual(128, bgra[3]);
+		Assert.AreSame(bitmap, TombIDE.Wpf.Imaging.RasterImageConverter.ToBitmap(pixels), "The same pixels give the same bitmap.");
+		Assert.IsNull(TombIDE.Wpf.Imaging.RasterImageConverter.ToBitmap(null));
+	}
+
+	[TestMethod]
+	public void TheScrollSpyNamesTheLastSectionWhoseTitleHasReachedTheTopAndTheLastOneAtTheBottom()
+	{
+		(string, double)[] sections = [("project", 0), ("icon", 400), ("splash", 900), ("images", 1500)];
+
+		Assert.AreEqual("project", ScrollSpy.FindCurrent(sections, 0, isAtBottom: false));
+		Assert.AreEqual("project", ScrollSpy.FindCurrent(sections, 340, isAtBottom: false));
+		Assert.AreEqual("icon", ScrollSpy.FindCurrent(sections, 360, isAtBottom: false), "A title within the slack of the top is the one in view.");
+		Assert.AreEqual("splash", ScrollSpy.FindCurrent(sections, 900, isAtBottom: false));
+		Assert.AreEqual("images", ScrollSpy.FindCurrent(sections, 1000, isAtBottom: true), "A short last section is reached at the end of the page.");
+		Assert.IsNull(ScrollSpy.FindCurrent([], 0, isAtBottom: false));
+	}
+}

@@ -1,0 +1,244 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.GameSlotView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:darkUIControls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:game="clr-namespace:TombIDE.Presentation.Game;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	d:DataContext="{d:DesignInstance Type=game:ImageSlotViewModel}"
+	AllowDrop="True"
+	DragLeave="OnDragLeave"
+	DragOver="OnDragOver"
+	Drop="OnDrop"
+	Focusable="False"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="GameResources.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<!--  An action of the list under the text of the slot: the toolbar button with its icon and label, which ends with an ellipsis when the column is too narrow (the tooltip has it whole).  -->
+			<DataTemplate DataType="{x:Type game:SlotActionViewModel}">
+				<Button
+					Margin="0,0,0,0"
+					AutomationProperties.AutomationId="{Binding AutomationId}"
+					Command="{Binding Command}"
+					Style="{StaticResource GameActionButton}"
+					ToolTip="{Binding Tooltip}">
+					<StackPanel Orientation="Horizontal">
+						<Image
+							Width="16"
+							Height="16"
+							Margin="0,0,6,0"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding IconKey, Converter={StaticResource IconImage}}" />
+						<TextBlock
+							MaxWidth="244"
+							VerticalAlignment="Center"
+							Text="{Binding Label}"
+							TextTrimming="CharacterEllipsis" />
+					</StackPanel>
+				</Button>
+			</DataTemplate>
+
+			<!--  A shape of the menu of the chip: its name, what the game uses on a screen of it, and a mark for the shape that the previews show.  -->
+			<DataTemplate DataType="{x:Type game:ShapeMenuItemViewModel}">
+				<Button
+					HorizontalContentAlignment="Stretch"
+					AutomationProperties.AutomationId="{Binding Name, StringFormat=Shape.{0}}"
+					Click="OnMenuItemClick"
+					Command="{Binding SelectCommand}"
+					Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+					<Grid MinWidth="300">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="16" />
+							<ColumnDefinition Width="48" />
+							<ColumnDefinition Width="*" />
+						</Grid.ColumnDefinitions>
+						<Path
+							Width="10"
+							Height="8"
+							HorizontalAlignment="Left"
+							VerticalAlignment="Center"
+							Data="M1,4 L4,7 L9,1"
+							Stroke="{DynamicResource Brush_Text}"
+							StrokeThickness="1.5"
+							Visibility="{Binding IsChosen, Converter={StaticResource VisibleIfTrue}}" />
+						<TextBlock
+							Grid.Column="1"
+							VerticalAlignment="Center"
+							FontWeight="SemiBold"
+							Text="{Binding Name}" />
+						<TextBlock
+							Grid.Column="2"
+							VerticalAlignment="Center"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding Detail}"
+							TextTrimming="CharacterEllipsis" />
+					</Grid>
+				</Button>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		One picture of the game (design U02, U03, U16, U17), a row of the settings sheet: what and why on the left (the name, the file, and the actions as a vertical toolbar list that is 8 px under the
+		text and lines its icons up with it), the picture on the right. A full-screen picture is shown on the screen shape of the page with the screen shape chip in the corner of the preview and the caption
+		strip at its bottom when the game does not simply fill the screen; a logo is shown at real size on a checkerboard. Under the preview the state of the picture, and the notice with its fixes.
+	-->
+	<Border Style="{StaticResource SettingsRow}">
+		<Grid>
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="272" />
+				<ColumnDefinition Width="24" />
+				<ColumnDefinition Width="*" />
+			</Grid.ColumnDefinitions>
+
+			<StackPanel>
+				<TextBlock
+					AutomationProperties.AutomationId="{Binding Id, StringFormat=SlotLabel.{0}}"
+					Style="{StaticResource SettingsTitle}"
+					Text="{Binding Label}"
+					TextWrapping="Wrap" />
+				<TextBlock
+					AutomationProperties.AutomationId="{Binding Id, StringFormat=SlotFile.{0}}"
+					Style="{StaticResource SettingsDescription}"
+					Text="{Binding FileLine}"
+					TextTrimming="CharacterEllipsis"
+					TextWrapping="NoWrap"
+					ToolTip="{Binding RulesTooltip}" />
+				<ItemsControl
+					Margin="-6,8,0,0"
+					AutomationProperties.AutomationId="{Binding Id, StringFormat=SlotActions.{0}}"
+					Focusable="False"
+					IsTabStop="False"
+					ItemsSource="{Binding Actions}" />
+			</StackPanel>
+
+			<StackPanel Grid.Column="2">
+				<Grid HorizontalAlignment="Left">
+					<controls:PicturePreview
+						x:Name="Preview"
+						HorizontalAlignment="Left"
+						VerticalAlignment="Top"
+						AutomationProperties.AutomationId="{Binding Id, StringFormat=SlotPreview.{0}}"
+						FrameRatio="{Binding FrameRatio}"
+						IsBlank="{Binding ShowsEmptyFrame}"
+						Layout="{Binding PreviewLayout}"
+						Source="{Binding PreviewImage, Converter={StaticResource RasterImage}}">
+						<controls:PicturePreview.ContextMenu>
+							<ContextMenu>
+								<MenuItem
+									Command="{Binding PlacementTarget.DataContext.ChangeCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+									Header="{loc:Localize ~TombIDE.Shell.Game.View.Slot.Change}" />
+								<MenuItem
+									Command="{Binding PlacementTarget.DataContext.ShowInExplorerCommand, RelativeSource={RelativeSource AncestorType={x:Type ContextMenu}}}"
+									Header="{loc:Localize ~TombIDE.Shell.Game.Action.ShowInExplorer}" />
+							</ContextMenu>
+						</controls:PicturePreview.ContextMenu>
+					</controls:PicturePreview>
+					<Border
+						x:Name="DropEdge"
+						BorderBrush="{DynamicResource Brush_FocusHighlight}"
+						BorderThickness="2"
+						IsHitTestVisible="False"
+						Visibility="Collapsed" />
+
+					<Border
+						Height="20"
+						HorizontalAlignment="Left"
+						VerticalAlignment="Bottom"
+						Width="{Binding ActualWidth, ElementName=Preview}"
+						Background="#CC000000"
+						Visibility="{Binding HasCaption, Converter={StaticResource VisibleIfTrue}}">
+						<TextBlock
+							Margin="8,0"
+							VerticalAlignment="Center"
+							AutomationProperties.AutomationId="{Binding Id, StringFormat=SlotCaption.{0}}"
+							Foreground="#E0E0E0"
+							Text="{Binding Caption}"
+							TextTrimming="CharacterEllipsis" />
+					</Border>
+
+					<darkUIControls:DropDownButton
+						x:Name="Chip"
+						Height="20"
+						Margin="8"
+						HorizontalAlignment="Right"
+						VerticalAlignment="Top"
+						AutomationProperties.AutomationId="{Binding Id, StringFormat=ShapeChip.{0}}"
+						AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.Game.View.Slot.ShapeChip}"
+						Content="{Binding ShapeMenu.ChipText}"
+						DropDownPosition="Right"
+						Visibility="{Binding HasShapeChip, Converter={StaticResource VisibleIfTrue}}">
+						<darkUIControls:DropDownButton.DropDownContent>
+							<StackPanel
+								MinWidth="320"
+								DataContext="{Binding DataContext.ShapeMenu, ElementName=Chip}">
+								<ItemsControl
+									Focusable="False"
+									IsTabStop="False"
+									ItemsSource="{Binding Items}" />
+								<TextBlock
+									Margin="6,8,6,0"
+									Foreground="{DynamicResource Brush_Text_Muted}"
+									Text="{Binding Note}"
+									TextWrapping="Wrap" />
+								<Border
+									Margin="0,8,0,4"
+									BorderBrush="{DynamicResource Brush_Border_Low}"
+									BorderThickness="0,1,0,0"
+									Visibility="{Binding HasAddVersion, Converter={StaticResource VisibleIfTrue}}" />
+								<Button
+									AutomationProperties.AutomationId="AddShapeVersion"
+									Click="OnMenuItemClick"
+									Command="{Binding AddVersionCommand}"
+									Content="{Binding AddVersionText}"
+									HorizontalContentAlignment="Left"
+									Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+									Visibility="{Binding HasAddVersion, Converter={StaticResource VisibleIfTrue}}" />
+								<Button
+									AutomationProperties.AutomationId="RemoveShapeVersion"
+									Click="OnMenuItemClick"
+									Command="{Binding RemoveVersionCommand}"
+									Content="{Binding RemoveVersionText}"
+									HorizontalContentAlignment="Left"
+									Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+									Visibility="{Binding HasRemoveVersion, Converter={StaticResource VisibleIfTrue}}" />
+							</StackPanel>
+						</darkUIControls:DropDownButton.DropDownContent>
+					</darkUIControls:DropDownButton>
+				</Grid>
+
+				<ProgressBar
+					Height="2"
+					Margin="0,4,0,0"
+					HorizontalAlignment="Left"
+					IsIndeterminate="True"
+					Visibility="{Binding IsWorking, Converter={StaticResource VisibleIfTrue}}"
+					Width="{Binding ActualWidth, ElementName=Preview}" />
+
+				<ContentControl
+					Margin="0,8,0,0"
+					AutomationProperties.AutomationId="{Binding Id, StringFormat=SlotStatus.{0}}"
+					Content="{Binding}"
+					ContentTemplate="{StaticResource GameStatusLine}"
+					Focusable="False"
+					IsTabStop="False" />
+
+				<ContentControl
+					Margin="0,8,0,0"
+					Content="{Binding Notice}"
+					Focusable="False"
+					IsTabStop="False" />
+			</StackPanel>
+		</Grid>
+	</Border>
+</UserControl>

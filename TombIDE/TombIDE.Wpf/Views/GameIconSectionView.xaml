@@ -1,0 +1,170 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.GameIconSectionView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:game="clr-namespace:TombIDE.Presentation.Game;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
+	d:DataContext="{d:DesignInstance Type=game:LauncherIconSectionViewModel}"
+	AllowDrop="True"
+	DragOver="OnDragOver"
+	Drop="OnDrop"
+	Focusable="False"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="GameResources.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<!--  One image of the icon at its real size, with its size under it; a size that the icon lacks is an empty cell.  -->
+			<DataTemplate DataType="{x:Type game:IconImageViewModel}">
+				<StackPanel
+					Margin="0,0,12,0"
+					VerticalAlignment="Bottom"
+					AutomationProperties.AutomationId="{Binding Size, StringFormat=IconImage.{0}}">
+					<Grid
+						Width="{Binding Size}"
+						Height="{Binding Size}"
+						HorizontalAlignment="Left">
+						<Image
+							RenderOptions.BitmapScalingMode="NearestNeighbor"
+							Source="{Binding Pixels, Converter={StaticResource RasterImage}}"
+							Stretch="None" />
+						<Border
+							BorderBrush="{DynamicResource Brush_Border}"
+							BorderThickness="1"
+							Visibility="{Binding IsMissing, Converter={StaticResource VisibleIfTrue}}" />
+					</Grid>
+					<TextBlock
+						Margin="0,4,0,0"
+						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
+						Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+						Opacity="0.8"
+						Text="{Binding Label}" />
+				</StackPanel>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The Launcher icon section (design U01, U05b): the images inside the icon at real size, on a Windows dark and a Windows light surface side by side (they stack when the column is narrow), the line
+		of the source of the icon, and Change Icon... and Reset to Default. An .ico dropped on the section is the same as Change Icon..., with the same checks. The notice under it says what the icon lacks.
+	-->
+	<StackPanel>
+		<views:GameSectionHeader />
+
+		<TextBlock
+			AutomationProperties.AutomationId="GameIconNoLauncher"
+			Foreground="{DynamicResource Brush_Text_Muted}"
+			Text="{Binding NoLauncherText}"
+			TextWrapping="Wrap">
+			<TextBlock.Margin>
+				<Thickness Top="{x:Static darkUI:Defaults.MediumThicknessWidth}" />
+			</TextBlock.Margin>
+		</TextBlock>
+
+		<StackPanel Visibility="{Binding HasLauncher, Converter={StaticResource VisibleIfTrue}}">
+			<WrapPanel>
+				<Border
+					Margin="0,0,16,16"
+					Padding="12"
+					Background="#1F1F1F"
+					BorderBrush="{DynamicResource Brush_Border}"
+					BorderThickness="1"
+					TextElement.Foreground="#F0F0F0"
+					AutomationProperties.AutomationId="IconDarkSurface"
+					ToolTip="{loc:Localize ~TombIDE.Shell.Game.Icon.Dark}">
+					<ItemsControl
+						Focusable="False"
+						IsTabStop="False"
+						ItemsSource="{Binding Images}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Orientation="Horizontal" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+					</ItemsControl>
+				</Border>
+				<Border
+					Margin="0,0,0,16"
+					Padding="12"
+					Background="#F3F3F3"
+					BorderBrush="{DynamicResource Brush_Border}"
+					BorderThickness="1"
+					TextElement.Foreground="#202020"
+					AutomationProperties.AutomationId="IconLightSurface"
+					ToolTip="{loc:Localize ~TombIDE.Shell.Game.Icon.Light}">
+					<ItemsControl
+						Focusable="False"
+						IsTabStop="False"
+						ItemsSource="{Binding Images}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Orientation="Horizontal" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+					</ItemsControl>
+				</Border>
+			</WrapPanel>
+
+			<ContentControl
+				Content="{Binding Notice}"
+				Focusable="False"
+				IsTabStop="False" />
+
+			<DockPanel>
+				<StackPanel
+					DockPanel.Dock="Right"
+					Orientation="Horizontal">
+					<Button
+						AutomationProperties.AutomationId="ChangeIcon"
+						Command="{Binding ChangeCommand}"
+						Style="{StaticResource GameActionButton}">
+						<StackPanel Orientation="Horizontal">
+							<Image
+								Width="16"
+								Height="16"
+								Margin="0,0,6,0"
+								RenderOptions.BitmapScalingMode="HighQuality"
+								Source="{Binding Source=General/Open, Converter={StaticResource IconImage}}" />
+							<TextBlock
+								VerticalAlignment="Center"
+								Text="{loc:Localize ~TombIDE.Shell.Game.View.Icon.Change}" />
+						</StackPanel>
+					</Button>
+					<Button
+						Margin="4,0,0,0"
+						AutomationProperties.AutomationId="ResetIcon"
+						Command="{Binding ResetCommand}"
+						Style="{StaticResource GameActionButton}"
+						ToolTip="{loc:Localize ~TombIDE.Shell.Game.View.Icon.ResetTooltip}">
+						<StackPanel Orientation="Horizontal">
+							<Image
+								Width="16"
+								Height="16"
+								Margin="0,0,6,0"
+								RenderOptions.BitmapScalingMode="HighQuality"
+								Source="{Binding Source=General/undo, Converter={StaticResource IconImage}}" />
+							<TextBlock
+								VerticalAlignment="Center"
+								Text="{loc:Localize ~TombIDE.Shell.Game.View.Icon.Reset}" />
+						</StackPanel>
+					</Button>
+				</StackPanel>
+				<TextBlock
+					Margin="0,0,16,0"
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="IconSource"
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{Binding SourceText}"
+					TextTrimming="CharacterEllipsis" />
+			</DockPanel>
+		</StackPanel>
+	</StackPanel>
+</UserControl>

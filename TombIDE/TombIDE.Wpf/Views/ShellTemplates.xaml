@@ -1,9 +1,13 @@
 <ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:TombIDE.Wpf.Controls"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
 	xmlns:engine="clr-namespace:TombIDE.Presentation.EngineUpdate;assembly=TombIDE.Presentation"
+	xmlns:game="clr-namespace:TombIDE.Presentation.Game;assembly=TombIDE.Presentation"
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
 	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
+	xmlns:notices="clr-namespace:TombIDE.Presentation.Shell.Notices;assembly=TombIDE.Presentation"
 	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
 	xmlns:plugins="clr-namespace:TombIDE.Presentation.PluginManager;assembly=TombIDE.Presentation"
 	xmlns:publish="clr-namespace:TombIDE.Presentation.Publish;assembly=TombIDE.Presentation"
@@ -12,6 +16,175 @@
 	xmlns:start="clr-namespace:TombIDE.Presentation.StartPage;assembly=TombIDE.Presentation"
 	xmlns:views="clr-namespace:TombIDE.Wpf.Views">
 
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="ShellStyles.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
+	<!--  The buttons of a notice, beside its text: bordered buttons of 24 px, 8 px apart (design U20).  -->
+	<DataTemplate x:Key="NoticeActionsTemplate">
+		<ItemsControl
+			Focusable="False"
+			IsTabStop="False"
+			ItemsSource="{Binding}">
+			<ItemsControl.ItemsPanel>
+				<ItemsPanelTemplate>
+					<darkUI:SpacedStack
+						Orientation="Horizontal"
+						Spacing="8" />
+				</ItemsPanelTemplate>
+			</ItemsControl.ItemsPanel>
+			<ItemsControl.ItemTemplate>
+				<DataTemplate DataType="{x:Type notices:NoticeAction}">
+					<Button
+						AutomationProperties.AutomationId="{Binding AutomationId}"
+						Command="{Binding Command}"
+						IsDefault="{Binding IsDefault}">
+						<StackPanel Orientation="Horizontal">
+							<Image
+								Width="16"
+								Height="16"
+								Margin="0,0,6,0"
+								RenderOptions.BitmapScalingMode="HighQuality"
+								Source="{Binding IconKey, Converter={StaticResource IconImage}}">
+								<Image.Style>
+									<Style TargetType="{x:Type Image}">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding IconKey}" Value="{x:Null}">
+												<Setter Property="Visibility" Value="Collapsed" />
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Image.Style>
+							</Image>
+							<TextBlock Text="{Binding Label}" />
+						</StackPanel>
+					</Button>
+				</DataTemplate>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
+	</DataTemplate>
+
+	<!--  The buttons of the footer of a notice, at its right edge: Cancel, and the button that commits (Fix Both and Use).  -->
+	<DataTemplate x:Key="NoticeFooterTemplate">
+		<ItemsControl
+			HorizontalAlignment="Right"
+			Focusable="False"
+			IsTabStop="False"
+			ItemsSource="{Binding}">
+			<ItemsControl.ItemsPanel>
+				<ItemsPanelTemplate>
+					<darkUI:SpacedStack
+						Orientation="Horizontal"
+						Spacing="8" />
+				</ItemsPanelTemplate>
+			</ItemsControl.ItemsPanel>
+			<ItemsControl.ItemTemplate>
+				<DataTemplate DataType="{x:Type notices:NoticeAction}">
+					<Button
+						MinWidth="75"
+						AutomationProperties.AutomationId="{Binding AutomationId}"
+						Command="{Binding Command}"
+						Content="{Binding Label}"
+						IsDefault="{Binding IsDefault}" />
+				</DataTemplate>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
+	</DataTemplate>
+
+	<!--  What is under the text of a notice: its link, then its problems, each with its fixes under its own text.  -->
+	<DataTemplate x:Key="NoticeContentTemplate">
+		<StackPanel>
+			<Button
+				Margin="-6,0,0,0"
+				HorizontalAlignment="Left"
+				AutomationProperties.AutomationId="{Binding Link.AutomationId}"
+				Command="{Binding Link.Command}"
+				Content="{Binding Link.Label}"
+				Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+				<Button.Resources>
+					<Style TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding Link}" Value="{x:Null}">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Button.Resources>
+			</Button>
+			<ItemsControl
+				Focusable="False"
+				IsTabStop="False"
+				ItemsSource="{Binding Problems}" />
+		</StackPanel>
+	</DataTemplate>
+
+	<!--  A problem of a notice: the row that the Problems tab of the Level Manager has, with the fixes of the problem under its text.  -->
+	<DataTemplate DataType="{x:Type notices:NoticeProblem}">
+		<controls:ProblemRow
+			AutomationProperties.AutomationId="NoticeProblem"
+			Icon="{Binding IconKey, Converter={StaticResource IconImage}}"
+			Subject="{Binding Subject, StringFormat={}{0}:}"
+			Text="{Binding Text}">
+			<ItemsControl
+				Focusable="False"
+				IsTabStop="False"
+				ItemsSource="{Binding FixList}">
+				<ItemsControl.ItemsPanel>
+					<ItemsPanelTemplate>
+						<StackPanel Orientation="Horizontal" />
+					</ItemsPanelTemplate>
+				</ItemsControl.ItemsPanel>
+				<ItemsControl.ItemTemplate>
+					<DataTemplate DataType="{x:Type notices:NoticeAction}">
+						<Button
+							Margin="0,0,4,0"
+							AutomationProperties.AutomationId="{Binding AutomationId}"
+							Command="{Binding Command}"
+							Content="{Binding Label}"
+							Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}" />
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+		</controls:ProblemRow>
+	</DataTemplate>
+
+	<!--
+		The one notice of the application (design U20): every NoticeViewModel is an InfoBar, with 16 px under it for the content of the page. A notice that the user dismissed is gone for the session.
+		The content and the footer are given only to a notice that has them, so that a one-line notice is the band alone.
+	-->
+	<DataTemplate DataType="{x:Type notices:NoticeViewModel}">
+		<darkUI:InfoBar
+			x:Name="Bar"
+			Margin="0,0,0,16"
+			Actions="{Binding Actions}"
+			ActionsTemplate="{StaticResource NoticeActionsTemplate}"
+			AutomationProperties.AutomationId="{Binding AutomationId}"
+			CloseCommand="{Binding DismissCommand}"
+			ContentTemplate="{StaticResource NoticeContentTemplate}"
+			FooterTemplate="{StaticResource NoticeFooterTemplate}"
+			Icon="{Binding IconKey, Converter={StaticResource IconImage}}"
+			IsClosable="{Binding IsClosable}"
+			Message="{Binding Message}"
+			Severity="{Binding Severity, Converter={StaticResource SeverityToInfoBar}}"
+			Title="{Binding Title}">
+			<darkUI:InfoBar.Style>
+				<Style TargetType="{x:Type darkUI:InfoBar}" BasedOn="{StaticResource {x:Type darkUI:InfoBar}}">
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding IsDismissed}" Value="True">
+							<Setter Property="Visibility" Value="Collapsed" />
+						</DataTrigger>
+						<DataTrigger Binding="{Binding HasContent}" Value="True">
+							<Setter Property="Content" Value="{Binding}" />
+						</DataTrigger>
+						<DataTrigger Binding="{Binding HasFooter}" Value="True">
+							<Setter Property="Footer" Value="{Binding FooterActions}" />
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</darkUI:InfoBar.Style>
+		</darkUI:InfoBar>
+	</DataTemplate>
 	<!-- The data templates of the shell: each view model of a page or a region is mapped to its view here. A new page adds its template to this file. -->
 
 	<DataTemplate DataType="{x:Type shell:StartPageHostViewModel}">
@@ -32,6 +205,10 @@
 
 	<DataTemplate DataType="{x:Type loading:LoadingViewModel}">
 		<views:LoadingView />
+	</DataTemplate>
+
+	<DataTemplate DataType="{x:Type game:GamePageViewModel}">
+		<views:GamePageView />
 	</DataTemplate>
 
 	<DataTemplate DataType="{x:Type levels:LevelManagerPageViewModel}">

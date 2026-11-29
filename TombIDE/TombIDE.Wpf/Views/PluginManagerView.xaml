@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
-	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:plugins="clr-namespace:TombIDE.Presentation.PluginManager;assembly=TombIDE.Presentation"
@@ -149,11 +148,6 @@
 
 		<!--  The notice that the open converted the project file, until it is dismissed.  -->
 		<StackPanel Grid.Row="1">
-			<StackPanel.Resources>
-				<DataTemplate DataType="{x:Type loading:ConversionNoticeViewModel}">
-					<views:SessionNoticeView />
-				</DataTemplate>
-			</StackPanel.Resources>
 			<ContentControl
 				Content="{Binding Notice}"
 				Focusable="False"

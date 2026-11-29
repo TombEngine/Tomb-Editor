@@ -1,0 +1,169 @@
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls"
+	xmlns:local="clr-namespace:DarkUI.WPF">
+
+	<!--
+		The notice of a page (DarkUI.WPF InfoBar): a 1 px highlight frame, 12 px padding, a 16 px glyph, 8 px to the text. The glyph, the first line of the text and the actions share one 24 px band
+		(the text has a fixed 16 px line height and 4 px above it), so the glyph is centred on the first line. Under the band: the content (rows of problems, 8 px), then the footer over a hairline (12 px).
+	-->
+	<Style TargetType="{x:Type controls:InfoBar}">
+		<!--  Layout  -->
+		<Setter Property="Focusable" Value="False" />
+		<Setter Property="IsTabStop" Value="False" />
+		<Setter Property="Padding" Value="12" />
+		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+
+		<!--  Brushes  -->
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush_FocusHighlight}" />
+		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type controls:InfoBar}">
+					<Border
+						x:Name="Frame"
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+						UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*" />
+								<ColumnDefinition Width="Auto" />
+							</Grid.ColumnDefinitions>
+
+							<StackPanel Grid.Column="0">
+								<controls:InfoBarBandPanel
+									x:Name="PART_Band"
+									MinimumTextWidth="{TemplateBinding MinimumTextWidth}">
+									<!--  The glyph: the one that the application gave, or one of the severity.  -->
+									<Grid
+										Width="16"
+										Height="16">
+										<Image
+											x:Name="PART_Icon"
+											Width="16"
+											Height="16"
+											RenderOptions.BitmapScalingMode="HighQuality"
+											Source="{TemplateBinding Icon}" />
+										<Canvas
+											x:Name="Glyph"
+											Width="16"
+											Height="16"
+											Visibility="Collapsed">
+											<Ellipse
+												x:Name="GlyphRing"
+												Canvas.Left="1.5"
+												Canvas.Top="1.5"
+												Width="13"
+												Height="13"
+												Stroke="{TemplateBinding Foreground}"
+												StrokeThickness="1" />
+											<Path
+												x:Name="GlyphMark"
+												Data="M8,7 L8,11.5 M8,4.5 L8,5.5"
+												Stroke="{TemplateBinding Foreground}"
+												StrokeEndLineCap="Round"
+												StrokeStartLineCap="Round"
+												StrokeThickness="1.4" />
+										</Canvas>
+									</Grid>
+
+									<StackPanel Margin="0,4">
+										<TextBlock
+											x:Name="TitleText"
+											LineHeight="16"
+											LineStackingStrategy="BlockLineHeight"
+											Text="{TemplateBinding Title}"
+											TextWrapping="Wrap"
+											Visibility="Collapsed"
+											FontWeight="SemiBold" />
+										<TextBlock
+											x:Name="MessageText"
+											LineHeight="16"
+											LineStackingStrategy="BlockLineHeight"
+											Text="{TemplateBinding Message}"
+											TextWrapping="Wrap" />
+									</StackPanel>
+
+									<ContentPresenter
+										x:Name="PART_Actions"
+										Content="{TemplateBinding Actions}"
+										ContentTemplate="{TemplateBinding ActionsTemplate}"
+										Focusable="False" />
+								</controls:InfoBarBandPanel>
+
+								<ContentPresenter
+									x:Name="PART_Content"
+									Margin="0,8,0,0"
+									Focusable="False" />
+
+								<Border
+									x:Name="FooterBorder"
+									Margin="0,12,0,0"
+									Padding="0,12,0,0"
+									BorderBrush="{DynamicResource Brush_Border_Low}"
+									BorderThickness="0,1,0,0">
+									<ContentPresenter
+										Content="{TemplateBinding Footer}"
+										ContentTemplate="{TemplateBinding FooterTemplate}"
+										Focusable="False" />
+								</Border>
+							</StackPanel>
+
+							<Button
+								x:Name="PART_Close"
+								Grid.Column="1"
+								Width="24"
+								Height="24"
+								Margin="8,0,0,0"
+								VerticalAlignment="Top"
+								AutomationProperties.Name="Close"
+								Command="{TemplateBinding CloseCommand}"
+								Style="{DynamicResource {x:Static ToolBar.ButtonStyleKey}}"
+								Visibility="Collapsed">
+								<Path
+									Width="10"
+									Height="10"
+									Data="M1,1 L9,9 M9,1 L1,9"
+									Stroke="{DynamicResource Brush_Text}"
+									StrokeThickness="1.2" />
+							</Button>
+						</Grid>
+					</Border>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="Content" Value="{x:Null}">
+							<Setter TargetName="PART_Content" Property="Visibility" Value="Collapsed" />
+						</Trigger>
+						<Trigger Property="Footer" Value="{x:Null}">
+							<Setter TargetName="FooterBorder" Property="Visibility" Value="Collapsed" />
+						</Trigger>
+						<Trigger Property="HasTitle" Value="True">
+							<Setter TargetName="TitleText" Property="Visibility" Value="Visible" />
+						</Trigger>
+						<Trigger Property="IsClosable" Value="True">
+							<Setter TargetName="PART_Close" Property="Visibility" Value="Visible" />
+						</Trigger>
+						<Trigger Property="Icon" Value="{x:Null}">
+							<Setter TargetName="PART_Icon" Property="Visibility" Value="Collapsed" />
+							<Setter TargetName="Glyph" Property="Visibility" Value="Visible" />
+						</Trigger>
+						<Trigger Property="Severity" Value="Warning">
+							<Setter TargetName="GlyphMark" Property="Data" Value="M8,4.5 L8,9 M8,10.8 L8,11.6" />
+						</Trigger>
+						<Trigger Property="Severity" Value="Error">
+							<Setter TargetName="GlyphMark" Property="Data" Value="M5.8,5.8 L10.2,10.2 M10.2,5.8 L5.8,10.2" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+</ResourceDictionary>

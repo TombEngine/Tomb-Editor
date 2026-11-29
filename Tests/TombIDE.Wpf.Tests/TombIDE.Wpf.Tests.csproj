@@ -35,6 +35,11 @@
     <!-- The page that creates a project runs the real creator over a small installation (packages made from the fixtures, the real launcher), as the tests of Core do. -->
     <Compile Include="..\TombIDE.Core.Tests\Support\FakeInstallation.cs" Link="Support\FakeInstallation.cs" />
     <Compile Include="..\TombIDE.Core.Tests\Support\Zips.cs" Link="Support\Zips.cs" />
+    <!-- The Game page is shown over the same generated pictures and the same harness as the tests of its view models in Core. -->
+    <Compile Include="..\TombIDE.Core.Tests\Support\TestImages.cs" Link="Support\TestImages.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\Support\Documents.cs" Link="Support\Documents.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\Game\GameWorkspace.cs" Link="Game\GameWorkspace.cs" />
+    <Compile Include="..\TombIDE.Core.Tests\GamePage\GamePageHarness.cs" Link="GamePage\GamePageHarness.cs" />
     <!-- RepositoryResources, which finds the files of the repository, is the project's own (Support\RepositoryResources.cs): the one of Core uses the architecture scanner. -->
     <Compile Include="..\TombIDE.Fixtures\**\*.cs" LinkBase="Fixtures" />
   </ItemGroup>

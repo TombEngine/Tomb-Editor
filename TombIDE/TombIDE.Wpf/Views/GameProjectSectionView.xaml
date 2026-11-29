@@ -1,0 +1,219 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Views.GameProjectSectionView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
+	xmlns:game="clr-namespace:TombIDE.Presentation.Game;assembly=TombIDE.Presentation"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
+	d:DataContext="{d:DesignInstance Type=game:ProjectSectionViewModel}"
+	Focusable="False"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="GameResources.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<!--  A folder of the project: its label, the path as a read-only line (a path inside the project has its prefix muted), Open, and Change... or the word Fixed.  -->
+			<DataTemplate DataType="{x:Type game:LocationRowViewModel}">
+				<Grid
+					Margin="0,0,0,4"
+					AutomationProperties.AutomationId="{Binding Kind, StringFormat=Location.{0}}"
+					ToolTip="{Binding FullPath}">
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition
+							Width="Auto"
+							MinWidth="96"
+							SharedSizeGroup="LocationLabel" />
+						<ColumnDefinition Width="*" />
+						<ColumnDefinition Width="Auto" />
+						<ColumnDefinition
+							Width="Auto"
+							MinWidth="76"
+							SharedSizeGroup="LocationChange" />
+					</Grid.ColumnDefinitions>
+					<Grid.ContextMenu>
+						<ContextMenu>
+							<MenuItem
+								Command="{Binding OpenCommand}"
+								Header="{loc:Localize ~TombIDE.Shell.Game.View.Open}" />
+							<MenuItem
+								Command="{Binding CopyCommand}"
+								Header="{loc:Localize ~TombIDE.Shell.Game.View.CopyFullPath}" />
+						</ContextMenu>
+					</Grid.ContextMenu>
+
+					<TextBlock
+						Margin="0,0,16,0"
+						VerticalAlignment="Center"
+						Text="{Binding Label}"
+						TextWrapping="Wrap" />
+					<TextBlock
+						Grid.Column="1"
+						VerticalAlignment="Center"
+						TextTrimming="CharacterEllipsis">
+						<Run
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{Binding Prefix, Mode=OneWay}" /><Run Text="{Binding Path, Mode=OneWay}" />
+					</TextBlock>
+					<Button
+						Grid.Column="2"
+						Margin="8,0,0,0"
+						AutomationProperties.AutomationId="{Binding Kind, StringFormat=OpenLocation.{0}}"
+						Command="{Binding OpenCommand}"
+						Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+						ToolTip="{loc:Localize ~TombIDE.Shell.Game.View.OpenTooltip}">
+						<Image
+							Width="16"
+							Height="16"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding Source=General/folder, Converter={StaticResource IconImage}}" />
+					</Button>
+					<Button
+						Grid.Column="3"
+						Margin="4,0,0,0"
+						HorizontalAlignment="Left"
+						AutomationProperties.AutomationId="{Binding Kind, StringFormat=ChangeLocation.{0}}"
+						Command="{Binding ChangeCommand}"
+						Content="{loc:Localize ~TombIDE.Shell.Game.View.Change}"
+						Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+						Visibility="{Binding CanChange, Converter={StaticResource VisibleIfTrue}}" />
+					<TextBlock
+						Grid.Column="3"
+						Margin="10,0,0,0"
+						VerticalAlignment="Center"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{loc:Localize ~TombIDE.Shell.Game.View.Fixed}"
+						ToolTip="{loc:Localize ~TombIDE.Shell.Game.View.FixedTooltip}"
+						Visibility="{Binding IsFixed, Converter={StaticResource VisibleIfTrue}}" />
+				</Grid>
+			</DataTemplate>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The Project section (design U01, U06, U08): the name with Rename Project..., the launcher with Rename Launcher..., and the locations as read-only rows. The rows are the settings sheet of the
+		setup pages: what and why on the left (272 px), the controls on the right, a hairline between. A long name wraps in its row. A project of the legacy structure has no launcher and says so.
+	-->
+	<StackPanel Grid.IsSharedSizeScope="True">
+		<views:GameSectionHeader />
+
+		<Border Style="{StaticResource SettingsRow}">
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="272" />
+					<ColumnDefinition Width="24" />
+					<ColumnDefinition Width="*" />
+				</Grid.ColumnDefinitions>
+				<StackPanel>
+					<TextBlock
+						Style="{StaticResource SettingsTitle}"
+						Text="{loc:Localize ~TombIDE.Shell.Game.View.Project.Name}" />
+					<TextBlock
+						Style="{StaticResource SettingsDescription}"
+						Text="{loc:Localize ~TombIDE.Shell.Game.View.Project.NameDescription}" />
+				</StackPanel>
+				<StackPanel Grid.Column="2">
+					<TextBlock
+						AutomationProperties.AutomationId="GameProjectName"
+						Text="{Binding ProjectName}"
+						TextWrapping="Wrap" />
+					<Button
+						Margin="-6,8,0,0"
+						AutomationProperties.AutomationId="RenameProject"
+						Command="{Binding RenameProjectCommand}"
+						Style="{StaticResource GameActionButton}">
+						<StackPanel Orientation="Horizontal">
+							<Image
+								Width="16"
+								Height="16"
+								Margin="0,0,6,0"
+								RenderOptions.BitmapScalingMode="HighQuality"
+								Source="{Binding Source=General/edit, Converter={StaticResource IconImage}}" />
+							<TextBlock
+								VerticalAlignment="Center"
+								Text="{loc:Localize ~TombIDE.Shell.Game.View.RenameProject}" />
+						</StackPanel>
+					</Button>
+				</StackPanel>
+			</Grid>
+		</Border>
+
+		<Border Style="{StaticResource SettingsRow}">
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="272" />
+					<ColumnDefinition Width="24" />
+					<ColumnDefinition Width="*" />
+				</Grid.ColumnDefinitions>
+				<StackPanel>
+					<TextBlock
+						Style="{StaticResource SettingsTitle}"
+						Text="{loc:Localize ~TombIDE.Shell.Game.View.Project.Launcher}" />
+					<TextBlock
+						Style="{StaticResource SettingsDescription}"
+						Text="{loc:Localize ~TombIDE.Shell.Game.View.Project.LauncherDescription}" />
+				</StackPanel>
+				<StackPanel Grid.Column="2">
+					<TextBlock
+						AutomationProperties.AutomationId="GameLauncherName"
+						Text="{Binding LauncherFileName}"
+						TextWrapping="Wrap"
+						Visibility="{Binding HasLauncher, Converter={StaticResource VisibleIfTrue}}" />
+					<Button
+						Margin="-6,8,0,0"
+						AutomationProperties.AutomationId="RenameLauncher"
+						Command="{Binding RenameLauncherCommand}"
+						Style="{StaticResource GameActionButton}"
+						Visibility="{Binding HasLauncher, Converter={StaticResource VisibleIfTrue}}">
+						<StackPanel Orientation="Horizontal">
+							<Image
+								Width="16"
+								Height="16"
+								Margin="0,0,6,0"
+								RenderOptions.BitmapScalingMode="HighQuality"
+								Source="{Binding Source=General/edit, Converter={StaticResource IconImage}}" />
+							<TextBlock
+								VerticalAlignment="Center"
+								Text="{loc:Localize ~TombIDE.Shell.Game.View.RenameLauncher}" />
+						</StackPanel>
+					</Button>
+					<TextBlock
+						AutomationProperties.AutomationId="GameNoLauncher"
+						Foreground="{DynamicResource Brush_Text_Muted}"
+						Text="{Binding NoLauncherText}"
+						TextWrapping="Wrap" />
+				</StackPanel>
+			</Grid>
+		</Border>
+
+		<Border Style="{StaticResource SettingsRow}">
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="272" />
+					<ColumnDefinition Width="24" />
+					<ColumnDefinition Width="*" />
+				</Grid.ColumnDefinitions>
+				<StackPanel>
+					<TextBlock
+						Style="{StaticResource SettingsTitle}"
+						Text="{loc:Localize ~TombIDE.Shell.Game.View.Project.Locations}" />
+					<TextBlock
+						Style="{StaticResource SettingsDescription}"
+						Text="{loc:Localize ~TombIDE.Shell.Game.View.Project.LocationsDescription}" />
+				</StackPanel>
+				<ItemsControl
+					Grid.Column="2"
+					AutomationProperties.AutomationId="GameLocations"
+					Focusable="False"
+					IsTabStop="False"
+					ItemsSource="{Binding Locations}" />
+			</Grid>
+		</Border>
+	</StackPanel>
+</UserControl>

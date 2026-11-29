@@ -1,0 +1,95 @@
+<UserControl
+	x:Class="TombIDE.Wpf.Controls.ColorField"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:darkUI="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+	xmlns:local="clr-namespace:TombIDE.Wpf.Controls"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
+	x:Name="Root"
+	Focusable="False">
+
+	<!--
+		A colour of a setting (design U04, Q9): a button that shows the colour and its hex text and opens a popup under it. The popup has the recent colours, the standard ones and the colour picker of
+		DarkUI (the surface, the hue, red, green and blue, the hex box), so that the Windows colour dialog is not needed. A change shows at once; Esc puts back the colour that the field had when it opened.
+		It is made of the DropDownButton, the ColorPickerButton (a swatch) and the ColorPicker of DarkUI.
+	-->
+	<darkUI:DropDownButton
+		x:Name="Drop"
+		Height="24"
+		HorizontalAlignment="Left"
+		AutomationProperties.Name="{Binding AutomationName, ElementName=Root}"
+		DropDownPosition="Bottom"
+		PreviewKeyDown="OnPreviewKeyDown">
+		<darkUI:DropDownButton.Content>
+			<StackPanel
+				Margin="2,0"
+				Orientation="Horizontal">
+				<Border
+					Width="32"
+					Height="14"
+					Background="{Binding SelectedColor, ElementName=Root, Converter={x:Static local:ColorField.BrushConverter}}"
+					BorderBrush="{DynamicResource Brush_Border}"
+					BorderThickness="1" />
+				<TextBlock
+					Margin="8,0,0,0"
+					VerticalAlignment="Center"
+					Text="{Binding SelectedColor, ElementName=Root, Converter={x:Static local:ColorField.HexConverter}}" />
+			</StackPanel>
+		</darkUI:DropDownButton.Content>
+		<darkUI:DropDownButton.DropDownContent>
+			<StackPanel
+				Width="256"
+				Margin="8">
+				<TextBlock
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{loc:Localize ~TombIDE.Shell.Game.View.Color.Recent}" />
+				<ItemsControl
+					Margin="0,4,0,8"
+					Focusable="False"
+					ItemsSource="{Binding Recent, ElementName=Root}">
+					<ItemsControl.ItemsPanel>
+						<ItemsPanelTemplate>
+							<WrapPanel />
+						</ItemsPanelTemplate>
+					</ItemsControl.ItemsPanel>
+					<ItemsControl.ItemTemplate>
+						<DataTemplate>
+							<darkUI:ColorPickerButton
+								Width="20"
+								Height="20"
+								Margin="0,0,4,4"
+								Click="OnSwatchClick"
+								SelectedColor="{Binding Mode=OneWay}"
+								ToolTip="{Binding Converter={x:Static local:ColorField.HexConverter}}" />
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+				<TextBlock
+					Foreground="{DynamicResource Brush_Text_Muted}"
+					Text="{loc:Localize ~TombIDE.Shell.Game.View.Color.Standard}" />
+				<ItemsControl
+					Margin="0,4,0,8"
+					Focusable="False"
+					ItemsSource="{x:Static local:ColorField.Standard}">
+					<ItemsControl.ItemsPanel>
+						<ItemsPanelTemplate>
+							<WrapPanel />
+						</ItemsPanelTemplate>
+					</ItemsControl.ItemsPanel>
+					<ItemsControl.ItemTemplate>
+						<DataTemplate>
+							<darkUI:ColorPickerButton
+								Width="20"
+								Height="20"
+								Margin="0,0,4,4"
+								Click="OnSwatchClick"
+								SelectedColor="{Binding Mode=OneWay}"
+								ToolTip="{Binding Converter={x:Static local:ColorField.HexConverter}}" />
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+				<darkUI:ColorPicker SelectedColor="{Binding SelectedColor, ElementName=Root, Mode=TwoWay}" />
+			</StackPanel>
+		</darkUI:DropDownButton.DropDownContent>
+	</darkUI:DropDownButton>
+</UserControl>

@@ -54,7 +54,8 @@ public sealed class ShellImageConverter : IValueConverter
 					return LoadPng("Resources/Badges/" + key + ".png");
 
 				case ShellImageKind.Mode:
-					return LoadPng("Resources/Modes/" + key + ".png");
+					// A mode picture is a PNG of the application, or an icon of TombLib.Icons (the key names its category: the Game page has one).
+					return key.Contains('/', StringComparison.Ordinal) ? IconSources.Load(IconId.Parse(key)) : LoadPng("Resources/Modes/" + key + ".png");
 
 				case ShellImageKind.Tile:
 					return LoadPng("Resources/Tiles/" + key + ".png");

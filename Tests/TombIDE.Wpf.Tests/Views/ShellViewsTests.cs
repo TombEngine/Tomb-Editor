@@ -147,11 +147,11 @@ public class ShellViewsTests
 			_ = WpfTestHost.Render(view, 48, 500, "sidebar-toggle");
 
 			BoundToggleButton[] tiles = [.. FindAll<BoundToggleButton>(view)];
-			BoundToggleButton utilities = tiles.Single(static tile => System.Windows.Automation.AutomationProperties.GetAutomationId(tile) == "Mode.utilities");
+			BoundToggleButton game = tiles.Single(static tile => System.Windows.Automation.AutomationProperties.GetAutomationId(tile) == "Mode.game");
 			BoundToggleButton levels = tiles.Single(static tile => System.Windows.Automation.AutomationProperties.GetAutomationId(tile) == "Mode.levels");
 
 			// A screen reader toggles the tile; the mode must change with it, and the tile of the mode that was shown must not stay checked.
-			((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(utilities)).Toggle();
+			((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(game)).Toggle();
 			((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(levels)).Toggle();
 			((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(levels)).Toggle();
 
@@ -227,7 +227,7 @@ public class ShellViewsTests
 			Assert.AreEqual(session.Loading.Steps.Count, FindAll<TextBlock>(view).Count(block => session.Loading.Steps.Any(step => step.Text == block.Text)), "Each step is a line.");
 			Assert.IsNotNull(Find<ProgressBar>(view));
 			Assert.IsNotNull(Find<Button>(view, static button => button.Command is not null), "Cancel is a button.");
-			Assert.IsNull(Find<Button>(view, button => button.Command == session.Notice?.ShowBackupCommand), "The notice is not on the loading surface.");
+			Assert.IsNull(Find<Button>(view, button => button.Command == session.Notice?.Actions[0].Command), "The notice is not on the loading surface.");
 
 			gate.SetResult();
 		});
@@ -252,7 +252,7 @@ public class ShellViewsTests
 			_ = WpfTestHost.Render(view, 900, 420, "mode-page-no-notice");
 
 			Assert.IsNull(second.Notice);
-			Assert.IsNull(Find<Border>(view, static border => System.Windows.Automation.AutomationProperties.GetAutomationId(border) == "ConversionNotice"), "No notice, no frame.");
+			Assert.IsNull(Find<InfoBar>(view, static bar => System.Windows.Automation.AutomationProperties.GetAutomationId(bar) == "ConversionNotice"), "No notice, no frame.");
 		});
 	}
 
@@ -269,10 +269,10 @@ public class ShellViewsTests
 
 			_ = WpfTestHost.Render(view, 900, 420, "mode-page-notice");
 
-			Button showBackup = Find<Button>(view, button => button.Command == notice.ShowBackupCommand) ?? throw new AssertFailedException("No Show Backup button.");
+			Button showBackup = Find<Button>(view, button => button.Command == notice.Actions[0].Command) ?? throw new AssertFailedException("No Show Backup button.");
 			Button dismiss = Find<Button>(view, button => button.Command == notice.DismissCommand) ?? throw new AssertFailedException("No Dismiss button.");
 
-			Border frame = Find<Border>(view, static border => System.Windows.Automation.AutomationProperties.GetAutomationId(border) == "ConversionNotice") ?? throw new AssertFailedException("No notice frame.");
+			InfoBar frame = Find<InfoBar>(view, static bar => System.Windows.Automation.AutomationProperties.GetAutomationId(bar) == "ConversionNotice") ?? throw new AssertFailedException("No notice frame.");
 
 			Assert.AreEqual(Visibility.Visible, frame.Visibility);
 			Assert.IsTrue(showBackup.ActualWidth > 0 && dismiss.ActualWidth > 0, "Both actions are laid out.");

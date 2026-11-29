@@ -4,8 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
-	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
-	xmlns:local="clr-namespace:TombIDE.Wpf.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
 	d:DataContext="{d:DesignInstance Type=pages:ModePageViewModel}"
@@ -69,13 +67,7 @@
 			Grid.Row="1"
 			Content="{Binding Notice}"
 			Focusable="False"
-			IsTabStop="False">
-			<ContentControl.Resources>
-				<DataTemplate DataType="{x:Type loading:ConversionNoticeViewModel}">
-					<local:SessionNoticeView />
-				</DataTemplate>
-			</ContentControl.Resources>
-		</ContentControl>
+			IsTabStop="False" />
 
 		<StackPanel
 			Grid.Row="2"

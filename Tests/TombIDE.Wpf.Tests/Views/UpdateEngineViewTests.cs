@@ -1,3 +1,4 @@
+using DarkUI.WPF.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.Core.EngineUpdate;
@@ -145,7 +146,7 @@ public class UpdateEngineViewTests
 			_ = WpfTestHost.Render(view, 1280, 800, "level-manager-engine-notice");
 			_ = WpfTestHost.Render(bar, 1280, 22, "status-bar-engine-state");
 
-			Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Available(Tomb Engine|1.9.1.0|2.0.2.0)", ById<TextBlock>(view, "EngineNoticeText").Text);
+			Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Available(Tomb Engine|1.9.1.0|2.0.2.0)", ById<InfoBar>(view, "EngineNotice").Message);
 			Assert.IsTrue(ById<Button>(view, "EngineNoticeAction").IsEnabled);
 			Assert.AreEqual("TombIDE.Shell.EngineUpdate.Item.Available", ById<TextBlock>(bar, "EngineState").Text);
 		});

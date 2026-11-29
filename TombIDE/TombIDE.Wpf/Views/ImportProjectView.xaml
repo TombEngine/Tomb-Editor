@@ -7,8 +7,8 @@
 	xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:setup="clr-namespace:TombIDE.Presentation.ProjectSetup;assembly=TombIDE.Presentation"
-	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
+	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	d:DataContext="{d:DesignInstance Type=setup:ImportProjectViewModel}"
 	TextElement.Foreground="{DynamicResource Brush_Text}"
 	mc:Ignorable="d">
@@ -107,50 +107,11 @@
 					</ItemsControl.ItemTemplate>
 				</ItemsControl>
 
-				<!--  The one-time conversion notice (design V05): the notice frame with the Highlight edge and 12 px padding; it names the file, its backup and how to go back.  -->
-				<Border
-					Padding="12"
-					AutomationProperties.AutomationId="ImportConversionNotice"
-					BorderBrush="{DynamicResource Brush_FocusHighlight}"
-					BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
-					DataContext="{Binding Notice}">
-					<Border.Margin>
-						<Thickness Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}" />
-					</Border.Margin>
-					<Border.Style>
-						<Style TargetType="{x:Type Border}">
-							<Setter Property="Visibility" Value="Visible" />
-							<Style.Triggers>
-								<DataTrigger Binding="{Binding}" Value="{x:Null}">
-									<Setter Property="Visibility" Value="Collapsed" />
-								</DataTrigger>
-							</Style.Triggers>
-						</Style>
-					</Border.Style>
-					<StackPanel Orientation="Horizontal">
-						<Image
-							Width="16"
-							Height="16"
-							VerticalAlignment="Top"
-							Source="{Binding Source=Misc/DarkUI/info, Converter={StaticResource IconImage}}" />
-						<StackPanel Margin="8,0,0,0">
-							<TextBlock
-								FontWeight="SemiBold"
-								Text="{Binding Title}" />
-							<TextBlock
-								MaxWidth="740"
-								Margin="0,4,0,0"
-								Text="{Binding Body}"
-								TextWrapping="Wrap" />
-							<TextBlock
-								MaxWidth="740"
-								Margin="0,4,0,0"
-								Foreground="{DynamicResource Brush_Text_Muted}"
-								Text="{Binding Note}"
-								TextWrapping="Wrap" />
-						</StackPanel>
-					</StackPanel>
-				</Border>
+				<!--  The one-time conversion notice (design V05): the notice of the application, which names the file, its backup and how to go back; nothing when the folder has no project file of TombIDE 1.x.  -->
+				<ContentControl
+					Content="{Binding Notice}"
+					Focusable="False"
+					IsTabStop="False" />
 
 				<!--  The form: the detection, then the name and the folders. A folder that has a project file is opened, not imported: its fields are read only.  -->
 				<Grid IsEnabled="{Binding CanEditProject}">

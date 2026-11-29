@@ -118,6 +118,23 @@
 						Foreground="{DynamicResource Brush_Text_Error}"
 						Text="{Binding ProblemText}" />
 				</StackPanel>
+				<Button
+					Margin="10,0,0,0"
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="StatusPageProblems"
+					Command="{Binding PageProblemCommand}"
+					Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+					Visibility="{Binding HasPageProblems, Converter={StaticResource VisibleIfTrue}}">
+					<StackPanel Orientation="Horizontal">
+						<Image
+							Width="12"
+							Height="12"
+							Source="{Binding Source=Misc/DarkUI/warning, Converter={StaticResource IconImage}}" />
+						<TextBlock
+							Margin="4,0,0,0"
+							Text="{Binding PageProblemText}" />
+					</StackPanel>
+				</Button>
 			</StackPanel>
 		</StatusBarItem>
 	</StatusBar>

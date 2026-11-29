@@ -12,6 +12,7 @@
 		<ResourceDictionary Source="Styles/FocusVisualStyle.xaml" />
 		<ResourceDictionary Source="Styles/GridSplitter.xaml" />
 		<ResourceDictionary Source="Styles/GroupBox.xaml" />
+		<ResourceDictionary Source="Styles/InfoBar.xaml" />
 		<ResourceDictionary Source="Styles/Label.xaml" />
 		<ResourceDictionary Source="Styles/ListBox.xaml" />
 		<ResourceDictionary Source="Styles/Menu.xaml" />

@@ -933,14 +933,32 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       `EngineNoticeViewModel` and `ConversionNoticeViewModel` derive from it and the Import Project notice is one. Undo of image, icon and launcher changes goes through the status bar and
       `Undo.UndoAsync` over the session's script requests. Tests (Core.Tests `GamePage`, 74 view model tests with a harness over the real services and a fixture of every engine; the notices, the
       keys of every text that the page builds from a data value, the Core icon fix). Core 2,278 -> 2,352.
-- [ ] 8.2e WPF. `Wpf/Game/`: the page and section views, the jump bar (a scroll-spy behaviour), the slot view with
+- [x] 8.2e WPF. `Wpf/Game/`: the page and section views, the jump bar (a scroll-spy behaviour), the slot view with
       the screen shape chip and its menu (U16, U17), the icon strip, the splash preview (gradient bars over the
       picture). DarkUI.WPF: the `InfoBar` control (U20; the icon, the first text line and the actions share one
       24 px band, so the icon is centred on the first line); `SessionNoticeView`, `EngineNoticeView` and the Import
       Project notice move onto it and are deleted. The colour popup is built from the existing `DropDownButton`,
       `ColorPicker` and `ColorPickerButton`, and the alphas and the time use `NumericUpDown`. Slot actions are
-      toolbar button lists under the slot text, and one problem row template is shared with the Level Manager's
+      toolbar button lists under the text, and one problem row template is shared with the Level Manager's
       Problems tab. TombLib.Icons: the Game glyph. Localization keys for every string. Size M.
+      Done (2026-11-29), in `TombIDE.Wpf/Views`, `Controls` and `Imaging` (the folder is `Views`, as for the other pages). `GamePageView` (the heading and the jump bar in the pinned header,
+      the 872 px column under it; the scroll spy is `ScrollSpy.FindCurrent`, tested; a jump or a Command Center entry scrolls at once (no animation: the DarkUI test scan allows none) and puts the focus on the title
+      of the section; the page reads the files again when the view is shown again), `GameSectionHeader` (title, guide, expander), `GameProjectSectionView`, `GameIconSectionView` (the images at
+      real size on a dark and a light surface, which stack when the column is narrow; an .ico dropped on the section), `GameSplashSectionView` (the 514 px preview column and the controls
+      beside it in a wrap panel, a picture dropped on the preview, the empty state, the bars disabled with their reason), `GameImagesSectionView` and `GameSlotView` (the settings row of
+      the setup pages; the actions as toolbar buttons with an ellipsis; `PicturePreview` draws the picture by the layout of the engine, or a logo at real size on a checkerboard; the chip is a
+      `DropDownButton` with the menu; the caption strip; a picture dropped on the preview). Pixels become a frozen `BitmapSource` only in `RasterImageConverter`. `SplashPreview` draws the
+      bars as gradients at their own opacity (18 px and 48 px at 512 px, the mock's heights), `ColorField` is the colour popup (a `DropDownButton` over recent and standard swatches made of
+      `ColorPickerButton`s and the `ColorPicker`; Esc puts back the colour it opened with). DarkUI.WPF: `InfoBar` and its band panel (the glyph of the application or one of the severity, the
+      title, the message, actions that move under the text below 320 px of text, content, a footer over a hairline, a close button, a group for UI Automation) in `Styles/InfoBar.xaml`.
+      One template in `ShellTemplates.xaml` maps every `NoticeViewModel` to it (actions, link, problem rows, footer buttons); `SessionNoticeView`, `EngineNoticeView` and the frame of Import
+      Project are deleted. `ProblemRow` (14 px icon, semibold subject, text, the fixes as toolbar buttons under it, hairline, 8 px padding) is the row of the notices and of the Problems tab
+      of the Level Manager. The status bar has the "N problems" button. TombLib.Icons has `Misc/ide-game` (SVG and the four buckets, drawn with GDI+ because the node rasterizer is not
+      installed); the mode loader takes any key with a category. Every string is in `TombIDE.json` (`Shell.Game`, the slot labels in `Game`). Tests: `TombIDE.Wpf.Tests` `GamePageViewTests` (14:
+      the sections, the jump bar, a jump and the scroll spy, the slots, the chip and caption, the icon surfaces, the splash section and its preview pixels, the project rows, the legacy
+      structure, the status bar item, the pending picture's rows and footer, the bitmap converter, the scroll spy rule) and `Controls/InfoBarTests` (9: the frame, the band centring, a long
+      text, the move of the actions, the glyphs, content and footer, close, automation), and the notice tests of the old views moved onto the `InfoBar`. The DarkUI.WPF test project is on the
+      branch of the DarkUI modernization and not on this one, so the InfoBar tests are in `TombIDE.Wpf.Tests` (section 6). Wpf 123 -> 147.
 - [ ] 8.2f Verification. The real exe on temporary copies of a TRNG, a TR1X, a TR2X, a TR3X and a Tomb Engine
       project and a TRNG project of the legacy structure: every slot changed, fixed, blanked and reset, a TRX
       version added and removed, the icon written and checked in Explorer, splash.xml edited and Live Preview run,
@@ -1184,6 +1202,13 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Game page, folder changes | A change plans through `ProjectFolderService`, asks once (the summary, the levels that leave the list, "the Scripting Studio starts again") and applies with the studio stopped and made again (`RunWithStudioRestartAsync`, as the rename of the project folder does); a script folder without the main script is refused before anything is asked | Follows from the design (U11) |
 | Launcher icon fix of the launcher's own icon | `ILauncherIconService.AddMissingSizesAsync` makes the sizes from the largest image of the icon that the launcher has and writes it with Undo; the service had only the fix of a chosen .ico | Follows from the design (U05) |
 | Screen shape setting | `IdeSettings.GamePreviewShape` (a width and a height) is the remembered shape, one for the page and every project; the old `StandardAspectRatioPreviewEnabled` is not read | Follows from the design (U16) |
+| InfoBar | The notice is `DarkUI.WPF.CustomControls.InfoBar` (a content control with a severity, a glyph, a title, a message, actions, content, a footer and a close button; it knows no application type). Its default style is applied through the theme dictionary: a control that is not in a window has to be given the style explicitly (the tests do) | Follows from the design (U20) |
+| InfoBar tests | The DarkUI.WPF test project (`Tests/DarkUI.WPF.Tests`) is only on the branch `Nickelony/DarkUI-modernization`, not on this one, so the InfoBar tests are in `Tests/TombIDE.Wpf.Tests/Controls` and move there when that branch is merged; the suite of that project could not be run against this branch (its goldens belong to the modernized styles) | To confirm |
+| Notice link and the Import Project note | The link of the engine notice (the legacy structure) is a toolbar button under the message; the Import Project notice has its body and its note as one message | Follows from the design (U20) |
+| Problems tab of the Level Manager | The rows are the shared `ProblemRow` (8 px padding over a hairline, subject in semibold with a colon), not the 20 px line of before | Follows from the design (U20) |
+| Splash preview bars | The bars are drawn 18 px and 48 px high at 512 px (the mock's proportions) and the acrylic accent is a gradient stand-in; the real heights and the message of the launcher have to be checked against PLAY.exe | To confirm (8.2f) |
+| Icon surfaces | The dark and the light surface are 412 px wide at most and wrap under each other when they do not fit (an icon with the 24 px image does not fit two across in the 840 px column) | To confirm |
+| Game glyph | `Misc/ide-game` in TombLib.Icons (a picture in a frame); the PNG buckets were drawn with GDI+ because `buckets.js` needs packages that are not installed here, and are to be regenerated by the pipeline | To confirm |
 
 ## 6a. Later, only if users ask for it
 

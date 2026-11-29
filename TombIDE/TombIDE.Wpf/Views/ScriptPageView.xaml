@@ -3,8 +3,6 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:loading="clr-namespace:TombIDE.Presentation.Shell.Loading;assembly=TombIDE.Presentation"
-	xmlns:local="clr-namespace:TombIDE.Wpf.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:pages="clr-namespace:TombIDE.Presentation.Shell.Pages;assembly=TombIDE.Presentation"
 	xmlns:studio="clr-namespace:TombIDE.Wpf.Studio"
@@ -26,13 +24,7 @@
 			Grid.Row="0"
 			Content="{Binding Notice}"
 			Focusable="False"
-			IsTabStop="False">
-			<ContentControl.Resources>
-				<DataTemplate DataType="{x:Type loading:ConversionNoticeViewModel}">
-					<local:SessionNoticeView />
-				</DataTemplate>
-			</ContentControl.Resources>
-		</ContentControl>
+			IsTabStop="False" />
 
 		<studio:StudioSurface
 			x:Name="Surface"

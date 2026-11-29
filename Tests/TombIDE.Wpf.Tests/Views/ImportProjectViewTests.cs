@@ -1,3 +1,4 @@
+using DarkUI.WPF.CustomControls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -84,9 +85,7 @@ public class ImportProjectViewTests
 			Assert.IsTrue(run.IsDefault);
 			Assert.IsTrue(run.IsEnabled);
 
-			Border notice = FindAll<Border>(view).Single(static border => AutomationId(border) == "ImportConversionNotice");
-
-			Assert.AreEqual(Visibility.Collapsed, notice.Visibility, "No project file of TombIDE 1.x, no notice.");
+			Assert.IsFalse(FindAll<InfoBar>(view).Any(static bar => AutomationId(bar) == "ImportConversionNotice"), "No project file of TombIDE 1.x, no notice.");
 		});
 	}
 
@@ -102,9 +101,11 @@ public class ImportProjectViewTests
 
 			_ = WpfTestHost.Render(view, 1200, 760, "import-project-notice");
 
-			Border notice = FindAll<Border>(view).Single(static border => AutomationId(border) == "ImportConversionNotice");
+			InfoBar notice = FindAll<InfoBar>(view).Single(static bar => AutomationId(bar) == "ImportConversionNotice");
 
 			Assert.AreEqual(Visibility.Visible, notice.Visibility);
+			StringAssert.Contains(notice.Message, "TombIDE.Shell.ImportProject.Notice.Body");
+			Assert.AreEqual("TombIDE.Shell.ImportProject.Notice.Title", notice.Title);
 			Assert.AreEqual(12, notice.Padding.Left, "The notice has 12 px padding.");
 			Assert.IsTrue(notice.ActualHeight > 40);
 			Assert.IsFalse(page.CanEditProject);
