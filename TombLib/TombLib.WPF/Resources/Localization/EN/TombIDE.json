@@ -2568,6 +2568,8 @@
 				"Surface": "Surface of the icon",
 				"Tile": "Scaled from {0} to {1} px",
 				"TileTooltip": "How the Large icons view of Explorer shows the icon: the {0} px image scaled down to {1} px.",
+				"TileFallback": "Windows uses {0} px",
+				"TileFallbackTooltip": "The icon has no 256 px image, so the Large icons view of Explorer shows the {0} px image as it is, centred in its cell.",
 				"NoIcon": "This launcher has no icon. Windows shows its default program icon.",
 				"SlotName": "{0} px",
 				"SlotEmptyName": "{0} px, empty",

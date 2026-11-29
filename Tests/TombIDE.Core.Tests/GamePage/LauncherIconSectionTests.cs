@@ -68,6 +68,30 @@ public class LauncherIconSectionTests
 	}
 
 	[TestMethod]
+	public async Task WithNo256ImageTheLargeSlotAndTheTileShowTheLargestImageAsItIsWithTheFallbackFrame()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		string launcher = _harness.Project.FindProjectLauncher() ?? throw new AssertFailedException("No launcher.");
+
+		File.WriteAllBytes(launcher, ExecutableIconWriter.Replace(File.ReadAllBytes(launcher), new IconImageSet([IconImage.FromBitmap(Picture(48, 11)), IconImage.FromBitmap(Picture(32, 12)), IconImage.FromBitmap(Picture(16, 13))])));
+
+		await page.Icon.RefreshAsync();
+
+		IconSlotViewModel large = page.Icon.Largest!;
+
+		Assert.AreEqual(256, large.Size);
+		Assert.IsTrue(large.IsFallback);
+		Assert.AreEqual(48, large.DrawnSize, "Not stretched: the 48 px image at its own size, centred.");
+
+		IconTileViewModel tile = page.Icon.Tile!;
+
+		Assert.IsTrue(tile.IsFallback, "The tile has the dashed frame too.");
+		Assert.AreEqual(96, tile.Size, "The cell is the size of the tile.");
+		Assert.AreEqual(48, tile.DrawnSize, "The image is not enlarged.");
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.TileFallback(48)", tile.Label, "It says what Windows uses, not that it is scaled.");
+	}
+
+	[TestMethod]
 	public async Task AnIconThatHoldsOnlyAFewSizesKeepsItsSlotsAndFillsTheMissingOnesWithWhatWindowsDraws()
 	{
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);

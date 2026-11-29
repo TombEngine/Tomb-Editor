@@ -17,12 +17,13 @@ namespace TombIDE.Core.Game;
 public sealed record IconSlotPreview(int Size, RasterImage? Source, int SourceSize, int DrawnSize, bool IsFallback);
 
 /// <summary>
-/// What the scaled tile of the mosaic shows: the 256 px image, or the largest image when the icon has none of 256 px, scaled to the size that the Large icons view of Explorer draws.
+/// What the tile of the mosaic shows: the 256 px image scaled down to the size that the Large icons view of Explorer draws, or, when the icon has none of 256 px, the largest image as it is, centred in the cell.
 /// </summary>
 /// <param name="Source">The image.</param>
 /// <param name="SourceSize">The edge of the image in pixels.</param>
-/// <param name="DrawnSize">The edge of the tile (<see cref="LauncherIconSizes.LargeIconsView"/>).</param>
-public sealed record IconTilePreview(RasterImage Source, int SourceSize, int DrawnSize);
+/// <param name="DrawnSize">The edge at which the image is drawn, centred in the tile cell: the size of the tile, or the size of the image when it is smaller (an image is never enlarged).</param>
+/// <param name="IsFallback">Whether the icon has no 256 px image, so that the tile shows the largest image as Windows does, as it is and centred.</param>
+public sealed record IconTilePreview(RasterImage Source, int SourceSize, int DrawnSize, bool IsFallback);
 
 /// <summary>
 /// Works out the slots of the icon mosaic as Windows would draw the icon: a size that the icon holds is shown as it is; a size that it lacks shows the nearest larger image scaled down to the
@@ -57,7 +58,11 @@ public static class LauncherIconPreview
 		LauncherIconImage[] held = Held(images);
 		LauncherIconImage? source = held.FirstOrDefault(static image => image.Width == LauncherIconSizes.Largest) ?? held.OrderByDescending(static image => image.Width).FirstOrDefault();
 
-		return source?.Pixels is { } pixels ? new IconTilePreview(pixels, source.Width, LauncherIconSizes.LargeIconsView) : null;
+		if (source?.Pixels is not { } pixels)
+			return null;
+
+		// A larger image is scaled down into the cell; a smaller one is never enlarged, only centred.
+		return new IconTilePreview(pixels, source.Width, Math.Min(LauncherIconSizes.LargeIconsView, source.Width), source.Width != LauncherIconSizes.Largest);
 	}
 
 	private static LauncherIconImage[] Held(IReadOnlyList<LauncherIconImage> images)

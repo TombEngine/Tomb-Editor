@@ -64,13 +64,25 @@
 					AutomationProperties.AutomationId="IconTile"
 					AutomationProperties.Name="{Binding Label}"
 					ToolTip="{Binding Tooltip}">
-					<Image
+					<Grid
 						Width="{Binding Size}"
 						Height="{Binding Size}"
-						HorizontalAlignment="Left"
-						RenderOptions.BitmapScalingMode="HighQuality"
-						Source="{Binding Pixels, Converter={StaticResource RasterImage}}"
-						Stretch="Uniform" />
+						HorizontalAlignment="Left">
+						<Image
+							Width="{Binding DrawnSize}"
+							Height="{Binding DrawnSize}"
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding Pixels, Converter={StaticResource RasterImage}}"
+							Stretch="Fill" />
+						<Rectangle
+							Opacity="0.6"
+							Stroke="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
+							StrokeDashArray="3 3"
+							StrokeThickness="1"
+							Visibility="{Binding IsFallback, Converter={StaticResource VisibleIfTrue}}" />
+					</Grid>
 					<TextBlock
 						Margin="0,4,0,0"
 						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"

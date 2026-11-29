@@ -23,7 +23,8 @@ public class LauncherIconPreviewTests
 		IconTilePreview tile = LauncherIconPreview.ResolveTile(Icon(256, 48, 32, 16))!;
 
 		Assert.AreEqual(256, tile.SourceSize);
-		Assert.AreEqual(96, tile.DrawnSize);
+		Assert.AreEqual(96, tile.DrawnSize, "A larger image is scaled down to the tile.");
+		Assert.IsFalse(tile.IsFallback);
 	}
 
 	[TestMethod]
@@ -44,8 +45,11 @@ public class LauncherIconPreviewTests
 
 		IconTilePreview tile = LauncherIconPreview.ResolveTile(Icon(48, 32, 16))!;
 
-		Assert.AreEqual(48, tile.SourceSize, "The tile comes from the largest image when there is no 256 px image, and is scaled up.");
-		Assert.AreEqual(96, tile.DrawnSize);
+		Assert.AreEqual(48, tile.SourceSize, "The tile shows the largest image when there is no 256 px image.");
+		Assert.AreEqual(48, tile.DrawnSize, "At its own size, centred: Windows does not enlarge it.");
+		Assert.IsTrue(tile.IsFallback, "With the dashed frame of a fallback.");
+		Assert.AreEqual(128, LauncherIconPreview.ResolveTile(Icon(128, 32))!.SourceSize);
+		Assert.AreEqual(96, LauncherIconPreview.ResolveTile(Icon(128, 32))!.DrawnSize, "An image larger than the tile is scaled down into it, fallback or not.");
 	}
 
 	[TestMethod]

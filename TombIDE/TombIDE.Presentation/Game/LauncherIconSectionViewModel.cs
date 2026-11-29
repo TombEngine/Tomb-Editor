@@ -36,10 +36,12 @@ public sealed record IconImageViewModel(int Size, RasterImage? Pixels, bool IsOp
 /// real image of the icon. It sits at the top of the right column of the mosaic, beside the 256 px image.
 /// </summary>
 /// <param name="Pixels">The 256 px image.</param>
-/// <param name="Size">The edge of the tile in pixels.</param>
+/// <param name="Size">The edge of the tile cell in pixels.</param>
+/// <param name="DrawnSize">The edge at which the image is drawn, centred in the cell.</param>
+/// <param name="IsFallback">Whether the icon has no 256 px image, so that the tile shows the largest image as it is, with a dashed frame.</param>
 /// <param name="Label">The text under the tile (<c>Scaled from 256 to 96 px</c>).</param>
 /// <param name="Tooltip">What the tile imitates.</param>
-public sealed record IconTileViewModel(RasterImage Pixels, int Size, string Label, string Tooltip);
+public sealed record IconTileViewModel(RasterImage Pixels, int Size, int DrawnSize, bool IsFallback, string Label, string Tooltip);
 
 /// <summary>
 /// A slot of the icon mosaic: the image that fills it and the size it is drawn at (centred in the slot), and whether it is the fallback that Windows draws because the icon lacks the size.
@@ -144,7 +146,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 	public IReadOnlyList<IconSlotViewModel> SmallImages => [.. Slots.Skip(1)];
 
 	/// <summary>Gets the tile that is scaled from the 256 px image (the largest image when there is none of 256 px), at the top of the right column of the mosaic; <see langword="null"/> when the icon has no image.</summary>
-	public IconTileViewModel? Tile => Preview is { } tile ? new IconTileViewModel(tile.Source, tile.DrawnSize, TileLabel, TileTooltip) : null;
+	public IconTileViewModel? Tile => Preview is { } tile ? new IconTileViewModel(tile.Source, TileSize, tile.DrawnSize, tile.IsFallback, TileLabel, TileTooltip) : null;
 
 	/// <summary>Gets a value indicating whether the launcher has no icon: the slots are empty and a line says what Windows shows.</summary>
 	public bool HasNoIcon => _state.Status == LauncherIconStatus.NoIcon;
@@ -158,11 +160,11 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 	/// <summary>Gets the edge of the tile in pixels: what Explorer's Large icons view draws at 100 % display scaling (<see cref="LauncherIconSizes.LargeIconsView"/>).</summary>
 	public int TileSize => LauncherIconSizes.LargeIconsView;
 
-	/// <summary>Gets the label of the tile: <c>Scaled from 256 to 96 px</c>, or from the largest image when the icon has none of 256 px.</summary>
-	public string TileLabel => _text.Format("TombIDE.Shell.Game.Icon.Tile", Preview?.SourceSize ?? LauncherIconSizes.Largest, TileSize);
+	/// <summary>Gets the label of the tile: <c>Scaled from 256 to 96 px</c>, or <c>Windows uses 48 px</c> when the icon has none of 256 px.</summary>
+	public string TileLabel => Preview is { IsFallback: true } fallback ? _text.Format("TombIDE.Shell.Game.Icon.TileFallback", fallback.SourceSize) : _text.Format("TombIDE.Shell.Game.Icon.Tile", LauncherIconSizes.Largest, TileSize);
 
 	/// <summary>Gets the tooltip of the tile, which says what it imitates.</summary>
-	public string TileTooltip => _text.Format("TombIDE.Shell.Game.Icon.TileTooltip", Preview?.SourceSize ?? LauncherIconSizes.Largest, TileSize);
+	public string TileTooltip => Preview is { IsFallback: true } fallback ? _text.Format("TombIDE.Shell.Game.Icon.TileFallbackTooltip", fallback.SourceSize) : _text.Format("TombIDE.Shell.Game.Icon.TileTooltip", LauncherIconSizes.Largest, TileSize);
 
 	private IconTilePreview? Preview => _state.Status is LauncherIconStatus.Ready or LauncherIconStatus.NoIcon ? LauncherIconPreview.ResolveTile(_state.Images) : null;
 
