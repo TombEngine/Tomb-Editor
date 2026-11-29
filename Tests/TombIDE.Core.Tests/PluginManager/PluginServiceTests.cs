@@ -242,6 +242,26 @@ public class PluginServiceTests
 	}
 
 	[TestMethod]
+	public async Task AZipFileWhoseListOfEntriesIsDamaged_IsUnreadable()
+	{
+		string zip = MakeZip("damaged", ("plugin_damaged.dll", "dll"), ("readme.txt", "text"));
+		byte[] bytes = File.ReadAllBytes(zip);
+
+		// The end record is intact, so the file opens as a zip file; the first record of the list of entries (signature PK 1 2) is not one.
+		int central = Enumerable.Range(0, bytes.Length - 4).First(index => bytes[index] == 0x50 && bytes[index + 1] == 0x4B && bytes[index + 2] == 0x01 && bytes[index + 3] == 0x02);
+
+		bytes[central + 2] = 0x07;
+		File.WriteAllBytes(zip, bytes);
+
+		PluginException exception = await Assert.ThrowsExceptionAsync<PluginException>(() => _service.InstallAsync(_project, new PluginSource(zip, PluginSourceKind.Archive)));
+
+		Assert.AreEqual(PluginProblem.SourceUnreadable, exception.Problem);
+		Assert.IsFalse(Directory.Exists(Path.Combine(PluginsFolder, "plugin_damaged")));
+
+		File.Delete(zip);
+	}
+
+	[TestMethod]
 	public async Task AZipFileWithAnEntryThatLeavesThePluginFolderInstallsNothing()
 	{
 		// The legacy install wrote the entry wherever its name said (plan step 0.2): every entry is confined to the plugin folder.

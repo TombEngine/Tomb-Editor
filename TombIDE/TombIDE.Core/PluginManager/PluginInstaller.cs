@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.FileOperations;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -60,7 +61,7 @@ internal sealed class PluginInstaller
 
 		using (archive)
 		{
-			ZipArchiveEntry[] libraries = [.. archive.Entries.Where(entry => entry.Name.Length > 0 && Matches(layout.DllPattern, entry.Name))];
+			ZipArchiveEntry[] libraries = [.. ReadEntries(archive, archivePath).Where(entry => entry.Name.Length > 0 && Matches(layout.DllPattern, entry.Name))];
 
 			if (libraries.Length == 0)
 				throw new PluginException(PluginProblem.NoLibrary, archivePath, "The archive " + Path.GetFileName(archivePath) + " has no plugin library.");
@@ -122,6 +123,19 @@ internal sealed class PluginInstaller
 			return ZipFile.OpenRead(archivePath);
 		}
 		catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
+		{
+			throw new PluginException(PluginProblem.SourceUnreadable, archivePath, "The archive " + Path.GetFileName(archivePath) + " cannot be read: " + exception.Message, exception);
+		}
+	}
+
+	// The list of entries is read when it is first asked for, after the file opened as a zip file; a damaged list is a file that cannot be read, as a file that is no zip file is.
+	private static IReadOnlyCollection<ZipArchiveEntry> ReadEntries(ZipArchive archive, string archivePath)
+	{
+		try
+		{
+			return archive.Entries;
+		}
+		catch (InvalidDataException exception)
 		{
 			throw new PluginException(PluginProblem.SourceUnreadable, archivePath, "The archive " + Path.GetFileName(archivePath) + " cannot be read: " + exception.Message, exception);
 		}

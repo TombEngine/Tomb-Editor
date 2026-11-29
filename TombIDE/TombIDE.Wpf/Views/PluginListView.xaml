@@ -323,6 +323,7 @@
 							TargetType="{x:Type ListBoxItem}">
 							<Setter Property="Padding" Value="0" />
 							<Setter Property="AutomationProperties.AutomationId" Value="PluginRow" />
+							<Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
 							<Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}" />
 							<Setter Property="ContextMenu">
 								<Setter.Value>

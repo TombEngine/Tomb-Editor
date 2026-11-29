@@ -574,36 +574,40 @@ public sealed class PluginListViewModel : ObservableObject
 
 		SetBusy(true);
 
-		_operation = new CancellationTokenSource();
+		using var operation = new CancellationTokenSource();
+
+		_operation = operation;
 
 		_services.Status.Report(_text.Format("TombIDE.Shell.PluginManager.Install.Status.Installing", name));
 		ReportStatusProgress(0.0);
 
 		PluginInstallResult? result = null;
 
+		// Whatever the install ends with, the row of the install goes and the page is free again: a flag that stayed set would hold the project on this page for good.
 		try
 		{
-			result = await _services.Plugins.InstallAsync(CurrentProject, source, new DispatchedProgress<PluginProgress>(_services.Dispatcher, progress => ReportInstall(row, progress)), _operation.Token);
-		}
-		catch (OperationCanceledException)
-		{
-			_services.Status.Report(_text.Format("TombIDE.Shell.PluginManager.Install.Status.Canceled", name));
-		}
-		catch (Exception exception) when (exception is PluginException or IOException or UnauthorizedAccessException)
-		{
-			s_logger.Warn(exception, "The plugin {0} could not be installed.", source.Path);
+			try
+			{
+				result = await _services.Plugins.InstallAsync(CurrentProject, source, new DispatchedProgress<PluginProgress>(_services.Dispatcher, progress => ReportInstall(row, progress)), operation.Token);
+			}
+			catch (OperationCanceledException)
+			{
+				_services.Status.Report(_text.Format("TombIDE.Shell.PluginManager.Install.Status.Canceled", name));
+			}
+			catch (Exception exception) when (exception is PluginException or IOException or UnauthorizedAccessException)
+			{
+				s_logger.Warn(exception, "The plugin {0} could not be installed.", source.Path);
 
-			_services.Status.Report(_text.Format("TombIDE.Shell.PluginManager.Install.Status.Failed", name));
+				_services.Status.Report(_text.Format("TombIDE.Shell.PluginManager.Install.Status.Failed", name));
 
-			await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _errors.Describe(exception));
-		}
+				await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _errors.Describe(exception));
+			}
+			finally
+			{
+				_operation = null;
+				_installing = null;
+			}
 
-		_operation.Dispose();
-		_operation = null;
-		_installing = null;
-
-		try
-		{
 			if (result is not null)
 				await FinishInstallAsync(result);
 			else
