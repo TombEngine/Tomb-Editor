@@ -25,6 +25,7 @@ using TombIDE.Core.Publish;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
+using TombIDE.Core.Utilities;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.ProjectSetup;
@@ -125,6 +126,7 @@ public static class TombIdeServiceCollectionExtensions
 			provider.GetRequiredService<IGameProcessProbe>(),
 			provider.GetRequiredService<IInstalledVersionSource>()));
 		services.AddSingleton<IPublishService, PublishService>();
+		services.AddSingleton<ILogCleaner, LogCleaner>();
 
 		// The packages that an engine update uses: the ones that ship with the IDE and the ones that the user installed from files (the remote source joins when it is built).
 		services.AddSingleton(provider => new UpdatePackageSource(new BundledPackageSource(provider.GetRequiredService<IEngineCatalog>(), resources.PresetsDirectory), provider.GetRequiredService<InstalledPackageSource>()));

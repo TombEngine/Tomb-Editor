@@ -29,7 +29,8 @@ public static class ShellPageCommands
 	[
 		.. LevelListIds,
 		ShellCommandIds.LevelRebuildAll,
-		ShellCommandIds.LevelPublish
+		ShellCommandIds.LevelPublish,
+		ShellCommandIds.LevelDeleteLogs
 	];
 
 	/// <summary>

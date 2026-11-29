@@ -117,7 +117,8 @@ public static class BuiltInEngines
 			AudioFolder = "audio"
 		},
 		Install = Tr4Install("TR4.zip", "Defaults/Game Icons/TR4.ico"),
-		Release = Tr4Release()
+		Release = Tr4Release(),
+		Logs = ClassicLogs()
 	};
 
 	private static EngineDefinition CreateTrng() => new()
@@ -158,7 +159,8 @@ public static class BuiltInEngines
 			AudioFolder = "audio"
 		},
 		Install = Tr4Install("TRNG.zip", "Defaults/Game Icons/TRNG.ico") with { FlepArchive = "Extras/FLEP.zip" },
-		Release = Tr4Release()
+		Release = Tr4Release(),
+		Logs = ClassicLogs()
 	};
 
 	private static EngineDefinition CreateTr1x() => CreateTrx(
@@ -341,6 +343,11 @@ public static class BuiltInEngines
 		Layers = ["Shared/TR4-TRNG Shared Files.zip", SharedTr4TenAudio, "Sounds/TR4-TRNG.zip"],
 		LauncherIcon = launcherIcon
 	};
+
+	// What the classic engines write besides the common logs: the crash dumps and the lists of the extraction of the patched executable (the legacy Delete Logs looked for these in every engine).
+	private static LogLayout ClassicLogs() => LogLayout.StandardWith(
+		["db_patches_crash.bin", "DETECTED CRASH.txt", "LastExtraction.lst"],
+		["Last_Crash_*.txt", "Last_Crash_*.mem", "*_warm_up_log.txt"]);
 
 	private static ReleaseLayout Tr4Release() => new(
 		["audio", "data", "pix", "patches"],

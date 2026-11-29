@@ -34,6 +34,7 @@ public class LevelManagerViewTests
 			Assert.AreEqual(3, ById<ListBox>(view, "LevelList").Items.Count);
 			Assert.IsTrue(ById<Button>(view, "RebuildAllLevels").IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "PublishProject").IsEnabled);
+			Assert.IsTrue(ById<Button>(view, "DeleteLogs").IsEnabled, "Delete Logs is on the heading after Publish.");
 			Assert.IsTrue(ById<Button>(view, "LevelCreate").IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "LevelImport").IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "LevelRefresh").IsEnabled);

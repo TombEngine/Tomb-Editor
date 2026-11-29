@@ -47,6 +47,9 @@ public sealed record EngineDefinition
 	/// <summary>What a release archive contains.</summary>
 	public required ReleaseLayout Release { get; init; }
 
+	/// <summary>The logs and error dumps that the engine writes into its folder: Delete Logs moves them into the recycle bin.</summary>
+	public LogLayout Logs { get; init; } = LogLayout.Standard;
+
 	/// <summary>What a new project of the engine is made of.</summary>
 	public required InstallLayout Install { get; init; }
 

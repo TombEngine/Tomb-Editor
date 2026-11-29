@@ -81,6 +81,25 @@
 							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Heading.Publish}" />
 					</StackPanel>
 				</Button>
+				<Border
+					Width="1"
+					Height="16"
+					Margin="4,0"
+					Background="{DynamicResource Brush_Border}" />
+				<Button
+					AutomationProperties.AutomationId="DeleteLogs"
+					Command="{Binding DeleteLogsCommand}"
+					Style="{StaticResource ShellBarButton}">
+					<StackPanel Orientation="Horizontal">
+						<Image
+							Source="{Binding Source=General/trash, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+						<TextBlock
+							Margin="6,0,0,0"
+							VerticalAlignment="Center"
+							Text="{loc:Localize ~TombIDE.Shell.LevelManager.Heading.DeleteLogs}" />
+					</StackPanel>
+				</Button>
 			</StackPanel>
 
 			<StackPanel

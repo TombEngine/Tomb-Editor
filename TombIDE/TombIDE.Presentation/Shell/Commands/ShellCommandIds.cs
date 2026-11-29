@@ -90,6 +90,9 @@ public static class ShellCommandIds
 	/// <summary>Opens the Update Engine page of the project in front, which offers to apply the update of an up-to-date engine again.</summary>
 	public const string ReapplyEngineUpdate = "levels.reapplyEngineUpdate";
 
+	/// <summary>Moves the logs and error dumps of the engine folder into the recycle bin, after a question.</summary>
+	public const string LevelDeleteLogs = "levels.deleteLogs";
+
 	/// <summary>Opens the Publish page of the Level Manager.</summary>
 	public const string LevelPublish = "levels.publish";
 

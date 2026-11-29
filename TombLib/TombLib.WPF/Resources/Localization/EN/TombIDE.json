@@ -1711,6 +1711,7 @@
 			"LevelRebuild": "Re-build Level",
 			"LevelRebuildAll": "Re-build All Levels",
 			"LevelPublish": "Publish...",
+			"LevelDeleteLogs": "Delete Logs and Error Dumps...",
 			"UpdateEngine": "Update Engine...",
 			"ReapplyEngineUpdate": "Reapply Engine Update...",
 			"LevelMoveUp": "Move Level Up",
@@ -1885,7 +1886,8 @@
 			},
 			"Heading": {
 				"RebuildAll": "Re-build All Levels",
-				"Publish": "Publish..."
+				"Publish": "Publish...",
+				"DeleteLogs": "Delete Logs..."
 			},
 			"Search": {
 				"Hint": "Search levels",
@@ -2063,6 +2065,18 @@
 				"DescriptionGameflow": "Adds a level entry to {0}.",
 				"DescriptionGameflowHorizon": "Adds a level entry to {0}, with the horizon setting.",
 				"RegisterFailed": "The level {0} was added, but the Scripting Studio could not register it in the scripts: {1}"
+			},
+			"Logs": {
+				"Title": "Delete Logs and Error Dumps",
+				"Confirm": "Move {0} log files and error dumps of the engine folder into the recycle bin?",
+				"ConfirmOne": "Move {0} log file or error dump of the engine folder into the recycle bin?",
+				"ConfirmButton": "Move to Recycle Bin",
+				"CancelButton": "Cancel",
+				"None": "No log files or error dumps were found.",
+				"Done": "Moved {0} log files and error dumps into the recycle bin.",
+				"DoneOne": "Moved {0} log file or error dump into the recycle bin.",
+				"DonePartly": "Moved {0} into the recycle bin. {1} could not be moved: a program may have them open.",
+				"ListFailed": "The log files could not be listed: {0}"
 			},
 			"Details": {
 				"SettingsTab": "Settings",

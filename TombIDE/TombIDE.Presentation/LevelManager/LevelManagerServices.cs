@@ -6,6 +6,7 @@ using TombIDE.Core.LevelManager;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Publish;
 using TombIDE.Core.Settings;
+using TombIDE.Core.Utilities;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
@@ -23,6 +24,7 @@ namespace TombIDE.Presentation.LevelManager;
 /// <param name="Renamer">Renames a level.</param>
 /// <param name="Builder">Builds levels with the batch mode of the level editor.</param>
 /// <param name="Publisher">Makes the release archive of the project.</param>
+/// <param name="LogCleaner">Finds and removes the logs and error dumps of the engine.</param>
 /// <param name="EngineStatus">The state of the engine of each project, and the update service behind it.</param>
 /// <param name="LogFile">Where the log of the application is, for Show Log.</param>
 /// <param name="Starter">Starts the level editor and the file explorer.</param>
@@ -41,6 +43,7 @@ public sealed record LevelManagerServices(
 	ILevelRenamer Renamer,
 	IBuildService Builder,
 	IPublishService Publisher,
+	ILogCleaner LogCleaner,
 	EngineStatusTracker EngineStatus,
 	ShellLogFile LogFile,
 	IProgramStarter Starter,

@@ -11,6 +11,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
+using TombIDE.Core.Utilities;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.EngineUpdate;
@@ -75,6 +76,7 @@ internal sealed class ShellParts : IDisposable
 		new LevelRenamer(Documents),
 		Builder,
 		Publisher,
+		new LogCleaner(Recycler),
 		EngineStatus,
 		new ShellLogFile(Path.Combine(Workspace.Root, "TombIDE(WPF)Log.txt")),
 		Starter,
