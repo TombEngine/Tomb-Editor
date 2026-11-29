@@ -378,6 +378,39 @@ public class PluginManagerViewTests
 	}
 
 	[TestMethod]
+	public void ANarrowListShowsTheShortInstallLabelsWithTheFullNamesInTheTooltips()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			(_, PluginManagerPageViewModel page) = OpenPlugins(parts, static project => WritePlugin(project, "plugin_lanterns", "Lantern Light Effects"));
+			var wide = new PluginManagerView { DataContext = page };
+
+			_ = WpfTestHost.Render(wide, 1280, 720, "plugin-manager-toolbar-wide");
+
+			Assert.AreEqual(Visibility.Collapsed, ById<TextBlock>(wide, "PluginInstallArchiveShortLabel").Visibility, "The list of a wide window has room for the full labels.");
+			Assert.IsFalse(ToolTipService.GetIsEnabled(ById<Button>(wide, "PluginInstallArchive")), "A full label needs no tooltip.");
+
+			// The list at its narrower widths: the two full labels need about 430 px (design R10).
+			var narrow = new PluginManagerView { DataContext = page };
+
+			_ = WpfTestHost.Render(narrow, 960, 720, "plugin-manager-toolbar-narrow");
+
+			Assert.IsTrue(ById<ListBox>(narrow, "PluginList").ActualWidth < 440);
+			Assert.AreEqual(Visibility.Visible, ById<TextBlock>(narrow, "PluginInstallArchiveShortLabel").Visibility);
+			Assert.AreEqual(Visibility.Visible, ById<TextBlock>(narrow, "PluginInstallFolderShortLabel").Visibility);
+			Assert.IsTrue(ToolTipService.GetIsEnabled(ById<Button>(narrow, "PluginInstallFolder")));
+			Assert.AreEqual("Install Plugin from Folder...", ById<Button>(narrow, "PluginInstallFolder").ToolTip);
+
+			Button folder = ById<Button>(narrow, "PluginInstallFolder");
+			Button refresh = ById<Button>(narrow, "PluginRefresh");
+
+			Assert.IsTrue(folder.TranslatePoint(new Point(folder.ActualWidth, 0), narrow).X <= refresh.TranslatePoint(new Point(0, 0), narrow).X, "The labels end before the Refresh icon.");
+		});
+	}
+
+	[TestMethod]
 	public void ABannerThatIsNotAnImageLeavesTheBannerOut()
 	{
 		using var parts = new ShellParts(static self => self.StandardPages());

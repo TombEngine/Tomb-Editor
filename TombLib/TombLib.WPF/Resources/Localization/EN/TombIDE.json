@@ -2154,6 +2154,8 @@
 			"Toolbar": {
 				"InstallArchive": "Install Plugin from .zip Archive...",
 				"InstallFolder": "Install Plugin from Folder...",
+				"InstallArchiveShort": "Install from .zip...",
+				"InstallFolderShort": "Install from Folder...",
 				"Refresh": "Refresh Plugin List"
 			},
 			"Search": {
