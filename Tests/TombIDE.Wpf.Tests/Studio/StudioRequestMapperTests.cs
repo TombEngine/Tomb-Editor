@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
 using TombIDE.ScriptingStudio.Hosting;
@@ -125,9 +126,65 @@ public class StudioRequestMapperTests
 		Assert.IsFalse(changed, "The script names another picture than the change expects.");
 	}
 
+	[TestMethod]
+	public async Task EveryRequest_ReachesTheStudioOnItsOwnThread_WhateverThreadAsks()
+	{
+		// The picture store of the Game page works on pool threads, and the studio reads the text of an open editor, which belongs to the thread of the studio (real exe, 8.2f).
+		var studio = new RecordingStudioRequests { FileText = "{\n    \"main_menu_picture\": \"title.webp\",\n}" };
+		using var started = new ManualResetEventSlim();
+		Dispatcher? dispatcher = null;
+		int studioThread = 0;
+
+		var thread = new Thread(() =>
+		{
+			dispatcher = Dispatcher.CurrentDispatcher;
+			studioThread = Environment.CurrentManagedThreadId;
+			started.Set();
+			Dispatcher.Run();
+		});
+
+		thread.SetApartmentState(ApartmentState.STA);
+		thread.IsBackground = true;
+		thread.Start();
+		started.Wait();
+
+		var mapper = new StudioRequestMapper(studio, dispatcher);
+		var locator = (TombIDE.Core.Engines.ScriptReferenceLocator)TombIDE.Core.Engines.EngineCatalog.BuiltIn.Get("tr1x").Images.Find("menu-image")!.Locator;
+
+		try
+		{
+			await Task.Run(async () =>
+			{
+				await mapper.GetLevelStatusAsync("Temple");
+				await mapper.RegisterLevelAsync(new ScriptRegistration("Temple", "temple", 1, Horizon: false));
+				await mapper.RenameLevelAsync("Temple", "Palace");
+				await mapper.AddPluginAsync(new PluginScriptRequest("Plugin_Video"));
+				await mapper.PluginsChangedAsync();
+				await mapper.ChangeAsync(new TombIDE.Core.Game.ScriptReferenceChange(@"C:\P\gameflow.json5", locator, "title.webp", "title.png"));
+			});
+
+			Assert.AreEqual(7, studio.Threads.Count);
+			Assert.IsTrue(studio.Threads.All(id => id == studioThread), "A request ran on a thread that is not the thread of the studio.");
+			Assert.AreNotEqual(Environment.CurrentManagedThreadId, studioThread);
+		}
+		finally
+		{
+			dispatcher!.InvokeShutdown();
+		}
+	}
+
 	private sealed class RecordingStudioRequests : IScriptingStudioRequests
 	{
 		public List<string> Calls { get; } = [];
+
+		/// <summary>The managed thread that each call came in on.</summary>
+		public List<int> Threads { get; } = [];
+
+		private void Called(string call)
+		{
+			Calls.Add(call);
+			Threads.Add(Environment.CurrentManagedThreadId);
+		}
 
 		public List<LevelRegistration> Registered { get; } = [];
 
@@ -137,7 +194,7 @@ public class StudioRequestMapperTests
 
 		public Task<StudioLevelStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 		{
-			Calls.Add("status " + levelName);
+			Called("status " + levelName);
 
 			return Task.FromResult(Status);
 		}
@@ -145,7 +202,7 @@ public class StudioRequestMapperTests
 		public Task RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default)
 		{
 			Registered.Add(level);
-			Calls.Add("register " + level.LevelName);
+			Called("register " + level.LevelName);
 
 			return Task.CompletedTask;
 		}
@@ -153,28 +210,28 @@ public class StudioRequestMapperTests
 		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 		{
 			LastToken = cancellationToken;
-			Calls.Add($"rename {oldName} {newName}");
+			Called($"rename {oldName} {newName}");
 
 			return Task.CompletedTask;
 		}
 
 		public Task AddPluginEntryAsync(string pluginName, CancellationToken cancellationToken = default)
 		{
-			Calls.Add("plugin entry " + pluginName);
+			Called("plugin entry " + pluginName);
 
 			return Task.CompletedTask;
 		}
 
 		public Task AddNgStringAsync(string text, CancellationToken cancellationToken = default)
 		{
-			Calls.Add("ng string " + text);
+			Called("ng string " + text);
 
 			return Task.CompletedTask;
 		}
 
 		public Task PluginsChangedAsync(CancellationToken cancellationToken = default)
 		{
-			Calls.Add("plugins changed");
+			Called("plugins changed");
 
 			return Task.CompletedTask;
 		}
@@ -187,7 +244,7 @@ public class StudioRequestMapperTests
 
 		public Task<bool> ChangeTextAsync(string file, Func<string, IReadOnlyList<ScriptTextChange>?> compute, string description, CancellationToken cancellationToken = default)
 		{
-			Calls.Add("change text " + Path.GetFileName(file) + ": " + description);
+			Called("change text " + Path.GetFileName(file) + ": " + description);
 
 			IReadOnlyList<ScriptTextChange>? changes = FileText is null ? null : compute(FileText);
 
