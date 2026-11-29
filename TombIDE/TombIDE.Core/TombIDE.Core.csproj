@@ -25,6 +25,8 @@
     <PackageReference Include="Nickelony.Toolkit.Settings" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.SingleInstance" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Subprocess" Version="$(NickelonyVersion)" />
+    <!-- The store of the state folder of a project (.tide\state), which the Scripting Studio keeps its own state in: Core keeps the notices that a user hid there. -->
+    <PackageReference Include="Nickelony.Toolkit.WorkspaceState" Version="$(NickelonyVersion)" />
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
 

@@ -45,7 +45,7 @@ internal sealed class ProjectStateService : IAsyncDisposable
 	/// <summary>
 	/// The name of the state subfolder inside <c>.tide</c>.
 	/// </summary>
-	public const string StateFolderName = "state";
+	public const string StateFolderName = ProjectStateFolder.StateFolderName;
 
 	/// <summary>
 	/// The name of the shareable settings file inside <c>.tide</c>, beside <c>state</c>.
@@ -55,7 +55,7 @@ internal sealed class ProjectStateService : IAsyncDisposable
 	/// <summary>
 	/// The content of <c>.tide\.gitignore</c>: the machine-local state is not shared, the settings are.
 	/// </summary>
-	public const string IgnoreFileContent = "/state/\n";
+	public const string IgnoreFileContent = ProjectStateFolder.IgnoreFileContent;
 
 	private static readonly JsonSerializerOptions s_options = new()
 	{

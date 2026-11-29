@@ -113,7 +113,7 @@ public class EngineUpdateTests
 
 		Assert.AreEqual(NoticeSeverity.Warning, notice.Severity);
 		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Available(Tomb Engine|1.9.1.0|2.0.2.0)", notice.Message);
-		Assert.AreEqual(1, notice.Actions.Count);
+		Assert.AreEqual(2, notice.Actions.Count, "Update Engine... and Don't Show Again.");
 		Assert.IsTrue(notice.Actions[0].Command.CanExecute(null));
 
 		notice.Actions[0].Command.Execute(null);

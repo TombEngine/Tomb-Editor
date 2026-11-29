@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Processes;
+using TombIDE.Core.Projects;
 using TombIDE.Presentation.Shell;
 
 namespace TombIDE.Presentation.EngineUpdate;
@@ -19,6 +20,7 @@ public sealed class EngineStatusTracker
 	private readonly IInstalledVersionSource _versions;
 	private readonly IProgramStarter _starter;
 	private readonly IShellPrompts _prompts;
+	private readonly IProjectNoticeStore _notices;
 	private readonly Localizer _text;
 
 	/// <summary>
@@ -29,14 +31,16 @@ public sealed class EngineStatusTracker
 	/// <param name="versions">Reads the installed version of the engine.</param>
 	/// <param name="starter">Opens the page of the releases.</param>
 	/// <param name="prompts">Explains a legacy project structure.</param>
+	/// <param name="notices">Keeps the notices that the user hid in a project (the update that the notice offered).</param>
 	/// <param name="text">The texts.</param>
-	public EngineStatusTracker(IEngineUpdateService updates, IEnginePackageSource source, IInstalledVersionSource versions, IProgramStarter starter, IShellPrompts prompts, Localizer text)
+	public EngineStatusTracker(IEngineUpdateService updates, IEnginePackageSource source, IInstalledVersionSource versions, IProgramStarter starter, IShellPrompts prompts, IProjectNoticeStore notices, Localizer text)
 	{
 		_updates = updates;
 		_source = source;
 		_versions = versions;
 		_starter = starter;
 		_prompts = prompts;
+		_notices = notices;
 		_text = text;
 	}
 
@@ -52,5 +56,5 @@ public sealed class EngineStatusTracker
 	/// <param name="session">The project.</param>
 	/// <returns>The state; it reads the update service when <see cref="SessionEngineStatus.RefreshAsync"/> is called.</returns>
 	public SessionEngineStatus For(ProjectSessionViewModel session)
-		=> _statuses.GetValue(session, key => new SessionEngineStatus(key, _updates, _source, _versions, _starter, _prompts, _text));
+		=> _statuses.GetValue(session, key => new SessionEngineStatus(key, _updates, _source, _versions, _starter, _prompts, _notices, _text));
 }

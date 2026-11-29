@@ -10,6 +10,7 @@ using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Processes;
+using TombIDE.Core.Projects;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Presentation.Shell.Pages;
@@ -31,6 +32,7 @@ public sealed class SessionEngineStatus : ObservableObject
 	private readonly IInstalledVersionSource _versions;
 	private readonly IProgramStarter _starter;
 	private readonly IShellPrompts _prompts;
+	private readonly IProjectNoticeStore _notices;
 	private readonly Localizer _text;
 
 	// A state that was read less than this long ago is used again by the places that do not force a read.
@@ -46,6 +48,9 @@ public sealed class SessionEngineStatus : ObservableObject
 	private EngineNoticeViewModel? _notice;
 	private EngineNoticeViewModel? _legacyNotice;
 
+	// The version that the user asked not to be told about again in this project, read with the state of the engine.
+	private string? _hiddenUpdate;
+
 	internal SessionEngineStatus(
 		ProjectSessionViewModel session,
 		IEngineUpdateService updates,
@@ -53,6 +58,7 @@ public sealed class SessionEngineStatus : ObservableObject
 		IInstalledVersionSource versions,
 		IProgramStarter starter,
 		IShellPrompts prompts,
+		IProjectNoticeStore notices,
 		Localizer text)
 	{
 		_session = session;
@@ -61,6 +67,7 @@ public sealed class SessionEngineStatus : ObservableObject
 		_versions = versions;
 		_starter = starter;
 		_prompts = prompts;
+		_notices = notices;
 		_text = text;
 
 		_installed = TryReadInstalled();
@@ -182,8 +189,13 @@ public sealed class SessionEngineStatus : ObservableObject
 			if (status.CanApply)
 				blockers = await _updates.CheckPreflightAsync(_session.Session.Project, status);
 
+			// The notice that the user hid for a version is read with the state, so that it is gone from the first look at the Level Manager.
+			string? hidden = await _notices.GetHiddenAsync(_session.Session.Project.Root, ProjectNotices.EngineUpdate);
+
 			if (generation != _refreshes)
 				return;
+
+			_hiddenUpdate = hidden;
 
 			Apply(status, blockers);
 
@@ -226,13 +238,22 @@ public sealed class SessionEngineStatus : ObservableObject
 		{
 			case EngineStatusKind.UpdateAvailable:
 			{
-				string sentence = _text.Format("TombIDE.Shell.EngineUpdate.Notice.Available", engine, installed, status.Latest?.ToString() ?? string.Empty);
+				string offered = status.Latest?.ToString() ?? string.Empty;
+
+				// The user hid the notice for this version in this project; a newer version offers it again. The status bar item stays.
+				if (offered.Length > 0 && string.Equals(_hiddenUpdate, offered, StringComparison.Ordinal))
+					return null;
+
+				string sentence = _text.Format("TombIDE.Shell.EngineUpdate.Notice.Available", engine, installed, offered);
 				bool blocked = blockers.Count > 0;
 
 				if (blocked)
 					sentence += " " + DescribeBlocker(blockers[0], brief: true);
 
-				return new EngineNoticeViewModel(isWarning: true, sentence, new NoticeAction(_text["TombIDE.Shell.EngineUpdate.Notice.Update"], new RelayCommand(OpenUpdatePage, () => !blocked), AutomationId: "EngineNoticeAction"));
+				var update = new NoticeAction(_text["TombIDE.Shell.EngineUpdate.Notice.Update"], new RelayCommand(OpenUpdatePage, () => !blocked), AutomationId: "EngineNoticeAction");
+				var hide = new NoticeAction(_text["TombIDE.Shell.EngineUpdate.Notice.DontShowAgain"], new AsyncRelayCommand(() => HideUpdateNoticeAsync(offered)), AutomationId: "EngineNoticeHide");
+
+				return new EngineNoticeViewModel(isWarning: true, sentence, update, hideAction: offered.Length > 0 ? hide : null);
 			}
 
 			case EngineStatusKind.ManualUpdate:
@@ -244,6 +265,20 @@ public sealed class SessionEngineStatus : ObservableObject
 			default:
 				return null;
 		}
+	}
+
+	// "Don't show again": the notice is gone for the version that it offered, in this project only, and the answer is kept in the state of the project, so that it stays gone when the project is opened
+	// again. A read that is running is dropped, so that it cannot bring the notice back with the answer that it read before this one was saved. The item of the status bar stays and opens the update.
+	private async Task HideUpdateNoticeAsync(string version)
+	{
+		_refreshes++;
+		_hiddenUpdate = version;
+		_notice = null;
+
+		OnPropertyChanged(nameof(Notice));
+
+		if (!await _notices.HideAsync(_session.Session.Project.Root, ProjectNotices.EngineUpdate, version))
+			s_logger.Warn("The answer of {0} not to be told about the version {1} again could not be saved, so the notice comes back when the project is opened again.", _session.Name, version);
 	}
 
 	private void RefreshLegacyNotice()

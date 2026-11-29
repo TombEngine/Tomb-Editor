@@ -91,6 +91,7 @@ public static class TombIdeServiceCollectionExtensions
 		// The projects: one write gate for all of the services that change a project file, one lock service, one manager.
 		services.AddSingleton<IProjectOpener, ProjectOpener>();
 		services.AddSingleton<IProjectLockService, ProjectLockService>();
+		services.AddSingleton<IProjectNoticeStore, ProjectNoticeStore>();
 		services.AddSingleton<IProjectDocumentWriter, ProjectDocumentWriter>();
 		services.AddSingleton<IProjectSessionManager, ProjectSessionManager>();
 		services.AddSingleton<IRecentProjectsStore>(_ => new RecentProjectsStore(environment.ConfigDirectory));
@@ -217,6 +218,7 @@ public static class TombIdeServiceCollectionExtensions
 			provider.GetRequiredService<IInstalledVersionSource>(),
 			provider.GetRequiredService<IProgramStarter>(),
 			provider.GetRequiredService<IShellPrompts>(),
+			provider.GetRequiredService<IProjectNoticeStore>(),
 			provider.GetRequiredService<Localizer>()));
 
 		services.AddSingleton(new NewProjectOptions(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "TombIDE Projects")));

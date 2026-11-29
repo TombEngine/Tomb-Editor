@@ -2375,6 +2375,7 @@
 			"Notice": {
 				"Available": "This project uses {0} {1}. The latest version is {2}.",
 				"Update": "Update Engine...",
+				"DontShowAgain": "Don't Show Again",
 				"Manual": {
 					"VersionTooOld": "This project uses {0} {1}, which is too old to update automatically. Update it by hand.",
 					"BreakingChanges": "The next release of {0} changed the layout of the project, so {1} cannot be updated automatically. Update it by hand."

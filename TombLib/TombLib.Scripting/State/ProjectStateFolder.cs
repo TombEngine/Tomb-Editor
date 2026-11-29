@@ -27,6 +27,16 @@ public static class ProjectStateFolder
 	/// </summary>
 	public const string Name = ".tide";
 
+	/// <summary>
+	/// The name of the subfolder of the state folder that holds the machine-local state (<c>.tide\state</c>), which is not shared with the project.
+	/// </summary>
+	public const string StateFolderName = "state";
+
+	/// <summary>
+	/// The content of <c>.tide\.gitignore</c>: the machine-local state is not shared, the settings are.
+	/// </summary>
+	public const string IgnoreFileContent = "/state/\n";
+
 	private static readonly char[] s_separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
 
 	/// <summary>

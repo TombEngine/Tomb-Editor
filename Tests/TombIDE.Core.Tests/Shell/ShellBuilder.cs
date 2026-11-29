@@ -161,8 +161,11 @@ internal sealed class ShellParts : IDisposable
 	/// <summary>Updates the engine without the files of an engine: it reports what the test scripts.</summary>
 	public FakeEngineUpdates EngineUpdates { get; } = new();
 
+	/// <summary>Keeps the notices that the user hid in a project, in the state folder of the project: the real store.</summary>
+	public ProjectNoticeStore Notices { get; } = new();
+
 	/// <summary>The state of the engine of each project, over the fake update service.</summary>
-	public EngineStatusTracker EngineStatus => _engineStatus ??= new EngineStatusTracker(EngineUpdates, new EmptyPackageSource(), new InstalledVersionSource(), Starter, Prompts, Text);
+	public EngineStatusTracker EngineStatus => _engineStatus ??= new EngineStatusTracker(EngineUpdates, new EmptyPackageSource(), new InstalledVersionSource(), Starter, Prompts, Notices, Text);
 
 	private EngineStatusTracker? _engineStatus;
 
