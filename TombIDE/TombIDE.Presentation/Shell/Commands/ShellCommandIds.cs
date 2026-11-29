@@ -84,6 +84,9 @@ public static class ShellCommandIds
 	/// <summary>Builds the selected level of the Level Manager again.</summary>
 	public const string LevelRebuild = "levels.rebuild";
 
+	/// <summary>Builds every level of the Level Manager again.</summary>
+	public const string LevelRebuildAll = "levels.rebuildAll";
+
 	/// <summary>Renames the selected level of the Level Manager (F2 in the list of levels).</summary>
 	public const string LevelRename = "levels.rename";
 

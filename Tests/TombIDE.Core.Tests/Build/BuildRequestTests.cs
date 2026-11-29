@@ -47,6 +47,25 @@ public class BuildRequestTests
 	}
 
 	[TestMethod]
+	public void ARequestKnowsTheLevelsThatItsFilesBelongTo_InTheSameOrder()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+
+		BuildRequest all = BuildRequest.ForProject(project) ?? throw new AssertFailedException("The project has levels.");
+
+		CollectionAssert.AreEqual(all.Prj2Files.ToArray(), all.Levels.Select(level => LevelFiles.ResolveMain(level)).ToArray());
+		CollectionAssert.AreEqual(project.ListLevels().Select(static level => level.Name).ToArray(), all.Levels.Select(static level => level.Name).ToArray());
+
+		FolderOperations.TryDeleteFolder(fixture.Absolute("Levels/Moss Garden"));
+
+		BuildRequest left = BuildRequest.ForProject(project) ?? throw new AssertFailedException("Two levels are left.");
+
+		Assert.AreEqual(left.Prj2Files.Count, left.Levels.Count, "A level that is left out is left out of both lists.");
+		Assert.IsFalse(left.Levels.Any(static level => level.Name == "Moss Garden"));
+		Assert.AreEqual("Salt Cellar", BuildRequest.ForLevel(Find(project, "Salt Cellar"))?.Levels.Single().Name);
+	}
+
+	[TestMethod]
 	public void ALevelThatNamesNoFileIsBuiltFromTheOneChangedLast()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();

@@ -16,12 +16,18 @@ namespace TombIDE.Core.Build;
 public sealed record BuildRequest(IReadOnlyList<string> Prj2Files, string? OutputFolder = null)
 {
 	/// <summary>
+	/// The levels that <see cref="Prj2Files"/> belong to, in the same order, when the request was made from a project (<see cref="ForLevel"/>, <see cref="ForProject"/>); otherwise empty. The
+	/// page uses it to tell which level an event of the build is about.
+	/// </summary>
+	public IReadOnlyList<ProjectLevel> Levels { get; init; } = [];
+
+	/// <summary>
 	/// Makes the request that rebuilds one level: the <c>.prj2</c> file that the level opens (the one that the user chose, or else the one that was changed last).
 	/// </summary>
 	/// <param name="level">The level.</param>
 	/// <returns>The request, or <see langword="null"/> when the file of the level is not there.</returns>
 	public static BuildRequest? ForLevel(ProjectLevel level)
-		=> LevelFiles.ResolveMain(level) is { } file ? new([file]) : null;
+		=> LevelFiles.ResolveMain(level) is { } file ? new([file]) { Levels = [level] } : null;
 
 	/// <summary>
 	/// Makes the request that rebuilds every level of a project in the order of the list. A level that is not there (its folder or its <c>.prj2</c> file is missing) is left out.
@@ -30,15 +36,16 @@ public sealed record BuildRequest(IReadOnlyList<string> Prj2Files, string? Outpu
 	/// <returns>The request, or <see langword="null"/> when the project has no level that can be built.</returns>
 	public static BuildRequest? ForProject(Project project)
 	{
-		string[] files =
+		(ProjectLevel Level, string File)[] buildable =
 		[
 			.. project.ListLevels()
 				.Where(static level => LevelChecks.Check(level) == LevelHealth.Ok)
-				.Select(LevelFiles.ResolveMain)
-				.OfType<string>()
+				.Select(static level => (Level: level, File: LevelFiles.ResolveMain(level)))
+				.Where(static pair => pair.File is not null)
+				.Select(static pair => (pair.Level, File: pair.File!))
 		];
 
-		return files.Length == 0 ? null : new(files);
+		return buildable.Length == 0 ? null : new([.. buildable.Select(static pair => pair.File)]) { Levels = [.. buildable.Select(static pair => pair.Level)] };
 	}
 
 	/// <summary>

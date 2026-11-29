@@ -1,0 +1,299 @@
+using TombIDE.Core.Build;
+using TombIDE.Core.Tests.Shell;
+using TombIDE.Presentation.LevelManager;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Commands;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.LevelManagerPages;
+
+/// <summary>
+/// The build output of the Level Manager (plan step 6.5, design V16): Re-build Level and Re-build All Levels over the build service, the build state of the rows, the lines of the Output
+/// pane and its Problems, the status bar, Cancel Build and the queue, and what is disabled while a build runs (design M02). The build service is a fake that reports what the test scripts.
+/// </summary>
+[TestClass]
+public class LevelBuildTests
+{
+	private ShellParts _parts = null!;
+
+	[TestInitialize]
+	public void Create()
+		=> _parts = new ShellParts(static self => self.StandardPages());
+
+	[TestCleanup]
+	public void Delete()
+		=> _parts.Dispose();
+
+	private async Task<(ProjectSessionViewModel Session, LevelManagerPageViewModel Page)> OpenAsync(string engineId = EngineIds.Ten)
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", engineId);
+		var page = (LevelManagerPageViewModel)session.CurrentPage!;
+
+		await page.Loaded;
+
+		return (session, page);
+	}
+
+	private static LevelRowViewModel Row(LevelManagerPageViewModel page, string name)
+		=> page.List.Items.Single(row => row.Name == name);
+
+	[TestMethod]
+	public async Task RebuildLevelBuildsTheFileOfTheLevelAndMarksTheRow()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelRowViewModel moss = Row(page, "Moss Garden");
+
+		page.List.SelectedRow = moss;
+
+		await page.List.RebuildCommand.ExecuteAsync(null);
+		await page.Build.WhenIdleAsync();
+
+		BuildRequest request = _parts.Builder.Requests.Single();
+
+		CollectionAssert.AreEqual(new[] { Path.Combine(moss.Level.Directory, "Moss Garden.prj2") }, request.Prj2Files.ToArray());
+		Assert.AreEqual(LevelBuildState.Succeeded, moss.BuildState);
+		Assert.IsTrue(page.Build.IsVisible, "The pane opens with the first build.");
+		Assert.IsFalse(page.Build.IsBuilding);
+		Assert.AreEqual(0.0, page.Build.Progress);
+		Assert.IsTrue(page.Build.Lines.Any(static line => line.Kind == BuildLineKind.Success && line.Text.StartsWith("TombIDE.Shell.LevelManager.Build.Output.Built(Moss Garden|", StringComparison.Ordinal)));
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Summary.SucceededOne(TombIDE.Shell.LevelManager.Build.Strip.Level(Moss Garden)|1)", _parts.StatusBar.Message);
+		Assert.AreEqual(1, page.Build.Problems.Count, "The warning of the level is a problem.");
+		Assert.IsTrue(page.Build.Problems[0].IsWarning);
+	}
+
+	[TestMethod]
+	public async Task RebuildAllBuildsEveryLevelInTheOrderOfTheList()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		await page.RebuildAllLevelsCommand.ExecuteAsync(null);
+		await page.Build.WhenIdleAsync();
+
+		BuildRequest request = _parts.Builder.Requests.Single();
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden.prj2", "Salt Cellar.prj2", "Harbor Vault.prj2" }, request.Prj2Files.Select(Path.GetFileName).ToArray());
+		Assert.IsTrue(page.List.AllRows.All(static row => row.BuildState == LevelBuildState.Succeeded));
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Summary.Succeeded(TombIDE.Shell.LevelManager.Heading.RebuildAll|3)", _parts.StatusBar.Message);
+		Assert.IsFalse(_parts.StatusBar.HasProgress, "The mini bar goes when the build is done.");
+	}
+
+	[TestMethod]
+	public async Task ALevelThatFailsIsMarkedListedAsAProblemAndOffersItsLinks()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Builder.FailingFiles.Add("Salt Cellar.prj2");
+
+		await page.RebuildAllLevelsCommand.ExecuteAsync(null);
+		await page.Build.WhenIdleAsync();
+
+		LevelRowViewModel salt = Row(page, "Salt Cellar");
+
+		Assert.AreEqual(LevelBuildState.Failed, salt.BuildState);
+		Assert.AreEqual(LevelBuildState.Succeeded, Row(page, "Moss Garden").BuildState, "The levels before and after the failure are built.");
+		Assert.AreEqual(LevelBuildState.Succeeded, Row(page, "Harbor Vault").BuildState);
+
+		BuildOutputLine failed = page.Build.Lines.Single(static line => line.Kind == BuildLineKind.Error && line.HasLevelActions);
+
+		Assert.AreSame(salt, failed.Row);
+		StringAssert.Contains(failed.Text, "A wad must be loaded.");
+		Assert.IsTrue(page.Build.Problems.Any(static problem => !problem.IsWarning && problem.Level == "Salt Cellar"));
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Status.Failed(1)", _parts.StatusBar.ProblemText);
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Summary.Failed(TombIDE.Shell.LevelManager.Heading.RebuildAll|2|1)", _parts.StatusBar.Message);
+
+		// The links select the level.
+		page.List.SelectedRow = null;
+		page.Build.ShowSettingsCommand.Execute(failed);
+
+		Assert.AreSame(salt, page.List.SelectedRow);
+		Assert.IsFalse(page.Details.IsResourcesTab, "Level settings shows the Settings tab.");
+
+		page.List.SelectedRow = null;
+		page.Build.OpenInEditorCommand.Execute(failed);
+
+		Assert.AreEqual(1, _parts.Starter.Programs.Count, "Open in Tomb Editor starts the level editor with the file of the level.");
+	}
+
+	[TestMethod]
+	public async Task WhileABuildRunsTheCommandsThatWouldChangeTheListAreDisabled()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		LevelRowViewModel moss = Row(page, "Moss Garden");
+
+		page.List.SelectedRow = moss;
+		_ = page.List.RebuildCommand.ExecuteAsync(null);
+
+		Assert.IsTrue(page.Build.IsBuilding);
+		Assert.AreEqual(LevelBuildState.Running, moss.BuildState);
+		Assert.IsFalse(page.RebuildAllLevelsCommand.CanExecute(null));
+		Assert.IsFalse(page.List.CreateCommand.CanExecute(null));
+		Assert.IsFalse(page.List.ImportCommand.CanExecute(null));
+		Assert.IsFalse(page.List.RebuildCommand.CanExecute(null), "Re-build Level is disabled for the level that is building.");
+		Assert.IsTrue(_parts.StatusBar.HasProgress);
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Status.Building(Moss Garden)", _parts.StatusBar.Message);
+
+		page.List.SelectedRow = Row(page, "Salt Cellar");
+
+		Assert.IsTrue(page.List.RebuildCommand.CanExecute(null), "Another level can be queued.");
+
+		_parts.Builder.Gate.SetResult();
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.IsTrue(page.RebuildAllLevelsCommand.CanExecute(null));
+		Assert.IsTrue(page.List.CreateCommand.CanExecute(null));
+		Assert.IsTrue(page.List.RebuildCommand.CanExecute(null));
+	}
+
+	[TestMethod]
+	public async Task ALevelThatIsRebuiltWhileAnotherBuildsWaitsInTheQueue()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		LevelRowViewModel moss = Row(page, "Moss Garden");
+		LevelRowViewModel salt = Row(page, "Salt Cellar");
+
+		_ = page.Build.RebuildLevelAsync(moss);
+		_ = page.Build.RebuildLevelAsync(salt);
+
+		Assert.AreEqual(LevelBuildState.Running, moss.BuildState);
+		Assert.AreEqual(LevelBuildState.Queued, salt.BuildState);
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Queued", salt.BuildText);
+		Assert.IsTrue(salt.IsBuilding, "A queued level counts as building: Re-build Level is disabled for it.");
+
+		_parts.Builder.Gate.SetResult();
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.AreEqual(2, _parts.Builder.Requests.Count);
+		Assert.AreEqual("Salt Cellar.prj2", Path.GetFileName(_parts.Builder.Requests[1].Prj2Files.Single()));
+		Assert.AreEqual(LevelBuildState.Succeeded, moss.BuildState);
+		Assert.AreEqual(LevelBuildState.Succeeded, salt.BuildState);
+	}
+
+	[TestMethod]
+	public async Task CancelBuildStopsTheBuildAndEmptiesTheQueue()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		LevelRowViewModel moss = Row(page, "Moss Garden");
+		LevelRowViewModel salt = Row(page, "Salt Cellar");
+
+		_ = page.Build.RebuildLevelAsync(moss);
+		_ = page.Build.RebuildLevelAsync(salt);
+
+		Assert.IsTrue(page.Build.CancelBuildCommand.CanExecute(null));
+
+		page.Build.CancelBuildCommand.Execute(null);
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.AreEqual(1, _parts.Builder.Canceled);
+		Assert.AreEqual(1, _parts.Builder.Requests.Count, "The queued level is never started.");
+		Assert.AreEqual(LevelBuildState.None, moss.BuildState);
+		Assert.AreEqual(LevelBuildState.None, salt.BuildState);
+		Assert.IsFalse(page.Build.IsBuilding);
+		Assert.IsFalse(page.Build.CancelBuildCommand.CanExecute(null));
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Summary.Canceled(TombIDE.Shell.LevelManager.Build.Strip.Level(Moss Garden))", page.Build.Lines[^1].Text);
+	}
+
+	[TestMethod]
+	public async Task AnEditorThatCannotBeStartedIsAnErrorLineAndLeavesTheRowsAsTheyWere()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Builder.Result = new BuildResult(BuildOutcome.EditorUnavailable, ExitCode: null, [], "Tomb Editor is not at 'x'.");
+
+		LevelRowViewModel moss = Row(page, "Moss Garden");
+
+		await page.Build.RebuildLevelAsync(moss);
+		await page.Build.WhenIdleAsync();
+
+		Assert.AreEqual(LevelBuildState.None, moss.BuildState);
+		Assert.IsTrue(page.Build.Lines.Any(static line => line.Kind == BuildLineKind.Error && line.Text.Contains("Tomb Editor is not at", StringComparison.Ordinal)));
+		Assert.IsFalse(page.Build.IsBuilding);
+	}
+
+	[TestMethod]
+	public async Task ALevelWithNoFileIsRefusedWithoutStartingTheEditor()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelRowViewModel moss = Row(page, "Moss Garden");
+
+		foreach (string file in Directory.EnumerateFiles(moss.Level.Directory, "*.prj2"))
+			File.Delete(file);
+
+		await page.Build.RebuildLevelAsync(moss);
+
+		Assert.AreEqual(0, _parts.Builder.Requests.Count);
+		Assert.IsFalse(page.Build.IsBuilding);
+		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Output.NoFile(Moss Garden)", page.Build.Lines.Single().Text);
+		Assert.AreEqual(session.Name, "Verdant Temple");
+	}
+
+	[TestMethod]
+	public async Task ClosingTheProjectCancelsItsBuild()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		_ = page.Build.RebuildAllAsync();
+
+		Assert.IsTrue(page.Build.IsBuilding);
+
+		_ = await _parts.Shell.CloseSessionAsync(session);
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.AreEqual(1, _parts.Builder.Canceled);
+	}
+
+	[TestMethod]
+	public async Task OnlyTheProjectInFrontShowsItsBuildInTheStatusBar()
+	{
+		(ProjectSessionViewModel first, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		_ = page.Build.RebuildAllAsync();
+
+		Assert.IsTrue(_parts.StatusBar.HasProgress);
+
+		ProjectSessionViewModel second = await _parts.OpenAsync("Second Project", EngineIds.Ten);
+
+		Assert.IsTrue(second.IsActive);
+		Assert.IsFalse(first.IsActive);
+
+		_parts.StatusBar.ReportProgress(null, null);
+		_parts.Builder.Gate.SetResult();
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.IsFalse(_parts.StatusBar.HasProblem, "A build of a project in the background leaves the status bar to the project in front.");
+		Assert.AreEqual(LevelBuildState.Succeeded, page.List.AllRows[0].BuildState);
+	}
+
+	[TestMethod]
+	public async Task TheCommandOfTheRegistryRebuildsEveryLevelFromTheLevelManager()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		ShellCommand rebuildAll = _parts.Shell.Commands.Find("levels.rebuildAll") ?? throw new AssertFailedException("The command is in the catalog.");
+
+		Assert.IsTrue(rebuildAll.Command.CanExecute(null));
+
+		rebuildAll.Command.Execute(null);
+
+		await page.Build.WhenIdleAsync();
+
+		Assert.AreEqual(1, _parts.Builder.Requests.Count);
+	}
+}

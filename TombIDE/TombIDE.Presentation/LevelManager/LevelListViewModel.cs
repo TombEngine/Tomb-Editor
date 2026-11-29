@@ -59,6 +59,7 @@ public sealed class LevelListViewModel : ObservableObject
 	private bool _reportRequested;
 	private int _running;
 	private bool _isLoaded;
+	private bool _isBuildRunning;
 
 	/// <summary>
 	/// Creates the list.
@@ -74,8 +75,8 @@ public sealed class LevelListViewModel : ObservableObject
 
 		Items = new ReadOnlyObservableCollection<LevelRowViewModel>(_items);
 
-		CreateCommand = new RelayCommand(() => _ = _session.NavigateTo(ShellPageIds.NewLevel), () => !IsBusy);
-		ImportCommand = new AsyncRelayCommand(ImportAsync, () => !IsBusy);
+		CreateCommand = new RelayCommand(() => _ = _session.NavigateTo(ShellPageIds.NewLevel), () => !IsBusy && !IsBuildRunning);
+		ImportCommand = new AsyncRelayCommand(ImportAsync, () => !IsBusy && !IsBuildRunning);
 		RefreshCommand = new AsyncRelayCommand(() => ReloadAsync(scan: true, reportScan: true), () => !IsBusy);
 		OpenInEditorCommand = new RelayCommand(OpenInEditor, () => _selected is not null);
 		OpenFolderCommand = new RelayCommand(OpenFolder, () => _selected is not null);
@@ -133,14 +134,41 @@ public sealed class LevelListViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>Gets every level of the list, in order, whether the search shows it or not.</summary>
+	public IReadOnlyList<LevelRowViewModel> AllRows => _all;
+
+	/// <summary>
+	/// Gets or sets a value indicating whether a build runs. Create a New Level and Import an Existing Level are disabled while it does (design M02); the page sets it from the build output.
+	/// </summary>
+	public bool IsBuildRunning
+	{
+		get => _isBuildRunning;
+		set
+		{
+			if (!SetProperty(ref _isBuildRunning, value))
+				return;
+
+			NotifyCommands();
+		}
+	}
+
 	/// <summary>Gets or sets the selected level, or <see langword="null"/> when none is selected.</summary>
 	public LevelRowViewModel? SelectedRow
 	{
 		get => _selected;
 		set
 		{
+			LevelRowViewModel? previous = _selected;
+
 			if (!SetProperty(ref _selected, value))
 				return;
+
+			// Re-build Level follows the build state of the selected level.
+			if (previous is not null)
+				previous.PropertyChanged -= OnSelectedRowChanged;
+
+			if (value is not null)
+				value.PropertyChanged += OnSelectedRowChanged;
 
 			OnPropertyChanged(nameof(HasSelection));
 			NotifyCommands();
@@ -262,6 +290,12 @@ public sealed class LevelListViewModel : ObservableObject
 
 	private Project CurrentProject()
 		=> _session.Session.Project;
+
+	private void OnSelectedRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName == nameof(LevelRowViewModel.IsBuilding))
+			RebuildCommand.NotifyCanExecuteChanged();
+	}
 
 	/// <summary>
 	/// Reads the list of the project again. A level that is still there keeps its row, and the selected level stays selected.

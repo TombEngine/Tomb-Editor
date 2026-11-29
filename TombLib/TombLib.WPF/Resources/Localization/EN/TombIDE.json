@@ -1709,6 +1709,7 @@
 			"ShowShortcuts": "Keyboard Shortcuts...",
 			"LevelOpenInEditor": "Open Level in Tomb Editor",
 			"LevelRebuild": "Re-build Level",
+			"LevelRebuildAll": "Re-build All Levels",
 			"LevelMoveUp": "Move Level Up",
 			"LevelMoveDown": "Move Level Down",
 			"LevelRename": "Rename Level...",
@@ -1926,7 +1927,51 @@
 				"Queued": "Queued",
 				"Running": "{0} %",
 				"Failed": "Failed",
-				"SucceededTooltip": "The last build succeeded"
+				"SucceededTooltip": "The last build succeeded",
+				"Strip": {
+					"Level": "Re-build Level: {0}",
+					"All": "{0}: {1} of {2}"
+				},
+				"Status": {
+					"Building": "Building {0}",
+					"BuildingOf": "Building {0} ({1} of {2})",
+					"Failed": "{0} failed"
+				},
+				"Summary": {
+					"Succeeded": "{0}: built {1} levels",
+					"SucceededOne": "{0}: built {1} level",
+					"Failed": "{0}: built {1}, {2} failed",
+					"Canceled": "{0}: canceled",
+					"NotRun": "{0}: not built"
+				},
+				"Output": {
+					"Title": "Output",
+					"ShowFrom": "Show output from:",
+					"Source": "Build",
+					"OutputTab": "Output",
+					"ProblemsTab": "Problems",
+					"ProblemsTabCount": "Problems ({0})",
+					"NoProblems": "The builds found no problems.",
+					"Empty": "Nothing was built yet.",
+					"Clear": "Clear Output",
+					"Close": "Close Output",
+					"CancelBuild": "Cancel Build",
+					"OpenInEditor": "Open in Tomb Editor",
+					"LevelSettings": "Level settings",
+					"Started": "{0}: Tomb Editor builds {1} levels without a window.",
+					"Building": "{0}: building",
+					"ProgressPercent": "{0}: {1} %",
+					"ProgressStep": "{0}: {1}",
+					"ProgressBoth": "{0}: {1} %, {2}",
+					"Built": "{0}: built in {1:0.0} s, {2}",
+					"BuiltNoFile": "{0}: built in {1:0.0} s",
+					"Failed": "{0}: failed. {1}",
+					"Skipped": "{0}: skipped, it is not a .prj2 file",
+					"LevelCanceled": "{0}: canceled",
+					"NothingToBuild": "No level can be built: none has its folder and its .prj2 file.",
+					"NoFile": "{0} cannot be built: it has no .prj2 file.",
+					"Ended": "The build ended without a result ({0})."
+				}
 			},
 			"Delete": {
 				"Title": "Delete Level",

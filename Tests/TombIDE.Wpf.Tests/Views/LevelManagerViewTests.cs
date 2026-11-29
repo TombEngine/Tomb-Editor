@@ -32,7 +32,7 @@ public class LevelManagerViewTests
 			Assert.AreEqual("TombIDE.Shell.Modes.Levels.Title", ById<TextBlock>(view, "LevelManagerHeading").Text);
 			Assert.AreEqual("TombIDE.Shell.Modes.Levels.Context(3)", ById<TextBlock>(view, "LevelManagerContext").Text);
 			Assert.AreEqual(3, ById<ListBox>(view, "LevelList").Items.Count);
-			Assert.IsFalse(ById<Button>(view, "RebuildAllLevels").IsEnabled, "Re-build All Levels is step 6.5.");
+			Assert.IsTrue(ById<Button>(view, "RebuildAllLevels").IsEnabled);
 			Assert.IsFalse(ById<Button>(view, "PublishProject").IsEnabled, "Publish is step 6.7.");
 			Assert.IsTrue(ById<Button>(view, "LevelCreate").IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "LevelImport").IsEnabled);
@@ -67,12 +67,12 @@ public class LevelManagerViewTests
 			Assert.IsTrue(rename.IsEnabled, "Rename Level works (step 6.4).");
 			Assert.IsTrue(folder.IsEnabled);
 
-			// The action row: the hint, Re-build Level (disabled until step 6.5) and Open in Tomb Editor, which is the default button.
+			// The action row: the hint, Re-build Level and Open in Tomb Editor, which is the default button.
 			Button open = ById<Button>(view, "LevelOpenInEditor");
 
 			Assert.IsTrue(open.IsDefault);
 			Assert.IsTrue(open.IsEnabled);
-			Assert.IsFalse(ById<Button>(view, "LevelRebuild").IsEnabled);
+			Assert.IsTrue(ById<Button>(view, "LevelRebuild").IsEnabled);
 			Assert.AreEqual("TombIDE.Shell.LevelManager.Hint.Reorder(Alt+Up|Alt+Down)", ById<TextBlock>(view, "LevelListHint").Text);
 
 			page.List.SearchText = "moss";

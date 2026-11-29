@@ -22,4 +22,12 @@ public interface IShellStatus
 	/// <param name="action">What the action does.</param>
 	void Report(string message, string actionText, Action action)
 		=> Report(message);
+
+	/// <summary>
+	/// Shows or hides the mini progress bar of the status bar, and the problem that stands next to it ("1 failed"): the running build of the project in front.
+	/// </summary>
+	/// <param name="fraction">How far the operation is, from 0 to 1, or <see langword="null"/> for no bar.</param>
+	/// <param name="problemText">The problem, or <see langword="null"/> for none.</param>
+	void ReportProgress(double? fraction, string? problemText)
+	{ }
 }

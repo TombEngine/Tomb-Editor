@@ -306,7 +306,7 @@ public class LevelListViewModelTests
 	}
 
 	[TestMethod]
-	public async Task RenameAndRebuildWaitForTheirStepsAndRunTheirHooksWhenTheyAreSet()
+	public async Task RenameAndRebuildRunTheHooksThatAreSetAndPublishWaitsForItsStep()
 	{
 		(_, LevelManagerPageViewModel page) = await OpenAsync();
 		LevelListViewModel list = page.List;
@@ -316,9 +316,9 @@ public class LevelListViewModelTests
 		list.SelectedRow = list.Items[0];
 
 		Assert.IsTrue(list.RenameCommand.CanExecute(null), "The page sets Rename Level (step 6.4).");
-		Assert.IsFalse(list.RebuildCommand.CanExecute(null), "Re-build Level is step 6.5.");
-		Assert.IsFalse(page.RebuildAllLevelsCommand.CanExecute(null));
-		Assert.IsFalse(page.PublishCommand.CanExecute(null));
+		Assert.IsTrue(list.RebuildCommand.CanExecute(null), "The page sets Re-build Level (step 6.5).");
+		Assert.IsTrue(page.RebuildAllLevelsCommand.CanExecute(null));
+		Assert.IsFalse(page.PublishCommand.CanExecute(null), "Publish is step 6.7.");
 
 		list.RenameLevelAsync = row => Task.Run(() => renamed.Add(row.Name));
 		list.RebuildLevelAsync = row => Task.Run(() => rebuilt.Add(row.Name));

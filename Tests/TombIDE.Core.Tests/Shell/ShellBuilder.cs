@@ -70,6 +70,7 @@ internal sealed class ShellParts : IDisposable
 		new LevelImporter(Documents),
 		new LevelFolderScanner(Documents),
 		new LevelRenamer(Documents),
+		Builder,
 		Starter,
 		new SuiteTools([Path.Combine(Workspace.Root, "ide", "TombEditor.exe"), Path.Combine(Workspace.Root, "ide", "WadTool.exe")]),
 		Dialogs,
@@ -90,6 +91,9 @@ internal sealed class ShellParts : IDisposable
 	public FakeRecycler Recycler { get; } = new();
 
 	private LevelManagerServices? _levelServices;
+
+	/// <summary>Builds the levels without the level editor: it reports what the test scripts.</summary>
+	public FakeBuildService Builder { get; } = new();
 
 	public ProjectLockService Locks { get; } = new();
 

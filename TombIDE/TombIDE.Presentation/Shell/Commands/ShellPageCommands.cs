@@ -13,8 +13,8 @@ public static class ShellPageCommands
 	/// <summary>The key scope of the list of levels in the Level Manager: the commands that work on the selected level.</summary>
 	public const string LevelListScope = "levels.list";
 
-	/// <summary>Gets the ids of the commands that a page answers.</summary>
-	public static IReadOnlyList<string> Ids { get; } =
+	/// <summary>Gets the ids of the commands that work on the selected level; their keys work in the list of levels.</summary>
+	public static IReadOnlyList<string> LevelListIds { get; } =
 	[
 		ShellCommandIds.LevelOpenInEditor,
 		ShellCommandIds.LevelRebuild,
@@ -24,11 +24,18 @@ public static class ShellPageCommands
 		ShellCommandIds.LevelDelete
 	];
 
+	/// <summary>Gets the ids of the commands that a page answers: those of the list of levels, and the commands of the project as a whole that the Level Manager has.</summary>
+	public static IReadOnlyList<string> Ids { get; } =
+	[
+		.. LevelListIds,
+		ShellCommandIds.LevelRebuildAll
+	];
+
 	/// <summary>
 	/// Gets the part of a page that a command's key works in.
 	/// </summary>
 	/// <param name="commandId">The id of the command.</param>
 	/// <returns>The scope (<see cref="LevelListScope"/>), or <see langword="null"/> for a command whose key works anywhere in the window.</returns>
 	public static string? GetKeyScope(string commandId)
-		=> Ids.Contains(commandId) ? LevelListScope : null;
+		=> LevelListIds.Contains(commandId) ? LevelListScope : null;
 }

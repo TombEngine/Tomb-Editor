@@ -10,7 +10,13 @@
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
-		<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="ShellStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
+		</ResourceDictionary>
 	</UserControl.Resources>
 
 	<!--
@@ -65,6 +71,33 @@
 					Content="{Binding ActionText}"
 					Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
 					Visibility="{Binding HasAction, Converter={StaticResource VisibleIfTrue}}" />
+
+				<!--  The running build of the project in front (design V16): the mini progress bar, and the problem that it found.  -->
+				<ProgressBar
+					Width="80"
+					Height="6"
+					Margin="10,0,0,0"
+					VerticalAlignment="Center"
+					AutomationProperties.AutomationId="StatusProgress"
+					Maximum="1"
+					Minimum="0"
+					Value="{Binding Progress, Mode=OneWay}"
+					Visibility="{Binding HasProgress, Converter={StaticResource VisibleIfTrue}}" />
+				<StackPanel
+					Margin="10,0,0,0"
+					VerticalAlignment="Center"
+					Orientation="Horizontal"
+					Visibility="{Binding HasProblem, Converter={StaticResource VisibleIfTrue}}">
+					<Image
+						Width="12"
+						Height="12"
+						Source="{Binding Source=Misc/DarkUI/error, Converter={StaticResource IconImage}}" />
+					<TextBlock
+						Margin="4,0,0,0"
+						AutomationProperties.AutomationId="StatusProblem"
+						Foreground="{DynamicResource Brush_Text_Error}"
+						Text="{Binding ProblemText}" />
+				</StackPanel>
 			</StackPanel>
 		</StatusBarItem>
 	</StatusBar>

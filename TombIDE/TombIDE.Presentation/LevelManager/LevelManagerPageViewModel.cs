@@ -38,6 +38,8 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		List = new LevelListViewModel(session, services);
 		Details = new LevelDetailsViewModel(List, session, services);
 
+		Build = new BuildOutputViewModel(session, services, List, Details);
+
 		var rename = new LevelRenameFlow(session, services);
 
 		List.RenameLevelAsync = async row =>
@@ -46,7 +48,10 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 				await List.ReloadFromAsync(result.Project, result.Level.Directory);
 		};
 
-		RebuildAllLevelsCommand = new AsyncRelayCommand(() => _rebuildAll?.Invoke() ?? Task.CompletedTask, () => _rebuildAll is not null && !List.IsEmpty);
+		_rebuildAll = Build.RebuildAllAsync;
+		List.RebuildLevelAsync = Build.RebuildLevelAsync;
+
+		RebuildAllLevelsCommand = new AsyncRelayCommand(() => _rebuildAll?.Invoke() ?? Task.CompletedTask, () => _rebuildAll is not null && !List.IsEmpty && !Build.IsBuilding);
 		PublishCommand = new AsyncRelayCommand(() => _publish?.Invoke() ?? Task.CompletedTask, () => _publish is not null && !List.IsEmpty);
 
 		List.LevelsChanged += (_, _) =>
@@ -55,6 +60,13 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 
 			RebuildAllLevelsCommand.NotifyCanExecuteChanged();
 			PublishCommand.NotifyCanExecuteChanged();
+		};
+
+		Build.Changed += (_, _) =>
+		{
+			List.IsBuildRunning = Build.IsBuilding;
+
+			RebuildAllLevelsCommand.NotifyCanExecuteChanged();
 		};
 
 		// The first read scans the levels folder: a level that was put there since the project was last open joins the list.
@@ -69,6 +81,9 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 
 	/// <summary>Gets the details of the selected level, on the right.</summary>
 	public LevelDetailsViewModel Details { get; }
+
+	/// <summary>Gets the build output: the Output pane under the list and the details, and the build state of the rows.</summary>
+	public BuildOutputViewModel Build { get; }
 
 	/// <summary>Gets a task that ends when the list was read for the first time.</summary>
 	public Task Loaded { get; }
@@ -127,6 +142,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 	{
 		ShellCommandIds.LevelOpenInEditor => List.OpenInEditorCommand,
 		ShellCommandIds.LevelRebuild => List.RebuildCommand,
+		ShellCommandIds.LevelRebuildAll => RebuildAllLevelsCommand,
 		ShellCommandIds.LevelRename => List.RenameCommand,
 		ShellCommandIds.LevelDelete => List.DeleteCommand,
 		ShellCommandIds.LevelMoveUp => List.MoveUpCommand,

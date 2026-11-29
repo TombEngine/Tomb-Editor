@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Dialogs;
 using System.ComponentModel;
+using TombIDE.Core.Build;
 using TombIDE.Core.CodeEditors;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Launching;
@@ -287,6 +288,80 @@ internal sealed class FakeStudio : ISessionStudio
 
 	public void NotifyWindowActivated()
 		=> Activations++;
+}
+
+/// <summary>
+/// A build service that reports what the test scripts instead of starting the level editor: by default every level of the request is built, and a level whose file name is in
+/// <see cref="FailingFiles"/> is not. A test holds a build open with <see cref="Gate"/>.
+/// </summary>
+internal sealed class FakeBuildService : IBuildService
+{
+	/// <summary>The requests that were made, in order.</summary>
+	public List<BuildRequest> Requests { get; } = [];
+
+	/// <summary>The names of the <c>.prj2</c> files that are not built.</summary>
+	public HashSet<string> FailingFiles { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>When set, a build reports its first level and then waits for the gate (or for its cancellation).</summary>
+	public TaskCompletionSource? Gate { get; set; }
+
+	/// <summary>When set, the build does not run and gives this result.</summary>
+	public BuildResult? Result { get; set; }
+
+	/// <summary>The number of builds that ended because they were canceled.</summary>
+	public int Canceled { get; private set; }
+
+	public async Task<BuildResult> BuildAsync(BuildRequest request, IProgress<BuildEvent>? progress = null, CancellationToken cancellationToken = default)
+	{
+		Requests.Add(request);
+
+		if (Result is { } fixedResult)
+			return fixedResult;
+
+		progress?.Report(new BuildStarted(request.Prj2Files.Count));
+
+		List<LevelBuildResult> levels = [];
+
+		for (int index = 1; index <= request.Prj2Files.Count; index++)
+		{
+			string file = request.Prj2Files[index - 1];
+
+			progress?.Report(new LevelBuildStarted(index, request.Prj2Files.Count, file));
+			progress?.Report(new BuildProgress(index, 45, "compiling rooms"));
+
+			if (index == 1 && Gate is { } gate)
+			{
+				try
+				{
+					await gate.Task.WaitAsync(cancellationToken);
+				}
+				catch (OperationCanceledException)
+				{
+					Canceled++;
+
+					return new BuildResult(BuildOutcome.Canceled, ExitCode: null, levels, null);
+				}
+			}
+
+			bool fails = FailingFiles.Contains(Path.GetFileName(file));
+
+			progress?.Report(new BuildNote(index, IsWarning: true, "a texture is large"));
+
+			LevelBuildFinished finished = fails
+				? new LevelBuildFinished(index, LevelBuildStatus.Failed, "NO_WAD", null, "A wad must be loaded.")
+				: new LevelBuildFinished(index, LevelBuildStatus.Succeeded, null, Path.ChangeExtension(file, ".ten"), string.Empty);
+
+			progress?.Report(finished);
+
+			levels.Add(new LevelBuildResult(index, file, finished.Status, finished.Reason, finished.OutputPath, finished.Text.Length == 0 ? null : finished.Text, []));
+		}
+
+		bool anyFailed = levels.Any(static level => level.Status == LevelBuildStatus.Failed);
+
+		progress?.Report(new BuildEnded(levels.Count - (anyFailed ? 1 : 0), anyFailed ? 1 : 0, 0, anyFailed ? 1 : 0));
+
+		return new BuildResult(anyFailed ? BuildOutcome.LevelsFailed : BuildOutcome.Succeeded, anyFailed ? 1 : 0, levels, null);
+	}
 }
 
 /// <summary>Records what the pages ask of the scripts of a session.</summary>

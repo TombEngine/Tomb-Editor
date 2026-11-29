@@ -30,6 +30,8 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	private string _actionText = string.Empty;
 	private string _engineText = string.Empty;
 	private string _engineTooltip = string.Empty;
+	private double? _progress;
+	private string? _problemText;
 
 	/// <summary>
 	/// Creates the region.
@@ -63,6 +65,18 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// <summary>Gets the tooltip of the engine item.</summary>
 	public string EngineTooltip => _engineTooltip;
 
+	/// <summary>Gets how far the operation of the project in front is (a running build), from 0 to 1.</summary>
+	public double Progress => _progress ?? 0.0;
+
+	/// <summary>Gets a value indicating whether the mini progress bar is shown.</summary>
+	public bool HasProgress => _progress is not null;
+
+	/// <summary>Gets the problem that stands after the message ("1 failed"), or an empty text.</summary>
+	public string ProblemText => _problemText ?? string.Empty;
+
+	/// <summary>Gets a value indicating whether a problem is shown.</summary>
+	public bool HasProblem => !string.IsNullOrEmpty(_problemText);
+
 	/// <summary>Gets the text of the action that the message offers ("Undo"), or an empty text.</summary>
 	public string ActionText => _actionText;
 
@@ -82,6 +96,18 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// <inheritdoc/>
 	public void Report(string message, string actionText, Action action)
 		=> SetMessage(message, actionText, action);
+
+	/// <inheritdoc/>
+	public void ReportProgress(double? fraction, string? problemText)
+	{
+		_progress = fraction is { } value ? Math.Clamp(value, 0.0, 1.0) : null;
+		_problemText = problemText;
+
+		OnPropertyChanged(nameof(Progress));
+		OnPropertyChanged(nameof(HasProgress));
+		OnPropertyChanged(nameof(ProblemText));
+		OnPropertyChanged(nameof(HasProblem));
+	}
 
 	private void SetMessage(string message, string actionText, Action? action)
 	{
