@@ -172,4 +172,7 @@ public static class Defaults
 	public static readonly double ToolBar_OverflowButtonSize = 14;
 	public static readonly double ToolBar_MaxOverflowPopupWidth = 200;
 	public static readonly double ToolBar_DropDownButtonArrowWidth = 6;
+
+	/// <summary>The gap between the content of a drop-down button and its arrow: the padding that the ComboBox keeps around its text, on the side of the arrow.</summary>
+	public static readonly Thickness ToolBar_DropDownButtonContentMargin = new(0, 0, ComboBox_ArrowBox_Padding.Right, 0);
 }

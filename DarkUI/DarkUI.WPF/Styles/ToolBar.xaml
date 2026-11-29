@@ -384,6 +384,7 @@
 
 								<ContentPresenter
 									x:Name="contentPresenter"
+									Margin="{x:Static local:Defaults.ToolBar_DropDownButtonContentMargin}"
 									HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
 									VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 									Content="{TemplateBinding Content}"

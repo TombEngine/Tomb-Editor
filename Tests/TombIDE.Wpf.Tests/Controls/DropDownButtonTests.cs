@@ -39,6 +39,25 @@ public class DropDownButtonTests
 	}
 
 	[TestMethod]
+	public void ThereIsTheGapOfTheComboBoxBetweenTheTextAndTheArrow()
+	{
+		WpfTestHost.Run(() =>
+		{
+			var chip = new DropDownButton { Height = 20, Padding = new Thickness(6, 0, 6, 0), Content = "16:9", HorizontalAlignment = HorizontalAlignment.Left };
+
+			_ = WpfTestHost.Render(chip, 120, 40, "dropdown-chip-gap");
+
+			TextBlock text = FindAll<TextBlock>(chip).First(static block => block.Text.Length > 0);
+			System.Windows.Shapes.Path arrow = FindAll<System.Windows.Shapes.Path>(chip).First();
+			double textRight = text.TranslatePoint(new Point(text.ActualWidth, 0), chip).X;
+			double arrowLeft = arrow.TranslatePoint(new Point(0, 0), chip).X;
+
+			Assert.AreEqual(new Thickness(0, 0, 3, 0), DarkUI.WPF.Defaults.ToolBar_DropDownButtonContentMargin, "The padding that the ComboBox keeps around its text, on the side of the arrow.");
+			Assert.IsTrue(arrowLeft - textRight >= 5, "The gap between the text and the arrow is the margin of the content and the margin of the arrow: " + (arrowLeft - textRight));
+		});
+	}
+
+	[TestMethod]
 	public void ADropDownButtonWithNoHeightIsStill24PixelsHighAndCentred()
 	{
 		WpfTestHost.Run(() =>

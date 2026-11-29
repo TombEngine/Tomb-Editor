@@ -179,6 +179,7 @@ public class LauncherIconSectionTests
 		Assert.AreEqual(NoticeSeverity.Warning, notice.Severity);
 		Assert.AreEqual(1, notice.Problems.Count);
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(32 TombIDE.Shell.Game.And 16 px)", notice.Problems[0].FixList[0].Label);
+		Assert.AreEqual("General/plus_math", notice.Problems[0].FixList[0].IconKey, "An Add action has the small plus.");
 		Assert.AreEqual(1, page.ProblemCount, "The waiting icon is one problem.");
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.Default", page.Icon.SourceText, "Nothing was written.");
 		CollectionAssert.AreEqual(ico, File.ReadAllBytes(file));

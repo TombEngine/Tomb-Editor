@@ -114,7 +114,21 @@
 						Content="{Binding AddVersionText}"
 						HorizontalContentAlignment="Left"
 						Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-						Visibility="{Binding HasAddVersion, Converter={StaticResource VisibleIfTrue}}" />
+						Visibility="{Binding HasAddVersion, Converter={StaticResource VisibleIfTrue}}">
+						<Button.ContentTemplate>
+							<DataTemplate>
+								<StackPanel Orientation="Horizontal">
+									<Image
+										Width="16"
+										Height="16"
+										Margin="0,0,6,0"
+										RenderOptions.BitmapScalingMode="HighQuality"
+										Source="{Binding Source=General/plus_math, Converter={StaticResource IconImage}}" />
+									<TextBlock VerticalAlignment="Center" Text="{Binding}" />
+								</StackPanel>
+							</DataTemplate>
+						</Button.ContentTemplate>
+					</Button>
 					<Button
 						AutomationProperties.AutomationId="RemoveShapeVersion"
 						Click="OnMenuItemClick"

@@ -142,8 +142,27 @@
 							Margin="0,0,8,0"
 							AutomationProperties.AutomationId="{Binding AutomationId}"
 							Command="{Binding Command}"
-							Content="{Binding Label}"
-							Style="{StaticResource ButtonOutline}" />
+							Style="{StaticResource ButtonOutline}">
+							<StackPanel Orientation="Horizontal">
+								<Image
+									Width="16"
+									Height="16"
+									Margin="0,0,6,0"
+									RenderOptions.BitmapScalingMode="HighQuality"
+									Source="{Binding IconKey, Converter={StaticResource IconImage}}">
+									<Image.Style>
+										<Style TargetType="{x:Type Image}">
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding IconKey}" Value="{x:Null}">
+													<Setter Property="Visibility" Value="Collapsed" />
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Image.Style>
+								</Image>
+								<TextBlock Text="{Binding Label}" />
+							</StackPanel>
+						</Button>
 					</DataTemplate>
 				</ItemsControl.ItemTemplate>
 			</ItemsControl>

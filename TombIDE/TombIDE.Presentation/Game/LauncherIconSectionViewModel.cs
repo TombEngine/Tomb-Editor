@@ -416,7 +416,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 			notice = new NoticeViewModel(NoticeSeverity.Warning, _text.Format(canFix ? "TombIDE.Shell.Game.Icon.Lacks" : "TombIDE.Shell.Game.Icon.LacksNoFix", sizes))
 			{
 				AutomationId = "IconNotice",
-				Actions = canFix ? [new NoticeAction(CreateAddSizesLabel(_state.Problems), AddMissingSizesCommand, AutomationId: "AddMissingSizes")] : []
+				Actions = canFix ? [new NoticeAction(CreateAddSizesLabel(_state.Problems), AddMissingSizesCommand, IconKey: "General/plus_math", AutomationId: "AddMissingSizes")] : []
 			};
 
 			problems.Add(new GameProblem(GameSectionIds.Icon, null, _text["TombIDE.Shell.Game.Icon.Name"], sizes));
@@ -439,7 +439,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 		string sizes = DescribeSizes(candidate.Problems);
 		bool canFix = candidate.CanAddMissingSizes;
 
-		NoticeAction? fix = canFix ? new NoticeAction(CreateAddSizesLabel(candidate.Problems), new AsyncRelayCommand(FixPendingAsync), AutomationId: "AddMissingSizes") : null;
+		NoticeAction? fix = canFix ? new NoticeAction(CreateAddSizesLabel(candidate.Problems), new AsyncRelayCommand(FixPendingAsync), IconKey: "General/plus_math", AutomationId: "AddMissingSizes") : null;
 		var footer = new List<NoticeAction> { new(_text["TombIDE.Shell.Game.Cancel"], new RelayCommand(CancelPending), AutomationId: "CancelPending") };
 
 		if (canFix)
