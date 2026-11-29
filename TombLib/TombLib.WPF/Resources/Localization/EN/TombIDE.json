@@ -1259,6 +1259,7 @@
 	},
 	"Shell": {
 		"Title": "TombIDE",
+		"Unexpected": "Something went wrong, and TombIDE could not finish what it was doing. You can go on working. The details are in the log:\n{0}",
 		"EmptyShell": {
 			"Heading": "No project is open",
 			"Hint": "The start pages come with the next steps of the new TombIDE."

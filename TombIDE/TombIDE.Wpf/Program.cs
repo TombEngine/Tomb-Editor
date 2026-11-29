@@ -164,18 +164,28 @@ internal static class Program
 		ServiceLocator.Configure(provider);
 
 		// The texts of the views: the markup extension of the Toolkit reads this localizer, which the view models read as well.
-		ShellLocalization.Install(provider.GetRequiredService<Nickelony.Toolkit.Localization.Localizer>());
+		var text = provider.GetRequiredService<Nickelony.Toolkit.Localization.Localizer>();
+
+		ShellLocalization.Install(text);
 
 		Application application = Application.Current;
 
 		application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/TombIDE.Wpf;component/Views/ShellTemplates.xaml") });
 		application.ShutdownMode = ShutdownMode.OnMainWindowClose;
+
+		// An exception that nobody handled is logged and told in one sentence, one box at a time; a task that nobody awaited is logged and does not end the process.
+		var errors = new UnexpectedErrorReporter(provider.GetRequiredService<IMessageBoxService>(), text, Logging.LogFileName);
+
 		application.DispatcherUnhandledException += (_, e) =>
 		{
-			s_logger.Fatal(e.Exception, "Unhandled exception");
-			_ = provider.GetRequiredService<IMessageBoxService>().ShowAsync(e.Exception.Message, "TombIDE", MessageBoxButtons.OK, MessageBoxIcon.Error);
+			_ = errors.ReportAsync(e.Exception);
 
 			e.Handled = true;
+		};
+		TaskScheduler.UnobservedTaskException += (_, e) =>
+		{
+			errors.ReportUnobserved(e.Exception);
+			e.SetObserved();
 		};
 
 		// The controls of the Toolkit (the quick pick of the Command Center) read the keys that this bridge maps onto the DarkUI palette, so it is installed before the first one is created.
