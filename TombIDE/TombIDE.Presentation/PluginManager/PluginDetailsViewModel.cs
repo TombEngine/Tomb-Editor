@@ -6,7 +6,8 @@ namespace TombIDE.Presentation.PluginManager;
 
 /// <summary>
 /// The details pane of the Plugin Manager (design V17, R3, R6, R10): the title band with the name of the selected plugin, the banner (the image that the plugin ships, at the width of the pane),
-/// a compact header (the name of the plugin and, in muted text, its library), and the description, which is rendered as Markdown when it looks like Markdown and shown as plain text otherwise.
+/// a compact header (the name of the plugin and, in muted text, its library), and the description, which is rendered as Markdown when it comes from a <c>.md</c> file and shown as plain text when it
+/// comes from a <c>.txt</c> file (the file extension decides, never the text).
 /// With no plugin selected the pane says what it will show.
 /// </summary>
 public sealed class PluginDetailsViewModel : ObservableObject
@@ -59,8 +60,8 @@ public sealed class PluginDetailsViewModel : ObservableObject
 	/// <summary>Gets a value indicating whether the plugin has a description.</summary>
 	public bool HasDescription => Description.Length > 0;
 
-	/// <summary>Gets a value indicating whether the description is shown rendered as Markdown (it looks like Markdown).</summary>
-	public bool IsMarkdown => HasDescription && PluginDescription.LooksLikeMarkdown(Description);
+	/// <summary>Gets a value indicating whether the description is shown rendered as Markdown (the plugin ships it as a <c>.md</c> file).</summary>
+	public bool IsMarkdown => HasDescription && _plugin?.DescriptionFormat == PluginDescriptionFormat.Markdown;
 
 	/// <summary>Gets a value indicating whether the description is shown as plain text, which has its own line breaks.</summary>
 	public bool IsPlainText => HasDescription && !IsMarkdown;

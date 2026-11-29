@@ -39,14 +39,16 @@ internal static class PluginReader
 			return null;
 
 		string baseName = Path.GetFileNameWithoutExtension(dllPath);
+		(string? description, PluginDescriptionFormat format) = ReadDescription(Path.Combine(pluginFolder, baseName), layout);
 
 		return new PluginInfo(
 			dllPath,
 			Path.GetFullPath(pluginFolder),
 			ReadDisplayName(Path.Combine(pluginFolder, baseName + layout.NameFileExtension), layout.NameLinePrefix),
-			ReadDescription(Path.Combine(pluginFolder, baseName + layout.DescriptionFileExtension)),
+			description,
 			FindLogo(pluginFolder, layout),
-			IsDeployed(dllPath, engineFolder));
+			IsDeployed(dllPath, engineFolder),
+			format);
 	}
 
 	/// <summary>
@@ -81,14 +83,26 @@ internal static class PluginReader
 		}
 	}
 
-	private static string? ReadDescription(string descriptionFile)
+	// The description is the file named after the library whose extension says what it is: .md is Markdown and .txt is plain text, and a plugin that ships both shows the Markdown. The text is never
+	// looked at to tell them apart. A Markdown file with no text in it does not hide the plain one.
+	private static (string? Text, PluginDescriptionFormat Format) ReadDescription(string pathWithoutExtension, PluginLayout layout)
 	{
-		if (!File.Exists(descriptionFile))
+		if (ReadText(pathWithoutExtension + layout.MarkdownDescriptionExtension) is { } markdown)
+			return (markdown, PluginDescriptionFormat.Markdown);
+
+		return (ReadText(pathWithoutExtension + layout.TextDescriptionExtension), PluginDescriptionFormat.PlainText);
+	}
+
+	private static string? ReadText(string file)
+	{
+		if (!File.Exists(file))
 			return null;
 
 		try
 		{
-			return File.ReadAllText(descriptionFile);
+			string text = File.ReadAllText(file);
+
+			return string.IsNullOrWhiteSpace(text) ? null : text;
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

@@ -9,6 +9,7 @@
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:plugins="clr-namespace:TombIDE.Presentation.PluginManager;assembly=TombIDE.Presentation"
 	xmlns:views="clr-namespace:TombIDE.Wpf.Views"
+	x:Name="Root"
 	d:DataContext="{d:DesignInstance Type=plugins:PluginManagerPageViewModel}"
 	TextElement.Foreground="{DynamicResource Brush_Text}"
 	mc:Ignorable="d">
@@ -24,9 +25,10 @@
 	</UserControl.Resources>
 
 	<!--
-		The Plugin Manager (design V17): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 plugins", all on one centre line, 52 px tall) with Download More Plugins as a hyperlink on
-		its right (it opens a page in the browser), the notice that the project file was converted, then the list on the left and the details of the selected plugin on the right with a draggable splitter between
-		them. The list has a minimum width of 360 px. The page margin is 16 px, the same as the Level Manager.
+		The Plugin Manager (design V17): the mode heading (the 20 px picture, the 20 px semibold title, the muted "4 plugins", all on one centre line, 52 px tall) with Download More Plugins on its right as a
+		header button, the same style as the header buttons of the Level Manager (the external-link icon is fixed). One place of the engine data opens its page in the browser; several open a list of them under the
+		button, each with its label and its domain in muted text. Then the notice that the project file was converted, then the list on the left and the details of the selected plugin on the right with a
+		draggable splitter (with the grip of the design) between them. The list has a minimum width of 360 px. The page margin is 16 px, the same as the Level Manager.
 	-->
 	<Grid>
 		<Grid.RowDefinitions>
@@ -41,23 +43,84 @@
 		<DockPanel
 			Height="52"
 			Margin="0,0,0,4">
-			<TextBlock
+			<Grid
 				VerticalAlignment="Center"
 				DockPanel.Dock="Right"
 				Visibility="{Binding HasDownloadLink, Converter={StaticResource VisibleIfTrue}}">
-				<Hyperlink
+				<Button
+					x:Name="DownloadButton"
 					AutomationProperties.AutomationId="PluginDownload"
+					AutomationProperties.Name="{loc:Localize ~TombIDE.Shell.PluginManager.Heading.Download}"
 					Command="{Binding DownloadCommand}"
-					Foreground="{DynamicResource Brush_Text_Info}">
-					<Run Text="{loc:Localize ~TombIDE.Shell.PluginManager.Heading.Download}" /><InlineUIContainer BaselineAlignment="Center">
+					Style="{StaticResource ShellBarButton}">
+					<StackPanel Orientation="Horizontal">
 						<Image
-							Width="12"
-							Height="12"
-							Margin="4,0,0,0"
-							Source="{Binding Source=Misc/forward-arrow, Converter={StaticResource IconImage}}" />
-					</InlineUIContainer>
-				</Hyperlink>
-			</TextBlock>
+							Source="{Binding Source=Misc/forward-arrow, Converter={StaticResource IconImage}}"
+							Style="{StaticResource ShellBarIcon}" />
+						<TextBlock
+							Margin="6,0,0,0"
+							VerticalAlignment="Center"
+							Text="{loc:Localize ~TombIDE.Shell.PluginManager.Heading.Download}" />
+						<Path
+							Width="8"
+							Height="4"
+							Margin="8,0,0,0"
+							VerticalAlignment="Center"
+							Data="M0,0 L8,0 L4,4 Z"
+							Fill="{DynamicResource Brush_Text}"
+							Visibility="{Binding HasSeveralDownloadSources, Converter={StaticResource VisibleIfTrue}}" />
+					</StackPanel>
+				</Button>
+
+				<!--  The list of the places, when the engine has several: under the button, its right edge on the right edge of the button (the flow direction flips the placement, and the content flips it back).  -->
+				<Popup
+					AllowsTransparency="True"
+					FlowDirection="RightToLeft"
+					IsOpen="{Binding IsDownloadMenuOpen, Mode=TwoWay}"
+					Placement="Bottom"
+					PlacementTarget="{Binding ElementName=DownloadButton}"
+					PopupAnimation="None"
+					StaysOpen="False">
+					<Border
+						MinWidth="{Binding ActualWidth, ElementName=DownloadButton}"
+						Margin="{x:Static darkUI:Defaults.Thickness_ShadowMargin}"
+						Padding="{x:Static darkUI:Defaults.TinyThickness}"
+						Background="{DynamicResource Brush_Background}"
+						BorderBrush="{DynamicResource Brush_Border}"
+						BorderThickness="{x:Static darkUI:Defaults.BorderThickness}"
+						FlowDirection="LeftToRight"
+						TextElement.Foreground="{DynamicResource Brush_Text}">
+						<Border.Effect>
+							<DropShadowEffect Opacity="{x:Static darkUI:Defaults.DropShadow_Opacity}" ShadowDepth="{x:Static darkUI:Defaults.DropShadow_Depth}" />
+						</Border.Effect>
+						<ItemsControl
+							AutomationProperties.AutomationId="PluginDownloadSources"
+							Focusable="False"
+							ItemsSource="{Binding DownloadSources}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate DataType="{x:Type plugins:PluginDownloadSourceViewModel}">
+									<Button
+										Padding="12,6"
+										HorizontalContentAlignment="Left"
+										AutomationProperties.AutomationId="{Binding Label, StringFormat=PluginDownloadSource_{0}}"
+										AutomationProperties.Name="{Binding Label}"
+										Command="{Binding DataContext.OpenDownloadSourceCommand, ElementName=Root}"
+										CommandParameter="{Binding}"
+										Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+										<StackPanel>
+											<TextBlock Text="{Binding Label}" />
+											<TextBlock
+												Margin="0,2,0,0"
+												Foreground="{DynamicResource Brush_Text_Muted}"
+												Text="{Binding Domain}" />
+										</StackPanel>
+									</Button>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</Border>
+				</Popup>
+			</Grid>
 
 			<StackPanel Orientation="Horizontal">
 				<Image
@@ -113,8 +176,10 @@
 				Grid.Column="1"
 				Width="16"
 				HorizontalAlignment="Center"
+				AutomationProperties.AutomationId="PluginListSplitter"
 				ResizeBehavior="PreviousAndNext"
-				ResizeDirection="Columns" />
+				ResizeDirection="Columns"
+				Style="{StaticResource GripGridSplitterStyle}" />
 
 			<views:PluginDetailsView
 				Grid.Column="2"

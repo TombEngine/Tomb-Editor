@@ -1,7 +1,10 @@
 using CommunityToolkit.Mvvm.Input;
 using NLog;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using TombIDE.Core.Engines;
 using TombIDE.Core.Processes;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
@@ -11,7 +14,7 @@ using TombIDE.Presentation.Shell.Pages;
 namespace TombIDE.Presentation.PluginManager;
 
 /// <summary>
-/// The Plugin Manager (plan step 7, design V17): the heading with the link to more plugins on its right, the list of plugins on the left and the details of the selected plugin on the right. It is
+/// The Plugin Manager (plan step 7, design V17): the heading with the Download More Plugins button on its right, the list of plugins on the left and the details of the selected plugin on the right. It is
 /// the page that the Plugins mode of the sidebar shows, for the engines that have plugins. It reads the list when it is first made (the plugins folder is made, the plugins of an older install are
 /// taken, the plugins are deployed and the studio is told), and follows the project of the session while it is shown.
 /// </summary>
@@ -24,24 +27,26 @@ public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageComman
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private readonly PluginManagerServices _services;
-	private readonly string? _downloadAddress;
+	private bool _isDownloadMenuOpen;
 
 	/// <summary>
 	/// Creates the page.
 	/// </summary>
 	/// <param name="session">The project that the page shows the plugins of.</param>
 	/// <param name="services">What the page needs from the application.</param>
-	public PluginManagerPageViewModel(ProjectSessionViewModel session, PluginManagerServices services)
+	/// <param name="downloadSources">The places where more plugins are found, in place of the ones of the engine data (for the tests of a list of several places), or <see langword="null"/> for the engine data.</param>
+	public PluginManagerPageViewModel(ProjectSessionViewModel session, PluginManagerServices services, IReadOnlyList<PluginDownloadSource>? downloadSources = null)
 	{
 		_services = services;
-		_downloadAddress = session.Features.Plugins?.DownloadAddress;
+		DownloadSources = [.. (downloadSources ?? session.Features.Plugins?.DownloadSources ?? []).Select(static source => new PluginDownloadSourceViewModel(source))];
 
 		Session = session;
 		Title = services.Text["TombIDE.Shell.Modes.Plugins.Title"];
 		List = new PluginListViewModel(session, services);
 		Details = new PluginDetailsViewModel(List, services.Text);
 
-		DownloadCommand = new RelayCommand(OpenDownloadPage, () => _downloadAddress is not null);
+		DownloadCommand = new RelayCommand(Download, () => DownloadSources.Count > 0);
+		OpenDownloadSourceCommand = new RelayCommand<PluginDownloadSourceViewModel>(OpenDownloadSource);
 
 		List.PluginsChanged += (_, _) => OnPropertyChanged(nameof(Context));
 		List.BusyChanged += (_, _) => OnPropertyChanged(nameof(CanLeave));
@@ -67,8 +72,21 @@ public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageComman
 	/// <summary>Gets the notice that the open converted the project file, which the page shows under its heading until it is dismissed, or <see langword="null"/>.</summary>
 	public ConversionNoticeViewModel? Notice => Session.Notice;
 
-	/// <summary>Gets a value indicating whether the engine has a page where more plugins are found, so that the heading has the link.</summary>
-	public bool HasDownloadLink => _downloadAddress is not null;
+	/// <summary>Gets the places where the engine has more plugins, in the order of the engine data.</summary>
+	public IReadOnlyList<PluginDownloadSourceViewModel> DownloadSources { get; }
+
+	/// <summary>Gets a value indicating whether the engine has a place where more plugins are found, so that the heading has the Download More Plugins button.</summary>
+	public bool HasDownloadLink => DownloadSources.Count > 0;
+
+	/// <summary>Gets a value indicating whether there are several places, so that the button opens a list of them in place of a page.</summary>
+	public bool HasSeveralDownloadSources => DownloadSources.Count > 1;
+
+	/// <summary>Gets or sets a value indicating whether the list of places is open.</summary>
+	public bool IsDownloadMenuOpen
+	{
+		get => _isDownloadMenuOpen;
+		set => SetProperty(ref _isDownloadMenuOpen, value);
+	}
 
 	/// <summary>Gets the muted text after the title: "4 plugins", "0 plugins" while the list is empty.</summary>
 	public string Context
@@ -84,8 +102,11 @@ public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageComman
 	/// <inheritdoc/>
 	public override bool CanLeave => !List.IsBusy;
 
-	/// <summary>Opens the page where more plugins are found in the browser (Download More Plugins).</summary>
+	/// <summary>Opens the page where more plugins are found in the browser, or the list of places when there are several (Download More Plugins).</summary>
 	public ICommand DownloadCommand { get; }
+
+	/// <summary>Opens the page of one place of the list in the browser. The parameter is a <see cref="PluginDownloadSourceViewModel"/>.</summary>
+	public ICommand OpenDownloadSourceCommand { get; }
 
 	/// <inheritdoc/>
 	public ICommand? FindCommand(string commandId) => commandId switch
@@ -99,11 +120,24 @@ public sealed class PluginManagerPageViewModel : ShellPageViewModel, IPageComman
 		_ => null
 	};
 
-	private void OpenDownloadPage()
+	private void Download()
 	{
-		if (_downloadAddress is not { } address)
-			return;
+		if (HasSeveralDownloadSources)
+			IsDownloadMenuOpen = !IsDownloadMenuOpen;
+		else if (DownloadSources.Count == 1)
+			OpenAddress(DownloadSources[0].Address);
+	}
 
+	private void OpenDownloadSource(PluginDownloadSourceViewModel? source)
+	{
+		IsDownloadMenuOpen = false;
+
+		if (source is not null)
+			OpenAddress(source.Address);
+	}
+
+	private void OpenAddress(string address)
+	{
 		try
 		{
 			_services.Starter.OpenAddress(address);

@@ -2199,7 +2199,6 @@
 				"HeaderNone": "Selected plugin",
 				"EmptyTitle": "No plugin selected",
 				"EmptyText": "Select a plugin to read its description.",
-				"DescriptionLabel": "Plugin description:",
 				"SplitterTooltip": "Drag to give the banner more room",
 				"NoDescription": "This plugin has no description."
 			},

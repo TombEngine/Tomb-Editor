@@ -53,7 +53,7 @@ public class PluginManagerPageTests
 		return (session, page);
 	}
 
-	private static string WritePlugin(Project project, string name, string? displayName = null, string? description = null, string dllText = "dll v1")
+	private static string WritePlugin(Project project, string name, string? displayName = null, string? description = null, string dllText = "dll v1", string? markdown = null)
 	{
 		string folder = Path.Combine(project.PluginsDirectory!, name);
 
@@ -64,6 +64,9 @@ public class PluginManagerPageTests
 
 		if (description is not null)
 			_ = FixtureProjects.WriteText(folder, name + ".txt", description);
+
+		if (markdown is not null)
+			_ = FixtureProjects.WriteText(folder, name + ".md", markdown);
 
 		return folder;
 	}
@@ -173,9 +176,10 @@ public class PluginManagerPageTests
 	{
 		(_, PluginManagerPageViewModel page) = await OpenAsync(static project =>
 		{
-			_ = WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", "# Lanterns\r\n\r\nAdds **flickering** lights.");
+			_ = WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", markdown: "# Lanterns\r\n\r\nAdds **flickering** lights.");
 			_ = WritePlugin(project, "plugin_plain", description: "Plain text\r\nwith its own line breaks.");
 			_ = WritePlugin(project, "plugin_silent");
+			_ = WritePlugin(project, "plugin_zmarks", description: "# Marks\r\n- in a text file\r\n**stay marks**");
 		});
 
 		page.List.SelectedRow = page.List.Items[0];
@@ -184,7 +188,7 @@ public class PluginManagerPageTests
 		Assert.AreEqual("TombIDE.Shell.PluginManager.Details.Header(Lantern Light Effects)", page.Details.HeaderText);
 		Assert.AreEqual("Lantern Light Effects", page.Details.Title);
 		Assert.AreEqual("plugin_lanterns.dll", page.Details.DllName);
-		Assert.IsTrue(page.Details.IsMarkdown, "A description with a heading and bold text is rendered as Markdown.");
+		Assert.IsTrue(page.Details.IsMarkdown, "A description from a .md file is rendered as Markdown.");
 		Assert.IsFalse(page.Details.IsPlainText);
 
 		page.List.SelectedRow = page.List.Items[1];
@@ -198,6 +202,12 @@ public class PluginManagerPageTests
 		Assert.IsFalse(page.Details.HasDescription);
 		Assert.IsFalse(page.Details.IsPlainText);
 		Assert.IsFalse(page.Details.HasLogo);
+
+		page.List.SelectedRow = page.List.Items[3];
+
+		Assert.AreEqual("# Marks\r\n- in a text file\r\n**stay marks**", page.Details.Description, "The text of a .txt file is kept as it is.");
+		Assert.IsTrue(page.Details.IsPlainText, "The file extension decides, not the marks in the text: a .txt file is never rendered as Markdown.");
+		Assert.IsFalse(page.Details.IsMarkdown);
 
 		page.List.SelectedRow = null;
 
@@ -485,16 +495,60 @@ public class PluginManagerPageTests
 	}
 
 	[TestMethod]
-	public async Task TheLinkToMorePluginsOpensThePageOfTheEngine()
+	public async Task TheButtonOfMorePluginsOpensTheOnePageOfTheEngine()
 	{
 		(_, PluginManagerPageViewModel page) = await OpenAsync();
 
 		Assert.IsTrue(page.HasDownloadLink);
+		Assert.IsFalse(page.HasSeveralDownloadSources, "One place is a button that opens its page, with no list.");
 
 		page.DownloadCommand.Execute(null);
 
 		Assert.AreEqual(1, _parts.Starter.Addresses.Count);
 		Assert.IsTrue(_parts.Starter.Addresses[0].StartsWith("https://", StringComparison.Ordinal));
+		Assert.IsFalse(page.IsDownloadMenuOpen);
+	}
+
+	[TestMethod]
+	public async Task SeveralPlacesOfPluginsAreAListUnderTheButton_EachWithItsLabelAndItsDomain()
+	{
+		(ProjectSessionViewModel session, _) = await OpenAsync();
+
+		var page = new PluginManagerPageViewModel(
+			session,
+			_parts.PluginServices,
+			[new("Plugin forum", "https://www.example.org/plugins/index.html"), new("Archive", "https://files.example.net/p?x=1")]);
+
+		Assert.IsTrue(page.HasDownloadLink);
+		Assert.IsTrue(page.HasSeveralDownloadSources);
+		CollectionAssert.AreEqual(new[] { "Plugin forum", "Archive" }, page.DownloadSources.Select(static source => source.Label).ToArray(), "The order of the engine data.");
+		CollectionAssert.AreEqual(new[] { "example.org", "files.example.net" }, page.DownloadSources.Select(static source => source.Domain).ToArray(), "The domain has no leading www.");
+
+		page.DownloadCommand.Execute(null);
+
+		Assert.IsTrue(page.IsDownloadMenuOpen, "The button opens the list in place of a page.");
+		Assert.AreEqual(0, _parts.Starter.Addresses.Count);
+
+		page.OpenDownloadSourceCommand.Execute(page.DownloadSources[1]);
+
+		CollectionAssert.AreEqual(new[] { "https://files.example.net/p?x=1" }, _parts.Starter.Addresses.ToArray());
+		Assert.IsFalse(page.IsDownloadMenuOpen, "A place that is picked closes the list.");
+
+		page.DownloadCommand.Execute(null);
+		page.DownloadCommand.Execute(null);
+
+		Assert.IsFalse(page.IsDownloadMenuOpen, "The button opens the list and closes it again.");
+	}
+
+	[TestMethod]
+	public async Task AnEngineWithNoPlaceOfPluginsHasNoButton()
+	{
+		(ProjectSessionViewModel session, _) = await OpenAsync();
+
+		var page = new PluginManagerPageViewModel(session, _parts.PluginServices, []);
+
+		Assert.IsFalse(page.HasDownloadLink);
+		Assert.IsFalse(page.DownloadCommand.CanExecute(null));
 	}
 
 	[TestMethod]

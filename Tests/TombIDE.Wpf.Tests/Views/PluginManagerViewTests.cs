@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Fixtures;
@@ -40,7 +41,7 @@ public class PluginManagerViewTests
 		return (session, page);
 	}
 
-	private static void WritePlugin(TombIDE.Core.Projects.Project project, string name, string? displayName = null, string? description = null)
+	private static void WritePlugin(TombIDE.Core.Projects.Project project, string name, string? displayName = null, string? description = null, string? markdown = null)
 	{
 		string folder = Path.Combine(project.PluginsDirectory!, name);
 
@@ -51,6 +52,9 @@ public class PluginManagerViewTests
 
 		if (description is not null)
 			_ = FixtureProjects.WriteText(folder, name + ".txt", description);
+
+		if (markdown is not null)
+			_ = FixtureProjects.WriteText(folder, name + ".md", markdown);
 	}
 
 	[TestMethod]
@@ -71,9 +75,15 @@ public class PluginManagerViewTests
 
 			Assert.AreEqual("TombIDE.Shell.Modes.Plugins.Title", ById<TextBlock>(view, "PluginManagerHeading").Text);
 			Assert.AreEqual("TombIDE.Shell.Modes.Plugins.Context(2)", ById<TextBlock>(view, "PluginManagerContext").Text);
-			Assert.IsTrue(
-				FindAll<TextBlock>(view).SelectMany(static block => block.Inlines.OfType<Hyperlink>()).Any(static link => AutomationId(link) == "PluginDownload"),
-				"Download More Plugins is a hyperlink on the heading.");
+
+			// Download More Plugins is a header button of the same style as the header buttons of the Level Manager (Re-build All Levels, Publish...), not a hyperlink.
+			Button download = ById<Button>(view, "PluginDownload");
+
+			Assert.AreSame(view.FindResource("ShellBarButton"), download.Style);
+			Assert.IsFalse(FindAll<TextBlock>(view).SelectMany(static block => block.Inlines.OfType<Hyperlink>()).Any(), "No hyperlink is left on the heading.");
+			Assert.IsTrue(download.IsEnabled);
+			Assert.AreEqual(Visibility.Collapsed, FindAll<System.Windows.Shapes.Path>(download).Single().Visibility, "One place of plugins is a button that opens its page: no arrow of a list.");
+			Assert.AreEqual(1, FindAll<Image>(download).Count(), "The external-link icon is fixed.");
 			Assert.AreEqual(2, ById<ListBox>(view, "PluginList").Items.Count);
 			Assert.IsTrue(ById<Button>(view, "PluginInstallArchive").IsEnabled);
 			Assert.IsTrue(ById<Button>(view, "PluginInstallFolder").IsEnabled);
@@ -84,6 +94,75 @@ public class PluginManagerViewTests
 			Assert.AreEqual(24, ById<TextBox>(view, "PluginSearch").ActualHeight, 0.5);
 			Assert.IsTrue(ById<TextBox>(view, "PluginSearch").IsEnabled);
 		});
+	}
+
+	[TestMethod]
+	public void SeveralPlacesOfPluginsOpenAsAListUnderTheButtonWithTheLabelAndTheMutedDomain()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			(ProjectSessionViewModel session, _) = OpenPlugins(parts);
+			var page = new PluginManagerPageViewModel(
+				session,
+				parts.PluginServices,
+				[new("Plugin forum", "https://www.example.org/plugins"), new("Archive", "https://files.example.net/p")]);
+			var view = new PluginManagerView { DataContext = page };
+
+			_ = WpfTestHost.Render(view, 1280, 720, "plugin-manager-download-sources");
+
+			Button download = ById<Button>(view, "PluginDownload");
+			var arrow = FindAll<System.Windows.Shapes.Path>(download).Single();
+
+			Assert.AreEqual(Visibility.Visible, arrow.Visibility, "Several places: the button shows that it opens a list.");
+
+			download.Command.Execute(null);
+			WpfTestHost.Flush();
+
+			Popup popup = LogicalDescendants(view).OfType<Popup>().Single();
+
+			Assert.IsTrue(page.IsDownloadMenuOpen, "The button opens the list.");
+			Assert.AreEqual(0, parts.Starter.Addresses.Count, "No page is opened by the button itself.");
+
+			// The list is the content of the popup; it is laid out here on its own, as the popup does when it opens over the window.
+			var items = (ItemsControl)LogicalDescendants(popup.Child).Single(static element => element is ItemsControl);
+
+			popup.Child.Measure(new Size(600, 400));
+			popup.Child.Arrange(new Rect(0, 0, 600, 400));
+			popup.Child.UpdateLayout();
+
+			Button[] entries = [.. FindAll<Button>(items)];
+
+			Assert.AreEqual(2, entries.Length);
+			CollectionAssert.AreEqual(new[] { "Plugin forum", "Archive" }, entries.Select(static entry => entry.DataContext).Cast<PluginDownloadSourceViewModel>().Select(static source => source.Label).ToArray());
+
+			TextBlock[] texts = [.. FindAll<TextBlock>(entries[0])];
+
+			Assert.AreEqual("Plugin forum", texts[0].Text);
+			Assert.AreEqual("example.org", texts[1].Text, "The domain is under the label.");
+			Assert.AreSame(Application.Current.FindResource("Brush_Text_Muted"), texts[1].Foreground, "In muted text.");
+
+			// Picking a place opens its page and closes the list.
+			entries[1].Command.Execute(entries[1].CommandParameter);
+
+			CollectionAssert.AreEqual(new[] { "https://files.example.net/p" }, parts.Starter.Addresses.ToArray());
+			Assert.IsFalse(page.IsDownloadMenuOpen);
+		});
+	}
+
+	private static IEnumerable<object> LogicalDescendants(object root)
+	{
+		if (root is not DependencyObject element)
+			yield break;
+
+		foreach (object child in LogicalTreeHelper.GetChildren(element))
+		{
+			yield return child;
+
+			foreach (object deeper in LogicalDescendants(child))
+				yield return deeper;
+		}
 	}
 
 	[TestMethod]
@@ -120,7 +199,7 @@ public class PluginManagerViewTests
 		WpfTestHost.Run(() =>
 		{
 			(_, PluginManagerPageViewModel page) = OpenPlugins(parts, static project =>
-				WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", "# Lanterns\r\n\r\nAdds **flickering** lights.\r\n\r\n- Customize command: `CUST_LANTERN`"));
+				WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", markdown: "# Lanterns\r\n\r\nAdds **flickering** lights.\r\n\r\n- Customize command: `CUST_LANTERN`"));
 			var view = new PluginManagerView { DataContext = page };
 
 			page.List.SelectedRow = page.List.Items[0];
@@ -147,6 +226,8 @@ public class PluginManagerViewTests
 			Assert.AreEqual(Visibility.Visible, markdown.Visibility);
 			Assert.IsFalse(markdown.IsPlainText);
 			Assert.IsNotNull(markdown.Child, "The Markdown is rendered.");
+			Assert.AreEqual(14.0, markdown.BodyFontSize, "The text is 14 px, like the Markdown preview of a code editor.");
+			AssertNoBoxAroundTheDescription(view, markdown);
 			Assert.AreEqual(Visibility.Collapsed, ById<Image>(view, "PluginBanner").Visibility, "A plugin without an image has no banner.");
 			Assert.IsFalse(FindAll<GridSplitter>(view).Any(static splitter => splitter.ResizeDirection == GridResizeDirection.Rows && splitter.Visibility == Visibility.Visible), "And no horizontal splitter.");
 		});
@@ -170,7 +251,9 @@ public class PluginManagerViewTests
 			MarkdownView text = ById<MarkdownView>(view, "PluginDescription");
 
 			Assert.AreEqual(Visibility.Visible, text.Visibility);
-			Assert.IsTrue(text.IsPlainText, "A description without Markdown marks is shown as it is, in the same selectable viewer.");
+			Assert.IsTrue(text.IsPlainText, "A description from a .txt file is shown as it is, in the same selectable viewer.");
+			Assert.AreEqual(14.0, text.BodyFontSize, "Plain text has the size of the rendered Markdown.");
+			AssertNoBoxAroundTheDescription(view, text);
 			Assert.AreEqual("Plain text\r\nwith its own line breaks.", text.Markdown);
 			Assert.IsNotNull(text.Child);
 			Assert.AreEqual(Visibility.Collapsed, ById<TextBlock>(view, "PluginDllName").Visibility, "A plugin without a display name has its file name as its title, and no second line.");
@@ -193,7 +276,7 @@ public class PluginManagerViewTests
 			{
 				(_, PluginManagerPageViewModel page) = OpenPlugins(parts, project =>
 				{
-					WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", "A lantern.");
+					WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", markdown: "A lantern.");
 					File.Copy(banner, Path.Combine(project.PluginsDirectory!, "plugin_lanterns", "banner.png"), overwrite: true);
 				});
 				var view = new PluginManagerView { DataContext = page };
@@ -211,6 +294,56 @@ public class PluginManagerViewTests
 
 				Assert.AreEqual(Visibility.Visible, splitter.Visibility);
 				Assert.IsTrue(splitter.TranslatePoint(new Point(0, 0), view).Y > image.TranslatePoint(new Point(0, 0), view).Y, "The splitter is under the banner.");
+
+				// A banner that is smaller than the pane (64 by 24 here) is never scaled up, and it is centred horizontally; it has no padding of its own above it.
+				var details = FindAll<PluginDetailsView>(view).Single();
+				Point origin = image.TranslatePoint(new Point(0, 0), details);
+
+				Assert.AreEqual(64, image.ActualWidth, 0.5, "A small banner keeps its natural size.");
+				Assert.AreEqual(24, image.ActualHeight, 0.5);
+				Assert.AreEqual((details.ActualWidth - image.ActualWidth) / 2, origin.X, 0.5, "The banner is centred in the pane.");
+				Assert.AreEqual(33 + 1 + 16, origin.Y, 0.5, "The banner starts 16 px under the title band: no extra padding above.");
+				Assert.AreEqual(image.ActualHeight, ((Grid)image.Parent).RowDefinitions[0].ActualHeight, 0.5, "The row of the banner is as tall as the banner.");
+				Assert.IsTrue(splitter.Style == view.FindResource("GripGridSplitterStyle"), "The splitter has the grip of the design.");
+			}
+			finally
+			{
+				File.Delete(banner);
+			}
+		});
+	}
+
+	[TestMethod]
+	public void ABannerWiderThanThePaneIsScaledDownToItInItsAspectRatioAndCentred()
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+
+		WpfTestHost.Run(() =>
+		{
+			string banner = Path.Combine(Path.GetTempPath(), "tombide-plugin-banner-wide-" + Guid.NewGuid().ToString("N") + ".png");
+
+			WritePng(banner, 2000, 400);
+
+			try
+			{
+				(_, PluginManagerPageViewModel page) = OpenPlugins(parts, project =>
+				{
+					WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", markdown: "A lantern.");
+					File.Copy(banner, Path.Combine(project.PluginsDirectory!, "plugin_lanterns", "banner.png"), overwrite: true);
+				});
+				var view = new PluginManagerView { DataContext = page };
+
+				page.List.SelectedRow = page.List.Items[0];
+
+				_ = WpfTestHost.Render(view, 1280, 720, "plugin-manager-banner-wide");
+
+				Image image = ById<Image>(view, "PluginBanner");
+				var details = FindAll<PluginDetailsView>(view).Single();
+				Point origin = image.TranslatePoint(new Point(0, 0), details);
+
+				Assert.AreEqual(details.ActualWidth - 2 * (16 + 1), image.ActualWidth, 0.5, "It fills the pane inside the 16 px inset (the pane edge is 1 px).");
+				Assert.AreEqual(image.ActualWidth / 5.0, image.ActualHeight, 0.5, "The aspect ratio is kept.");
+				Assert.AreEqual(16 + 1, origin.X, 0.5, "With the width of the pane, the centred banner has the inset at both sides.");
 			}
 			finally
 			{
@@ -324,7 +457,7 @@ public class PluginManagerViewTests
 		{
 			(_, PluginManagerPageViewModel page) = OpenPlugins(parts, static project =>
 			{
-				WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", "# Lanterns\r\n\r\n- Customize command: `CUST_LANTERN`");
+				WritePlugin(project, "plugin_lanterns", "Lantern Light Effects", markdown: "# Lanterns\r\n\r\n- Customize command: `CUST_LANTERN`");
 				WritePlugin(project, "plugin_plain", description: "Plain text\r\nwith its own line breaks.");
 			});
 			var view = new PluginManagerView { DataContext = page };
@@ -460,10 +593,30 @@ public class PluginManagerViewTests
 	}
 
 	// A real image, so that the banner has something to show: a 64 by 24 bitmap of one colour.
-	private static void WritePng(string path)
+	// The description sits on the surface of the pane: nothing between it and the pane draws a box (a Border with an edge or a fill of its own), and there is no label above it.
+	private static void AssertNoBoxAroundTheDescription(DependencyObject view, MarkdownView description)
 	{
-		var bitmap = new System.Windows.Media.Imaging.WriteableBitmap(64, 24, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null);
-		byte[] pixels = new byte[64 * 24 * 4];
+		var pane = (DependencyObject)FindAll<PluginDetailsView>(view).Single().FindName("Pane");
+		DependencyObject? parent = System.Windows.Media.VisualTreeHelper.GetParent(description);
+
+		while (parent is not null && !ReferenceEquals(parent, pane))
+		{
+			if (parent is Border border)
+			{
+				Assert.IsTrue(border.BorderThickness == default || border.BorderBrush is null, "No edge around the description.");
+				Assert.IsNull(border.Background, "No lighter fill under the description.");
+			}
+
+			parent = System.Windows.Media.VisualTreeHelper.GetParent(parent);
+		}
+
+		Assert.IsFalse(FindAll<TextBlock>(view).Any(static block => block.Text.Contains("DescriptionLabel", StringComparison.Ordinal)), "The label of the description is gone.");
+	}
+
+	private static void WritePng(string path, int width = 64, int height = 24)
+	{
+		var bitmap = new System.Windows.Media.Imaging.WriteableBitmap(width, height, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null);
+		byte[] pixels = new byte[width * height * 4];
 
 		for (int index = 0; index < pixels.Length; index += 4)
 		{
@@ -473,7 +626,7 @@ public class PluginManagerViewTests
 			pixels[index + 3] = 0xFF;
 		}
 
-		bitmap.WritePixels(new Int32Rect(0, 0, 64, 24), pixels, 64 * 4, 0);
+		bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
 
 		var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
 

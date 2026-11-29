@@ -9,10 +9,18 @@ namespace TombIDE.Core.PluginManager;
 /// <param name="DllPath">The full path of the library in the plugin folder.</param>
 /// <param name="FolderPath">The plugin folder.</param>
 /// <param name="DisplayName">The name that the plugin gives itself (<c>NAME#</c> in its name file), or <see langword="null"/> when it has none.</param>
-/// <param name="Description">The description of the plugin (Markdown or plain text), or <see langword="null"/> when it has none.</param>
+/// <param name="Description">The description of the plugin, or <see langword="null"/> when it has none.</param>
 /// <param name="LogoPath">The image file that is the logo of the plugin, or <see langword="null"/> when it has none. The user interface loads it.</param>
 /// <param name="IsDeployed">Whether the engine folder has this version of the library. A plugin that is not deployed shows Install in the list instead of Remove.</param>
-public sealed record PluginInfo(string DllPath, string FolderPath, string? DisplayName, string? Description, string? LogoPath, bool IsDeployed)
+/// <param name="DescriptionFormat">How the description is written: Markdown when it comes from a <c>.md</c> file, plain text when it comes from a <c>.txt</c> file.</param>
+public sealed record PluginInfo(
+	string DllPath,
+	string FolderPath,
+	string? DisplayName,
+	string? Description,
+	string? LogoPath,
+	bool IsDeployed,
+	PluginDescriptionFormat DescriptionFormat = PluginDescriptionFormat.PlainText)
 {
 	/// <summary>The file name of the library (<c>plugin_lanterns.dll</c>).</summary>
 	public string DllFileName => Path.GetFileName(DllPath);
@@ -22,6 +30,18 @@ public sealed record PluginInfo(string DllPath, string FolderPath, string? Displ
 
 	/// <summary>The name that the list shows: the display name, or the file name of the library for a plugin that has none.</summary>
 	public string Name => DisplayName ?? DllFileName;
+}
+
+/// <summary>
+/// How the description of a plugin is written. The file extension decides it, never the text: a <c>.md</c> file is Markdown and a <c>.txt</c> file is plain text.
+/// </summary>
+public enum PluginDescriptionFormat
+{
+	/// <summary>Plain text: shown as it is, with its own spaces and line breaks.</summary>
+	PlainText,
+
+	/// <summary>Markdown: shown rendered.</summary>
+	Markdown
 }
 
 /// <summary>

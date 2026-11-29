@@ -22,18 +22,21 @@
 
 			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 			<converters:FileImageConverter x:Key="FileImage" />
-			<converters:BoolToGridLengthConverter
-				x:Key="BannerRowHeight"
+			<converters:BoolToDoubleConverter
+				x:Key="BannerRowMaxHeight"
 				FalseValue="0"
-				TrueValue="2*" />
+				TrueValue="Infinity" />
+			<converters:FractionConverter
+				x:Key="BannerMaxHeight"
+				Fraction="0.6" />
 		</ResourceDictionary>
 	</UserControl.Resources>
 
 	<!--
 		The details pane (design V17, R3, R4, R6, R10): the Low tone with the Border_Low edge, like the list. Its title is a header band at the top with the name of the selected plugin, the same band as the
 		list's toolbar, so that both panes start and divide on one line. Under it the banner alone (the image that the plugin ships, at the width of the pane), the horizontal splitter that gives the banner and the
-		details more room, then a compact header (the name in semibold, the library in muted text) and the description: Markdown rendered when it looks like Markdown, plain text otherwise, selectable
-		either way, on the page tone with a Border edge inside the Low pane. A plugin without a banner has no banner row and no splitter.
+		details more room, then a compact header (the name in semibold, the library in muted text) and the description: Markdown rendered for a .md file, plain text for a .txt file, selectable either way,
+		on the surface of the pane (no box, no label). A plugin without a banner has no banner row and no splitter.
 	-->
 	<Border
 		Background="{DynamicResource Brush_Background_Low}"
@@ -86,26 +89,30 @@
 			</StackPanel>
 
 			<Grid
+				x:Name="Pane"
 				Grid.Row="1"
+				Margin="{x:Static darkUI:Defaults.LargeThickness}"
 				Visibility="{Binding HasSelection, Converter={StaticResource VisibleIfTrue}}">
-				<Grid.Margin>
-					<Thickness
-						Bottom="{x:Static darkUI:Defaults.LargeThicknessWidth}"
-						Left="{x:Static darkUI:Defaults.LargeThicknessWidth}"
-						Right="{x:Static darkUI:Defaults.LargeThicknessWidth}"
-						Top="12" />
-				</Grid.Margin>
 				<Grid.RowDefinitions>
-					<RowDefinition Height="{Binding HasLogo, Converter={StaticResource BannerRowHeight}}" />
+					<RowDefinition
+						Height="Auto"
+						MaxHeight="{Binding HasLogo, Converter={StaticResource BannerRowMaxHeight}}" />
 					<RowDefinition Height="Auto" />
 					<RowDefinition
-						Height="3*"
+						Height="*"
 						MinHeight="140" />
 				</Grid.RowDefinitions>
 
-				<!--  The banner: the image of the plugin at the width of the pane; it has its own edge, so it has no Border here (design G13).  -->
+				<!--
+					The banner: the image of the plugin, centred horizontally in the pane. An image wider than the pane (inside the 16 px inset) is scaled down to fit it in its own aspect ratio; a smaller one is
+					never scaled up (that blurs it). The row is as tall as the image, so there is no padding above it; it has its own edge, so it has no Border here (design G13). A tall image is held to 60 %
+					of the pane, and the splitter under it changes the height.
+				-->
 				<Image
+					HorizontalAlignment="Center"
+					VerticalAlignment="Top"
 					AutomationProperties.AutomationId="PluginBanner"
+					MaxHeight="{Binding ActualHeight, ElementName=Pane, Converter={StaticResource BannerMaxHeight}}"
 					RenderOptions.BitmapScalingMode="HighQuality"
 					Source="{Binding LogoPath, Converter={StaticResource FileImage}}"
 					Stretch="Uniform"
@@ -114,16 +121,17 @@
 
 				<GridSplitter
 					Grid.Row="1"
-					Height="12"
+					Height="16"
 					HorizontalAlignment="Stretch"
+					AutomationProperties.AutomationId="PluginBannerSplitter"
 					ResizeBehavior="PreviousAndNext"
 					ResizeDirection="Rows"
+					Style="{StaticResource GripGridSplitterStyle}"
 					ToolTip="{loc:Localize ~TombIDE.Shell.PluginManager.Details.SplitterTooltip}"
 					Visibility="{Binding HasLogo, Converter={StaticResource VisibleIfTrue}}" />
 
 				<Grid Grid.Row="2">
 					<Grid.RowDefinitions>
-						<RowDefinition Height="Auto" />
 						<RowDefinition Height="Auto" />
 						<RowDefinition Height="*" />
 					</Grid.RowDefinitions>
@@ -145,42 +153,35 @@
 							Visibility="{Binding HasDllName, Converter={StaticResource VisibleIfTrue}}" />
 					</StackPanel>
 
-					<TextBlock
-						Grid.Row="1"
-						Margin="0,12,0,4"
-						Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.DescriptionLabel}" />
-
-					<!--  The description viewer: the page tone with a Border edge inside the Low pane. Markdown is rendered, plain text is shown as it is; both are selectable.  -->
-					<Border
-						Grid.Row="2"
-						Background="{DynamicResource Brush_Background}"
-						BorderBrush="{DynamicResource Brush_Border}"
-						BorderThickness="{x:Static darkUI:Defaults.BorderThickness}">
-						<Grid>
-							<workbench:MarkdownView
-								Margin="12,10"
-								AutomationProperties.AutomationId="PluginDescription"
-								IsPlainText="{Binding IsPlainText}"
-								Markdown="{Binding Description}"
-								Visibility="{Binding HasDescription, Converter={StaticResource VisibleIfTrue}}" />
-							<TextBlock
-								Margin="12,10"
-								AutomationProperties.AutomationId="PluginNoDescription"
-								Foreground="{DynamicResource Brush_Text_Muted}"
-								Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.NoDescription}">
-								<TextBlock.Style>
-									<Style TargetType="{x:Type TextBlock}">
-										<Setter Property="Visibility" Value="Collapsed" />
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding HasDescription}" Value="False">
-												<Setter Property="Visibility" Value="Visible" />
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</TextBlock.Style>
-							</TextBlock>
-						</Grid>
-					</Border>
+					<!--
+						The description sits on the surface of the pane, with no box and no label: Markdown is rendered (a .md file), plain text is shown as it is (a .txt file), both at 14 px like the
+						preview of the Markdown of a code editor, in the font of the interface, and both selectable.
+					-->
+					<Grid Grid.Row="1">
+						<workbench:MarkdownView
+							Margin="0,12,0,0"
+							AutomationProperties.AutomationId="PluginDescription"
+							BodyFontSize="14"
+							IsPlainText="{Binding IsPlainText}"
+							Markdown="{Binding Description}"
+							Visibility="{Binding HasDescription, Converter={StaticResource VisibleIfTrue}}" />
+						<TextBlock
+							Margin="0,12,0,0"
+							AutomationProperties.AutomationId="PluginNoDescription"
+							Foreground="{DynamicResource Brush_Text_Muted}"
+							Text="{loc:Localize ~TombIDE.Shell.PluginManager.Details.NoDescription}">
+							<TextBlock.Style>
+								<Style TargetType="{x:Type TextBlock}">
+									<Setter Property="Visibility" Value="Collapsed" />
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding HasDescription}" Value="False">
+											<Setter Property="Visibility" Value="Visible" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+					</Grid>
 				</Grid>
 			</Grid>
 		</Grid>

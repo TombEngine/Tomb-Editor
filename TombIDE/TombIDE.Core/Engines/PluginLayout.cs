@@ -21,8 +21,11 @@ public sealed record PluginLayout
 	/// <summary>The start of the line of that file that holds the display name (<c>NAME#</c>).</summary>
 	public required string NameLinePrefix { get; init; }
 
-	/// <summary>The extension of the file, named after the library, that has the description of the plugin (<c>.txt</c>).</summary>
-	public required string DescriptionFileExtension { get; init; }
+	/// <summary>The extension of the file, named after the library, that has the description of the plugin as plain text (<c>.txt</c>).</summary>
+	public required string TextDescriptionExtension { get; init; }
+
+	/// <summary>The extension of the file, named after the library, that has the description of the plugin as Markdown (<c>.md</c>). A plugin that has both files shows this one.</summary>
+	public required string MarkdownDescriptionExtension { get; init; }
 
 	/// <summary>The extensions of the files that can be the logo of a plugin.</summary>
 	public IReadOnlyList<string> LogoExtensions { get; init; } = [".jpg", ".png", ".bmp", ".gif"];
@@ -33,6 +36,16 @@ public sealed record PluginLayout
 	/// </summary>
 	public string? LegacyArchiveName { get; init; }
 
-	/// <summary>The web address of the page where more plugins are found, which the Plugin Manager links to, or <see langword="null"/> when there is none.</summary>
-	public string? DownloadAddress { get; init; }
+	/// <summary>
+	/// The places where more plugins are found, which the Plugin Manager links to, in the order that it lists them. One source is a button that opens its page; several are a button that opens a
+	/// list of them. Empty when the engine has none.
+	/// </summary>
+	public IReadOnlyList<PluginDownloadSource> DownloadSources { get; init; } = [];
 }
+
+/// <summary>
+/// A place where plugins are found: a web page and the name that the list of places shows for it.
+/// </summary>
+/// <param name="Label">The name of the place ("Plugin forum").</param>
+/// <param name="Address">The web address of its page (<c>https://...</c>).</param>
+public sealed record PluginDownloadSource(string Label, string Address);

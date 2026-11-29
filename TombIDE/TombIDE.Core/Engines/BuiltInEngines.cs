@@ -142,9 +142,10 @@ public static class BuiltInEngines
 				ScriptPattern = "plugin_*.script",
 				NameFileExtension = ".btn",
 				NameLinePrefix = "NAME#",
-				DescriptionFileExtension = ".txt",
+				TextDescriptionExtension = ".txt",
+				MarkdownDescriptionExtension = ".md",
 				LegacyArchiveName = "plugins.parc",
-				DownloadAddress = "https://www.tombraiderforums.com/showpost.php?p=7636390"
+				DownloadSources = [new("Community forum thread", "https://www.tombraiderforums.com/showpost.php?p=7636390")]
 			},
 			HorizonSetting = true,
 			StartupImage = true,

@@ -54,7 +54,7 @@ public class PluginServiceTests
 	public void DeleteWorkspace()
 		=> _workspace.Dispose();
 
-	private string WritePlugin(string name, string? displayName = null, string? description = null, bool script = false, string dllText = "dll v1")
+	private string WritePlugin(string name, string? displayName = null, string? description = null, bool script = false, string dllText = "dll v1", string? markdown = null)
 	{
 		string folder = Path.Combine(PluginsFolder, name);
 
@@ -65,6 +65,9 @@ public class PluginServiceTests
 
 		if (description is not null)
 			_ = FixtureProjects.WriteText(folder, name + ".txt", description);
+
+		if (markdown is not null)
+			_ = FixtureProjects.WriteText(folder, name + ".md", markdown);
 
 		if (script)
 			_ = FixtureProjects.WriteText(folder, name + ".script", "script of " + name);
@@ -89,9 +92,68 @@ public class PluginServiceTests
 		Assert.AreEqual("plugin_lanterns.dll", plugins[0].DllFileName);
 		Assert.AreEqual("plugin_lanterns", plugins[0].ScriptName);
 		Assert.AreEqual("A **lantern** effect.", plugins[0].Description);
+		Assert.AreEqual(PluginDescriptionFormat.PlainText, plugins[0].DescriptionFormat, "A .txt file is plain text, whatever marks of Markdown it has.");
 		Assert.IsNull(plugins[1].DisplayName);
 		Assert.IsNull(plugins[1].Description);
 		Assert.AreEqual(Path.Combine(PluginsFolder, "plugin_lanterns"), plugins[0].FolderPath);
+	}
+
+	[TestMethod]
+	public async Task AMarkdownFileIsAMarkdownDescription_AndATextFileIsPlainText_WhateverTheTextSays()
+	{
+		_ = WritePlugin("plugin_notes", markdown: "# Notes\r\n\r\nPlain words, no marks.");
+		_ = WritePlugin("plugin_marks", description: "# Not a heading\r\n- not a list\r\n**not bold**");
+
+		IReadOnlyList<PluginInfo> plugins = await _service.ListAsync(_project);
+		PluginInfo notes = plugins.Single(static plugin => plugin.ScriptName == "plugin_notes");
+		PluginInfo marks = plugins.Single(static plugin => plugin.ScriptName == "plugin_marks");
+
+		Assert.AreEqual(PluginDescriptionFormat.Markdown, notes.DescriptionFormat);
+		Assert.AreEqual("# Notes\r\n\r\nPlain words, no marks.", notes.Description);
+		Assert.AreEqual(PluginDescriptionFormat.PlainText, marks.DescriptionFormat);
+		Assert.AreEqual("# Not a heading\r\n- not a list\r\n**not bold**", marks.Description);
+	}
+
+	[TestMethod]
+	public async Task AMarkdownFileWinsOverATextFileOfTheSamePlugin()
+	{
+		_ = WritePlugin("plugin_both", description: "the text", markdown: "the **markdown**");
+
+		PluginInfo plugin = (await _service.ListAsync(_project)).Single();
+
+		Assert.AreEqual("the **markdown**", plugin.Description);
+		Assert.AreEqual(PluginDescriptionFormat.Markdown, plugin.DescriptionFormat);
+	}
+
+	[TestMethod]
+	public async Task AMarkdownFileWithNoTextDoesNotHideTheTextFile()
+	{
+		_ = WritePlugin("plugin_blank", description: "the text", markdown: "  \r\n");
+
+		PluginInfo plugin = (await _service.ListAsync(_project)).Single();
+
+		Assert.AreEqual("the text", plugin.Description);
+		Assert.AreEqual(PluginDescriptionFormat.PlainText, plugin.DescriptionFormat);
+	}
+
+	[TestMethod]
+	public async Task APlainTextDescriptionKeepsItsSpacesAndLineBreaksExactly()
+	{
+		const string Text = "  Indented line\r\n\r\n\tTabbed    spaced\r\nlast line  \r\n";
+
+		_ = WritePlugin("plugin_spaced", description: Text);
+
+		Assert.AreEqual(Text, (await _service.ListAsync(_project)).Single().Description);
+	}
+
+	[TestMethod]
+	public async Task APluginThatShipsNoDescriptionHasNone()
+	{
+		_ = WritePlugin("plugin_quiet");
+
+		PluginInfo plugin = (await _service.ListAsync(_project)).Single();
+
+		Assert.IsNull(plugin.Description);
 	}
 
 	[TestMethod]
@@ -723,6 +785,10 @@ public class PluginServiceTests
 		Assert.AreEqual("plugin_*.script", layout.ScriptPattern);
 		Assert.AreEqual("NAME#", layout.NameLinePrefix);
 		Assert.AreEqual("plugins.parc", layout.LegacyArchiveName);
+		Assert.AreEqual(".md", layout.MarkdownDescriptionExtension);
+		Assert.AreEqual(".txt", layout.TextDescriptionExtension);
+		Assert.AreEqual(1, layout.DownloadSources.Count, "Today the engine has its one place of plugins.");
+		Assert.IsTrue(layout.DownloadSources.All(static source => source.Label.Length > 0 && source.Address.StartsWith("https://", StringComparison.Ordinal)));
 	}
 
 	private sealed class RecordingRecycler : IFolderRecycler
