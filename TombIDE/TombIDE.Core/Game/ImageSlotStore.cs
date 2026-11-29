@@ -857,7 +857,7 @@ public sealed class ImageSlotStore : IImageSlotStore
 		if (files.Slot.Locator is GameflowJsonPathLocator)
 			return Path.Combine(files.PictureFolder ?? files.WriteFolder(), Path.GetFileName(name));
 
-		return ImageSlotFiles.JoinInside(files.EngineRoot, name) ?? throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The name " + name + " leads out of the engine folder.");
+		return ImageSlotFiles.JoinInside(files.EngineRoot, name) ?? throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The name " + name + " leads out of the engine folder.") { Detail = Path.GetFileName(name) };
 	}
 
 	private static string NewReference(ImageSlot slot, string extension)
@@ -874,7 +874,7 @@ public sealed class ImageSlotStore : IImageSlotStore
 	// A picture of another type than the one that the picture itself has is written again as that type (a PNG or a bitmap).
 	private byte[] ConvertFile(string file, string extension)
 	{
-		DecodedImage image = TryDecode(file) ?? throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The picture " + Path.GetFileName(file) + " cannot be read.");
+		DecodedImage image = TryDecode(file) ?? throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The picture " + Path.GetFileName(file) + " cannot be read.") { Detail = Path.GetFileName(file) };
 
 		return extension switch
 		{
@@ -888,7 +888,7 @@ public sealed class ImageSlotStore : IImageSlotStore
 	private static void Write(Project project, string path, byte[] bytes, ImageSlotUndo undo)
 	{
 		if (!ImageSlotFiles.IsInsideWithoutLinks(project.EngineRoot, path))
-			throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The file " + path + " is not inside the engine folder, or a link leads out of it on the way.");
+			throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The file " + path + " is not inside the engine folder, or a link leads out of it on the way.") { Detail = Path.GetFileName(path) };
 
 		try
 		{
@@ -902,7 +902,7 @@ public sealed class ImageSlotStore : IImageSlotStore
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The file " + path + " could not be written.", exception);
+			throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The file " + path + " could not be written.", exception) { Detail = Path.GetFileName(path) };
 		}
 	}
 
@@ -910,7 +910,7 @@ public sealed class ImageSlotStore : IImageSlotStore
 	private void Remove(Project project, string path, ImageSlotUndo undo)
 	{
 		if (!ImageSlotFiles.IsInsideWithoutLinks(project.EngineRoot, path))
-			throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The file " + path + " is not inside the engine folder, or a link leads out of it on the way.");
+			throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The file " + path + " is not inside the engine folder, or a link leads out of it on the way.") { Detail = Path.GetFileName(path) };
 
 		try
 		{
@@ -921,7 +921,7 @@ public sealed class ImageSlotStore : IImageSlotStore
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The file " + path + " could not be removed.", exception);
+			throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The file " + path + " could not be removed.", exception) { Detail = Path.GetFileName(path) };
 		}
 	}
 

@@ -141,6 +141,21 @@ public class LauncherIconSectionTests
 	}
 
 	[TestMethod]
+	public async Task AnIconFileThatCannotBeReadNamesTheFileAndNeverTheTextOfTheException()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		string file = _harness.UserFile("mine.ico", IcoBytes((256, 10), (48, 11), (32, 12), (16, 13)));
+
+		using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			await page.Icon.ChooseFileAsync(file);
+		}
+
+		Assert.AreEqual(NoticeSeverity.Error, page.Icon.Notice?.Severity);
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.ReadFailed(mine.ico)", page.Icon.Notice!.Message);
+	}
+
+	[TestMethod]
 	public async Task AnIconWithEverySizeIsWrittenAtOnceAndUndoBringsTheOldOneBack()
 	{
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);

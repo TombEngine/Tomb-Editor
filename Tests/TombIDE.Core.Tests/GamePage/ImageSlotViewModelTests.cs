@@ -211,6 +211,33 @@ public class ImageSlotViewModelTests
 	}
 
 	[TestMethod]
+	public async Task AFileThatCannotBeReadOrWrittenNamesTheFileOrTheSlotAndNeverTheTextOfTheException()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		ImageSlotViewModel loading = _harness.Slot("loading-screen");
+		string chosen = _harness.UserFile("mine.bmp", TestImages.Bitmap24(TestImages.Gradient(80, 60, blue: 200)));
+
+		// A file of the user that another program holds.
+		using (var held = new FileStream(chosen, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			await loading.ChooseFileAsync(chosen);
+		}
+
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.ReadFailed(mine.bmp)", loading.Notice?.Message);
+
+		// A file of the project that another program reads and does not let be replaced.
+		using (var held = new FileStream(_harness.EngineFile("load.bmp"), FileMode.Open, FileAccess.Read, FileShare.Read))
+		{
+			await loading.ChooseFileAsync(chosen);
+		}
+
+		Assert.AreEqual(NoticeSeverity.Error, loading.Notice?.Severity);
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.Error.WriteFailed(load.bmp)", loading.Notice!.Message);
+		Assert.IsTrue(_harness.Page.Busy.IsIdle);
+	}
+
+	[TestMethod]
 	public async Task AnExceptionThatNobodyExpectedIsToldInWordsAndNeverAsTheTextOfTheException()
 	{
 		_ = await _harness.OpenAsync(EngineIds.Trng);

@@ -257,7 +257,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 		{
 			s_logger.Warn(exception, "The icon file {0} could not be read.", file);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.Icon.ReadFailed", Path.GetFileName(file), exception.Message));
+			ShowError(_text.Format("TombIDE.Shell.Game.Icon.ReadFailed", Path.GetFileName(file)));
 
 			return;
 		}

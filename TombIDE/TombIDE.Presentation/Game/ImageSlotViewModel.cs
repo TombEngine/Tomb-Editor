@@ -259,7 +259,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			s_logger.Warn(exception, "The picture {0} could not be read.", file);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.Slot.ReadFailed", Path.GetFileName(file), exception.Message));
+			ShowError(_text.Format("TombIDE.Shell.Game.Slot.ReadFailed", Path.GetFileName(file)));
 
 			return;
 		}
@@ -296,7 +296,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			s_logger.Warn(exception, "The picture {0} could not be read.", file);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.Slot.ReadFailed", Path.GetFileName(file), exception.Message));
+			ShowError(_text.Format("TombIDE.Shell.Game.Slot.ReadFailed", Path.GetFileName(file)));
 
 			return;
 		}
@@ -712,7 +712,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			s_logger.Warn(exception, "The picture {0} could not be fixed.", path);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.Slot.ReadFailed", Path.GetFileName(path), exception.Message));
+			ShowError(_text.Format("TombIDE.Shell.Game.Slot.ReadFailed", Path.GetFileName(path)));
 		}
 	}
 
@@ -831,7 +831,8 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			s_logger.Warn(exception, "The slot {0} was not changed ({1}).", Slot.Id, exception.Problem);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.Slot.Error." + exception.Problem, exception.Message));
+			// The text names the file that the problem is about, or the slot; the message of the exception is for the log.
+			ShowError(_text.Format("TombIDE.Shell.Game.Slot.Error." + exception.Problem, exception.Detail ?? Label));
 
 			return;
 		}
@@ -839,7 +840,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			s_logger.Warn(exception, "The slot {0} was not changed.", Slot.Id);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.Slot.Error.WriteFailed", exception.Message));
+			ShowError(_text.Format("TombIDE.Shell.Game.Slot.Error.WriteFailed", Label));
 
 			return;
 		}

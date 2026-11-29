@@ -119,6 +119,30 @@ public class ProjectSectionTests
 	}
 
 	[TestMethod]
+	public async Task ARenameThatTheFileSystemRefusesNamesTheLauncherAndNeverTheTextOfTheException()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		_harness.Parts.Dialogs.LauncherRenameAnswer = dialog =>
+		{
+			dialog.Name = "Cool Game";
+
+			return true;
+		};
+
+		// The launcher is running: the file cannot be moved.
+		using (var held = new FileStream(Path.Combine(_harness.Project.Root, "PLAY.exe"), FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			page.Project.RenameLauncherCommand.Execute(null);
+
+			await WaitAsync(() => _harness.Parts.Prompts.Errors.Count == 1);
+		}
+
+		Assert.AreEqual("TombIDE.Shell.Rename.Launcher.ErrorFailed(PLAY.exe)", _harness.Parts.Prompts.Errors.Single());
+		Assert.AreEqual("PLAY.exe", page.Project.LauncherFileName, "The launcher stays where it is.");
+	}
+
+	[TestMethod]
 	public async Task TheRenameDialogRefusesTheNamesOfTheEngineAndOfOtherFilesWithTheirReasons()
 	{
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);

@@ -33,7 +33,10 @@ public enum LauncherNameStatus
 	EngineExecutable,
 
 	/// <summary>The name is not a name that Windows lets a file have (the name of a device, a trailing dot).</summary>
-	Invalid
+	Invalid,
+
+	/// <summary>The name is fine, and the file system refused the rename (the launcher is running). It is the status of a failed rename; the check of a name never gives it.</summary>
+	Failed
 }
 
 /// <summary>
@@ -64,14 +67,14 @@ public sealed class LauncherRenameException : Exception
 	/// <summary>
 	/// Creates the exception.
 	/// </summary>
-	/// <param name="status">Why the name is refused; <see cref="LauncherNameStatus.Ok"/> when the file system refused (the launcher is running).</param>
+	/// <param name="status">Why the name is refused; <see cref="LauncherNameStatus.Failed"/> when the name was fine and the file system refused (the launcher is running).</param>
 	/// <param name="message">The message.</param>
 	/// <param name="innerException">The error that ended the rename, if there was one.</param>
 	public LauncherRenameException(LauncherNameStatus status, string message, Exception? innerException = null)
 		: base(message, innerException)
 		=> Status = status;
 
-	/// <summary>Why the name is refused; <see cref="LauncherNameStatus.Ok"/> when the name was fine and the file system refused.</summary>
+	/// <summary>Why the name is refused; <see cref="LauncherNameStatus.Failed"/> when the name was fine and the file system refused.</summary>
 	public LauncherNameStatus Status { get; }
 }
 
@@ -187,7 +190,7 @@ public sealed class LauncherRenamer : ILauncherRenamer
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
-			throw new LauncherRenameException(LauncherNameStatus.Ok, "The launcher " + launcher + " could not be renamed: it may be running.", exception);
+			throw new LauncherRenameException(LauncherNameStatus.Failed, "The launcher " + launcher + " could not be renamed: it may be running.", exception);
 		}
 
 		return new LauncherRenameResult(launcher, target);

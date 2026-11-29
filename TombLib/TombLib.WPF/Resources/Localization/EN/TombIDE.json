@@ -1709,7 +1709,7 @@
 				"ErrorEngine": "{0} is the program of the engine, which the launcher starts.",
 				"ErrorNoLauncher": "The project has no launcher.",
 				"ErrorInvalid": "{0} is not a name that Windows lets a file have.",
-				"ErrorFailed": "The launcher {0} could not be renamed: {1}",
+				"ErrorFailed": "The launcher {0} could not be renamed. It may be running.",
 				"Done": "Renamed the launcher {0} to {1}."
 			}
 		},
@@ -2590,7 +2590,7 @@
 				"ProblemSubject": "Sizes",
 				"PickerTitle": "Choose an icon for the launcher",
 				"PickerFilter": "Icons",
-				"ReadFailed": "{0} could not be read: {1}",
+				"ReadFailed": "{0} could not be read. It may be open in another program.",
 				"NotAnIcon": "{0} is not an icon file that TombIDE can read.",
 				"Signed": "The launcher is signed, so it cannot take another icon: that would break its signature.",
 				"Unreadable": "The launcher cannot be read, so its icon cannot be shown.",
@@ -2670,7 +2670,7 @@
 				"Leaves": "{0} levels leave the list of the project, because they are not in the new folder: {1}.",
 				"LeavesOne": "{0} level leaves the list of the project, because it is not in the new folder: {1}.",
 				"RestartsStudio": "The Scripting Studio of the project starts again.",
-				"Failed": "The folder {0} could not be set: {1}",
+				"Failed": "The folder {0} could not be set. A file in it may be in use.",
 				"Done": {
 					"Script": "The script folder is {0} now.",
 					"Levels": "The levels folder is {0} now.",
@@ -2695,7 +2695,7 @@
 				"NotUsedYetText": "The game cannot use it as it is. Your file is never changed: a fix is applied to the copy that TombIDE writes.",
 				"HasProblems": "{0} has a problem.",
 				"NotAPicture": "{0} is not a picture that TombIDE can read.",
-				"ReadFailed": "{0} could not be read: {1}",
+				"ReadFailed": "{0} could not be read. It may be open in another program.",
 				"Unexpected": "Something went wrong with {0}, so nothing was changed. The details are in the log.",
 				"PickerTitle": "Choose a picture for {0}",
 				"PickerFilter": "Pictures",
@@ -2713,7 +2713,7 @@
 					"ScriptNotFound": "The script that names the picture was not found.",
 					"ScriptNotChanged": "The script was not changed: it names another picture than the page expected, or has no place for the name.",
 					"DefaultMissing": "The default picture is not in the templates of TombIDE.",
-					"WriteFailed": "The picture could not be written: {0}"
+					"WriteFailed": "{0} could not be changed. It may be open in another program."
 				}
 			},
 			"Status": {

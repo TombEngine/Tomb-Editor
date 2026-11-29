@@ -164,4 +164,7 @@ public sealed class ImageSlotException : Exception
 
 	/// <summary>Why the change was not made.</summary>
 	public ImageSlotProblem Problem { get; }
+
+	/// <summary>The name of the file that the problem is about (the file that could not be written, the script that has unsaved changes), for the text that tells the user; <see langword="null"/> when no file is meant. The message is for the log.</summary>
+	public string? Detail { get; init; }
 }

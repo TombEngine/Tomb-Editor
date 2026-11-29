@@ -202,7 +202,7 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 		{
 			s_logger.Warn(exception, "The launcher {0} could not be renamed to {1}.", oldName, dialog.TrimmedName);
 
-			await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Rename.Launcher.ErrorFailed", Path.GetFileName(launcher), exception.Message));
+			await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Rename.Launcher.ErrorFailed", Path.GetFileName(launcher)));
 
 			return;
 		}
@@ -301,7 +301,10 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 		{
 			s_logger.Warn(exception, "The folder {0} could not be set for {1}.", folder, kind);
 
-			await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Game.Folder.Failed", folder, exception.Message));
+			// A refusal of the project says why in words of its own; the rest says that a file may be in use.
+			string text = exception is ProjectChangeException refused ? Describe(refused) : _text.Format("TombIDE.Shell.Game.Folder.Failed", folder);
+
+			await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], text);
 
 			return;
 		}

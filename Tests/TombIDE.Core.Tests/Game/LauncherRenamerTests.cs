@@ -175,7 +175,7 @@ public class LauncherRenamerTests
 		{
 			LauncherRenameException error = await Assert.ThrowsExceptionAsync<LauncherRenameException>(() => _renamer.RenameAsync(() => project, "Observatory"));
 
-			Assert.AreEqual(LauncherNameStatus.Ok, error.Status, "The name was fine; the file system refused.");
+			Assert.AreEqual(LauncherNameStatus.Failed, error.Status, "The name was fine; the file system refused. A failure is not the status of a name that is fine.");
 		}
 
 		Assert.IsTrue(File.Exists(fixture.Absolute("PLAY.exe")));
