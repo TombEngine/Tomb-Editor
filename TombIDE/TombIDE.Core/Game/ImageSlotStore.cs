@@ -145,6 +145,17 @@ public interface IImageSlotStore
 	/// <returns>What was done, with its undo; <see langword="null"/> when there was no such version.</returns>
 	/// <exception cref="ImageSlotException">The file cannot be removed.</exception>
 	Task<ImageChange?> RemoveVersionAsync(Func<Project> currentProject, ImageSlot slot, ScreenShape shape, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Takes a change back. It waits for its turn like every other write of the store, so an undo never runs while another change of a slot is being written.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="change">The change, from the store.</param>
+	/// <param name="scripts">Changes the name in the script.</param>
+	/// <param name="cancellationToken">A token that cancels the undo before it starts to write.</param>
+	/// <returns>A task that is complete when the change is taken back.</returns>
+	/// <exception cref="ImageSlotException">The script does not name the picture that the change gave it any more, or a file cannot be put back; the files that could not be put back are still held by the undo.</exception>
+	Task UndoAsync(Func<Project> currentProject, ImageChange change, IScriptReferenceChanger scripts, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc cref="IImageSlotStore"/>
@@ -343,6 +354,21 @@ public sealed class ImageSlotStore : IImageSlotStore
 		}
 	}
 
+	/// <inheritdoc/>
+	public async Task UndoAsync(Func<Project> currentProject, ImageChange change, IScriptReferenceChanger scripts, CancellationToken cancellationToken = default)
+	{
+		await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			await change.Undo.UndoAsync(currentProject, scripts, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			_ = _gate.Release();
+		}
+	}
+
 	// The common shape of a change: the gate, the project asked again at the write, the files written (and rolled back when something fails), and then the script.
 	private async Task<ImageChange> RunAsync(Func<Project> currentProject, ImageSlot slot, IScriptReferenceChanger scripts, Func<Project, ImageSlotFiles, ImageSlotUndo, PendingChange> prepare, CancellationToken cancellationToken)
 	{
@@ -366,7 +392,7 @@ public sealed class ImageSlotStore : IImageSlotStore
 			}
 			catch
 			{
-				undo.RestoreFiles(project);
+				_ = undo.RestoreFiles(project);
 
 				throw;
 			}
@@ -382,14 +408,14 @@ public sealed class ImageSlotStore : IImageSlotStore
 				}
 				catch
 				{
-					undo.RestoreFiles(project);
+					_ = undo.RestoreFiles(project);
 
 					throw;
 				}
 
 				if (!changed)
 				{
-					undo.RestoreFiles(project);
+					_ = undo.RestoreFiles(project);
 
 					throw new ImageSlotException(ImageSlotProblem.ScriptNotChanged, "The script " + Path.GetFileName(change.File) + " was not changed: it does not name the picture as expected, or has no place for the name.");
 				}

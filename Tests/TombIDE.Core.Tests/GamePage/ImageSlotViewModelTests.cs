@@ -5,6 +5,7 @@ using TombIDE.Core.Tests.Game;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.Game;
+using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Notices;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -245,6 +246,98 @@ public class ImageSlotViewModelTests
 		Assert.IsFalse(legal.IsWorking);
 		Assert.IsTrue(_harness.Page.Busy.IsIdle);
 		Assert.IsFalse(_harness.Parts.StatusBar.HasAction, "There is nothing to undo.");
+	}
+
+	[TestMethod]
+	public async Task AnUndoThatCannotPutAFileBackSaysSoAndKeepsTheFileForANewTry()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		ImageSlotViewModel loading = _harness.Slot("loading-screen");
+		string file = _harness.EngineFile("load.bmp");
+		byte[] picture = TestImages.Bitmap24(TestImages.Gradient(80, 60, blue: 200));
+
+		await loading.ChooseFileAsync(_harness.UserFile("my loading.bmp", picture));
+
+		Assert.IsTrue(_harness.Parts.StatusBar.HasAction);
+
+		// A program has the picture open and does not let it be replaced.
+		using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			_harness.Parts.StatusBar.ActionCommand.Execute(null);
+
+			await WaitAsync(() => loading.Notice is not null);
+
+			Assert.AreEqual(NoticeSeverity.Error, loading.Notice!.Severity);
+			Assert.AreEqual("TombIDE.Shell.Game.UndoFailed(TombIDE.Game.Slot.LoadingScreen)", loading.Notice.Message);
+			Assert.IsFalse(_harness.Parts.StatusBar.Message.StartsWith("TombIDE.Shell.Game.Undone", StringComparison.Ordinal), "It does not say that the picture is back.");
+			Assert.IsTrue(_harness.Page.Busy.IsIdle);
+		}
+
+		CollectionAssert.AreEqual(picture, File.ReadAllBytes(file), "The picture of the user is still the one in the project.");
+		StringAssert.Contains(loading.StatusText, "TombIDE.Shell.Game.Status.Custom");
+	}
+
+	[TestMethod]
+	public async Task TheUndoOfAProjectIsHiddenWhileAnotherProjectIsInFrontAndNeverTouchesIt()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		ImageSlotViewModel loading = _harness.Slot("loading-screen");
+		string file = _harness.EngineFile("load.bmp");
+		byte[] before = File.ReadAllBytes(file);
+		byte[] picture = TestImages.Bitmap24(TestImages.Gradient(80, 60, blue: 200));
+		ProjectSessionViewModel first = _harness.Session;
+		ProjectSessionViewModel other = await _harness.Parts.OpenAsync("Another Project", EngineIds.Trle);
+
+		_harness.Parts.Shell.SwitchTo(first);
+
+		await loading.ChooseFileAsync(_harness.UserFile("my loading.bmp", picture));
+
+		Assert.IsTrue(_harness.Parts.StatusBar.HasAction);
+
+		_harness.Parts.Shell.SwitchTo(other);
+
+		Assert.IsFalse(_harness.Parts.StatusBar.HasAction, "The other project is in front.");
+
+		_harness.Parts.StatusBar.ActionCommand.Execute(null);
+
+		CollectionAssert.AreEqual(picture, File.ReadAllBytes(file), "The Undo of the first project did nothing.");
+
+		_harness.Parts.Shell.SwitchTo(first);
+
+		Assert.IsTrue(_harness.Parts.StatusBar.HasAction, "It is back with its project.");
+
+		await _harness.UndoAsync();
+
+		CollectionAssert.AreEqual(before, File.ReadAllBytes(file));
+	}
+
+	[TestMethod]
+	public async Task TheUndoWaitsWhileThePageWritesAndStaysOffered()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		ImageSlotViewModel loading = _harness.Slot("loading-screen");
+		string file = _harness.EngineFile("load.bmp");
+		byte[] before = File.ReadAllBytes(file);
+		byte[] picture = TestImages.Bitmap24(TestImages.Gradient(80, 60, blue: 200));
+
+		await loading.ChooseFileAsync(_harness.UserFile("my loading.bmp", picture));
+
+		using (IDisposable write = _harness.Page.Busy.Begin())
+		{
+			_harness.Parts.StatusBar.ActionCommand.Execute(null);
+
+			await Task.Delay(100);
+
+			CollectionAssert.AreEqual(picture, File.ReadAllBytes(file), "Nothing was undone while another write runs.");
+			Assert.IsTrue(_harness.Parts.StatusBar.HasAction, "The offer stays.");
+		}
+
+		await _harness.UndoAsync();
+
+		CollectionAssert.AreEqual(before, File.ReadAllBytes(file));
 	}
 
 	[TestMethod]

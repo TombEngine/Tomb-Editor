@@ -2541,7 +2541,7 @@
 			},
 			"Undo": "Undo",
 			"Undone": "{0}: changed back.",
-			"UndoFailed": "The change could not be taken back: {0}",
+			"UndoFailed": "The change to {0} could not be taken back. A file may be open in another program, or a script may have been changed since.",
 			"Cancel": "Cancel",
 			"Dismiss": "Dismiss",
 			"FixAndUse": "Fix and Use",
@@ -2594,6 +2594,7 @@
 				"NotAnIcon": "{0} is not an icon file that TombIDE can read.",
 				"Signed": "The launcher is signed, so it cannot take another icon: that would break its signature.",
 				"Unreadable": "The launcher cannot be read, so its icon cannot be shown.",
+				"Unexpected": "Something went wrong with the launcher icon, so nothing was changed. The details are in the log.",
 				"Error": {
 					"NoLauncher": "The project has no launcher.",
 					"Signed": "The launcher is signed, so it cannot take another icon: that would break its signature.",

@@ -212,6 +212,16 @@ public interface ILauncherIconService
 	/// <returns>What was changed, with its undo.</returns>
 	/// <exception cref="LauncherIconException">The launcher is not changed: it is signed, has no icon, or no size can be made.</exception>
 	Task<LauncherIconChange> AddMissingSizesAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Takes a change of the icon back. It waits for its turn like every other write of the launcher, so an undo never runs while the icon is being changed.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="change">The change, from this service.</param>
+	/// <param name="cancellationToken">A token that cancels the undo before it starts to write.</param>
+	/// <returns>A task that is complete when the change is taken back.</returns>
+	/// <exception cref="LauncherIconException">The launcher cannot be written.</exception>
+	Task UndoAsync(Func<Project> currentProject, LauncherIconChange change, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc cref="ILauncherIconService"/>
@@ -264,6 +274,21 @@ public sealed class LauncherIconService : ILauncherIconService
 				return made is { IsReady: true, Icon: { } complete } ? complete : throw new LauncherIconException(LauncherIconFailure.NotReady, "The icon of the launcher cannot be completed from its largest image.");
 			},
 			cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task UndoAsync(Func<Project> currentProject, LauncherIconChange change, CancellationToken cancellationToken = default)
+	{
+		await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			await change.Undo.UndoAsync(currentProject, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			_ = _gate.Release();
+		}
+	}
 
 	/// <summary>
 	/// Makes the descriptions of the images of an icon.

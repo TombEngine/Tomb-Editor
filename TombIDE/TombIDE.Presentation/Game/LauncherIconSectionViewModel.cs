@@ -355,7 +355,19 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 		{
 			s_logger.Warn(exception, "The icon of the launcher of {0} was not changed ({1}).", _session.Name, exception.Failure);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.Icon.Error." + exception.Failure, exception.Message));
+			ShowError(_text["TombIDE.Shell.Game.Icon.Error." + exception.Failure]);
+
+			return;
+		}
+		catch (OperationCanceledException exception)
+		{
+			s_logger.Info(exception, "The change of the icon of the launcher of {0} was cancelled.", _session.Name);
+
+			return;
+		}
+		catch (Exception exception)
+		{
+			ShowUnexpected(exception, "The icon of the launcher of {0} could not be changed.");
 
 			return;
 		}
@@ -365,7 +377,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 		await RefreshAsync();
 
-		_services.Status.Report(message, _text["TombIDE.Shell.Game.Undo"], () => _ = UndoAsync(change));
+		UndoOffer.Report(_services, _session, _busy, message, () => _ = UndoAsync(change));
 	}
 
 	private async Task UndoAsync(LauncherIconChange change)
@@ -374,13 +386,25 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 		try
 		{
-			await change.Undo.UndoAsync(Current);
+			await _services.Icons.UndoAsync(Current, change);
 		}
-		catch (LauncherIconException exception)
+		catch (Exception exception) when (exception is LauncherIconException or IOException or UnauthorizedAccessException)
 		{
-			s_logger.Warn(exception, "The change of the icon could not be taken back.");
+			s_logger.Warn(exception, "The change of the icon of the launcher of {0} could not be taken back.", _session.Name);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.UndoFailed", exception.Message));
+			ShowError(_text.Format("TombIDE.Shell.Game.UndoFailed", _text["TombIDE.Shell.Game.Icon.Name"]));
+
+			return;
+		}
+		catch (OperationCanceledException exception)
+		{
+			s_logger.Info(exception, "The undo of the icon of the launcher of {0} was cancelled.", _session.Name);
+
+			return;
+		}
+		catch (Exception exception)
+		{
+			ShowUnexpected(exception, "The change of the icon of the launcher of {0} could not be taken back.");
 
 			return;
 		}
@@ -388,6 +412,14 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 		await RefreshAsync();
 
 		_services.Status.Report(_text.Format("TombIDE.Shell.Game.Undone", _text["TombIDE.Shell.Game.Icon.Name"]));
+	}
+
+	// The boundary of the section's actions: whatever else an operation throws is logged with its context and told in words, never as the text of the exception.
+	private void ShowUnexpected(Exception exception, string logMessage)
+	{
+		s_logger.Error(exception, logMessage, _session.Name);
+
+		ShowError(_text["TombIDE.Shell.Game.Icon.Unexpected"]);
 	}
 
 	private void ShowError(string message)

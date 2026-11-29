@@ -226,6 +226,88 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 	}
 
 	[TestMethod]
+	public async Task AnUndoThatCannotPutAFileBackFailsAndKeepsTheFileForANewTry()
+	{
+		Project project = Game.CreateProject(EngineIds.Trng);
+		string file = GameWorkspace.Engine(project, "load.bmp");
+		byte[] original = Bytes(file);
+		byte[] picture = TestImages.Bitmap24(TestImages.Gradient(80, 60, blue: 200));
+		ImageChange change = await UseAsync(project, "loading-screen", "my.bmp", picture);
+
+		// A program has the picture open and does not let it be replaced.
+		using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => Store.UndoAsync(() => project, change, Scripts));
+
+			Assert.AreEqual(ImageSlotProblem.WriteFailed, error.Problem);
+			Assert.IsFalse(change.Undo.IsDone, "An undo that did not put the file back is not done.");
+		}
+
+		CollectionAssert.AreEqual(picture, Bytes(file));
+
+		await Store.UndoAsync(() => project, change, Scripts);
+
+		Assert.IsTrue(change.Undo.IsDone);
+		CollectionAssert.AreEqual(original, Bytes(file), "The file that the first try could not put back is put back by the next.");
+	}
+
+	[TestMethod]
+	public async Task AnUndoThatChangedTheScriptBackAndCannotRemoveAFileOnlyRemovesTheFileTheNextTime()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		string gameflow = GameWorkspace.Engine(project, "cfg/tr1/gameflow.json5");
+		string script = File.ReadAllText(gameflow);
+		string made = GameWorkspace.Engine(project, "data/images/legal.png");
+		ImageChange change = await UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90)));
+
+		Assert.IsTrue(File.Exists(made), "The picture is written under the name that the script has now.");
+
+		using (var held = new FileStream(made, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => Store.UndoAsync(() => project, change, Scripts));
+
+			Assert.AreEqual(ImageSlotProblem.WriteFailed, error.Problem);
+		}
+
+		Assert.AreEqual(script, File.ReadAllText(gameflow), "The script went back at the first try.");
+
+		await Store.UndoAsync(() => project, change, Scripts);
+
+		Assert.IsTrue(change.Undo.IsDone, "The second try did not ask the script again, which had its old name already.");
+		Assert.IsFalse(File.Exists(made));
+		Assert.AreEqual(script, File.ReadAllText(gameflow));
+	}
+
+	[TestMethod]
+	public async Task AnUndoWaitsForTheChangeThatTheStoreIsWriting()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		ImageSlot slot = Slot(project, "legal-screen");
+		ImageChange first = await UseAsync(project, "legal-screen", "a.png", TestImages.Png(TestImages.Gradient(160, 90)));
+		var blocking = new BlockingScripts(Scripts);
+		ImageCandidate candidate = await Store.CheckAsync(() => project, slot, UserFile("b.webp", TestImages.Webp(TestImages.Gradient(160, 90))));
+
+		// The second change is in its script step, holding the gate.
+		Task second = Store.UseAsync(() => project, slot, candidate.ApplyDefaultFixes(), blocking);
+
+		await blocking.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+		Task undo = Store.UndoAsync(() => project, first, Scripts);
+
+		await Task.Delay(200);
+
+		Assert.IsFalse(undo.IsCompleted, "The undo does not run in the middle of another write of the store.");
+
+		blocking.Release();
+
+		await second;
+
+		await undo.WaitAsync(TimeSpan.FromSeconds(10));
+
+		Assert.IsTrue(first.Undo.IsDone, "It ran when the other change was written.");
+	}
+
+	[TestMethod]
 	public async Task AnUndoWhoseScriptWasChangedMeanwhileDoesNothingAndSaysSo()
 	{
 		Project project = Game.CreateProject(EngineIds.Tr1x);
@@ -329,6 +411,26 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 		Assert.AreEqual(fixture.Root, project.EngineRoot);
 		Assert.AreEqual(Path.Combine(fixture.Root, "load.bmp"), state.PicturePath);
 		Assert.AreEqual(ImageSlotStatus.Default, state.Status);
+	}
+
+	private sealed class BlockingScripts(IScriptReferenceChanger inner) : IScriptReferenceChanger
+	{
+		private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		/// <summary>Completes when a change of a script has started and waits.</summary>
+		public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public void Release()
+			=> _release.SetResult();
+
+		public async Task<bool> ChangeAsync(ScriptReferenceChange change, CancellationToken cancellationToken = default)
+		{
+			Entered.TrySetResult();
+
+			await _release.Task;
+
+			return await inner.ChangeAsync(change, cancellationToken);
+		}
 	}
 
 	private sealed class TokenRecordingScripts(IScriptReferenceChanger inner) : IScriptReferenceChanger

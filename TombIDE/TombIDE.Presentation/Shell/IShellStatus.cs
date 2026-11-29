@@ -25,6 +25,17 @@ public interface IShellStatus
 		=> Report(message);
 
 	/// <summary>
+	/// Shows a message with one action that belongs to a project ("Undo" of a picture of the Game page). The action is offered only while that project is in front, and it ends when the
+	/// project closes: the action of one project is never run on the files of another.
+	/// </summary>
+	/// <param name="owner">The project that the action belongs to (its view model).</param>
+	/// <param name="message">The message.</param>
+	/// <param name="actionText">The text of the action.</param>
+	/// <param name="action">What the action does.</param>
+	void Report(object owner, string message, string actionText, Action action)
+		=> Report(message, actionText, action);
+
+	/// <summary>
 	/// Shows or hides the mini progress bar of the status bar, and the problem that stands next to it ("1 failed"): the running build of the project in front.
 	/// </summary>
 	/// <param name="fraction">How far the operation is, from 0 to 1, or <see langword="null"/> for no bar.</param>

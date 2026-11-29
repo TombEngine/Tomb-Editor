@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows.Input;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell.Pages;
@@ -25,6 +26,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	private SessionEngineStatus? _engineStatus;
 	private string? _message;
 	private Action? _action;
+	private object? _actionOwner;
 	private string _actionText = string.Empty;
 	private string _engineText = string.Empty;
 	private string _engineTooltip = string.Empty;
@@ -100,14 +102,17 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// <summary>Gets a value indicating whether the page of the project in front has problems, so that the bar shows how many.</summary>
 	public bool HasPageProblems => ActivePageProblems.Count > 0;
 
+	/// <summary>Gets the number of projects that have problems on record, which a project that closed does not keep.</summary>
+	internal int PageProblemOwnerCount => _pageProblems.Count;
+
 	/// <summary>Goes to the next problem of the page of the project in front (F8).</summary>
 	public ICommand PageProblemCommand { get; }
 
 	/// <summary>Gets the text of the action that the message offers ("Undo"), or an empty text.</summary>
 	public string ActionText => _actionText;
 
-	/// <summary>Gets a value indicating whether the message offers an action.</summary>
-	public bool HasAction => _action is not null;
+	/// <summary>Gets a value indicating whether the message offers an action: the action of a project is offered only while that project is in front.</summary>
+	public bool HasAction => _action is not null && IsActionOwnerInFront;
 
 	/// <summary>Runs the action that the message offers, once: the offer ends with it.</summary>
 	public ICommand ActionCommand { get; }
@@ -117,11 +122,15 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 
 	/// <inheritdoc/>
 	public void Report(string message)
-		=> SetMessage(message, string.Empty, null);
+		=> SetMessage(message, string.Empty, null, null);
 
 	/// <inheritdoc/>
 	public void Report(string message, string actionText, Action action)
-		=> SetMessage(message, actionText, action);
+		=> SetMessage(message, actionText, action, null);
+
+	/// <inheritdoc/>
+	public void Report(object owner, string message, string actionText, Action action)
+		=> SetMessage(message, actionText, action, owner);
 
 	/// <inheritdoc/>
 	public void ReportPageProblems(object owner, int count, ICommand? goToNext)
@@ -156,11 +165,16 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 		((RelayCommand)PageProblemCommand).NotifyCanExecuteChanged();
 	}
 
-	private void SetMessage(string message, string actionText, Action? action)
+	// The action of a project is offered while that project is in front; an action that belongs to no project is always offered.
+	private bool IsActionOwnerInFront
+		=> _actionOwner is null || ReferenceEquals(_shell?.ActiveSession, _actionOwner);
+
+	private void SetMessage(string message, string actionText, Action? action, object? owner)
 	{
 		_message = message;
 		_actionText = actionText;
 		_action = action;
+		_actionOwner = action is null ? null : owner;
 
 		OnPropertyChanged(nameof(Message));
 		OnPropertyChanged(nameof(ActionText));
@@ -171,13 +185,34 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	{
 		Action? action = _action;
 
-		if (action is null)
+		if (action is null || !IsActionOwnerInFront)
 			return;
 
 		// The offer ends when it is used, so that Undo cannot run twice.
-		SetMessage(_message ?? string.Empty, string.Empty, null);
+		SetMessage(_message ?? string.Empty, string.Empty, null, null);
 
 		action();
+	}
+
+	private static bool IsOpen(ShellViewModel shell, object session)
+		=> shell.Sessions.Any(open => ReferenceEquals(open, session));
+
+	// A project that closes takes its action and its problems with it.
+	private void OnSessionsChanged()
+	{
+		if (_shell is { } shell)
+		{
+			if (_actionOwner is { } owner && !IsOpen(shell, owner))
+				SetMessage(_message ?? string.Empty, string.Empty, null, null);
+
+			foreach (object key in _pageProblems.Keys.Where(key => !IsOpen(shell, key)).ToList())
+				_ = _pageProblems.Remove(key);
+
+			NotifyPageProblems();
+		}
+
+		OnPropertyChanged(nameof(HasProjectCount));
+		OnPropertyChanged(nameof(ProjectCountText));
 	}
 
 	/// <summary>
@@ -189,11 +224,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 		_shell = shell;
 		_shell.PropertyChanged += OnShellPropertyChanged;
 
-		((INotifyCollectionChanged)shell.Sessions).CollectionChanged += (_, _) =>
-		{
-			OnPropertyChanged(nameof(HasProjectCount));
-			OnPropertyChanged(nameof(ProjectCountText));
-		};
+		((INotifyCollectionChanged)shell.Sessions).CollectionChanged += (_, _) => OnSessionsChanged();
 
 		RefreshEngine();
 	}
@@ -204,6 +235,10 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 		{
 			RefreshEngine();
 			NotifyPageProblems();
+
+			// The action of a project shows only while that project is in front.
+			OnPropertyChanged(nameof(HasAction));
+			OnPropertyChanged(nameof(ActionText));
 		}
 	}
 

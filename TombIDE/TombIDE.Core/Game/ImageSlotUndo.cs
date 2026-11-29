@@ -37,7 +37,7 @@ public sealed class ImageSlotUndo
 	/// <param name="scripts">Changes the name in the script.</param>
 	/// <param name="cancellationToken">A token that cancels the undo before it starts.</param>
 	/// <returns>A task that is complete when the change is taken back.</returns>
-	/// <exception cref="ImageSlotException">The script does not have the name that the change gave it any more; nothing was undone.</exception>
+	/// <exception cref="ImageSlotException">The script does not have the name that the change gave it any more, or a file cannot be put back; the change is not taken back (a script that was changed back stays so, and a new try puts back the files only).</exception>
 	public async Task UndoAsync(Func<Project> currentProject, IScriptReferenceChanger scripts, CancellationToken cancellationToken = default)
 	{
 		if (_isDone)
@@ -52,19 +52,28 @@ public sealed class ImageSlotUndo
 
 			if (!await scripts.ChangeAsync(change, cancellationToken).ConfigureAwait(false))
 				throw new ImageSlotException(ImageSlotProblem.ScriptNotChanged, "The script " + script.RelativeFile + " does not name the picture that the change gave it any more.");
+
+			// A script that is back stays back: a new try after a file that could not be put back does not ask for it again.
+			_scripts.RemoveAt(i);
 		}
 
 		project = currentProject();
 
-		await Task.Run(() => RestoreFiles(project), cancellationToken).ConfigureAwait(false);
+		IReadOnlyList<string> failed = await Task.Run(() => RestoreFiles(project), cancellationToken).ConfigureAwait(false);
+
+		if (failed.Count > 0)
+			throw new ImageSlotException(ImageSlotProblem.WriteFailed, "The file " + Path.GetFileName(failed[0]) + " could not be put back.");
 
 		_isDone = true;
 	}
 
 	// Puts the files as they were, the one that was written last first. It is the undo of the files, and the rollback of a change that failed half way; a file that cannot be put back is
-	// logged and the others are put back all the same.
-	internal void RestoreFiles(Project project)
+	// logged, kept for a new try, and the others are put back all the same.
+	internal IReadOnlyList<string> RestoreFiles(Project project)
 	{
+		var failed = new List<string>();
+		var kept = new List<FileState>();
+
 		for (int i = _files.Count - 1; i >= 0; i--)
 		{
 			FileState file = _files[i];
@@ -87,10 +96,18 @@ public sealed class ImageSlotUndo
 			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 			{
 				s_logger.Warn(exception, "The file {0} could not be put back.", path);
+
+				failed.Add(path);
+				kept.Add(file);
 			}
 		}
 
+		// The entries of the files that were put back are done with; those that could not be are kept in their order, for another try.
+		kept.Reverse();
 		_files.Clear();
+		_files.AddRange(kept);
+
+		return failed;
 	}
 
 	internal void RecordFile(Project project, string path, byte[]? previous)

@@ -82,6 +82,78 @@ public class StatusBarAndPagesTests
 	}
 
 	[TestMethod]
+	public async Task TheActionOfAProjectShowsWhileThatProjectIsInFrontAndIsGoneWhenItCloses()
+	{
+		ProjectSessionViewModel first = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+		ProjectSessionViewModel second = await _parts.OpenAsync("Copper Mines", EngineIds.Tr2x);
+		int runs = 0;
+
+		Bar.Report(first, "Changed a picture", "Undo", () => runs++);
+
+		Assert.AreEqual("Changed a picture", Bar.Message);
+		Assert.IsFalse(Bar.HasAction, "The other project is in front: its Undo is not offered.");
+
+		Bar.ActionCommand.Execute(null);
+
+		Assert.AreEqual(0, runs, "A hidden action does not run.");
+
+		_parts.Shell.SwitchTo(first);
+
+		Assert.IsTrue(Bar.HasAction, "The offer is back with its project.");
+
+		_parts.Shell.SwitchTo(second);
+
+		Assert.IsFalse(Bar.HasAction);
+
+		_parts.Shell.SwitchTo(first);
+
+		Assert.IsTrue(await _parts.Shell.CloseSessionAsync(first));
+
+		Assert.IsFalse(Bar.HasAction, "The project closed, and its offer with it.");
+
+		_parts.Shell.SwitchTo(second);
+
+		Assert.IsFalse(Bar.HasAction);
+		Assert.AreEqual(0, runs);
+	}
+
+	[TestMethod]
+	public async Task TheActionOfNoProjectIsOfferedWhicheverProjectIsInFrontAndRunsOnce()
+	{
+		_ = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+
+		int runs = 0;
+
+		Bar.Report("Removed Verdant Temple from the list", "Undo", () => runs++);
+
+		Assert.IsTrue(Bar.HasAction);
+
+		Bar.ActionCommand.Execute(null);
+		Bar.ActionCommand.Execute(null);
+
+		Assert.AreEqual(1, runs);
+		Assert.IsFalse(Bar.HasAction);
+	}
+
+	[TestMethod]
+	public async Task TheProblemsOfAProjectThatClosedAreForgotten()
+	{
+		ProjectSessionViewModel first = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+		ProjectSessionViewModel second = await _parts.OpenAsync("Copper Mines", EngineIds.Tr2x);
+
+		Bar.ReportPageProblems(first, 2, goToNext: null);
+		Bar.ReportPageProblems(second, 1, goToNext: null);
+
+		Assert.AreEqual(2, Bar.PageProblemOwnerCount);
+		Assert.AreEqual("TombIDE.Shell.StatusBar.ProblemOne", Bar.PageProblemText, "The project in front is the second one.");
+
+		Assert.IsTrue(await _parts.Shell.CloseSessionAsync(first));
+
+		Assert.AreEqual(1, Bar.PageProblemOwnerCount, "The project that closed left nothing behind.");
+		Assert.AreEqual("TombIDE.Shell.StatusBar.ProblemOne", Bar.PageProblemText, "The project in front keeps its count.");
+	}
+
+	[TestMethod]
 	public async Task TheEngineItemOpensUpdateEngineForAnEngineThatHasOne()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);

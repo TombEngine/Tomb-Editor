@@ -300,7 +300,7 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		_settings = SplashSettings.Default;
 
 		ApplySettingsToViewModels();
-		ScheduleSave(() => _services.Status.Report(_text["TombIDE.Shell.Game.Splash.Restored"], _text["TombIDE.Shell.Game.Undo"], () =>
+		ScheduleSave(() => UndoOffer.Report(_services, _session, _busy, _text["TombIDE.Shell.Game.Splash.Restored"], () =>
 		{
 			_settings = before;
 

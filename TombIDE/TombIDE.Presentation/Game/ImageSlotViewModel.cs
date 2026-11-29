@@ -869,7 +869,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 		await RefreshAsync();
 
 		if (change is not null)
-			_services.Status.Report(message, _text["TombIDE.Shell.Game.Undo"], () => _ = UndoAsync(change));
+			UndoOffer.Report(_services, _session, _busy, message, () => _ = UndoAsync(change));
 	}
 
 	private async Task UndoAsync(ImageChange change)
@@ -878,13 +878,28 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 		try
 		{
-			await change.Undo.UndoAsync(Current, _session.ScriptRequests);
+			await _services.Images.UndoAsync(Current, change, _session.ScriptRequests);
 		}
-		catch (ImageSlotException exception)
+		catch (Exception exception) when (exception is ImageSlotException or IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "The change of the slot {0} could not be taken back.", Slot.Id);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.UndoFailed", exception.Message));
+			ShowError(_text.Format("TombIDE.Shell.Game.UndoFailed", Label));
+
+			// A script that is back while a file is not shows as it is now.
+			await RefreshAsync();
+
+			return;
+		}
+		catch (OperationCanceledException exception)
+		{
+			s_logger.Info(exception, "The undo of the slot {0} was cancelled.", Slot.Id);
+
+			return;
+		}
+		catch (Exception exception)
+		{
+			ShowUnexpected(exception, "The change of the slot {0} could not be taken back.", Slot.Id);
 
 			return;
 		}

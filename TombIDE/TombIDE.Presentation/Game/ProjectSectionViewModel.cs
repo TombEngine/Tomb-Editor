@@ -210,9 +210,11 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 		Refresh();
 		ProjectChanged?.Invoke(this, EventArgs.Empty);
 
-		_services.Status.Report(
+		UndoOffer.Report(
+			_services,
+			_session,
+			_busy,
 			_text.Format("TombIDE.Shell.Rename.Launcher.Done", Path.GetFileName(result.OldPath), Path.GetFileName(result.NewPath)),
-			_text["TombIDE.Shell.Game.Undo"],
 			() => _ = UndoRenameLauncherAsync(Path.GetFileNameWithoutExtension(result.OldPath)));
 	}
 
@@ -232,7 +234,18 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 		{
 			s_logger.Warn(exception, "The rename of the launcher could not be taken back.");
 
-			await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Game.UndoFailed", exception.Message));
+			await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Game.UndoFailed", _text["TombIDE.Shell.Game.Location.Launcher"]));
+		}
+		catch (OperationCanceledException exception)
+		{
+			s_logger.Info(exception, "The undo of the rename of the launcher was cancelled.");
+		}
+		catch (Exception exception)
+		{
+			// The undo runs from the status bar without anybody awaiting it: whatever else it throws is logged and told in words.
+			s_logger.Error(exception, "The rename of the launcher could not be taken back.");
+
+			await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Game.Slot.Unexpected", _text["TombIDE.Shell.Game.Location.Launcher"]));
 		}
 	}
 

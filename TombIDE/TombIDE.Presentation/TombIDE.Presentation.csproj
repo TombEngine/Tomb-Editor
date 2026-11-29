@@ -26,4 +26,8 @@
     <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombIDE.Core.Tests" />
+  </ItemGroup>
+
 </Project>
