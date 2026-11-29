@@ -111,12 +111,12 @@ public class LoadingTests
 		Assert.IsNotNull(session.Session.Migration?.BackupFilePath);
 		Assert.IsNotNull(notice);
 		Assert.IsFalse(notice.IsDismissed, "The notice stays until the user dismisses it.");
-		StringAssert.Contains(notice.Body, Path.GetFileName(session.Session.Migration.BackupFilePath));
+		StringAssert.Contains(notice.Message, Path.GetFileName(session.Session.Migration.BackupFilePath));
 		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.Loading.Converted.Status");
 		Assert.IsTrue(session.Loading.Steps.Any(static step => step.Id == "convert"), "The conversion is a step of the loading surface; the notice is not part of it.");
 		Assert.AreEqual(0, _parts.Prompts.Information.Count, "Nothing has to be confirmed before the project opens: the original is kept.");
 
-		notice.ShowBackupCommand.Execute(null);
+		notice.Actions[0].Command.Execute(null);
 
 		Assert.AreEqual(session.Session.Migration.BackupFilePath, _parts.Starter.Revealed.Single(), "The backup is shown in the explorer, selected.");
 		Assert.IsFalse(notice.IsDismissed, "Showing the backup does not dismiss the notice.");
@@ -131,7 +131,7 @@ public class LoadingTests
 
 		ConversionNoticeViewModel notice = session.Notice ?? throw new AssertFailedException("No notice.");
 
-		session.NavigateTo(ShellPageIds.Utilities);
+		session.NavigateTo(ShellPageIds.Game);
 		session.NavigateTo(ShellPageIds.Levels);
 
 		Assert.IsFalse(notice.IsDismissed, "Moving between pages does not dismiss it.");

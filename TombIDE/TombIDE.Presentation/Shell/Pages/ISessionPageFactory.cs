@@ -35,6 +35,9 @@ public interface ISessionPageFactory
 	/// (New Level, Import Level) is made again every time the history goes to it.</summary>
 	bool IsReusable => true;
 
+	/// <summary>Gets a value indicating whether the session makes the page when it has started, in place of the first time that it is shown (a page whose problems the status bar counts).</summary>
+	bool IsPreparedAtStart => false;
+
 	/// <summary>
 	/// Creates the page for a session. The session keeps the page of a reusable factory for as long as it is open, so that page is made once.
 	/// </summary>

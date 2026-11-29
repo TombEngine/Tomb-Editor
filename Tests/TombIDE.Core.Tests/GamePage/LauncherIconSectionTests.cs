@@ -1,0 +1,203 @@
+using Nickelony.Toolkit.NativeIcons;
+using TombIDE.Core.Game;
+using TombIDE.Core.Tests.Support;
+using TombIDE.Presentation.Game;
+using TombIDE.Presentation.Shell.Notices;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.GamePage;
+
+/// <summary>
+/// The Launcher icon section of the Game page (plan step 8.2d, design U01, U05b, U08): the images of the icon, the check of the sizes with the fix that adds the small ones, Change Icon...
+/// and Reset to Default, each with Undo.
+/// </summary>
+[TestClass]
+public class LauncherIconSectionTests
+{
+	private GamePageHarness _harness = null!;
+
+	[TestInitialize]
+	public void CreateHarness()
+		=> _harness = new GamePageHarness();
+
+	[TestCleanup]
+	public void DisposeHarness()
+		=> _harness.Dispose();
+
+	private static RasterImage Picture(int size, byte blue)
+		=> TestImages.Gradient(size, size, blue: blue);
+
+	private static byte[] IcoBytes(params (int Size, byte Blue)[] images)
+		=> IconFileCodec.Encode(new IconImageSet(images.Select(image => image.Size >= 256 ? IconImage.FromPng(Picture(image.Size, image.Blue)) : IconImage.FromBitmap(Picture(image.Size, image.Blue)))));
+
+	private async Task<LauncherIconState> ReadAsync()
+		=> await new LauncherIconService(_harness.Game.Resources).ReadAsync(() => _harness.Project);
+
+	[TestMethod]
+	public async Task TheSectionShowsTheImagesOfTheIconLargestFirstAndSaysThatItIsTheDefault()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		LauncherIconSectionViewModel icon = page.Icon;
+
+		CollectionAssert.AreEqual(new[] { 256, 48, 32, 16 }, icon.Images.Where(static image => !image.IsOptional).Select(static image => image.Size).ToArray(), "The sizes that Windows needs, largest first.");
+		Assert.IsTrue(icon.Images.All(static image => !image.IsMissing));
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Default", icon.SourceText);
+		Assert.IsNull(icon.Notice);
+		Assert.IsTrue(icon.ChangeCommand.CanExecute(null));
+		Assert.IsFalse(icon.ResetCommand.CanExecute(null), "Reset to Default is disabled while the icon is the default.");
+		Assert.AreEqual(0, icon.ProblemCount);
+	}
+
+	[TestMethod]
+	public async Task AnIconWithEverySizeIsWrittenAtOnceAndUndoBringsTheOldOneBack()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		byte[] before = File.ReadAllBytes(_harness.Project.FindProjectLauncher()!);
+		string file = _harness.UserFile("mine.ico", IcoBytes((256, 10), (48, 11), (32, 12), (16, 13), (24, 14)));
+
+		await page.Icon.ChooseFileAsync(file);
+
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Custom", page.Icon.SourceText);
+		Assert.IsTrue(page.Icon.ResetCommand.CanExecute(null));
+		CollectionAssert.AreEqual(new[] { 256, 48, 32, 24, 16 }, page.Icon.Images.Select(static image => image.Size).ToArray(), "The optional size is shown when the icon has it.");
+		Assert.IsTrue(page.Icon.Images.Single(static image => image.Size == 24).IsOptional);
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Used", _harness.Parts.StatusBar.Message);
+
+		await _harness.UndoAsync();
+
+		CollectionAssert.AreEqual(before, File.ReadAllBytes(_harness.Project.FindProjectLauncher()!));
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Default", page.Icon.SourceText);
+	}
+
+	[TestMethod]
+	public async Task AnIconThatLacksTheSmallSizesWaitsAndTheFixMakesThemFromTheLargeImage()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		byte[] ico = IcoBytes((256, 10), (48, 11));
+		string file = _harness.UserFile("partial.ico", ico);
+
+		await page.Icon.ChooseFileAsync(file);
+
+		Assert.IsTrue(page.Icon.HasPending);
+
+		NoticeViewModel notice = page.Icon.Notice ?? throw new AssertFailedException("An icon that lacks sizes has a notice.");
+
+		Assert.AreEqual(NoticeSeverity.Warning, notice.Severity);
+		Assert.AreEqual(1, notice.Problems.Count);
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(32 TombIDE.Shell.Game.And 16 px)", notice.Problems[0].FixList[0].Label);
+		Assert.AreEqual(1, page.ProblemCount, "The waiting icon is one problem.");
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Default", page.Icon.SourceText, "Nothing was written.");
+		CollectionAssert.AreEqual(ico, File.ReadAllBytes(file));
+
+		notice.FooterActions[^1].Command.Execute(null);
+
+		await WaitAsync(() => !page.Icon.HasPending && !page.Busy.IsBusy);
+
+		LauncherIconState state = await ReadAsync();
+
+		CollectionAssert.AreEqual(new[] { 256, 48, 32, 16 }, state.Images.Select(static image => image.Width).ToArray());
+		Assert.AreEqual(0, page.ProblemCount);
+		CollectionAssert.AreEqual(ico, File.ReadAllBytes(file), "The file of the user is never changed.");
+	}
+
+	[TestMethod]
+	public async Task AMissingLargestSizeHasOnlyItsReasonAndCancelForgetsTheIcon()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		await page.Icon.ChooseFileAsync(_harness.UserFile("small.ico", IcoBytes((48, 11), (32, 12), (16, 13))));
+
+		NoticeViewModel notice = page.Icon.Notice!;
+
+		Assert.AreEqual(1, notice.Problems.Count);
+		Assert.IsFalse(notice.Problems[0].HasFix, "An image cannot be made larger than the one it comes from.");
+		CollectionAssert.AreEqual(new[] { "CancelPending" }, notice.FooterActions.Select(static action => action.AutomationId).ToArray());
+
+		notice.FooterActions[0].Command.Execute(null);
+
+		Assert.IsFalse(page.Icon.HasPending);
+		Assert.IsNull(page.Icon.Notice);
+		Assert.AreEqual(0, page.ProblemCount);
+	}
+
+	[TestMethod]
+	public async Task TheIconOfTheLauncherThatLacksSizesIsAProblemWithTheFixThatWritesThem()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		string launcher = _harness.Project.FindProjectLauncher()!;
+
+		File.WriteAllBytes(launcher, ExecutableIconWriter.Replace(File.ReadAllBytes(launcher), new IconImageSet([IconImage.FromPng(Picture(256, 40)), IconImage.FromBitmap(Picture(48, 41))])));
+
+		await page.RefreshAsync();
+
+		Assert.AreEqual(1, page.Icon.ProblemCount);
+		Assert.IsTrue(page.Icon.Images.Single(static image => image.Size == 32).IsMissing);
+
+		NoticeViewModel notice = page.Icon.Notice ?? throw new AssertFailedException("No notice.");
+
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Lacks(32 TombIDE.Shell.Game.And 16 px)", notice.Message);
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(32 TombIDE.Shell.Game.And 16 px)", notice.Actions[0].Label);
+
+		notice.Actions[0].Command.Execute(null);
+
+		await WaitAsync(() => page.Icon.ProblemCount == 0 && !page.Busy.IsBusy);
+
+		Assert.IsFalse(page.Icon.Images.Any(static image => image.IsMissing));
+
+		await _harness.UndoAsync();
+
+		Assert.AreEqual(1, page.Icon.ProblemCount, "Undo brings back the icon that lacked the sizes.");
+	}
+
+	[TestMethod]
+	public async Task AFileThatIsNoIconIsRefusedAndResetWritesTheDefaultAgain()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		await page.Icon.ChooseFileAsync(_harness.UserFile("notes.ico", [1, 2, 3, 4]));
+
+		Assert.AreEqual(NoticeSeverity.Error, page.Icon.Notice?.Severity);
+		StringAssert.Contains(page.Icon.Notice!.Message, "TombIDE.Shell.Game.Icon.NotAnIcon");
+		Assert.AreEqual(0, page.ProblemCount);
+
+		await page.Icon.ChooseFileAsync(_harness.UserFile("mine.ico", IcoBytes((256, 10), (48, 11), (32, 12), (16, 13))));
+
+		Assert.IsNull(page.Icon.Notice, "A good icon takes the error away.");
+		Assert.IsTrue(page.Icon.ResetCommand.CanExecute(null));
+
+		page.Icon.ResetCommand.Execute(null);
+
+		await WaitAsync(() => page.Icon.SourceText == "TombIDE.Shell.Game.Icon.Default" && !page.Busy.IsBusy);
+
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.WasReset", _harness.Parts.StatusBar.Message);
+	}
+
+	[TestMethod]
+	public async Task AProjectOfTheLegacyStructureHasNoLauncherAndSaysWhyInsteadOfShowingADisabledForm()
+	{
+		GamePageViewModel page = await _harness.OpenLegacyAsync();
+
+		Assert.IsFalse(page.Icon.HasLauncher);
+		Assert.AreEqual("TombIDE.Shell.Game.Legacy", page.Icon.NoLauncherText);
+		Assert.AreEqual(0, page.Icon.Images.Count);
+		Assert.IsFalse(page.Icon.ChangeCommand.CanExecute(null));
+		Assert.IsFalse(page.Icon.ResetCommand.CanExecute(null));
+		Assert.IsFalse(page.Project.HasLauncher);
+		Assert.IsFalse(page.Splash.HasLauncher);
+		Assert.AreEqual("TombIDE.Shell.Game.Legacy", page.Splash.NoLauncherText);
+		Assert.AreEqual(0, page.Icon.ProblemCount + page.Splash.ProblemCount, "A section that has nothing to show has no problem.");
+		Assert.IsTrue(page.Images.IsVisible, "The in-game images work as for any project of the engine.");
+		Assert.AreEqual("TombIDE.Shell.Game.Location.EngineIsProject", page.Project.Locations.Single(static row => row.Kind == GameLocationKind.EngineFolder).Path);
+	}
+
+	private static async Task WaitAsync(Func<bool> condition)
+	{
+		for (int attempt = 0; attempt < 200 && !condition(); attempt++)
+			await Task.Delay(20);
+
+		Assert.IsTrue(condition(), "The page did not get there.");
+	}
+}

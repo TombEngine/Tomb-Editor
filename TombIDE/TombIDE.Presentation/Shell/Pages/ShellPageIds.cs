@@ -15,8 +15,8 @@ public static class ShellPageIds
 	/// <summary>The Plugin Manager of the engines that have plugins.</summary>
 	public const string Plugins = "plugins";
 
-	/// <summary>The Utilities.</summary>
-	public const string Utilities = "utilities";
+	/// <summary>The Game page, which holds the project, the launcher icon, the splash screen and the in-game images (it replaces the Utilities of the old IDE).</summary>
+	public const string Game = "game";
 
 	/// <summary>The New Level page of the Level Manager (step 6.3).</summary>
 	public const string NewLevel = "levels.new";

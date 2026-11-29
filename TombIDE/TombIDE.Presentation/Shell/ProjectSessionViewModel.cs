@@ -103,6 +103,12 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	/// </summary>
 	public INotifyPropertyChanged? DialogOwner { get; internal set; }
 
+	/// <summary>
+	/// Gets what Rename Project... of a page does: the shell shows the dialog of the project and renames it, as the title bar does. It is <see langword="null"/> for a session that no shell holds (a test).
+	/// The task ends with <see langword="true"/> when the project was renamed.
+	/// </summary>
+	public Func<Task<bool>>? RenameProjectRequest { get; internal set; }
+
 	/// <summary>Gets the navigation history of the session.</summary>
 	public SessionNavigation Navigation { get; } = new();
 
@@ -192,7 +198,12 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 		try
 		{
-			return await StudioMount.StartAsync();
+			bool started = await StudioMount.StartAsync();
+
+			if (started)
+				PreparePages();
+
+			return started;
 		}
 		finally
 		{
@@ -240,6 +251,45 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		{
 			RestartStudio();
 		}
+	}
+
+	/// <summary>
+	/// Runs a change of the project that moves or replaces what the studio has open (a script, levels or plugins folder) with the studio stopped, and starts a studio over the project as it is
+	/// afterwards, as a rename of the project folder does. The studio is asked about its unsaved documents first.
+	/// </summary>
+	/// <param name="change">The change.</param>
+	/// <returns><see langword="true"/> when the change ran; <see langword="false"/> when the user canceled the question of the studio about its unsaved documents.</returns>
+	public async Task<bool> RunWithStudioRestartAsync(Func<Task> change)
+	{
+		if (_studio is not { } studio)
+		{
+			await change();
+
+			return true;
+		}
+
+		if (!await studio.RequestCloseAsync())
+			return false;
+
+		try
+		{
+			await studio.StopAsync();
+		}
+		catch (Exception exception)
+		{
+			s_logger.Error(exception, "The studio of {0} did not stop cleanly before the change.", Name);
+		}
+
+		try
+		{
+			await change();
+		}
+		finally
+		{
+			RestartStudio();
+		}
+
+		return true;
 	}
 
 	/// <summary>
@@ -351,6 +401,22 @@ public sealed class ProjectSessionViewModel : ObservableObject
 
 		if (_studio is not null)
 			await _studio.StopAsync().ConfigureAwait(false);
+	}
+
+	// A page whose problems the status bar counts is made when the session has started, so that its files are read before the user goes to it.
+	private void PreparePages()
+	{
+		foreach (ISessionPageFactory factory in _pageFactories.Where(candidate => candidate is { IsPreparedAtStart: true, IsReusable: true } && candidate.IsAvailableFor(this)))
+		{
+			try
+			{
+				_ = PageFor(new NavigationEntry(factory.Id));
+			}
+			catch (Exception exception)
+			{
+				s_logger.Error(exception, "The page {0} of {1} could not be made when the project started.", factory.Id, Name);
+			}
+		}
 	}
 
 	// The studio that stopped is replaced by a new one over the project as it is now; the view keeps its container, and the new studio mounts into it.

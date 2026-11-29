@@ -1,0 +1,287 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using TombIDE.Core.Game;
+using TombIDE.Core.Tests.Shell;
+using TombIDE.Core.Tests.Support;
+using TombIDE.Presentation.Game;
+using TombIDE.Presentation.Shell.Notices;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.GamePage;
+
+/// <summary>
+/// The Splash screen section of the Game page (plan step 8.2d, design U01, U04, U05): the settings of <c>splash.xml</c> are saved as they change, debounced, with Undo for Restore Defaults;
+/// the picture is checked like the others; Live Preview runs the launcher.
+/// </summary>
+[TestClass]
+public class SplashSectionTests
+{
+	private GamePageHarness _harness = null!;
+
+	[TestInitialize]
+	public void CreateHarness()
+		=> _harness = new GamePageHarness();
+
+	[TestCleanup]
+	public void DisposeHarness()
+		=> _harness.Dispose();
+
+	private Task<SplashSettings> ReadAsync()
+		=> new SplashSettingsStore().ReadAsync(() => _harness.Project);
+
+	[TestMethod]
+	public async Task TheSettingsOfTheFileAreShownInTheControls()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+
+		Assert.AreEqual(SplashSettings.Default, splash.Settings);
+		Assert.AreEqual(SplashGradientFlow.TopToBottom, splash.TopBar.Flow);
+		Assert.AreEqual(192, splash.TopBar.StartAlpha);
+		Assert.AreEqual(new SplashColor(0x40, 0x40, 0x40), splash.TopBar.StartColor);
+		Assert.AreEqual(SplashColor.White, splash.FontColor);
+		Assert.AreEqual(SplashAccent.AcrylicBlur, splash.Accent);
+		Assert.AreEqual(1.5, splash.DisplayTimeSeconds, 0.0001, "The time is shown in seconds.");
+		CollectionAssert.AreEqual(new[] { SplashAccent.None, SplashAccent.AcrylicBlur }, splash.AccentChoices.Select(static choice => choice.Value).ToArray(), "The page offers the two accents that the launcher was built with.");
+		CollectionAssert.AreEqual(
+			new[] { SplashGradientFlow.LeftToRight, SplashGradientFlow.TopToBottom, SplashGradientFlow.RightToLeft, SplashGradientFlow.BottomToTop },
+			splash.FlowChoices.Select(static choice => choice.Value).ToArray());
+	}
+
+	[TestMethod]
+	public async Task AChangeIsSavedAtOnceAndTheStatusBarSaysSo()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+
+		splash.BottomBar.EndColor = new SplashColor(1, 2, 3);
+		splash.BottomBar.EndAlpha = 77;
+		splash.TopBar.Flow = SplashGradientFlow.LeftToRight;
+		splash.Accent = SplashAccent.None;
+		splash.DisplayTimeSeconds = 2.5;
+		splash.FontColor = new SplashColor(250, 240, 230);
+
+		await splash.FlushAsync();
+
+		SplashSettings saved = await ReadAsync();
+
+		Assert.AreEqual(new SplashColor(1, 2, 3), saved.BottomBar.EndColor);
+		Assert.AreEqual(77, saved.BottomBar.EndAlpha);
+		Assert.AreEqual(SplashGradientFlow.LeftToRight, saved.TopBar.Flow);
+		Assert.AreEqual(SplashAccent.None, saved.WindowAccent);
+		Assert.AreEqual(2500, saved.DisplayTimeMilliseconds, "The file keeps milliseconds.");
+		Assert.AreEqual(new SplashColor(250, 240, 230), saved.FontColor);
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Saved", _harness.Parts.StatusBar.Message);
+	}
+
+	[TestMethod]
+	public async Task ValuesOutOfTheirRangeAreBroughtIntoIt()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		page.Splash.TopBar.StartAlpha = 900;
+		page.Splash.DisplayTimeSeconds = 9.0;
+
+		await page.Splash.FlushAsync();
+
+		Assert.AreEqual(255, page.Splash.TopBar.StartAlpha);
+		Assert.AreEqual(5.0, page.Splash.DisplayTimeSeconds, 0.0001);
+
+		SplashSettings saved = await ReadAsync();
+
+		Assert.AreEqual(255, saved.TopBar.StartAlpha);
+		Assert.AreEqual(5000, saved.DisplayTimeMilliseconds);
+	}
+
+	[TestMethod]
+	public async Task ChangesThatFollowEachOtherAreOneWriteAfterTheLastOne()
+	{
+		var scheduler = new ManualDispatcher();
+
+		_harness.Parts.GameDispatcher.Inner = scheduler;
+
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		string file = Path.Combine(_harness.Project.EngineRoot, "splash.xml");
+		DateTime before = File.GetLastWriteTimeUtc(file);
+
+		page.Splash.TopBar.StartAlpha = 10;
+		page.Splash.TopBar.StartAlpha = 20;
+		page.Splash.TopBar.StartAlpha = 30;
+
+		Assert.IsTrue(page.Splash.HasPendingSave);
+		Assert.AreEqual(1, scheduler.Pending, "A new change replaces the write that was waiting.");
+		Assert.AreEqual(192, (await ReadAsync()).TopBar.StartAlpha, "Nothing is written before the last change settles.");
+		Assert.AreEqual(before, File.GetLastWriteTimeUtc(file));
+
+		scheduler.RunPending();
+
+		await WaitAsync(() => !page.Splash.HasPendingSave);
+		await WaitAsync(() => _harness.Parts.StatusBar.Message == "TombIDE.Shell.Game.Splash.Saved");
+
+		Assert.AreEqual(30, (await ReadAsync()).TopBar.StartAlpha);
+	}
+
+	[TestMethod]
+	public async Task RestoreDefaultsAsksNothingAndUndoPutsTheSettingsBack()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+
+		splash.Accent = SplashAccent.None;
+		splash.TopBar.EndAlpha = 5;
+
+		await splash.FlushAsync();
+
+		splash.RestoreDefaultsCommand.Execute(null);
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual(SplashSettings.Default, await ReadAsync());
+		Assert.AreEqual(SplashSettings.Default, splash.Settings);
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Restored", _harness.Parts.StatusBar.Message);
+		Assert.AreEqual(0, _harness.Parts.Prompts.Confirmations.Count, "Restore Defaults asks nothing.");
+
+		_harness.Parts.StatusBar.ActionCommand.Execute(null);
+
+		await splash.FlushAsync();
+
+		SplashSettings back = await ReadAsync();
+
+		Assert.AreEqual(SplashAccent.None, back.WindowAccent);
+		Assert.AreEqual(5, back.TopBar.EndAlpha);
+	}
+
+	[TestMethod]
+	public async Task TheBarsAreForAPictureAndTheSectionSaysSoUntilThereIsOne()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+
+		Assert.IsFalse(splash.HasPicture);
+		Assert.IsFalse(splash.AreBarsEnabled);
+		Assert.AreEqual("TombIDE.Shell.Game.Status.NotSet.splash", splash.Picture.StatusText);
+		Assert.IsFalse(splash.LivePreviewCommand.CanExecute(null), "Live Preview is not offered without a picture.");
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.LivePreview.NoPicture", splash.LivePreviewTooltip);
+		Assert.AreEqual(0, page.ProblemCount, "No picture is not a problem.");
+		Assert.AreEqual("TombIDE.Shell.Game.Action.ChoosePicture", splash.Picture.Actions[0].Label);
+
+		await splash.Picture.ChooseFileAsync(_harness.UserFile("splash.bmp", TestImages.Bitmap24(TestImages.Gradient(512, 256, blue: 30))));
+
+		Assert.IsTrue(splash.HasPicture);
+		Assert.IsTrue(splash.AreBarsEnabled);
+		Assert.IsTrue(File.Exists(Path.Combine(_harness.Project.EngineRoot, "splash.bmp")));
+		Assert.IsTrue(splash.Picture.RemoveCommand.CanExecute(null));
+	}
+
+	[TestMethod]
+	public async Task APictureOfTheWrongShapeWaitsWithFitAndFillAndRemoveAndUndoActAtOnce()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+
+		await splash.Picture.ChooseFileAsync(_harness.UserFile("wide.png", TestImages.Png(TestImages.Gradient(1200, 400, blue: 30))));
+
+		Assert.IsTrue(splash.Picture.HasPending);
+
+		NoticeProblem problem = splash.Picture.Notice!.Problems.Single();
+
+		Assert.AreEqual("TombIDE.Shell.Game.Problem.Size.Subject", problem.Subject);
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.Game.Fix.Fit", "TombIDE.Shell.Game.Fix.Fill" }, problem.FixList.Select(static fix => fix.Label).ToArray(), "A picture that is not 2 to 1 gets Fit or Fill.");
+		Assert.AreEqual(1, page.Splash.ProblemCount);
+
+		problem.FixList[1].Command.Execute(null);
+
+		await WaitAsync(() => splash.HasPicture && !page.Busy.IsBusy);
+
+		Assert.AreEqual(0, page.ProblemCount);
+
+		splash.Picture.RemoveCommand.Execute(null);
+
+		await WaitAsync(() => !splash.HasPicture && !page.Busy.IsBusy);
+
+		Assert.IsFalse(File.Exists(Path.Combine(_harness.Project.EngineRoot, "splash.bmp")));
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.Removed(TombIDE.Game.Splash.Picture)", _harness.Parts.StatusBar.Message);
+
+		await _harness.UndoAsync();
+
+		Assert.IsTrue(splash.HasPicture, "Undo brings the picture back.");
+	}
+
+	[TestMethod]
+	public async Task LivePreviewRunsTheLauncherWhenThereIsAPictureAndItIsTheLauncherOfTombIde()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		await page.Splash.Picture.ChooseFileAsync(_harness.UserFile("splash.bmp", TestImages.Bitmap24(TestImages.Gradient(512, 256, blue: 30))));
+
+		Assert.IsTrue(page.Splash.LivePreviewCommand.CanExecute(null));
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.LivePreview.Ready", page.Splash.LivePreviewTooltip);
+
+		page.Splash.LivePreviewCommand.Execute(null);
+
+		(string fileName, string[] arguments, _) = _harness.Parts.Starter.Programs.Single();
+
+		Assert.AreEqual(_harness.Project.FindProjectLauncher(), fileName);
+		CollectionAssert.AreEqual(new[] { "-p" }, arguments);
+	}
+
+	private static async Task WaitAsync(Func<bool> condition)
+	{
+		for (int attempt = 0; attempt < 200 && !condition(); attempt++)
+			await Task.Delay(20);
+
+		Assert.IsTrue(condition(), "The page did not get there.");
+	}
+
+	/// <summary>A dispatcher that keeps what is scheduled until a test runs it, with the latest write of a series being the only one that is waiting.</summary>
+	private sealed class ManualDispatcher : IUiDispatcher
+	{
+		private readonly List<Action> _scheduled = [];
+
+		public int Pending => _scheduled.Count;
+
+		public void RunPending()
+		{
+			Action[] due = [.. _scheduled];
+
+			_scheduled.Clear();
+
+			foreach (Action action in due)
+				action();
+		}
+
+		public bool CheckAccess()
+			=> true;
+
+		public void VerifyAccess()
+		{ }
+
+		public void Invoke(Action callback)
+			=> callback();
+
+		public T Invoke<T>(Func<T> callback)
+			=> callback();
+
+		public Task InvokeAsync(Action callback)
+		{
+			callback();
+
+			return Task.CompletedTask;
+		}
+
+		public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
+			=> callback();
+
+		public IDisposable Schedule(TimeSpan delay, Action callback)
+		{
+			_scheduled.Add(callback);
+
+			return new Cancel(this, callback);
+		}
+
+		private sealed class Cancel(ManualDispatcher owner, Action callback) : IDisposable
+		{
+			public void Dispose()
+				=> owner._scheduled.Remove(callback);
+		}
+	}
+}

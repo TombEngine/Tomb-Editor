@@ -1244,6 +1244,19 @@
 		"Off": "off",
 		"SaveFailedFormat": "The settings were not saved: {0}"
 	},
+	"Game": {
+		"Slot": {
+			"LoadingScreen": "Loading screen",
+			"TitleLogo": "Title logo",
+			"LegalScreen": "Legal screen",
+			"MenuImage": "Menu image",
+			"TitleLoadingScreen": "Title loading screen",
+			"IntroImage": "Intro image"
+		},
+		"Splash": {
+			"Picture": "Splash picture"
+		}
+	},
 	"Shell": {
 		"Title": "TombIDE",
 		"EmptyShell": {
@@ -1329,6 +1342,8 @@
 			"Text": "TombIDE {0}\n\nReleases and downloads:\n{1}"
 		},
 		"StatusBar": {
+			"ProblemOne": "1 problem",
+			"Problems": "{0} problems",
 			"Ready": "Ready",
 			"ProjectsOpen": "{0} projects open",
 			"EngineTooltip": "Engine version. Select to open Update Engine."
@@ -1682,6 +1697,20 @@
 				"ErrorFailed": "The level {0} could not be renamed: {1}",
 				"ScriptFailed": "The level {0} was renamed to {1}, but the Scripting Studio could not rename its entries in the scripts: {2}",
 				"Done": "Renamed the level {0} to {1}."
+			},
+			"Launcher": {
+				"Title": "Rename Launcher",
+				"Help": "Characters a file name cannot hold are left out.",
+				"Section": "File",
+				"Line": "{0} \u2192 {1}",
+				"Note": "The launcher stays recognisable under any name: Launch Game, Live Preview, the launcher update and Publish keep finding it.",
+				"ErrorEmpty": "Enter a name for the launcher.",
+				"ErrorTaken": "A file or folder named {0} is already in the project folder.",
+				"ErrorEngine": "{0} is the program of the engine, which the launcher starts.",
+				"ErrorNoLauncher": "The project has no launcher.",
+				"ErrorInvalid": "{0} is not a name that Windows lets a file have.",
+				"ErrorFailed": "The launcher {0} could not be renamed: {1}",
+				"Done": "Renamed the launcher {0} to {1}."
 			}
 		},
 		"Commands": {
@@ -1729,6 +1758,26 @@
 			"PluginRemove": "Remove Plugin from Project...",
 			"PluginDownload": "Download More Plugins",
 			"DeleteSelected": "Delete Selected Item...",
+			"GameRenameLauncher": "Rename Launcher...",
+			"GameChangeIcon": "Change Launcher Icon...",
+			"GameResetIcon": "Reset Launcher Icon to Default",
+			"GameChangeSplash": "Change Splash Picture...",
+			"GameEditSplashBars": "Edit Splash Screen Bars",
+			"GameSplashLivePreview": "Live Preview of the Splash Screen",
+			"GameChangeScriptFolder": "Change Script Folder...",
+			"GameChangeLevelsFolder": "Change Levels Folder...",
+			"GameChangePluginsFolder": "Change Plugins Folder...",
+			"GameOpenEngineFolder": "Open Engine Folder",
+			"GameOpenScriptFolder": "Open Script Folder",
+			"GameOpenLevelsFolder": "Open Levels Folder",
+			"GameNextProblem": "Go to the Next Problem",
+			"GamePreviousProblem": "Go to the Previous Problem",
+			"GameChangeLoadingScreen": "Change Loading Screen...",
+			"GameChangeTitleLogo": "Change Title Logo...",
+			"GameChangeLegalScreen": "Change Legal Screen...",
+			"GameChangeMenuImage": "Change Menu Image...",
+			"GameChangeTitleLoadingScreen": "Change Title Loading Screen...",
+			"GameChangeIntroImage": "Change Intro Image...",
 			"OutOfFocus": "This key works while the list has the focus.",
 			"Unavailable": "This command cannot run right now.",
 			"InStudio": "The Scripting Studio has this key while it has the focus."
@@ -1781,9 +1830,9 @@
 				"Context": "{0} plugins",
 				"ContextOne": "{0} plugin"
 			},
-			"Utilities": {
-				"Title": "Utilities",
-				"Label": "Utilities"
+			"Game": {
+				"Title": "Game",
+				"Label": "Game"
 			},
 			"CodeEditor": {
 				"Label": "VS Code",
@@ -2429,6 +2478,334 @@
 				"Close": "Close",
 				"TryAgain": "Try Again",
 				"NoLog": "The application writes no log file now."
+			}
+		},
+		"Game": {
+			"Context": "What players see, and where the project lives",
+			"View": {
+				"JumpBar": "Sections of the page",
+				"ShowDetails": "Show the details",
+				"HideDetails": "Hide the details",
+				"Open": "Open",
+				"OpenTooltip": "Show the folder in the file explorer",
+				"Change": "Change...",
+				"Fixed": "Fixed",
+				"FixedTooltip": "The engine keeps this folder where it is.",
+				"CopyFullPath": "Copy Full Path",
+				"RenameProject": "Rename Project...",
+				"RenameLauncher": "Rename Launcher...",
+				"Project": {
+					"Name": "Project name",
+					"NameDescription": "As the project list and the title bar show it.",
+					"Launcher": "Launcher",
+					"LauncherDescription": "The program that starts the game.",
+					"Locations": "Locations",
+					"LocationsDescription": "Where the folders of the project are."
+				},
+				"Icon": {
+					"Change": "Change Icon...",
+					"Reset": "Reset to Default",
+					"ResetTooltip": "Write the default icon of the engine into the launcher."
+				},
+				"Slot": {
+					"Change": "Change Picture...",
+					"ShapeChip": "Screen shape of the preview"
+				},
+				"Splash": {
+					"NoPicture": "No splash picture",
+					"NoPictureHint": "Choose a picture to have the launcher show a splash screen.",
+					"Message": "Starting the game...",
+					"RemovePicture": "Remove Picture",
+					"LivePreview": "Live Preview",
+					"BarsDisabled": "The bars show around a picture. Choose a picture first.",
+					"Flow": "Flow",
+					"Start": "Start",
+					"End": "End",
+					"StartColor": "Start colour",
+					"EndColor": "End colour",
+					"StartAlpha": "Start opacity",
+					"EndAlpha": "End opacity",
+					"Window": "Window",
+					"Text": "Text",
+					"TextColor": "Text colour",
+					"Accent": "Accent",
+					"Time": "Time",
+					"Seconds": "seconds",
+					"RestoreDefaults": "Restore Defaults"
+				},
+				"Color": {
+					"Recent": "Recent colours",
+					"Standard": "Standard colours"
+				}
+			},
+			"Undo": "Undo",
+			"Undone": "{0}: changed back.",
+			"UndoFailed": "The change could not be taken back: {0}",
+			"Cancel": "Cancel",
+			"Dismiss": "Dismiss",
+			"FixAndUse": "Fix and Use",
+			"FixBothAndUse": "Fix Both and Use",
+			"And": "and",
+			"Or": "or",
+			"Legacy": "This project has the legacy structure: it has no launcher, so it has no launcher icon or splash screen to set up.",
+			"Project": {
+				"Title": "Project",
+				"Guide": "The name of the project, its launcher and where its folders are.",
+				"Details": "Rename Project... renames the project and, if you choose, its folder. Rename Launcher... renames the launcher file. The launcher stays recognisable under any name, so Launch Game, Live Preview, the launcher update and Publish keep finding it. The engine folder never changes."
+			},
+			"Icon": {
+				"Title": "Launcher icon",
+				"Guide": "The icon of the launcher in Windows: on the desktop, in the taskbar and in Explorer.",
+				"Details": "The icon needs the sizes that Windows reads: 256, 48, 32 and 16 pixels. 24 pixels is optional. A launcher that is signed cannot take another icon, because that would break its signature. Your .ico file is checked first and never changed.",
+				"Name": "Launcher icon",
+				"Default": "Default icon of the engine",
+				"Custom": "Custom icon",
+				"Dark": "On a dark surface",
+				"Light": "On a light surface",
+				"Missing": "missing",
+				"Optional": "optional",
+				"Used": "The launcher has a new icon.",
+				"WasReset": "The launcher has the default icon again.",
+				"SizesAdded": "The sizes that the icon lacked were added.",
+				"Lacks": "The icon lacks {0}. Windows needs them.",
+				"LacksNoFix": "The icon lacks {0}. A smaller image cannot make them: choose another icon.",
+				"AddSizes": "Add {0}",
+				"NotUsedYet": "{0} is not used yet",
+				"ProblemSubject": "Sizes",
+				"PickerTitle": "Choose an icon for the launcher",
+				"PickerFilter": "Icons",
+				"ReadFailed": "{0} could not be read: {1}",
+				"NotAnIcon": "{0} is not an icon file that TombIDE can read.",
+				"Signed": "The launcher is signed, so it cannot take another icon: that would break its signature.",
+				"Unreadable": "The launcher cannot be read, so its icon cannot be shown.",
+				"Error": {
+					"NoLauncher": "The project has no launcher.",
+					"Signed": "The launcher is signed, so it cannot take another icon: that would break its signature.",
+					"NotReady": "The icon is not an icon with every size.",
+					"DefaultMissing": "The default icon of the engine is not in the templates of TombIDE.",
+					"Unreadable": "The launcher cannot be read.",
+					"WriteFailed": "The launcher could not be written. It may be running."
+				}
+			},
+			"Splash": {
+				"Title": "Splash screen",
+				"Guide": "The picture and the settings of the splash screen that the launcher shows while the game starts. The settings are saved as you change them.",
+				"Details": "The picture is a bitmap of 512 x 256, 768 x 384 or 1024 x 512 pixels. A PNG or a JPG is converted. A picture that is not 2 to 1 is fitted with black bars or filled by cropping. The opacity of a colour runs from 0 to 255, and the splash screen is shown for 1.0 to 5.0 seconds.",
+				"Settings": "Splash settings",
+				"TopBar": "Top bar",
+				"BottomBar": "Bottom bar",
+				"Saved": "Saved splash.xml",
+				"SaveFailed": "splash.xml could not be saved: {0}",
+				"Restored": "Restored the default splash settings.",
+				"Flow": {
+					"LeftToRight": "Left to right",
+					"TopToBottom": "Top to bottom",
+					"RightToLeft": "Right to left",
+					"BottomToTop": "Bottom to top"
+				},
+				"Accent": {
+					"None": "None",
+					"Gradient": "Gradient",
+					"TransparentGradient": "Transparent gradient",
+					"BlurBehind": "Blur behind",
+					"AcrylicBlur": "Acrylic blur",
+					"Invalid": "Invalid state"
+				},
+				"LivePreview": {
+					"Ready": "Show the splash screen as the launcher draws it, from what is saved.",
+					"NoLauncher": "The project has no launcher.",
+					"NotTombIdeLauncher": "Live Preview needs the launcher of TombIDE. Its original file name is launch.exe.",
+					"NoPicture": "Choose a picture first.",
+					"Failed": "The splash screen could not be shown: {0}"
+				}
+			},
+			"Images": {
+				"Title": "In-game images",
+				"Guide": "The pictures that players see in the game: loading screens, logos and title pictures. What the game accepts depends on the engine.",
+				"Details": "Hover the name of a file to see the formats and sizes that its picture accepts. A picture that the game cannot use as it is waits, with a fix for each problem. Your own file is never changed. Use Blank, Reset to Default and Remove act at once and offer Undo in the status bar."
+			},
+			"Location": {
+				"Project": "Project folder",
+				"Engine": "Engine",
+				"Script": "Script",
+				"Levels": "Levels",
+				"Plugins": "Plugins",
+				"Launcher": "Launcher",
+				"EngineIsProject": "(the project folder)",
+				"ProjectPrefix": "Project folder"
+			},
+			"Folder": {
+				"PickerTitle": {
+					"Script": "Choose the script folder",
+					"Levels": "Choose the levels folder",
+					"Plugins": "Choose the plugins folder"
+				},
+				"Accept": "OK",
+				"Cancel": "Cancel",
+				"Summary": {
+					"Script": "The script folder changes from {0} to {1}.",
+					"Levels": "The levels folder changes from {0} to {1}.",
+					"Plugins": "The plugins folder changes from {0} to {1}."
+				},
+				"Creates": "The folder {0} is made.",
+				"Leaves": "{0} levels leave the list of the project, because they are not in the new folder: {1}.",
+				"LeavesOne": "{0} level leaves the list of the project, because it is not in the new folder: {1}.",
+				"RestartsStudio": "The Scripting Studio of the project starts again.",
+				"Failed": "The folder {0} could not be set: {1}",
+				"Done": {
+					"Script": "The script folder is {0} now.",
+					"Levels": "The levels folder is {0} now.",
+					"Plugins": "The plugins folder is {0} now."
+				},
+				"Error": {
+					"FolderExists": "A folder named {0} exists already.",
+					"FolderLocked": "The folder {0} cannot be changed. A file in it may be in use.",
+					"WriteFailed": "The project file could not be written.",
+					"ScriptFolderNotChangeable": "The engine of this project keeps its script folder where it is.",
+					"PluginsNotSupported": "The engine of this project has no plugins.",
+					"FolderMissing": "The folder {0} is not there.",
+					"MainScriptMissing": "The folder has no main script of the engine.",
+					"LanguageFileMissing": "The folder has no file for the language of the project: {0}",
+					"NothingToChange": "The project has this folder already.",
+					"FileExists": "A file named {0} exists already.",
+					"LevelsFolderHoldsProject": "The levels folder cannot hold the project folder. It must be the project folder, or a folder inside it or beside it."
+				}
+			},
+			"Slot": {
+				"NotUsedYet": "{0} is not used yet",
+				"NotUsedYetText": "The game cannot use it as it is. Your file is never changed: a fix is applied to the copy that TombIDE writes.",
+				"HasProblems": "{0} has a problem.",
+				"NotAPicture": "{0} is not a picture that TombIDE can read.",
+				"ReadFailed": "{0} could not be read: {1}",
+				"PickerTitle": "Choose a picture for {0}",
+				"PickerFilter": "Pictures",
+				"VersionPickerTitle": "Choose the {1} version of {0}",
+				"FileScript": "{0} names {1}",
+				"Used": "{0} has a new picture.",
+				"BlankUsed": "{0} is blank now.",
+				"WasReset": "{0} has the default picture again.",
+				"Removed": "{0} was removed.",
+				"VersionAdded": "Added the {1} version of {0}.",
+				"VersionRemoved": "Removed the {1} version of {0}.",
+				"Error": {
+					"PictureHasProblems": "The picture has problems that were not fixed.",
+					"NotAvailable": "The slot has no blank, or no default picture.",
+					"ScriptNotFound": "The script that names the picture was not found.",
+					"ScriptNotChanged": "The script was not changed: it names another picture than the page expected, or has no place for the name.",
+					"DefaultMissing": "The default picture is not in the templates of TombIDE.",
+					"WriteFailed": "The picture could not be written: {0}"
+				}
+			},
+			"Status": {
+				"Default": "Default",
+				"Custom": "Custom",
+				"Blank": {
+					"BlackPixel": "Blank: the game shows a black screen.",
+					"BlackImage": "Blank: the game shows no logo."
+				},
+				"NotSet": {
+					"loading-screen": "Not set: the game shows its own.",
+					"title-logo": "Not set: the game shows no logo.",
+					"legal-screen": "Not set: the game shows no legal screen.",
+					"menu-image": "Not set: the title level shows behind the menu.",
+					"title-loading-screen": "Not set: the game shows the last frame.",
+					"intro-image": "Not set: the game skips the intro image.",
+					"splash": "No splash picture: the launcher shows no splash screen."
+				},
+				"Missing": "Missing: {0}",
+				"MissingInformation": "{0} is not in the project, so the game skips it.",
+				"Unreadable": "The file cannot be read.",
+				"ScriptMissing": "The script that names the picture was not found.",
+				"WithVersion": "with a {0} version",
+				"WithVersions": "with {0} versions"
+			},
+			"Action": {
+				"ChoosePicture": "Choose Picture...",
+				"ChoosePictureTooltip": "Choose a picture for this slot.",
+				"ChangePicture": "Change Picture...",
+				"ChangePictureTooltip": "Choose another picture. It is checked before anything is written.",
+				"ChangeLogo": "Change Logo...",
+				"ChangeLogoTooltip": "Choose another logo. It is checked before anything is written.",
+				"UseBlank": "Use Blank",
+				"UseBlankTooltip": {
+					"BlackPixel": "Write a black picture: the game shows a black screen.",
+					"BlackImage": "Write a black picture: the game shows no logo."
+				},
+				"Reset": "Reset to Default",
+				"ResetTooltip": "Bring back the picture that the engine ships with.",
+				"ScriptLink": "Go to {0}",
+				"ScriptLinkTooltip": "Go to the Scripting Studio, where {0} is.",
+				"ShowInExplorer": "Show in Explorer",
+				"ShowInExplorerTooltip": "Show the file of the picture in the file explorer."
+			},
+			"Problem": {
+				"Unreadable": {
+					"Subject": "File",
+					"Text": "The file is not a picture that TombIDE can read."
+				},
+				"Size": {
+					"Subject": "Size",
+					"Text": "The picture is {0}. The game accepts {1}."
+				},
+				"PartialAlpha": {
+					"Subject": "Transparency",
+					"Text": "The game does not blend: every pixel has to be transparent or opaque."
+				},
+				"VersionFileName": {
+					"Subject": "File name",
+					"Text": "A version has the file name of the picture, so it has to be a file named {0}."
+				},
+				"VersionShape": {
+					"Subject": "Shape",
+					"Text": "The picture is not near {0}, the shape of its folder."
+				},
+				"Missing": {
+					"Subject": "File",
+					"Text": "The script names {0}, which the project does not have."
+				},
+				"ScriptMissing": {
+					"Subject": "Script",
+					"Text": "The script that names the picture was not found, or it has no place for the name."
+				}
+			},
+			"Fix": {
+				"Fit": "Fit",
+				"Fill": "Fill",
+				"Resize": "Resize to {0}",
+				"RoundAlpha": "Round Alpha",
+				"CropToShape": "Crop to {0}",
+				"SaveBothAsPng": "Save Both as PNG",
+				"ResetToDefault": "Reset to Default"
+			},
+			"Rules": {
+				"Formats": "Formats: {0}",
+				"AnySize": "Size: any",
+				"Sizes": "Size: {0}",
+				"BinaryAlpha": "Transparency: every pixel is transparent or opaque.",
+				"BlackIsTransparent": "Black is transparent."
+			},
+			"Mode": {
+				"Fills": "fills the screen",
+				"Stretched": "stretched",
+				"SideBars": "with bars at the sides",
+				"CroppedAtSides": "cropped at the sides",
+				"CroppedAtTopAndBottom": "cropped at the top and bottom"
+			},
+			"Caption": {
+				"Plain": "{0}, {1}",
+				"Uses": "Uses {0}",
+				"NoVersion": "No {0} version: {1}, {2}"
+			},
+			"Shape": {
+				"Add": "Add a {0} Version...",
+				"Replace": "Replace the {0} Version...",
+				"Remove": "Remove the {0} Version",
+				"Note": {
+					"None": "",
+					"Stretch": "The game stretches the picture to the screen.",
+					"Smart": "The game keeps the shape of the picture and uses the version made for the shape nearest to the screen's.",
+					"Cover": "The game fills the screen with the picture and crops what does not fit."
+				}
 			}
 		},
 		"Studio": {

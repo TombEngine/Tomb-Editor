@@ -8,6 +8,7 @@ using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Presentation.Shell.Pages;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -110,12 +111,12 @@ public class EngineUpdateTests
 
 		EngineNoticeViewModel notice = page.EngineNotice ?? throw new AssertFailedException("The outdated engine has a notice.");
 
-		Assert.IsTrue(notice.IsWarning);
-		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Available(Tomb Engine|1.9.1.0|2.0.2.0)", notice.Text);
-		Assert.IsTrue(notice.HasAction);
-		Assert.IsTrue(notice.IsActionEnabled);
+		Assert.AreEqual(NoticeSeverity.Warning, notice.Severity);
+		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Available(Tomb Engine|1.9.1.0|2.0.2.0)", notice.Message);
+		Assert.AreEqual(1, notice.Actions.Count);
+		Assert.IsTrue(notice.Actions[0].Command.CanExecute(null));
 
-		notice.ActionCommand!.Execute(null);
+		notice.Actions[0].Command.Execute(null);
 
 		Assert.IsInstanceOfType(session.CurrentPage, typeof(UpdateEnginePageViewModel), "The button opens Update Engine.");
 	}
@@ -130,8 +131,8 @@ public class EngineUpdateTests
 
 		EngineNoticeViewModel notice = page.EngineNotice!;
 
-		Assert.IsFalse(notice.IsActionEnabled);
-		StringAssert.EndsWith(notice.Text, "TombIDE.Shell.EngineUpdate.BlockerShort.GameRunning");
+		Assert.IsFalse(notice.Actions[0].Command.CanExecute(null));
+		StringAssert.EndsWith(notice.Message, "TombIDE.Shell.EngineUpdate.BlockerShort.GameRunning");
 	}
 
 	[TestMethod]
@@ -143,8 +144,8 @@ public class EngineUpdateTests
 
 		Assert.AreEqual(EngineStatusKind.ManualUpdate, engine.Kind);
 		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Item.Outdated", _parts.StatusBar.EngineStateText);
-		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Manual.VersionTooOld(Tomb Engine|1.0.0.0)", page.EngineNotice?.Text);
-		Assert.IsFalse(page.EngineNotice!.HasAction);
+		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Manual.VersionTooOld(Tomb Engine|1.0.0.0)", page.EngineNotice?.Message);
+		Assert.AreEqual(0, page.EngineNotice!.Actions.Count);
 	}
 
 	[TestMethod]
@@ -155,9 +156,9 @@ public class EngineUpdateTests
 		(_, LevelManagerPageViewModel page, _) = await OpenAsync();
 
 		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Item.Newer", _parts.StatusBar.EngineStateText);
-		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Newer(2.1.0.0)", page.EngineNotice?.Text);
+		Assert.AreEqual("TombIDE.Shell.EngineUpdate.Notice.Newer(2.1.0.0)", page.EngineNotice?.Message);
 
-		page.EngineNotice!.ActionCommand!.Execute(null);
+		page.EngineNotice!.Actions[0].Command.Execute(null);
 
 		CollectionAssert.AreEqual(new[] { ShellLinks.Releases }, _parts.Starter.Addresses);
 	}
@@ -187,11 +188,11 @@ public class EngineUpdateTests
 
 		EngineNoticeViewModel note = page.LegacyNotice ?? throw new AssertFailedException("A legacy project has the note.");
 
-		Assert.IsFalse(note.IsWarning);
-		Assert.IsFalse(note.HasAction);
-		Assert.IsTrue(note.HasLink);
+		Assert.AreEqual(NoticeSeverity.Information, note.Severity);
+		Assert.AreEqual(0, note.Actions.Count);
+		Assert.IsNotNull(note.Link);
 
-		note.LinkCommand!.Execute(null);
+		note.Link.Command.Execute(null);
 
 		await Task.Delay(50);
 

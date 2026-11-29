@@ -1,0 +1,218 @@
+using TombIDE.Presentation.Game;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.GamePage;
+
+/// <summary>
+/// The Project section of the Game page (plan step 8.2d, design U01, U06, U12): the name with Rename Project..., the launcher with Rename Launcher..., and the folders as read-only rows with
+/// Open and Change... where the engine allows it.
+/// </summary>
+[TestClass]
+public class ProjectSectionTests
+{
+	private GamePageHarness _harness = null!;
+
+	[TestInitialize]
+	public void CreateHarness()
+		=> _harness = new GamePageHarness();
+
+	[TestCleanup]
+	public void DisposeHarness()
+		=> _harness.Dispose();
+
+	[TestMethod]
+	public async Task APathInsideTheProjectReadsWithAMutedPrefixAndAPathOutsideItIsShownInFull()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng, "Sunken Vault");
+
+		LocationRowViewModel project = page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Project);
+
+		Assert.AreEqual(page.Session.Root, project.Path);
+		Assert.AreEqual(string.Empty, project.Prefix, "The project folder has no prefix: it is the folder that the prefix names.");
+		Assert.AreEqual(page.Session.Root, project.FullPath);
+
+		LocationRowViewModel engine = page.Project.Locations.Single(static row => row.Kind == GameLocationKind.EngineFolder);
+
+		Assert.AreEqual("TombIDE.Shell.Game.Location.ProjectPrefix\\", engine.Prefix);
+		Assert.AreEqual("Engine", engine.Path);
+		Assert.AreEqual(Path.Combine(page.Session.Root, "Engine"), engine.FullPath, "The tooltip and Copy Full Path have the full path.");
+		Assert.IsFalse(engine.CanChange, "The engine folder never changes.");
+		Assert.IsFalse(engine.IsFixed, "It has neither Change... nor the word Fixed.");
+		Assert.AreEqual("TombIDE.Shell.Game.Location.Levels", page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Levels).Label);
+	}
+
+	[TestMethod]
+	public async Task OpenShowsTheFolderAndCopyFullPathPutsItOnTheClipboard()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		LocationRowViewModel levels = page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Levels);
+
+		levels.OpenCommand.Execute(null);
+		levels.CopyCommand.Execute(null);
+
+		CollectionAssert.AreEqual(new[] { levels.FullPath }, _harness.Parts.Starter.Folders);
+		CollectionAssert.AreEqual(new[] { levels.FullPath }, _harness.Parts.Clipboard.Texts);
+
+		_harness.Parts.Starter.Failure = new IOException("no explorer");
+
+		levels.OpenCommand.Execute(null);
+
+		Assert.AreEqual(1, _harness.Parts.Prompts.Errors.Count, "A folder that cannot be shown is told.");
+	}
+
+	[TestMethod]
+	public async Task RenameProjectGoesThroughTheDialogOfTheShell()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng, "Sunken Vault");
+
+		Assert.AreEqual("Sunken Vault", page.Project.ProjectName);
+
+		_harness.Parts.Dialogs.RenameAnswer = dialog =>
+		{
+			dialog.Name = "Drowned Vault";
+
+			return true;
+		};
+
+		page.Project.RenameProjectCommand.Execute(null);
+
+		await WaitAsync(() => page.Project.ProjectName == "Drowned Vault");
+
+		Assert.AreEqual("Drowned Vault", _harness.Session.Name);
+		Assert.AreEqual(1, _harness.Parts.Dialogs.RenameDialogs.Count);
+	}
+
+	[TestMethod]
+	public async Task RenameLauncherChangesTheFileNameAndUndoNamesItBack()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		Assert.AreEqual("PLAY.exe", page.Project.LauncherFileName);
+
+		_harness.Parts.Dialogs.LauncherRenameAnswer = dialog =>
+		{
+			Assert.AreEqual("PLAY", dialog.Name, "The dialog opens with the name that the launcher has.");
+			Assert.AreEqual(".exe", dialog.NameSuffix);
+			Assert.IsFalse(dialog.CanAccept, "Nothing changes, so there is nothing to accept.");
+
+			dialog.Name = "Cool: Game";
+
+			Assert.IsTrue(dialog.CanAccept);
+			Assert.AreEqual("TombIDE.Shell.Rename.Launcher.Line(PLAY.exe|Cool Game.exe)", dialog.Sections[0].Lines[0].Text);
+
+			return true;
+		};
+
+		page.Project.RenameLauncherCommand.Execute(null);
+
+		await WaitAsync(() => page.Project.LauncherFileName == "Cool Game.exe");
+
+		Assert.IsTrue(File.Exists(Path.Combine(_harness.Project.Root, "Cool Game.exe")));
+		Assert.IsFalse(File.Exists(Path.Combine(_harness.Project.Root, "PLAY.exe")));
+		Assert.AreEqual("TombIDE.Shell.Rename.Launcher.Done(PLAY.exe|Cool Game.exe)", _harness.Parts.StatusBar.Message);
+		Assert.AreEqual(Path.Combine(_harness.Project.Root, "Cool Game.exe"), _harness.Project.FindProjectLauncher(), "The launcher is found under its new name.");
+
+		await _harness.UndoAsync();
+
+		Assert.AreEqual("PLAY.exe", page.Project.LauncherFileName);
+	}
+
+	[TestMethod]
+	public async Task TheRenameDialogRefusesTheNamesOfTheEngineAndOfOtherFilesWithTheirReasons()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		// A file of the project folder is in the way of the name; a name that is no name for a file is refused too.
+		File.WriteAllText(Path.Combine(_harness.Project.Root, "Other.exe"), "x");
+
+		var seen = new List<(string Line, bool CanAccept)>();
+
+		_harness.Parts.Dialogs.LauncherRenameAnswer = dialog =>
+		{
+			foreach (string name in new[] { string.Empty, "tomb4", "Other", "Aux" })
+			{
+				dialog.Name = name;
+
+				seen.Add((dialog.Line, dialog.CanAccept));
+			}
+
+			return false;
+		};
+
+		page.Project.RenameLauncherCommand.Execute(null);
+
+		await WaitAsync(() => seen.Count == 4);
+
+		Assert.AreEqual("TombIDE.Shell.Rename.Launcher.ErrorEmpty", seen[0].Line);
+		Assert.AreEqual("TombIDE.Shell.Rename.Launcher.ErrorEngine(tomb4.exe)", seen[1].Line);
+		StringAssert.StartsWith(seen[2].Line, "TombIDE.Shell.Rename.Launcher.ErrorTaken", "A file of the project folder is in the way.");
+		StringAssert.StartsWith(seen[3].Line, "TombIDE.Shell.Rename.Launcher.ErrorInvalid", "The name of a device is not a name for a file.");
+		Assert.IsTrue(seen.All(static entry => !entry.CanAccept));
+	}
+
+	[TestMethod]
+	public async Task ChangingTheLevelsFolderAsksOnceShowsWhatLeavesTheListAndRestartsTheStudio()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		string folder = Path.Combine(_harness.Project.Root, "Other Levels");
+
+		_ = Directory.CreateDirectory(folder);
+
+		_harness.Parts.Dialogs.PickedFolder = folder;
+
+		int studios = _harness.Parts.Studios.Created.Count;
+
+		page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Levels).ChangeCommand!.Execute(null);
+
+		await WaitAsync(() => _harness.Project.LevelsDirectory == folder);
+
+		Assert.AreEqual(1, _harness.Parts.Prompts.Confirmations.Count, "One question, with the summary.");
+		StringAssert.Contains(_harness.Parts.Prompts.Confirmations[0], "TombIDE.Shell.Game.Folder.Summary.Levels");
+		StringAssert.Contains(_harness.Parts.Prompts.Confirmations[0], "TombIDE.Shell.Game.Folder.RestartsStudio");
+		Assert.AreEqual(studios + 1, _harness.Parts.Studios.Created.Count, "The studio of the project starts again.");
+		Assert.AreEqual("Other Levels", page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Levels).Path);
+		Assert.AreEqual("TombIDE.Shell.Game.Folder.Done.Levels(" + folder + ")", _harness.Parts.StatusBar.Message);
+	}
+
+	[TestMethod]
+	public async Task AFolderThatIsNotConfirmedOrIsRefusedChangesNothing()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		string before = _harness.Project.LevelsDirectory;
+		string folder = Path.Combine(_harness.Project.Root, "Other Levels");
+
+		_ = Directory.CreateDirectory(folder);
+
+		_harness.Parts.Dialogs.PickedFolder = folder;
+		_harness.Parts.Prompts.ConfirmAnswer = false;
+
+		LocationRowViewModel levels = page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Levels);
+
+		levels.ChangeCommand!.Execute(null);
+
+		await WaitAsync(() => _harness.Parts.Prompts.Confirmations.Count == 1);
+
+		Assert.AreEqual(before, _harness.Project.LevelsDirectory, "The user said no.");
+
+		// A script folder that has no main script of the engine is refused with the reason, before anything is asked.
+		_harness.Parts.Prompts.ConfirmAnswer = true;
+
+		page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Script).ChangeCommand!.Execute(null);
+
+		await WaitAsync(() => _harness.Parts.Prompts.Errors.Count == 1);
+
+		StringAssert.Contains(_harness.Parts.Prompts.Errors[0], "TombIDE.Shell.Game.Folder.Error.MainScriptMissing");
+		Assert.AreEqual(1, _harness.Parts.Prompts.Confirmations.Count, "Nothing was asked for a folder that is refused.");
+	}
+
+	private static async Task WaitAsync(Func<bool> condition)
+	{
+		for (int attempt = 0; attempt < 200 && !condition(); attempt++)
+			await Task.Delay(20);
+
+		Assert.IsTrue(condition(), "The page did not get there.");
+	}
+}

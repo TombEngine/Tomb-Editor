@@ -1,8 +1,10 @@
 using Nickelony.Toolkit.Localization;
+using TombIDE.Core;
 using TombIDE.Core.EnginePackages;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Extraction;
+using TombIDE.Core.Game;
 using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
@@ -16,6 +18,7 @@ using TombIDE.Core.Utilities;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.EngineUpdate;
+using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.ProjectSetup;
@@ -46,8 +49,9 @@ internal sealed class ShellParts : IDisposable
 		: this(_ => pages)
 	{ }
 
-	public ShellParts(Func<ShellParts, IEnumerable<ISessionPageFactory>>? pages)
+	public ShellParts(Func<ShellParts, IEnumerable<ISessionPageFactory>>? pages, IdeResources? gameResources = null)
 	{
+		GameResources = gameResources;
 		Workspace = new FixtureWorkspace();
 		Recents = new RecentProjectsStore(Path.Combine(Workspace.Root, "config"));
 		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, Documents);
@@ -113,9 +117,38 @@ internal sealed class ShellParts : IDisposable
 
 	private PluginManagerServices? _pluginServices;
 
+	/// <summary>The folders of the program that the Game page reads the default pictures and icons from: the ones of the fake installation, unless a test of the page gives its generated templates.</summary>
+	public IdeResources? GameResources { get; }
+
+	/// <summary>The dispatcher of the Game page: at once on the calling thread, which writes <c>splash.xml</c> as soon as a setting changes, unless a test puts another in its place.</summary>
+	public SwitchableDispatcher GameDispatcher { get; } = new();
+
+	/// <summary>What the page put on the clipboard.</summary>
+	public FakeTextClipboard Clipboard { get; } = new();
+
+	/// <summary>What the Game page needs: the real services of Core over the project of a session, and the fakes of the shell.</summary>
+	public GameServices GameServices => _gameServices ??= new GameServices(
+		new ImageSlotStore(GameResources ?? Installation.Resources, Recycler),
+		new LauncherIconService(GameResources ?? Installation.Resources),
+		new LauncherRenamer(),
+		new SplashSettingsStore(),
+		Launcher,
+		new ProjectFolderService(Documents),
+		Starter,
+		Dialogs,
+		Prompts,
+		StatusBar,
+		GameDispatcher,
+		Shortcuts,
+		Clipboard,
+		Settings,
+		Text);
+
+	private GameServices? _gameServices;
+
 	/// <summary>The pages of the modes with the real Level Manager, in the order of the sidebar.</summary>
 	public ISessionPageFactory[] StandardPages()
-		=> [new LevelManagerPageFactory(LevelServices), new NewLevelPageFactory(LevelServices), new ImportLevelPageFactory(LevelServices), new UpdateEnginePageFactory(LevelServices), new PublishPageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(PluginServices), new UtilitiesPageFactory(Text)];
+		=> [new LevelManagerPageFactory(LevelServices), new NewLevelPageFactory(LevelServices), new ImportLevelPageFactory(LevelServices), new UpdateEnginePageFactory(LevelServices), new PublishPageFactory(LevelServices), new ScriptPageFactory(Text), new PluginManagerPageFactory(PluginServices), new GamePageFactory(GameServices)];
 
 	/// <summary>The write gate that the level services of the test share with the session manager.</summary>
 	public ProjectDocumentWriter Documents { get; } = new(EngineCatalog.BuiltIn);

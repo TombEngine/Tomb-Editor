@@ -209,6 +209,65 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 	}
 
 	[TestMethod]
+	public async Task TheSizesThatTheIconOfTheLauncherLacksAreMadeFromItsLargestImageAndWrittenBack()
+	{
+		FixtureProject fixture = CreateFixtureWithLauncher();
+		Project project = Documents.ProjectOf(fixture);
+		string launcher = fixture.Absolute("PLAY.exe");
+
+		File.WriteAllBytes(launcher, ExecutableIconWriter.Replace(File.ReadAllBytes(launcher), new IconImageSet([IconImage.FromPng(Picture(256, 40)), IconImage.FromBitmap(Picture(48, 41))])));
+
+		LauncherIconState lacking = await _icons.ReadAsync(() => project);
+
+		CollectionAssert.AreEqual(new[] { 32, 16 }, lacking.Problems.Select(static problem => problem.Size).ToArray());
+		Assert.IsTrue(lacking.Problems.All(static problem => problem.CanFix));
+
+		LauncherIconChange change = await _icons.AddMissingSizesAsync(() => project);
+		LauncherIconState state = await _icons.ReadAsync(() => project);
+
+		CollectionAssert.AreEqual(new[] { 256, 48, 32, 16 }, SizesOf(state));
+		Assert.AreEqual(0, state.Problems.Count);
+		Assert.AreEqual(launcher, change.LauncherFile);
+
+		await change.Undo.UndoAsync(() => project);
+
+		CollectionAssert.AreEqual(new[] { 256, 48 }, SizesOf(await _icons.ReadAsync(() => project)), "Undo puts the icon that lacked the sizes back.");
+	}
+
+	[TestMethod]
+	public async Task AnIconThatCannotBeCompletedOrWrittenIsRefusedWithItsReasonAndTheLauncherIsAsItWas()
+	{
+		FixtureProject fixture = CreateFixtureWithLauncher();
+		Project project = Documents.ProjectOf(fixture);
+		string launcher = fixture.Absolute("PLAY.exe");
+
+		// A launcher that has no icon has no image to make the sizes from.
+		byte[] before = Bytes(launcher);
+
+		LauncherIconException none = await Assert.ThrowsExceptionAsync<LauncherIconException>(() => _icons.AddMissingSizesAsync(() => project));
+
+		Assert.AreEqual(LauncherIconFailure.NotReady, none.Failure);
+
+		// An icon without its 256 pixel image cannot get one from a smaller image.
+		File.WriteAllBytes(launcher, ExecutableIconWriter.Replace(File.ReadAllBytes(launcher), new IconImageSet([IconImage.FromBitmap(Picture(48, 41))])));
+
+		byte[] small = Bytes(launcher);
+		LauncherIconException noLargest = await Assert.ThrowsExceptionAsync<LauncherIconException>(() => _icons.AddMissingSizesAsync(() => project));
+
+		Assert.AreEqual(LauncherIconFailure.NotReady, noLargest.Failure);
+		CollectionAssert.AreEqual(small, Bytes(launcher));
+
+		// A signed launcher is never changed.
+		File.WriteAllBytes(launcher, Signed(before));
+
+		byte[] signed = Bytes(launcher);
+
+		await Assert.ThrowsExceptionAsync<LauncherIconException>(() => _icons.AddMissingSizesAsync(() => project));
+
+		CollectionAssert.AreEqual(signed, Bytes(launcher));
+	}
+
+	[TestMethod]
 	public async Task ALauncherThatIsRunningIsNotChangedAndTheErrorSaysSo()
 	{
 		FixtureProject fixture = CreateFixtureWithLauncher();

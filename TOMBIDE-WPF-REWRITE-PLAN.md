@@ -901,7 +901,7 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       and Presentation (the assembly cannot be banned: TombLib brings System.Drawing.Common). Tests (Core 2278, 113 new in this step): the launcher icon on the real launcher and
       the default icons of the repository, the renamer, the splash settings on the template file, the splash picture and the preview, and the rename of the project folder between
       the look and the write for each.
-- [ ] 8.2d Presentation. `Presentation/Game/`: `GamePageViewModel` (sections, the scroll-spy target, the problem
+- [x] 8.2d Presentation. `Presentation/Game/`: `GamePageViewModel` (sections, the scroll-spy target, the problem
       list with next and previous, the status bar count, the screen shape of the page), `ProjectSectionViewModel`
       (rename commands, location rows from `ProjectFolderService` plans), `LauncherIconSectionViewModel`,
       `SplashSectionViewModel` (debounced save, Undo), `ImageSlotViewModel` (one class for every slot, with its
@@ -910,6 +910,29 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       Notices (U20): `NoticeViewModel`, `NoticeAction`, `NoticeProblem` and `NoticeSeverity`
       (`TombIDE.Presentation/Shell/Notices`); `EngineNoticeViewModel` and `ConversionNoticeViewModel` produce them.
       Size M.
+      Done (2026-11-29), `TombIDE.Presentation/Game` and `Shell/Notices`. The page (`GamePageViewModel`, a mode page and an `IPageCommandSource`, id `game`, which replaces the Utilities placeholder
+      and its `UtilitiesPageFactory`) has four sections that derive from `GameSectionViewModel` (title, guide, details, problems, the jump bar item): `ProjectSectionViewModel` (the name with
+      Rename Project... through `ProjectSessionViewModel.RenameProjectRequest`, which the shell sets; the launcher with Rename Launcher... over the shared rename dialog
+      `LauncherRenameDialogViewModel` with `.exe` after the box and Undo; the locations as `LocationRowViewModel`s with the muted "Project folder" prefix, Open, Copy Full Path and Change... or
+      Fixed, where a change plans through `ProjectFolderService`, asks once with the summary, applies and starts the studio again through the new
+      `ProjectSessionViewModel.RunWithStudioRestartAsync`), `LauncherIconSectionViewModel` (the cells of 256, 48, 32 and 16 px and the optional 24, the notice with Add the missing sizes, a chosen
+      .ico that waits with its fix, Reset, Undo; Core got `ILauncherIconService.AddMissingSizesAsync` for the icon that the launcher has), `SplashSectionViewModel` (`SplashBarViewModel` for each
+      bar, the colours as `SplashColor`, the time in seconds, saved through the dispatcher's `Schedule` 400 ms after the last change, "Saved splash.xml", Restore Defaults with Undo, Live Preview
+      and its reason) and `ImageSlotsSectionViewModel` (one `ImageSlotViewModel` for each slot of the engine data). `ImageSlotViewModel` serves every slot and the splash picture: state and
+      status line, the actions as `SlotActionViewModel` (the primary one, Use Blank, Reset, the script link, Show in Explorer), a chosen file checked first and written at once or kept as a
+      pending notice with a fix for each problem (Fix Both and Use, Cancel, a single fix writes when nothing else is wrong), the problems of a picture that the project has (a missing file
+      offers Reset to Default), the preview from `ShapePreview` on the shape of the page with its caption, and the menu of the chip (`ShapeMenuViewModel`: the four shapes with what the game uses,
+      the note of the rule, Add, Replace and Remove the version, Undo). `ScreenShapeSelection` is the one shape of the page, kept in `IdeSettings.GamePreviewShape`. Busy handling is
+      `GameBusyState`: while a write runs the commands that change the project wait and `CanLeave` is false. The problems of the sections are `GameProblem`s in the order of the page: the jump bar
+      item shows the count of its section, F8 and Shift+F8 (`game.nextProblem`, `game.previousProblem`, only while the page is shown) step through them as `GameScrollRequest`s that the view takes,
+      and `IShellStatus.ReportPageProblems` gives the status bar the total ("3 problems", a button that goes to the next one); the session makes the page when it has started
+      (`ISessionPageFactory.IsPreparedAtStart`), so the count is there without a visit. Command Center: the commands of `GameCommandIds` (Rename Launcher..., Change Launcher Icon...,
+      Reset Launcher Icon to Default, Change Splash Picture..., Edit Splash Screen Bars, Live Preview of the Splash Screen, Change Script, Levels and Plugins Folder..., Open Engine, Script and
+      Levels Folder, one Change <slot>... for each slot that any engine has) run from any page and bring the page and the section into view first (`RevealingCommand`). Notices (U20):
+      `NoticeViewModel` (severity with the one icon mapping, title, message, actions, link, problems each with its fixes, footer, dismiss), `NoticeAction`, `NoticeProblem`, `NoticeSeverity`;
+      `EngineNoticeViewModel` and `ConversionNoticeViewModel` derive from it and the Import Project notice is one. Undo of image, icon and launcher changes goes through the status bar and
+      `Undo.UndoAsync` over the session's script requests. Tests (Core.Tests `GamePage`, 74 view model tests with a harness over the real services and a fixture of every engine; the notices, the
+      keys of every text that the page builds from a data value, the Core icon fix). Core 2,278 -> 2,352.
 - [ ] 8.2e WPF. `Wpf/Game/`: the page and section views, the jump bar (a scroll-spy behaviour), the slot view with
       the screen shape chip and its menu (U16, U17), the icon strip, the splash preview (gradient bars over the
       picture). DarkUI.WPF: the `InfoBar` control (U20; the icon, the first text line and the actions share one
@@ -1149,6 +1172,18 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Launcher found after a rename | `Project.FindProjectLauncher` looks again for the launcher (the program whose original file name is `launch.exe`) when the one that the project had is gone, so a renamed launcher stays the launcher for Launch Game, the update, Publish, the icon and the preview without the session making a new project | Follows from the design (U06) |
 | Splash colours | The 140 HTML colour names are an own table in Core (the old page and the launcher used the colour translator of System.Drawing, which Core must not use, owner rule for a later port); colours are written as `#RRGGBB`, an unchanged colour keeps its text (`White`) | Owner decision (2026-11-29) |
 | System.Drawing in Core and Presentation | Banned in source by the architecture test (assembly references cannot be banned: System.Drawing.Common comes through TombLib) | Owner decision (2026-11-29) |
+| Game page, Command Center and F8 | The commands of the page (Rename Launcher..., the icon, splash, folder and open commands, one Change <slot>... for each slot that any engine has) are in the registry (category Game, `game.*` ids) and run from any page: they go to the Game page, bring the section into view and then work. Go to the Next and Previous Problem (F8, Shift+F8) run only while the page is shown, as the studio's F8 does. A command for a slot that the engine of the project does not have is disabled | Follows from the design (U11, U13) |
+| Game page, the problem count | The page is made when the session has started (`IsPreparedAtStart`), not on the first visit, so that the status bar says "3 problems" for a project that has some; it reads the pictures of the project in the background of the start. The icon counts as one problem however many sizes it lacks; a picture that waits for a fix counts one for each of its problems; a file that was refused and an information state (the intro image of the Tomb Engine) count none | Follows from the design (U05) |
+| Game page, one fix | A fix of a waiting picture that leaves nothing wrong writes the picture at once, where the design shows Fix Both and Use for the whole set; the footer button is "Fix and Use" for one fixable problem and "Fix Both and Use" for several | To confirm |
+| Game page, Go to Gameflow.lua and Open Settings.lua | The action goes to the Scripting Studio, not to the file: the studio has no request that opens a file at a place (the history does not record places in documents either) | To confirm (8.2f, or a later studio request) |
+| Game page, drop on a TRX preview | A picture dropped on a preview is the main picture; the version for the shape of the preview is added from the chip's menu. The design's question "main picture or version?" is not asked | To confirm |
+| Game page, outside changes | The page reads the project's files again when its view is shown again and when the project folder moves; there is no file watcher, so a file that is replaced while the page is shown is seen on the next visit or Refresh of the page | To confirm |
+| Game page, Open in the Default Image Editor | The context menu of a preview has Change Picture... and Show in Explorer; Open in the Default Image Editor is not built (the program starter has no "open file" call) | To confirm |
+| Game page, splash save and Undo | The write waits 400 ms after the last change; "Saved splash.xml" is the message of the status bar, and the message of Restore Defaults (with its Undo) replaces it when its write is done, so that the Undo stays offered | Follows from the design (Q3, Q8) |
+| Game page, launcher rename | Rename Launcher also offers Undo (the launcher is named back); the dialog is the shared rename dialog with `.exe` after the box (`NameSuffix`) | Follows from the design (U06) |
+| Game page, folder changes | A change plans through `ProjectFolderService`, asks once (the summary, the levels that leave the list, "the Scripting Studio starts again") and applies with the studio stopped and made again (`RunWithStudioRestartAsync`, as the rename of the project folder does); a script folder without the main script is refused before anything is asked | Follows from the design (U11) |
+| Launcher icon fix of the launcher's own icon | `ILauncherIconService.AddMissingSizesAsync` makes the sizes from the largest image of the icon that the launcher has and writes it with Undo; the service had only the fix of a chosen .ico | Follows from the design (U05) |
+| Screen shape setting | `IdeSettings.GamePreviewShape` (a width and a height) is the remembered shape, one for the page and every project; the old `StandardAspectRatioPreviewEnabled` is not read | Follows from the design (U16) |
 
 ## 6a. Later, only if users ask for it
 

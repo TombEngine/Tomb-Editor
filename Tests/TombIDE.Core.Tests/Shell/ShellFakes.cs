@@ -159,6 +159,12 @@ internal sealed class FakeDialogService : IDialogService
 	/// <summary>What the user does in a Rename Project dialog (types a name, sets the folder option); returns whether the dialog is accepted. Without it the dialog is canceled.</summary>
 	public Func<ProjectRenameDialogViewModel, bool>? RenameAnswer { get; set; }
 
+	/// <summary>The Rename Launcher dialogs that were shown, in order.</summary>
+	public List<LauncherRenameDialogViewModel> LauncherRenameDialogs { get; } = [];
+
+	/// <summary>What the user does in a Rename Launcher dialog; returns whether the dialog is accepted. Without it the dialog is canceled.</summary>
+	public Func<LauncherRenameDialogViewModel, bool>? LauncherRenameAnswer { get; set; }
+
 	/// <summary>The Rename Level dialogs that were shown, in order.</summary>
 	public List<LevelRenameDialogViewModel> LevelRenameDialogs { get; } = [];
 
@@ -194,6 +200,18 @@ internal sealed class FakeDialogService : IDialogService
 
 			if (accepted)
 				Assert.IsTrue(levelRename.CanAccept, "The test accepted a dialog whose OK is disabled.");
+
+			return Task.FromResult((TResult)(object)accepted);
+		}
+
+		if (viewModel is LauncherRenameDialogViewModel launcherRename)
+		{
+			LauncherRenameDialogs.Add(launcherRename);
+
+			bool accepted = LauncherRenameAnswer?.Invoke(launcherRename) ?? false;
+
+			if (accepted)
+				Assert.IsTrue(launcherRename.CanAccept, "The test accepted a dialog whose OK is disabled.");
 
 			return Task.FromResult((TResult)(object)accepted);
 		}
@@ -935,4 +953,13 @@ internal sealed class FakeRemoteSource : TombIDE.Core.EnginePackages.IEnginePack
 
 		return Task.FromResult(package.FilePath);
 	}
+}
+
+/// <summary>Keeps the text that the page put on the clipboard.</summary>
+internal sealed class FakeTextClipboard : ITextClipboard
+{
+	public List<string> Texts { get; } = [];
+
+	public void SetText(string text)
+		=> Texts.Add(text);
 }

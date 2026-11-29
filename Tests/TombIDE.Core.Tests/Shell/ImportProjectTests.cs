@@ -238,8 +238,7 @@ public class ImportProjectTests
 		Assert.IsTrue(page.HasExistingProject);
 		Assert.IsNotNull(page.Notice);
 		Assert.AreEqual("TombIDE.Shell.ImportProject.Notice.Title", page.Notice.Title);
-		Assert.AreEqual("TombIDE.Shell.ImportProject.Notice.Body(" + Path.GetFileName(legacyFile) + "|" + Path.GetFileName(legacyFile) + ".v1.bak)", page.Notice.Body);
-		Assert.AreEqual("TombIDE.Shell.ImportProject.Notice.Note", page.Notice.Note);
+		Assert.AreEqual("TombIDE.Shell.ImportProject.Notice.Body(" + Path.GetFileName(legacyFile) + "|" + Path.GetFileName(legacyFile) + ".v1.bak) TombIDE.Shell.ImportProject.Notice.Note", page.Notice.Message);
 		Assert.IsFalse(page.CanEditProject, "The form is read only: nothing is imported, the project is opened.");
 		Assert.AreEqual("TombIDE.Shell.ImportProject.OpenButton(Tomb Engine)", page.ImportButtonText);
 		Assert.AreEqual("TombIDE.Shell.ImportProject.Summary.Convert(" + Path.GetFileName(legacyFile) + ")", page.SummaryText);

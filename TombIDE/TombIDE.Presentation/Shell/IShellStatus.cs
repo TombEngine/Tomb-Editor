@@ -1,4 +1,5 @@
 using System;
+using System.Windows.Input;
 
 namespace TombIDE.Presentation.Shell;
 
@@ -29,5 +30,15 @@ public interface IShellStatus
 	/// <param name="fraction">How far the operation is, from 0 to 1, or <see langword="null"/> for no bar.</param>
 	/// <param name="problemText">The problem, or <see langword="null"/> for none.</param>
 	void ReportProgress(double? fraction, string? problemText)
+	{ }
+
+	/// <summary>
+	/// Shows or hides the number of problems of a page of a project (the Game page: "3 problems"), which the status bar shows while that project is in front, and the command that goes to the next
+	/// problem (F8).
+	/// </summary>
+	/// <param name="owner">The project that the problems belong to (its view model).</param>
+	/// <param name="count">The number of problems; zero hides the item.</param>
+	/// <param name="goToNext">Goes to the next problem, or <see langword="null"/>.</param>
+	void ReportPageProblems(object owner, int count, ICommand? goToNext)
 	{ }
 }

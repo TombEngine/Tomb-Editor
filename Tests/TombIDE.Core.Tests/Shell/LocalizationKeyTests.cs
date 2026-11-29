@@ -1,8 +1,11 @@
 using Nickelony.Toolkit.Localization;
 using System.Text.RegularExpressions;
 using TombIDE.Core.EngineUpdate;
+using TombIDE.Core.Game;
+using TombIDE.Core.Launching;
 using TombIDE.Core.Engines;
 using TombIDE.Core.ProjectSetup;
+using TombIDE.Core.Projects;
 using TombIDE.Presentation.StartPage;
 
 namespace TombIDE.Core.Tests.Shell;
@@ -54,6 +57,39 @@ public partial class LocalizationKeyTests
 		KeyCheckReport report = LocalizationKeyCheck.Check(EchoLocalizer.CreateReal(), keys);
 
 		Assert.AreEqual(string.Empty, string.Join(", ", report.Unresolved), "Keys that the code builds and the language file does not have.");
+	}
+
+	[TestMethod]
+	public void EveryKeyThatTheGamePageBuildsFromADataValue_IsInTheLanguageFile()
+	{
+		// The Game page builds the texts of its states, problems and fixes from the values of the enums and from the slots of the engines, so a new member or a new slot needs its text.
+		IEnumerable<ImageSlot> slots = [.. EngineCatalog.BuiltIn.Engines.SelectMany(static engine => engine.Images.Slots), SplashPicture.Slot];
+		const string game = "TombIDE.Shell.Game.";
+		string[] keys =
+		[
+			.. slots.Select(static slot => "TombIDE." + slot.LabelKey),
+			.. slots.Select(static slot => game + "Status.NotSet." + slot.Id),
+			.. new[] { ImageSlotStatus.Default, ImageSlotStatus.Custom }.Select(static status => game + "Status." + status),
+			.. new[] { BlankKind.BlackPixel, BlankKind.BlackImage }.SelectMany(static kind => new[] { game + "Status.Blank." + kind, game + "Action.UseBlankTooltip." + kind }),
+			.. new[] { "ChoosePicture", "ChangePicture", "ChangeLogo" }.SelectMany(static name => new[] { game + "Action." + name, game + "Action." + name + "Tooltip" }),
+			.. Enum.GetValues<PreviewMode>().Select(static mode => game + "Mode." + mode),
+			.. Enum.GetValues<ScreenFit>().Select(static fit => game + "Shape.Note." + fit),
+			.. Enum.GetValues<ImageProblemKind>().SelectMany(static kind => new[] { game + "Problem." + kind + ".Subject", game + "Problem." + kind + ".Text" }),
+			.. Enum.GetValues<ImageFixKind>().Select(static fix => game + "Fix." + fix),
+			.. Enum.GetValues<ImageSlotProblem>().Select(static problem => game + "Slot.Error." + problem),
+			.. Enum.GetValues<LauncherIconFailure>().Select(static failure => game + "Icon.Error." + failure),
+			.. Enum.GetValues<ProjectChangeProblem>().Select(static problem => game + "Folder.Error." + problem),
+			.. Enum.GetValues<ProjectFolderKind>().SelectMany(static kind => new[] { game + "Folder.Summary." + kind, game + "Folder.Done." + kind, game + "Folder.PickerTitle." + kind }),
+			.. new[] { "Project", "Engine", "Script", "Levels", "Plugins", "Launcher" }.Select(static name => game + "Location." + name),
+			.. Enum.GetValues<SplashAccent>().Select(static accent => game + "Splash.Accent." + accent),
+			.. Enum.GetValues<SplashGradientFlow>().Select(static flow => game + "Splash.Flow." + flow),
+			.. Enum.GetValues<SplashPreviewStatus>().Select(static status => game + "Splash.LivePreview." + status),
+			.. new[] { "Title", "Guide", "Details" }.SelectMany(static part => new[] { "Project", "Icon", "Splash", "Images" }.Select(section => game + section + "." + part))
+		];
+
+		KeyCheckReport report = LocalizationKeyCheck.Check(EchoLocalizer.CreateReal(), keys);
+
+		Assert.AreEqual(string.Empty, string.Join(", ", report.Unresolved), "Keys that the Game page builds and the language file does not have.");
 	}
 
 	[TestMethod]

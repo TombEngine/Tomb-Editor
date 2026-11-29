@@ -272,10 +272,10 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase
 				ShowOffer(status, UpdatePageState.Reapply);
 				break;
 			case EngineStatusKind.ManualUpdate:
-				ShowNotUpdatable(_engine.Notice?.Text ?? string.Empty, _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.UsesLine", engine, status.Installed));
+				ShowNotUpdatable(_engine.Notice?.Message ?? string.Empty, _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.UsesLine", engine, status.Installed));
 				break;
 			case EngineStatusKind.NewerThanIde:
-				ShowNotUpdatable(_engine.Notice?.Text ?? string.Empty, _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.UsesLine", engine, status.Installed));
+				ShowNotUpdatable(_engine.Notice?.Message ?? string.Empty, _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.UsesLine", engine, status.Installed));
 				break;
 			case EngineStatusKind.PackageUnavailable:
 				ShowNotUpdatable(_services.Text.Format("TombIDE.Shell.EngineUpdate.Page.NoPackage", engine), _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.UsesLine", engine, status.Installed));

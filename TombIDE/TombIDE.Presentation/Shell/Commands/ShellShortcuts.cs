@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombIDE.Presentation.Game;
 
 namespace TombIDE.Presentation.Shell.Commands;
 
@@ -27,7 +28,9 @@ public static class ShellShortcuts
 		[ShellCommandIds.LevelRename] = ["F2"],
 		[ShellCommandIds.DeleteSelected] = ["Delete"],
 		[ShellCommandIds.LevelMoveUp] = ["Alt+Up"],
-		[ShellCommandIds.LevelMoveDown] = ["Alt+Down"]
+		[ShellCommandIds.LevelMoveDown] = ["Alt+Down"],
+		[GameCommandIds.NextProblem] = ["F8"],
+		[GameCommandIds.PreviousProblem] = ["Shift+F8"]
 	};
 
 	/// <summary>

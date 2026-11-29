@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
+using TombIDE.Presentation.Game;
 
 namespace TombIDE.Presentation.Shell.Commands;
 
@@ -13,6 +14,7 @@ namespace TombIDE.Presentation.Shell.Commands;
 public sealed class ShellCommandCatalog
 {
 	private readonly Localizer _text;
+	private readonly ShellViewModel _shell;
 	private readonly List<ShellCommand> _commands = [];
 
 	/// <summary>
@@ -23,6 +25,7 @@ public sealed class ShellCommandCatalog
 	internal ShellCommandCatalog(ShellViewModel shell, Localizer text)
 	{
 		_text = text;
+		_shell = shell;
 
 		Add(ShellCommandIds.LaunchGame, "LaunchGame", ShellCommandCategories.Game, "Actions/play", shell.LaunchGameCommand);
 		Add(ShellCommandIds.OpenProjectFolder, "OpenProjectFolder", ShellCommandCategories.Project, "General/folder", shell.OpenProjectFolderCommand);
@@ -64,6 +67,25 @@ public sealed class ShellCommandCatalog
 		Add(ShellCommandIds.PluginRemove, "PluginRemove", ShellCommandCategories.Plugins, "General/trash", shell.GetPageCommand(ShellCommandIds.PluginRemove));
 		Add(ShellCommandIds.PluginDownload, "PluginDownload", ShellCommandCategories.Plugins, "General/download", shell.GetPageCommand(ShellCommandIds.PluginDownload));
 
+		// The commands of the Game page. They run from anywhere: each brings the page and its section into view first. One command changes the picture of each slot that an engine has.
+		AddGame(GameCommandIds.RenameLauncher, "GameRenameLauncher", "General/edit");
+		AddGame(GameCommandIds.ChangeIcon, "GameChangeIcon", "General/Open");
+		AddGame(GameCommandIds.ResetIcon, "GameResetIcon", "General/undo");
+		AddGame(GameCommandIds.ChangeSplash, "GameChangeSplash", "General/Open");
+		AddGame(GameCommandIds.EditSplashBars, "GameEditSplashBars", "General/edit");
+		AddGame(GameCommandIds.SplashLivePreview, "GameSplashLivePreview", "Actions/play");
+		AddGame(GameCommandIds.ChangeScriptFolder, "GameChangeScriptFolder", "General/folder");
+		AddGame(GameCommandIds.ChangeLevelsFolder, "GameChangeLevelsFolder", "General/folder");
+		AddGame(GameCommandIds.ChangePluginsFolder, "GameChangePluginsFolder", "General/folder");
+		AddGame(GameCommandIds.OpenEngineFolder, "GameOpenEngineFolder", "General/folder");
+		AddGame(GameCommandIds.OpenScriptFolder, "GameOpenScriptFolder", "General/folder");
+		AddGame(GameCommandIds.OpenLevelsFolder, "GameOpenLevelsFolder", "General/folder");
+		AddGame(GameCommandIds.NextProblem, "GameNextProblem", "General/ArrowDown");
+		AddGame(GameCommandIds.PreviousProblem, "GamePreviousProblem", "General/ArrowUp");
+
+		foreach ((string commandId, string titleKey) in GameCommandIds.GetSlotCommands())
+			AddGame(commandId, titleKey["TombIDE.Shell.Commands.".Length..], "General/Open");
+
 		// Delete in a list of a page: the page in front answers it with Delete Level or Remove Plugin from Project.
 		Add(ShellCommandIds.DeleteSelected, "DeleteSelected", ShellCommandCategories.Project, "General/trash", shell.GetPageCommand(ShellCommandIds.DeleteSelected));
 	}
@@ -99,6 +121,9 @@ public sealed class ShellCommandCatalog
 	/// <returns>The localized category.</returns>
 	public string GetCategory(ShellCommand command)
 		=> _text["TombIDE.Shell.Commands.Categories." + command.Category];
+
+	private void AddGame(string id, string name, string iconKey)
+		=> Add(id, name, ShellCommandCategories.Game, iconKey, _shell.GetPageCommand(id));
 
 	private void Add(string id, string name, string category, string? iconKey, ICommand command)
 	{

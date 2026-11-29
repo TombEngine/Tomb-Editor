@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Localization;
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows.Input;
@@ -29,6 +30,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	private string _engineTooltip = string.Empty;
 	private double? _progress;
 	private string? _problemText;
+	private readonly Dictionary<object, (int Count, ICommand? Next)> _pageProblems = [];
 
 	/// <summary>
 	/// Creates the region.
@@ -42,6 +44,7 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 
 		EngineCommand = new RelayCommand(() => _ = _shell?.ActiveSession?.NavigateTo(ShellPageIds.UpdateEngine), () => _engineStatus?.CanOpenUpdatePage == true);
 		ActionCommand = new RelayCommand(RunAction);
+		PageProblemCommand = new RelayCommand(() => ActivePageProblems.Next?.Execute(null), () => ActivePageProblems.Next?.CanExecute(null) == true);
 	}
 
 	/// <summary>Gets the message at the left of the bar: what the shell reported last, or "Ready".</summary>
@@ -86,6 +89,20 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	/// <summary>Gets a value indicating whether a problem is shown.</summary>
 	public bool HasProblem => !string.IsNullOrEmpty(_problemText);
 
+	/// <summary>Gets the number of problems of the page of the project in front (the Game page): "3 problems", or an empty text when it has none.</summary>
+	public string PageProblemText => ActivePageProblems.Count switch
+	{
+		0 => string.Empty,
+		1 => _text["TombIDE.Shell.StatusBar.ProblemOne"],
+		_ => _text.Format("TombIDE.Shell.StatusBar.Problems", ActivePageProblems.Count)
+	};
+
+	/// <summary>Gets a value indicating whether the page of the project in front has problems, so that the bar shows how many.</summary>
+	public bool HasPageProblems => ActivePageProblems.Count > 0;
+
+	/// <summary>Goes to the next problem of the page of the project in front (F8).</summary>
+	public ICommand PageProblemCommand { get; }
+
 	/// <summary>Gets the text of the action that the message offers ("Undo"), or an empty text.</summary>
 	public string ActionText => _actionText;
 
@@ -107,6 +124,17 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 		=> SetMessage(message, actionText, action);
 
 	/// <inheritdoc/>
+	public void ReportPageProblems(object owner, int count, ICommand? goToNext)
+	{
+		if (count == 0)
+			_ = _pageProblems.Remove(owner);
+		else
+			_pageProblems[owner] = (count, goToNext);
+
+		NotifyPageProblems();
+	}
+
+	/// <inheritdoc/>
 	public void ReportProgress(double? fraction, string? problemText)
 	{
 		_progress = fraction is { } value ? Math.Clamp(value, 0.0, 1.0) : null;
@@ -116,6 +144,16 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 		OnPropertyChanged(nameof(HasProgress));
 		OnPropertyChanged(nameof(ProblemText));
 		OnPropertyChanged(nameof(HasProblem));
+	}
+
+	private (int Count, ICommand? Next) ActivePageProblems
+		=> _shell?.ActiveSession is { } session && _pageProblems.TryGetValue(session, out (int Count, ICommand? Next) problems) ? problems : (0, null);
+
+	private void NotifyPageProblems()
+	{
+		OnPropertyChanged(nameof(PageProblemText));
+		OnPropertyChanged(nameof(HasPageProblems));
+		((RelayCommand)PageProblemCommand).NotifyCanExecuteChanged();
 	}
 
 	private void SetMessage(string message, string actionText, Action? action)
@@ -163,7 +201,10 @@ public sealed class StatusBarViewModel : ObservableObject, IShellStatus
 	private void OnShellPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
 		if (e.PropertyName == nameof(ShellViewModel.ActiveSession))
+		{
 			RefreshEngine();
+			NotifyPageProblems();
+		}
 	}
 
 	private void RefreshEngine()

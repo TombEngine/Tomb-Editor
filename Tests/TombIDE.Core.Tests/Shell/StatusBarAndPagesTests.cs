@@ -1,3 +1,4 @@
+using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.Shell;
@@ -162,6 +163,13 @@ public class StatusBarAndPagesTests
 				continue;
 			}
 
+			if (pageId == ShellPageIds.Game)
+			{
+				Assert.IsInstanceOfType(session.CurrentPage, typeof(GamePageViewModel), "The Game page has its heading in its own view.");
+
+				continue;
+			}
+
 			var page = (ModePageViewModel?)session.CurrentPage;
 
 			Assert.IsNotNull(page);
@@ -190,8 +198,8 @@ public class StatusBarAndPagesTests
 		ProjectSessionViewModel trng = await _parts.OpenAsync("Sunken Archive", EngineIds.Trng);
 		ProjectSessionViewModel ten = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
 
-		CollectionAssert.AreEqual(new[] { "levels", "script", "plugins", "utilities" }, trng.GetModePageIds().ToArray());
-		CollectionAssert.AreEqual(new[] { "levels", "script", "utilities" }, ten.GetModePageIds().ToArray());
+		CollectionAssert.AreEqual(new[] { "levels", "script", "plugins", "game" }, trng.GetModePageIds().ToArray());
+		CollectionAssert.AreEqual(new[] { "levels", "script", "game" }, ten.GetModePageIds().ToArray());
 	}
 
 	[TestMethod]

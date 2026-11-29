@@ -52,6 +52,12 @@ public abstract class RenameDialogViewModel : DialogViewModelBase<bool>
 	/// <summary>Gets the label of the name box.</summary>
 	public string NameLabel { get; }
 
+	/// <summary>Gets the text that follows the name box (<c>.exe</c> for the launcher), or an empty text.</summary>
+	public string NameSuffix { get; protected init; } = string.Empty;
+
+	/// <summary>Gets a value indicating whether the dialog has a text after the name box.</summary>
+	public bool HasNameSuffix => NameSuffix.Length > 0;
+
 	/// <summary>Gets or sets the name that the user typed.</summary>
 	public string Name
 	{

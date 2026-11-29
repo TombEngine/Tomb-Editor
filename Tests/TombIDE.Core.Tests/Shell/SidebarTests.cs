@@ -50,9 +50,9 @@ public class SidebarTests
 	[TestMethod]
 	public async Task TheModesAreInTheOrderOfTheSidebarAndDependOnTheEngine()
 	{
-		CollectionAssert.AreEqual(new[] { "levels", "script", "vscode", "utilities" }, await ModesOfAsync(EngineIds.Ten), "The Tomb Engine opens its scripts in the code editor, where TRNG has plugins.");
-		CollectionAssert.AreEqual(new[] { "levels", "script", "plugins", "utilities" }, await ModesOfAsync(EngineIds.Trng));
-		CollectionAssert.AreEqual(new[] { "levels", "script", "utilities" }, await ModesOfAsync(EngineIds.Tr2x), "An engine with neither has neither tile.");
+		CollectionAssert.AreEqual(new[] { "levels", "script", "vscode", "game" }, await ModesOfAsync(EngineIds.Ten), "The Tomb Engine opens its scripts in the code editor, where TRNG has plugins.");
+		CollectionAssert.AreEqual(new[] { "levels", "script", "plugins", "game" }, await ModesOfAsync(EngineIds.Trng));
+		CollectionAssert.AreEqual(new[] { "levels", "script", "game" }, await ModesOfAsync(EngineIds.Tr2x), "An engine with neither has neither tile.");
 	}
 
 	[TestMethod]
@@ -66,10 +66,10 @@ public class SidebarTests
 
 		Assert.AreEqual("script", Sidebar.Modes.Single(static mode => mode.IsSelected).Id);
 
-		Sidebar.Modes.Single(static mode => mode.Id == "utilities").Command.Execute(null);
+		Sidebar.Modes.Single(static mode => mode.Id == "game").Command.Execute(null);
 
-		Assert.AreEqual("utilities", Sidebar.Modes.Single(static mode => mode.IsSelected).Id);
-		Assert.AreEqual(ShellPageIds.Utilities, session.Navigation.Current?.PageId);
+		Assert.AreEqual("game", Sidebar.Modes.Single(static mode => mode.IsSelected).Id);
+		Assert.AreEqual(ShellPageIds.Game, session.Navigation.Current?.PageId);
 	}
 
 	[TestMethod]

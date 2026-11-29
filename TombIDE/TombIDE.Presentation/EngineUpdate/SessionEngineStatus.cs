@@ -11,6 +11,7 @@ using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Processes;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Notices;
 using TombIDE.Presentation.Shell.Pages;
 
 namespace TombIDE.Presentation.EngineUpdate;
@@ -231,14 +232,14 @@ public sealed class SessionEngineStatus : ObservableObject
 				if (blocked)
 					sentence += " " + DescribeBlocker(blockers[0], brief: true);
 
-				return new EngineNoticeViewModel(isWarning: true, sentence, _text["TombIDE.Shell.EngineUpdate.Notice.Update"], new RelayCommand(OpenUpdatePage), isActionEnabled: !blocked);
+				return new EngineNoticeViewModel(isWarning: true, sentence, new NoticeAction(_text["TombIDE.Shell.EngineUpdate.Notice.Update"], new RelayCommand(OpenUpdatePage, () => !blocked), AutomationId: "EngineNoticeAction"));
 			}
 
 			case EngineStatusKind.ManualUpdate:
 				return new EngineNoticeViewModel(isWarning: true, _text.Format("TombIDE.Shell.EngineUpdate.Notice.Manual." + status.BlockReason, engine, installed));
 
 			case EngineStatusKind.NewerThanIde:
-				return new EngineNoticeViewModel(isWarning: true, _text.Format("TombIDE.Shell.EngineUpdate.Notice.Newer", installed), _text["TombIDE.Shell.EngineUpdate.Notice.CheckTombIde"], new RelayCommand(OpenReleases));
+				return new EngineNoticeViewModel(isWarning: true, _text.Format("TombIDE.Shell.EngineUpdate.Notice.Newer", installed), new NoticeAction(_text["TombIDE.Shell.EngineUpdate.Notice.CheckTombIde"], new RelayCommand(OpenReleases), AutomationId: "EngineNoticeAction"));
 
 			default:
 				return null;
@@ -247,7 +248,7 @@ public sealed class SessionEngineStatus : ObservableObject
 
 	private void RefreshLegacyNotice()
 		=> _legacyNotice = _session.Session.Project.Structure.IsLegacy
-			? new EngineNoticeViewModel(isWarning: false, _text["TombIDE.Shell.EngineUpdate.Notice.Legacy"], linkText: _text["TombIDE.Shell.EngineUpdate.Notice.LegacyLink"], link: new AsyncRelayCommand(ExplainLegacyAsync))
+			? new EngineNoticeViewModel(isWarning: false, _text["TombIDE.Shell.EngineUpdate.Notice.Legacy"], link: new NoticeAction(_text["TombIDE.Shell.EngineUpdate.Notice.LegacyLink"], new AsyncRelayCommand(ExplainLegacyAsync), AutomationId: "EngineNoticeLink"))
 			: null;
 
 	private void OpenUpdatePage()

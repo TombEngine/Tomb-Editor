@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TombIDE.Core.Engines;
 
 namespace TombIDE.Core.Settings;
 
@@ -19,4 +20,10 @@ public sealed record IdeSettings
 
 	/// <summary>The height in pixels that the user gave the Output pane of the Level Manager by dragging its splitter, or <see langword="null"/> when they never did. It is the same for every project.</summary>
 	public double? BuildOutputHeight { get; init; }
+
+	/// <summary>
+	/// The screen shape that the previews of the Game page show the pictures on (plan step 8.2d: it replaces the 4:3 or 16:9 choice of the old page), or <see langword="null"/> when the user never chose
+	/// one; the page then shows 16:9. It is one choice for the page and the same for every project.
+	/// </summary>
+	public ScreenShape? GamePreviewShape { get; init; }
 }

@@ -28,6 +28,7 @@ using TombIDE.Core.Sessions;
 using TombIDE.Core.Settings;
 using TombIDE.Core.Utilities;
 using TombIDE.Presentation.EngineUpdate;
+using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.ProjectSetup;
@@ -162,6 +163,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IShellPrompts, WpfShellPrompts>();
 		services.AddSingleton<IMessageBoxService>(_ => new WorkbenchMessageBoxService());
 		services.AddSingleton<IShellQuestions, WpfShellQuestions>();
+		services.AddSingleton<ITextClipboard, WpfTextClipboard>();
 		services.AddSingleton<CodeEditorWorkflow>();
 		services.AddSingleton<WpfApplicationHost>();
 		services.AddSingleton<IApplicationHost>(provider => provider.GetRequiredService<WpfApplicationHost>());
@@ -181,7 +183,8 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<ISessionPageFactory, ScriptPageFactory>();
 		services.AddSingleton<PluginManagerServices>();
 		services.AddSingleton<ISessionPageFactory, PluginManagerPageFactory>();
-		services.AddSingleton<ISessionPageFactory, UtilitiesPageFactory>();
+		services.AddSingleton<GameServices>();
+		services.AddSingleton<ISessionPageFactory, GamePageFactory>();
 		services.AddSingleton<IProjectSessionViewModelFactory, ProjectSessionViewModelFactory>();
 
 		// The regions of the window; the status bar is where the actions of a project report what they did.

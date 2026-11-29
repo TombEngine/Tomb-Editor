@@ -74,6 +74,12 @@ public sealed class LauncherIconCandidate
 	}
 
 	/// <summary>
+	/// Makes the candidate of an icon that is in memory (the icon that a launcher has).
+	/// </summary>
+	internal static LauncherIconCandidate FromIcon(string sourceName, IconImageSet icon)
+		=> new(sourceName, icon);
+
+	/// <summary>
 	/// Makes the sizes that are missing from the images that are larger ("Add 32 and 16 px"): they are made from the 256 pixel image when there is one. Nothing is made larger than the
 	/// image it comes from, so a missing 256 pixel image stays a problem without a fix.
 	/// </summary>
@@ -197,6 +203,15 @@ public interface ILauncherIconService
 	/// <returns>What was changed, with its undo.</returns>
 	/// <exception cref="LauncherIconException">The launcher is not changed.</exception>
 	Task<LauncherIconChange> ResetAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Makes the sizes that the icon of the launcher lacks from its largest image and writes the icon back ("Add 32 and 16 px" for the icon that the launcher has).
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="cancellationToken">A token that cancels the change before it starts to write.</param>
+	/// <returns>What was changed, with its undo.</returns>
+	/// <exception cref="LauncherIconException">The launcher is not changed: it is signed, has no icon, or no size can be made.</exception>
+	Task<LauncherIconChange> AddMissingSizesAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc cref="ILauncherIconService"/>
@@ -235,6 +250,20 @@ public sealed class LauncherIconService : ILauncherIconService
 	/// <inheritdoc/>
 	public Task<LauncherIconChange> ResetAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 		=> ChangeAsync(currentProject, ReadDefaultIcon, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<LauncherIconChange> AddMissingSizesAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> ChangeAsync(
+			currentProject,
+			project =>
+			{
+				string launcher = project.FindProjectLauncher() ?? throw new LauncherIconException(LauncherIconFailure.NoLauncher, "The project has no launcher.");
+				IconImageSet icon = TryRead(launcher) ?? throw new LauncherIconException(LauncherIconFailure.NotReady, "The launcher has no icon to add sizes to.");
+				LauncherIconCandidate made = LauncherIconCandidate.FromIcon(Path.GetFileName(launcher), icon).AddMissingSizes();
+
+				return made is { IsReady: true, Icon: { } complete } ? complete : throw new LauncherIconException(LauncherIconFailure.NotReady, "The icon of the launcher cannot be completed from its largest image.");
+			},
+			cancellationToken);
 
 	/// <summary>
 	/// Makes the descriptions of the images of an icon.

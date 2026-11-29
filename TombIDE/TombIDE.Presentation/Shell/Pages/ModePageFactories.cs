@@ -81,19 +81,3 @@ public sealed class ScriptPageFactory(Localizer text) : ModePageFactoryBase(text
 	/// <inheritdoc/>
 	protected override bool HasHeading => false;
 }
-
-/// <summary>The Utilities.</summary>
-public sealed class UtilitiesPageFactory(Localizer text) : ModePageFactoryBase(text)
-{
-	/// <inheritdoc/>
-	public override string Id => ShellPageIds.Utilities;
-
-	/// <inheritdoc/>
-	public override string TitleKey => "TombIDE.Shell.Modes.Utilities.Title";
-
-	/// <inheritdoc/>
-	public override string? SidebarLabelKey => "TombIDE.Shell.Modes.Utilities.Label";
-
-	/// <inheritdoc/>
-	public override string? IconKey => "ide-projectmanager";
-}

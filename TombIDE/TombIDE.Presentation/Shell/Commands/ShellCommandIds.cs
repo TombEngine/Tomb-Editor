@@ -51,8 +51,6 @@ public static class ShellCommandIds
 	/// <summary>Shows the Plugin Manager of an engine that has plugins.</summary>
 	public const string GoToPlugins = "shell.goToPlugins";
 
-	/// <summary>Shows the Utilities.</summary>
-	public const string GoToUtilities = "shell.goToUtilities";
 
 	/// <summary>Opens the script folder of the project in Visual Studio Code.</summary>
 	public const string OpenInCodeEditor = "shell.openInCodeEditor";

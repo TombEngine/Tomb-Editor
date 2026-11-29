@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TombIDE.Presentation.Game;
 
 namespace TombIDE.Presentation.Shell.Commands;
 
@@ -53,7 +54,9 @@ public static class ShellPageCommands
 		ShellCommandIds.PluginInstallFolder,
 		ShellCommandIds.PluginRefresh,
 		ShellCommandIds.PluginDownload,
-		ShellCommandIds.DeleteSelected
+		ShellCommandIds.DeleteSelected,
+		.. GameCommandIds.Fixed,
+		.. GameCommandIds.GetSlotCommands().Select(static command => command.CommandId)
 	];
 
 	/// <summary>

@@ -21,6 +21,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Notices;
 
 namespace TombIDE.Presentation.ProjectSetup;
 
@@ -269,7 +270,7 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 			: Text["TombIDE.Shell.ImportProject.Backup.None"];
 
 	/// <summary>Gets the notice of a project file of TombIDE 1.x that the import converts (design V05), or <see langword="null"/>.</summary>
-	public ImportNoticeViewModel? Notice { get; private set; }
+	public NoticeViewModel? Notice { get; private set; }
 
 	/// <summary>Gets a value indicating whether the folder has a project file already: the import opens it instead of making a new one, and the form is read only.</summary>
 	public bool HasExistingProject => _existing is not null;
@@ -416,11 +417,15 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 		}
 	}
 
-	private ImportNoticeViewModel CreateNotice(string file)
+	private NoticeViewModel CreateNotice(string file)
 	{
 		string name = Path.GetFileName(file);
 
-		return new ImportNoticeViewModel(Text["TombIDE.Shell.ImportProject.Notice.Title"], Text.Format("TombIDE.Shell.ImportProject.Notice.Body", name, name + ".v1.bak"), Text["TombIDE.Shell.ImportProject.Notice.Note"]);
+		return new NoticeViewModel(NoticeSeverity.Information, Text.Format("TombIDE.Shell.ImportProject.Notice.Body", name, name + ".v1.bak") + " " + Text["TombIDE.Shell.ImportProject.Notice.Note"])
+		{
+			Title = Text["TombIDE.Shell.ImportProject.Notice.Title"],
+			AutomationId = "ImportConversionNotice"
+		};
 	}
 
 	private EngineDefinition? ChosenEngine()
@@ -602,11 +607,3 @@ public sealed class ImportProjectViewModel : SetupPageViewModelBase
 /// <param name="Id">The id of the engine.</param>
 /// <param name="Name">The display name of the engine.</param>
 public sealed record ImportEngineChoice(string Id, string Name);
-
-/// <summary>
-/// The notice of the Import Project page about the project file of TombIDE 1.x in the folder (design V05, "One-time conversion"): what importing does and how to go back.
-/// </summary>
-/// <param name="Title">The title.</param>
-/// <param name="Body">What the import does to the file.</param>
-/// <param name="Note">The muted line: TombIDE 1.x cannot open the converted file, and how to go back.</param>
-public sealed record ImportNoticeViewModel(string Title, string Body, string Note);

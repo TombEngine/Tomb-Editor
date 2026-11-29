@@ -15,6 +15,7 @@ using System.Windows.Input;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Sessions;
+using TombIDE.Presentation.Game;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Presentation.Shell.Pages;
@@ -141,7 +142,7 @@ public sealed class ShellViewModel : ObservableObject
 		startPage.PropertyChanged += (_, _) => OnActiveNavigationChanged(this, EventArgs.Empty);
 
 		foreach (string commandId in ShellPageCommands.Ids)
-			_pageCommands[commandId] = new PageCommandRelay(() => (_activeSession?.CurrentPage as IPageCommandSource)?.FindCommand(commandId));
+			_pageCommands[commandId] = new PageCommandRelay(() => ResolvePageCommand(commandId));
 
 		Commands = new ShellCommandCatalog(this, text);
 	}
@@ -501,6 +502,7 @@ public sealed class ShellViewModel : ObservableObject
 				ProjectSessionViewModel session = _sessionFactory.Create(opened);
 
 				session.DialogOwner = this;
+				session.RenameProjectRequest = () => RenameProjectAsync(session.ProjectFile);
 
 				_sessions.Add(session);
 
@@ -733,6 +735,14 @@ public sealed class ShellViewModel : ObservableObject
 	/// <returns>The command.</returns>
 	internal ICommand GetPageCommand(string commandId)
 		=> _pageCommands[commandId];
+
+	// The commands of a page that is in front are the page's own; the commands of the Game page run from anywhere (design U13), so they ask the Game page of the project in front, which the session keeps.
+	private ICommand? ResolvePageCommand(string commandId)
+	{
+		ShellPageViewModel? page = GameCommandIds.RunsFromAnyPage(commandId) ? _activeSession?.GetPage(ShellPageIds.Game) : _activeSession?.CurrentPage;
+
+		return (page as IPageCommandSource)?.FindCommand(commandId);
+	}
 
 	private void OnActiveNavigationChanged(object? sender, EventArgs e)
 	{
