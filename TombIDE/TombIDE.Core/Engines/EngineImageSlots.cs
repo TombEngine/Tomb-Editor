@@ -9,8 +9,11 @@ internal static class EngineImageSlots
 	// Every picture format that the TRX games read (the game also reads PCX and BMP).
 	private static readonly string[] s_trxExtensions = [".webp", ".png", ".jpg", ".jpeg", ".pcx", ".bmp"];
 
+	// A TGA file is read and always converted, so it is accepted and never native.
+	private static readonly string[] s_trxAcceptedExtensions = [.. s_trxExtensions, ".tga"];
+
 	// What the user may choose for a picture that a Tomb Engine file or script names; a BMP or WEBP is converted to PNG.
-	private static readonly string[] s_tenAcceptedExtensions = [".png", ".jpg", ".jpeg", ".bmp", ".webp"];
+	private static readonly string[] s_tenAcceptedExtensions = [".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tga"];
 
 	private const string TenResources = "Shared/TEN Resources.zip";
 
@@ -29,7 +32,7 @@ internal static class EngineImageSlots
 				Rules = new()
 				{
 					NativeExtensions = [".bmp"],
-					AcceptedExtensions = [".bmp", ".png", ".jpg", ".jpeg"],
+					AcceptedExtensions = [".bmp", ".png", ".jpg", ".jpeg", ".tga"],
 					ConvertTo = ImageConversion.Bitmap24,
 					BitmapDepth = 24
 				},
@@ -44,7 +47,7 @@ internal static class EngineImageSlots
 				Locator = new PakImageLocator("data/uklogo.pak", 512, 256),
 				Rules = new()
 				{
-					AcceptedExtensions = [".bmp", ".png"],
+					AcceptedExtensions = [".bmp", ".png", ".tga"],
 					AllowedSizes = [new ImageSize(512, 256)],
 					Alpha = AlphaRule.Binary,
 					BlackIsTransparent = true
@@ -77,7 +80,7 @@ internal static class EngineImageSlots
 		ImageRules rules = new()
 		{
 			NativeExtensions = s_trxExtensions,
-			AcceptedExtensions = s_trxExtensions,
+			AcceptedExtensions = s_trxAcceptedExtensions,
 			ConvertTo = ImageConversion.Png
 		};
 

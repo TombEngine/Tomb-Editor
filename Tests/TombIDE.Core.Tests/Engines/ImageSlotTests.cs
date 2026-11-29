@@ -74,7 +74,7 @@ public class ImageSlotTests
 		Assert.IsTrue(logo.Rules.BlackIsTransparent);
 		Assert.IsTrue(logo.Rules.AllowsSize(512, 256));
 		Assert.IsFalse(logo.Rules.AllowsSize(256, 128));
-		CollectionAssert.AreEqual(new[] { ".bmp", ".png" }, logo.Rules.AcceptedExtensions.ToArray());
+		CollectionAssert.AreEqual(new[] { ".bmp", ".png", ".tga" }, logo.Rules.AcceptedExtensions.ToArray());
 		Assert.AreEqual(new TemplateFileDefault("Defaults/TR4 Resources/uklogo.pak"), logo.Default);
 	}
 

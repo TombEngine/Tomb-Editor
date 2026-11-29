@@ -1,7 +1,7 @@
-using FreeImageAPI;
 using Nickelony.Toolkit.NativeIcons;
 using System.Drawing;
 using System.Drawing.Imaging;
+using SkiaSharp;
 using TombIDE.Core.Game;
 
 namespace TombIDE.Core.Tests.Support;
@@ -129,19 +129,19 @@ internal static class TestImages
 		return stream.ToArray();
 	}
 
-	/// <summary>A lossless WEBP file, made by FreeImage.</summary>
+	/// <summary>A lossless WEBP file, made by SkiaSharp (the page itself never writes WEBP; the tests do, to have something to read).</summary>
 	public static byte[] Webp(RasterImage image)
 	{
-		using Bitmap bitmap = ToBitmap(image);
-		using var freeImage = new FreeImageBitmap(bitmap);
-		using var stream = new MemoryStream();
+		var info = new SKImageInfo(image.Width, image.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+		byte[] pixels = image.Pixels.ToArray();
 
-		freeImage.Save(stream, FREE_IMAGE_FORMAT.FIF_WEBP, FREE_IMAGE_SAVE_FLAGS.WEBP_LOSSLESS);
+		using SKImage skImage = SKImage.FromPixelCopy(info, pixels) ?? throw new InvalidOperationException("The picture cannot be made.");
+		using SKData encoded = skImage.Encode(SKEncodedImageFormat.Webp, 100) ?? throw new InvalidOperationException("The WEBP cannot be made.");
 
-		return stream.ToArray();
+		return encoded.ToArray();
 	}
 
-	/// <summary>A 24-bit PCX file (three planes, run-length coded), written here because FreeImage reads the type and does not write it.</summary>
+	/// <summary>A 24-bit PCX file (three planes, run-length coded), written here because no library writes the type.</summary>
 	public static byte[] Pcx(RasterImage image)
 	{
 		int width = image.Width;
@@ -184,6 +184,140 @@ internal static class TestImages
 				}
 			}
 		}
+
+		return [.. file];
+	}
+
+	/// <summary>
+	/// A 24-bit or 32-bit TGA file. The origin bit of the descriptor says whether the rows are stored from the top; a run-length coded file stores every row as runs of equal pixels.
+	/// </summary>
+	public static byte[] Tga(RasterImage image, int depth = 24, bool rle = false, bool topLeft = false, bool withAlphaBits = true)
+	{
+		int width = image.Width;
+		int height = image.Height;
+		int bytes = depth / 8;
+		var file = new List<byte>();
+		byte[] header = new byte[18];
+
+		header[2] = (byte)(rle ? 10 : 2);
+
+		BitConverter.GetBytes((short)width).CopyTo(header, 12);
+		BitConverter.GetBytes((short)height).CopyTo(header, 14);
+
+		header[16] = (byte)depth;
+		header[17] = (byte)((topLeft ? 0x20 : 0) | (depth == 32 && withAlphaBits ? 8 : 0));
+
+		file.AddRange(header);
+
+		ReadOnlySpan<byte> pixels = image.Pixels.Span;
+
+		for (int row = 0; row < height; row++)
+		{
+			int y = topLeft ? row : height - 1 - row;
+			var line = new List<byte[]>();
+
+			for (int x = 0; x < width; x++)
+			{
+				int index = ((y * width) + x) * 4;
+
+				line.Add(bytes == 4 ? [pixels[index + 2], pixels[index + 1], pixels[index], pixels[index + 3]] : [pixels[index + 2], pixels[index + 1], pixels[index]]);
+			}
+
+			if (!rle)
+			{
+				foreach (byte[] pixel in line)
+					file.AddRange(pixel);
+
+				continue;
+			}
+
+			// Runs of equal pixels, at most 128 long, a packet of one pixel for a pixel that is alone.
+			for (int x = 0; x < width;)
+			{
+				int run = 1;
+
+				while (x + run < width && run < 128 && line[x + run].SequenceEqual(line[x]))
+					run++;
+
+				file.Add((byte)(0x80 | (run - 1)));
+				file.AddRange(line[x]);
+
+				x += run;
+			}
+		}
+
+		return [.. file];
+	}
+
+	/// <summary>An 8-bit TGA file with a colour map of 24-bit entries (image type 1): every pixel is an index into the map.</summary>
+	public static byte[] TgaColorMapped(int width, int height, byte[] indices, (byte R, byte G, byte B)[] map)
+	{
+		var file = new List<byte>();
+		byte[] header = new byte[18];
+
+		header[1] = 1;
+		header[2] = 1;
+
+		BitConverter.GetBytes((short)0).CopyTo(header, 3);
+		BitConverter.GetBytes((short)map.Length).CopyTo(header, 5);
+
+		header[7] = 24;
+
+		BitConverter.GetBytes((short)width).CopyTo(header, 12);
+		BitConverter.GetBytes((short)height).CopyTo(header, 14);
+
+		header[16] = 8;
+		header[17] = 0x20;
+
+		file.AddRange(header);
+
+		foreach ((byte r, byte g, byte b) in map)
+			file.AddRange([b, g, r]);
+
+		file.AddRange(indices);
+
+		return [.. file];
+	}
+
+	/// <summary>An 8-bit PCX file with a palette of 256 colours at its end, run-length coded.</summary>
+	public static byte[] Pcx8(int width, int height, byte[] indices, (byte R, byte G, byte B)[] palette)
+	{
+		int bytesPerLine = width + (width % 2);
+		var file = new List<byte>();
+		byte[] header = new byte[128];
+
+		header[0] = 0x0A;
+		header[1] = 5;
+		header[2] = 1;
+		header[3] = 8;
+
+		BitConverter.GetBytes((short)(width - 1)).CopyTo(header, 8);
+		BitConverter.GetBytes((short)(height - 1)).CopyTo(header, 10);
+
+		header[65] = 1;
+
+		BitConverter.GetBytes((short)bytesPerLine).CopyTo(header, 66);
+		BitConverter.GetBytes((short)1).CopyTo(header, 68);
+
+		file.AddRange(header);
+
+		for (int y = 0; y < height; y++)
+		{
+			for (int x = 0; x < bytesPerLine; x++)
+			{
+				byte value = x < width ? indices[(y * width) + x] : (byte)0;
+
+				if (value >= 0xC0)
+					file.Add(0xC1);
+
+				file.Add(value);
+			}
+		}
+
+		file.Add(0x0C);
+
+		for (int i = 0; i < 256; i++)
+			file.AddRange(i < palette.Length ? [palette[i].R, palette[i].G, palette[i].B] : new byte[] { 0, 0, 0 });
 
 		return [.. file];
 	}

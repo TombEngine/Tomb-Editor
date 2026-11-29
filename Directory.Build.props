@@ -20,6 +20,10 @@
   <PropertyGroup>
     <Version>2.1</Version>
     <NickelonyVersion Condition="'$(NickelonyVersion)' == ''">1.0.0-preview.81.4</NickelonyVersion>
+    <!-- The libraries that decode pictures: Pfim reads the TGA files of Tomb Editor (TombLib) and of TombIDE.Core, and SkiaSharp decodes BMP, JPEG and WEBP in TombIDE.Core. One version each, so that
+         the two cannot drift apart in the shared output folder. -->
+    <PfimVersion Condition="'$(PfimVersion)' == ''">0.10.3</PfimVersion>
+    <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">3.119.4</SkiaSharpVersion>
     <AvalonDockVersion Condition="'$(AvalonDockVersion)' == ''">5.0.2</AvalonDockVersion>
     <!-- Every project copies into one shared output folder, so a package that two projects resolve to different versions
          is a race: the last writer wins. The rule is one version for each package, not one version for a whole family. NLog and the

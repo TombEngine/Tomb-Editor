@@ -1,9 +1,8 @@
-using FreeImageAPI;
 using Nickelony.Toolkit.NativeIcons;
+using SkiaSharp;
 using System;
 using System.Buffers.Binary;
 using System.IO;
-using System.Runtime.InteropServices;
 
 namespace TombIDE.Core.Game;
 
@@ -22,8 +21,8 @@ public interface IImageDecoder
 }
 
 /// <summary>
-/// Reads the picture types of the games: PNG with the managed decoder of the Toolkit, and the others (BMP, JPEG, WEBP, PCX, and what else the library knows) with FreeImage, which has
-/// decoded WEBP since version 3.18 and is already shipped with the IDE (plan step 8.2b). Nothing here encodes WEBP.
+/// Reads the picture types of the games (plan step 8.2b): PNG with the managed decoder of the Toolkit, BMP, JPEG and WEBP with SkiaSharp, TGA with Pfim (the library that Tomb Editor reads
+/// TGA with, so a file that loads there loads here), and PCX with a small decoder of our own, since no library reads it. Nothing here encodes WEBP, JPEG, TGA or PCX.
 /// </summary>
 public sealed class ImageDecoder : IImageDecoder
 {
@@ -33,7 +32,8 @@ public sealed class ImageDecoder : IImageDecoder
 	private static readonly byte[] s_pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
 	/// <summary>
-	/// Tells the type of a picture file from its first bytes.
+	/// Tells the type of a picture file from its first bytes. A TGA file has no magic number at its start: it is told by its header (see <see cref="TgaDecoder.LooksLikeTga"/>), which
+	/// is a weaker test, so it is the last one made.
 	/// </summary>
 	/// <param name="data">The content of the file, or its beginning.</param>
 	/// <returns>The type, or <see cref="ImageFileFormat.Other"/> when the bytes are none of the known ones.</returns>
@@ -55,7 +55,7 @@ public sealed class ImageDecoder : IImageDecoder
 		if (data.Length >= 4 && data[0] == 0x0A && data[1] <= 5 && data[2] == 1)
 			return ImageFileFormat.Pcx;
 
-		return ImageFileFormat.Other;
+		return TgaDecoder.LooksLikeTga(data) ? ImageFileFormat.Targa : ImageFileFormat.Other;
 	}
 
 	/// <inheritdoc/>
@@ -65,7 +65,14 @@ public sealed class ImageDecoder : IImageDecoder
 
 		try
 		{
-			return format == ImageFileFormat.Png ? DecodePng(data) : DecodeWithFreeImage(data, format);
+			return format switch
+			{
+				ImageFileFormat.Png => DecodePng(data),
+				ImageFileFormat.Bitmap or ImageFileFormat.Jpeg or ImageFileFormat.Webp => DecodeWithSkia(data, format),
+				ImageFileFormat.Pcx => PcxDecoder.Decode(data.Span),
+				ImageFileFormat.Targa => TgaDecoder.Decode(data.Span),
+				_ => throw new InvalidDataException("The data is not a picture that can be read.")
+			};
 		}
 		catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or NotSupportedException or OverflowException or DllNotFoundException or BadImageFormatException)
 		{
@@ -99,7 +106,7 @@ public sealed class ImageDecoder : IImageDecoder
 		int colourType = png.Length > 25 ? png[25] : 6;
 		int channels = colourType switch { 0 => 1, 2 => 3, 3 => 1, 4 => 2, _ => 4 };
 
-		hasAlpha = colourType is 4 or 6 || (colourType != 3 && ContainsChunk(png, "tRNS")) || (colourType == 3 && ContainsChunk(png, "tRNS"));
+		hasAlpha = colourType is 4 or 6 || ContainsChunk(png, "tRNS");
 
 		return bitDepth * channels;
 	}
@@ -126,100 +133,71 @@ public sealed class ImageDecoder : IImageDecoder
 		return false;
 	}
 
-	private static DecodedImage DecodeWithFreeImage(ReadOnlyMemory<byte> data, ImageFileFormat format)
+	private static DecodedImage DecodeWithSkia(ReadOnlyMemory<byte> data, ImageFileFormat format)
 	{
-		using var stream = new MemoryStream(data.ToArray(), writable: false);
+		using var skData = SKData.CreateCopy(data.Span);
+		using SKCodec codec = SKCodec.Create(skData) ?? throw new InvalidDataException("The data is not a picture that can be read.");
 
-		FREE_IMAGE_FORMAT detected = FREE_IMAGE_FORMAT.FIF_UNKNOWN;
-		FIBITMAP loaded = FreeImage.LoadFromStream(stream, FREE_IMAGE_LOAD_FLAGS.DEFAULT, ref detected);
+		SKImageInfo source = codec.Info;
 
-		if (loaded.IsNull)
-			throw new InvalidDataException("The data is not a picture that can be read.");
+		if (source.Width <= 0 || source.Height <= 0 || (long)source.Width * source.Height > MaxPixels)
+			throw new InvalidDataException("The picture is too large.");
 
-		FIBITMAP converted = default;
+		// The pixels come as red, green, blue and alpha with straight alpha, which is what the rest of the page works with.
+		var target = new SKImageInfo(source.Width, source.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+		using var bitmap = new SKBitmap(target);
 
-		try
+		if (codec.GetPixels(target, bitmap.GetPixels()) != SKCodecResult.Success)
+			throw new InvalidDataException("The picture is damaged or incomplete.");
+
+		byte[] pixels = bitmap.GetPixelSpan().ToArray();
+		int depth;
+		bool hasAlpha;
+
+		switch (format)
 		{
-			if (FreeImage.GetImageType(loaded) != FREE_IMAGE_TYPE.FIT_BITMAP)
-				throw new InvalidDataException("The picture has a pixel type that the page does not read.");
+			case ImageFileFormat.Bitmap:
+				depth = ReadBitmapDepth(data.Span);
 
-			int depth = (int)FreeImage.GetBPP(loaded);
-			bool hasAlpha = FreeImage.IsTransparent(loaded);
+				// The 32 bits of a bitmap hold an alpha channel only when its header says so: the unused fourth byte of the older ones is often zero, and the picture is opaque.
+				hasAlpha = depth == 32 && BitmapHasAlphaMask(data.Span);
 
-			// A 32-bit bitmap that has no alpha mask stores an unused fourth byte, which is often zero: the picture is opaque.
-			bool ignoreAlpha = format == ImageFileFormat.Bitmap && IsBitmapWithoutAlpha(data.Span);
+				if (!hasAlpha)
+					MakeOpaque(pixels);
 
-			converted = FreeImage.ConvertTo32Bits(loaded);
+				break;
 
-			if (converted.IsNull)
-				throw new InvalidDataException("The picture cannot be converted to 32 bits.");
-
-			int width = (int)FreeImage.GetWidth(converted);
-			int height = (int)FreeImage.GetHeight(converted);
-
-			if (width <= 0 || height <= 0 || (long)width * height > MaxPixels)
-				throw new InvalidDataException("The picture is too large.");
-
-			byte[] pixels = CopyPixels(converted, width, height, ignoreAlpha);
-
-			if (ignoreAlpha)
+			case ImageFileFormat.Jpeg:
+				depth = 24;
 				hasAlpha = false;
+				break;
 
-			return new DecodedImage(new RasterImage(width, height, pixels), format, depth, hasAlpha);
+			default:
+				hasAlpha = source.AlphaType != SKAlphaType.Opaque;
+				depth = hasAlpha ? 32 : 24;
+				break;
 		}
-		finally
-		{
-			FreeImage.UnloadEx(ref loaded);
 
-			if (!converted.IsNull && converted != loaded)
-				FreeImage.UnloadEx(ref converted);
-		}
+		return new DecodedImage(new RasterImage(source.Width, source.Height, pixels), format, depth, hasAlpha);
 	}
 
-	// The 32 bits per pixel of a bitmap hold an alpha channel only when its header is one of the later ones (V4, V5) or says that it uses colour masks (BI_BITFIELDS) with an alpha mask.
-	private static bool IsBitmapWithoutAlpha(ReadOnlySpan<byte> bitmap)
+	private static int ReadBitmapDepth(ReadOnlySpan<byte> bitmap)
+		=> bitmap.Length >= 30 ? BinaryPrimitives.ReadUInt16LittleEndian(bitmap[28..]) : 24;
+
+	// The headers that have an alpha mask are the later ones (V4 and V5, 108 and 124 bytes): a bitmap with the colour masks of BI_BITFIELDS and a mask for alpha.
+	private static bool BitmapHasAlphaMask(ReadOnlySpan<byte> bitmap)
 	{
-		if (bitmap.Length < 34)
-			return true;
+		if (bitmap.Length < 14 + 4)
+			return false;
 
 		int headerSize = BinaryPrimitives.ReadInt32LittleEndian(bitmap[14..]);
-		int bitCount = BinaryPrimitives.ReadUInt16LittleEndian(bitmap[28..]);
-		int compression = BinaryPrimitives.ReadInt32LittleEndian(bitmap[30..]);
 
-		if (bitCount != 32)
-			return true;
-
-		if (headerSize >= 108 && bitmap.Length >= 14 + 56)
-			return BinaryPrimitives.ReadUInt32LittleEndian(bitmap[(14 + 52)..]) == 0;
-
-		return compression == 0;
+		return headerSize >= 108 && bitmap.Length >= 14 + 56 && BinaryPrimitives.ReadUInt32LittleEndian(bitmap[(14 + 52)..]) != 0;
 	}
 
-	// FreeImage keeps the rows from the bottom up and the bytes of a pixel as blue, green, red, alpha.
-	private static byte[] CopyPixels(FIBITMAP bitmap, int width, int height, bool ignoreAlpha)
+	private static void MakeOpaque(byte[] pixels)
 	{
-		byte[] result = new byte[checked(width * height * 4)];
-		byte[] row = new byte[width * 4];
-
-		for (int y = 0; y < height; y++)
-		{
-			IntPtr scanline = FreeImage.GetScanLine(bitmap, height - 1 - y);
-
-			Marshal.Copy(scanline, row, 0, row.Length);
-
-			int target = y * width * 4;
-
-			for (int x = 0; x < width; x++)
-			{
-				int source = x * 4;
-
-				result[target + source] = row[source + 2];
-				result[target + source + 1] = row[source + 1];
-				result[target + source + 2] = row[source];
-				result[target + source + 3] = ignoreAlpha ? (byte)255 : row[source + 3];
-			}
-		}
-
-		return result;
+		for (int i = 3; i < pixels.Length; i += 4)
+			pixels[i] = 255;
 	}
 }

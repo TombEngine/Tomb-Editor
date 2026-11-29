@@ -29,7 +29,7 @@ public static class SplashPicture
 		Rules = new ImageRules
 		{
 			NativeExtensions = [".bmp"],
-			AcceptedExtensions = [".bmp", ".png", ".jpg", ".jpeg"],
+			AcceptedExtensions = [".bmp", ".png", ".jpg", ".jpeg", ".tga"],
 			ConvertTo = ImageConversion.Bitmap24,
 			AllowedSizes = Sizes,
 			OffersFill = true

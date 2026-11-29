@@ -14,8 +14,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Decodes the pictures of the Game page (WEBP, JPG, BMP, PCX); the native library of the package decodes WEBP from version 3.18. The IDE already ships it. -->
-    <PackageReference Include="FreeImage.Standard" Version="4.3.8" />
+    <!-- Decodes the pictures of the Game page: SkiaSharp reads BMP, JPEG and WEBP, Pfim reads TGA (the library that Tomb Editor reads it with), the Toolkit reads PNG. Only the x64 native library of SkiaSharp ships (Directory.Build.targets). -->
+    <PackageReference Include="Pfim" Version="$(PfimVersion)" />
+    <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AtomicFiles" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.FileOperations" Version="$(NickelonyVersion)" />

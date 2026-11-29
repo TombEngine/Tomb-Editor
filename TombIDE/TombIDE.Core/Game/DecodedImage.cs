@@ -23,7 +23,10 @@ public enum ImageFileFormat
 	Webp,
 
 	/// <summary>A PCX file.</summary>
-	Pcx
+	Pcx,
+
+	/// <summary>A TGA file; it is only read and always converted, never written or kept.</summary>
+	Targa
 }
 
 /// <summary>
@@ -49,6 +52,7 @@ public sealed record DecodedImage(RasterImage Pixels, ImageFileFormat Format, in
 		ImageFileFormat.Jpeg => ".jpg",
 		ImageFileFormat.Webp => ".webp",
 		ImageFileFormat.Pcx => ".pcx",
+		ImageFileFormat.Targa => ".tga",
 		_ => string.Empty
 	};
 }
