@@ -2612,7 +2612,7 @@
 				"TopBar": "Top bar",
 				"BottomBar": "Bottom bar",
 				"Saved": "Saved splash.xml",
-				"SaveFailed": "splash.xml could not be saved: {0}",
+				"SaveFailed": "splash.xml could not be saved. It may be open in another program.",
 				"FileUnreadable": "splash.xml cannot be read, so changes are not saved. Another program may be using it.",
 				"FileInvalid": "splash.xml cannot be read as settings, so changes are not saved. Fix the file, or delete it and TombIDE writes a new one.",
 				"Restored": "Restored the default splash settings.",
@@ -2635,7 +2635,7 @@
 					"NoLauncher": "The project has no launcher.",
 					"NotTombIdeLauncher": "Live Preview needs the launcher of TombIDE. Its original file name is launch.exe.",
 					"NoPicture": "Choose a picture first.",
-					"Failed": "The splash screen could not be shown: {0}"
+					"Failed": "The splash screen could not be shown. The launcher could not be started."
 				}
 			},
 			"Images": {

@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.Input;
+using NLog;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -23,6 +25,8 @@ namespace TombIDE.Presentation.Game;
 /// </remarks>
 public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 	private readonly GameServices _services;
 	private readonly Dictionary<string, ICommand> _commands = new(StringComparer.Ordinal);
 	private IReadOnlyList<GameProblem> _problems = [];
@@ -65,6 +69,10 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource
 		Busy.Changed += (_, _) => OnPropertyChanged(nameof(CanLeave));
 		Project.ProjectChanged += (_, _) => _ = RefreshAsync();
 		session.Session.Changed += OnSessionChanged;
+
+		// A change of the splash settings waits a moment before it is written; the launch of the game and the end of the project do not wait for it, and so does the page when it is left.
+		session.RegisterPendingWork(Splash.FlushAsync);
+		session.PropertyChanged += OnSessionPropertyChanged;
 
 		Loaded = LoadAsync();
 	}
@@ -272,6 +280,27 @@ public sealed class GamePageViewModel : ShellPageViewModel, IPageCommandSource
 		PreviousProblemCommand.NotifyCanExecuteChanged();
 
 		_services.Status.ReportPageProblems(Session, _problems.Count, _problems.Count > 0 ? NextProblemCommand : null);
+	}
+
+	// The page is left: what waits to be written is written now, so the next page, and the game, read the files as the user left them.
+	private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName != nameof(ProjectSessionViewModel.CurrentPage) || ReferenceEquals(Session.CurrentPage, this) || !Splash.HasPendingSave)
+			return;
+
+		_ = FlushQuietlyAsync();
+	}
+
+	private async Task FlushQuietlyAsync()
+	{
+		try
+		{
+			await Splash.FlushAsync();
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			s_logger.Error(exception, "The changes of the splash screen of {0} could not be saved when the page was left.", Session.Name);
+		}
 	}
 
 	// The project changes on whichever thread wrote the project file: the names and folders are read again at once, and the pictures when the project folder moved.

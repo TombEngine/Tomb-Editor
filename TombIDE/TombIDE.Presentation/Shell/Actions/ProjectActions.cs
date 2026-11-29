@@ -53,6 +53,9 @@ public sealed class ProjectActions
 	{
 		GameLaunchDecision decision;
 
+		// The game reads the files of the project: what a page kept back for a moment (a change of the splash settings) is written first.
+		await _session.FlushPendingWorkAsync();
+
 		try
 		{
 			decision = _launcher.Launch(_session.Session.Project);

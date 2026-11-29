@@ -35,6 +35,8 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	private bool _isLoading;
 	private IDisposable? _pendingSave;
 	private Action? _afterSave;
+	private Task _inFlight = Task.CompletedTask;
+	private int _failedSaves;
 	private IReadOnlyList<SplashChoice<SplashAccent>> _accentChoices = [];
 	private SplashFileStatus _fileStatus = SplashFileStatus.Read;
 	private NoticeViewModel? _fileNotice;
@@ -64,7 +66,7 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		];
 
 		RestoreDefaultsCommand = new RelayCommand(RestoreDefaults, () => _busy.IsIdle && HasLauncher && CanEditSettings);
-		LivePreviewCommand = new RelayCommand(LivePreview, CanLivePreview);
+		LivePreviewCommand = new AsyncRelayCommand(LivePreviewAsync, CanLivePreview);
 
 		Picture.Changed += (_, _) =>
 		{
@@ -169,8 +171,8 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	/// <summary>Writes the settings that a new project has and offers Undo.</summary>
 	public IRelayCommand RestoreDefaultsCommand { get; }
 
-	/// <summary>Runs the launcher with <c>-p</c>, which shows the splash screen as it is saved.</summary>
-	public IRelayCommand LivePreviewCommand { get; }
+	/// <summary>Runs the launcher with <c>-p</c>, which shows the splash screen as it is saved: the settings that wait to be written are written first.</summary>
+	public IAsyncRelayCommand LivePreviewCommand { get; }
 
 	/// <inheritdoc/>
 	public override IReadOnlyList<GameProblem> Problems => Picture.Problems;
@@ -215,25 +217,35 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	}
 
 	/// <summary>
-	/// Writes the settings that wait to be written, now. The page calls it when it is about to leave and a test calls it in place of waiting.
+	/// Writes the settings that wait to be written, now, and waits for a write that is under way. Whoever is about to read the file, or to let go of the project, calls it: Live Preview,
+	/// Launch Game, leaving the page and closing the project.
 	/// </summary>
 	/// <returns>A task that is complete when the settings are written.</returns>
 	public async Task FlushAsync()
 	{
-		if (_pendingSave is null)
-			return;
+		if (_pendingSave is not null)
+		{
+			_pendingSave.Dispose();
+			_pendingSave = null;
+			_inFlight = SaveAfterAsync(_inFlight);
+		}
 
-		_pendingSave.Dispose();
-		_pendingSave = null;
-
-		await SaveAsync();
+		await _inFlight;
 	}
 
 	private bool CanLivePreview()
 		=> _busy.IsIdle && HasLauncher && Picture.HasPicture && _services.Launcher.EvaluateSplashPreview(_session.Session.Project).Status == SplashPreviewStatus.Ready;
 
-	private void LivePreview()
+	private async Task LivePreviewAsync()
 	{
+		// The launcher reads the file: what the user changed a moment ago has to be in it. A write that failed shows the notice, and the preview would show the old file.
+		int failedBefore = _failedSaves;
+
+		await FlushAsync();
+
+		if (_failedSaves != failedBefore)
+			return;
+
 		try
 		{
 			_ = _services.Launcher.StartSplashPreview(_session.Session.Project);
@@ -242,7 +254,7 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		{
 			s_logger.Warn(exception, "The splash preview of {0} could not be started.", _session.Name);
 
-			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Game.Splash.LivePreview.Failed", exception.Message));
+			await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text["TombIDE.Shell.Game.Splash.LivePreview.Failed"]);
 		}
 	}
 
@@ -277,6 +289,13 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		OnPropertyChanged(nameof(HasPendingSave));
 	}
 
+	// A write that follows the one before it, so that the writes of one page are in the order of the changes and a flush can wait for the last of them.
+	private async Task SaveAfterAsync(Task previous)
+	{
+		await previous;
+		await SaveAsync();
+	}
+
 	private async Task SaveAsync()
 	{
 		OnPropertyChanged(nameof(HasPendingSave));
@@ -300,11 +319,18 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 			else
 				await CheckFileStatusAsync();
 		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			s_logger.Warn(exception, "splash.xml of {0} could not be written.", _session.Name);
+			// A write that failed has no message to report afterwards (the Undo of Restore Defaults waits for a write that did not happen); the settings stay as the user has them, and the notice says so.
+			_afterSave = null;
+			_failedSaves++;
 
-			_error = new NoticeViewModel(NoticeSeverity.Error, _text.Format("TombIDE.Shell.Game.Splash.SaveFailed", exception.Message)) { AutomationId = "SplashNotice" };
+			if (exception is IOException or UnauthorizedAccessException)
+				s_logger.Warn(exception, "splash.xml of {0} could not be written.", _session.Name);
+			else
+				s_logger.Error(exception, "splash.xml of {0} could not be written.", _session.Name);
+
+			_error = new NoticeViewModel(NoticeSeverity.Error, _text["TombIDE.Shell.Game.Splash.SaveFailed"]) { AutomationId = "SplashNotice" };
 		}
 
 		OnPropertyChanged(nameof(Notice));

@@ -753,10 +753,15 @@ internal sealed class FakeProgramStarter : IProgramStarter
 
 	public Exception? Failure { get; set; }
 
+	/// <summary>What a test wants to look at when a program starts: the files of the project as the program finds them.</summary>
+	public Action? OnStart { get; set; }
+
 	public void Start(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null)
 	{
 		if (Failure is { } failure)
 			throw new ProcessStartException(fileName, failure);
+
+		OnStart?.Invoke();
 
 		Programs.Add((fileName, [.. arguments], workingDirectory));
 	}

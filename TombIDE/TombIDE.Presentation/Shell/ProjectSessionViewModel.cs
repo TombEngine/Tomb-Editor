@@ -32,6 +32,7 @@ public sealed class ProjectSessionViewModel : ObservableObject
 	private readonly Func<ISessionStudio?> _createStudio;
 	private readonly IReadOnlyList<ISessionPageFactory> _pageFactories;
 	private readonly Dictionary<string, ShellPageViewModel> _pages = new(StringComparer.Ordinal);
+	private readonly List<Func<Task>> _pendingWork = [];
 
 	private bool _isActive;
 	private bool _isStarting;
@@ -387,11 +388,41 @@ public sealed class ProjectSessionViewModel : ObservableObject
 		=> _studio is null ? Task.FromResult(true) : _studio.RequestCloseAsync(cancellationToken);
 
 	/// <summary>
+	/// Registers work that a page keeps back for a moment and that must be done before something else uses the files of the project: a change that waits to be saved. The work is done
+	/// before the game is launched and before the project closes.
+	/// </summary>
+	/// <param name="flush">Does the work now, and ends when it is done; it does nothing when there is none.</param>
+	public void RegisterPendingWork(Func<Task> flush)
+		=> _pendingWork.Add(flush);
+
+	/// <summary>
+	/// Does the work that the pages kept back (<see cref="RegisterPendingWork"/>), and waits for it. A page whose work fails does not keep the others from it.
+	/// </summary>
+	/// <returns>A task that is complete when the work is done.</returns>
+	public async Task FlushPendingWorkAsync()
+	{
+		foreach (Func<Task> flush in _pendingWork.ToArray())
+		{
+			try
+			{
+				await flush();
+			}
+			catch (Exception exception) when (exception is not OperationCanceledException)
+			{
+				s_logger.Error(exception, "Work that a page of {0} kept back could not be done.", Name);
+			}
+		}
+	}
+
+	/// <summary>
 	/// Stops the studio and lets go of the session. The session leaves the list of open projects through the shell.
 	/// </summary>
 	/// <returns>A task that is complete when the studio has stopped.</returns>
 	public async Task StopAsync()
 	{
+		// What the pages kept back is written while the project is still open.
+		await FlushPendingWorkAsync();
+
 		_isClosing = true;
 
 		OnPropertyChanged(nameof(IsClosing));

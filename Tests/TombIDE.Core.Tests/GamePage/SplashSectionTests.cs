@@ -1,9 +1,11 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombIDE.Core.Game;
+using TombIDE.Core.Launching;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.Shell.Notices;
+using TombIDE.Presentation.Shell.Pages;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.GamePage;
@@ -27,6 +29,139 @@ public class SplashSectionTests
 
 	private async Task<SplashSettings> ReadAsync()
 		=> (await new SplashSettingsStore().ReadAsync(() => _harness.Project)).Settings;
+
+	private string SplashFile => Path.Combine(_harness.Project.EngineRoot, "splash.xml");
+
+	// Opens the page with a change that waits to be written: the debounce is never run by itself, so the change is in the model and not in the file.
+	private async Task<(GamePageViewModel Page, SplashColor Changed)> OpenWithAPendingChangeAsync(string engine = EngineIds.Trng, bool withPicture = false)
+	{
+		_harness.Parts.GameDispatcher.Inner = new ManualDispatcher();
+
+		GamePageViewModel page = await _harness.OpenAsync(engine);
+		var changed = new SplashColor(11, 22, 33);
+
+		// The Game page is the page in front, as it is when the user changes a setting.
+		Assert.IsTrue(_harness.Session.NavigateTo(ShellPageIds.Game));
+
+		if (withPicture)
+			await page.Splash.Picture.ChooseFileAsync(_harness.UserFile("splash.bmp", TestImages.Bitmap24(TestImages.Gradient(512, 256, blue: 30))));
+
+		page.Splash.FontColor = changed;
+
+		Assert.IsTrue(page.Splash.HasPendingSave, "The change waits for its 400 ms.");
+		Assert.AreNotEqual(changed, (await ReadAsync()).FontColor, "It is not in the file yet.");
+
+		return (page, changed);
+	}
+
+	[TestMethod]
+	public async Task LivePreviewWritesWhatWaitsBeforeTheLauncherReadsTheFile()
+	{
+		(GamePageViewModel page, SplashColor changed) = await OpenWithAPendingChangeAsync(withPicture: true);
+		SplashColor? seen = null;
+
+		_harness.Parts.Starter.OnStart = () => seen = SplashSettingsStore.Parse(File.ReadAllText(SplashFile)).FontColor;
+
+		await page.Splash.LivePreviewCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(changed, seen, "The launcher found the new colour in the file when it started.");
+		Assert.AreEqual(1, _harness.Parts.Starter.Programs.Count);
+		Assert.IsFalse(page.Splash.HasPendingSave);
+	}
+
+	[TestMethod]
+	public async Task LaunchGameWritesWhatWaitsBeforeTheGameStarts()
+	{
+		// The Tomb Engine has a game that can start without a compiled script.
+		(GamePageViewModel page, SplashColor changed) = await OpenWithAPendingChangeAsync(EngineIds.Ten);
+		SplashColor? seen = null;
+
+		_harness.Parts.Starter.OnStart = () => seen = SplashSettingsStore.Parse(File.ReadAllText(SplashFile)).FontColor;
+
+		GameLaunchDecision decision = await _harness.Session.Actions.LaunchGameAsync();
+
+		Assert.AreEqual(GameLaunchStatus.Ready, decision.Status);
+		Assert.AreEqual(changed, seen, "The launcher of the game found the new colour in the file.");
+		Assert.IsFalse(page.Splash.HasPendingSave);
+	}
+
+	[TestMethod]
+	public async Task LeavingThePageWritesWhatWaits()
+	{
+		(GamePageViewModel page, SplashColor changed) = await OpenWithAPendingChangeAsync();
+
+		Assert.IsTrue(_harness.Session.NavigateTo(ShellPageIds.Levels));
+
+		await WaitAsync(() => !page.Splash.HasPendingSave);
+
+		Assert.AreEqual(changed, (await ReadAsync()).FontColor);
+	}
+
+	[TestMethod]
+	public async Task ClosingTheProjectWritesWhatWaits()
+	{
+		(GamePageViewModel page, SplashColor changed) = await OpenWithAPendingChangeAsync();
+		string file = SplashFile;
+
+		Assert.IsTrue(await _harness.Parts.Shell.CloseSessionAsync(_harness.Session));
+		Assert.IsFalse(page.Splash.HasPendingSave);
+		Assert.AreEqual(changed, SplashSettingsStore.Parse(File.ReadAllText(file)).FontColor, "The change that was less than 400 ms old is not lost.");
+	}
+
+	[TestMethod]
+	public async Task AFailedWriteIsToldAndLeavesNoMessageOfTheChangeThatAskedForIt()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+
+		splash.Accent = SplashAccent.None;
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Saved", _harness.Parts.StatusBar.Message);
+
+		// Another program reads the file and does not let it be replaced: Restore Defaults is not written.
+		using (var held = new FileStream(SplashFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+		{
+			splash.RestoreDefaultsCommand.Execute(null);
+
+			await splash.FlushAsync();
+
+			Assert.AreEqual("TombIDE.Shell.Game.Splash.SaveFailed", splash.Notice?.Message);
+			Assert.AreEqual("TombIDE.Shell.Game.Splash.Saved", _harness.Parts.StatusBar.Message, "Nothing says that the defaults were restored.");
+			Assert.IsFalse(_harness.Parts.StatusBar.HasAction, "There is no Undo of a change that was not written.");
+		}
+
+		splash.TopBar.EndAlpha = 99;
+
+		await splash.FlushAsync();
+
+		Assert.IsNull(splash.Notice, "The next write that succeeds takes the notice away.");
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Saved", _harness.Parts.StatusBar.Message, "It reports its own message, not the one of the write that failed.");
+		Assert.AreEqual(99, (await ReadAsync()).TopBar.EndAlpha);
+	}
+
+	[TestMethod]
+	public async Task LivePreviewDoesNotShowTheOldFileWhenTheWriteFailed()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		await page.Splash.Picture.ChooseFileAsync(_harness.UserFile("splash.bmp", TestImages.Bitmap24(TestImages.Gradient(512, 256, blue: 30))));
+
+		page.Splash.Accent = SplashAccent.None;
+
+		await page.Splash.FlushAsync();
+
+		page.Splash.TopBar.EndAlpha = 42;
+
+		using (var held = new FileStream(SplashFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+		{
+			await page.Splash.LivePreviewCommand.ExecuteAsync(null);
+		}
+
+		Assert.AreEqual(0, _harness.Parts.Starter.Programs.Count, "The preview would have shown the file without the change.");
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.SaveFailed", page.Splash.Notice?.Message);
+	}
 
 	[TestMethod]
 	public async Task AFileThatCannotBeReadAsSettingsIsToldAndLeftAloneAndTheControlsAreOff()
