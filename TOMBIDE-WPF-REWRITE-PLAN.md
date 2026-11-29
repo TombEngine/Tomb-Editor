@@ -875,13 +875,32 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       mapper tests of the studio): decoding of every type with generated pictures, the fixes, the candidates of every engine, the real package scripts, the U16 and U17 geometry,
       the store on a TR1X, a TR2X, a TR3X, a TRNG, a TRLE and a Tomb Engine project (both TRX layouts), the rename of the project folder between the look and the write, a junction,
       a failing script and a busy file.
-- [ ] 8.2c Launcher, icon and splash (Core). `LauncherIconReader` (the images of the icon group resource: sizes
+- [x] 8.2c Launcher, icon and splash (Core). `LauncherIconReader` (the images of the icon group resource: sizes
       and bitmaps; no shell cache, no temporary exe), the size check (256, 48, 32 and 16 px, 24 optional) and "add
       the missing sizes" (written through `ExecutableIconWriter` as `LauncherFile` does; a signed launcher is
       refused), `LauncherRenamer` (`FileNamePolicy`, the engine's own exe names refused), the `SplashSettings`
       record and `SplashSettingsStore` (the element names and enum spellings of splash.xml today, the defaults,
       clamped ranges, an atomic save), the `SplashPicture` rules, Live Preview through `IGameLauncher` (`-p`, the
       TombIDE launcher only). Size M.
+      Done (2026-11-29), `TombIDE.Core/Game/` (registered as singletons next to `IImageSlotStore`). Launcher icon: `ILauncherIconService` (`LauncherIconService`) reads the images
+      of the icon resource of the launcher with the Toolkit's `ExecutableIconReader` (no shell cache, no temporary exe) into `LauncherIconState` (status, images largest first with
+      their pixels, the missing sizes among 256, 48, 32 and 16 with `CanFix`, `IsDefault` by comparing the images with the engine's default .ico, `IsSigned`); 24 px is allowed and
+      never required. `CheckAsync` reads an .ico of the user into a `LauncherIconCandidate`; `AddMissingSizes` makes the small sizes from the largest image (never enlarging, so a
+      missing 256 has no fix); `UseAsync` and `ResetAsync` write through `ExecutableIconWriter` atomically over the launcher found at the write (`Func<Project>`), a signed launcher
+      is refused with its own failure and left as it was, and `LauncherIconUndo` writes the old images back (the launcher as it was when it had none). `Project.FindProjectLauncher`
+      finds the launcher of the project and looks again when it is not where the layout of the folder said (the launcher was renamed), and `FindLauncher` uses it, so Launch Game,
+      the launcher update and Publish follow a rename. `ILauncherRenamer` (`LauncherRenamer`, the port of Rename Launcher): `Check` gives the status (Ok, NoLauncher, Empty,
+      Unchanged, Taken, EngineExecutable, Invalid) and the cleaned name (illegal characters left out, a typed `.exe` is not doubled, `FileNamePolicy.Windows` and the device names
+      refuse the rest; the executable names come from the engine record); `RenameAsync` moves the file (a case-only change through a name in between) and asks for the project again
+      at the write. Splash: `SplashSettings` (`SplashAccent`, `SplashGradientFlow`, `SplashColor`, `SplashBar`; the defaults of the template; opacities 0 to 255, display time 1000
+      to 5000 ms), `SplashSettingsStore` (`splash.xml` with the element names and the spellings of the launcher, changed in place so that comments, other elements and a colour that
+      did not change keep their text, written atomically in one turn after the other and not at all when nothing changes, so a debounced page can call it freely; colour names come
+      from an own table of the 140 HTML names, Core uses no System.Drawing), `SplashPicture` (the `splash.bmp` slot for the image slot store: three 2:1 sizes, PNG and JPG
+      converted, Fit or Fill, a project with no picture is NotSet and no problem, Remove Picture is `RemoveAsync` with Undo). Live Preview: `IGameLauncher.EvaluateSplashPreview`
+      and `StartSplashPreview` run the launcher with `-p` only when its original file name is `launch.exe`. The architecture test now bans `System.Drawing` in the source of Core
+      and Presentation (the assembly cannot be banned: TombLib brings System.Drawing.Common). Tests (Core 2278, 113 new in this step): the launcher icon on the real launcher and
+      the default icons of the repository, the renamer, the splash settings on the template file, the splash picture and the preview, and the rename of the project folder between
+      the look and the write for each.
 - [ ] 8.2d Presentation. `Presentation/Game/`: `GamePageViewModel` (sections, the scroll-spy target, the problem
       list with next and previous, the status bar count, the screen shape of the page), `ProjectSectionViewModel`
       (rename commands, location rows from `ProjectFolderService` plans), `LauncherIconSectionViewModel`,
@@ -1126,6 +1145,10 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Name of a picture in a script | A change of the name in `gameflow.json5` or `Gameflow.lua` is a request of the session's script requests (`ISessionScriptRequests.ChangeAsync`): Core works out the text edits, the studio applies them to the document that is open (one undo step) or to the file; a session without a studio edits the file itself (the only request that a session without a studio does not drop, because the picture that was written must be named) | Follows from the design (Q4) |
 | Versions for other screen shapes | A version has to be near its folder's shape (within 3 %), has the exact file name of the picture and is a file of its type (a PNG or a bitmap are written from pixels, any other type only by copying); saving both as PNG takes the versions along. The folders of other shapes that the game uses are listed but not offered. A problem of an existing version has no fix: the page does not change a file that the user put there | To confirm |
 | Undo of the Game page | The undo copies are kept in memory while the page is open (the old bytes and the opposite change of the script, in paths relative to the project folder so that a rename of the project is followed); an undo whose script was changed meanwhile is refused and touches no file | Follows from the design (Q3) |
+| Launcher icon sizes | The check wants 256, 48, 32 and 16 px (24 optional); "Add the missing sizes" makes smaller ones from the largest image and never enlarges, so a missing 256 has no fix; every other image of an icon that the user chose is kept; a signed launcher is refused (the writer would break the signature) | Follows from the design (Q2, U05) |
+| Launcher found after a rename | `Project.FindProjectLauncher` looks again for the launcher (the program whose original file name is `launch.exe`) when the one that the project had is gone, so a renamed launcher stays the launcher for Launch Game, the update, Publish, the icon and the preview without the session making a new project | Follows from the design (U06) |
+| Splash colours | The 140 HTML colour names are an own table in Core (the old page and the launcher used the colour translator of System.Drawing, which Core must not use, owner rule for a later port); colours are written as `#RRGGBB`, an unchanged colour keeps its text (`White`) | Owner decision (2026-11-29) |
+| System.Drawing in Core and Presentation | Banned in source by the architecture test (assembly references cannot be banned: System.Drawing.Common comes through TombLib) | Owner decision (2026-11-29) |
 
 ## 6a. Later, only if users ask for it
 

@@ -11,9 +11,12 @@ namespace TombLib.Scripting.Tests.Architecture;
 internal static partial class SourceScanner
 {
 	// The namespaces of UI frameworks that the UI-free projects must not use. System.Windows.Input is allowed only for ICommand (see FindUiFrameworkUses).
+	// System.Drawing is banned for the sake of a later port to another UI framework (the rule of the owner for Core). It is a rule about source only: the assembly cannot be banned,
+	// because System.Drawing.Common reaches the projects through TombLib, so a type of it can still come in through a TombLib signature; what a source names is what the rule sees.
 	private static readonly string[][] s_uiNamespaces =
 	[
 		["System", "Windows"],
+		["System", "Drawing"],
 		["System", "Xaml"],
 		["Microsoft", "Xaml"],
 		["DarkUI"],
@@ -33,7 +36,7 @@ internal static partial class SourceScanner
 	];
 
 	/// <summary>
-	/// Finds the uses of UI framework namespaces: <c>System.Windows</c> and everything below it, <c>System.Xaml</c>, <c>DarkUI</c>, <c>TombLib.Forms</c> and
+	/// Finds the uses of UI framework namespaces: <c>System.Windows</c> and everything below it, <c>System.Drawing</c>, <c>System.Xaml</c>, <c>DarkUI</c>, <c>TombLib.Forms</c> and
 	/// <c>TombLib.WPF</c>. <c>System.Windows.Input.ICommand</c> and the using directive of <c>System.Windows.Input</c> are allowed: the interface lives in
 	/// System.ObjectModel and is what view models expose commands as.
 	/// </summary>

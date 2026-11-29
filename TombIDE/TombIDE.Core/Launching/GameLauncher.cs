@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using TombIDE.Core.EngineUpdate;
@@ -14,6 +15,7 @@ public sealed class GameLauncher : IGameLauncher
 {
 	private readonly IGameProcessProbe _probe;
 	private readonly IProgramStarter _starter;
+	private readonly ILauncherFiles _files;
 
 	/// <summary>
 	/// Creates the launcher.
@@ -21,9 +23,20 @@ public sealed class GameLauncher : IGameLauncher
 	/// <param name="probe">Finds the programs of the project that run.</param>
 	/// <param name="starter">Starts the launcher of the project.</param>
 	public GameLauncher(IGameProcessProbe probe, IProgramStarter starter)
+		: this(probe, starter, new WindowsLauncherFiles())
+	{ }
+
+	/// <summary>
+	/// Creates the launcher.
+	/// </summary>
+	/// <param name="probe">Finds the programs of the project that run.</param>
+	/// <param name="starter">Starts the launcher of the project.</param>
+	/// <param name="files">Tells whether the launcher of a project is TombIDE's own, for the preview of the splash screen.</param>
+	public GameLauncher(IGameProcessProbe probe, IProgramStarter starter, ILauncherFiles files)
 	{
 		_probe = probe;
 		_starter = starter;
+		_files = files;
 	}
 
 	/// <inheritdoc/>
@@ -43,6 +56,29 @@ public sealed class GameLauncher : IGameLauncher
 		return running.Count > 0
 			? new GameLaunchDecision(GameLaunchStatus.AlreadyRunning, launcher, arguments, null, running)
 			: new GameLaunchDecision(GameLaunchStatus.Ready, launcher, arguments, null, []);
+	}
+
+	/// <inheritdoc/>
+	public SplashPreviewDecision EvaluateSplashPreview(Project project)
+	{
+		if (project.FindProjectLauncher() is not { } launcher)
+			return new SplashPreviewDecision(SplashPreviewStatus.NoLauncher, null);
+
+		// Only the launcher that TombIDE makes shows the splash screen; a program of the user in its place does not know the argument.
+		return string.Equals(_files.GetOriginalFileName(launcher), "launch.exe", StringComparison.OrdinalIgnoreCase)
+			? new SplashPreviewDecision(SplashPreviewStatus.Ready, launcher)
+			: new SplashPreviewDecision(SplashPreviewStatus.NotTombIdeLauncher, launcher);
+	}
+
+	/// <inheritdoc/>
+	public SplashPreviewDecision StartSplashPreview(Project project)
+	{
+		SplashPreviewDecision decision = EvaluateSplashPreview(project);
+
+		if (decision.Status == SplashPreviewStatus.Ready && decision.LauncherPath is { } launcher)
+			_starter.Start(launcher, ["-p"], Path.GetDirectoryName(launcher));
+
+		return decision;
 	}
 
 	/// <inheritdoc/>

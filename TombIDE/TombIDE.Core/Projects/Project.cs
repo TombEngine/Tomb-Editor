@@ -100,11 +100,25 @@ public sealed class Project
 		=> EngineExecutables.Find(Engine, EngineRoot);
 
 	/// <summary>
+	/// Finds the launcher of the project: <c>PLAY.exe</c>, or the program whose original file name is <c>launch.exe</c> under whatever name the user gave it. The layout of the folder was
+	/// read when the project was made, and the launcher can have been renamed since (the Game page does it), so a launcher that is not where it was is looked for again.
+	/// </summary>
+	/// <returns>The path, or <see langword="null"/> when the project has none (the legacy project structure).</returns>
+	public string? FindProjectLauncher()
+	{
+		// A project that had no launcher has none now; one that had does not read the folder again unless the launcher is gone from where it was.
+		if (Structure.Launcher is not { } known)
+			return null;
+
+		return File.Exists(known) ? known : ProjectStructure.Read(Root).Launcher;
+	}
+
+	/// <summary>
 	/// Finds the file that launches the game: the launcher of the project, or the executable of the engine when there is none.
 	/// </summary>
 	/// <returns>The path, or <see langword="null"/> when there is neither.</returns>
 	public string? FindLauncher()
-		=> Structure.Launcher ?? FindEngineExecutable();
+		=> FindProjectLauncher() ?? FindEngineExecutable();
 
 	/// <summary>
 	/// Finds the main script of the project. For a pattern with <c>*</c> the first match counts, the ones nearest to the script folder first.

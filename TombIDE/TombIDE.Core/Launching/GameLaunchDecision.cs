@@ -34,3 +34,25 @@ public sealed record GameLaunchDecision(
 	IReadOnlyList<string> Arguments,
 	string? MissingFile,
 	IReadOnlyList<string> RunningPrograms);
+
+/// <summary>
+/// Whether the splash screen of the launcher of a project can be previewed now (plan step 8.2c).
+/// </summary>
+public enum SplashPreviewStatus
+{
+	/// <summary>The launcher can be started to show the splash screen.</summary>
+	Ready,
+
+	/// <summary>The project has no launcher (the legacy project structure).</summary>
+	NoLauncher,
+
+	/// <summary>The project has a program of the user in place of the launcher of TombIDE: only the launcher of TombIDE shows the splash screen of a project (its original file name is <c>launch.exe</c>).</summary>
+	NotTombIdeLauncher
+}
+
+/// <summary>
+/// The answer to the question whether the splash screen can be previewed.
+/// </summary>
+/// <param name="Status">Whether the preview can start.</param>
+/// <param name="LauncherPath">The launcher, or <see langword="null"/> when the project has none.</param>
+public sealed record SplashPreviewDecision(SplashPreviewStatus Status, string? LauncherPath);

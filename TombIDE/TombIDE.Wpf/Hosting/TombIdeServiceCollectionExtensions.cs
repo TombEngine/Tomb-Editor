@@ -133,6 +133,9 @@ public static class TombIdeServiceCollectionExtensions
 		// The Game page: the picture files of the game and the slots that name them (plan step 8.2b). The store serializes its own changes, so one is enough.
 		services.AddSingleton<IImageDecoder, ImageDecoder>();
 		services.AddSingleton<IImageSlotStore, ImageSlotStore>();
+		services.AddSingleton<ILauncherIconService, LauncherIconService>();
+		services.AddSingleton<ILauncherRenamer, LauncherRenamer>();
+		services.AddSingleton<ISplashSettingsStore, SplashSettingsStore>();
 
 		// The packages that an engine update uses: the ones that ship with the IDE and the ones that the user installed from files (the remote source joins when it is built).
 		services.AddSingleton(provider => new UpdatePackageSource(new BundledPackageSource(provider.GetRequiredService<IEngineCatalog>(), resources.PresetsDirectory), provider.GetRequiredService<InstalledPackageSource>()));

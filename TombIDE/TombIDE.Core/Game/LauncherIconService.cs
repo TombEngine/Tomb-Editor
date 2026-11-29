@@ -1,0 +1,447 @@
+using Nickelony.Toolkit.AtomicFiles;
+using Nickelony.Toolkit.NativeIcons;
+using NLog;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.Core.Projects;
+
+namespace TombIDE.Core.Game;
+
+/// <summary>
+/// An icon that the user chose for the launcher, checked before the launcher is touched (plan step 8.2c, rules U05): the images of the .ico file, and the sizes that Windows needs and that
+/// the file lacks. The file of the user is only read; a fix makes the missing images in memory.
+/// </summary>
+public sealed class LauncherIconCandidate
+{
+	private LauncherIconCandidate(string sourceName, IconImageSet? icon)
+	{
+		SourceName = sourceName;
+		Icon = icon;
+
+		if (icon is null)
+		{
+			Images = [];
+			Problems = [];
+
+			return;
+		}
+
+		Images = LauncherIconService.Describe(icon);
+		Problems = LauncherIconService.FindProblems(icon);
+	}
+
+	/// <summary>The name of the file of the user.</summary>
+	public string SourceName { get; }
+
+	/// <summary>The images of the icon that is written, or <see langword="null"/> when the file is not an icon.</summary>
+	internal IconImageSet? Icon { get; }
+
+	/// <summary>The images, the largest first.</summary>
+	public IReadOnlyList<LauncherIconImage> Images { get; }
+
+	/// <summary>The sizes that the icon needs and lacks.</summary>
+	public IReadOnlyList<LauncherIconProblem> Problems { get; }
+
+	/// <summary>Whether the file is not an icon that can be read.</summary>
+	public bool IsUnreadable => Icon is null;
+
+	/// <summary>Whether the icon can be written as it is: it is readable and has every size.</summary>
+	public bool IsReady => Icon is not null && Problems.Count == 0;
+
+	/// <summary>Whether a fix is offered: a size is missing and an image that is larger can give it.</summary>
+	public bool CanAddMissingSizes => Problems.Any(static problem => problem.CanFix);
+
+	/// <summary>
+	/// Makes the file of a user into a candidate.
+	/// </summary>
+	/// <param name="sourceName">The name of the file.</param>
+	/// <param name="bytes">The content of the .ico file.</param>
+	/// <returns>The candidate; an unreadable one when the file is not an icon.</returns>
+	public static LauncherIconCandidate Create(string sourceName, ReadOnlySpan<byte> bytes)
+	{
+		try
+		{
+			return new LauncherIconCandidate(sourceName, IconFileCodec.Decode(bytes));
+		}
+		catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
+		{
+			return new LauncherIconCandidate(sourceName, null);
+		}
+	}
+
+	/// <summary>
+	/// Makes the sizes that are missing from the images that are larger ("Add 32 and 16 px"): they are made from the 256 pixel image when there is one. Nothing is made larger than the
+	/// image it comes from, so a missing 256 pixel image stays a problem without a fix.
+	/// </summary>
+	/// <returns>The candidate with the images added; the same candidate when nothing could be made.</returns>
+	public LauncherIconCandidate AddMissingSizes()
+	{
+		if (Icon is not { } icon || !CanAddMissingSizes)
+			return this;
+
+		int[] sizes = [.. Problems.Where(static problem => problem.CanFix).Select(static problem => problem.Size)];
+		IconResizeResult made = icon.ResizeTo(sizes, allowUpscaling: false);
+
+		if (made.Icon is not { } produced)
+			return this;
+
+		var images = new List<IconImage>(icon);
+
+		foreach (IconImage image in produced)
+		{
+			// The largest size is a PNG and the smaller ones are bitmaps, which every reader of icons handles.
+			RasterImage pixels = image.Decode();
+
+			images.Add(image.Width >= LauncherIconSizes.Largest ? IconImage.FromPng(pixels) : IconImage.FromBitmap(pixels));
+		}
+
+		return new LauncherIconCandidate(SourceName, new IconImageSet(images));
+	}
+}
+
+/// <summary>
+/// What a change of the icon of a launcher did, with what takes it back.
+/// </summary>
+/// <param name="LauncherFile">The full path of the launcher that was changed.</param>
+/// <param name="Undo">Takes the change back.</param>
+public sealed record LauncherIconChange(string LauncherFile, LauncherIconUndo Undo);
+
+/// <summary>
+/// Takes a change of the icon of a launcher back (decision Q3): the images that the launcher had are written into it again, so that a launcher that was updated meanwhile keeps its new
+/// version.
+/// </summary>
+public sealed class LauncherIconUndo
+{
+	private readonly IconImageSet? _previous;
+	private readonly byte[]? _previousProgram;
+
+	internal LauncherIconUndo(IconImageSet? previous, byte[] previousProgram)
+	{
+		_previous = previous;
+		_previousProgram = previous is null ? previousProgram : null;
+	}
+
+	/// <summary>Whether the change was taken back already.</summary>
+	public bool IsDone { get; private set; }
+
+	/// <summary>
+	/// Takes the change back.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now, so that a rename of the project or of the launcher since the change is followed.</param>
+	/// <param name="cancellationToken">A token that cancels the undo before the launcher is written.</param>
+	/// <returns>A task that is complete when the change is taken back.</returns>
+	/// <exception cref="LauncherIconException">The launcher cannot be written.</exception>
+	public async Task UndoAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+	{
+		if (IsDone)
+			return;
+
+		_ = currentProject();
+
+		Project project = currentProject();
+		string launcher = project.FindProjectLauncher() ?? throw new LauncherIconException(LauncherIconFailure.NoLauncher, "The project has no launcher.");
+
+		await Task.Run(
+			() =>
+			{
+				byte[] program = _previousProgram ?? LauncherIconService.Replace(File.ReadAllBytes(launcher), _previous ?? throw new InvalidOperationException());
+
+				LauncherIconService.Write(launcher, program);
+			},
+			cancellationToken).ConfigureAwait(false);
+
+		IsDone = true;
+	}
+}
+
+/// <summary>
+/// Reads and changes the icon of the launcher of a project.
+/// </summary>
+public interface ILauncherIconService
+{
+	/// <summary>
+	/// Reads the icon of the launcher.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="cancellationToken">A token that cancels the read.</param>
+	/// <returns>The images, the sizes that are missing, and whether the icon is the default one.</returns>
+	Task<LauncherIconState> ReadAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Checks an .ico file that the user chose.
+	/// </summary>
+	/// <param name="file">The file.</param>
+	/// <param name="cancellationToken">A token that cancels the check.</param>
+	/// <returns>The candidate.</returns>
+	Task<LauncherIconCandidate> CheckAsync(string file, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Writes an icon that has every size into the launcher.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="candidate">The icon; it is ready.</param>
+	/// <param name="cancellationToken">A token that cancels the change before it starts to write.</param>
+	/// <returns>What was changed, with its undo.</returns>
+	/// <exception cref="LauncherIconException">The launcher is not changed.</exception>
+	Task<LauncherIconChange> UseAsync(Func<Project> currentProject, LauncherIconCandidate candidate, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Writes the default icon of the engine into the launcher.
+	/// </summary>
+	/// <param name="currentProject">Gives the project as it is now.</param>
+	/// <param name="cancellationToken">A token that cancels the change before it starts to write.</param>
+	/// <returns>What was changed, with its undo.</returns>
+	/// <exception cref="LauncherIconException">The launcher is not changed.</exception>
+	Task<LauncherIconChange> ResetAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
+}
+
+/// <inheritdoc cref="ILauncherIconService"/>
+public sealed class LauncherIconService : ILauncherIconService
+{
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+	private static readonly AtomicFileWriter s_writer = new();
+
+	private readonly IdeResources _resources;
+	private readonly SemaphoreSlim _gate = new(1, 1);
+
+	/// <summary>
+	/// Creates the service.
+	/// </summary>
+	/// <param name="resources">The folders of the program, for the default icons.</param>
+	public LauncherIconService(IdeResources resources)
+		=> _resources = resources;
+
+	/// <inheritdoc/>
+	public Task<LauncherIconState> ReadAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> Task.Run(() => Read(currentProject()), cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<LauncherIconCandidate> CheckAsync(string file, CancellationToken cancellationToken = default)
+		=> Task.Run(() => LauncherIconCandidate.Create(Path.GetFileName(file), File.ReadAllBytes(file)), cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<LauncherIconChange> UseAsync(Func<Project> currentProject, LauncherIconCandidate candidate, CancellationToken cancellationToken = default)
+	{
+		if (!candidate.IsReady || candidate.Icon is not { } icon)
+			throw new LauncherIconException(LauncherIconFailure.NotReady, "The icon is not an icon with every size.");
+
+		return ChangeAsync(currentProject, _ => icon, cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	public Task<LauncherIconChange> ResetAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+		=> ChangeAsync(currentProject, ReadDefaultIcon, cancellationToken);
+
+	/// <summary>
+	/// Makes the descriptions of the images of an icon.
+	/// </summary>
+	internal static IReadOnlyList<LauncherIconImage> Describe(IconImageSet icon)
+		=> [.. icon.Select(static image => new LauncherIconImage(image.Width, image.Height, image.BitsPerPixel, TryDecode(image))).OrderByDescending(static image => image.Width).ThenByDescending(static image => image.BitsPerPixel)];
+
+	/// <summary>
+	/// Finds the sizes that an icon needs and lacks.
+	/// </summary>
+	internal static IReadOnlyList<LauncherIconProblem> FindProblems(IconImageSet icon)
+	{
+		int largest = icon.Where(static image => image.Width == image.Height).Select(static image => image.Width).DefaultIfEmpty(0).Max();
+
+		return
+		[
+			.. LauncherIconSizes.Required
+				.Where(size => !icon.Any(image => image.Width == size && image.Height == size))
+				.Select(size => new LauncherIconProblem(size, CanFix: largest > size))
+		];
+	}
+
+	/// <summary>
+	/// Puts the images of an icon into a program.
+	/// </summary>
+	internal static byte[] Replace(byte[] program, IconImageSet icon)
+	{
+		if (ProgramFiles.IsSigned(program))
+			throw new LauncherIconException(LauncherIconFailure.Signed, "The launcher is signed, and a new icon would break its signature.");
+
+		try
+		{
+			return ExecutableIconWriter.Replace(program, icon);
+		}
+		catch (NotSupportedException exception)
+		{
+			throw new LauncherIconException(LauncherIconFailure.Signed, "The launcher cannot take another icon.", exception);
+		}
+		catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
+		{
+			throw new LauncherIconException(LauncherIconFailure.Unreadable, "The launcher is not a program that can take an icon.", exception);
+		}
+	}
+
+	/// <summary>
+	/// Writes a program to the place of the launcher, atomically.
+	/// </summary>
+	internal static void Write(string launcher, byte[] program)
+	{
+		try
+		{
+			s_writer.WriteAsync(launcher, program, AtomicWriteOptions.Default, CancellationToken.None).GetAwaiter().GetResult().ThrowIfNotWritten(launcher);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			throw new LauncherIconException(LauncherIconFailure.WriteFailed, "The launcher " + launcher + " could not be written: it may be running.", exception);
+		}
+	}
+
+	private static IconImageSet? TryRead(string launcher)
+	{
+		try
+		{
+			return ExecutableIconReader.Read(launcher) is { Count: > 0 } icon ? icon : null;
+		}
+		catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
+		{
+			s_logger.Warn(exception, "The icon of the launcher {0} cannot be read.", launcher);
+
+			return null;
+		}
+	}
+
+	private static RasterImage? TryDecode(IconImage image)
+	{
+		try
+		{
+			return image.Decode();
+		}
+		catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException)
+		{
+			return null;
+		}
+	}
+
+	private LauncherIconState Read(Project project)
+	{
+		if (project.FindProjectLauncher() is not { } launcher)
+			return LauncherIconState.None;
+
+		byte[] program;
+
+		try
+		{
+			program = File.ReadAllBytes(launcher);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return new LauncherIconState(LauncherIconStatus.Unreadable, launcher, [], [], false, false);
+		}
+
+		bool signed = ProgramFiles.IsSigned(program);
+		IconImageSet? icon;
+
+		try
+		{
+			icon = ExecutableIconReader.Read(program) is { Count: > 0 } read ? read : null;
+		}
+		catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
+		{
+			s_logger.Warn(exception, "The icon of the launcher {0} cannot be read.", launcher);
+
+			return new LauncherIconState(LauncherIconStatus.Unreadable, launcher, [], [], false, signed);
+		}
+
+		if (icon is null)
+			return new LauncherIconState(LauncherIconStatus.NoIcon, launcher, [], [.. LauncherIconSizes.Required.Select(static size => new LauncherIconProblem(size, false))], false, signed);
+
+		return new LauncherIconState(LauncherIconStatus.Ready, launcher, Describe(icon), FindProblems(icon), IsDefault(project, icon), signed);
+	}
+
+	private bool IsDefault(Project project, IconImageSet icon)
+	{
+		try
+		{
+			IconImageSet? defaults = ReadDefaultIcon(project);
+
+			return defaults is not null && SameImages(icon, defaults);
+		}
+		catch (LauncherIconException)
+		{
+			return false;
+		}
+	}
+
+	private static bool SameImages(IconImageSet first, IconImageSet second)
+	{
+		if (first.Count != second.Count)
+			return false;
+
+		string[] left = [.. first.Select(Key).Order(StringComparer.Ordinal)];
+		string[] right = [.. second.Select(Key).Order(StringComparer.Ordinal)];
+
+		return left.SequenceEqual(right, StringComparer.Ordinal);
+
+		static string Key(IconImage image)
+			=> image.Width + "x" + image.Height + ":" + Convert.ToHexString(image.Data.Span);
+	}
+
+	private IconImageSet ReadDefaultIcon(Project project)
+	{
+		string file = ImageSlotFiles.Join(_resources.TemplatesDirectory, project.Engine.Install.LauncherIcon);
+
+		if (!File.Exists(file))
+			throw new LauncherIconException(LauncherIconFailure.DefaultMissing, "The default icon of the engine is not in the templates of the IDE.");
+
+		try
+		{
+			return IconFileCodec.Decode(File.ReadAllBytes(file));
+		}
+		catch (Exception exception) when (exception is InvalidDataException or ArgumentException)
+		{
+			throw new LauncherIconException(LauncherIconFailure.DefaultMissing, "The default icon of the engine cannot be read.", exception);
+		}
+	}
+
+	private async Task<LauncherIconChange> ChangeAsync(Func<Project> currentProject, Func<Project, IconImageSet> makeIcon, CancellationToken cancellationToken)
+	{
+		await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+		try
+		{
+			// The project was looked at when the caller decided; it is asked for again when the write has its turn, which follows a rename that came between.
+			_ = currentProject();
+
+			cancellationToken.ThrowIfCancellationRequested();
+
+			return await Task.Run(
+				() =>
+				{
+					Project project = currentProject();
+					string launcher = project.FindProjectLauncher() ?? throw new LauncherIconException(LauncherIconFailure.NoLauncher, "The project has no launcher.");
+					IconImageSet icon = makeIcon(project);
+					byte[] program = ReadProgram(launcher);
+					IconImageSet? previous = TryRead(launcher);
+
+					Write(launcher, Replace(program, icon));
+
+					return new LauncherIconChange(launcher, new LauncherIconUndo(previous, program));
+				},
+				cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			_ = _gate.Release();
+		}
+	}
+
+	private static byte[] ReadProgram(string launcher)
+	{
+		try
+		{
+			return File.ReadAllBytes(launcher);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			throw new LauncherIconException(LauncherIconFailure.Unreadable, "The launcher " + launcher + " cannot be read.", exception);
+		}
+	}
+}

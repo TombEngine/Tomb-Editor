@@ -19,6 +19,11 @@ public class SourceRulesTests
 	[DataRow("using System.Windows.Interop;", "System.Windows.Interop")]
 	[DataRow("using System.Windows.Forms;", "System.Windows.Forms")]
 	[DataRow("using System.Xaml;", "System.Xaml")]
+	[DataRow("using System.Drawing;", "System.Drawing")]
+	[DataRow("using System.Drawing.Imaging;", "System.Drawing.Imaging")]
+	[DataRow("class C { System.Drawing.Color C1; }", "System.Drawing.Color")]
+	[DataRow("class C { void M() => System.Drawing.ColorTranslator.FromHtml(\"White\"); }", "System.Drawing.ColorTranslator.FromHtml")]
+	[DataRow("class C { global::System.Drawing.Bitmap B; }", "System.Drawing.Bitmap")]
 	[DataRow("using DarkUI.Controls;", "DarkUI.Controls")]
 	[DataRow("using TombLib.Forms;", "TombLib.Forms")]
 	[DataRow("using TombLib.WPF.Services;", "TombLib.WPF.Services")]
@@ -39,6 +44,9 @@ public class SourceRulesTests
 	[DataRow("// using System.Windows.Forms;\nclass C { }")]
 	[DataRow("class C { string S = \"System.Windows.Forms\"; }")]
 	[DataRow("class C { Other.System.Windows.Thing T; }")]
+	[DataRow("// using System.Drawing;\nclass C { }")]
+	[DataRow("class C { Other.System.Drawing.Thing T; }")]
+	[DataRow("class C { string S = \"System.Drawing.Color\"; }")]
 	[DataRow("namespace TombIDE.Presentation.Windows { class Windows { } }")]
 	public void ICommandAndUnrelatedNamesAreNotFindings(string source)
 	{
