@@ -60,6 +60,15 @@ public class LauncherIconSectionTests
 		Assert.AreEqual(96, LauncherIconSizes.LargeIconsView);
 		Assert.AreEqual(256, icon.TilePixels?.Width, "The tile shows the 256 px image, scaled down.");
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|96)", icon.TileLabel, "It is labelled as scaled from 256, with the size.");
+
+		// From the largest to the smallest: the 256 px image, the tile scaled from it, then the native sizes going down.		object[] items = [.. icon.PreviewItems];
+		object[] items = [.. icon.PreviewItems];
+
+		Assert.IsInstanceOfType(items[0], typeof(IconImageViewModel));
+		Assert.AreEqual(256, ((IconImageViewModel)items[0]).Size);
+		Assert.IsInstanceOfType(items[1], typeof(IconTileViewModel), "The scaled tile is the second, not the last.");
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|96)", ((IconTileViewModel)items[1]).Label, "It keeps its label that says it is scaled.");
+		CollectionAssert.AreEqual(new[] { 48, 32, 24, 16 }, items.Skip(2).Cast<IconImageViewModel>().Select(static image => image.Size).ToArray());
 	}
 
 	[TestMethod]

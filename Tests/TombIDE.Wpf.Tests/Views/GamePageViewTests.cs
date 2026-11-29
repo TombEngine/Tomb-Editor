@@ -253,6 +253,10 @@ public class GamePageViewTests
 			Image tileImage = FindAll<Image>(tile).Single();
 
 			Assert.AreEqual(Visibility.Visible, tile.Visibility);
+			double Left(FrameworkElement element) => element.TransformToAncestor(surface).Transform(new Point(0, 0)).X;
+
+			Assert.IsTrue(Left(tile) > Left(FindAll<StackPanel>(surface).First(static panel => AutomationId(panel) == "IconImage.256")), "The tile comes after the 256 px image.");
+			Assert.IsTrue(Left(tile) < Left(FindAll<StackPanel>(surface).First(static panel => AutomationId(panel) == "IconImage.48")), "And before the 48 px image: the sizes go from the largest to the smallest.");
 			Assert.AreEqual(96, tileImage.ActualWidth, 0.5, "The tile is the size that Explorer draws in its Large icons view.");
 			Assert.AreEqual(96, tileImage.ActualHeight, 0.5);
 			Assert.IsTrue(tileImage.Source!.Width >= 256, "It is the 256 px image, scaled down.");

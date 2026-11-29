@@ -32,6 +32,16 @@ public sealed record IconImageViewModel(int Size, RasterImage? Pixels, bool IsOp
 }
 
 /// <summary>
+/// The tile that imitates the Large icons view of Explorer (owner decision 2026-11-29): the 256 px image scaled down to the size that Explorer draws, labelled as scaled so that it does not read as a
+/// real image of the icon. It sits after the 256 px image, so the previews run from the largest to the smallest.
+/// </summary>
+/// <param name="Pixels">The 256 px image.</param>
+/// <param name="Size">The edge of the tile in pixels.</param>
+/// <param name="Label">The text under the tile (<c>Scaled from 256 to 96 px</c>).</param>
+/// <param name="Tooltip">What the tile imitates.</param>
+public sealed record IconTileViewModel(RasterImage Pixels, int Size, string Label, string Tooltip);
+
+/// <summary>
 /// The Launcher icon section of the Game page (design U01, U05b): the images inside the icon of the launcher at real size, on a dark and a light surface, the check of the sizes that Windows
 /// reads (256, 48, 32 and 16 px; 24 px is optional) with the fix that adds the small ones, Change Icon... and Reset to Default. The user's .ico file is checked before the launcher is
 /// touched, and never changed. A change is written at once and offers Undo in the status bar.
@@ -107,6 +117,20 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 	{
 		get => !IsLightSurface;
 		set => IsLightSurface = !value;
+	}
+
+	/// <summary>Gets what the surface shows, from the largest to the smallest: the 256 px image, the tile that is scaled from it, then the images of 48, 32, 24 and 16 px that the icon has.</summary>
+	public IReadOnlyList<object> PreviewItems
+	{
+		get
+		{
+			var items = new List<object>(_images);
+
+			if (TilePixels is { } pixels)
+				items.Insert(Math.Min(1, items.Count), new IconTileViewModel(pixels, TileSize, TileLabel, TileTooltip));
+
+			return items;
+		}
 	}
 
 	/// <summary>Gets the 256 px image, which the tile shows scaled down to <see cref="TileSize"/> as Explorer's Large icons view does; <see langword="null"/> when the icon has no such image.</summary>
