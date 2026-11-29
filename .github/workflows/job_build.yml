@@ -23,7 +23,7 @@ on:
 
 jobs:
   build:
-    # Windows is required: all but one project target net6.0-windows and use
+    # Windows is required: all but one project target net10.0-windows and use
     # WinForms/WPF, so the solution cannot be built on Linux runners.
     runs-on: windows-latest
 
@@ -40,10 +40,10 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - name: Set up .NET 6 SDK
+      - name: Set up .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 6.0.x
+          dotnet-version: 10.0.x
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
@@ -116,7 +116,7 @@ jobs:
         id: package
         shell: pwsh
         run: |
-          $root = "BuildRelease (x64)\net6.0-windows"
+          $root = "BuildRelease (x64)\net10.0-windows"
           $templates = Join-Path $root "TIDE\Templates"
           $runtimes = Join-Path $root "Runtimes"
           foreach ($path in @($templates, $runtimes))
