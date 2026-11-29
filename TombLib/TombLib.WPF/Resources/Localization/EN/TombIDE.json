@@ -2677,6 +2677,7 @@
 				"HasProblems": "{0} has a problem.",
 				"NotAPicture": "{0} is not a picture that TombIDE can read.",
 				"ReadFailed": "{0} could not be read: {1}",
+				"Unexpected": "Something went wrong with {0}, so nothing was changed. The details are in the log.",
 				"PickerTitle": "Choose a picture for {0}",
 				"PickerFilter": "Pictures",
 				"VersionPickerTitle": "Choose the {1} version of {0}",

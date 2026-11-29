@@ -256,6 +256,12 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 			return;
 		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			ShowUnexpected(exception, "The picture {0} could not be checked.", file);
+
+			return;
+		}
 
 		_error = null;
 
@@ -287,6 +293,12 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 			return;
 		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			ShowUnexpected(exception, "The picture {0} could not be checked as a version.", file);
+
+			return;
+		}
 
 		_error = null;
 
@@ -296,6 +308,13 @@ public sealed class ImageSlotViewModel : ObservableObject
 	// The file name of the main picture, which a version shares.
 	private string PictureFileName
 		=> _state?.PicturePath is { } path ? Path.GetFileName(path) : string.Empty;
+
+	private void ShowUnexpected(Exception exception, string logMessage, string context)
+	{
+		s_logger.Error(exception, logMessage, context);
+
+		ShowError(_text.Format("TombIDE.Shell.Game.Slot.Unexpected", Label));
+	}
 
 	private Func<Project> Current => () => _session.Session.Project;
 
@@ -791,6 +810,13 @@ public sealed class ImageSlotViewModel : ObservableObject
 			s_logger.Warn(exception, "The slot {0} was not changed.", Slot.Id);
 
 			ShowError(_text.Format("TombIDE.Shell.Game.Slot.Error.WriteFailed", exception.Message));
+
+			return;
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			// The page's action boundary: whatever else a picture operation throws is logged with its context and told in words, never as the text of the exception.
+			ShowUnexpected(exception, "The slot {0} could not be changed.", Slot.Id);
 
 			return;
 		}

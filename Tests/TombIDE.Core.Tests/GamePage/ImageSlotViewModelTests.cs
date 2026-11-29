@@ -209,6 +209,21 @@ public class ImageSlotViewModelTests
 	}
 
 	[TestMethod]
+	public async Task AnExceptionThatNobodyExpectedIsToldInWordsAndNeverAsTheTextOfTheException()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		ImageSlotViewModel loading = _harness.Slot("loading-screen");
+
+		// A path with a null character is refused by the file API with an ArgumentException, which no check of the page expects.
+		await loading.ChooseFileAsync(@"C:\pictures\bad" + (char)0 + "name.bmp");
+
+		Assert.AreEqual(NoticeSeverity.Error, loading.Notice?.Severity);
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.Unexpected(TombIDE.Game.Slot.LoadingScreen)", loading.Notice!.Message);
+		Assert.IsTrue(loading.ChangeCommand.CanExecute(null), "The slot is usable again.");
+	}
+
+	[TestMethod]
 	public async Task UseBlankAndResetToDefaultActAtOnceAndOfferUndo()
 	{
 		_ = await _harness.OpenAsync(EngineIds.Trng);
