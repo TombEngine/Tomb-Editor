@@ -36,16 +36,18 @@ public sealed record BuildRequest(IReadOnlyList<string> Prj2Files, string? Outpu
 	/// <returns>The request, or <see langword="null"/> when the project has no level that can be built.</returns>
 	public static BuildRequest? ForProject(Project project)
 	{
-		(ProjectLevel Level, string File)[] buildable =
-		[
-			.. project.ListLevels()
-				.Where(static level => LevelChecks.Check(level) == LevelHealth.Ok)
-				.Select(static level => (Level: level, File: LevelFiles.ResolveMain(level)))
-				.Where(static pair => pair.File is not null)
-				.Select(static pair => (pair.Level, File: pair.File!))
-		];
+		(ProjectLevel Level, string File)[] buildable = [.. ListBuildable(project)];
 
 		return buildable.Length == 0 ? null : new([.. buildable.Select(static pair => pair.File)]) { Levels = [.. buildable.Select(static pair => pair.Level)] };
+	}
+
+	private static IEnumerable<(ProjectLevel Level, string File)> ListBuildable(Project project)
+	{
+		foreach (ProjectLevel level in project.ListLevels())
+		{
+			if (LevelChecks.Check(level) == LevelHealth.Ok && LevelFiles.ResolveMain(level) is { } file)
+				yield return (level, file);
+		}
 	}
 
 	/// <summary>
