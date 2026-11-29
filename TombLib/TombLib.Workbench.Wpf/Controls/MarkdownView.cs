@@ -24,11 +24,14 @@ public sealed class MarkdownView : Decorator
         typeof(MarkdownView),
         new PropertyMetadata(string.Empty, OnMarkdownChanged));
 
+    /// <summary>The size of the body text in device-independent pixels when none is set: the size of the text of the interface.</summary>
+    public const double DefaultBodyFontSize = 11.0;
+
     private static readonly MarkdownRenderTheme s_theme = MarkdownRenderTheme.Default with
     {
         MaxWidth = double.PositiveInfinity,
         MaxHeight = double.PositiveInfinity,
-        BodyFontSize = 11.0
+        BodyFontSize = DefaultBodyFontSize
     };
 
     private static readonly MarkdownRenderOptions s_options = MarkdownRenderOptions.Default with
@@ -43,6 +46,14 @@ public sealed class MarkdownView : Decorator
         typeof(bool),
         typeof(MarkdownView),
         new PropertyMetadata(false, OnMarkdownChanged));
+
+    /// <summary>Identifies the <see cref="BodyFontSize"/> dependency property.</summary>
+    public static readonly DependencyProperty BodyFontSizeProperty = DependencyProperty.Register(
+        nameof(BodyFontSize),
+        typeof(double),
+        typeof(MarkdownView),
+        new PropertyMetadata(DefaultBodyFontSize, OnMarkdownChanged),
+        static value => value is double size && double.IsFinite(size) && size > 0.0 && size <= MarkdownRenderTheme.MaxFontSize);
 
     /// <summary>Gets or sets the Markdown text to show.</summary>
     public string Markdown
@@ -59,6 +70,15 @@ public sealed class MarkdownView : Decorator
     {
         get => (bool)GetValue(IsPlainTextProperty);
         set => SetValue(IsPlainTextProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the size of the body text in device-independent pixels; the headings are scaled from it, and plain text has it too. The font family is the one of the interface.
+    /// </summary>
+    public double BodyFontSize
+    {
+        get => (double)GetValue(BodyFontSizeProperty);
+        set => SetValue(BodyFontSizeProperty, value);
     }
 
     // A link that the shell cannot open is not handled; the renderer then ignores the click.
@@ -82,6 +102,8 @@ public sealed class MarkdownView : Decorator
         var view = (MarkdownView)sender;
         string text = view.GetValue(MarkdownProperty) as string ?? string.Empty;
 
-        view.Child = text.Length == 0 ? null : view.IsPlainText ? MarkdownRenderer.CreatePlainTextContent(text, s_theme, s_options) : MarkdownRenderer.CreateContent(text, s_theme, s_options);
+        MarkdownRenderTheme theme = s_theme with { BodyFontSize = view.BodyFontSize };
+
+        view.Child = text.Length == 0 ? null : view.IsPlainText ? MarkdownRenderer.CreatePlainTextContent(text, theme, s_options) : MarkdownRenderer.CreateContent(text, theme, s_options);
     }
 }

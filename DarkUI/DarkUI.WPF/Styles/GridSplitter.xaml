@@ -16,4 +16,66 @@
 			</Trigger>
 		</Style.Triggers>
 	</Style>
+
+	<!--
+		A splitter that shows the grip of the TombIDE design (list conventions): five dashes of 2 by 2 px, 3 px apart, centred in the hit area of the splitter, in the Border_High colour
+		(Text on hover and while dragging). It is a column splitter by default (a vertical line of dashes) and a row splitter when its ResizeDirection is Rows (a horizontal line). The hit
+		area is the splitter itself: give it the width or the height of the gap between the panes. It draws no fill of its own.
+	-->
+	<Style x:Key="GripGridSplitterStyle" TargetType="{x:Type GridSplitter}">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type GridSplitter}">
+					<Border
+						Background="{TemplateBinding Background}"
+						SnapsToDevicePixels="True">
+						<Grid
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							IsHitTestVisible="False">
+							<Line
+								x:Name="VerticalGrip"
+								Width="2"
+								Height="22"
+								X1="1"
+								X2="1"
+								Y1="0"
+								Y2="22"
+								Stroke="{DynamicResource Brush_Border_High}"
+								StrokeDashArray="1 1.5"
+								StrokeThickness="2" />
+							<Line
+								x:Name="HorizontalGrip"
+								Width="22"
+								Height="2"
+								Visibility="Collapsed"
+								X1="0"
+								X2="22"
+								Y1="1"
+								Y2="1"
+								Stroke="{DynamicResource Brush_Border_High}"
+								StrokeDashArray="1 1.5"
+								StrokeThickness="2" />
+						</Grid>
+					</Border>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="ResizeDirection" Value="Rows">
+							<Setter TargetName="VerticalGrip" Property="Visibility" Value="Collapsed" />
+							<Setter TargetName="HorizontalGrip" Property="Visibility" Value="Visible" />
+						</Trigger>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="VerticalGrip" Property="Stroke" Value="{DynamicResource Brush_Text}" />
+							<Setter TargetName="HorizontalGrip" Property="Stroke" Value="{DynamicResource Brush_Text}" />
+						</Trigger>
+						<Trigger Property="IsDragging" Value="True">
+							<Setter TargetName="VerticalGrip" Property="Stroke" Value="{DynamicResource Brush_Text}" />
+							<Setter TargetName="HorizontalGrip" Property="Stroke" Value="{DynamicResource Brush_Text}" />
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
 </ResourceDictionary>
