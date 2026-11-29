@@ -20,12 +20,6 @@ public sealed record EngineFeatures
 	/// <summary>Whether a new level offers the horizon option.</summary>
 	public bool HorizonSetting { get; init; }
 
-	/// <summary>Whether the project settings offer a startup image (<c>load.bmp</c>).</summary>
-	public bool StartupImage { get; init; }
-
-	/// <summary>Whether the project settings offer an in-game logo (<c>data/uklogo.pak</c>).</summary>
-	public bool InGameLogo { get; init; }
-
 	/// <summary>The argument that launches the game in debug mode, or <see langword="null"/> when the engine has none.</summary>
 	public string? DebugLaunchArgument { get; init; }
 

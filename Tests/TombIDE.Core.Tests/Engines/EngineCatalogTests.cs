@@ -162,8 +162,8 @@ public class EngineCatalogTests
 		Assert.AreEqual(1, s_catalog.Engines.Count(static engine => engine.Features.Flep));
 
 		CollectionAssert.AreEqual(new[] { EngineIds.Ten }, s_catalog.Engines.Where(static engine => engine.Features.DebugLaunchArgument is not null).Select(static engine => engine.Id).ToArray());
-		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Features.StartupImage).Select(static engine => engine.Id).ToArray(), "Item 41");
-		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Features.InGameLogo).Select(static engine => engine.Id).ToArray(), "Item 41");
+		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Images.Find("loading-screen")?.Locator is FixedFileLocator { Path: "load.bmp" }).Select(static engine => engine.Id).ToArray(), "Item 41");
+		CollectionAssert.AreEqual(new[] { EngineIds.Trle, EngineIds.Trng }, s_catalog.Engines.Where(static engine => engine.Images.Find("title-logo")?.Locator is PakImageLocator).Select(static engine => engine.Id).ToArray(), "Item 41");
 
 		// Item 37: the launch gate.
 		Assert.AreEqual("script.dat", s_catalog.Get(EngineIds.Trle).Features.CompiledScriptFile);

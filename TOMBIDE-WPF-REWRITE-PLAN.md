@@ -823,7 +823,7 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       with a live preview), In-game images (slots from the engine record, each full-screen picture with a screen
       shape preview). Publish and Delete Logs stay on the Level Manager (6.7, 6.8). Every old control has a place
       (U12); the old WinForms section is not moved into a temporary project.
-- [ ] 8.2a Engine image slots (Core, data). `TombIDE.Core/Engines/ImageSlot.cs`: `ImageSlot` (id, label key,
+- [x] 8.2a Engine image slots (Core, data). `TombIDE.Core/Engines/ImageSlot.cs`: `ImageSlot` (id, label key,
       locator, rules, blank kind, default source, screen fit); the locators `FixedFile`, `PakImage`,
       `GameflowJsonPath` (gameflow file and JSON path, the picture folders in the order the game searches them:
       both TRX layouts, `Engine\cfg\trN` with `Engine\data\images` and `Engine\games\trN-custom` with its own
@@ -834,6 +834,17 @@ ScriptingStudio suite 956 of 957 (1 skipped); the two timing flakes of the phase
       logos; `ShapeVersions` (TRX: `WxH` folders next to the picture holding the same file name, the picture ranked
       as 16:9). `EngineDefinition.Images` replaces `EngineFeatures.StartupImage` and `InGameLogo`; the launcher
       sections follow `ProjectStructure` (a launcher exists). Tests: the slots of all eight engines (U10). Size S.
+      Done (2026-11-29). `ImageSlot` (id, label key, locator, rules, blank, default, fit, shape versions, may be not set, missing is information, script link file), the locators
+      `FixedFileLocator`, `PakImageLocator` and the script references `GameflowJsonPathLocator` (a JSON path with array filters such as
+      `title.sequence[type=display_picture,legal=true].path`, and the layouts: the game flow file, the folder that new pictures are written to, and the folders the game searches in
+      order), `LuaCallLocator` and `LuaLevelPropertyLocator`; `ImageRules` (native and accepted extensions, the conversion target, the BMP depth, the allowed sizes, the alpha rule,
+      black as the transparent key); `ImageDefault` (a template file or an entry of an archive of the templates folder); `ScreenFit` (None, Stretch, Smart, Cover);
+      `ShapeVersionRules` (the shape that the game ranks the picture as, and the shapes that the page offers); `ScreenShape` and `ImageSize`. `EngineDefinition.Images` replaces
+      `EngineFeatures.StartupImage` and `InGameLogo`; the data is in `EngineImageSlots` (the classic engines: loading screen and logo; TRX: legal screen and menu image, both
+      layouts for each of the three games; the Tomb Engine: loading screen, title loading screen, intro image and logo; TR2Main and tomb3 have none). A slot's id is stable
+      (`loading-screen`, `title-logo`, `legal-screen`, `menu-image`, `title-loading-screen`, `intro-image`) and its label key is `Game.Slot.<Name>` (the strings are for 8.2d and
+      8.2e). Tests (`ImageSlotTests`, 24): the slots of all eight engines, both TRX layouts, the fit and versions of each, and that every picture a package ships is in the bundled
+      templates (a real read of the archives).
 - [ ] 8.2b Image services (Core). `TombIDE.Core/Game/`: `ImageInspector` (size, format, bit depth, alpha
       histogram), `ImageFixes` (fit, resize down, round alpha, crop to a shape, 24-bit BMP, PNG), `UkLogoPak` (read
       and write the PAK), `ImageSlotStore` (resolve a slot to its file as the game does, write atomically, Use Blank,
@@ -1089,6 +1100,7 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Splitter grips | One keyed style, `GripGridSplitterStyle` in DarkUI.WPF (five 2 by 2 px dashes, 3 px apart, Border_High; Text on hover and drag; a row splitter draws them horizontally), on the list and details splitters of the Level Manager and the Plugin Manager, the banner and description splitter, and the new Output splitter. The default GridSplitter style of DarkUI.WPF is not changed, so the other tools keep theirs | Owner decision (2026-11-29) |
 | Level Manager Output pane height | A splitter with the grip above the Output pane resizes it; the pane is at least 120 px and the list and details at least 240 px. The height is the user's, in `IdeSettings.json` (`BuildOutputHeight`, written 400 ms after the last change), not the project's; the default stays 206 px. A page that is open already does not follow a change made on the page of another project until it is made again (to confirm) | Owner decision (2026-11-29) |
 | Download More Plugins button | A header button of the style of Re-build All Levels and Publish... (the external-link icon is fixed, the same for every source), not a hyperlink. `PluginLayout.DownloadAddress` is now `DownloadSources`, a list of `{ Label, Address }` in the engine data (no user file). One source opens its page; several open a list under the button (right edge on the button, an arrow on the button shows it) with each label and its domain in muted text, and the Command Center command opens that list. TRNG has its one source; the label "Community forum thread" is a placeholder until the owner gives the curated list; a second source is one more `new(label, address)` in `BuiltInEngines.cs` | Owner decision (2026-11-29); label to confirm |
+| Image slot data | The slots of an engine, their locators (fixed file, pak image, the name in a game flow or Lua script), rules, fit mode and defaults are in `EngineDefinition.Images` (`EngineImageSlots`); the page, the services and the Command Center entries have no engine branch. A TRX project has two layouts (the game flow in `cfg/trN` with the pictures in `data/images`, or in `games/trN-custom` with its own `images`), the first whose game flow file exists is the project's; the folders of the layout are in the order the game searches them | Follows from the design (U10, U18) |
 
 ## 6a. Later, only if users ask for it
 

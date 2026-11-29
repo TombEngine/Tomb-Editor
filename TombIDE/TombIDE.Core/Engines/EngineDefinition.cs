@@ -53,6 +53,9 @@ public sealed record EngineDefinition
 	/// <summary>What a new project of the engine is made of.</summary>
 	public required InstallLayout Install { get; init; }
 
+	/// <summary>The pictures of the game that the Game page changes (plan step 8.2a); an engine with none has no image slots.</summary>
+	public EngineImages Images { get; init; } = EngineImages.None;
+
 	/// <summary>The optional features.</summary>
 	public EngineFeatures Features { get; init; } = EngineFeatures.None;
 

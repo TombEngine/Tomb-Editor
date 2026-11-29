@@ -54,6 +54,7 @@ public static class BuiltInEngines
 			DebugLaunchArgument = "-debug",
 			OpensScriptFolderInCodeEditor = true
 		},
+		Images = EngineImageSlots.TombEngine(),
 		Levels = new()
 		{
 			AmbientSoundId = 110,
@@ -104,11 +105,10 @@ public static class BuiltInEngines
 		Features = new()
 		{
 			HorizonSetting = true,
-			StartupImage = true,
-			InGameLogo = true,
 			ShowsVersionNumber = false,
 			CompiledScriptFile = "script.dat"
 		},
+		Images = EngineImageSlots.Classic(),
 		Levels = new()
 		{
 			AmbientSoundId = 110,
@@ -148,11 +148,10 @@ public static class BuiltInEngines
 				DownloadSources = [new("Community forum thread", "https://www.tombraiderforums.com/showpost.php?p=7636390")]
 			},
 			HorizonSetting = true,
-			StartupImage = true,
-			InGameLogo = true,
 			Flep = true,
 			CompiledScriptFile = "script.dat"
 		},
+		Images = EngineImageSlots.Classic(),
 		Levels = new()
 		{
 			AmbientSoundId = 110,
@@ -178,6 +177,7 @@ public static class BuiltInEngines
 		musicPackUrl: "https://lostartefacts.dev/aux/tr1x/music.zip", // Hard-coded on purpose (item 28).
 		originalAudioFiles: [],
 		levelBadge: "TR1_LVL",
+		pictures: new("legal.webp", "title.webp"),
 		install: new() { PresetArchive = "TR1.zip", Layers = ["Sounds/TR1.zip"], LauncherIcon = "Defaults/Game Icons/TR1.ico", CreatedFolders = ["music"] }); // The legacy icon is named after the game version, which is TR1 for a TR1X project.
 
 	private static EngineDefinition CreateTr2x() => CreateTrx(
@@ -193,6 +193,7 @@ public static class BuiltInEngines
 		musicPackUrl: "https://lostartefacts.dev/aux/tr2x/music.zip",
 		originalAudioFiles: [],
 		levelBadge: "TR2_LVL",
+		pictures: new("legal_eu.webp", "title_eu.webp"),
 		install: new() { PresetArchive = "TR2X.zip", Layers = ["Sounds/TR2.zip"], LauncherIcon = "Defaults/Game Icons/TR2X.ico", CreatedFolders = ["music"] });
 
 	private static EngineDefinition CreateTr3x() => CreateTrx(
@@ -208,6 +209,7 @@ public static class BuiltInEngines
 		musicPackUrl: null,
 		originalAudioFiles: ["cdaudio.wad"], // Item 29.
 		levelBadge: "TR3_LVL",
+		pictures: new("legal_eu.webp", "title_eu.webp"),
 		install: new() { PresetArchive = "TR3X.zip", Layers = ["Sounds/TR3.zip"], LauncherIcon = "Defaults/Game Icons/TR3X.ico", CreatedFolders = ["audio"] });
 
 	private static EngineDefinition CreateTr2Main() => new()
@@ -271,6 +273,9 @@ public static class BuiltInEngines
 			EmptySavesFolder: true)
 	};
 
+	// The pictures of a TRX package that the game flow names: the legal screen and the menu image, file names in Engine/data/images.
+	private sealed record TrxPictures(string Legal, string Menu);
+
 	// The three games of the TRX engine are one executable with a different game folder (items 4, 6, 8, 9, 13, 14, 49, 52, 53, 56, 57, 58).
 	private static EngineDefinition CreateTrx(
 		string id,
@@ -285,6 +290,7 @@ public static class BuiltInEngines
 		string? musicPackUrl,
 		string[] originalAudioFiles,
 		string levelBadge,
+		TrxPictures pictures,
 		InstallLayout install) => new()
 		{
 			Install = install,
@@ -298,6 +304,7 @@ public static class BuiltInEngines
 			MusicPackUrl = musicPackUrl,
 			OriginalAudioFiles = originalAudioFiles,
 			Trx = identity,
+			Images = EngineImageSlots.Trx(identity.GameFolder, "Presets/" + install.PresetArchive, pictures.Legal, pictures.Menu),
 			Executables = new(executableNames),
 			Script = new()
 			{
