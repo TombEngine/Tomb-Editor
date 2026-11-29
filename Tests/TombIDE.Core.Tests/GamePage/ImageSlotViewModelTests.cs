@@ -387,6 +387,8 @@ public class ImageSlotViewModelTests
 		Assert.IsTrue(File.Exists(_harness.EngineFile("data/images/legal.png")), "The picture is saved as PNG.");
 		Assert.IsTrue(File.Exists(_harness.EngineFile("data/images/4x3/legal.png")), "So is its version.");
 		StringAssert.Contains(legal.FileLine, "legal.png");
+		Assert.IsTrue(legal.ShapeMenu!.RemoveVersionCommand.CanExecute(null), "The menu was made while the write held the page busy; its commands look again when the page is idle (real exe, 8.2f).");
+		Assert.IsTrue(legal.ShapeMenu.AddVersionCommand.CanExecute(null));
 	}
 
 	[TestMethod]

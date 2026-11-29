@@ -43,6 +43,8 @@ public sealed class ImageSlotViewModel : ObservableObject
 	private ImageCandidate? _pending;
 	private ScreenShape? _pendingShape;
 	private NoticeViewModel? _error;
+	private AsyncRelayCommand? _addVersionCommand;
+	private AsyncRelayCommand? _removeVersionCommand;
 	private NoticeViewModel? _notice;
 	private IReadOnlyList<GameProblem> _problems = [];
 	private IReadOnlyList<SlotActionViewModel> _actions = [];
@@ -303,6 +305,10 @@ public sealed class ImageSlotViewModel : ObservableObject
 		ResetCommand.NotifyCanExecuteChanged();
 		RemoveCommand.NotifyCanExecuteChanged();
 		ShowInExplorerCommand.NotifyCanExecuteChanged();
+
+		// The menu of the chip is made while a write still holds the page busy, so its commands have to look again when the page is idle.
+		_addVersionCommand?.NotifyCanExecuteChanged();
+		_removeVersionCommand?.NotifyCanExecuteChanged();
 	}
 
 	// The slot as a whole is read again: what the preview draws, the lines of text, the actions, the notice and the problems.
@@ -413,14 +419,17 @@ public sealed class ImageSlotViewModel : ObservableObject
 		string addText = offersVersion ? _text.Format(hasVersion ? "TombIDE.Shell.Game.Shape.Replace" : "TombIDE.Shell.Game.Shape.Add", screen.Name) : string.Empty;
 		string removeText = offersVersion && hasVersion ? _text.Format("TombIDE.Shell.Game.Shape.Remove", screen.Name) : string.Empty;
 
+		_addVersionCommand = new AsyncRelayCommand(AddVersionAsync, () => CanChange() && offersVersion);
+		_removeVersionCommand = new AsyncRelayCommand(RemoveVersionAsync, () => CanChange() && hasVersion);
+
 		return new ShapeMenuViewModel(
 			screen,
 			items,
 			_text["TombIDE.Shell.Game.Shape.Note." + Slot.Fit],
 			addText,
-			new AsyncRelayCommand(AddVersionAsync, () => CanChange() && offersVersion),
+			_addVersionCommand,
 			removeText,
-			new AsyncRelayCommand(RemoveVersionAsync, () => CanChange() && hasVersion));
+			_removeVersionCommand);
 	}
 
 	private void UpdateTexts()
