@@ -25,15 +25,25 @@ public sealed class ImageProblemText(Localizer text)
 	/// Gets the sentence of a problem row.
 	/// </summary>
 	/// <param name="problem">The problem.</param>
+	/// <param name="pictureFileName">The file name of the main picture of the slot, which a version shares.</param>
 	/// <returns>What is wrong, and what the game accepts.</returns>
-	public string Sentence(ImageProblem problem) => problem.Kind switch
+	public string Sentence(ImageProblem problem, string pictureFileName = "") => problem.Kind switch
 	{
 		ImageProblemKind.Size => text.Format("TombIDE.Shell.Game.Problem.Size.Text", problem.Actual?.ToString() ?? string.Empty, JoinSizes(problem.Expected)),
-		ImageProblemKind.VersionFileName => text.Format("TombIDE.Shell.Game.Problem.VersionFileName.Text", problem.FileName ?? string.Empty),
+		ImageProblemKind.VersionFileName when problem.Shape is not null => text.Format("TombIDE.Shell.Game.Problem.VersionFileName.Text", pictureFileName, TypeName(problem.FileName)),
+		ImageProblemKind.VersionFileName => text.Format("TombIDE.Shell.Game.Problem.VersionFileName.PictureText", TypeName(problem.FileName)),
 		ImageProblemKind.VersionShape => text.Format("TombIDE.Shell.Game.Problem.VersionShape.Text", problem.Shape?.Name ?? string.Empty),
 		ImageProblemKind.Missing => text.Format("TombIDE.Shell.Game.Problem.Missing.Text", problem.FileName ?? string.Empty),
 		_ => text["TombIDE.Shell.Game.Problem." + problem.Kind + ".Text"]
 	};
+
+	/// <summary>
+	/// Gets the name of a file type as it reads in a sentence.
+	/// </summary>
+	/// <param name="extension">The extension, with its dot.</param>
+	/// <returns>The type: <c>WEBP</c>.</returns>
+	private static string TypeName(string? extension)
+		=> (extension ?? string.Empty).TrimStart('.').ToUpperInvariant();
 
 	/// <summary>
 	/// Gets the label of the button of a fix.

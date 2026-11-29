@@ -293,6 +293,10 @@ public sealed class ImageSlotViewModel : ObservableObject
 		await UseOrWaitAsync(candidate, shape);
 	}
 
+	// The file name of the main picture, which a version shares.
+	private string PictureFileName
+		=> _state?.PicturePath is { } path ? Path.GetFileName(path) : string.Empty;
+
 	private Func<Project> Current => () => _session.Session.Project;
 
 	private bool CanChange()
@@ -539,13 +543,13 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			notice = CreatePendingNotice(pending);
 
-			problems.AddRange(pending.Problems.Select(problem => new GameProblem(Section, Id, Label, _problemText.Subject(problem) + ": " + _problemText.Sentence(problem))));
+			problems.AddRange(pending.Problems.Select(problem => new GameProblem(Section, Id, Label, _problemText.Subject(problem) + ": " + _problemText.Sentence(problem, PictureFileName))));
 		}
 		else if (_state is { CountedProblems.Count: > 0 } state)
 		{
 			notice = CreateStateNotice(state);
 
-			problems.AddRange(state.CountedProblems.Select(problem => new GameProblem(Section, Id, Label, _problemText.Subject(problem) + ": " + _problemText.Sentence(problem))));
+			problems.AddRange(state.CountedProblems.Select(problem => new GameProblem(Section, Id, Label, _problemText.Subject(problem) + ": " + _problemText.Sentence(problem, PictureFileName))));
 		}
 
 		_notice = _error ?? notice;
@@ -586,7 +590,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 	private NoticeProblem CreateProblemRow(ImageProblem problem, Func<ImageFixKind, Task> apply)
 		=> new(
 			_problemText.Subject(problem),
-			_problemText.Sentence(problem),
+			_problemText.Sentence(problem, PictureFileName),
 			NoticeSeverity.Warning,
 			[.. problem.Fixes.Select(fix => new NoticeAction(_problemText.FixLabel(fix, problem), new AsyncRelayCommand(() => apply(fix)), AutomationId: "Fix" + fix))]);
 

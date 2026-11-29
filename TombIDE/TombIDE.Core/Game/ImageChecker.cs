@@ -46,7 +46,7 @@ internal static class ImageChecker
 				problems.Add(new ImageProblem(ImageProblemKind.VersionShape, [ImageFixKind.CropToShape]) { Shape = shape, Actual = info.Size });
 
 			if (!savesBothAsPng && context.MainExtension is { } main && !CanBeSavedAs(main, format, sourceExtension, rules, bitsPerPixel, pixelsChanged))
-				problems.Add(new ImageProblem(ImageProblemKind.VersionFileName, [ImageFixKind.SaveBothAsPng]) { FileName = main });
+				problems.Add(new ImageProblem(ImageProblemKind.VersionFileName, [ImageFixKind.SaveBothAsPng]) { FileName = main, Shape = shape });
 		}
 		else if (!savesBothAsPng && context.VersionExtensions is { Count: > 0 } versions)
 		{

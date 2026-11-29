@@ -2753,7 +2753,8 @@
 				},
 				"VersionFileName": {
 					"Subject": "File name",
-					"Text": "A version has the file name of the picture, so it has to be a file named {0}."
+					"Text": "A version uses the main picture's file name ({0}), so it has to be a {1} file too. Saving both as PNG keeps the names matched.",
+					"PictureText": "The versions of this picture use its file name, so they have to be {0} files too, which TombIDE cannot write. Saving both as PNG keeps the names matched."
 				},
 				"VersionShape": {
 					"Subject": "Shape",

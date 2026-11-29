@@ -378,6 +378,7 @@ public class ImageSlotViewModelTests
 		NoticeViewModel notice = legal.Notice ?? throw new AssertFailedException("No notice.");
 
 		Assert.AreEqual("TombIDE.Shell.Game.Problem.VersionFileName.Subject", notice.Problems[0].Subject);
+		Assert.AreEqual("TombIDE.Shell.Game.Problem.VersionFileName.Text(legal.webp|WEBP)", notice.Problems[0].Text, "The text names the file of the main picture and its type, not only an extension.");
 		Assert.AreEqual("TombIDE.Shell.Game.Fix.SaveBothAsPng", notice.Problems[0].FixList[0].Label);
 
 		notice.FooterActions[^1].Command.Execute(null);

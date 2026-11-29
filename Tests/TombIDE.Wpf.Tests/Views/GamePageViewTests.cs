@@ -188,6 +188,21 @@ public class GamePageViewTests
 	}
 
 	[TestMethod]
+	public void AProblemRowHasItsHairlineAboveItAndNothingBelow()
+	{
+		WpfTestHost.Run(() =>
+		{
+			var row = new ProblemRow { Subject = "Size:", Text = "The picture is 1 x 1.", Style = (Style)Application.Current.FindResource(typeof(ProblemRow)) };
+
+			_ = WpfTestHost.Render(row, 400, 60, "problem-row");
+
+			var border = (Border)VisualTreeHelper.GetChild(row, 0);
+
+			Assert.AreEqual(new Thickness(0, 1, 0, 0), border.BorderThickness, "The row is told apart from what is above it; the footer of a notice has the line below the last row.");
+		});
+	}
+
+	[TestMethod]
 	public void TheIconSectionShowsEveryImageAtItsRealSizeOnADarkAndALightSurface()
 	{
 		using var harness = new GamePageHarness();

@@ -466,7 +466,7 @@
 	</DataTemplate>
 	<!--
 		A row of problems (design U20): the 14 px icon on the first 16 px line, the subject in semibold, the text that wraps, and under the text the buttons of its fixes, which are toolbar buttons
-		whose icon and label line up with the text (6 px of button padding to the left). The rows are 8 px apart over a Border_Low hairline. The Problems tab of the Level Manager and the notices share it.
+		whose icon and label line up with the text (6 px of button padding to the left). Each row has a Border_Low hairline above it, so that neighbouring rows and the header over the first row are told apart, and nothing is drawn after the last row (a footer has its own top line). The Problems tab of the Level Manager and the notices share it.
 	-->
 	<Style TargetType="{x:Type controls:ProblemRow}">
 		<Setter Property="Focusable" Value="False" />
@@ -477,7 +477,7 @@
 					<Border
 						Padding="0,8"
 						BorderBrush="{DynamicResource Brush_Border_Low}"
-						BorderThickness="0,0,0,1">
+						BorderThickness="0,1,0,0">
 						<Grid>
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="22" />

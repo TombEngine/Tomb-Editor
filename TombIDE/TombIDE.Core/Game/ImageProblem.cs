@@ -82,10 +82,10 @@ public sealed record ImageProblem(ImageProblemKind Kind, IReadOnlyList<ImageFixK
 	/// <summary>The size that the default fix makes, for <see cref="ImageProblemKind.Size"/>.</summary>
 	public ImageSize? Target { get; init; }
 
-	/// <summary>The shape of the version, for <see cref="ImageProblemKind.VersionShape"/>.</summary>
+	/// <summary>The shape of the version, for <see cref="ImageProblemKind.VersionShape"/> and for <see cref="ImageProblemKind.VersionFileName"/> of a version that is added (not of the picture itself).</summary>
 	public ScreenShape? Shape { get; init; }
 
-	/// <summary>A file name that the problem is about (the picture that is missing; the name that a version has to have).</summary>
+	/// <summary>A file name that the problem is about (the picture that is missing; the extension that a version has to have, or that the picture would have).</summary>
 	public string? FileName { get; init; }
 
 	/// <summary>Whether the problem has a fix.</summary>

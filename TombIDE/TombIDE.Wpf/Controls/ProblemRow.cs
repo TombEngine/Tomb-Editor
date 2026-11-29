@@ -6,7 +6,7 @@ namespace TombIDE.Wpf.Controls;
 
 /// <summary>
 /// A row of problems (design U20): a 14 px icon on the first 16 px line, the subject in semibold ("Size:"), the text that wraps, and under the text the content of the row (the toolbar
-/// buttons of its fixes), over a hairline with 8 px padding. The Problems tab of the Level Manager and the notices of the Game page use the same row, so that a problem looks the same
+/// buttons of its fixes), under a hairline with 8 px padding. The Problems tab of the Level Manager and the notices of the Game page use the same row, so that a problem looks the same
 /// wherever it is told. The style <c>ProblemRowStyle</c> in <c>ShellStyles.xaml</c> is its template.
 /// </summary>
 public sealed class ProblemRow : ContentControl
