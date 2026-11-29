@@ -2,6 +2,7 @@ using Nickelony.Toolkit.Localization;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Studio;
@@ -39,7 +40,8 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 	/// <param name="application">The application, which File &gt; Exit of the studio closes.</param>
 	/// <param name="status">Where the studio's silent changes are reported.</param>
 	/// <param name="text">The texts.</param>
-	public ScriptingSessionStudio(ProjectSession session, IAsyncDisposable services, IScriptingStudioHost host, IApplicationHost application, IShellStatus status, Localizer text)
+	/// <param name="dispatcher">The dispatcher of the thread of the studio (the UI thread), which every request of the session runs on.</param>
+	public ScriptingSessionStudio(ProjectSession session, IAsyncDisposable services, IScriptingStudioHost host, IApplicationHost application, IShellStatus status, Localizer text, Dispatcher dispatcher)
 	{
 		_session = session;
 		_services = services;
@@ -47,7 +49,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 		_application = application;
 		_status = status;
 		_text = text;
-		_requests = new StudioRequestMapper(host.Requests);
+		_requests = new StudioRequestMapper(host.Requests, dispatcher);
 
 		host.ExitRequested += OnExitRequested;
 		host.ExternalContentChanged += OnExternalContentChanged;

@@ -1,7 +1,9 @@
 using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 using TombIDE.Core.Sessions;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Studio;
@@ -29,11 +31,14 @@ public sealed class SessionStudioFactory(StudioContainers containers, IApplicati
 
 		try
 		{
+			// The studio belongs to the thread that makes it (its editors and documents do): the requests of the session run on the dispatcher of that thread. A thread without one cannot host a studio.
+			Dispatcher dispatcher = Dispatcher.FromThread(Thread.CurrentThread) ?? throw new InvalidOperationException("The Scripting Studio is made on a thread that has no dispatcher.");
+
 			container = containers.Create();
 
 			IScriptingStudioHost host = container.Hosts.Create(new ProjectSessionScriptingSource(session));
 
-			return new ScriptingSessionStudio(session, container, host, application, status, text);
+			return new ScriptingSessionStudio(session, container, host, application, status, text, dispatcher);
 		}
 		catch (Exception exception)
 		{

@@ -190,7 +190,7 @@ public class ScriptingSessionStudioTests
 			Session = WpfTestHost.Await(parts.OpenAsync("Studio " + Guid.NewGuid().ToString("N")[..6], EngineIds.Ten)).Session;
 			Host = new RecordingHost();
 			Services = new DisposeCounter();
-			Studio = new ScriptingSessionStudio(Session, Services, Host, parts.Host, parts.StatusBar, parts.Text);
+			Studio = new ScriptingSessionStudio(Session, Services, Host, parts.Host, parts.StatusBar, parts.Text, WpfTestHost.Dispatcher);
 		}
 
 		public TombIDE.Core.Sessions.ProjectSession Session { get; }

@@ -29,11 +29,11 @@ public sealed class StudioRequestMapper : ISessionScriptRequests
 	/// Initializes a new instance of the <see cref="StudioRequestMapper"/> class.
 	/// </summary>
 	/// <param name="requests">The requests of the studio of the session.</param>
-	/// <param name="dispatcher">The dispatcher of the thread of the studio, or <see langword="null"/> for the dispatcher of the calling thread.</param>
-	public StudioRequestMapper(IScriptingStudioRequests requests, Dispatcher? dispatcher = null)
+	/// <param name="dispatcher">The dispatcher of the thread of the studio. It is given and not taken from the thread that makes the mapper: a mapper that was made on a pool thread would send every request to a dispatcher that nobody runs, and each request would wait for ever.</param>
+	public StudioRequestMapper(IScriptingStudioRequests requests, Dispatcher dispatcher)
 	{
 		_requests = requests;
-		_dispatcher = dispatcher ?? Dispatcher.CurrentDispatcher;
+		_dispatcher = dispatcher;
 	}
 
 	/// <inheritdoc/>
