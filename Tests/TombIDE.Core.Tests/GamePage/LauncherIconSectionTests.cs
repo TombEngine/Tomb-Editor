@@ -56,10 +56,10 @@ public class LauncherIconSectionTests
 
 		LauncherIconSectionViewModel icon = page.Icon;
 
-		Assert.AreEqual(90, icon.TileSize, "Measured in Explorer at 100 % display scaling: the cell is 96 px and the image covers 90.");
-		Assert.AreEqual(90, LauncherIconSizes.LargeIconsView);
+		Assert.AreEqual(96, icon.TileSize, "Measured in Explorer at 100 % display scaling: the icon of an executable covers the 96 px cell of the Large icons view.");
+		Assert.AreEqual(96, LauncherIconSizes.LargeIconsView);
 		Assert.AreEqual(256, icon.TilePixels?.Width, "The tile shows the 256 px image, scaled down.");
-		Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|90)", icon.TileLabel, "It is labelled as scaled from 256, with the size.");
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|96)", icon.TileLabel, "It is labelled as scaled from 256, with the size.");
 	}
 
 	[TestMethod]

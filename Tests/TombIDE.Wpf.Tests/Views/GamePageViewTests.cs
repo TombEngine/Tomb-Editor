@@ -253,10 +253,10 @@ public class GamePageViewTests
 			Image tileImage = FindAll<Image>(tile).Single();
 
 			Assert.AreEqual(Visibility.Visible, tile.Visibility);
-			Assert.AreEqual(90, tileImage.ActualWidth, 0.5, "The tile is the size that Explorer draws in its Large icons view.");
-			Assert.AreEqual(90, tileImage.ActualHeight, 0.5);
+			Assert.AreEqual(96, tileImage.ActualWidth, 0.5, "The tile is the size that Explorer draws in its Large icons view.");
+			Assert.AreEqual(96, tileImage.ActualHeight, 0.5);
 			Assert.IsTrue(tileImage.Source!.Width >= 256, "It is the 256 px image, scaled down.");
-			Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|90)", FindAll<TextBlock>(tile).Single().Text, "It says what it is scaled from, and to.");
+			Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|96)", FindAll<TextBlock>(tile).Single().Text, "It says what it is scaled from, and to.");
 			Assert.IsTrue(ById<Button>(view, "ChangeIcon").IsEnabled);
 			Assert.IsFalse(ById<Button>(view, "ResetIcon").IsEnabled, "The icon is the default.");
 		});
