@@ -134,14 +134,29 @@
 	-->
 	<StackPanel Margin="{x:Static darkUI:Defaults.LargeThickness}">
 		<TextBlock Text="{Binding NameLabel}" />
-		<TextBox
-			x:Name="NameBox"
-			AutomationProperties.AutomationId="RenameName"
-			Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}">
-			<TextBox.Margin>
+		<Grid>
+			<Grid.Margin>
 				<Thickness Top="{x:Static darkUI:Defaults.SmallThicknessWidth}" />
-			</TextBox.Margin>
-		</TextBox>
+			</Grid.Margin>
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="*" />
+				<ColumnDefinition Width="Auto" />
+			</Grid.ColumnDefinitions>
+			<TextBox
+				x:Name="NameBox"
+				AutomationProperties.AutomationId="RenameName"
+				Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+
+			<!--  What follows the name (.exe for a launcher), so that the user types the name and not the extension.  -->
+			<TextBlock
+				Grid.Column="1"
+				Margin="6,0,0,0"
+				VerticalAlignment="Center"
+				AutomationProperties.AutomationId="RenameNameSuffix"
+				Foreground="{DynamicResource Brush_Text_Muted}"
+				Text="{Binding NameSuffix}"
+				Visibility="{Binding HasNameSuffix, Converter={StaticResource VisibleIfTrue}}" />
+		</Grid>
 
 		<Grid MinHeight="30">
 			<Grid.Margin>

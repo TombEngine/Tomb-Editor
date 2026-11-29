@@ -50,6 +50,44 @@ public class RenameDialogViewTests
 	}
 
 	[TestMethod]
+	public void ADialogWithASuffixShowsItAfterTheNameBoxAndOneWithoutShowsNothing()
+	{
+		WpfTestHost.Run(() =>
+		{
+			var launcher = new SuffixDialog(".exe");
+			var view = new RenameDialogView { DataContext = launcher };
+
+			_ = WpfTestHost.Render(view, 520, 200, "rename-dialog-suffix");
+
+			TextBox name = Find<TextBox>(view) ?? throw new AssertFailedException("The name box.");
+			TextBlock suffix = Find<TextBlock>(view, static block => AutomationId(block) == "RenameNameSuffix") ?? throw new AssertFailedException("The suffix.");
+
+			Assert.AreEqual(".exe", suffix.Text);
+			Assert.AreEqual(Visibility.Visible, suffix.Visibility);
+			Assert.IsTrue(suffix.TranslatePoint(new Point(0, 0), view).X >= name.TranslatePoint(new Point(name.ActualWidth, 0), view).X - 0.5, ".exe follows the box.");
+
+			var plain = new RenameDialogView { DataContext = new SuffixDialog(string.Empty) };
+
+			_ = WpfTestHost.Render(plain, 520, 200, "rename-dialog-no-suffix");
+
+			Assert.AreEqual(Visibility.Collapsed, Find<TextBlock>(plain, static block => AutomationId(block) == "RenameNameSuffix")!.Visibility);
+		});
+	}
+
+	private sealed class SuffixDialog : RenameDialogViewModel
+	{
+		public SuffixDialog(string suffix)
+			: base(EchoLocalizer.Create(), "Rename", "Play", "Help")
+			=> NameSuffix = suffix;
+
+		protected override string? ValidateName(string name)
+			=> null;
+
+		protected override void Refresh(string name, bool isValid)
+		{ }
+	}
+
+	[TestMethod]
 	public void TheDialogIs520PixelsWideWithTheNameBoxTheHelpAndTheFolderOption()
 	{
 		string file = CreateFolder("Sunken Archive");
