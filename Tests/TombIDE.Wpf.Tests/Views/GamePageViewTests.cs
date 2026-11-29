@@ -378,7 +378,7 @@ public class GamePageViewTests
 			SplashPreview preview = ById<SplashPreview>(view, "SplashPreview");
 
 			Assert.AreEqual(512.0, preview.ActualWidth, 0.5);
-			Assert.AreEqual(256.0, preview.ActualHeight, 0.5);
+			Assert.AreEqual(357.0, preview.ActualHeight, 0.5, "A 512 px picture is 256 px high and the launcher adds a bar of 26 px above it and one of 75 px below, as it does in its own window (512 x 357).");
 			Assert.IsTrue(FindAll<NumericUpDown>(view).Count() >= 5, "Four opacities and the time.");
 		});
 	}
@@ -409,10 +409,10 @@ public class GamePageViewTests
 			Assert.AreEqual(3.0, page.Splash.DisplayTimeSeconds, 0.001);
 
 			SplashPreview preview = ById<SplashPreview>(view, "SplashPreview");
-			var frame = new RenderTargetBitmap(512, 256, 96, 96, PixelFormats.Pbgra32);
+			var frame = new RenderTargetBitmap(512, 357, 96, 96, PixelFormats.Pbgra32);
 
-			preview.Measure(new Size(512, 256));
-			preview.Arrange(new Rect(0, 0, 512, 256));
+			preview.Measure(new Size(512, 357));
+			preview.Arrange(new Rect(0, 0, 512, 357));
 			frame.Render(preview);
 
 			byte[] pixel = new byte[4];
@@ -514,6 +514,49 @@ public class GamePageViewTests
 			Assert.IsTrue(footer[1].IsDefault, "Fix Both and Use is the default button.");
 			Assert.IsTrue(footer[0].ActualWidth >= 75 && footer[1].ActualWidth >= 75, "A button of a footer is 75 px wide at least.");
 			Assert.IsTrue(footer[1].TranslatePoint(new Point(0, 0), notice).X > footer[0].TranslatePoint(new Point(0, 0), notice).X, "The default button is last.");
+		});
+	}
+
+	[TestMethod]
+	public void TheSplashPreviewDrawsTheBarsOutsideThePictureAtTheHeightsThatTheLauncherHasScaledWithThePicture()
+	{
+		WpfTestHost.Run(() =>
+		{
+			// Measured in the launcher (PLAY.exe -p, PrintWindow): a bar of 26 px above and one of 75 px below, whatever the size of the picture.
+			Assert.AreEqual(26.0, SplashPreview.LauncherTopBarHeight);
+			Assert.AreEqual(75.0, SplashPreview.LauncherBottomBarHeight);
+			Assert.AreEqual(357.0, SplashPreview.GetHeight(512, 512), 0.001, "512 x 256: the window of the launcher is 512 x 357.");
+			Assert.AreEqual(256.0 + (101 * 0.5), SplashPreview.GetHeight(512, 1024), 0.001, "1024 x 512 shown at 512 px: the bars are half as high (the window is 1024 x 613).");
+			Assert.AreEqual(256.0, SplashPreview.GetHeight(512, null), 0.001, "No picture, no bars.");
+
+			var green = BitmapSource.Create(1024, 512, 96, 96, PixelFormats.Bgra32, null, Enumerable.Range(0, 1024 * 512).SelectMany(static _ => new byte[] { 0, 200, 0, 255 }).ToArray(), 1024 * 4);
+			var settings = SplashSettings.Default with { TopBar = SplashBar.Default with { StartColor = new SplashColor(255, 0, 0), EndColor = new SplashColor(255, 0, 0), StartAlpha = 255, EndAlpha = 255 }, BottomBar = SplashBar.Default with { StartColor = new SplashColor(0, 0, 255), EndColor = new SplashColor(0, 0, 255), StartAlpha = 255, EndAlpha = 255 } };
+			var preview = new SplashPreview { Source = green, Settings = settings };
+
+			preview.Measure(new Size(512, double.PositiveInfinity));
+
+			Assert.AreEqual(256.0 + 50.5, preview.DesiredSize.Height, 0.5, "A picture of 1024 px shown at 512 px takes 256 px and the two bars at half height.");
+
+			preview.Arrange(new Rect(0, 0, preview.DesiredSize.Width, preview.DesiredSize.Height));
+
+			var frame = new RenderTargetBitmap(512, 307, 96, 96, PixelFormats.Pbgra32);
+
+			frame.Render(preview);
+
+			Color At(int y)
+			{
+				byte[] pixel = new byte[4];
+
+				frame.CopyPixels(new Int32Rect(100, y, 1, 1), pixel, 4, 0);
+
+				return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
+			}
+
+			Assert.AreEqual(Color.FromRgb(255, 0, 0), At(12), "The top bar is 13 px high.");
+			Assert.AreEqual(Color.FromRgb(0, 200, 0), At(14), "The picture starts under it, whole.");
+			Assert.AreEqual(Color.FromRgb(0, 200, 0), At(13 + 255), "The picture is 256 px high.");
+			Assert.AreEqual(Color.FromRgb(0, 0, 255), At(13 + 257), "The bottom bar is below the picture, 37 or 38 px high.");
+			Assert.AreEqual(Color.FromRgb(0, 0, 255), At(305));
 		});
 	}
 
