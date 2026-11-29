@@ -15,6 +15,35 @@ using TombIDE.Core.Projects;
 namespace TombIDE.Core.Game;
 
 /// <summary>
+/// What the read of <c>splash.xml</c> found.
+/// </summary>
+public enum SplashFileStatus
+{
+	/// <summary>The file is there and is a settings file.</summary>
+	Read,
+
+	/// <summary>The project has no file (or an empty one), so the settings are the defaults and the first write makes the file.</summary>
+	Missing,
+
+	/// <summary>The file is there and cannot be read (another program holds it). The settings are the defaults, and nothing is written over the file.</summary>
+	Unreadable,
+
+	/// <summary>The file is there and is not a settings file (it is not XML, or its root is not <c>Configuration</c>). The settings are the defaults, and nothing is written over the file.</summary>
+	Invalid
+}
+
+/// <summary>
+/// The settings that were read from <c>splash.xml</c>, and what the file was like.
+/// </summary>
+/// <param name="Settings">The settings, in their ranges; the defaults when the file is not there or cannot be used.</param>
+/// <param name="Status">What the file was like.</param>
+public sealed record SplashSettingsRead(SplashSettings Settings, SplashFileStatus Status)
+{
+	/// <summary>Gets a value indicating whether the file can be written: it is a settings file, or it is not there. A file that cannot be read or is not a settings file is never replaced.</summary>
+	public bool CanWrite => Status is SplashFileStatus.Read or SplashFileStatus.Missing;
+}
+
+/// <summary>
 /// Reads and writes <c>splash.xml</c>, the settings of the splash screen of the launcher (plan step 8.2c, decision Q8). The Game page saves on every change, so a write is cheap to ask
 /// for: the changes of one project are written one after the other, atomically (the launcher never reads half a file), and a write that would not change the file is not made.
 /// </summary>
@@ -28,21 +57,22 @@ public interface ISplashSettingsStore
 	string? FindFile(Project project);
 
 	/// <summary>
-	/// Reads the settings. A file that is not there, or that is not a settings file, gives the defaults; a value that is missing or not a value of its kind is the default one, and a
-	/// value out of its range is brought into it.
+	/// Reads the settings. A file that is not there, that cannot be read or that is not a settings file gives the defaults, and the status says which; a value that is missing or not a
+	/// value of its kind is the default one, and a value out of its range is brought into it.
 	/// </summary>
 	/// <param name="currentProject">Gives the project as it is now.</param>
 	/// <param name="cancellationToken">A token that cancels the read.</param>
-	/// <returns>The settings.</returns>
-	Task<SplashSettings> ReadAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
+	/// <returns>The settings, and what the file was like.</returns>
+	Task<SplashSettingsRead> ReadAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Writes the settings. The values are brought into their ranges; the elements of a file that is there are changed in place, so what else the file has is kept.
+	/// Writes the settings. The values are brought into their ranges; the elements of a file that is there are changed in place, so what else the file has is kept. A file that cannot be
+	/// read or is not a settings file is never replaced: the write is refused, since the first edit would otherwise throw away what the file holds.
 	/// </summary>
 	/// <param name="currentProject">Gives the project as it is now; it is asked again when the write has its turn, which follows a rename of the project.</param>
 	/// <param name="settings">The settings.</param>
 	/// <param name="cancellationToken">A token that cancels the write before the file is replaced.</param>
-	/// <returns><see langword="true"/> when the file was written, <see langword="false"/> when it said so already or the project has no launcher.</returns>
+	/// <returns><see langword="true"/> when the file was written, <see langword="false"/> when it said so already, the project has no launcher, or the file cannot be replaced (see <see cref="SplashFileStatus"/>).</returns>
 	/// <exception cref="IOException">The file cannot be written.</exception>
 	Task<bool> WriteAsync(Func<Project> currentProject, SplashSettings settings, CancellationToken cancellationToken = default);
 }
@@ -74,14 +104,17 @@ public sealed class SplashSettingsStore : ISplashSettingsStore
 		=> project.FindProjectLauncher() is null ? null : Path.Combine(project.EngineRoot, FileName);
 
 	/// <inheritdoc/>
-	public Task<SplashSettings> ReadAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+	public Task<SplashSettingsRead> ReadAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 	{
 		return Task.Run(
 			() =>
 			{
-				string? file = FindFile(currentProject());
+				if (FindFile(currentProject()) is not { } file)
+					return new SplashSettingsRead(SplashSettings.Default, SplashFileStatus.Missing);
 
-				return file is not null && TryReadText(file) is { } text ? Parse(text) : SplashSettings.Default;
+				(string? text, SplashFileStatus status) = ReadFile(file);
+
+				return status == SplashFileStatus.Read && text is not null ? new SplashSettingsRead(Parse(text), SplashFileStatus.Read) : new SplashSettingsRead(SplashSettings.Default, status);
 			},
 			cancellationToken);
 	}
@@ -102,7 +135,16 @@ public sealed class SplashSettingsStore : ISplashSettingsStore
 			if (file is null)
 				return false;
 
-			string? existing = TryReadText(file);
+			// A file that cannot be read, or is not a settings file, is left as it is: what it holds is not known, and a fresh file would replace it.
+			(string? existing, SplashFileStatus status) = ReadFile(file);
+
+			if (status is SplashFileStatus.Unreadable or SplashFileStatus.Invalid)
+			{
+				s_logger.Warn("The splash settings {0} were not written: the file is {1}.", file, status);
+
+				return false;
+			}
+
 			string text = Compose(existing, settings.Clamped());
 
 			if (string.Equals(text, existing, StringComparison.Ordinal))
@@ -207,18 +249,29 @@ public sealed class SplashSettingsStore : ISplashSettingsStore
 		return string.Equals(current.Trim(), value, StringComparison.OrdinalIgnoreCase);
 	}
 
-	private static string? TryReadText(string file)
+	// Reads the text of the file and says what the file is. A file with nothing in it holds nothing to lose, so it is as good as none.
+	private static (string? Text, SplashFileStatus Status) ReadFile(string file)
 	{
+		string text;
+
 		try
 		{
-			return File.Exists(file) ? File.ReadAllText(file) : null;
+			if (!File.Exists(file))
+				return (null, SplashFileStatus.Missing);
+
+			text = File.ReadAllText(file);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "The splash settings {0} cannot be read.", file);
 
-			return null;
+			return (null, SplashFileStatus.Unreadable);
 		}
+
+		if (string.IsNullOrWhiteSpace(text))
+			return (null, SplashFileStatus.Missing);
+
+		return TryLoadDocument(text) is null ? (text, SplashFileStatus.Invalid) : (text, SplashFileStatus.Read);
 	}
 
 	private static XDocument? TryLoadDocument(string text)

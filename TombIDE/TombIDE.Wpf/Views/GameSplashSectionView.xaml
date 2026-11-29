@@ -258,7 +258,7 @@
 
 				<StackPanel
 					AutomationProperties.AutomationId="SplashBars"
-					IsEnabled="{Binding AreBarsEnabled}">
+					IsEnabled="{Binding AreBarsEditable}">
 					<ContentControl
 						x:Name="TopBar"
 						Content="{Binding TopBar}"
@@ -274,7 +274,7 @@
 					Margin="0,0,0,8"
 					FontWeight="SemiBold"
 					Text="{loc:Localize ~TombIDE.Shell.Game.View.Splash.Window}" />
-				<Grid>
+				<Grid IsEnabled="{Binding CanEditSettings}">
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition
 							Width="Auto"

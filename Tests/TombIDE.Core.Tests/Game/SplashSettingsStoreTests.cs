@@ -184,19 +184,81 @@ public class SplashSettingsStoreTests
 	}
 
 	[TestMethod]
+	public async Task AFileThatIsNotASettingsFileIsReportedAndNeverWrittenOver()
+	{
+		(Project project, FixtureProject fixture) = CreateProject();
+		string file = FileOf(fixture);
+
+		foreach (string content in new[] { "<Configuration><WindowAccent>DISABLED", "this is not xml at all", "<Settings><WindowAccent>DISABLED</WindowAccent></Settings>" })
+		{
+			File.WriteAllText(file, content);
+
+			SplashSettingsRead read = await _store.ReadAsync(() => project);
+
+			Assert.AreEqual(SplashFileStatus.Invalid, read.Status, content);
+			Assert.IsFalse(read.CanWrite);
+			Assert.AreEqual(SplashSettings.Default, read.Settings, "The page has the defaults to show.");
+
+			Assert.IsFalse(await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 3000 }), "The first edit does not replace the file.");
+			Assert.AreEqual(content, File.ReadAllText(file), "The file is as the user left it.");
+		}
+	}
+
+	[TestMethod]
+	public async Task AFileThatAnotherProgramHoldsIsUnreadableAndIsLeftAlone()
+	{
+		(Project project, FixtureProject fixture) = CreateProject();
+		string file = FileOf(fixture);
+
+		File.WriteAllText(file, TemplateText());
+
+		byte[] before = File.ReadAllBytes(file);
+
+		using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			SplashSettingsRead read = await _store.ReadAsync(() => project);
+
+			Assert.AreEqual(SplashFileStatus.Unreadable, read.Status);
+			Assert.IsFalse(read.CanWrite);
+			Assert.IsFalse(await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 3000 }));
+		}
+
+		CollectionAssert.AreEqual(before, File.ReadAllBytes(file));
+		Assert.AreEqual(SplashFileStatus.Read, (await _store.ReadAsync(() => project)).Status, "The file reads once the other program lets go.");
+	}
+
+	[TestMethod]
+	public async Task AFileWithNothingInItIsAsGoodAsNoneAndTheFirstWriteFillsIt()
+	{
+		(Project project, FixtureProject fixture) = CreateProject();
+		string file = FileOf(fixture);
+
+		Assert.AreEqual(SplashFileStatus.Missing, (await _store.ReadAsync(() => project)).Status);
+
+		File.WriteAllText(file, "  \r\n");
+
+		SplashSettingsRead read = await _store.ReadAsync(() => project);
+
+		Assert.AreEqual(SplashFileStatus.Missing, read.Status);
+		Assert.IsTrue(read.CanWrite);
+		Assert.IsTrue(await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 3000 }));
+		Assert.AreEqual(SplashFileStatus.Read, (await _store.ReadAsync(() => project)).Status);
+	}
+
+	[TestMethod]
 	public async Task AProjectWithoutAFileHasTheDefaultsAndTheFirstWriteMakesTheFile()
 	{
 		(Project project, FixtureProject fixture) = CreateProject();
 
 		Assert.AreEqual(FileOf(fixture), _store.FindFile(project), ignoreCase: true);
-		Assert.AreEqual(SplashSettings.Default, await _store.ReadAsync(() => project));
+		Assert.AreEqual(SplashSettings.Default, (await _store.ReadAsync(() => project)).Settings);
 		Assert.IsFalse(File.Exists(FileOf(fixture)));
 
 		SplashSettings changed = SplashSettings.Default with { DisplayTimeMilliseconds = 3000 };
 
 		Assert.IsTrue(await _store.WriteAsync(() => project, changed));
 		Assert.IsTrue(File.Exists(FileOf(fixture)));
-		Assert.AreEqual(changed, await _store.ReadAsync(() => project));
+		Assert.AreEqual(changed, (await _store.ReadAsync(() => project)).Settings);
 		Assert.AreNotEqual(0xEF, File.ReadAllBytes(FileOf(fixture))[0], "No byte order mark.");
 	}
 
@@ -223,7 +285,7 @@ public class SplashSettingsStoreTests
 
 		_ = await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 90000, TopBar = SplashBar.Default with { StartAlpha = 400 } });
 
-		SplashSettings read = await _store.ReadAsync(() => project);
+		SplashSettings read = (await _store.ReadAsync(() => project)).Settings;
 
 		Assert.AreEqual(5000, read.DisplayTimeMilliseconds);
 		Assert.AreEqual(255, read.TopBar.StartAlpha);
@@ -238,7 +300,7 @@ public class SplashSettingsStoreTests
 
 		await Task.WhenAll(writes);
 
-		SplashSettings read = await _store.ReadAsync(() => project);
+		SplashSettings read = (await _store.ReadAsync(() => project)).Settings;
 
 		Assert.IsTrue(read.DisplayTimeMilliseconds is >= 1000 and <= 2900 && read.DisplayTimeMilliseconds % 100 == 0);
 		Assert.AreEqual(1, Directory.GetFiles(fixture.Absolute("Engine"), "splash*").Length, "No staged file stays behind.");
@@ -251,7 +313,7 @@ public class SplashSettingsStoreTests
 		(Project project, _) = CreateProject(new FixtureOptions { LegacyStructure = true, WithExternalLevel = false });
 
 		Assert.IsNull(_store.FindFile(project));
-		Assert.AreEqual(SplashSettings.Default, await _store.ReadAsync(() => project));
+		Assert.AreEqual(SplashSettings.Default, (await _store.ReadAsync(() => project)).Settings);
 		Assert.IsFalse(await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 2000 }));
 		Assert.IsFalse(SplashPicture.IsSupported(project));
 	}
@@ -271,7 +333,7 @@ public class SplashSettingsStoreTests
 		_ = await _store.WriteAsync(() => calls++ == 0 ? stale : session.Project, SplashSettings.Default with { DisplayTimeMilliseconds = 2200 });
 
 		Assert.IsFalse(Directory.Exists(stale.Root), "The write did not bring the old folder back.");
-		Assert.AreEqual(2200, (await _store.ReadAsync(() => session.Project)).DisplayTimeMilliseconds);
+		Assert.AreEqual(2200, (await _store.ReadAsync(() => session.Project)).Settings.DisplayTimeMilliseconds);
 	}
 
 	[TestMethod]
@@ -282,15 +344,15 @@ public class SplashSettingsStoreTests
 
 		_ = await _store.WriteAsync(() => project, custom);
 
-		SplashSettings before = await _store.ReadAsync(() => project);
+		SplashSettings before = (await _store.ReadAsync(() => project)).Settings;
 
 		_ = await _store.WriteAsync(() => project, SplashSettings.Default);
 
-		Assert.AreEqual(SplashSettings.Default, await _store.ReadAsync(() => project));
+		Assert.AreEqual(SplashSettings.Default, (await _store.ReadAsync(() => project)).Settings);
 
 		_ = await _store.WriteAsync(() => project, before);
 
-		Assert.AreEqual(custom, await _store.ReadAsync(() => project));
+		Assert.AreEqual(custom, (await _store.ReadAsync(() => project)).Settings);
 	}
 
 	[TestMethod]

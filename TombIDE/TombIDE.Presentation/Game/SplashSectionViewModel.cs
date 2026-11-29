@@ -36,6 +36,8 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	private IDisposable? _pendingSave;
 	private Action? _afterSave;
 	private IReadOnlyList<SplashChoice<SplashAccent>> _accentChoices = [];
+	private SplashFileStatus _fileStatus = SplashFileStatus.Read;
+	private NoticeViewModel? _fileNotice;
 	private NoticeViewModel? _error;
 
 	/// <summary>
@@ -61,12 +63,13 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 			.. Enum.GetValues<SplashGradientFlow>().Select(flow => new SplashChoice<SplashGradientFlow>(flow, _text["TombIDE.Shell.Game.Splash.Flow." + flow]))
 		];
 
-		RestoreDefaultsCommand = new RelayCommand(RestoreDefaults, () => _busy.IsIdle && HasLauncher);
+		RestoreDefaultsCommand = new RelayCommand(RestoreDefaults, () => _busy.IsIdle && HasLauncher && CanEditSettings);
 		LivePreviewCommand = new RelayCommand(LivePreview, CanLivePreview);
 
 		Picture.Changed += (_, _) =>
 		{
 			OnPropertyChanged(nameof(AreBarsEnabled));
+			OnPropertyChanged(nameof(AreBarsEditable));
 			OnPropertyChanged(nameof(HasPicture));
 			OnPropertyChanged(nameof(LivePreviewTooltip));
 			LivePreviewCommand.NotifyCanExecuteChanged();
@@ -107,8 +110,17 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	/// <summary>Gets a value indicating whether the project has a splash picture.</summary>
 	public bool HasPicture => Picture.HasPicture;
 
-	/// <summary>Gets a value indicating whether the controls of the bars are usable: the bars show around a picture.</summary>
+	/// <summary>Gets a value indicating whether the bars show: they are drawn around a picture.</summary>
 	public bool AreBarsEnabled => Picture.HasPicture;
+
+	/// <summary>
+	/// Gets a value indicating whether the settings can be changed: <c>splash.xml</c> is a settings file, or it is not there. A file that cannot be read or is not a settings file is left as it
+	/// is, so the controls are disabled and the notice says why.
+	/// </summary>
+	public bool CanEditSettings => _fileStatus is SplashFileStatus.Read or SplashFileStatus.Missing;
+
+	/// <summary>Gets a value indicating whether the controls of the bars are usable: the bars show around a picture, and the file can be written.</summary>
+	public bool AreBarsEditable => AreBarsEnabled && CanEditSettings;
 
 	/// <summary>Gets the settings of the splash screen as they are now, which the preview draws.</summary>
 	public SplashSettings Settings => _settings;
@@ -134,8 +146,8 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		set => Edit(settings => settings with { DisplayTimeMilliseconds = (int)Math.Round(value * 1000.0) });
 	}
 
-	/// <summary>Gets the notice of the section, which says that <c>splash.xml</c> could not be written, or <see langword="null"/>.</summary>
-	public NoticeViewModel? Notice => _error;
+	/// <summary>Gets the notice of the section, which says that <c>splash.xml</c> could not be written, or that it cannot be read and so is not changed; <see langword="null"/> when there is none.</summary>
+	public NoticeViewModel? Notice => _error ?? _fileNotice;
 
 	/// <summary>Gets the tooltip of Live Preview: what it does, or why it cannot run.</summary>
 	public string LivePreviewTooltip
@@ -176,11 +188,17 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		{
 			try
 			{
-				_settings = await _services.Splash.ReadAsync(() => _session.Session.Project);
+				SplashSettingsRead read = await _services.Splash.ReadAsync(() => _session.Session.Project);
+
+				_settings = read.Settings;
+
+				ApplyFileStatus(read.Status);
 			}
 			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 			{
 				s_logger.Warn(exception, "splash.xml of {0} could not be read.", _session.Name);
+
+				ApplyFileStatus(SplashFileStatus.Unreadable);
 			}
 		}
 
@@ -231,7 +249,7 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	// A change of a setting: the settings are kept in range, the controls show them, and the file is written after the last change of a series.
 	private void Edit(Func<SplashSettings, SplashSettings> change)
 	{
-		if (_isLoading)
+		if (_isLoading || !CanEditSettings)
 			return;
 
 		SplashSettings next = change(_settings).Clamped();
@@ -279,6 +297,8 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 				after();
 			else if (written)
 				_services.Status.Report(_text["TombIDE.Shell.Game.Splash.Saved"]);
+			else
+				await CheckFileStatusAsync();
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -290,11 +310,44 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		OnPropertyChanged(nameof(Notice));
 	}
 
+	// The store refused a write, or had nothing to write: the file may have become one that cannot be written since it was read, and then the controls say so.
+	private async Task CheckFileStatusAsync()
+	{
+		try
+		{
+			SplashSettingsRead read = await _services.Splash.ReadAsync(() => _session.Session.Project);
+
+			if (!read.CanWrite && read.Status != _fileStatus)
+			{
+				ApplyFileStatus(read.Status);
+
+				OnPropertyChanged(string.Empty);
+				RestoreDefaultsCommand.NotifyCanExecuteChanged();
+			}
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			s_logger.Warn(exception, "splash.xml of {0} could not be read.", _session.Name);
+		}
+	}
+
+	// What the file is like decides whether the settings can be changed; a file that cannot be written over gets a notice that says why.
+	private void ApplyFileStatus(SplashFileStatus status)
+	{
+		_fileStatus = status;
+		_fileNotice = status switch
+		{
+			SplashFileStatus.Unreadable => new NoticeViewModel(NoticeSeverity.Error, _text["TombIDE.Shell.Game.Splash.FileUnreadable"]) { AutomationId = "SplashFileNotice" },
+			SplashFileStatus.Invalid => new NoticeViewModel(NoticeSeverity.Error, _text["TombIDE.Shell.Game.Splash.FileInvalid"]) { AutomationId = "SplashFileNotice" },
+			_ => null
+		};
+	}
+
 	private void RestoreDefaults()
 	{
 		SplashSettings before = _settings;
 
-		if (before == SplashSettings.Default)
+		if (before == SplashSettings.Default || !CanEditSettings)
 			return;
 
 		_settings = SplashSettings.Default;

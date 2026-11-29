@@ -2613,6 +2613,8 @@
 				"BottomBar": "Bottom bar",
 				"Saved": "Saved splash.xml",
 				"SaveFailed": "splash.xml could not be saved: {0}",
+				"FileUnreadable": "splash.xml cannot be read, so changes are not saved. Another program may be using it.",
+				"FileInvalid": "splash.xml cannot be read as settings, so changes are not saved. Fix the file, or delete it and TombIDE writes a new one.",
 				"Restored": "Restored the default splash settings.",
 				"Flow": {
 					"LeftToRight": "Left to right",

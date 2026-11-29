@@ -25,8 +25,75 @@ public class SplashSectionTests
 	public void DisposeHarness()
 		=> _harness.Dispose();
 
-	private Task<SplashSettings> ReadAsync()
-		=> new SplashSettingsStore().ReadAsync(() => _harness.Project);
+	private async Task<SplashSettings> ReadAsync()
+		=> (await new SplashSettingsStore().ReadAsync(() => _harness.Project)).Settings;
+
+	[TestMethod]
+	public async Task AFileThatCannotBeReadAsSettingsIsToldAndLeftAloneAndTheControlsAreOff()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+		string file = Path.Combine(_harness.Project.EngineRoot, "splash.xml");
+
+		Assert.IsTrue(splash.CanEditSettings);
+		Assert.IsNull(splash.Notice);
+
+		await splash.FlushAsync();
+
+		File.WriteAllText(file, "<Configuration><WindowAccent>DISABLED");
+
+		await splash.RefreshAsync();
+
+		Assert.IsFalse(splash.CanEditSettings);
+		Assert.IsFalse(splash.AreBarsEditable);
+		Assert.IsFalse(splash.RestoreDefaultsCommand.CanExecute(null));
+		Assert.AreEqual(NoticeSeverity.Error, splash.Notice?.Severity);
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.FileInvalid", splash.Notice!.Message);
+
+		// The controls are disabled; an edit that reaches the model all the same is not written.
+		splash.Accent = SplashAccent.None;
+		splash.DisplayTimeSeconds = 4.0;
+		splash.TopBar.StartAlpha = 20;
+
+		Assert.IsFalse(splash.HasPendingSave);
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual("<Configuration><WindowAccent>DISABLED", File.ReadAllText(file), "The file is as the user left it.");
+
+		// Mended, it can be changed again.
+		File.WriteAllText(file, File.ReadAllText(Path.Combine(RepositoryResources.TemplatesDirectory, "Shared", "splash.xml")));
+
+		await splash.RefreshAsync();
+
+		Assert.IsTrue(splash.CanEditSettings);
+		Assert.IsNull(splash.Notice);
+		Assert.AreEqual(splash.AreBarsEnabled, splash.AreBarsEditable, "The bars follow the picture again.");
+	}
+
+	[TestMethod]
+	public async Task AFileThatAnotherProgramHoldsIsToldAsUnreadable()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+		string file = Path.Combine(_harness.Project.EngineRoot, "splash.xml");
+
+		await splash.FlushAsync();
+
+		File.WriteAllText(file, File.ReadAllText(Path.Combine(RepositoryResources.TemplatesDirectory, "Shared", "splash.xml")));
+
+		byte[] before = File.ReadAllBytes(file);
+
+		using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			await splash.RefreshAsync();
+
+			Assert.IsFalse(splash.CanEditSettings);
+			Assert.AreEqual("TombIDE.Shell.Game.Splash.FileUnreadable", splash.Notice?.Message);
+		}
+
+		CollectionAssert.AreEqual(before, File.ReadAllBytes(file));
+	}
 
 	[TestMethod]
 	public async Task TheSettingsOfTheFileAreShownInTheControls()
