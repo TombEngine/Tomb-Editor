@@ -685,6 +685,38 @@ still space-indented (outside the range); the studio project is not covered by t
 | Exit | Every Level Manager flow works on a TombEngine, a TRNG and a TRX test project, including the script requests to the studio. |
 | Size | L |
 
+Phase 6 checkpoint (Opus review, 2026-11-29): 8 findings over `c7dd4b17a..8ff614e59` (6.1 to 6.8 and the owner restyle; 1 high, 2 medium, 4 low, 1 style), fixed in `5205db655..` the commit
+of this note, with tests and new section 6 rows. High: a page whose operation runs (Update Engine, Publish, New Level, Import Level) could be left through the sidebar, the title bar's Back
+and Forward, the Command Center, the engine item and the notice; the page is made again on each visit, so the operation went on without its page and a second engine update could start over
+the same engine folder, and the project could be closed (or the IDE exited) while the update replaced files. `ShellPageViewModel.CanLeave` and `ProjectSessionViewModel.CanLeaveCurrentPage`
+now hold the session on the page (navigation refused, Back, Forward, Rename Project and Update Engine disabled, the close and the exit refused with a message that names the page; New Level
+and Import Level end their operation before they go back). Medium: Delete Logs followed junctions and symbolic links below the engine folder (the recursive `*.log` enumeration of .NET
+enters them) and would have recycled the logs of another folder (`FolderReader.GetOwnFiles` skips reparse points, a `logs` folder that is a link is left); a build of the levels did not hold
+what it uses: Rename Level and Delete Level worked on a level that was building or queued, Publish could archive a level that Tomb Editor was writing, and Update Engine could replace the
+engine folder that the build writes into (the compiled levels and the node catalogs); the first two are disabled for such a level, Publish while a build runs, and Update Engine lists the
+build as a failed check, checked again at the click. Low: the bar of the Output strip was cut at the bottom (a 22 px box around the 24 px DarkUI bar; owner feedback, re-shot in
+`ten-05-build-running.png`); `EmbeddedTabControlStyle` named the TombIDE Level Manager and its design ids in DarkUI.WPF and read the strip placement through an ancestor binding
+(`TabItem.TabStripPlacement` in a `MultiTrigger` now); the smoke's TEN build wrote into the build output of the repository (below); the studio was not covered by the engine-branching architecture test (now a
+ratchet over `TombIDE.ScriptingStudio` and `.Hosting` with the three existing branches of `OptionsService` as the baseline). Style: the null-forgiving operator in `BuildRequest.ForProject`. The build output path of the smoke run: the `.ten` that the TEN
+re-build wrote to `Build (x64)\net8.0-windows\Game\data\Moss Garden.ten` came from the fixture, not from TombIDE. The smoke put a level made with `Level.CreateSimpleLevel` over the
+broken test `.prj2`, and that level keeps the editor's default game settings (`$(EditorDirectory)\Game`); TombIDE builds a level with the game settings of its `.prj2`
+(`BatchCompileList.Location` stays empty), as the legacy `LevelCompileService` did, and a level that New Level or Import Level makes points at the engine folder of the project
+(`Prj2Template`, `Prj2GameSettings`). The generator of the smoke now writes the project's game settings into the level, the smoke checks that the copy has the `.ten` and the build output
+has no `Game` folder, and the stray folder was removed; the re-run writes `Engine\data\Moss Garden.ten` of the copy. Checked and fine: renames go through `ILevelRenamer.RenameAsync(Func<Project>)`
+and `session.ScriptRequests`; every write of the pages goes through the session or a `Func<Project>` overload (the remaining `Session.Project` reads make requests at the click or read only);
+Cancel Build kills the editor, empties the queue and gives the rows back their state, and closing the project cancels the build; the engine update keeps its backup and its rollback in Core
+(phase 3) and the page shows Restored or the backup folder; the publish stages the archive beside the output and a cancel leaves no file; Delete Logs lists only `EngineDefinition.Logs`, never
+`.tide` or `_UPDATE_BACKUP`, and moves into the recycle bin; Core stays UI-free, Presentation WPF-free, no active-project singleton, no engine branching outside `Core/Engines`, no global
+main-window lookup in the new views (owners come from `session.DialogOwner`); `IScriptingStudioHost.CreateTextEditorAsync` / `IStudioTextEditor` keep the hosting contract small (the
+editor follows the studio's settings on the UI thread and is disposed by the view, a stopped studio gives the fallback text box); the Output pane's scroll bar is the DarkUI scroll bar (its
+thumb is at the minimum length because the pane keeps every line of every run); no hard-coded key text (the reorder hint and the tooltips read the shortcut service); CRLF, tabs, ASCII and no
+franchise names in the range. Left for later: the Output pane keeps every line of every run (no cap, not virtualized; Clear Output empties it) and scrolls to the end on each new line even when
+the user scrolled up; a project rename from the start page list of a background project with a busy page is refused only for an open session that the shell knows; Launch Game stays available
+while a page works (the update's preflight refuses a running game before it replaces files); the TEN archive takes `Engine/Scripts/.API` and `.luarc.json` with the scripts (phase 3 layout,
+to look at with the release layout); the README typed by the smoke once had stray characters (`tioSmoke README`), a timing of the smoke's key input, not seen in the app. Tests at the end: TombIDE.Core.Tests 1961, TombIDE.Wpf.Tests 106, Characterization 333 and the full
+ScriptingStudio suite 954 of 957 (1 skipped); its two failures under the load of the whole run (`ReloadTests.DecideLater_ChangesNothing_AndASaveMeetsTheConflict`, a wait for the
+question that timed out, and `EngineRequestTests.Ten_RegisteringALevel_...`) pass alone and with their classes, and the studio code is unchanged in this checkpoint: timing flakes to watch.
+
 ### Phase 7. Plugin Manager
 
 - [ ] 7.1 List with display names, band toolbar, install progress, banner and horizontal splitter, Markdown
@@ -903,6 +935,9 @@ Record here every old feature that is removed or reshaped, with the reason and t
 | Delete Logs, the recycle bin | The files go into the recycle bin (the legacy command deleted them for good, and ignored a file that it could not delete); a file that cannot be moved is left and counted in the status bar, and the recycle bin refusal of section 6 (a drive without a bin) applies | Fix, to confirm |
 | Delete Logs, the question | One question with two buttons, Cancel the default, names the number of items before anything moves; the legacy button deleted at once and showed a message box with the count afterwards. The result is in the status bar, not in a message box | Follows from the owner decision (2026-11-29); the question to confirm |
 | Delete Logs, where and which files | The command is on the Level Manager heading and in the Command Center, not in the Utilities section (which is hosted unchanged until 8.2 and keeps its button until then). Which files count comes from the engine record: the crash files of the patched classic executable only for TRLE and TRNG (the legacy command looked for them in every engine), `*.log` and a `logs` folder for every engine as before; the `.tide` and `_UPDATE_BACKUP` folders are never touched (new) | To confirm |
+| A page that works holds the project | While a page of a project runs its operation (Update Engine, Publish, New Level, Import Level) the project stays on that page: the sidebar, Back and Forward, the Command Center, the engine item and the notice do not leave it, Rename Project is unavailable, and closing the project or the IDE is refused with a message that names the page. The legacy forms were modal; the first 6.x pages could be left, the operation went on without its page, and a second engine update could start (phase 6 checkpoint) | Fix, to confirm |
+| A build holds its levels | Rename Level and Delete Level are unavailable for a level that is building or queued, Publish is unavailable while a build runs, and Update Engine shows the build as a check that fails ("A level is being built"), because Tomb Editor writes into the engine folder while it builds. The legacy IDE started the build in a window of Tomb Editor and did not know when it ended (phase 6 checkpoint) | Fix, to confirm |
+| Delete Logs, links | A junction or a symbolic link below the engine folder is not followed, and a `logs` folder that is a link is left: the files behind it are not the engine's. The legacy command (and the first 6.8 version) followed links with its recursive `*.log` search (phase 6 checkpoint) | Fix, to confirm |
 | Script section | Its text and files come from the engine data (a Lua file for each level; a `[Level]` section of the main script; an entry of the gameflow file), and the horizon row only for an engine that has the option. The design's state "script generation is not available" (classic TR1) does not occur, because TR1 is TR1X in the new IDE and has a gameflow file. A studio that cannot register the level after it was made leaves the level and says so in an error box (the legacy form did the same) | Follows from the design (V13) |
 
 ## 6a. Later, only if users ask for it
