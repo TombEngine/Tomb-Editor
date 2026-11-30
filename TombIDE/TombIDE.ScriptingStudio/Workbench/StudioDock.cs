@@ -65,7 +65,7 @@ internal sealed class StudioDock : IDisposable
 		{
 			TitleOf = DocumentSession.TitleOf,
 			ContentOf = DocumentSession.ContentOf,
-			IsModifiedOf = tab => documents.IsModified(tab.DocumentUri),
+			IsDirtyOf = tab => documents.IsModified(tab.DocumentUri),
 			FocusTargetOf = static tab => DocumentSession.ViewOf(tab)?.Editor.TextArea,
 			ContextMenuOf = tabMenu
 		};

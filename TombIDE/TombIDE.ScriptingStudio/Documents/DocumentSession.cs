@@ -157,7 +157,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			});
 
 		Layout = new EditorLayout(Identity);
-		Closer = new EditorTabCloser(Layout, _coordinator.HasUnsavedChanges, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
+		Closer = new EditorTabCloser(Layout, _coordinator.IsDocumentDirty, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
 		History = history;
 
 		// The callbacks reach the navigation service through Navigation, which the service sets when it is created: the service opens documents

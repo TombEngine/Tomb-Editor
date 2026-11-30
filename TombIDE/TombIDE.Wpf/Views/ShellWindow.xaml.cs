@@ -39,7 +39,7 @@ public partial class ShellWindow : Window
 		// studio of every project); the stop is part of closing the projects, so there is nothing left to stop afterwards. The end of the Windows session skips the question when nothing is unsaved.
 		_closeGate = this.AttachCloseGate(
 			shell.CloseAllAsync,
-			hasUnsavedWork: shell.HasUnsavedWork,
+			isDirty: shell.HasUnsavedWork,
 			reportFault: static exception => s_logger.Error(exception, "The question before the window closes failed."));
 
 		// A project file that something else edited while the IDE was in the background is found when the window comes to the front; not while the window closes, so that no
