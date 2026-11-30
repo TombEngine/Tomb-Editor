@@ -126,6 +126,9 @@ internal sealed partial class DocumentSession
 	/// <returns>What the save did; a destination that exists, or a text the format cannot store, fails with the reason and writes nothing.</returns>
 	public async Task<DocumentSaveResult> SaveAsAsync(DocumentUri documentUri, string destinationPath, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
 	{
+		// The tab takes the file under the spelling of the workspace, so the next open of the file by either spelling finds it.
+		destinationPath = InWorkspaceSpelling(destinationPath);
+
 		// The .editorconfig that applies is the one of the new place of the file.
 		RaiseSaving(documentUri, origin, destinationPath);
 

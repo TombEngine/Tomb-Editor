@@ -74,10 +74,10 @@ internal static class ScriptFolderPaths
 	/// Gives the spelling that the session knows a path by: the workspace spelling for a file below the script folder, and the full path as it is for any other.
 	/// </summary>
 	/// <param name="scriptFolder">The script folder, as the workspace spells it.</param>
-	/// <param name="fullPath">The full path.</param>
+	/// <param name="path">The path, which need not exist (the destination of a save or a rename is not there yet).</param>
 	/// <returns>The path to key a tab by. A path that leads outside the folder, or cannot be resolved, is the user's own and keeps its spelling.</returns>
-	public static string InWorkspaceSpelling(string scriptFolder, string fullPath)
-		=> !string.IsNullOrWhiteSpace(scriptFolder) && TryResolve(scriptFolder, fullPath, out string? openPath) ? openPath : fullPath;
+	public static string InWorkspaceSpelling(string scriptFolder, string path)
+		=> !string.IsNullOrWhiteSpace(scriptFolder) && !string.IsNullOrWhiteSpace(path) && TryResolve(scriptFolder, path, out string? openPath) ? openPath : path;
 }
 
 /// <summary>

@@ -393,7 +393,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 
 		// A file of the script folder is known by one spelling, the one of the workspace, whoever opens it (the Open dialog, a drag from Explorer, a location of a language server, an agent),
 		// so the tab that one of them made is the tab that the others find. A file elsewhere keeps the spelling of the user.
-		path = ScriptFolderPaths.InWorkspaceSpelling(_workspace.ScriptFolder, Path.GetFullPath(path));
+		path = InWorkspaceSpelling(Path.GetFullPath(path));
 
 		var documentUri = DocumentUri.FromLocalPath(path);
 
@@ -523,6 +523,14 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	}
 
 	/// <summary>
+	/// Gives the spelling that the session knows a path by: the one of the workspace for a file below the script folder, and the path as it is for any other.
+	/// </summary>
+	/// <param name="path">The path, which need not exist.</param>
+	/// <returns>The path to key a tab by.</returns>
+	public string InWorkspaceSpelling(string path)
+		=> ScriptFolderPaths.InWorkspaceSpelling(_workspace.ScriptFolder, path);
+
+	/// <summary>
 	/// Renames the file of a document; the tabs, the editors and the navigation history follow it.
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
@@ -533,6 +541,9 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 	{
 		if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
 			return false;
+
+		// The tab follows the file to the spelling of the workspace, so the next open of the file by either spelling finds it.
+		destinationPath = InWorkspaceSpelling(destinationPath);
 
 		var renamed = await _coordinator
 			.RenameAsync(new DocumentRenameRequest(snapshot.Identity, snapshot.OnDiskStamp, destinationPath), cancellationToken)
