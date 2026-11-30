@@ -338,7 +338,19 @@ public class ImageSlotViewModelTests
 		Assert.AreEqual("TombIDE.Shell.Game.Slot.Error.ScriptUnsaved(gameflow.json5)", legal.Notice.Message);
 		Assert.AreEqual(1, requests.ReferenceChanges.Count, "The script was not asked to change back.");
 		CollectionAssert.AreEqual(used, Scenarios.Contents(_harness.Project.EngineRoot), "No file was put back.");
-		Assert.IsTrue(_harness.Page.Busy.IsIdle);
+
+		await WaitAsync(() => _harness.Page.Busy.IsIdle);
+
+		Assert.IsTrue(_harness.Parts.StatusBar.HasAction, "The Undo is offered again.");
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.Error.ScriptUnsaved(gameflow.json5)", _harness.Parts.StatusBar.Message);
+
+		// The user saves the script, and asks again.
+		requests.UnsavedFiles.Clear();
+
+		await _harness.UndoAsync();
+
+		Assert.AreEqual(2, requests.ReferenceChanges.Count, "The script was asked to change back.");
+		Assert.IsNull(legal.Notice);
 	}
 
 	[TestMethod]
@@ -365,12 +377,13 @@ public class ImageSlotViewModelTests
 	}
 
 	[TestMethod]
-	public async Task AnUndoThatCannotPutAFileBackSaysSoAndKeepsTheFileForANewTry()
+	public async Task AnUndoThatCannotPutAFileBackSaysSoAndOffersTheUndoAgainForANewTry()
 	{
 		_ = await _harness.OpenAsync(EngineIds.Trng);
 
 		ImageSlotViewModel loading = _harness.Slot("loading-screen");
 		string file = _harness.EngineFile("load.bmp");
+		byte[] before = File.ReadAllBytes(file);
 		byte[] picture = TestImages.Bitmap24(TestImages.Gradient(80, 60, blue: 200));
 
 		await loading.ChooseFileAsync(_harness.UserFile("my loading.bmp", picture));
@@ -387,15 +400,64 @@ public class ImageSlotViewModelTests
 			Assert.AreEqual(NoticeSeverity.Error, loading.Notice!.Severity);
 			Assert.AreEqual("TombIDE.Shell.Game.UndoFailed(TombIDE.Game.Slot.LoadingScreen)", loading.Notice.Message);
 			Assert.IsFalse(_harness.Parts.StatusBar.Message.StartsWith("TombIDE.Shell.Game.Undone", StringComparison.Ordinal), "It does not say that the picture is back.");
-			Assert.IsTrue(_harness.Page.Busy.IsIdle);
+
+			await WaitAsync(() => _harness.Page.Busy.IsIdle);
+
+			Assert.IsTrue(_harness.Parts.StatusBar.HasAction, "The Undo is offered again, with the reason that it failed.");
+			Assert.AreEqual("TombIDE.Shell.Game.UndoFailed(TombIDE.Game.Slot.LoadingScreen)", _harness.Parts.StatusBar.Message);
+			StringAssert.Contains(loading.StatusText, "TombIDE.Shell.Game.Status.Custom", "The slot was read while the file was held: it keeps what it showed, and does not say that the file is corrupt.");
 		}
 
 		CollectionAssert.AreEqual(picture, File.ReadAllBytes(file), "The picture of the user is still the one in the project.");
 
-		// The slot was read while the file was held, so it said that the file cannot be read; it reads it when the page shows it again.
-		await loading.RefreshAsync();
+		// The program lets go, and a click on Undo tries again.
+		await _harness.UndoAsync();
 
-		StringAssert.Contains(loading.StatusText, "TombIDE.Shell.Game.Status.Custom");
+		CollectionAssert.AreEqual(before, File.ReadAllBytes(file), "The picture of the project is back.");
+		Assert.IsNull(loading.Notice);
+	}
+
+	[TestMethod]
+	public async Task AFileThatAnotherProgramHoldsKeepsTheStateOfTheSlotWhenItIsReadAgain()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		ImageSlotViewModel loading = _harness.Slot("loading-screen");
+		string file = _harness.EngineFile("load.bmp");
+
+		await loading.ChooseFileAsync(_harness.UserFile("my loading.bmp", TestImages.Bitmap24(TestImages.Gradient(80, 60, blue: 200))));
+
+		Assert.IsTrue(loading.ResetCommand.CanExecute(null));
+
+		using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			await loading.RefreshAsync();
+
+			StringAssert.Contains(loading.StatusText, "TombIDE.Shell.Game.Status.Custom");
+			Assert.IsTrue(loading.HasPicture, "The picture that was read before is still shown.");
+			Assert.IsNull(loading.Notice, "A locked file is not a problem of the picture.");
+		}
+	}
+
+	[TestMethod]
+	public async Task ASlotThatCannotReadItsFileTheFirstTimeSaysSoAndOffersNoFix()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		string file = _harness.EngineFile("load.bmp");
+
+		using (var held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+		{
+			var page = new GamePageViewModel(_harness.Session, _harness.Parts.GameServices);
+
+			await page.Loaded;
+
+			ImageSlotViewModel loading = page.Images.Find("loading-screen")!;
+
+			Assert.AreEqual("TombIDE.Shell.Game.Status.Unreadable", loading.StatusText);
+			Assert.IsFalse(loading.HasPicture);
+			Assert.IsFalse(loading.Notice!.Problems.Any(static problem => problem.FixList.Count > 0), "Reset to Default is not offered for a picture that is only locked.");
+		}
 	}
 
 	[TestMethod]

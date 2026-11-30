@@ -229,6 +229,20 @@ public sealed class ImageSlotViewModel : ObservableObject
 			foreach ((string path, DecodedImage? image) in versions)
 				_versionImages[path] = image;
 		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// A file that another program holds, or that cannot be opened, says nothing about what it holds: the slot keeps what it showed, and does not offer to replace a picture that is only locked.
+			// A slot that has not been read yet has nothing to keep, so it says that the file cannot be read, with no fix.
+			s_logger.Warn(exception, "The slot {0} could not be read; it keeps what it showed.", Slot.Id);
+
+			if (_state is null)
+			{
+				_state = new ImageSlotState { Slot = Slot, Status = ImageSlotStatus.Unreadable, Problems = [new ImageProblem(ImageProblemKind.Unreadable, [])] };
+				_picture = null;
+
+				_versionImages.Clear();
+			}
+		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			// The refresh of one slot never stops the refresh of the others: a file that nothing expected (a malformed picture, a bug of a decoder) is logged, and the slot says that it cannot be read.
@@ -896,23 +910,24 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			await _services.Images.UndoAsync(Current, change, _session.ScriptRequests);
 		}
-		catch (ImageSlotException exception) when (exception.Problem == ImageSlotProblem.ScriptUnsaved)
-		{
-			// Nothing was done: the script has changes that are not saved, and the text names it.
-			s_logger.Warn(exception, "The change of the slot {0} was not taken back ({1}).", Slot.Id, exception.Problem);
-
-			ShowError(_text.Format("TombIDE.Shell.Game.Slot.Error.ScriptUnsaved", exception.Detail ?? Label));
-
-			return;
-		}
 		catch (Exception exception) when (exception is ImageSlotException or IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "The change of the slot {0} could not be taken back.", Slot.Id);
 
-			ShowError(_text.Format("TombIDE.Shell.Game.UndoFailed", Label));
+			// Nothing was lost: the text names the script to save, or says that a file may be open in another program.
+			string text = exception is ImageSlotException { Problem: ImageSlotProblem.ScriptUnsaved } unsaved
+				? _text.Format("TombIDE.Shell.Game.Slot.Error.ScriptUnsaved", unsaved.Detail ?? Label)
+				: _text.Format("TombIDE.Shell.Game.UndoFailed", Label);
+
+			ShowError(text);
 
 			// A script that is back while a file is not shows as it is now.
 			await RefreshAsync();
+
+			// The files that could not be put back are kept, and the Undo is offered again: a click tries once more, when the file is free or the script is saved. A script that does not name
+			// the picture any more is not mended by another try.
+			if (exception is not ImageSlotException { Problem: ImageSlotProblem.ScriptNotChanged })
+				UndoOffer.Report(_services, _session, _busy, text, () => _ = UndoAsync(change));
 
 			return;
 		}
@@ -928,6 +943,9 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 			return;
 		}
+
+		// The notice of an Undo that failed before is gone when the new try succeeds.
+		_error = null;
 
 		await RefreshAsync();
 
