@@ -300,13 +300,25 @@ public class GamePageViewTests
 
 			Assert.IsTrue(At(tile).X > At(Cell(256)).X + 255, "The scaled tile is in the right column, beside the 256 px image.");
 			Assert.IsTrue(At(Cell(48)).Y > At(tile).Y + 96 && Math.Abs(At(Cell(48)).X - At(tile).X) < 1, "The sizes that the icon holds are under the tile, largest first.");
-			Assert.IsTrue(At(Cell(32)).X > At(Cell(48)).X && Math.Abs(At(Cell(32)).Y - At(Cell(48)).Y) < 1 && At(Cell(24)).Y > At(Cell(48)).Y, "They wrap: 48 and 32 on a row, then 24 and 16.");
+			Assert.IsTrue(At(Cell(32)).X > At(Cell(48)).X && At(Cell(24)).Y > At(Cell(48)).Y, "They wrap: 48 and 32 on a row, then 24 and 16.");
+
+			// The images of a row share their bottom edge, so the sizes under them are on one line.
+			double Bottom(int size) => At(Cell(size)).Y + Cell(size).ActualHeight;
+			double LabelTop(int size) => At(FindAll<TextBlock>(Cell(size)).First(static block => block.Text.Length > 0)).Y;
+
+			Assert.AreEqual(Bottom(48), Bottom(32), 0.5, "48 and 32 px stand on one line.");
+			Assert.AreEqual(LabelTop(48), LabelTop(32), 0.5, "The labels 48 and 32 are on one line.");
+			Assert.AreEqual(Bottom(24), Bottom(16), 0.5, "24 and 16 px stand on one line.");
+			Assert.AreEqual(LabelTop(24), LabelTop(16), 0.5, "The labels 24 and 16 are on one line.");
 			Assert.AreEqual("TombIDE.Shell.Game.Icon.SlotName(256)", Cell(256).GetValue(System.Windows.Automation.AutomationProperties.NameProperty), "Each slot has a UI Automation name with its size.");
 			Assert.AreEqual(96, tileImage.ActualWidth, 0.5, "The tile is the size that Explorer draws in its Large icons view.");
 			Assert.AreEqual(96, tileImage.ActualHeight, 0.5);
 			Assert.AreEqual(256, tileImage.Pixels!.Width, "It has the 256 px image.");
 			Assert.AreEqual(96, ScaledImage.GetBitmap(tileImage.Pixels, 96, new DpiScale(1, 1))?.PixelWidth, "It is scaled down on the CPU to the 96 px that it is drawn at, so it is drawn 1:1.");
-			Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|96)", FindAll<TextBlock>(tile).Single().Text, "It says what it is scaled from, and to.");
+			Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(96)", FindAll<TextBlock>(tile).Single().Text, "It says what it is scaled to, and no more: it is short enough for one line.");
+			Assert.AreEqual(TextWrapping.NoWrap, FindAll<TextBlock>(tile).Single().TextWrapping, "The label of the tile is on one line; the whole sentence is its tooltip.");
+			Assert.AreEqual(TextTrimming.CharacterEllipsis, FindAll<TextBlock>(tile).Single().TextTrimming);
+			Assert.AreEqual("TombIDE.Shell.Game.Icon.TileTooltip(256|96)", tile.ToolTip);
 			Assert.IsTrue(ById<Button>(view, "ChangeIcon").IsEnabled);
 			Assert.IsFalse(ById<Button>(view, "ResetIcon").IsEnabled, "The icon is the default.");
 		});

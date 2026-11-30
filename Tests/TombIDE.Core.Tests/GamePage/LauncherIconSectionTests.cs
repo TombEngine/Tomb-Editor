@@ -59,11 +59,11 @@ public class LauncherIconSectionTests
 		Assert.AreEqual(96, icon.TileSize, "Measured in Explorer at 100 % display scaling: the icon of an executable covers the 96 px cell of the Large icons view.");
 		Assert.AreEqual(96, LauncherIconSizes.LargeIconsView);
 		Assert.AreEqual(256, icon.TilePixels?.Width, "The tile shows the 256 px image, scaled down.");
-		Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|96)", icon.TileLabel, "It is labelled as scaled from 256, with the size.");
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(96)", icon.TileLabel, "It is labelled as scaled, with the size.");
 
 		// The mosaic: 256 on the left, the scaled tile at the top of the right column and the sizes that the icon holds under it, largest first; nothing for a size that it lacks.
 		Assert.AreEqual(256, icon.Largest?.Size);
-		Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(256|96)", icon.Tile?.Label, "The tile keeps its label that says it is scaled.");
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Tile(96)", icon.Tile?.Label, "The tile keeps its label that says it is scaled.");
 		CollectionAssert.AreEqual(new[] { 48, 32, 24, 16 }, icon.SmallImages.Select(static image => image.Size).ToArray());
 	}
 

@@ -83,7 +83,8 @@
 						FontSize="{x:Static darkUI:Defaults.SmallFontSize}"
 						FontStyle="Italic"
 						MaxWidth="{Binding Size}"
-						TextWrapping="Wrap"
+						TextTrimming="CharacterEllipsis"
+						TextWrapping="NoWrap"
 						Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType={x:Type Border}}}"
 						Opacity="0.8"
 						Text="{Binding Label}" />
@@ -196,6 +197,12 @@
 										<WrapPanel />
 									</ItemsPanelTemplate>
 								</ItemsControl.ItemsPanel>
+								<!--  The images of a row stand on one line: they share their bottom edge, so that the sizes under them are on one baseline whatever the size of the image above.  -->
+								<ItemsControl.ItemContainerStyle>
+									<Style TargetType="{x:Type ContentPresenter}">
+										<Setter Property="VerticalAlignment" Value="Bottom" />
+									</Style>
+								</ItemsControl.ItemContainerStyle>
 							</ItemsControl>
 						</StackPanel>
 					</Grid>
