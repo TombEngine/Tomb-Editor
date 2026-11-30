@@ -130,52 +130,39 @@ public class OneSpellingTests
 	public void ADraftTypedUnderTheRealSpelling_IsRestoredIntoTheOneTabOfTheWorkspace() => WpfTestHost.RunAsync(async () =>
 	{
 		// The first session spells the project folder as it is; the draft is keyed by the real path.
-		StudioHarness first = await StudioHarness.StartAsync();
-		string path = Path.Combine(first.ScriptFolder, "Script.txt");
-		string alias = first.Root + "-alias";
-		var firstDocuments = first.Services.GetRequiredService<DocumentSession>();
-		EditorTab opened = await firstDocuments.OpenAsync(path) ?? throw new AssertFailedException("The file did not open.");
-		var view = DocumentSession.ViewOf(opened) ?? throw new AssertFailedException("The tab has no editor.");
-
-		view.Editor.Document.Insert(view.Editor.Document.TextLength, "typed before the crash");
-
-		await WpfTestHost.WaitUntilAsync(() => Directory.Exists(first.DraftsFolder) && Directory.GetFiles(first.DraftsFolder, "*", SearchOption.AllDirectories).Length == 1, "the draft is written");
-
-		// The drafts of a project are in a folder named by its root, so the draft is put where the second session looks, which is the folder of the root that it has.
-		string firstFolder = DraftFolderOf(first, first.Root);
-		string root = await first.CrashAsync();
+		(string root, string firstFolder) = await TypeAndCrashAsync();
+		string alias = root + "-alias";
+		string oldDraft = Path.GetRelativePath(firstFolder, Directory.GetFiles(firstFolder, "*", SearchOption.AllDirectories).Single());
 
 		try
 		{
 			// The second session spells the same folder through a junction.
 			JunctionHelper.Create(alias, root);
 
-			await using StudioHarness second = await StudioHarness.StartAsync(
-				existingRoot: alias,
-				beforeSteps: studio =>
-				{
-					string target = DraftFolderOf(studio, alias);
+			string target = string.Empty;
 
-					foreach (string file in Directory.GetFiles(firstFolder, "*", SearchOption.AllDirectories))
-					{
-						string destination = Path.Combine(target, Path.GetRelativePath(firstFolder, file));
-
-						_ = Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? target);
-						File.Copy(file, destination);
-					}
-				});
+			await using StudioHarness second = await StudioHarness.StartAsync(existingRoot: alias, beforeSteps: studio => CopyDrafts(firstFolder, target = DraftFolderOf(studio, alias)));
 
 			var documents = second.Services.GetRequiredService<DocumentSession>();
 			EditorTab restored = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+			string[] drafts = Directory.GetFiles(target, "*", SearchOption.AllDirectories);
 
 			Assert.AreEqual(1, TabCount(documents), "One tab holds the file.");
 			Assert.AreEqual(UriOf(Path.Combine(second.ScriptFolder, "Script.txt")), restored.DocumentUri);
 			Assert.IsTrue(documents.IsModified(restored.DocumentUri), "The draft opens as unsaved text.");
 			StringAssert.EndsWith((DocumentSession.ViewOf(restored) ?? throw new AssertFailedException("The tab has no editor.")).Editor.Text, "typed before the crash", StringComparison.Ordinal);
+			Assert.IsFalse(File.Exists(Path.Combine(target, oldDraft)), "The draft of the real spelling is gone.");
+			Assert.AreEqual(1, drafts.Length, "One draft is left.");
+			Assert.IsTrue(File.Exists(drafts[0]), "The draft of the spelling of the workspace exists.");
+			Assert.AreNotEqual(oldDraft, Path.GetRelativePath(target, drafts[0]), "It is a new file, named for the new spelling.");
 		}
 		finally
 		{
 			JunctionHelper.Delete(alias);
+
+			// The project folder is real: the first session made it, and the junction is gone, so nothing is left in the temporary folder.
+			if (Directory.Exists(root))
+				Directory.Delete(root, recursive: true);
 		}
 	});
 
