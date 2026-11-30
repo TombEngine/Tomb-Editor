@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -148,7 +149,8 @@ public sealed class LogCleaner : ILogCleaner
 	{
 		try
 		{
-			return File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint);
+			// A placeholder of a cloud-sync provider carries the reparse-point attribute without being a link, so the probe of the Toolkit decides.
+			return FileSystemLinkProbe.IsLink(path, File.GetAttributes(path));
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

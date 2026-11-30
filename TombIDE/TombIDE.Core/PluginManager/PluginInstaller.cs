@@ -1,9 +1,11 @@
 using Nickelony.Toolkit.ArchiveExtraction;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.IO.Enumeration;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -20,10 +22,9 @@ namespace TombIDE.Core.PluginManager;
 internal sealed class PluginInstaller
 {
 	// A copy reads hidden and system files too, and a folder that cannot be read fails the copy instead of being left out silently. A folder below that is a junction or a symbolic link is not
-	// entered: it leads out of the plugin (to another folder of the disk, or back to a folder above it, which would copy without end).
+	// entered: it leads out of the plugin (to another folder of the disk, or back to a folder above it, which would copy without end). The link probe of the Toolkit tells a link from a
+	// placeholder of a cloud-sync provider, which carries the reparse-point attribute too and is an ordinary folder.
 	private static readonly EnumerationOptions s_files = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
-
-	private static readonly EnumerationOptions s_folders = new() { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
 
 	private readonly IArchiveExtractor _extractor;
 
@@ -145,11 +146,17 @@ internal sealed class PluginInstaller
 	private static bool Matches(string pattern, string name)
 		=> Regex.IsMatch(name, "^" + Regex.Escape(pattern).Replace("\\*", ".*", StringComparison.Ordinal) + "$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+	private static FileSystemEnumerable<string> EnumerateOwnFolders(string source)
+		=> new(source, static (ref FileSystemEntry entry) => entry.ToFullPath(), s_files)
+		{
+			ShouldIncludePredicate = static (ref FileSystemEntry entry) => entry.IsDirectory && !FileSystemLinkProbe.IsLink(ref entry)
+		};
+
 	private static void CopyTree(string source, string target, bool overwrite, Action<string>? onFile, string? skipFolder, CancellationToken cancellationToken)
 	{
 		_ = Directory.CreateDirectory(target);
 
-		foreach (string directory in Directory.EnumerateDirectories(source, "*", s_folders))
+		foreach (string directory in EnumerateOwnFolders(source))
 		{
 			if (skipFolder is null || !FolderPaths.IsSameOrInside(skipFolder, directory))
 				CopyTree(directory, Path.Combine(target, Path.GetFileName(directory)), overwrite, onFile, skipFolder, cancellationToken);

@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -137,13 +138,13 @@ internal sealed class ImageSlotFiles
 
 		while (FolderPaths.IsSameOrInside(current, normalizedRoot) && !FolderPaths.IsSame(current, normalizedRoot))
 		{
-			if (Directory.Exists(current) && File.GetAttributes(current).HasFlag(FileAttributes.ReparsePoint))
+			if (Directory.Exists(current) && FileSystemLinkProbe.IsLink(current, File.GetAttributes(current)))
 				return false;
 
 			current = Path.GetDirectoryName(current) ?? normalizedRoot;
 		}
 
-		return !File.Exists(path) || !File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint);
+		return !File.Exists(path) || !FileSystemLinkProbe.IsLink(path, File.GetAttributes(path));
 	}
 
 	/// <summary>
@@ -178,7 +179,7 @@ internal sealed class ImageSlotFiles
 
 		foreach (string directory in FolderReader.GetFolders(folder))
 		{
-			if (!ScreenShape.TryParseFolder(Path.GetFileName(directory), out ScreenShape? shape) || File.GetAttributes(directory).HasFlag(FileAttributes.ReparsePoint))
+			if (!ScreenShape.TryParseFolder(Path.GetFileName(directory), out ScreenShape? shape) || FileSystemLinkProbe.IsLink(directory, File.GetAttributes(directory)))
 				continue;
 
 			string file = Path.Combine(directory, fileName);
