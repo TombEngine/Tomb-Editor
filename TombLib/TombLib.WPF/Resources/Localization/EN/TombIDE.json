@@ -549,6 +549,7 @@
 			"DescriptionLabel": "The agent describes this change as:",
 			"DocumentChanged": "{0} changed while the change was under review, so nothing was applied.",
 			"DocumentNotOpened": "{0} could not be opened, so nothing was applied.",
+			"DocumentNamedTwice": "{0} is named twice in one change, by two spellings of one path, so nothing was applied. Name each file once.",
 			"HunkInserted": "Before line {0}: {2} line(s) added",
 			"HunkRemoved": "Line {0}: {1} line(s) removed",
 			"HunkReplaced": "Line {0}: {1} line(s) replaced by {2}",

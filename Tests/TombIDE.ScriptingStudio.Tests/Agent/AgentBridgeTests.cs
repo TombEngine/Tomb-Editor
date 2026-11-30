@@ -562,6 +562,29 @@ public class AgentBridgeTests
 	}));
 
 	[TestMethod]
+	public void OneFileNamedTwiceInAProposal_BySpellingsOfOnePath_IsRefusedWithoutAReview() => WpfTestHost.RunAsync(() => WithAliasedScriptFolderAsync(async (kit, real) =>
+	{
+		var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
+		string spelled = Path.Combine(kit.Studio.ScriptFolder, "Inside.txt");
+		string realPath = Path.Combine(real, "Script", "Inside.txt");
+		int tabs = TabCount(documents);
+		McpClient agent = await kit.ConnectAsync();
+
+		static string Escaped(string path)
+			=> path.Replace("\\", "\\\\", StringComparison.Ordinal);
+
+		string arguments = $$"""{ "description": "Edit", "edits": [ { "path": "{{Escaped(spelled)}}", "oldText": "on disk", "newText": "on disk plus" }, { "path": "{{Escaped(realPath)}}", "oldText": "on disk", "newText": "on disk plus" } ] }""";
+
+		CallToolResult result = await RunAsync(agent, "editor.proposeChange", arguments);
+
+		Assert.IsTrue(result.IsError == true, TextOf(result));
+		StringAssert.Contains(TextOf(result), "Inside.txt is named twice in one change");
+		Assert.AreEqual(0, kit.Review.Shown.Count, "The user is not asked.");
+		Assert.AreEqual(tabs, TabCount(documents), "Nothing opened.");
+		Assert.AreEqual("on disk" + Environment.NewLine, File.ReadAllText(realPath));
+	}));
+
+	[TestMethod]
 	public void AChangeProposedThroughALinkThatLeadsOut_IsRefused_BeforeAnythingOpens() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Kit kit = await StartAsync();

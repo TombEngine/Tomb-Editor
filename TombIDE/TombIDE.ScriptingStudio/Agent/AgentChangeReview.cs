@@ -57,6 +57,10 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 			// The document is the one that the workspace knows by its own spelling, so its tab, its buffer and its edit are found whatever spelling the agent used. A path that is outside the
 			// script folder, or leads out of it through a link, stays as it was named: the reading of the commands refuses it before it gets here, and the apply refuses it again.
 			ProposedDocument proposal = AgentCommands.TryGetScriptDocument(workspace.ScriptFolder, named.DocumentUri, out DocumentUri? document, out _) ? named with { DocumentUri = document } : named;
+			// The library groups the edits by the path that the agent named, so two spellings of one file come as two documents that are one here, and the same edit would land twice.
+			if (proposals.Any(other => documents.Identity.Comparer.Equals(other.Proposal.DocumentUri, proposal.DocumentUri)))
+				throw Refuse("~TombIDE.Agent.Review.DocumentNamedTwice", proposal.DocumentUri);
+
 			string oldText = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
 
 			RefuseWhenTooLarge(proposal, oldText);
