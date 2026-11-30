@@ -147,7 +147,10 @@ public enum ImageSlotProblem
 	WriteFailed,
 
 	/// <summary>The script that names the picture is open in the Scripting Studio with changes that are not saved: the change of its name would stay in the editor, so nothing is changed until the script is saved or closed.</summary>
-	ScriptUnsaved
+	ScriptUnsaved,
+
+	/// <summary>The script that names the picture is not a UTF-8 text file: writing it back as UTF-8 would change its characters, so the file is not changed.</summary>
+	ScriptEncoding
 }
 
 /// <summary>

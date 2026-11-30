@@ -287,8 +287,12 @@ public class ScriptReferenceTests
 			byte[] ansiBefore = File.ReadAllBytes(ansi);
 			byte[] utf16Before = File.ReadAllBytes(utf16);
 
-			Assert.IsFalse(await changer.ChangeAsync(new ScriptReferenceChange(ansi, locator, "title.webp", "title.png")), "A Latin-1 script would lose its accents if it were written back as UTF-8.");
-			Assert.IsFalse(await changer.ChangeAsync(new ScriptReferenceChange(utf16, locator, "title.webp", "title.png")), "A UTF-16 script is not UTF-8 either.");
+			ImageSlotException latin = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => changer.ChangeAsync(new ScriptReferenceChange(ansi, locator, "title.webp", "title.png")), "A Latin-1 script would lose its accents if it were written back as UTF-8.");
+			ImageSlotException wide = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => changer.ChangeAsync(new ScriptReferenceChange(utf16, locator, "title.webp", "title.png")), "A UTF-16 script is not UTF-8 either.");
+
+			Assert.AreEqual(ImageSlotProblem.ScriptEncoding, latin.Problem, "The reason is the encoding, not that the script names another picture.");
+			Assert.AreEqual("ansi.json5", latin.Detail);
+			Assert.AreEqual(ImageSlotProblem.ScriptEncoding, wide.Problem);
 			CollectionAssert.AreEqual(ansiBefore, File.ReadAllBytes(ansi), "The file is as it was.");
 			CollectionAssert.AreEqual(utf16Before, File.ReadAllBytes(utf16));
 

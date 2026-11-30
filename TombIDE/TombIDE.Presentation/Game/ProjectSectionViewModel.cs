@@ -173,7 +173,8 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 		{
 			s_logger.Warn(exception, "The folder {0} could not be opened.", folder);
 
-			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.OpenFolder.Failed", folder, exception.Message));
+			// The text names the folder; the reason is in the log.
+			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Game.ShowFailed", folder));
 		}
 	}
 

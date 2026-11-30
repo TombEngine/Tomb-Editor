@@ -4,11 +4,27 @@ using TombIDE.Core.Projects;
 
 namespace TombIDE.Core.Tests.GamePage;
 
-/// <summary>The store of the slots, whose read of a slot fails with an exception that no check of the page expects (a decoder that has a bug, a malformed file of a kind that nobody thought of).</summary>
-internal sealed class FailingImageStore(IImageSlotStore inner, Exception failure) : IImageSlotStore
+/// <summary>
+/// The store of the slots, whose read of a slot fails with an exception that no check of the page expects (a decoder that has a bug, a malformed file of a kind that nobody thought of).
+/// It can instead read as the real store does, and fail the check of a file, and change the state that it reads.
+/// </summary>
+internal sealed class FailingImageStore(IImageSlotStore inner, Exception? failure = null) : IImageSlotStore
 {
-	public Task<ImageSlotState> ReadAsync(Func<Project> currentProject, ImageSlot slot, CancellationToken cancellationToken = default)
-		=> Task.FromException<ImageSlotState>(failure);
+	/// <summary>Gets the exception that the check of a file ends with, or <see langword="null"/> for the real check.</summary>
+	public Exception? CheckFailure { get; init; }
+
+	/// <summary>Gets the change of a state that was read, or <see langword="null"/> for the state as it is.</summary>
+	public Func<ImageSlotState, ImageSlotState>? ChangeRead { get; init; }
+
+	public async Task<ImageSlotState> ReadAsync(Func<Project> currentProject, ImageSlot slot, CancellationToken cancellationToken = default)
+	{
+		if (failure is not null)
+			throw failure;
+
+		ImageSlotState state = await inner.ReadAsync(currentProject, slot, cancellationToken);
+
+		return ChangeRead?.Invoke(state) ?? state;
+	}
 
 	public Task<ScriptLocation?> FindScriptLocationAsync(Func<Project> currentProject, ImageSlot slot, CancellationToken cancellationToken = default)
 		=> inner.FindScriptLocationAsync(currentProject, slot, cancellationToken);
@@ -20,7 +36,7 @@ internal sealed class FailingImageStore(IImageSlotStore inner, Exception failure
 		=> inner.LoadVersionAsync(version, cancellationToken);
 
 	public Task<ImageCandidate> CheckAsync(Func<Project> currentProject, ImageSlot slot, string file, CancellationToken cancellationToken = default)
-		=> inner.CheckAsync(currentProject, slot, file, cancellationToken);
+		=> CheckFailure is { } checkFailure ? Task.FromException<ImageCandidate>(checkFailure) : inner.CheckAsync(currentProject, slot, file, cancellationToken);
 
 	public Task<ImageCandidate> CheckVersionAsync(Func<Project> currentProject, ImageSlot slot, ScreenShape shape, string file, CancellationToken cancellationToken = default)
 		=> inner.CheckVersionAsync(currentProject, slot, shape, file, cancellationToken);

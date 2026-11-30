@@ -301,7 +301,8 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	// A write that follows the one before it, so that the writes of one page are in the order of the changes and a flush can wait for the last of them.
 	private async Task SaveAfterAsync(Task previous, Action? after)
 	{
-		await previous;
+		// A save that was cancelled or failed has told its own caller; it does not stop the saves that follow it.
+		await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
 		await SaveAsync(after);
 	}
 

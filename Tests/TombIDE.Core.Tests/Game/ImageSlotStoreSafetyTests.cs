@@ -307,12 +307,13 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 		// A comment with an accent in an ANSI code page: written back as UTF-8 the accent would be a different character.
 		File.WriteAllText(gameflow, "// caf" + (char)0xE9 + "\r\n" + File.ReadAllText(gameflow), System.Text.Encoding.Latin1);
 
-		string[] before = Scenarios.Snapshot(project.EngineRoot);
+		string[] before = Scenarios.Contents(project.EngineRoot);
 
 		ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90))));
 
-		Assert.AreEqual(ImageSlotProblem.ScriptNotChanged, error.Problem);
-		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot), "The picture and the script are as they were.");
+		Assert.AreEqual(ImageSlotProblem.ScriptEncoding, error.Problem, "The text says that the script is not UTF-8, and not that it names another picture.");
+		Assert.AreEqual("gameflow.json5", error.Detail);
+		CollectionAssert.AreEqual(before, Scenarios.Contents(project.EngineRoot), "The picture and the script are as they were.");
 	}
 
 	[TestMethod]

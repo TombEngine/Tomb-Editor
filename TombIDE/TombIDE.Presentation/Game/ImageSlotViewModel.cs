@@ -743,6 +743,10 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 			ShowError(_text.Format("TombIDE.Shell.Game.Slot.ReadFailed", Path.GetFileName(path)));
 		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			ShowUnexpected(exception, "The picture {0} could not be fixed.", path);
+		}
 	}
 
 	private void CancelPending()
@@ -839,7 +843,8 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			s_logger.Warn(exception, "The file {0} could not be shown.", path);
 
-			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.OpenFolder.Failed", path, exception.Message));
+			// The text names the file; the reason is in the log.
+			_ = _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Game.ShowFailed", path));
 		}
 	}
 
@@ -915,8 +920,8 @@ public sealed class ImageSlotViewModel : ObservableObject
 			s_logger.Warn(exception, "The change of the slot {0} could not be taken back.", Slot.Id);
 
 			// Nothing was lost: the text names the script to save, or says that a file may be open in another program.
-			string text = exception is ImageSlotException { Problem: ImageSlotProblem.ScriptUnsaved } unsaved
-				? _text.Format("TombIDE.Shell.Game.Slot.Error.ScriptUnsaved", unsaved.Detail ?? Label)
+			string text = exception is ImageSlotException { Problem: ImageSlotProblem.ScriptUnsaved or ImageSlotProblem.ScriptEncoding } named
+				? _text.Format("TombIDE.Shell.Game.Slot.Error." + named.Problem, named.Detail ?? Label)
 				: _text.Format("TombIDE.Shell.Game.UndoFailed", Label);
 
 			ShowError(text);
@@ -925,8 +930,8 @@ public sealed class ImageSlotViewModel : ObservableObject
 			await RefreshAsync();
 
 			// The files that could not be put back are kept, and the Undo is offered again: a click tries once more, when the file is free or the script is saved. A script that does not name
-			// the picture any more is not mended by another try.
-			if (exception is not ImageSlotException { Problem: ImageSlotProblem.ScriptNotChanged })
+			// the picture any more, or that is not UTF-8, is not mended by another try.
+			if (exception is not ImageSlotException { Problem: ImageSlotProblem.ScriptNotChanged or ImageSlotProblem.ScriptEncoding })
 				UndoOffer.Report(_services, _session, _busy, text, () => _ = UndoAsync(change));
 
 			return;

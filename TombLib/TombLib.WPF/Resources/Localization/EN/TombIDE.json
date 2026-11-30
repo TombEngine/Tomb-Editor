@@ -2545,6 +2545,7 @@
 			"Undone": "{0}: changed back.",
 			"ChangeReferenceDescription": "Change the name of a picture in {0}",
 			"UndoFailed": "The change to {0} could not be taken back. A file may be open in another program, or a script may have been changed since.",
+			"ShowFailed": "{0} could not be shown in Explorer. The details are in the log.",
 			"Cancel": "Cancel",
 			"Dismiss": "Dismiss",
 			"FixAndUse": "Fix and Use",
@@ -2722,6 +2723,7 @@
 					"ScriptNotFound": "The script that names the picture was not found.",
 					"ScriptNotChanged": "The script was not changed: it names another picture than the page expected, or has no place for the name.",
 					"ScriptUnsaved": "Save or close {0} first: it has changes that are not saved, and the picture is named in it.",
+					"ScriptEncoding": "{0} is not saved as UTF-8, so TombIDE does not change it: its characters would change. Save it as UTF-8, or change the name of the picture in it yourself.",
 					"DefaultMissing": "The default picture is not in the templates of TombIDE.",
 					"WriteFailed": "{0} could not be changed. It may be open in another program."
 				}

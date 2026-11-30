@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.AtomicFiles;
+using NLog;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -47,10 +48,12 @@ public interface IScriptReferenceChanger
 
 /// <summary>
 /// Changes the name in the file of the script itself, atomically. It is used where no studio answers the requests of the session; a studio edits the document instead. The file is read
-/// as UTF-8 and nothing else: a script in another encoding (an ANSI code page, UTF-16) is not changed, since writing it back as UTF-8 would corrupt its characters, so the change is refused.
+/// as UTF-8 and nothing else: a script in another encoding (an ANSI code page, UTF-16) is not changed, since writing it back as UTF-8 would corrupt its characters, so the change is refused with an
+/// <see cref="ImageSlotException"/> (<see cref="ImageSlotProblem.ScriptEncoding"/>), which says why.
 /// </summary>
 public sealed class FileScriptReferenceChanger : IScriptReferenceChanger
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 	private static readonly UTF8Encoding s_utf8 = new(encoderShouldEmitUTF8Identifier: false);
 	private static readonly UTF8Encoding s_strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -70,9 +73,12 @@ public sealed class FileScriptReferenceChanger : IScriptReferenceChanger
 		{
 			text = s_strict.GetString(bytes, hasBom ? 3 : 0, bytes.Length - (hasBom ? 3 : 0));
 		}
-		catch (DecoderFallbackException)
+		catch (DecoderFallbackException exception)
 		{
-			return false;
+			// The script is not UTF-8 (an ANSI code page, UTF-16): the reason is told, since "names another picture" would be the wrong one.
+			s_logger.Warn(exception, "The script {0} is not a UTF-8 text file, so the name of a picture in it is not changed.", change.File);
+
+			throw new ImageSlotException(ImageSlotProblem.ScriptEncoding, "The script " + Path.GetFileName(change.File) + " is not a UTF-8 text file.", exception) { Detail = Path.GetFileName(change.File) };
 		}
 
 		IReadOnlyList<ScriptTextEdit>? edits = ScriptReferenceEditor.Compute(text, change.Locator, change.OldValue, change.NewValue);

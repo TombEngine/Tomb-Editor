@@ -59,6 +59,7 @@ public class ProjectSectionTests
 		levels.OpenCommand.Execute(null);
 
 		Assert.AreEqual(1, _harness.Parts.Prompts.Errors.Count, "A folder that cannot be shown is told.");
+		Assert.AreEqual("TombIDE.Shell.Game.ShowFailed(" + levels.FullPath + ")", _harness.Parts.Prompts.Errors[0], "The text names the folder and never carries the message of the exception.");
 	}
 
 	[TestMethod]

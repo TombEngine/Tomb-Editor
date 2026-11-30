@@ -315,6 +315,28 @@ public class SplashSectionTests
 	}
 
 	[TestMethod]
+	public async Task ASaveThatWasCancelledDoesNotStopTheSavesThatFollowIt()
+	{
+		(SplashSectionViewModel splash, GatedSplashStore store) = await OpenWithGatedStoreAsync();
+
+		splash.Accent = SplashAccent.None;
+		store.HoldNextWrite(new OperationCanceledException());
+
+		Task first = splash.FlushAsync();
+
+		store.Release();
+
+		_ = await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => first);
+
+		splash.TopBar.EndAlpha = 99;
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual(99, (await ReadAsync()).TopBar.EndAlpha, "The save after the cancelled one was made.");
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Saved", _harness.Parts.StatusBar.Message);
+	}
+
+	[TestMethod]
 	public async Task ARefreshWaitsForTheSaveThatIsUnderWayAndKeepsWhatItWrites()
 	{
 		(SplashSectionViewModel splash, GatedSplashStore store) = await OpenWithGatedStoreAsync();

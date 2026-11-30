@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.NativeIcons;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Game;
@@ -285,6 +286,69 @@ public class ImageSlotViewModelTests
 		Assert.IsNull(legal.Notice);
 		Assert.AreEqual(1, requests.ReferenceChanges.Count);
 		Assert.IsTrue(_harness.Parts.StatusBar.HasAction);
+	}
+
+	[TestMethod]
+	public async Task AFileThatCannotBeShownInExplorerIsToldWithItsNameAndNeverWithTheTextOfTheException()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		ImageSlotViewModel loading = _harness.Slot("loading-screen");
+
+		loading.ShowInExplorerCommand.Execute(null);
+
+		CollectionAssert.AreEqual(new[] { _harness.EngineFile("load.bmp") }, _harness.Parts.Starter.Revealed);
+
+		_harness.Parts.Starter.Failure = new IOException("no explorer");
+
+		loading.ShowInExplorerCommand.Execute(null);
+
+		Assert.AreEqual("TombIDE.Shell.Game.ShowFailed(" + _harness.EngineFile("load.bmp") + ")", _harness.Parts.Prompts.Errors.Single());
+	}
+
+	[TestMethod]
+	public async Task AFixOfAPictureThatTheProjectHasEndsAtTheBoundaryOfTheSlotWhenTheCheckFailsUnexpectedly()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		GameServices real = _harness.Parts.GameServices;
+		var images = new FailingImageStore(real.Images)
+		{
+			CheckFailure = new NotSupportedException("A picture of a kind that nobody thought of."),
+			ChangeRead = state => state.Slot.Id == "loading-screen" ? state with { Problems = [new ImageProblem(ImageProblemKind.Size, [ImageFixKind.Fit])] } : state
+		};
+		var page = new GamePageViewModel(_harness.Session, real with { Images = images });
+
+		await page.Loaded;
+
+		ImageSlotViewModel loading = page.Images.Find("loading-screen")!;
+		NoticeAction fix = loading.Notice!.Problems.Single().FixList.Single();
+
+		await ((IAsyncRelayCommand)fix.Command).ExecuteAsync(null);
+
+		Assert.AreEqual(NoticeSeverity.Error, loading.Notice?.Severity);
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.Unexpected(TombIDE.Game.Slot.LoadingScreen)", loading.Notice!.Message);
+		Assert.IsTrue(page.Busy.IsIdle);
+	}
+
+	[TestMethod]
+	public async Task APictureChangeThatNeedsANameInAScriptThatIsNotUtf8SaysWhyAndTakesTheFilesBack()
+	{
+		_ = await _harness.OpenAsync(EngineIds.Tr1x);
+
+		string gameflow = _harness.EngineFile("cfg/tr1/gameflow.json5");
+
+		File.WriteAllText(gameflow, "// caf" + (char)0xE9 + "\r\n" + File.ReadAllText(gameflow), System.Text.Encoding.Latin1);
+
+		ImageSlotViewModel legal = _harness.Slot("legal-screen");
+		string[] before = Scenarios.Contents(_harness.Project.EngineRoot);
+
+		await legal.ChooseFileAsync(_harness.UserFile("m.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		Assert.AreEqual(NoticeSeverity.Error, legal.Notice?.Severity);
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.Error.ScriptEncoding(gameflow.json5)", legal.Notice!.Message, "The reason is the encoding, not 'names another picture'.");
+		CollectionAssert.AreEqual(before, Scenarios.Contents(_harness.Project.EngineRoot));
+		Assert.IsFalse(_harness.Parts.StatusBar.HasAction);
 	}
 
 	[TestMethod]
