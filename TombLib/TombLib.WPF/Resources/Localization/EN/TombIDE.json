@@ -223,7 +223,7 @@
 			"NoReasonFormat": "The operation did not complete ({0})",
 			"UnsavedFormat": "\"{0}\" has unsaved changes.",
 			"UnsavedOthersFormat": {
-				"one": "\"{1}\" and {0} more document has unsaved changes.",
+				"one": "\"{1}\" and {0} more document have unsaved changes.",
 				"other": "\"{1}\" and {0} more documents have unsaved changes."
 			}
 		},

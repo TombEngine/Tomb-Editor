@@ -109,7 +109,7 @@ public class ControlStringsTests
 		Assert.AreEqual("Delete 3 items", files.DeleteItemsLabelFormat.Format(3, null));
 		Assert.AreEqual("1 item", files.ItemCountFormat.Format(1, null));
 		Assert.AreEqual("2 items", files.ItemCountFormat.Format(2, null));
-		Assert.AreEqual("\"a.lua\" and 1 more document has unsaved changes.", documents.UnsavedOthersFormat.Format(1, null, "a.lua"));
+		Assert.AreEqual("\"a.lua\" and 1 more document have unsaved changes.", documents.UnsavedOthersFormat.Format(1, null, "a.lua"));
 		Assert.AreEqual("\"a.lua\" and 4 more documents have unsaved changes.", documents.UnsavedOthersFormat.Format(4, null, "a.lua"));
 		Assert.AreNotSame(FileOperationMessages.Default.CopyItemsLabelFormat, files.CopyItemsLabelFormat, "The table supplied the text, not the library default.");
 	}
