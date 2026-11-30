@@ -194,33 +194,96 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 	}
 
 	[TestMethod]
-	public async Task ASlotWhoseScriptIsOpenWithUnsavedChangesIsNotChangedAndNothingIsWritten()
+	public async Task AChangeOfTheNameInAScriptThatIsOpenWithUnsavedChangesIsRefusedAndTheFilesAreAsTheyWere()
 	{
 		Project project = Game.CreateProject(EngineIds.Tr1x);
-		string[] before = Scenarios.Snapshot(project.EngineRoot);
+		string[] before = Scenarios.Contents(project.EngineRoot);
 		var studio = new UnsavedScripts(Scripts, "gameflow.json5");
 
 		Scripts = studio;
 
+		// A picture of another type than the name says would change the name in the script, which is open with changes that are not saved.
 		ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90))));
 
 		Assert.AreEqual(ImageSlotProblem.ScriptUnsaved, error.Problem);
 		Assert.AreEqual("gameflow.json5", error.Detail, "The text says which script to save or close.");
 		Assert.AreEqual(0, studio.Changes, "The script was not asked to change.");
-		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot), "Nothing was written, not even to be taken back.");
-
-		// Every change that names a picture in the script is refused the same way, a reset and a version among them.
-		ImageSlot slot = Slot(project, "legal-screen");
-
-		_ = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => Store.ResetAsync(() => project, slot, Scripts));
-		CollectionAssert.AreEqual(before, Scenarios.Snapshot(project.EngineRoot));
+		CollectionAssert.AreEqual(before, Scenarios.Contents(project.EngineRoot), "The picture that was written is taken back: the files are as they were.");
 
 		// Saved or closed, the change is made.
 		studio.Unsaved.Clear();
 
-		_ = await UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90)));
+		ImageChange change = await UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90)));
 
 		Assert.AreEqual(1, studio.Changes);
+
+		// A reset that puts the name of the package back is a change of the name too.
+		string[] used = Scenarios.Contents(project.EngineRoot);
+
+		studio.Unsaved.Add("gameflow.json5");
+
+		error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => Store.ResetAsync(() => project, Slot(project, "legal-screen"), Scripts));
+
+		Assert.AreEqual(ImageSlotProblem.ScriptUnsaved, error.Problem);
+		CollectionAssert.AreEqual(used, Scenarios.Contents(project.EngineRoot));
+		Assert.IsFalse(change.Undo.IsDone);
+	}
+
+	[TestMethod]
+	public async Task APictureOfTheSameTypeIsUsedWhileTheScriptHasUnsavedChangesSinceTheNameStaysAsItIs()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		var studio = new UnsavedScripts(Scripts, "gameflow.json5");
+
+		Scripts = studio;
+
+		// The picture of the package is a WebP, and so is this one: it is written under the name that the script has, and the script is never edited.
+		ImageChange change = await UseAsync(project, "legal-screen", "m.webp", TestImages.Webp(TestImages.Gradient(160, 90)));
+		ImageSlotState state = await ReadAsync(project, "legal-screen");
+
+		Assert.AreEqual(ImageChangeKind.PictureUsed, change.Kind);
+		Assert.AreEqual(ImageSlotStatus.Custom, state.Status);
+		Assert.AreEqual("legal.webp", state.ReferenceName);
+		Assert.AreEqual(0, studio.Changes, "The script was not asked to change.");
+
+		// A reset of a slot whose script names the picture of the package is the same: the name does not change.
+		_ = await Store.ResetAsync(() => project, Slot(project, "legal-screen"), Scripts);
+
+		Assert.AreEqual(ImageSlotStatus.Default, (await ReadAsync(project, "legal-screen")).Status);
+		Assert.AreEqual(0, studio.Changes);
+	}
+
+	[TestMethod]
+	public async Task AnUndoThatWouldEditAScriptWithUnsavedChangesIsRefusedAndNothingIsDone()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		var studio = new UnsavedScripts(Scripts);
+
+		Scripts = studio;
+
+		string[] before = Scenarios.Contents(project.EngineRoot);
+		ImageChange change = await UseAsync(project, "legal-screen", "m.png", TestImages.Png(TestImages.Gradient(160, 90)));
+		string[] used = Scenarios.Contents(project.EngineRoot);
+
+		// The user types in the script and does not save: the name that goes back would stay in the editor, and the picture of the new name would be gone from the disk.
+		studio.Unsaved.Add("gameflow.json5");
+
+		ImageSlotException error = await Assert.ThrowsExceptionAsync<ImageSlotException>(() => Store.UndoAsync(() => project, change, Scripts));
+
+		Assert.AreEqual(ImageSlotProblem.ScriptUnsaved, error.Problem);
+		Assert.AreEqual("gameflow.json5", error.Detail);
+		Assert.AreEqual(1, studio.Changes, "The script was not asked to change back.");
+		Assert.IsFalse(change.Undo.IsDone);
+		CollectionAssert.AreEqual(used, Scenarios.Contents(project.EngineRoot), "Nothing was put back.");
+
+		// Saved or closed, the undo is made.
+		studio.Unsaved.Clear();
+
+		await Store.UndoAsync(() => project, change, Scripts);
+
+		Assert.IsTrue(change.Undo.IsDone);
+		Assert.AreEqual(2, studio.Changes);
+		CollectionAssert.AreEqual(before, Scenarios.Contents(project.EngineRoot));
 	}
 
 	[TestMethod]

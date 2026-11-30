@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using TombIDE.Fixtures;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -49,4 +50,11 @@ internal static class Scenarios
 	/// </summary>
 	public static string[] Snapshot(string root)
 		=> [.. Directory.EnumerateFileSystemEntries(root, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(root, path) + "|" + (File.Exists(path) ? new FileInfo(path).LastWriteTimeUtc.Ticks + "|" + new FileInfo(path).Length : string.Empty)).Order(StringComparer.Ordinal)];
+
+	/// <summary>
+	/// The paths of all files and folders below a folder, relative to it, with a hash of what each file holds: the files that were written back with the bytes they had are as they were,
+	/// which the times of <see cref="Snapshot"/> do not say.
+	/// </summary>
+	public static string[] Contents(string root)
+		=> [.. Directory.EnumerateFileSystemEntries(root, "*", SearchOption.AllDirectories).Select(path => Path.GetRelativePath(root, path) + "|" + (File.Exists(path) ? Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))) : string.Empty)).Order(StringComparer.Ordinal)];
 }

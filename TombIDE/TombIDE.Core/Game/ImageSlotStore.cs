@@ -382,12 +382,6 @@ public sealed class ImageSlotStore : IImageSlotStore
 			// The project is asked for now that the write has its turn, not when the caller decided, which follows a rename that came between.
 			Project project = currentProject();
 
-			// A script that is open with changes that are not saved takes a change of a name into the editor and not onto the disk, where the page and the game read it: nothing is written.
-			string? scriptFile = await Task.Run(() => ImageSlotFiles.Resolve(project, slot).ScriptFile, cancellationToken).ConfigureAwait(false);
-
-			if (scriptFile is not null && await scripts.HasUnsavedChangesAsync(scriptFile, cancellationToken).ConfigureAwait(false))
-				throw new ImageSlotException(ImageSlotProblem.ScriptUnsaved, "The script " + Path.GetFileName(scriptFile) + " is open with changes that are not saved.") { Detail = Path.GetFileName(scriptFile) };
-
 			var undo = new ImageSlotUndo();
 
 			PendingChange pending;
@@ -409,6 +403,11 @@ public sealed class ImageSlotStore : IImageSlotStore
 
 				try
 				{
+					// A script that is open with changes that are not saved takes a change of a name into the editor and not onto the disk, where the page and the game read it. A change that
+					// leaves the name as it is (a picture of the same type) never edits the script, so it is only asked here, and the files that were written are taken back.
+					if (await scripts.HasUnsavedChangesAsync(change.File, cancellationToken).ConfigureAwait(false))
+						throw new ImageSlotException(ImageSlotProblem.ScriptUnsaved, "The script " + Path.GetFileName(change.File) + " is open with changes that are not saved.") { Detail = Path.GetFileName(change.File) };
+
 					// The files are written now, so the change of the script is not cancelled half way: it is made, or the files are taken back.
 					changed = await ChangeScriptAsync(scripts, change, CancellationToken.None).ConfigureAwait(false);
 				}

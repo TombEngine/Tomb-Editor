@@ -37,13 +37,22 @@ public sealed class ImageSlotUndo
 	/// <param name="scripts">Changes the name in the script.</param>
 	/// <param name="cancellationToken">A token that cancels the undo before it starts.</param>
 	/// <returns>A task that is complete when the change is taken back.</returns>
-	/// <exception cref="ImageSlotException">The script does not have the name that the change gave it any more, or a file cannot be put back; the change is not taken back (a script that was changed back stays so, and a new try puts back the files only).</exception>
+	/// <exception cref="ImageSlotException">The script has changes that are not saved, so nothing is done; or it does not have the name that the change gave it any more, or a file cannot be put back, and the change is not taken back (a script that was changed back stays so, and a new try puts back the files only).</exception>
 	public async Task UndoAsync(Func<Project> currentProject, IScriptReferenceChanger scripts, CancellationToken cancellationToken = default)
 	{
 		if (_isDone)
 			return;
 
 		Project project = currentProject();
+
+		// A script that is open with changes that are not saved would take the name into the editor and not onto the disk, while the file that the name is of is put back or removed: nothing is done.
+		foreach (ScriptState script in _scripts)
+		{
+			string scriptFile = Path.Combine(project.Root, script.RelativeFile);
+
+			if (await scripts.HasUnsavedChangesAsync(scriptFile, cancellationToken).ConfigureAwait(false))
+				throw new ImageSlotException(ImageSlotProblem.ScriptUnsaved, "The script " + Path.GetFileName(scriptFile) + " is open with changes that are not saved.") { Detail = Path.GetFileName(scriptFile) };
+		}
 
 		for (int i = _scripts.Count - 1; i >= 0; i--)
 		{

@@ -288,6 +288,60 @@ public class ImageSlotViewModelTests
 	}
 
 	[TestMethod]
+	public async Task APictureOfTheSameTypeIsUsedWhileTheScriptHasUnsavedChanges()
+	{
+		var requests = new RecordingScriptRequests();
+
+		_harness.Parts.Studios.Configure = studio => studio.ScriptRequests = requests;
+
+		_ = await _harness.OpenAsync(EngineIds.Tr1x);
+
+		ImageSlotViewModel legal = _harness.Slot("legal-screen");
+
+		requests.UnsavedFiles.Add("gameflow.json5");
+
+		// The picture of the package is a WebP, and so is this one: the name in the script stays as it is.
+		await legal.ChooseFileAsync(_harness.UserFile("m.webp", TestImages.Webp(TestImages.Gradient(160, 90))));
+
+		Assert.IsNull(legal.Notice);
+		Assert.AreEqual(0, requests.ReferenceChanges.Count, "The script was not touched.");
+		Assert.IsTrue(_harness.Parts.StatusBar.HasAction);
+		StringAssert.Contains(legal.StatusText, "TombIDE.Shell.Game.Status.Custom");
+	}
+
+	[TestMethod]
+	public async Task AnUndoThatWouldEditAScriptWithUnsavedChangesIsRefusedWithTheNameOfTheScript()
+	{
+		var requests = new RecordingScriptRequests();
+
+		_harness.Parts.Studios.Configure = studio => studio.ScriptRequests = requests;
+
+		_ = await _harness.OpenAsync(EngineIds.Tr1x);
+
+		ImageSlotViewModel legal = _harness.Slot("legal-screen");
+
+		await legal.ChooseFileAsync(_harness.UserFile("m.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		Assert.AreEqual(1, requests.ReferenceChanges.Count);
+		Assert.IsTrue(_harness.Parts.StatusBar.HasAction);
+
+		string[] used = Scenarios.Contents(_harness.Project.EngineRoot);
+
+		// The user types in the script and does not save, and then asks for the Undo.
+		requests.UnsavedFiles.Add("gameflow.json5");
+
+		_harness.Parts.StatusBar.ActionCommand.Execute(null);
+
+		await WaitAsync(() => legal.Notice is not null);
+
+		Assert.AreEqual(NoticeSeverity.Error, legal.Notice!.Severity);
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.Error.ScriptUnsaved(gameflow.json5)", legal.Notice.Message);
+		Assert.AreEqual(1, requests.ReferenceChanges.Count, "The script was not asked to change back.");
+		CollectionAssert.AreEqual(used, Scenarios.Contents(_harness.Project.EngineRoot), "No file was put back.");
+		Assert.IsTrue(_harness.Page.Busy.IsIdle);
+	}
+
+	[TestMethod]
 	public async Task AChangeThatTheStudioCancelsLeavesTheFilesAsTheyWereAndTheSlotQuiet()
 	{
 		var requests = new RecordingScriptRequests { ChangeThrows = new TaskCanceledException("The studio stopped.") };

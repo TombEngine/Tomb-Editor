@@ -896,6 +896,15 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			await _services.Images.UndoAsync(Current, change, _session.ScriptRequests);
 		}
+		catch (ImageSlotException exception) when (exception.Problem == ImageSlotProblem.ScriptUnsaved)
+		{
+			// Nothing was done: the script has changes that are not saved, and the text names it.
+			s_logger.Warn(exception, "The change of the slot {0} was not taken back ({1}).", Slot.Id, exception.Problem);
+
+			ShowError(_text.Format("TombIDE.Shell.Game.Slot.Error.ScriptUnsaved", exception.Detail ?? Label));
+
+			return;
+		}
 		catch (Exception exception) when (exception is ImageSlotException or IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "The change of the slot {0} could not be taken back.", Slot.Id);
