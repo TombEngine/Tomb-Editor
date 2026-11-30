@@ -222,7 +222,10 @@
 			"MoveReplacesDocumentFormat": "\"{0}\" was not moved: a document shows \"{1}\" or an item below it, which the move would replace.",
 			"NoReasonFormat": "The operation did not complete ({0})",
 			"UnsavedFormat": "\"{0}\" has unsaved changes.",
-			"UnsavedManyFormat": "\"{0}\" and {1} more documents have unsaved changes."
+			"UnsavedOthersFormat": {
+				"one": "\"{1}\" and {0} more document has unsaved changes.",
+				"other": "\"{1}\" and {0} more documents have unsaved changes."
+			}
 		},
 		"DocumentSymbolQuickPickOptions": {
 			"EmptyText": "No matching editor symbols",
@@ -245,7 +248,10 @@
 			"CopyHintFormat": "Copy {0} to {1}",
 			"CopyIntoItselfFormat": "The folder \"{0}\" cannot be copied into itself.",
 			"CopyItemLabelFormat": "Copy {0}",
-			"CopyItemsLabelFormat": "Copy {0} items",
+			"CopyItemsLabelFormat": {
+				"one": "Copy {0} item",
+				"other": "Copy {0} items"
+			},
 			"CopyLabel": "Copy",
 			"CopyNameFormat": "{0} copy{1}",
 			"CopyNumberedNameFormat": "{0} copy {1}{2}",
@@ -253,7 +259,10 @@
 			"CreateItemLabelFormat": "Create {0}",
 			"CreateLabel": "Create",
 			"DeleteItemLabelFormat": "Delete {0}",
-			"DeleteItemsLabelFormat": "Delete {0} items",
+			"DeleteItemsLabelFormat": {
+				"one": "Delete {0} item",
+				"other": "Delete {0} items"
+			},
 			"DropIntoItself": "A folder cannot be dropped into itself.",
 			"DropIntoSameFolder": "The items are in this folder already.",
 			"FileCannotHoldFormat": "\"{0}\" is a file, so it cannot hold \"{1}\".",
@@ -266,7 +275,10 @@
 			"ForbiddenCharacterFormat": "A name cannot contain \"{0}\".",
 			"GoneFromTrashFormat": "\"{0}\" is gone from the trash.",
 			"InvalidNameFormat": "\"{0}\" is not a valid name.",
-			"ItemCountFormat": "{0} items",
+			"ItemCountFormat": {
+				"one": "{0} item",
+				"other": "{0} items"
+			},
 			"ItemGoneFormat": "\"{0}\" is gone.",
 			"KeepsNameInvalidFormat": "\"{0}\" keeps its name: {1}",
 			"KeepsNameTakenFormat": "\"{0}\" keeps its name, because \"{1}\" exists.",
@@ -275,7 +287,10 @@
 			"MoveHintFormat": "Move {0} to {1}",
 			"MoveIntoItselfFormat": "The folder \"{0}\" cannot be moved into itself.",
 			"MoveItemLabelFormat": "Move {0}",
-			"MoveItemsLabelFormat": "Move {0} items",
+			"MoveItemsLabelFormat": {
+				"one": "Move {0} item",
+				"other": "Move {0} items"
+			},
 			"MoveLabel": "Move",
 			"NameEndsWithDotOrSpace": "A name cannot end with a dot or a space.",
 			"NameRequired": "Type a name.",

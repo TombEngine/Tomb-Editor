@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,14 +20,26 @@ namespace TombIDE.ScriptingStudio.Localization;
 /// of every filled record against the table, so a new library version that adds a text is noticed.
 /// </para>
 /// <para>
+/// A text that holds a count is a <see cref="PluralText"/>. Its key is the key of the property, and the table holds an object of the CLDR forms there
+/// (<c>one</c>, <c>few</c>, <c>many</c>, <c>other</c>, ...), so the form <c>other</c> lives at <c>&lt;key&gt;.other</c>. The forms are written in the
+/// language of the string table, and that language picks the form of a count. A plural text without the form <c>other</c> keeps the English default.
+/// </para>
+/// <para>
 /// The records are filled by reflection once per record: the setters are the <see langword="init"/> accessors of the library, the same ones a <c>with</c>
 /// expression calls. Nothing here is on a hot path.
 /// </para>
 /// </remarks>
 internal sealed class ControlStrings(ILocalizationService localization, ILogger<ControlStrings> logger)
 {
+	private const string RequiredPluralForm = "other";
+
 	private static readonly MethodInfo s_memberwiseClone = typeof(object).GetMethod(nameof(MemberwiseClone), BindingFlags.Instance | BindingFlags.NonPublic)
 		?? throw new InvalidOperationException("MemberwiseClone was not found.");
+
+	/// <summary>
+	/// Gets the language tag that the forms of a plural text are written in; defaults to the language of the loaded string table.
+	/// </summary>
+	public string? Language { get; init; }
 
 	/// <summary>
 	/// Gets the key of a text of a record.
@@ -38,12 +51,22 @@ internal sealed class ControlStrings(ILocalizationService localization, ILogger<
 		=> "~TombIDE.Controls." + group + "." + property;
 
 	/// <summary>
-	/// Lists the texts of a record type: the properties of type <see cref="string"/> that can be set.
+	/// Gets the key that a text of a record must have in the string table: the key of the text, or for a plural text the key of its form <c>other</c>,
+	/// which every plural text needs.
+	/// </summary>
+	/// <param name="group">The group, the name of the record.</param>
+	/// <param name="property">The text, a property from <see cref="TextsOf"/>.</param>
+	/// <returns>The absolute key.</returns>
+	public static string RequiredKeyOf(string group, PropertyInfo property)
+		=> property.PropertyType == typeof(PluralText) ? KeyOf(group, property.Name) + "." + RequiredPluralForm : KeyOf(group, property.Name);
+
+	/// <summary>
+	/// Lists the texts of a record type: the properties of type <see cref="string"/> or <see cref="PluralText"/> that can be set.
 	/// </summary>
 	/// <param name="type">The type of the record.</param>
 	/// <returns>The properties, in name order.</returns>
 	public static IReadOnlyList<PropertyInfo> TextsOf(Type type)
-		=> [.. type.GetProperties(BindingFlags.Instance | BindingFlags.Public).Where(static property => property.PropertyType == typeof(string) && property.SetMethod is not null).OrderBy(static property => property.Name, StringComparer.Ordinal)];
+		=> [.. type.GetProperties(BindingFlags.Instance | BindingFlags.Public).Where(static property => property.PropertyType == typeof(string) || property.PropertyType == typeof(PluralText)).Where(static property => property.SetMethod is not null).OrderBy(static property => property.Name, StringComparer.Ordinal)];
 
 	/// <summary>
 	/// Returns a copy of a record whose texts come from the string table where the table has them.
@@ -59,7 +82,9 @@ internal sealed class ControlStrings(ILocalizationService localization, ILogger<
 
 		foreach (PropertyInfo property in TextsOf(typeof(T)))
 		{
-			if (!localization.TryGet(KeyOf(group, property.Name), out string? text) || string.IsNullOrEmpty(text))
+			object? text = property.PropertyType == typeof(PluralText) ? ReadPlural(KeyOf(group, property.Name)) : ReadText(KeyOf(group, property.Name));
+
+			if (text is null)
 				continue;
 
 			try
@@ -73,5 +98,19 @@ internal sealed class ControlStrings(ILocalizationService localization, ILogger<
 		}
 
 		return copy;
+	}
+
+	private string? ReadText(string key)
+		=> localization.TryGet(key, out string? text) && !string.IsNullOrEmpty(text) ? text : null;
+
+	private PluralText? ReadPlural(string key)
+	{
+		// FromForms refuses a text without the form "other", which a translation may leave out.
+		if (ReadText(key + "." + RequiredPluralForm) is null)
+			return null;
+
+		string language = Language ?? TombLib.WPF.Localizer.Instance.Language?.ToLowerInvariant() ?? "en";
+
+		return PluralText.FromForms(language, form => ReadText(key + "." + form));
 	}
 }
