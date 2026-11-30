@@ -263,7 +263,7 @@ internal sealed class AgentCommands(
 	}
 
 	private bool TryGetScriptFile(string path, [NotNullWhen(true)] out string? openPath)
-		=> TryGetScriptFile(workspace.ScriptFolder, path, out openPath);
+		=> ScriptFolderPaths.TryResolve(workspace.ScriptFolder, path, out openPath);
 
 	private bool TryGetScriptDocument(DocumentUri uri, [NotNullWhen(true)] out DocumentUri? document, [NotNullWhen(true)] out string? openPath)
 		=> TryGetScriptDocument(workspace.ScriptFolder, uri, out document, out openPath);
@@ -275,45 +275,10 @@ internal sealed class AgentCommands(
 		document = null;
 		openPath = null;
 
-		if (uri.LocalPath is not { } path || !TryGetScriptFile(scriptFolder, path, out openPath))
+		if (uri.LocalPath is not { } path || !ScriptFolderPaths.TryResolve(scriptFolder, path, out openPath))
 			return false;
 
 		document = DocumentUri.FromLocalPath(openPath);
-
-		return true;
-	}
-
-	// A link inside the script folder can lead out of it, so the folder and the path are resolved once each and the final paths decide. A caller that opens the file gets the part
-	// below the final folder written below the folder as the workspace spells it (the folder may sit on a junction, a mapped drive or a short name); that path holds no link below the
-	// folder, and it is the spelling that the tabs, the explorer and the editor commands know the file by.
-	internal static bool TryGetScriptFile(string scriptFolder, string path, [NotNullWhen(true)] out string? openPath)
-	{
-		openPath = null;
-
-		string fullPath;
-		string folder;
-
-		try
-		{
-			fullPath = Path.GetFullPath(path);
-			folder = Path.GetFullPath(scriptFolder);
-		}
-		catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-		{
-			return false;
-		}
-
-		// The gate of the library never opens a path that is spelled on another volume, server or share than the folder; the answer is taken from the final paths below.
-		if (!LocalPath.IsFolderOrDescendantThroughLinks(fullPath, folder, LocalPathComparisonPolicy.CaseInsensitive))
-			return false;
-
-		if (!LocalPath.TryGetFinalPath(folder, out string? finalFolder) || !LocalPath.TryGetFinalPath(fullPath, out string? finalPath))
-			return false;
-
-		if (!LocalPath.TryGetRelativePath(finalPath, finalFolder, LocalPathComparisonPolicy.CaseInsensitive, out string? relative))
-			return false;
-
-		openPath = relative.Length == 0 ? folder : Path.Combine(folder, relative);
 
 		return true;
 	}

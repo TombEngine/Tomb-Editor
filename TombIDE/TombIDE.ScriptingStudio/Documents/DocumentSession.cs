@@ -391,7 +391,11 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 		ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-		var documentUri = DocumentUri.FromLocalPath(Path.GetFullPath(path));
+		// A file of the script folder is known by one spelling, the one of the workspace, whoever opens it (the Open dialog, a drag from Explorer, a location of a language server, an agent),
+		// so the tab that one of them made is the tab that the others find. A file elsewhere keeps the spelling of the user.
+		path = ScriptFolderPaths.InWorkspaceSpelling(_workspace.ScriptFolder, Path.GetFullPath(path));
+
+		var documentUri = DocumentUri.FromLocalPath(path);
 
 		// A file never opens in the reference group: with no group named, it goes to the code group.
 		group ??= GroupPolicy?.CodeGroup;

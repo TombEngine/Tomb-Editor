@@ -473,6 +473,94 @@ public class AgentBridgeTests
 		}
 	});
 
+	// A script folder on a junction: the studio spells its files through the alias, and an agent may name them by the real path.
+	private static async Task WithAliasedScriptFolderAsync(Func<Kit, string, Task> body)
+	{
+		string real = Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
+		string alias = real + "-alias";
+
+		try
+		{
+			_ = Directory.CreateDirectory(Path.Combine(real, "Script"));
+			File.WriteAllText(Path.Combine(real, "Script", "Inside.txt"), "on disk" + Environment.NewLine);
+			JunctionHelper.Create(alias, real);
+
+			await using Kit kit = await StartAsync(seed: null, existingRoot: alias);
+
+			await kit.SetAsync(AgentSettings.AllowOpenFile, true);
+			await kit.SetAsync(AgentSettings.AllowProposeChange, true);
+			await kit.SetAsync(AgentSettings.Enabled, true);
+			await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
+
+			kit.Review.Answer = static _ => Task.FromResult(true);
+
+			await body(kit, real);
+		}
+		finally
+		{
+			JunctionHelper.Delete(alias);
+
+			if (Directory.Exists(real))
+				Directory.Delete(real, recursive: true);
+		}
+	}
+
+	private static string ProposeJson(string path, string oldText, string newText)
+		=> $$"""{ "description": "Edit", "edits": [ { "path": "{{path.Replace("\\", "\\\\", StringComparison.Ordinal)}}", "oldText": "{{oldText}}", "newText": "{{newText}}" } ] }""";
+
+	private static int TabCount(DocumentSession documents)
+		=> documents.Layout.Groups.SelectMany(static group => group.Tabs).Count();
+
+	[TestMethod]
+	public void ATabThatTheUserOpenedByTheRealPath_IsTheTabOfTheAlias_AndTheAgentEditsItsBuffer() => WpfTestHost.RunAsync(() => WithAliasedScriptFolderAsync(async (kit, real) =>
+	{
+		var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
+		string spelled = Path.Combine(kit.Studio.ScriptFolder, "Inside.txt");
+		string realPath = Path.Combine(real, "Script", "Inside.txt");
+
+		// The user opens the file by the real path (the Open dialog, a drag from Explorer); the studio keys the tab by the spelling of the workspace.
+		EditorTab tab = await documents.OpenAsync(realPath) ?? throw new AssertFailedException("The file did not open.");
+		var editor = (DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor;
+
+		Assert.AreEqual(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(spelled), tab.DocumentUri, "The tab has the URI of the workspace spelling.");
+
+		editor.Document.Text = "in the buffer" + Environment.NewLine;
+
+		McpClient agent = await kit.ConnectAsync();
+		CallToolResult applied = await RunAsync(agent, "editor.proposeChange", ProposeJson(realPath, "in the buffer", "in the edited buffer"));
+
+		Assert.IsTrue(applied.IsError != true, TextOf(applied));
+		StringAssert.Contains(editor.Text, "in the edited buffer");
+		Assert.AreEqual(1, TabCount(documents), "One tab holds the file.");
+		Assert.IsFalse(File.ReadAllText(realPath).Contains("buffer", StringComparison.Ordinal), "The file on disk is untouched.");
+	}));
+
+	[TestMethod]
+	public void ATabOfTheAlias_IsFound_WhenTheUserOpensTheRealPathAfterwards() => WpfTestHost.RunAsync(() => WithAliasedScriptFolderAsync(async (kit, real) =>
+	{
+		var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
+		string spelled = Path.Combine(kit.Studio.ScriptFolder, "Inside.txt");
+
+		EditorTab first = await documents.OpenAsync(spelled) ?? throw new AssertFailedException("The file did not open.");
+		EditorTab second = await documents.OpenAsync(Path.Combine(real, "Script", "Inside.txt")) ?? throw new AssertFailedException("The file did not open again.");
+
+		Assert.AreSame(first, second);
+		Assert.AreEqual(1, TabCount(documents));
+	}));
+
+	[TestMethod]
+	public void AFileOutsideTheScriptFolder_OpensWithTheSpellingOfTheUser() => WpfTestHost.RunAsync(() => WithAliasedScriptFolderAsync(async (kit, _) =>
+	{
+		var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
+		string notes = Path.Combine(kit.Studio.Root, "Notes.txt");
+
+		File.WriteAllText(notes, "notes");
+
+		EditorTab tab = await documents.OpenAsync(notes) ?? throw new AssertFailedException("The file did not open.");
+
+		Assert.AreEqual(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(notes), tab.DocumentUri);
+	}));
+
 	[TestMethod]
 	public void AChangeProposedThroughALinkThatLeadsOut_IsRefused_BeforeAnythingOpens() => WpfTestHost.RunAsync(async () =>
 	{
