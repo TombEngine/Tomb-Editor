@@ -15,6 +15,7 @@ using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -185,10 +186,13 @@ internal sealed class AgentCommands(
 	private async Task<CodeEditor?> OpenDocumentAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
 		// A path that names no file would open as a new empty document, which an agent that mistyped a name does not mean; a link that leads out of the script folder is no file of it.
-		if (uri.LocalPath is not { } path || !File.Exists(path) || !IsInsideScriptFolder(path))
+		if (uri.LocalPath is not { } path || !File.Exists(path) || !TryGetScriptFile(path, out string? finalPath))
 			return null;
 
-		EditorTab? tab = await documents.OpenAsync(path, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
+		// The file that was checked is the file that opens: the final path, not the text of the caller. A document that is already open keeps its own spelling, so it is not opened twice.
+		string target = documents.Layout.FindTab(uri) is null ? finalPath : path;
+
+		EditorTab? tab = await documents.OpenAsync(target, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
 
 		if (DocumentSession.ViewOf(tab) is not { } view)
 			return null;
@@ -209,7 +213,7 @@ internal sealed class AgentCommands(
 
 		// The library compares the text of a path with the script folder; a junction or a symbolic link inside the folder can lead out of it, and what is read or reviewed is the file it
 		// leads to, so that is refused here (phase 9 review 8).
-		if (!IsInsideScriptFolder(path))
+		if (!TryGetScriptFile(path, out string? finalPath))
 			throw new CommandUnavailableException("The path leads outside the script folder through a link.");
 
 		if (documents.Layout.FindTab(uri) is not null)
@@ -219,10 +223,10 @@ internal sealed class AgentCommands(
 			return await access.TryGetOpenTextAsync(uri).ConfigureAwait(true);
 		}
 
-		if (!File.Exists(path))
+		if (!File.Exists(finalPath))
 			return null;
 
-		ITextSnapshot? snapshot = await access.GetSnapshotAsync(path, cancellationToken).ConfigureAwait(true);
+		ITextSnapshot? snapshot = await access.GetSnapshotAsync(finalPath, cancellationToken).ConfigureAwait(true);
 
 		return snapshot?.GetText(0, snapshot.TextLength);
 	}
@@ -260,7 +264,31 @@ internal sealed class AgentCommands(
 	}
 
 	private bool IsInsideScriptFolder(string path)
-		=> LinkGuard.IsInside(workspace.ScriptFolder, path);
+		=> TryGetScriptFile(path, out _);
+
+	private bool TryGetScriptFile(string path, [NotNullWhen(true)] out string? finalPath)
+		=> TryGetScriptFile(workspace.ScriptFolder, path, out finalPath);
+
+	// A link inside the script folder can lead out of it, so the final target of the path is tested and, for a caller that opens the file, handed back.
+	internal static bool TryGetScriptFile(string scriptFolder, string path, [NotNullWhen(true)] out string? finalPath)
+	{
+		finalPath = null;
+
+		string fullPath;
+		string folder;
+
+		try
+		{
+			fullPath = Path.GetFullPath(path);
+			folder = Path.GetFullPath(scriptFolder);
+		}
+		catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+		{
+			return false;
+		}
+
+		return LocalPath.IsFolderOrDescendantThroughLinks(fullPath, folder, LocalPathComparisonPolicy.CaseInsensitive) && LocalPath.TryGetFinalPath(fullPath, out finalPath);
+	}
 
 	private DocumentDiagnostics Describe(DocumentUri uri, long? version, IEnumerable<ProblemEntry> entries)
 		=> new(uri, documents.Layout.FindTab(uri) is not null, version, [.. entries.Select(static entry => new DiagnosticContext(entry.Severity, entry.Message, entry.Code, entry.Source, entry.Range))]);
