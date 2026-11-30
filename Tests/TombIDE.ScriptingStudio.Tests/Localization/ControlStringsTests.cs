@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nickelony.CodeKit.Documents.Views.FileOperations;
 using Nickelony.CodeKit.Editor.FindReplace;
@@ -10,6 +11,7 @@ using Nickelony.Toolkit.QuickPick;
 using Nickelony.Toolkit.TreeList;
 using System.Reflection;
 using TombIDE.ScriptingStudio.Localization;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.WPF.Services;
 
 namespace TombIDE.ScriptingStudio.Tests.Localization;
@@ -154,6 +156,28 @@ public class ControlStringsTests
 
 		Assert.AreEqual(FileOperationMessages.Default.CopyItemsLabelFormat, filled.CopyItemsLabelFormat);
 		Assert.AreEqual(FileOperationMessages.Default.MoveItemsLabelFormat, filled.MoveItemsLabelFormat);
+	}
+
+	[TestMethod]
+	public void AFlatStringWhereAPluralObjectIsExpected_KeepsTheEnglishDefault_AndIsLogged()
+	{
+		string copy = ControlStrings.KeyOf(nameof(FileOperationMessages), nameof(FileOperationMessages.CopyItemsLabelFormat));
+		string move = ControlStrings.KeyOf(nameof(FileOperationMessages), nameof(FileOperationMessages.MoveItemsLabelFormat));
+		var capture = new CapturingLoggerProvider();
+		using var factory = LoggerFactory.Create(builder => builder.AddProvider(capture));
+		var strings = new ControlStrings(new FakeLocalization(new Dictionary<string, string>
+		{
+			// A flat string where the table should hold the forms.
+			[copy] = "Kopiuj {0} elementow",
+			// A text that is only left out is not a mistake.
+			[move + ".one"] = "Przenies {0} element"
+		}), factory.CreateLogger<ControlStrings>());
+
+		FileOperationMessages filled = strings.Fill(FileOperationMessages.Default);
+
+		Assert.AreEqual(FileOperationMessages.Default.CopyItemsLabelFormat, filled.CopyItemsLabelFormat);
+		Assert.IsTrue(capture.Entries.Any(static entry => entry.Level == LogLevel.Warning && entry.Message.Contains(nameof(FileOperationMessages.CopyItemsLabelFormat), StringComparison.Ordinal)), "The flat string is logged.");
+		Assert.IsFalse(capture.Entries.Any(static entry => entry.Message.Contains(nameof(FileOperationMessages.MoveItemsLabelFormat), StringComparison.Ordinal)), "A text without the form other is not logged.");
 	}
 
 	private sealed class FakeLocalization(Dictionary<string, string> texts) : TombLib.WPF.Services.Abstract.ILocalizationService

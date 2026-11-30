@@ -107,7 +107,13 @@ internal sealed class ControlStrings(ILocalizationService localization, ILogger<
 	{
 		// FromForms refuses a text without the form "other", which a translation may leave out.
 		if (ReadText(key + "." + RequiredPluralForm) is null)
+		{
+			// A flat string where the table should hold an object of forms is a mistake of the translation, not a text that is left out.
+			if (ReadText(key) is not null)
+				logger.LogWarning("The text {Key} of the string table is a flat string where an object of plural forms with the form 'other' is expected, so the English text is kept.", key);
+
 			return null;
+		}
 
 		string language = Language ?? TombLib.WPF.Localizer.Instance.Language?.ToLowerInvariant() ?? "en";
 
