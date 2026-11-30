@@ -1260,6 +1260,7 @@
 	"Shell": {
 		"Title": "TombIDE",
 		"Unexpected": "Something went wrong, and TombIDE could not finish what it was doing. You can go on working. The details are in the log:\n{0}",
+		"NoticeClose": "Close",
 		"EmptyShell": {
 			"Heading": "No project is open",
 			"Hint": "The start pages come with the next steps of the new TombIDE."
@@ -2542,6 +2543,7 @@
 			},
 			"Undo": "Undo",
 			"Undone": "{0}: changed back.",
+			"ChangeReferenceDescription": "Change the name of a picture in {0}",
 			"UndoFailed": "The change to {0} could not be taken back. A file may be open in another program, or a script may have been changed since.",
 			"Cancel": "Cancel",
 			"Dismiss": "Dismiss",

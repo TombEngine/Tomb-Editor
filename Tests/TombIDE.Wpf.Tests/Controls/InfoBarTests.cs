@@ -1,5 +1,6 @@
 using DarkUI.WPF.CustomControls;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -283,6 +284,29 @@ public class InfoBarTests
 			Assert.AreEqual(Visibility.Collapsed, Part<FrameworkElement>(plain, "FooterBorder").Visibility);
 			Assert.AreEqual(Visibility.Visible, Part<FrameworkElement>(full, "FooterBorder").Visibility);
 			Assert.IsTrue(full.DesiredSize.Height > plain.DesiredSize.Height + 20 + 8 + 12 + 12 + 24 - 1, "The content is 8 px under the band and the footer 12 px over its hairline with 12 px of padding.");
+		});
+	}
+
+	[TestMethod]
+	public void TheNameOfTheCloseButtonIsEnglishUntilTheApplicationGivesItsOwn()
+	{
+		WpfTestHost.Run(() =>
+		{
+			InfoBar bar = Create(withAction: false);
+
+			bar.IsClosable = true;
+
+			_ = WpfTestHost.Render(bar, 600, 60, "infobar-close-name");
+
+			var close = Part<Button>(bar, "PART_Close");
+
+			Assert.AreEqual("Close", AutomationProperties.GetName(close), "The control has an English default.");
+
+			bar.CloseButtonName = "Fermer";
+
+			_ = WpfTestHost.Render(bar, 600, 60, "infobar-close-name-local");
+
+			Assert.AreEqual("Fermer", AutomationProperties.GetName(close), "A localized application names the button in its own language.");
 		});
 	}
 

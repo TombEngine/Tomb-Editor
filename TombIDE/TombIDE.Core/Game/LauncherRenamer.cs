@@ -148,10 +148,9 @@ public sealed class LauncherRenamer : ILauncherRenamer
 
 		try
 		{
-			_ = currentProject();
-
 			cancellationToken.ThrowIfCancellationRequested();
 
+			// The project is asked for when the rename has its turn, which follows a rename of the project that came between.
 			return await Task.Run(() => Rename(currentProject(), typedName), cancellationToken).ConfigureAwait(false);
 		}
 		finally

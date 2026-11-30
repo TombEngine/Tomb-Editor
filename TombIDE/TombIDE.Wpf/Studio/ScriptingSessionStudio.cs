@@ -49,7 +49,7 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 		_application = application;
 		_status = status;
 		_text = text;
-		_requests = new StudioRequestMapper(host.Requests, dispatcher);
+		_requests = new StudioRequestMapper(host.Requests, dispatcher, file => text.Format("TombIDE.Shell.Game.ChangeReferenceDescription", file));
 
 		host.ExitRequested += OnExitRequested;
 		host.ExternalContentChanged += OnExternalContentChanged;

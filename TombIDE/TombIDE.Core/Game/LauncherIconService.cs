@@ -153,8 +153,6 @@ public sealed class LauncherIconUndo
 		if (IsDone)
 			return;
 
-		_ = currentProject();
-
 		Project project = currentProject();
 		string launcher = project.FindProjectLauncher() ?? throw new LauncherIconException(LauncherIconFailure.NoLauncher, "The project has no launcher.");
 
@@ -474,14 +472,12 @@ public sealed class LauncherIconService : ILauncherIconService
 
 		try
 		{
-			// The project was looked at when the caller decided; it is asked for again when the write has its turn, which follows a rename that came between.
-			_ = currentProject();
-
 			cancellationToken.ThrowIfCancellationRequested();
 
 			return await Task.Run(
 				() =>
 				{
+					// The project is asked for when the write has its turn, not when the caller decided, which follows a rename that came between.
 					Project project = currentProject();
 					string launcher = project.FindProjectLauncher() ?? throw new LauncherIconException(LauncherIconFailure.NoLauncher, "The project has no launcher.");
 					IconImageSet icon = makeIcon(project);

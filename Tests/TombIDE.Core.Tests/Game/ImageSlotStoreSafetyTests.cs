@@ -43,10 +43,7 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 		_ = await session.RenameAsync(new ProjectRenamer(), "After Rename", renameFolder: true);
 
 		string newRoot = session.Project.Root;
-		int calls = 0;
-
-		// The first look is the stale project (the one that the caller had when it decided); the write asks again.
-		ImageChange change = await Store.UseBlankAsync(() => calls++ == 0 ? stale : session.Project, Slot(stale, "loading-screen"));
+		ImageChange change = await Store.UseBlankAsync(() => session.Project, Slot(stale, "loading-screen"));
 
 		Assert.AreNotEqual(oldRoot, newRoot);
 		Assert.IsFalse(Directory.Exists(oldRoot), "The write did not bring the old folder back.");
@@ -88,18 +85,38 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 
 		_ = await session.RenameAsync(new ProjectRenamer(), "After Rename", renameFolder: true);
 
-		int calls = 0;
-		Project Current() => calls++ % 2 == 0 ? stale : session.Project;
-
 		ImageCandidate candidate = await Store.CheckVersionAsync(() => session.Project, slot, ScreenShape.FourByThree, UserFile("v.webp", TestImages.Webp(TestImages.Gradient(120, 90))));
 
-		_ = await Store.AddVersionAsync(Current, slot, ScreenShape.FourByThree, candidate, Scripts);
-		_ = await Store.ResetAsync(Current, slot, Scripts);
-		_ = await Store.RemoveVersionAsync(Current, slot, ScreenShape.FourByThree);
+		_ = await Store.AddVersionAsync(() => session.Project, slot, ScreenShape.FourByThree, candidate, Scripts);
+		_ = await Store.ResetAsync(() => session.Project, slot, Scripts);
+		_ = await Store.RemoveVersionAsync(() => session.Project, slot, ScreenShape.FourByThree);
 
 		Assert.IsFalse(Directory.Exists(stale.Root));
 		Assert.AreEqual(1, Recycler.Recycled.Count);
 		Assert.IsTrue(Recycler.Recycled[0].StartsWith(session.Project.Root, StringComparison.OrdinalIgnoreCase));
+	}
+
+	[TestMethod]
+	public async Task TheLooksAtTheVersionsAreKeptForAFewFilesAndNotForEverySaveForAsLongAsTheProgramRuns()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		string version = GameWorkspace.Engine(project, "data/images/4x3/legal.webp");
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(version)!);
+
+		File.WriteAllBytes(version, TestImages.Webp(TestImages.Gradient(120, 90)));
+
+		DateTime start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+		// A picture that is saved again has another time, so another key: each of 300 saves would add an entry.
+		for (int save = 0; save < 300; save++)
+		{
+			File.SetLastWriteTimeUtc(version, start.AddSeconds(save));
+
+			Assert.AreEqual(1, (await ReadAsync(project, "legal-screen")).Versions.Count);
+		}
+
+		Assert.IsTrue(Store.CachedInfoCount is > 0 and <= 128, "The cache holds " + Store.CachedInfoCount + " entries.");
 	}
 
 	[TestMethod]
@@ -282,6 +299,42 @@ public class ImageSlotStoreSafetyTests : ImageSlotStoreTestBase
 
 		Assert.AreEqual(1, recording.Tokens.Count);
 		Assert.IsFalse(recording.Tokens[0].CanBeCanceled, "The change of the script does not take the token of the caller: the files are written already.");
+	}
+
+	[TestMethod]
+	public async Task AChangeThatWaitsForItsTurnAsksForTheProjectOnlyWhenItHasIt()
+	{
+		Project project = Game.CreateProject(EngineIds.Tr1x);
+		ImageSlot slot = Slot(project, "legal-screen");
+		var blocking = new BlockingScripts(Scripts);
+		ImageCandidate candidate = await Store.CheckAsync(() => project, slot, UserFile("a.png", TestImages.Png(TestImages.Gradient(160, 90))));
+
+		// One change is in its script step and holds the gate; the next one waits behind it.
+		Task holding = Store.UseAsync(() => project, slot, candidate.ApplyDefaultFixes(), blocking);
+
+		await blocking.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+		int asked = 0;
+		Task waiting = Store.ResetAsync(
+			() =>
+			{
+				_ = Interlocked.Increment(ref asked);
+
+				return project;
+			},
+			slot,
+			Scripts);
+
+		await Task.Delay(200);
+
+		Assert.AreEqual(0, Volatile.Read(ref asked), "The change that waits has not looked at the project: a rename that came meanwhile is followed because it asks when it has its turn.");
+
+		blocking.Release();
+
+		await holding.WaitAsync(TimeSpan.FromSeconds(10));
+		await waiting.WaitAsync(TimeSpan.FromSeconds(10));
+
+		Assert.IsTrue(Volatile.Read(ref asked) >= 1, "It asked when the gate was its own.");
 	}
 
 	[TestMethod]

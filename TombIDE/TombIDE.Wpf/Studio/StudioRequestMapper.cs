@@ -24,16 +24,19 @@ public sealed class StudioRequestMapper : ISessionScriptRequests
 {
 	private readonly IScriptingStudioRequests _requests;
 	private readonly Dispatcher _dispatcher;
+	private readonly Func<string, string> _describeReferenceChange;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="StudioRequestMapper"/> class.
 	/// </summary>
 	/// <param name="requests">The requests of the studio of the session.</param>
 	/// <param name="dispatcher">The dispatcher of the thread of the studio. It is given and not taken from the thread that makes the mapper: a mapper that was made on a pool thread would send every request to a dispatcher that nobody runs, and each request would wait for ever.</param>
-	public StudioRequestMapper(IScriptingStudioRequests requests, Dispatcher dispatcher)
+	/// <param name="describeReferenceChange">Says, in the language of the user, what a change of the name of a picture in a script is, for the undo history of the studio; it is given the file name of the script.</param>
+	public StudioRequestMapper(IScriptingStudioRequests requests, Dispatcher dispatcher, Func<string, string> describeReferenceChange)
 	{
 		_requests = requests;
 		_dispatcher = dispatcher;
+		_describeReferenceChange = describeReferenceChange;
 	}
 
 	/// <inheritdoc/>
@@ -88,7 +91,7 @@ public sealed class StudioRequestMapper : ISessionScriptRequests
 		return OnStudioThreadAsync(() => _requests.ChangeTextAsync(
 			change.File,
 			text => ScriptReferenceEditor.Compute(text, change.Locator, change.OldValue, change.NewValue)?.Select(static edit => new ScriptTextChange(edit.Offset, edit.Length, edit.Text)).ToList(),
-			"Change the name of a picture in " + System.IO.Path.GetFileName(change.File),
+			_describeReferenceChange(System.IO.Path.GetFileName(change.File)),
 			cancellationToken));
 	}
 

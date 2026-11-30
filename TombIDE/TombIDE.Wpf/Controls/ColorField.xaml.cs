@@ -37,7 +37,7 @@ public partial class ColorField : UserControl
 		// the content of the popup has the field as its data context.
 		PopupContent.DataContext = this;
 
-		DependencyPropertyDescriptor.FromProperty(DropDownButton.IsOpenProperty, typeof(DropDownButton)).AddValueChanged(Drop, OnIsOpenChanged);
+		DependencyPropertyDescriptor.FromProperty(DropDownButton.IsOpenProperty, typeof(DropDownButton)).AddValueChanged(DropButton, OnIsOpenChanged);
 	}
 
 	/// <summary>Gets the standard colours of the popup.</summary>
@@ -76,7 +76,7 @@ public partial class ColorField : UserControl
 
 	private void OnIsOpenChanged(object? sender, EventArgs e)
 	{
-		if (Drop.IsOpen)
+		if (DropButton.IsOpen)
 		{
 			_openedWith = SelectedColor;
 
@@ -105,18 +105,18 @@ public partial class ColorField : UserControl
 	// Esc puts back the colour that the field had when the popup opened; Enter keeps the colour and closes the popup.
 	private void OnPreviewKeyDown(object sender, KeyEventArgs e)
 	{
-		if (!Drop.IsOpen)
+		if (!DropButton.IsOpen)
 			return;
 
 		if (e.Key == Key.Escape)
 		{
 			SelectedColor = _openedWith;
-			Drop.IsOpen = false;
+			DropButton.IsOpen = false;
 			e.Handled = true;
 		}
 		else if (e.Key == Key.Enter)
 		{
-			Drop.IsOpen = false;
+			DropButton.IsOpen = false;
 			e.Handled = true;
 		}
 	}

@@ -161,6 +161,8 @@ public interface IImageSlotStore
 /// <inheritdoc cref="IImageSlotStore"/>
 public sealed class ImageSlotStore : IImageSlotStore
 {
+	private const int MaxCachedInfos = 128;
+
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 	private static readonly AtomicFileWriter s_writer = new();
 
@@ -169,6 +171,9 @@ public sealed class ImageSlotStore : IImageSlotStore
 	private readonly IImageDecoder _decoder;
 	private readonly SemaphoreSlim _gate = new(1, 1);
 	private readonly ConcurrentDictionary<(string Path, long Length, long Ticks), ImageInfo?> _infoCache = new();
+
+	/// <summary>Gets how many looks at the versions of pictures the store keeps, for the tests.</summary>
+	internal int CachedInfoCount => _infoCache.Count;
 
 	/// <summary>
 	/// Creates the store.
@@ -291,8 +296,6 @@ public sealed class ImageSlotStore : IImageSlotStore
 			return await Task.Run(
 				() =>
 				{
-					_ = currentProject();
-
 					Project project = currentProject();
 					ImageSlotFiles files = ImageSlotFiles.Resolve(project, slot);
 
@@ -332,8 +335,6 @@ public sealed class ImageSlotStore : IImageSlotStore
 			return await Task.Run(
 				() =>
 				{
-					_ = currentProject();
-
 					Project project = currentProject();
 					ImageSlotFiles files = ImageSlotFiles.Resolve(project, slot);
 
@@ -376,11 +377,9 @@ public sealed class ImageSlotStore : IImageSlotStore
 
 		try
 		{
-			// The project was looked at when the caller decided; it is asked for again now that the write has its turn, which follows a rename that came between.
-			_ = currentProject();
-
 			cancellationToken.ThrowIfCancellationRequested();
 
+			// The project is asked for now that the write has its turn, not when the caller decided, which follows a rename that came between.
 			Project project = currentProject();
 
 			// A script that is open with changes that are not saved takes a change of a name into the editor and not onto the disk, where the page and the game read it: nothing is written.
@@ -625,6 +624,10 @@ public sealed class ImageSlotStore : IImageSlotStore
 		try
 		{
 			var info = new FileInfo(file);
+
+			// The key holds the length and the time of the file, so a picture that is saved again adds an entry; the cache is not allowed to grow for as long as the program runs.
+			if (_infoCache.Count >= MaxCachedInfos)
+				_infoCache.Clear();
 
 			return _infoCache.GetOrAdd((file, info.Length, info.LastWriteTimeUtc.Ticks), _ => TryDecode(file) is { } image ? ImageInspector.Inspect(image) : null);
 		}

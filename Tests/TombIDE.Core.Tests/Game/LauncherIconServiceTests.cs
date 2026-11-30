@@ -392,9 +392,7 @@ public class LauncherIconServiceTests : ImageSlotStoreTestBase
 
 		_ = await session.RenameAsync(new ProjectRenamer(), "After Rename", renameFolder: true);
 
-		int calls = 0;
-
-		_ = await _icons.ResetAsync(() => calls++ == 0 ? stale : session.Project);
+		_ = await _icons.ResetAsync(() => session.Project);
 
 		Assert.IsFalse(Directory.Exists(stale.Root), "The write did not bring the old folder back.");
 		Assert.IsTrue((await _icons.ReadAsync(() => session.Project)).IsDefault);

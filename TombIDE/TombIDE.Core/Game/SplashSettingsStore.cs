@@ -126,10 +126,9 @@ public sealed class SplashSettingsStore : ISplashSettingsStore
 
 		try
 		{
-			_ = currentProject();
-
 			cancellationToken.ThrowIfCancellationRequested();
 
+			// The project is asked for when the write has its turn, not when the caller decided, which follows a rename that came between.
 			string? file = FindFile(currentProject());
 
 			if (file is null)

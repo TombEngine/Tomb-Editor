@@ -14,7 +14,7 @@
 		It is made of the DropDownButton, the ColorPickerButton (a swatch) and the ColorPicker of DarkUI.
 	-->
 	<darkUI:DropDownButton
-		x:Name="Drop"
+		x:Name="DropButton"
 		Height="24"
 		HorizontalAlignment="Left"
 		AutomationProperties.Name="{Binding AutomationName, ElementName=Root}"

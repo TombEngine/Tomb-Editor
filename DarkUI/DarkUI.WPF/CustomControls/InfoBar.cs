@@ -73,6 +73,10 @@ public class InfoBar : ContentControl
 	public static readonly DependencyProperty CloseCommandProperty = DependencyProperty.Register(
 		nameof(CloseCommand), typeof(ICommand), typeof(InfoBar), new PropertyMetadata(null));
 
+	/// <summary>Identifies the <see cref="CloseButtonName"/> dependency property.</summary>
+	public static readonly DependencyProperty CloseButtonNameProperty = DependencyProperty.Register(
+		nameof(CloseButtonName), typeof(string), typeof(InfoBar), new PropertyMetadata("Close"));
+
 	/// <summary>Identifies the <see cref="MinimumTextWidth"/> dependency property.</summary>
 	public static readonly DependencyProperty MinimumTextWidthProperty = DependencyProperty.Register(
 		nameof(MinimumTextWidth), typeof(double), typeof(InfoBar), new PropertyMetadata(320.0));
@@ -80,6 +84,9 @@ public class InfoBar : ContentControl
 	/// <summary>Identifies the <see cref="HasTitle"/> dependency property.</summary>
 	public static readonly DependencyProperty HasTitleProperty = DependencyProperty.Register(
 		nameof(HasTitle), typeof(bool), typeof(InfoBar), new PropertyMetadata(false));
+
+	// The name that the notice had when its automation peer last told of it, so that a change is raised once.
+	private string _lastName = string.Empty;
 
 	/// <summary>Gets or sets how much the notice matters. It chooses the glyph that the control draws when it has no <see cref="Icon"/>.</summary>
 	public InfoBarSeverity Severity
@@ -151,6 +158,13 @@ public class InfoBar : ContentControl
 		set => SetValue(CloseCommandProperty, value);
 	}
 
+	/// <summary>Gets or sets the name of the close button for UI Automation (a screen reader says it). The control has the English default; an application that is localized gives its own text.</summary>
+	public string CloseButtonName
+	{
+		get => (string)GetValue(CloseButtonNameProperty);
+		set => SetValue(CloseButtonNameProperty, value);
+	}
+
 	/// <summary>Gets or sets the width that the text needs beside the actions; narrower, the actions move under the text.</summary>
 	public double MinimumTextWidth
 	{
@@ -194,15 +208,13 @@ public class InfoBar : ContentControl
 
 		try
 		{
-			peer.RaisePropertyChangedEvent(System.Windows.Automation.AutomationElementIdentifiers.NameProperty, previous, name);
+			peer.RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, previous, name);
 		}
 		catch (ArgumentException)
 		{
 			// The element went away between the check and the event; the name is read again from the control by whoever asks next.
 		}
 	}
-
-	private string _lastName = string.Empty;
 
 	private sealed class InfoBarAutomationPeer(InfoBar owner) : FrameworkElementAutomationPeer(owner)
 	{

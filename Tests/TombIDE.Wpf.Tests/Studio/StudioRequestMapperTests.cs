@@ -16,11 +16,15 @@ namespace TombIDE.Wpf.Tests.Studio;
 [TestClass]
 public class StudioRequestMapperTests
 {
+	// The words of the undo history come from the application, in its language; the mapper has none of its own.
+	private static string Describe(string file)
+		=> "Described " + file;
+
 	[TestMethod]
 	public async Task ALevelRegistration_BecomesTheLevelRegistrationOfTheStudio()
 	{
 		var studio = new RecordingStudioRequests();
-		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher);
+		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 
 		await mapper.RegisterLevelAsync(new ScriptRegistration("Temple", "temple", 123, Horizon: true));
 
@@ -37,7 +41,7 @@ public class StudioRequestMapperTests
 	public async Task TheStatusOfTheStudio_IsTheStatusOfCore()
 	{
 		var studio = new RecordingStudioRequests { Status = new StudioLevelStatus(ScriptEntryDefined: true, StringDefined: false) };
-		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher);
+		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 
 		CoreLevelStatus status = await mapper.GetLevelStatusAsync("Temple");
 
@@ -49,7 +53,7 @@ public class StudioRequestMapperTests
 	public async Task ARenameAndAPluginsChangedNotice_ReachTheStudio()
 	{
 		var studio = new RecordingStudioRequests();
-		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher);
+		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 
 		await mapper.RenameLevelAsync("Temple", "Palace");
 		await mapper.PluginsChangedAsync();
@@ -61,7 +65,7 @@ public class StudioRequestMapperTests
 	public async Task ANewPlugin_IsNamedInTheScriptAndGetsItsString_InThatOrder()
 	{
 		var studio = new RecordingStudioRequests();
-		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher);
+		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 
 		await mapper.AddPluginAsync(new PluginScriptRequest("Plugin_Video"));
 
@@ -73,8 +77,8 @@ public class StudioRequestMapperTests
 	{
 		var first = new RecordingStudioRequests();
 		var second = new RecordingStudioRequests();
-		var firstMapper = new StudioRequestMapper(first, Dispatcher.CurrentDispatcher);
-		var secondMapper = new StudioRequestMapper(second, Dispatcher.CurrentDispatcher);
+		var firstMapper = new StudioRequestMapper(first, Dispatcher.CurrentDispatcher, Describe);
+		var secondMapper = new StudioRequestMapper(second, Dispatcher.CurrentDispatcher, Describe);
 
 		await firstMapper.RegisterLevelAsync(new ScriptRegistration("In First", "first", 1, Horizon: false));
 		await secondMapper.RenameLevelAsync("Old", "New");
@@ -87,7 +91,7 @@ public class StudioRequestMapperTests
 	public async Task ACancellationToken_ReachesTheStudio()
 	{
 		var studio = new RecordingStudioRequests();
-		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher);
+		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 		using var cancellation = new CancellationTokenSource();
 
 		await mapper.RenameLevelAsync("A", "B", cancellation.Token);
@@ -99,13 +103,13 @@ public class StudioRequestMapperTests
 	public async Task TheNameOfAPictureInAScript_IsChangedByTheStudioWithTheEditsThatCoreWorksOut()
 	{
 		var studio = new RecordingStudioRequests { FileText = "{\n    \"main_menu_picture\": \"title.webp\",\n}" };
-		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher);
+		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 		var locator = (TombIDE.Core.Engines.ScriptReferenceLocator)TombIDE.Core.Engines.EngineCatalog.BuiltIn.Get("tr1x").Images.Find("menu-image")!.Locator;
 
 		bool changed = await mapper.ChangeAsync(new TombIDE.Core.Game.ScriptReferenceChange(@"C:\P\Engine\cfg\tr1\gameflow.json5", locator, "title.webp", "title.png"));
 
 		Assert.IsTrue(changed);
-		CollectionAssert.AreEqual(new[] { "change text gameflow.json5: Change the name of a picture in gameflow.json5" }, studio.Calls);
+		CollectionAssert.AreEqual(new[] { "change text gameflow.json5: Described gameflow.json5" }, studio.Calls);
 
 		ScriptTextChange edit = studio.TextChanges.Single()!.Single();
 
@@ -118,7 +122,7 @@ public class StudioRequestMapperTests
 	public async Task AChangeThatTheScriptDoesNotAllow_IsRefusedByTheStudio()
 	{
 		var studio = new RecordingStudioRequests { FileText = "{\n    \"main_menu_picture\": \"other.webp\",\n}" };
-		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher);
+		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 		var locator = (TombIDE.Core.Engines.ScriptReferenceLocator)TombIDE.Core.Engines.EngineCatalog.BuiltIn.Get("tr1x").Images.Find("menu-image")!.Locator;
 
 		bool changed = await mapper.ChangeAsync(new TombIDE.Core.Game.ScriptReferenceChange(@"C:\P\gameflow.json5", locator, "title.webp", "title.png"));
@@ -130,7 +134,7 @@ public class StudioRequestMapperTests
 	public async Task AnOpenAtRequest_ReachesTheStudioWithTheFileAndThePlaceOfTheLocation_AndTheSessionCanOpenAt()
 	{
 		var studio = new RecordingStudioRequests();
-		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher);
+		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 
 		bool opened = await mapper.OpenAtAsync(new TombIDE.Core.Game.ScriptLocation(@"C:\P\Script\Gameflow.lua", 41, 6));
 
@@ -144,7 +148,7 @@ public class StudioRequestMapperTests
 	public async Task TheQuestionOfUnsavedChanges_ReachesTheStudioAndTheAnswerComesBack()
 	{
 		var studio = new RecordingStudioRequests();
-		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher);
+		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 
 		studio.Unsaved.Add(@"C:\P\Script\Gameflow.lua");
 
@@ -176,7 +180,7 @@ public class StudioRequestMapperTests
 		started.Wait();
 
 		// The mapper is made here, on the thread of the test, over the dispatcher of the thread of the studio: it never takes the dispatcher of the thread that makes it.
-		var mapper = new StudioRequestMapper(studio, dispatcher ?? throw new AssertFailedException("The thread of the studio has no dispatcher."));
+		var mapper = new StudioRequestMapper(studio, dispatcher ?? throw new AssertFailedException("The thread of the studio has no dispatcher."), Describe);
 		var locator = (TombIDE.Core.Engines.ScriptReferenceLocator)TombIDE.Core.Engines.EngineCatalog.BuiltIn.Get("tr1x").Images.Find("menu-image")!.Locator;
 
 		try

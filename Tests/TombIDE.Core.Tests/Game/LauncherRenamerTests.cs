@@ -192,8 +192,7 @@ public class LauncherRenamerTests
 
 		_ = await session.RenameAsync(new ProjectRenamer(), "After Rename", renameFolder: true);
 
-		int calls = 0;
-		LauncherRenameResult result = await _renamer.RenameAsync(() => calls++ == 0 ? stale : session.Project, "Observatory");
+		LauncherRenameResult result = await _renamer.RenameAsync(() => session.Project, "Observatory");
 
 		Assert.IsFalse(Directory.Exists(stale.Root), "The write did not bring the old folder back.");
 		Assert.AreEqual(Path.Combine(session.Project.Root, "Observatory.exe"), result.NewPath, ignoreCase: true);

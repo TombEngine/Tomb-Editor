@@ -328,9 +328,7 @@ public class SplashSettingsStoreTests
 
 		_ = await session.RenameAsync(new ProjectRenamer(), "After Rename", renameFolder: true);
 
-		int calls = 0;
-
-		_ = await _store.WriteAsync(() => calls++ == 0 ? stale : session.Project, SplashSettings.Default with { DisplayTimeMilliseconds = 2200 });
+		_ = await _store.WriteAsync(() => session.Project, SplashSettings.Default with { DisplayTimeMilliseconds = 2200 });
 
 		Assert.IsFalse(Directory.Exists(stale.Root), "The write did not bring the old folder back.");
 		Assert.AreEqual(2200, (await _store.ReadAsync(() => session.Project)).Settings.DisplayTimeMilliseconds);

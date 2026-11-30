@@ -2,8 +2,9 @@
 
   <!-- SkiaSharp (TombIDE.Core, the pictures of the Game page) brings the native library of every Windows platform and of the other systems with it, about 20 MB that the build for one platform does
 	   not use. Only the library of the platform of the build is copied (win-x64 for the x64 build, win-x86 for the x86 one). The runtime identifier of the build is not set, which would change the
-	   whole build; the unused copies are taken out of the files that are copied. -->
-  <Target Name="DropUnusedSkiaSharpNatives" AfterTargets="ResolvePackageAssets">
+	   whole build; the unused copies are taken out of the files that are copied. Only a build for x64 or x86 is filtered: the platform of another build (AnyCPU) has no folder of its own, and
+	   filtering it would drop every native library. -->
+  <Target Name="DropUnusedSkiaSharpNatives" AfterTargets="ResolvePackageAssets" Condition="'$(NormalizedPlatform)' == 'x64' Or '$(NormalizedPlatform)' == 'x86'">
 	<PropertyGroup>
 	  <SkiaSharpKeptFolder>runtimes/win-$(NormalizedPlatform)/</SkiaSharpKeptFolder>
 	</PropertyGroup>

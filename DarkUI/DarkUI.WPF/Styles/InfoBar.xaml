@@ -124,7 +124,7 @@
 								Height="24"
 								Margin="8,0,0,0"
 								VerticalAlignment="Top"
-								AutomationProperties.Name="Close"
+								AutomationProperties.Name="{TemplateBinding CloseButtonName}"
 								Command="{TemplateBinding CloseCommand}"
 								Style="{DynamicResource {x:Static ToolBar.ButtonStyleKey}}"
 								Visibility="Collapsed">

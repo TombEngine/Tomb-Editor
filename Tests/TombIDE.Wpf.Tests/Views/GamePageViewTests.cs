@@ -392,7 +392,7 @@ public class GamePageViewTests
 
 			_ = WpfTestHost.Render(field, 200, 40, "colour-field");
 
-			var drop = (DropDownButton)field.FindName("Drop");
+			var drop = (DropDownButton)field.FindName("DropButton");
 
 			drop.IsOpen = true;
 
