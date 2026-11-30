@@ -72,6 +72,7 @@ internal sealed class OutputService
 	private readonly OutputLinkScanner _scanner;
 	private readonly LineCollection _lines = [];
 	private readonly Dictionary<string, bool> _existing = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, string> _spellings = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Func<string, string> _inWorkspaceSpelling;
 
 	/// <summary>
@@ -146,6 +147,7 @@ internal sealed class OutputService
 	public void Clear()
 	{
 		_existing.Clear();
+		_spellings.Clear();
 
 		if (_lines.Count == 0)
 			return;
@@ -208,7 +210,7 @@ internal sealed class OutputService
 		(int start, int length) = FindSourceSpan(text, source, lineNumber);
 		TextPosition? position = lineNumber is > 0 ? new TextPosition(lineNumber.Value - 1, 0) : null;
 
-		return new OutputLine(text, severity, new OutputFileTarget(DocumentUri.FromLocalPath(_inWorkspaceSpelling(source)), position), start, length);
+		return new OutputLine(text, severity, new OutputFileTarget(DocumentUri.FromLocalPath(GetSpelling(source)), position), start, length);
 	}
 
 	// The words that name the place: "Line 3 of extra.txt" when the line says so, else the path, else the file name, else the whole row.
@@ -253,6 +255,15 @@ internal sealed class OutputService
 		_existing[path] = exists;
 
 		return exists;
+	}
+
+	// The spelling of the workspace is read from the disk (the final path of the file), and a build names the same file for every diagnostic of it, so it is kept until the next build too.
+	private string GetSpelling(string path)
+	{
+		if (!_spellings.TryGetValue(path, out string? spelling))
+			_spellings[path] = spelling = _inWorkspaceSpelling(path);
+
+		return spelling;
 	}
 
 	private void Trim()

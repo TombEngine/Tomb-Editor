@@ -1,7 +1,3 @@
-using Nickelony.Toolkit.LocalPaths;
-using System;
-using System.IO;
-
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
@@ -34,36 +30,7 @@ internal static class ScriptFolderPaths
 	/// </param>
 	/// <returns>Where the path leads.</returns>
 	public static ScriptPathOutcome Resolve(string scriptFolder, string path, out string? openPath)
-	{
-		openPath = null;
-
-		string fullPath;
-		string folder;
-
-		try
-		{
-			fullPath = Path.GetFullPath(path);
-			folder = Path.GetFullPath(scriptFolder);
-		}
-		catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-		{
-			return ScriptPathOutcome.NotAPath;
-		}
-
-		// The gate of the library never opens a path that is spelled on another volume, server or share than the folder; the answer is taken from the final paths below.
-		if (!LocalPath.IsFolderOrDescendantThroughLinks(fullPath, folder, LocalPathComparisonPolicy.CaseInsensitive))
-			return ScriptPathOutcome.Outside;
-
-		if (!LocalPath.TryGetFinalPath(folder, out string? finalFolder) || !LocalPath.TryGetFinalPath(fullPath, out string? finalPath))
-			return ScriptPathOutcome.Outside;
-
-		if (!LocalPath.TryGetRelativePath(finalPath, finalFolder, LocalPathComparisonPolicy.CaseInsensitive, out string? relative))
-			return ScriptPathOutcome.Outside;
-
-		openPath = relative.Length == 0 ? folder : Path.Combine(folder, relative);
-
-		return ScriptPathOutcome.Inside;
-	}
+		=> new ScriptFolderResolver(scriptFolder).Resolve(path, out openPath);
 
 	/// <summary>
 	/// Resolves a path against the script folder, as <see cref="Resolve"/> does.
@@ -82,7 +49,7 @@ internal static class ScriptFolderPaths
 	/// <param name="path">The path, which need not exist (the destination of a save or a rename is not there yet).</param>
 	/// <returns>The path to key a tab by. A path that leads outside the folder, or cannot be resolved, is the user's own and keeps its spelling.</returns>
 	public static string InWorkspaceSpelling(string scriptFolder, string path)
-		=> !string.IsNullOrWhiteSpace(scriptFolder) && !string.IsNullOrWhiteSpace(path) && TryResolve(scriptFolder, path, out string? openPath) ? openPath : path;
+		=> new ScriptFolderResolver(scriptFolder).InWorkspaceSpelling(path);
 }
 
 /// <summary>

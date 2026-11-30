@@ -107,10 +107,11 @@ internal sealed class ProblemsService : IDisposable
 	/// <param name="problems">The problems; an empty list removes the source.</param>
 	public void SetProblems(string source, IReadOnlyList<ScriptProblem> problems)
 	{
-		// One build names a file many times; each spelling is mapped once.
+		// One build names a file many times; each spelling is mapped once, and the final path of the script folder is read once for all of them.
 		Dictionary<string, string> spellings = new(StringComparer.OrdinalIgnoreCase);
+		ScriptFolderResolver resolver = new(_workspace.ScriptFolder);
 
-		Tracker.SetSourceProblems(source, [.. problems.Select(problem => ToEntry(problem, spellings))]);
+		Tracker.SetSourceProblems(source, [.. problems.Select(problem => ToEntry(problem, spellings, resolver))]);
 	}
 
 	/// <inheritdoc/>
@@ -189,7 +190,7 @@ internal sealed class ProblemsService : IDisposable
 	private string SourceOf(ActiveBinding binding)
 		=> _bindings.GetBindings(binding.Language.Id).Count > 1 ? binding.Language.DisplayName + " (" + binding.Key + ")" : binding.Language.DisplayName;
 
-	private ProblemEntry ToEntry(ScriptProblem problem, Dictionary<string, string> spellings)
+	private ProblemEntry ToEntry(ScriptProblem problem, Dictionary<string, string> spellings, ScriptFolderResolver resolver)
 	{
 		// A problem that belongs to no file is shown against the script folder, so the list can still group it. A file of the script folder is named by the spelling of the workspace, the
 		// one of its tab, so the problem is found by the buffer, the squiggles and the agent.
@@ -198,7 +199,7 @@ internal sealed class ProblemsService : IDisposable
 		if (problem.FilePath is not null)
 		{
 			if (!spellings.TryGetValue(path, out string? mapped))
-				spellings[path] = mapped = ScriptFolderPaths.InWorkspaceSpelling(_workspace.ScriptFolder, path);
+				spellings[path] = mapped = resolver.InWorkspaceSpelling(path);
 
 			path = mapped;
 		}
