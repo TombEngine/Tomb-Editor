@@ -338,7 +338,7 @@ parity inventory.
 | Shortcut overrides, palette recents, settings files | `Toolkit.Settings(.KeyBindings/.QuickPick)` | Storage only (`JsonDocumentStore<T>` with upgrades, conflict policy). No settings UI. |
 | Command palette, quick open, go to symbol, go to line | `QuickPick.Wpf`, `QuickPick.Files`, CodeKit `DocumentSymbolQuickPickProvider`, `GoToLineQuickPickProvider` | Prefix modes. |
 | Document store, tabs, dirty state, external changes, autosave, drafts | `CodeKit.Documents`, `Documents.Views`, `Documents.Views.Wpf` | Already partly used. `EditorLayout`, `EditorTabCloser`, `DocumentAutosaver`, `FileReloadCoordinator`, `DocumentDraftStore`. |
-| Docking host with document tabs and tool panels | `CodeKit.Documents.Views.Docking(.AvalonDock.Wpf)` | `EditorAvalonDockPresenter`, `DockedPanel`, `DockingLayoutStore`. Requires AvalonDock `[5.0.2, 6.0.0)`; this repo uses 5.0.2 (D1). |
+| Docking host with document tabs and tool panels | `Toolkit.Docking(.AvalonDock.Wpf)` (editor groups: `Toolkit.EditorGroups`) | `EditorAvalonDockPresenter`, `DockedPanel`, `DockingLayoutStore`. Requires AvalonDock `[5.0.2, 6.0.0)`; this repo uses 5.0.2 (D1). |
 | Editor behaviours | `CodeKit.Editor(.Wpf)` | `FindBar`, `LineEditing`, comments, auto-closing, indentation, bookmarks, navigation history, `OutputLinkScanner`, `ProblemTracker`. |
 | Language feature UI | `CodeKit.LanguageFeatures(.Controllers/.Wpf)` | In-process providers get completion, hover, signature help, squiggles, folding, breadcrumbs, sticky scroll, code actions for free. Outline and Problems views are host-built over `IDocumentSymbolProvider` and `ProblemTracker`. |
 | Highlighting and themes | `CodeKit.TextMate(.Wpf)`, `CodeKit.Themes`, `CodeKit.Editor` `RegexHighlightingRuleSet` | TextMate grammar files per language; VS Code theme JSON; Light/Dark dictionaries per package. |
@@ -1958,8 +1958,8 @@ design steps, Haiku for mechanical moves and renames.
       `QuickPick.Files`, `Settings`, `Settings.KeyBindings`, `Settings.QuickPick`, `TreeList`, `TreeList.Wpf`,
       `TreeList.Files`, `FileOperations`, `FileSearch`, `TextSearch`, `FileEnumeration`, `FuzzyMatching`,
       `DragAndDrop`, `DragAndDrop.Wpf`, `Tasks`, `Undo`, `Undo.Commands`, `Operations`, `MessageBox.Wpf`,
-      `WorkspaceState`, `CodeKit.Documents.Views.Wpf`, `Documents.Views.Docking`,
-      `Documents.Views.Docking.AvalonDock.Wpf`, `Documents.Views.FileOperations`, `CodeKit.Editor.Tasks`,
+      `WorkspaceState`, `CodeKit.Documents.Views.Wpf`, `Toolkit.Docking`,
+      `Toolkit.Docking.AvalonDock.Wpf`, `Documents.Views.FileOperations`, `CodeKit.Editor.Tasks`,
       `CodeKit.Editor.Commands`, `CodeKit.Themes`, `CodeKit.Text`, `CodeKit.TextMate` (D2),
       `Toolkit.FileWatching`, `Toolkit.AsyncCoordination`, `Toolkit.Windowing.Operations`, `Commands.Mcp.Lua`
       (only if used); `KeyBindings` and `KeyBindings.Wpf` are already referenced. D1 is decided (a): one
