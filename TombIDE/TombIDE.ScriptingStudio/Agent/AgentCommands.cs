@@ -207,19 +207,19 @@ internal sealed class AgentCommands(
 	// tab shows is read the way the studio opens it.
 	private async Task<string?> ReadTextAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
-		if (uri.LocalPath is not { } path)
+		if (uri.LocalPath is null)
 			return null;
 
 		// The library compares the text of a path with the script folder; a junction or a symbolic link inside the folder can lead out of it, and what is read or reviewed is the file it
-		// leads to, so that is refused here (phase 9 review 8).
-		if (!TryGetScriptFile(path, out string? readPath))
+		// leads to, so that is refused here (phase 9 review 8). The document is the one that the workspace knows by its own spelling, whatever spelling the caller used.
+		if (!TryGetScriptDocument(uri, out DocumentUri? document, out string? readPath))
 			throw new CommandUnavailableException("The path leads outside the script folder through a link.");
 
-		if (documents.Layout.FindTab(uri) is not null)
+		if (documents.Layout.FindTab(document) is not null)
 		{
-			_ = await documents.Coordinator.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
+			_ = await documents.Coordinator.PublishPendingEditsAsync(document, cancellationToken).ConfigureAwait(true);
 
-			return await access.TryGetOpenTextAsync(uri).ConfigureAwait(true);
+			return await access.TryGetOpenTextAsync(document).ConfigureAwait(true);
 		}
 
 		if (!File.Exists(readPath))
@@ -232,22 +232,22 @@ internal sealed class AgentCommands(
 
 	private async Task<long?> GetDocumentVersionAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
-		if (documents.Layout.FindTab(uri) is null || uri.LocalPath is not { } path || !IsInsideScriptFolder(path))
+		if (!TryGetScriptDocument(uri, out DocumentUri? document, out _) || documents.Layout.FindTab(document) is null)
 			return null;
 
-		_ = await documents.Coordinator.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
+		_ = await documents.Coordinator.PublishPendingEditsAsync(document, cancellationToken).ConfigureAwait(true);
 
-		return documents.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot) ? snapshot.Version : null;
+		return documents.Store.TryGetSnapshot(document, out DocumentSnapshot? snapshot) ? snapshot.Version : null;
 	}
 
 	private async Task<DocumentDiagnostics?> ReadDiagnosticsAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
-		if (uri.LocalPath is not { } path || !File.Exists(path) || !IsInsideScriptFolder(path))
+		if (!TryGetScriptDocument(uri, out DocumentUri? document, out string? path) || !File.Exists(path))
 			return null;
 
-		long? version = await GetDocumentVersionAsync(uri, cancellationToken).ConfigureAwait(true);
+		long? version = await GetDocumentVersionAsync(document, cancellationToken).ConfigureAwait(true);
 
-		return Describe(uri, version, CollectProblems().Where(entry => documents.Identity.Comparer.Equals(entry.DocumentUri, uri)));
+		return Describe(document, version, CollectProblems().Where(entry => documents.Identity.Comparer.Equals(entry.DocumentUri, document)));
 	}
 
 	private Task<IReadOnlyList<DocumentDiagnostics>> ReadWorkspaceDiagnosticsAsync(CancellationToken cancellationToken)
@@ -262,11 +262,26 @@ internal sealed class AgentCommands(
 		return Task.FromResult(all);
 	}
 
-	private bool IsInsideScriptFolder(string path)
-		=> TryGetScriptFile(path, out _);
-
 	private bool TryGetScriptFile(string path, [NotNullWhen(true)] out string? openPath)
 		=> TryGetScriptFile(workspace.ScriptFolder, path, out openPath);
+
+	private bool TryGetScriptDocument(DocumentUri uri, [NotNullWhen(true)] out DocumentUri? document, [NotNullWhen(true)] out string? openPath)
+		=> TryGetScriptDocument(workspace.ScriptFolder, uri, out document, out openPath);
+
+	// The document as the workspace knows it: the URI of the file that the path finally leads to, written below the script folder as the workspace spells it, so a tab, a buffer, a
+	// version and a diagnostic are found whatever spelling the caller used (a junction, a mapped drive or a short name).
+	internal static bool TryGetScriptDocument(string scriptFolder, DocumentUri uri, [NotNullWhen(true)] out DocumentUri? document, [NotNullWhen(true)] out string? openPath)
+	{
+		document = null;
+		openPath = null;
+
+		if (uri.LocalPath is not { } path || !TryGetScriptFile(scriptFolder, path, out openPath))
+			return false;
+
+		document = DocumentUri.FromLocalPath(openPath);
+
+		return true;
+	}
 
 	// A link inside the script folder can lead out of it, so the folder and the path are resolved once each and the final paths decide. A caller that opens the file gets the part
 	// below the final folder written below the folder as the workspace spells it (the folder may sit on a junction, a mapped drive or a short name); that path holds no link below the

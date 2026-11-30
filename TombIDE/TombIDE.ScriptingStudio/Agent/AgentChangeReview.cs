@@ -52,8 +52,11 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		// of this one can change the document, so the text is read again after the wait and a difference refuses the change (phase 10 part A review 2).
 		List<(ProposedDocument Proposal, string OldText)> proposals = [];
 
-		foreach (ProposedDocument proposal in request.Documents)
+		foreach (ProposedDocument named in request.Documents)
 		{
+			// The document is the one that the workspace knows by its own spelling, so its tab, its buffer and its edit are found whatever spelling the agent used. A path that is outside the
+			// script folder, or leads out of it through a link, stays as it was named: the reading of the commands refuses it before it gets here, and the apply refuses it again.
+			ProposedDocument proposal = AgentCommands.TryGetScriptDocument(workspace.ScriptFolder, named.DocumentUri, out DocumentUri? document, out _) ? named with { DocumentUri = document } : named;
 			string oldText = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
 
 			RefuseWhenTooLarge(proposal, oldText);
@@ -174,8 +177,15 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		// Every document is a tab before the edit, so the applier changes the text of a tab and writes no file. A document that cannot be opened refuses the whole change.
 		foreach (AgentDocumentChange change in chosen)
 		{
-			// A path that names no file would open as a new empty document, which a change of an existing file never means.
-			if (change.DocumentUri.LocalPath is not { } path || !File.Exists(path) || await documents.OpenAsync(path, activate: false, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true) is null || documents.Layout.FindTab(change.DocumentUri) is null)
+			// The links are looked at again, as the user took time to review: a document that now leads elsewhere is not the one that was reviewed. A path that names no file would open as a
+			// new empty document, which a change of an existing file never means.
+			if (!AgentCommands.TryGetScriptDocument(workspace.ScriptFolder, change.DocumentUri, out DocumentUri? document, out string? openPath) || !File.Exists(openPath))
+				throw Refuse("~TombIDE.Agent.Review.DocumentNotOpened", change.DocumentUri);
+
+			if (!documents.Identity.Comparer.Equals(document, change.DocumentUri))
+				throw Refuse("~TombIDE.Agent.Review.DocumentChanged", change.DocumentUri);
+
+			if (await documents.OpenAsync(openPath, activate: false, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true) is null || documents.Layout.FindTab(change.DocumentUri) is null)
 				throw Refuse("~TombIDE.Agent.Review.DocumentNotOpened", change.DocumentUri);
 		}
 

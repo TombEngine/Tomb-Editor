@@ -420,6 +420,99 @@ public class AgentBridgeTests
 	});
 
 	[TestMethod]
+	public void AChangeProposedByTheRealPath_OfAFileOpenUnderTheAlias_GoesIntoTheUnsavedBufferOfTheOneTab() => WpfTestHost.RunAsync(async () =>
+	{
+		string real = Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
+		string alias = real + "-alias";
+
+		_ = Directory.CreateDirectory(Path.Combine(real, "Script"));
+		File.WriteAllText(Path.Combine(real, "Script", "Inside.txt"), "on disk" + Environment.NewLine);
+		JunctionHelper.Create(alias, real);
+
+		try
+		{
+			await using Kit kit = await StartAsync(seed: null, existingRoot: alias);
+
+			await kit.SetAsync(AgentSettings.AllowOpenFile, true);
+			await kit.SetAsync(AgentSettings.AllowProposeChange, true);
+			await kit.SetAsync(AgentSettings.Enabled, true);
+			await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
+
+			kit.Review.Answer = static _ => Task.FromResult(true);
+
+			var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
+			string spelled = Path.Combine(kit.Studio.ScriptFolder, "Inside.txt");
+			string realPath = Path.Combine(real, "Script", "Inside.txt");
+			EditorTab tab = await documents.OpenAsync(spelled) ?? throw new AssertFailedException("The file did not open.");
+			var editor = (DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor;
+
+			// The user has typed, and has not saved.
+			editor.Document.Text = "in the buffer" + Environment.NewLine;
+
+			Assert.IsTrue(documents.IsModified(tab.DocumentUri), "The buffer is dirty.");
+
+			McpClient agent = await kit.ConnectAsync();
+
+			// The agent names the file by its real path and edits text that only the buffer has: the disk text would not hold it.
+			string arguments = $$"""{ "description": "Edit the buffer", "edits": [ { "path": "{{realPath.Replace("\\", "\\\\", StringComparison.Ordinal)}}", "oldText": "in the buffer", "newText": "in the edited buffer" } ] }""";
+
+			CallToolResult applied = await RunAsync(agent, "editor.proposeChange", arguments);
+
+			Assert.IsTrue(applied.IsError != true, TextOf(applied));
+			StringAssert.Contains(editor.Text, "in the edited buffer");
+			Assert.AreEqual(1, documents.Layout.Groups.SelectMany(static group => group.Tabs).Count(), "The edit went into the open tab; no second tab was opened.");
+			Assert.IsTrue(documents.IsModified(tab.DocumentUri));
+			Assert.IsFalse(File.ReadAllText(realPath).Contains("buffer", StringComparison.Ordinal), "The file on disk is untouched.");
+		}
+		finally
+		{
+			JunctionHelper.Delete(alias);
+
+			if (Directory.Exists(real))
+				Directory.Delete(real, recursive: true);
+		}
+	});
+
+	[TestMethod]
+	public void AChangeProposedThroughALinkThatLeadsOut_IsRefused_BeforeAnythingOpens() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Kit kit = await StartAsync();
+
+		await kit.SetAsync(AgentSettings.AllowProposeChange, true);
+		await kit.SetAsync(AgentSettings.Enabled, true);
+		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
+
+		kit.Review.Answer = static _ => Task.FromResult(true);
+
+		string outside = Path.Combine(kit.Studio.Root, "Outside");
+		string junction = Path.Combine(kit.Studio.ScriptFolder, "Link");
+
+		_ = Directory.CreateDirectory(outside);
+		File.WriteAllText(Path.Combine(outside, "secret.txt"), "secret" + Environment.NewLine);
+		JunctionHelper.Create(junction, outside);
+
+		try
+		{
+			var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
+			int tabs = documents.Layout.Groups.SelectMany(static group => group.Tabs).Count();
+			McpClient agent = await kit.ConnectAsync();
+			string linked = Path.Combine(junction, "secret.txt");
+			string arguments = $$"""{ "description": "Edit", "edits": [ { "path": "{{linked.Replace("\\", "\\\\", StringComparison.Ordinal)}}", "oldText": "secret", "newText": "changed" } ] }""";
+
+			CallToolResult result = await RunAsync(agent, "editor.proposeChange", arguments);
+
+			Assert.IsTrue(result.IsError == true || !TextOf(result).Contains("accepted 1", StringComparison.Ordinal), TextOf(result));
+			Assert.AreEqual(0, kit.Review.Shown.Count, "The user is never asked about a file behind the link.");
+			Assert.AreEqual(tabs, documents.Layout.Groups.SelectMany(static group => group.Tabs).Count(), "Nothing was opened.");
+			Assert.AreEqual("secret" + Environment.NewLine, File.ReadAllText(Path.Combine(outside, "secret.txt")));
+		}
+		finally
+		{
+			JunctionHelper.Delete(junction);
+		}
+	});
+
+	[TestMethod]
 	public void FindInFiles_StopsAtItsCap_AndSaysThereIsMore() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Kit kit = await StartAsync(static studio =>
