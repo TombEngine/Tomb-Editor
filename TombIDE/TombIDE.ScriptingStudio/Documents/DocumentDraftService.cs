@@ -145,6 +145,7 @@ internal sealed class DocumentDraftService(
 
 		var restorer = new DocumentDraftRestorer(documents.Coordinator, documents.OpenOptions);
 		var obsolete = new List<ObsoleteDraft>();
+		var restoredBy = new Dictionary<DocumentUri, RestoredDraft>(documents.Identity.Comparer);
 		int restored = 0;
 
 		foreach (DocumentDraft draft in found.Drafts)
@@ -177,6 +178,7 @@ internal sealed class DocumentDraftService(
 			{
 				case DocumentDraftRestoreOutcome.Restored:
 					restored++;
+					restoredBy[restoring.DocumentUri] = new RestoredDraft(draft.DocumentUri, draft.Content);
 
 					if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
 						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
@@ -189,6 +191,7 @@ internal sealed class DocumentDraftService(
 				case DocumentDraftRestoreOutcome.FileChanged when result.Snapshot is { } current:
 					await documents.Coordinator.ReplaceAsync(new DocumentReplaceRequest(current.Identity, draft.Content, draft.FileFormat), cancellationToken).ConfigureAwait(true);
 					restored++;
+					restoredBy[restoring.DocumentUri] = new RestoredDraft(draft.DocumentUri, draft.Content);
 
 					await documents.OpenAsync(path, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
 					logger.LogInformation("The draft of {Path} was restored over a file that changed on disk since it was typed.", path);
@@ -203,6 +206,23 @@ internal sealed class DocumentDraftService(
 				// What was typed was saved already (a crash between the save and the deletion of the draft); no draft takes its place.
 				case DocumentDraftRestoreOutcome.AlreadySaved:
 					obsolete.Add(new ObsoleteDraft(draft.DocumentUri, Replacement: null, Content: null));
+					break;
+
+				// A second draft of a file that this loop restored already (the same file typed under another spelling). With the same text it is stale; with another text the user decides, so
+				// both stay.
+				case DocumentDraftRestoreOutcome.UnsavedChanges when restoredBy.TryGetValue(restoring.DocumentUri, out RestoredDraft? first):
+					if (string.Equals(first.Content, draft.Content, StringComparison.Ordinal))
+					{
+						if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
+							obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
+
+						logger.LogInformation("The draft {Draft} of {Path} holds the text that the draft {Restored} restored, so it is stale.", draft.DocumentUri, path, first.Source);
+					}
+					else
+					{
+						logger.LogWarning("The drafts {Restored} and {Draft} of {Path} hold different text; the first was restored and both are left where they are.", first.Source, draft.DocumentUri, path);
+					}
+
 					break;
 
 				default:
@@ -285,4 +305,7 @@ internal sealed class DocumentDraftService(
 
 	// A draft that the restore made obsolete: it goes once the draft that replaces it (the same text under the spelling of the workspace) is in the store, or at once when nothing replaces it.
 	private sealed record ObsoleteDraft(DocumentUri Draft, DocumentUri? Replacement, string? Content);
+
+	// The draft whose text a document was restored with, so a second draft of the same file is compared with it.
+	private sealed record RestoredDraft(DocumentUri Source, string Content);
 }

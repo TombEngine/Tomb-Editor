@@ -253,6 +253,66 @@ public class OneSpellingTests
 	});
 
 	[TestMethod]
+	public void TwoDraftsOfOneFileUnderTwoSpellings_WithTheSameText_AreRestoredOnce_AndTheStaleOneIsRemoved() => WpfTestHost.RunAsync(async () =>
+	{
+		(string root, string firstFolder) = await TypeAndCrashAsync();
+		string secondAlias = root + "-alias2";
+		string alias = root + "-alias";
+
+		try
+		{
+			// The second session spells the folder through the first junction and writes the draft of the file under that spelling.
+			JunctionHelper.Create(secondAlias, root);
+
+			string secondFolder = string.Empty;
+
+			StudioHarness second = await StudioHarness.StartAsync(existingRoot: secondAlias, beforeSteps: studio => CopyDrafts(firstFolder, secondFolder = DraftFolderOf(studio, secondAlias)));
+
+			_ = await second.CrashAsync();
+
+			Assert.AreEqual(1, Directory.GetFiles(secondFolder, "*", SearchOption.AllDirectories).Length, "The draft is now under the spelling of the second session.");
+
+			// The third session spells the folder through another junction and finds the draft of the real path and the draft of the first junction: one file, two spellings, the same text.
+			JunctionHelper.Create(alias, root);
+
+			string thirdFolder = string.Empty;
+
+			await using StudioHarness third = await StudioHarness.StartAsync(
+				existingRoot: alias,
+				beforeSteps: studio =>
+				{
+					thirdFolder = DraftFolderOf(studio, alias);
+
+					CopyDrafts(firstFolder, thirdFolder);
+					CopyDrafts(secondFolder, thirdFolder);
+				});
+
+			var documents = third.Services.GetRequiredService<DocumentSession>();
+			EditorTab restored = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+			string text = (DocumentSession.ViewOf(restored) ?? throw new AssertFailedException("The tab has no editor.")).Editor.Text;
+			string[] drafts = Directory.GetFiles(thirdFolder, "*", SearchOption.AllDirectories);
+
+			Assert.AreEqual(1, TabCount(documents), "One tab holds the file.");
+			Assert.AreEqual(UriOf(Path.Combine(third.ScriptFolder, "Script.txt")), restored.DocumentUri);
+			Assert.IsTrue(documents.IsModified(restored.DocumentUri));
+			StringAssert.EndsWith(text, "typed before the crash", StringComparison.Ordinal);
+			Assert.AreEqual(1, text.Split("typed before the crash").Length - 1, "The text came back once.");
+			Assert.AreEqual(1, drafts.Length, "Only the draft under the spelling of the workspace is left; the two stale ones went.");
+
+			foreach (string old in Directory.GetFiles(firstFolder, "*", SearchOption.AllDirectories).Concat(Directory.GetFiles(secondFolder, "*", SearchOption.AllDirectories)))
+				Assert.IsFalse(string.Equals(Path.GetFileName(old), Path.GetFileName(drafts[0]), StringComparison.OrdinalIgnoreCase), "The draft that is left is the new one.");
+		}
+		finally
+		{
+			JunctionHelper.Delete(secondAlias);
+			JunctionHelper.Delete(alias);
+
+			if (Directory.Exists(root))
+				Directory.Delete(root, recursive: true);
+		}
+	});
+
+	[TestMethod]
 	public void AProblemOfABuild_ThatNamesTheRealPath_IsKeyedByTheSpellingOfTheWorkspace() => WpfTestHost.RunAsync(() => WithAliasAsync((studio, real, _) =>
 	{
 		var problems = studio.Services.GetRequiredService<ProblemsService>();
