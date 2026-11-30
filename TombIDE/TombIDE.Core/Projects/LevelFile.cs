@@ -1,5 +1,7 @@
+using Nickelony.Toolkit.AtomicFiles;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -12,6 +14,8 @@ namespace TombIDE.Core.Projects;
 /// <param name="StartupFile">The name of the <c>.prj2</c> file that the level opens, or <see langword="null"/> for the file that was changed last.</param>
 public sealed record LevelFile(string Name, string? StartupFile)
 {
+	private static readonly AtomicFileWriter s_writer = new();
+
 	/// <summary>The name of the file that a new level gets.</summary>
 	public const string DefaultFileName = "project.trlvl";
 
@@ -42,7 +46,7 @@ public sealed record LevelFile(string Name, string? StartupFile)
 	}
 
 	/// <summary>
-	/// Writes a <c>.trlvl</c> file in the form that the older releases write, so that both can read it. A file that is there is replaced.
+	/// Writes a <c>.trlvl</c> file in the form that the older releases write, so that both can read it. A file that is there is replaced, and the file is never left half written.
 	/// </summary>
 	/// <param name="path">The path of the file.</param>
 	/// <param name="name">The name of the level.</param>
@@ -65,8 +69,12 @@ public sealed record LevelFile(string Name, string? StartupFile)
 
 		var settings = new XmlWriterSettings { Indent = true, IndentChars = "\t", Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false) };
 
-		using XmlWriter writer = XmlWriter.Create(path, settings);
+		// The content is built first and published whole; a blocking wait is safe, because the writer does not resume on the context of the caller.
+		using var content = new MemoryStream();
 
-		new XDocument(new XDeclaration("1.0", "utf-8", null), root).Save(writer);
+		using (XmlWriter writer = XmlWriter.Create(content, settings))
+			new XDocument(new XDeclaration("1.0", "utf-8", null), root).Save(writer);
+
+		s_writer.WriteAsync(path, content.ToArray(), AtomicWriteOptions.Default, CancellationToken.None).GetAwaiter().GetResult().ThrowIfNotWritten(path);
 	}
 }
