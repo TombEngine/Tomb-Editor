@@ -168,14 +168,14 @@ public class OneSpellingTests
 
 	// A first session that types into Script.txt and crashes, so its draft is keyed by the real path of the file. The result is the project folder and the folder that holds the draft (the
 	// drafts of a project are in a folder named by its root, so a second session that has another root finds them where its own root says: they are copied there).
-	private static async Task<(string Root, string DraftFolder)> TypeAndCrashAsync()
+	private static async Task<(string Root, string DraftFolder)> TypeAndCrashAsync(string text = "typed before the crash")
 	{
 		StudioHarness first = await StudioHarness.StartAsync();
 		var documents = first.Services.GetRequiredService<DocumentSession>();
 		EditorTab opened = await documents.OpenAsync(Path.Combine(first.ScriptFolder, "Script.txt")) ?? throw new AssertFailedException("The file did not open.");
 		var view = DocumentSession.ViewOf(opened) ?? throw new AssertFailedException("The tab has no editor.");
 
-		view.Editor.Document.Insert(view.Editor.Document.TextLength, "typed before the crash");
+		view.Editor.Document.Insert(view.Editor.Document.TextLength, text);
 
 		await WpfTestHost.WaitUntilAsync(() => Directory.Exists(first.DraftsFolder) && Directory.GetFiles(first.DraftsFolder, "*", SearchOption.AllDirectories).Length == 1, "the draft is written");
 
@@ -288,6 +288,135 @@ public class OneSpellingTests
 
 			foreach (string old in Directory.GetFiles(firstFolder, "*", SearchOption.AllDirectories).Concat(Directory.GetFiles(secondFolder, "*", SearchOption.AllDirectories)))
 				Assert.IsFalse(string.Equals(Path.GetFileName(old), Path.GetFileName(drafts[0]), StringComparison.OrdinalIgnoreCase), "The draft that is left is the new one.");
+		}
+		finally
+		{
+			JunctionHelper.Delete(secondAlias);
+			JunctionHelper.Delete(alias);
+
+			if (Directory.Exists(root))
+				Directory.Delete(root, recursive: true);
+		}
+	});
+
+	// Types more text into Script.txt of a session and waits until a draft file of the folder holds it.
+	private static async Task TypeMoreAsync(StudioHarness studio, string draftFolder, string text)
+	{
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+		var view = DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.");
+
+		view.Editor.Document.Insert(view.Editor.Document.TextLength, text);
+
+		await WpfTestHost.WaitUntilAsync(() => Directory.GetFiles(draftFolder, "*", SearchOption.AllDirectories).Any(file => ReadDraft(file).Contains(text, StringComparison.Ordinal)), "the newer draft is written");
+	}
+
+	private static string ReadDraft(string file)
+	{
+		try
+		{
+			return File.ReadAllText(file);
+		}
+		catch (IOException)
+		{
+			return string.Empty;
+		}
+	}
+
+	private static string EditorTextOf(StudioHarness studio)
+	{
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+
+		return (DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor.Text;
+	}
+
+	[TestMethod]
+	public void TwoDraftsWithDifferentText_WhenTheNewerOneHasTheSpellingOfTheWorkspace_RestoreTheNewerOne_AndLeaveTheOlderOneAlone() => WpfTestHost.RunAsync(async () =>
+	{
+		// The older draft is typed under the real spelling.
+		(string root, string firstFolder) = await TypeAndCrashAsync("OLDER");
+		string alias = root + "-alias";
+
+		try
+		{
+			JunctionHelper.Create(alias, root);
+
+			// The second session moves that draft to the spelling of the workspace (the alias), and types on: that draft is the newer one.
+			string aliasFolder = string.Empty;
+			StudioHarness second = await StudioHarness.StartAsync(existingRoot: alias, beforeSteps: studio => CopyDrafts(firstFolder, aliasFolder = DraftFolderOf(studio, alias)));
+
+			await TypeMoreAsync(second, aliasFolder, " NEWER");
+
+			string newer = Directory.GetFiles(aliasFolder, "*", SearchOption.AllDirectories).Single();
+
+			_ = await second.CrashAsync();
+
+			// The older draft of the real spelling comes back next to it: two drafts of one file with different text.
+			string older = Path.Combine(aliasFolder, Path.GetRelativePath(firstFolder, Directory.GetFiles(firstFolder, "*", SearchOption.AllDirectories).Single()));
+
+			CopyDrafts(firstFolder, aliasFolder);
+
+			await using StudioHarness third = await StudioHarness.StartAsync(existingRoot: alias);
+
+			StringAssert.EndsWith(EditorTextOf(third), "OLDER NEWER", "The newer draft is the one that was restored.", StringComparison.Ordinal);
+			StringAssert.Contains(ReadDraft(newer), "OLDER NEWER", StringComparison.Ordinal);
+			Assert.IsTrue(File.Exists(older), "The older draft is left where it is.");
+			StringAssert.Contains(ReadDraft(older), "OLDER", StringComparison.Ordinal);
+			Assert.IsFalse(ReadDraft(older).Contains("NEWER", StringComparison.Ordinal), "The older draft keeps its own text.");
+		}
+		finally
+		{
+			JunctionHelper.Delete(alias);
+
+			if (Directory.Exists(root))
+				Directory.Delete(root, recursive: true);
+		}
+	});
+
+	[TestMethod]
+	public void TwoDraftsWithDifferentText_WhenNeitherHasTheSpellingOfTheWorkspace_RestoreTheNewestOne_AndLeaveTheOlderOneAlone() => WpfTestHost.RunAsync(async () =>
+	{
+		(string root, string firstFolder) = await TypeAndCrashAsync("OLDER");
+		string secondAlias = root + "-alias2";
+		string alias = root + "-alias";
+
+		try
+		{
+			JunctionHelper.Create(secondAlias, root);
+
+			// The second session keeps the draft under its own spelling (the second junction) and types on: that draft is the newest.
+			string secondFolder = string.Empty;
+			StudioHarness second = await StudioHarness.StartAsync(existingRoot: secondAlias, beforeSteps: studio => CopyDrafts(firstFolder, secondFolder = DraftFolderOf(studio, secondAlias)));
+
+			await TypeMoreAsync(second, secondFolder, " NEWER");
+
+			_ = await second.CrashAsync();
+
+			// The third session spells the folder through another junction, so none of the two drafts has its spelling.
+			JunctionHelper.Create(alias, root);
+
+			string thirdFolder = string.Empty;
+
+			await using StudioHarness third = await StudioHarness.StartAsync(
+				existingRoot: alias,
+				beforeSteps: studio =>
+				{
+					thirdFolder = DraftFolderOf(studio, alias);
+
+					CopyDrafts(firstFolder, thirdFolder);
+					CopyDrafts(secondFolder, thirdFolder);
+				});
+
+			string older = Path.Combine(thirdFolder, Path.GetRelativePath(firstFolder, Directory.GetFiles(firstFolder, "*", SearchOption.AllDirectories).Single()));
+
+			StringAssert.EndsWith(EditorTextOf(third), "OLDER NEWER", "The newest draft is the one that was restored.", StringComparison.Ordinal);
+			Assert.IsTrue(File.Exists(older), "The older draft is left where it is.");
+			StringAssert.Contains(ReadDraft(older), "OLDER", StringComparison.Ordinal);
+			Assert.IsFalse(ReadDraft(older).Contains("NEWER", StringComparison.Ordinal), "The older draft keeps its own text.");
+			Assert.IsTrue(
+				Directory.GetFiles(thirdFolder, "*", SearchOption.AllDirectories).Any(file => ReadDraft(file).Contains("OLDER NEWER", StringComparison.Ordinal)),
+				"The newest text is in a draft of the spelling of the workspace.");
 		}
 		finally
 		{

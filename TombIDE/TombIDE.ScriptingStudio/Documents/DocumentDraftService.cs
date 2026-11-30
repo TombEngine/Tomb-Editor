@@ -7,6 +7,7 @@ using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.WorkspaceState;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Hosting;
@@ -148,21 +149,28 @@ internal sealed class DocumentDraftService(
 		var restoredBy = new Dictionary<DocumentUri, RestoredDraft>(documents.Identity.Comparer);
 		int restored = 0;
 
-		foreach (DocumentDraft draft in found.Drafts)
+		// The text comes back under the spelling that the tab of the file has (the workspace one), whatever spelling the draft was typed under; a draft that is restored under another
+		// spelling is replaced by the new one that the flush below writes, and the old one goes then.
+		DocumentUri?[] targets = [.. found.Drafts.Select(draft => draft.DocumentUri.LocalPath is { } local ? DocumentUri.FromLocalPath(documents.InWorkspaceSpelling(local)) : null)];
+		HashSet<int> leftAlone = FindLeftAlone(found.Drafts, targets);
+
+		for (int index = 0; index < found.Drafts.Count; index++)
 		{
+			DocumentDraft draft = found.Drafts[index];
+
 			cancellationToken.ThrowIfCancellationRequested();
 
-			if (draft.DocumentUri.LocalPath is not { } path)
+			if (targets[index] is not { } target || target.LocalPath is not { } path)
 			{
 				logger.LogWarning("The draft of {Document} belongs to a document with no file, so it cannot be restored; it is left where it is.", draft.DocumentUri);
 
 				continue;
 			}
 
-			// The text comes back under the spelling that the tab of the file has (the workspace one), whatever spelling the draft was typed under; a draft that is restored under another
-			// spelling is replaced by the new one that the flush below writes, and the old one goes then.
-			DocumentDraft restoring = draft with { DocumentUri = DocumentUri.FromLocalPath(documents.InWorkspaceSpelling(path)) };
-			path = restoring.DocumentUri.LocalPath ?? path;
+			if (leftAlone.Contains(index))
+				continue;
+
+			DocumentDraft restoring = draft with { DocumentUri = target };
 
 			// The drafts folder is private to this project, but the script folder may have moved since the draft was typed.
 			if (!state.IsAllowed(path))
@@ -208,21 +216,13 @@ internal sealed class DocumentDraftService(
 					obsolete.Add(new ObsoleteDraft(draft.DocumentUri, Replacement: null, Content: null));
 					break;
 
-				// A second draft of a file that this loop restored already (the same file typed under another spelling). With the same text it is stale; with another text the user decides, so
-				// both stay.
-				case DocumentDraftRestoreOutcome.UnsavedChanges when restoredBy.TryGetValue(restoring.DocumentUri, out RestoredDraft? first):
-					if (string.Equals(first.Content, draft.Content, StringComparison.Ordinal))
-					{
-						if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
-							obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
+				// A second draft of a file that this loop restored already (the same file typed under another spelling), with the same text (drafts with other text never get here: see
+				// FindLeftAlone), is stale.
+				case DocumentDraftRestoreOutcome.UnsavedChanges when restoredBy.TryGetValue(restoring.DocumentUri, out RestoredDraft? first) && string.Equals(first.Content, draft.Content, StringComparison.Ordinal):
+					if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
+						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
 
-						logger.LogInformation("The draft {Draft} of {Path} holds the text that the draft {Restored} restored, so it is stale.", draft.DocumentUri, path, first.Source);
-					}
-					else
-					{
-						logger.LogWarning("The drafts {Restored} and {Draft} of {Path} hold different text; the first was restored and both are left where they are.", first.Source, draft.DocumentUri, path);
-					}
-
+					logger.LogInformation("The draft {Draft} of {Path} holds the text that the draft {Restored} restored, so it is stale.", draft.DocumentUri, path, first.Source);
 					break;
 
 				default:
@@ -238,6 +238,50 @@ internal sealed class DocumentDraftService(
 
 		if (restored > 0)
 			logger.LogInformation("{Count} unsaved document(s) were restored from drafts.", restored);
+	}
+
+	// Several drafts that one file has under several spellings are restored into one document, and the file of a draft is named for a hash of its URI, so the flush that follows the restore
+	// rewrites the draft of the spelling of the workspace with the text of the document. Drafts with the same text are one text and the extra ones go (see the restore loop). When the texts
+	// differ, only one draft is restored: the one that has the spelling of the workspace already (its file is the one that the flush rewrites, so it keeps its own text), or else the newest
+	// (its file is a new one, so nothing is overwritten). The others are left alone, and never made obsolete, so their text stays on disk. Returns the indexes of the drafts to leave alone.
+	private HashSet<int> FindLeftAlone(IReadOnlyList<DocumentDraft> drafts, IReadOnlyList<DocumentUri?> targets)
+	{
+		Dictionary<DocumentUri, List<int>> groups = new(documents.Identity.Comparer);
+
+		for (int index = 0; index < drafts.Count; index++)
+		{
+			if (targets[index] is not { } target)
+				continue;
+
+			if (!groups.TryGetValue(target, out List<int>? members))
+				groups[target] = members = [];
+
+			members.Add(index);
+		}
+
+		HashSet<int> leftAlone = [];
+
+		foreach ((DocumentUri target, List<int> members) in groups)
+		{
+			if (members.TrueForAll(member => string.Equals(drafts[member].Content, drafts[members[0]].Content, StringComparison.Ordinal)))
+				continue;
+
+			int restoring = members.FindIndex(member => documents.Identity.Comparer.Equals(drafts[member].DocumentUri, target));
+			int chosen = restoring >= 0 ? members[restoring] : members.MaxBy(member => drafts[member].SavedAt);
+
+			foreach (int index in members.Where(member => member != chosen))
+			{
+				_ = leftAlone.Add(index);
+
+				logger.LogWarning(
+					"The drafts {Restored} and {Draft} of {Path} hold different text; the first is restored and the second is left where it is.",
+					drafts[chosen].DocumentUri,
+					drafts[index].DocumentUri,
+					target.LocalPath);
+			}
+		}
+
+		return leftAlone;
 	}
 
 	// Deletes the drafts that the restore made obsolete. The flush does not throw when a write fails, so a draft that another one replaces goes only when the store holds the new one with the
