@@ -86,19 +86,32 @@ internal static class FolderOperations
 	}
 
 	/// <summary>
-	/// Deletes everything in a folder and keeps the folder. A file or folder that cannot be deleted stays; the work of cleaning up after a failure goes on with the rest.
+	/// Deletes everything in a folder and keeps the folder, hidden and system items and read-only files included (the library clears the read-only attribute of what refused the delete, as a
+	/// file manager does). A file or folder that cannot be deleted stays; the work of cleaning up after a failure goes on with the rest. It is meant for the folder that the IDE has just
+	/// filled itself, to take back what it put there.
 	/// </summary>
 	public static void TryDeleteContents(string folder)
 	{
 		if (!Directory.Exists(folder))
 			return;
 
+		var options = new EnumerationOptions { AttributesToSkip = 0 };
+
 		try
 		{
-			foreach (string file in Directory.EnumerateFiles(folder))
-				TryDeleteFile(file);
+			foreach (string file in Directory.EnumerateFiles(folder, "*", options))
+			{
+				try
+				{
+					LocalWritableFileTreeFileSystem.Instance.Delete(file, onlyIfEmpty: false);
+				}
+				catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+				{
+					// The file stays; the rest is deleted.
+				}
+			}
 
-			foreach (string directory in Directory.EnumerateDirectories(folder))
+			foreach (string directory in Directory.EnumerateDirectories(folder, "*", options))
 				TryDeleteFolder(directory);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -109,7 +122,7 @@ internal static class FolderOperations
 
 	/// <summary>
 	/// Deletes a folder with everything in it; it stays when it cannot be deleted. The library clears the read-only attribute of what refused the delete, as a file manager does, and a link
-	/// below the folder is removed itself and never followed.
+	/// below the folder is removed itself and never followed. A delete that fails midway can leave the items that survive with the read-only attribute cleared.
 	/// </summary>
 	/// <param name="folder">The folder.</param>
 	/// <param name="logger">Where a folder that stays is noted, or <see langword="null"/> for nowhere.</param>

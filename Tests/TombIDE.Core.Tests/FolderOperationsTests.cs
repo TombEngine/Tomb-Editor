@@ -103,6 +103,48 @@ public class FolderOperationsTests
 	}
 
 	[TestMethod]
+	public void TheContentsOfAFolder_GoWithTheirReadOnlyAndHiddenFiles_AndTheFolderStays()
+	{
+		string folder = Path.Combine(_folder, "Amber");
+		string hiddenFolder = Path.Combine(folder, "hidden-folder");
+
+		_ = Directory.CreateDirectory(hiddenFolder);
+		File.WriteAllText(Path.Combine(folder, "plain.txt"), "p");
+		File.WriteAllText(Path.Combine(folder, "locked.txt"), "l");
+		File.WriteAllText(Path.Combine(folder, "hidden.txt"), "h");
+		File.WriteAllText(Path.Combine(folder, "system.txt"), "s");
+		File.WriteAllText(Path.Combine(hiddenFolder, "inside.txt"), "i");
+		File.SetAttributes(Path.Combine(folder, "locked.txt"), FileAttributes.ReadOnly);
+		File.SetAttributes(Path.Combine(folder, "hidden.txt"), FileAttributes.Hidden);
+		File.SetAttributes(Path.Combine(folder, "system.txt"), FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReadOnly);
+		File.SetAttributes(hiddenFolder, FileAttributes.Hidden);
+
+		FolderOperations.TryDeleteContents(folder);
+
+		Assert.IsTrue(Directory.Exists(folder));
+		CollectionAssert.AreEqual(Array.Empty<string>(), Directory.EnumerateFileSystemEntries(folder, "*", new EnumerationOptions { AttributesToSkip = 0 }).ToArray(), "Nothing is left in the folder.");
+	}
+
+	[TestMethod]
+	public void AJunctionInTheFolder_IsRemovedItself_AndNeverFollowed()
+	{
+		string folder = Path.Combine(_folder, "Amber");
+		string outside = Path.Combine(_folder, "Outside");
+
+		_ = Directory.CreateDirectory(folder);
+		_ = Directory.CreateDirectory(outside);
+		File.WriteAllText(Path.Combine(outside, "keep.txt"), "k");
+
+		if (!Support.Junctions.TryCreate(Path.Combine(folder, "Link"), outside))
+			Assert.Inconclusive("This machine cannot make a junction.");
+
+		FolderOperations.TryDeleteContents(folder);
+
+		Assert.IsTrue(File.Exists(Path.Combine(outside, "keep.txt")), "What a junction leads to stays.");
+		Assert.IsFalse(Directory.Exists(Path.Combine(folder, "Link")), "The junction itself goes.");
+	}
+
+	[TestMethod]
 	public void AFolderThatIsNotThere_IsLeftAlone()
 		=> FolderOperations.TryDeleteFolder(Path.Combine(_folder, "nothing-here"));
 }
