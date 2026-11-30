@@ -186,13 +186,12 @@ internal sealed class AgentCommands(
 	private async Task<CodeEditor?> OpenDocumentAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
 		// A path that names no file would open as a new empty document, which an agent that mistyped a name does not mean; a link that leads out of the script folder is no file of it.
-		if (uri.LocalPath is not { } path || !File.Exists(path) || !TryGetScriptFile(path, out string? finalPath))
+		if (uri.LocalPath is not { } path || !File.Exists(path) || !TryGetScriptFile(path, out string? openPath))
 			return null;
 
-		// The file that was checked is the file that opens: the final path, not the text of the caller. A document that is already open keeps its own spelling, so it is not opened twice.
-		string target = documents.Layout.FindTab(uri) is null ? finalPath : path;
-
-		EditorTab? tab = await documents.OpenAsync(target, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
+		// The file that was checked is the file that opens: what the final path leads to, written below the folder as the workspace spells it, so a tab that is open or opens later
+		// is found under the one URI that the explorer and the editor commands use.
+		EditorTab? tab = await documents.OpenAsync(openPath, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
 
 		if (DocumentSession.ViewOf(tab) is not { } view)
 			return null;
@@ -213,7 +212,7 @@ internal sealed class AgentCommands(
 
 		// The library compares the text of a path with the script folder; a junction or a symbolic link inside the folder can lead out of it, and what is read or reviewed is the file it
 		// leads to, so that is refused here (phase 9 review 8).
-		if (!TryGetScriptFile(path, out string? finalPath))
+		if (!TryGetScriptFile(path, out string? readPath))
 			throw new CommandUnavailableException("The path leads outside the script folder through a link.");
 
 		if (documents.Layout.FindTab(uri) is not null)
@@ -223,10 +222,10 @@ internal sealed class AgentCommands(
 			return await access.TryGetOpenTextAsync(uri).ConfigureAwait(true);
 		}
 
-		if (!File.Exists(finalPath))
+		if (!File.Exists(readPath))
 			return null;
 
-		ITextSnapshot? snapshot = await access.GetSnapshotAsync(finalPath, cancellationToken).ConfigureAwait(true);
+		ITextSnapshot? snapshot = await access.GetSnapshotAsync(readPath, cancellationToken).ConfigureAwait(true);
 
 		return snapshot?.GetText(0, snapshot.TextLength);
 	}
@@ -266,13 +265,15 @@ internal sealed class AgentCommands(
 	private bool IsInsideScriptFolder(string path)
 		=> TryGetScriptFile(path, out _);
 
-	private bool TryGetScriptFile(string path, [NotNullWhen(true)] out string? finalPath)
-		=> TryGetScriptFile(workspace.ScriptFolder, path, out finalPath);
+	private bool TryGetScriptFile(string path, [NotNullWhen(true)] out string? openPath)
+		=> TryGetScriptFile(workspace.ScriptFolder, path, out openPath);
 
-	// A link inside the script folder can lead out of it, so the final target of the path is tested and, for a caller that opens the file, handed back.
-	internal static bool TryGetScriptFile(string scriptFolder, string path, [NotNullWhen(true)] out string? finalPath)
+	// A link inside the script folder can lead out of it, so the folder and the path are resolved once each and the final paths decide. A caller that opens the file gets the part
+	// below the final folder written below the folder as the workspace spells it (the folder may sit on a junction, a mapped drive or a short name); that path holds no link below the
+	// folder, and it is the spelling that the tabs, the explorer and the editor commands know the file by.
+	internal static bool TryGetScriptFile(string scriptFolder, string path, [NotNullWhen(true)] out string? openPath)
 	{
-		finalPath = null;
+		openPath = null;
 
 		string fullPath;
 		string folder;
@@ -287,7 +288,19 @@ internal sealed class AgentCommands(
 			return false;
 		}
 
-		return LocalPath.IsFolderOrDescendantThroughLinks(fullPath, folder, LocalPathComparisonPolicy.CaseInsensitive) && LocalPath.TryGetFinalPath(fullPath, out finalPath);
+		// The gate of the library never opens a path that is spelled on another volume, server or share than the folder; the answer is taken from the final paths below.
+		if (!LocalPath.IsFolderOrDescendantThroughLinks(fullPath, folder, LocalPathComparisonPolicy.CaseInsensitive))
+			return false;
+
+		if (!LocalPath.TryGetFinalPath(folder, out string? finalFolder) || !LocalPath.TryGetFinalPath(fullPath, out string? finalPath))
+			return false;
+
+		if (!LocalPath.TryGetRelativePath(finalPath, finalFolder, LocalPathComparisonPolicy.CaseInsensitive, out string? relative))
+			return false;
+
+		openPath = relative.Length == 0 ? folder : Path.Combine(folder, relative);
+
+		return true;
 	}
 
 	private DocumentDiagnostics Describe(DocumentUri uri, long? version, IEnumerable<ProblemEntry> entries)

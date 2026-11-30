@@ -16,6 +16,9 @@ public class ScriptFolderConfinementTests
 	private static bool IsInside(string folder, string path)
 		=> AgentCommands.TryGetScriptFile(folder, path, out _);
 
+	private static void AssertSamePath(string expected, string? actual, string message)
+		=> Assert.IsTrue(string.Equals(expected, actual, StringComparison.OrdinalIgnoreCase), message + " Expected " + expected + " but was " + actual + ".");
+
 	[TestInitialize]
 	public void Initialize()
 	{
@@ -129,20 +132,40 @@ public class ScriptFolderConfinementTests
 	}
 
 	[TestMethod]
-	public void TheFinalPath_IsWhatAFileOpens_NotTheTextOfTheCaller()
+	public void TheOpenPath_IsTheFinalFile_WrittenBelowTheFolderAsTheWorkspaceSpellsIt()
 	{
 		string folder = Path.Combine(_root, "Script");
 		string alias = Path.Combine(_root, "Alias");
 
 		JunctionHelper.Create(alias, folder);
 
-		Assert.IsTrue(AgentCommands.TryGetScriptFile(alias, Path.Combine(alias, "Sub", "a.txt"), out string? finalPath));
-		Assert.IsTrue(string.Equals(Path.Combine(folder, "Sub", "a.txt"), finalPath, StringComparison.OrdinalIgnoreCase), "The link of the caller is followed.");
+		// A script folder on a junction: the file is the one below the real folder, and it is named with the spelling of the alias.
+		Assert.IsTrue(AgentCommands.TryGetScriptFile(alias, Path.Combine(alias, "Sub", "a.txt"), out string? openPath));
+		AssertSamePath(Path.Combine(alias, "Sub", "a.txt"), openPath, "The spelling of the workspace is kept.");
 
-		Assert.IsTrue(AgentCommands.TryGetScriptFile(folder, Path.Combine(folder, "Sub", "..", "Sub", "a.txt"), out finalPath));
-		Assert.IsTrue(string.Equals(Path.Combine(folder, "Sub", "a.txt"), finalPath, StringComparison.OrdinalIgnoreCase), "The dots are gone.");
+		Assert.IsTrue(AgentCommands.TryGetScriptFile(alias, Path.Combine(folder, "SUB", "a.txt"), out openPath));
+		AssertSamePath(Path.Combine(alias, "Sub", "a.txt"), openPath, "The real spelling of the file is rebased onto the alias.");
 
-		Assert.IsFalse(AgentCommands.TryGetScriptFile(folder, Path.Combine(folder, "..", "Outside", "b.txt"), out finalPath));
-		Assert.IsNull(finalPath);
+		Assert.IsTrue(AgentCommands.TryGetScriptFile(alias, Path.Combine(alias, "New", "later.txt"), out openPath));
+		AssertSamePath(Path.Combine(alias, "New", "later.txt"), openPath, "What does not exist yet is appended.");
+
+		// A link inside the folder that leads to another place of it is followed: the file opens where it really is.
+		JunctionHelper.Create(Path.Combine(folder, "Link"), Path.Combine(folder, "Sub"));
+
+		try
+		{
+			Assert.IsTrue(AgentCommands.TryGetScriptFile(folder, Path.Combine(folder, "Link", "a.txt"), out openPath));
+			AssertSamePath(Path.Combine(folder, "Sub", "a.txt"), openPath, "No link is left in the path.");
+		}
+		finally
+		{
+			JunctionHelper.Delete(Path.Combine(folder, "Link"));
+		}
+
+		Assert.IsTrue(AgentCommands.TryGetScriptFile(folder, Path.Combine(folder, "Sub", "..", "Sub", "a.txt"), out openPath));
+		AssertSamePath(Path.Combine(folder, "Sub", "a.txt"), openPath, "The dots are gone.");
+
+		Assert.IsFalse(AgentCommands.TryGetScriptFile(folder, Path.Combine(folder, "..", "Outside", "b.txt"), out openPath));
+		Assert.IsNull(openPath);
 	}
 }

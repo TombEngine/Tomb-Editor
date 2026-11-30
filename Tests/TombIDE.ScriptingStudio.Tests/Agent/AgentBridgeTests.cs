@@ -95,7 +95,10 @@ public class AgentBridgeTests
 		}
 	}
 
-	private static async Task<Kit> StartAsync(Action<StudioHarness>? seed = null, params MessageBoxOutcome[] answers)
+	private static Task<Kit> StartAsync(Action<StudioHarness>? seed = null, params MessageBoxOutcome[] answers)
+		=> StartAsync(seed, existingRoot: null, answers);
+
+	private static async Task<Kit> StartAsync(Action<StudioHarness>? seed, string? existingRoot, params MessageBoxOutcome[] answers)
 	{
 		string name = $"t{Guid.NewGuid():N}"[..20];
 		var prompt = new Prompt();
@@ -104,6 +107,7 @@ public class AgentBridgeTests
 
 		StudioHarness studio = await StudioHarness.StartAsync(
 			seed: seed,
+			existingRoot: existingRoot,
 			configure: services =>
 			{
 				services.AddSingleton<IMessageBoxService>(messages);
@@ -363,6 +367,55 @@ public class AgentBridgeTests
 		finally
 		{
 			JunctionHelper.Delete(junction);
+		}
+	});
+
+	[TestMethod]
+	public void AScriptFolderOnAJunction_OpensEachFileOnce_UnderTheSpellingOfTheWorkspace() => WpfTestHost.RunAsync(async () =>
+	{
+		string real = Path.Combine(Path.GetTempPath(), "studio-tests", Guid.NewGuid().ToString("N"));
+		string alias = real + "-alias";
+
+		_ = Directory.CreateDirectory(Path.Combine(real, "Script"));
+		File.WriteAllText(Path.Combine(real, "Script", "Inside.txt"), "inside" + Environment.NewLine);
+		JunctionHelper.Create(alias, real);
+
+		try
+		{
+			// The workspace spells its script folder through the junction.
+			await using Kit kit = await StartAsync(seed: null, existingRoot: alias);
+
+			await kit.SetAsync(AgentSettings.AllowOpenFile, true);
+			await kit.SetAsync(AgentSettings.AllowReadDocument, true);
+			await kit.SetAsync(AgentSettings.Enabled, true);
+			await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
+
+			var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
+			McpClient agent = await kit.ConnectAsync();
+			string spelled = Path.Combine(kit.Studio.ScriptFolder, "Inside.txt");
+
+			static string Json(string path)
+				=> $$"""{ "path": "{{path.Replace("\\", "\\\\", StringComparison.Ordinal)}}" }""";
+
+			Assert.IsTrue(spelled.StartsWith(alias, StringComparison.OrdinalIgnoreCase), "The folder of the workspace is spelled through the junction.");
+
+			// Once by the spelling of the workspace and once by the real spelling of the same file.
+			foreach (string path in new[] { spelled, Path.Combine(real, "Script", "Inside.txt") })
+			{
+				CallToolResult result = await RunAsync(agent, "editor.openDocument", Json(path));
+
+				Assert.IsTrue(result.IsError != true, TextOf(result));
+			}
+
+			Assert.IsNotNull(documents.Layout.FindTab(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(spelled)), "The tab has the URI of the workspace spelling.");
+			Assert.AreEqual(1, documents.Layout.Groups.SelectMany(static group => group.Tabs).Count(), "The file is open once.");
+		}
+		finally
+		{
+			JunctionHelper.Delete(alias);
+
+			if (Directory.Exists(real))
+				Directory.Delete(real, recursive: true);
 		}
 	});
 
