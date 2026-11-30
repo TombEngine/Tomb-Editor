@@ -42,6 +42,38 @@ public class FolderReaderTests
 	}
 
 	[TestMethod]
+	[DataRow("*.*")]
+	[DataRow("*")]
+	[DataRow("foo.*")]
+	[DataRow("a?")]
+	[DataRow("*.")]
+	[DataRow("*.log")]
+	[DataRow("f*.l*")]
+	[DataRow("a.log")]
+	public void ThePatternMeansWhatItMeansToDirectoryEnumerateFiles(string pattern)
+	{
+		foreach (string name in new[] { "a.log", "b.txt", "noext", "foo", "foo.log", "foo.tar.gz", "ab", "a", "abc" })
+			File.WriteAllText(Path.Combine(_folder, name), name);
+
+		string[] expected = [.. Directory.EnumerateFiles(_folder, pattern).Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
+		string[] actual = [.. FolderReader.GetOwnFiles(_folder, pattern).Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
+
+		CollectionAssert.AreEqual(expected, actual, pattern);
+	}
+
+	[TestMethod]
+	public void StarDotStar_ListsEveryFile_AlsoOneWithoutAnExtension()
+	{
+		File.WriteAllText(Path.Combine(_folder, "noext"), "n");
+		File.WriteAllText(Path.Combine(_folder, "a.log"), "a");
+		File.WriteAllText(Path.Combine(_folder, "foo"), "f");
+		File.WriteAllText(Path.Combine(_folder, "foo.log"), "f");
+
+		CollectionAssert.AreEqual(new[] { "a.log", "foo", "foo.log", "noext" }, FolderReader.GetOwnFiles(_folder, "*.*").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray());
+		CollectionAssert.AreEqual(new[] { "foo", "foo.log" }, FolderReader.GetOwnFiles(_folder, "foo.*").Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray());
+	}
+
+	[TestMethod]
 	public void TheOwnFilesOfTheTreeIncludeTheSubfolders_ButNotAJunctionOrAFolderBehindIt()
 	{
 		string inner = Path.Combine(_folder, "inner");

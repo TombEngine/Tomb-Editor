@@ -62,11 +62,16 @@ internal static class FolderReader
 	}
 
 	private static FileSystemEnumerable<string> EnumerateOwnFiles(string folder, string pattern, EnumerationOptions options)
-		=> new(folder, static (ref FileSystemEntry entry) => entry.ToFullPath(), options)
+	{
+		// The pattern is translated once, as Directory.EnumerateFiles does for MatchType.Win32, so that *.*, foo.*, a? and *. mean what they mean there.
+		string expression = FileSystemName.TranslateWin32Expression(pattern);
+
+		return new(folder, static (ref FileSystemEntry entry) => entry.ToFullPath(), options)
 		{
-			ShouldIncludePredicate = (ref FileSystemEntry entry) => !entry.IsDirectory && !FileSystemLinkProbe.IsLink(ref entry) && FileSystemName.MatchesWin32Expression(pattern, entry.FileName),
+			ShouldIncludePredicate = (ref FileSystemEntry entry) => !entry.IsDirectory && !FileSystemLinkProbe.IsLink(ref entry) && FileSystemName.MatchesWin32Expression(expression, entry.FileName),
 			ShouldRecursePredicate = static (ref FileSystemEntry entry) => !FileSystemLinkProbe.IsLink(ref entry)
 		};
+	}
 
 	private static bool TryList(string folder, Func<IEnumerable<string>> list, out string[] files)
 	{
