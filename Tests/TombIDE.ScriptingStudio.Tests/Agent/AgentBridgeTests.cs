@@ -645,6 +645,52 @@ public class AgentBridgeTests
 		=> SwapWhileReviewingAsync(" changed while the change was under review, so nothing was applied.", outsideTarget: false));
 
 	[TestMethod]
+	public void ATabThatTheApplyOpened_IsClosedAgain_WhenTheChangeIsRefusedAfterwards_AndATabOfTheUserStays() => WpfTestHost.RunAsync(async () =>
+	{
+		await using Kit kit = await StartAsync(static studio =>
+		{
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Opened.txt"), "hello" + Environment.NewLine);
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Closed.txt"), "hello" + Environment.NewLine);
+		});
+
+		await kit.SetAsync(AgentSettings.AllowProposeChange, true);
+		await kit.SetAsync(AgentSettings.Enabled, true);
+		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
+
+		var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
+		string opened = Path.Combine(kit.Studio.ScriptFolder, "Opened.txt");
+		string closed = Path.Combine(kit.Studio.ScriptFolder, "Closed.txt");
+
+		// One of the two files is a tab of the user already.
+		_ = await documents.OpenAsync(opened) ?? throw new AssertFailedException("The file did not open.");
+
+		int tabs = TabCount(documents);
+
+		// The text of the file that no tab shows changes while the user reviews, so the apply, which opened the tab, finds another text than the one that was reviewed.
+		kit.Review.Answer = _ =>
+		{
+			File.WriteAllText(closed, "hello, changed" + Environment.NewLine);
+
+			return Task.FromResult(true);
+		};
+
+		static string Escaped(string path)
+			=> path.Replace("\\", "\\\\", StringComparison.Ordinal);
+
+		McpClient agent = await kit.ConnectAsync();
+		string arguments = $$"""{ "description": "Edit", "edits": [ { "path": "{{Escaped(opened)}}", "oldText": "hello", "newText": "bye" }, { "path": "{{Escaped(closed)}}", "oldText": "hello", "newText": "bye" } ] }""";
+
+		CallToolResult result = await RunAsync(agent, "editor.proposeChange", arguments);
+
+		Assert.IsTrue(result.IsError == true, TextOf(result));
+		StringAssert.Contains(TextOf(result), "changed while the change was under review");
+		Assert.AreEqual(tabs, TabCount(documents), "The tab that the apply opened is closed again, and the tab of the user stays.");
+		Assert.IsNotNull(documents.Layout.FindTab(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(opened)));
+		Assert.IsNull(documents.Layout.FindTab(Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(closed)));
+	});
+
+	[TestMethod]
 	public void FindInFiles_StopsAtItsCap_AndSaysThereIsMore() => WpfTestHost.RunAsync(async () =>
 	{
 		await using Kit kit = await StartAsync(static studio =>
