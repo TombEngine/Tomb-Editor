@@ -158,6 +158,11 @@ internal sealed class DocumentDraftService(
 				continue;
 			}
 
+			// The text comes back under the spelling that the tab of the file has (the workspace one), whatever spelling the draft was typed under; a draft that is restored under another
+			// spelling is replaced by the new one that the flush below writes, and the old one goes then.
+			DocumentDraft restoring = draft with { DocumentUri = DocumentUri.FromLocalPath(documents.InWorkspaceSpelling(path)) };
+			path = restoring.DocumentUri.LocalPath ?? path;
+
 			// The drafts folder is private to this project, but the script folder may have moved since the draft was typed.
 			if (!state.IsAllowed(path))
 			{
@@ -166,12 +171,15 @@ internal sealed class DocumentDraftService(
 				continue;
 			}
 
-			DocumentDraftRestoreResult result = await restorer.RestoreAsync(draft, cancellationToken).ConfigureAwait(true);
+			DocumentDraftRestoreResult result = await restorer.RestoreAsync(restoring, cancellationToken).ConfigureAwait(true);
 
 			switch (result.Outcome)
 			{
 				case DocumentDraftRestoreOutcome.Restored:
 					restored++;
+
+					if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
+						obsolete.Add(draft.DocumentUri);
 
 					await documents.OpenAsync(path, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
 					break;
@@ -186,7 +194,10 @@ internal sealed class DocumentDraftService(
 					logger.LogInformation("The draft of {Path} was restored over a file that changed on disk since it was typed.", path);
 
 					// The user decides which text wins. The question is not awaited: it must not hold up the start of the studio.
-					_ = reload.ResolveRestoredDraftAsync(draft.DocumentUri);
+					_ = reload.ResolveRestoredDraftAsync(restoring.DocumentUri);
+
+					if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
+						obsolete.Add(draft.DocumentUri);
 					break;
 
 				// What was typed was saved already (a crash between the save and the deletion of the draft).
