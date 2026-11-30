@@ -43,9 +43,16 @@ internal static class JunctionHelper
 		=> RunIcacls($"\"{link}\" /deny *{CurrentSid}:(F) /L");
 
 	/// <summary>
-	/// Removes the entry that <see cref="Deny"/> made, so the junction can be deleted.
+	/// Denies the current account the creation of files and folders in a folder (what is in it can still be read, changed and deleted), so a write of a new file there fails.
 	/// </summary>
-	/// <param name="link">The path of the junction.</param>
+	/// <param name="folder">The path of the folder.</param>
+	public static void DenyNewFiles(string folder)
+		=> RunIcacls($"\"{folder}\" /deny *{CurrentSid}:(WD,AD) /L");
+
+	/// <summary>
+	/// Removes the entry that <see cref="Deny"/> or <see cref="DenyNewFiles"/> made, so the junction or the folder can be deleted.
+	/// </summary>
+	/// <param name="link">The path of the junction or the folder.</param>
 	public static void ClearDeny(string link)
 	{
 		if (Directory.Exists(link))

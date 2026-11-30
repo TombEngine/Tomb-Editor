@@ -144,7 +144,7 @@ internal sealed class DocumentDraftService(
 			logger.LogWarning("The draft file {Path} could not be read; it is left where it is.", unreadable);
 
 		var restorer = new DocumentDraftRestorer(documents.Coordinator, documents.OpenOptions);
-		var obsolete = new List<DocumentUri>();
+		var obsolete = new List<ObsoleteDraft>();
 		int restored = 0;
 
 		foreach (DocumentDraft draft in found.Drafts)
@@ -179,7 +179,7 @@ internal sealed class DocumentDraftService(
 					restored++;
 
 					if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
-						obsolete.Add(draft.DocumentUri);
+						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
 
 					await documents.OpenAsync(path, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
 					break;
@@ -197,12 +197,12 @@ internal sealed class DocumentDraftService(
 					_ = reload.ResolveRestoredDraftAsync(restoring.DocumentUri);
 
 					if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
-						obsolete.Add(draft.DocumentUri);
+						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
 					break;
 
-				// What was typed was saved already (a crash between the save and the deletion of the draft).
+				// What was typed was saved already (a crash between the save and the deletion of the draft); no draft takes its place.
 				case DocumentDraftRestoreOutcome.AlreadySaved:
-					obsolete.Add(draft.DocumentUri);
+					obsolete.Add(new ObsoleteDraft(draft.DocumentUri, Replacement: null, Content: null));
 					break;
 
 				default:
@@ -214,11 +214,48 @@ internal sealed class DocumentDraftService(
 		// The drafts of the restored documents are written again before the old ones go, so a crash in between loses nothing.
 		await synchronizer.FlushAsync(cancellationToken).ConfigureAwait(true);
 
-		foreach (DocumentUri documentUri in obsolete)
-			_ = await store.DeleteAsync(documentUri, cancellationToken).ConfigureAwait(true);
+		await DeleteObsoleteAsync(store, obsolete, cancellationToken).ConfigureAwait(true);
 
 		if (restored > 0)
 			logger.LogInformation("{Count} unsaved document(s) were restored from drafts.", restored);
+	}
+
+	// Deletes the drafts that the restore made obsolete. The flush does not throw when a write fails, so a draft that another one replaces goes only when the store holds the new one with the
+	// text that it replaces; read back, because the failure of a write is the thing that must not lose the text.
+	private async Task DeleteObsoleteAsync(DocumentDraftStore store, List<ObsoleteDraft> obsolete, CancellationToken cancellationToken)
+	{
+		if (obsolete.Count == 0)
+			return;
+
+		IReadOnlyList<DocumentDraft> written = obsolete.Exists(static stale => stale.Replacement is not null)
+			? (await store.ReadAllAsync(cancellationToken).ConfigureAwait(true)).Drafts
+			: [];
+
+		foreach (ObsoleteDraft stale in obsolete)
+		{
+			if (stale.Replacement is { } replacement && !IsWritten(written, replacement, stale.Content))
+			{
+				logger.LogWarning("The draft of {Document} is kept: the draft of {Replacement}, which replaces it, was not written.", stale.Draft, replacement);
+
+				continue;
+			}
+
+			DocumentDraftResult deleted = await store.DeleteAsync(stale.Draft, cancellationToken).ConfigureAwait(true);
+
+			if (deleted.Failure is { } failure)
+				logger.LogWarning("The obsolete draft of {Document} could not be deleted: {Code} {Message}", stale.Draft, failure.Code, failure.Message);
+		}
+	}
+
+	private bool IsWritten(IReadOnlyList<DocumentDraft> drafts, DocumentUri documentUri, string? content)
+	{
+		foreach (DocumentDraft draft in drafts)
+		{
+			if (documents.Identity.Comparer.Equals(draft.DocumentUri, documentUri) && string.Equals(draft.Content, content, StringComparison.Ordinal))
+				return true;
+		}
+
+		return false;
 	}
 
 	private void HandleDraftFailed(object? sender, DraftFailedEventArgs e)
@@ -245,4 +282,7 @@ internal sealed class DocumentDraftService(
 			logger.LogWarning(exception, "The draft of {Document} could not be deleted.", documentUri);
 		}
 	}
+
+	// A draft that the restore made obsolete: it goes once the draft that replaces it (the same text under the spelling of the workspace) is in the store, or at once when nothing replaces it.
+	private sealed record ObsoleteDraft(DocumentUri Draft, DocumentUri? Replacement, string? Content);
 }

@@ -179,6 +179,79 @@ public class OneSpellingTests
 		}
 	});
 
+	// A first session that types into Script.txt and crashes, so its draft is keyed by the real path of the file. The result is the project folder and the folder that holds the draft (the
+	// drafts of a project are in a folder named by its root, so a second session that has another root finds them where its own root says: they are copied there).
+	private static async Task<(string Root, string DraftFolder)> TypeAndCrashAsync()
+	{
+		StudioHarness first = await StudioHarness.StartAsync();
+		var documents = first.Services.GetRequiredService<DocumentSession>();
+		EditorTab opened = await documents.OpenAsync(Path.Combine(first.ScriptFolder, "Script.txt")) ?? throw new AssertFailedException("The file did not open.");
+		var view = DocumentSession.ViewOf(opened) ?? throw new AssertFailedException("The tab has no editor.");
+
+		view.Editor.Document.Insert(view.Editor.Document.TextLength, "typed before the crash");
+
+		await WpfTestHost.WaitUntilAsync(() => Directory.Exists(first.DraftsFolder) && Directory.GetFiles(first.DraftsFolder, "*", SearchOption.AllDirectories).Length == 1, "the draft is written");
+
+		string draftFolder = DraftFolderOf(first, first.Root);
+
+		return (await first.CrashAsync(), draftFolder);
+	}
+
+	private static void CopyDrafts(string from, string to)
+	{
+		foreach (string file in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+		{
+			string destination = Path.Combine(to, Path.GetRelativePath(from, file));
+
+			_ = Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? to);
+			File.Copy(file, destination);
+		}
+	}
+
+	[TestMethod]
+	public void ADraftThatCannotBeWrittenUnderTheSpellingOfTheWorkspace_IsNotReplaced_SoTheTextIsNotLost() => WpfTestHost.RunAsync(async () =>
+	{
+		(string root, string firstFolder) = await TypeAndCrashAsync();
+		string alias = root + "-alias";
+		string? denied = null;
+
+		try
+		{
+			JunctionHelper.Create(alias, root);
+
+			await using (StudioHarness second = await StudioHarness.StartAsync(
+				existingRoot: alias,
+				beforeSteps: studio =>
+				{
+					string target = DraftFolderOf(studio, alias);
+
+					CopyDrafts(firstFolder, target);
+
+					// The folder takes no new file, so the draft under the spelling of the workspace cannot be written; the old draft is a file in it, and a file can still be deleted.
+					denied = Path.Combine(root, Path.GetRelativePath(alias, target));
+					JunctionHelper.DenyNewFiles(target);
+				}))
+			{
+				var documents = second.Services.GetRequiredService<DocumentSession>();
+				string target = DraftFolderOf(second, alias);
+				EditorTab restored = documents.Layout.Groups.SelectMany(static group => group.Tabs).Single(static tab => DocumentSession.TitleOf(tab) == "Script.txt");
+
+				Assert.IsTrue(documents.IsModified(restored.DocumentUri), "The draft was restored as unsaved text.");
+				Assert.AreEqual(Directory.GetFiles(firstFolder, "*", SearchOption.AllDirectories).Length, Directory.GetFiles(target, "*", SearchOption.AllDirectories).Length, "The old draft is still there, because the new one was not written.");
+			}
+		}
+		finally
+		{
+			if (denied is not null)
+				JunctionHelper.ClearDeny(denied);
+
+			JunctionHelper.Delete(alias);
+
+			if (Directory.Exists(root))
+				Directory.Delete(root, recursive: true);
+		}
+	});
+
 	[TestMethod]
 	public void AProblemOfABuild_ThatNamesTheRealPath_IsKeyedByTheSpellingOfTheWorkspace() => WpfTestHost.RunAsync(() => WithAliasAsync((studio, real, _) =>
 	{
