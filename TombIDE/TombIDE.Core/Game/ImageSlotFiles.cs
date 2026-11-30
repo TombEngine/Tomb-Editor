@@ -133,6 +133,10 @@ internal sealed class ImageSlotFiles
 		if (!FolderPaths.IsSameOrInside(path, root))
 			return false;
 
+		// The probe below reads a junction whose reparse data cannot be read as no link; the final path that the operating system gives is the second fence.
+		if (!LocalPath.IsFolderOrDescendantThroughLinks(FolderPaths.Normalize(path), FolderPaths.Normalize(root), LocalPathComparisonPolicy.CaseInsensitive))
+			return false;
+
 		string normalizedRoot = FolderPaths.Normalize(root);
 		string current = Path.GetDirectoryName(FolderPaths.Normalize(path)) ?? normalizedRoot;
 
