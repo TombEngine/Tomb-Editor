@@ -6,6 +6,9 @@ using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.WorkspaceState;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Output;
 using TombIDE.ScriptingStudio.Features.Problems;
@@ -427,6 +430,99 @@ public class OneSpellingTests
 				Directory.Delete(root, recursive: true);
 		}
 	});
+
+	private static string PropertyOf(JsonObject json, string name)
+		=> json.Select(static pair => pair.Key).First(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase));
+
+	// The file of a draft is named for a hash of its URI as written, which keeps the letter case: two URIs that differ in case are two files.
+	private static string DraftFileNameOf(string uri)
+	{
+		string written = DocumentUri.TryParse(uri, FileUriAuthorityPolicy.AllowRemote, out DocumentUri? parsed) ? parsed.ToString() : uri;
+
+		return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(written)))[..32] + ".draft.json";
+	}
+
+	// Drafts of one file that are written by hand (a session cannot make two that differ in case only), each a copy of a real draft with another URI, text and time.
+	private static async Task WithCraftedDraftsAsync(Func<string, (string Uri, string Text, int Minutes)[]> specs, Func<StudioHarness, string, Task> body)
+	{
+		(string root, string firstFolder) = await TypeAndCrashAsync("#");
+		var template = (JsonObject)(JsonNode.Parse(File.ReadAllText(Directory.GetFiles(firstFolder, "*", SearchOption.AllDirectories).Single())) ?? throw new AssertFailedException("The draft did not parse."));
+		string alias = root + "-alias";
+
+		try
+		{
+			JunctionHelper.Create(alias, root);
+
+			string folder = string.Empty;
+			(string Uri, string Text, int Minutes)[] crafted = specs(DocumentUri.FromLocalPath(Path.Combine(alias, "Script", "Script.txt")).ToString());
+
+			await using StudioHarness studio = await StudioHarness.StartAsync(
+				existingRoot: alias,
+				beforeSteps: harness =>
+				{
+					folder = DraftFolderOf(harness, alias);
+
+					_ = Directory.CreateDirectory(folder);
+
+					foreach ((string uri, string text, int minutes) in crafted)
+					{
+						var json = (JsonObject)template.DeepClone();
+						string content = json[PropertyOf(json, "content")]?.GetValue<string>() ?? string.Empty;
+
+						json[PropertyOf(json, "uri")] = uri;
+						json[PropertyOf(json, "content")] = content + text;
+						json[PropertyOf(json, "savedAt")] = DateTimeOffset.UtcNow.AddMinutes(minutes - 100).ToString("O");
+
+						File.WriteAllText(Path.Combine(folder, DraftFileNameOf(uri)), json.ToJsonString());
+					}
+				});
+
+			await body(studio, folder);
+		}
+		finally
+		{
+			JunctionHelper.Delete(alias);
+
+			if (Directory.Exists(root))
+				Directory.Delete(root, recursive: true);
+		}
+	}
+
+	private static string CaseVariantOf(string uri)
+		=> uri.Replace("Script.txt", "SCRIPT.TXT", StringComparison.Ordinal);
+
+	[TestMethod]
+	public void TwoDraftsWithDifferentText_WhenTheyDifferInLetterCaseOnly_RestoreTheExactWorkspaceDraft_AndLeaveTheCaseVariantAlone() => WpfTestHost.RunAsync(() => WithCraftedDraftsAsync(
+		workspace => [(CaseVariantOf(workspace), "CASEVAR", 1), (workspace, "EXACTW", 2)],
+		(studio, folder) =>
+		{
+			string workspace = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Script", "Script.txt")).ToString();
+			string variantFile = Path.Combine(folder, DraftFileNameOf(CaseVariantOf(workspace)));
+			string exactFile = Path.Combine(folder, DraftFileNameOf(workspace));
+
+			StringAssert.EndsWith(EditorTextOf(studio), "EXACTW", "The draft that has the spelling of the workspace is the one that was restored.", StringComparison.Ordinal);
+			Assert.IsTrue(File.Exists(variantFile), "The case variant is left where it is.");
+			StringAssert.Contains(ReadDraft(variantFile), "CASEVAR", StringComparison.Ordinal);
+			Assert.IsFalse(ReadDraft(variantFile).Contains("EXACTW", StringComparison.Ordinal), "The case variant keeps its own text.");
+			StringAssert.Contains(ReadDraft(exactFile), "EXACTW", StringComparison.Ordinal);
+			Assert.IsFalse(ReadDraft(exactFile).Contains("CASEVAR", StringComparison.Ordinal), "The draft of the workspace spelling was not overwritten.");
+
+			return Task.CompletedTask;
+		}));
+
+	[TestMethod]
+	public void TwoDraftsWithTheSameText_WhenTheyDifferInLetterCaseOnly_RemoveTheCaseVariant_AndKeepTheExactWorkspaceDraft() => WpfTestHost.RunAsync(() => WithCraftedDraftsAsync(
+		workspace => [(CaseVariantOf(workspace), "SAME", 1), (workspace, "SAME", 2)],
+		(studio, folder) =>
+		{
+			string workspace = DocumentUri.FromLocalPath(Path.Combine(studio.Root, "Script", "Script.txt")).ToString();
+
+			StringAssert.EndsWith(EditorTextOf(studio), "SAME", StringComparison.Ordinal);
+			Assert.IsFalse(File.Exists(Path.Combine(folder, DraftFileNameOf(CaseVariantOf(workspace)))), "The stale case variant is removed.");
+			StringAssert.Contains(ReadDraft(Path.Combine(folder, DraftFileNameOf(workspace))), "SAME", StringComparison.Ordinal);
+
+			return Task.CompletedTask;
+		}));
 
 	[TestMethod]
 	public void AProblemOfABuild_ThatNamesTheRealPath_IsKeyedByTheSpellingOfTheWorkspace() => WpfTestHost.RunAsync(() => WithAliasAsync((studio, real, _) =>

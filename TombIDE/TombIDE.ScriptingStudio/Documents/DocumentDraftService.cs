@@ -188,7 +188,7 @@ internal sealed class DocumentDraftService(
 					restored++;
 					restoredBy[restoring.DocumentUri] = new RestoredDraft(draft.DocumentUri, draft.Content);
 
-					if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
+					if (!IsSameSpelling(draft.DocumentUri, restoring.DocumentUri))
 						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
 
 					await documents.OpenAsync(path, activate: false, cancellationToken: cancellationToken).ConfigureAwait(true);
@@ -207,7 +207,7 @@ internal sealed class DocumentDraftService(
 					// The user decides which text wins. The question is not awaited: it must not hold up the start of the studio.
 					_ = reload.ResolveRestoredDraftAsync(restoring.DocumentUri);
 
-					if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
+					if (!IsSameSpelling(draft.DocumentUri, restoring.DocumentUri))
 						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
 					break;
 
@@ -219,7 +219,7 @@ internal sealed class DocumentDraftService(
 				// A second draft of a file that this loop restored already (the same file typed under another spelling), with the same text (drafts with other text never get here: see
 				// FindLeftAlone), is stale.
 				case DocumentDraftRestoreOutcome.UnsavedChanges when restoredBy.TryGetValue(restoring.DocumentUri, out RestoredDraft? first) && string.Equals(first.Content, draft.Content, StringComparison.Ordinal):
-					if (!documents.Identity.Comparer.Equals(draft.DocumentUri, restoring.DocumentUri))
+					if (!IsSameSpelling(draft.DocumentUri, restoring.DocumentUri))
 						obsolete.Add(new ObsoleteDraft(draft.DocumentUri, restoring.DocumentUri, draft.Content));
 
 					logger.LogInformation("The draft {Draft} of {Path} holds the text that the draft {Restored} restored, so it is stale.", draft.DocumentUri, path, first.Source);
@@ -239,6 +239,11 @@ internal sealed class DocumentDraftService(
 		if (restored > 0)
 			logger.LogInformation("{Count} unsaved document(s) were restored from drafts.", restored);
 	}
+
+	// The file of a draft is named for a hash of its URI as written, so two URIs that differ in letter case only are two files, though the identity policy takes them for one document. What
+	// decides which file a flush rewrites, and which draft is the one that replaces another, is the exact spelling, and never the identity of the document.
+	private static bool IsSameSpelling(DocumentUri first, DocumentUri second)
+		=> string.Equals(first.ToString(), second.ToString(), StringComparison.Ordinal);
 
 	// Several drafts that one file has under several spellings are restored into one document, and the file of a draft is named for a hash of its URI, so the flush that follows the restore
 	// rewrites the draft of the spelling of the workspace with the text of the document. Drafts with the same text are one text and the extra ones go (see the restore loop). When the texts
@@ -266,7 +271,7 @@ internal sealed class DocumentDraftService(
 			if (members.TrueForAll(member => string.Equals(drafts[member].Content, drafts[members[0]].Content, StringComparison.Ordinal)))
 				continue;
 
-			int restoring = members.FindIndex(member => documents.Identity.Comparer.Equals(drafts[member].DocumentUri, target));
+			int restoring = members.FindIndex(member => IsSameSpelling(drafts[member].DocumentUri, target));
 			int chosen = restoring >= 0 ? members[restoring] : members.MaxBy(member => drafts[member].SavedAt);
 
 			foreach (int index in members.Where(member => member != chosen))
@@ -315,7 +320,7 @@ internal sealed class DocumentDraftService(
 	{
 		foreach (DocumentDraft draft in drafts)
 		{
-			if (documents.Identity.Comparer.Equals(draft.DocumentUri, documentUri) && string.Equals(draft.Content, content, StringComparison.Ordinal))
+			if (IsSameSpelling(draft.DocumentUri, documentUri) && string.Equals(draft.Content, content, StringComparison.Ordinal))
 				return true;
 		}
 
