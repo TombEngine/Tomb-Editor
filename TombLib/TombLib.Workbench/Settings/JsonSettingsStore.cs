@@ -110,28 +110,25 @@ public class JsonSettingsStore : ISettingsStore
         if (_store.RejectionReason is { } rejected)
             return new SettingsWriteResult(SettingsWriteOutcome.Rejected, rejected);
 
-        var document = new SettingsDocument { Values = new Dictionary<string, JsonElement>(_store.Current.Values, StringComparer.Ordinal) };
-
-        foreach ((string id, JsonElement? value) in values)
-        {
+        foreach ((string id, _) in values)
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
-
-            if (value is { } element)
-                document.Values[id] = element.Clone();
-            else
-                document.Values.Remove(id);
-        }
 
         try
         {
             if (_prepareWrite is not null)
                 await _prepareWrite(cancellationToken).ConfigureAwait(false);
 
-            JsonDocumentSaveResult save = await _store.SaveAsync(document, cancellationToken).ConfigureAwait(false);
+            // The store builds the document from the current one inside its gate, so two writers of this store never drop each other's change. A conflict means the file was
+            // changed by another program and the store has reloaded it; the values are applied to the reloaded document once more.
+            JsonDocumentSaveResult save = await _store.UpdateAsync(document => Apply(document, values), cancellationToken).ConfigureAwait(false);
+
+            if (save.Outcome == JsonDocumentSaveOutcome.Conflict)
+                save = await _store.UpdateAsync(document => Apply(document, values), cancellationToken).ConfigureAwait(false);
 
             return save.Outcome switch
             {
-                JsonDocumentSaveOutcome.Saved => new SettingsWriteResult(SettingsWriteOutcome.Saved),
+                // A merge wrote the values together with the change of the other writer.
+                JsonDocumentSaveOutcome.Saved or JsonDocumentSaveOutcome.Merged => new SettingsWriteResult(SettingsWriteOutcome.Saved),
                 JsonDocumentSaveOutcome.Rejected => new SettingsWriteResult(SettingsWriteOutcome.Rejected, save.RejectionReason),
                 _ => Fail(save)
             };
@@ -146,6 +143,20 @@ public class JsonSettingsStore : ISettingsStore
 
             return new SettingsWriteResult(SettingsWriteOutcome.Failed, exception.Message);
         }
+    }
+
+    // Runs inside the gate of the store, so it only changes the copy it is given.
+    private static SettingsDocument Apply(SettingsDocument document, IReadOnlyList<KeyValuePair<string, JsonElement?>> values)
+    {
+        foreach ((string id, JsonElement? value) in values)
+        {
+            if (value is { } element)
+                document.Values[id] = element.Clone();
+            else
+                document.Values.Remove(id);
+        }
+
+        return document;
     }
 
     private SettingsWriteResult Fail(JsonDocumentSaveResult save)
