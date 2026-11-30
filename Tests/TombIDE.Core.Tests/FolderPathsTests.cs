@@ -39,6 +39,7 @@ public class FolderPathsTests
 	[DataRow(@"C:\Projects\Amber", @"C:\Projects\Amber", true)]
 	[DataRow(@"C:\Projects\Amber\Levels\One", @"C:\Projects\Amber", true)]
 	[DataRow(@"c:\projects\AMBER\levels", @"C:\Projects\Amber\", true)]
+	[DataRow(@"C:\Projects\Amber\..x", @"C:\Projects\Amber", true)]
 	[DataRow(@"C:\Projects\Amber2", @"C:\Projects\Amber", false)]
 	[DataRow(@"C:\Projects", @"C:\Projects\Amber", false)]
 	[DataRow(@"C:\Projects\Amber\..\Other", @"C:\Projects\Amber", false)]

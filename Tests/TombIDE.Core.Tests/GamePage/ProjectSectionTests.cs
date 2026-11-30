@@ -1,3 +1,4 @@
+using TombIDE.Fixtures;
 using TombIDE.Presentation.Game;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -39,6 +40,19 @@ public class ProjectSectionTests
 		Assert.IsFalse(engine.CanChange, "The engine folder never changes.");
 		Assert.IsFalse(engine.IsFixed, "It has neither Change... nor the word Fixed.");
 		Assert.AreEqual("TombIDE.Shell.Game.Location.Levels", page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Levels).Label);
+	}
+
+	[TestMethod]
+	public async Task AFolderWhoseNameStartsWithTwoDotsIsInsideTheProject_NotTakenForAFolderAbove()
+	{
+		FixtureProject fixture = _harness.Game.Workspace.CreateProject(EngineIds.Trng, new FixtureOptions { LevelsFolderName = "..x", WithExternalLevel = false }, "Dotted");
+
+		GamePageViewModel page = await _harness.OpenAsync(fixture);
+
+		LocationRowViewModel levels = page.Project.Locations.Single(static row => row.Kind == GameLocationKind.Levels);
+
+		Assert.AreEqual("..x", levels.Path, "The folder is shown relative to the project, as every folder inside it.");
+		Assert.AreEqual("TombIDE.Shell.Game.Location.ProjectPrefix\\", levels.Prefix);
 	}
 
 	[TestMethod]

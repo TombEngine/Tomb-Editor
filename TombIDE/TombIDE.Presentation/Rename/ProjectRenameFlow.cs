@@ -5,6 +5,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using TombIDE.Core;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Recents;
@@ -71,7 +72,7 @@ public sealed class ProjectRenameFlow
 	public async Task<bool> RenameAsync(ShellViewModel shell, string projectFile)
 	{
 		string file = Path.GetFullPath(projectFile);
-		ProjectSessionViewModel? open = shell.Sessions.FirstOrDefault(session => string.Equals(Path.GetFullPath(session.ProjectFile), file, StringComparison.OrdinalIgnoreCase));
+		ProjectSessionViewModel? open = shell.Sessions.FirstOrDefault(session => FolderPaths.IsSame(session.ProjectFile, file));
 
 		// An operation of a page (an engine update, an archive) works in the folders of the project: the project is not renamed under it.
 		if (open is { CanLeaveCurrentPage: false })

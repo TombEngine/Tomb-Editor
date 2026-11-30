@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using TombIDE.Core;
 using TombIDE.Core.Game;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Projects;
@@ -136,11 +137,11 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 		string prefix = string.Empty;
 		string shown = path;
 
-		if (kind == GameLocationKind.EngineFolder && IsSame(path, project.Root))
+		if (kind == GameLocationKind.EngineFolder && FolderPaths.IsSame(path, project.Root))
 		{
 			shown = _text["TombIDE.Shell.Game.Location.EngineIsProject"];
 		}
-		else if (kind != GameLocationKind.Project && IsInside(path, project.Root))
+		else if (kind != GameLocationKind.Project && !FolderPaths.IsSame(path, project.Root) && FolderPaths.IsSameOrInside(path, project.Root))
 		{
 			prefix = _text["TombIDE.Shell.Game.Location.ProjectPrefix"] + "\\";
 			shown = Path.GetRelativePath(project.Root, path);
@@ -151,16 +152,6 @@ public sealed class ProjectSectionViewModel : GameSectionViewModel
 		ICommand? change = changeKind == LocationChangeKind.Changeable ? new AsyncRelayCommand(() => ChangeFolderAsync(kind), () => _busy.IsIdle) : null;
 
 		return new LocationRowViewModel(kind, _text["TombIDE.Shell.Game.Location." + name], prefix, shown, path, changeKind, open, change, copy);
-	}
-
-	private static bool IsSame(string first, string second)
-		=> string.Equals(Path.TrimEndingDirectorySeparator(first), Path.TrimEndingDirectorySeparator(second), StringComparison.OrdinalIgnoreCase);
-
-	private static bool IsInside(string path, string root)
-	{
-		string relative = Path.GetRelativePath(root, path);
-
-		return relative != "." && !relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative);
 	}
 
 	private void OpenFolder(string folder)

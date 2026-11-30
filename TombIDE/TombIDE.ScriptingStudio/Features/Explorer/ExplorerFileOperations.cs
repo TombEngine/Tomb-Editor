@@ -235,14 +235,18 @@ internal sealed class ExplorerFileOperations
 
 	private static IReadOnlyList<string> RootsOf(IReadOnlyList<string> paths)
 	{
-		string[] full = [.. paths.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase)];
+		string[] full = [.. paths.Select(static path => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path))).Distinct(StringComparer.OrdinalIgnoreCase)];
 
 		return [.. full.Where(path => !full.Any(other => !string.Equals(other, path, StringComparison.OrdinalIgnoreCase) && IsSameOrBelow(path, other)))];
 	}
 
 	private static bool IsSameOrBelow(string path, string folderOrFile)
-		=> string.Equals(path, folderOrFile, StringComparison.OrdinalIgnoreCase)
-			|| path.StartsWith(folderOrFile.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+	{
+		if (!LocalPath.TryNormalize(path, out string normalizedPath) || !LocalPath.TryNormalize(folderOrFile, out string normalizedFolder))
+			return string.Equals(path, folderOrFile, StringComparison.OrdinalIgnoreCase);
+
+		return LocalPath.IsFolderOrDescendant(normalizedPath, normalizedFolder, LocalPathComparisonPolicy.CaseInsensitive);
+	}
 
 	// A new file opens in a tab, a new folder does not (VS Code does the same).
 	private async Task HandleCreatedAsync(FileOperationStep step)

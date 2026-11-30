@@ -4,6 +4,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.DragAndDrop;
 using Nickelony.Toolkit.FileEnumeration;
 using Nickelony.Toolkit.FileOperations;
+using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TreeList;
 using Nickelony.Toolkit.TreeList.Files;
 using Nickelony.Toolkit.Undo;
@@ -447,8 +448,12 @@ internal sealed partial class ExplorerViewModel : ObservableObject, IDisposable
 			: descriptor;
 	}
 
+	// Below the script folder: the folder itself is not.
 	private bool Contains(string path)
-		=> path.StartsWith(RootPath.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+		=> LocalPath.TryNormalize(path, out string normalizedPath)
+			&& LocalPath.TryNormalize(RootPath, out string normalizedRoot)
+			&& LocalPath.TryGetRelativePath(normalizedPath, normalizedRoot, LocalPathComparisonPolicy.CaseInsensitive, out string relative)
+			&& relative.Length > 0;
 
 	private FileTreeEntryVisibility Decide(FileTreeEntry entry, string relativePath)
 		=> GetVisibility(entry.FilePath, entry.IsDirectory);

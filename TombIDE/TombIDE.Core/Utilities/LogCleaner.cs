@@ -85,7 +85,7 @@ public sealed class LogCleaner : ILogCleaner
 		string[] listed =
 		[
 			.. files
-				.Where(file => !folders.Any(folder => IsInside(file, folder)) && !IsInsideState(file, engineRoot))
+				.Where(file => !folders.Any(folder => FolderPaths.IsSameOrInside(file, folder)) && !IsInsideState(file, engineRoot))
 				.Order(StringComparer.OrdinalIgnoreCase)
 		];
 
@@ -159,10 +159,7 @@ public sealed class LogCleaner : ILogCleaner
 		}
 	}
 
-	private static bool IsInside(string path, string folder)
-		=> path.StartsWith(folder.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
-
 	// The state folder of the studio and the backups of an engine update are not the engine's: a project of the legacy structure has its engine folder at the project folder.
 	private static bool IsInsideState(string file, string engineRoot)
-		=> ProjectStateFolder.IsInStateFolder(file, engineRoot) || IsInside(file, Path.Combine(engineRoot, ProjectFolderNames.UpdateBackups));
+		=> ProjectStateFolder.IsInStateFolder(file, engineRoot) || FolderPaths.IsSameOrInside(file, Path.Combine(engineRoot, ProjectFolderNames.UpdateBackups));
 }

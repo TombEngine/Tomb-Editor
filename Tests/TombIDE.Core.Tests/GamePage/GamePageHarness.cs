@@ -96,7 +96,12 @@ internal sealed class GamePageHarness : IDisposable
 		return await OpenAsync(fixture);
 	}
 
-	private async Task<GamePageViewModel> OpenAsync(FixtureProject fixture)
+	/// <summary>
+	/// Opens a fixture project that the test made as a session and waits for the page to read its files.
+	/// </summary>
+	/// <param name="fixture">The project.</param>
+	/// <returns>The page.</returns>
+	public async Task<GamePageViewModel> OpenAsync(FixtureProject fixture)
 	{
 		ShellOpenOutcome outcome = await Parts.Shell.OpenProjectAsync(fixture.TrprojPath);
 
