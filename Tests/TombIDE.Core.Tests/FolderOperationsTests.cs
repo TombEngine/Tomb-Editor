@@ -68,4 +68,41 @@ public class FolderOperationsTests
 	[TestMethod]
 	public void AFolderThatCannotBeMovedBackStaysWhereItIs_WithoutAnError()
 		=> FolderOperations.TryMoveBack(Path.Combine(_folder, "nothing-here"), Path.Combine(_folder, "origin"));
+
+	[TestMethod]
+	public void AFolderWithAReadOnlyFileIsDeleted()
+	{
+		string folder = Path.Combine(_folder, "Amber");
+		string inner = Path.Combine(folder, "inner");
+
+		_ = Directory.CreateDirectory(inner);
+		File.WriteAllText(Path.Combine(folder, "locked.txt"), "a");
+		File.WriteAllText(Path.Combine(inner, "locked-too.txt"), "b");
+		File.SetAttributes(Path.Combine(folder, "locked.txt"), FileAttributes.ReadOnly);
+		File.SetAttributes(Path.Combine(inner, "locked-too.txt"), FileAttributes.ReadOnly);
+
+		FolderOperations.TryDeleteFolder(folder);
+
+		Assert.IsFalse(Directory.Exists(folder), "A read-only file does not stop the delete.");
+	}
+
+	[TestMethod]
+	public void TheContentsOfAFolderGoWithAReadOnlyFileBelow_AndTheFolderStays()
+	{
+		string folder = Path.Combine(_folder, "Amber");
+		string inner = Path.Combine(folder, "inner");
+
+		_ = Directory.CreateDirectory(inner);
+		File.WriteAllText(Path.Combine(inner, "locked.txt"), "a");
+		File.SetAttributes(Path.Combine(inner, "locked.txt"), FileAttributes.ReadOnly);
+
+		FolderOperations.TryDeleteContents(folder);
+
+		Assert.IsTrue(Directory.Exists(folder));
+		Assert.AreEqual(0, Directory.EnumerateFileSystemEntries(folder).Count());
+	}
+
+	[TestMethod]
+	public void AFolderThatIsNotThere_IsLeftAlone()
+		=> FolderOperations.TryDeleteFolder(Path.Combine(_folder, "nothing-here"));
 }

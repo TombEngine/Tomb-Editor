@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.FileOperations;
 using NLog;
 using System;
 using System.IO;
@@ -107,7 +108,8 @@ internal static class FolderOperations
 	}
 
 	/// <summary>
-	/// Deletes a folder with everything in it; it stays when it cannot be deleted.
+	/// Deletes a folder with everything in it; it stays when it cannot be deleted. The library clears the read-only attribute of what refused the delete, as a file manager does, and a link
+	/// below the folder is removed itself and never followed.
 	/// </summary>
 	/// <param name="folder">The folder.</param>
 	/// <param name="logger">Where a folder that stays is noted, or <see langword="null"/> for nowhere.</param>
@@ -116,7 +118,7 @@ internal static class FolderOperations
 		try
 		{
 			if (Directory.Exists(folder))
-				Directory.Delete(folder, recursive: true);
+				LocalWritableFileTreeFileSystem.Instance.Delete(folder, onlyIfEmpty: false);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
