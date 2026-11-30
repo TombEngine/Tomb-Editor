@@ -584,44 +584,65 @@ public class AgentBridgeTests
 		Assert.AreEqual("on disk" + Environment.NewLine, File.ReadAllText(realPath));
 	}));
 
-	[TestMethod]
-	public void AChangeProposedThroughALinkThatLeadsOut_IsRefused_BeforeAnythingOpens() => WpfTestHost.RunAsync(async () =>
+	// The link is swapped while the user reviews, which is the window that the apply must close: it looks at the links again before it opens anything.
+	private static async Task SwapWhileReviewingAsync(string expectedMessage, bool outsideTarget)
 	{
-		await using Kit kit = await StartAsync();
+		await using Kit kit = await StartAsync(static studio =>
+		{
+			_ = Directory.CreateDirectory(Path.Combine(studio.ScriptFolder, "Sub"));
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Sub", "x.txt"), "hello" + Environment.NewLine);
+			File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n");
+		});
 
 		await kit.SetAsync(AgentSettings.AllowProposeChange, true);
 		await kit.SetAsync(AgentSettings.Enabled, true);
 		await WpfTestHost.WaitUntilAsync(() => kit.Bridge.IsRunning, "the bridge is on");
 
-		kit.Review.Answer = static _ => Task.FromResult(true);
-
-		string outside = Path.Combine(kit.Studio.Root, "Outside");
-		string junction = Path.Combine(kit.Studio.ScriptFolder, "Link");
-
-		_ = Directory.CreateDirectory(outside);
-		File.WriteAllText(Path.Combine(outside, "secret.txt"), "secret" + Environment.NewLine);
-		JunctionHelper.Create(junction, outside);
+		string script = kit.Studio.ScriptFolder;
+		string sub = Path.Combine(script, "Sub");
+		string moved = Path.Combine(script, "SubMoved");
+		string target = outsideTarget ? Path.Combine(kit.Studio.Root, "Outside") : Path.Combine(script, "Other");
 
 		try
 		{
+			_ = Directory.CreateDirectory(target);
+			File.WriteAllText(Path.Combine(target, "x.txt"), "hello" + Environment.NewLine);
+
 			var documents = kit.Studio.Services.GetRequiredService<DocumentSession>();
-			int tabs = documents.Layout.Groups.SelectMany(static group => group.Tabs).Count();
+			int tabs = TabCount(documents);
+
+			kit.Review.Answer = _ =>
+			{
+				Directory.Move(sub, moved);
+				JunctionHelper.Create(sub, target);
+
+				return Task.FromResult(true);
+			};
+
 			McpClient agent = await kit.ConnectAsync();
-			string linked = Path.Combine(junction, "secret.txt");
-			string arguments = $$"""{ "description": "Edit", "edits": [ { "path": "{{linked.Replace("\\", "\\\\", StringComparison.Ordinal)}}", "oldText": "secret", "newText": "changed" } ] }""";
+			CallToolResult result = await RunAsync(agent, "editor.proposeChange", ProposeJson(Path.Combine(sub, "x.txt"), "hello", "changed"));
 
-			CallToolResult result = await RunAsync(agent, "editor.proposeChange", arguments);
-
-			Assert.IsTrue(result.IsError == true || !TextOf(result).Contains("accepted 1", StringComparison.Ordinal), TextOf(result));
-			Assert.AreEqual(0, kit.Review.Shown.Count, "The user is never asked about a file behind the link.");
-			Assert.AreEqual(tabs, documents.Layout.Groups.SelectMany(static group => group.Tabs).Count(), "Nothing was opened.");
-			Assert.AreEqual("secret" + Environment.NewLine, File.ReadAllText(Path.Combine(outside, "secret.txt")));
+			Assert.AreEqual(1, kit.Review.Shown.Count, "The user was asked once.");
+			Assert.IsTrue(result.IsError == true, TextOf(result));
+			StringAssert.Contains(TextOf(result), Path.Combine("Sub", "x.txt") + expectedMessage);
+			Assert.IsFalse(TextOf(result).Contains(Path.GetFileName(target), StringComparison.Ordinal), "The message does not name where the link leads.");
+			Assert.AreEqual(tabs, TabCount(documents), "Nothing was opened.");
+			Assert.AreEqual("hello" + Environment.NewLine, File.ReadAllText(Path.Combine(target, "x.txt")), "The file behind the link is untouched.");
+			Assert.AreEqual("hello" + Environment.NewLine, File.ReadAllText(Path.Combine(moved, "x.txt")), "The file that was reviewed is untouched.");
 		}
 		finally
 		{
-			JunctionHelper.Delete(junction);
+			JunctionHelper.Delete(sub);
 		}
-	});
+	}
+
+	[TestMethod]
+	public void AFolderThatBecomesALinkOutOfTheScriptFolder_WhileTheUserReviews_IsRefused_AndNothingOpens() => WpfTestHost.RunAsync(()
+		=> SwapWhileReviewingAsync(" could not be opened, so nothing was applied.", outsideTarget: true));
+
+	[TestMethod]
+	public void AFolderThatBecomesALinkToAnotherFolderOfTheScript_WhileTheUserReviews_IsRefusedAsChanged() => WpfTestHost.RunAsync(()
+		=> SwapWhileReviewingAsync(" changed while the change was under review, so nothing was applied.", outsideTarget: false));
 
 	[TestMethod]
 	public void FindInFiles_StopsAtItsCap_AndSaysThereIsMore() => WpfTestHost.RunAsync(async () =>
