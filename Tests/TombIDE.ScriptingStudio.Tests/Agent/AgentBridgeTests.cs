@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.UserPipes;
 using System.IO;

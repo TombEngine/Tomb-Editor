@@ -1,4 +1,4 @@
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 
 namespace TombIDE.ScriptingStudio.Documents;
 

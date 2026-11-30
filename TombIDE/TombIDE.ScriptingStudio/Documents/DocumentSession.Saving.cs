@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views.Coordination;
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TextFiles;
 using System.Collections.Generic;

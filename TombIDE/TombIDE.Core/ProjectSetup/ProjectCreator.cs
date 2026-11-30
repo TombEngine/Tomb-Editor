@@ -1,4 +1,4 @@
-using Nickelony.Toolkit.FileOperations;
+using Nickelony.Toolkit.ArchiveExtraction;
 using Nickelony.Toolkit.NativeIcons;
 using NLog;
 using System;

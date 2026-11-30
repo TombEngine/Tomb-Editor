@@ -1,11 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Lsp.Provider.Abstractions;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TextFiles;
 using System.IO;

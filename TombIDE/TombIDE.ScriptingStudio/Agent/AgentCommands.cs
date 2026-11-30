@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Editor;
 using Nickelony.CodeKit.Editor.Commands;
 using Nickelony.CodeKit.Editor.Context;
@@ -10,6 +9,7 @@ using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Diagnostics;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.FileSearch;
 using Nickelony.Toolkit.LocalPaths;
 using System;

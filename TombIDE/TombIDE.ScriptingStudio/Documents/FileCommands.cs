@@ -1,6 +1,6 @@
 using Nickelony.CodeKit.Documents.Views.Coordination;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.EditorGroups;
 using System;
 using System.Collections.Generic;
 using System.IO;

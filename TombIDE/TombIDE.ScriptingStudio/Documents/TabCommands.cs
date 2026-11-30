@@ -1,6 +1,6 @@
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Commands.Surface;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;

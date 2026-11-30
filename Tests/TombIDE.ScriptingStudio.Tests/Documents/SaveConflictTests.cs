@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using TombIDE.ScriptingStudio.Documents;

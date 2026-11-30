@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
 using System.Runtime.InteropServices;

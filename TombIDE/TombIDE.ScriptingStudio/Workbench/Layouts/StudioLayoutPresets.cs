@@ -1,10 +1,7 @@
-using Nickelony.CodeKit.Documents;
-using Nickelony.CodeKit.Documents.FileSystem;
-using Nickelony.CodeKit.Documents.Views.Coordination;
-using Nickelony.CodeKit.Documents.Views.Docking;
-using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Docking;
+using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
+using Nickelony.Toolkit.EditorGroups;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -92,38 +89,28 @@ internal static class StudioLayoutPresets
 	/// <param name="dispatcher">The UI dispatcher; the call belongs to the UI thread.</param>
 	/// <returns>The text that <c>EditorAvalonDockPresenter.RestorePanels</c> reads.</returns>
 	/// <exception cref="ArgumentException">The name is not a built-in layout.</exception>
-	public static async Task<string> CreatePanelsAsync(string name, IReadOnlyDictionary<string, string> titles, IUiDispatcher dispatcher)
+	public static string CreatePanels(string name, IReadOnlyDictionary<string, string> titles, IUiDispatcher dispatcher)
 	{
 		IReadOnlyList<PanePlacement> placements = PlacementsOf(name);
 
-		// The presenter needs a layout, a closer and a coordinator to exist; none of them is used, because no tab is ever opened in this dock.
+		// The presenter needs a layout and a closer to exist; neither is used, because no tab is ever opened in this dock.
 		var layout = new EditorLayout();
-		var store = new DocumentStore(new LocalDocumentFileSystem(), new DocumentStoreOptions());
-		var coordinator = new DocumentViewCoordinator(store, dispatcher);
+		var closer = new EditorTabCloser(layout, static _ => false, static (_, _) => Task.FromResult(EditorTabCloseDecision.Keep), dispatcher);
 
-		try
+		var hooks = new EditorAvalonDockPresenterHooks
 		{
-			var closer = new EditorTabCloser(layout, coordinator, static (_, _) => Task.FromResult(EditorTabCloseDecision.Keep), dispatcher);
+			TitleOf = static tab => tab.DocumentUri.ToString(),
+			ContentOf = static _ => new Border()
+		};
 
-			var hooks = new EditorAvalonDockPresenterHooks
-			{
-				TitleOf = static tab => tab.DocumentUri.ToString(),
-				ContentOf = static _ => new Border()
-			};
+		using var presenter = new EditorAvalonDockPresenter(layout, closer, dispatcher, hooks);
 
-			using var presenter = new EditorAvalonDockPresenter(layout, closer, dispatcher, hooks);
+		foreach (PanePlacement placement in placements)
+			presenter.AddPanel(placement.ToPanel(titles.TryGetValue(placement.Id, out string? title) ? title : placement.Id, new Border()));
 
-			foreach (PanePlacement placement in placements)
-				presenter.AddPanel(placement.ToPanel(titles.TryGetValue(placement.Id, out string? title) ? title : placement.Id, new Border()));
+		string panels = presenter.CapturePanels();
 
-			string panels = presenter.CapturePanels();
-
-			// The WinForms studio has the bottom dock under the left and right docks too.
-			return string.Equals(name.Trim(), ClassicName, StringComparison.OrdinalIgnoreCase) ? FullWidthBottom.Apply(panels) : panels;
-		}
-		finally
-		{
-			await coordinator.DisposeAsync().ConfigureAwait(true);
-		}
+		// The WinForms studio has the bottom dock under the left and right docks too.
+		return string.Equals(name.Trim(), ClassicName, StringComparison.OrdinalIgnoreCase) ? FullWidthBottom.Apply(panels) : panels;
 	}
 }

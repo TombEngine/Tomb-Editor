@@ -1,4 +1,4 @@
-using Nickelony.Toolkit.NativeIcons;
+using Nickelony.Toolkit.Imaging;
 using System;
 using TombIDE.Core.Engines;
 

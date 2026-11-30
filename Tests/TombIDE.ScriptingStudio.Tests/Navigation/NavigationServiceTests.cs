@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.EditorGroups;
 using System.IO;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Documents;

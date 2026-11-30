@@ -18,13 +18,15 @@
     <PackageReference Include="Microsoft.Extensions.Logging" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="NLog.Extensions.Logging" Version="$(NLogVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Editor.Commands" Version="$(NickelonyVersion)" />
-    <PackageReference Include="Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Documents.Views.FileOperations" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Documents.Views.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.AsyncCoordination.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Docking.AvalonDock.Wpf" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.EditorConfig" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.FileSearch" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Modal" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick.Files" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.RecycleBin" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.TextDiff" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.TreeList.Files" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.WorkspaceState" Version="$(NickelonyVersion)" />

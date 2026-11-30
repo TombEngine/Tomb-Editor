@@ -1,8 +1,8 @@
 using ICSharpCode.AvalonEdit.Document;
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;

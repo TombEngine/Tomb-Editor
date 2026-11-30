@@ -20,6 +20,7 @@
     <PackageReference Include="Nickelony.CodeKit.Markdown.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.TextMate.Wpf" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.CodeKit.Themes" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.EditorConfig" Version="$(NickelonyVersion)" />
   </ItemGroup>
 
   <ItemGroup>

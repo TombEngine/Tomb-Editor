@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.FileSearch;
 using Nickelony.Toolkit.LocalPaths;
 using System;

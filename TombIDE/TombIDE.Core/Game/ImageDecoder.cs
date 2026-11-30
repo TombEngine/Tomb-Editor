@@ -1,4 +1,5 @@
-using Nickelony.Toolkit.NativeIcons;
+using Nickelony.Toolkit.Imaging;
+using Nickelony.Toolkit.Imaging.Png;
 using SkiaSharp;
 using System;
 using System.Buffers.Binary;
@@ -93,7 +94,8 @@ public sealed class ImageDecoder : IImageDecoder
 				throw new InvalidDataException("The picture is too large.");
 		}
 
-		RasterImage pixels = PngCodec.Decode(bytes, (int)Math.Min(int.MaxValue, MaxPixels));
+		ImageDecodeResult decoded = PngCodec.Decode(bytes, new ImageDecodeOptions { MaxPixels = (int)Math.Min(int.MaxValue, MaxPixels) });
+		RasterImage pixels = decoded.Image ?? throw new InvalidDataException(decoded.Detail ?? "The PNG file cannot be read.");
 
 		return new DecodedImage(pixels, ImageFileFormat.Png, ReadPngDepth(bytes, out bool hasAlpha), hasAlpha);
 	}

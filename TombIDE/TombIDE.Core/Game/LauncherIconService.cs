@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.AtomicFiles;
+using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.NativeIcons;
 using NLog;
 using System;

@@ -1,4 +1,4 @@
-using Nickelony.CodeKit.Documents.Views.Docking;
+using Nickelony.Toolkit.Docking;
 
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 

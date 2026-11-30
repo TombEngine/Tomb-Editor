@@ -1,9 +1,9 @@
 using ICSharpCode.AvalonEdit.Document;
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.IO;

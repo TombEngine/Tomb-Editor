@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Editor.Commands;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
 using TombIDE.ScriptingStudio.Agent;

@@ -1,5 +1,5 @@
+using Nickelony.Toolkit.ArchiveExtraction;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
-using Nickelony.Toolkit.FileOperations;
 using System.IO.Compression;
 using System.Text;
 using TombIDE.Core.Extraction;

@@ -1,5 +1,5 @@
 using Nickelony.CodeKit.Documents;
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;

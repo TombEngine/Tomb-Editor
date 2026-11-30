@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.Documents.Views.Docking;
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.Docking;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Threading;

@@ -1,9 +1,9 @@
+using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using AvalonDock.Themes.VS2013.Themes;
 using DarkUI.WPF;
-using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Wpf;
 using Nickelony.CodeKit.Markdown.Wpf;
 using TombLib.Workbench.Tests.Infrastructure;

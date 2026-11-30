@@ -1,4 +1,4 @@
-using Nickelony.Toolkit.NativeIcons;
+using Nickelony.Toolkit.Imaging;
 using System.Drawing;
 using System.Drawing.Imaging;
 using SkiaSharp;

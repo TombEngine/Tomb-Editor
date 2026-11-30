@@ -1,4 +1,5 @@
-using Nickelony.Toolkit.NativeIcons;
+using Nickelony.Toolkit.Imaging;
+using Nickelony.Toolkit.Imaging.Png;
 using System;
 using System.Buffers.Binary;
 

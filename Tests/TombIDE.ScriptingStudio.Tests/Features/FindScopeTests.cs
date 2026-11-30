@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Editor.FindReplace;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using TombIDE.ScriptingStudio.Commands;

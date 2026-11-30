@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.MessageBox;
 using System.IO;

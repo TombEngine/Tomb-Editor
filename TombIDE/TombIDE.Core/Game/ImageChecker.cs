@@ -1,4 +1,4 @@
-using Nickelony.Toolkit.NativeIcons;
+using Nickelony.Toolkit.Imaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;

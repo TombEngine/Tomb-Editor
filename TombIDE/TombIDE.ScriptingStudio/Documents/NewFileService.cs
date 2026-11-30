@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.MessageBox;
 using Nickelony.Toolkit.TextFiles;
 using System;

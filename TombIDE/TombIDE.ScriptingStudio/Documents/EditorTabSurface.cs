@@ -1,5 +1,5 @@
-using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
+using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
 using System;
 using System.Windows;
 using TombLib.WPF.Theming;

@@ -1,4 +1,4 @@
-using Nickelony.Toolkit.NativeIcons;
+using Nickelony.Toolkit.Imaging;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;

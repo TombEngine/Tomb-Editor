@@ -1,9 +1,9 @@
+using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
 using System.Collections;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
 using DarkUI.WPF;
-using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Wpf;
 using Nickelony.CodeKit.LanguageFeatures.Wpf;
@@ -122,9 +122,6 @@ public class ThemeBridgeCoverageTests
         (MarkdownResourceKeys.MarkdownRendererLinkForeground, LanguageFeaturesResourceKeys.FeaturePopupChromeBackground, null, "Popup documentation link"),
         (MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.MarkdownRendererCodeBackground, null, "Popup code block"),
         (MarkdownResourceKeys.MarkdownRendererMutedForeground, MarkdownResourceKeys.MarkdownRendererCodeBackground, null, "Popup code block muted text"),
-        (MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.ChatTranscriptViewBackground, null, "Chat transcript"),
-        (MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.ChatTranscriptViewUserMessageBackground, null, "Chat user message"),
-        (MarkdownResourceKeys.MarkdownRendererForeground, MarkdownResourceKeys.ChatTranscriptViewSystemMessageBackground, null, "Chat system message"),
 
         (DocumentViewsResourceKeys.ChangeReviewPanelForeground, DocumentViewsResourceKeys.ChangeReviewPanelBackground, null, "Review panel"),
         (DocumentViewsResourceKeys.ChangeReviewPanelButtonForeground, DocumentViewsResourceKeys.ChangeReviewPanelButtonBackground, null, "Review panel button"),

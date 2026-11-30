@@ -1,4 +1,4 @@
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using System;
 using System.Collections.Generic;
 using System.Linq;

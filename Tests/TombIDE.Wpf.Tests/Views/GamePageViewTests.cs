@@ -1,5 +1,6 @@
 using DarkUI.WPF;
 using DarkUI.WPF.CustomControls;
+using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.NativeIcons;
 using System.Windows;
 using System.Windows.Controls;

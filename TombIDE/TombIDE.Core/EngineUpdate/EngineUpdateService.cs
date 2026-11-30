@@ -1,5 +1,5 @@
+using Nickelony.Toolkit.ArchiveExtraction;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
-using Nickelony.Toolkit.FileOperations;
 using NLog;
 using System;
 using System.Collections.Generic;

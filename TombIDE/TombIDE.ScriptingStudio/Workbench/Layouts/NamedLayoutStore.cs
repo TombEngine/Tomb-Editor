@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.Documents.Views.Docking;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Docking;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.Settings;
 using System;
 using System.Collections.Generic;
@@ -123,7 +123,7 @@ internal sealed class NamedLayoutStore : IAsyncDisposable, IDisposable
 			IReadOnlyDictionary<string, string> titles = CreateTitles();
 
 			foreach (string name in StudioLayoutPresets.BuiltInNames)
-				_ = _store.Save(name, new EditorLayoutState(), await StudioLayoutPresets.CreatePanelsAsync(name, titles, _dispatcher).ConfigureAwait(true));
+				_ = _store.Save(name, new EditorLayoutState(), StudioLayoutPresets.CreatePanels(name, titles, _dispatcher));
 
 			if (!_store.TrySwitch(wanted, out _))
 				_ = _store.TrySwitch(StudioLayoutPresets.DefaultName, out _);

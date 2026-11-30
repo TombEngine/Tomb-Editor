@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using System.IO;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;

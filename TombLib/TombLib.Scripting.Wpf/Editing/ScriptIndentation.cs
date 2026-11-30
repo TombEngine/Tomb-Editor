@@ -2,7 +2,7 @@ using ICSharpCode.AvalonEdit;
 using Nickelony.CodeKit.Editor;
 using Nickelony.CodeKit.Editor.Indentation;
 using Nickelony.CodeKit.Editor.Wpf;
-using Nickelony.Toolkit.TextFiles;
+using Nickelony.Toolkit.EditorConfig;
 using System;
 using System.Collections.Generic;
 using TombLib.Scripting.Wpf.Editor;

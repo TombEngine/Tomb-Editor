@@ -1,7 +1,7 @@
 using ICSharpCode.AvalonEdit.Document;
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.EditorGroups;
 using System;
 using System.Collections.Generic;
 using System.IO;

@@ -1,4 +1,4 @@
-using Nickelony.CodeKit.Documents.Views.Layout;
+using Nickelony.Toolkit.EditorGroups;
 using System.Collections.Generic;
 using TombIDE.ScriptingStudio.Documents;
 

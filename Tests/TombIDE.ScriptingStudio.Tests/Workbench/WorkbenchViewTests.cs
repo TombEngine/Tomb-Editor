@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.EditorGroups;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;

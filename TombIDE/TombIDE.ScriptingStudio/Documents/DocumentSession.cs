@@ -4,7 +4,6 @@ using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Documents.Views.Editing;
 using Nickelony.CodeKit.Documents.Views.History;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.CodeKit.Documents.Views.Wpf;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.FindReplace;
@@ -12,6 +11,7 @@ using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.CodeKit.LanguageFeatures.Hover;
 using Nickelony.CodeKit.LanguageFeatures.Navigation;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.TextFiles;
 using System;
@@ -157,7 +157,7 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 			});
 
 		Layout = new EditorLayout(Identity);
-		Closer = new EditorTabCloser(Layout, _coordinator, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
+		Closer = new EditorTabCloser(Layout, _coordinator.HasUnsavedChanges, (tab, cancellationToken) => closeConfirmation.ConfirmAsync(this, tab, cancellationToken), dispatcher);
 		History = history;
 
 		// The callbacks reach the navigation service through Navigation, which the service sets when it is created: the service opens documents

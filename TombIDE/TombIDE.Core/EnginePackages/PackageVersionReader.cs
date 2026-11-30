@@ -1,4 +1,4 @@
-using Nickelony.Toolkit.FileOperations;
+using Nickelony.Toolkit.ArchiveExtraction;
 using System;
 using System.IO;
 using System.Linq;

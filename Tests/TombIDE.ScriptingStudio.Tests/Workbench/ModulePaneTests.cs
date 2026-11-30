@@ -1,8 +1,8 @@
 using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents.Views.Docking;
-using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Docking;
+using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
 using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Languages;

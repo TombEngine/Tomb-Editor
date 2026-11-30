@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Dialogs;
+using Nickelony.Toolkit.Imaging;
 using Nickelony.Toolkit.Localization;
-using Nickelony.Toolkit.NativeIcons;
 using NLog;
 using System;
 using System.Collections.Generic;

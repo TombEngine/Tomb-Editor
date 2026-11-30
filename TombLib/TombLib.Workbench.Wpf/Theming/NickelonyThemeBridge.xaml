@@ -3,7 +3,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:sys="clr-namespace:System;assembly=System.Runtime"
 	xmlns:darkui="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
-	xmlns:dock="clr-namespace:Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;assembly=Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf"
+	xmlns:dock="clr-namespace:Nickelony.Toolkit.Docking.AvalonDock.Wpf;assembly=Nickelony.Toolkit.Docking.AvalonDock.Wpf"
 	xmlns:docviews="clr-namespace:Nickelony.CodeKit.Documents.Views.Wpf;assembly=Nickelony.CodeKit.Documents.Views.Wpf"
 	xmlns:editor="clr-namespace:Nickelony.CodeKit.Editor.Wpf;assembly=Nickelony.CodeKit.Editor.Wpf"
 	xmlns:find="clr-namespace:Nickelony.CodeKit.Editor.Wpf.FindReplace;assembly=Nickelony.CodeKit.Editor.Wpf"
@@ -118,7 +118,7 @@
 	<SolidColorBrush x:Key="{x:Static lf:LanguageFeaturesResourceKeys.BreadcrumbBarMenuBorderBrush}" Color="{DynamicResource Color_Border}" />
 
 	<!--
-		Markdown (the documentation in a hover, a signature or a completion tooltip, and the chat transcript): the text and the links of a rendered
+		Markdown (the documentation in a hover, a signature or a completion tooltip): the text and the links of a rendered
 		popup sit on the popup surface above, a code block is one step off that surface, and the muted text reads as the muted text of DarkUI.
 	-->
 	<SolidColorBrush x:Key="{x:Static md:MarkdownResourceKeys.MarkdownRendererForeground}" Color="{DynamicResource Color_Text}" />
@@ -126,10 +126,6 @@
 	<SolidColorBrush x:Key="{x:Static md:MarkdownResourceKeys.MarkdownRendererLinkForeground}" Color="{DynamicResource Color_Text_Info}" />
 	<SolidColorBrush x:Key="{x:Static md:MarkdownResourceKeys.MarkdownRendererBorderBrush}" Color="{DynamicResource Color_Border}" />
 	<SolidColorBrush x:Key="{x:Static md:MarkdownResourceKeys.MarkdownRendererCodeBackground}" Color="{DynamicResource Color_Background_Alternative}" />
-	<SolidColorBrush x:Key="{x:Static md:MarkdownResourceKeys.ChatTranscriptViewBackground}" Color="{DynamicResource Color_Background}" />
-	<SolidColorBrush x:Key="{x:Static md:MarkdownResourceKeys.ChatTranscriptViewMessageBorderBrush}" Color="{DynamicResource Color_Border}" />
-	<SolidColorBrush x:Key="{x:Static md:MarkdownResourceKeys.ChatTranscriptViewUserMessageBackground}" Color="{DynamicResource Color_Background_Control}" />
-	<SolidColorBrush x:Key="{x:Static md:MarkdownResourceKeys.ChatTranscriptViewSystemMessageBackground}" Color="{DynamicResource Color_Background_Alternative}" />
 
 	<!-- DocumentViews (ChangeReviewPanel) -->
 	<SolidColorBrush x:Key="{x:Static docviews:DocumentViewsResourceKeys.ChangeReviewPanelBackground}" Color="{DynamicResource Color_Background}" />

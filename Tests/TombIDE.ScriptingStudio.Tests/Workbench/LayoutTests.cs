@@ -1,9 +1,9 @@
 using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Documents.Views.Docking;
-using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
-using Nickelony.CodeKit.Documents.Views.Layout;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Docking;
+using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.MessageBox;
 using System.IO;
 using System.Text.Json.Nodes;

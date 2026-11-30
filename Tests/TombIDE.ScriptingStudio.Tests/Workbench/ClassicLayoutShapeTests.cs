@@ -13,10 +13,10 @@ namespace TombIDE.ScriptingStudio.Tests.Workbench;
 public class ClassicLayoutShapeTests
 {
 	[TestMethod]
-	public void TheClassicLayout_HasTheBottomDockUnderTheLeftTheDocumentsAndTheRightDock() => WpfTestHost.RunAsync(async () =>
+	public void TheClassicLayout_HasTheBottomDockUnderTheLeftTheDocumentsAndTheRightDock() => WpfTestHost.Run(() =>
 	{
 		var titles = StudioPaneIds.All.ToDictionary(static id => id, static id => id);
-		string text = await StudioLayoutPresets.CreatePanelsAsync(StudioLayoutPresets.ClassicName, titles, new UiDispatcherStub());
+		string text = StudioLayoutPresets.CreatePanels(StudioLayoutPresets.ClassicName, titles, new UiDispatcherStub());
 		XElement root = XDocument.Parse(text).Root!.Element("RootPanel")!;
 
 		Assert.AreEqual("Vertical", (string?)root.Attribute("Orientation"), "The root is a vertical split.");
@@ -39,10 +39,10 @@ public class ClassicLayoutShapeTests
 	});
 
 	[TestMethod]
-	public void TheDefaultLayout_IsNotChanged() => WpfTestHost.RunAsync(async () =>
+	public void TheDefaultLayout_IsNotChanged() => WpfTestHost.Run(() =>
 	{
 		var titles = StudioPaneIds.All.ToDictionary(static id => id, static id => id);
-		string text = await StudioLayoutPresets.CreatePanelsAsync(StudioLayoutPresets.DefaultName, titles, new UiDispatcherStub());
+		string text = StudioLayoutPresets.CreatePanels(StudioLayoutPresets.DefaultName, titles, new UiDispatcherStub());
 		XElement root = XDocument.Parse(text).Root!.Element("RootPanel")!;
 
 		Assert.AreEqual("Horizontal", (string?)root.Attribute("Orientation"));

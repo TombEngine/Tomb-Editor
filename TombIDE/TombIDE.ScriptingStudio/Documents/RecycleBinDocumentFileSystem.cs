@@ -1,6 +1,6 @@
 using Nickelony.CodeKit.Documents.Failures;
 using Nickelony.CodeKit.Documents.FileSystem;
-using Nickelony.Toolkit.FileOperations;
+using Nickelony.Toolkit.RecycleBin;
 using System;
 using System.IO;
 using System.Threading;

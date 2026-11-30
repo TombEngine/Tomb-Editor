@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Formatting;
-using Nickelony.Toolkit.TextFiles;
+using Nickelony.Toolkit.EditorConfig;
 using System;
 using System.Collections.Generic;
 using System.Linq;

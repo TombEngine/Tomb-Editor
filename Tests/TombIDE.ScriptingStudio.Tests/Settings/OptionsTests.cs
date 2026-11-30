@@ -355,7 +355,7 @@ public class OptionsTests
 
 		await using (StudioHarness studio = await StudioHarness.StartAsync())
 		{
-			before = System.Windows.Application.Current.Resources[Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected];
+			before = System.Windows.Application.Current.Resources[Nickelony.Toolkit.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected];
 
 			Assert.IsNotNull(before, "The studio writes the colour of the selected tab.");
 			Assert.AreSame(
@@ -364,10 +364,10 @@ public class OptionsTests
 				"The selected tab has the background of the editor.");
 			Assert.AreSame(
 				System.Windows.Application.Current.Resources[Nickelony.CodeKit.Editor.Wpf.EditorResourceKeys.EditorSurfaceForeground],
-				System.Windows.Application.Current.Resources[Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected]);
+				System.Windows.Application.Current.Resources[Nickelony.Toolkit.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabForegroundSelected]);
 		}
 
-		Assert.IsFalse(System.Windows.Application.Current.Resources.Keys.Cast<object>().Contains(Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected), "The colour goes when the studio stops (the bridge keeps its own, merged below).");
+		Assert.IsFalse(System.Windows.Application.Current.Resources.Keys.Cast<object>().Contains(Nickelony.Toolkit.Docking.AvalonDock.Wpf.EditorAvalonDockResourceKeys.EditorAvalonDockPresenterTabBackgroundSelected), "The colour goes when the studio stops (the bridge keeps its own, merged below).");
 	});
 
 	[TestMethod]

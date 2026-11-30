@@ -1,5 +1,5 @@
-using Nickelony.CodeKit.Documents.Views.Docking.AvalonDock.Wpf;
 using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.Docking.AvalonDock.Wpf;
 using System;
 using System.Collections.Generic;
 using System.Linq;
