@@ -30,7 +30,8 @@ internal static class JunctionHelper
 	/// <param name="link">The path of the junction.</param>
 	public static void Delete(string link)
 	{
-		if (Directory.Exists(link))
+		// Only a link is removed: a folder that is not one is never deleted here, whatever it holds.
+		if (Directory.Exists(link) && File.GetAttributes(link).HasFlag(FileAttributes.ReparsePoint))
 			Directory.Delete(link, recursive: false);
 	}
 

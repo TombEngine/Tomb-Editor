@@ -38,8 +38,17 @@ internal sealed partial class DocumentSession
 		ArgumentNullException.ThrowIfNull(edit);
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
-		// Every document of the edit is named by the spelling of the workspace, so an edit that names the real path of a file with an open tab goes into the buffer of the tab, and never
-		// into the file behind the unsaved text of the user.
+		// A file operation acts on the entry that it names, never on what a link leads to: an edit that deletes, renames or replaces a junction or a symbolic link is refused whole, before the
+		// mapping below, so the message names the path as the caller gave it.
+		if (FindLinkedEntry(edit) is { } linkedPath)
+		{
+			_logger.LogWarning("A workspace edit names the link {Path}, so it was not applied.", linkedPath);
+
+			return new DocumentEditResult(Succeeded: false, ChangedDocuments: 0, Failure: $"The edit names {linkedPath}, which is a junction or a symbolic link, so it changed nothing.");
+		}
+
+		// The text edits of the edit are named by the spelling of the workspace, so an edit that names the real path of a file with an open tab goes into the buffer of the tab, and never
+		// into the file behind the unsaved text of the user. A file operation keeps the name of its entry and maps the folder only (see InEntrySpelling).
 		edit = InWorkspaceSpelling(edit);
 
 		// A file that a policy keeps read-only (the library of a language server) is never changed, whoever asks: the edit changes nothing.
@@ -310,12 +319,25 @@ internal sealed partial class DocumentSession
 
 	private WorkspaceEdit InWorkspaceSpelling(WorkspaceEdit edit)
 	{
+		// A document of a text edit is found by its final path: that is the buffer of the tab.
 		DocumentUri Map(DocumentUri uri)
 		{
 			if (uri.LocalPath is not { } path)
 				return uri;
 
 			string mapped = InWorkspaceSpelling(path);
+
+			return string.Equals(mapped, path, StringComparison.Ordinal) ? uri : DocumentUri.FromLocalPath(mapped);
+		}
+
+		// An entry of a file operation is named by the folder that holds it and by its own name, which is never resolved: a junction or a symbolic link is the entry, and what it leads to is
+		// not touched.
+		DocumentUri MapEntry(DocumentUri uri)
+		{
+			if (uri.LocalPath is not { } path)
+				return uri;
+
+			string mapped = InEntrySpelling(path);
 
 			return string.Equals(mapped, path, StringComparison.Ordinal) ? uri : DocumentUri.FromLocalPath(mapped);
 		}
@@ -328,9 +350,9 @@ internal sealed partial class DocumentSession
 			WorkspaceChange mapped = change switch
 			{
 				TextDocumentEdit text => new TextDocumentEdit(Map(text.DocumentUri), text.TextEdits) { Version = text.Version },
-				CreateFile create => new CreateFile(Map(create.DocumentUri)) { Overwrite = create.Overwrite, IgnoreIfExists = create.IgnoreIfExists, Annotation = create.Annotation },
-				DeleteFile delete => new DeleteFile(Map(delete.DocumentUri)) { Recursive = delete.Recursive, IgnoreIfNotExists = delete.IgnoreIfNotExists, Annotation = delete.Annotation },
-				RenameFile rename => new RenameFile(Map(rename.OldUri), Map(rename.NewUri)) { Overwrite = rename.Overwrite, IgnoreIfExists = rename.IgnoreIfExists, Annotation = rename.Annotation },
+				CreateFile create => new CreateFile(MapEntry(create.DocumentUri)) { Overwrite = create.Overwrite, IgnoreIfExists = create.IgnoreIfExists, Annotation = create.Annotation },
+				DeleteFile delete => new DeleteFile(MapEntry(delete.DocumentUri)) { Recursive = delete.Recursive, IgnoreIfNotExists = delete.IgnoreIfNotExists, Annotation = delete.Annotation },
+				RenameFile rename => new RenameFile(MapEntry(rename.OldUri), MapEntry(rename.NewUri)) { Overwrite = rename.Overwrite, IgnoreIfExists = rename.IgnoreIfExists, Annotation = rename.Annotation },
 				_ => change
 			};
 
@@ -339,6 +361,59 @@ internal sealed partial class DocumentSession
 		}
 
 		return changed ? new WorkspaceEdit(changes) : edit;
+	}
+
+	// The spelling of an entry that a file operation names: the workspace spelling of its folder with the name as given (the folder is where the entry lives; the entry is not followed).
+	private string InEntrySpelling(string path)
+	{
+		string name = Path.GetFileName(path);
+
+		if (Path.GetDirectoryName(path) is not { Length: > 0 } folder || name.Length == 0)
+			return path;
+
+		return Path.Combine(InWorkspaceSpelling(folder), name);
+	}
+
+	// The first path of a file operation (as given) whose entry exists and is itself a junction or a symbolic link, or null when there is none. Created, deleted, renamed and overwritten
+	// entries count, which are the ones that an operation changes.
+	private string? FindLinkedEntry(WorkspaceEdit edit)
+	{
+		foreach (WorkspaceChange change in edit.Changes)
+		{
+			IEnumerable<DocumentUri> uris = change switch
+			{
+				CreateFile create => [create.DocumentUri],
+				DeleteFile delete => [delete.DocumentUri],
+				RenameFile rename => [rename.OldUri, rename.NewUri],
+				_ => []
+			};
+
+			foreach (DocumentUri uri in uris)
+			{
+				if (uri.LocalPath is { Length: > 0 } path && IsLinkEntry(InEntrySpelling(path)))
+					return path;
+			}
+		}
+
+		return null;
+	}
+
+	// Tells whether the entry at a path exists and is a link. An entry whose attributes cannot be read is taken for a link (the probe of the library fails closed the same way), and a path
+	// that names nothing, or that is no path, is not one.
+	private static bool IsLinkEntry(string path)
+	{
+		try
+		{
+			return FileSystemLinkProbe.IsLink(path, File.GetAttributes(path));
+		}
+		catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException or PathTooLongException or ArgumentException or NotSupportedException)
+		{
+			return false;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return true;
+		}
 	}
 
 	private string? FindReadOnlyPath(WorkspaceEdit edit)

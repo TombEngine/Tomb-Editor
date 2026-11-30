@@ -110,6 +110,23 @@ public class OneSpellingTests
 	}));
 
 	[TestMethod]
+	public void ARenameFileOfAnEdit_ThatNamesTheRealSpelling_LandsUnderTheSpellingOfTheWorkspace_AndTheTabFollows() => WpfTestHost.RunAsync(() => WithAliasAsync(async (studio, real, _) =>
+	{
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		EditorTab tab = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Inside.txt")) ?? throw new AssertFailedException("The file did not open.");
+
+		// The folder of both names is mapped to the spelling of the workspace, and the names are kept as given.
+		var edit = new WorkspaceEdit([new RenameFile(UriOf(Path.Combine(real, "Script", "Inside.txt")), UriOf(Path.Combine(real, "Script", "Renamed.txt")))]);
+		DocumentEditResult result = await documents.ApplyEditAsync(edit, "probe");
+
+		Assert.IsTrue(result.Succeeded, result.Failure);
+		Assert.IsFalse(File.Exists(Path.Combine(real, "Script", "Inside.txt")));
+		Assert.IsTrue(File.Exists(Path.Combine(real, "Script", "Renamed.txt")));
+		Assert.AreEqual(UriOf(Path.Combine(studio.ScriptFolder, "Renamed.txt")), tab.DocumentUri, "The tab follows the rename under the spelling of the workspace.");
+		Assert.AreEqual(1, TabCount(documents));
+	}));
+
+	[TestMethod]
 	public void ADraftTypedUnderTheRealSpelling_IsRestoredIntoTheOneTabOfTheWorkspace() => WpfTestHost.RunAsync(async () =>
 	{
 		// The first session spells the project folder as it is; the draft is keyed by the real path.
