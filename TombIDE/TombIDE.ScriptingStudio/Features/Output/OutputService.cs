@@ -72,13 +72,18 @@ internal sealed class OutputService
 	private readonly OutputLinkScanner _scanner;
 	private readonly LineCollection _lines = [];
 	private readonly Dictionary<string, bool> _existing = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Func<string, string> _inWorkspaceSpelling;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="OutputService"/> class.
 	/// </summary>
 	/// <param name="scannerOptions">The options of the link scanner, whose folders resolve a relative path, or <see langword="null"/> for none.</param>
-	public OutputService(OutputLinkScannerOptions? scannerOptions = null)
-		=> _scanner = new OutputLinkScanner(scannerOptions);
+	/// <param name="inWorkspaceSpelling">Gives the spelling of the workspace for a path, so a place of the output is found by the tab of the file; <see langword="null"/> keeps the path as written.</param>
+	public OutputService(OutputLinkScannerOptions? scannerOptions = null, Func<string, string>? inWorkspaceSpelling = null)
+	{
+		_scanner = new OutputLinkScanner(scannerOptions);
+		_inWorkspaceSpelling = inWorkspaceSpelling ?? (static path => path);
+	}
 
 	/// <summary>
 	/// Occurs when the lines were cleared, so a view can reset what it shows besides the collection.
@@ -203,7 +208,7 @@ internal sealed class OutputService
 		(int start, int length) = FindSourceSpan(text, source, lineNumber);
 		TextPosition? position = lineNumber is > 0 ? new TextPosition(lineNumber.Value - 1, 0) : null;
 
-		return new OutputLine(text, severity, new OutputFileTarget(DocumentUri.FromLocalPath(source), position), start, length);
+		return new OutputLine(text, severity, new OutputFileTarget(DocumentUri.FromLocalPath(_inWorkspaceSpelling(source)), position), start, length);
 	}
 
 	// The words that name the place: "Line 3 of extra.txt" when the line says so, else the path, else the file name, else the whole row.

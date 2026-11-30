@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Output;
 using System;
 using TombIDE.ScriptingStudio.Building;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Features.Output;
@@ -58,7 +59,12 @@ public static class StudioBuildServiceCollectionExtensions
 		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<ProblemsCommands>());
 		services.AddScoped<IStudioPaneContributor, ProblemsPaneContributor>();
 
-		services.AddScoped(static provider => new OutputService(new OutputLinkScannerOptions { Folders = [provider.GetRequiredService<IScriptingStudioProjectSource>().ScriptFolder] }));
+		services.AddScoped(static provider =>
+		{
+			string scriptFolder = provider.GetRequiredService<IScriptingStudioProjectSource>().ScriptFolder;
+
+			return new OutputService(new OutputLinkScannerOptions { Folders = [scriptFolder] }, path => ScriptFolderPaths.InWorkspaceSpelling(scriptFolder, path));
+		});
 		services.AddScoped<OutputViewModel>();
 		services.AddScoped<IStudioPaneContributor, OutputPaneContributor>();
 

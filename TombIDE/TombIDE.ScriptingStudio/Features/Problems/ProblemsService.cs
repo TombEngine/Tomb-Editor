@@ -106,7 +106,12 @@ internal sealed class ProblemsService : IDisposable
 	/// <param name="source">The name of the source; it is the source column of the list.</param>
 	/// <param name="problems">The problems; an empty list removes the source.</param>
 	public void SetProblems(string source, IReadOnlyList<ScriptProblem> problems)
-		=> Tracker.SetSourceProblems(source, [.. problems.Select(ToEntry)]);
+	{
+		// One build names a file many times; each spelling is mapped once.
+		Dictionary<string, string> spellings = new(StringComparer.OrdinalIgnoreCase);
+
+		Tracker.SetSourceProblems(source, [.. problems.Select(problem => ToEntry(problem, spellings))]);
+	}
 
 	/// <inheritdoc/>
 	public void Dispose()
@@ -184,10 +189,21 @@ internal sealed class ProblemsService : IDisposable
 	private string SourceOf(ActiveBinding binding)
 		=> _bindings.GetBindings(binding.Language.Id).Count > 1 ? binding.Language.DisplayName + " (" + binding.Key + ")" : binding.Language.DisplayName;
 
-	private ProblemEntry ToEntry(ScriptProblem problem)
+	private ProblemEntry ToEntry(ScriptProblem problem, Dictionary<string, string> spellings)
 	{
-		// A problem that belongs to no file is shown against the script folder, so the list can still group it.
-		DocumentUri uri = DocumentUri.FromLocalPath(Path.GetFullPath(problem.FilePath ?? _workspace.ScriptFolder));
+		// A problem that belongs to no file is shown against the script folder, so the list can still group it. A file of the script folder is named by the spelling of the workspace, the
+		// one of its tab, so the problem is found by the buffer, the squiggles and the agent.
+		string path = Path.GetFullPath(problem.FilePath ?? _workspace.ScriptFolder);
+
+		if (problem.FilePath is not null)
+		{
+			if (!spellings.TryGetValue(path, out string? mapped))
+				spellings[path] = mapped = ScriptFolderPaths.InWorkspaceSpelling(_workspace.ScriptFolder, path);
+
+			path = mapped;
+		}
+
+		DocumentUri uri = DocumentUri.FromLocalPath(path);
 		TextPositionRange range = problem.Range ?? new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 0));
 
 		return new ProblemEntry(uri, problem.Severity, problem.Message, range) { Source = problem.Source, Code = problem.Code };

@@ -162,3 +162,43 @@ public class OneSpellingTests
 		}
 	});
 
+	[TestMethod]
+	public void AProblemOfABuild_ThatNamesTheRealPath_IsKeyedByTheSpellingOfTheWorkspace() => WpfTestHost.RunAsync(() => WithAliasAsync((studio, real, _) =>
+	{
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+
+		problems.SetProblems("Build", [new ScriptProblem(Path.Combine(real, "Script", "Inside.txt"), new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 2)), DiagnosticSeverity.Error, "broken", "Build")]);
+
+		List<Nickelony.CodeKit.Editor.Problems.ProblemEntry> entries = [];
+
+		void Collect(IReadOnlyList<Nickelony.CodeKit.Editor.Problems.ProblemGroup> groups)
+		{
+			foreach (Nickelony.CodeKit.Editor.Problems.ProblemGroup group in groups)
+			{
+				entries.AddRange(group.Entries);
+				Collect(group.Children);
+			}
+		}
+
+		Collect(problems.Tracker.Groups);
+
+		Assert.AreEqual(1, entries.Count);
+		Assert.AreEqual(UriOf(Path.Combine(studio.ScriptFolder, "Inside.txt")), entries[0].DocumentUri);
+
+		return Task.CompletedTask;
+	}));
+
+	[TestMethod]
+	public void ALineOfTheOutput_ThatNamesTheRealPath_LinksToTheSpellingOfTheWorkspace() => WpfTestHost.RunAsync(() => WithAliasAsync((studio, real, _) =>
+	{
+		var output = studio.Services.GetRequiredService<OutputService>();
+
+		output.Append(new ScriptBuildOutputLine("Line 1 of Inside.txt is wrong", DiagnosticSeverity.Error, Path.Combine(real, "Script", "Inside.txt"), 1));
+
+		OutputLine line = output.Lines.Single();
+
+		Assert.AreEqual(UriOf(Path.Combine(studio.ScriptFolder, "Inside.txt")), line.Target?.DocumentUri);
+
+		return Task.CompletedTask;
+	}));
+}
