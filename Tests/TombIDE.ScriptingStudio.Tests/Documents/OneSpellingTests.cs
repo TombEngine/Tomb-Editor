@@ -88,3 +88,24 @@ public class OneSpellingTests
 		Assert.AreEqual(1, TabCount(documents));
 	}));
 
+	[TestMethod]
+	public void AnEditThatNamesTheRealPath_GoesIntoTheUnsavedBufferOfTheAliasTab_AndNeverIntoTheFile() => WpfTestHost.RunAsync(() => WithAliasAsync(async (studio, real, _) =>
+	{
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string realPath = Path.Combine(real, "Script", "Inside.txt");
+		EditorTab tab = await documents.OpenAsync(Path.Combine(studio.ScriptFolder, "Inside.txt")) ?? throw new AssertFailedException("The file did not open.");
+		var editor = (DocumentSession.ViewOf(tab) ?? throw new AssertFailedException("The tab has no editor.")).Editor;
+
+		// The user has typed and has not saved.
+		editor.Document.Text = "in the buffer" + Environment.NewLine;
+
+		var edit = new WorkspaceEdit([new TextDocumentEdit(UriOf(realPath), [new TextEdit(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 2)), "IN")])]);
+		DocumentEditResult result = await documents.ApplyEditAsync(edit, "probe");
+
+		Assert.IsTrue(result.Succeeded, result.Failure);
+		StringAssert.StartsWith(editor.Text, "IN the buffer", StringComparison.Ordinal);
+		Assert.IsTrue(documents.IsModified(tab.DocumentUri), "The edit stays unsaved.");
+		Assert.AreEqual("on disk" + Environment.NewLine, File.ReadAllText(realPath), "The file behind the unsaved text is never written.");
+		Assert.AreEqual(1, TabCount(documents));
+	}));
+

@@ -38,6 +38,10 @@ internal sealed partial class DocumentSession
 		ArgumentNullException.ThrowIfNull(edit);
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
+		// Every document of the edit is named by the spelling of the workspace, so an edit that names the real path of a file with an open tab goes into the buffer of the tab, and never
+		// into the file behind the unsaved text of the user.
+		edit = InWorkspaceSpelling(edit);
+
 		// A file that a policy keeps read-only (the library of a language server) is never changed, whoever asks: the edit changes nothing.
 		if (FindReadOnlyPath(edit) is { } readOnlyPath)
 		{
@@ -302,6 +306,39 @@ internal sealed partial class DocumentSession
 		{
 			_logger.LogWarning(exception, "The empty file {Path} that a failed edit created could not be deleted.", path);
 		}
+	}
+
+	private WorkspaceEdit InWorkspaceSpelling(WorkspaceEdit edit)
+	{
+		DocumentUri Map(DocumentUri uri)
+		{
+			if (uri.LocalPath is not { } path)
+				return uri;
+
+			string mapped = InWorkspaceSpelling(path);
+
+			return string.Equals(mapped, path, StringComparison.Ordinal) ? uri : DocumentUri.FromLocalPath(mapped);
+		}
+
+		bool changed = false;
+		List<WorkspaceChange> changes = [];
+
+		foreach (WorkspaceChange change in edit.Changes)
+		{
+			WorkspaceChange mapped = change switch
+			{
+				TextDocumentEdit text => new TextDocumentEdit(Map(text.DocumentUri), text.TextEdits) { Version = text.Version },
+				CreateFile create => new CreateFile(Map(create.DocumentUri)) { Overwrite = create.Overwrite, IgnoreIfExists = create.IgnoreIfExists, Annotation = create.Annotation },
+				DeleteFile delete => new DeleteFile(Map(delete.DocumentUri)) { Recursive = delete.Recursive, IgnoreIfNotExists = delete.IgnoreIfNotExists, Annotation = delete.Annotation },
+				RenameFile rename => new RenameFile(Map(rename.OldUri), Map(rename.NewUri)) { Overwrite = rename.Overwrite, IgnoreIfExists = rename.IgnoreIfExists, Annotation = rename.Annotation },
+				_ => change
+			};
+
+			changed |= !mapped.Equals(change);
+			changes.Add(mapped);
+		}
+
+		return changed ? new WorkspaceEdit(changes) : edit;
 	}
 
 	private string? FindReadOnlyPath(WorkspaceEdit edit)
