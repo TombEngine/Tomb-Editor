@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Languages;
@@ -32,6 +32,7 @@ internal sealed class BuildOnSaveService(
 	LanguageBindingRegistry bindings,
 	ISettingsRegistry registry,
 	ISettings settings,
+	IUiDispatcher dispatcher,
 	ILogger<BuildOnSaveService> logger) : IStudioStartupStep, IDisposable
 {
 	/// <summary>
@@ -40,7 +41,7 @@ internal sealed class BuildOnSaveService(
 	public static readonly TimeSpan CoalesceDelay = TimeSpan.FromMilliseconds(150.0);
 
 	private readonly HashSet<string> _pendingPaths = new(StringComparer.OrdinalIgnoreCase);
-	private DispatcherTimer? _timer;
+	private DispatcherDebouncer? _debouncer;
 	private bool _isDisposed;
 
 	/// <inheritdoc/>
@@ -54,8 +55,7 @@ internal sealed class BuildOnSaveService(
 	/// <inheritdoc/>
 	public Task StartAsync(CancellationToken cancellationToken)
 	{
-		_timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = CoalesceDelay };
-		_timer.Tick += HandleTimerTick;
+		_debouncer = new DispatcherDebouncer(CoalesceDelay, dispatcher);
 
 		documents.Saved += HandleSaved;
 
@@ -85,12 +85,7 @@ internal sealed class BuildOnSaveService(
 		_isDisposed = true;
 
 		documents.Saved -= HandleSaved;
-
-		if (_timer is not null)
-		{
-			_timer.Stop();
-			_timer.Tick -= HandleTimerTick;
-		}
+		_debouncer?.Dispose();
 	}
 
 	private bool IsEnabledFor(string filePath)
@@ -109,14 +104,11 @@ internal sealed class BuildOnSaveService(
 		_pendingPaths.Add(path);
 
 		// Each save restarts the wait, so a burst of saves builds once, after the last.
-		_timer?.Stop();
-		_timer?.Start();
+		_debouncer?.Arm(BuildPending);
 	}
 
-	private void HandleTimerTick(object? sender, EventArgs e)
+	private void BuildPending()
 	{
-		_timer?.Stop();
-
 		if (_pendingPaths.Count == 0)
 			return;
 

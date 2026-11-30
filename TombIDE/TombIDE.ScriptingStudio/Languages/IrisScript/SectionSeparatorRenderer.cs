@@ -2,13 +2,14 @@ using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.LanguageFeatures.DocumentSymbols;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Threading;
 using TombLib.Scripting.Wpf.Editor;
 
 namespace TombIDE.ScriptingStudio.Languages.IrisScript;
@@ -30,7 +31,7 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 
 	private readonly ScriptEditorView _view;
 	private readonly ILogger _logger;
-	private readonly DispatcherTimer _timer;
+	private readonly DispatcherDebouncer _debouncer;
 	private readonly Pen _pen;
 
 	private CancellationTokenSource? _request;
@@ -56,8 +57,7 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 		_pen = new Pen(brush, 0.5);
 		_pen.Freeze();
 
-		_timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = s_settleDelay };
-		_timer.Tick += HandleTimerTick;
+		_debouncer = new DispatcherDebouncer(s_settleDelay, UiDispatcher.From(view.Dispatcher));
 
 		view.Editor.TextArea.TextView.BackgroundRenderers.Add(this);
 		view.Editor.Document.TextChanged += HandleTextChanged;
@@ -176,8 +176,7 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 
 		_isDisposed = true;
 
-		_timer.Stop();
-		_timer.Tick -= HandleTimerTick;
+		_debouncer.Dispose();
 		_request?.Cancel();
 		_request?.Dispose();
 
@@ -205,14 +204,8 @@ internal sealed class SectionSeparatorRenderer : IBackgroundRenderer, IDisposabl
 		=> Schedule();
 
 	private void Schedule()
-	{
-		_timer.Stop();
-		_timer.Start();
-	}
+		=> _debouncer.Arm(RefreshInBackground);
 
-	private void HandleTimerTick(object? sender, EventArgs e)
-	{
-		_timer.Stop();
-		_ = RefreshAsync();
-	}
+	private void RefreshInBackground()
+		=> _ = RefreshAsync();
 }

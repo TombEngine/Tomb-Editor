@@ -1,5 +1,6 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using System;
-using System.Windows.Threading;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
@@ -15,7 +16,7 @@ internal sealed class DebouncedFilter
 	public static readonly TimeSpan DefaultDelay = TimeSpan.FromMilliseconds(200);
 
 	private readonly Action<string> _apply;
-	private readonly DispatcherTimer _timer;
+	private readonly DispatcherDebouncer _debouncer;
 
 	private string _pending = string.Empty;
 
@@ -27,8 +28,7 @@ internal sealed class DebouncedFilter
 	public DebouncedFilter(Action<string> apply, TimeSpan? delay = null)
 	{
 		_apply = apply;
-		_timer = new DispatcherTimer { Interval = delay ?? DefaultDelay };
-		_timer.Tick += HandleTick;
+		_debouncer = new DispatcherDebouncer(delay ?? DefaultDelay, UiDispatcher.FromCurrent());
 	}
 
 	/// <summary>
@@ -41,20 +41,16 @@ internal sealed class DebouncedFilter
 
 		if (text.Length == 0)
 		{
-			_timer.Stop();
+			_debouncer.Cancel();
 			_apply(text);
 
 			return;
 		}
 
 		// A key restarts the wait.
-		_timer.Stop();
-		_timer.Start();
+		_debouncer.Arm(ApplyPending);
 	}
 
-	private void HandleTick(object? sender, EventArgs e)
-	{
-		_timer.Stop();
-		_apply(_pending);
-	}
+	private void ApplyPending()
+		=> _apply(_pending);
 }
