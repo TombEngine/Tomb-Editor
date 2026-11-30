@@ -36,7 +36,7 @@ public class FolderReaderTests
 		File.WriteAllText(Path.Combine(_folder, "hidden.log"), "h");
 		File.SetAttributes(Path.Combine(_folder, "hidden.log"), FileAttributes.Hidden);
 
-		string[] names = [.. FolderReader.GetOwnFiles(_folder, "*.log").Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
+		string[] names = [.. FolderReader.GetOwnFiles(_folder, "*.log").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
 
 		CollectionAssert.AreEqual(new[] { "a.log", "hidden.log" }, names);
 	}
@@ -55,8 +55,8 @@ public class FolderReaderTests
 		foreach (string name in new[] { "a.log", "b.txt", "noext", "foo", "foo.log", "foo.tar.gz", "ab", "a", "abc" })
 			File.WriteAllText(Path.Combine(_folder, name), name);
 
-		string[] expected = [.. Directory.EnumerateFiles(_folder, pattern).Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
-		string[] actual = [.. FolderReader.GetOwnFiles(_folder, pattern).Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
+		string[] expected = [.. Directory.EnumerateFiles(_folder, pattern).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
+		string[] actual = [.. FolderReader.GetOwnFiles(_folder, pattern).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
 
 		CollectionAssert.AreEqual(expected, actual, pattern);
 	}
@@ -95,7 +95,7 @@ public class FolderReaderTests
 
 		try
 		{
-			string[] names = [.. FolderReader.GetOwnFiles(root, "*.log", includeSubfolders: true).Select(Path.GetFileName)!];
+			string[] names = [.. FolderReader.GetOwnFiles(root, "*.log", includeSubfolders: true).Select(Path.GetFileName).OfType<string>()];
 
 			CollectionAssert.AreEqual(new[] { "own.log" }, names, "The junction is not entered, so far.log is not listed.");
 			CollectionAssert.AreEqual(new[] { "top.log" }, FolderReader.GetOwnFiles(_folder, "*.log").Select(Path.GetFileName).ToArray(), "A folder without a link lists as before.");

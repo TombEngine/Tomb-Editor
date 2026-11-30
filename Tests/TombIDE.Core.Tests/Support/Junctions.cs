@@ -58,7 +58,7 @@ internal static class Junctions
 	}
 
 	private static string CurrentSid
-		=> WindowsIdentity.GetCurrent().User!.Value;
+		=> WindowsIdentity.GetCurrent().User?.Value ?? throw new InvalidOperationException("The current account has no security identifier.");
 
 	private static bool RunIcacls(string arguments)
 	{
