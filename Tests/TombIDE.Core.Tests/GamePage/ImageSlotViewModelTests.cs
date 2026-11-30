@@ -635,6 +635,47 @@ public class ImageSlotViewModelTests
 		Assert.IsTrue(File.Exists(_harness.EngineFile("data/images/legal.webp")), "Reset to Default restores the file that the script names.");
 	}
 
+	[TestMethod]
+	public async Task TheNoticeOfASlotSaysAProblemForOneAndProblemsForMore()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Tr1x);
+		ImageSlotViewModel legal = _harness.Slot("legal-screen");
+
+		// A version of a shape that is far from the shape of its folder is a problem of the slot; one version, one problem.
+		string four3 = _harness.EngineFile("data/images/4x3/legal.webp");
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(four3)!);
+
+		File.WriteAllBytes(four3, TestImages.Webp(TestImages.Gradient(100, 20)));
+
+		await page.RefreshAsync();
+
+		Assert.AreEqual(1, legal.Problems.Count);
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.HasProblemsOne(TombIDE.Game.Slot.LegalScreen)", legal.Notice!.Message);
+
+		string sixteen10 = _harness.EngineFile("data/images/16x10/legal.webp");
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(sixteen10)!);
+
+		File.WriteAllBytes(sixteen10, TestImages.Webp(TestImages.Gradient(100, 20)));
+
+		await page.RefreshAsync();
+
+		Assert.AreEqual(2, legal.Problems.Count);
+		Assert.AreEqual("TombIDE.Shell.Game.Slot.HasProblems(TombIDE.Game.Slot.LegalScreen)", legal.Notice!.Message, "More than one problem is not 'a problem'.");
+	}
+
+	[TestMethod]
+	public void TheSentenceAboutTheFileNamesOfTheVersionsAgreesWithHowManyThereAre()
+	{
+		var text = new ImageProblemText(EchoLocalizer.Create());
+		var problem = new ImageProblem(ImageProblemKind.VersionFileName, [ImageFixKind.SaveBothAsPng]) { FileName = ".webp" };
+
+		Assert.AreEqual("TombIDE.Shell.Game.Problem.VersionFileName.PictureTextOne(WEBP)", text.Sentence(problem, "legal.png", versionCount: 1));
+		Assert.AreEqual("TombIDE.Shell.Game.Problem.VersionFileName.PictureText(WEBP)", text.Sentence(problem, "legal.png", versionCount: 2));
+		Assert.AreEqual("TombIDE.Shell.Game.Problem.VersionFileName.PictureText(WEBP)", text.Sentence(problem, "legal.png"), "Without a count the plural is the safe one.");
+	}
+
 	private static bool CollectionEquals(byte[] first, byte[] second)
 		=> first.AsSpan().SequenceEqual(second);
 

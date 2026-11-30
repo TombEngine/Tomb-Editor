@@ -5,6 +5,7 @@ using Nickelony.Toolkit.NativeIcons;
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -25,7 +26,7 @@ namespace TombIDE.Presentation.Game;
 public sealed record IconImageViewModel(int Size, RasterImage? Pixels, bool IsOptional)
 {
 	/// <summary>Gets the text under the image: <c>256</c>.</summary>
-	public string Label => Size.ToString(System.Globalization.CultureInfo.InvariantCulture);
+	public string Label => Size.ToString(CultureInfo.InvariantCulture);
 
 	/// <summary>Gets a value indicating whether the icon lacks the size.</summary>
 	public bool IsMissing => Pixels is null;
@@ -170,7 +171,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 	private IconSlotViewModel CreateSlot(IconSlotPreview slot)
 	{
-		string size = slot.Size.ToString(System.Globalization.CultureInfo.InvariantCulture);
+		string size = slot.Size.ToString(CultureInfo.InvariantCulture);
 
 		if (!slot.IsFallback)
 			return new IconSlotViewModel(slot.Size, slot.Source, slot.DrawnSize, IsFallback: false, size, string.Empty, _text.Format("TombIDE.Shell.Game.Icon.SlotName", slot.Size));
@@ -447,7 +448,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 			bool canFix = _state.Problems.Any(static problem => problem.CanFix) && _state.CanChange;
 			string sizes = DescribeSizes(_state.Problems);
 
-			notice = new NoticeViewModel(NoticeSeverity.Warning, _text.Format(canFix ? "TombIDE.Shell.Game.Icon.Lacks" : "TombIDE.Shell.Game.Icon.LacksNoFix", sizes))
+			notice = new NoticeViewModel(NoticeSeverity.Warning, DescribeLacks(_state.Problems, _state.CanChange))
 			{
 				AutomationId = "IconNotice",
 				Actions = canFix ? [new NoticeAction(CreateAddSizesLabel(_state.Problems), AddMissingSizesCommand, IconKey: "General/plus_math", AutomationId: "AddMissingSizes")] : []
@@ -470,7 +471,6 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 
 	private NoticeViewModel CreatePendingNotice(LauncherIconCandidate candidate)
 	{
-		string sizes = DescribeSizes(candidate.Problems);
 		bool canFix = candidate.CanAddMissingSizes;
 
 		NoticeAction? fix = canFix ? new NoticeAction(CreateAddSizesLabel(candidate.Problems), new AsyncRelayCommand(FixPendingAsync), IconKey: "General/plus_math", AutomationId: "AddMissingSizes") : null;
@@ -482,7 +482,7 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 		return new NoticeViewModel(NoticeSeverity.Warning, _text.Format("TombIDE.Shell.Game.Icon.NotUsedYet", candidate.SourceName))
 		{
 			AutomationId = "IconNotice",
-			Problems = [new NoticeProblem(_text["TombIDE.Shell.Game.Icon.ProblemSubject"], _text.Format(canFix ? "TombIDE.Shell.Game.Icon.Lacks" : "TombIDE.Shell.Game.Icon.LacksNoFix", sizes), NoticeSeverity.Warning, fix is null ? null : [fix])],
+			Problems = [new NoticeProblem(_text["TombIDE.Shell.Game.Icon.ProblemSubject"], DescribeLacks(candidate.Problems, canChange: true), NoticeSeverity.Warning, fix is null ? null : [fix])],
 			FooterActions = footer
 		};
 	}
@@ -493,16 +493,33 @@ public sealed class LauncherIconSectionViewModel : GameSectionViewModel
 	private string DescribeSizes(IReadOnlyList<LauncherIconProblem> problems)
 		=> JoinSizes(problems);
 
+	// What the icon lacks, in words that agree with how many sizes it is: all of it can be made from the largest image, none of it can, or some of it can and the sizes that cannot are named.
+	private string DescribeLacks(IReadOnlyList<LauncherIconProblem> problems, bool canChange)
+	{
+		LauncherIconProblem[] fixable = canChange ? [.. problems.Where(static problem => problem.CanFix)] : [];
+		string all = JoinSizes(problems);
+		bool isOne = problems.Count == 1;
+
+		if (fixable.Length == 0)
+			return _text.Format(isOne ? "TombIDE.Shell.Game.Icon.LacksNoFixOne" : "TombIDE.Shell.Game.Icon.LacksNoFix", all);
+
+		if (fixable.Length == problems.Count)
+			return _text.Format(isOne ? "TombIDE.Shell.Game.Icon.LacksOne" : "TombIDE.Shell.Game.Icon.Lacks", all);
+
+		return _text.Format("TombIDE.Shell.Game.Icon.LacksMixed", all, JoinSizes(fixable), JoinSizes(problems.Where(problem => !fixable.Contains(problem))));
+	}
+
+	// The sizes as the text says them: "256, 48 and 32 px". The unit is part of the text (a format string), not of the code.
 	private string JoinSizes(IEnumerable<LauncherIconProblem> problems)
 	{
-		string[] sizes = [.. problems.Select(static problem => problem.Size.ToString(System.Globalization.CultureInfo.InvariantCulture))];
+		string[] sizes = [.. problems.Select(static problem => problem.Size.ToString(CultureInfo.InvariantCulture))];
 
-		return sizes.Length switch
-		{
-			0 => string.Empty,
-			1 => sizes[0] + " px",
-			_ => string.Join(", ", sizes[..^1]) + " " + _text["TombIDE.Shell.Game.And"] + " " + sizes[^1] + " px"
-		};
+		if (sizes.Length == 0)
+			return string.Empty;
+
+		string list = sizes.Length == 1 ? sizes[0] : string.Join(", ", sizes[..^1]) + " " + _text["TombIDE.Shell.Game.And"] + " " + sizes[^1];
+
+		return _text.Format("TombIDE.Shell.Game.Icon.Sizes", list);
 	}
 
 	private async Task FixPendingAsync()

@@ -193,7 +193,7 @@ public class LauncherIconSectionTests
 
 		Assert.AreEqual(NoticeSeverity.Warning, notice.Severity);
 		Assert.AreEqual(1, notice.Problems.Count);
-		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(32 TombIDE.Shell.Game.And 16 px)", notice.Problems[0].FixList[0].Label);
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(TombIDE.Shell.Game.Icon.Sizes(32 TombIDE.Shell.Game.And 16))", notice.Problems[0].FixList[0].Label);
 		Assert.AreEqual("General/plus_math", notice.Problems[0].FixList[0].IconKey, "An Add action has the small plus.");
 		Assert.AreEqual(1, page.ProblemCount, "The waiting icon is one problem.");
 		Assert.AreEqual("TombIDE.Shell.Game.Icon.Default", page.Icon.SourceText, "Nothing was written.");
@@ -208,6 +208,42 @@ public class LauncherIconSectionTests
 		CollectionAssert.AreEqual(new[] { 256, 48, 32, 16 }, state.Images.Select(static image => image.Width).ToArray());
 		Assert.AreEqual(0, page.ProblemCount);
 		CollectionAssert.AreEqual(ico, File.ReadAllBytes(file), "The file of the user is never changed.");
+	}
+
+	[TestMethod]
+	public async Task TheWarningAboutTheSizesAgreesWithHowManyThereAreAndSaysWhichCannotBeMade()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		// One size that the largest image can make: "it", with its own text.
+		await page.Icon.ChooseFileAsync(_harness.UserFile("one.ico", IcoBytes((256, 10), (48, 11), (32, 12))));
+
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.LacksOne(TombIDE.Shell.Game.Icon.Sizes(16))", page.Icon.Notice!.Problems[0].Text);
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(TombIDE.Shell.Game.Icon.Sizes(16))", page.Icon.Notice.Problems[0].FixList[0].Label);
+
+		// Two that it can make: "them".
+		await page.Icon.ChooseFileAsync(_harness.UserFile("two.ico", IcoBytes((256, 10), (48, 11))));
+
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Lacks(TombIDE.Shell.Game.Icon.Sizes(32 TombIDE.Shell.Game.And 16))", page.Icon.Notice!.Problems[0].Text);
+
+		// One that it cannot make (nothing is made larger than the image it comes from).
+		await page.Icon.ChooseFileAsync(_harness.UserFile("none-one.ico", IcoBytes((48, 11), (32, 12), (16, 13))));
+
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.LacksNoFixOne(TombIDE.Shell.Game.Icon.Sizes(256))", page.Icon.Notice!.Problems[0].Text);
+
+		// Two that it cannot make.
+		await page.Icon.ChooseFileAsync(_harness.UserFile("none-two.ico", IcoBytes((32, 12), (16, 13))));
+
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.LacksNoFix(TombIDE.Shell.Game.Icon.Sizes(256 TombIDE.Shell.Game.And 48))", page.Icon.Notice!.Problems[0].Text);
+
+		// Some that it can make and one that it cannot: the sentence names both.
+		await page.Icon.ChooseFileAsync(_harness.UserFile("mixed.ico", IcoBytes((48, 11))));
+
+		Assert.AreEqual(
+			"TombIDE.Shell.Game.Icon.LacksMixed(TombIDE.Shell.Game.Icon.Sizes(256, 32 TombIDE.Shell.Game.And 16)|TombIDE.Shell.Game.Icon.Sizes(32 TombIDE.Shell.Game.And 16)|TombIDE.Shell.Game.Icon.Sizes(256))",
+			page.Icon.Notice!.Problems[0].Text);
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(TombIDE.Shell.Game.Icon.Sizes(32 TombIDE.Shell.Game.And 16))", page.Icon.Notice.Problems[0].FixList[0].Label, "The fix is offered for the sizes that can be made.");
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Sizes(256, 32 TombIDE.Shell.Game.And 16)", page.Problems.Single().Text, "The list of the problems of the page names all of them.");
 	}
 
 	[TestMethod]
@@ -245,8 +281,8 @@ public class LauncherIconSectionTests
 
 		NoticeViewModel notice = page.Icon.Notice ?? throw new AssertFailedException("No notice.");
 
-		Assert.AreEqual("TombIDE.Shell.Game.Icon.Lacks(32 TombIDE.Shell.Game.And 16 px)", notice.Message);
-		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(32 TombIDE.Shell.Game.And 16 px)", notice.Actions[0].Label);
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.Lacks(TombIDE.Shell.Game.Icon.Sizes(32 TombIDE.Shell.Game.And 16))", notice.Message);
+		Assert.AreEqual("TombIDE.Shell.Game.Icon.AddSizes(TombIDE.Shell.Game.Icon.Sizes(32 TombIDE.Shell.Game.And 16))", notice.Actions[0].Label);
 
 		notice.Actions[0].Command.Execute(null);
 

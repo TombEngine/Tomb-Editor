@@ -2585,7 +2585,11 @@
 				"WasReset": "The launcher has the default icon again.",
 				"SizesAdded": "The sizes that the icon lacked were added.",
 				"Lacks": "The icon lacks {0}. Windows needs them.",
+				"LacksOne": "The icon lacks {0}. Windows needs it.",
 				"LacksNoFix": "The icon lacks {0}. A smaller image cannot make them: choose another icon.",
+				"LacksNoFixOne": "The icon lacks {0}. A smaller image cannot make it: choose another icon.",
+				"LacksMixed": "The icon lacks {0}. Windows needs them. Its largest image can make {1}, but not {2}: a smaller image cannot make a larger one.",
+				"Sizes": "{0} px",
 				"AddSizes": "Add {0}",
 				"NotUsedYet": "{0} is not used yet",
 				"ProblemSubject": "Sizes",
@@ -2695,7 +2699,8 @@
 			"Slot": {
 				"NotUsedYet": "{0} is not used yet",
 				"NotUsedYetText": "The game cannot use it as it is. Your file is never changed: a fix is applied to the copy that TombIDE writes.",
-				"HasProblems": "{0} has a problem.",
+				"HasProblemsOne": "{0} has a problem.",
+				"HasProblems": "{0} has problems.",
 				"NotAPicture": "{0} is not a picture that TombIDE can read.",
 				"ReadFailed": "{0} could not be read. It may be open in another program.",
 				"Unexpected": "Something went wrong with {0}, so nothing was changed. The details are in the log.",
@@ -2778,7 +2783,8 @@
 				"VersionFileName": {
 					"Subject": "File name",
 					"Text": "A version uses the main picture's file name ({0}), so it has to be a {1} file too. Saving both as PNG keeps the names matched.",
-					"PictureText": "The versions of this picture use its file name, so they have to be {0} files too, which TombIDE cannot write. Saving both as PNG keeps the names matched."
+					"PictureText": "The versions of this picture use its file name, so they have to be {0} files too, which TombIDE cannot write. Saving both as PNG keeps the names matched.",
+					"PictureTextOne": "The version of this picture uses its file name, so it has to be a {0} file too, which TombIDE cannot write. Saving both as PNG keeps the names matched."
 				},
 				"VersionShape": {
 					"Subject": "Shape",

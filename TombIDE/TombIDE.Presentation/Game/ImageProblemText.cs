@@ -26,12 +26,13 @@ public sealed class ImageProblemText(Localizer text)
 	/// </summary>
 	/// <param name="problem">The problem.</param>
 	/// <param name="pictureFileName">The file name of the main picture of the slot, which a version shares.</param>
+	/// <param name="versionCount">How many versions for other shapes the picture has, which the sentence about the file names of the versions counts.</param>
 	/// <returns>What is wrong, and what the game accepts.</returns>
-	public string Sentence(ImageProblem problem, string pictureFileName = "") => problem.Kind switch
+	public string Sentence(ImageProblem problem, string pictureFileName = "", int versionCount = 0) => problem.Kind switch
 	{
 		ImageProblemKind.Size => text.Format("TombIDE.Shell.Game.Problem.Size.Text", problem.Actual?.ToString() ?? string.Empty, JoinSizes(problem.Expected)),
 		ImageProblemKind.VersionFileName when problem.Shape is not null => text.Format("TombIDE.Shell.Game.Problem.VersionFileName.Text", pictureFileName, TypeName(problem.FileName)),
-		ImageProblemKind.VersionFileName => text.Format("TombIDE.Shell.Game.Problem.VersionFileName.PictureText", TypeName(problem.FileName)),
+		ImageProblemKind.VersionFileName => text.Format(versionCount == 1 ? "TombIDE.Shell.Game.Problem.VersionFileName.PictureTextOne" : "TombIDE.Shell.Game.Problem.VersionFileName.PictureText", TypeName(problem.FileName)),
 		ImageProblemKind.VersionShape => text.Format("TombIDE.Shell.Game.Problem.VersionShape.Text", problem.Shape?.Name ?? string.Empty),
 		ImageProblemKind.Missing => text.Format("TombIDE.Shell.Game.Problem.Missing.Text", problem.FileName ?? string.Empty),
 		_ => text["TombIDE.Shell.Game.Problem." + problem.Kind + ".Text"]

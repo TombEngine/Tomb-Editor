@@ -325,6 +325,10 @@ public sealed class ImageSlotViewModel : ObservableObject
 	private string PictureFileName
 		=> _state?.PicturePath is { } path ? Path.GetFileName(path) : string.Empty;
 
+	// How many versions for other shapes the picture has, which the sentence about their file names counts.
+	private int VersionCount
+		=> _state?.Versions.Count ?? 0;
+
 	private void ShowUnexpected(Exception exception, string logMessage, string context)
 	{
 		s_logger.Error(exception, logMessage, context);
@@ -583,13 +587,13 @@ public sealed class ImageSlotViewModel : ObservableObject
 		{
 			notice = CreatePendingNotice(pending);
 
-			problems.AddRange(pending.Problems.Select(problem => new GameProblem(Section, Id, Label, _problemText.Subject(problem) + ": " + _problemText.Sentence(problem, PictureFileName))));
+			problems.AddRange(pending.Problems.Select(problem => new GameProblem(Section, Id, Label, _problemText.Subject(problem) + ": " + _problemText.Sentence(problem, PictureFileName, VersionCount))));
 		}
 		else if (_state is { CountedProblems.Count: > 0 } state)
 		{
 			notice = CreateStateNotice(state);
 
-			problems.AddRange(state.CountedProblems.Select(problem => new GameProblem(Section, Id, Label, _problemText.Subject(problem) + ": " + _problemText.Sentence(problem, PictureFileName))));
+			problems.AddRange(state.CountedProblems.Select(problem => new GameProblem(Section, Id, Label, _problemText.Subject(problem) + ": " + _problemText.Sentence(problem, PictureFileName, VersionCount))));
 		}
 
 		_notice = _error ?? notice;
@@ -620,7 +624,9 @@ public sealed class ImageSlotViewModel : ObservableObject
 
 	private NoticeViewModel CreateStateNotice(ImageSlotState state)
 	{
-		return new NoticeViewModel(NoticeSeverity.Warning, _text.Format("TombIDE.Shell.Game.Slot.HasProblems", Label))
+		string key = state.CountedProblems.Count == 1 ? "TombIDE.Shell.Game.Slot.HasProblemsOne" : "TombIDE.Shell.Game.Slot.HasProblems";
+
+		return new NoticeViewModel(NoticeSeverity.Warning, _text.Format(key, Label))
 		{
 			AutomationId = "Slot" + Id + "Notice",
 			Problems = [.. state.CountedProblems.Select(problem => CreateProblemRow(problem, fix => FixExistingAsync(fix)))]
@@ -630,7 +636,7 @@ public sealed class ImageSlotViewModel : ObservableObject
 	private NoticeProblem CreateProblemRow(ImageProblem problem, Func<ImageFixKind, Task> apply)
 		=> new(
 			_problemText.Subject(problem),
-			_problemText.Sentence(problem, PictureFileName),
+			_problemText.Sentence(problem, PictureFileName, VersionCount),
 			NoticeSeverity.Warning,
 			[.. problem.Fixes.Select(fix => new NoticeAction(_problemText.FixLabel(fix, problem), new AsyncRelayCommand(() => apply(fix)), AutomationId: "Fix" + fix))]);
 
