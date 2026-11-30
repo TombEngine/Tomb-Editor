@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.LocalPaths;
 using TombIDE.Core.Game;
 using TombIDE.Core.Tests.Support;
 
@@ -59,6 +60,10 @@ public class ImageSlotFilesLinkTests
 
 		if (!Junctions.TryDeny(link))
 			Assert.Inconclusive("icacls was refused on the junction.");
+
+		// Both fences refuse it: the probe (fixed in the library as 9.49: it reads the reparse tag) and the final-path test.
+		Assert.IsTrue(FileSystemLinkProbe.IsLink(link, File.GetAttributes(link)), "The probe tells a junction whose reparse data cannot be read from a folder.");
+		Assert.IsFalse(LocalPath.IsFolderOrDescendantThroughLinks(Path.Combine(link, "b.txt"), engine, LocalPathComparisonPolicy.CaseInsensitive), "The final-path test refuses it too.");
 
 		Assert.IsFalse(ImageSlotFiles.IsInsideWithoutLinks(engine, Path.Combine(link, "b.txt")));
 		Assert.IsFalse(ImageSlotFiles.IsInsideWithoutLinks(engine, Path.Combine(link, "New", "c.png")));
