@@ -39,8 +39,14 @@ public class EngineRequestTests
 		var documents = studio.Services.GetRequiredService<DocumentSession>();
 		IScriptingStudioRequests requests = studio.Services.GetRequiredService<ScriptRequestRouter>();
 		var script = DocumentSession.ViewOf(documents.Layout.ActiveTab)!;
+		var reload = studio.Services.GetRequiredService<DocumentReloadService>();
+		Task passesBefore = reload.LastPass;
 
 		await requests.RegisterLevelAsync(s_level);
+
+		// The files that the request wrote reach the watcher of the script folder, which starts a reload pass after its debounce of 50 ms. Nothing awaited that pass, so under load it ran in the
+		// middle of the undo below (once in a full run). The test goes on when the watcher has reported the files and its last pass is over.
+		await SettleReloadPassesAsync(reload, passesBefore);
 
 		StringAssert.Contains(script.Editor.Text, "TEN.Flow.AddLevel(MyLevel)");
 		StringAssert.Contains(File.ReadAllText(Path.Combine(studio.ScriptFolder, "Strings.lua")), "MyLevel = { \"My Level\" }");
@@ -125,4 +131,23 @@ public class EngineRequestTests
 
 		Assert.AreEqual(GameFlow, script.Editor.Text);
 	});
+
+	// Waits until the watcher of the script folder has started a reload pass for what the test wrote (it follows the write by its debounce), and until the passes have ended: a file that was
+	// written in two steps is reported in two batches, so the wait goes on until no new pass starts for a moment.
+	private static async Task SettleReloadPassesAsync(DocumentReloadService reload, Task passesBefore)
+	{
+		for (int attempt = 0; attempt < 100 && ReferenceEquals(reload.LastPass, passesBefore); attempt++)
+			await Task.Delay(50);
+
+		Task last;
+
+		do
+		{
+			last = reload.LastPass;
+
+			await last.WaitAsync(TimeSpan.FromSeconds(30));
+			await Task.Delay(250);
+		}
+		while (!ReferenceEquals(last, reload.LastPass));
+	}
 }
