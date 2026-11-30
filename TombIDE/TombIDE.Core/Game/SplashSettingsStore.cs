@@ -44,6 +44,21 @@ public sealed record SplashSettingsRead(SplashSettings Settings, SplashFileStatu
 }
 
 /// <summary>
+/// What a write of <c>splash.xml</c> came to.
+/// </summary>
+public enum SplashWriteResult
+{
+	/// <summary>The file was written.</summary>
+	Written,
+
+	/// <summary>Nothing was written, since there was nothing to change: the file says what the settings say already, or the project has no launcher to show a splash screen.</summary>
+	Unchanged,
+
+	/// <summary>The write was refused: the file cannot be read or is not a settings file, and a fresh file would replace what it holds. The settings are not saved.</summary>
+	Refused
+}
+
+/// <summary>
 /// Reads and writes <c>splash.xml</c>, the settings of the splash screen of the launcher (plan step 8.2c, decision Q8). The Game page saves on every change, so a write is cheap to ask
 /// for: the changes of one project are written one after the other, atomically (the launcher never reads half a file), and a write that would not change the file is not made.
 /// </summary>
@@ -72,9 +87,9 @@ public interface ISplashSettingsStore
 	/// <param name="currentProject">Gives the project as it is now; it is asked again when the write has its turn, which follows a rename of the project.</param>
 	/// <param name="settings">The settings.</param>
 	/// <param name="cancellationToken">A token that cancels the write before the file is replaced.</param>
-	/// <returns><see langword="true"/> when the file was written, <see langword="false"/> when it said so already, the project has no launcher, or the file cannot be replaced (see <see cref="SplashFileStatus"/>).</returns>
+	/// <returns>What the write came to: the file was written, there was nothing to change, or the write was refused because the file cannot be replaced (see <see cref="SplashFileStatus"/>).</returns>
 	/// <exception cref="IOException">The file cannot be written.</exception>
-	Task<bool> WriteAsync(Func<Project> currentProject, SplashSettings settings, CancellationToken cancellationToken = default);
+	Task<SplashWriteResult> WriteAsync(Func<Project> currentProject, SplashSettings settings, CancellationToken cancellationToken = default);
 }
 
 /// <inheritdoc cref="ISplashSettingsStore"/>
@@ -120,7 +135,7 @@ public sealed class SplashSettingsStore : ISplashSettingsStore
 	}
 
 	/// <inheritdoc/>
-	public async Task<bool> WriteAsync(Func<Project> currentProject, SplashSettings settings, CancellationToken cancellationToken = default)
+	public async Task<SplashWriteResult> WriteAsync(Func<Project> currentProject, SplashSettings settings, CancellationToken cancellationToken = default)
 	{
 		await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -132,7 +147,7 @@ public sealed class SplashSettingsStore : ISplashSettingsStore
 			string? file = FindFile(currentProject());
 
 			if (file is null)
-				return false;
+				return SplashWriteResult.Unchanged;
 
 			// A file that cannot be read, or is not a settings file, is left as it is: what it holds is not known, and a fresh file would replace it.
 			(string? existing, SplashFileStatus status) = ReadFile(file);
@@ -141,19 +156,19 @@ public sealed class SplashSettingsStore : ISplashSettingsStore
 			{
 				s_logger.Warn("The splash settings {0} were not written: the file is {1}.", file, status);
 
-				return false;
+				return SplashWriteResult.Refused;
 			}
 
 			string text = Compose(existing, settings.Clamped());
 
 			if (string.Equals(text, existing, StringComparison.Ordinal))
-				return false;
+				return SplashWriteResult.Unchanged;
 
 			_ = Directory.CreateDirectory(Path.GetDirectoryName(file) ?? string.Empty);
 
 			(await _writer.WriteAsync(file, s_utf8.GetBytes(text), AtomicWriteOptions.Default, cancellationToken).ConfigureAwait(false)).ThrowIfNotWritten(file, cancellationToken);
 
-			return true;
+			return SplashWriteResult.Written;
 		}
 		finally
 		{

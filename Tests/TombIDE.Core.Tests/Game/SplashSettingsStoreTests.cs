@@ -199,7 +199,7 @@ public class SplashSettingsStoreTests
 			Assert.IsFalse(read.CanWrite);
 			Assert.AreEqual(SplashSettings.Default, read.Settings, "The page has the defaults to show.");
 
-			Assert.IsFalse(await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 3000 }), "The first edit does not replace the file.");
+			Assert.AreEqual(SplashWriteResult.Refused, await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 3000 }), "The first edit does not replace the file.");
 			Assert.AreEqual(content, File.ReadAllText(file), "The file is as the user left it.");
 		}
 	}
@@ -220,7 +220,7 @@ public class SplashSettingsStoreTests
 
 			Assert.AreEqual(SplashFileStatus.Unreadable, read.Status);
 			Assert.IsFalse(read.CanWrite);
-			Assert.IsFalse(await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 3000 }));
+			Assert.AreEqual(SplashWriteResult.Refused, await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 3000 }));
 		}
 
 		CollectionAssert.AreEqual(before, File.ReadAllBytes(file));
@@ -241,7 +241,7 @@ public class SplashSettingsStoreTests
 
 		Assert.AreEqual(SplashFileStatus.Missing, read.Status);
 		Assert.IsTrue(read.CanWrite);
-		Assert.IsTrue(await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 3000 }));
+		Assert.AreEqual(SplashWriteResult.Written, await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 3000 }));
 		Assert.AreEqual(SplashFileStatus.Read, (await _store.ReadAsync(() => project)).Status);
 	}
 
@@ -256,7 +256,7 @@ public class SplashSettingsStoreTests
 
 		SplashSettings changed = SplashSettings.Default with { DisplayTimeMilliseconds = 3000 };
 
-		Assert.IsTrue(await _store.WriteAsync(() => project, changed));
+		Assert.AreEqual(SplashWriteResult.Written, await _store.WriteAsync(() => project, changed));
 		Assert.IsTrue(File.Exists(FileOf(fixture)));
 		Assert.AreEqual(changed, (await _store.ReadAsync(() => project)).Settings);
 		Assert.AreNotEqual(0xEF, File.ReadAllBytes(FileOf(fixture))[0], "No byte order mark.");
@@ -268,13 +268,13 @@ public class SplashSettingsStoreTests
 		(Project project, FixtureProject fixture) = CreateProject();
 		SplashSettings settings = SplashSettings.Default with { DisplayTimeMilliseconds = 2500 };
 
-		Assert.IsTrue(await _store.WriteAsync(() => project, settings));
+		Assert.AreEqual(SplashWriteResult.Written, await _store.WriteAsync(() => project, settings));
 
 		DateTime written = File.GetLastWriteTimeUtc(FileOf(fixture));
 
 		Thread.Sleep(30);
 
-		Assert.IsFalse(await _store.WriteAsync(() => project, settings));
+		Assert.AreEqual(SplashWriteResult.Unchanged, await _store.WriteAsync(() => project, settings));
 		Assert.AreEqual(written, File.GetLastWriteTimeUtc(FileOf(fixture)));
 	}
 
@@ -314,7 +314,7 @@ public class SplashSettingsStoreTests
 
 		Assert.IsNull(_store.FindFile(project));
 		Assert.AreEqual(SplashSettings.Default, (await _store.ReadAsync(() => project)).Settings);
-		Assert.IsFalse(await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 2000 }));
+		Assert.AreEqual(SplashWriteResult.Unchanged, await _store.WriteAsync(() => project, SplashSettings.Default with { DisplayTimeMilliseconds = 2000 }));
 		Assert.IsFalse(SplashPicture.IsSupported(project));
 	}
 

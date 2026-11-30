@@ -305,20 +305,25 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 
 		try
 		{
-			bool written = await _services.Splash.WriteAsync(() => _session.Session.Project, settings);
+			SplashWriteResult result = await _services.Splash.WriteAsync(() => _session.Session.Project, settings);
 
-			_error = null;
-
-			Action? after = _afterSave;
-
-			_afterSave = null;
-
-			if (after is not null)
-				after();
-			else if (written)
-				_services.Status.Report(_text["TombIDE.Shell.Game.Splash.Saved"]);
+			if (result == SplashWriteResult.Refused)
+				await FailRefusedSaveAsync();
 			else
-				await CheckFileStatusAsync();
+			{
+				_error = null;
+
+				Action? after = _afterSave;
+
+				_afterSave = null;
+
+				if (after is not null)
+					after();
+				else if (result == SplashWriteResult.Written)
+					_services.Status.Report(_text["TombIDE.Shell.Game.Splash.Saved"]);
+				else
+					await CheckFileStatusAsync();
+			}
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
@@ -331,11 +336,28 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 			else
 				s_logger.Error(exception, "splash.xml of {0} could not be written.", _session.Name);
 
-			_error = new NoticeViewModel(NoticeSeverity.Error, _text["TombIDE.Shell.Game.Splash.SaveFailed"]) { AutomationId = "SplashNotice" };
+			_error = CreateSaveFailedNotice();
 		}
 
 		OnPropertyChanged(nameof(Notice));
 	}
+
+	// The store refused the write: the file cannot be read, or is not a settings file, and the settings are not saved. That is a failure like a write that threw, and the file status says why.
+	private async Task FailRefusedSaveAsync()
+	{
+		_afterSave = null;
+		_failedSaves++;
+		_error = null;
+
+		await CheckFileStatusAsync();
+
+		// The file was mended between the refusal and the look at it: nothing says why the write did not happen, so the notice of a failed write does.
+		if (CanEditSettings)
+			_error = CreateSaveFailedNotice();
+	}
+
+	private NoticeViewModel CreateSaveFailedNotice()
+		=> new(NoticeSeverity.Error, _text["TombIDE.Shell.Game.Splash.SaveFailed"]) { AutomationId = "SplashNotice" };
 
 	// The store refused a write, or had nothing to write: the file may have become one that cannot be written since it was read, and then the controls say so.
 	private async Task CheckFileStatusAsync()

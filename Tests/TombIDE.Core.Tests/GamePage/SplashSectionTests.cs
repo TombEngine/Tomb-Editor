@@ -164,6 +164,83 @@ public class SplashSectionTests
 	}
 
 	[TestMethod]
+	public async Task AWriteThatTheStoreRefusesIsAFailureAndTheFileStatusIsApplied()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+
+		splash.Accent = SplashAccent.None;
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Saved", _harness.Parts.StatusBar.Message);
+
+		// The user edits the file in another program and leaves it invalid; the page does not read it again while it stays shown.
+		File.WriteAllText(SplashFile, "<Configuration><WindowAccent>DISABLED");
+
+		Assert.IsTrue(splash.CanEditSettings, "The page has not looked at the file since.");
+
+		splash.RestoreDefaultsCommand.Execute(null);
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Saved", _harness.Parts.StatusBar.Message, "Nothing says that the defaults were restored.");
+		Assert.IsFalse(_harness.Parts.StatusBar.HasAction, "There is no Undo of a change that was not written.");
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.FileInvalid", splash.Notice?.Message);
+		Assert.IsFalse(splash.CanEditSettings, "The controls follow the file status.");
+		Assert.IsFalse(splash.RestoreDefaultsCommand.CanExecute(null));
+		Assert.AreEqual("<Configuration><WindowAccent>DISABLED", File.ReadAllText(SplashFile), "The file is as the user left it.");
+	}
+
+	[TestMethod]
+	public async Task TheUndoOfRestoreDefaultsThatTheStoreRefusesDoesNotSayThatTheSettingsAreBack()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+		SplashSectionViewModel splash = page.Splash;
+
+		splash.Accent = SplashAccent.None;
+
+		await splash.FlushAsync();
+
+		splash.RestoreDefaultsCommand.Execute(null);
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Restored", _harness.Parts.StatusBar.Message);
+
+		File.WriteAllText(SplashFile, "this is not xml at all");
+
+		_harness.Parts.StatusBar.ActionCommand.Execute(null);
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Restored", _harness.Parts.StatusBar.Message, "The message of the undo is not reported over a write that did not happen.");
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.FileInvalid", splash.Notice?.Message);
+		Assert.IsFalse(splash.CanEditSettings);
+	}
+
+	[TestMethod]
+	public async Task LivePreviewDoesNotRunAfterAWriteThatTheStoreRefused()
+	{
+		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);
+
+		await page.Splash.Picture.ChooseFileAsync(_harness.UserFile("splash.bmp", TestImages.Bitmap24(TestImages.Gradient(512, 256, blue: 30))));
+
+		page.Splash.Accent = SplashAccent.None;
+
+		await page.Splash.FlushAsync();
+
+		File.WriteAllText(SplashFile, "this is not xml at all");
+
+		page.Splash.TopBar.EndAlpha = 42;
+
+		await page.Splash.LivePreviewCommand.ExecuteAsync(null);
+
+		Assert.AreEqual(0, _harness.Parts.Starter.Programs.Count, "The preview would have shown the file without the change.");
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.FileInvalid", page.Splash.Notice?.Message);
+	}
+
+	[TestMethod]
 	public async Task AFileThatCannotBeReadAsSettingsIsToldAndLeftAloneAndTheControlsAreOff()
 	{
 		GamePageViewModel page = await _harness.OpenAsync(EngineIds.Trng);

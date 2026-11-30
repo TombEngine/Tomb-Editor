@@ -78,6 +78,6 @@ internal sealed class FailingSplashStore(ISplashSettingsStore inner, Exception f
 	public Task<SplashSettingsRead> ReadAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 		=> Task.FromException<SplashSettingsRead>(failure);
 
-	public Task<bool> WriteAsync(Func<Project> currentProject, SplashSettings settings, CancellationToken cancellationToken = default)
+	public Task<SplashWriteResult> WriteAsync(Func<Project> currentProject, SplashSettings settings, CancellationToken cancellationToken = default)
 		=> inner.WriteAsync(currentProject, settings, cancellationToken);
 }
