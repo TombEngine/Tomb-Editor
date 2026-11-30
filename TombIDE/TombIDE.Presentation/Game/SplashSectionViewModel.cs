@@ -186,6 +186,9 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	/// <returns>A task that is complete when the section shows what the project has.</returns>
 	public async Task RefreshAsync()
 	{
+		// A write that is under way holds newer settings than the file does (leaving the page starts one, and coming back starts this): the read waits for it.
+		await _inFlight.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+
 		if (HasLauncher && _pendingSave is null)
 		{
 			try
@@ -228,7 +231,12 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		{
 			_pendingSave.Dispose();
 			_pendingSave = null;
-			_inFlight = SaveAfterAsync(_inFlight);
+
+			// The message belongs to the save that is made now; a change that comes while it is under way sets its own.
+			Action? after = _afterSave;
+
+			_afterSave = null;
+			_inFlight = SaveAfterAsync(_inFlight, after);
 		}
 
 		await _inFlight;
@@ -291,13 +299,13 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	}
 
 	// A write that follows the one before it, so that the writes of one page are in the order of the changes and a flush can wait for the last of them.
-	private async Task SaveAfterAsync(Task previous)
+	private async Task SaveAfterAsync(Task previous, Action? after)
 	{
 		await previous;
-		await SaveAsync();
+		await SaveAsync(after);
 	}
 
-	private async Task SaveAsync()
+	private async Task SaveAsync(Action? after)
 	{
 		OnPropertyChanged(nameof(HasPendingSave));
 
@@ -313,10 +321,6 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 			{
 				_error = null;
 
-				Action? after = _afterSave;
-
-				_afterSave = null;
-
 				if (after is not null)
 					after();
 				else if (result == SplashWriteResult.Written)
@@ -328,7 +332,6 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			// A write that failed has no message to report afterwards (the Undo of Restore Defaults waits for a write that did not happen); the settings stay as the user has them, and the notice says so.
-			_afterSave = null;
 			_failedSaves++;
 
 			if (exception is IOException or UnauthorizedAccessException)
@@ -345,7 +348,6 @@ public sealed class SplashSectionViewModel : GameSectionViewModel
 	// The store refused the write: the file cannot be read, or is not a settings file, and the settings are not saved. That is a failure like a write that threw, and the file status says why.
 	private async Task FailRefusedSaveAsync()
 	{
-		_afterSave = null;
 		_failedSaves++;
 		_error = null;
 

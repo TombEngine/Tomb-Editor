@@ -240,6 +240,106 @@ public class SplashSectionTests
 		Assert.AreEqual("TombIDE.Shell.Game.Splash.FileInvalid", page.Splash.Notice?.Message);
 	}
 
+	// A second page on the same project, whose store of splash.xml the test can hold.
+	private async Task<(SplashSectionViewModel Splash, GatedSplashStore Store)> OpenWithGatedStoreAsync()
+	{
+		// The debounce is never run by itself, so a change is written when the test flushes it.
+		_harness.Parts.GameDispatcher.Inner = new ManualDispatcher();
+
+		_ = await _harness.OpenAsync(EngineIds.Trng);
+
+		GameServices real = _harness.Parts.GameServices;
+		var store = new GatedSplashStore(real.Splash);
+		var page = new GamePageViewModel(_harness.Session, real with { Splash = store });
+
+		await page.Loaded;
+
+		return (page.Splash, store);
+	}
+
+	[TestMethod]
+	public async Task TheMessageOfARestoreIsNotReportedByTheSaveThatWasUnderWayWhenItWasAsked()
+	{
+		(SplashSectionViewModel splash, GatedSplashStore store) = await OpenWithGatedStoreAsync();
+
+		splash.Accent = SplashAccent.None;
+		store.HoldNextWrite();
+
+		Task first = splash.FlushAsync();
+
+		Assert.AreEqual(1, store.WritesStarted, "The first save is under way.");
+
+		// Restore Defaults is asked while it is: its message and its Undo belong to the save that follows.
+		splash.RestoreDefaultsCommand.Execute(null);
+		store.Release();
+
+		await first;
+
+		Assert.AreNotEqual("TombIDE.Shell.Game.Splash.Restored", _harness.Parts.StatusBar.Message, "The defaults are not written yet.");
+		Assert.IsFalse(_harness.Parts.StatusBar.HasAction);
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual(SplashSettings.Default, await ReadAsync());
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Restored", _harness.Parts.StatusBar.Message);
+		Assert.IsTrue(_harness.Parts.StatusBar.HasAction);
+	}
+
+	[TestMethod]
+	public async Task AFailedSaveThatWasUnderWayDoesNotTakeTheUndoOfARestoreAway()
+	{
+		(SplashSectionViewModel splash, GatedSplashStore store) = await OpenWithGatedStoreAsync();
+
+		splash.Accent = SplashAccent.None;
+
+		await splash.FlushAsync();
+
+		splash.TopBar.EndAlpha = 5;
+		store.HoldNextWrite(new IOException("The file is held."));
+
+		Task first = splash.FlushAsync();
+
+		splash.RestoreDefaultsCommand.Execute(null);
+		store.Release();
+
+		await first;
+
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.SaveFailed", splash.Notice?.Message);
+
+		await splash.FlushAsync();
+
+		Assert.AreEqual(SplashSettings.Default, await ReadAsync());
+		Assert.AreEqual("TombIDE.Shell.Game.Splash.Restored", _harness.Parts.StatusBar.Message, "The Restore that came after the failure has its own message.");
+		Assert.IsTrue(_harness.Parts.StatusBar.HasAction, "And its Undo.");
+		Assert.IsNull(splash.Notice);
+	}
+
+	[TestMethod]
+	public async Task ARefreshWaitsForTheSaveThatIsUnderWayAndKeepsWhatItWrites()
+	{
+		(SplashSectionViewModel splash, GatedSplashStore store) = await OpenWithGatedStoreAsync();
+		int readsBefore = store.Reads;
+
+		splash.Accent = SplashAccent.None;
+		store.HoldNextWrite();
+
+		Task save = splash.FlushAsync();
+		Task refresh = splash.RefreshAsync();
+
+		await Task.Delay(100);
+
+		Assert.IsFalse(refresh.IsCompleted, "The refresh waits for the write.");
+		Assert.AreEqual(readsBefore, store.Reads, "It has not read the old file.");
+
+		store.Release();
+
+		await save;
+		await refresh;
+
+		Assert.AreEqual(SplashAccent.None, splash.Accent, "The page shows what was written, not the file as it was.");
+		Assert.AreEqual(SplashAccent.None, (await ReadAsync()).WindowAccent);
+	}
+
 	[TestMethod]
 	public async Task AFileThatCannotBeReadAsSettingsIsToldAndLeftAloneAndTheControlsAreOff()
 	{
