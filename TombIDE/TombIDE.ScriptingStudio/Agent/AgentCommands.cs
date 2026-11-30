@@ -111,7 +111,7 @@ internal sealed class AgentCommands(
 
 		List<CommandDescriptor> commands =
 		[
-			.. EditorCommandFactory.CreateCommands(_context!, hooks, documents.Identity, new EditorCommandOptions { WorkspaceRoots = [Path.GetFullPath(workspace.ScriptFolder)] })
+			.. EditorCommandFactory.CreateCommands(_context!, hooks, documents.Identity, new EditorCommandOptions { WorkspaceRoots = [Path.GetFullPath(workspace.ScriptFolder)], DocumentSchemes = [] })
 		];
 
 		commands.Add(CreateBuildCommand());
@@ -207,13 +207,18 @@ internal sealed class AgentCommands(
 	// tab shows is read the way the studio opens it.
 	private async Task<string?> ReadTextAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
-		if (uri.LocalPath is null)
+		if (uri.LocalPath is not { } path)
 			return null;
 
 		// The library compares the text of a path with the script folder; a junction or a symbolic link inside the folder can lead out of it, and what is read or reviewed is the file it
 		// leads to, so that is refused here (phase 9 review 8). The document is the one that the workspace knows by its own spelling, whatever spelling the caller used.
 		if (!TryGetScriptDocument(uri, out DocumentUri? document, out string? readPath))
-			throw new CommandUnavailableException("The path leads outside the script folder through a link.");
+		{
+			throw new CommandUnavailableException(
+				ScriptFolderPaths.Resolve(workspace.ScriptFolder, path, out _) == ScriptPathOutcome.NotAPath
+					? "The text is not a path that can be read."
+					: "The path is outside the script folder, leads out of it through a link, or has a link on the way that cannot be followed.");
+		}
 
 		if (documents.Layout.FindTab(document) is not null)
 		{
@@ -232,8 +237,15 @@ internal sealed class AgentCommands(
 
 	private async Task<long?> GetDocumentVersionAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
-		if (!TryGetScriptDocument(uri, out DocumentUri? document, out _) || documents.Layout.FindTab(document) is null)
-			return null;
+		// The URI as named is tried first: a tab that the studio made is keyed by the spelling of the workspace, and the final path of every open document is not worth reading each time
+		// the context is asked for. Only a miss is mapped.
+		DocumentUri? document = uri;
+
+		if (documents.Layout.FindTab(uri) is null || !IsTextuallyInsideScriptFolder(uri))
+		{
+			if (!TryGetScriptDocument(uri, out document, out _) || documents.Layout.FindTab(document) is null)
+				return null;
+		}
 
 		_ = await documents.Coordinator.PublishPendingEditsAsync(document, cancellationToken).ConfigureAwait(true);
 
@@ -260,6 +272,19 @@ internal sealed class AgentCommands(
 		];
 
 		return Task.FromResult(all);
+	}
+
+	// A cheap test of the text of the path, no disk: a tab keyed by a path outside the folder is not answered about without the fence.
+	private bool IsTextuallyInsideScriptFolder(DocumentUri uri)
+	{
+		try
+		{
+			return uri.LocalPath is { } path && LocalPath.IsFolderOrDescendant(LocalPath.Normalize(Path.GetFullPath(path)), LocalPath.Normalize(Path.GetFullPath(workspace.ScriptFolder)), LocalPathComparisonPolicy.CaseInsensitive);
+		}
+		catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+		{
+			return false;
+		}
 	}
 
 	private bool TryGetScriptFile(string path, [NotNullWhen(true)] out string? openPath)

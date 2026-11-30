@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Editor.Commands;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
@@ -178,6 +179,23 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 	{
 		List<AgentDocumentChange> chosen = [.. changes.Where(static change => change.AcceptedCount > 0)];
 
+		// The tabs that this apply opens itself: a refusal after they opened takes them closed again, and a tab that was open before is never touched.
+		List<EditorTab> opened = [];
+
+		try
+		{
+			await OpenAndApplyAsync(chosen, opened, readText, cancellationToken).ConfigureAwait(true);
+		}
+		catch (Exception)
+		{
+			await CloseUntouchedAsync(opened).ConfigureAwait(true);
+
+			throw;
+		}
+	}
+
+	private async Task OpenAndApplyAsync(List<AgentDocumentChange> chosen, List<EditorTab> opened, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	{
 		// Every document is a tab before the edit, so the applier changes the text of a tab and writes no file. A document that cannot be opened refuses the whole change.
 		foreach (AgentDocumentChange change in chosen)
 		{
@@ -189,7 +207,13 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 			if (!documents.Identity.Comparer.Equals(document, change.DocumentUri))
 				throw Refuse("~TombIDE.Agent.Review.DocumentChanged", change.DocumentUri);
 
-			if (await documents.OpenAsync(openPath, activate: false, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true) is null || documents.Layout.FindTab(change.DocumentUri) is null)
+			bool wasOpen = documents.Layout.FindTab(change.DocumentUri) is not null;
+			EditorTab? tab = await documents.OpenAsync(openPath, activate: false, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
+
+			if (tab is not null && !wasOpen)
+				opened.Add(tab);
+
+			if (tab is null || documents.Layout.FindTab(change.DocumentUri) is null)
 				throw Refuse("~TombIDE.Agent.Review.DocumentNotOpened", change.DocumentUri);
 		}
 
@@ -211,6 +235,15 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 
 			throw new InvalidOperationException(result.Failure ?? "The change could not be applied.");
 		}
+	}
+
+	// A tab that the apply opened and that nothing changed goes again; one that holds a change stays, because the user would lose it.
+	private async Task CloseUntouchedAsync(List<EditorTab> opened)
+	{
+		List<EditorTab> untouched = [.. opened.Where(tab => documents.Layout.FindTab(tab.DocumentUri) is not null && !documents.IsModified(tab.DocumentUri))];
+
+		if (untouched.Count > 0)
+			_ = await documents.Closer.CloseAsync(untouched).ConfigureAwait(true);
 	}
 
 	private InvalidOperationException Refuse(string key, DocumentUri uri)
