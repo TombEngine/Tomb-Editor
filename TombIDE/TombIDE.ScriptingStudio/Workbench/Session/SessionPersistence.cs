@@ -214,7 +214,8 @@ internal sealed class SessionPersistence(
 		if (tabs?.Active is not { } key || !state.TryResolveKey(key, out string path))
 			return;
 
-		var uri = Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(path);
+		// The tab of the file is keyed by the spelling of the workspace.
+		var uri = Nickelony.Toolkit.LocalPaths.DocumentUri.FromLocalPath(documents.InWorkspaceSpelling(path));
 
 		// A file can be open as a table and as code: the saved editor picks the one that was active, and an older file takes the first.
 		EditorTab? tab = tabs.ActiveEditorId is { } editorId

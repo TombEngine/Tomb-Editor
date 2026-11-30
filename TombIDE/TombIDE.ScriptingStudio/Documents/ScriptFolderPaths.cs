@@ -16,6 +16,11 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// <para>
 /// Known and left alone, as the library documents them: a local process that swaps a link between the test and the open, and a hard link, which is no link that can be seen.
 /// </para>
+/// <para>
+/// The mapping works from the real path of a folder that sits on a <c>subst</c> or a mapped drive, because the final path of the folder is the real one. A spelling on another drive that
+/// neither the folder nor its final path names (for example <c>subst S:</c> onto a workspace that is on C:) stays a second spelling: the library refuses to resolve a path that is spelled on
+/// another volume than the folder, so such a path is opened as the user wrote it.
+/// </para>
 /// </remarks>
 internal static class ScriptFolderPaths
 {

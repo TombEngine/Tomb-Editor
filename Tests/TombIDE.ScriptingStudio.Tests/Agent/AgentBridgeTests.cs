@@ -632,7 +632,9 @@ public class AgentBridgeTests
 		}
 		finally
 		{
-			JunctionHelper.Delete(sub);
+			// Only a junction goes: when the swap did not happen, the folder is the real one and the cleanup of the harness removes it, so the assertion above is the one that shows.
+			if (Directory.Exists(sub) && new DirectoryInfo(sub).Attributes.HasFlag(FileAttributes.ReparsePoint))
+				JunctionHelper.Delete(sub);
 		}
 	}
 
